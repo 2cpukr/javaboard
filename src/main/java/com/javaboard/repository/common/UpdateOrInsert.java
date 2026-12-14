@@ -1,6 +1,7 @@
 package com.javaboard.repository.common;
 
 import jakarta.persistence.EntityManager;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
@@ -41,7 +42,7 @@ public class UpdateOrInsert {
                 entityManager.flush();
             });
             return true;
-        } catch (DataIntegrityViolationException rowAppearedOrParentGone) {
+        } catch (DataIntegrityViolationException | ConstraintViolationException rowAppearedOrParentGone) {
             return update(update);
         }
     }

@@ -10,6 +10,7 @@ import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.service.attachment.AttachmentStore;
+import com.javaboard.service.attachment.UploadQuota;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.storage.FileToSend;
@@ -46,9 +47,12 @@ public class EditorImageService {
     private final EditorFeatures features;
     private final ArticleRepository articles;
     private final SecretReaders secretReaders;
+    private final UploadQuota quota;
 
     public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
-                              EditorFeatures features, ArticleRepository articles, SecretReaders secretReaders) {
+                              EditorFeatures features, ArticleRepository articles, SecretReaders secretReaders,
+                              UploadQuota quota) {
+        this.quota = quota;
         this.articles = articles;
         this.secretReaders = secretReaders;
         this.images = images;
@@ -84,6 +88,7 @@ public class EditorImageService {
                 throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
                         "글에 넣지 않은 이미지가 너무 많습니다. 글을 저장한 뒤 다시 올려 주세요.");
             }
+            quota.use(memberId, 1, file.getSize());
             var stored = store.store(file, "image", board.getAttachments().imageWidth());
             var paths = store.paths(stored.storedName(), stored.thumbnailName());
             if (stored.width() == null || stored.height() == null) {

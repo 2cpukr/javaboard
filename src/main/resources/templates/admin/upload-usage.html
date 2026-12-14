@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'upload-usage')}">
+<head>
+    <title>업로드 사용량 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="mx-auto max-w-4xl space-y-6">
+        <header>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">업로드 사용량</h1>
+            <p class="mt-1 text-sm text-slate-500">회원이 하루에 올린 파일 수와 용량입니다(편집기 이미지와 첨부 파일, 웹과 앱 합계, 글에서 지운 파일도 셈).
+                하루 한도는 파일 <span class="usage-count-limit" th:text="${countLimit == 0 ? '제한 없음' : countLimit + '개'}">100개</span>,
+                용량 <span class="usage-size-limit" th:text="${megabytesLimit == 0 ? '제한 없음' : megabytesLimit + 'MB'}">200MB</span>입니다
+                (사이트 설정 <code>attachment.daily_upload_count</code>, <code>attachment.daily_upload_mb</code>). 기록은 최근 30일만 남습니다.</p>
+        </header>
+
+        <form method="get" th:action="@{/admin/upload-usage}"
+              class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">날짜</span>
+                <input id="usage-day" name="day" type="date" th:value="${day}" th:min="${earliest}" th:max="${today}"
+                       class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <button type="submit"
+                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
+        </form>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="text-base font-semibold text-slate-900"><span th:text="${day}">2026-01-01</span> 사용량</h2>
+                <p class="mt-0.5 text-sm text-slate-500">
+                    업로드한 회원 <span class="usage-total" th:text="${usage.totalElements}">0</span>명, 용량 많은 순
+                </p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="업로드 사용량 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">회원</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">파일 수</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">용량</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${usage.content}" class="usage-row hover:bg-slate-50/60">
+                        <td class="usage-member px-4 py-3 text-slate-700" th:text="${row.member()}">회원</td>
+                        <td class="usage-count whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${row.count()}">3</td>
+                        <td class="usage-size whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${row.size()}">1.2 MB</td>
+                    </tr>
+                    <tr th:if="${usage.content.isEmpty()}">
+                        <td colspan="3" class="px-4 py-8 text-center text-slate-500">이 날 업로드한 회원이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
