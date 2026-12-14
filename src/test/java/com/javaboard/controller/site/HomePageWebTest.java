@@ -169,6 +169,8 @@ class HomePageWebTest extends WebIntegrationTest {
         var zone = serviceTimeZone.zone();
         assertThat(html).contains("서비스 시간대 <span>" + zone.getId() + "</span>", "&copy; <span>" + Year.now(zone) + "</span>",
                 "이용약관", "개인정보처리방침");
+        // The current time is the browser's to fill in (site-ui/common.js), so the page does not change each second.
+        assertThat(html).contains("data-zone=\"" + zone.getId() + "\"");
         assertThat(html).doesNotContainIgnoringCase("tomcat").doesNotContain("Java 25", System.getProperty("os.name"));
     }
 

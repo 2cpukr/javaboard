@@ -141,3 +141,24 @@ if (unread !== undefined && window.name === MESSAGE_WINDOW && window.opener) {
         }
     });
 }
+
+// The footer's current time in the service time zone (fragments/footer.html), ticking each second. The server leaves
+// it out so a visitor's unchanged page can be answered "not changed".
+const siteNow = document.querySelector("#site-time [data-zone]");
+if (siteNow) {
+    try {
+        const format = new Intl.DateTimeFormat("en-CA", {
+            timeZone: siteNow.dataset.zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+        });
+        const show = () => {
+            const part = Object.fromEntries(format.formatToParts(new Date()).map(each => [each.type, each.value]));
+            siteNow.textContent = `${part.year}-${part.month}-${part.day} ${part.hour}:${part.minute}:${part.second}`;
+        };
+        show();
+        siteNow.closest(".site-now").hidden = false;
+        window.setInterval(show, 1000);
+    } catch (unknownZone) {
+        // A zone this browser does not know: the zone name alone stays.
+    }
+}
