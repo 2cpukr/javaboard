@@ -1,0 +1,18 @@
+(부하 테스트 뒤 사용자: "개선 제안이 나오면 모두 개선해줘")
+(사용자 질문: "글자수를 왜 세는데?" → 글자 수가 아니라 게시판 전체 글 개수(쪽 번호·글 번호용)라고 답함)
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 않고 모두 반영해 각각 머지
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 문제: 부하 테스트(run9, 검색 제외)에서 `select count(id) from articles where board_id=? and not is_notice`가 9,206번, 평균 61ms로 DB 시간의 85%. 목록을 열 때마다 게시판 글 10만 개를 셈.
+- 변경:
+  - service/board/BoardPostCounts: 게시판별 목록 글 수(공지 제외)를 메모리에 1분(javaboard.board.count-cache) 보관. 글 저장(공지 전환 포함)·삭제·복사·이동·공지 변경·게시판 삭제가 커밋되면 그 게시판 값을 지움. 쪽 끝을 넘은 요청이면 다시 셈.
+  - ArticleQueryService.list: 검색 없고 본인 글만이 아닌 목록은 count 쿼리 없이 쪽만 읽고(ArticleRepository.findByBoardAndNoticeFalse) 글 수는 BoardPostCounts. 검색·1:1 문의 목록은 그대로.
+  - 의존성 8개 규칙 때문에 글 보기(view, 이전·다음 글)를 새 ArticleViewQuery로 나눔(BoardReadController, AppArticleViewer가 씀). 글쓴이 이름 규칙은 ArticleQueryService.author(정적)로 함께 씀.
+- 재사용한 공통 코드: RecentCache, 글 이벤트(ArticleSavedEvent 등)
+- 새로 분리한 공통 코드: ArticleViewQuery, BoardPostCounts (COMMON_CODE 갱신)
+- 변경 파일: service/board/ArticleQueryService.java, ArticleViewQuery.java(새), BoardPostCounts.java(새), repository/board/ArticleRepository.java, controller/board/BoardReadController.java, service/app/AppArticleViewer.java, src/test/resources/config/application.yml(count-cache 0s), BoardPostCountsTest(새), docs/FEATURES.md, docs/COMMON_CODE.md
+- 테스트(Java 21 + --enable-preview 임시 설정으로 실행): BoardPostCountsTest 1, BoardArticleTest 13, HomePageWebTest 10, InquiryBoardTest 2 PASS, 그 밖 BoardWebTest·App 글 테스트 포함 25 PASS
+- 남은 일: 다른 서버 여러 대로 띄우면 각 서버의 글 수가 최대 1분 어긋날 수 있음(한 서버 기준 설계).
