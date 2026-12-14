@@ -1,53 +1,36 @@
 package com.javaboard.service.presence;
 
 import com.javaboard.repository.common.NewTransaction;
+import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.domain.presence.CurrentVisitor;
 import com.javaboard.repository.presence.CurrentVisitorRepository;
-import jakarta.persistence.EntityManager;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
 /**
- * Current visitors in the {@code current_visitors} table, without database-specific upserts: update the row, else
- * insert it, and update again when another request inserted it first. Each step is its own transaction, apart from
- * the page request's, since a failed insert aborts a PostgreSQL transaction.
+ * Current visitors in the {@code current_visitors} table, without database-specific upserts ({@link UpdateOrInsert}:
+ * update the row, else insert it, and update again when another request inserted it first — also when Hibernate
+ * reports the lost race as its own constraint exception, which the load test showed as warnings).
  */
 @Component
 @ConditionalOnProperty(name = "javaboard.presence.store", havingValue = "db", matchIfMissing = true)
 class DatabasePresenceStore implements PresenceStore {
 
     private final CurrentVisitorRepository visitors;
-    private final EntityManager entityManager;
+    private final UpdateOrInsert updateOrInsert;
     private final NewTransaction transaction;
 
-    DatabasePresenceStore(CurrentVisitorRepository visitors, EntityManager entityManager,
-                          NewTransaction transaction) {
+    DatabasePresenceStore(CurrentVisitorRepository visitors, UpdateOrInsert updateOrInsert, NewTransaction transaction) {
         this.visitors = visitors;
-        this.entityManager = entityManager;
+        this.updateOrInsert = updateOrInsert;
         this.transaction = transaction;
     }
 
     @Override
     public void touch(String visitorKey, Instant at) {
-        if (update(visitorKey, at)) {
-            return;
-        }
-        try {
-            transaction.run(() -> {
-                entityManager.persist(new CurrentVisitor(visitorKey, at));
-                entityManager.flush();
-            });
-        } catch (DataIntegrityViolationException insertedMeanwhile) {
-            update(visitorKey, at);
-        }
-    }
-
-    private boolean update(String visitorKey, Instant at) {
-        Integer updated = transaction.get(() -> visitors.touch(visitorKey, at));
-        return updated != null && updated > 0;
+        updateOrInsert.apply(() -> visitors.touch(visitorKey, at), () -> new CurrentVisitor(visitorKey, at));
     }
 
     @Override

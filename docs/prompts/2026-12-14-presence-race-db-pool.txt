@@ -1,0 +1,27 @@
+(부하 테스트 후속, 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 말고 고쳐 각각 머지(운영 선택만 질문).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (부하 테스트 네 번째 발견)
+- 동시 접속 시작 때 같은 방문자의 두 요청이 현재 접속자 행을 함께 넣으려다 "duplicate key pk_current_visitors" 경고가 남고 그 방문이 기록되지 않음. DatabasePresenceStore가 공통 UpdateOrInsert와 같은 일을 따로 하면서 Spring 예외만 잡고 Hibernate의 제약 예외는 놓쳤음 → 공통 UpdateOrInsert.apply로 바꿈(중복 제거).
+- DB 연결 수(Hikari 기본 10)를 환경변수 JAVABOARD_DB_POOL_SIZE로 정할 수 있게 하고(기본 그대로 10) INSTALL 4.2·문제 해결에 언제 늘리는지 적음. 첫 측정에서 느린 검색이 10개를 모두 잡아 132개 요청이 30초 기다렸음. 기본값을 바꾸지 않은 이유: 원인은 느린 쿼리였고, 연결을 늘리면 DB CPU만 더 다툼.
+
+변경 내용
+- service/presence/DatabasePresenceStore: UpdateOrInsert 사용
+- application.yml spring.datasource.hikari.maximum-pool-size=${JAVABOARD_DB_POOL_SIZE:10}
+- INSTALL.md 4.2·11, .env.bak
+
+재사용한 공통 코드
+- repository/common/UpdateOrInsert
+
+변경 파일
+- DatabasePresenceStore.java, application.yml, INSTALL.md, .env.bak
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- CurrentVisitorsTest 4, RedisPresenceStoreTest 1, RedisPresenceSwitchTest 1, EnvSampleTest 2 PASS
+
+남은 일·확인하지 못한 것
+- 없음
