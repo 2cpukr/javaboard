@@ -34,7 +34,9 @@ import java.time.Duration;
  * found by title, content or comments (every word), in relevance or newest order, with result counts per board.
  * The counts per board are kept for {@code javaboard.search.count-cache} (2 minutes) for the same words, the same
  * readable boards and the same viewer (a member's own secret posts count for them only; all visitors share), so the
- * next page, another board tab or order only reads the list.
+ * next page, another board tab or order only reads the list. The posts of a page (their ids, in order) are kept as
+ * long under the same key with the tab, order and page, so a popular search asked again reads only those posts (load
+ * test: words of two letters cannot use the trigram index and cost seconds each time).
  * Pictures, files and hidden data are never shown; the post page itself checks the permission again.
  */
 @Service
@@ -47,6 +49,10 @@ public class SiteSearchService {
     private record CountKey(SearchWords words, List<Long> boards, Long viewerId, boolean staff) {
     }
 
+    /** What the posts of one result page depend on. */
+    private record PageKey(CountKey counts, Long board, boolean byRelevance, int page) {
+    }
+
     private final BoardAccess boards;
     private final ArticleSearchRepository articles;
     private final MemberDisplayNames names;
@@ -54,11 +60,13 @@ public class SiteSearchService {
     private final DisplayTime displayTime;
     private final SecretReaders secretReaders;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
+    private final RecentCache<PageKey, List<Long>> pageCache;
 
     public SiteSearchService(BoardAccess boards, ArticleSearchRepository articles, MemberDisplayNames names,
                              CommentQueryService comments, DisplayTime displayTime, SecretReaders secretReaders,
                              @Value("${javaboard.search.count-cache:2m}") Duration countCacheTtl) {
         this.countCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
+        this.pageCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.secretReaders = secretReaders;
         this.boards = boards;
         this.articles = articles;
@@ -103,8 +111,9 @@ public class SiteSearchService {
         long matching = board == null ? total : counts.get(board);
         int pages = (int) ((matching + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.max(1, Math.min(page, Math.max(pages, 1)));
-        var found = matching == 0 ? List.<Article>of() : articles.find(where, words,
-                search.sort() == SiteSearch.Sort.RELEVANCE, (current - 1) * PAGE_SIZE, PAGE_SIZE);
+        boolean byRelevance = search.sort() == SiteSearch.Sort.RELEVANCE;
+        var found = matching == 0 ? List.<Article>of() : page(new PageKey(key, board, byRelevance, current), where, words)
+                .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
 
         var authors = names.authors(found.stream().map(Article::getAuthorId).toList());
         var commentCounts = comments.counts(found);
@@ -123,5 +132,28 @@ public class SiteSearchService {
                     commentCounts.getOrDefault(article.getId(), 0), !inText));
         }
         return new SiteSearchView(shown, total, tabs, List.copyOf(results), PageNavigation.of(current, pages));
+    }
+
+    /**
+     * A kept page may name a post changed since: moved to a board the viewer cannot read, or made secret. Checked again
+     * like the query does, so it never shows.
+     */
+    private static boolean stillShown(Article article, Map<Long, BoardMenu.Item> readable, Long viewerId, boolean staff) {
+        var item = readable.get(article.getBoard().getId());
+        if (item == null) {
+            return false;
+        }
+        return staff || (!article.isSecret() && item.everyPost()) || (viewerId != null && article.isWrittenBy(viewerId));
+    }
+
+    /** The posts of the page, found again only when the page is not kept; a post deleted meanwhile is left out. */
+    private List<Article> page(PageKey key, Specification<Article> where, SearchWords words) {
+        var ids = pageCache.get(key);
+        if (ids.isEmpty()) {
+            var found = articles.find(where, words, key.byRelevance(), (key.page() - 1) * PAGE_SIZE, PAGE_SIZE);
+            pageCache.put(key, found.stream().map(Article::getId).toList());
+            return found;
+        }
+        return articles.findAllInOrder(ids.get());
     }
 }

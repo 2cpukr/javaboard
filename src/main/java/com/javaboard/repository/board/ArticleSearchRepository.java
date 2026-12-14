@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Site search queries over posts of several boards (standard criteria queries, no database-specific SQL): a page in
@@ -48,6 +49,17 @@ public class ArticleSearchRepository {
             query.orderBy(newest);
         }
         return entityManager.createQuery(query).setFirstResult(offset).setMaxResults(limit).getResultList();
+    }
+
+    /** The posts with these ids, in the order of the ids (one that no longer exists is left out). */
+    public List<Article> findAllInOrder(List<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        var byId = new HashMap<Long, Article>();
+        entityManager.createQuery("select a from Article a join fetch a.board where a.id in :ids", Article.class)
+                .setParameter("ids", ids).getResultList().forEach(article -> byId.put(article.getId(), article));
+        return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 
     /** Board id → number of posts matching. */

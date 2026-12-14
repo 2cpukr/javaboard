@@ -1,0 +1,29 @@
+(부하 테스트 후속, 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 말고 고쳐 각각 머지(기능·운영 선택만 질문).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (부하 테스트 세 번째 측정)
+- 검색·조회수·이전 글을 고친 뒤에도 DB 시간의 약 90%가 사이트 검색이었음. "자바", "오류"처럼 두 글자 낱말은 pg_trgm 인덱스를 못 써 검색 한 번에 글·댓글을 모두 읽음(한 낱말 약 1.3초, 두 낱말 약 2.9초).
+- 건수는 이미 2분 캐시가 있었고 결과 목록은 매번 다시 찾았음 → 한 쪽의 글 id(순서대로)도 같은 열쇠(검색어·읽을 수 있는 게시판·보는 사람)에 탭·정렬·쪽을 더해 2분 동안 둠. 같은 검색이면 그 20개만 id로 읽음.
+- 둔 쪽을 보일 때 지금 읽을 수 있는 게시판인지·비밀글인지 다시 확인(그 사이 옮겨지거나 비밀글이 된 글, 지운 글은 보이지 않음).
+- 두 글자 낱말을 빠르게 찾는 근본 방법(검색 범위 제한, 별도 검색 색인 등)은 기능·스키마 선택이라 사용자에게 따로 물음.
+
+변경 내용
+- SiteSearchService: PageKey, pageCache, stillShown
+- ArticleSearchRepository.findAllInOrder(ids)
+- docs/FEATURES.md 사이트 검색 절
+
+재사용한 공통 코드
+- service/common/RecentCache(건수 캐시와 같은 크기·시간)
+
+변경 파일
+- 위 Java 2개, docs/FEATURES.md, 테스트 SiteSearchCacheTest(새, 캐시 2분 설정의 별도 컨텍스트)
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- SiteSearchCacheTest 1, SiteSearchTest 3 PASS
+
+남은 일·확인하지 못한 것
+- 두 글자 검색어의 근본 대책은 사용자 결정 대기.
