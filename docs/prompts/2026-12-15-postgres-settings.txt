@@ -1,0 +1,19 @@
+(코디네이터 제안 3번) PostgreSQL 설정: 서버 메모리에 맞춰 shared_buffers, work_mem, 자동 정리(autovacuum) 값을 INSTALL에 추천값으로. 사용자: "1번 3번 4번도 해줘"
+
+사용자 결정:
+- INSTALL에 PostgreSQL 추천 설정을 적는다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- INSTALL 3.3 "PostgreSQL 설정 (권장)": DB 몫 메모리 4GB 기준 ALTER SYSTEM 묶음과 비율(shared_buffers 25%, effective_cache_size 75%, work_mem 16MB, maintenance_work_mem 256MB), max_connections(서버 수 × 연결 풀 + 여유, 50), SSD(random_page_cost 1.1, effective_io_concurrency 200), WAL(checkpoint_completion_target 0.9, max_wal_size 2GB), autovacuum(vacuum 0.05, analyze 0.02, cost_limit 1000), 1초 넘는 쿼리 로그. 확인·되돌리기·HDD·클라우드 DB 안내.
+- 목차와 FAQ(JVM 질문)에 링크.
+
+변경 파일
+- INSTALL.md(3.3, 목차), FAQ.md, docs/prompts/README.md
+
+테스트
+- 컨테이너의 PostgreSQL 16에 문서의 SQL을 그대로 실행하고 재시작해 값이 적용되는지 확인(shared_buffers 1GB, autovacuum_vacuum_cost_limit 1000, max_connections 50). 코드 변경 없음.
+
+남은 일
+- 실제 운영 사양에서 부하 테스트로 값 다듬기.
