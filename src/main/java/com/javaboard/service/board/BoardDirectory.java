@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,6 +57,13 @@ public class BoardDirectory {
     /** The board with this code, open or not. */
     public Optional<BoardEntry> byCode(String code) {
         return Optional.ofNullable(snapshot().byCode().get(code));
+    }
+
+    /** Every board's name with its group's, e.g. {@code 커뮤니티 › 자유게시판}, by id in display order. */
+    public Map<Long, String> labels() {
+        var labels = new LinkedHashMap<Long, String>();
+        all().forEach(board -> labels.put(board.id(), board.groupName() + " › " + board.name()));
+        return labels;
     }
 
     /** Drops the kept copy, so the next call reads the database again. */

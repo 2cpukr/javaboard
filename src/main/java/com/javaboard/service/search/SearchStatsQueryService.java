@@ -6,7 +6,7 @@ import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.search.SearchStatsView;
 import com.javaboard.repository.search.DailySearchStatRepository;
 import com.javaboard.repository.search.SearchLogRepository;
-import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -33,12 +33,12 @@ public class SearchStatsQueryService {
 
     private final DailySearchStatRepository stats;
     private final SearchLogRepository logs;
-    private final BoardAdminService boards;
+    private final BoardDirectory boards;
     private final BoardSearchLogs searchLogs;
     private final StorageTimeZone storageTimeZone;
     private final DisplayTime displayTime;
 
-    public SearchStatsQueryService(DailySearchStatRepository stats, SearchLogRepository logs, BoardAdminService boards,
+    public SearchStatsQueryService(DailySearchStatRepository stats, SearchLogRepository logs, BoardDirectory boards,
                                    BoardSearchLogs searchLogs, StorageTimeZone storageTimeZone, DisplayTime displayTime) {
         this.stats = stats;
         this.logs = logs;
@@ -55,7 +55,7 @@ public class SearchStatsQueryService {
         var range = DateRange.of(from, to, LocalDate.now(zone), DEFAULT_DAYS, MAX_DAYS);
         var choices = new ArrayList<SearchStatsView.Board>();
         choices.add(new SearchStatsView.Board(BoardSearchLogs.SITE_BOARD_ID, SITE_SEARCH, "검색"));
-        boards.findAll().forEach(board -> choices.add(new SearchStatsView.Board(board.id(), board.name(), board.groupName())));
+        boards.all().forEach(board -> choices.add(new SearchStatsView.Board(board.id(), board.name(), board.groupName())));
         Map<Long, String> names = choices.stream()
                 .collect(Collectors.toMap(SearchStatsView.Board::id, SearchStatsView.Board::name));
 

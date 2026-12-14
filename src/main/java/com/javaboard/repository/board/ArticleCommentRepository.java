@@ -17,6 +17,15 @@ import java.util.Optional;
  */
 public interface ArticleCommentRepository extends JpaRepository<ArticleComment, Long> {
 
+    /** Which of these comments exist and are not deleted (ids only). */
+    default List<Long> findLiveIds(Collection<Long> ids) {
+        return ids.isEmpty() ? List.of() : findLiveIdsIn(ids);
+    }
+
+    @Query("select c.id from ArticleComment c where c.id in :ids and c.deleted = false")
+    List<Long> findLiveIdsIn(@Param("ids") Collection<Long> ids);
+
+
     @Query("select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
             + "and c.author.id = :authorId")
     List<Long> findIdsByAuthor(Long boardId, Long articleId, Long authorId);

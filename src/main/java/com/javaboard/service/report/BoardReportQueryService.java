@@ -1,15 +1,14 @@
 package com.javaboard.service.report;
 
-import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.BoardReport;
 import com.javaboard.domain.board.ReportStatus;
 import com.javaboard.domain.board.ReportTarget;
-import com.javaboard.dto.board.BoardAdminView;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.report.BoardReportView;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardReportRepository;
-import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
@@ -46,13 +45,13 @@ public class BoardReportQueryService {
     private final BoardReportRepository reports;
     private final ArticleRepository articles;
     private final ArticleCommentRepository comments;
-    private final BoardAdminService boards;
+    private final BoardDirectory boards;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
 
     public BoardReportQueryService(BoardReportRepository reports, ArticleRepository articles,
-                                   ArticleCommentRepository comments, BoardAdminService boards, MemberDisplayNames names,
+                                   ArticleCommentRepository comments, BoardDirectory boards, MemberDisplayNames names,
                                    DisplayTime displayTime, AdminListSettings listSettings) {
         this.reports = reports;
         this.articles = articles;
@@ -65,8 +64,8 @@ public class BoardReportQueryService {
 
     /** All boards, for the board filter. */
     @Transactional(readOnly = true)
-    public List<BoardAdminView> boards() {
-        return boards.findAll();
+    public List<BoardEntry> boards() {
+        return boards.all();
     }
 
     /**
@@ -78,13 +77,12 @@ public class BoardReportQueryService {
         var rows = reports.page(boardId, status,
                 PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize(), NEWEST_FIRST));
         var list = rows.getContent();
-        Map<Long, BoardAdminView> boardsById = boards().stream()
-                .collect(Collectors.toMap(BoardAdminView::id, Function.identity()));
+        Map<Long, BoardEntry> boardsById = boards().stream()
+                .collect(Collectors.toMap(BoardEntry::id, Function.identity()));
         Set<Long> liveArticles = new HashSet<>();
-        articles.findAllById(ids(list, ReportTarget.ARTICLE)).forEach(article -> liveArticles.add(article.getId()));
-        Set<Long> liveComments = new HashSet<>();
-        comments.findAllById(ids(list, ReportTarget.COMMENT)).stream().filter(comment -> !comment.isDeleted())
-                .map(ArticleComment::getId).forEach(liveComments::add);
+        // Only whether each target is still there: ids, not the posts' and comments' text.
+        liveArticles.addAll(articles.findExistingIds(ids(list, ReportTarget.ARTICLE)));
+        Set<Long> liveComments = new HashSet<>(comments.findLiveIds(ids(list, ReportTarget.COMMENT)));
         var people = names.of(list.stream().flatMap(report -> Stream.of(report.getReporterId(), report.getTargetAuthorId(),
                 report.getHandledBy())).toList());
         var counts = new HashMap<String, Long>();

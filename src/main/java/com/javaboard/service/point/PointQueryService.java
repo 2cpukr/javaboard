@@ -2,14 +2,14 @@ package com.javaboard.service.point;
 
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
-import com.javaboard.dto.board.BoardAdminView;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.point.MemberPoints;
 import com.javaboard.dto.point.PointFilter;
 import com.javaboard.dto.point.PointHistoryView;
 import com.javaboard.dto.point.PointTotals;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.point.PointHistoryRepository;
-import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
@@ -34,12 +34,12 @@ public class PointQueryService {
 
     private final PointHistoryRepository histories;
     private final UserRepository users;
-    private final BoardAdminService boards;
+    private final BoardDirectory boards;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
 
-    public PointQueryService(PointHistoryRepository histories, UserRepository users, BoardAdminService boards,
+    public PointQueryService(PointHistoryRepository histories, UserRepository users, BoardDirectory boards,
                              MemberDisplayNames names, DisplayTime displayTime, AdminListSettings listSettings) {
         this.histories = histories;
         this.users = users;
@@ -50,8 +50,8 @@ public class PointQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<BoardAdminView> boards() {
-        return boards.findAll();
+    public List<BoardEntry> boards() {
+        return boards.all();
     }
 
     /** The filter for {@code username} (exact; blank = everyone) and {@code boardId} (null = all boards). */

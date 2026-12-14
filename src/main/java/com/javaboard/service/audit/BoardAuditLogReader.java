@@ -3,7 +3,7 @@ package com.javaboard.service.audit;
 import com.javaboard.domain.audit.BoardAuditLog;
 import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.repository.audit.BoardAuditLogRepository;
-import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardDirectory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,9 +16,9 @@ import java.util.Map;
 @Service
 public class BoardAuditLogReader extends AuditLogReader<BoardAuditLog> {
 
-    private final BoardAdminService boards;
+    private final BoardDirectory boards;
 
-    public BoardAuditLogReader(BoardAuditLogRepository repository, AuditLogPaging paging, BoardAdminService boards) {
+    public BoardAuditLogReader(BoardAuditLogRepository repository, AuditLogPaging paging, BoardDirectory boards) {
         super(repository, paging);
         this.boards = boards;
     }

@@ -18,6 +18,15 @@ import java.util.Optional;
 
 public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpecificationExecutor<Article> {
 
+    /** Which of these posts still exist (ids only). */
+    default List<Long> findExistingIds(Collection<Long> ids) {
+        return ids.isEmpty() ? List.of() : findIdsIn(ids);
+    }
+
+    @Query("select a.id from Article a where a.id in :ids")
+    List<Long> findIdsIn(@Param("ids") Collection<Long> ids);
+
+
     boolean existsByBoard_Id(Long boardId);
 
     /** A board's posts written before this time, oldest first (a 상담 문의 board's posts past its retention). */

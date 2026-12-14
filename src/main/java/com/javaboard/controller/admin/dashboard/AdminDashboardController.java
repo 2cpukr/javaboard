@@ -59,8 +59,9 @@ public class AdminDashboardController {
         }
         if (security) {
             var since = Instant.now().minus(RECENT_WINDOW);
-            model.addAttribute("recentSuccessCount", securityLogs.countSince(since, true));
-            model.addAttribute("recentFailureCount", securityLogs.countSince(since, false));
+            var counts = securityLogs.countSince(since);
+            model.addAttribute("recentSuccessCount", counts.successes());
+            model.addAttribute("recentFailureCount", counts.failures());
         }
         return "admin/dashboard";
     }

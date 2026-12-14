@@ -14,5 +14,8 @@ public interface SiteSettingRepository extends JpaRepository<SiteSetting, String
             + "ORDER BY s.sortOrder, s.settingKey")
     List<SiteSetting> findInGroup(@Param("groupId") Long groupId);
 
+    /** Every setting in screen order within its group (one query for the whole settings screen). */
+    List<SiteSetting> findAllByOrderBySortOrderAscSettingKeyAsc();
+
     boolean existsByGroupIdIsNotNull();
 }
