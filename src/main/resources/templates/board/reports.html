@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+<head>
+    <title th:text="'신고 관리 - ' + ${board.name} + ' | Javaboard'">신고 관리 | Javaboard</title>
+</head>
+<body>
+<!--/* A board's reports for its managers (ReportHandlingController): status tabs (미처리 first, then 전체), each report
+       with what was reported, the reason, and its status with who set it and when; a status set here goes to every
+       report of the same post or comment. On phones each report is a card. */-->
+<main id="content" class="space-y-4" th:with="base=@{/boards/{code}/reports(code=${board.code})}">
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="reports-title">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
+            <a th:href="@{/boards/{code}(code=${board.code})}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
+            <h1 id="reports-title" class="text-xl font-bold text-slate-900">신고 관리</h1>
+            <p class="mt-0.5 text-sm text-slate-500">이 게시판에 들어온 신고입니다. 글·댓글을 열어 필요한 조치를 한 뒤 처리 상태를 바꾸세요.
+                같은 글·댓글에 대한 신고는 모두 함께 바뀝니다.</p>
+        </header>
+
+        <p th:if="${reportMessage}" role="status" class="report-message border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800"
+           th:text="${reportMessage}">바꿨습니다.</p>
+
+        <nav id="report-status-tabs" class="flex gap-1 overflow-x-auto border-b border-slate-200 px-4 py-3 sm:px-5" aria-label="처리 상태">
+            <a th:each="status : ${statuses}" th:href="${base + '?status=' + #strings.toLowerCase(status.name())}"
+               th:aria-current="${filter.shows(status)} ? 'page'"
+               th:classappend="${filter.shows(status)} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+               class="report-status-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium" th:attr="data-status=${status.name()}">
+                <span th:text="${status.label()}">미처리</span> <span th:text="${statusCounts.get(status)}">0</span></a>
+            <a th:href="${base + '?status=all'}" th:aria-current="${filter.status() == null} ? 'page'"
+               th:classappend="${filter.status() == null} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+               class="report-status-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium" data-status="ALL">전체</a>
+        </nav>
+
+        <ul class="divide-y divide-slate-100">
+            <li th:each="report : ${reports.content}" class="report-row space-y-2 px-4 py-4 sm:px-5" th:attr="data-id=${report.id()}">
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span class="report-target rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600" th:text="${report.target()}">게시글</span>
+                    <span th:if="${report.targetCount() > 1}" class="report-count rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-700 ring-1 ring-inset ring-rose-200"
+                          th:text="|신고 ${report.targetCount()}건|">신고 2건</span>
+                    <span th:if="${report.link() == null}" class="report-gone text-slate-400">(삭제됨)</span>
+                    <span class="tabular-nums text-slate-500" th:text="${report.reportedAt()}">2026-01-01 00:00:00</span>
+                </div>
+                <a th:if="${report.link()}" th:href="${report.link()}" class="report-summary block break-words font-medium text-indigo-700 hover:underline"
+                   th:text="${report.summary()}">신고된 글</a>
+                <span th:unless="${report.link()}" class="report-summary block break-words text-slate-500" th:text="${report.summary()}">신고된 글</span>
+                <p class="text-xs text-slate-500">글쓴이 <span class="report-author" th:text="${report.author()}">회원</span>
+                    · 신고자 <span class="report-reporter" th:text="${report.reporter()}">회원</span></p>
+                <div class="rounded-lg bg-slate-50 px-3 py-2 text-sm">
+                    <span class="report-reason font-medium text-slate-800" th:text="${report.reason()}">스팸·광고</span>
+                    <p th:if="${report.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-slate-600" th:text="${report.detail()}">사유</p>
+                </div>
+                <form th:action="${base + '/' + report.id() + '/status'}" method="post" class="flex flex-wrap items-center gap-2 text-sm">
+                    <input type="hidden" name="list" th:value="${filter.code()}">
+                    <input type="hidden" name="page" th:value="${nav.current}">
+                    <span class="report-status font-semibold" th:classappend="${report.status() == 'OPEN'} ? 'text-rose-700' : 'text-slate-700'"
+                          th:text="${report.statusLabel()}">미처리</span>
+                    <span th:if="${report.handledAt()}" class="report-handled text-xs text-slate-500"
+                          th:text="|${report.handler()} · ${report.handledAt()}|">관리자 · 2026-01-01 00:00:00</span>
+                    <label class="sr-only" th:for="|status-${report.id()}|">처리 상태 바꾸기</label>
+                    <select th:id="|status-${report.id()}|" name="status" class="report-status-select ml-auto min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+                        <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.label()}"
+                                th:selected="${status.name() == report.status()}">미처리</option>
+                    </select>
+                    <button type="submit" class="report-status-save min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-500">저장</button>
+                </form>
+            </li>
+            <li th:if="${reports.content.isEmpty()}" class="px-4 py-10 text-center text-sm text-slate-500">신고 내역이 없습니다.</li>
+        </ul>
+
+        <div class="border-t border-slate-200 px-4 py-4 sm:px-5">
+            <nav th:replace="~{fragments/board :: pagination(${nav}, ${base}, ${filter})}"></nav>
+        </div>
+    </section>
+</main>
+</body>
+</html>

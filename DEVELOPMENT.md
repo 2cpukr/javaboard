@@ -99,6 +99,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바 |
 | `index.html` | 첫 화면(게시판 최신글 위젯) |
 | `board/list.html`, `view.html`, `write.html` | 게시판 목록·글·쓰기의 틀. 목록 모양은 스킨(`board/skins/*.html`) |
+| `board/report.html`, `board/reports.html` | 글·댓글 신고 화면, 게시판 관리자의 신고 처리 화면(목록 머리의 "신고 관리" 버튼) |
 | `board/latest/*.html` | 첫 화면 최신글 위젯 스킨 |
 | `login.html`, `register.html`, `my/**`, `messages/**`, `notifications/**`, `search/**` | 회원 화면 |
 | `fragments/member.html` | 회원 이름과 회원 메뉴(쪽지 보내기·작성글 보기). 다른 회원은 무작위 공개 ID로만 가리키고, 아이디·회원 번호는 화면에 넣지 않습니다 |

@@ -22,6 +22,10 @@
                 <p th:if="${board.description}" class="mt-0.5 text-sm text-slate-500" th:text="${board.description}">설명</p>
             </div>
             <div class="flex items-center gap-3 text-sm text-slate-500">
+                <!--/* Board managers (MANAGE) handle this board's reports; the count is what nobody has handled yet. */-->
+                <a th:if="${permissions.manage and board.reports}" th:href="@{${base + '/reports'}}"
+                   class="board-reports-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50">
+                    신고 관리 <strong class="tabular-nums" th:text="${@boardReportQueryService.openCount(board.id)}">0</strong></a>
                 <span class="board-total">전체 <strong class="text-slate-800" th:text="${list.total}">0</strong>건</span>
                 <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}"
                    class="write-link inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500">글쓰기</a>

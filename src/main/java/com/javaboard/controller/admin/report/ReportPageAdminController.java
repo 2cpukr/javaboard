@@ -3,6 +3,8 @@ package com.javaboard.controller.admin.report;
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.domain.board.ReportStatus;
+import com.javaboard.dto.report.ReportStatusFilter;
 import com.javaboard.service.report.BoardReportQueryService;
 import com.javaboard.service.report.ReportReasons;
 import org.springframework.http.MediaType;
@@ -10,7 +12,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** The reports screen: the reasons members pick from (saved through the API) and the reports, newest first. */
+/**
+ * The reports screen: the reasons members pick from (saved through the API) and the reports, newest first, by status
+ * (not handled yet first) with a way to set each one's status ({@code ReportStatusAdminController}).
+ */
 @AdminMenu(value = BoardReportQueryService.MENU, label = "신고 관리", group = "게시판", order = 43,
         icon = "M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5")
 @AdminPage
@@ -24,11 +29,15 @@ public class ReportPageAdminController {
         this.reasons = reasons;
     }
 
-    /** {@code board} filters by board; {@code page} is 1-based. */
+    /** {@code board} filters by board, {@code status} by status (default: not handled yet); {@code page} is 1-based. */
     @GetMapping(value = "/admin/reports", produces = MediaType.TEXT_HTML_VALUE)
-    public String reportsPage(@RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page,
-                              Model model) {
-        AdminListPage.show(model, "reports", page, number -> reports.page(board, number));
+    public String reportsPage(@RequestParam(required = false) Long board, @RequestParam(required = false) String status,
+                              @RequestParam(defaultValue = "1") int page, Model model) {
+        var filter = ReportStatusFilter.of(status);
+        AdminListPage.show(model, "reports", page, number -> reports.page(board, filter.status(), number));
+        model.addAttribute("filter", filter);
+        model.addAttribute("statusCounts", reports.statusCounts(board));
+        model.addAttribute("statuses", ReportStatus.values());
         model.addAttribute("boards", reports.boards());
         model.addAttribute("boardId", board);
         model.addAttribute("reasons", String.join("\n", reasons.list()));

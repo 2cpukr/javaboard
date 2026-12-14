@@ -1,0 +1,51 @@
+package com.javaboard.controller.admin.report;
+
+import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.report.ReportStatusRequest;
+import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.report.BoardReportQueryService;
+import com.javaboard.service.report.ReportHandlingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Handling a report from the reports screen: its status (미처리, 처리 완료, 조치 불필요, 보류). */
+@AdminMenu(BoardReportQueryService.MENU)
+@RestController
+@PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
+@Tag(name = "Admin - Reports", description = "신고 항목 관리 API")
+public class ReportStatusAdminController {
+
+    private final ReportHandlingService handling;
+
+    public ReportStatusAdminController(ReportHandlingService handling) {
+        this.handling = handling;
+    }
+
+    @PutMapping(value = "/api/admin/reports/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "신고 처리 상태 변경",
+            description = "신고의 처리 상태(OPEN 미처리, DONE 처리 완료, NO_ACTION 조치 불필요, ON_HOLD 보류)를 바꿉니다. "
+                    + "같은 글·댓글에 대한 신고는 모두 함께 바뀌고, 처리한 관리자와 시각이 남습니다. "
+                    + "쓰기 요청에는 CSRF 토큰이 필요합니다.",
+            security = @SecurityRequirement(name = "basicAuth"))
+    @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "없는 신고",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public ReportStatusRequest.Saved update(@PathVariable Long id, @Valid @RequestBody ReportStatusRequest request) {
+        int changed = handling.setByAdministrator(id, request.status());
+        return new ReportStatusRequest.Saved(request.status(), request.status().label(), changed);
+    }
+}

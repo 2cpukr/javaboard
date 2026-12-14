@@ -16,7 +16,8 @@ import java.time.Instant;
 /**
  * A member's report (신고) of a post or comment (V17 {@code board_reports}): the reason picked (as it read then, or
  * {@code null} for "기타"), what they typed, and the start of what was reported. Kept after the post or comment is
- * deleted; a purged member's ids are set to {@code null}.
+ * deleted; a purged member's ids are set to {@code null}. Handled through its {@link ReportStatus} (V55), with who set it
+ * last and when.
  */
 @Entity
 @Table(name = "board_reports")
@@ -60,6 +61,17 @@ public class BoardReport {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Set for every report of the same target at once ({@code BoardReportRepository.setStatus}). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private ReportStatus status = ReportStatus.OPEN;
+
+    @Column(name = "handled_by")
+    private Long handledBy;
+
+    @Column(name = "handled_at")
+    private Instant handledAt;
+
     protected BoardReport() {
     }
 
@@ -100,6 +112,9 @@ public class BoardReport {
     public ReportTarget getTargetType() { return targetType; }
     public Long getTargetId() { return targetId; }
     public Long getTargetAuthorId() { return targetAuthorId; }
+    public ReportStatus getStatus() { return status; }
+    public Long getHandledBy() { return handledBy; }
+    public Instant getHandledAt() { return handledAt; }
     public String getTargetSummary() { return targetSummary; }
     public Long getReporterId() { return reporterId; }
     public String getReason() { return reason; }

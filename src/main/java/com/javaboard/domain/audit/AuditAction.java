@@ -107,6 +107,11 @@ public enum AuditAction {
     BOARD_NOTICE_UPDATE("PUT", "/api/admin/boards/{id}/articles/{articleId}/notice", "ARTICLE"),
     /** An administrator making a post secret or not (detail {@code board=<code>, secret=true|false}). */
     BOARD_SECRET_UPDATE("PUT", "/api/admin/boards/{id}/articles/{articleId}/secret", "ARTICLE"),
+    /**
+     * An administrator setting a report's status, for every report of its post or comment (target: the report; detail
+     * {@code board=<code or id>, target=ARTICLE|COMMENT:<id>, status=<status>, reports=<n>}).
+     */
+    REPORT_STATUS_UPDATE("PUT", "/api/admin/reports/{id}/status", "REPORT"),
 
     /** An administrator gives a member points (negative: takes them); detail {@code points=<n>}, never the reason. */
     POINT_GRANT("POST", "/api/admin/points/grants", "MEMBER"),
@@ -165,6 +170,11 @@ public enum AuditAction {
     ARTICLE_MOVE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/copy", "ARTICLE"),
     /** A board manager or administrator making someone's post secret or not (detail {@code secret=true|false}). */
     ARTICLE_SECRET(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/secret", "ARTICLE"),
+    /**
+     * A board manager setting a report's status on their board, for every report of its post or comment (target: the
+     * report; detail {@code board=<code>, target=ARTICLE|COMMENT:<id>, status=<status>, reports=<n>}).
+     */
+    REPORT_HANDLE(AuditLogKind.BOARD, "POST", "/boards/{code}/reports/{id}/status", "REPORT"),
 
     /** Comments by members (target: the comment; detail: {@code board=<code>, article=<id>}, {@code parent=<id>} for a reply). */
     COMMENT_CREATE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/comments", "COMMENT"),
