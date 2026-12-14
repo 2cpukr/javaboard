@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import com.javaboard.service.board.skin.SkinFields;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -43,6 +44,8 @@ import java.util.stream.Stream;
 public class ArticleQueryService {
 
     private static final Sort LIST_ORDER = Sort.by("threadNo", "replyPath");
+    private static final Comparator<Article> NEWEST_FIRST = Comparator.comparing(Article::getCreatedAt)
+            .thenComparing(Article::getId).reversed();
 
     private final ArticleRepository articles;
     private final ArticleBodyRenderer bodyRenderer;
@@ -139,13 +142,14 @@ public class ArticleQueryService {
                 article.isSecret(), skinFields.shown(board, article.getExtras()), author.key());
     }
 
-    /** The newest posts of the given boards, at most {@code limit}. */
+    /** The newest posts of the given boards, at most {@code limit}: each board's newest, merged. */
     @Transactional(readOnly = true)
     public List<RecentArticle> recent(List<Long> boardIds, int limit) {
         if (boardIds.isEmpty()) {
             return List.of();
         }
-        var found = articles.findRecent(boardIds, PageRequest.of(0, limit));
+        var found = boardIds.stream().flatMap(id -> articles.findRecent(id, PageRequest.of(0, limit)).stream())
+                .sorted(NEWEST_FIRST).limit(limit).toList();
         var shown = new Shown(found, null);
         return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
                 article.getBoard().getName(), row(article, null, shown, article.getBoard().getNewMark()))).toList();
@@ -159,7 +163,7 @@ public class ArticleQueryService {
     public Map<Long, List<ArticleRow>> recentPerBoard(Map<Long, Integer> limits) {
         var perBoard = new java.util.LinkedHashMap<Long, List<Article>>();
         limits.forEach((boardId, limit) -> perBoard.put(boardId,
-                articles.findRecent(List.of(boardId), PageRequest.of(0, limit))));
+                articles.findRecent(boardId, PageRequest.of(0, limit))));
         var shown = new Shown(perBoard.values().stream().flatMap(List::stream).toList(), null);
         var rows = new java.util.LinkedHashMap<Long, List<ArticleRow>>();
         perBoard.forEach((boardId, found) -> rows.put(boardId, found.stream()

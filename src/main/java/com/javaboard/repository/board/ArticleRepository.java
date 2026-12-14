@@ -50,10 +50,14 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "or (a.threadNo = :threadNo and a.replyPath < :replyPath)) order by a.threadNo desc, a.replyPath desc")
     List<Article> findBefore(Board board, Long threadNo, String replyPath, Pageable limit);
 
-    /** The newest posts of some boards, with their board; never those of boards that list only one's own posts. */
-    @Query("select a from Article a join fetch a.board where a.board.id in :boardIds "
+    /**
+     * The newest posts of one board, with their board; none on a board that lists only one's own posts. One board at a
+     * time, so PostgreSQL reads its partition's newest index entries; for several boards at once it sorted all their
+     * posts (load test: 0.1~0.5 s for 300,000 posts on every home page after a new post).
+     */
+    @Query("select a from Article a join fetch a.board where a.board.id = :boardId "
             + "and a.board.listScope = com.javaboard.domain.board.ListScope.ALL order by a.createdAt desc, a.id desc")
-    List<Article> findRecent(List<Long> boardIds, Pageable limit);
+    List<Article> findRecent(Long boardId, Pageable limit);
 
     @Modifying
     @Query("update Article a set a.viewCount = a.viewCount + :count where a.id = :id")
