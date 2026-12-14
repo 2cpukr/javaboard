@@ -1,8 +1,11 @@
 "use strict";
 
 // The reports page: the reasons box is saved through PUT ../api/admin/reports/reasons and then shows the list as
-// stored (trimmed, repeats and "기타" left out) with its count.
+// stored (trimmed, repeats and "기타" left out) with its count. Each report's status is saved through
+// PUT ../api/admin/reports/{id}/status (every report of the same post or comment changes), then the list reloads.
 const request = window.adminApi.client("../api/admin/reports/reasons");
+const reportsApi = window.adminApi.client("../api/admin/reports");
+const statusErrors = document.querySelector("#status-errors");
 const form = document.querySelector("#reasons-form");
 const box = form.elements.reasons;
 const count = document.querySelector("#reason-count");
@@ -28,4 +31,21 @@ form.addEventListener("submit", async event => {
     } finally {
         save.disabled = false;
     }
+});
+
+document.querySelectorAll(".report-row").forEach(row => {
+    const select = row.querySelector(".report-status-select");
+    const button = row.querySelector(".report-status-save");
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        statusErrors.replaceChildren();
+        statusErrors.hidden = true;
+        try {
+            const saved = await reportsApi(`${row.dataset.id}/status`, { method: "PUT", json: { status: select.value } });
+            window.adminNotice.reloadWith(`신고 ${saved.reports}건을 '${saved.statusLabel}'(으)로 바꿨습니다.`);
+        } catch (error) {
+            window.adminApi.showErrors(statusErrors, error);
+            button.disabled = false;
+        }
+    });
 });

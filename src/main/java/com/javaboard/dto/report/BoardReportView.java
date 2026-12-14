@@ -10,7 +10,12 @@ package com.javaboard.dto.report;
  * @param reason      the reason picked, or "기타"
  * @param detail      what the member typed, or {@code null}
  * @param targetCount how many reports its post or comment has
+ * @param status      its {@code ReportStatus} name (OPEN, DONE, NO_ACTION, ON_HOLD)
+ * @param statusLabel "미처리", "처리 완료", "조치 불필요" or "보류"
+ * @param handler     who set the status last, or {@code null} if nobody has
+ * @param handledAt   when, or {@code null}
  */
 public record BoardReportView(Long id, String reportedAt, String board, String target, String link, String summary,
-                              String author, String reporter, String reason, String detail, long targetCount) {
+                              String author, String reporter, String reason, String detail, long targetCount,
+                              String status, String statusLabel, String handler, String handledAt) {
 }

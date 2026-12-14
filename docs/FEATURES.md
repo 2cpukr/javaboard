@@ -456,7 +456,11 @@
 - 켠 게시판(`Board.isReportable`)은 남의 글·댓글에 "신고"를 보입니다(비로그인은 로그인으로; 신고 화면은 로그인 회원만, 관리자 계정 제외). READ가 있는 회원이 대상마다 한 번(UNIQUE `target_type`+`target_id`+`reporter_id`; 다시 열면 "이미 신고한 게시글입니다."), 자기 것은 403.
 - 사유: 설정 `report.reasons`(한 줄 하나, 최대 20개·50자, 기본 스팸·광고, 욕설·비방, 음란·선정적인 내용, 개인정보 노출, 불법 정보, 도배; `ReportReasons`, `ReportReasonAdminService`가 `PUT /api/admin/reports/reasons`로 저장, `SITE_SETTING_UPDATE`) 중 하나 또는 "기타"(NULL로 저장, 내용 필수), 내용 선택(500자).
 - 신고는 그때의 사유 문구, 대상 작성자, 제목이나 본문 앞부분(`target_summary`)을 복사하고 글·댓글에 FK가 없어 지워져도 남습니다. 완전 삭제된 회원은 `reporter_id`/`target_author_id`를 NULL로(`BoardReportMemberCleaner`).
-- 신고만으로 글을 숨기지 않습니다. 관리자는 목록만 봅니다(최신순, 게시판 필터, 있으면 링크·없으면 "(삭제됨)", 대상별 "신고 N건"; `BoardReportQueryService`). 감사 없음(테이블이 기록).
+- 신고만으로 글을 숨기지 않습니다. 목록은 최신순, 게시판 필터, 있으면 링크·없으면 "(삭제됨)", 대상별 "신고 N건"(`BoardReportQueryService`). 신고 접수는 감사 없음(테이블이 기록).
+- 처리 상태(V55 `board_reports.status`·`handled_by`·`handled_at`, `domain/board/ReportStatus`): OPEN 미처리(기본), DONE 처리 완료, NO_ACTION 조치 불필요, ON_HOLD 보류. 상태를 바꾸면 **같은 글·댓글(`target_type`+`target_id`)의 신고가 모두** 함께 바뀌고 처리자·시각이 남습니다(`ReportHandlingService`, `BoardReportRepository.setStatus`). 그 뒤 새로 들어온 신고는 미처리로 시작해 다시 보게 합니다. 상태만 기록하고 글 숨기기·삭제는 따로 합니다.
+- 목록 거르기 `?status=open|done|no_action|on_hold|all`(`dto/report/ReportStatusFilter`, 없거나 모르는 값은 open — 기본 미처리), 상태별 건수 탭(`statusCounts`).
+- 관리자(메뉴 `reports`): `/admin/reports`에서 행마다 상태 선택 → `PUT /api/admin/reports/{id}/status {status}`(`ReportStatusAdminController`, 응답 status·statusLabel·reports 바뀐 수), 감사 `REPORT_STATUS_UPDATE`(관리자 로그). 처리자 이름은 프로필 없으면 "관리자".
+- 게시판 관리자(그 게시판 MANAGE, 사이트 관리자 계정 포함): 목록 머리의 "신고 관리 n"(미처리 수, 신고 사용 게시판만) → `/boards/{code}/reports`(`ReportHandlingController`, `board/reports.html`, 로그인 필요 `SecurityConfig`), `POST /boards/{code}/reports/{id}/status`(status, 돌아갈 list·page). 그 게시판 신고만 보이고 다른 게시판 신고 id는 404, MANAGE 없으면 403. 감사 `REPORT_HANDLE`(게시판 로그). 완전 삭제된 처리자는 `handled_by` NULL(`BoardReportMemberCleaner`). 앱 API에는 처리 기능 없음(신고 접수만).
 
 ### 투표 (Polls)
 - V20 `polls`/`poll_options`/`poll_votes`/`poll_vote_options`, `boards.use_poll`(`Board.allowsPolls`, 기본 끔, 끄면 새 투표만 막음); `domain|repository|dto|service/poll`, `PollController`, `board/poll.html` + `fragments/poll :: panel`.

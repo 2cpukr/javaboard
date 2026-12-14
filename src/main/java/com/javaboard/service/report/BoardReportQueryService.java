@@ -2,6 +2,7 @@ package com.javaboard.service.report;
 
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.BoardReport;
+import com.javaboard.domain.board.ReportStatus;
 import com.javaboard.domain.board.ReportTarget;
 import com.javaboard.dto.board.BoardAdminView;
 import com.javaboard.dto.report.BoardReportView;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.javaboard.dto.board.PostLinks;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -29,7 +31,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * The reports list for administrators, newest first, of all boards or one: each with a link to what was reported
+ * The reports list for administrators (and for a board's managers, their board only), newest first, of all boards or
+ * one and of one status or all: each with a link to what was reported
  * while it exists, its author and reporter, and how many reports the same post or comment has. A page costs a fixed
  * number of queries (boards, live posts, live comments, names, counts), never one per row.
  */
@@ -66,10 +69,14 @@ public class BoardReportQueryService {
         return boards.findAll();
     }
 
-    /** One page (1-based) of reports, of one board or all ({@code boardId} null). */
+    /**
+     * One page (1-based) of reports, of one board or all ({@code boardId} null), of one status or all ({@code status}
+     * null).
+     */
     @Transactional(readOnly = true)
-    public Page<BoardReportView> page(Long boardId, int page) {
-        var rows = reports.page(boardId, PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize(), NEWEST_FIRST));
+    public Page<BoardReportView> page(Long boardId, ReportStatus status, int page) {
+        var rows = reports.page(boardId, status,
+                PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize(), NEWEST_FIRST));
         var list = rows.getContent();
         Map<Long, BoardAdminView> boardsById = boards().stream()
                 .collect(Collectors.toMap(BoardAdminView::id, Function.identity()));
@@ -78,8 +85,8 @@ public class BoardReportQueryService {
         Set<Long> liveComments = new HashSet<>();
         comments.findAllById(ids(list, ReportTarget.COMMENT)).stream().filter(comment -> !comment.isDeleted())
                 .map(ArticleComment::getId).forEach(liveComments::add);
-        var people = names.of(list.stream().flatMap(report -> Stream.of(report.getReporterId(), report.getTargetAuthorId()))
-                .toList());
+        var people = names.of(list.stream().flatMap(report -> Stream.of(report.getReporterId(), report.getTargetAuthorId(),
+                report.getHandledBy())).toList());
         var counts = new HashMap<String, Long>();
         if (!list.isEmpty()) {
             for (var row : reports.countByTargets(list.stream().map(BoardReport::getTargetId).distinct().toList())) {
@@ -96,8 +103,30 @@ public class BoardReportQueryService {
                     MemberDisplayNames.nameOf(people, report.getTargetAuthorId()),
                     MemberDisplayNames.nameOf(people, report.getReporterId()),
                     report.getReason() == null ? ReportReasons.OTHER : report.getReason(), report.getDetail(),
-                    counts.getOrDefault(report.getTargetType() + ":" + report.getTargetId(), 1L));
+                    counts.getOrDefault(report.getTargetType() + ":" + report.getTargetId(), 1L),
+                    report.getStatus().name(), report.getStatus().label(),
+                    report.getHandledBy() == null ? null : MemberDisplayNames.nameOf(people, report.getHandledBy()),
+                    report.getHandledAt() == null ? null : displayTime.format(report.getHandledAt()));
         });
+    }
+
+    /** How many reports of each status (every status, 0 included), of one board or all ({@code boardId} null). */
+    @Transactional(readOnly = true)
+    public Map<ReportStatus, Long> statusCounts(Long boardId) {
+        var counts = new EnumMap<ReportStatus, Long>(ReportStatus.class);
+        for (var status : ReportStatus.values()) {
+            counts.put(status, 0L);
+        }
+        for (var row : reports.countByStatus(boardId)) {
+            counts.put((ReportStatus) row[0], ((Number) row[1]).longValue());
+        }
+        return counts;
+    }
+
+    /** How many reports of a board nobody has handled yet (the link on the board for its managers). */
+    @Transactional(readOnly = true)
+    public long openCount(Long boardId) {
+        return reports.countByBoardIdAndStatus(boardId, ReportStatus.OPEN);
     }
 
     private static List<Long> ids(List<BoardReport> reports, ReportTarget type) {

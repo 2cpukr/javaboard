@@ -9,12 +9,14 @@
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
-      th:with="listUrl=${boardId == null} ? '/admin/reports' : '/admin/reports?board=' + ${boardId}">
+      th:with="boardQuery=${boardId == null} ? '' : '&board=' + ${boardId},
+               listUrl='/admin/reports?status=' + ${filter.code()} + ${boardQuery}">
     <div class="mx-auto max-w-6xl space-y-6">
         <header>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">신고 관리</h1>
             <p class="mt-1 text-sm text-slate-500">신고를 쓰는 게시판(게시판 관리에서 "신고 사용")에서 회원이 글·댓글을 신고한 내역입니다.
-                신고만으로 글이 숨겨지지는 않으며, 필요하면 글을 열어 직접 처리하세요.</p>
+                신고만으로 글이 숨겨지지는 않으며, 필요하면 글을 열어 직접 처리한 뒤 처리 상태를 바꾸세요.
+                같은 글·댓글에 대한 신고는 모두 함께 바뀝니다. 게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.</p>
         </header>
 
         <!--/* The reasons members pick from (site setting report.reasons); reports.js saves them through PUT /api/admin/reports/reasons. */-->
@@ -45,8 +47,23 @@
                         <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
                     </p>
                 </div>
-                <form th:replace="~{admin/stats :: boardFilter('/admin/reports', 'report-board', ${boards}, ${boardId})}"></form>
+                <form th:replace="~{admin/stats :: boardFilterKeeping('/admin/reports', 'report-board', ${boards}, ${boardId}, 'status', ${filter.code()})}"></form>
             </div>
+            <!--/* Status tabs: 미처리 first (the default), then the others and 전체, each with its count on the board chosen. */-->
+            <nav id="report-status-tabs" class="flex flex-wrap gap-2 border-b border-slate-200 px-5 py-3" aria-label="처리 상태">
+                <a th:each="status : ${statuses}" th:href="@{'/admin/reports?status=' + ${#strings.toLowerCase(status.name())} + ${boardQuery}}"
+                   th:aria-current="${filter.shows(status)} ? 'page' : null"
+                   th:classappend="${filter.shows(status)} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="report-status-tab inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium"
+                   th:attr="data-status=${status.name()}">
+                    <span th:text="${status.label()}">미처리</span>
+                    <span class="tabular-nums" th:text="${statusCounts.get(status)}">0</span>
+                </a>
+                <a th:href="@{'/admin/reports?status=all' + ${boardQuery}}"
+                   th:aria-current="${filter.status() == null} ? 'page' : null"
+                   th:classappend="${filter.status() == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                   class="report-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" data-status="ALL">전체</a>
+            </nav>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="신고 내역 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -56,6 +73,7 @@
                         <th scope="col" class="px-4 py-3">신고된 글 · 댓글</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">항목 · 사유</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">신고자</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">처리 상태</th>
                     </tr>
                     </thead>
                     <tbody id="reports" class="divide-y divide-slate-100">
@@ -79,18 +97,34 @@
                             <p th:if="${report.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-xs text-slate-600" th:text="${report.detail()}">사유</p>
                         </td>
                         <td class="report-reporter whitespace-nowrap px-4 py-3 text-slate-700" th:text="${report.reporter()}">회원</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <span class="report-status font-medium" th:text="${report.statusLabel()}"
+                                  th:classappend="${report.status() == 'OPEN'} ? 'text-rose-700' : 'text-slate-700'">미처리</span>
+                            <span th:if="${report.handledAt()}" class="report-handled mt-0.5 block text-xs text-slate-500"
+                                  th:text="|${report.handler()} · ${report.handledAt()}|">관리자 · 2026-01-01 00:00:00</span>
+                            <!--/* reports.js sends the choice to PUT /api/admin/reports/{id}/status and reloads the list. */-->
+                            <div class="mt-1.5 flex items-center gap-1.5">
+                                <label class="sr-only" th:for="|status-${report.id()}|">처리 상태 바꾸기</label>
+                                <select th:id="|status-${report.id()}|" class="report-status-select rounded-md border border-slate-300 px-2 py-1 text-xs">
+                                    <option th:each="status : ${statuses}" th:value="${status.name()}" th:text="${status.label()}"
+                                            th:selected="${status.name() == report.status()}">미처리</option>
+                                </select>
+                                <button type="button" class="report-status-save rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">저장</button>
+                            </div>
+                        </td>
                     </tr>
                     <tr th:if="${reports.content.isEmpty()}">
-                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">신고 내역이 없습니다.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">신고 내역이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
+            <div th:replace="~{admin/dialogs :: errors('status-errors')}"></div>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
         </section>
-        <noscript><p class="text-sm text-red-700">신고 항목을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
+        <noscript><p class="text-sm text-red-700">신고 항목을 저장하거나 처리 상태를 바꾸려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>
 </body>

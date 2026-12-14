@@ -933,6 +933,33 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aReportStatusIsSavedForEveryReportOfItsPost() {
+        jdbc.update("INSERT INTO board_reports (board_id, article_id, target_type, target_id, target_summary, reason, "
+                + "created_at, status) VALUES (987001, 987002, 'ARTICLE', 987002, '브라우저 신고 글', '도배', ?, 'OPEN'), "
+                + "(987001, 987002, 'ARTICLE', 987002, '브라우저 신고 글', '스팸·광고', ?, 'OPEN')",
+                java.sql.Timestamp.from(java.time.Instant.now()), java.sql.Timestamp.from(java.time.Instant.now()));
+        try {
+            page.navigate("/admin/reports");
+            var row = page.locator("tr.report-row:has-text('브라우저 신고 글')").first();
+            assertThat(row.locator(".report-status")).hasText("미처리");
+            assertThat(page.locator(".report-status-tab[data-status=OPEN]")).hasAttribute("aria-current", "page");
+            row.locator(".report-status-select").selectOption("NO_ACTION");
+            row.locator(".report-status-save").click();
+            expectNotice("신고 2건을 '조치 불필요'(으)로 바꿨습니다.");
+            assertThat(page.locator("#reports")).not().containsText("브라우저 신고 글");
+
+            page.locator(".report-status-tab[data-status=NO_ACTION]").click();
+            var handled = page.locator("tr.report-row:has-text('브라우저 신고 글')");
+            assertThat(handled).hasCount(2);
+            assertThat(handled.first().locator(".report-handled")).containsText(" · ");
+            screenshot("admin-reports-handled");
+            expectNoSidewaysScroll("admin-reports-handled");
+        } finally {
+            jdbc.update("DELETE FROM board_reports WHERE board_id = 987001");
+        }
+    }
+
+    @Test
     void anIpRangeIsBlockedChangedAndRemovedThroughItsDialogs() {
         page.navigate("/admin/dashboard");
         page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/ip-blocks']").click();

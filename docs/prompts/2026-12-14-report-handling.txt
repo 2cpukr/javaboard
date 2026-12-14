@@ -1,0 +1,48 @@
+신고 처리 기능을 넣어줘. 해당 게시판의 관리자와 메뉴 권한이 있는 관리자가 처리할 수 있게. gpt의 조언 참조해서 수정해줘
+(GPT 조언 ⑩: 상태는 미처리 / 처리 완료 / 조치 불필요 / 보류. 누가·언제·어떤 상태로 처리했는지 남기고, 목록은 상태별로 거르며 기본은 미처리. 같은 대상의 신고를 함께 처리할지 정하고 기록.)
+
+사용자 결정:
+- 처리할 수 있는 사람: "신고 관리" 메뉴 권한이 있는 관리자(모든 게시판), 그 게시판의 관리자(MANAGE 권한 회원, 자기 게시판만)
+- 상태: 미처리(기본), 처리 완료, 조치 불필요, 보류 (GPT 조언대로)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 같은 글·댓글의 신고는 함께 처리: 상태를 바꾸면 그 대상(target_type+target_id)의 신고가 모두 같은 상태·처리자·시각이 됩니다(UPDATE 한 번). 처리 뒤 새로 들어온 신고는 미처리로 시작해 다시 보게 합니다.
+- 상태만 기록하고 글 숨기기·삭제는 지금처럼 글을 열어 따로 합니다.
+- 스키마 변경이 필요해 새 마이그레이션 V55를 더했습니다(기존 표에 칸 추가).
+
+변경 내용
+- V55: board_reports.status(OPEN·DONE·NO_ACTION·ON_HOLD, 기본 OPEN, CHECK), handled_by(FK users, NULL 허용), handled_at, 인덱스 (status, created_at), (board_id, status, created_at), (target_type, target_id), handled_by.
+- 관리자 /admin/reports: 상태 탭(미처리 기본·처리 완료·조치 불필요·보류·전체, 건수), "처리 상태" 칸(상태, 처리자 · 시각, 상태 선택 + 저장), 게시판 필터와 페이지가 상태를 유지. API PUT /api/admin/reports/{id}/status {status} → {status, statusLabel, reports}. 감사 REPORT_STATUS_UPDATE(관리자 로그).
+- 게시판 관리자: 게시판 목록 머리에 "신고 관리 n"(미처리 수, 신고 사용 게시판에서 MANAGE만), /boards/{code}/reports(그 게시판 신고만, 같은 상태 탭, 휴대폰은 카드), POST /boards/{code}/reports/{id}/status. 다른 게시판 신고 id는 404, MANAGE 없으면 403, 비로그인은 로그인으로. 감사 REPORT_HANDLE(게시판 로그).
+- 회원 완전 삭제 때 handled_by를 NULL로(상태는 남음).
+- 앱 API 변경 없음(앱은 신고 접수만).
+
+재사용한 공통 코드
+- BoardReportQueryService(목록·이름·링크, 게시판 관리자 화면도 같은 목록), AdminListPage(쪽 번호), fragments/board :: pagination, admin/stats :: boardFilterKeeping, BoardAccess.require, AuditRecorder, adminApi.client·adminNotice.reloadWith.
+
+새로 분리한 공통 코드
+- domain/board/ReportStatus, dto/report/ReportStatusFilter(?status= 해석·주소), service/report/ReportHandlingService(관리자·게시판 관리자 공통 처리).
+
+변경 파일
+- src/main/resources/db/migration/V55__Report_status.sql
+- domain/board/ReportStatus.java, BoardReport.java; domain/audit/AuditAction.java; controller/admin/audit/AuditActionBadges.java
+- repository/board/BoardReportRepository.java; service/report/BoardReportQueryService.java, ReportHandlingService.java, BoardReportMemberCleaner.java
+- dto/report/BoardReportView.java, ReportStatusFilter.java, ReportStatusRequest.java
+- controller/admin/report/ReportPageAdminController.java, ReportStatusAdminController.java; controller/board/ReportHandlingController.java; config/SecurityConfig.java
+- templates/admin/reports.html, board/reports.html, board/list.html; static/admin/reports-ui/reports.js; admin.css·site.css(다시 만듦)
+- 테스트: ReportHandlingTest(새), V11SplitAuditLogsTest, AdminScreensBrowserTest
+- 문서: docs/FEATURES.md, docs/DB_DESIGN.md, docs/COMMON_CODE.md, FAQ.md, DEVELOPMENT.md, manual/boards.md, manual/assets/images/reports.png
+
+테스트 (Java 25가 없어 build.gradle을 임시로 21 + --enable-preview로 바꿔 돌리고 되돌림)
+- ReportHandlingTest 3 PASS, BoardReportTest 6 PASS, V11SplitAuditLogsTest 1 PASS, MemberDataCleanerCoverageTest 1 PASS, FlywayMigrationTest 5 PASS, AdminMenuPermissionTest 7 PASS, TemplateContentSecurityPolicyTest 3 PASS, TemplateLanguageTest 1 PASS
+- PostgresFlywayMigrationTest 13 PASS(컨테이너의 PostgreSQL 16)
+- 전체 테스트 767개 PASS
+- 브라우저: AdminScreensBrowserTest 30개 중 29 PASS(새 aReportStatusIsSavedForEveryReportOfItsPost 포함), BoardScreensBrowserTest 8 PASS. 실패 1개(banners…)는 이 컨테이너에서 처음 여는 관리자 화면에 404 자원 하나가 콘솔에 찍히는 문제로, 신고와 무관(단독 실행하면 다른 첫 테스트가 같은 이유로 실패).
+- 매뉴얼 사진: scripts/manual-screenshots.sh와 같은 방법으로 찍고 reports.png만 반영(나머지 사진은 글꼴 차이로 바뀌어 되돌림).
+
+남은 일·확인하지 못한 것
+- 게시판 관리자 신고 화면 브라우저 테스트(폼 화면이라 웹 테스트로 확인)
+- 매뉴얼 예시 데이터에 신고가 없어 사진의 표가 비어 있음
+- 처리 상태 알림(신고자에게 결과 알림)은 하지 않음
