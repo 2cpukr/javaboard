@@ -25,7 +25,7 @@
 - 웹편집기(V23): `editor_images`, `boards.content_editor`·`editor_image_max_kb`, `articles.content_format`·`content_doc`
 - 새 글 표시(V24): `boards.new_mark_hours`
 - 게시판 스킨(V33): `boards.skin`, 최신글 스킨(V36): `boards.latest_skin`
-- 검색(V34·V35): `search_logs.search_field` 값 확장, PostgreSQL pg_trgm 인덱스
+- 검색(V34·V35·V56): `search_logs.search_field` 값 확장, PostgreSQL pg_trgm 인덱스, pg_bigm이 있으면 pg_bigm 인덱스로 교체
 - 파티셔닝(V25 공통, V26 PostgreSQL 전용): 글에 딸린 행의 `board_id`(댓글·추천·첨부·투표), 게시판별·월별 파티션 — 아래 "DB 생성 규칙: 파티셔닝"
 - 신고(V17): `board_reports`, `boards.use_report`
 - 추천·비추천(V16): `article_votes`, `boards.use_recommend`·`use_disrecommend`·`show_votes_in_list`, `articles.recommend_count`·`disrecommend_count`
@@ -74,6 +74,7 @@
 - V33: 게시판 스킨. `boards.skin` VARCHAR(30) NOT NULL DEFAULT 'basic'(코드의 `BoardSkin` id, 기존 게시판은 모두 basic; 없는 값은 앱이 기본 스킨으로 보임)
 - V34: 검색 대상 확장. `search_logs`의 CHECK `ck_search_logs_field`를 `ALL`(제목+내용+댓글)·`TITLE_CONTENT`·`TITLE`·`CONTENT`·`COMMENT`·`AUTHOR`·`SITE`(사이트 전체 검색, `board_id` 0)로
 - V35(`db/vendor/postgresql`, PostgreSQL만): `CREATE EXTENSION IF NOT EXISTS pg_trgm`(PostgreSQL 13+ 신뢰 확장이라 DB 소유자가 만들 수 있음), GIN 인덱스 `idx_articles_title_trgm`(`lower(title)`)·`idx_articles_content_trgm`(`lower(content)`)·`idx_article_comments_content_trgm`(`lower(content)`), 연산자 클래스는 확장이 있는 스키마로 지정. 파티션 부모에 만들어 게시판 파티션 모두(이후 생기는 것 포함)에 적용. 검색 SQL은 표준 `LIKE`라 다른 DB에서도 동작(인덱스만 없음)
+- V56(`db/vendor/postgresql`, PostgreSQL만): `pg_bigm` 확장이 이미 있거나 만들 수 있으면(슈퍼유저) GIN 인덱스 `idx_articles_title_bigm`·`idx_articles_content_bigm`·`idx_article_comments_content_bigm`(`lower(...)` `gin_bigm_ops`)을 만들고 V35의 `*_trgm` 인덱스를 지움. 확장이 없으면 NOTICE만 내고 바꾸지 않음. `IF NOT EXISTS`라 다시 실행해도 됨(나중에 설치하면 `scripts/search-bigram-indexes.sql`이 이 파일을 실행)
 - V36: 최신글 스킨. `boards.latest_skin` VARCHAR(30) NOT NULL DEFAULT 'basic'(코드의 `LatestSkin` id, 기존 게시판은 모두 basic; 없는 값은 앱이 기본 최신글 스킨으로 보임)
 - V37: 출석체크. `attendance_checks`(`id` IDENTITY, `user_id` FK `fk_attendance_checks_user`, `check_date` DATE(저장 시간대 날짜), `greeting` VARCHAR(200), `typed_length`·`drawn_length`·`random_points`·`multiplier`·`arrival_rank`·`arrival_bonus`·`streak_days`·`streak_bonus`·`points` INT, `created_at`, `deleted_at` NULL(지운 덕담, 행은 남겨 그날 다시 출석할 수 없게 함)). 유일 `uq_attendance_checks_user_date (user_id, check_date)`(하루 한 번)·`uq_attendance_checks_date_rank (check_date, arrival_rank)`(선착순 순번), 인덱스 `idx_attendance_checks_date (check_date, deleted_at)`
 - V38: 스크랩. `boards.use_scrap` BOOLEAN NOT NULL DEFAULT FALSE(기존 게시판은 모두 꺼짐). `article_scraps`(`id` IDENTITY, `user_id` FK `fk_article_scraps_user`, `board_id`·`article_id` — 글 FK `fk_article_scraps_article (article_id, board_id)` → `articles (id, board_id)`, `created_at` = 스크랩한 때). 유일 `uq_article_scraps_user_article (user_id, article_id)`, 인덱스 `idx_article_scraps_user (user_id, created_at)`(마이페이지)·`idx_article_scraps_article (article_id, board_id)`(글 삭제). 회원별로 읽으므로 파티션하지 않음. 글을 지우면 그 스크랩도 앱이 지우고, 회원 완전 삭제 때 그 회원의 스크랩을 지움
@@ -134,5 +135,5 @@
 - 인덱스 구문: 최상위 `CREATE INDEX IF NOT EXISTS` 문법 차이 확인. 인덱스 삭제는 PostgreSQL `DROP INDEX 이름`(V6), MySQL/MariaDB `DROP INDEX 이름 ON 테이블`
 - CHECK 제약 바꾸기(V8 `DROP CONSTRAINT`): MySQL 8.0.19+는 같은 문법, MariaDB는 `DROP CONSTRAINT`(10.2.1+)
 - CHECK 제약(V7): MySQL 8.0.16+·MariaDB 10.2+에서 동작. V7의 `CAST(a.id AS VARCHAR(100))`은 MySQL에서 `CAST(a.id AS CHAR)`로 바꿔야 함
-- 파티셔닝(V26, V30, V48)과 검색용 `pg_trgm` 확장·인덱스(V35)는 PostgreSQL 전용(`db/vendor/postgresql`). MySQL/MariaDB용은 파티션 없이(또는 외래 키 없이) 따로 쓰고, 검색 인덱스는 그 DB의 방식(예: FULLTEXT)으로 대체해야 함
+- 파티셔닝(V26, V30, V48)과 검색용 `pg_trgm`·`pg_bigm` 확장·인덱스(V35, V56)는 PostgreSQL 전용(`db/vendor/postgresql`). MySQL/MariaDB용은 파티션 없이(또는 외래 키 없이) 따로 쓰고, 검색 인덱스는 그 DB의 방식(예: FULLTEXT)으로 대체해야 함
 - DB 고유 문법(`ON CONFLICT`, 트리거 등) 사용 지양

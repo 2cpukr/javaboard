@@ -349,6 +349,29 @@ class PostgresFlywayMigrationTest {
         jdbcTemplate.update("delete from board_groups where id = ?", group);
     }
 
+    /** The plan of the search query shape (TextMatch) for this pattern, sequential scans turned off. */
+    private String explain(String pattern) {
+        return jdbcTemplate.execute((org.springframework.jdbc.core.ConnectionCallback<String>) connection -> {
+            try (var statement = connection.createStatement()) {
+                statement.execute("SET enable_seqscan = off");
+            }
+            try (var explain = connection.prepareStatement("EXPLAIN select id from articles where lower(title) like ? escape '\\'")) {
+                explain.setString(1, pattern);
+                var lines = new StringBuilder();
+                try (var rows = explain.executeQuery()) {
+                    while (rows.next()) {
+                        lines.append(rows.getString(1)).append('\n');
+                    }
+                }
+                return lines.toString();
+            } finally {
+                try (var statement = connection.createStatement()) {
+                    statement.execute("RESET enable_seqscan");
+                }
+            }
+        });
+    }
+
     @Test
     void v44GivesEveryPostPartitionTheSkinsSpareColumns() {
         var group = jdbcTemplate.queryForObject("insert into board_groups (code, name, created_at, updated_at) "
@@ -401,9 +424,15 @@ class PostgresFlywayMigrationTest {
     @Test
     void v35SearchesPostsAndCommentsThroughTrigramIndexes() {
         assertThat(constraint("ck_search_logs_field")).as("V34").contains("'ALL'", "'COMMENT'", "'SITE'");
-        for (var index : new String[]{"idx_articles_title_trgm", "idx_articles_content_trgm", "idx_article_comments_content_trgm"}) {
+        // V56 puts pg_bigm indexes in place of the pg_trgm ones where pg_bigm is installed (and the test user may
+        // create it); elsewhere the pg_trgm ones stay.
+        var kind = jdbcTemplate.queryForObject("select count(*) from pg_extension where extname = 'pg_bigm'",
+                Integer.class) > 0 ? "bigm" : "trgm";
+        for (var index : new String[]{"idx_articles_title_", "idx_articles_content_", "idx_article_comments_content_"}) {
             assertThat(jdbcTemplate.queryForObject("select indexdef from pg_indexes where schemaname = ? and indexname = ?",
-                    String.class, SCHEMA, index)).as(index).contains("USING gin", "lower(", "gin_trgm_ops");
+                    String.class, SCHEMA, index + kind)).as(index + kind).contains("USING gin", "lower(", "gin_" + kind + "_ops");
+            assertThat(jdbcTemplate.queryForObject("select count(*) from pg_indexes where schemaname = ? and indexname = ?",
+                    Integer.class, SCHEMA, index + (kind.equals("bigm") ? "trgm" : "bigm"))).as("only one kind").isZero();
         }
         var group = jdbcTemplate.queryForObject("insert into board_groups (code, name, created_at, updated_at) "
                 + "values ('pg_trgm', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class);
@@ -413,26 +442,11 @@ class PostgresFlywayMigrationTest {
         jdbcTemplate.update("insert into articles (board_id, thread_no, title, content, created_at, updated_at) "
                 + "values (?, 0, 'Searchable Postgres 게시판', 'c', LOCALTIMESTAMP, LOCALTIMESTAMP)", board);
         // The query shape Hibernate sends for a search word (TextMatch): a new board partition has the index too.
-        var plan = jdbcTemplate.execute((org.springframework.jdbc.core.ConnectionCallback<String>) connection -> {
-            try (var statement = connection.createStatement()) {
-                statement.execute("SET enable_seqscan = off");
-            }
-            try (var explain = connection.prepareStatement("EXPLAIN select id from articles where lower(title) like ? escape '\\'")) {
-                explain.setString(1, "%postgres%");
-                var lines = new StringBuilder();
-                try (var rows = explain.executeQuery()) {
-                    while (rows.next()) {
-                        lines.append(rows.getString(1)).append('\n');
-                    }
-                }
-                return lines.toString();
-            } finally {
-                try (var statement = connection.createStatement()) {
-                    statement.execute("RESET enable_seqscan");
-                }
-            }
-        });
+        var plan = explain("%postgres%");
         assertThat(plan).contains("Bitmap Index Scan").contains("articles_b" + board).contains("lower");
+        if (kind.equals("bigm")) {
+            assertThat(explain("%게시%")).as("two letters use the pg_bigm index").contains("Bitmap Index Scan");
+        }
         assertThat(jdbcTemplate.queryForObject("select count(*) from articles where lower(title) like ? escape '\\'",
                 Integer.class, "%게시판%")).isEqualTo(1);
         var trgm = jdbcTemplate.queryForObject("select quote_ident(n.nspname) from pg_extension e join pg_namespace n "
