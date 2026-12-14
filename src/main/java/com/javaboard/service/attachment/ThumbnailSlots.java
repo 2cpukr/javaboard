@@ -20,8 +20,9 @@ import java.util.function.Supplier;
 /**
  * How many smaller copies of pictures (attachments, web editor images) this server makes at once: site setting
  * {@value #KEY} (0, the default, means the number of CPUs). An upload past the limit waits up to
- * {@code javaboard.attachment.thumbnail-wait} (30s) for a free slot, and is otherwise saved without a smaller copy
- * (the picture is shown as uploaded), so many large photos at once cannot use up the server's memory and CPUs.
+ * {@code javaboard.attachment.thumbnail-wait} (5s) for a free slot, and is otherwise saved without a smaller copy
+ * (shown as uploaded until {@link ThumbnailQueue} makes the copy), so many large photos at once cannot use up the
+ * server's memory and CPUs.
  */
 @Component
 public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
@@ -39,7 +40,7 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     public ThumbnailSlots(SiteSettingRepository settings,
                           @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl,
-                          @Value("${javaboard.attachment.thumbnail-wait:30s}") Duration wait) {
+                          @Value("${javaboard.attachment.thumbnail-wait:5s}") Duration wait) {
         this.setting = new CachedSetting<>(settings, KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
@@ -90,6 +91,26 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
         } finally {
             current.semaphore().release();
         }
+    }
+
+    /**
+     * Runs {@code work} only if a slot is free right now (for work that can wait, such as {@link ThumbnailQueue});
+     * {@code ran} is false when none was, and the work did not run.
+     */
+    public <T> Attempt<T> tryRun(Supplier<T> work) {
+        var current = current();
+        if (!current.semaphore().tryAcquire()) {
+            return new Attempt<>(false, null);
+        }
+        try {
+            return new Attempt<>(true, work.get());
+        } finally {
+            current.semaphore().release();
+        }
+    }
+
+    /** What {@link #tryRun} did: whether a slot was free, and what the work gave (null for nothing). */
+    public record Attempt<T>(boolean ran, T value) {
     }
 
     /** The slots for the current limit; a changed limit starts new slots (work running in the old ones finishes). */

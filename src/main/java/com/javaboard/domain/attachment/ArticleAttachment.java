@@ -55,7 +55,7 @@ public class ArticleAttachment {
     @Column(name = "image_height", updatable = false)
     private Integer imageHeight;
 
-    @Column(name = "thumbnail_name", updatable = false, length = 64)
+    @Column(name = "thumbnail_name", length = 64)
     private String thumbnailName;
 
     @Column(name = "download_count", nullable = false)

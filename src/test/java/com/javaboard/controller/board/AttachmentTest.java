@@ -14,6 +14,8 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attachment.AttachmentStore;
+import com.javaboard.service.attachment.ThumbnailQueue;
+import com.javaboard.service.attachment.ThumbnailSlots;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -32,6 +34,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +52,12 @@ class AttachmentTest extends BoardWebTest {
 
     @Autowired
     private AttachmentStore store;
+
+    @Autowired
+    private ThumbnailSlots slots;
+
+    @Autowired
+    private ThumbnailQueue thumbnailQueue;
 
     /** The store's folder (the configured one has a random part that differs on each lookup). */
     private Path uploadDir;
@@ -173,6 +183,53 @@ class AttachmentTest extends BoardWebTest {
         // A file of another post is not found through this one.
         long other = postWith(files, "다른 글", List.of(text("다른.txt", "x")));
         assertThat(fetch(reader, post(files, other) + "/files/" + ids.get(0)).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aPictureUploadedWhileTheServerIsBusyGetsItsSmallerCopyLater() throws Exception {
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = '1' WHERE setting_key = ?",
+                ThumbnailSlots.KEY)).isEqualTo(1);
+        var started = new CountDownLatch(1);
+        var finish = new CountDownLatch(1);
+        var busy = new Thread(() -> slots.run(() -> {
+            started.countDown();
+            try {
+                finish.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return "busy";
+        }));
+        long article;
+        try {
+            busy.start();
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            article = postWith(files, "바쁠 때 올린 사진", List.of(new Part("files", "바쁜.png", "image/png", png(400, 100))));
+            long fileId = fileIds(article).get(0);
+            assertThat(jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
+                    String.class, fileId)).as("no slot freed in time").isNull();
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs WHERE kind = 'ATTACHMENT' "
+                    + "AND file_id = ?", Integer.class, fileId)).isEqualTo(1);
+
+            // Still busy: the queue leaves the job for later.
+            thumbnailQueue.work();
+            assertThat(jdbcTemplate.queryForObject("SELECT attempts FROM thumbnail_jobs WHERE file_id = ?",
+                    Integer.class, fileId)).isZero();
+        } finally {
+            finish.countDown();
+            busy.join(5000);
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", ThumbnailSlots.KEY);
+        }
+        long fileId = fileIds(article).get(0);
+        thumbnailQueue.work();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs WHERE file_id = ?", Integer.class,
+                fileId)).isZero();
+        var thumbnail = jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
+                String.class, fileId);
+        assertThat(thumbnail).endsWith("-t");
+        assertThat(uploadDir.resolve(thumbnail.substring(0, 2)).resolve(thumbnail)).exists();
+        var image = fetch(member("att-reader"), post(files, article) + "/files/" + fileId + "/image");
+        assertThat(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth()).isEqualTo(200);
     }
 
     @Test

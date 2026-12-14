@@ -85,7 +85,7 @@ public class EditorContentService {
     public void onArticleCopied(ArticleCopiedEvent event) {
         var renumbered = new HashMap<Long, Long>();
         for (var image : images.findByArticleId(event.sourceId())) {
-            imageService.duplicate(image, event.target().getId(), event.copyId())
+            imageService.duplicate(image, event.target(), event.copyId())
                     .ifPresent(copy -> renumbered.put(image.getId(), copy.getId()));
         }
         var copy = articles.find(event.target(), event.copyId());
