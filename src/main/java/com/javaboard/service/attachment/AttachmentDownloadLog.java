@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.domain.attachment.AccessType;
 import com.javaboard.domain.attachment.ArticleAttachment;
@@ -11,8 +12,6 @@ import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.visitor.VisitorAgent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -34,7 +33,6 @@ public class AttachmentDownloadLog implements SiteSettingDefinitions {
     static final int DEFAULT_RETENTION_DAYS = 365;
     static final int MIN_RETENTION_DAYS = 1;
     static final int MAX_RETENTION_DAYS = 3650;
-    private static final Logger log = LoggerFactory.getLogger(AttachmentDownloadLog.class);
 
     private final AttachmentDownloadRepository downloads;
     private final NewTransaction transaction;
@@ -74,14 +72,11 @@ public class AttachmentDownloadLog implements SiteSettingDefinitions {
     }
 
     /** Deletes the rows older than the retention period. */
+    @JobLabel("오래된 다운로드 기록 지우기")
     @Scheduled(fixedDelayString = "${javaboard.attachment.cleanup-interval:6h}")
     public void removeOld() {
-        try {
-            var before = Instant.now().minus(Duration.ofDays(retentionDays()));
-            transaction.run(() -> downloads.deleteBefore(before));
-        } catch (RuntimeException e) {
-            log.warn("Could not remove old download history: {}", e.toString());
-        }
+        var before = Instant.now().minus(Duration.ofDays(retentionDays()));
+        transaction.run(() -> downloads.deleteBefore(before));
     }
 
     @TransactionalEventListener

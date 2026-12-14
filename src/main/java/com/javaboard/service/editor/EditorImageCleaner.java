@@ -1,5 +1,6 @@
 package com.javaboard.service.editor;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.board.BoardDeletingEvent;
 import org.springframework.context.event.EventListener;
@@ -28,6 +29,7 @@ public class EditorImageCleaner {
         this.imageService = imageService;
     }
 
+    @JobLabel("안 쓰는 편집기 이미지 지우기")
     @Scheduled(fixedDelayString = "${javaboard.editor.cleanup-interval:1h}")
     @Transactional
     public void removeLoose() {

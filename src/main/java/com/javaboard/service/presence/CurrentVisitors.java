@@ -1,5 +1,6 @@
 package com.javaboard.service.presence;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -129,15 +130,12 @@ public class CurrentVisitors implements SiteSettingDefinitions {
     }
 
     /** Forgets visitors outside the window, in the store and in this server's memory. */
+    @JobLabel("지난 현재 접속자 지우기")
     @Scheduled(fixedDelayString = "${javaboard.presence.cleanup-interval:60s}")
     public void removeExpired() {
         var before = Instant.now().minus(window());
         written.values().removeIf(at -> at.isBefore(before));
-        try {
-            store.removeBefore(before);
-        } catch (RuntimeException e) {
-            log.warn("Could not remove expired current visitors: {}", e.toString());
-        }
+        store.removeBefore(before);
     }
 
     @TransactionalEventListener

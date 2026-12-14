@@ -1,5 +1,9 @@
 package com.javaboard.service.search;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueActivity;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.search.DailySearchStat;
@@ -48,7 +52,7 @@ import java.util.Optional;
  * stops; a batch that fails is tried again the next time. A sudden stop loses the searches not yet written.
  */
 @Service
-public class BoardSearchLogs implements SiteSettingDefinitions {
+public class BoardSearchLogs implements SiteSettingDefinitions, MemoryQueue {
 
     public static final String RETENTION_KEY = "search.log_retention_days";
     /** The board id and field kept for a site search ({@code /search}); no board has id 0. */
@@ -72,6 +76,7 @@ public class BoardSearchLogs implements SiteSettingDefinitions {
     private final ConcurrentHashMap<StatKey, Long> people = new ConcurrentHashMap<>();
     private final boolean scheduled;
     private final AtomicLong dropped = new AtomicLong();
+    private final QueueActivity activity = new QueueActivity();
 
     /** A keyword of a day and board in {@code daily_search_stats}. */
     private record StatKey(LocalDate day, Long boardId, String keyword) {
@@ -159,6 +164,7 @@ public class BoardSearchLogs implements SiteSettingDefinitions {
         people.merge(new StatKey(today, boardId, keyword), 1L, Long::sum);
     }
 
+    @JobLabel("검색 기록·검색어 집계 쓰기")
     @Scheduled(fixedDelayString = "${javaboard.search.flush-interval:5s}",
             initialDelayString = "${javaboard.search.flush-interval:5s}")
     public void tick() {
@@ -172,16 +178,21 @@ public class BoardSearchLogs implements SiteSettingDefinitions {
     public synchronized void flush() {
         var lost = dropped.getAndSet(0);
         if (lost > 0) {
+            activity.dropped(lost);
             log.warn("{} searches were not recorded: the queue was full", lost);
         }
+        boolean failed = false;
         var batch = new ArrayList<SearchLog>(BATCH);
         while (queue.drainTo(batch, BATCH) > 0) {
             var rows = List.copyOf(batch);
             batch.clear();
             try {
                 transaction.run(() -> logs.saveAll(rows));
+                activity.wrote(rows.size());
             } catch (RuntimeException e) {
                 rows.forEach(queue::offer);
+                activity.failed(e);
+                failed = true;
                 log.warn("Could not record {} searches, kept for the next time: {}", rows.size(), e.toString());
                 break;
             }
@@ -201,23 +212,32 @@ public class BoardSearchLogs implements SiteSettingDefinitions {
                                 entry.getValue()),
                         entry -> new DailySearchStat(entry.getKey().day(), entry.getKey().boardId(),
                                 entry.getKey().keyword(), entry.getValue()));
+                activity.wrote(counts.size());
             } catch (RuntimeException e) {
                 counts.forEach(entry -> people.merge(entry.getKey(), entry.getValue(), Long::sum));
+                activity.failed(e);
+                failed = true;
                 log.warn("Could not write {} search keyword counts, kept for the next time: {}", counts.size(),
                         e.toString());
             }
         }
+        if (!failed) {
+            activity.wrote(0);
+        }
+    }
+
+    /** Searches and keyword counts kept, not written yet; dropped counts searches lost to a full queue. */
+    @Override
+    public QueueStatus queueStatus() {
+        return activity.status("검색 기록·검색어 집계", queue.size() + people.size());
     }
 
     /** Deletes search rows older than the retention period (the daily keyword counts stay). */
+    @JobLabel("오래된 검색 기록 지우기")
     @Scheduled(fixedDelayString = "${javaboard.search.cleanup-interval:6h}")
     public void removeOldLogs() {
-        try {
-            var before = Instant.now().minus(Duration.ofDays(retentionDays()));
-            transaction.run(() -> logs.deleteBefore(before));
-        } catch (RuntimeException e) {
-            log.warn("Could not remove old search logs: {}", e.toString());
-        }
+        var before = Instant.now().minus(Duration.ofDays(retentionDays()));
+        transaction.run(() -> logs.deleteBefore(before));
     }
 
     @TransactionalEventListener

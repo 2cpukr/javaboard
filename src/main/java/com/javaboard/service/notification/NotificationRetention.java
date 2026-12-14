@@ -1,5 +1,6 @@
 package com.javaboard.service.notification;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.notification.NotificationRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -9,8 +10,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -32,7 +31,6 @@ public class NotificationRetention implements SiteSettingDefinitions {
     static final int DEFAULT_RETENTION_DAYS = 90;
     static final int MIN_RETENTION_DAYS = 1;
     static final int MAX_RETENTION_DAYS = 3650;
-    private static final Logger log = LoggerFactory.getLogger(NotificationRetention.class);
 
     private final NotificationRepository notifications;
     private final UnreadCounters counters;
@@ -67,20 +65,16 @@ public class NotificationRetention implements SiteSettingDefinitions {
     }
 
     /** Removes the notifications older than the retention period; returns how many. */
+    @JobLabel("오래된 알림 지우기")
     @Scheduled(fixedDelayString = "${javaboard.notification.cleanup-interval:6h}")
     public int removeOld() {
-        try {
-            var before = Instant.now().minus(Duration.ofDays(retentionDays()));
-            return transaction.get(() -> {
-                for (var row : notifications.countUnreadBefore(before)) {
-                    counters.add((Long) row[0], UnreadKind.NOTIFICATION, -((Number) row[1]).intValue());
-                }
-                return notifications.deleteBefore(before);
-            });
-        } catch (RuntimeException e) {
-            log.warn("Could not remove old notifications: {}", e.toString());
-            return 0;
-        }
+        var before = Instant.now().minus(Duration.ofDays(retentionDays()));
+        return transaction.get(() -> {
+            for (var row : notifications.countUnreadBefore(before)) {
+                counters.add((Long) row[0], UnreadKind.NOTIFICATION, -((Number) row[1]).intValue());
+            }
+            return notifications.deleteBefore(before);
+        });
     }
 
     @TransactionalEventListener

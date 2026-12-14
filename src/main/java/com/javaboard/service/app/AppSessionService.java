@@ -1,5 +1,6 @@
 package com.javaboard.service.app;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.domain.app.AppSession;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.dto.app.AppTokens;
@@ -107,6 +108,7 @@ public class AppSessionService {
     }
 
     /** Drops sign-ins whose refresh token ran out. */
+    @JobLabel("만료된 앱 로그인 지우기")
     @Scheduled(fixedDelayString = "${javaboard.app.cleanup-interval:6h}", initialDelayString = "${javaboard.app.cleanup-delay:10m}")
     @Transactional
     public void deleteExpired() {

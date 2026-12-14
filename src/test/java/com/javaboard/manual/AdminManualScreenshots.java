@@ -87,6 +87,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"users", "/admin/users"},
             new String[]{"menus", "/admin/menus"},
             new String[]{"partitions", "/admin/partitions"},
+            new String[]{"system-status", "/admin/system-status"},
             new String[]{"otp", "/admin/otp"});
 
     @Autowired

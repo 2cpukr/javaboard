@@ -1,5 +1,7 @@
 package com.javaboard.service.common;
 
+import com.javaboard.service.system.QueueActivity;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,6 +45,7 @@ public class DailyCounter {
     private final Set<String> countedToday = ConcurrentHashMap.newKeySet();
     private volatile LocalDate countedDay;
     private volatile Instant lastFlush = Instant.now();
+    private final QueueActivity activity = new QueueActivity();
 
     public DailyCounter(String name, int kinds, Writer writer, StorageTimeZone storageTimeZone, IntSupplier flushSeconds,
                         boolean scheduled) {
@@ -94,21 +97,33 @@ public class DailyCounter {
     /** Writes every count kept so far. */
     public synchronized void flush() {
         lastFlush = Instant.now();
+        long written = 0;
         for (var key : pending.keySet()) {
             var counts = pending.remove(key);
             if (counts == null) {
                 continue;
             }
             try {
-                if (!writer.add(key.id(), key.day(), counts)) {
+                if (writer.add(key.id(), key.day(), counts)) {
+                    written++;
+                } else {
+                    activity.dropped(1);
                     log.debug("Dropped the counts of deleted {} {}", name, key.id());
                 }
             } catch (RuntimeException exception) {
                 pending.merge(key, counts, DailyCounter::sum);
+                activity.wrote(written);
+                activity.failed(exception);
                 log.warn("Could not write {} statistics, kept for the next batch: {}", name, exception.toString());
                 return;
             }
         }
+        activity.wrote(written);
+    }
+
+    /** The counts kept and what the writes did, for the system status screen (one row per item and day). */
+    public QueueStatus status(String label) {
+        return activity.status(label, pending.size());
     }
 
     private void add(Key key, int kind) {

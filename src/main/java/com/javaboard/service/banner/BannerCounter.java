@@ -1,5 +1,8 @@
 package com.javaboard.service.banner;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.service.common.DailyCounter;
 import jakarta.annotation.PreDestroy;
@@ -13,7 +16,7 @@ import org.springframework.stereotype.Component;
  * banner again on the same day is not counted again.
  */
 @Component
-public class BannerCounter {
+public class BannerCounter implements MemoryQueue {
 
     private static final int IMPRESSIONS = 0;
     private static final int CLICKS = 1;
@@ -37,6 +40,7 @@ public class BannerCounter {
     }
 
     /** Runs every second and writes the counts once the configured interval has passed. */
+    @JobLabel("배너 통계 쓰기")
     @Scheduled(fixedDelay = 1000, initialDelay = 1000)
     public void tick() {
         counts.tick();
@@ -46,5 +50,10 @@ public class BannerCounter {
     @PreDestroy
     public void flush() {
         counts.flush();
+    }
+
+    @Override
+    public QueueStatus queueStatus() {
+        return counts.status("배너 노출·클릭");
     }
 }

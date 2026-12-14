@@ -1,5 +1,9 @@
 package com.javaboard.service.analytics;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueActivity;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.analytics.DailyVisitStat;
 import com.javaboard.repository.analytics.DailyVisitStatRepository;
@@ -39,7 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * today's and this month's numbers in the site sidebar ({@value #SIDEBAR_KEY}).
  */
 @Service
-public class DailyVisitors implements SiteSettingDefinitions {
+public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     public static final String SIDEBAR_KEY = "visit.show_in_sidebar";
     /** How long the per-visitor rows are kept (only to count each person once a day); the daily totals stay. */
@@ -56,6 +60,7 @@ public class DailyVisitors implements SiteSettingDefinitions {
     private final SeenToday counted = new SeenToday(MAX_REMEMBERED);
     private volatile CachedCounts cachedCounts = new CachedCounts(Instant.EPOCH, null);
     private final ConcurrentHashMap<LocalDate, Visitors> pending = new ConcurrentHashMap<>();
+    private final QueueActivity activity = new QueueActivity();
     private final UpdateOrInsert updateOrInsert;
     private final boolean scheduled;
 
@@ -116,6 +121,7 @@ public class DailyVisitors implements SiteSettingDefinitions {
                 }
                 counted.remember(today, visitor.key());
             } catch (RuntimeException e) {
+                activity.failed(e);
                 log.warn("Could not count a daily visitor: {}", e.toString());
             }
         });
@@ -154,6 +160,7 @@ public class DailyVisitors implements SiteSettingDefinitions {
                 .mapToLong(day -> day.getValue().visitors()).sum();
     }
 
+    @JobLabel("하루 방문자 수 쓰기")
     @Scheduled(fixedDelayString = "${javaboard.visit.flush-interval:10s}",
             initialDelayString = "${javaboard.visit.flush-interval:10s}")
     public void tick() {
@@ -165,6 +172,9 @@ public class DailyVisitors implements SiteSettingDefinitions {
     /** Adds the visitors counted so far to their days' rows; a failed write keeps them for the next time. */
     @PreDestroy
     public synchronized void flush() {
+        if (pending.isEmpty()) {
+            activity.wrote(0);
+        }
         for (var day : List.copyOf(pending.keySet())) {
             var visitors = pending.remove(day);
             if (visitors == null) {
@@ -174,21 +184,26 @@ public class DailyVisitors implements SiteSettingDefinitions {
                 updateOrInsert.apply(
                         () -> stats.addVisitors(day, visitors.visitors(), visitors.members(), Instant.now()),
                         () -> new DailyVisitStat(day, visitors.visitors(), visitors.members()));
+                activity.wrote(visitors.visitors());
             } catch (RuntimeException e) {
                 pending.merge(day, visitors, Visitors::plus);
+                activity.failed(e);
                 log.warn("Could not write daily visitors, kept for the next time: {}", e.toString());
             }
         }
     }
 
+    /** New visitors counted here and not yet added to the day's total (a failure may also be a visitor's row). */
+    @Override
+    public QueueStatus queueStatus() {
+        return activity.status("하루 방문자 수", pending.values().stream().mapToLong(Visitors::visitors).sum());
+    }
+
     /** Drops the per-visitor rows older than {@value #LOG_RETENTION_DAYS} days (the daily totals stay). */
+    @JobLabel("오래된 방문자 기록 지우기")
     @Scheduled(fixedDelayString = "${javaboard.visit.cleanup-interval:6h}")
     public void removeOldLogs() {
-        try {
-            recorder.removeLogsBefore(today().minusDays(LOG_RETENTION_DAYS));
-        } catch (RuntimeException e) {
-            log.warn("Could not remove old visit logs: {}", e.toString());
-        }
+        recorder.removeLogsBefore(today().minusDays(LOG_RETENTION_DAYS));
     }
 
     @TransactionalEventListener

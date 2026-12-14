@@ -1,0 +1,22 @@
+그러면 javaboard 에서 돌아가는 모든 큐의 정보를 관리자에서 볼수 있어?
+(답: 지금은 없음. 메모리 큐 7개, 예약 작업 약 20개, 백그라운드 작업 목록과 보여 줄 것 제안)
+ㅇㅇ 만들어줘
+
+사용자 결정:
+- 관리자 "시스템 상태" 화면을 만듦(제안대로: 큐마다 대기·저장·버림·마지막 저장·마지막 실패, 예약 작업마다 마지막 실행·결과·다음 실행, DB 연결·백그라운드·썸네일 바쁜 정도)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 제안·반영: 서버 메모리에서만 읽는 화면(새 테이블 없음), 서버 여러 대면 서버마다(호스트 이름 표시). 메뉴는 그룹 "관리자"의 "시스템 상태"(일반 메뉴 권한, 슈퍼 관리자만 아님 — 읽기 전용이라).
+- 변경:
+  - service/system(새): MemoryQueue(큐 빈이 구현), QueueActivity(저장·버림·실패 수 기록), QueueStatus, StatusGauge(바쁜 정도), JobLabel(@Scheduled 이름), DatabasePoolGauge(Hikari), TaskExecutorGauge(applicationTaskExecutor), SystemStatusService(큐·게이지 빈 목록과 Spring ScheduledTaskHolder의 마지막 실행·결과·다음 실행을 모음).
+  - 큐 7개: ArticleViews·BannerCounter·PopupCounter(DailyCounter.status), DailyVisitors, UserAgentCounter, NotFoundCounter(가득 차서 안 센 404 = 버림), BoardSearchLogs(큐가 가득 차 버린 검색 = 버림).
+  - ThumbnailSlots가 StatusGauge(작업 중·대기).
+  - @Scheduled 21개에 @JobLabel, JobLabelTest가 빠진 것을 잡음.
+  - 기록 정리 예약 작업 7개(알림, 다운로드 기록, 업로드 사용량, 검색 기록, 현재 접속자, 방문 기록, User-Agent 통계)는 예외를 삼키던 try/catch를 없앰 → Spring이 ERROR 로그를 남기고 화면에 "실패"가 보이며 다음 주기에 다시 실행(동작은 같음). 비회원 문의 정리처럼 게시판마다 계속하는 것은 그대로.
+  - 화면 admin/system-status.html(기존 Tailwind 클래스만, CSS 다시 만들 필요 없음), SystemStatusPageController(@AdminMenu system-status).
+- 재사용한 공통 코드: AdminMenu/AdminPage, DisplayTime, Spring ScheduledTaskHolder·TaskExecutionOutcome
+- 새로 분리한 공통 코드: QueueActivity, MemoryQueue, StatusGauge, JobLabel (COMMON_CODE)
+- 변경 파일: service/system/*(새), dto/system/SystemStatusView(새), controller/admin/system/SystemStatusPageController(새), templates/admin/system-status.html(새), service/common/DailyCounter, 큐·예약 작업 클래스들, ThumbnailSlots, 테스트(SystemStatusTest, JobLabelTest, QueueActivityTest 새; AdminMenuLayoutTest 관리자 그룹, AdminScreensBrowserTest 새 화면, AdminManualScreenshots 목록), docs/FEATURES.md, docs/COMMON_CODE.md, FAQ.md, manual/admins.md(새 절 "시스템 상태"와 사진 system-status.png)
+- 테스트(Java 21 + --enable-preview 임시 설정): 전체 ./gradlew test 785 PASS(실패 0). 브라우저 AdminScreensBrowserTest 31개 중 새 화면 PASS, 실패 1개는 이 컨테이너에서 처음 여는 화면의 404 콘솔 오류(기존과 같은 것, 바꾼 것과 무관). 매뉴얼 사진은 AdminManualScreenshots로 찍어 새 사진만 넣음(다른 사진은 되돌림).
+- 남은 일: 서버 여러 대를 한 화면에서 모아 보기는 안 함(서버마다 접속해서 봄).

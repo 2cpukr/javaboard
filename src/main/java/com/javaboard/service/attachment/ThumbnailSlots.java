@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.system.StatusGauge;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -23,7 +24,7 @@ import java.util.function.Supplier;
  * (the picture is shown as uploaded), so many large photos at once cannot use up the server's memory and CPUs.
  */
 @Component
-public class ThumbnailSlots implements SiteSettingDefinitions {
+public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     public static final String KEY = "attachment.thumbnail_concurrency";
     static final int DEFAULT = 0;
@@ -55,6 +56,16 @@ public class ThumbnailSlots implements SiteSettingDefinitions {
         return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
                 "이미지 작은 사본(썸네일)을 동시에 몇 개까지 만들지 (0이면 CPU 수, 0~64)",
                 "썸네일 동시 생성 수는 0~64 사이의 정수로 입력하세요."));
+    }
+
+    @Override
+    public List<Reading> readings() {
+        var current = slots;
+        int limit = limit();
+        int inUse = current.limit() - current.semaphore().availablePermits();
+        int waiting = current.semaphore().getQueueLength();
+        return List.of(new Reading("썸네일 만들기", Math.max(inUse, 0) + " / " + limit + " 작업 중, 대기 " + waiting,
+                "한도는 " + KEY + " 설정", waiting > 0));
     }
 
     /** The current limit: the setting, or the number of CPUs when it is 0. */
