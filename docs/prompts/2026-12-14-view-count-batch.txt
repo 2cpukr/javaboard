@@ -1,0 +1,38 @@
+(부하 테스트 후속, 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 말고 고쳐 각각 머지(기능·운영 선택만 질문).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (부하 테스트 두 번째 발견)
+- 비회원이 글을 볼 때마다 조회수 중복 방지용으로 서버 세션을 만들어 DB(SPRING_SESSION)에 행을 넣고, 본 글 목록(최대 300개)을 매번 다시 저장했음. 쿠키를 안 받는 검색 로봇은 글 하나 볼 때마다 세션 행이 새로 생김.
+- 글 볼 때마다 articles.view_count UPDATE(본문 trigram 인덱스가 있는 큰 행이라 갱신 비용이 큼) + 인기글 확인 쿼리.
+- 고침: 조회수는 읽는 사람마다 하루 한 번(회원은 계정, 비회원은 IP+브라우저 VisitorIdentity, 앱은 로그인 또는 IP), 검색 로봇은 세지 않음. 메모리에 모아 10초마다 글마다 UPDATE 한 번(서버 멈출 때도 씀, 비정상 종료 때 아직 안 쓴 수는 사라짐). 글 화면은 아직 안 쓴 수를 더해 보여 줌. 글 보기는 세션을 만들지 않음.
+- 기준 변경: 예전 "세션마다 한 번" → "하루 한 번"(쿠키를 지우면 다시 세던 것도 막힘). 앱은 예전 "서버 메모리에 있는 동안 한 번" → 웹과 같이 하루 한 번.
+
+변경 내용
+- service/board/ArticleViews(새, DailyCounter 사용), AppArticleViews 삭제(ArticleViews로 합침)
+- BoardReadController: HttpSession 대신 VisitorIdentity, ArticleService.countView 삭제
+- ArticleRepository.incrementViews → addViews(id, count)
+- DailyCounter.pending(id, kind)
+- ArticleQueryService.view: 아직 안 쓴 조회수 더함
+- 테스트 설정 javaboard.board.view-flush-seconds: 0(바로 씀)
+- docs/FEATURES.md, docs/COMMON_CODE.md
+
+재사용한 공통 코드
+- DailyCounter(배너·팝업 통계와 같은 묶음 쓰기), VisitorIdentity, NewTransaction, ArticleCountedEvent
+
+새로 분리한 공통 코드
+- 웹·앱 조회수를 ArticleViews 하나로(AppArticleViews 중복 제거), DailyCounter.pending
+
+변경 파일
+- 위 Java, src/test/resources/config/application.yml, 테스트 BoardArticleTest·PopularArticleTest·BoardWebTest(pageAsVisitor)·ArticleViewsTest(새)
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- ArticleViewsTest 1, BoardArticleTest 13, PopularArticleTest 4, AppApiTest 9, ArticleCopyTest 3, JobBoardTest 3, SecretArticleTest 5 PASS
+- 전체 테스트 775 PASS
+- 실행 중인 서버(PostgreSQL)에서 글 보기에 SESSION 쿠키 없음, 10초 뒤 조회수 반영 확인
+
+남은 일·확인하지 못한 것
+- 서버 여러 대면 서버마다 따로 중복을 막음(같은 사람이 다른 서버로 가면 한 번 더 셀 수 있음).

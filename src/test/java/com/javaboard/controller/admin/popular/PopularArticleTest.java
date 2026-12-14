@@ -65,9 +65,11 @@ class PopularArticleTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE articles SET view_count = ? WHERE id = ?", count, article);
     }
 
+    private int readers;
+
     /** A new visitor reads the post once (one counted view). */
     private void read(Board board, long article) throws Exception {
-        page(browser(), post(board, article));
+        pageAsVisitor("Mozilla/5.0 popular-reader-" + ++readers, post(board, article));
     }
 
     private void recommend(String username, Board board, long article) throws Exception {

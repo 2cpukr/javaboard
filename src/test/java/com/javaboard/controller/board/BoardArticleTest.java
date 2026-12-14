@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 
 import java.util.Map;
 
@@ -236,13 +237,23 @@ class BoardArticleTest extends BoardWebTest {
     }
 
     @Test
-    void viewsCountOncePerSession() throws Exception {
+    void viewsCountOnceADayPerReaderWithoutASessionAndNeverForRobots() throws Exception {
         long id = write(member("art-writer"), free, "조회 글", "조회");
         var reader = browser();
+        var first = get(reader, "/boards/art_free/" + id);
+        assertThat(first.headers().allValues(HttpHeaders.SET_COOKIE)).as("reading needs no session")
+                .noneMatch(cookie -> cookie.startsWith("SESSION="));
         page(reader, "/boards/art_free/" + id);
-        page(reader, "/boards/art_free/" + id);
-        assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, id)).isEqualTo(1);
-        assertThat(page(browser(), "/boards/art_free/" + id)).containsPattern("class=\"article-views[^\"]*\">2<");
+        page(browser(), "/boards/art_free/" + id);
+        assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, id))
+                .as("the same address and browser count once").isEqualTo(1);
+        pageAsVisitor("Mozilla/5.0 (compatible; Googlebot/2.1)", "/boards/art_free/" + id);
+        assertThat(pageAsVisitor("Mozilla/5.0 another-reader", "/boards/art_free/" + id))
+                .containsPattern("class=\"article-views[^\"]*\">2<");
+        page(member("art-other"), "/boards/art_free/" + id);
+        page(member("art-other"), "/boards/art_free/" + id);
+        assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, id))
+                .as("a member counts once whatever the browser; a robot never").isEqualTo(3);
     }
 
     @Test

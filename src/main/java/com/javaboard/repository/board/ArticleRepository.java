@@ -52,8 +52,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     List<Article> findRecent(List<Long> boardIds, Pageable limit);
 
     @Modifying
-    @Query("update Article a set a.viewCount = a.viewCount + 1 where a.id = :id")
-    void incrementViews(Long id);
+    @Query("update Article a set a.viewCount = a.viewCount + :count where a.id = :id")
+    int addViews(Long id, int count);
 
     /** Makes a post secret or not without touching its change time (a board manager's step, not an edit). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)

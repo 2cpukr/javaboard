@@ -192,13 +192,6 @@ public class ArticleService {
                 "board=" + board.getCode() + ", secret=" + secret);
     }
 
-    /** Counts a reading (the caller counts each post once per session); does not touch the post's change time. */
-    @Transactional
-    public void countView(Long id) {
-        articles.incrementViews(id);
-        events.publishEvent(new ArticleCountedEvent(id));
-    }
-
     private User member(Long id) {
         return users.findById(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 글을 쓸 수 있습니다."));
     }
