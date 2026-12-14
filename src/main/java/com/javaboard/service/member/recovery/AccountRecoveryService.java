@@ -2,11 +2,13 @@ package com.javaboard.service.member.recovery;
 
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
+import com.javaboard.service.member.verification.EmailVerificationSettings;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,7 +16,9 @@ import java.time.Duration;
 
 /**
  * Finding a username and asking for a password reset link (bean {@code accountRecovery} for the templates). Both go
- * only to the email of an active member account (administrators recover through another administrator), and the pages
+ * only to the email of an active member account (administrators recover through another administrator) and only when
+ * the member has verified it (가입 이메일 인증), so an address typed wrong or someone else's never recovers an account;
+ * with email verification switched off there is no recovery at all ({@link #available()}). The pages
  * answer the same whether or not anything was sent, so nobody learns who is a member. Each send is an
  * {@code email_verifications} row (purpose {@link #FIND_USERNAME} or {@link #PASSWORD_RESET}); an account gets at
  * most one mail of each kind per {@link #RESEND_WAIT}. A reset link holds a random token whose SHA-256 alone is
@@ -36,10 +40,12 @@ public class AccountRecoveryService {
     private final AdminUserRepository adminUserRepository;
     private final EmailTokens tokens;
     private final MailService mailService;
+    private final EmailVerificationSettings verification;
 
     public AccountRecoveryService(UserRepository userRepository, UserProfileRepository profileRepository,
                                   AdminUserRepository adminUserRepository,
-                                  EmailTokens tokens, MailService mailService) {
+                                  EmailTokens tokens, MailService mailService, EmailVerificationSettings verification) {
+        this.verification = verification;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.adminUserRepository = adminUserRepository;
@@ -47,9 +53,14 @@ public class AccountRecoveryService {
         this.mailService = mailService;
     }
 
-    /** Whether the recovery pages work (mail is set up). */
+    /** Whether the recovery pages work: mail is set up and email verification is on (only verified emails recover). */
     public boolean available() {
-        return mailService.available();
+        return mailService.available() && verification.enabled();
+    }
+
+    /** The member's email is this one and verified: the only address recovery mails go to and its links work for. */
+    public static boolean recoversWith(UserProfile profile, String email) {
+        return email.equals(profile.getEmail()) && Boolean.TRUE.equals(profile.getEmailVerified());
     }
 
     /** Mails the username of the member with this email, if there is one. */
@@ -58,14 +69,15 @@ public class AccountRecoveryService {
         if (!available() || email == null) {
             return;
         }
-        profileRepository.findByEmail(email).map(profile -> profile.getUser()).filter(this::recoverable)
+        profileRepository.findByEmail(email).filter(profile -> recoversWith(profile, email))
+                .map(profile -> profile.getUser()).filter(this::recoverable)
                 .filter(user -> tokens.issue(user, FIND_USERNAME, email, RESEND_WAIT, RESEND_WAIT).isPresent())
                 .ifPresent(user -> mailService.send(email, "아이디 안내",
                         "요청하신 아이디입니다.\n\n아이디: " + user.getUsername() + "\n\n로그인: "
                                 + mailService.link("/login") + IGNORE));
     }
 
-    /** Mails a password reset link when the username and the email belong to the same member. */
+    /** Mails a password reset link when the username and the (verified) email belong to the same member. */
     @Transactional
     public void sendResetLink(String username, String email) {
         if (!available() || username == null || email == null) {
@@ -73,7 +85,7 @@ public class AccountRecoveryService {
         }
         userRepository.findByUsername(username).filter(this::recoverable)
                 .filter(user -> profileRepository.findById(user.getId())
-                        .map(profile -> email.equals(profile.getEmail())).orElse(false))
+                        .map(profile -> recoversWith(profile, email)).orElse(false))
                 .flatMap(user -> tokens.issue(user, PASSWORD_RESET, email, RESET_LINK_LIFETIME, RESEND_WAIT))
                 .ifPresent(token -> mailService.send(email, "비밀번호 재설정", "아래 링크에서 새 비밀번호를 정하세요. 링크는 "
                         + RESET_LINK_LIFETIME.toHours() + "시간 동안 한 번만 쓸 수 있습니다.\n\n"
