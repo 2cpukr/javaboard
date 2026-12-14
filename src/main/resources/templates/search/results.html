@@ -12,7 +12,7 @@
         <header class="space-y-3 border-b border-slate-200 px-4 py-4 sm:px-5">
             <h1 id="search-title" class="text-xl font-bold text-slate-900">
                 <th:block th:if="${search.active()}">'<span th:text="${search.query()}">검색어</span>' 검색 결과
-                    <span class="search-total text-base font-medium text-slate-500" th:text="|${result.total}건|">0건</span></th:block>
+                    <span class="search-total text-base font-medium text-slate-500" th:text="|${result.totalLabel()}건|">0건</span></th:block>
                 <th:block th:unless="${search.active()}">검색</th:block>
             </h1>
             <form th:replace="~{fragments/site-search :: form('page-search-query', ${search.query()}, 'flex gap-2')}"></form>
@@ -20,7 +20,7 @@
         <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
 
         <th:block th:if="${search.active() and result.total > 0}">
-            <nav th:replace="~{fragments/board :: boardTabs(@{/search}, ${search}, ${result.total}, ${result.tabs}, '게시판별 결과')}"></nav>
+            <nav th:replace="~{fragments/board :: boardTabs(@{/search}, ${search}, ${result.totalLabel()}, ${result.tabs}, '게시판별 결과')}"></nav>
             <div class="flex justify-end gap-3 px-4 pt-3 text-sm sm:px-5" aria-label="정렬">
                 <a th:each="sort : ${search.sorts()}" th:href="@{/search} + ${search.sortedBy(sort).link(1)}" th:text="${sort.label()}"
                    th:aria-current="${sort == search.sort()} ? 'true'"

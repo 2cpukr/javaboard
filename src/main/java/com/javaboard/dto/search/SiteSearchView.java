@@ -8,12 +8,23 @@ import java.util.List;
  * A page of site search results: the readable boards that have results with their counts (tabs), the posts in the
  * chosen order and page links.
  *
- * @param total results on every readable board (the 전체 tab)
+ * @param total results on every readable board (the 전체 tab), counted up to the limit on each board
+ * @param capped some board has more results than the limit ({@code total} is then a lower bound)
  */
-public record SiteSearchView(SiteSearch search, long total, List<Tab> tabs, List<Result> results,
+public record SiteSearchView(SiteSearch search, long total, boolean capped, List<Tab> tabs, List<Result> results,
                              PageNavigation navigation) {
 
-    public record Tab(Long boardId, String name, long count) {
+    /** "1234", or "1000+" when there are more than shown. */
+    public String totalLabel() {
+        return capped ? total + "+" : String.valueOf(total);
+    }
+
+    /** A board with results: {@code count} of them, more when {@code capped}. */
+    public record Tab(Long boardId, String name, long count, boolean capped) {
+
+        public String label() {
+            return capped ? count + "+" : String.valueOf(count);
+        }
     }
 
     /**
@@ -24,6 +35,6 @@ public record SiteSearchView(SiteSearch search, long total, List<Tab> tabs, List
     }
 
     public static SiteSearchView empty(SiteSearch search) {
-        return new SiteSearchView(search, 0, List.of(), List.of(), PageNavigation.of(1, 0));
+        return new SiteSearchView(search, 0, false, List.of(), List.of(), PageNavigation.of(1, 0));
     }
 }

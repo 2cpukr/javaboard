@@ -24,13 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.time.Duration;
 
 /**
  * Site search ({@code /search}): posts of every open board the visitor may read (READ, since results show the text),
- * found by title, content or comments (every word), in relevance or newest order, with result counts per board.
+ * found by title, content or comments (every word), in relevance or newest order, with result counts per board,
+ * each counted up to {@link SearchCountLimit} (shown as "1000+" past it).
  * The counts per board are kept for {@code javaboard.search.count-cache} (2 minutes) for the same words, the same
  * readable boards and the same viewer (a member's own secret posts count for them only; all visitors share), so the
  * next page, another board tab or order only reads the list. The posts of a page (their ids, in order) are kept as
@@ -45,7 +47,7 @@ public class SiteSearchService {
     private static final int MAX_CACHED_COUNTS = 10_000;
 
     /** What the counts per board depend on. */
-    private record CountKey(SearchWords words, List<Long> boards, Long viewerId, boolean staff) {
+    private record CountKey(SearchWords words, List<Long> boards, Long viewerId, boolean staff, int limit) {
     }
 
     /** What the posts of one result page depend on. */
@@ -57,15 +59,17 @@ public class SiteSearchService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final SecretReaders secretReaders;
+    private final SearchCountLimit countLimit;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
     private final RecentCache<PageKey, List<Long>> pageCache;
 
     public SiteSearchService(BoardAccess boards, ArticleSearchRepository articles, MemberDisplayNames names,
-                             DisplayTime displayTime, SecretReaders secretReaders,
+                             DisplayTime displayTime, SecretReaders secretReaders, SearchCountLimit countLimit,
                              @Value("${javaboard.search.count-cache:2m}") Duration countCacheTtl) {
         this.countCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.pageCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.secretReaders = secretReaders;
+        this.countLimit = countLimit;
         this.boards = boards;
         this.articles = articles;
         this.names = names;
@@ -85,19 +89,25 @@ public class SiteSearchService {
         boolean staff = principal != null && principal.getAdminUserId() != null;
         Long viewerId = principal == null || staff ? null : principal.getUserId();
         var shared = readable.values().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
-        var where = onReadable.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, readable.keySet()))
-                .and(ArticleTextMatch.visibleTo(viewerId, staff, shared));
-        var key = new CountKey(words, readable.keySet().stream().sorted().toList(), viewerId, staff);
+        var where = matching(onReadable, words, viewerId, staff, readable.keySet(), shared);
+        int limit = countLimit.get();
+        var key = new CountKey(words, readable.keySet().stream().sorted().toList(), viewerId, staff, limit);
         var cached = countCache.get(key);
-        Map<Long, Long> counts;
+        Map<Long, Long> counted;
         if (cached.isPresent()) {
-            counts = cached.get();
+            counted = cached.get();
         } else {
-            counts = Map.copyOf(articles.countByBoard(where));
-            countCache.put(key, counts);
+            counted = Map.copyOf(limit > 0 ? countUpTo(key.boards(), words, viewerId, staff, shared, limit)
+                    : articles.countByBoard(where));
+            countCache.put(key, counted);
         }
+        // A board counted one past the limit has "more than" the limit: shown as limit+, paged up to the limit.
+        var counts = new java.util.HashMap<Long, Long>();
+        counted.forEach((id, count) -> counts.put(id, limit > 0 ? Math.min(count, limit) : count));
+        boolean capped = limit > 0 && counted.values().stream().anyMatch(count -> count > limit);
         var tabs = readable.values().stream().filter(item -> counts.containsKey(item.id()))
-                .map(item -> new SiteSearchView.Tab(item.id(), item.name(), counts.get(item.id()))).toList();
+                .map(item -> new SiteSearchView.Tab(item.id(), item.name(), counts.get(item.id()),
+                        counted.get(item.id()) > counts.get(item.id()))).toList();
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
 
         var board = search.board() != null && counts.containsKey(search.board()) ? search.board() : null;
@@ -127,7 +137,30 @@ public class SiteSearchService {
                     author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
                     article.getCommentCount(), !inText));
         }
-        return new SiteSearchView(shown, total, tabs, List.copyOf(results), PageNavigation.of(current, pages));
+        return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(current, pages));
+    }
+
+    private static Specification<Article> matching(Specification<Article> onBoards, SearchWords words, Long viewerId,
+                                                   boolean staff, Collection<Long> boardIds, List<Long> shared) {
+        return onBoards.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, boardIds))
+                .and(ArticleTextMatch.visibleTo(viewerId, staff, shared));
+    }
+
+    /**
+     * Each board counted on its own, up to one past {@code limit}: PostgreSQL reads only that board's partition (and its
+     * comments) and stops there.
+     */
+    private Map<Long, Long> countUpTo(List<Long> boardIds, SearchWords words, Long viewerId, boolean staff,
+                                      List<Long> shared, int limit) {
+        var counts = new java.util.HashMap<Long, Long>();
+        for (var boardId : boardIds) {
+            Specification<Article> onBoard = (root, query, cb) -> cb.equal(root.get("board").get("id"), boardId);
+            long count = articles.countUpTo(matching(onBoard, words, viewerId, staff, List.of(boardId), shared), limit);
+            if (count > 0) {
+                counts.put(boardId, count);
+            }
+        }
+        return counts;
     }
 
     /**

@@ -104,4 +104,17 @@ class SiteSearchTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM search_logs WHERE board_id = 0 AND search_field = 'SITE' "
                 + "AND keyword = '통계용 검색어'", Integer.class)).isEqualTo(1);
     }
+
+    @Test
+    void countsStopAtTheLimitAndShowAPlus() throws Exception {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = 'search.count_limit'");
+        try {
+            var capped = search(browser(), "스프링");
+            assertThat(capped).contains(">2+건<").containsSubsequence("search-tab", "검색 공개", "2+")
+                    .as("both pages of two are still listed").contains("/boards/srch_open/");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '1000' WHERE setting_key = 'search.count_limit'");
+        }
+        assertThat(search(browser(), "스프링")).contains(">3건<").doesNotContain("3+");
+    }
 }
