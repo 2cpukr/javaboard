@@ -1,0 +1,36 @@
+앱 포인트 정책 API
+
+(웹 스레드 알림) 포인트 정책 페이지 /policies/points가 생김(포인트가 켜졌을 때만, 지금 설정으로 자동 작성). 앱 API는 없음.
+(질문, 결정 카드) "앱에서 포인트 정책을 어떻게 보여 줄까요?" → "JSON API로 내용을 줌"
+
+사용자 결정:
+- 웹 페이지를 여는 대신 정책 내용을 JSON으로 주는 앱 API를 만들고 앱이 화면을 직접 그림.
+- (상시 규칙) 테스트 실패나 사용자 판단이 필요한 경우가 아니면 끝나면 머지하고 푸시.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- GET /api/v1/points/policy: 웹 페이지와 같은 PointPolicyPage.view의 절을 그대로 JSON으로(title, sections[id, title, lines, rows[name, items], linkHref, linkLabel]). 웹처럼 누구나 볼 수 있고, 게시판 행은 보는 사람이 볼 수 있는 게시판만. 포인트가 꺼져 있으면 404.
+- linkHref는 웹 경로(예: 출석체크)라 앱은 웹으로 열거나 앱 화면에 맞춰 씀.
+
+변경 내용
+- controller/app/AppPointPolicyController, dto/app/AppPointPolicyView.
+- config/SecurityConfig: 앱 체인에서 GET /api/v1/points/policy를 누구나.
+
+재사용한 공통 코드
+- PointPolicyPage.view(웹 정책 페이지와 같은 절, 새 절은 PointPolicySection 빈만 더하면 앱에도 나옴).
+
+새로 분리한 공통 코드
+- 없음.
+
+변경 파일
+- src/main/java/com/javaboard/controller/app/AppPointPolicyController.java, dto/app/AppPointPolicyView.java, config/SecurityConfig.java
+- src/test/java/com/javaboard/controller/site/PointPolicyPageTest.java
+- README.md, docs/FEATURES.md(회원 앱 API), docs/prompts/README.md
+
+테스트
+- PointPolicyPageTest 3 PASS, HomePageWebTest 10 PASS
+- 전체 테스트(보안 설정을 바꿈): 758개 중 691 PASS, 67 SKIP(opt-in), 실패 0
+
+남은 일·확인하지 못한 것
+- 앱(javaboard-flutter)의 포인트 정책 화면은 아직 없음.

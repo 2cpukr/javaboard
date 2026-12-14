@@ -101,4 +101,21 @@ class PointPolicyPageTest extends BoardWebTest {
         set("attendance.enabled", "true");
         assertThat(page(visitor, "/policies/points")).contains("point-policy-attendance", "덕담을 쓰고 출석하면");
     }
+
+    @Test
+    void theAppReadsTheSamePolicyAsJson() throws Exception {
+        set("point.enabled", "true");
+        set("point.login", "10");
+        set("attendance.enabled", "false");
+        var policy = send(request("/api/v1/points/policy"));
+        assertThat(policy.statusCode()).as(policy.body()).isEqualTo(200);
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(policy.body(), "$.title")).isEqualTo("포인트 정책");
+        java.util.List<String> lines = com.jayway.jsonpath.JsonPath.read(policy.body(), "$.sections[*].lines[*]");
+        assertThat(lines).contains("하루 한 번 로그인하면 10점을 받습니다.");
+        java.util.List<String> boards = com.jayway.jsonpath.JsonPath.read(policy.body(), "$.sections[*].rows[*].name");
+        assertThat(boards).contains("정책 자유").doesNotContain("운영진 비밀 게시판");
+
+        set("point.enabled", "false");
+        assertThat(send(request("/api/v1/points/policy")).statusCode()).isEqualTo(404);
+    }
 }
