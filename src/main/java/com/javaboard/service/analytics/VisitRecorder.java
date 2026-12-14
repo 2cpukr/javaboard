@@ -42,9 +42,11 @@ class VisitRecorder {
 
     private void write(LocalDate day, VisitorIdentity visitor) {
         var user = visitor.member() ? entityManager.getReference(User.class, visitor.userId()) : null;
-        // Only the hashed key and the member link are kept: no IP address, page, referrer or browser.
-        entityManager.persist(new VisitLog(day, visitor.key(), user, null, null, null, null));
-        entityManager.flush();
+        // Only the hashed key and the member link are kept: no IP address, page, referrer or browser. Written through
+        // the repository so that a row already there comes back as DataIntegrityViolationException (the entity
+        // manager's own flush threw Hibernate's exception, so a visitor counted before a restart was written again and
+        // logged as an error on every page).
+        logs.saveAndFlush(new VisitLog(day, visitor.key(), user, null, null, null, null));
     }
 
     void removeLogsBefore(LocalDate day) {
