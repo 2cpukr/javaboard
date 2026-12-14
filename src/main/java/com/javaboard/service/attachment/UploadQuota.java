@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.attachment.UploadUsage;
 import com.javaboard.exception.BusinessException;
@@ -11,8 +12,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -44,7 +43,6 @@ public class UploadQuota implements SiteSettingDefinitions {
     /** How many days of usage are kept for the administrators' screen. */
     public static final int KEEP_DAYS = 30;
     private static final long MEGABYTE = 1024L * 1024;
-    private static final Logger log = LoggerFactory.getLogger(UploadQuota.class);
 
     private final UploadUsageRepository usage;
     private final UpdateOrInsert updateOrInsert;
@@ -145,16 +143,12 @@ public class UploadQuota implements SiteSettingDefinitions {
     }
 
     /** Deletes usage older than {@value #KEEP_DAYS} days; returns how many rows. */
+    @JobLabel("오래된 업로드 사용량 지우기")
     @Scheduled(fixedDelayString = "${javaboard.attachment.usage-cleanup-interval:6h}")
     public int removeOld() {
-        try {
-            var before = today().minusDays(KEEP_DAYS);
-            Integer removed = transaction.get(() -> usage.deleteBefore(before));
-            return removed == null ? 0 : removed;
-        } catch (RuntimeException e) {
-            log.warn("Could not remove old upload usage: {}", e.toString());
-            return 0;
-        }
+        var before = today().minusDays(KEEP_DAYS);
+        Integer removed = transaction.get(() -> usage.deleteBefore(before));
+        return removed == null ? 0 : removed;
     }
 
     @TransactionalEventListener

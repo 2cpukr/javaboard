@@ -1,5 +1,6 @@
 package com.javaboard.service.app;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.domain.app.AppSignInCode;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.app.AppSignInCodeRepository;
@@ -110,6 +111,7 @@ public class AppSignInCodeService {
     }
 
     /** Drops codes nobody traded. */
+    @JobLabel("만료된 앱 SNS 로그인 코드 지우기")
     @Scheduled(fixedDelayString = "${javaboard.app.cleanup-interval:6h}", initialDelayString = "${javaboard.app.cleanup-delay:10m}")
     @Transactional
     public void deleteExpired() {

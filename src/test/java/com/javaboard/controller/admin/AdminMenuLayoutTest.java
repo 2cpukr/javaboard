@@ -129,7 +129,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(groupOf("dashboard")).isNull();
         assertThat(groups.findById(groupOf("settings")).orElseThrow().getName()).isEqualTo("사이트");
         assertThat(keysIn(groupOf("members"))).containsExactly("members", "member-groups", "withdrawn-members", "points", "member-levels", "acl", "attendance");
-        assertThat(keysIn(groupOf("users"))).containsExactly("users", "menus", "partitions");
+        assertThat(keysIn(groupOf("users"))).containsExactly("users", "menus", "partitions", "system-status");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
                 .startsWith("사이트", "차단", "회원", "게시판", "통계", "배너", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());

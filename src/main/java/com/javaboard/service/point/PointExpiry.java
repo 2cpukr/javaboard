@@ -1,5 +1,6 @@
 package com.javaboard.service.point;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.point.PointHistoryRepository;
 import org.springframework.data.domain.PageRequest;
@@ -30,6 +31,7 @@ public class PointExpiry {
         this.transactions = new TransactionTemplate(transactionManager);
     }
 
+    @JobLabel("포인트 만료")
     @Scheduled(cron = "${javaboard.point.expire-cron:0 5 0 * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public void run() {
         expireDue(Instant.now());

@@ -1,5 +1,9 @@
 package com.javaboard.service.analytics;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueActivity;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.analytics.UserAgentDailyStat;
@@ -38,7 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Rows older than site setting {@value #RETENTION_KEY} days are deleted.
  */
 @Component
-public class UserAgentCounter implements SiteSettingDefinitions {
+public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     public static final String RETENTION_KEY = "agent_stats.retention_days";
     public static final String OTHERS = "(그 밖의 User-Agent)";
@@ -63,6 +67,7 @@ public class UserAgentCounter implements SiteSettingDefinitions {
     }
 
     private final ConcurrentHashMap<Key, Counts> pending = new ConcurrentHashMap<>();
+    private final QueueActivity activity = new QueueActivity();
     private final UserAgentDailyStatRepository stats;
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
@@ -109,6 +114,7 @@ public class UserAgentCounter implements SiteSettingDefinitions {
         pending.merge(key, new Counts(1, blocked ? 1 : 0), Counts::plus);
     }
 
+    @JobLabel("User-Agent 통계 쓰기")
     @Scheduled(fixedDelayString = "${javaboard.agent-stats.flush-interval:60s}",
             initialDelayString = "${javaboard.agent-stats.flush-interval:60s}")
     public void tick() {
@@ -134,7 +140,15 @@ public class UserAgentCounter implements SiteSettingDefinitions {
         }
         if (!batch.isEmpty()) {
             write(batch);
+        } else {
+            activity.wrote(0);
         }
+    }
+
+    /** User-Agents whose counts are kept, not written yet (one row per User-Agent and day). */
+    @Override
+    public QueueStatus queueStatus() {
+        return activity.status("User-Agent 통계", pending.size());
     }
 
     private void write(List<Row> batch) {
@@ -143,21 +157,20 @@ public class UserAgentCounter implements SiteSettingDefinitions {
                     row -> stats.addCounts(row.key().day(), row.hash(), row.counts().requests(), row.counts().blocked()),
                     row -> new UserAgentDailyStat(row.key().day(), row.hash(), row.key().userAgent(),
                             row.counts().requests(), row.counts().blocked()));
+            activity.wrote(batch.size());
         } catch (RuntimeException e) {
             batch.forEach(row -> pending.merge(row.key(), row.counts(), Counts::plus));
+            activity.failed(e);
             log.warn("Could not write {} User-Agent statistics, kept for the next time: {}", batch.size(), e.toString());
         }
     }
 
     /** Deletes the days older than the retention period. */
+    @JobLabel("오래된 User-Agent 통계 지우기")
     @Scheduled(fixedDelayString = "${javaboard.agent-stats.cleanup-interval:6h}")
     public void removeOldDays() {
-        try {
-            var before = LocalDate.now(storageTimeZone.zone()).minusDays(retentionDays.get());
-            transaction.run(() -> stats.deleteBefore(before));
-        } catch (RuntimeException e) {
-            log.warn("Could not remove old User-Agent statistics: {}", e.toString());
-        }
+        var before = LocalDate.now(storageTimeZone.zone()).minusDays(retentionDays.get());
+        transaction.run(() -> stats.deleteBefore(before));
     }
 
     @TransactionalEventListener

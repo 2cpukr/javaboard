@@ -858,6 +858,17 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll("admin-partitions");
     }
 
+    /** The system status screen opens from the menu and lists this server's queues and scheduled jobs. */
+    @Test
+    void theSystemStatusScreenOpensFromTheMenu() {
+        page.navigate("/admin/dashboard");
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/system-status']").click();
+        page.waitForURL("**/admin/system-status");
+        assertThat(page.locator(".status-queue").first()).isVisible();
+        assertThat(page.locator(".status-job").first()).isVisible();
+        expectNoSidewaysScroll("admin-system-status");
+    }
+
     /**
      * A board's popular post criteria are set in its dialog (one is needed); saving them registers a post already over
      * them, which 인기글 removes (blocks) and puts back.

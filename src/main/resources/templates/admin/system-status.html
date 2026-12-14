@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'system-status')}">
+<head>
+    <title>시스템 상태 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="mx-auto max-w-6xl space-y-6">
+        <header>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">시스템 상태</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                이 서버(<span class="status-server font-mono" th:text="${status.server()}">web-1</span>,
+                <span class="status-started" th:text="${status.startedAt()}">2026-01-01 00:00:00</span> 시작)가 메모리에 모았다가 저장하는 것, 예약 작업, 지금 바쁜 정도입니다.
+                숫자는 서버가 시작된 뒤부터 세며, 서버를 여러 대 띄우면 서버마다 다릅니다. 새로 고치면 다시 읽습니다.</p>
+        </header>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="readings-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="readings-title" class="text-base font-semibold text-slate-900">지금 바쁜 정도</h2>
+            </div>
+            <ul class="divide-y divide-slate-100">
+                <li th:each="reading : ${status.readings()}" class="status-reading flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                    <span class="font-medium text-slate-900" th:text="${reading.label()}">DB 연결</span>
+                    <span class="status-reading-value tabular-nums" th:classappend="${reading.busy()} ? 'font-semibold text-amber-700' : 'text-slate-700'"
+                          th:text="${reading.value()}">3 / 10 사용 중, 대기 0</span>
+                    <span class="text-xs text-slate-500" th:text="${reading.detail()}">설명</span>
+                </li>
+                <li th:if="${status.readings().isEmpty()}" class="px-5 py-6 text-center text-sm text-slate-500">읽을 수 있는 값이 없습니다.</li>
+            </ul>
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="queues-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="queues-title" class="text-base font-semibold text-slate-900">메모리에 모았다가 저장하는 것</h2>
+                <p class="mt-0.5 text-sm text-slate-500">저장에 실패하면 모은 것을 버리지 않고 다음에 다시 저장합니다. 버림은 큐가 가득 찼거나 저장 전에 대상이 지워진 수입니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="메모리 큐 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">항목</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">대기</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">저장</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">버림</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막 저장</th>
+                        <th scope="col" class="px-4 py-3">마지막 실패</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="queue : ${status.queues()}" class="status-queue hover:bg-slate-50/60" th:classappend="${queue.failing()} ? 'bg-rose-50'">
+                        <td class="status-queue-label whitespace-nowrap px-4 py-3 font-medium text-slate-900" th:text="${queue.label()}">글 조회수</td>
+                        <td class="status-queue-pending whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700"
+                            th:text="${#numbers.formatInteger(queue.pending(), 1, 'COMMA')}">0</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700"
+                            th:text="${#numbers.formatInteger(queue.written(), 1, 'COMMA')}">0</td>
+                        <td class="status-queue-dropped whitespace-nowrap px-4 py-3 text-right tabular-nums"
+                            th:classappend="${queue.dropped() > 0} ? 'font-semibold text-amber-700' : 'text-slate-700'"
+                            th:text="${#numbers.formatInteger(queue.dropped(), 1, 'COMMA')}">0</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${queue.lastWrite()}">-</td>
+                        <td class="status-queue-failure px-4 py-3 text-slate-700">
+                            <span class="whitespace-nowrap tabular-nums" th:text="${queue.lastFailure()}">-</span>
+                            <span th:if="${queue.lastError()}" class="block break-all font-mono text-xs text-rose-700" th:text="${queue.lastError()}">오류</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="jobs-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="jobs-title" class="text-base font-semibold text-slate-900">예약 작업</h2>
+                <p class="mt-0.5 text-sm text-slate-500">마지막 실행이 실패하면 오류를 보여 주고, 다음 예정 시각에 다시 실행합니다. 자세한 내용은 서버 로그에 있습니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="예약 작업 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">작업</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">주기</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막 실행</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">결과</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">다음 실행</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="job : ${status.jobs()}" class="status-job hover:bg-slate-50/60" th:classappend="${job.failed()} ? 'bg-rose-50'">
+                        <td class="px-4 py-3">
+                            <span class="status-job-label font-medium text-slate-900" th:text="${job.label()}">글 조회수 쓰기</span>
+                            <span class="block font-mono text-xs text-slate-400" th:text="${job.name()}">ArticleViews.tick</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${job.schedule()}">1초마다</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${job.lastRun()}">-</td>
+                        <td class="status-job-state px-4 py-3" th:classappend="${job.failed()} ? 'font-semibold text-rose-700' : 'text-slate-700'">
+                            <span th:text="${job.state()}">성공</span>
+                            <span th:if="${job.error()}" class="block break-all font-mono text-xs font-normal" th:text="${job.error()}">오류</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${job.nextRun()}">-</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.javaboard.service.popup;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.domain.popup.PopupImage;
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.exception.BusinessException;
@@ -92,6 +93,7 @@ public class PopupImageService {
         return shown;
     }
 
+    @JobLabel("안 쓰는 팝업 이미지 지우기")
     @Scheduled(fixedDelayString = "${javaboard.editor.cleanup-interval:1h}")
     @Transactional
     public void removeLoose() {

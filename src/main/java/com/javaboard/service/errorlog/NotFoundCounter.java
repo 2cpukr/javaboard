@@ -1,5 +1,9 @@
 package com.javaboard.service.errorlog;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueActivity;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.errorlog.NotFoundLog;
 import com.javaboard.repository.common.UpdateOrInsert;
@@ -24,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * flood from many addresses cannot fill memory).
  */
 @Component
-public class NotFoundCounter {
+public class NotFoundCounter implements MemoryQueue {
 
     static final int MAX_PENDING = 10_000;
     private static final Logger log = LoggerFactory.getLogger(NotFoundCounter.class);
@@ -39,6 +43,7 @@ public class NotFoundCounter {
     }
 
     private final ConcurrentHashMap<Key, Hits> pending = new ConcurrentHashMap<>();
+    private final QueueActivity activity = new QueueActivity();
     private final NotFoundLogRepository logs;
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
@@ -57,12 +62,14 @@ public class NotFoundCounter {
         var origin = RequestOrigin.of(request, NotFoundLog.MAX_PATH, NotFoundLog.MAX_USER_AGENT);
         var key = new Key(origin.ipAddress(), LocalDate.now(storageTimeZone.zone()).withDayOfMonth(1));
         if (pending.size() >= MAX_PENDING && !pending.containsKey(key)) {
+            activity.dropped(1);
             return;
         }
         var now = Instant.now();
         pending.merge(key, new Hits(1, origin.path(), origin.userAgent(), now, now), Hits::plus);
     }
 
+    @JobLabel("404 횟수 쓰기")
     @Scheduled(fixedDelayString = "${javaboard.not-found.flush-interval:60s}",
             initialDelayString = "${javaboard.not-found.flush-interval:60s}")
     public void tick() {
@@ -74,6 +81,7 @@ public class NotFoundCounter {
     /** Writes every count kept so far; a failed write keeps the rest for the next time. */
     @PreDestroy
     public synchronized void flush() {
+        long written = 0;
         for (var key : pending.keySet()) {
             var hits = pending.remove(key);
             if (hits == null) {
@@ -84,11 +92,21 @@ public class NotFoundCounter {
                                 hits.userAgent(), hits.lastSeen()),
                         () -> new NotFoundLog(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
                                 hits.userAgent(), hits.firstSeen(), hits.lastSeen()));
+                written++;
             } catch (RuntimeException e) {
                 pending.merge(key, hits, (kept, failed) -> failed.plus(kept));
+                activity.wrote(written);
+                activity.failed(e);
                 log.warn("Could not write the not-found counts, kept for the next time: {}", e.toString());
                 return;
             }
         }
+        activity.wrote(written);
+    }
+
+    /** Addresses whose 404s are kept, not written yet (one row per address and month). */
+    @Override
+    public QueueStatus queueStatus() {
+        return activity.status("404 횟수(주소별)", pending.size());
     }
 }

@@ -1,0 +1,35 @@
+package com.javaboard.dto.system;
+
+import com.javaboard.service.system.StatusGauge;
+
+import java.util.List;
+
+/**
+ * The system status screen: what this server keeps in memory to write later, its scheduled jobs and how busy it is.
+ * Times are shown in the service time zone; numbers count since the server started.
+ *
+ * @param server    this server's host name
+ * @param startedAt when it started
+ */
+public record SystemStatusView(String server, String startedAt, List<Queue> queues, List<Job> jobs,
+                               List<StatusGauge.Reading> readings) {
+
+    /**
+     * @param failing the last write failed and none went through since
+     */
+    public record Queue(String label, long pending, long written, long dropped, String lastWrite, String lastFailure,
+                        String lastError, boolean failing) {
+    }
+
+    /**
+     * @param name     the method, for developers ({@code Class.method})
+     * @param schedule how often it runs
+     * @param state    the outcome of its last run: 실행 전, 실행 중, 성공, 실패
+     * @param lastRun  when the last run started, or "-"
+     * @param nextRun  when it runs next, or "-"
+     * @param error    the error of a failed last run
+     */
+    public record Job(String label, String name, String schedule, String state, String lastRun, String nextRun,
+                      String error, boolean failed) {
+    }
+}

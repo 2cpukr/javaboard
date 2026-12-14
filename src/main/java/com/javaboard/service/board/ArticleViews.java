@@ -1,5 +1,8 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.common.NewTransaction;
@@ -18,7 +21,7 @@ import org.springframework.stereotype.Component;
  * each view at once (tests).
  */
 @Component
-public class ArticleViews {
+public class ArticleViews implements MemoryQueue {
 
     private static final int VIEWS = 0;
 
@@ -51,6 +54,7 @@ public class ArticleViews {
         return counts.pending(articleId, VIEWS);
     }
 
+    @JobLabel("글 조회수 쓰기")
     @Scheduled(fixedDelay = 1000, initialDelay = 1000)
     public void tick() {
         counts.tick();
@@ -69,5 +73,10 @@ public class ArticleViews {
         // The popular-post check reads the new count.
         events.publishEvent(new ArticleCountedEvent(articleId));
         return true;
+    }
+
+    @Override
+    public QueueStatus queueStatus() {
+        return counts.status("글 조회수");
     }
 }

@@ -1,5 +1,6 @@
 package com.javaboard.service.board.inquiry;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.domain.board.Board;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
@@ -39,6 +40,7 @@ public class GuestInquiryRetention {
         this.skins = skins;
     }
 
+    @JobLabel("비회원 문의 글 보관 기간 정리")
     @Scheduled(fixedDelayString = "${javaboard.inquiry.cleanup-interval:6h}")
     public void removeExpired() {
         for (var board : boards.findBySkin(GuestInquiryBoardSkin.ID)) {

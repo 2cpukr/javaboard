@@ -1,5 +1,8 @@
 package com.javaboard.service.popup;
 
+import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.service.common.DailyCounter;
 import jakarta.annotation.PreDestroy;
@@ -13,7 +16,7 @@ import org.springframework.stereotype.Component;
  * A visitor (IP) clicking or hiding the same popup again on the same day is not counted again.
  */
 @Component
-public class PopupCounter {
+public class PopupCounter implements MemoryQueue {
 
     private static final int IMPRESSIONS = 0;
     private static final int CLICKS = 1;
@@ -42,6 +45,7 @@ public class PopupCounter {
     }
 
     /** Runs every second and writes the counts once the interval has passed. */
+    @JobLabel("팝업 통계 쓰기")
     @Scheduled(fixedDelay = 1000, initialDelay = 1000)
     public void tick() {
         counts.tick();
@@ -51,5 +55,10 @@ public class PopupCounter {
     @PreDestroy
     public void flush() {
         counts.flush();
+    }
+
+    @Override
+    public QueueStatus queueStatus() {
+        return counts.status("팝업 노출·클릭·닫기");
     }
 }

@@ -1,5 +1,6 @@
 package com.javaboard.service.partition;
 
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.config.StorageTimeZone;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -33,6 +34,7 @@ public class MonthlyPartitions {
     }
 
     @EventListener(ApplicationReadyEvent.class)
+    @JobLabel("다음 달 파티션 미리 만들기")
     @Scheduled(cron = "0 0 3 * * *", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public void ensure() {
         var first = currentMonth();
