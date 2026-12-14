@@ -234,6 +234,7 @@ EOF
 - [x] 회원 앱 API 4단계(관리자 보호): 관리자 주소 비밀 경로 `JAVABOARD_ADMIN_PATH`(화면·API, 원래 `/admin`은 404), 허용 IP `JAVABOARD_ADMIN_ALLOWED_IPS`(밖은 404), 관리자 화면·API의 HTTP Basic 기본 끔 `JAVABOARD_ADMIN_HTTP_BASIC`, INSTALL 부록 B·FAQ·매뉴얼 (`AdminAccessTest` 4·`AdminSecretPathTest` 4·`AdminAllowedIpsTest` 1 PASS)
 - [x] 회원 앱 API 쪽지: `/api/v1/messages`(쪽지함·읽기·쓰기 화면 값·보내기·지우기·안 읽은 수·받는 사람 확인), 쪽지 차단 `/api/v1/messages/blocks`, 웹 쪽지 규칙 그대로 (`AppMessageTest` 3 PASS)
 - [x] Turnstile 장애 때 경로별 동작: 회원가입·관리자 로그인은 "잠시 후 다시 시도"(통과 없음), 나머지는 짧은 통과 쿠키(기본 10분, 엄격한 곳에서는 안 받음), 봇 차단 화면에서 곳과 시간을 바꿈 (설정 `turnstile.fail_open_places`·`fail_open_minutes`, `TurnstileTest` 5·`TurnstilePassTest` 4 PASS, JDK 21 preview로 실행)
+- [x] 앱 포인트 정책 API `GET /api/v1/points/policy`(웹 정책 페이지와 같은 절, 누구나, 포인트 꺼지면 404) (`PointPolicyPageTest` 3 PASS, 전체 758개 중 691 PASS·67 SKIP·실패 0)
 - [x] 앱 시작 정보에 글 공유용 `siteUrl`·`sharePath` (`AppApiTest` 9 PASS)
 - [x] 앱 시작 정보 `GET /api/v1/app`에 글 본문 최대 글자 수 `maxContentLength`(사이트 설정 `article.max_content_length`) (`AppApiTest` 9 PASS)
 - [x] 회원 앱 API 공개 ID: 글·댓글 `authorKey`, 작성글 보기 `?author=<공개 ID>`, 쪽지 쓰기 `compose?toKey=<공개 ID>`, 응답에 다른 회원 아이디·숫자 id 없음 (`AppMemberKeyTest` 1 PASS)
@@ -275,7 +276,7 @@ EOF
 - 웹편집기: 게시판 관리 "본문 입력"에서 텍스트만/웹편집기, 관리자 "웹편집기"에서 기능별 허용·금지(`editor.features`), 편집기 번들은 `scripts/build-editor.sh`로 빌드해 커밋
 - 봇 차단: 관리자 "봇 차단"에서 User-Agent 차단 규칙(기본 없음)·빈 User-Agent 차단·robots.txt, "User-Agent 통계"에서 일별·월별·상위 User-Agent 확인
 - 회원: 회원가입(`/register`, 이용약관·개인정보 수집·이용 필수 동의와 관리자가 켠 선택 동의, SNS 가입도 같음, 회원 정보에서 선택 동의 변경)·마이페이지(정보 수정·탈퇴) 제공. `users`+`user_profiles`, 그룹은 관리자가 정의하는 `user_groups`(기본·고정 그룹 없음)+`user_group_members`. 관리자 계정은 회원 목록에서 제외, 차단(BLOCKED) 회원은 로그인 불가
-- Total Quality Gate (2026-12-14, 본문 글자 수 한도): 752개 테스트 중 685개 통과, 67개 SKIP(opt-in: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, JDK 21 + `--enable-preview`로 실행)
+- Total Quality Gate (2026-12-14, 앱 포인트 정책 API): 758개 테스트 중 691개 통과, 67개 SKIP(opt-in: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
 - 시간대: 화면에 보이는 시각은 서비스 시간대(사이트 설정 `site.time_zone`, 기본 Asia/Seoul) 기준. DB 저장은 시간대 없는 TIMESTAMP로 저장 시간대(환경변수 `JAVABOARD_STORAGE_TIME_ZONE`, 기본 Asia/Seoul) 기준이며 서버 시간대와 무관. 모든 작업에서 서버 시간대 API는 쓰지 않음(`ServerTimeZoneUsageTest`)
 - 문서 언어: 모든 페이지의 `<html lang>`은 사이트 설정 `site.language`(기본 ko). 화면 문구는 한국어만 있음
 - 작업 규칙: 모든 개발·수정에 `AGENTS.md` "코드 구조와 재사용"(확장성·모듈화·중복 방지) 적용. 기능별 규칙은 `docs/FEATURES.md`, 공통 코드 목록은 `docs/COMMON_CODE.md`(작업하는 기능만 읽고 갱신)
