@@ -1,0 +1,57 @@
+package com.javaboard.repository.board;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.ArticleSummary;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * Posts as lists read them ({@link ArticleSummary}, without their text): a board's list and notices, the newest posts
+ * of a board, a member's posts and the posts before and after one. Searches that look at the text match on
+ * {@code Article} and list the matching ids here ({@code MatchingIds}).
+ */
+public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, Long>, JpaSpecificationExecutor<ArticleSummary> {
+
+    List<ArticleSummary> findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(Board board);
+
+    /** A page of the board's plain list (notices left out), without counting the whole list. */
+    List<ArticleSummary> findByBoardAndNoticeFalse(Board board, Pageable page);
+
+    /**
+     * The newest posts of one board, with their board; none on a board that lists only one's own posts. One board at a
+     * time, so PostgreSQL reads its partition's newest index entries; for several boards at once it sorted all their
+     * posts (load test: 0.1~0.5 s for 300,000 posts on every home page after a new post).
+     */
+    @Query("select a from ArticleSummary a join fetch a.board where a.board.id = :boardId "
+            + "and a.board.listScope = com.javaboard.domain.board.ListScope.ALL order by a.createdAt desc, a.id desc")
+    List<ArticleSummary> findRecent(Long boardId, Pageable limit);
+
+    /** Per board (of those given), how many posts the member wrote: rows of board id and count. */
+    @Query("select a.board.id, count(a) from ArticleSummary a where a.author.id = :authorId and a.board.id in :boardIds "
+            + "group by a.board.id")
+    List<Object[]> countByAuthor(Long authorId, Collection<Long> boardIds);
+
+    /** The member's posts on the boards given, newest first. */
+    @Query("select a from ArticleSummary a where a.author.id = :authorId and a.board.id in :boardIds "
+            + "order by a.createdAt desc, a.id desc")
+    List<ArticleSummary> findByAuthor(Long authorId, Collection<Long> boardIds, Pageable page);
+
+    /**
+     * The post right after this one in the board's list order (older thread, or the next reply). The extra
+     * {@code threadNo >=} bound lets the list index start at this post; with only the {@code or} PostgreSQL read the
+     * board's whole index from the other end (load test: 0.14 s for a board of 100,000 posts, on every post page).
+     */
+    @Query("select a from ArticleSummary a where a.board = :board and a.threadNo >= :threadNo and (a.threadNo > :threadNo "
+            + "or (a.threadNo = :threadNo and a.replyPath > :replyPath)) order by a.threadNo, a.replyPath")
+    List<ArticleSummary> findAfter(Board board, Long threadNo, String replyPath, Pageable limit);
+
+    /** The post right before this one in the board's list order (bounded like {@link #findAfter}). */
+    @Query("select a from ArticleSummary a where a.board = :board and a.threadNo <= :threadNo and (a.threadNo < :threadNo "
+            + "or (a.threadNo = :threadNo and a.replyPath < :replyPath)) order by a.threadNo desc, a.replyPath desc")
+    List<ArticleSummary> findBefore(Board board, Long threadNo, String replyPath, Pageable limit);
+}

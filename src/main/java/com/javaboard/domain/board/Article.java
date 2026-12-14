@@ -11,7 +11,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "articles")
-public class Article {
+public class Article implements ArticleHead {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -171,10 +171,6 @@ public class Article {
 
     public boolean isFirstPost() {
         return ReplyPath.ROOT.equals(replyPath);
-    }
-
-    public boolean isWrittenBy(Long userId) {
-        return author != null && author.getId().equals(userId);
     }
 
     public Long getId() { return id; }

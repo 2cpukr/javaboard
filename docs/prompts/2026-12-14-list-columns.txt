@@ -1,0 +1,51 @@
+목록 읽는데 글 내용을 왜 가져와?
+목록 만들때는 목록에 필요한 쿼리만 하고 데이터만 가져와야지
+목록의 쿼리와 게시판의 쿼리는 서로 다르게 해서 성능을 최적화 해줘. 속도에 가장 큰 영향을 주는 쿼리들이야
+쿼리의 최적화. 쪽지도 비슷한 상황인지 체크해주고
+
+사용자 결정:
+- 목록(여러 행을 보이는 화면)은 보여 주는 칸만 읽는다. 본문은 글·쪽지를 열 때만 읽는다.
+- 쪽지함 목록도 같은 방식으로 바꾼다.
+- (다음 작업으로) 글 목록의 댓글 수는 글 표에 칸을 두고 저장한다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 문제: 게시판 목록·공지·게시판 검색, 글 화면의 이전·다음 글, 홈 최신글, 마이페이지 내 글·댓글·스크랩, 쪽지함 목록이 글·쪽지 엔티티 전체를 읽어 본문(content, content_doc)까지 DB에서 가져왔다. 화면은 본문을 쓰지 않는다.
+- 변경: 같은 표를 본문 없이 읽는 읽기 전용 엔티티를 더했다.
+  - domain/board/ArticleSummary(@Immutable, articles 표, 본문·형식·수정 시각 제외), ArticleSummaryRepository(공지, 목록 한 쪽, 최신글, 회원 글·글 수, 이전·다음 글).
+  - domain/message/MessageSummary(messages 표, 본문 제외), MessageSummaryRepository.
+  - 목록 행을 그리는 코드(ArticleQueryService 행, CommentQueryService.counts, SkinFields·BoardSkin.guestName, MyBoardActivityService)는 새 인터페이스 domain/board/ArticleHead(Article·ArticleSummary 공통)를 받는다.
+  - 본문을 보는 검색(게시판 제목+내용 검색, 쪽지 내용 검색)은 전체 엔티티에서 맞는 id를 찾는 하위 쿼리로 요약 목록을 거른다(repository/common/MatchingIds).
+  - 내 댓글 목록은 댓글과 글 요약을 함께 읽는다(이전에는 join fetch로 글 전체).
+  - ArticleRepository에서 목록용 쿼리(findByBoardAndNoticeTrue..., findByBoardAndNoticeFalse, findRecent, findByAuthor, countByAuthor, findAfter, findBefore)를 ArticleSummaryRepository로 옮겼다.
+  - 사이트 검색은 본문 요약을 보여 주므로 Article 그대로.
+- 측정(로컬 PostgreSQL, 글 30만, 시드 본문 평균 약 1KB): 게시판 목록 한 쪽(20행)에서 DB가 보내는 데이터 26.5KB → 2.8KB. DB 실행 시간은 시드 본문이 짧아 거의 같음(0.4~0.6ms). 실제 글은 본문이 길고(최대 2만 자, 편집기 글은 문서 JSON까지) 긴 본문은 TOAST에서 따로 읽으므로 차이가 더 크다. 게시판 검색(하위 쿼리 방식)은 흔한 낱말 5ms → 9ms, 드문 낱말 0.3ms로 같은 수준.
+- 규칙: AGENTS.md 3절에 "목록은 보여 주는 칸만 읽습니다" 추가(이후 번호 하나씩 밀림).
+- 스킨 API 변경: BoardSkin.guestName(Article) → guestName(ArticleHead). 직접 만든 스킨이 구현했다면 인자 형식만 바꾸면 된다(DEVELOPMENT.md).
+
+재사용한 공통 코드: TextMatch, ArticleTextMatch, BoardPostCounts, MemberDisplayNames.
+새로 분리한 공통 코드: repository/common/MatchingIds, domain/board/ArticleHead.
+
+변경 파일
+- src/main/java/com/javaboard/domain/board/Article.java, ArticleHead.java(새), ArticleSummary.java(새)
+- src/main/java/com/javaboard/domain/message/MessageSummary.java(새)
+- src/main/java/com/javaboard/repository/board/ArticleRepository.java, ArticleSummaryRepository.java(새), ArticleCommentRepository.java, ArticleScrapSearch.java
+- src/main/java/com/javaboard/repository/common/MatchingIds.java(새)
+- src/main/java/com/javaboard/repository/message/MessageSummaryRepository.java(새)
+- src/main/java/com/javaboard/service/board/ArticleQueryService.java, ArticleViewQuery.java, CommentQueryService.java, MyBoardActivityService.java
+- src/main/java/com/javaboard/service/board/skin/BoardSkin.java, GuestInquiryBoardSkin.java, SkinFields.java
+- src/main/java/com/javaboard/service/message/MessageQueryService.java
+- src/test/java/com/javaboard/controller/board/ListColumnsTest.java(새), src/test/java/com/javaboard/service/member/MemberDataCleanerCoverageTest.java
+- AGENTS.md, DEVELOPMENT.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/prompts/README.md
+
+테스트
+- ListColumnsTest 4 PASS(목록·검색·홈·마이페이지에서 Article 로드 0, 쪽지함·쪽지 검색에서 Message 로드 0, 글 화면의 이전·다음 글은 요약 2건). Hibernate 통계로 확인.
+- 게시판·글·댓글·홈·앱·스킨·스크랩·마이페이지·검색 관련 테스트 233 PASS, 쪽지·FlywayMigrationTest 47 PASS.
+- 전체 테스트 790개(opt-in SKIP 69 포함) 중 실패 1(MemberDataCleanerCoverageTest: 요약 엔티티도 회원을 가리켜 정리기가 필요하다고 봄) → 테스트가 @Immutable 읽기 전용 요약 엔티티는 빼도록 고친 뒤 PASS.
+- PostgresFlywayMigrationTest 13 PASS(실제 PostgreSQL 16, 파티션 표에 요약 엔티티 검증).
+- 컨테이너에 Java 25가 없어 build.gradle을 임시로 21 + --enable-preview로 바꿔 돌리고 되돌림.
+
+남은 일·확인하지 못한 것
+- 글 화면은 한 요청에서 글 전체를 3번 읽는다(열람 확인, 화면, 스킨 값). 다음 작업(글 하나 찾을 때 게시판 조건)에서 함께 줄인다.
+- 글 목록 댓글 수는 아직 페이지마다 한 번 센다(다음 작업: 글 표에 댓글 수 칸).

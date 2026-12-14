@@ -1,0 +1,41 @@
+package com.javaboard.domain.board;
+
+import java.time.Instant;
+
+/**
+ * What a list row shows of a post: everything but its text. Both the whole post ({@link Article}) and the list's
+ * read-only view of it ({@link ArticleSummary}, which never reads the text) give these, so the same code draws a row
+ * from either.
+ */
+public interface ArticleHead {
+
+    Long getId();
+
+    Board getBoard();
+
+    /** The author's user id, {@code null} once the author is purged (or a visitor's post). */
+    Long getAuthorId();
+
+    String getTitle();
+
+    int getDepth();
+
+    boolean isNotice();
+
+    boolean isSecret();
+
+    /** The values its board skin keeps; empty values when none. */
+    ArticleExtras getExtras();
+
+    int getViewCount();
+
+    int getRecommendCount();
+
+    int getDisrecommendCount();
+
+    Instant getCreatedAt();
+
+    default boolean isWrittenBy(Long userId) {
+        return userId != null && userId.equals(getAuthorId());
+    }
+}

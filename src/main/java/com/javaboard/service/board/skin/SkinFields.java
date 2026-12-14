@@ -1,5 +1,6 @@
 package com.javaboard.service.board.skin;
 
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleExtras;
 import com.javaboard.domain.board.Board;
@@ -71,7 +72,7 @@ public class SkinFields {
     }
 
     /** The name the post's skin shows for a post without an account (a visitor's 상담 문의), or {@code null}. */
-    public String guestName(Board board, Article article) {
+    public String guestName(Board board, ArticleHead article) {
         return article.getAuthorId() == null ? skins.of(board.getSkin()).guestName(article) : null;
     }
 

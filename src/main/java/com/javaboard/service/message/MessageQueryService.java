@@ -2,6 +2,7 @@ package com.javaboard.service.message;
 
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.message.Message;
+import com.javaboard.domain.message.MessageSummary;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.message.MessageBox;
 import com.javaboard.dto.message.MessagePage;
@@ -11,6 +12,8 @@ import com.javaboard.dto.message.MessageView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.common.TextMatch;
 import com.javaboard.repository.message.MessageRepository;
+import com.javaboard.repository.message.MessageSummaryRepository;
+import com.javaboard.repository.common.MatchingIds;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -37,6 +40,7 @@ public class MessageQueryService {
     private static final String NOT_FOUND = "쪽지를 찾을 수 없습니다.";
 
     private final MessageRepository messages;
+    private final MessageSummaryRepository summaries;
     private final UnreadCounters counters;
     private final MemberDisplayNames displayNames;
     private final MessageBlockService blocks;
@@ -44,12 +48,13 @@ public class MessageQueryService {
     private final ApplicationEventPublisher events;
     private final MessageSettings settings;
 
-    public MessageQueryService(MessageRepository messages, MemberDisplayNames displayNames, MessageBlockService blocks,
+    public MessageQueryService(MessageRepository messages, MessageSummaryRepository summaries, MemberDisplayNames displayNames, MessageBlockService blocks,
                                DisplayTime displayTime, ApplicationEventPublisher events, MessageSettings settings,
                                UnreadCounters counters) {
         this.counters = counters;
         this.settings = settings;
         this.messages = messages;
+        this.summaries = summaries;
         this.displayNames = displayNames;
         this.blocks = blocks;
         this.displayTime = displayTime;
@@ -58,14 +63,14 @@ public class MessageQueryService {
 
     /**
      * Page {@code page} (1-based; past the end shows the last page) of a box, only the messages matching
-     * {@code search} when it is active.
+     * {@code search} when it is active. The rows read {@link MessageSummary}, never the messages' text.
      */
     @Transactional(readOnly = true)
     public MessagePage page(Long userId, MessageBox box, int page, MessageSearch search) {
         int requested = Math.max(page, 1) - 1;
-        var where = inBox(userId, box);
+        Specification<MessageSummary> where = inBox(userId, box);
         if (search.active()) {
-            where = where.and(matching(search));
+            where = where.and(MatchingIds.of(Message.class, matching(search)));
         }
         var result = load(where, requested);
         if (requested > 0 && requested >= result.getTotalPages() && result.getTotalPages() > 0) {
@@ -134,12 +139,12 @@ public class MessageQueryService {
         return answer.length() > 200 ? answer.substring(0, 200) : answer;
     }
 
-    private Page<Message> load(Specification<Message> where, int page) {
-        return messages.findAll(where, PageRequest.of(page, settings.pageSize(), Sort.by(Sort.Direction.DESC, "id")));
+    private Page<MessageSummary> load(Specification<MessageSummary> where, int page) {
+        return summaries.findAll(where, PageRequest.of(page, settings.pageSize(), Sort.by(Sort.Direction.DESC, "id")));
     }
 
     /** The box's messages the member has not removed: received for the inbox, sent for the sent box. */
-    private static Specification<Message> inBox(Long userId, MessageBox box) {
+    private static <T> Specification<T> inBox(Long userId, MessageBox box) {
         var side = box == MessageBox.INBOX ? "receiver" : "sender";
         var removed = box == MessageBox.INBOX ? "receiverDeleted" : "senderDeleted";
         return (root, query, cb) -> cb.and(cb.equal(root.get(side).get("id"), userId), cb.isFalse(root.get(removed)));
@@ -154,6 +159,10 @@ public class MessageQueryService {
     }
 
     private static User counterpart(Message message, MessageBox box) {
+        return box == MessageBox.INBOX ? message.getSender() : message.getReceiver();
+    }
+
+    private static User counterpart(MessageSummary message, MessageBox box) {
         return box == MessageBox.INBOX ? message.getSender() : message.getReceiver();
     }
 

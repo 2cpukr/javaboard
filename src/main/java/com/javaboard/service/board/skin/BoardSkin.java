@@ -1,5 +1,6 @@
 package com.javaboard.service.board.skin;
 
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
@@ -60,7 +61,7 @@ public interface BoardSkin extends Skin {
     }
 
     /** The name shown for a post without an account behind it (a visitor's 상담 문의); {@code null} for none. */
-    default String guestName(Article article) {
+    default String guestName(ArticleHead article) {
         return null;
     }
 

@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
@@ -93,11 +94,11 @@ public class CommentQueryService {
 
     /** Comments that are not deleted, per post; posts without any are left out. */
     @Transactional(readOnly = true)
-    public Map<Long, Integer> counts(Collection<Article> posts) {
+    public Map<Long, Integer> counts(Collection<? extends ArticleHead> posts) {
         var counts = new HashMap<Long, Integer>();
         if (!posts.isEmpty()) {
             var boardIds = posts.stream().map(post -> post.getBoard().getId()).collect(java.util.stream.Collectors.toSet());
-            for (var row : comments.countLive(boardIds, posts.stream().map(Article::getId).toList())) {
+            for (var row : comments.countLive(boardIds, posts.stream().map(ArticleHead::getId).toList())) {
                 counts.put((Long) row[0], ((Number) row[1]).intValue());
             }
         }

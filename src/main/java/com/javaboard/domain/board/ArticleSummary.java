@@ -1,0 +1,77 @@
+package com.javaboard.domain.board;
+
+import com.javaboard.domain.member.User;
+import jakarta.persistence.*;
+import org.hibernate.annotations.Immutable;
+
+import java.time.Instant;
+
+/**
+ * A post as lists read it: the columns of {@code articles} a row shows, without its text ({@code content},
+ * {@code content_doc}), so a page of the list, the home page's newest posts and a member's posts never read the text
+ * of the posts they list. Read-only; posts are written through {@link Article}.
+ */
+@Entity
+@Immutable
+@Table(name = "articles")
+public class ArticleSummary implements ArticleHead {
+
+    @Id
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "board_id", nullable = false, insertable = false, updatable = false)
+    private Board board;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id", insertable = false, updatable = false)
+    private User author;
+
+    @Column(name = "thread_no", nullable = false, insertable = false, updatable = false)
+    private Long threadNo;
+
+    @Column(name = "reply_path", nullable = false, length = 20, insertable = false, updatable = false)
+    private String replyPath;
+
+    @Column(name = "is_notice", nullable = false, insertable = false, updatable = false)
+    private Boolean notice;
+
+    @Column(name = "is_secret", nullable = false, insertable = false, updatable = false)
+    private Boolean secret;
+
+    @Column(nullable = false, length = 200, insertable = false, updatable = false)
+    private String title;
+
+    @Embedded
+    private ArticleExtras extras;
+
+    @Column(name = "view_count", nullable = false, insertable = false, updatable = false)
+    private Integer viewCount;
+
+    @Column(name = "recommend_count", nullable = false, insertable = false, updatable = false)
+    private Integer recommendCount;
+
+    @Column(name = "disrecommend_count", nullable = false, insertable = false, updatable = false)
+    private Integer disrecommendCount;
+
+    @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+    private Instant createdAt;
+
+    protected ArticleSummary() {
+    }
+
+    @Override public Long getId() { return id; }
+    @Override public Board getBoard() { return board; }
+    @Override public Long getAuthorId() { return author == null ? null : author.getId(); }
+    public Long getThreadNo() { return threadNo; }
+    public String getReplyPath() { return replyPath; }
+    @Override public int getDepth() { return ReplyPath.depth(replyPath); }
+    @Override public boolean isNotice() { return Boolean.TRUE.equals(notice); }
+    @Override public boolean isSecret() { return Boolean.TRUE.equals(secret); }
+    @Override public String getTitle() { return title; }
+    @Override public ArticleExtras getExtras() { return extras == null ? ArticleExtras.empty() : extras; }
+    @Override public int getViewCount() { return viewCount; }
+    @Override public int getRecommendCount() { return recommendCount; }
+    @Override public int getDisrecommendCount() { return disrecommendCount; }
+    @Override public Instant getCreatedAt() { return createdAt; }
+}
