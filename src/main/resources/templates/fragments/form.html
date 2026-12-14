@@ -134,5 +134,10 @@
 <!--/* The main button of a form, full width. */-->
 <button th:fragment="submit(label)" type="submit" th:text="${label}"
         class="w-full rounded-lg bg-indigo-600 px-4 py-3 text-base font-semibold text-white hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300">저장</button>
+<!--/* "n / max자" under the text box with id target (site-ui/char-count.js fills in n and colors it near and over the
+       limit; hidden until then). max is the TextLengthLimit's maxLength(). */-->
+<p th:fragment="charCount(target, max)" hidden th:attr="data-char-count-for=${target},data-char-limit=${max}"
+   class="char-count text-right text-xs tabular-nums text-slate-500"><span class="char-count-value">0</span> / <span
+   th:text="${#numbers.formatInteger(max, 1, 'COMMA')}">2,000</span>자</p>
 </body>
 </html>

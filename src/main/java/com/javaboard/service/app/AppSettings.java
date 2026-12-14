@@ -116,11 +116,11 @@ public class AppSettings implements SiteSettingDefinitions {
 
     /**
      * What the app reads at start; {@code appVersion} is the version it says it is (may be missing), the SNS list and
-     * whether account recovery works and the post length limit come from their own modules.
+     * whether account recovery works and the text length limits come from their own modules.
      */
     @Transactional(readOnly = true)
     public AppInfoView info(String appVersion, List<AppSocialProviderView> socialProviders, boolean accountRecovery,
-                            int maxContentLength) {
+                            AppTextLimits.Limits textLimits) {
         var current = current();
         var version = AppVersion.parse(appVersion);
         return new AppInfoView(current.minVersion().map(AppVersion::toString).orElse(null),
@@ -129,7 +129,8 @@ public class AppSettings implements SiteSettingDefinitions {
                 current.maintenance(), current.maintenance() ? current.maintenanceMessage() : null,
                 current.androidStoreUrl(), current.iosStoreUrl(),
                 "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
-                List.copyOf(socialProviders), current.signInCallback(), accountRecovery, maxContentLength,
+                List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
+                textLimits.comment(), textLimits.message(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH);
     }
 

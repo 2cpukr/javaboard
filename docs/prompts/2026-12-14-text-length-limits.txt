@@ -1,0 +1,48 @@
+댓글, 게시글 글자수 제한을 임의로 하는데, 그 제한을 관리자가 환경 설정에서 할 수 있게 해줘. 그리고, 글자수 갯수는 보여주고. text 웹편집기 모두
+
+⑧ 댓글·쪽지 실시간 글자 수 표시
+(GPT 제안: 댓글 2,000자, 쪽지 5,000자 제한이 있지만 남은 글자 수를 알기 어려움. 입력창 아래 "1,842 / 2,000자", 90%를 넘으면 색 변경)
+
+(중간 질문: 웹편집기 글자수는 여러가지 마크업이 붙어서 더 크게 늘어나지 않아?
+ 답: 본문 한도는 이미 보이는 글자만 셈(서식 제외, 이미지는 "[이미지]"). 서식이 든 저장 문서는 따로 글자 한도의 15배까지. 글자 수 표시도 보이는 글자 기준.)
+
+사용자 결정:
+- 댓글·쪽지 글자 수 한도를 관리자 사이트 설정으로(게시글은 이미 article.max_content_length)
+- 글·댓글·쪽지 입력창에 글자 수 표시, 텍스트·웹편집기 모두, 90%부터 색 변경
+- 웹편집기는 보이는 글자 기준(서식 제외)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 설정 comment.max_length(게시판 그룹, 기본 2,000, 100~20,000), message.max_length(쪽지 그룹, 기본 5,000, 100~50,000). 웹·앱 모두 폼 검사에서 "댓글은 N자 이하로 입력하세요. 지금 M자입니다."
+- 입력창 아래 "1,842 / 2,000자": 글(텍스트·웹편집기·상담 문의), 댓글·답글·댓글 수정, 쪽지. 90%부터 주황, 넘으면 빨강.
+- 서버와 화면이 같게 셈: 줄바꿈 1자(브라우저가 보내는 \r\n도 1자로 세도록 서버를 맞춤), 이모지는 둘 다 2.
+- 웹편집기: 편집기가 바뀔 때마다 보이는 글자를 숨은 칸에 넣어 그것을 셈(서식 제외, 이미지 "[이미지]"). 서버가 문서에서 뽑는 글자와 같은 규칙(서버는 빈 줄 3개 이상·줄 끝 공백을 줄여 화면 숫자가 같거나 조금 큼).
+- 댓글 입력창의 maxlength="2000"을 뺌(붙여넣기를 몰래 자르지 않고 숫자로 알림).
+- 앱 시작 정보 GET /api/v1/app에 maxCommentLength, maxMessageLength 추가.
+
+변경 내용
+- 새: service/settings/TextLengthLimit(공통: 설정·세는 법·문구), service/board/CommentContentLimit, service/message/MessageContentLimit, service/app/AppTextLimits, site-ui/char-count.js, fragments/form :: charCount
+- 고침: ArticleContentLimit(TextLengthLimit 상속), @WithinContentLimit(limit 속성), 검사기(BeanFactory로 한도 빈), CommentForm, MessageForm, AppInfoView·AppSettings·AppAuthController, fragments/board(댓글 폼, 글 칸), messages/write, fragments/head(char-count.js), src/main/editor/editor.js와 번들, site.css
+
+재사용한 공통 코드
+- CachedSetting, SiteSettingDefinition.number, 기존 @WithinContentLimit
+
+새로 분리한 공통 코드
+- TextLengthLimit, fragments/form :: charCount, site-ui/char-count.js (COMMON_CODE에 적음)
+
+복사해 쓰는 사람이 옮길 템플릿 변경
+- custom/의 fragments/head.html: char-count.js 스크립트 줄 추가
+- fragments/board.html(commentForm·contentBox), messages/write.html: charCount 조각 추가, 댓글 maxlength 제거, 쪽지 안내 문구의 한도가 설정 값
+
+변경 파일
+- 위 코드, TextLengthLimitTest(새), SiteSettingAdminControllerTest, SiteSettingLayoutTest, AppApiTest, EditorBrowserTest, BoardScreensBrowserTest, docs/FEATURES.md, docs/COMMON_CODE.md, manual/boards.md, FAQ.md, docs/prompts/README.md
+
+테스트(JDK 21 + --enable-preview, build.gradle은 커밋 전 되돌림)
+- TextLengthLimitTest 4, ArticleContentLimitTest 3, SiteSettingAdminControllerTest 23, SiteSettingLayoutTest 4, AppApiTest 9, MessageWebTest 12, TemplateContentSecurityPolicyTest 3 PASS
+- 브라우저: EditorBrowserTest 2(편집기 글자 수 = 보이는 글자), BoardScreensBrowserTest 8(댓글 글자 수), MessageScreensBrowserTest 2, BoardFeaturesBrowserTest 5 PASS (컨테이너 Chromium 경로를 잠시 바꿔 돌리고 되돌림)
+- 전체: 763개 중 실패 2(SiteSettingLayoutTest가 쪽지 그룹 설정 목록을 그대로 비교) → 테스트에 새 설정을 넣어 4 PASS
+
+남은 일·확인하지 못한 것
+- 앱 화면의 글자 수 표시(앱 작업)
+- 기존 숫자 설정 클래스(CommentPageSize 등)도 같은 모양이라 공통 기반으로 묶을 수 있음(범위 밖)

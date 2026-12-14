@@ -140,6 +140,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         // Comments: write one, open its reply form with "답글", answer it, then delete the answer after the prompt.
         page.locator("#comment-form-content").fill("브라우저 댓글");
+        var count = page.locator(".char-count[data-char-count-for=comment-form-content]");
+        assertThat(count).hasText("7 / 2,000자");
+        assertThat(count).hasClass(java.util.regex.Pattern.compile("text-slate-500"));
         page.locator("#comment-form button[type=submit]").click();
         page.waitForURL(url -> url.contains("#comment-"));
         var comment = page.locator(".comment").first();

@@ -335,16 +335,35 @@ function start(box) {
     editor.on('transaction', refresh);
     refresh();
 
-    form.addEventListener('submit', () => {
-        docInput.value = JSON.stringify(editor.getJSON());
+    // The plain text the server checks against the length limit; kept in the hidden text box as the document changes
+    // so the page's character count (site-ui/char-count.js, which listens for input on it) counts the same text.
+    function syncText() {
         textInput.value = editor.getText({
             blockSeparator: '\n',
             textSerializers: { image: () => '[이미지]', youtube: () => '[동영상]' },
         }).trim();
+    }
+
+    let counting = 0;
+    editor.on('update', () => {
+        if (!counting) {
+            counting = window.requestAnimationFrame(() => {
+                counting = 0;
+                syncText();
+                textInput.dispatchEvent(new Event('input'));
+            });
+        }
+    });
+
+    form.addEventListener('submit', () => {
+        docInput.value = JSON.stringify(editor.getJSON());
+        syncText();
     });
     box.classList.add('rich-ready');
     textInput.hidden = true;
     textInput.required = false;
+    syncText();
+    textInput.dispatchEvent(new Event('input'));
 }
 
 document.querySelectorAll('[data-rich-editor]').forEach(start);
