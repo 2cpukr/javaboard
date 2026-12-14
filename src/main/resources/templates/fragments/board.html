@@ -33,9 +33,10 @@
 </th:block>
 
 <!--/* A post's 4:3 picture (gallery list and gallery latest posts), or an empty picture when it has none (or the
-       visitor may not read it). */-->
+       visitor may not read it). The small copy (400px, ?size=small) unless the card is wide on a sharp screen. */-->
 <th:block th:fragment="picture(src)">
-    <img th:if="${src != null}" th:src="@{${src}}" alt="" loading="lazy"
+    <img th:if="${src != null}" th:src="@{${src}(size='small')}" th:srcset="|@{${src}(size='small')} 400w, @{${src}} 800w|"
+         sizes="(min-width: 640px) 25vw, 50vw" alt="" loading="lazy"
          class="gallery-image aspect-[4/3] w-full rounded-lg bg-slate-100 object-cover ring-1 ring-slate-200">
     <span th:if="${src == null}" aria-hidden="true"
           class="gallery-placeholder flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-slate-100 text-slate-300 ring-1 ring-slate-200">

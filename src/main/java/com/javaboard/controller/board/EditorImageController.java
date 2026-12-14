@@ -42,11 +42,12 @@ public class EditorImageController {
 
     @GetMapping({"/boards/{code}/images/{imageId}", AttachmentController.APP + "/boards/{code}/images/{imageId}"})
     public ResponseEntity<Resource> image(@PathVariable String code, @PathVariable Long imageId,
+                                          @RequestParam(required = false) String size,
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {
         var board = access.open(code);
         var permissions = access.permissions(authentication, board);
-        return FileResponses.shown(images.send(board, imageId, BoardPages.userId(principal),
-                permissions.manage(), permissions));
+        return FileResponses.shown(images.send(board, imageId, AttachmentController.SMALL.equals(size),
+                BoardPages.userId(principal), permissions.manage(), permissions));
     }
 }

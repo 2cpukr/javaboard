@@ -1,0 +1,28 @@
+(이어서) 갤러리·홈 위젯용 작은 사본(사용자 "ㅇㅇ")과 트래픽 줄이기 1~3번: 사진을 WebP로, 화면 크기에 맞는 사진(srcset), 사진 늦게 읽기(사용자 "6번 cdn만 빼고 해줘")
+
+사용자 결정:
+- 갤러리·홈 위젯은 작은 사본을 쓴다. 트래픽 절감 목록은 CDN만 빼고 모두 한다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 사본 형식: WebP(손실, 품질 0.8, 투명 유지). com.github.usefulness:webp-imageio:0.11.0(libwebp가 jar에 들어 있음, kotlin-stdlib 따라옴). 그 서버에서 못 쓰면(LinkageError) 그때부터 JPEG/PNG. AVIF는 Java 쓰기 도구가 없어 하지 않음.
+- 작은 사본 <name>-s(400px): 400px보다 넓은 그림이고 게시판 너비가 400px보다 넓을 때, 게시판 너비 사본(-t)과 한 번의 풀기로 함께 만듦(AttachmentStore.makeCopies). 미뤄 둔 사본 큐도 둘 다 만듦. 복사한 글은 -s도 복사, 지울 때 -s도 지움(paths).
+- 주소: ?size=small(첨부 /files/{id}/image, 편집기 /boards/{code}/images/{id}, 앱 /api/v1 같은 주소) → -s, 없으면 -t, 없으면 원본(예전 그림).
+- 화면: 갤러리 목록·홈 갤러리 위젯은 ?size=small + srcset(400w, 800w) + sizes. 글 안 첨부 그림·편집기 그림은 표시 너비 > 400이면 srcset·sizes. loading="lazy"는 이미 모든 그림에 있었음(3번은 확인만).
+- 이미 저장된 JPEG 사본은 바꾸지 않음(새로 올린 것부터).
+
+템플릿을 복사해 쓰는 사람이 옮길 것: fragments/board.html picture(src)의 th:src(size='small')·th:srcset·sizes, fragments/attachment.html images의 th:srcset·th:sizes.
+
+변경 파일
+- build.gradle, service/attachment/AttachmentStore.java, AttachmentFileService.java, service/editor/EditorImageService.java, service/editor/parts/ImageNode.java, controller/board/AttachmentController.java, EditorImageController.java
+- templates/fragments/board.html, fragments/attachment.html
+- 테스트: AttachmentTest(큰 PNG → 800px·400px WebP, srcset), GallerySkinTest(?size=small)
+- 문서: docs/FEATURES.md, manual/boards.md
+
+테스트 (Java 21 + --enable-preview 임시 실행, 되돌림)
+- AttachmentTest, EditorTest, GallerySkinTest, ArticleCopyTest, TemplateContentSecurityPolicyTest, HomeTest, RichDocumentsTest: 31개 실행 후 실패 3개 고쳐 AttachmentTest·GallerySkinTest 11 PASS 재확인, 실패 0
+
+남은 일
+- 브라우저 테스트(갤러리·편집기 화면)는 돌리지 않음.
+- 예전 그림에 작은 사본·WebP 사본을 만들어 주는 일괄 작업은 없음.

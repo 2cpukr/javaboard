@@ -78,8 +78,8 @@ class GallerySkinTest extends BoardWebTest {
 
         var page = page(writer, "/boards/gal_board");
         assertThat(page).contains("gallery-list", "갤러리쓴이")
-                .contains("src=\"/boards/gal_board/" + withFile + "/files/" + file + "/image\"")
-                .contains("src=\"/boards/gal_board/images/" + image + "\"");
+                .contains("src=\"/boards/gal_board/" + withFile + "/files/" + file + "/image?size=small\"")
+                .contains("src=\"/boards/gal_board/images/" + image + "?size=small\"");
         assertThat(page).containsSubsequence("notice-row", "갤러리 공지", "gallery-list",
                 "gallery-placeholder", "사진 없는 글", "gallery-image", "편집기 사진 글", "gallery-image", "첨부 사진 글");
         assertThat(page).doesNotContain("<span>번호</span>");
@@ -130,7 +130,7 @@ class GallerySkinTest extends BoardWebTest {
 
         jdbcTemplate.update("DELETE FROM articles WHERE board_id = ? AND title LIKE '홈 글 %'", home.getId());
         homeCache.evict(home.getId());
-        assertThat(homeWidget(page(writer, "/"))).contains("src=\"/boards/gal_home/" + withFile + "/files/" + file + "/image\"");
+        assertThat(homeWidget(page(writer, "/"))).contains("src=\"/boards/gal_home/" + withFile + "/files/" + file + "/image?size=small\"");
         assertThat(homeWidget(page(browser(), "/"))).as("pictures need read permission").contains("gallery-placeholder", "홈 사진 글")
                 .doesNotContain("gallery-image");
 
