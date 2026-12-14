@@ -141,6 +141,14 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         return response.body();
     }
 
+    /** The page as a visitor with their own browser (User-Agent), e.g. another reader from the same address. */
+    protected String pageAsVisitor(String userAgent, String path) throws Exception {
+        var response = browser().send(htmlRequest(path).setHeader(HttpHeaders.USER_AGENT, userAgent).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(path).isEqualTo(200);
+        return response.body();
+    }
+
     /** A file part of a multipart form; without a file name, a value part of that content type (e.g. JSON). */
     public record Part(String name, String fileName, String type, byte[] content) {
     }

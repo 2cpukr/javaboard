@@ -7,6 +7,7 @@ import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
+import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.service.board.CommentQueryService;
@@ -24,13 +25,13 @@ public class AppArticleViewer {
     private final ArticleQueryService articles;
     private final CommentQueryService comments;
     private final AttachmentQueryService attachments;
-    private final AppArticleViews views;
+    private final ArticleViews views;
     private final ArticleVoteService votes;
     private final ArticleScrapService scraps;
     private final PollQueryService polls;
 
     public AppArticleViewer(ArticleReading reading, ArticleQueryService articles, CommentQueryService comments,
-                            AttachmentQueryService attachments, AppArticleViews views, ArticleVoteService votes,
+                            AttachmentQueryService attachments, ArticleViews views, ArticleVoteService votes,
                             ArticleScrapService scraps, PollQueryService polls) {
         this.reading = reading;
         this.articles = articles;

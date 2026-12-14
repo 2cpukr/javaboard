@@ -51,10 +51,12 @@ public class ArticleQueryService {
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final SecretReaders secretReaders;
+    private final ArticleViews views;
 
     public ArticleQueryService(ArticleRepository articles, MemberDisplayNames names, CommentQueryService comments,
                                DisplayTime displayTime, ArticleBodyRenderer bodyRenderer, SkinFields skinFields,
-                               SecretReaders secretReaders) {
+                               SecretReaders secretReaders, ArticleViews views) {
+        this.views = views;
         this.secretReaders = secretReaders;
         this.skinFields = skinFields;
         this.bodyRenderer = bodyRenderer;
@@ -131,8 +133,8 @@ public class ArticleQueryService {
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
                 displayTime.format(article.getCreatedAt()), edited ? displayTime.format(article.getUpdatedAt()) : null,
-                article.getViewCount(), article.getDepth(), article.isNotice(), article.isFirstPost(),
-                viewerId != null && article.isWrittenBy(viewerId), canReply(board, article, permissions),
+                (int) (article.getViewCount() + views.pending(article.getId())), article.getDepth(), article.isNotice(),
+                article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId), canReply(board, article, permissions),
                 previous.map(ArticleQueryService::neighbour).orElse(null), next.map(ArticleQueryService::neighbour).orElse(null),
                 article.isSecret(), skinFields.shown(board, article.getExtras()), author.key());
     }

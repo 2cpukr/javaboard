@@ -14,15 +14,15 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ClosedPostException;
-import com.javaboard.service.board.ArticleService;
+import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.CommentQueryService;
 import com.javaboard.service.search.SearchQueries;
+import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
@@ -30,21 +30,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.LinkedHashSet;
 
 /**
  * A board's list ({@code /boards/<code>}, with paging and search) and its posts ({@code /boards/<code>/<id>}), open
- * to whoever may READ the board, with its comments. A post's views are counted once per session.
+ * to whoever may READ the board, with its comments. A post's views are counted once a day per reader
+ * ({@link ArticleViews}); reading needs no session.
  */
 @SitePage
 public class BoardReadController {
 
-    static final String VIEWED = BoardReadController.class.getName() + ".viewed";
-    private static final int VIEWED_KEPT = 300;
-
     private final BoardAccess access;
     private final ArticleQueryService articles;
-    private final ArticleService articleService;
+    private final ArticleViews views;
     private final CommentQueryService comments;
     private final SearchQueries searchQueries;
     private final ArticleVoteService votes;
@@ -55,7 +52,7 @@ public class BoardReadController {
     private final ArticleScrapService scraps;
     private final PostShares shares;
 
-    public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleService articleService,
+    public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleViews views,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
                                PollQueryService polls, AttachmentQueryService attachments,
                                ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
@@ -69,7 +66,7 @@ public class BoardReadController {
         this.polls = polls;
         this.access = access;
         this.articles = articles;
-        this.articleService = articleService;
+        this.views = views;
         this.comments = comments;
         this.searchQueries = searchQueries;
     }
@@ -109,7 +106,7 @@ public class BoardReadController {
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
                        @RequestParam(defaultValue = "1") int cpage, @RequestParam(required = false) Long comment,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
-                       HttpSession session, Model model) {
+                       HttpServletRequest request, Model model) {
         var board = access.open(code);
         if (!skins.of(board.getSkin()).postPages()) {
             // 한줄 게시판: a link to a post (search, notifications) opens the list at it.
@@ -127,9 +124,7 @@ public class BoardReadController {
             model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
             return "board/closed";
         }
-        if (firstViewInSession(session, id)) {
-            articleService.countView(id);
-        }
+        VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), id));
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
         var article = articles.view(board, id, viewerId, permissions);
@@ -156,20 +151,5 @@ public class BoardReadController {
         model.addAttribute("page", Math.max(page, 1));
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/view";
-    }
-
-    /** Remembers the post in the session (the last few hundred), so reloading it does not count again. */
-    @SuppressWarnings("unchecked")
-    private static boolean firstViewInSession(HttpSession session, Long id) {
-        var viewed = session.getAttribute(VIEWED) instanceof LinkedHashSet<?> set ? (LinkedHashSet<Long>) set : new LinkedHashSet<Long>();
-        if (!viewed.add(id)) {
-            return false;
-        }
-        if (viewed.size() > VIEWED_KEPT) {
-            viewed.remove(viewed.iterator().next());
-        }
-        // Set again so the session store saves the change.
-        session.setAttribute(VIEWED, viewed);
-        return true;
     }
 }

@@ -73,6 +73,17 @@ public class DailyCounter {
         return true;
     }
 
+    /** The item's count of {@code kind} kept in memory, not written yet. */
+    public long pending(Long id, int kind) {
+        long total = 0;
+        for (var entry : pending.entrySet()) {
+            if (entry.getKey().id().equals(id)) {
+                total += entry.getValue()[kind];
+            }
+        }
+        return total;
+    }
+
     /** Writes the counts once the interval has passed (the owner calls it every second). */
     public void tick() {
         if (scheduled && Duration.between(lastFlush, Instant.now()).toSeconds() >= flushSeconds.getAsInt()) {

@@ -76,9 +76,10 @@ javaboard:
   posting:
     default-limits: false
     settings-cache-ttl: 0s
-  # The copy and move comment is switched and read at once.
+  # The copy and move comment is switched and read at once; view counts are written at once (ArticleViews).
   board:
     settings-cache-ttl: 0s
+    view-flush-seconds: 0
   # The nickname change wait and the sign-up limits are set and read at once; tests sign up many members from one address.
   member:
     settings-cache-ttl: 0s
