@@ -67,6 +67,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     // Administrator OTP (TOTP codes and the setup QR code, security/otp/TotpCodes).
     implementation 'dev.samstevens.totp:totp:1.7.1'
+    // Reads WebP pictures (Java's image readers do not), so they get smaller copies like PNG and JPEG.
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.15.3'
     runtimeOnly 'org.postgresql:postgresql'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'

@@ -232,6 +232,21 @@ class AttachmentTest extends BoardWebTest {
         assertThat(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth()).isEqualTo(200);
     }
 
+    /** A 1000x100 WebP picture (Java's own image readers cannot read WebP). */
+    private static final byte[] WIDE_WEBP = java.util.Base64.getDecoder().decode(
+            "UklGRlABAABXRUJQVlA4IEQBAAAwHACdASroA2QAPtFosVMoJiSioCgBABoJaW7hd2EMhDiAAAJ7APfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyI+E0Y3N+worY99D94DfX/S2/GyLrtqcIL61poX2E0Y3JyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99wAQPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfWAAA/v9oc//an0Z8TwH//G/ibzKJSGIxjcQAwboxuIAYN0Y3EAMG6MbiAGDdGNxADBujG4gBg3RjcQAwboxuJkXcIAABRAgAAYJQAAKN0CAACmBAAAAAAAAAAAA=");
+
+    @Test
+    void aWideWebpPictureIsShownAsASmallerCopy() throws Exception {
+        long article = postWith(images, "WebP 사진", List.of(new Part("files", "넓은.webp", "image/webp", WIDE_WEBP)));
+        long fileId = fileIds(article).get(0);
+        assertThat(jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
+                String.class, fileId)).endsWith("-t");
+        var image = fetch(member("att-writer"), post(images, article) + "/files/" + fileId + "/image");
+        assertThat(image.statusCode()).isEqualTo(200);
+        assertThat(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth()).isEqualTo(800);
+    }
+
     @Test
     void eachBoardsRulesRefuseFilesAndKeepTheForm() throws Exception {
         var writer = member("att-writer");

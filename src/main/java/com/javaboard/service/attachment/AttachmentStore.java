@@ -29,15 +29,17 @@ import java.util.regex.Pattern;
  * Attachment files on the server's disk ({@code javaboard.attachment.upload-dir}, never under the web folders, so no
  * URL reaches them; only the application sends them after checking permissions). Each file gets a random name without
  * extension in a folder named by its first two characters. Images are recognized by their content ({@link ImageType});
- * PNG, JPEG and GIF wider than the board's width (and at most {@value #MAX_PIXELS} pixels, so a tiny file cannot blow up
- * into a huge picture) get a smaller copy ({@code <name>-t}, JPEG, or PNG when transparent). WebP is shown as uploaded.
- * The picture is decoded at about twice the copy's width ({@link ImageReaders#readScaled}), and only
+ * those wider than the board's width get a smaller copy ({@code <name>-t}, JPEG, or PNG when transparent). PNG, JPEG
+ * and GIF are decoded at about twice the copy's width while reading ({@link ImageReaders#readScaled}), so even a very
+ * large photo takes little memory (at most {@value #MAX_PIXELS} pixels, so a tiny file cannot make the server work on
+ * an enormous picture); WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
  * {@link ThumbnailSlots} copies are made at once.
  */
 @Component
 public class AttachmentStore {
 
-    static final long MAX_PIXELS = 40_000_000L;
+    static final long MAX_PIXELS = 250_000_000L;
+    static final long MAX_WEBP_PIXELS = 16_000_000L;
     private static final Pattern STORED_NAME = Pattern.compile("^[0-9a-f]{32}(-t)?$");
     private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
 
@@ -48,6 +50,8 @@ public class AttachmentStore {
                            ThumbnailSlots slots) {
         this.directory = directory.toAbsolutePath().normalize();
         this.slots = slots;
+        // Image readers in the application's own jars (WebP) are found only once Java looks for them there.
+        ImageIO.scanForPlugins();
     }
 
     /** The image type of an upload, by its content; empty for anything else. */
@@ -72,7 +76,7 @@ public class AttachmentStore {
             PhotoLocation.strip(target, type);
             Dimension size = type == null ? null : ImageDimensions.of(target).orElse(null);
             String thumbnail = null;
-            if (size != null && size.width > maxWidth && (long) size.width * size.height <= MAX_PIXELS) {
+            if (size != null && size.width > maxWidth && copiable(type, size.width, size.height)) {
                 thumbnail = thumbnail(target, name + "-t", maxWidth, size);
             }
             return new StoredFile(name, originalName, Files.size(target), type,
@@ -88,9 +92,15 @@ public class AttachmentStore {
      * copy slot was busy, see {@link ThumbnailQueue}).
      */
     public boolean wantsThumbnail(StoredFile file, int maxWidth) {
-        return file.thumbnailName() == null && file.imageType() != null && file.imageType() != ImageType.WEBP
-                && file.width() != null && file.height() != null && file.width() > maxWidth
-                && (long) file.width() * file.height() <= MAX_PIXELS;
+        return file.thumbnailName() == null && file.imageType() != null && file.width() != null
+                && file.height() != null && file.width() > maxWidth
+                && copiable(file.imageType(), file.width(), file.height());
+    }
+
+    /** Whether a picture of this type and size may be decoded for a smaller copy. */
+    static boolean copiable(ImageType type, int width, int height) {
+        long pixels = (long) width * height;
+        return pixels <= (type == ImageType.WEBP ? MAX_WEBP_PIXELS : MAX_PIXELS);
     }
 
     /**
