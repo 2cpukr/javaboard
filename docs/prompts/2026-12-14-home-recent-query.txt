@@ -1,0 +1,25 @@
+(부하 테스트 후속, 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 말고 고쳐 각각 머지.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (검색 없이 잰 측정에서 가장 오래 걸린 쿼리)
+- 홈 맨 위 "최근 글" 쿼리: 여러 게시판(board_id IN)을 한 번에 created_at으로 정렬해 PostgreSQL이 그 게시판 글을 모두 읽고 정렬(글 30만, 부하 중 평균 0.5초, 4분에 179번). 홈 캐시는 새 글마다 비워지므로 글이 자주 올라오면 거의 매번 다시 실행됨.
+- 고침: 게시판마다 최신 N개를 따로 읽어(파티션 인덱스 뒤에서 N개, 0.2ms) Java에서 합침.
+
+변경 내용
+- ArticleRepository.findRecent(boardId, limit)
+- ArticleQueryService.recent: 게시판별로 읽고 합침, recentPerBoard도 같은 쿼리
+- docs/FEATURES.md 홈 절
+
+변경 파일
+- ArticleRepository.java, ArticleQueryService.java, docs/FEATURES.md
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- HomePageWebTest 10, InquiryBoardTest 2 PASS
+- PostgreSQL EXPLAIN: 여러 게시판 한 번에 95ms → 게시판 하나 0.19ms
+
+남은 일·확인하지 못한 것
+- 없음
