@@ -33,6 +33,9 @@ public interface ArticleHead {
 
     int getDisrecommendCount();
 
+    /** Comments that are not deleted. */
+    int getCommentCount();
+
     Instant getCreatedAt();
 
     default boolean isWrittenBy(Long userId) {

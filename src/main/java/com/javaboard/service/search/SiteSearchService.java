@@ -14,7 +14,6 @@ import com.javaboard.repository.board.ArticleSearchRepository;
 import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.CommentQueryService;
 import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
@@ -56,14 +55,13 @@ public class SiteSearchService {
     private final BoardAccess boards;
     private final ArticleSearchRepository articles;
     private final MemberDisplayNames names;
-    private final CommentQueryService comments;
     private final DisplayTime displayTime;
     private final SecretReaders secretReaders;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
     private final RecentCache<PageKey, List<Long>> pageCache;
 
     public SiteSearchService(BoardAccess boards, ArticleSearchRepository articles, MemberDisplayNames names,
-                             CommentQueryService comments, DisplayTime displayTime, SecretReaders secretReaders,
+                             DisplayTime displayTime, SecretReaders secretReaders,
                              @Value("${javaboard.search.count-cache:2m}") Duration countCacheTtl) {
         this.countCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.pageCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
@@ -71,7 +69,6 @@ public class SiteSearchService {
         this.boards = boards;
         this.articles = articles;
         this.names = names;
-        this.comments = comments;
         this.displayTime = displayTime;
     }
 
@@ -116,7 +113,6 @@ public class SiteSearchService {
                 .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
 
         var authors = names.authors(found.stream().map(Article::getAuthorId).toList());
-        var commentCounts = comments.counts(found);
         var results = new ArrayList<SiteSearchView.Result>();
         for (var article : found) {
             var item = readable.get(article.getBoard().getId());
@@ -129,7 +125,7 @@ public class SiteSearchService {
             results.add(new SiteSearchView.Result(article.getId(), item.code(), item.name(),
                     SearchHighlighter.parts(article.getTitle(), words), snippet,
                     author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
-                    commentCounts.getOrDefault(article.getId(), 0), !inText));
+                    article.getCommentCount(), !inText));
         }
         return new SiteSearchView(shown, total, tabs, List.copyOf(results), PageNavigation.of(current, pages));
     }

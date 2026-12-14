@@ -64,6 +64,11 @@ public class Article implements ArticleHead {
     @Column(name = "disrecommend_count", nullable = false)
     private Integer disrecommendCount = 0;
 
+    /** Comments that are not deleted (V57); changed only by {@code ArticleRepository} updates, never by saving the post. */
+    @org.hibernate.annotations.ColumnDefault("0")
+    @Column(name = "comment_count", nullable = false, updatable = false)
+    private Integer commentCount = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -196,6 +201,7 @@ public class Article implements ArticleHead {
     public int getViewCount() { return viewCount; }
     public int getRecommendCount() { return recommendCount; }
     public int getDisrecommendCount() { return disrecommendCount; }
+    public int getCommentCount() { return commentCount; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

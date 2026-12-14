@@ -53,13 +53,12 @@ public class ArticleQueryService {
     private final ArticleRepository articles;
     private final ArticleSummaryRepository summaries;
     private final MemberDisplayNames names;
-    private final CommentQueryService comments;
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final SecretReaders secretReaders;
     private final BoardPostCounts counts;
 
-    public ArticleQueryService(ArticleRepository articles, ArticleSummaryRepository summaries, MemberDisplayNames names, CommentQueryService comments,
+    public ArticleQueryService(ArticleRepository articles, ArticleSummaryRepository summaries, MemberDisplayNames names,
                                DisplayTime displayTime, SkinFields skinFields, SecretReaders secretReaders,
                                BoardPostCounts counts) {
         this.counts = counts;
@@ -67,7 +66,6 @@ public class ArticleQueryService {
         this.skinFields = skinFields;
         this.articles = articles;
         this.summaries = summaries;
-        this.comments = comments;
         this.names = names;
         this.displayTime = displayTime;
     }
@@ -140,7 +138,7 @@ public class ArticleQueryService {
 
     /**
      * The newest posts of each board, {@code limits} of them per board id, as one list of rows per board; the
-     * authors' names and comment counts are read once for all of them.
+     * authors' names are read once for all of them.
      */
     @Transactional(readOnly = true)
     public Map<Long, List<ArticleRow>> recentPerBoard(Map<Long, Integer> limits) {
@@ -192,19 +190,17 @@ public class ArticleQueryService {
     }
 
     /**
-     * What the rows of one page need besides the posts: authors' names and comment counts, one query each, and who
+     * What the rows of one page need besides the posts: authors' names (one query; comment counts are kept on the posts), and who
      * is looking ({@code null}: nobody in particular), to mark their own posts.
      */
     private final class Shown {
         private final Map<Long, MemberDisplayNames.Author> authors;
-        private final Map<Long, Integer> commentCounts;
         private final Instant now = Instant.now();
         private final Long viewerId;
 
         Shown(List<? extends ArticleHead> posts, Long viewerId) {
             this.viewerId = viewerId;
             authors = names.authors(posts.stream().map(ArticleHead::getAuthorId).toList());
-            commentCounts = comments.counts(posts);
         }
     }
 
@@ -212,7 +208,7 @@ public class ArticleQueryService {
         var author = author(skinFields, article.getBoard(), article, shown.authors);
         return new ArticleRow(article.getId(), number, article.getTitle(), author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
                 article.getViewCount(), article.getDepth(), article.isNotice(),
-                newMark.shows(article.getCreatedAt(), shown.now), shown.commentCounts.getOrDefault(article.getId(), 0),
+                newMark.shows(article.getCreatedAt(), shown.now), article.getCommentCount(),
                 article.getRecommendCount(), article.getDisrecommendCount(), article.isSecret(),
                 shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key());
     }

@@ -54,6 +54,9 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "disrecommend_count", nullable = false, insertable = false, updatable = false)
     private Integer disrecommendCount;
 
+    @Column(name = "comment_count", nullable = false, insertable = false, updatable = false)
+    private Integer commentCount;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -73,5 +76,6 @@ public class ArticleSummary implements ArticleHead {
     @Override public int getViewCount() { return viewCount; }
     @Override public int getRecommendCount() { return recommendCount; }
     @Override public int getDisrecommendCount() { return disrecommendCount; }
+    @Override public int getCommentCount() { return commentCount; }
     @Override public Instant getCreatedAt() { return createdAt; }
 }

@@ -38,6 +38,17 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.viewCount = a.viewCount + :count where a.id = :id")
     int addViews(Long id, int count);
 
+    /** Adds {@code delta} to the post's comment count (a comment written: 1, deleted: -1). */
+    @Modifying(flushAutomatically = true)
+    @Query("update Article a set a.commentCount = a.commentCount + :delta where a.board.id = :boardId and a.id = :id")
+    void addComments(Long boardId, Long id, int delta);
+
+    /** Counts the post's comments that are not deleted again (a post just copied with its comments). */
+    @Modifying(flushAutomatically = true)
+    @Query("update Article a set a.commentCount = (select count(c) from ArticleComment c where c.boardId = :boardId "
+            + "and c.article.id = :id and c.deleted = false) where a.board.id = :boardId and a.id = :id")
+    void recountComments(Long boardId, Long id);
+
     /** Makes a post secret or not without touching its change time (a board manager's step, not an edit). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.secret = :secret where a.id = :id")

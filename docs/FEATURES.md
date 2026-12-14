@@ -504,13 +504,13 @@
 - 구성: 웹편집기(`domain/board/BoardEditor`·`ContentFormat`, `domain/editor`, `repository/editor`, `dto/editor`, `service/editor`(+ `parts`), 공개 `controller/board/EditorImageController`, 관리자 `controller/admin/editor`, 편집기 소스 `src/main/editor` → `static/site-ui/editor.js`): 게시판 모듈은 편집기를 모르고 `ArticleSavedEvent`·`ArticleDeletingEvent`·`BoardDeletingEvent`를 발행하며 본문 HTML은 `service/board/ArticleBodyRenderer` 구현(`EditorBodyRenderer`)에게 받음. 문서 요소는 `DocumentNode`·`DocumentMark` 빈(`DocumentSchema`), 검사·HTML 만들기는 `RichDocuments`, 허용 기능 설정 `EditorFeatures`
 
 ### 댓글 (Comments)
-- 댓글 쿼리(`ArticleCommentRepository`)는 모두 게시판 id를 함께 받습니다(PostgreSQL 게시판별 파티션 하나만 읽게, DB_DESIGN "조회 규칙"). 여러 게시판 글의 댓글 수(`CommentQueryService.counts(글 목록)`)는 그 글들의 게시판 묶음으로 좁힙니다. 추천·첨부도 같습니다(`ArticleCopiedEvent.sourceBoardId`).
+- 댓글 쿼리(`ArticleCommentRepository`)는 모두 게시판 id를 함께 받습니다(PostgreSQL 게시판별 파티션 하나만 읽게, DB_DESIGN "조회 규칙"). 추천·첨부도 같습니다(`ArticleCopiedEvent.sourceBoardId`).
 - V10 `article_comments`, `CommentController`(`/boards/{code}/{id}/comments[/{commentId}/edit|delete]`), `CommentService`/`CommentQueryService`.
 - 페이지: 글 화면은 답글이 아닌 댓글을 사이트 설정 `comment.page_size`(기본 50, 5~500, `CommentPageSize`)개씩, 오래된 것부터, 각 댓글의 답글과 함께 보입니다(`CommentQueryService.of(…, page)`: 그 페이지 댓글 `findThreads` + 그 댓글들의 답글 `findReplies`만 읽음; 페이지가 여럿이면 댓글 수는 `countLiveOf`로 따로). 아래에 페이지 번호(`fragments/board :: pagination`, 링크는 `CommentPageLinks` — 글 목록의 `page`·`field`·`q`를 지키고 `cpage=N#comments`).
   - 댓글 하나를 가리키는 주소는 `?comment=<id>#comment-<id>`(`dto/board/PostLinks.comment`): 그 댓글(답글이면 부모)이 있는 페이지를 엽니다(`pageOf`). 댓글 쓰기·수정·비밀 전환 뒤, 알림, 내 댓글, 신고, 질문 채택이 이 주소를 씁니다. 예전 알림처럼 `#comment-<id>`만 있는 주소는 그 댓글이 이 페이지에 없으면 `site-ui/board.js`가 `?comment=`로 다시 엽니다(`data-comment-pages`).
 - 2단계(`parent_id`; 답글에 단 답글도 같은 댓글 아래, `ArticleComment.replyTo`). 읽기 READ, 쓰기·답글 COMMENT(로그인), 수정은 작성자, 삭제는 작성자나 MANAGE. 일반 텍스트, 사이트 설정 `comment.max_length`(기본 2,000자, 100~20,000, 그룹 게시판, `CommentContentLimit`, 웹·앱 `CommentForm`의 `@WithinContentLimit`, 입력창 아래 글자 수). 삭제된 댓글에는 답글을 달 수 없습니다.
 - 답글이 있는 댓글을 지우면 `is_deleted`로 남기고 내용을 비워 "삭제된 댓글입니다."(SHOW_TEXT) 또는 흔적 없이 숨기고 답글은 보이게(HIDE) — 게시판 설정 `boards.deleted_comment_display`. 답글이 없으면 행을 지우고, 삭제된 댓글의 마지막 답글이 지워지면 그 댓글도 지웁니다.
-- 목록은 삭제되지 않은 댓글 수 "[N]"(페이지마다 묶은 쿼리 하나). 거부된 폼은 플래시(`commentError`, `commentDraft`, `commentParent`, `commentEditing`)로 글로 돌아갑니다. 댓글 폼은 `fragments/board :: commentForm`, `site-ui/board.js`의 `button[data-toggle]`로 엽니다.
+- 목록은 삭제되지 않은 댓글 수 "[N]". 수는 글에 저장합니다(V57 `articles.comment_count`): 댓글을 쓰면 +1, 지우면 -1(답글 때문에 "삭제된 댓글입니다."로 남아도 빠짐), 복사·이동한 글은 옮긴 댓글을 한 번 셉니다(`ArticleRepository.addComments`·`recountComments`; 엔티티 저장으로는 바뀌지 않게 `updatable = false`). 그래서 목록·홈·마이페이지·사이트 검색은 댓글을 세지 않습니다(`CommentCountTest`). 거부된 폼은 플래시(`commentError`, `commentDraft`, `commentParent`, `commentEditing`)로 글로 돌아갑니다. 댓글 폼은 `fragments/board :: commentForm`, `site-ui/board.js`의 `button[data-toggle]`로 엽니다.
 - 감사 `COMMENT_CREATE`/`UPDATE`/`DELETE`(대상 댓글 id, `article=`, `parent=`, 행이 남으면 `kept=replies`, 관리자 삭제 `moderated=true`). 내용은 기록하지 않습니다.
 
 ### 게시판 스킨 (Skins)
@@ -587,7 +587,7 @@
 - V36 `boards.latest_skin`(기본 `basic`), `service/board/skin`. 홈 화면 게시판 위젯마다 목록 스킨과 따로 고릅니다(대화상자 "최신글 스킨"; 아닌 값은 400 "최신글 스킨을 다시 고르세요.", 없어진 값은 기본).
 - `LatestSkins`가 `LatestSkin` 빈을 `@Order`로 모읍니다: 기본 `basic`(제목·날짜 줄, 5개), 갤러리 `gallery`(그림 카드 2칸, 제목·표시, 4개). `BoardHomeService`가 위젯마다 스킨 조각과 추가 값을 주고, `index.html`이 위젯 틀(게시판 이름, 더보기)과 `~{__${widget.fragment}__}`(코드에서만)를 둡니다. 갤러리 그림은 `ArticleThumbnails`, 갤러리 목록처럼 READ가 필요합니다.
 - 맨 위 최근 글은 게시판마다 최신 N개를 따로 읽어 합칩니다(`ArticleQueryService.recent`, `ArticleRepository.findRecent(게시판)`): 여러 게시판을 한 쿼리로 정렬하면 PostgreSQL이 그 게시판들의 글을 모두 읽어 정렬했습니다(부하 테스트: 글 30만에서 0.1~0.5초, 새 글로 캐시가 비워질 때마다).
-- 홈 캐시(`HomeCache`): 위젯 내용(게시판·READ 여부·글 수마다)과 맨 위 최근 글(보는 사람이 볼 수 있는 게시판 묶음마다)을 서버 메모리에 사이트 설정 `home.cache_minutes`(기본 10분, 0이면 두지 않음, 0~1440)만큼 둡니다. 행은 보는 사람 없이 만들어 모두에게 같고(비밀글 표시는 목록 규칙 그대로), 그 게시판의 글 쓰기·수정·삭제·복사·이동, 공지·비밀 전환(`ArticleFlagsChangedEvent`), 댓글 쓰기·삭제, 게시판 설정 저장·삭제가 커밋되면 그 게시판 것을 바로 버립니다. 비어 있는 위젯들은 한 번에 다시 읽습니다(`ArticleQueryService.recentPerBoard`: 게시판마다 최신 N개, 작성자·댓글 수는 모두 합쳐 한 번씩). 서버가 여러 대면 다른 서버의 변경은 그 시간 안에 반영되고, DB를 직접 고치면 시간이 지나야 보입니다. 조회수·새 글 표시는 최대 그 시간만큼 늦습니다.
+- 홈 캐시(`HomeCache`): 위젯 내용(게시판·READ 여부·글 수마다)과 맨 위 최근 글(보는 사람이 볼 수 있는 게시판 묶음마다)을 서버 메모리에 사이트 설정 `home.cache_minutes`(기본 10분, 0이면 두지 않음, 0~1440)만큼 둡니다. 행은 보는 사람 없이 만들어 모두에게 같고(비밀글 표시는 목록 규칙 그대로), 그 게시판의 글 쓰기·수정·삭제·복사·이동, 공지·비밀 전환(`ArticleFlagsChangedEvent`), 댓글 쓰기·삭제, 게시판 설정 저장·삭제가 커밋되면 그 게시판 것을 바로 버립니다. 비어 있는 위젯들은 한 번에 다시 읽습니다(`ArticleQueryService.recentPerBoard`: 게시판마다 최신 N개, 작성자는 모두 합쳐 한 번, 댓글 수는 글에 저장된 값). 서버가 여러 대면 다른 서버의 변경은 그 시간 안에 반영되고, DB를 직접 고치면 시간이 지나야 보입니다. 조회수·새 글 표시는 최대 그 시간만큼 늦습니다.
 - `BoardSkins`와 `LatestSkins`는 `SkinRegistry`(선택 순서, 기본값, 400 검사)를 공유하고, `BoardSkinChoices`가 저장 때 둘 다 확인합니다.
 
 ---

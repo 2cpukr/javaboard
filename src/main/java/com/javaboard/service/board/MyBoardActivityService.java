@@ -39,18 +39,16 @@ public class MyBoardActivityService {
     private final BoardAccess boards;
     private final ArticleSummaryRepository articles;
     private final ArticleCommentRepository comments;
-    private final CommentQueryService commentCounts;
     private final DisplayTime displayTime;
     private final ArticleScrapSearch scraps;
 
     public MyBoardActivityService(BoardAccess boards, ArticleSummaryRepository articles, ArticleCommentRepository comments,
-                                  CommentQueryService commentCounts, DisplayTime displayTime,
+                                  DisplayTime displayTime,
                                   ArticleScrapSearch scraps) {
         this.scraps = scraps;
         this.boards = boards;
         this.articles = articles;
         this.comments = comments;
-        this.commentCounts = commentCounts;
         this.displayTime = displayTime;
     }
 
@@ -106,11 +104,10 @@ public class MyBoardActivityService {
     }
 
     private List<MyBoardActivity.Row> articleRows(List<? extends ArticleHead> found, Map<Long, BoardMenu.Item> readable) {
-        var counts = commentCounts.counts(found);
         return found.stream().map(article -> {
             var item = readable.get(article.getBoard().getId());
             return new MyBoardActivity.Row(item.code(), item.name(), article.getId(), null, article.getTitle(), null,
-                    displayTime.formatShort(article.getCreatedAt()), counts.getOrDefault(article.getId(), 0),
+                    displayTime.formatShort(article.getCreatedAt()), article.getCommentCount(),
                     article.getViewCount(), null);
         }).toList();
     }
