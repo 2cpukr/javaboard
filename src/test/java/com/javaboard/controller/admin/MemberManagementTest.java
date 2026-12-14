@@ -586,10 +586,40 @@ class MemberManagementTest extends WebIntegrationTest {
             String second = page(PAGE + "?page=2");
             assertThat(second).doesNotContain("paged-member-3</span>");
             assertThat(Pattern.compile("<tr class=\"member-row ").matcher(second).results().count()).isEqualTo(2);
+
+            // Every way to a page shows the same rows as reading by position: "다음" and "이전" read from the ids
+            // of the page seen, the last page from the oldest.
+            var expected = jdbcTemplate.queryForList("select u.username from users u where u.status <> 'WITHDRAWN' "
+                    + "and not exists (select 1 from admin_users a where a.user_id = u.id) order by u.id desc", String.class);
+            int pages = (expected.size() + 1) / 2;
+            assertThat(pages).isGreaterThan(2);
+            assertThat(usernames(first)).isEqualTo(expected.subList(0, 2));
+            var next = linkTo(first, "next");
+            assertThat(next).contains("older=");
+            var viaNext = page(next);
+            assertThat(usernames(viaNext)).isEqualTo(usernames(second)).isEqualTo(expected.subList(2, 4));
+            var back = linkTo(viaNext, "prev");
+            assertThat(back).contains("newer=");
+            assertThat(usernames(page(back))).isEqualTo(expected.subList(0, 2));
+            var lastPage = page(PAGE + "?page=" + pages);
+            assertThat(usernames(lastPage)).isEqualTo(expected.subList((pages - 1) * 2, expected.size()));
+            assertThat(usernames(page(PAGE + "?page=" + (pages - 1)))).isEqualTo(expected.subList((pages - 2) * 2, (pages - 1) * 2));
         } finally {
             jdbcTemplate.update("update site_settings set setting_value = ? where setting_key = ?",
                     String.valueOf(AdminListSettings.DEFAULT_PAGE_SIZE), AdminListSettings.PAGE_SIZE_KEY);
         }
+    }
+
+    private static List<String> usernames(String html) {
+        return Pattern.compile("<span class=\"username [^\"]*\">([^<]+)</span>").matcher(html).results()
+                .map(match -> match.group(1)).toList();
+    }
+
+    /** The address of the page link with {@code rel} ("next", "prev"). */
+    private static String linkTo(String html, String rel) {
+        var match = Pattern.compile("<a rel=\"" + rel + "\"\\s+href=\"([^\"]+)\"").matcher(html);
+        assertThat(match.find()).as("a %s link", rel).isTrue();
+        return match.group(1).replace("&amp;", "&");
     }
 
     @Test

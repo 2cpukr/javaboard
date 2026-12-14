@@ -25,8 +25,10 @@ public class WithdrawnMemberPageController {
 
     /** Lists withdrawn members, newest sign-up first, paged by {@code admin.page_size}. {@code page} is 1-based. */
     @GetMapping(value = "/admin/withdrawn-members", produces = MediaType.TEXT_HTML_VALUE)
-    public String withdrawnMembers(@RequestParam(defaultValue = "1") int page, Model model) {
-        AdminListPage.show(model, "members", page, service::findWithdrawnPage);
+    public String withdrawnMembers(@RequestParam(defaultValue = "1") int page,
+                                   @RequestParam(required = false) Long older, @RequestParam(required = false) Long newer,
+                                   Model model) {
+        AdminListPage.show(model, "members", service.findWithdrawnPage(page, older, newer));
         return "admin/withdrawn-members";
     }
 }
