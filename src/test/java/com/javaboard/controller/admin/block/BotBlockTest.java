@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.UserAgentCounter;
+import com.javaboard.service.block.RecommendedBotRules;
 import com.javaboard.service.block.UserAgentRules;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -117,7 +118,11 @@ class BotBlockTest extends WebIntegrationTest {
                 assertThat(type).startsWith("text/plain"));
 
         var page = get(adminBrowser(), "/admin/bot-block").body();
-        assertThat(page).contains("python-requests", "EvilCrawler", "규칙별 차단 횟수");
+        assertThat(page).contains("python-requests", "EvilCrawler", "규칙별 차단 횟수", "추천 목록 넣기",
+                "data-rules=\"gptbot,");
+        // The recommended list is offered only, and every rule in it is one the box accepts.
+        assertThat(UserAgentRules.parse(String.join("\n", RecommendedBotRules.RULES)))
+                .hasValue(RecommendedBotRules.RULES);
         assertThat(page.split("class=\"rule-row\"", -1)).hasSizeGreaterThanOrEqualTo(3);
     }
 
