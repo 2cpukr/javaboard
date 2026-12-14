@@ -16,6 +16,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     Page<Notification> findByUserId(Long userId, Pageable pageable);
 
+    /** The member's unread notifications only (index {@code idx_notifications_unread}). */
+    Page<Notification> findByUserIdAndReadAtIsNull(Long userId, Pageable pageable);
+
+    long countByUserId(Long userId);
+
     long countByUserIdAndReadAtIsNull(Long userId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

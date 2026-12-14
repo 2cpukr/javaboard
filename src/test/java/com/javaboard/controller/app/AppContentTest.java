@@ -135,6 +135,13 @@ class AppContentTest extends BoardWebTest {
         assertThat(((Number) JsonPath.read(open.body(), "$.articleId")).longValue()).isEqualTo(id);
         assertThat((Object) JsonPath.read(open.body(), "$.commentId")).isNotNull();
 
+        var unreadOnly = appCall("GET", "/api/v1/notifications?filter=unread", writer, null).body();
+        assertThat((String) JsonPath.read(unreadOnly, "$.filter")).isEqualTo("unread");
+        assertThat((java.util.List<Integer>) JsonPath.read(unreadOnly, "$.items[*].id")).as("the opened one is read")
+                .doesNotContain((int) notification);
+        assertThat((java.util.List<Boolean>) JsonPath.read(unreadOnly, "$.items[*].read")).doesNotContain(true);
+        assertThat((String) JsonPath.read(list.body(), "$.filter")).isEqualTo("all");
+
         assertThat(appCall("POST", "/api/v1/notifications/read-all", writer, null).statusCode()).isEqualTo(200);
         assertThat(((Number) JsonPath.read(appCall("GET", "/api/v1/notifications/unread-count", writer, null).body(),
                 "$.unread")).intValue()).isZero();

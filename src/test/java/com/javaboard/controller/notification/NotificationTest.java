@@ -39,7 +39,7 @@ class NotificationTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         var members = new LinkedHashMap<String, String>();
-        for (var name : List.of("msg", "cmt", "rep", "art", "page", "alert", "off", "gone")) {
+        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "gone")) {
             members.put("ntf-" + name + "-a", "알림" + name + "가");
             members.put("ntf-" + name + "-b", "알림" + name + "나");
         }
@@ -169,6 +169,34 @@ class NotificationTest extends BoardWebTest {
         // A reply to that reply names the reply it answers.
         reply(member("ntf-art-a"), board, reply, "답글의 답글");
         assertThat(posts(page(member("ntf-art-b"), "/notifications"))).containsExactly("답글 제목");
+    }
+
+    @Test
+    void onlyTheUnreadOnesCanBeShown() throws Exception {
+        var author = member("ntf-unr-a");
+        long article = write(author, board, "안 읽음 글", "본문");
+        var other = member("ntf-unr-b");
+        for (int i = 1; i <= 3; i++) {
+            comment(other, article, "안 읽음 댓글 " + i, null);
+        }
+        var rows = notifications("ntf-unr-a");
+        var read = (Long) rows.get(0).get("ID");
+        get(author, "/notifications/" + read + "/open");
+
+        var all = page(author, "/notifications");
+        assertThat(all).contains("notification-filter-unread", "href=\"/notifications?filter=unread\"");
+        assertThat(all.split("class=\"notification flex", -1)).hasSize(4);
+        var unreadOnly = page(author, "/notifications?filter=unread");
+        assertThat(unreadOnly.split("class=\"notification flex", -1)).as("two unread rows").hasSize(3);
+        assertThat(unreadOnly).doesNotContain("notification-read\"", "/notifications/" + read + "/open")
+                .contains("전체 <strong class=\"notification-total text-slate-800\">3</strong>");
+
+        var second = (Long) rows.get(1).get("ID");
+        assertThat(location(submitForm(author, "/notifications?filter=unread", "/notifications/" + second + "/delete",
+                Map.of("filter", "unread")))).endsWith("/notifications?filter=unread&deleted");
+        submitForm(author, "/notifications", "/notifications/read-all", Map.of());
+        assertThat(page(author, "/notifications?filter=unread")).contains("안 읽은 알림이 없습니다.");
+        assertThat(page(author, "/notifications")).doesNotContain("안 읽은 알림이 없습니다.").contains("안 읽음 댓글 1");
     }
 
     @Test

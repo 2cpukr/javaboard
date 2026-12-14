@@ -3,6 +3,7 @@ package com.javaboard.service.notification;
 import com.javaboard.domain.notification.Notification;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.notification.NotificationFilter;
 import com.javaboard.dto.notification.NotificationListView;
 import com.javaboard.dto.notification.NotificationPush;
 import com.javaboard.dto.notification.NotificationView;
@@ -10,7 +11,9 @@ import com.javaboard.repository.notification.NotificationRepository;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,18 +49,24 @@ public class NotificationQueryService {
         posts.forEach(bean -> bean.types().forEach(type -> this.posts.put(type, bean)));
     }
 
-    /** Page {@code page} (1-based; past the end shows the last page). */
+    /** Page {@code page} (1-based; past the end shows the last page) of all of them or only the unread ones. */
     @Transactional(readOnly = true)
-    public NotificationListView page(Long memberId, int page) {
-        var result = notifications.findByUserId(memberId, PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE, NEWEST_FIRST));
+    public NotificationListView page(Long memberId, int page, NotificationFilter filter) {
+        var result = find(memberId, filter, PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE, NEWEST_FIRST));
         if (result.getTotalPages() > 0 && result.getNumber() >= result.getTotalPages()) {
-            result = notifications.findByUserId(memberId, PageRequest.of(result.getTotalPages() - 1, PAGE_SIZE, NEWEST_FIRST));
+            result = find(memberId, filter, PageRequest.of(result.getTotalPages() - 1, PAGE_SIZE, NEWEST_FIRST));
         }
         var actors = names.of(result.getContent().stream().map(Notification::getActorId).toList());
         var titles = postTitles(result.getContent());
         var items = result.getContent().stream().map(notification -> view(notification, actors, titles)).toList();
+        var total = filter.unreadOnly() ? notifications.countByUserId(memberId) : result.getTotalElements();
         return new NotificationListView(items, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()),
-                result.getTotalElements(), unreadCount(memberId));
+                total, unreadCount(memberId), filter.param());
+    }
+
+    private Page<Notification> find(Long memberId, NotificationFilter filter, Pageable pageable) {
+        return filter.unreadOnly() ? notifications.findByUserIdAndReadAtIsNull(memberId, pageable)
+                : notifications.findByUserId(memberId, pageable);
     }
 
     /**
