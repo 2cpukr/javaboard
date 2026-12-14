@@ -1,0 +1,56 @@
+성능을 많이 올린 것 같아. 관리자가 쓰는 페이지에서는 성능개선할 것이 없을까?
+
+사용자 결정:
+- 기능이 바뀌는 것만 묻고 나머지는 고쳐서 머지 (상시 규칙)
+- 쿼리 수를 줄이고 자주 도는 쿼리는 단순하게 (앞 작업에서 한 말)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 제안하고 반영한 것
+관리자 화면 GET 주소 전체(47개)를 운영과 같은 캐시 설정으로 열어 요청당 SQL을 셌습니다. 대부분 1~5개였고, 많거나 무거운 것을 고쳤습니다.
+
+| 화면 | 전 | 후 |
+|---|---|---|
+| 사이트 설정 | 18 | 3 |
+| 약관·방침 (화면·API) | 9 | 2 |
+| 포인트 | 5 | 3 |
+| 인기글 | 4 | 2 |
+| 신고 | 5 | 3 |
+| 검색 통계 | 6 | 5 |
+| 대시보드 | 5 | 4 |
+
+1. 사이트 설정: 설정 그룹마다 한 번씩 읽던 것을 한 번에 읽어 메모리에서 나눔.
+2. 약관·방침: 문서마다 본문·사용 여부를 따로 읽던 것을 한 쿼리(findAllById)로. 가입 화면의 동의 항목도 같이 줄어듦.
+3. 게시판 이름: 포인트·인기글·신고·검색 통계·게시판 감사 로그가 게시판 전체(설정 칸 모두 + 권한 여부 쿼리)를 읽던 것을 메모리의 게시판 목록(BoardDirectory, 지난 작업)으로. 게시판 이름 목록 labels()를 BoardAdminService에서 BoardDirectory로 옮김.
+4. 목록은 본문을 읽지 않음(AGENTS 3.3): 인기글 목록은 ArticleSummary로, 신고 목록은 글·댓글이 남아 있는지 id만 읽음.
+5. 대시보드: 24시간 로그인 성공·실패 수를 한 쿼리(group by)로.
+6. 회원·탈퇴 회원 목록: 쪽의 행만 읽고(Slice) 전체 수는 따로 세어 30초 메모리에 둠(감사 로그와 같은 설정 javaboard.admin.audit-total-cache-ttl). 첫 쪽이 꽉 차지 않으면 세지 않음. 회원 500만이면 count가 가장 느린 부분.
+
+기능 변화: 회원 목록의 쪽 수가 최대 30초 늦을 수 있음(감사 로그 화면과 같은 방식, 목록의 회원은 늘 최신). 매뉴얼 회원 관리 절에 적음.
+
+## 재사용한 공통 코드
+BoardDirectory, ArticleSummaryRepository, RecentCache, javaboard.admin.audit-total-cache-ttl, support/SqlLog
+
+## 새로 분리한 공통 코드
+없음 (BoardDirectory.labels 이동)
+
+## 변경 파일
+- src/main/java/com/javaboard/service/settings/SiteSettingLayoutService.java, repository/settings/SiteSettingRepository.java
+- src/main/java/com/javaboard/service/policy/PolicyDocumentService.java
+- src/main/java/com/javaboard/service/board/BoardDirectory.java (labels), BoardAdminService.java (labels 없앰)
+- src/main/java/com/javaboard/service/point/PointQueryService.java, popular/PopularArticleAdminService.java, report/BoardReportQueryService.java, search/SearchStatsQueryService.java, audit/BoardAuditLogReader.java
+- src/main/java/com/javaboard/repository/board/ArticleRepository.java (findExistingIds), ArticleCommentRepository.java (findLiveIds)
+- src/main/java/com/javaboard/repository/audit/SecurityAuditLogRepository.java, service/audit/SecurityAuditLogReader.java, controller/admin/dashboard/AdminDashboardController.java
+- src/main/java/com/javaboard/repository/member/UserRepository.java, service/member/MemberQueryService.java
+- src/test/java/com/javaboard/controller/admin/AdminPageQueriesTest.java (새)
+- docs/FEATURES.md, manual/members.md (회원 목록 쪽 수 30초) — 화면 모양은 그대로라 사진은 다시 찍지 않음
+
+## 테스트
+- AdminPageQueriesTest 1 PASS
+- 전체 테스트 ./gradlew test: 800개 (통과 731, 선택 실행 SKIP 69, 실패 0)
+- 컨테이너에 Java 25가 없어 build.gradle을 임시로 21 + --enable-preview로 돌리고 되돌림
+
+## 남은 일·확인하지 못한 것
+- 포인트·인기글·신고·검색 통계 목록의 "(? is null or 칸 = ?)" 거르기 쿼리는 그대로 둠(관리자만 가끔 씀, PostgreSQL은 값에 맞춰 계획을 다시 세움)
+- 회원이 아주 많을 때 깊은 쪽(OFFSET)은 여전히 느림 — 필요하면 아이디 검색으로
+- 실제 PostgreSQL 대용량으로 관리자 화면 시간 재기

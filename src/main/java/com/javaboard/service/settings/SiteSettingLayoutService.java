@@ -3,6 +3,7 @@ package com.javaboard.service.settings;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.dto.common.GroupRequest;
 import com.javaboard.dto.common.PlaceRequest;
+import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingsPageView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -11,6 +12,10 @@ import com.javaboard.service.common.GroupedLayoutOperations;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 
 /**
  * How the settings screen is arranged: groups administrators make, name, order and delete, and where each setting
@@ -35,12 +40,17 @@ public class SiteSettingLayoutService implements GroupedLayoutOperations {
 
     @Transactional(readOnly = true)
     public SiteSettingsPageView page() {
-        var layout = placement.layout();
-        var ordered = layout.groups().stream()
+        // Every setting in one query, then by group (a query per group took 16 on a new site).
+        var byGroup = new HashMap<Long, List<SiteSettingResponse>>();
+        for (var setting : settings.findAllByOrderBySortOrderAscSettingKeyAsc()) {
+            byGroup.computeIfAbsent(setting.getGroupId(), id -> new ArrayList<>())
+                    .add(settingService.toResponse(setting));
+        }
+        var ordered = placement.layout().groups().stream()
                 .map(group -> new SiteSettingsPageView.Group(group.getId(), group.getName(),
-                        layout.itemsIn(group.getId()).stream().map(settingService::toResponse).toList()))
+                        byGroup.getOrDefault(group.getId(), List.of())))
                 .toList();
-        return new SiteSettingsPageView(ordered, layout.itemsIn(null).stream().map(settingService::toResponse).toList());
+        return new SiteSettingsPageView(ordered, byGroup.getOrDefault(null, List.of()));
     }
 
     @Override

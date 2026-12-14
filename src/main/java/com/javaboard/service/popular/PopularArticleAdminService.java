@@ -1,16 +1,16 @@
 package com.javaboard.service.popular;
 
 import com.javaboard.domain.audit.AuditAction;
-import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.popular.PopularArticle;
-import com.javaboard.dto.board.BoardAdminView;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.popular.PopularArticleView;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.popular.PopularArticleRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
-import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
@@ -47,16 +47,16 @@ public class PopularArticleAdminService {
     }
 
     private final PopularArticleRepository popular;
-    private final ArticleRepository articles;
-    private final BoardAdminService boards;
+    private final ArticleSummaryRepository articles;
+    private final BoardDirectory boards;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
 
-    public PopularArticleAdminService(PopularArticleRepository popular, ArticleRepository articles,
-                                      BoardAdminService boards, MemberDisplayNames names, DisplayTime displayTime,
+    public PopularArticleAdminService(PopularArticleRepository popular, ArticleSummaryRepository articles,
+                                      BoardDirectory boards, MemberDisplayNames names, DisplayTime displayTime,
                                       AdminListSettings listSettings, CurrentAdmin currentAdmin,
                                       AuditRecorder auditRecorder) {
         this.popular = popular;
@@ -71,19 +71,19 @@ public class PopularArticleAdminService {
 
     /** All boards, for the board filter. */
     @Transactional(readOnly = true)
-    public List<BoardAdminView> boards() {
-        return boards.findAll();
+    public List<BoardEntry> boards() {
+        return boards.all();
     }
 
     /** One page (1-based), of one board or all ({@code boardId} null). */
     @Transactional(readOnly = true)
     public Page<PopularArticleView> page(Long boardId, Status status, int page) {
         var rows = popular.page(boardId, status.blocked, PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
-        Map<Long, Article> posts = articles.findAllById(rows.getContent().stream().map(PopularArticle::getArticleId).toList())
-                .stream().collect(Collectors.toMap(Article::getId, Function.identity()));
-        Map<Long, BoardAdminView> boardsById = boards().stream()
-                .collect(Collectors.toMap(BoardAdminView::id, Function.identity()));
-        var authors = names.of(posts.values().stream().map(Article::getAuthorId).toList());
+        Map<Long, ArticleSummary> posts = articles.findAllById(rows.getContent().stream().map(PopularArticle::getArticleId).toList())
+                .stream().collect(Collectors.toMap(ArticleSummary::getId, Function.identity()));
+        Map<Long, BoardEntry> boardsById = boards().stream()
+                .collect(Collectors.toMap(BoardEntry::id, Function.identity()));
+        var authors = names.of(posts.values().stream().map(ArticleSummary::getAuthorId).toList());
         return rows.map(entry -> {
             var post = posts.get(entry.getArticleId());
             var board = boardsById.get(entry.getBoardId());

@@ -4,8 +4,8 @@ import java.util.Collection;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -85,23 +85,32 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<SessionAccount> findSessionAccount(@Param("id") Long id, @Param("status") MemberStatus status,
                                                 @Param("adminRoles") Collection<AdminRole> adminRoles);
 
-    /** Users that are not administrators (no {@code admin_users} row) and whose status is not the given one. */
-    @Query(value = "select u from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u)",
-            countQuery = "select count(u) from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u)")
-    Page<User> findMembersWithStatusNot(@Param("status") MemberStatus status, Pageable pageable);
+    /**
+     * Users that are not administrators (no {@code admin_users} row) and whose status is not the given one; only the
+     * page's rows (the admin list counts them apart, see {@link #countMembersWithStatusNot}).
+     */
+    @Query("select u from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u)")
+    Slice<User> findMembersWithStatusNot(@Param("status") MemberStatus status, Pageable pageable);
 
-    /** Users that are not administrators (no {@code admin_users} row) and have the given status. */
-    @Query(value = "select u from User u where u.status = :status and not exists (select 1 from AdminUser a where a.user = u)",
-            countQuery = "select count(u) from User u where u.status = :status and not exists (select 1 from AdminUser a where a.user = u)")
-    Page<User> findMembersWithStatus(@Param("status") MemberStatus status, Pageable pageable);
+    @Query("select count(u) from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u)")
+    long countMembersWithStatusNot(@Param("status") MemberStatus status);
+
+    /** Users that are not administrators (no {@code admin_users} row) and have the given status; the page's rows only. */
+    @Query("select u from User u where u.status = :status and not exists (select 1 from AdminUser a where a.user = u)")
+    Slice<User> findMembersWithStatus(@Param("status") MemberStatus status, Pageable pageable);
+
+    @Query("select count(u) from User u where u.status = :status and not exists (select 1 from AdminUser a where a.user = u)")
+    long countMembersWithStatus(@Param("status") MemberStatus status);
 
     /** Like {@link #findMembersWithStatusNot}, only members at this level. */
-    @Query(value = "select u from User u where u.status <> :status and u.memberLevel = :level "
-            + "and not exists (select 1 from AdminUser a where a.user = u)",
-            countQuery = "select count(u) from User u where u.status <> :status and u.memberLevel = :level "
-                    + "and not exists (select 1 from AdminUser a where a.user = u)")
-    Page<User> findMembersWithStatusNotAndLevel(@Param("status") MemberStatus status, @Param("level") int level,
-                                                Pageable pageable);
+    @Query("select u from User u where u.status <> :status and u.memberLevel = :level "
+            + "and not exists (select 1 from AdminUser a where a.user = u)")
+    Slice<User> findMembersWithStatusNotAndLevel(@Param("status") MemberStatus status, @Param("level") int level,
+                                                 Pageable pageable);
+
+    @Query("select count(u) from User u where u.status <> :status and u.memberLevel = :level "
+            + "and not exists (select 1 from AdminUser a where a.user = u)")
+    long countMembersWithStatusNotAndLevel(@Param("status") MemberStatus status, @Param("level") int level);
 
     /** How many members (not administrators, withdrawn ones included) are at each level: level, count. */
     @Query("select u.memberLevel, count(u) from User u where not exists (select 1 from AdminUser a where a.user = u) "

@@ -66,6 +66,7 @@
   - `member_audit_logs`: 회원 본인 계정 작업(가입·정보 수정·탈퇴·아이디 변경·SNS 연결, `recordMemberAction`)
   - `board_audit_logs`: 글·댓글(`board_id` 포함, `recordBoardAction`)
   - `security_audit_logs`: 로그인 성공과 거부된 요청(`path`, `success`)
+- 관리자 화면 쿼리(`AdminPageQueriesTest`): 사이트 설정 화면은 설정을 한 번에 읽어 그룹별로 나누고(그룹마다 한 번 읽지 않음), 약관·방침 문서는 본문·사용 여부를 한 쿼리로, 포인트·인기글·신고·검색 통계·게시판 감사 로그의 게시판 이름은 메모리의 게시판 목록(`BoardDirectory.all`, `labels`)에서, 인기글·신고 목록은 글 본문을 읽지 않고(`ArticleSummary`, 남아 있는지는 id만 `findExistingIds`·`findLiveIds`), 대시보드의 24시간 로그인 성공·실패 수는 한 쿼리(`countBySuccessSince`)로 읽습니다.
 - 엔티티는 `AuditLogEntry`/`AuditOrigin`을 공유하고, 테이블마다 읽기 클래스(`AuditLogReader` 하위, 전체 건수 30초 캐시 `javaboard.admin.audit-total-cache-ttl` — 페이지 번호와 대시보드 수는 최대 30초 늦을 수 있고 행 자체는 늘 최신)와 관리자 화면·메뉴가 있습니다(`/admin/audit-logs`, `/admin/member-audit-logs`, `/admin/board-audit-logs`, `/admin/security-logs`; 템플릿 하나 `AuditLogScreen`, 메뉴마다 컨트롤러).
 - 감사 로그 화면 필터(`AuditLogFilter`, `?q=&from=&to=&outcome=`): 단어마다 아이디·IP·작업 이름·(관리자·보안 로그) 주소 중 하나에 들어 있는 행(`TextMatch.everyWord`), 서비스 시간대의 날짜(양 끝 포함, 한쪽만도 됨, 앞뒤가 바뀌면 바로잡음), 보안 로그는 성공만·실패만. 거른 화면은 건수를 매번 셉니다(캐시 없음). 게시판 감사 로그는 작업 아래에 `그룹 › 게시판 · ARTICLE #12`를 보여 줍니다(`BoardAdminService.labels()`, 페이지마다 한 번, 지운 게시판은 `게시판 #3`).
 - 작업 이름·주소·대상 종류는 `AuditAction` 상수이고, 새 작업마다 상수(종류 포함)와 `AuditActionBadges` 색을 더합니다. 역할 이름과 `@PreAuthorize` 식은 `AdminRoles`, 회원 상태 값은 `MemberStatus`.
@@ -198,6 +199,7 @@
 - 회원은 `user_groups`/`user_group_members`로 여러 그룹에 속하거나 그룹이 없을 수 있습니다. 그룹은 관리자가 등록·수정·삭제하며 기본·고정 그룹은 없습니다. 코드는 등록 뒤 바꿀 수 없고 이름·설명·활성만 바꿉니다. 비활성 그룹은 새로 줄 수 없지만 기존 소속은 남습니다. 소속 회원이 있으면(탈퇴 회원 포함) 지울 수 없고, 지우면 그 그룹을 대상으로 한 ACL 규칙도 지웁니다(`MemberGroupDeletedEvent`).
 - 관리자 계정(`admin_users`에 있는 사용자, 역할 `admin_role`·활성 `is_active`)은 회원 관리가 아니라 관리자 관리에서 다룹니다. 관리자는 `ACTIVE`↔`BLOCKED`만 바꿉니다.
 - `/admin/members`(메뉴 `members`): 가입 규칙대로 회원을 등록하고(같은 칸 애너테이션 `@UsernameField`/`@NicknameField`/`@EmailField`, `MemberAccountRules`: 아이디·이메일·닉네임 중복, 닉네임 금지어), "정보 수정"에서 아이디 말고 모두 바꿉니다(`PUT /api/admin/members/{id}`, `MemberInfoAdminService`: 닉네임, 이메일, 새 비밀번호; 이메일을 바꾸면 미인증, 비밀번호를 바꾸면 그 회원의 다른 세션이 끊김; 감사 `MEMBER_INFO_UPDATE`는 바뀐 칸 이름만). 그룹·차단·삭제는 각자 버튼이 있습니다. 회원·탈퇴 회원 목록은 최근 가입 순입니다.
+- 회원·탈퇴 회원 목록(`MemberQueryService`)은 쪽의 행만 읽고(`Slice`) 전체 수는 따로 세어 감사 로그와 같은 `javaboard.admin.audit-total-cache-ttl`(30초) 동안 서버 메모리에 둡니다(레벨 거르기별로). 첫 쪽이 꽉 차지 않으면 세지 않습니다. 회원이 많으면 `count`가 화면에서 가장 느린 부분입니다.
 - 삭제는 두 단계: ① 회원 관리에서 삭제 = 탈퇴 처리(`MEMBER_DELETE`; 로그인 불가, 데이터는 남아 같은 아이디·이메일·닉네임으로 재가입 불가) ② 탈퇴 회원 메뉴에서 완전 삭제(`MEMBER_PURGE`, `WITHDRAWN`만). 완전 삭제는 프로필·그룹 소속·이메일 인증·동의·SNS 연동·포인트 기록 등을 지우고 감사 로그·방문 기록은 남기되 `user_id`만 비웁니다. DB의 ON DELETE에 기대지 않고 모듈마다 정리 빈이 명시적으로 지웁니다(`MemberDataCleaner`, `MemberDataCleanerCoverageTest`). 되돌릴 수 없고 이후 같은 아이디·이메일·닉네임을 다시 쓸 수 있습니다. 모든 관리자(ADMIN·SUPER_ADMIN)가 할 수 있습니다.
 
 ### 내 글·내 댓글 (My posts)

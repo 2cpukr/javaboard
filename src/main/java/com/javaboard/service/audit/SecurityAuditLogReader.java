@@ -26,8 +26,21 @@ public class SecurityAuditLogReader extends AuditLogReader<SecurityAuditLog> {
 
     /** Number of sign-ins ({@code success}) or refused requests since {@code since}. */
     @Transactional(readOnly = true)
-    public long countSince(Instant since, boolean success) {
-        return repository.countBySuccessAndCreatedAtGreaterThanEqual(success, since);
+    /** Successes and failures since then, counted in one query. */
+    public Counts countSince(Instant since) {
+        long successes = 0;
+        long failures = 0;
+        for (var row : repository.countBySuccessSince(since)) {
+            if (Boolean.TRUE.equals(row[0])) {
+                successes = ((Number) row[1]).longValue();
+            } else {
+                failures += ((Number) row[1]).longValue();
+            }
+        }
+        return new Counts(successes, failures);
+    }
+
+    public record Counts(long successes, long failures) {
     }
 
     @Override

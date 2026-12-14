@@ -18,11 +18,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Boards ({@code boards}), on the admin menu {@value #MENU}. The code (the board's address) is fixed once created; a
@@ -66,12 +63,6 @@ public class BoardAdminService {
         return all.stream().map(board -> toView(board, own)).toList();
     }
 
-    /** Every board's name with its group's, e.g. {@code 커뮤니티 › 자유게시판}, by id in display order. */
-    @Transactional(readOnly = true)
-    public Map<Long, String> labels() {
-        return boards.findAllInOrder().stream().collect(Collectors.toMap(Board::getId,
-                board -> board.getGroup().getName() + " › " + board.getName(), (first, second) -> first, LinkedHashMap::new));
-    }
 
     @Transactional
     public BoardAdminView create(BoardRequest request) {

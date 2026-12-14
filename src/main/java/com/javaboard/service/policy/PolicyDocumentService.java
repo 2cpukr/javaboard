@@ -12,6 +12,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.function.Function;
+import java.util.Map;
+import java.util.Collection;
+import java.util.ArrayList;
 import java.util.Optional;
 
 /**
@@ -39,7 +44,8 @@ public class PolicyDocumentService {
 
     @Transactional(readOnly = true)
     public List<PolicyDocumentView> all() {
-        return documents.all().stream().map(this::view).toList();
+        var stored = stored(documents.all());
+        return documents.all().stream().map(document -> view(document, stored)).toList();
     }
 
     /** The document with this id, or empty for an unknown id. */
@@ -51,15 +57,18 @@ public class PolicyDocumentService {
     /** The agreements a sign-up asks for: the required ones, then the optional ones switched on. */
     @Transactional(readOnly = true)
     public List<PolicyDocumentView> signupConsents() {
-        return documents.all().stream().filter(document -> document.consent() == PolicyConsent.REQUIRED
-                        || document.optional())
-                .map(this::view).filter(PolicyDocumentView::enabled).toList();
+        var asked = documents.all().stream().filter(document -> document.consent() == PolicyConsent.REQUIRED
+                || document.optional()).toList();
+        var stored = stored(asked);
+        return asked.stream().map(document -> view(document, stored)).filter(PolicyDocumentView::enabled).toList();
     }
 
     /** The optional agreements switched on now (offered at sign-up and on the member page). */
     @Transactional(readOnly = true)
     public List<PolicyDocumentView> enabledOptional() {
-        return documents.optional().stream().filter(this::enabled).map(this::view).toList();
+        var stored = stored(documents.optional());
+        return documents.optional().stream().map(document -> view(document, stored))
+                .filter(PolicyDocumentView::enabled).toList();
     }
 
     /** Switches an optional agreement on or off (400 for a document that is not optional). */
@@ -86,15 +95,36 @@ public class PolicyDocumentService {
     }
 
     private PolicyDocumentView view(PolicyDocument document) {
-        var stored = settings.findById(document.settingKey());
-        var content = stored.map(SiteSetting::getSettingValue).orElse("");
-        var updatedAt = content.isBlank() ? null : stored.map(SiteSetting::getUpdatedAt).map(displayTime::formatDate).orElse(null);
+        return view(document, stored(List.of(document)));
+    }
+
+    /** The documents' texts and switches in one query, by setting key. */
+    private Map<String, SiteSetting> stored(Collection<PolicyDocument> wanted) {
+        var keys = new ArrayList<String>();
+        for (var document : wanted) {
+            keys.add(document.settingKey());
+            if (document.optional()) {
+                keys.add(document.enabledKey());
+            }
+        }
+        return settings.findAllById(keys).stream()
+                .collect(Collectors.toMap(SiteSetting::getSettingKey, Function.identity()));
+    }
+
+    private PolicyDocumentView view(PolicyDocument document, Map<String, SiteSetting> stored) {
+        var text = Optional.ofNullable(stored.get(document.settingKey()));
+        var content = text.map(SiteSetting::getSettingValue).orElse("");
+        var updatedAt = content.isBlank() ? null : text.map(SiteSetting::getUpdatedAt).map(displayTime::formatDate).orElse(null);
         return new PolicyDocumentView(document.id(), document.title(), content, updatedAt, document.consent().name(),
-                document.consent().label(), enabled(document));
+                document.consent().label(), enabled(document, stored));
     }
 
     private boolean enabled(PolicyDocument document) {
-        return !document.optional() || settings.findById(document.enabledKey()).map(SiteSetting::getSettingValue)
-                .map(value -> value.strip().equalsIgnoreCase("true")).orElse(false);
+        return enabled(document, stored(List.of(document)));
+    }
+
+    private static boolean enabled(PolicyDocument document, Map<String, SiteSetting> stored) {
+        return !document.optional() || Optional.ofNullable(stored.get(document.enabledKey()))
+                .map(SiteSetting::getSettingValue).map(value -> value.strip().equalsIgnoreCase("true")).orElse(false);
     }
 }
