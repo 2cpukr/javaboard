@@ -220,6 +220,7 @@
 - 같은 대상·작업·주체에는 규칙 하나(`uq_acl_rule`). 주체 기준 조회·삭제는 `idx_acl_subject`(V6). `subject_type`·`action`·`effect`에는 CHECK 제약(V7)이 있어 새 상수를 더하면 제약을 넓히는 마이그레이션이 필요합니다(`V7AclValueChecksTest`). V1 설계의 `ROLE` 주체와 `EXECUTE` 작업은 쓰지 않아 뺐습니다.
 
 ### 회원 대상 권한
+- 규칙은 서버 메모리에 대상마다 둡니다(`AclRuleStore`, `javaboard.acl.rules-cache-ttl` 기본 60초, 0이면 매번 읽음; 규칙 없는 대상도 둠). 부하 테스트에서 요청마다 규칙 쿼리가 4~5번이었습니다. 규칙을 바꾸는 일(`replaceDefaultAllow`, `deleteBySubject`, `deleteByResource`)은 모두 이 클래스를 거쳐 바로 그리고 트랜잭션이 끝날 때 다시 모두 잊습니다(`AclRuleWritesTest`가 다른 곳의 저장소 쓰기를 막음, `AclRuleStoreTest`). 서버가 여러 대면 다른 서버는 그 시간 안에 반영하고, DB를 직접 고친 규칙도 그 시간 뒤에 보입니다. 테스트 설정은 규칙을 표에 바로 넣으므로 0초.
 - 대상 종류마다 `service/acl`의 `AclResourceType` 빈 하나(상위를 찾는 데 쿼리가 들면 `parentsOf`를 재정의). 확인은 `MemberAclService.hasPermission`, 목록 화면은 `allowedKeys`(상속 단계마다 규칙 쿼리 하나, 행마다 확인하지 않음) 또는 `@PreAuthorize("hasPermission(#id, 'BOARD', 'READ')")`(`AclPermissionEvaluator`; 모르는 종류·권한 이름은 실패, `ADMIN_MENU`라는 종류나 선언되지 않은 `adminMenu()`는 기동 실패).
 - 주체는 `AclSubjectSource` 빈들(`service/acl/subject`, `@Order` = 표의 행 순서): 누구나 `LEVEL` 1(`LevelSubjectSource`), 레벨 2 이상인 `ACTIVE` 회원(관리자 세션·레벨 1 회원 제외)은 `LEVEL` 1..자기 레벨, `USER`(id), `GROUP`(활성 그룹 코드)도. 차단·탈퇴 회원과 비활성 그룹은 해당하지 않습니다. 새 주체 종류는 `AclSubjectType` 상수와 빈 하나입니다.
 - 판정 규칙과 주체 값(`AclDecision`, `AclSubject`)은 `security/acl`에 있어 두 ACL(회원·관리자 메뉴)이 패키지 순환 없이 공유합니다. 그룹이 지워지거나(`MemberGroupDeletedEvent`) 회원이 완전 삭제되면 `AclSubjectCleaner`가 그 규칙을 지웁니다.

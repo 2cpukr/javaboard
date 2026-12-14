@@ -1,0 +1,35 @@
+성능 관련 추가로 개선할 사항은 없어?
+(제안 1: 권한(ACL) 규칙을 메모리에 두기 — 부하 테스트에서 acl_policies 조회가 요청마다 4~5번)
+1.2 3 4 모두 이야기한거처럼 수정해줘
+
+사용자 결정:
+- 권한 규칙을 서버 메모리에 둔다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- service/acl/AclRuleStore: 회원 대상(게시판·게시판 그룹 등) 권한 규칙을 대상마다 서버 메모리에 둔다(`javaboard.acl.rules-cache-ttl` 기본 60초, 0이면 매번 읽음, 최대 2만 대상). 규칙이 없는 대상도 "없음"으로 둔다(상위 상속 판단에 필요).
+- MemberAclService(permissionsOn, allowedKeys, hasPermission)가 이 저장을 거쳐 읽는다. 캐시 시간 동안 규칙 쿼리 0번(예전 요청마다 4~5번).
+- 규칙 바꾸기(replaceDefaultAllow, deleteBySubject, deleteByResource)는 모두 AclRuleStore를 거친다: 바로 모두 잊고, 트랜잭션이 끝날 때 한 번 더 잊는다(트랜잭션 중에 다른 요청이 옛 규칙을 다시 읽어 둔 경우). AclRuleService, AclSubjectCleaner, AdminPermissionService를 바꿨다.
+- 새 규칙 검사 AclRuleWritesTest: AclRuleStore 밖에서 AclPolicyRepository로 규칙을 쓰면 실패.
+- 서버가 여러 대면 다른 서버는 최대 60초 뒤 반영(INSTALL 여러 대 운영 절). DB를 직접 고친 규칙도 그 시간 뒤 반영.
+- 테스트 설정은 규칙을 표에 바로 넣으므로 rules-cache-ttl 0초. AclRuleStoreTest만 60초로 켜서 확인.
+- 관리자 메뉴 권한(AdminMenuAccess)은 이미 요청마다 한 번만 읽어 그대로 둠.
+
+재사용한 공통 코드: RecentCache.
+새로 분리한 공통 코드: service/acl/AclRuleStore(규칙 읽기·쓰기 창구).
+
+변경 파일
+- src/main/java/com/javaboard/service/acl/AclRuleStore.java(새), MemberAclService.java, AclRuleService.java, AclSubjectCleaner.java
+- src/main/java/com/javaboard/service/admin/AdminPermissionService.java
+- src/test/java/com/javaboard/service/acl/AclRuleStoreTest.java(새), config/AclRuleWritesTest.java(새), service/member/MemberDataCleanerCoverageTest.java(슬라이스에 AclRuleStore 포함)
+- src/test/resources/config/application.yml
+- INSTALL.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/prompts/README.md
+
+테스트
+- AclRuleStoreTest 2·AclRuleWritesTest 1 PASS, ACL·관리자 권한·게시판 권한 관련 26개 중 실패 1(MemberDataCleanerCoverageTest 슬라이스에 새 빈 없음) → 고친 뒤 PASS
+- 전체 테스트 796개(opt-in SKIP 69 포함) 실패 0
+- Java 25가 없어 임시로 21 + --enable-preview로 실행
+
+남은 일·확인하지 못한 것
+- 여러 서버 사이 즉시 반영(Redis 알림 등)은 하지 않음. 필요하면 rules-cache-ttl을 줄인다.
