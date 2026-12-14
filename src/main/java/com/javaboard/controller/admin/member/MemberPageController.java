@@ -32,8 +32,9 @@ public class MemberPageController {
      */
     @GetMapping(value = "/admin/members", produces = MediaType.TEXT_HTML_VALUE)
     public String members(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) Integer level,
+                          @RequestParam(required = false) Long older, @RequestParam(required = false) Long newer,
                           Model model) {
-        AdminListPage.show(model, "members", page, number -> service.findPage(number, level));
+        AdminListPage.show(model, "members", service.findPage(page, level, older, newer));
         model.addAttribute("groups", service.findGroups());
         model.addAttribute("levels", levels.all());
         model.addAttribute("level", level);

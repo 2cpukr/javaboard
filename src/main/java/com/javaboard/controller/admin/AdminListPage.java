@@ -1,6 +1,7 @@
 package com.javaboard.controller.admin;
 
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.common.KeyedPage;
 import org.springframework.data.domain.Page;
 import org.springframework.ui.Model;
 
@@ -24,5 +25,16 @@ public final class AdminListPage {
         model.addAttribute(name, result);
         model.addAttribute("nav", PageNavigation.of(result.getNumber() + 1, result.getTotalPages()));
         return result;
+    }
+
+    /**
+     * Shows a list read from where the reader left off ({@link KeyedPage}): the page links carry the ids to read the
+     * next and previous page from ({@code older}, {@code newer}; {@code admin/pagination}).
+     */
+    public static <T> void show(Model model, String name, KeyedPage<T> keyed) {
+        var result = keyed.page();
+        model.addAttribute(name, result);
+        model.addAttribute("nav", PageNavigation.of(result.getNumber() + 1, result.getTotalPages()));
+        model.addAttribute("pageKeys", keyed);
     }
 }

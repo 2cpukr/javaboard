@@ -1,0 +1,24 @@
+(코디네이터 제안 1번) 회원 목록 뒤쪽 쪽 빠르게: 쪽 번호 대신 "마지막으로 본 번호 다음부터" 읽는 방식(키셋 페이징). 사용자: "1번 3번 4번도 해줘"
+
+사용자 결정:
+- 회원 목록을 키셋 페이징으로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 쪽 번호는 그대로 두고 자주 쓰는 이동을 키셋으로: "다음" = 본 쪽 마지막 id 아래(older), "이전" = 첫 id 위(newer), 첫 쪽 = 가장 새 것, 마지막 쪽 = 가장 오래된 것부터 읽어 뒤집음. 가운데 쪽 번호를 직접 고를 때만 OFFSET.
+- 회원 목록(레벨 거르기 포함)과 탈퇴 회원 목록 모두. 첫 쪽이 꽉 차지 않으면 세지 않는 것과 전체 수 30초 보관은 유지.
+- 조건은 MemberListFilter(Specification: 관리자 아님, 상태, 레벨, id 범위) + Spring Data findBy(...).limit(n).
+- 공통: dto/common/KeyedPage, AdminListPage.show(model, name, keyed), admin/pagination이 pageKeys가 있을 때 이전/다음 링크에 newer/older를 붙임(다른 목록은 그대로).
+
+변경 파일
+- repository/member/MemberListFilter.java(새), UserRepository(JpaSpecificationExecutor), service/member/MemberQueryService.java, dto/common/KeyedPage.java(새), controller/admin/AdminListPage.java, controller/admin/member/MemberPageController.java, WithdrawnMemberPageController.java, templates/admin/pagination.html
+- 테스트: MemberManagementTest(다음·이전·마지막·가운데 쪽이 위치로 읽은 것과 같은 행)
+- 문서: docs/FEATURES.md, docs/COMMON_CODE.md, manual/members.md
+
+테스트 (Java 21 + --enable-preview 임시 실행, 되돌림)
+- MemberManagementTest, AdminPageQueriesTest, AdminPageConventionTest, TemplateContentSecurityPolicyTest 등 33 PASS, 실패 0
+
+남은 일
+- 감사 로그 등 다른 큰 관리자 목록은 아직 OFFSET(같은 KeyedPage로 옮길 수 있음).
+- 관리자 매뉴얼 사진은 바뀐 것이 없음(링크 주소만 바뀜).
