@@ -3,6 +3,7 @@ package com.javaboard.service.app;
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppSocialProviderView;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.policy.PolicyDocuments;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -47,6 +48,9 @@ public class AppSettings implements SiteSettingDefinitions {
     /** Plain http would carry the code in the clear; the others are not app addresses. */
     private static final Set<String> UNSAFE_SCHEMES = Set.of("http", "javascript", "data", "file", "vbscript", "blob");
 
+    /** A post's web address after the site address, for sharing (Open Graph preview). */
+    static final String SHARE_PATH = "/boards/{code}/{id}";
+
     static final String DEFAULT_MAINTENANCE_MESSAGE = "서비스 점검 중입니다. 잠시 후 다시 이용해 주세요.";
 
     /** What the app reads at start and when a request is refused. */
@@ -56,9 +60,11 @@ public class AppSettings implements SiteSettingDefinitions {
     }
 
     private final Map<String, CachedSetting<String>> values;
+    private final MailSettings mail;
 
-    public AppSettings(SiteSettingRepository repository,
+    public AppSettings(SiteSettingRepository repository, MailSettings mail,
                        @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
+        this.mail = mail;
         this.values = Stream.of(ACCESS_MINUTES_KEY, KEEP_DAYS_KEY, MIN_VERSION_KEY, LATEST_VERSION_KEY, MAINTENANCE_KEY,
                         MAINTENANCE_MESSAGE_KEY, ANDROID_STORE_KEY, IOS_STORE_KEY, SIGN_IN_CALLBACK_KEY)
                 .collect(Collectors.toMap(Function.identity(),
@@ -123,7 +129,8 @@ public class AppSettings implements SiteSettingDefinitions {
                 current.maintenance(), current.maintenance() ? current.maintenanceMessage() : null,
                 current.androidStoreUrl(), current.iosStoreUrl(),
                 "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
-                List.copyOf(socialProviders), current.signInCallback(), accountRecovery, maxContentLength);
+                List.copyOf(socialProviders), current.signInCallback(), accountRecovery, maxContentLength,
+                mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH);
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */

@@ -1,0 +1,35 @@
+앱 시작 정보에 글 공유 주소
+
+(웹 스레드 알림) 게시글 공유(웹은 URL 복사만, SNS 공유는 나중에 앱에서). /boards/{code}/{id}가 Open Graph 미리보기를 줌. 앱이 사이트 주소를 모르면 /api/v1/app에 공유용 주소를 넣는 것을 검토.
+
+사용자 결정:
+- 웹은 URL 복사만, 카카오톡 등 SNS 공유는 나중에 앱에서.
+- (상시 규칙) 테스트 실패나 사용자 판단이 필요한 경우가 아니면 끝나면 머지하고 푸시.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 앱 시작 정보에 siteUrl(메일 링크에 쓰는 사이트 주소와 같은 값: 관리자 메일 설정의 사이트 주소, 없으면 JAVABOARD_SITE_URL)과 sharePath(/boards/{code}/{id})를 더함. 둘 다 없으면 siteUrl은 null이고 앱은 접속한 서버 주소를 씀. 새 설정을 만들지 않고 이미 있는 사이트 주소를 씀.
+
+변경 내용
+- service/mail/MailSettings.siteUrl()(화면 값, 없으면 환경변수).
+- service/app/AppSettings: MailSettings를 받아 info에 siteUrl·sharePath.
+- dto/app/AppInfoView: siteUrl, sharePath.
+
+재사용한 공통 코드
+- MailSettings(메일 링크와 같은 사이트 주소).
+
+새로 분리한 공통 코드
+- MailSettings.siteUrl().
+
+변경 파일
+- src/main/java/com/javaboard/service/mail/MailSettings.java, service/app/AppSettings.java, dto/app/AppInfoView.java
+- src/test/java/com/javaboard/controller/app/AppApiTest.java
+- docs/FEATURES.md, docs/COMMON_CODE.md, docs/prompts/README.md
+
+테스트
+- AppApiTest 9 PASS, AppSocialSignInTest 7 PASS
+- 전체 테스트는 돌리지 않음.
+
+남은 일·확인하지 못한 것
+- 앱의 공유 버튼(카카오톡 등)은 아직 없음.

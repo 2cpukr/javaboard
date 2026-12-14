@@ -27,5 +27,8 @@ public record AppInfoView(
         @Schema(description = "SNS 로그인을 마친 브라우저가 여는 앱 주소", example = "javaboard://auth") String signInCallback,
         @Schema(description = "아이디·비밀번호 찾기를 쓸 수 있음(메일 설정됨)") boolean accountRecovery,
         @Schema(description = "글 본문(content) 최대 글자 수(사이트 설정 article.max_content_length)", example = "20000")
-        int maxContentLength) {
+        int maxContentLength,
+        @Schema(description = "사이트 주소(공유 링크용, 경로 없음; 관리자 메일 설정의 사이트 주소 또는 JAVABOARD_SITE_URL), 없으면 null — 앱이 접속한 서버 주소를 씀",
+                example = "https://example.com") String siteUrl,
+        @Schema(description = "글 공유 경로(siteUrl 뒤에 붙임, 미리보기 지원)", example = "/boards/{code}/{id}") String sharePath) {
 }

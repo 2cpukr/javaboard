@@ -192,6 +192,8 @@ class AppApiTest extends BoardWebTest {
         assertThat(info.statusCode()).isEqualTo(200);
         assertThat((String) JsonPath.read(info.body(), "$.maintenanceMessage")).isEqualTo("새벽 점검 중입니다.");
         assertThat((Integer) JsonPath.read(info.body(), "$.maxContentLength")).isEqualTo(20_000);
+        assertThat((String) JsonPath.read(info.body(), "$.sharePath")).isEqualTo("/boards/{code}/{id}");
+        assertThat((Object) JsonPath.read(info.body(), "$.siteUrl")).as("no site address set").isNull();
     }
 
     @Test
