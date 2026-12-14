@@ -3,6 +3,8 @@ package com.javaboard.security.social;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.ReauthSession;
+import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.security.LandingPageSuccessHandler;
 import com.javaboard.security.LastLoginSuccessHandler;
 import com.javaboard.security.SessionSignIn;
@@ -30,6 +32,8 @@ import java.io.IOException;
  * is: the browser is either signed in as the linked member (like a form login) or left signed out with the SNS account
  * waiting ({@link SocialSession}) for one of the next pages.
  * <ul>
+ *   <li>a member confirming who they are (본인 재확인): it counts when the SNS account is linked to them, and they
+ *   stay signed in;</li>
  *   <li>a member linking from their page: the SNS account is linked, the member stays signed in;</li>
  *   <li>linked: sign in, unless the account is not ACTIVE or is an administrator ({@code /login?error=social-unavailable});</li>
  *   <li>an account has the same email: the link page asks for its password;</li>
@@ -47,6 +51,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     public static final String MY_PAGE = "/my/profile";
     static final String FAILED = "/login?error=social";
     static final String UNAVAILABLE = "/login?error=social-unavailable";
+    static final String REAUTH_FAILED = MY_PAGE + "?reauthError=failed#reauth";
     private static final Logger log = LoggerFactory.getLogger(SocialLoginHandler.class);
 
     private final SocialProviders providers;
@@ -55,11 +60,13 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     private final LastLoginService lastLoginService;
     private final AuditRecorder auditRecorder;
     private final AppHandoff appHandoff;
+    private final ReauthService reauthService;
     private final RedirectStrategy redirects = new DefaultRedirectStrategy();
 
     public SocialLoginHandler(SocialProviders providers, MemberSocialService memberSocialService,
                               SessionSignIn sessionSignIn, LastLoginService lastLoginService, AuditRecorder auditRecorder,
-                              AppHandoff appHandoff) {
+                              AppHandoff appHandoff, ReauthService reauthService) {
+        this.reauthService = reauthService;
         this.providers = providers;
         this.memberSocialService = memberSocialService;
         this.sessionSignIn = sessionSignIn;
@@ -79,6 +86,11 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         if (profile.providerUserId() == null || profile.providerUserId().isBlank()) {
             log.warn("The {} sign-in answer had no user id", provider.id());
             redirects.sendRedirect(request, response, appHandoff.route(request, FAILED));
+            return;
+        }
+        var confirming = SocialSession.takeReauthRequest(request, provider.id());
+        if (confirming.isPresent()) {
+            redirects.sendRedirect(request, response, reauth(request, response, confirming.get(), profile));
             return;
         }
         var linkingMember = SocialSession.takeLinkRequest(request, provider.id());
@@ -106,6 +118,10 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
                                         AuthenticationException exception) throws IOException {
         // A member who was linking is still signed in (the failed attempt did not replace their session's sign-in).
         var registrationId = request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1);
+        if (SocialSession.takeReauthRequest(request, registrationId).isPresent()) {
+            redirects.sendRedirect(request, response, REAUTH_FAILED);
+            return;
+        }
         var linking = SocialSession.takeLinkRequest(request, registrationId).isPresent();
         var failedLink = MY_PAGE + "?socialError=failed";
         redirects.sendRedirect(request, response, !linking ? appHandoff.route(request, FAILED)
@@ -149,12 +165,29 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         if (appHandoff.linking(request)) {
             return appHandoff.routeLink(request, result);
         }
-        // Back to the member's own sign-in (the provider's sign-in replaced it for this request).
-        var principal = sessionSignIn.principal(userId).filter(DatabaseUserPrincipal::isEnabled);
-        if (principal.isEmpty()) {
+        return backToMember(request, response, userId) ? result : UNAVAILABLE;
+    }
+
+    /**
+     * The member confirmed who they are by signing in again with an SNS account (본인 재확인): it counts only when
+     * that SNS account is linked to them. Either way the browser goes back to their own sign-in and page.
+     */
+    private String reauth(HttpServletRequest request, HttpServletResponse response, Long userId, SocialProfile profile) {
+        boolean confirmed = reauthService.linkedTo(userId, profile);
+        if (!backToMember(request, response, userId)) {
             return UNAVAILABLE;
         }
-        sessionSignIn.signIn(request, response, principal.get());
-        return result;
+        if (!confirmed) {
+            return MY_PAGE + "?reauthError=mismatch#reauth";
+        }
+        ReauthSession.confirm(request, userId);
+        return MY_PAGE + "?reauthed#reauth";
+    }
+
+    /** Signs the browser back in as the member (the provider's sign-in replaced it for this request). */
+    private boolean backToMember(HttpServletRequest request, HttpServletResponse response, Long userId) {
+        var principal = sessionSignIn.principal(userId).filter(DatabaseUserPrincipal::isEnabled);
+        principal.ifPresent(found -> sessionSignIn.signIn(request, response, found));
+        return principal.isPresent();
     }
 }

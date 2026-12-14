@@ -11,7 +11,7 @@ import java.util.Optional;
 
 /**
  * What an SNS sign-in leaves in the (not signed-in) session between the provider's answer and the next page, and
- * the member's request to link a provider while it is at the provider. Both expire after {@value #MINUTES} minutes.
+ * the member's request to link a provider (or to confirm who they are with it, 본인 재확인) while it is at the provider. Both expire after {@value #MINUTES} minutes.
  * Attribute names are fixed strings: sessions are stored in the database.
  */
 public final class SocialSession {
@@ -20,6 +20,7 @@ public final class SocialSession {
     private static final Duration LIFETIME = Duration.ofMinutes(MINUTES);
     private static final String PENDING = "javaboard.social.PENDING";
     private static final String LINK = "javaboard.social.LINK";
+    private static final String REAUTH = "javaboard.social.REAUTH";
 
     private SocialSession() {
     }
@@ -64,6 +65,19 @@ public final class SocialSession {
         var link = attribute(request, LINK, LinkRequest.class);
         link.ifPresent(found -> request.getSession().removeAttribute(LINK));
         return link.filter(found -> found.provider().equals(provider) && Instant.now().isBefore(found.expiresAt()))
+                .map(LinkRequest::userId);
+    }
+
+    /** Remembers that the signed-in member confirms who they are with {@code provider}, before sending them to it. */
+    public static void requestReauth(HttpServletRequest request, Long userId, String provider) {
+        request.getSession(true).setAttribute(REAUTH, new LinkRequest(userId, provider, Instant.now().plus(LIFETIME)));
+    }
+
+    /** Takes (and forgets) this session's confirmation request for {@code provider}, while it has not expired. */
+    static Optional<Long> takeReauthRequest(HttpServletRequest request, String provider) {
+        var asked = attribute(request, REAUTH, LinkRequest.class);
+        asked.ifPresent(found -> request.getSession().removeAttribute(REAUTH));
+        return asked.filter(found -> found.provider().equals(provider) && Instant.now().isBefore(found.expiresAt()))
                 .map(LinkRequest::userId);
     }
 

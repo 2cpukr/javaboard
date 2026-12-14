@@ -8,6 +8,9 @@ import com.javaboard.dto.member.UsernameForm;
 import com.javaboard.dto.member.WithdrawForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.ReauthSession;
+import com.javaboard.service.member.reauth.ReauthService;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberSelfService;
@@ -43,10 +46,14 @@ public class MyPageController {
     private final SessionSignIn sessionSignIn;
     private final MemberConsentService consents;
     private final EmailVerificationService emailVerification;
+    private final ReauthService reauth;
+    private final DisplayTime displayTime;
 
     public MyPageController(MemberSelfService memberSelfService, SocialAccountQueryService socialAccounts,
                             SessionSignIn sessionSignIn, MemberConsentService consents,
-                            EmailVerificationService emailVerification) {
+                            EmailVerificationService emailVerification, ReauthService reauth, DisplayTime displayTime) {
+        this.reauth = reauth;
+        this.displayTime = displayTime;
         this.emailVerification = emailVerification;
         this.memberSelfService = memberSelfService;
         this.socialAccounts = socialAccounts;
@@ -55,8 +62,9 @@ public class MyPageController {
     }
 
     @GetMapping("/profile")
-    public String profilePage(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        return show(principal, model);
+    public String profilePage(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model,
+                              HttpServletRequest request) {
+        return show(principal, model, request);
     }
 
     @PostMapping("/username")
@@ -73,29 +81,31 @@ public class MyPageController {
                 FormErrors.reject(result, e);
             }
         }
-        return show(principal, model);
+        return show(principal, model, request);
     }
 
     @PostMapping("/profile")
     public String updateProfile(@AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                @Valid @ModelAttribute("form") ProfileForm form, BindingResult result, Model model) {
+                                @Valid @ModelAttribute("form") ProfileForm form, BindingResult result, Model model,
+                                HttpServletRequest request) {
         if (!result.hasErrors()) {
             try {
-                memberSelfService.updateProfile(principal.getUserId(), form);
+                memberSelfService.updateProfile(principal.getUserId(), form, userId -> ReauthSession.confirmed(request, userId));
                 return "redirect:/my/profile?updated";
             } catch (BusinessException e) {
                 FormErrors.reject(result, e);
             }
         }
-        return show(principal, model);
+        return show(principal, model, request);
     }
 
     /** Keeps the checked optional agreements and withdraws the unchecked ones (no password: see the page). */
     @PostMapping("/consents")
     public String updateConsents(@AuthenticationPrincipal DatabaseUserPrincipal principal,
-                                 @Valid @ModelAttribute OptionalConsentForm form, BindingResult result, Model model) {
+                                 @Valid @ModelAttribute OptionalConsentForm form, BindingResult result, Model model,
+                                 HttpServletRequest request) {
         if (result.hasErrors()) {
-            return show(principal, model);
+            return show(principal, model, request);
         }
         consents.updateOptional(principal.getUserId(), form.getAgreed());
         return "redirect:/my/profile?consentsSaved#consents";
@@ -107,7 +117,7 @@ public class MyPageController {
                            Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
         if (!result.hasErrors()) {
             try {
-                memberSelfService.withdraw(principal.getUserId(), form);
+                memberSelfService.withdraw(principal.getUserId(), form, userId -> ReauthSession.confirmed(request, userId));
                 // Signs out and ends the session (the session row is removed from the store).
                 new SecurityContextLogoutHandler().logout(request, response, authentication);
                 return "redirect:/login?withdrawn";
@@ -117,11 +127,11 @@ public class MyPageController {
         }
         // The page opens the withdrawal dialog again to show the error.
         model.addAttribute("withdrawOpen", true);
-        return show(principal, model);
+        return show(principal, model, request);
     }
 
     /** The page with every form; a form that was just submitted keeps what was entered and its errors. */
-    private String show(DatabaseUserPrincipal principal, Model model) {
+    private String show(DatabaseUserPrincipal principal, Model model, HttpServletRequest request) {
         var profile = memberSelfService.profile(principal.getUserId());
         model.addAttribute("profile", profile);
         if (!model.containsAttribute("form")) {
@@ -136,6 +146,10 @@ public class MyPageController {
         model.addAttribute("socialLinks", socialAccounts.links(principal.getUserId()));
         model.addAttribute("consents", consents.optional(principal.getUserId()));
         model.addAttribute("emailVerificationPending", emailVerification.pending(principal.getUserId()));
+        if (!profile.hasPassword()) {
+            model.addAttribute("reauth", reauth.options(principal.getUserId()));
+            model.addAttribute("reauthUntil", ReauthSession.until(request, principal.getUserId()).map(displayTime::format).orElse(null));
+        }
         return VIEW;
     }
 }

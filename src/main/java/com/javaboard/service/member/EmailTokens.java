@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -33,6 +34,8 @@ public class EmailTokens {
     static final Duration KEPT_AFTER_EXPIRY = Duration.ofDays(1);
     private static final int MAX_TOKEN_LENGTH = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
+    static final int CODE_LENGTH = 8;
+    private static final String CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private static final Logger log = LoggerFactory.getLogger(EmailTokens.class);
 
@@ -53,6 +56,24 @@ public class EmailTokens {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<String> issue(User user, String purpose, String email, Duration lifetime, Duration wait) {
+        return issue(user, purpose, email, lifetime, wait, newToken());
+    }
+
+    /**
+     * Like {@link #issue} but a short code to type ({@value #CODE_LENGTH} letters and digits without look-alikes,
+     * about 40 bits): for codes read from a mail and typed into a page or the app, never for links.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<String> issueCode(User user, String purpose, String email, Duration lifetime, Duration wait) {
+        return issue(user, purpose, email, lifetime, wait, newCode());
+    }
+
+    /** A typed code as it was issued: upper case, without spaces or dashes. */
+    public static String normalizeCode(String code) {
+        return code == null ? null : code.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+    }
+
+    private Optional<String> issue(User user, String purpose, String email, Duration lifetime, Duration wait, String token) {
         var now = Instant.now();
         if (verifications.existsByUserAndPurposeAndCreatedAtAfter(user, purpose, now.minus(wait))) {
             return Optional.empty();
@@ -64,7 +85,6 @@ public class EmailTokens {
         }
         verifications.deleteExpired(user, purpose, now.minus(KEPT_AFTER_EXPIRY));
         verifications.useAll(user, purpose, now);
-        var token = newToken();
         verifications.save(new EmailVerification(user, email, purpose, Sha256.hex(token), now.plus(lifetime)));
         return Optional.of(token);
     }
@@ -101,6 +121,14 @@ public class EmailTokens {
     /** The start of today in the storage time zone. */
     public Instant startOfToday() {
         return LocalDate.now(storageTimeZone.zone()).atStartOfDay(storageTimeZone.zone()).toInstant();
+    }
+
+    private static String newCode() {
+        var code = new StringBuilder(CODE_LENGTH);
+        for (int i = 0; i < CODE_LENGTH; i++) {
+            code.append(CODE_LETTERS.charAt(RANDOM.nextInt(CODE_LETTERS.length())));
+        }
+        return code.toString();
     }
 
     private static String newToken() {

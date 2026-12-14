@@ -9,6 +9,7 @@ import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserOAuthAccountRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.social.SocialLoginSettings;
 import com.javaboard.service.member.SignupGroups;
@@ -384,29 +385,41 @@ class SocialLoginWebTest extends SocialWebTest {
     }
 
     @Test
-    void anAccountWithoutAPasswordConfirmsWithItsUsernameKeepsOneWayToSignInAndRenamesOnce() throws Exception {
+    void anAccountWithoutAPasswordConfirmsWithItsSnsKeepsOneWayToSignInAndRenamesOnce() throws Exception {
         var browser = browser();
         assertThat(signUpWith(browser, "naver", user("naver-solo", "naver.solo@example.com", "혼자회원"))).isEqualTo("/");
         var member = userByEmail("naver.solo@example.com");
         var page = get(browser, "/my/profile").body();
-        assertThat(page).contains("id=\"username-section\"", "비밀번호 설정", "id=\"confirmUsername\"", "id=\"withdrawUsername\"")
-                .doesNotContain("id=\"currentPassword\"");
+        assertThat(page).contains("id=\"username-section\"", "비밀번호 설정", "id=\"reauth\"", "id=\"reauth-naver\"")
+                .doesNotContain("id=\"currentPassword\"", "id=\"reauth-send-code\"", "id=\"reauth-done\"");
 
         // The only way to sign in cannot be removed.
         assertThat(location(submitForm(browser, "/my/profile", "/my/social/naver/unlink", Map.of())))
                 .isEqualTo("/my/profile?socialError=last");
         assertThat(links.findByProviderAndProviderUserId("naver", "naver-solo")).isPresent();
 
-        // Changes are confirmed with the username.
+        // A new nickname needs nothing; a new email or a first password needs the confirmation once more.
         var update = new LinkedHashMap<String, String>();
         update.put("nickname", "혼자회원2");
         update.put("email", "naver.solo@example.com");
         update.put("newPassword", "");
         update.put("newPasswordConfirm", "");
-        update.put("confirmUsername", "someone-else");
+        assertThat(location(submitForm(browser, "/my/profile", "/my/profile", update))).isEqualTo("/my/profile?updated");
+        update.put("email", "naver.solo2@example.com");
         var refused = submitForm(browser, "/my/profile", "/my/profile", update);
         assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains("확인을 위해 아이디를 정확히 입력하세요.");
+        assertThat(refused.body()).contains(ReauthService.REQUIRED);
+        update.put("email", "naver.solo@example.com");
+
+        // Signing in again with another SNS account proves nothing; with the linked one it confirms.
+        PROVIDERS.nextUser("naver", user("naver-stranger", "naver.stranger@example.com", "남"));
+        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/sns/naver", Map.of())))
+                .isEqualTo("/oauth2/authorization/naver");
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?reauthError=mismatch#reauth");
+        assertThat(get(browser, "/my/profile?reauthError=mismatch").body()).contains("이 계정에 연동된 SNS 계정이 아닙니다.")
+                .doesNotContain("id=\"reauth-done\"");
+        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/sns/kakao", Map.of())))
+                .as("not linked").isEqualTo("/my/profile?reauthError=unavailable#reauth");
 
         // The generated username is replaced once.
         assertThat(location(submitForm(browser, "/my/profile", "/my/username", Map.of("username", "solo-member"))))
@@ -421,8 +434,11 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(again.statusCode()).isEqualTo(200);
         assertThat(userRepository.findById(member.getId()).orElseThrow().getUsername()).isEqualTo("solo-member");
 
-        // Setting a password (confirmed with the username) enables the username form login.
-        update.put("confirmUsername", "solo-member");
+        // Setting a password (after signing in again with the linked SNS) enables the username form login.
+        PROVIDERS.nextUser("naver", user("naver-solo", "naver.solo@example.com", "혼자회원"));
+        submitForm(browser, "/my/profile", "/my/reauth/sns/naver", Map.of());
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?reauthed#reauth");
+        assertThat(get(browser, "/my/profile?reauthed").body()).contains("id=\"reauth-done\"", "본인 확인을 마쳤습니다.");
         update.put("newPassword", PASSWORD);
         update.put("newPasswordConfirm", PASSWORD);
         assertThat(location(submitForm(browser, "/my/profile", "/my/profile", update))).isEqualTo("/my/profile?updated");
@@ -435,8 +451,13 @@ class SocialLoginWebTest extends SocialWebTest {
     void aWithdrawnOrBlockedMemberCannotSignInThroughSns() throws Exception {
         var browser = browser();
         assertThat(signUpWith(browser, "naver", user("naver-leaving", "naver.leaving@example.com", "떠날회원"))).isEqualTo("/");
-        var member = userByEmail("naver.leaving@example.com");
-        var withdraw = submitForm(browser, "/my/profile", "/my/withdraw", Map.of("withdrawUsername", member.getUsername()));
+        var refused = submitForm(browser, "/my/profile", "/my/withdraw", Map.of());
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains(ReauthService.REQUIRED);
+        PROVIDERS.nextUser("naver", user("naver-leaving", "naver.leaving@example.com", "떠날회원"));
+        submitForm(browser, "/my/profile", "/my/reauth/sns/naver", Map.of());
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?reauthed#reauth");
+        var withdraw = submitForm(browser, "/my/profile", "/my/withdraw", Map.of());
         assertThat(location(withdraw)).isEqualTo("/login?withdrawn");
         assertThat(signInWith(browser(), "naver", user("naver-leaving", "naver.leaving@example.com", "떠날회원")))
                 .isEqualTo("/login?error=social-unavailable");

@@ -13,6 +13,7 @@ import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberSelfService;
+import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -42,10 +43,12 @@ public class AppAccountController {
     private final AppSignIn signIn;
     private final AppSessionService sessions;
     private final AppForms forms;
+    private final ReauthService reauth;
 
     public AppAccountController(MemberSelfService members, SignupLimit signupLimit,
                                 EmailVerificationService emailVerification, AccountRecoveryService recovery,
-                                AppSignIn signIn, AppSessionService sessions, AppForms forms) {
+                                AppSignIn signIn, AppSessionService sessions, AppForms forms, ReauthService reauth) {
+        this.reauth = reauth;
         this.members = members;
         this.signupLimit = signupLimit;
         this.emailVerification = emailVerification;
@@ -90,11 +93,11 @@ public class AppAccountController {
 
     @DeleteMapping(value = "/api/v1/me", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "탈퇴", description = "비밀번호(password)로 확인합니다. 비밀번호가 없는 계정(SNS 가입)은 아이디"
-            + "(withdrawUsername)로 확인합니다. 탈퇴하면 이 기기를 포함한 모든 로그인이 끝납니다.")
+    @Operation(summary = "탈퇴", description = "비밀번호(password)로 확인합니다. 비밀번호가 없는 계정(SNS 가입)은 본인 재확인 "
+            + "티켓(reauthTicket, /api/v1/me/reauth, 10분·한 번)으로 확인합니다. 탈퇴하면 이 기기를 포함한 모든 로그인이 끝납니다.")
     public void withdraw(@RequestBody WithdrawForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                          HttpServletRequest request) {
-        members.withdraw(principal.getUserId(), form);
+        members.withdraw(principal.getUserId(), form, id -> reauth.takeTicket(id, form.getReauthTicket()));
         AppTokenAuthentication.sessionId(request).ifPresent(sessions::signOut);
     }
 

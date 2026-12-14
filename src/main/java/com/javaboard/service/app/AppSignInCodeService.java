@@ -16,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -75,23 +76,37 @@ public class AppSignInCodeService {
      */
     @Transactional
     public String issueLink(Long userId, String provider) {
-        var code = AppSecrets.newSecret();
-        codes.save(new AppSignInCode(userId, AppSecrets.hash(code), LINK + provider, Instant.now().plus(Duration.ofMinutes(MINUTES))));
-        return code;
+        return issueTicket(userId, LINK + provider, Duration.ofMinutes(MINUTES));
     }
 
     /** The member a link ticket was issued for, for this provider; used up either way. */
     @Transactional(noRollbackFor = BusinessException.class)
     public Long takeLink(String ticket, String provider) {
-        var found = ticket == null ? null : codes.findByCodeHash(AppSecrets.hash(ticket)).orElse(null);
+        return takeTicket(ticket, LINK + provider)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, LINK_EXPIRED));
+    }
+
+    /**
+     * A one-time ticket naming {@code userId} for one use ({@code kind}, kept as the challenge, which no S256 verifier
+     * can match since it is not 43 Base64URL characters), for {@code lifetime}.
+     */
+    @Transactional
+    public String issueTicket(Long userId, String kind, Duration lifetime) {
+        var ticket = AppSecrets.newSecret();
+        codes.save(new AppSignInCode(userId, AppSecrets.hash(ticket), kind, Instant.now().plus(lifetime)));
+        return ticket;
+    }
+
+    /** The member a ticket of this kind was issued for while it has not run out; a found ticket is used up either way. */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public Optional<Long> takeTicket(String ticket, String kind) {
+        var found = ticket == null || ticket.isBlank() ? null : codes.findByCodeHash(AppSecrets.hash(ticket)).orElse(null);
         if (found == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, LINK_EXPIRED);
+            return Optional.empty();
         }
         codes.delete(found);
-        if (!Instant.now().isBefore(found.getExpiresAt()) || !found.getChallenge().equals(LINK + provider)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, LINK_EXPIRED);
-        }
-        return found.getUserId();
+        return Instant.now().isBefore(found.getExpiresAt()) && found.getChallenge().equals(kind)
+                ? Optional.of(found.getUserId()) : Optional.empty();
     }
 
     /** Drops codes nobody traded. */

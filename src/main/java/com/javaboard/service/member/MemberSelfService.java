@@ -10,6 +10,8 @@ import com.javaboard.dto.member.WithdrawForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.member.reauth.ReauthProof;
+import com.javaboard.service.member.reauth.ReauthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -28,7 +30,6 @@ public class MemberSelfService {
 
     public static final String WRONG_PASSWORD = "비밀번호가 올바르지 않습니다.";
     public static final String PASSWORD_REQUIRED = "비밀번호를 입력하세요.";
-    public static final String CONFIRM_USERNAME = "확인을 위해 아이디를 정확히 입력하세요.";
 
     private final AccountService accountService;
     private final MemberLookup members;
@@ -77,15 +78,21 @@ public class MemberSelfService {
     }
 
     /**
-     * Saves the nickname, email and (when given) a new password after checking the current password (or the username,
-     * for an account without a password, which gets its first). Other sessions of the member end when the password
-     * changes; this one stays signed in. A new nickname waits out {@link NicknameChangeLimit}. Nothing is audited when nothing changed.
+     * Saves the nickname, email and (when given) a new password after checking the current password. An account
+     * without a password (SNS sign-up) changes its nickname freely, but a new email or its first password needs the
+     * member to have confirmed who they are once more ({@code reauth}, {@link ReauthService}). Other sessions of the
+     * member end when the password changes; this one stays signed in. A new nickname waits out
+     * {@link NicknameChangeLimit}. Nothing is audited when nothing changed.
      */
     @Transactional
-    public void updateProfile(Long userId, ProfileForm form) {
+    public void updateProfile(Long userId, ProfileForm form, ReauthProof reauth) {
         var user = members.requireActive(userId);
-        requireIdentity(user, form.getCurrentPassword(), "currentPassword", form.getConfirmUsername(), "confirmUsername");
         var profile = rules.profile(user);
+        if (user.hasPassword()) {
+            requirePassword(user, form.getCurrentPassword(), "currentPassword");
+        } else if (form.getNewPassword() != null || !form.getEmail().equals(profile.getEmail())) {
+            requireReauth(user, reauth);
+        }
         nicknameLimit.requireAllowed(profile, form.getNickname());
         var changed = rules.changeOwn(user, profile, form.getNickname(), form.getEmail(), form.getNewPassword());
         if (!changed.isEmpty()) {
@@ -97,14 +104,19 @@ public class MemberSelfService {
     }
 
     /**
-     * Withdraws the member after checking the password, or the username for an account without one (soft delete):
+     * Withdraws the member after checking the password, or for an account without one the confirmation once more
+     * ({@link ReauthService}) (soft delete):
      * the account turns WITHDRAWN, can no longer sign in, and its sessions end. The data (SNS links included) stays
      * until an administrator purges it.
      */
     @Transactional
-    public void withdraw(Long userId, WithdrawForm form) {
+    public void withdraw(Long userId, WithdrawForm form, ReauthProof reauth) {
         var user = members.requireActive(userId);
-        requireIdentity(user, form.getPassword(), "password", form.getWithdrawUsername(), "withdrawUsername");
+        if (user.hasPassword()) {
+            requirePassword(user, form.getPassword(), "password");
+        } else {
+            requireReauth(user, reauth);
+        }
         user.setStatus(MemberStatus.WITHDRAWN);
         user.setWithdrawnAt(Instant.now());
         auditRecorder.recordMemberAction(AuditAction.MEMBER_WITHDRAW, user);
@@ -121,18 +133,15 @@ public class MemberSelfService {
         auditRecorder.recordMemberAction(AuditAction.MEMBER_USERNAME_CHANGE, user);
     }
 
-    /**
-     * Confirms a sensitive change: the password, or for an account without one (SNS sign-up) the username typed again
-     * (errors go to {@code passwordField} or {@code usernameField}).
-     */
-    private void requireIdentity(User user, String rawPassword, String passwordField, String confirmUsername,
-                                 String usernameField) {
-        if (!user.hasPassword()) {
-            if (!user.getUsername().equals(confirmUsername)) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, usernameField, CONFIRM_USERNAME);
-            }
-            return;
+    /** An account without a password: the member confirmed who they are once more (400 {@link ReauthService#REQUIRED}). */
+    private static void requireReauth(User user, ReauthProof reauth) {
+        if (!reauth.confirmed(user.getId())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, ReauthService.REQUIRED);
         }
+    }
+
+    /** Confirms a sensitive change with the account's password (errors go to {@code passwordField}). */
+    private void requirePassword(User user, String rawPassword, String passwordField) {
         if (rawPassword == null || rawPassword.isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, passwordField, PASSWORD_REQUIRED);
         }

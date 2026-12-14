@@ -6,7 +6,7 @@ const withdrawDialog = document.querySelector("#withdraw-dialog");
 
 document.querySelector("#open-withdraw").addEventListener("click", () => {
     withdrawDialog.showModal();
-    withdrawDialog.querySelector("input[type=password]").focus();
+    withdrawDialog.querySelector("input[type=password]")?.focus();
 });
 
 for (const button of withdrawDialog.querySelectorAll("[data-close]")) {

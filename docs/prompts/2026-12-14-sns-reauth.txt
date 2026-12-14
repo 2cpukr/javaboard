@@ -1,0 +1,41 @@
+(GPT 지적) 비밀번호가 없는 SNS 회원의 재인증에 아이디만 사용 — 로그인 세션이나 토큰이 탈취되면 공개된 아이디만으로 이메일 변경·비밀번호 설정·탈퇴가 가능함.
+(질문) 3번의 경우 sns를 탈퇴 했다면 어떻게 해?
+(답) 연결된 SNS 재로그인이 먼저, SNS를 못 쓰면 인증된 이메일로 확인 코드, 둘 다 없으면 관리자에게 문의.
+ㅇㅇ. 그렇게 해줘.
+
+사용자 결정:
+- 비밀번호 없는 SNS 계정의 이메일 변경·첫 비밀번호 설정·탈퇴는 아이디 입력 대신 본인 재확인.
+- 순서: 연결된 SNS 재로그인 → 인증된 이메일 확인 코드 → 관리자 문의 안내.
+- 웹과 앱 API 모두 적용, 앱 변경은 API 스레드에 기록.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 본인 확인은 10분 유효(웹은 세션, 앱은 한 번 쓰는 reauthTicket). 닉네임만 바꿀 때는 확인 없음.
+- 메일 코드는 8자(헷갈리는 글자 뺌), 1분에 한 번, 공백·대시·대소문자 무시.
+- SNS 재로그인에서 다른 계정으로 로그인하면 거부(mismatch), 연결 안 된 SNS는 버튼이 없고 직접 요청도 거부.
+
+변경 내용
+- service/member/reauth: ReauthService(선택지·코드 발송·확인·티켓), ReauthProof.
+- 웹: security/ReauthSession, controller/member/MyReauthController(/my/reauth/sns/{p}, /email, /email/confirm), SocialLoginHandler가 재확인 요청을 처리, my/profile.html의 "본인 확인" 칸.
+- 앱: controller/app/AppReauthController(GET /api/v1/me/reauth, POST /sns·/email·/email/confirm), PUT /api/v1/me/profile·DELETE /api/v1/me 본문 reauthTicket(confirmUsername·withdrawUsername 없앰).
+- MemberSelfService.updateProfile/withdraw가 ReauthProof를 받음.
+
+재사용한 공통 코드
+- EmailTokens(확인 코드도 같은 토큰 표, 목적 REAUTH), AppSignInCodeService의 티켓(일반화: issueTicket/takeTicket), SocialSession, MailService, DisplayTime.
+
+새로 분리한 공통 코드
+- EmailTokens.issueCode·normalizeCode, AppSignInCodeService.issueTicket·takeTicket(kind 별 1회 티켓), SocialLoginHandler.backToMember.
+
+변경 파일
+- src/main/java/... (위 클래스), templates/my/profile.html, static/site-ui/mypage.js, site.css
+- docs/FEATURES.md, FAQ.md
+- 테스트: ReauthTest(새), SocialLoginWebTest, AppSocialSignInTest
+
+테스트 (Java 21 + --enable-preview 임시 설정으로 돌림, build.gradle은 되돌림)
+- ReauthTest 3, AppAccountTest 4, AppMyPageTest 3, SocialLoginWebTest 15, AppSocialSignInTest 8 PASS
+- 전체 테스트 774 PASS
+
+남은 일·확인하지 못한 것
+- 실제 SNS(네이버·카카오·구글·애플)로 재로그인 확인은 가짜 SNS로만 함.
+- 앱(Flutter) 화면에 본인 확인 흐름 넣기.
