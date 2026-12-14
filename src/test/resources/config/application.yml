@@ -72,6 +72,10 @@ javaboard:
   attachment:
     upload-dir: ${java.io.tmpdir}/javaboard-test-attachments-${random.uuid}
     settings-cache-ttl: 0s
+    # A busy upload goes without its smaller copy after a second (ThumbnailQueue makes it later); the test calls the
+    # queue itself.
+    thumbnail-wait: 1s
+    thumbnail-queue-interval: 1h
   # Tests write many posts and comments quickly with members made a moment ago: no writing limits unless a test sets them.
   posting:
     default-limits: false

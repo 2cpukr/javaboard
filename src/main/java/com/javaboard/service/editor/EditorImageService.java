@@ -10,6 +10,7 @@ import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.service.attachment.AttachmentStore;
+import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.service.attachment.UploadQuota;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.SecretReaders;
@@ -48,11 +49,13 @@ public class EditorImageService {
     private final ArticleSummaryRepository articles;
     private final SecretReaders secretReaders;
     private final UploadQuota quota;
+    private final ThumbnailQueue thumbnails;
 
     public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
                               EditorFeatures features, ArticleSummaryRepository articles, SecretReaders secretReaders,
-                              UploadQuota quota) {
+                              UploadQuota quota, ThumbnailQueue thumbnails) {
         this.quota = quota;
+        this.thumbnails = thumbnails;
         this.articles = articles;
         this.secretReaders = secretReaders;
         this.images = images;
@@ -96,7 +99,7 @@ public class EditorImageService {
                 throw refused("이미지 크기를 읽을 수 없습니다. 다른 이미지를 올려 주세요.");
             }
             LocalFiles.deleteOnRollback(paths);
-            var image = images.save(new EditorImage(board.getId(), memberId, stored));
+            var image = keep(new EditorImage(board.getId(), memberId, stored), board);
             return view(board, image);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not store an editor image", e);
@@ -132,12 +135,19 @@ public class EditorImageService {
     }
 
     /** A copy of a post's image (and its files) tied to the copied post; empty when its file is missing. */
-    Optional<EditorImage> duplicate(EditorImage image, Long boardId, Long articleId) {
+    Optional<EditorImage> duplicate(EditorImage image, Board board, Long articleId) {
         try {
-            return store.duplicate(image.storedFile()).map(file -> images.save(image.copyTo(boardId, articleId, file)));
+            return store.duplicate(image.storedFile()).map(file -> keep(image.copyTo(board.getId(), articleId, file), board));
         } catch (IOException e) {
             throw new UncheckedIOException("Could not copy an editor image", e);
         }
+    }
+
+    /** Saves an image's row; a picture saved without its smaller copy (the server was busy) gets it later. */
+    private EditorImage keep(EditorImage image, Board board) {
+        var saved = images.save(image);
+        thumbnails.later(EditorThumbnailTarget.KIND, saved.getId(), saved.storedFile(), board.getAttachments().imageWidth());
+        return saved;
     }
 
     /** Deletes images and, once the transaction commits, their files. */

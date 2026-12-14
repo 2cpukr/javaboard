@@ -1,0 +1,34 @@
+게시글에서 이미지를 보여줄 때 원본을 보여주고 있어?
+(답: 대부분 게시판 너비 사본. 업로드가 몰려 30초 안에 자리가 안 나면 사본 없이 원본, WebP·4천만 화소 초과는 원본, 갤러리는 같은 사본)
+업로드 몰리면 큐에 넣어서라도 만들어야지 할거 같아
+
+사용자 결정:
+- 업로드가 몰려 못 만든 사본은 큐에 넣어 나중에라도 반드시 만든다(재시작에도 남는 DB 큐).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- V58 thumbnail_jobs(kind, file_id, max_width, attempts, claimed_at, created_at; UNIQUE(kind, file_id)).
+- 업로드 때 자리가 나지 않아 사본 없이 저장한 사진은 같은 트랜잭션에서 큐에 넣음(ThumbnailQueue.later). 첨부, 편집기 이미지, 복사한 글 모두.
+- 예약 작업 "미뤄 둔 사진 사본 만들기"(javaboard.attachment.thumbnail-queue-interval 30초): 오래된 것부터 자리가 지금 비어 있을 때만 만들고(ThumbnailSlots.tryRun, 업로드 자리를 뺏지 않음), 행에 thumbnail_name을 붙이고 작업을 지움. 서버 여러 대는 claimed_at으로 나눠 잡고 10분 지나면 다시 잡음. 풀 수 없거나 3번 실패하면 버림. 파일·행이 없어졌으면 작업을 버리고 만든 사본은 지움.
+- 업로드가 기다리는 시간 javaboard.attachment.thumbnail-wait 기본 30초 → 5초(이제 나중에 만들므로 요청을 오래 잡지 않음).
+- 시스템 상태에 "미뤄 둔 사진 사본 N개"(StatusGauge).
+- 파일 종류는 ThumbnailTarget 빈으로 더함(AttachmentThumbnailTarget, EditorThumbnailTarget).
+- ArticleAttachment.thumbnailName의 updatable=false를 뺌(나중에 붙이므로, 스키마 변화 없음).
+
+재사용한 공통 코드: ThumbnailSlots, AttachmentStore.makeThumbnail, LocalFiles, StatusGauge, @JobLabel
+새로 분리한 공통 코드: ThumbnailQueue.later, ThumbnailTarget, ThumbnailSlots.tryRun/Attempt, AttachmentStore.wantsThumbnail/thumbnailNow
+
+변경 파일
+- V58__Thumbnail_jobs.sql, domain/attachment/ThumbnailJob, repository/attachment/ThumbnailJobRepository
+- service/attachment: ThumbnailQueue, ThumbnailTarget, AttachmentThumbnailTarget, ThumbnailSlots, AttachmentStore, AttachmentService
+- service/editor: EditorThumbnailTarget, EditorImageService, EditorContentService; repository: ArticleAttachmentRepository, EditorImageRepository; domain/attachment/ArticleAttachment
+- 테스트: AttachmentTest(바쁠 때 올린 사진이 큐로 나중에 사본을 얻음), test config(thumbnail-wait 1s, 큐 간격 1h)
+- 문서: docs/FEATURES.md, docs/DB_DESIGN.md, docs/COMMON_CODE.md, manual/boards.md
+
+테스트 (Java 21 + --enable-preview로 임시 실행, build.gradle은 되돌림)
+- AttachmentTest, EditorTest, ArticleCopyTest, FlywayMigrationTest, ThumbnailSlotsTest, JobLabelTest, MemberDataCleanerCoverageTest, SystemStatusTest, GallerySkinTest, UploadQuotaTest: 46개 중 33 PASS, 13 SKIP(opt-in), 실패 0
+
+남은 일
+- 시스템 상태 화면 매뉴얼 사진에 새 줄이 생김(다시 찍지 못함).
+- 실제 PostgreSQL에서 V58 확인은 하지 않음(H2 FlywayMigrationTest만).

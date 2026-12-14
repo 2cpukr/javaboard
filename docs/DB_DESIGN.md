@@ -22,6 +22,7 @@
 - User-Agent 통계(V21): `user_agent_daily_stats`
 - 첨부 파일(V22): `article_attachments`, `attachment_downloads`, `boards.use_attachment`·`attachment_*`
 - 업로드 사용량(V54): `upload_usage`
+- 미뤄 둔 사진 사본(V58): `thumbnail_jobs`
 - 웹편집기(V23): `editor_images`, `boards.content_editor`·`editor_image_max_kb`, `articles.content_format`·`content_doc`
 - 새 글 표시(V24): `boards.new_mark_hours`
 - 게시판 스킨(V33): `boards.skin`, 최신글 스킨(V36): `boards.latest_skin`
@@ -92,6 +93,7 @@
 - V49: 회원 앱 로그인(테이블 1개 추가). `app_sessions`(`id` IDENTITY, `user_id` FK `fk_app_sessions_user`, `access_token_hash`·`refresh_token_hash` VARCHAR(64)(SHA-256, 유일 `uq_app_sessions_access`·`uq_app_sessions_refresh`), `password_fingerprint` VARCHAR(64)(로그인 때 비밀번호 해시의 SHA-256 — 비밀번호가 바뀌면 끊음), `access_expires_at`·`refresh_expires_at`, `device_name` VARCHAR(100) NULL, `ip_address` VARCHAR(45), `user_agent` VARCHAR(300) NULL, `created_at`, `updated_at`; 인덱스 `idx_app_sessions_user`·`idx_app_sessions_refresh_expires`). 갱신 때 두 해시와 끝나는 시각을 바꿈. 회원 완전 삭제 때 `AppSessionMemberCleaner`가 지움
 - V50: 앱 SNS 로그인 코드(테이블 1개 추가). `app_sign_in_codes`(`id` IDENTITY, `user_id` FK `fk_app_sign_in_codes_user`, `code_hash` VARCHAR(64)(SHA-256, 유일 `uq_app_sign_in_codes_code`), `challenge` VARCHAR(64)(앱의 PKCE S256 값), `expires_at`, `created_at`; 인덱스 `idx_app_sign_in_codes_user`·`idx_app_sign_in_codes_expires`). 교환하면 지우고, 남은 행은 예약 작업이 지움. 회원 완전 삭제 때 `AppSessionMemberCleaner`가 지움
 - V53: 안 읽은 수 카운터. `users.unread_notifications`·`unread_messages` INT NOT NULL DEFAULT 0, `users.unread_synced_at` TIMESTAMP NULL(마지막으로 실제 개수로 맞춘 때). 인덱스 `idx_messages_unread (receiver_id, receiver_deleted, read_at)`, `idx_notifications_created_at (created_at)`(오래된 알림 지우기)
+- V58: 미뤄 둔 사진 사본. `thumbnail_jobs`(id, `kind` VARCHAR(16)(ATTACHMENT·EDITOR), `file_id` BIGINT(FK 없음, 파일이 없어지면 작업을 버림), `max_width` INT, `attempts` INT, `claimed_at` TIMESTAMP NULL, `created_at`, UNIQUE `uk_thumbnail_jobs_file (kind, file_id)`). 업로드가 몰려 작은 사본을 못 만든 사진을 예약 작업이 나중에 만들고 행을 지움. 서버 여러 대가 함께 쓰며 먼저 `claimed_at`을 잡은 서버가 처리(10분 지나면 다시 잡음), 3번 실패하면 버림
 - V55: 신고 처리 상태. `board_reports.status` VARCHAR(10) NOT NULL DEFAULT 'OPEN'(CHECK `ck_board_reports_status` OPEN·DONE·NO_ACTION·ON_HOLD), `handled_by` FK `fk_board_reports_handled_by` NULL 허용, `handled_at` TIMESTAMP NULL; 인덱스 `(status, created_at)`, `(board_id, status, created_at)`, `(target_type, target_id)`, `handled_by`. 같은 글·댓글의 신고는 함께 처리(UPDATE 한 번), 회원 완전 삭제 때 `handled_by`는 NULL로
 - V54: 업로드 사용량. `upload_usage`(id, `user_id` FK `fk_upload_usage_user`, `usage_date` DATE(저장 시간대 날짜), `upload_count` INT, `upload_bytes` BIGINT, UNIQUE `uk_upload_usage_day (user_id, usage_date)`, 인덱스 `idx_upload_usage_date`). 회원별 하루 업로드 한도(사이트 설정 `attachment.daily_upload_count`·`attachment.daily_upload_mb`)를 세는 표로, 한도 조건을 붙인 UPDATE 한 번으로 더함. 30일 지난 행 삭제, 회원 완전 삭제 때 `UploadUsageMemberCleaner`가 지움
 - V52: 회원 공개 ID. `users.public_id` VARCHAR(22) NULL, 유일 제약 `uk_users_public_id`(NULL 여러 개 허용 — PostgreSQL·H2·MariaDB 모두). 값은 애플리케이션이 채움(새 계정은 저장 때, 기존 계정은 기동 때 `MemberPublicIdInitializer`). 방언 함수 없이 옮길 수 있게 SQL에서 무작위 값을 만들지 않음

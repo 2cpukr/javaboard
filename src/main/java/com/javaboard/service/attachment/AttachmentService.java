@@ -32,10 +32,12 @@ public class AttachmentService {
     private final AttachmentStore store;
     private final AttachmentLimits limits;
     private final UploadQuota quota;
+    private final ThumbnailQueue thumbnails;
 
     public AttachmentService(ArticleAttachmentRepository attachments, AttachmentStore store, AttachmentLimits limits,
-                             UploadQuota quota) {
+                             UploadQuota quota, ThumbnailQueue thumbnails) {
         this.quota = quota;
+        this.thumbnails = thumbnails;
         this.attachments = attachments;
         this.store = store;
         this.limits = limits;
@@ -63,7 +65,8 @@ public class AttachmentService {
             file.moveTo(position++);
         }
         for (var file : added) {
-            attachments.save(new ArticleAttachment(event.board().getId(), event.articleId(), position++, write(file, rules)));
+            keep(new ArticleAttachment(event.board().getId(), event.articleId(), position++, write(file, rules)),
+                    rules.imageWidth());
         }
     }
 
@@ -82,12 +85,19 @@ public class AttachmentService {
     public void onArticleCopied(ArticleCopiedEvent event) {
         for (var file : attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(event.sourceBoardId(), event.sourceId())) {
             try {
-                store.duplicate(file.storedFile()).ifPresent(copy -> attachments.save(
-                        new ArticleAttachment(event.target().getId(), event.copyId(), file.getPosition(), copy)));
+                store.duplicate(file.storedFile()).ifPresent(copy -> keep(
+                        new ArticleAttachment(event.target().getId(), event.copyId(), file.getPosition(), copy),
+                        event.target().getAttachments().imageWidth()));
             } catch (IOException e) {
                 throw new UncheckedIOException("Could not copy an attachment", e);
             }
         }
+    }
+
+    /** Saves a file's row; a picture saved without its smaller copy (the server was busy) gets it later. */
+    private void keep(ArticleAttachment file, int imageWidth) {
+        var saved = attachments.save(file);
+        thumbnails.later(AttachmentThumbnailTarget.KIND, saved.getId(), saved.storedFile(), imageWidth);
     }
 
     /** Refuses the new files when the board takes none, too many, too big, of another extension or not images. */

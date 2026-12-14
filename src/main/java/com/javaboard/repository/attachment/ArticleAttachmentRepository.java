@@ -27,4 +27,9 @@ public interface ArticleAttachmentRepository extends JpaRepository<ArticleAttach
     @Query("update ArticleAttachment a set a.downloadCount = a.downloadCount + 1 "
             + "where a.boardId = :boardId and a.id = :id")
     int countDownload(@Param("boardId") Long boardId, @Param("id") Long id);
+
+    /** Puts a smaller copy made later on a file that has none. */
+    @Modifying
+    @Query("update ArticleAttachment a set a.thumbnailName = :name where a.id = :id and a.thumbnailName is null")
+    int attachThumbnail(@Param("id") Long id, @Param("name") String name);
 }

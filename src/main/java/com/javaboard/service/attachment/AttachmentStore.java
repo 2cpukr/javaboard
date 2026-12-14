@@ -83,6 +83,29 @@ public class AttachmentStore {
         }
     }
 
+    /**
+     * Whether a stored picture should have a smaller copy for {@code maxWidth} and has none (it was uploaded while every
+     * copy slot was busy, see {@link ThumbnailQueue}).
+     */
+    public boolean wantsThumbnail(StoredFile file, int maxWidth) {
+        return file.thumbnailName() == null && file.imageType() != null && file.imageType() != ImageType.WEBP
+                && file.width() != null && file.height() != null && file.width() > maxWidth
+                && (long) file.width() * file.height() <= MAX_PIXELS;
+    }
+
+    /**
+     * Makes the smaller copy of a stored picture if a copy slot is free now (for {@link ThumbnailQueue}): not
+     * {@code ran} when none was, a null value when the picture is gone or cannot be decoded.
+     */
+    public ThumbnailSlots.Attempt<String> thumbnailNow(StoredFile file, int maxWidth) {
+        var source = find(file.storedName());
+        if (source.isEmpty()) {
+            return new ThumbnailSlots.Attempt<>(true, null);
+        }
+        var name = file.storedName() + "-t";
+        return slots.tryRun(() -> makeThumbnail(source.get(), name, maxWidth, new Dimension(file.width(), file.height())));
+    }
+
     /** Where a stored file is; empty for a name the store never gives or a missing file. */
     public Optional<Path> find(String storedName) {
         if (storedName == null || !STORED_NAME.matcher(storedName).matches()) {

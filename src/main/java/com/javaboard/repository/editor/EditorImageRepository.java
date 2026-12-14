@@ -33,4 +33,9 @@ public interface EditorImageRepository extends JpaRepository<EditorImage, Long> 
 
     List<EditorImage> findByBoardIdAndArticleIdIsNull(Long boardId);
 
+
+    /** Puts a smaller copy made later on a file that has none. */
+    @Modifying
+    @Query("update EditorImage i set i.thumbnailName = :name where i.id = :id and i.thumbnailName is null")
+    int attachThumbnail(@Param("id") Long id, @Param("name") String name);
 }
