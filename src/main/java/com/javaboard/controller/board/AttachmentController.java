@@ -44,7 +44,7 @@ public class AttachmentController {
                                           Authentication authentication, HttpServletRequest request) {
         var board = access.open(code);
         var file = files.image(board, id, fileId, access.permissions(authentication, board), requester(principal, request));
-        return FileResponses.send(file, ContentDisposition.inline());
+        return FileResponses.shown(file);
     }
 
     @GetMapping({"/boards/{code}/{id}/files/{fileId}/original", APP + "/boards/{code}/{id}/files/{fileId}/original"})

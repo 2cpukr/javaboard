@@ -275,7 +275,7 @@ class LoginThrottleTest extends WebIntegrationTest {
             assertThat(login.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValueSatisfying(value -> assertThat(value).contains("no-store"));
             var loginCss = Pattern.compile("href=\"(/site-ui/site-[0-9a-f]{32}\\.css)\"").matcher(login.body());
             assertThat(loginCss.find()).isTrue();
-            assertLongCached(get(browser, loginCss.group(1)));
+            assertLongCached(get(browser, loginCss.group(1)), "public");
 
             assertThat(adminLoginRedirect(browser, "cache-admin", PASSWORD)).isEqualTo("/admin/dashboard");
             var dashboard = get(browser, "/admin/dashboard");
@@ -284,7 +284,7 @@ class LoginThrottleTest extends WebIntegrationTest {
             assertThat(adminCss.find()).isTrue();
             var css = browser.send(htmlRequest(adminCss.group(1)).header(HttpHeaders.ACCEPT_ENCODING, "gzip").GET().build(),
                     HttpResponse.BodyHandlers.ofByteArray());
-            assertLongCached(css);
+            assertLongCached(css, "private");
             assertThat(css.headers().firstValue(HttpHeaders.CONTENT_ENCODING)).hasValue("gzip");
         }
     }
@@ -322,10 +322,11 @@ class LoginThrottleTest extends WebIntegrationTest {
                 .GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private static void assertLongCached(HttpResponse<?> response) {
+    /** Site files may be kept by a CDN too (public), the admin files by the browser only (private). */
+    private static void assertLongCached(HttpResponse<?> response, String who) {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValueSatisfying(value ->
-                assertThat(value).contains("max-age=31536000", "private").doesNotContain("no-store"));
+                assertThat(value).contains("max-age=31536000", who).doesNotContain("no-store"));
     }
 
     /** Sets the failure limits (site settings; the window and lock stay 15 minutes). */

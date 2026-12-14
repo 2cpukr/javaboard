@@ -79,7 +79,7 @@ class CustomFilesTest extends WebIntegrationTest {
             var css = get(client, link.group(1));
             assertThat(css.statusCode()).isEqualTo(200);
             assertThat(css.body()).contains("custom-marker");
-            assertThat(css.headers().firstValue("cache-control").orElse("")).contains("private");
+            assertThat(css.headers().firstValue("cache-control").orElse("")).contains("public", "max-age=31536000");
 
             assertThat(get(client, "/site-ui/extra.txt").body()).isEqualTo("CUSTOM-EXTRA");
             assertThat(get(client, "/site-ui/site.css").statusCode()).isEqualTo(200);

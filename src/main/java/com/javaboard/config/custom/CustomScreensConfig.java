@@ -60,7 +60,7 @@ public class CustomScreensConfig implements WebMvcConfigurer {
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler("/" + CustomFiles.SITE_ASSETS + "/**")
                 .addResourceLocations(files.siteAssets().toUri().toString(), "classpath:/static/" + CustomFiles.SITE_ASSETS + "/")
-                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
                 .resourceChain(true)
                 .addResolver(new VersionResourceResolver().addContentVersionStrategy("/**"))
                 .addResolver(new PathResourceResolver() {
