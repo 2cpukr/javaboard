@@ -80,7 +80,6 @@ javaboard:
   board:
     settings-cache-ttl: 0s
     view-flush-seconds: 0
-    count-cache: 0s
   # The nickname change wait and the sign-up limits are set and read at once; tests sign up many members from one address.
   member:
     settings-cache-ttl: 0s

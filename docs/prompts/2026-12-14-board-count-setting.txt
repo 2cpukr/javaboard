@@ -1,0 +1,16 @@
+(PR #41 뒤 사용자: "그거 글 숫자가 일정 숫자 넘으면 정확하게 맞지 않아도 상관 없쟎아." / "1분은 너무 빨라, 관리자가 설정하게 해줘. 나라면 60분 할거 같아." / "1분마다 게시글 올라가려면 회원이 500만은 되야 할거야")
+
+사용자 결정:
+- 게시판 목록 글 수는 정확하지 않아도 됨
+- 다시 세는 간격은 관리자 설정, 기본 60분
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 제안·반영: 글을 쓸 때마다 저장한 수를 버리고 다시 세던 것을, 새 글 +1·삭제 -1로 바꿈. 처음부터 다시 세는 건 설정 간격마다.
+- 변경:
+  - BoardPostCounts: 사이트 설정 board.count_cache_minutes("게시판" 그룹, 기본 60, 0~1440, 0이면 목록마다 셈, CachedSetting). 수는 AtomicLong으로 두고 새 글(공지 아님) +1, 글 삭제 -1(0 아래로는 안 보임). 새 공지·복사·이동·공지 변경·게시판 삭제·설정 변경은 다시 셈. 글 수정은 무시(다음 셀 때 맞춰짐).
+  - 테스트 설정의 javaboard.board.count-cache 없앰(설정으로 바뀜).
+- 재사용한 공통 코드: CachedSetting, SiteSettingDefinitions, RecentCache(항목별 유지 시간)
+- 변경 파일: service/board/BoardPostCounts.java, BoardPostCountsTest, SiteSettingAdminControllerTest(설정 목록), src/test/resources/config/application.yml, docs/FEATURES.md, manual/site.md(설정 표; 화면 사진은 설정 표 글만 바뀌어 다시 찍지 않음)
+- 테스트(Java 21 + --enable-preview 임시 설정): BoardPostCountsTest 2, BoardArticleTest 13, SiteSettingAdminControllerTest 23, InquiryBoardTest 2, ArticleCopyTest 3, BoardWriteTextTest 3 PASS, 전체 테스트 779 PASS(실패 0)
+- 남은 일: 없음
