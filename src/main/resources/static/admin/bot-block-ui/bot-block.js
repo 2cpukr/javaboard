@@ -19,6 +19,17 @@ rules.addEventListener("input", () => {
     ruleCount.textContent = countRules(rules.value);
 });
 
+// "추천 목록 넣기" adds the recommended rules the box does not have yet, at the end; saving is still up to the admin.
+document.querySelector("#add-recommended")?.addEventListener("click", event => {
+    const have = new Set(rules.value.split(/\r?\n/).map(rule => rule.trim().toLowerCase()).filter(Boolean));
+    const missing = event.currentTarget.dataset.rules.split(",").filter(rule => !have.has(rule));
+    if (missing.length) {
+        rules.value = [rules.value.trimEnd(), ...missing].filter(Boolean).join("\n");
+        ruleCount.textContent = countRules(rules.value);
+    }
+    rules.focus();
+});
+
 form.addEventListener("submit", async event => {
     event.preventDefault();
     save.disabled = true;

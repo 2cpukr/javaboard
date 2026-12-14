@@ -28,8 +28,16 @@
                     <textarea id="user-agents" name="userAgents" rows="14" th:text="${botBlock.userAgents()}" data-label="차단할 User-Agent"
                               aria-describedby="user-agents-help" spellcheck="false"
                               class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 font-mono text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                    <p class="text-xs text-slate-500"><span id="rule-count" th:text="${botBlock.ruleCount()}">0</span>개
-                        / <span th:text="${botBlock.maxRules()}">200</span>개</p>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs text-slate-500"><span id="rule-count" th:text="${botBlock.ruleCount()}">0</span>개
+                            / <span th:text="${botBlock.maxRules()}">200</span>개</p>
+                        <!--/* bot-block.js adds the lines not yet in the box; the administrator still saves. */-->
+                        <button id="add-recommended" type="button" data-manage th:data-rules="${#strings.listJoin(botBlock.recommended(), ',')}"
+                                class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50">추천 목록 넣기</button>
+                    </div>
+                    <p id="recommended-help" class="text-xs leading-5 text-slate-500">추천 목록: 페이지를 많이 읽지만 방문자를 데려오지 않는
+                        AI 수집 봇과 SEO 분석 봇(<span class="font-mono" th:text="${#strings.listJoin(botBlock.recommended(), ', ')}">gptbot</span>).
+                        검색 엔진은 넣지 않습니다. 넣은 뒤 저장해야 적용됩니다.</p>
                     <label class="mt-1 flex items-center gap-2 text-sm text-slate-700">
                         <input id="block-empty" type="checkbox" name="blockEmpty" th:checked="${botBlock.blockEmpty()}"
                                class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">

@@ -72,6 +72,7 @@ public class BotBlockAdminService {
                     : new BotBlockView.RuleCount(rule, count.requests(), displayTime.format(count.last()));
         }).toList();
         return new BotBlockView(SettingLines.join(ruleList), ruleList.size(), UserAgentRules.MAX_RULES, blockEmpty,
-                robots, rows, displayTime.format(counts.since()));
+                robots, rows, displayTime.format(counts.since()),
+                RecommendedBotRules.RULES);
     }
 }

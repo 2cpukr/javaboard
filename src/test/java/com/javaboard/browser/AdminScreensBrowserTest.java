@@ -398,6 +398,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var form = page.locator("#bot-block-form");
             assertThat(form.locator("textarea, input").first()).isDisabled();
             assertThat(form.locator("button[type=submit]")).isHidden();
+            assertThat(form.locator("#add-recommended")).isHidden();
             screenshot("admin-read-only");
         } finally {
             jdbc.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key = ?", key);
@@ -428,6 +429,22 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             jdbc.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbc.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
         }
+    }
+
+    @Test
+    void theRecommendedCrawlersAreAddedToTheBoxWithoutRepeatsAndWaitForSaving() {
+        page.navigate("/admin/bot-block");
+        var rules = page.locator("#user-agents");
+        rules.fill("python-requests\nGPTBot");
+        page.locator("#add-recommended").click();
+        var lines = java.util.List.of(rules.inputValue().split("\n"));
+        assertThat(lines.getFirst()).isEqualTo("python-requests");
+        assertThat(lines.stream().filter(line -> line.equalsIgnoreCase("gptbot")).count()).isEqualTo(1);
+        assertThat(lines).contains("ahrefsbot", "bytespider");
+        org.assertj.core.api.Assertions.assertThat(lines).hasSize(1 + com.javaboard.service.block.RecommendedBotRules.RULES.size());
+        assertThat(page.locator("#rule-count")).hasText(String.valueOf(lines.size()));
+        page.locator("#add-recommended").click();
+        org.assertj.core.api.Assertions.assertThat(rules.inputValue().split("\n")).hasSize(lines.size());
     }
 
     @Test
