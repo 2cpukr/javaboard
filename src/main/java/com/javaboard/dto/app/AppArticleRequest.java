@@ -17,7 +17,7 @@ import java.util.Map;
 @Schema(description = "앱 글쓰기·수정 요청")
 public record AppArticleRequest(
         @Schema(description = "제목(한 줄, 200자 이하)") String title,
-        @Schema(description = "본문(일반 텍스트, 20,000자 이하). 편집기 게시판에서 contentDoc을 보내면 그 문서의 글자") String content,
+        @Schema(description = "본문(일반 텍스트, 사이트 설정 article.max_content_length 이하, 기본 20,000자). 편집기 게시판에서 contentDoc을 보내면 그 문서의 글자") String content,
         @Schema(description = "편집기 게시판의 본문 문서(웹 편집기와 같은 JSON). 이미지는 POST /api/v1/boards/{code}/images가 준 id로 넣음. "
                 + "비우면 content의 문단으로 만듦. 편집기를 쓰지 않는 게시판은 무시") String contentDoc,
         @Schema(description = "비밀글(작성자가 고를 수 있는 게시판에서만)") Boolean secret,

@@ -1,6 +1,7 @@
 package com.javaboard.service.editor;
 
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.board.ArticleContentLimit;
 import com.javaboard.service.editor.DocumentNode.Content;
 import com.javaboard.service.editor.parts.ImageNode;
 import com.javaboard.service.editor.parts.Paragraph;
@@ -29,8 +30,8 @@ import java.util.Set;
 @Service
 public class RichDocuments {
 
-    /** The longest document the browser may send (characters of JSON). */
-    public static final int MAX_JSON = 300_000;
+    /** The ceiling for any document; posts are held to the site's own limit first (ArticleContentLimit). */
+    public static final int MAX_JSON = ArticleContentLimit.MAX * ArticleContentLimit.DOCUMENT_FACTOR;
     static final int MAX_NODES = 5_000;
     static final int MAX_DEPTH = 20;
     static final int MAX_IMAGES = 50;

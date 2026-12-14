@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.service.board.WithinContentLimit;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
 import jakarta.validation.constraints.NotBlank;
@@ -27,12 +28,12 @@ public class ArticleForm {
     private String title;
 
     @NotBlank(message = "내용을 입력하세요.")
-    @Size(max = 20000, message = "내용은 20,000자 이하로 입력하세요.")
+    @WithinContentLimit
     @PlainText(multiline = true, message = "내용에 입력할 수 없는 문자(제어 문자)가 들어 있습니다.")
     @NoBannedWords
     private String content;
 
-    @Size(max = 300_000, message = "본문이 너무 깁니다. 내용을 줄이거나 나누어 올려 주세요.")
+    @WithinContentLimit(document = true)
     private String contentDoc;
 
     private boolean notice;
