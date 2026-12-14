@@ -103,7 +103,7 @@
 
 ### 가입 동의와 약관 문서 (Sign-up consent, Policy pages)
 - 문서(`PolicyDocuments`, 동의 방식 `PolicyConsent`): 이용약관 `terms`(REQUIRED), 개인정보처리방침 `privacy`(NONE, 공개 문서), 개인정보 수집·이용 동의 `collection`(REQUIRED), 마케팅 정보 수신 동의 `marketing`·개인정보 제3자 제공 동의 `third_party`(OPTIONAL, 설정 `policy.<id>.enabled`가 켜져 있을 때만 — 기본 끔, 화면의 "사용" 체크 `PUT /api/admin/policies/{id}/enabled`, 다른 문서는 400), 상담 문의 개인정보 수집·이용 동의 `inquiry`(FORM: 상담 문의 폼에서 동의, 가입 때 아님).
-- 본문은 설정 `policy.<id>`의 일반 텍스트(30,000자 이하, 현재 본문만, 이전 버전·시행일은 보관하지 않음). `/admin/policies`에서 고치고(`PUT /api/admin/policies/{id}`, 둘 다 `SITE_SETTING_UPDATE`), `/policies/{id}`에서 누구나 봅니다(줄바꿈 그대로, HTML은 글자로, 최종 수정 날짜 `yyyy-MM-dd`, 비어 있으면 "아직 등록되지 않았습니다"). 푸터는 이용약관과 개인정보처리방침만 링크합니다(`PolicyDocuments.footer`).
+- 본문은 설정 `policy.<id>`의 일반 텍스트(30,000자 이하, 현재 본문만, 이전 버전·시행일은 보관하지 않음). `/admin/policies`에서 고치고(`PUT /api/admin/policies/{id}`, 둘 다 `SITE_SETTING_UPDATE`), `/policies/{id}`에서 누구나 봅니다(줄바꿈 그대로, HTML은 글자로, 최종 수정 날짜 `yyyy-MM-dd`, 비어 있으면 "아직 등록되지 않았습니다"). 푸터는 이용약관과 개인정보처리방침을 링크합니다(`PolicyDocuments.footer`). 푸터 링크는 `service/footer`의 `FooterLinkSource` 빈들이 내고(`SiteFooter`, 템플릿 `@siteFooter.links()`, `order` 순), 새 링크는 빈 하나를 더하면 붙습니다(예: 포인트 정책).
 - `/register`와 `/register/social`은 이용약관·수집·이용 동의가 필수입니다(`PolicyConsentForm`: `agreeTerms`/`agreeCollection` `@AssertTrue`, 필드 이름 `agree<Id>`; 체크하지 않으면 그 항목 옆에 오류, 계정을 만들지 않음). 개인정보처리방침은 동의 대상이 아니라 "회원 정보는 개인정보처리방침에 따라 처리됩니다."와 "보기"로 안내만 합니다. 사용 중인 선택 항목은 골라도 안 골라도 가입됩니다(`optionalConsents`).
 - 화면: 조각 `fragments/form :: policyConsent`(항목 `consentItem`/`optionalConsent`, "보기"는 같은 본문을 대화상자로 — `policyView`가 `fragments/policy :: document`를 보여 주고 닫기·Esc·바깥 누르기로 닫음, 스크립트가 없으면 `/policies/{id}`로 이동; 선택 항목까지 체크하는 "전체 동의"는 서버로 보내지 않는 도우미, `site-ui/consent.js`).
 - 저장(`MemberConsentService.recordSignup`): 이용약관은 `users.terms_agreed_at`(`User.agreeToTerms`), 수집·이용과 체크한 선택 항목은 `user_consents` 행(`consent_type` = 문서 id, 동의 여부·시각). `users.privacy_agreed_at`은 더 이상 쓰지 않습니다(이전 가입 회원 기록으로만 남음). 관리자가 등록한 회원은 비어 있습니다.
@@ -603,6 +603,7 @@
 - 만료: `PointExpiry`가 저장 시간대 매일 00:05(`javaboard.point.expire-cron`)에 회원마다 한 트랜잭션으로 기한이 된 항목을 만료 처리하고 남은 양을 `EXPIRE` 항목으로 뺍니다.
 - 관리자 "포인트"(`/admin/points`, 메뉴 `points`, 그룹 회원): 모두의 내역 최신순, 정확한 아이디·게시판 필터, 준·뺀 합계와 회원 잔액. "포인트 지급"은 한 회원에게 사유와 함께 줍니다(음수는 뺌; `POST /api/admin/points/grants`, 감사 `POINT_GRANT`는 `points=<n>`만, 사유는 기록하지 않음). 회원에게 알림이 갑니다(`NotificationType.POINT`, "관리자", 링크 `/my/points`).
 - 회원 쪽: `/my/points`(잔액, 30일 안에 만료될 양, 내역; 관리자 계정도 여는 유일한 `/my` 화면, `SecurityConfig`), 사이드바 카드와 마이페이지의 잔액 링크(`fragments/point :: link`, `PointAdvice`의 `memberPoints`, 포인트가 켜졌을 때만).
+- 포인트 정책(`/policies/points`, `PointPolicyPage`, `PointPolicyPageController`, 템플릿 `point-policy.html`): 포인트가 켜졌을 때만 푸터에 "포인트 정책" 링크가 붙고, 꺼지면 링크가 없고 404입니다. 내용은 지금 설정에서 바로 만듭니다(따로 쓰는 글 없음). 절은 `service/point/policy`의 `PointPolicySection` 빈(`order` 순): 기본(`EverydayPointPolicy`: 로그인, 쪽지, 만료, 관리자 지급), 게시판(`BoardPointPolicy`: 보는 사람이 목록을 볼 수 있는 게시판 중 포인트를 켠 곳의 0이 아닌 항목만, `BoardPointSettingsService.allRules`), 출석체크(`service/attendance/AttendancePointPolicy`, 출석체크가 켜졌을 때만, `AttendancePage.Rules` 문구 재사용). 앱 API는 아직 없습니다.
 - 관리자 계정도 회원처럼 포인트를 받고 씁니다(로그인·글·댓글·출석). 작은 사이트는 관리자를 회원처럼 운영해서이며, 나눠야 하는 사이트는 고쳐 씁니다.
 
 ### 출석체크 (Attendance)

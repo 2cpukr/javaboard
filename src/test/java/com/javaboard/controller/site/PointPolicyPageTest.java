@@ -1,0 +1,104 @@
+package com.javaboard.controller.site;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.security.AdminUserRepository;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The point policy page (/policies/points) and its footer link exist only while points are on, and say what the
+ * current settings give and take: everyday points, each board the viewer may see, attendance. Usernames start with
+ * "ppol-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class PointPolicyPageTest extends BoardWebTest {
+
+    private static final String ADMIN = "ppol-admin";
+
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+
+    private static final java.util.List<String> SETTINGS = java.util.List.of(
+            "point.enabled", "point.login", "point.message_send", "point.expire_days", "attendance.enabled");
+
+    private final java.util.Map<String, String> saved = new java.util.HashMap<>();
+    private Board open;
+    private Board hidden;
+
+    @BeforeAll
+    void seed() {
+        SETTINGS.forEach(key -> saved.put(key, jdbcTemplate.queryForObject(
+                "SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class, key)));
+        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
+                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        open = board(openGroup("ppol_open", "정책 그룹"), "ppol_free", "정책 자유", true);
+        var closed = groupRepository.save(new BoardGroup("ppol_staff", "운영 그룹", 0, true));
+        allow("BOARD_GROUP", closed.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "9");
+        hidden = board(closed, "ppol_staff", "운영진 비밀 게시판", true);
+        rules(open, "{\"enabled\":true,\"write\":10,\"read\":-2,\"comment\":0,\"articleDelete\":-10,\"commentDelete\":0}");
+        rules(hidden, "{\"enabled\":true,\"write\":5,\"read\":0,\"comment\":0,\"articleDelete\":0,\"commentDelete\":0}");
+    }
+
+    private void rules(Board board, String body) {
+        try {
+            assertThat(sendJson("PUT", "/api/admin/boards/" + board.getId() + "/points", ADMIN, PASSWORD, body).statusCode())
+                    .isEqualTo(200);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void set(String key, String value) {
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
+                .as(key).isEqualTo(1);
+    }
+
+    @AfterEach
+    void restore() {
+        saved.forEach(this::set);
+    }
+
+    @Test
+    void whilePointsAreOffThereIsNoPageAndNoLink() throws Exception {
+        set("point.enabled", "false");
+        var visitor = browser();
+        assertThat(get(visitor, "/policies/points").statusCode()).isEqualTo(404);
+        assertThat(page(visitor, "/policies/terms")).contains("이용약관").doesNotContain("포인트 정책");
+    }
+
+    @Test
+    void theFooterLinksThePolicyMadeFromTheSettings() throws Exception {
+        set("point.enabled", "true");
+        set("point.login", "10");
+        set("point.message_send", "-3");
+        set("point.expire_days", "365");
+        set("attendance.enabled", "false");
+        var visitor = browser();
+        assertThat(page(visitor, "/policies/terms")).contains("href=\"/policies/points\"", ">포인트 정책<");
+
+        var html = page(visitor, "/policies/points");
+        assertThat(html).contains("<title>포인트 정책 | Javaboard</title>", "<h1",
+                "하루 한 번 로그인하면 10점을 받습니다.",
+                "쪽지를 보낼 때 받는 사람마다 3점을 씁니다.",
+                "받은 포인트는 365일이 지나면 사라집니다.",
+                "정책 자유", "글쓰기 +10점, 글 읽기 -2점, 글 삭제 -10점",
+                "포인트가 모자라면 글·댓글을 쓰거나 글을 읽을 수 없습니다.");
+        assertThat(html).as("a board the viewer may not see stays hidden").doesNotContain("운영진 비밀 게시판");
+        assertThat(html).as("attendance off").doesNotContain("출석체크 하기");
+
+        set("attendance.enabled", "true");
+        assertThat(page(visitor, "/policies/points")).contains("point-policy-attendance", "덕담을 쓰고 출석하면");
+    }
+}

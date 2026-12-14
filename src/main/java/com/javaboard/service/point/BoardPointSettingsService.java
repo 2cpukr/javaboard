@@ -11,6 +11,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /** Each board's points ({@code board_point_settings}); a board without a row uses none. Removed with the board. */
 @Service
 public class BoardPointSettingsService {
@@ -29,6 +32,14 @@ public class BoardPointSettingsService {
     @Transactional(readOnly = true)
     public BoardPointRules rules(Long boardId) {
         return repository.findById(boardId).map(BoardPointSettingsService::toRules).orElse(BoardPointRules.NONE);
+    }
+
+    /** Every board's rules that have a row, by board id (one query; boards without a row are off). */
+    @Transactional(readOnly = true)
+    public Map<Long, BoardPointRules> allRules() {
+        var all = new HashMap<Long, BoardPointRules>();
+        repository.findAll().forEach(row -> all.put(row.getBoardId(), toRules(row)));
+        return all;
     }
 
     /** The board's rules for an administrator (404 for no board). */
