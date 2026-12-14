@@ -33,13 +33,16 @@ public class AttachmentFileService {
     }
 
     private final ArticleAttachmentRepository attachments;
+    private final DownloadQuota quota;
     private final ArticleQueryService articles;
     private final AttachmentStore store;
     private final AttachmentDownloadLog downloadLog;
     private final ArticleReading reading;
 
     public AttachmentFileService(ArticleAttachmentRepository attachments, ArticleQueryService articles,
-                                 AttachmentStore store, AttachmentDownloadLog downloadLog, ArticleReading reading) {
+                                 AttachmentStore store, AttachmentDownloadLog downloadLog, ArticleReading reading,
+                                 DownloadQuota quota) {
+        this.quota = quota;
         this.reading = reading;
         this.attachments = attachments;
         this.articles = articles;
@@ -91,7 +94,9 @@ public class AttachmentFileService {
         reading.open(board, articleId, requester.userId(), requester.staff(), permissions);
     }
 
+    /** Records a download or original, within the day's limits ({@link DownloadQuota}). */
     private void record(Board board, ArticleAttachment file, AccessType type, Requester requester) {
+        quota.check(requester.userId(), requester.ipAddress(), requester.staff(), file.getFileSize());
         attachments.countDownload(board.getId(), file.getId());
         downloadLog.record(file, board.getId(), type, requester.userId(), requester.ipAddress(), requester.userAgent());
     }
