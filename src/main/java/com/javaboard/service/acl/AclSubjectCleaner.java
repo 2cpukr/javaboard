@@ -2,7 +2,6 @@ package com.javaboard.service.acl;
 
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.service.member.MemberDataCleaner;
 import com.javaboard.service.member.MemberGroupDeletedEvent;
 import org.springframework.context.event.EventListener;
@@ -17,10 +16,10 @@ import java.util.List;
 @Component
 public class AclSubjectCleaner implements MemberDataCleaner {
 
-    private final AclPolicyRepository rules;
+    private final AclRuleStore ruleStore;
 
-    public AclSubjectCleaner(AclPolicyRepository rules) {
-        this.rules = rules;
+    public AclSubjectCleaner(AclRuleStore ruleStore) {
+        this.ruleStore = ruleStore;
     }
 
     @Override
@@ -30,11 +29,11 @@ public class AclSubjectCleaner implements MemberDataCleaner {
 
     @Override
     public void clean(Long userId) {
-        rules.deleteBySubject(AclSubjectType.USER, String.valueOf(userId));
+        ruleStore.deleteBySubject(AclSubjectType.USER, String.valueOf(userId));
     }
 
     @EventListener
     public void onGroupDeleted(MemberGroupDeletedEvent event) {
-        rules.deleteBySubject(AclSubjectType.GROUP, event.code());
+        ruleStore.deleteBySubject(AclSubjectType.GROUP, event.code());
     }
 }

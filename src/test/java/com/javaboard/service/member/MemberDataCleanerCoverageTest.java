@@ -21,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * some {@link MemberDataCleaner}. A new module with such an entity fails here until it adds its cleaner.
  */
 @DataJpaTest(properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"},
-        includeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = MemberDataCleaner.class))
+        includeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
+                classes = {MemberDataCleaner.class, com.javaboard.service.acl.AclRuleStore.class}))
 class MemberDataCleanerCoverageTest {
 
     /** Administrators are never purged (only members are), so their rows need no cleaner. */

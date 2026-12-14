@@ -77,6 +77,9 @@ javaboard:
     default-limits: false
     settings-cache-ttl: 0s
   # The copy and move comment is switched and read at once; view counts are written at once (ArticleViews).
+  # Tests save permission rules straight to the table; AclRuleStoreTest checks the kept rules.
+  acl:
+    rules-cache-ttl: 0s
   board:
     settings-cache-ttl: 0s
     view-flush-seconds: 0

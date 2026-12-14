@@ -2,9 +2,7 @@ package com.javaboard.service.acl;
 
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.security.AclPermission;
-import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.RequestMemo;
 import com.javaboard.security.acl.AclDecision;
@@ -23,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Whether the person making a request may do something to a member resource (a board group, a board, a file...),
@@ -32,7 +29,8 @@ import java.util.stream.Collectors;
  * active groups; level-1 members and administrator sessions count as visitors only, as on {@code /my/**} (on boards {@code BoardAccess} gives administrators every permission). An unknown resource type is a programming error and fails. A resource with no rules at all inherits its parent's
  * ({@link AclResourceType#parentOf}, e.g. BOARD from BOARD_GROUP); once it has any rule, its own rules alone decide
  * every action, so an action left unchecked on its permission table is denied rather than taken from the parent.
- * With no rules anywhere up the chain the answer is no.
+ * With no rules anywhere up the chain the answer is no. Rules are read through {@link AclRuleStore}, which keeps them
+ * in memory.
  */
 @Service
 public class MemberAclService {
@@ -40,12 +38,12 @@ public class MemberAclService {
     /** Parent links followed at most (guards against a loop in the resource types). */
     static final int MAX_DEPTH = 8;
 
-    private final AclPolicyRepository rules;
+    private final AclRuleStore rules;
     private final AclResourceTypes resourceTypes;
     private final AclSubjectSources subjects;
     private final UserRepository users;
 
-    public MemberAclService(AclPolicyRepository rules, AclResourceTypes resourceTypes, AclSubjectSources subjects,
+    public MemberAclService(AclRuleStore rules, AclResourceTypes resourceTypes, AclSubjectSources subjects,
                             UserRepository users) {
         this.rules = rules;
         this.resourceTypes = resourceTypes;
@@ -70,7 +68,7 @@ public class MemberAclService {
         var subjects = subjectsOf(authentication);
         var resource = new AclResourceRef(resourceType, resourceKey);
         for (int depth = 0; resource != null && depth < MAX_DEPTH; depth++) {
-            var own = rules.findByResourceTypeAndResourceKey(resource.type(), resource.key());
+            var own = rules.rulesOf(resource);
             if (!own.isEmpty()) {
                 var granted = EnumSet.noneOf(AclPermission.class);
                 for (var permission : type.permissions()) {
@@ -109,7 +107,7 @@ public class MemberAclService {
     /** Decides the keys whose resource has rules (adding the allowed ones to {@code allowed}); returns the others. */
     private Map<String, AclResourceRef> decide(Map<String, AclResourceRef> pending, Set<AclSubject> subjects,
                                                AclPermission permission, Set<String> allowed) {
-        var found = rulesOn(pending.values());
+        var found = rules.rulesOn(pending.values());
         var undecided = new LinkedHashMap<String, AclResourceRef>();
         pending.forEach((key, resource) -> {
             var own = found.get(resource);
@@ -168,12 +166,4 @@ public class MemberAclService {
                 && user.getMemberLevel() > MemberLevels.VISITOR).isPresent() ? userId : null);
     }
 
-    /** Every rule on the resources, by resource; one query per kind. */
-    private Map<AclResourceRef, List<AclPolicy>> rulesOn(Collection<AclResourceRef> resources) {
-        return resources.stream().collect(Collectors.groupingBy(AclResourceRef::type,
-                        Collectors.mapping(AclResourceRef::key, Collectors.toSet())))
-                .entrySet().stream()
-                .flatMap(kind -> rules.findByResourceTypeAndResourceKeyIn(kind.getKey(), kind.getValue()).stream())
-                .collect(Collectors.groupingBy(rule -> new AclResourceRef(rule.getResourceType(), rule.getResourceKey())));
-    }
 }

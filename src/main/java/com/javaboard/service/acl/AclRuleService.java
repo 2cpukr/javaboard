@@ -45,13 +45,15 @@ public class AclRuleService {
     static final int AUDITED_RULES = 50;
 
     private final AclPolicyRepository rules;
+    private final AclRuleStore ruleStore;
     private final AclResourceTypes resourceTypes;
     private final AclSubjectSources subjects;
     private final AdminMenuAccess adminMenuAccess;
     private final AuditRecorder auditRecorder;
 
     public AclRuleService(AclPolicyRepository rules, AclResourceTypes resourceTypes, AclSubjectSources subjects,
-                          AdminMenuAccess adminMenuAccess, AuditRecorder auditRecorder) {
+                          AdminMenuAccess adminMenuAccess, AuditRecorder auditRecorder, AclRuleStore ruleStore) {
+        this.ruleStore = ruleStore;
         this.rules = rules;
         this.resourceTypes = resourceTypes;
         this.subjects = subjects;
@@ -73,7 +75,7 @@ public class AclRuleService {
         validate(type, unique);
         var all = rules.findByResourceTypeAndResourceKey(resource.type(), resource.key());
         var shown = shown(all, rows(all));
-        var saved = rules.replaceDefaultAllow(all, shown, unique.stream().map(grant ->
+        var saved = ruleStore.replaceDefaultAllow(all, shown, unique.stream().map(grant ->
                 AclPolicy.allow(resource.type(), resource.key(), grant.permission(), grant.subjectType(), grant.subjectKey()))
                 .toList());
         auditRecorder.recordAdminAction(AuditAction.ACL_UPDATE, resource.toString(), changes(shown, saved));
@@ -89,7 +91,7 @@ public class AclRuleService {
     /** Drops every rule of a resource that is being deleted (by the module that owns it, in its transaction). */
     @Transactional(propagation = Propagation.MANDATORY)
     public void forget(AclResourceRef resource) {
-        rules.deleteByResource(resource.type(), resource.key());
+        ruleStore.deleteByResource(resource.type(), resource.key());
     }
 
     /** The table's rows per subject kind (key → label), in order: what each source shows given the keys with rules. */

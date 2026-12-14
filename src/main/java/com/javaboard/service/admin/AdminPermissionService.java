@@ -10,6 +10,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.dto.admin.AdminMenuPermissionsView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.security.AclPolicyRepository;
+import com.javaboard.service.acl.AclRuleStore;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.security.menu.AdminMenuAccess;
@@ -39,12 +40,14 @@ public class AdminPermissionService {
 
     private final AdminUserRepository admins;
     private final AclPolicyRepository rules;
+    private final AclRuleStore ruleStore;
     private final AdminMenuRegistry menus;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
 
     public AdminPermissionService(AdminUserRepository admins, AclPolicyRepository rules, AdminMenuRegistry menus,
-                                  CurrentAdmin currentAdmin, AuditRecorder auditRecorder) {
+                                  CurrentAdmin currentAdmin, AuditRecorder auditRecorder, AclRuleStore ruleStore) {
+        this.ruleStore = ruleStore;
         this.admins = admins;
         this.rules = rules;
         this.menus = menus;
@@ -71,7 +74,7 @@ public class AdminPermissionService {
         var subjectKey = String.valueOf(target.getId());
         var granted = menus.grantable().stream().filter(menu -> levels.getOrDefault(menu.key(), AdminMenuLevel.NONE)
                 != AdminMenuLevel.NONE).toList();
-        rules.replaceDefaultAllow(rulesAbout(target), granted.stream().flatMap(menu -> levels.get(menu.key()).permissions().stream()
+        ruleStore.replaceDefaultAllow(rulesAbout(target), granted.stream().flatMap(menu -> levels.get(menu.key()).permissions().stream()
                 .map(permission -> AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, menu.key(), permission,
                         AclSubjectType.ADMIN, subjectKey))).toList());
         auditRecorder.recordAdminAction(AuditAction.ADMIN_PERMISSION_UPDATE, subjectKey, "menus=" + granted.stream()
@@ -85,7 +88,7 @@ public class AdminPermissionService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void revokeAll(Long adminUserId) {
-        rules.deleteBySubject(AclSubjectType.ADMIN, String.valueOf(adminUserId));
+        ruleStore.deleteBySubject(AclSubjectType.ADMIN, String.valueOf(adminUserId));
     }
 
     private List<AclPolicy> rulesAbout(AdminUser admin) {
