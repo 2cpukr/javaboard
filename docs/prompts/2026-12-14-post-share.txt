@@ -1,0 +1,49 @@
+게시글 공유기능 (카카오, url 복사, 나중에 필요시 추가할 수 있게 해주고)
+(질문: 카카오톡 공유를 어떤 방식으로 넣을까요? 카카오 SDK(CSP 예외) / 폰 공유창 사용. 답: 폰 공유창 사용)
+pc에서는 카카오톡 공유를 없애줘
+웹에서는 카카오톡 공유 같은 sns 공유 없이, url 복사만
+
+사용자 결정:
+- 웹사이트(모바일 브라우저 포함)는 URL 복사만. 카카오톡 같은 SNS 공유, 폰 공유창은 넣지 않음(SNS 공유는 나중에 앱에서)
+- 카카오 SDK 같은 외부 스크립트는 쓰지 않음(CSP 그대로)
+- 나중에 공유 방식을 쉽게 더할 수 있는 구조
+- 테스트 실패나 사용자 판단이 필요한 경우가 아니면 끝나면 main에 머지하고 푸시
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 결과 요약
+- 글 보기 화면 아래(목록 옆)에 "URL 복사" 버튼. 누르면 글 주소를 복사하고 "주소를 복사했습니다."를 알림(http처럼 클립보드 API가 없으면 예전 방식으로 복사, 실패하면 주소창 주소를 복사하라고 안내).
+- 링크 미리보기(Open Graph)를 새로 넣음: 복사한 주소를 카카오톡 등에 붙여넣으면 제목, 본문 앞 120자, 이미지(첫 첨부 이미지, 없으면 사이트 아이콘), 사이트 이름(site.title)이 나옴.
+- 비밀글은 미리보기와 공유 데이터에 "비밀글입니다"만, 비회원이 읽을 수 없는 게시판의 글은 제목만(본문·이미지 없음).
+
+## 공유 방식을 더하는 구조
+- `service/board/share/ShareTarget` 인터페이스(키, 버튼 이름, 순서, 켜짐 여부, 자기 스크립트 경로). 새 방식은 빈 클래스 하나와 필요하면 `/site-ui/share/<키>.js`(window.javaboardShare.register)만 더하면 버튼이 생김(`PostShares`가 List<ShareTarget>을 순서대로 모음). 지금 빈은 `UrlCopyShare` 하나.
+- 카카오 SDK처럼 외부 스크립트가 필요한 방식은 CSP 예외가 필요하므로 그때 따로 협의(작업 규칙).
+
+## 변경 내용
+- 새 `service/board/share`(ShareTarget, UrlCopyShare, ShareView, PostShares), `templates/fragments/share.html`(meta, buttons), `static/site-ui/share.js`.
+- `BoardReadController.view`가 `share`를 모델에 넣고, `board/view.html`이 head에 미리보기 태그와 스크립트, 목록 버튼 옆에 공유 버튼을 넣음.
+
+## 재사용한 공통 코드
+- CachedSetting(site.title), BoardAccess.permissions(비회원 READ 확인), 첨부 이미지 목록(PostAttachments).
+
+## 새로 분리한 공통 코드
+- 없음
+
+## 변경 파일
+- src/main/java/com/javaboard/service/board/share/*.java(새), controller/board/BoardReadController.java
+- src/main/resources/templates/fragments/share.html(새), templates/board/view.html, static/site-ui/share.js(새)
+- src/test/java/com/javaboard/controller/board/PostShareTest.java(새), BoardWriteTextTest.java
+- docs/FEATURES.md, DEVELOPMENT.md, FAQ.md, docs/prompts/README.md
+
+## custom/ 폴더에 복사해 쓰는 사람이 옮길 것
+- `board/view.html`: head의 assets에 `~{fragments/share :: meta(${share})}`, footer의 목록 버튼 옆에 `~{fragments/share :: buttons(${share})}`. 복사본에 넣지 않으면 공유 버튼과 미리보기가 없음.
+
+## 테스트
+- 이 컨테이너에는 Java 25가 없어 build.gradle을 임시로 Java 21 + --enable-preview로 바꿔 돌리고 되돌림.
+- PostShareTest 3 PASS(URL 복사 버튼·미리보기·SNS 없음, 비밀글, 회원 전용 게시판), SecretArticleTest 5, BoardArticleTest 13, TemplateContentSecurityPolicyTest 3 PASS.
+- 전체 테스트 755개 중 실패 2(BoardWriteTextTest: 본문 글자 위치를 찾을 때 head의 미리보기 설명이 먼저 잡힘) → 테스트가 <main> 뒤에서 찾도록 고친 뒤 BoardWriteTextTest 4 PASS. 나머지 686 PASS·67 SKIP.
+
+## 남은 일·확인하지 못한 것
+- 브라우저 테스트(실제 클립보드 복사)는 이 컨테이너에서 못 돌림.
+- 앱의 SNS 공유는 앱 작업에서(앱은 글 주소 /boards/{code}/{id}를 사이트 주소와 합쳐 쓰면 미리보기가 나옴).

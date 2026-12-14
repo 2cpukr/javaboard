@@ -157,6 +157,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. 이때는 fork해서 작업하고, 아래 규칙을 지키면 원본 업데이트를 합치기 쉽습니다.
 
 - **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `service/board/skin`에 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다. 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings".
+- **글 공유 방식**: 기본은 "URL 복사"만 있습니다. 새 방식은 `service/board/share`에 `ShareTarget` 빈 클래스(키, 버튼 이름, 순서)와, 필요하면 `static/site-ui/share/<키>.js`(`window.javaboardShare.register("<키>", share => …)`, `share.url`·`share.title`·`share.text`·`share.done(메시지)`)를 더하면 글 아래 버튼이 생깁니다. 외부 SDK를 쓰려면 Content-Security-Policy 예외가 필요하므로 따로 검토하세요.
 - 새 기능은 기존 클래스에 `if`를 더하지 말고 새 클래스(빈)로 더합니다. 공통 코드는 [docs/COMMON_CODE.md](docs/COMMON_CODE.md)에서 먼저 찾습니다.
 - DB 변경은 `src/main/resources/db/migration`에 **새 번호**의 마이그레이션으로 더합니다. 원본과 번호가 겹치지 않게 내 마이그레이션은 큰 번호(예: `V1000__...`)를 쓰고, 뒤에 받는 원본 마이그레이션(작은 번호)도 적용되도록 fork의 `application.yml`에 `spring.flyway.out-of-order: true`를 둡니다. 적용된 마이그레이션은 고치지 않습니다.
 - 시각은 `Instant.now()`, 날짜는 `LocalDate.now(zone)`만 씁니다(서버 시간대 사용 금지).

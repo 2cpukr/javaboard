@@ -5,6 +5,7 @@
     <title th:text="${article.title} + ' - ' + ${board.name} + ' | Javaboard'">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}"></script>
+        <th:block th:replace="~{fragments/share :: meta(${share})}"></th:block>
     </th:block>
 </head>
 <body>
@@ -82,8 +83,11 @@
         <p th:if="${reportMessage != null and reportedComment == null}" role="status"
            class="report-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6" th:text="${reportMessage}">신고했습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
-            <a th:href="${base + back}"
-               class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+            <div class="flex flex-wrap items-center gap-2">
+                <a th:href="${base + back}"
+                   class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+                <div th:replace="~{fragments/share :: buttons(${share})}"></div>
+            </div>
             <div class="flex flex-wrap items-center gap-2">
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
                     <input type="hidden" name="notice" th:value="${!article.notice}">

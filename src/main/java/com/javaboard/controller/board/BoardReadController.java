@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.ListScope;
@@ -52,11 +53,14 @@ public class BoardReadController {
     private final ArticleReading reading;
     private final BoardSkins skins;
     private final ArticleScrapService scraps;
+    private final PostShares shares;
 
     public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleService articleService,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
                                PollQueryService polls, AttachmentQueryService attachments,
-                               ArticleReading reading, BoardSkins skins, ArticleScrapService scraps) {
+                               ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
+                               PostShares shares) {
+        this.shares = shares;
         this.scraps = scraps;
         this.reading = reading;
         this.skins = skins;
@@ -137,7 +141,9 @@ public class BoardReadController {
         model.addAttribute("postNotice", PostNotice.of(board));
         model.addAllAttributes(skin.postExtras(board, articles.find(board, id), viewerId));
         model.addAttribute("poll", polls.panel(id, viewerId, article.mine(), permissions));
-        model.addAttribute("attachments", attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions));
+        var files = attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions);
+        model.addAttribute("attachments", files);
+        model.addAttribute("share", shares.of(board, article, files));
         // A link to a comment (?comment=) opens the comment page that holds it.
         int commentPage = comment != null ? comments.pageOf(board, id, comment) : cpage;
         model.addAttribute("comments", comments.of(board, id, viewerId, moderator, permissions, commentPage));
