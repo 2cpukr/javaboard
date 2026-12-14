@@ -1,0 +1,87 @@
+package com.javaboard.service.board;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.repository.board.BoardEntry;
+import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.repository.common.EntityChanges;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Every board's id, code, name and group ({@link BoardEntry}) in display order, kept in server memory for
+ * {@code javaboard.board.settings-cache-ttl} (60 s; 0: read every time). Each page asks it several times (the sidebar
+ * menu, the boards one may read, the group a board's permissions follow), which took 3~5 queries per request. A board
+ * or group saved through JPA drops the copy at once and again when its transaction ends ({@link EntityChanges});
+ * another server keeps its copy until the time runs out.
+ */
+@Component
+public class BoardDirectory {
+
+    private record Snapshot(List<BoardEntry> boards, Map<Long, BoardEntry> byId, Map<String, BoardEntry> byCode,
+                            Instant until) {
+    }
+
+    private final BoardRepository boards;
+    private final Duration ttl;
+    /** Counts changes, so a copy read while a change was being saved is not kept. */
+    private final AtomicLong changes = new AtomicLong();
+    private volatile Snapshot kept;
+
+    public BoardDirectory(BoardRepository boards, EntityChanges entityChanges,
+                          @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
+        this.boards = boards;
+        this.ttl = ttl;
+        entityChanges.onChange(List.of(Board.class, BoardGroup.class), this::forget);
+    }
+
+    /** Every board, open or not, in display order. */
+    public List<BoardEntry> all() {
+        return snapshot().boards();
+    }
+
+    /** The board with this id, open or not. */
+    public Optional<BoardEntry> byId(Long id) {
+        return Optional.ofNullable(snapshot().byId().get(id));
+    }
+
+    /** The board with this code, open or not. */
+    public Optional<BoardEntry> byCode(String code) {
+        return Optional.ofNullable(snapshot().byCode().get(code));
+    }
+
+    /** Drops the kept copy, so the next call reads the database again. */
+    public void forget() {
+        changes.incrementAndGet();
+        kept = null;
+    }
+
+    private Snapshot snapshot() {
+        var now = Instant.now();
+        var current = kept;
+        if (current != null && now.isBefore(current.until())) {
+            return current;
+        }
+        var before = changes.get();
+        var entries = List.copyOf(boards.findEntries());
+        var byId = new HashMap<Long, BoardEntry>();
+        var byCode = new HashMap<String, BoardEntry>();
+        for (var entry : entries) {
+            byId.put(entry.id(), entry);
+            byCode.put(entry.code(), entry);
+        }
+        var read = new Snapshot(entries, Map.copyOf(byId), Map.copyOf(byCode), now.plus(ttl));
+        if (!ttl.isZero() && !ttl.isNegative() && changes.get() == before) {
+            kept = read;
+        }
+        return read;
+    }
+}

@@ -1,7 +1,6 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.security.AclPermission;
-import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.acl.AclResourceEntry;
 import com.javaboard.service.acl.AclResourceRef;
 import com.javaboard.service.acl.AclResourceType;
@@ -17,10 +16,10 @@ import java.util.Optional;
 @Component
 class BoardAclType implements AclResourceType {
 
-    private final BoardRepository boards;
+    private final BoardDirectory directory;
 
-    BoardAclType(BoardRepository boards) {
-        this.boards = boards;
+    BoardAclType(BoardDirectory directory) {
+        this.directory = directory;
     }
 
     @Override
@@ -36,8 +35,8 @@ class BoardAclType implements AclResourceType {
     /** Boards in display order (by group, then their own order), each under its group. */
     @Override
     public List<AclResourceEntry> entries() {
-        return boards.findAllInOrder().stream().map(board -> new AclResourceEntry(String.valueOf(board.getId()),
-                board.getName(), BoardAcl.group(board.getGroup().getId()))).toList();
+        return directory.all().stream().map(board -> new AclResourceEntry(String.valueOf(board.id()),
+                board.name(), BoardAcl.group(board.groupId()))).toList();
     }
 
     @Override
@@ -52,7 +51,7 @@ class BoardAclType implements AclResourceType {
 
     @Override
     public boolean exists(String key) {
-        return BoardAcl.id(key).map(boards::existsById).orElse(false);
+        return BoardAcl.id(key).flatMap(directory::byId).isPresent();
     }
 
     @Override
@@ -60,15 +59,13 @@ class BoardAclType implements AclResourceType {
         return Optional.ofNullable(parentsOf(List.of(key)).get(key));
     }
 
-    /** One query for any number of boards. */
+    /** From the boards kept in memory ({@link BoardDirectory}), no query while they are kept. */
     @Override
     public Map<String, AclResourceRef> parentsOf(Collection<String> keys) {
-        var ids = keys.stream().map(BoardAcl::id).flatMap(Optional::stream).toList();
         var parents = new HashMap<String, AclResourceRef>();
-        if (!ids.isEmpty()) {
-            for (var row : boards.findGroupIds(ids)) {
-                parents.put(String.valueOf(row[0]), BoardAcl.group((Long) row[1]));
-            }
+        for (var key : keys) {
+            BoardAcl.id(key).flatMap(directory::byId)
+                    .ifPresent(board -> parents.put(key, BoardAcl.group(board.groupId())));
         }
         return parents;
     }

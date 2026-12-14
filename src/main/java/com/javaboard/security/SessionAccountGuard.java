@@ -198,6 +198,7 @@ public class SessionAccountGuard {
                 // The same row answers the administrator check, so DatabaseAdminAuthorizationManager need not ask again.
                 var adminUserId = account.get().activeAdminUserId();
                 rememberAdminAccess(request, adminUserId != null && adminUserId.equals(principal.getAdminUserId()));
+                CheckedAccount.remember(request, principal.getUserId(), account.get());
                 return;
             }
             session.invalidate();

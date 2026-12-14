@@ -54,10 +54,13 @@ public class CommentQueryService {
     public ArticleComments of(Board board, Long articleId, Long viewerId, boolean moderator, BoardPermissions permissions,
                               int page) {
         int size = pageSize.get();
-        long threadCount = comments.countThreadsUpTo(board.getId(), articleId, Long.MAX_VALUE);
+        // The first page is read first: when it is not full it holds every thread, so they need no count.
+        var firstPage = page <= 1 ? comments.findThreads(board.getId(), articleId, PageRequest.of(0, size)) : null;
+        long threadCount = firstPage != null && firstPage.size() < size ? firstPage.size()
+                : comments.countThreadsUpTo(board.getId(), articleId, Long.MAX_VALUE);
         int pages = (int) Math.max(1, (threadCount + size - 1) / size);
         int current = Math.clamp(page, 1, pages);
-        var threads = threadCount == 0 ? List.<ArticleComment>of()
+        var threads = current == 1 && firstPage != null ? firstPage : threadCount == 0 ? List.<ArticleComment>of()
                 : comments.findThreads(board.getId(), articleId, PageRequest.of(current - 1, size));
         var all = new ArrayList<>(threads);
         if (!threads.isEmpty()) {

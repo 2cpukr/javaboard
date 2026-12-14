@@ -2,9 +2,9 @@ package com.javaboard.service.acl.subject;
 
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.security.acl.AclSubject;
+import com.javaboard.service.member.ActiveGroups;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +20,11 @@ import java.util.stream.Collectors;
 class GroupSubjectSource implements AclSubjectSource {
 
     private final UserGroupRepository groups;
-    private final UserGroupMemberRepository memberships;
+    private final ActiveGroups activeGroups;
 
-    GroupSubjectSource(UserGroupRepository groups, UserGroupMemberRepository memberships) {
+    GroupSubjectSource(UserGroupRepository groups, ActiveGroups activeGroups) {
         this.groups = groups;
-        this.memberships = memberships;
+        this.activeGroups = activeGroups;
     }
 
     @Override
@@ -34,8 +34,8 @@ class GroupSubjectSource implements AclSubjectSource {
 
     @Override
     public Set<AclSubject> subjectsOf(Long activeMemberId) {
-        return activeMemberId == null ? Set.of() : memberships.findActiveGroupCodes(activeMemberId).stream()
-                .map(AclSubject::group).collect(Collectors.toSet());
+        return activeMemberId == null ? Set.of() : activeGroups.of(activeMemberId).stream()
+                .map(group -> AclSubject.group(group.code())).collect(Collectors.toSet());
     }
 
     @Override
