@@ -89,7 +89,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
                             new BoardVoting(false, false, false), false)));
         }
         jdbcTemplate.update("UPDATE boards SET use_poll = true WHERE code = 'brf_poll'");
-        jdbcTemplate.update("UPDATE boards SET use_attachment = true, attachment_extensions = 'txt' WHERE code = 'brf_files'");
+        jdbcTemplate.update("UPDATE boards SET use_attachment = true, attachment_extensions = 'txt,png' WHERE code = 'brf_files'");
         jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE code = 'brf_secret'");
         jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' "
                 + "WHERE code = 'brf_inquiry'");
@@ -171,12 +171,38 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brf_files/write");
         page.locator("#title").fill("파일 첨부 글");
         page.locator("#article-body").fill("메모를 붙입니다.");
-        page.locator("#article-files").setInputFiles(new FilePayload("memo.txt", "text/plain",
-                "첨부한 메모".getBytes(StandardCharsets.UTF_8)));
+        // Each chosen file gets a row (a picture drawn in the browser for images) and can be taken out again; choosing
+        // more adds to the earlier choice.
+        page.locator("#article-files").setInputFiles(new FilePayload[]{new FilePayload("memo.txt", "text/plain",
+                "첨부한 메모".getBytes(StandardCharsets.UTF_8)), new FilePayload("photo.png", "image/png", png())});
+        page.locator("#article-files").setInputFiles(new FilePayload("extra.txt", "text/plain",
+                "더".getBytes(StandardCharsets.UTF_8)));
+        assertThat(page.locator(".attachment-new")).hasCount(3);
+        assertThat(page.locator(".attachment-count")).hasText("3/5");
+        assertThat(page.locator(".attachment-new img.attachment-thumb")).hasCount(1);
+        org.assertj.core.api.Assertions.assertThat(page.locator(".attachment-new img.attachment-thumb").getAttribute("src"))
+                .startsWith("data:image/jpeg");
+        assertThat(page.locator(".attachment-add")).isVisible();
+        screenshot("attachment-chosen");
+        page.locator(".attachment-new", new Page.LocatorOptions().setHasText("extra.txt")).locator(".attachment-remove").click();
+        page.locator(".attachment-new", new Page.LocatorOptions().setHasText("photo.png")).locator(".attachment-remove").click();
+        assertThat(page.locator(".attachment-new")).hasCount(1);
+        assertThat(page.locator(".attachment-count")).hasText("1/5");
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL("**/boards/brf_files/*");
         var link = page.locator(".attachment-download");
         assertThat(link).hasText("memo.txt");
+
+        // On edit the kept file's [×] marks it for deletion and "되돌리기" keeps it.
+        page.navigate(page.url() + "/edit");
+        var kept = page.locator(".attachment-existing");
+        assertThat(kept.locator("input[name=removeFiles]")).isHidden();
+        kept.locator(".attachment-remove").click();
+        assertThat(kept.locator(".attachment-remove")).hasText("되돌리기");
+        assertThat(page.locator(".attachment-count")).hasText("0/5");
+        kept.locator(".attachment-remove").click();
+        assertThat(page.locator(".attachment-count")).hasText("1/5");
+        page.goBack();
 
         open("browser-feat-reader", false);
         page.navigate("/boards/brf_files");
@@ -239,5 +265,16 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("main form[method=post] button[type=submit]").click();
         assertThat(page.locator(".inquiry-sent")).containsText("문의가 접수되었습니다.");
         expectNoSidewaysScroll("contact-sent-mobile");
+    }
+
+    private static byte[] png() {
+        try {
+            var image = new java.awt.image.BufferedImage(40, 20, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(image, "png", out);
+            return out.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 }

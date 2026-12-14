@@ -208,7 +208,8 @@ public class ArticleWriteController {
             model.addAttribute("form", form);
         }
         model.addAttribute("canNotice", permissions.manage() && firstPost);
-        model.addAttribute("attachments", attachments.form(board, mode == Mode.EDIT ? id : null));
+        model.addAttribute("attachments", attachments.form(board, mode == Mode.EDIT ? id : null,
+                mode == Mode.EDIT ? BoardPages.postPath(board.getCode(), id) : null));
         model.addAttribute("editor", editor.form(board, mode == Mode.EDIT ? id : null, form));
         model.addAttribute("skinFields", skinFields.of(board));
         return FORM;

@@ -41,13 +41,16 @@ public class AttachmentQueryService {
                 permissions.download());
     }
 
-    /** The form's attachment part; {@code articleId} null for a new post. */
+    /**
+     * The form's attachment part; {@code articleId} and {@code postUrl} null for a new post. Kept images carry their
+     * picture address under {@code postUrl} (the form shows it small); nothing is offered for download.
+     */
     @Transactional(readOnly = true)
-    public AttachmentFormView form(Board board, Long articleId) {
+    public AttachmentFormView form(Board board, Long articleId, String postUrl) {
         var rules = board.getAttachments();
         var existing = articleId == null ? List.<AttachmentView>of()
                 : attachments.findByBoardIdAndArticleIdOrderByPositionAscIdAsc(board.getId(), articleId).stream()
-                .map(file -> view(file, null, rules.imageWidth(), false, false)).toList();
+                .map(file -> view(file, postUrl, rules.imageWidth(), false, false)).toList();
         long maxBytes = limits.maxBytes(rules);
         String accept = rules.imagesOnly()
                 ? Arrays.stream(ImageType.values()).map(ImageType::mediaType).collect(Collectors.joining(","))

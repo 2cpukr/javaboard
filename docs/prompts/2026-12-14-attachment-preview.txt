@@ -1,0 +1,42 @@
+글 작성자가 첨부파일을 삭제하고, 첨부된 이미지를 보는 것이 가능해? 기능이 없으면 추가해줘
+
+⑤ 첨부파일 개별 제거 및 이미지 미리보기
+(GPT 제안: "첨부파일 3/5", 파일마다 [사진 미리보기] 이름 용량 [×], [파일 추가]. 갤러리·중고장터 게시판에서 유용)
+
+사용자 결정:
+- 없는 부분은 추가. 새로 고른 파일과 이미 저장된 첨부 모두. 미리보기는 브라우저에서(서버 부하 없게)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+확인한 것(전)
+- 수정 화면에서 저장된 파일을 체크 상자로 지우는 것은 있었음(사진 없음).
+- 새로 고른 파일은 브라우저 기본 파일 입력뿐: 하나씩 빼기, 미리보기, 개수 표시 없음. 다시 고르면 앞의 선택이 사라짐.
+
+제안하고 반영한 것
+- "첨부 파일 n/최대" 개수, 파일마다 작은 사진(이미지)·이름·크기·[×], "파일 추가" 버튼(더 고르면 앞의 선택에 더함, 꽉 차면 비활성).
+- 새 파일의 사진은 브라우저가 그 파일로 96px 사각형을 그려 data: 주소로 보임. 서버로 가는 요청·저장 없음. CSP는 그대로(blob: 대신 data:).
+- 저장된 이미지는 글의 기존 사진 주소(/files/{id}/image)로 작게 보임. 체크 상자는 [×] / "되돌리기"로 바뀌고, 되돌려서 개수를 넘으면 막고 안내.
+- 스크립트가 없으면 예전처럼 파일 입력과 체크 상자.
+
+변경 내용
+- fragments/attachment.html(form), site-ui/attachments.js, AttachmentQueryService.form(글 주소를 받아 저장된 이미지 사진 주소), ArticleWriteController, site.css 다시 만듦
+
+재사용한 공통 코드
+- 기존 크기 표시와 같은 규칙(ByteSizes와 같은 글자), 첨부 규칙 검사(refusal) 그대로, 글의 이미지 주소
+
+새로 분리한 공통 코드
+- 없음
+
+복사해 쓰는 사람이 옮길 템플릿 변경
+- custom/templates/fragments/attachment.html을 복사해 둔 사이트: form 조각의 새 클래스(attachment-rows, attachment-chosen, attachment-existing, attachment-remove, attachment-remove-box, attachment-name, attachment-count, attachment-add)를 옮겨야 새 화면이 동작(DEVELOPMENT.md에 적음)
+
+변경 파일
+- 위 코드, AttachmentTest, BoardFeaturesBrowserTest(첨부 확장자 txt,png), docs/FEATURES.md, DEVELOPMENT.md, docs/prompts/README.md
+
+테스트(JDK 21 + --enable-preview, build.gradle은 커밋 전 되돌림)
+- AttachmentTest 5, BoardWriteTextTest 4, UploadQuotaTest 3, TemplateContentSecurityPolicyTest 3 PASS
+- 브라우저: BoardFeaturesBrowserTest 5(새 파일 행·사진·빼기·개수, 수정 화면 [×]/되돌리기 포함), BoardScreensBrowserTest 8, GalleryBrowserTest 2, EditorBrowserTest 2 PASS
+  (이 컨테이너의 Chromium을 쓰려고 BrowserTestSupport의 실행 경로를 잠시 바꿔 돌리고 되돌림)
+
+남은 일·확인하지 못한 것
+- 아이폰 Safari 등 실제 휴대폰에서 사진 미리보기 확인(HEIC 사진은 게시판이 받지 않는 형식이라 원래 거부됨)
