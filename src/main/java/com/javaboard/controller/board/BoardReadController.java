@@ -3,6 +3,7 @@ package com.javaboard.controller.board;
 import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ClosedPostView;
 import com.javaboard.dto.board.PostNotice;
@@ -118,8 +119,9 @@ public class BoardReadController {
         var permissions = access.permissions(authentication, board);
         var viewerId = BoardPages.userId(principal);
         boolean moderator = permissions.manage();
+        Article opened;
         try {
-            reading.open(board, id, viewerId, BoardPages.isAdministrator(principal), permissions);
+            opened = reading.open(board, id, viewerId, BoardPages.isAdministrator(principal), permissions);
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
             model.addAttribute("board", BoardSummary.of(board));
@@ -130,14 +132,14 @@ public class BoardReadController {
         VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), id));
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var article = viewer.view(board, id, viewerId, permissions);
+        var article = viewer.view(board, opened, viewerId, permissions);
         model.addAttribute("article", article);
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinComment", skin.commentFragment());
         model.addAttribute("skinPost", skin.postFragment());
         model.addAttribute("postForm", skin.usesPostForm());
         model.addAttribute("postNotice", PostNotice.of(board));
-        model.addAllAttributes(skin.postExtras(board, articles.find(board, id), viewerId));
+        model.addAllAttributes(skin.postExtras(board, opened, viewerId));
         model.addAttribute("poll", polls.panel(id, viewerId, article.mine(), permissions));
         var files = attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions);
         model.addAttribute("attachments", files);

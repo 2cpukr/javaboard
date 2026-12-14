@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleView;
@@ -44,7 +45,12 @@ public class ArticleViewQuery {
 
     @Transactional(readOnly = true)
     public ArticleView view(Board board, Long id, Long viewerId, BoardPermissions permissions) {
-        var article = posts.find(board, id);
+        return view(board, posts.find(board, id), viewerId, permissions);
+    }
+
+    /** The page of a post already read (by {@link ArticleReading#open}), so the post is not read again. */
+    @Transactional(readOnly = true)
+    public ArticleView view(Board board, Article article, Long viewerId, BoardPermissions permissions) {
         var limit = PageRequest.of(0, 1);
         // Others' questions on a 1:1 문의 board are never pointed to, not even as the previous or next post.
         boolean neighbours = !board.getListScope().ownOnly(permissions.manage());
@@ -58,7 +64,7 @@ public class ArticleViewQuery {
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
                 displayTime.format(article.getCreatedAt()), edited ? displayTime.format(article.getUpdatedAt()) : null,
-                (int) (article.getViewCount() + views.pending(article.getId())), article.getDepth(), article.isNotice(),
+                (int) views.shown(article), article.getDepth(), article.isNotice(),
                 article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId),
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),

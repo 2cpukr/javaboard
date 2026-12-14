@@ -34,9 +34,19 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a from Article a where a.threadNo = :threadNo and a.replyPath = ''")
     Optional<Article> lockThread(Long threadNo);
 
+    @Query("select a.viewCount from Article a where a.id = :id")
+    Optional<Integer> findViewCount(Long id);
+
     @Modifying
     @Query("update Article a set a.viewCount = a.viewCount + :count where a.id = :id")
     int addViews(Long id, int count);
+
+    /**
+     * The post with this id on this board. With the board (partition key) PostgreSQL looks in that board's partition
+     * only; by id alone it looked up the id in every board's partition.
+     */
+    @Query("select a from Article a where a.board.id = :boardId and a.id = :id")
+    Optional<Article> findOnBoard(Long boardId, Long id);
 
     /** Adds {@code delta} to the post's comment count (a comment written: 1, deleted: -1). */
     @Modifying(flushAutomatically = true)
