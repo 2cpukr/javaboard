@@ -1,0 +1,21 @@
+(게시글 이미지가 원본으로 나가는 경우 중) WebP와 4천만 화소 넘는 사진도 사본을 만들어 달라는 요청(사용자 "ㅇㅇ", 코디네이터 전달)
+
+사용자 결정:
+- WebP·아주 큰 사진도 작은 사본을 만든다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- WebP 읽기: com.twelvemonkeys.imageio:imageio-webp:3.15.3 의존성 추가(순수 Java, 읽기만). AttachmentStore 생성자에서 ImageIO.scanForPlugins()로 jar 안 읽기 도구를 등록.
+- 화소 상한(AttachmentStore.copiable): PNG·JPEG·GIF는 4천만 → 2억 5천만 화소(읽으면서 줄이므로 메모리는 사본 크기 정도, 상한은 작은 파일이 거대한 그림으로 풀려 CPU를 오래 쓰는 것만 막음). WebP는 통째로 풀어 1,600만 화소(약 64MB)까지.
+- 큐(ThumbnailQueue)도 같은 기준(wantsThumbnail에서 WebP 제외 조건 뺌).
+- 사본 형식은 그대로 JPEG(투명하면 PNG). WebP 사본 출력은 트래픽 작업에서 따로.
+
+변경 파일
+- build.gradle, service/attachment/AttachmentStore.java, AttachmentTest(넓은 WebP가 800px 사본으로), docs/FEATURES.md, manual/boards.md
+
+테스트 (Java 21 + --enable-preview 임시 실행, build.gradle 임시 변경은 되돌림)
+- AttachmentTest, EditorTest, GallerySkinTest: 21 PASS, 실패 0
+
+남은 일
+- 움직이는 WebP·GIF는 사본이 첫 장면만 보임(GIF는 원래 그랬음). 움직이는 WebP는 읽기 도구가 못 읽으면 사본 없이 원본.
