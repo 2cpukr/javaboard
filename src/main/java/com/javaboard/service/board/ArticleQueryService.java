@@ -9,7 +9,6 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleTextMatch;
-import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
@@ -17,6 +16,7 @@ import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -24,7 +24,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import com.javaboard.service.board.skin.SkinFields;
@@ -36,8 +35,8 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * Reading boards: a page of the list (threads newest first, each reply under its parent), one post with its
- * neighbours, and the newest posts of several boards. Authors are named through {@link MemberDisplayNames} in one
+ * Reading boards: a page of the list (threads newest first, each reply under its parent), finding one post
+ * ({@link ArticleViewQuery} shows it), and the newest posts of several boards. Authors are named through {@link MemberDisplayNames} in one
  * query per page.
  */
 @Service
@@ -48,21 +47,19 @@ public class ArticleQueryService {
             .thenComparing(Article::getId).reversed();
 
     private final ArticleRepository articles;
-    private final ArticleBodyRenderer bodyRenderer;
     private final MemberDisplayNames names;
     private final CommentQueryService comments;
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final SecretReaders secretReaders;
-    private final ArticleViews views;
+    private final BoardPostCounts counts;
 
     public ArticleQueryService(ArticleRepository articles, MemberDisplayNames names, CommentQueryService comments,
-                               DisplayTime displayTime, ArticleBodyRenderer bodyRenderer, SkinFields skinFields,
-                               SecretReaders secretReaders, ArticleViews views) {
-        this.views = views;
+                               DisplayTime displayTime, SkinFields skinFields, SecretReaders secretReaders,
+                               BoardPostCounts counts) {
+        this.counts = counts;
         this.secretReaders = secretReaders;
         this.skinFields = skinFields;
-        this.bodyRenderer = bodyRenderer;
         this.articles = articles;
         this.comments = comments;
         this.names = names;
@@ -88,9 +85,10 @@ public class ArticleQueryService {
                     : cb.equal(root.get("author").get("id"), viewerId));
         }
         var requested = Math.max(page, 1);
-        Page<Article> result = articles.findAll(where, PageRequest.of(requested - 1, board.getPageRows(), LIST_ORDER));
+        boolean plain = !search.active() && !board.getListScope().ownOnly(moderator);
+        Page<Article> result = page(board, where, plain, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
-            result = articles.findAll(where, PageRequest.of(result.getTotalPages() - 1, board.getPageRows(), LIST_ORDER));
+            result = page(board, where, plain, result.getTotalPages() - 1);
         }
         var shown = new Shown(Stream.concat(notices.stream(), result.getContent().stream()).toList(), viewerId);
         long first = result.getTotalElements() - result.getPageable().getOffset();
@@ -119,27 +117,6 @@ public class ArticleQueryService {
         var article = find(board, id);
         secretReaders.require(board, article, viewerId, moderator);
         return article;
-    }
-
-    @Transactional(readOnly = true)
-    public ArticleView view(Board board, Long id, Long viewerId, BoardPermissions permissions) {
-        var article = find(board, id);
-        var limit = PageRequest.of(0, 1);
-        // Others' questions on a 1:1 문의 board are never pointed to, not even as the previous or next post.
-        boolean neighbours = !board.getListScope().ownOnly(permissions.manage());
-        var previous = neighbours ? articles.findBefore(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
-                : java.util.Optional.<Article>empty();
-        var next = neighbours ? articles.findAfter(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
-                : java.util.Optional.<Article>empty();
-        var edited = Duration.between(article.getCreatedAt(), article.getUpdatedAt()).toSeconds() > 0;
-        var author = author(board, article, names.authors(Collections.singleton(article.getAuthorId())));
-        return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
-                author.name(), author.level(),
-                displayTime.format(article.getCreatedAt()), edited ? displayTime.format(article.getUpdatedAt()) : null,
-                (int) (article.getViewCount() + views.pending(article.getId())), article.getDepth(), article.isNotice(),
-                article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId), canReply(board, article, permissions),
-                previous.map(ArticleQueryService::neighbour).orElse(null), next.map(ArticleQueryService::neighbour).orElse(null),
-                article.isSecret(), skinFields.shown(board, article.getExtras()), author.key());
     }
 
     /** The newest posts of the given boards, at most {@code limit}: each board's newest, merged. */
@@ -181,6 +158,23 @@ public class ArticleQueryService {
                 && board.getListScope() == ListScope.ALL;
     }
 
+    /**
+     * A page of the list. The plain list (no search, everyone's posts) takes its total from {@link BoardPostCounts}
+     * instead of counting the board on every page.
+     */
+    private Page<Article> page(Board board, Specification<Article> where, boolean plain, int index) {
+        var pageable = PageRequest.of(index, board.getPageRows(), LIST_ORDER);
+        if (!plain) {
+            return articles.findAll(where, pageable);
+        }
+        var found = articles.findByBoardAndNoticeFalse(board, pageable);
+        if (found.isEmpty() && index > 0) {
+            counts.forget(board.getId()); // past the end: the kept count may be too high
+        }
+        long total = counts.of(board.getId(), () -> articles.countByBoardAndNoticeFalse(board));
+        return new PageImpl<>(found, pageable, total);
+    }
+
     private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
         if (search.field() != ArticleSearch.Field.AUTHOR) {
             return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()));
@@ -208,7 +202,7 @@ public class ArticleQueryService {
     }
 
     private ArticleRow row(Article article, Long number, Shown shown, NewMark newMark) {
-        var author = author(article.getBoard(), article, shown.authors);
+        var author = author(skinFields, article.getBoard(), article, shown.authors);
         return new ArticleRow(article.getId(), number, article.getTitle(), author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
                 article.getViewCount(), article.getDepth(), article.isNotice(),
                 newMark.shows(article.getCreatedAt(), shown.now), shown.commentCounts.getOrDefault(article.getId(), 0),
@@ -217,13 +211,10 @@ public class ArticleQueryService {
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */
-    private MemberDisplayNames.Author author(Board board, Article article, Map<Long, MemberDisplayNames.Author> authors) {
+    static MemberDisplayNames.Author author(SkinFields skinFields, Board board, Article article,
+                                            Map<Long, MemberDisplayNames.Author> authors) {
         var guest = skinFields.guestName(board, article);
         return guest != null ? MemberDisplayNames.Author.guest(guest)
                 : MemberDisplayNames.Author.of(authors, article.getAuthorId());
-    }
-
-    private static ArticleView.Neighbour neighbour(Article article) {
-        return new ArticleView.Neighbour(article.getId(), article.getTitle());
     }
 }

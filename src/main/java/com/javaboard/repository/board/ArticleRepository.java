@@ -74,6 +74,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "a.disrecommendCount = a.disrecommendCount + :down where a.id = :id")
     void addVotes(Long id, int up, int down);
 
+    /** A page of the board's plain list (notices left out), without counting the whole list. */
+    List<Article> findByBoardAndNoticeFalse(Board board, Pageable page);
+
+    long countByBoardAndNoticeFalse(Board board);
+
     /** Per board (of those given), how many posts the member wrote: rows of board id and count. */
     @Query("select a.board.id, count(a) from Article a where a.author.id = :authorId and a.board.id in :boardIds "
             + "group by a.board.id")

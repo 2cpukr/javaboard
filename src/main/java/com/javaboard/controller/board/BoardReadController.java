@@ -12,6 +12,7 @@ import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.ArticleViewQuery;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
@@ -51,12 +52,14 @@ public class BoardReadController {
     private final BoardSkins skins;
     private final ArticleScrapService scraps;
     private final PostShares shares;
+    private final ArticleViewQuery viewer;
 
     public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleViews views,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
                                PollQueryService polls, AttachmentQueryService attachments,
                                ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
-                               PostShares shares) {
+                               PostShares shares, ArticleViewQuery viewer) {
+        this.viewer = viewer;
         this.shares = shares;
         this.scraps = scraps;
         this.reading = reading;
@@ -120,14 +123,14 @@ public class BoardReadController {
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
             model.addAttribute("board", BoardSummary.of(board));
-            model.addAttribute("post", ClosedPostView.of(articles.view(board, id, viewerId, permissions), closed.getMessage()));
+            model.addAttribute("post", ClosedPostView.of(viewer.view(board, id, viewerId, permissions), closed.getMessage()));
             model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
             return "board/closed";
         }
         VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), id));
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var article = articles.view(board, id, viewerId, permissions);
+        var article = viewer.view(board, id, viewerId, permissions);
         model.addAttribute("article", article);
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinComment", skin.commentFragment());

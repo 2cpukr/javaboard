@@ -3,7 +3,7 @@ package com.javaboard.service.app;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.app.AppArticleView;
 import com.javaboard.service.attachment.AttachmentQueryService;
-import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.ArticleViewQuery;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class AppArticleViewer {
 
     private final ArticleReading reading;
-    private final ArticleQueryService articles;
+    private final ArticleViewQuery articles;
     private final CommentQueryService comments;
     private final AttachmentQueryService attachments;
     private final ArticleViews views;
@@ -30,7 +30,7 @@ public class AppArticleViewer {
     private final ArticleScrapService scraps;
     private final PollQueryService polls;
 
-    public AppArticleViewer(ArticleReading reading, ArticleQueryService articles, CommentQueryService comments,
+    public AppArticleViewer(ArticleReading reading, ArticleViewQuery articles, CommentQueryService comments,
                             AttachmentQueryService attachments, ArticleViews views, ArticleVoteService votes,
                             ArticleScrapService scraps, PollQueryService polls) {
         this.reading = reading;
