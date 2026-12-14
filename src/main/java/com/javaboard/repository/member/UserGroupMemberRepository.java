@@ -1,5 +1,6 @@
 package com.javaboard.repository.member;
 
+import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.member.UserGroupMemberId;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -17,9 +18,9 @@ public interface UserGroupMemberRepository extends JpaRepository<UserGroupMember
 
     boolean existsByGroup_Id(Long groupId);
 
-    /** The codes of the active groups a member belongs to (for access rules about groups). */
-    @Query("select m.group.code from UserGroupMember m where m.user.id = :userId and m.group.isActive = true")
-    List<String> findActiveGroupCodes(Long userId);
+    /** The active groups a member belongs to, by id (the page header and access rules about groups). */
+    @Query("select g from UserGroupMember m join m.group g where m.user.id = :userId and g.isActive = true order by g.id")
+    List<UserGroup> findActiveGroups(Long userId);
 
     /** Rows of {group id, member count} for groups that have members. */
     @Query("select m.group.id, count(m) from UserGroupMember m group by m.group.id")

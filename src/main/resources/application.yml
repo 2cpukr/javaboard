@@ -56,6 +56,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      # IN (...) lists are padded to the next power of two (5 ids -> 8 placeholders), so a frequent query has only a few
+      # SQL texts and the JDBC driver and PostgreSQL can reuse its prepared statement and plan.
+      hibernate.query.in_clause_parameter_padding: true
   servlet:
     multipart:
       # One uploaded file at most the attachment ceiling (banner images are checked against their own 2MB); a post form

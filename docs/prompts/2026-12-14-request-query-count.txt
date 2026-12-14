@@ -1,0 +1,55 @@
+다른 성능개선 사항은 없을까?
+(중간 사용자 말: "쿼리 갯수를 줄이는거 중요하지", "실행횟수가 많은 쿼리는 심플하게 만들어야 쿼리가 캐시가 될거야")
+
+사용자 결정:
+- 기능이 바뀌는 것만 묻고 나머지는 고쳐서 머지 (상시 규칙)
+- 요청마다 도는 쿼리 수를 줄이고, 자주 도는 쿼리는 모양을 단순·고정
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 제안하고 반영한 것
+운영과 같은 캐시 설정으로 화면마다 요청 한 번에 도는 SQL을 셌습니다(둘째 요청, 캐시가 찬 상태).
+
+| 화면 | 전 | 후 |
+|---|---|---|
+| 홈 (비회원 / 회원) | 5 / 12 | 1 / 4 |
+| 게시판 목록 | 7 / 14 | 4 / 7 |
+| 글 보기 | 16 / 23 | 10 / 13 |
+| 사이트 검색 | 6 / 13 | 2 / 5 |
+| 마이페이지 내 글 (회원) | 13 | 5 |
+
+1. 게시판 목록 메모리 보관: 사이드바 메뉴, 읽을 수 있는 게시판, 권한의 상위 그룹 찾기가 요청마다 게시판 전체(설정 칸 모두)를 2번, 게시판→그룹 조회를 2~3번 읽었습니다. 필요한 칸(id·코드·이름·목록 범위·활성·그룹)만 읽는 `BoardEntry`를 서버 메모리에 60초(`javaboard.board.settings-cache-ttl`) 두는 `BoardDirectory`로 바꿨습니다. 게시판·그룹이 JPA로 바뀌면 바로, 그리고 트랜잭션이 끝날 때 다시 잊습니다(새 공통 `EntityChanges`, Hibernate 이벤트라 바꾸는 코드가 알 필요 없음).
+2. 회원 요청의 계정 쿼리 7개 → 3개: 세션 확인 쿼리가 비밀번호 지문·관리자 여부와 함께 등급·아이디·닉네임을 읽고(`SessionAccount`), 그 요청에서 머리말 카드와 권한 판정이 다시 읽지 않습니다(`CheckedAccount`). 활성 그룹은 카드와 권한 판정이 한 쿼리를 나눠 씁니다(`ActiveGroups`). 남은 것: 세션 확인 1, 안 읽은 알림·쪽지 수 1, 그룹 1.
+3. 쿼리 모양 고정: `hibernate.query.in_clause_parameter_padding=true`. IN 목록을 2의 거듭제곱 개수로 채워(5개 → 8칸) 같은 SQL 문장이 되므로 JDBC 드라이버와 PostgreSQL이 준비된 문장·실행 계획을 다시 씁니다.
+4. 글 보기: 댓글 첫 쪽을 먼저 읽어 꽉 차지 않으면 댓글 수를 따로 세지 않음. 글과 댓글의 글쓴이 이름은 요청 안에서 한 번만 읽음(`MemberDisplayNames.authors`).
+
+기능 변화: 없음. 서버가 여러 대면 게시판을 숨기거나 옮긴 것이 다른 서버에 최대 60초 뒤 반영(권한 규칙과 같음, INSTALL 8.8).
+
+## 재사용한 공통 코드
+RequestMemo, BoardMenu, MemberViews.group, javaboard.board.settings-cache-ttl 설정
+
+## 새로 분리한 공통 코드
+- repository/common/EntityChanges (엔티티 변경 시 메모리 사본 잊기, afterTransaction)
+- security/CheckedAccount, service/member/ActiveGroups
+- 테스트: support/SqlLog (돈 SQL 기록)
+
+## 변경 파일
+- src/main/java/com/javaboard/repository/board/BoardEntry.java (새), BoardRepository.java (findEntries, findGroupIds 없앰)
+- src/main/java/com/javaboard/repository/common/EntityChanges.java (새)
+- src/main/java/com/javaboard/service/board/BoardDirectory.java (새), BoardAccess.java, BoardAclType.java, CommentQueryService.java
+- src/main/java/com/javaboard/repository/member/SessionAccount.java, UserRepository.java, UserGroupMemberRepository.java (findActiveGroups)
+- src/main/java/com/javaboard/security/CheckedAccount.java (새), SessionAccountGuard.java
+- src/main/java/com/javaboard/service/acl/MemberAclService.java, subject/GroupSubjectSource.java, subject/LevelSubjectSource.java
+- src/main/java/com/javaboard/service/member/ActiveGroups.java (새), MemberCardService.java, MemberDisplayNames.java
+- src/main/resources/application.yml (IN 목록 채우기)
+- src/test/java/com/javaboard/support/SqlLog.java (새), controller/board/PageQueriesTest.java (새)
+- docs/FEATURES.md, docs/COMMON_CODE.md, INSTALL.md (8.8)
+
+## 테스트
+- PageQueriesTest 3 PASS
+- 전체 테스트 ./gradlew test: 799개 (통과 730, 선택 실행 SKIP 69, 실패 0)
+- 컨테이너에 Java 25가 없어 build.gradle을 임시로 21 + --enable-preview로 돌리고 되돌림
+
+## 남은 일·확인하지 못한 것
+- 글 보기에 남은 쿼리(투표·첨부는 글에 있을 때만 의미가 있지만, 게시판 설정을 끈 뒤에도 옛 글의 투표·첨부를 보여 주므로 그대로 둠)
+- 실제 PostgreSQL 부하 테스트로 처리량 다시 재기

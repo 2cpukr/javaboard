@@ -4,7 +4,6 @@ import com.javaboard.domain.board.Board;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,9 +23,10 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
     @Query("select b from Board b join fetch b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
     List<Board> findAllInOrder();
 
-    /** Board id and its group's id, for the ACL's parent lookup. */
-    @Query("select b.id, b.group.id from Board b where b.id in :ids")
-    List<Object[]> findGroupIds(Collection<Long> ids);
+    /** Every board's id, code, name and group in display order (by group, then its own order), without settings. */
+    @Query("select new com.javaboard.repository.board.BoardEntry(b.id, b.code, b.name, b.listScope, b.active, g.id, "
+            + "g.name, g.active) from Board b join b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
+    List<BoardEntry> findEntries();
 
     /** Number of boards per group id. */
     @Query("select b.group.id, count(b) from Board b group by b.group.id")

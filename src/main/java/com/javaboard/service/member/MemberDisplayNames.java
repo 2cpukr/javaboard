@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.security.RequestMemo;
 import com.javaboard.domain.member.MemberPublicId;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.domain.member.MemberStatus;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -66,11 +68,22 @@ public class MemberDisplayNames {
         return names;
     }
 
-    /** The name and level of each id in one query; ids without an active profile (and {@code null}) are left out. */
+    /**
+     * The name and level of each id in one query; ids without an active profile (and {@code null}) are left out. Ids
+     * already looked up in this request (the post, then its comments) are not read again.
+     */
     @Transactional(readOnly = true)
     public Map<Long, Author> authors(Collection<Long> userIds) {
-        var ids = userIds.stream().filter(Objects::nonNull).distinct().toList();
+        Map<Long, Optional<Author>> known = RequestMemo.get(MemberDisplayNames.class.getName() + ".authors", HashMap::new);
         var authors = new HashMap<Long, Author>();
+        var ids = new ArrayList<Long>();
+        userIds.stream().filter(Objects::nonNull).distinct().forEach(id -> {
+            if (known.containsKey(id)) {
+                known.get(id).ifPresent(author -> authors.put(id, author));
+            } else {
+                ids.add(id);
+            }
+        });
         if (!ids.isEmpty()) {
             for (var row : profiles.findNicknames(ids)) {
                 boolean admin = ((Number) row[4]).longValue() > 0;
@@ -81,6 +94,7 @@ public class MemberDisplayNames {
             if (!missing.isEmpty()) {
                 admins.findLiveUserIds(missing).forEach(id -> authors.put(id, new Author(ADMINISTRATOR, levels.highest(), null)));
             }
+            ids.forEach(id -> known.put(id, Optional.ofNullable(authors.get(id))));
         }
         return authors;
     }

@@ -1,8 +1,10 @@
 package com.javaboard.service.acl;
 
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.RequestMemo;
 import com.javaboard.security.acl.AclDecision;
@@ -162,8 +164,10 @@ public class MemberAclService {
      */
     @Transactional(readOnly = true)
     public Set<AclSubject> subjectsOfMember(Long userId) {
-        return subjects.subjectsOf(users.findById(userId).filter(user -> user.getStatus() == MemberStatus.ACTIVE
-                && user.getMemberLevel() > MemberLevels.VISITOR).isPresent() ? userId : null);
+        var level = CheckedAccount.of(userId).map(CheckedAccount::memberLevel)
+                .or(() -> users.findById(userId).filter(user -> user.getStatus() == MemberStatus.ACTIVE)
+                        .map(User::getMemberLevel));
+        return subjects.subjectsOf(level.filter(found -> found > MemberLevels.VISITOR).isPresent() ? userId : null);
     }
 
 }

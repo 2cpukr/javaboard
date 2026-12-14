@@ -1,5 +1,6 @@
 package com.javaboard.service.acl.subject;
 
+import com.javaboard.security.CheckedAccount;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.acl.AclSubject;
@@ -37,8 +38,10 @@ class LevelSubjectSource implements AclSubjectSource {
 
     @Override
     public Set<AclSubject> subjectsOf(Long activeMemberId) {
-        int level = activeMemberId == null ? MemberLevels.VISITOR : users.findById(activeMemberId)
-                .map(user -> user.getMemberLevel()).orElse(MemberLevels.VISITOR);
+        int level = activeMemberId == null ? MemberLevels.VISITOR : CheckedAccount.of(activeMemberId)
+                .map(CheckedAccount::memberLevel)
+                .or(() -> users.findById(activeMemberId).map(user -> user.getMemberLevel()))
+                .orElse(MemberLevels.VISITOR);
         return IntStream.rangeClosed(MemberLevels.VISITOR, level).mapToObj(AclSubject::level).collect(Collectors.toSet());
     }
 

@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.security.AccountKind;
 import com.javaboard.security.RequestMemo;
@@ -29,10 +30,12 @@ import java.util.List;
 public class BoardAccess {
 
     private final BoardRepository boards;
+    private final BoardDirectory directory;
     private final MemberAclService acl;
 
-    public BoardAccess(BoardRepository boards, MemberAclService acl) {
+    public BoardAccess(BoardRepository boards, BoardDirectory directory, MemberAclService acl) {
         this.boards = boards;
+        this.directory = directory;
         this.acl = acl;
     }
 
@@ -91,21 +94,19 @@ public class BoardAccess {
     }
 
     private List<BoardMenu> menu(Authentication authentication, AclPermission permission) {
-        var open = boards.findAllInOrder().stream()
-                .filter(board -> board.isActive() && board.getGroup().isActive()).toList();
+        var open = directory.all().stream().filter(BoardEntry::open).toList();
         if (open.isEmpty()) {
             return List.of();
         }
-        var keys = open.stream().map(board -> String.valueOf(board.getId())).toList();
+        var keys = open.stream().map(board -> String.valueOf(board.id())).toList();
         var allowed = AccountKind.ADMINISTRATOR.matches(authentication) ? java.util.Set.copyOf(keys)
                 : acl.allowedKeys(authentication, BoardAcl.BOARD, keys, permission);
         var groups = new LinkedHashMap<Long, BoardMenu>();
         for (var board : open) {
-            if (allowed.contains(String.valueOf(board.getId()))) {
-                var group = board.getGroup();
-                groups.computeIfAbsent(group.getId(), id -> new BoardMenu(id, group.getName(), new ArrayList<>()))
-                        .boards().add(new BoardMenu.Item(board.getId(), board.getCode(), board.getName(),
-                                board.getListScope() == ListScope.ALL));
+            if (allowed.contains(String.valueOf(board.id()))) {
+                groups.computeIfAbsent(board.groupId(), id -> new BoardMenu(id, board.groupName(), new ArrayList<>()))
+                        .boards().add(new BoardMenu.Item(board.id(), board.code(), board.name(),
+                                board.listScope() == ListScope.ALL));
             }
         }
         return List.copyOf(groups.values());
