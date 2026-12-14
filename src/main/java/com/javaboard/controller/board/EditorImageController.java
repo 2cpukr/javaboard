@@ -6,7 +6,6 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.editor.EditorImageService;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -47,7 +46,7 @@ public class EditorImageController {
                                           Authentication authentication) {
         var board = access.open(code);
         var permissions = access.permissions(authentication, board);
-        return FileResponses.send(images.send(board, imageId, BoardPages.userId(principal),
-                permissions.manage(), permissions), ContentDisposition.inline());
+        return FileResponses.shown(images.send(board, imageId, BoardPages.userId(principal),
+                permissions.manage(), permissions));
     }
 }

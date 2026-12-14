@@ -136,6 +136,8 @@ class AttachmentTest extends BoardWebTest {
         assertThat(image.statusCode()).isEqualTo(200);
         assertThat(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth()).isEqualTo(200);
         assertThat(image.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
+        assertThat(image.headers().firstValue(HttpHeaders.CACHE_CONTROL)).as("kept by the browser, never by a CDN")
+                .hasValue("private, max-age=2592000");
         assertThat(downloads(ids.get(1), "ORIGINAL") + downloads(ids.get(1), "DOWNLOAD")).isZero();
 
         // The download: attachment, never run by the browser, recorded with who and where.
