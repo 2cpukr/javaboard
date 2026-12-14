@@ -117,6 +117,11 @@ public class MailSettings implements SiteSettingDefinitions {
                 or(username.get(), environment.username()), security.get().orElse(environment.security()), sender, site));
     }
 
+    /** The site's address in use ({@code https://example.com}, no path), "" when neither the screen nor the environment sets it. */
+    public String siteUrl() {
+        return or(siteUrl.get(), environment.siteUrl());
+    }
+
     public boolean configured() {
         return server().isPresent();
     }
