@@ -36,13 +36,17 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a from Article a where a.threadNo = :threadNo and a.replyPath = ''")
     Optional<Article> lockThread(Long threadNo);
 
-    /** The post right after this one in the board's list order (older thread, or the next reply). */
-    @Query("select a from Article a where a.board = :board and (a.threadNo > :threadNo "
+    /**
+     * The post right after this one in the board's list order (older thread, or the next reply). The extra
+     * {@code threadNo >=} bound lets the list index start at this post; with only the {@code or} PostgreSQL read the
+     * board's whole index from the other end (load test: 0.14 s for a board of 100,000 posts, on every post page).
+     */
+    @Query("select a from Article a where a.board = :board and a.threadNo >= :threadNo and (a.threadNo > :threadNo "
             + "or (a.threadNo = :threadNo and a.replyPath > :replyPath)) order by a.threadNo, a.replyPath")
     List<Article> findAfter(Board board, Long threadNo, String replyPath, Pageable limit);
 
-    /** The post right before this one in the board's list order. */
-    @Query("select a from Article a where a.board = :board and (a.threadNo < :threadNo "
+    /** The post right before this one in the board's list order (bounded like {@link #findAfter}). */
+    @Query("select a from Article a where a.board = :board and a.threadNo <= :threadNo and (a.threadNo < :threadNo "
             + "or (a.threadNo = :threadNo and a.replyPath < :replyPath)) order by a.threadNo desc, a.replyPath desc")
     List<Article> findBefore(Board board, Long threadNo, String replyPath, Pageable limit);
 

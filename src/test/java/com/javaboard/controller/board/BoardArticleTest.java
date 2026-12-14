@@ -197,6 +197,12 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForList("SELECT reply_path FROM articles WHERE thread_no = ? ORDER BY reply_path",
                 String.class, -first)).containsExactly("", "00", "0000", "01");
         assertThat(page(other, "/boards/art_free/" + nested)).contains("답글의 답글", "class=\"previous-link", "class=\"next-link");
+        assertThat(page(other, "/boards/art_free/" + nested)).as("neighbours in list order, replies included")
+                .containsPattern("href=\"/boards/art_free/" + reply + "\"\\s+class=\"previous-link")
+                .containsPattern("href=\"/boards/art_free/" + secondReply + "\"\\s+class=\"next-link");
+        assertThat(page(other, "/boards/art_free/" + first))
+                .containsPattern("href=\"/boards/art_free/" + second + "\"\\s+class=\"previous-link")
+                .containsPattern("href=\"/boards/art_free/" + reply + "\"\\s+class=\"next-link");
 
         var refused = submitForm(writer, "/boards/art_free/" + first, "/boards/art_free/" + first + "/delete", Map.of());
         assertThat(refused.statusCode()).isEqualTo(409);

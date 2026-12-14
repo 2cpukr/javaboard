@@ -1,0 +1,25 @@
+(부하 테스트 후속, 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 말고 고쳐 각각 머지.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (부하 테스트 세 번째 발견)
+- 두 번째 측정(검색·조회수 고친 뒤)에서 가장 많이 시간을 쓴 쿼리가 글 화면의 "이전 글" 찾기였음(140번, 부하 중 평균 2초).
+- 원인: (thread_no < ? OR (thread_no = ? AND reply_path < ?)) 조건만으로는 PostgreSQL이 인덱스 범위를 못 정해, 최근 글이면 게시판 인덱스를 반대쪽 끝부터 거의 다 읽음(글 10만 개에서 10만 행 버림, 0.14초).
+- 고침: thread_no <= ?(다음 글은 >=) 경계를 함께 씀 → 0.05ms. 결과는 같음.
+
+변경 내용
+- repository/board/ArticleRepository.findBefore·findAfter JPQL
+- docs/FEATURES.md 글 보기 절
+
+변경 파일
+- ArticleRepository.java, BoardArticleTest.java(이전·다음 글 대상 확인 추가), docs/FEATURES.md
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- BoardArticleTest 13, AppApiTest 9, InquiryBoardTest 2 PASS
+- 로컬 PostgreSQL EXPLAIN ANALYZE: 141.6ms → 0.048ms
+
+남은 일·확인하지 못한 것
+- 없음
