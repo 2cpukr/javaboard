@@ -19,4 +19,16 @@ public interface AttachmentDownloadRepository extends JpaRepository<AttachmentDo
     @Modifying
     @Query("delete from AttachmentDownload d where d.createdAt < :before")
     int deleteBefore(@Param("before") Instant before);
+
+    /** A member's downloads and originals since {@code since}. */
+    @Query("select new com.javaboard.repository.attachment.DownloadTotals(count(d), coalesce(sum(a.fileSize), 0L)) "
+            + "from AttachmentDownload d left join ArticleAttachment a on a.id = d.attachmentId "
+            + "where d.userId = :userId and d.createdAt >= :since")
+    DownloadTotals totalsOfMember(@Param("userId") Long userId, @Param("since") Instant since);
+
+    /** A visitor's (no member) downloads and originals from one address since {@code since}. */
+    @Query("select new com.javaboard.repository.attachment.DownloadTotals(count(d), coalesce(sum(a.fileSize), 0L)) "
+            + "from AttachmentDownload d left join ArticleAttachment a on a.id = d.attachmentId "
+            + "where d.userId is null and d.ipAddress = :ip and d.createdAt >= :since")
+    DownloadTotals totalsOfVisitor(@Param("ip") String ip, @Param("since") Instant since);
 }

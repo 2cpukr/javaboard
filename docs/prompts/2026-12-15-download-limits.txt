@@ -1,0 +1,22 @@
+(코디네이터 트래픽 목록 7번) 원본 내려받기 줄이기: "원본 보기"와 큰 첨부는 회원만, 또는 하루 한도. 사용자: "6번 cdn만 빼고 해줘". 코디네이터: 기본값과 방식은 관리자 설정, 기본 동작이 바뀌면 사용자에게 물을 것.
+
+사용자 결정:
+- 트래픽 절감 목록은 CDN만 빼고 모두.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- "회원만"은 이미 그렇게 동작(받기·원본 보기는 DOWNLOAD 권한, 기본은 로그인 회원 레벨; 비회원은 로그인 안내). 바꾸지 않음.
+- 하루 다운로드 한도(DownloadQuota): 사이트 설정 attachment.daily_download_count(파일 수)·attachment.daily_download_mb(MB), 기본 0 = 제한 없음(기본 동작 그대로라 묻지 않음). 회원마다, 비회원은 IP마다. 받기·원본 보기 합계, 글 안 사진은 안 셈, 관리자·게시판 관리자 제외. 넘으면 429와 안내 문구, 기록하지 않음.
+- 새 표 없이 다운로드 기록(attachment_downloads)을 그날 시작부터 세고 크기는 첨부 행과 붙여 더함(조회 1번, user_id 색인).
+
+변경 파일
+- service/attachment/DownloadQuota.java(새), AttachmentFileService.java, repository/attachment/AttachmentDownloadRepository.java·DownloadTotals.java(새)
+- 테스트: AttachmentTest(기본은 제한 없음, 2개 한도면 세 번째 429·기록 안 함, 다른 회원은 따로), SiteSettingAdminControllerTest(새 설정 키)
+- 문서: docs/FEATURES.md, manual/boards.md, FAQ.md
+
+테스트 (Java 21 + --enable-preview 임시 실행, 되돌림)
+- AttachmentTest, SiteSettingAdminControllerTest: 32 PASS(수정 전 1 실패 → 키 목록 고침 후 23 PASS 재확인), 실패 0
+
+남은 일
+- 동시에 여러 개를 받으면 한도를 한두 개 넘을 수 있음(기록으로 세기 때문).

@@ -70,7 +70,8 @@ class AttachmentTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         uploadDir = (Path) ReflectionTestUtils.getField(store, "directory");
-        members(Map.of("att-writer", "첨부쓴이", "att-reader", "첨부읽은이", "att-leaver", "첨부떠날이"));
+        members(Map.of("att-writer", "첨부쓴이", "att-reader", "첨부읽은이", "att-leaver", "첨부떠날이", "att-taker", "첨부받는이",
+                "att-other", "첨부다른이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("att-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("att_group", "첨부 그룹");
@@ -267,6 +268,29 @@ class AttachmentTest extends BoardWebTest {
         var folder = uploadDir.resolve(stored.substring(0, 2));
         assertThat(folder.resolve(stored + "-s")).exists();
         assertThat(folder.resolve(stored + "-t")).exists();
+    }
+
+    @Test
+    void theDailyDownloadLimitsStopAMemberAndAreOffByDefault() throws Exception {
+        long article = postWith(files, "받기 한도", List.of(text("하나.txt", "1"), text("둘.txt", "22")));
+        var ids = fileIds(article);
+        var member = member("att-taker");
+        // No limit by default.
+        assertThat(fetch(member, post(files, article) + "/files/" + ids.get(0)).statusCode()).isEqualTo(200);
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?",
+                com.javaboard.service.attachment.DownloadQuota.COUNT_KEY)).isEqualTo(1);
+        try {
+            assertThat(fetch(member, post(files, article) + "/files/" + ids.get(1)).statusCode()).isEqualTo(200);
+            var refused = fetch(member, post(files, article) + "/files/" + ids.get(0));
+            assertThat(refused.statusCode()).isEqualTo(429);
+            assertThat(new String(refused.body(), StandardCharsets.UTF_8)).contains("오늘 받을 수 있는 파일 수(2개)");
+            assertThat(downloads(ids.get(0), "DOWNLOAD")).as("a refused download is not recorded").isEqualTo(1);
+            // Another member has their own count.
+            assertThat(fetch(member("att-other"), post(files, article) + "/files/" + ids.get(0)).statusCode()).isEqualTo(200);
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?",
+                    com.javaboard.service.attachment.DownloadQuota.COUNT_KEY);
+        }
     }
 
     @Test
