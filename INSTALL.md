@@ -407,7 +407,7 @@ After=network.target postgresql.service
 User=javaboard
 WorkingDirectory=/opt/javaboard
 EnvironmentFile=/opt/javaboard/.env
-ExecStart=/usr/bin/java -Xms512m -Xmx2g -jar /opt/javaboard/javaboard.jar
+ExecStart=/usr/bin/java -Xms2g -Xmx2g -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError -jar /opt/javaboard/javaboard.jar
 SuccessExitStatus=143
 Restart=on-failure
 
@@ -416,6 +416,11 @@ WantedBy=multi-user.target
 ```
 
 - `-Xmx`는 앱이 쓸 최대 메모리입니다. 서버 메모리의 절반 정도에서 시작하고, PostgreSQL이 같은 서버에 있으면 그 몫을 남깁니다.
+- `-Xms`를 `-Xmx`와 같게 두면 처음부터 그 메모리를 잡아 두어, 쓰는 중에 메모리를 늘리고 줄이는 일이 없습니다.
+- `-XX:+UseCompactObjectHeaders`(Java 25)는 객체마다 붙는 머리 정보를 줄여 같은 일에 메모리를 덜 쓰고(보통 10~20%) 가비지 정리도 덜 합니다. 문제가 생기면 이 옵션만 빼면 됩니다.
+- `-XX:+ExitOnOutOfMemoryError`는 메모리가 모자라면 앱을 바로 끝내, 반쯤 멈춘 채로 남지 않고 `Restart=on-failure`로 다시 켜지게 합니다.
+- 가비지 정리 방식은 기본(G1)이 이 앱에 맞습니다. 다른 방식이나 스레드 수 옵션은 부하 테스트([scripts/loadtest/README.md](scripts/loadtest/README.md))로 차이를 잰 뒤에만 바꿉니다.
+- 재시작이 잦아 켜지는 시간이 중요하면 Spring Boot의 AOT 캐시(Java 25)로 기동을 줄일 수 있습니다([Spring Boot 문서](https://docs.spring.io/spring-boot/4.0.0/reference/packaging/aot-cache.html)). 버전을 올릴 때마다 캐시를 다시 만들어야 해서 기본 절차에는 넣지 않았습니다.
 - `EnvironmentFile`은 4.1의 systemd 규칙으로 읽습니다.
 - 비밀값(DB 비밀번호, OTP 키, SNS·메일 비밀번호)은 `/opt/javaboard/.env`에만 둡니다. 다음 곳에는 넣지 않습니다.
   - 서비스 파일의 `Environment=`: 서비스 파일은 누구나 읽을 수 있고, `systemctl show`로 일반 계정도 값을 봅니다.
