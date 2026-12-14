@@ -30,6 +30,7 @@
 - 신고(V17): `board_reports`, `boards.use_report`
 - 추천·비추천(V16): `article_votes`, `boards.use_recommend`·`use_disrecommend`·`show_votes_in_list`, `articles.recommend_count`·`disrecommend_count`
 - 스크랩(V38): `article_scraps`, `boards.use_scrap`
+- 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
 - 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
 - 팝업 공지(V41): `popups`, `popup_images`, `popup_daily_stats`

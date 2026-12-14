@@ -9,6 +9,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CommentForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
+import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingKind;
@@ -35,10 +36,12 @@ public class CommentService {
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
     private final PostingLimits limits;
+    private final ArticleRepository posts;
 
     public CommentService(ArticleCommentRepository comments, CommentQueryService query, ArticleQueryService articles,
                           UserRepository users, AuditRecorder auditRecorder, ApplicationEventPublisher events,
-                          PostingLimits limits) {
+                          PostingLimits limits, ArticleRepository posts) {
+        this.posts = posts;
         this.limits = limits;
         this.comments = comments;
         this.query = query;
@@ -71,6 +74,7 @@ public class CommentService {
         // On a 1:1 문의 board the question is seen only by its author and moderators already, so answers stay readable.
         comment.markSecret(board.getListScope() == ListScope.ALL && board.getSecretMode().secret(form.isSecret()));
         comment = comments.save(comment);
+        posts.addComments(board.getId(), articleId, 1);
         auditRecorder.recordBoardAction(AuditAction.COMMENT_CREATE, author, board.getId(), comment.getId(), detail(board, articleId)
                 + (comment.getParentId() == null ? "" : ", parent=" + comment.getParentId()));
         events.publishEvent(new CommentWrittenEvent(board.getId(), comment.getId(), board.getCode(), articleId,
@@ -112,6 +116,7 @@ public class CommentService {
         BoardAccess.require(own || permissions.manage(), "직접 쓴 댓글만 삭제할 수 있습니다.");
         events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(), own));
         boolean kept = comments.hasReplies(board.getId(), commentId);
+        posts.addComments(board.getId(), articleId, -1); // a parent removed below was deleted already: not counted
         if (kept) {
             comment.markDeleted();
         } else {

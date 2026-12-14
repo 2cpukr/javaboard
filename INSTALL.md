@@ -653,6 +653,7 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 
 - 이 문서의 변경 내역(`git log -p "$(cat ../javaboard-before-update.txt)"..HEAD -- INSTALL.md`)에서 새 환경변수나 설치 변경을 확인합니다.
 - 새 마이그레이션이 있으면 사용자가 적은 시간에 점검 시간을 잡습니다.
+  - 오래 걸리는 마이그레이션: V57(글마다 댓글 수를 한 번 세어 저장)은 글 30만 개·댓글 180만 개에서 약 1~1.5분 걸렸습니다(PostgreSQL 16). 그동안 기동이 멈춘 것처럼 보이니 로그를 보며 기다립니다.
 - 권장(리허설): 최근 백업을 다른 DB에 복원하고(8.7) 새 jar를 그 DB에 붙여 먼저 기동해 봅니다.
 
 ```bash

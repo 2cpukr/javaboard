@@ -1,7 +1,6 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
-import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
@@ -21,14 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * Reading comments: a post's comments in display order (each comment followed by its replies, oldest first) with
- * what the viewer may do on each, and comment counts for lists. Deleted comments that still have replies are shown
+ * what the viewer may do on each. Deleted comments that still have replies are shown
  * as "삭제된 댓글입니다." or left out as the board's {@link DeletedCommentDisplay} says; their replies stay either way.
  * A secret comment shows its text only to its author and moderators ({@link SecretAccess}).
  */
@@ -90,19 +88,6 @@ public class CommentQueryService {
             int size = pageSize.get();
             return (int) Math.max(1, (position + size - 1) / size);
         }).orElse(1);
-    }
-
-    /** Comments that are not deleted, per post; posts without any are left out. */
-    @Transactional(readOnly = true)
-    public Map<Long, Integer> counts(Collection<? extends ArticleHead> posts) {
-        var counts = new HashMap<Long, Integer>();
-        if (!posts.isEmpty()) {
-            var boardIds = posts.stream().map(post -> post.getBoard().getId()).collect(java.util.stream.Collectors.toSet());
-            for (var row : comments.countLive(boardIds, posts.stream().map(ArticleHead::getId).toList())) {
-                counts.put((Long) row[0], ((Number) row[1]).intValue());
-            }
-        }
-        return counts;
     }
 
     /** Of these posts, those someone other than their author commented on (1:1 문의: answered). */

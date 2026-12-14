@@ -1,0 +1,36 @@
+게시판의 게시글 목록 보여주는 것에서 게시글의 댓글 숫자도 같이 보여주고 있어?
+(답: 목록 한 쪽마다 그 쪽 글들의 댓글 수를 쿼리 한 번으로 센다. 글 표에 댓글 수 칸을 두면 이 쿼리가 없어진다. 결정 카드: "댓글 수 칸 추가 (추천)" 선택)
+
+사용자 결정:
+- 글 표(articles)에 댓글 수 칸을 더한다(새 마이그레이션). 목록에서 댓글을 세지 않는다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- V57 `articles.comment_count`(INTEGER, 기본 0, NOT NULL): 삭제되지 않은 댓글 수. 마이그레이션이 기존 글을 한 번 센다(댓글이 있는 글만 고침, 표준 SQL).
+- 댓글 쓰기 +1, 삭제 -1(답글 때문에 "삭제된 댓글입니다."로 남아도 -1, 같이 지워지는 부모는 이미 삭제 상태라 그대로). 글 복사·이동은 복사한 댓글과 안내 댓글을 다 넣은 뒤 한 번 센다(`ArticleRepository.addComments`, `recountComments`, JPQL 갱신이라 동시에 댓글을 써도 맞음).
+- Article.commentCount는 `updatable = false`(엔티티 저장이 옛 값으로 덮지 않음, 갱신 쿼리로만 바뀜), H2용 `@ColumnDefault("0")`.
+- 게시판 목록·공지·검색, 홈 최신글, 마이페이지 내 글·스크랩, 사이트 검색은 저장된 값을 쓴다. `CommentQueryService.counts`·`ArticleCommentRepository.countLive`는 쓰는 곳이 없어 지웠다(목록 한 쪽마다 댓글 세는 쿼리 1개 줄어듦).
+- 측정: 로컬 PostgreSQL(글 30만, 댓글 180만)에서 V57 실행 약 87초(그룹 조인 UPDATE도 67초로 큰 차이 없음: 글 행을 모두 다시 쓰고 색인을 고치는 시간). INSTALL 10.1에 점검 시간 안내 추가.
+
+재사용한 공통 코드: ArticleHead(PR 47), BoardWebTest.
+새로 분리한 공통 코드: 없음.
+
+변경 파일
+- src/main/resources/db/migration/V57__Article_comment_count.sql(새)
+- src/main/java/com/javaboard/domain/board/Article.java, ArticleHead.java, ArticleSummary.java
+- src/main/java/com/javaboard/repository/board/ArticleRepository.java, ArticleCommentRepository.java
+- src/main/java/com/javaboard/service/board/CommentService.java, ArticleCopyService.java, ArticleQueryService.java, CommentQueryService.java, MyBoardActivityService.java
+- src/main/java/com/javaboard/service/search/SiteSearchService.java
+- src/test/java/com/javaboard/controller/board/CommentCountTest.java(새)
+- INSTALL.md, docs/FEATURES.md, docs/DB_DESIGN.md, docs/prompts/README.md
+
+테스트
+- CommentCountTest 2 PASS(쓰기·삭제·답글 있는 댓글 삭제·복사)
+- 게시판·댓글·복사·홈·앱·마이페이지·사이트 검색·ListColumnsTest·FlywayMigrationTest 관련 205개 중 실패 1(CommentCountTest 내용 중복) → 고친 뒤 PASS
+- PostgresFlywayMigrationTest 13 PASS(실제 PostgreSQL 16)
+- 전체 테스트 792개(opt-in SKIP 69 포함) 실패 0
+- Java 25가 없어 임시로 21 + --enable-preview로 실행
+
+남은 일·확인하지 못한 것
+- DB를 직접 고쳐 댓글을 지우면 수가 어긋난다(다시 세려면 V57의 UPDATE 문을 다시 실행).

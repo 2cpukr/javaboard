@@ -57,11 +57,6 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.author.id = :authorId")
     boolean hasCommented(Long boardId, Long articleId, Long authorId);
 
-    /** Comments that are not deleted, per post (of the boards given): rows of [article id, count]. */
-    @Query("select c.article.id, count(c) from ArticleComment c where c.boardId in :boardIds "
-            + "and c.article.id in :articleIds and c.deleted = false group by c.article.id")
-    List<Object[]> countLive(Collection<Long> boardIds, Collection<Long> articleIds);
-
     /** Of these posts, those with a comment (not deleted) by someone other than the post's author: answered. */
     @Query("select distinct c.article.id from ArticleComment c where c.boardId = :boardId "
             + "and c.article.id in :articleIds and c.deleted = false "
