@@ -7,7 +7,7 @@
 <body>
 <!--/* The member's own posts or comments or their scraps (MyBoardActivity), newest first, with tabs per board. kind:
        articles, comments or scraps. A comment shows its text (escaped) under its post's title and links to it on the
-       post; a scrap has a delete button. */-->
+       post; a scrap has a delete button, and scraps can be searched by title (?q=). */-->
 <main id="content" class="space-y-4"
       th:with="base=|/my/${kind}|, heading=${kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="activity-title">
@@ -28,6 +28,17 @@
                    th:classappend="${kind == 'scraps'} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">스크랩</a>
             </nav>
         </header>
+        <!--/* Scraps: title search (every word in the title), kept on the board tabs, page links and after a delete. */-->
+        <form th:if="${kind == 'scraps'}" th:action="@{/my/scraps}" method="get" role="search"
+              class="scrap-search flex gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
+            <input th:if="${activity.filter().board() != null}" type="hidden" name="board" th:value="${activity.filter().board()}">
+            <label for="scrap-q" class="sr-only">스크랩한 글 제목 검색</label>
+            <input id="scrap-q" name="q" type="search" maxlength="50" th:value="${activity.filter().q()}" placeholder="제목 검색"
+                   class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            <button type="submit" class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">검색</button>
+            <a th:if="${activity.filter().searching()}" th:href="@{/my/scraps(board=${activity.filter().board()})}"
+               class="scrap-search-clear inline-flex shrink-0 items-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">지우기</a>
+        </form>
         <th:block th:if="${activity.total() > 0}">
             <nav th:replace="~{fragments/board :: boardTabs(${base}, ${activity.filter()}, ${activity.total()}, ${activity.tabs()}, '게시판별')}"></nav>
         </th:block>
@@ -49,14 +60,15 @@
                     </th:block>
                 </p>
                 </div>
-                <form th:if="${row.scrapId() != null}" th:action="@{/my/scraps/{id}/delete(id=${row.scrapId()},board=${activity.filter().board()},page=${activity.navigation().current()})}"
+                <form th:if="${row.scrapId() != null}" th:action="@{/my/scraps/{id}/delete(id=${row.scrapId()},board=${activity.filter().board()},q=${activity.filter().searching()} ? ${activity.filter().q()} : null,page=${activity.navigation().current()})}"
                       method="post" class="shrink-0">
                     <button type="submit" class="scrap-delete inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-rose-700 hover:bg-rose-50"
                             th:aria-label="|${row.title()} 스크랩 삭제|">삭제</button>
                 </form>
             </li>
             <li th:if="${activity.rows().isEmpty()}" class="activity-empty px-5 py-14 text-center text-sm text-slate-500"
-                th:text="${kind == 'articles' ? '쓴 글이 없습니다.' : (kind == 'comments' ? '쓴 댓글이 없습니다.' : '스크랩한 글이 없습니다.')}">쓴 글이 없습니다.</li>
+                th:text="${activity.filter().searching()} ? |제목에 '${activity.filter().q()}'이(가) 들어간 스크랩이 없습니다.|
+                    : (${kind == 'articles'} ? '쓴 글이 없습니다.' : (${kind == 'comments'} ? '쓴 댓글이 없습니다.' : '스크랩한 글이 없습니다.'))">쓴 글이 없습니다.</li>
         </ol>
         <div class="border-t border-slate-200 px-4 py-3">
             <nav th:replace="~{fragments/board :: pagination(${activity.navigation()}, ${base}, ${activity.filter()})}"></nav>

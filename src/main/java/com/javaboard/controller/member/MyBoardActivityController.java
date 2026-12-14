@@ -14,8 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * The member's own posts ({@code /my/articles}), comments ({@code /my/comments}) and scraps ({@code /my/scraps},
- * each with a delete button), members only like the rest of {@code /my/**}; {@code templates/my/activity.html},
- * filtered by {@code board}.
+ * each with a delete button, searched by title with {@code q}), members only like the rest of {@code /my/**};
+ * {@code templates/my/activity.html}, filtered by {@code board}.
  */
 @SitePage
 public class MyBoardActivityController {
@@ -41,17 +41,18 @@ public class MyBoardActivityController {
     }
 
     @GetMapping("/my/scraps")
-    public String scraps(@RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page,
-                         Authentication authentication, Model model) {
-        return show(model, "scraps", activity.scraps(authentication, userId(authentication), board, page));
+    public String scraps(@RequestParam(required = false) Long board, @RequestParam(required = false) String q,
+                         @RequestParam(defaultValue = "1") int page, Authentication authentication, Model model) {
+        return show(model, "scraps", activity.scraps(authentication, userId(authentication), board, q, page));
     }
 
-    /** Deletes one scrap and goes back to the same board tab and page (the page is clamped if it emptied). */
+    /** Deletes one scrap and goes back to the same board tab, search and page (the page is clamped if it emptied). */
     @PostMapping("/my/scraps/{id}/delete")
     public String deleteScrap(@PathVariable Long id, @RequestParam(required = false) Long board,
-                              @RequestParam(defaultValue = "1") int page, Authentication authentication) {
+                              @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page,
+                              Authentication authentication) {
         scraps.remove(id, userId(authentication));
-        return "redirect:/my/scraps" + new MyBoardActivity.Filter(board).link(page);
+        return "redirect:/my/scraps" + new MyBoardActivity.Filter(board, q).link(page);
     }
 
     private static Long userId(Authentication authentication) {

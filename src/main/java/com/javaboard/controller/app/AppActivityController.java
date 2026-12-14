@@ -61,10 +61,12 @@ public class AppActivityController {
     }
 
     @GetMapping("/scraps")
-    @Operation(summary = "스크랩 목록")
-    public AppActivityPage scraps(@RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page,
+    @Operation(summary = "스크랩 목록", description = "board: 게시판 id(없으면 전체), q: 글 제목 검색(띄어 쓴 낱말이 모두 든 제목, "
+            + "50자까지; 게시판별 수도 검색 결과 기준)")
+    public AppActivityPage scraps(@RequestParam(required = false) Long board, @RequestParam(required = false) String q,
+                                  @RequestParam(defaultValue = "1") int page,
                                   @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return AppActivityPage.of(activity.scraps(authentication, principal.getUserId(), board, page));
+        return AppActivityPage.of(activity.scraps(authentication, principal.getUserId(), board, q, page));
     }
 
     @DeleteMapping("/scraps/{scrapId}")
