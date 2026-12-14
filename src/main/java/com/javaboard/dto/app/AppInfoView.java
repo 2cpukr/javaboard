@@ -25,5 +25,7 @@ public record AppInfoView(
         @Schema(description = "개인정보처리방침 웹 주소(사이트 기준 경로)", example = "/policies/privacy") String privacyUrl,
         @Schema(description = "쓸 수 있는 SNS(로그인·가입 화면 위쪽 버튼), 없으면 빈 목록") List<AppSocialProviderView> socialProviders,
         @Schema(description = "SNS 로그인을 마친 브라우저가 여는 앱 주소", example = "javaboard://auth") String signInCallback,
-        @Schema(description = "아이디·비밀번호 찾기를 쓸 수 있음(메일 설정됨)") boolean accountRecovery) {
+        @Schema(description = "아이디·비밀번호 찾기를 쓸 수 있음(메일 설정됨)") boolean accountRecovery,
+        @Schema(description = "글 본문(content) 최대 글자 수(사이트 설정 article.max_content_length)", example = "20000")
+        int maxContentLength) {
 }
