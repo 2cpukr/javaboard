@@ -1,5 +1,6 @@
 package com.javaboard.service.editor.parts;
 
+import com.javaboard.service.attachment.AttachmentStore;
 import com.javaboard.service.editor.DocumentCheck;
 import com.javaboard.service.editor.DocumentNode;
 import com.javaboard.service.editor.EditorFeature;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -71,8 +74,17 @@ public class ImageNode implements DocumentNode {
     @Override
     public void render(JsonNode attrs, Html html, Runnable children, RenderContext context) {
         var alt = attrs.get("alt");
-        context.image(attrs.get("id").asLong()).ifPresent(image -> html.open("img", "src", image.url(),
-                "alt", alt == null ? "" : alt.stringValue(), "width", String.valueOf(image.width()),
-                "height", String.valueOf(image.height()), "loading", "lazy", "decoding", "async"));
+        context.image(attrs.get("id").asLong()).ifPresent(image -> {
+            var width = String.valueOf(image.width());
+            var attributes = new ArrayList<>(List.of("src", image.url()));
+            if (image.width() > AttachmentStore.SMALL_WIDTH) {
+                // Small screens may take the small copy.
+                attributes.addAll(List.of("srcset", image.url() + "?size=small " + AttachmentStore.SMALL_WIDTH + "w, "
+                        + image.url() + " " + width + "w", "sizes", "(max-width: " + width + "px) 100vw, " + width + "px"));
+            }
+            attributes.addAll(List.of("alt", alt == null ? "" : alt.stringValue(), "width", width,
+                    "height", String.valueOf(image.height()), "loading", "lazy", "decoding", "async"));
+            html.open("img", attributes.toArray(String[]::new));
+        });
     }
 }

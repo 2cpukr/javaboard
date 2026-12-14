@@ -248,6 +248,28 @@ class AttachmentTest extends BoardWebTest {
     }
 
     @Test
+    void aLargePictureGetsAWebpCopyAndASmallOneForSmallScreens() throws Exception {
+        long article = postWith(images, "큰 사진", List.of(new Part("files", "큰.png", "image/png", png(1000, 500))));
+        long fileId = fileIds(article).get(0);
+        var reader = member("att-writer");
+        var base = post(images, article) + "/files/" + fileId + "/image";
+        var shown = fetch(reader, base);
+        assertThat(shown.headers().firstValue(HttpHeaders.CONTENT_TYPE)).hasValue("image/webp");
+        assertThat(ImageIO.read(new ByteArrayInputStream(shown.body())).getWidth()).isEqualTo(800);
+        var small = fetch(reader, base + "?size=small");
+        assertThat(small.headers().firstValue(HttpHeaders.CONTENT_TYPE)).hasValue("image/webp");
+        assertThat(ImageIO.read(new ByteArrayInputStream(small.body())).getWidth()).isEqualTo(400);
+        assertThat(small.body().length).isLessThan(shown.body().length);
+        assertThat(page(reader, post(images, article))).contains("srcset=\"" + base + "?size=small 400w, " + base + " 800w\"");
+
+        // Both copies sit beside the file.
+        var stored = jdbcTemplate.queryForObject("SELECT stored_name FROM article_attachments WHERE id = ?", String.class, fileId);
+        var folder = uploadDir.resolve(stored.substring(0, 2));
+        assertThat(folder.resolve(stored + "-s")).exists();
+        assertThat(folder.resolve(stored + "-t")).exists();
+    }
+
+    @Test
     void eachBoardsRulesRefuseFilesAndKeepTheForm() throws Exception {
         var writer = member("att-writer");
         var tooMany = writeWith(writer, files, "너무 많음", List.of(text("a.txt", "a"), text("b.txt", "b"),
@@ -277,7 +299,7 @@ class AttachmentTest extends BoardWebTest {
             var names = jdbcTemplate.queryForList("SELECT stored_name FROM article_attachments UNION ALL "
                     + "SELECT stored_name FROM editor_images", String.class);
             assertThat(stored.filter(Files::isDirectory).flatMap(AttachmentTest::list)
-                    .map(path -> path.getFileName().toString().replace("-t", ""))).allMatch(names::contains);
+                    .map(path -> path.getFileName().toString().replaceAll("-[ts]$", ""))).allMatch(names::contains);
         }
 
         // A small image on an images-only board: shown above the text at its own size, no original view.

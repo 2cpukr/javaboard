@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,6 +30,8 @@ public class AttachmentController {
 
     /** The member app's prefix: the same files, signed in with the app's token. */
     public static final String APP = "/api/v1";
+    /** {@code ?size=small}: the small copy of a picture (picture lists, small screens). */
+    public static final String SMALL = "small";
 
     private final BoardAccess access;
     private final AttachmentFileService files;
@@ -40,10 +43,12 @@ public class AttachmentController {
 
     @GetMapping({"/boards/{code}/{id}/files/{fileId}/image", APP + "/boards/{code}/{id}/files/{fileId}/image"})
     public ResponseEntity<Resource> image(@PathVariable String code, @PathVariable Long id, @PathVariable Long fileId,
+                                          @RequestParam(required = false) String size,
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication, HttpServletRequest request) {
         var board = access.open(code);
-        var file = files.image(board, id, fileId, access.permissions(authentication, board), requester(principal, request));
+        var file = files.image(board, id, fileId, SMALL.equals(size), access.permissions(authentication, board),
+                requester(principal, request));
         return FileResponses.shown(file);
     }
 

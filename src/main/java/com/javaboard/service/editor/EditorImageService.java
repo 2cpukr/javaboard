@@ -111,7 +111,8 @@ public class EditorImageService {
      * administrator or a board manager), a loose one only to its uploader.
      */
     @Transactional(readOnly = true)
-    public FileToSend send(Board board, Long imageId, Long viewerId, boolean moderator, BoardPermissions permissions) {
+    public FileToSend send(Board board, Long imageId, boolean small, Long viewerId, boolean moderator,
+                           BoardPermissions permissions) {
         var image = images.findById(imageId).filter(found -> found.getBoardId().equals(board.getId()))
                 .orElseThrow(EditorImageService::missing);
         if (image.getArticleId() == null) {
@@ -124,8 +125,8 @@ public class EditorImageService {
             var article = articles.findOnBoard(board.getId(), image.getArticleId()).orElseThrow(EditorImageService::missing);
             secretReaders.require(board, article, viewerId, moderator);
         }
-        var name = image.getThumbnailName() == null ? image.getStoredName() : image.getThumbnailName();
-        var path = store.find(name).orElseThrow(EditorImageService::missing);
+        var path = (small ? store.findSmall(image.getStoredName(), image.getThumbnailName())
+                : store.findShown(image.getStoredName(), image.getThumbnailName())).orElseThrow(EditorImageService::missing);
         try {
             var type = AttachmentStore.imageType(path).orElseThrow(EditorImageService::missing);
             return new FileToSend(path, "image-" + image.getId() + "." + type.extension(), type.mediaType());

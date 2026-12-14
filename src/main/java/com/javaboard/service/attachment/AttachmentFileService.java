@@ -47,14 +47,18 @@ public class AttachmentFileService {
         this.downloadLog = downloadLog;
     }
 
-    /** The picture shown in the post: READ only, not recorded. Opening it opens the post ({@link ArticleReading}). */
+    /**
+     * The picture shown in the post ({@code small}: the {@value AttachmentStore#SMALL_WIDTH}-pixel copy for picture lists
+     * and small screens): READ only, not recorded. Opening it opens the post ({@link ArticleReading}).
+     */
     @Transactional
-    public FileToSend image(Board board, Long articleId, Long fileId, BoardPermissions permissions, Requester requester) {
+    public FileToSend image(Board board, Long articleId, Long fileId, boolean small, BoardPermissions permissions,
+                            Requester requester) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         var file = image(attachment(board, articleId, fileId));
         open(board, articleId, permissions, requester);
-        var shown = file.getThumbnailName() != null ? store.find(file.getThumbnailName()) : Optional.<Path>empty();
-        var path = shown.or(() -> store.find(file.getStoredName())).orElseThrow(AttachmentFileService::missing);
+        var path = (small ? store.findSmall(file.getStoredName(), file.getThumbnailName())
+                : store.findShown(file.getStoredName(), file.getThumbnailName())).orElseThrow(AttachmentFileService::missing);
         return new FileToSend(path, file.getOriginalName(), mediaType(path, file));
     }
 

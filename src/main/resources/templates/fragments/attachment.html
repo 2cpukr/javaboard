@@ -2,10 +2,13 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A post's images (PostAttachments.images) above or below its text, at most the board's width (the server sends the
-       smaller copy of wider images); "원본 보기" when the board offers it. Sizes are width/height attributes, not styles (CSP). */-->
+       smaller copy of wider images; small screens may take the 400px copy, ?size=small); "원본 보기" when the board
+       offers it. Sizes are width/height attributes, not styles (CSP). */-->
 <div th:fragment="images(attachments)" class="attachment-images space-y-3 px-4 pt-6 sm:px-6">
     <figure th:each="image : ${attachments.images()}" class="attachment-image">
         <img th:src="@{${image.imageUrl()}}" th:alt="${image.name()}" th:width="${image.displayWidth()}"
+             th:srcset="${image.displayWidth() != null and image.displayWidth() > 400} ? |@{${image.imageUrl()}(size='small')} 400w, @{${image.imageUrl()}} ${image.displayWidth()}w|"
+             th:sizes="${image.displayWidth() != null and image.displayWidth() > 400} ? |(max-width: ${image.displayWidth()}px) 100vw, ${image.displayWidth()}px|"
              th:height="${image.displayHeight()}" loading="lazy" decoding="async"
              class="block h-auto max-w-full rounded-lg ring-1 ring-slate-200">
         <figcaption th:if="${image.originalUrl() != null}" class="mt-1 text-xs">

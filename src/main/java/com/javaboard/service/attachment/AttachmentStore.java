@@ -12,7 +12,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -29,7 +31,9 @@ import java.util.regex.Pattern;
  * Attachment files on the server's disk ({@code javaboard.attachment.upload-dir}, never under the web folders, so no
  * URL reaches them; only the application sends them after checking permissions). Each file gets a random name without
  * extension in a folder named by its first two characters. Images are recognized by their content ({@link ImageType});
- * those wider than the board's width get a smaller copy ({@code <name>-t}, JPEG, or PNG when transparent). PNG, JPEG
+ * those wider than the board's width get a smaller copy ({@code <name>-t}), and those wider than {@value #SMALL_WIDTH}
+ * pixels a small one ({@code <name>-s}) for picture lists and small screens. Copies are WebP (lossy, transparency kept)
+ * where the WebP writer runs, otherwise JPEG, or PNG when transparent. PNG, JPEG
  * and GIF are decoded at about twice the copy's width while reading ({@link ImageReaders#readScaled}), so even a very
  * large photo takes little memory (at most {@value #MAX_PIXELS} pixels, so a tiny file cannot make the server work on
  * an enormous picture); WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
@@ -39,12 +43,17 @@ import java.util.regex.Pattern;
 public class AttachmentStore {
 
     static final long MAX_PIXELS = 250_000_000L;
+    /** The width of the small copy (picture cards, phones). */
+    public static final int SMALL_WIDTH = 400;
+    private static final float WEBP_QUALITY = 0.8f;
     static final long MAX_WEBP_PIXELS = 16_000_000L;
-    private static final Pattern STORED_NAME = Pattern.compile("^[0-9a-f]{32}(-t)?$");
+    private static final Pattern STORED_NAME = Pattern.compile("^[0-9a-f]{32}(-[ts])?$");
     private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
 
     private final Path directory;
     private final ThumbnailSlots slots;
+    /** Whether copies are written as WebP (false once the WebP writer failed to load on this server). */
+    private volatile boolean webp;
 
     public AttachmentStore(@Value("${javaboard.attachment.upload-dir:./data/attachments}") Path directory,
                            ThumbnailSlots slots) {
@@ -52,6 +61,7 @@ public class AttachmentStore {
         this.slots = slots;
         // Image readers in the application's own jars (WebP) are found only once Java looks for them there.
         ImageIO.scanForPlugins();
+        this.webp = ImageIO.getImageWritersByFormatName("webp").hasNext();
     }
 
     /** The image type of an upload, by its content; empty for anything else. */
@@ -76,8 +86,8 @@ public class AttachmentStore {
             PhotoLocation.strip(target, type);
             Dimension size = type == null ? null : ImageDimensions.of(target).orElse(null);
             String thumbnail = null;
-            if (size != null && size.width > maxWidth && copiable(type, size.width, size.height)) {
-                thumbnail = thumbnail(target, name + "-t", maxWidth, size);
+            if (size != null && size.width > Math.min(maxWidth, SMALL_WIDTH) && copiable(type, size.width, size.height)) {
+                thumbnail = slots.run(() -> makeCopies(target, name, maxWidth, size)).orElse(null);
             }
             return new StoredFile(name, originalName, Files.size(target), type,
                     size == null ? null : size.width, size == null ? null : size.height, thumbnail);
@@ -112,8 +122,8 @@ public class AttachmentStore {
         if (source.isEmpty()) {
             return new ThumbnailSlots.Attempt<>(true, null);
         }
-        var name = file.storedName() + "-t";
-        return slots.tryRun(() -> makeThumbnail(source.get(), name, maxWidth, new Dimension(file.width(), file.height())));
+        return slots.tryRun(() -> makeCopies(source.get(), file.storedName(), maxWidth,
+                new Dimension(file.width(), file.height())));
     }
 
     /** Where a stored file is; empty for a name the store never gives or a missing file. */
@@ -136,13 +146,20 @@ public class AttachmentStore {
             return Optional.empty();
         }
         var name = copy(source.get());
+        var small = find(small(file.storedName()));
+        if (small.isPresent()) {
+            copy(small.get(), small(name));
+        }
         var thumbnail = file.thumbnailName() == null ? Optional.<Path>empty() : find(file.thumbnailName());
         return Optional.of(new StoredFile(name, file.originalName(), file.size(), file.imageType(), file.width(),
                 file.height(), thumbnail.isEmpty() ? null : copy(thumbnail.get())));
     }
 
     private String copy(Path source) throws IOException {
-        var name = LocalFiles.randomName();
+        return copy(source, LocalFiles.randomName());
+    }
+
+    private String copy(Path source, String name) throws IOException {
         var target = path(name);
         Files.createDirectories(target.getParent());
         Files.copy(source, target);
@@ -150,9 +167,28 @@ public class AttachmentStore {
         return name;
     }
 
-    /** The paths of a file and its smaller copy, for deleting them. */
+    /** The paths of a file and its copies, for deleting them. */
     public Path[] paths(String storedName, String thumbnailName) {
-        return thumbnailName == null ? new Path[] {path(storedName)} : new Path[] {path(storedName), path(thumbnailName)};
+        var small = path(small(storedName));
+        return thumbnailName == null ? new Path[] {path(storedName), small}
+                : new Path[] {path(storedName), path(thumbnailName), small};
+    }
+
+    /**
+     * The picture to show at {@value #SMALL_WIDTH} pixels: the small copy, else the board-width copy, else the file
+     * (pictures uploaded before small copies, or not wider).
+     */
+    public Optional<Path> findSmall(String storedName, String thumbnailName) {
+        return find(small(storedName)).or(() -> find(thumbnailName)).or(() -> find(storedName));
+    }
+
+    /** The picture to show at the board's width: the smaller copy, else the file. */
+    public Optional<Path> findShown(String storedName, String thumbnailName) {
+        return find(thumbnailName).or(() -> find(storedName));
+    }
+
+    private static String small(String storedName) {
+        return storedName + "-s";
     }
 
     /** The image type a stored file starts with (smaller copies are JPEG or PNG). */
@@ -167,37 +203,79 @@ public class AttachmentStore {
     }
 
     /**
-     * Writes a copy {@code width} pixels wide; null when the picture cannot be decoded or no slot freed in time (it is
-     * then shown as it is).
+     * Writes the copies of a picture from one decoding: {@code <name>-t} at {@code width} when wider, and {@code
+     * <name>-s} at {@value #SMALL_WIDTH} when wider than that and the board's width. Returns the {@code -t} name, or
+     * null when it was not needed or failed (a picture that cannot be decoded is shown as it is).
      */
-    private String thumbnail(Path source, String name, int width, Dimension size) {
-        var made = slots.run(() -> makeThumbnail(source, name, width, size));
-        if (made.isEmpty()) {
-            log.debug("No smaller copy of an image: it could not be decoded or the server was busy");
-        }
-        return made.orElse(null);
-    }
-
-    private String makeThumbnail(Path source, String name, int width, Dimension size) {
+    private String makeCopies(Path source, String name, int width, Dimension size) {
+        String thumbnail = null;
         try {
-            BufferedImage image = ImageReaders.readScaled(source, width).orElse(null);
+            int decodeWidth = Math.min(size.width, Math.max(width, SMALL_WIDTH));
+            BufferedImage image = ImageReaders.readScaled(source, decodeWidth).orElse(null);
             if (image == null) {
+                log.debug("No smaller copy of an image: it could not be decoded");
                 return null;
             }
             boolean transparent = image.getColorModel().hasAlpha();
-            int height = Math.max(1, (int) Math.round((double) size.height * width / size.width));
-            var scaled = scale(image, width, height, transparent);
-            var target = path(name);
-            if (!ImageIO.write(scaled, transparent ? "png" : "jpg", target.toFile())) {
-                LocalFiles.delete(target);
-                return null;
+            if (size.width > width) {
+                thumbnail = writeCopy(image, name + "-t", width, size, transparent);
             }
-            return name;
+            if (size.width > SMALL_WIDTH && width > SMALL_WIDTH) {
+                writeCopy(image, small(name), SMALL_WIDTH, size, transparent);
+            }
+            return thumbnail;
         } catch (IOException | RuntimeException e) {
             log.warn("Could not make a smaller copy of an image: {}", e.toString());
-            LocalFiles.delete(path(name));
+            LocalFiles.delete(path(name + "-t"), path(small(name)));
             return null;
         }
+    }
+
+    private String writeCopy(BufferedImage image, String name, int width, Dimension size, boolean transparent)
+            throws IOException {
+        int height = Math.max(1, (int) Math.round((double) size.height * width / size.width));
+        var scaled = scale(image, width, height, transparent);
+        var target = path(name);
+        if (!(webp && writeWebp(scaled, target)) && !ImageIO.write(scaled, transparent ? "png" : "jpg", target.toFile())) {
+            LocalFiles.delete(target);
+            throw new IOException("No image writer for the copy");
+        }
+        return name;
+    }
+
+    /** Writes a lossy WebP copy; false (and JPEG/PNG from then on) when the WebP writer cannot run here. */
+    private boolean writeWebp(BufferedImage image, Path target) throws IOException {
+        var writers = ImageIO.getImageWritersByFormatName("webp");
+        if (!writers.hasNext()) {
+            webp = false;
+            return false;
+        }
+        var writer = writers.next();
+        try (var out = ImageIO.createImageOutputStream(target.toFile())) {
+            var param = writer.getDefaultWriteParam();
+            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionType(lossy(param.getCompressionTypes()));
+            param.setCompressionQuality(WEBP_QUALITY);
+            writer.setOutput(out);
+            writer.write(null, new IIOImage(image, null, null), param);
+            return true;
+        } catch (LinkageError e) {
+            log.warn("The WebP writer cannot run on this server; copies are JPEG or PNG: {}", e.toString());
+            webp = false;
+            LocalFiles.delete(target);
+            return false;
+        } finally {
+            writer.dispose();
+        }
+    }
+
+    private static String lossy(String[] types) {
+        for (var type : types) {
+            if (type.toLowerCase(java.util.Locale.ROOT).contains("lossy")) {
+                return type;
+            }
+        }
+        return types[0];
     }
 
     /** Halves the picture until close to the width, then draws it at the size, for a smooth result. */
