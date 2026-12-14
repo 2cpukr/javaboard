@@ -11,7 +11,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 1. [준비물](#1-준비물)
 2. [소스 받기](#2-소스-받기)
-3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, 두 글자 검색 빠르게 pg_bigm)
+3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, 두 글자 검색 빠르게 pg_bigm, PostgreSQL 권장 설정)
 4. [환경 설정 (`.env`)](#4-환경-설정-env) (값 작성 규칙, 업로드 파일이 저장되는 곳)
 5. [실행해 보기](#5-실행해-보기-개발확인용)
 6. [첫 관리자 만들기](#6-첫-관리자-만들기)
@@ -163,6 +163,41 @@ history -c && history -w
    글이 많으면 몇 분 걸리고(글 30만·댓글 180만에 약 1분 반) 그동안 글쓰기가 기다리므로 접속이 적을 때 합니다. 다시 실행해도 됩니다.
 
 pg_bigm이 없으면 V56은 아무것도 바꾸지 않고, 검색은 지금처럼(`pg_trgm`) 동작합니다.
+
+### 3.3 PostgreSQL 설정 (권장)
+
+PostgreSQL 기본 설정은 아주 작은 서버에 맞춰져 있어, 메모리가 있어도 거의 쓰지 않습니다. 아래는 **DB 전용 메모리 4GB**(앱과 같은 서버면 서버 메모리에서 앱의 `-Xmx`를 뺀 몫) 기준 시작값입니다. 메모리가 다르면 괄호 안 비율로 바꿉니다.
+
+```bash
+sudo -u postgres psql <<'SQL'
+-- 메모리
+ALTER SYSTEM SET shared_buffers = '1GB';            -- DB 몫의 25%. 바꾸면 재시작 필요
+ALTER SYSTEM SET effective_cache_size = '3GB';      -- DB 몫의 75%(운영체제 캐시 포함, 계획 세울 때만 씀)
+ALTER SYSTEM SET work_mem = '16MB';                 -- 정렬·해시 하나마다. 연결 수 × 몇 개만큼 쓸 수 있어 크게 잡지 않음
+ALTER SYSTEM SET maintenance_work_mem = '256MB';    -- 색인 만들기, VACUUM
+-- 연결: 앱 서버 수 × JAVABOARD_DB_POOL_SIZE(기본 10) + 관리·백업 여유
+ALTER SYSTEM SET max_connections = 50;              -- 바꾸면 재시작 필요
+-- SSD 디스크
+ALTER SYSTEM SET random_page_cost = 1.1;
+ALTER SYSTEM SET effective_io_concurrency = 200;
+-- 쓰기(WAL): 체크포인트를 고르게
+ALTER SYSTEM SET checkpoint_completion_target = 0.9;
+ALTER SYSTEM SET max_wal_size = '2GB';
+-- 자동 정리(autovacuum): 조회수·댓글 수처럼 자주 고치는 표가 커지기 전에 자주 정리
+ALTER SYSTEM SET autovacuum_vacuum_scale_factor = 0.05;    -- 기본 0.2(행의 20%가 바뀌어야 정리)
+ALTER SYSTEM SET autovacuum_analyze_scale_factor = 0.02;   -- 기본 0.1, 통계를 자주 새로
+ALTER SYSTEM SET autovacuum_vacuum_cost_limit = 1000;      -- 기본 200(-1), 한 번에 더 많이 정리
+-- 느린 쿼리 기록: 1초 넘는 쿼리를 로그에
+ALTER SYSTEM SET log_min_duration_statement = '1s';
+SQL
+sudo systemctl restart postgresql
+```
+
+- 확인: `sudo -u postgres psql -c "SHOW shared_buffers;"`. 바꾼 값은 `postgresql.auto.conf`에 남고, 되돌리려면 `ALTER SYSTEM RESET <이름>;` 뒤 다시 읽거나 재시작합니다.
+- 메모리가 2GB면 `shared_buffers` 512MB·`effective_cache_size` 1.5GB, 8GB면 2GB·6GB처럼 비율대로 바꿉니다. `work_mem`은 메모리를 늘려도 32MB 정도까지만 올립니다.
+- HDD면 `random_page_cost`·`effective_io_concurrency`는 기본값(4, 1)으로 둡니다.
+- 클라우드 DB(AWS RDS 등)는 `ALTER SYSTEM` 대신 파라미터 그룹에서 같은 이름으로 바꿉니다.
+- 이 값은 출발점입니다. 실제 부하에서 [scripts/loadtest](scripts/loadtest/README.md)와 느린 쿼리 로그를 보며 고칩니다. 로그는 `journalctl -u postgresql` 또는 `/var/log/postgresql/`에 있습니다.
 
 ## 4. 환경 설정 (`.env`)
 
