@@ -1,5 +1,7 @@
 package com.javaboard.service.policy;
 
+import com.javaboard.service.footer.FooterLink;
+import com.javaboard.service.footer.FooterLinkSource;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
@@ -18,7 +20,7 @@ import java.util.Optional;
  * its field in {@code PolicyConsentForm}).
  */
 @Component("policyDocuments")
-public class PolicyDocuments implements SiteSettingDefinitions {
+public class PolicyDocuments implements SiteSettingDefinitions, FooterLinkSource {
 
     /** The longest text a document may have, in characters. */
     public static final int MAX_LENGTH = 30_000;
@@ -47,6 +49,15 @@ public class PolicyDocuments implements SiteSettingDefinitions {
     /** The documents linked in the site footer. */
     public List<PolicyDocument> footer() {
         return DOCUMENTS.stream().filter(PolicyDocument::inFooter).toList();
+    }
+
+    /** The footer documents as site footer links, first and in their order. */
+    @Override
+    public List<FooterLink> footerLinks() {
+        var documents = footer();
+        return java.util.stream.IntStream.range(0, documents.size()).mapToObj(index -> new FooterLink(
+                documents.get(index).title(), "/policies/" + documents.get(index).id(), documents.get(index).emphasized(),
+                index)).toList();
     }
 
     /** The optional agreements, whether switched on or not. */

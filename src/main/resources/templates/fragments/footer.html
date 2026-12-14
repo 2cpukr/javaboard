@@ -2,15 +2,15 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The site footer. Times use the service time zone (site.time_zone), never the server's. Server details (host
-       names, versions) are not shown: they help attackers more than visitors. The policy links (terms, privacy) come
-       from PolicyDocuments (an emphasized one, the privacy policy, in bold). */-->
+       names, versions) are not shown: they help attackers more than visitors. The links come from every
+       FooterLinkSource (SiteFooter): the policy documents (terms, privacy in bold), the point policy while points are on. */-->
 <footer th:fragment="footer" id="site-footer" class="border-t border-slate-200 bg-white">
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between">
         <ul class="flex flex-wrap gap-x-4 gap-y-1">
-            <li th:each="document : ${@policyDocuments.footer()}">
-                <a th:href="@{/policies/{id}(id=${document.id()})}" th:text="${document.title()}"
+            <li th:each="link : ${@siteFooter.links()}">
+                <a th:href="@{${link.href()}}" th:text="${link.title()}"
                    class="hover:text-slate-800 hover:underline"
-                   th:classappend="${document.emphasized()} ? 'font-semibold text-slate-600'">이용약관</a>
+                   th:classappend="${link.emphasized()} ? 'font-semibold text-slate-600'">이용약관</a>
             </li>
         </ul>
         <p id="site-time">서비스 시간대 <span th:text="${serviceTimeZone}">Asia/Seoul</span> · 현재 <span th:text="${serviceNow}">2026-01-01 00:00:00</span></p>

@@ -65,6 +65,8 @@ cp src/main/resources/templates/fragments/footer.html custom/templates/fragments
 
 `custom/templates/fragments/footer.html`을 고치고 서버를 재시작합니다.
 
+바닥글의 약관·포인트 정책 링크는 `${@siteFooter.links()}`로 그립니다(포인트 정책은 포인트를 켰을 때만). 예전 `footer.html`을 복사해 둔 사이트는 이 반복으로 바꿔야 포인트 정책 링크가 보입니다. 바닥글에 링크를 코드로 더하려면 `FooterLinkSource` 빈을 하나 만듭니다.
+
 ## 3. 화면 만들 때 지켜야 할 규칙
 
 javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기면 브라우저가 막고 콘솔에 오류가 납니다.

@@ -1,0 +1,38 @@
+포인트 사용이 체크 되어 있는 경우, 회워에게 포인트 정책을 요약해서 알려주는 포인트 정책 페이지가 필요 합니다. 하단에 약관 있는 쪽에 넣으면 됨
+
+사용자 결정:
+- 포인트가 켜져 있을 때만 보임(꺼지면 링크와 페이지 모두 없음)
+- 위치: 하단(바닥글) 약관 링크 옆
+- 내용은 관리자 포인트 설정에서 자동으로 만듦(따로 글을 쓰지 않음)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- `/policies/points` "포인트 정책" 페이지. 포인트(`point.enabled`)가 꺼지면 404이고 바닥글 링크도 없음.
+- 내용은 요청 때마다 지금 설정에서 만듦: 기본(로그인, 쪽지와 하루 한도, 만료 일수, 관리자 지급), 게시판(보는 사람이 목록을 볼 수 있는 게시판 중 포인트를 켠 곳의 0이 아닌 항목만 — 숨은 게시판 이름이 드러나지 않음, 음수가 있으면 모자랄 때 막힌다는 안내), 출석체크(켜졌을 때만, 출석 화면의 "포인트 받는 방법" 문구 재사용).
+- 절은 `PointPolicySection` 빈으로 더함(새 포인트 기능은 빈 하나만 더하면 페이지에 붙음).
+- 바닥글 링크를 `FooterLinkSource` 빈 목록(`SiteFooter`)으로 바꿈. 약관 링크는 `PolicyDocuments`가, 포인트 정책 링크는 `PointPolicyPage`가 냄.
+
+변경 내용
+- 새: service/footer(FooterLink, FooterLinkSource, SiteFooter), service/point/policy(PointPolicySection, PointText, EverydayPointPolicy, BoardPointPolicy, PointPolicyPage), service/attendance/AttendancePointPolicy, controller/site/PointPolicyPageController, templates/point-policy.html
+- 고침: PolicyDocuments(FooterLinkSource), BoardPointSettingsService.allRules, fragments/footer.html(`@siteFooter.links()`), site.css 다시 만듦(list-disc 등)
+
+재사용한 공통 코드
+- `BoardAccess.menu`(볼 수 있는 게시판), `AttendancePage.Rules`(출석 문구), `PointSettings`, `@SitePage`, 약관 화면과 같은 좁은 레이아웃
+
+새로 분리한 공통 코드
+- `FooterLinkSource`/`SiteFooter`: 바닥글 링크 확장 지점(COMMON_CODE, DEVELOPMENT에 적음)
+
+복사해 쓰는 사람이 옮길 템플릿 변경
+- `custom/templates/fragments/footer.html`을 복사해 둔 사이트는 링크 반복을 `th:each="link : ${@siteFooter.links()}"`로 바꿔야 포인트 정책 링크가 보임
+
+변경 파일
+- 위 코드, src/test/.../PointPolicyPageTest.java, docs/FEATURES.md, docs/COMMON_CODE.md, DEVELOPMENT.md, FAQ.md, manual/boards.md, docs/prompts/README.md
+
+테스트(JDK 21 + --enable-preview, build.gradle은 커밋 전 되돌림)
+- PointPolicyPageTest 2 PASS, PointTest 9 PASS, AttendanceTest 4 PASS, PolicyConsentWebTest 3 PASS, TemplateContentSecurityPolicyTest 3 PASS, TemplateLanguageTest 1 PASS
+- 전체 테스트: 757개 중 실패 1(WordFilterWebTest — 새 테스트가 출석 설정을 원래 값으로 되돌리지 않아서) → 설정 복원으로 고친 뒤 PointPolicyPageTest 2·WordFilterWebTest 6·AttendanceTest 4 PASS
+
+남은 일·확인하지 못한 것
+- 앱 API(포인트 정책 내용)는 만들지 않음. 앱에 필요하면 같은 절을 JSON으로 내는 API를 더하면 됨.
+- 브라우저 테스트, 매뉴얼 사진은 다시 찍지 않음(관리자 화면 변화 없음).
