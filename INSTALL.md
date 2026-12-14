@@ -11,7 +11,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 1. [준비물](#1-준비물)
 2. [소스 받기](#2-소스-받기)
-3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기)
+3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, 두 글자 검색 빠르게 pg_bigm)
 4. [환경 설정 (`.env`)](#4-환경-설정-env) (값 작성 규칙, 업로드 파일이 저장되는 곳)
 5. [실행해 보기](#5-실행해-보기-개발확인용)
 6. [첫 관리자 만들기](#6-첫-관리자-만들기)
@@ -33,7 +33,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 | 항목 | 버전·내용 | 비고 |
 |---|---|---|
 | Java (JDK) | 25 | 빌드와 실행에 필요합니다. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다. Gradle은 저장소의 `gradlew`가 받아 오므로 따로 설치하지 않습니다 |
-| PostgreSQL | 16 이상 권장(13 이상 필수) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다 |
+| PostgreSQL | 16 이상 권장(13 이상 필수) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 두 글자 검색을 빠르게 하려면 `pg_bigm` 확장을 권장합니다(3.2) |
 | git | | 소스 받기 |
 | 리버스 프록시 (nginx 등) | | 운영 서버만. HTTPS를 맡습니다 |
 | Redis | | 선택. 서버 여러 대로 현재 접속자를 셀 때만 씁니다 |
@@ -93,7 +93,7 @@ CREATE DATABASE app_db OWNER app_user ENCODING 'UTF8' LC_COLLATE 'C.UTF-8' LC_CT
 
 - 이름은 바꿔도 됩니다. 아래 `.env`의 주소·계정과 맞추기만 하면 됩니다.
 - 게시판 글과 로그 테이블은 PostgreSQL 파티션을 씁니다. 그래서 계정이 그 데이터베이스의 테이블을 만들 수 있어야 합니다(위처럼 OWNER면 됩니다).
-- 검색 속도를 위해 마이그레이션(V35)이 `pg_trgm` 확장을 직접 만듭니다. PostgreSQL 13 이상에서는 데이터베이스 소유자가 만들 수 있으므로 따로 할 일은 없습니다. 확장이 없다는 오류가 나면 contrib 패키지를 설치합니다(배포판에 따라 `postgresql-contrib`).
+- 검색 속도를 위해 마이그레이션(V35)이 `pg_trgm` 확장을 직접 만듭니다. 한국어 두 글자 검색어까지 빠르게 하려면 `pg_bigm`도 설치합니다(3.2, 권장). PostgreSQL 13 이상에서는 데이터베이스 소유자가 만들 수 있으므로 따로 할 일은 없습니다. 확장이 없다는 오류가 나면 contrib 패키지를 설치합니다(배포판에 따라 `postgresql-contrib`).
 - `LC_CTYPE`은 UTF-8 로캘(`C.UTF-8`, `ko_KR.UTF-8` 등)이어야 합니다. `C`이면 한글 검색에 인덱스를 쓰지 못해 느려집니다(결과는 같음). `C.UTF-8`이 없는 시스템이면 `locale -a`로 보이는 UTF-8 로캘을 씁니다.
 
 ### 3.1 psql·셸 기록에 남은 비밀번호 지우기
@@ -141,6 +141,28 @@ history -c && history -w
 
 - **기록에 비밀번호가 남았던 적이 있으면 지우는 것만으로 끝내지 말고 비밀번호를 바꾸세요.** 그 사이 백업이나 복사본에 들어갔을 수 있습니다. psql에서 `\password app_user`로 바꾸고 `.env`의 `SPRING_DATASOURCE_PASSWORD`도 바꾼 뒤 재시작합니다.
 - PostgreSQL 서버의 `log_statement`가 `all`이나 `ddl`이면 `CREATE USER ... PASSWORD` 문장이 서버 로그에도 남습니다. `\password`를 쓰면 이 문제가 없습니다.
+
+### 3.2 두 글자 검색 빠르게 하기 (pg_bigm, 권장)
+
+기본 검색 색인(`pg_trgm`)은 세 글자 이상 검색어에만 쓰입니다. "자바"처럼 두 글자 검색어는 모든 글과 댓글을 읽어서, 글이 수십만 개면 한 번에 1~3초가 걸리고 검색이 몰리면 다른 화면까지 느려집니다. `pg_bigm` 확장을 설치하면 두 글자도 색인으로 찾습니다. 부하 테스트에서는 글 30만 개 기준으로 두 글자 검색이 1.3초에서 0.02초가 됐습니다([scripts/loadtest](scripts/loadtest/README.md)).
+
+1. DB 서버에 pg_bigm을 설치합니다. PostgreSQL 공식 저장소(apt.postgresql.org, yum.postgresql.org)를 쓰면 패키지로 설치됩니다:
+   ```bash
+   sudo apt install postgresql-16-pg-bigm      # 숫자는 PostgreSQL 버전
+   ```
+   패키지가 없으면 [소스](https://github.com/pgbigm/pg_bigm)로 빌드합니다(`postgresql-server-dev-16` 필요, `make USE_PGXS=1 && sudo make USE_PGXS=1 install`). 클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
+2. 슈퍼유저로 javaboard 데이터베이스에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
+   ```bash
+   sudo -u postgres psql -d javaboard -c "CREATE EXTENSION pg_bigm;"
+   ```
+3. 처음 설치라면 이제 javaboard를 실행하면 됩니다. 마이그레이션(V56)이 확장을 보고 두 글자 색인을 만들고, 기존 `pg_trgm` 색인은 지웁니다(pg_bigm 색인이 모든 길이를 맡고 크기도 절반 이하).
+   이미 운영 중인 사이트라면 V56은 지나갔으므로 저장소 폴더에서 한 번 실행합니다:
+   ```bash
+   sudo -u postgres psql -d javaboard -f scripts/search-bigram-indexes.sql
+   ```
+   글이 많으면 몇 분 걸리고(글 30만·댓글 180만에 약 1분 반) 그동안 글쓰기가 기다리므로 접속이 적을 때 합니다. 다시 실행해도 됩니다.
+
+pg_bigm이 없으면 V56은 아무것도 바꾸지 않고, 검색은 지금처럼(`pg_trgm`) 동작합니다.
 
 ## 4. 환경 설정 (`.env`)
 
@@ -699,6 +721,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 개발(`bootRun`)에선 되는데 운영에서 DB·메일 비밀번호가 틀리다고 나옴 | 값에 역슬래시·따옴표·`$`·공백이 있는지(4.1 점검 명령). systemd는 이 문자를 다르게 읽습니다 |
 | `Port 8080 was already in use` | 이미 실행 중인 앱이 있는지(`ss -ltnp 'sport = :8080'`), 개발 서버를 두 번 켜지 않았는지 |
 | `Validate failed` / 마이그레이션 오류 | 10.2 |
+| 두 글자 검색어만 느림 | `pg_bigm`을 설치합니다(3.2). 설치했는데도 느리면 `\di *bigm*`로 색인이 있는지 보고, 없으면 `scripts/search-bigram-indexes.sql`을 슈퍼유저로 실행합니다 |
 | `extension "pg_trgm" is not available` | contrib 패키지 설치(`postgresql-contrib`), PostgreSQL 13 이상인지, 계정이 DB 소유자인지 |
 | OTP 키 오류로 기동 실패 | `JAVABOARD_OTP_ENCRYPTION_KEY`가 `openssl rand -base64 32`로 만든 32바이트 Base64 값인지 |
 | 관리자 로그인 화면이 404 | `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin/login`으로 엽니다. 허용 IP를 넣었다면 지금 내 IP가 목록에 있는지, 프록시 뒤라면 `prod` 프로필인지 확인합니다(부록 B) |
