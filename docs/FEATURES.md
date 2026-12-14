@@ -399,7 +399,7 @@
 
 ### 목록 검색과 사이트 검색 (List searches, Search)
 - 목록 검색(게시판, 쪽지함) 공통: `dto/common/TextSearch` 레코드(`field`, 50자로 자른 `q`, 페이지 링크에 유지하는 `link(page)`, 칸은 이름이 있는 `SearchField` enum), 조건은 `repository/common/TextMatch`(검색어를 `dto/common/SearchWords`로 단어 최대 5개로 나누고 모든 단어가 어느 한 곳에 있어야 함 `everyWord(words, places)`; `lower(...)` `LIKE`, `%`·`_`는 글자로 찾음, 모든 DB의 표준 SQL), 폼과 "검색 결과 N건 · 전체 목록"은 `fragments/search :: form(action, search, classes)` / `result(search, total, all)`. 새 검색 목록은 폼을 더 만들지 않고 `TextSearch` 레코드를 더합니다. 검색어는 SQL 파라미터로만 넘깁니다.
-- 게시판 검색 대상(`ArticleSearch.Field`): 제목+내용+댓글(`ALL`, 기본), 제목+내용, 제목, 내용, 댓글(`COMMENT`), 글쓴이(닉네임). 삭제된 댓글은 찾지 않습니다(`repository/board/ArticleTextMatch`, 같은 게시판 댓글의 `EXISTS`). 검색 중에는 공지도 일반 행처럼 찾습니다.
+- 게시판 검색 대상(`ArticleSearch.Field`): 제목+내용+댓글(`ALL`, 기본), 제목+내용, 제목, 내용, 댓글(`COMMENT`), 글쓴이(닉네임). 삭제된 댓글은 찾지 않습니다(`repository/board/ArticleTextMatch`). 댓글까지 찾을 때는 "제목·내용에 낱말이 있는 글 id" `UNION` "그 낱말이 있는 댓글의 글 id"를 `IN`으로 씁니다(둘 다 검색하는 게시판으로 한정). `OR`+댓글 `EXISTS`로 쓰면 PostgreSQL이 trigram 인덱스를 못 쓰고 게시판 글을 모두 읽었습니다(부하 테스트: 글 30만·댓글 179만에서 9초 → 0.4초). 검색 중에는 공지도 일반 행처럼 찾습니다.
 - 사이트 검색 `GET /search?q=&board=&sort=RELEVANCE|RECENT&page=`(`SiteSearchController`, `service/search/SiteSearchService`, `search/results.html`, 헤더와 화면의 `fragments/site-search :: form`, 누구나): 보는 사람이 READ할 수 있는 열린 게시판의 글(`BoardAccess.readable`) 20개씩 한 목록, 게시판별 탭과 수, 정확도순(`ArticleSearchRepository`: 단어가 제목에 있으면 3, 내용에 1, 다음은 최신) 또는 최신순. 게시판별 수(`countByBoard`)는 같은 검색 단어·같은 읽을 수 있는 게시판 묶음·같은 보는 사람(회원은 자기 비밀글·댓글이 세어지므로 회원마다, 비회원은 모두 함께, 관리자 계정은 관리자끼리)이면 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 두고 다시 씁니다(`service/common/RecentCache`, 최대 1만 개). 다음 페이지·게시판 탭·정렬을 바꾸면 목록만 읽고, 그 사이 새 글은 수에 늦게 들어갑니다. 결과마다 게시판, 제목, 첫 단어 둘레 약 160자 본문(검색어 표시 `SearchHighlighter`, 조각은 `th:text`, `utext` 아님), 레벨, 글쓴이, 날짜, 댓글 수, 댓글에서만 찾았으면 "댓글에서 찾음".
 - 사이트 검색도 게시판 검색처럼 기록합니다(`BoardSearchLogs.recordSite`, 첫 페이지·기본 정렬·전체 게시판만, `board_id` 0, 대상 `SITE` — V34가 `ck_search_logs_field`를 넓힘; 통계 화면 이름 "사이트 전체").
 - PostgreSQL은 `lower(title)`, `lower(content)`, `lower(article_comments.content)`의 pg_trgm GIN 인덱스로 `LIKE`를 빠르게 합니다(V35, `db/vendor/postgresql`; 한국어는 UTF-8 `LC_CTYPE` 필요, INSTALL.md).
@@ -433,7 +433,7 @@
 - V39 `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`; `domain/board/SecretMode`, `service/board/SecretAccess`. 게시판마다 안 씀(`OFF`, 기본), 작성자 선택(`OPTIONAL`: 글쓰기·수정의 "비밀글"과 새 댓글·답글의 "비밀 댓글" 체크, `.secret-choice`/`.comment-secret-choice`), 항상 비밀글(`ALWAYS`: 새 글·댓글 모두, `.secret-always` 안내).
 - 원칙 "내 것만 본다": 쓴 사람 본인, 관리자 계정, 그 게시판 MANAGE만 봅니다. 원글 작성자도 남의 비밀 댓글은 못 보고, 답글은 원글의 비밀 여부를 따르지 않습니다. 공지도 비밀일 수 있습니다(항상 비밀글 게시판의 공지는 비밀이 되지 않고, 관리자가 잠글 수는 있음).
 - 목록·홈 위젯은 제목과 🔒(`fragments/board :: secretMark`, `ArticleRow.secret`)를 보이되 그림은 없습니다(갤러리는 빈 그림). 열면 포인트 차감 전에 403 "비밀글입니다. 쓴 사람과 관리자만 볼 수 있습니다."(`ArticleQueryService.findVisible` — `ArticleReading.open`이라 모든 첨부와, 추천·투표·스크랩·신고·답글도 이것을 씀). 볼 수 없는 댓글은 "비밀 댓글입니다."(`.comment-secret`, `CommentView.hidden`)만, 답글·신고 불가, 알림도 같은 문구. 비밀글의 편집기 이미지는 글을 따릅니다(`EditorImageService.send`).
-- 게시판·사이트 검색은 남의 비밀글을 빼고 보이는 댓글로만 찾습니다(`ArticleTextMatch.visibleTo`, `comments(viewerId, moderator)`; 게시판 검색은 MANAGE, 사이트 검색은 관리자가 모두 봄).
+- 게시판·사이트 검색은 남의 비밀글을 빼고 보이는 댓글로만 찾습니다(`ArticleTextMatch.visibleTo(viewerId, moderator, 모든 글을 보여 주는 게시판 id)` — 게시판 표를 조인하지 않음, 댓글 쪽 조건; 게시판 검색은 MANAGE, 사이트 검색은 관리자가 모두 봄).
 - 징계용 전환(설정과 관계없이, 수정으로 치지 않음 — 수정 시각 그대로, 일괄 갱신): 게시판 관리자와 관리자 계정은 글의 "비밀글로"/"비밀글 해제"(`POST /boards/{code}/{id}/secret`, `ARTICLE_SECRET`), 댓글의 "비밀로"/"비밀 해제"(`POST /boards/{code}/{id}/comments/{commentId}/secret`, `COMMENT_SECRET`, OPTIONAL 게시판은 댓글 작성자도). 관리자는 게시판 관리 → 공지 목록의 비밀글 칸으로도(`PUT /api/admin/boards/{id}/articles/{articleId}/secret`, `BOARD_SECRET_UPDATE`).
 - OPTIONAL 게시판에서 작성자가 글을 고치면 폼 값으로 다시 정해지므로 관리자가 잠근 글을 작성자가 풀 수 있습니다(누가 잠갔는지 기록하지 않음). 설정을 끄면 기존 비밀은 그대로, 복사·이동도 유지합니다.
 
@@ -539,7 +539,7 @@
 
 ### 1:1 문의 게시판 (1:1 문의 boards)
 - V40 `boards.list_scope` ALL/OWN(`domain/board/ListScope`, 대화상자 "목록 범위" 전체/본인 글만), 스킨 `inquiry`(`InquiryBoardSkin`, `board/skins/inquiry.html`). 스킨을 고르면 항상 비밀글, 본인 글만, 추천·비추천·신고·스크랩 끔이 채워집니다.
-- 본인 글만이면 회원은 공지와 자기 글만 봅니다(목록·글 수·페이지 `ArticleQueryService.list`, 이전·다음 글 없음, 답글 없음 `ArticleQueryService.canReply`). 비회원이 목록을 열면 `/login`. 관리자·게시판 관리자는 모두 봅니다. 남의 글은 다른 곳에도 나오지 않습니다: 홈 최근 글·위젯은 이런 게시판을 빼고(`ArticleRepository.findRecent`, `BoardHomeService`), 게시판·사이트 검색은 자기 글만(`ArticleTextMatch.visibleTo`).
+- 본인 글만이면 회원은 공지와 자기 글만 봅니다(목록·글 수·페이지 `ArticleQueryService.list`, 이전·다음 글 없음, 답글 없음 `ArticleQueryService.canReply`). 비회원이 목록을 열면 `/login`. 관리자·게시판 관리자는 모두 봅니다. 남의 글은 다른 곳에도 나오지 않습니다: 홈 최근 글·위젯은 이런 게시판을 빼고(`ArticleRepository.findRecent`, `BoardHomeService`), 게시판·사이트 검색은 자기 글만(`ArticleTextMatch.visibleTo`, `BoardMenu.Item.everyPost`).
 - 답변은 관리자·게시판 관리자의 댓글이고 거기서는 비밀이 되지 않아(`CommentService.write`) 문의한 회원이 보고 댓글 알림을 받습니다. 목록에 "답변 대기"/"답변 완료"(작성자가 아닌 사람의 살아 있는 댓글, `CommentQueryService.answered`). 답변이 달리면 작성자는 고칠 수 없습니다(409 "답변이 달린 문의는 수정할 수 없습니다.", `ArticleService.requireEditable`; 지우기는 원래 불가).
 
 ### 상담 문의 게시판 (상담 문의 boards)

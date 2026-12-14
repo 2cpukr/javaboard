@@ -1,0 +1,36 @@
+(사용자) javaboard의 대용량 접속 테스트를 했었나? / 클로드에서 하는게 가능해? / 지금 하고 있는 웹 작업이 다 끝나면 해줘 / 개선 제안이 나오면 모두 개선해줘
+
+사용자 결정:
+- 클라우드 컨테이너에서 javaboard + 로컬 PostgreSQL로 k6 부하 테스트, 스크립트는 저장소에.
+- 나온 개선 제안은 묻지 말고 모두 고쳐 각각 머지(기능·운영 선택만 질문).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (부하 테스트 첫 발견)
+- 동시 200명(검색 10%)에서 사이트 검색 하나가 20초 넘게 걸려 DB 연결 10개를 모두 잡고, 목록·글 보기까지 30초 대기 후 실패(요청 23% 실패).
+- 원인 1: "제목 OR 내용 OR 댓글 EXISTS" 조건이라 PostgreSQL이 trigram 인덱스를 쓰지 못하고 게시판 글을 모두 읽음.
+- 원인 2: 비밀글·본인 글만 게시판 조건(listScope)을 위해 boards를 조인해, 게시판 수만큼 글 파티션을 반복해 읽음(loops=3).
+- 고침: 댓글까지 찾을 때는 "제목·내용에 있는 글 id UNION 댓글에 있는 글 id"를 IN으로(검색 게시판으로 한정, 각자 인덱스 사용). 공유 게시판 조건은 게시판 id 목록으로(조인 없음).
+
+결과 (글 30만·댓글 179만, 한 번 검색, 개발 서버 한 대)
+- "데이터베이스": 18.8초 → 1.7초, "자바"(두 글자, trigram 인덱스 못 씀): 21초 → 4.5초, "자바 서버": 25초 → 6.5초
+- 게시판 검색(제목+내용+댓글) "자바": 2.3초 → 1.2초
+
+변경 내용
+- repository/board/ArticleTextMatch: of(..., boardIds)에 UNION 방식, visibleTo(viewerId, moderator, sharedBoardIds)
+- dto/board/BoardMenu.Item에 everyPost(모든 글을 보여 주는 게시판), BoardAccess가 채움
+- SiteSearchService, ArticleQueryService 호출 변경
+- docs/FEATURES.md, docs/COMMON_CODE.md
+
+재사용한 공통 코드
+- TextMatch.everyWord/Place, HibernateCriteriaBuilder.union(Subquery...)
+
+변경 파일
+- 위 Java 4개, 문서 2개
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- SiteSearchTest 3, SecretArticleTest 5, InquiryBoardTest 2, BoardArticleTest 13, JobBoardTest 3, AppApiTest 9, SearchStatsTest 5, MemberMenuTest 2 PASS
+- 로컬 PostgreSQL 16(글 30만)에서 위 시간 확인
+
+남은 일·확인하지 못한 것
+- 두 글자 낱말은 pg_trgm 인덱스를 못 써서 여전히 느림(수 초). 검색 범위 제한 같은 기능 선택은 사용자 확인 필요.

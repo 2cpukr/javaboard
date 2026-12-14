@@ -74,7 +74,9 @@ public class ArticleQueryService {
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
         var notices = search.active() ? List.<Article>of() : articles.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
         Specification<Article> where = (root, query, cb) -> cb.equal(root.get("board"), board);
-        where = where.and(search.active() ? matching(search, viewerId, moderator).and(ArticleTextMatch.visibleTo(viewerId, moderator))
+        var shared = board.getListScope() == ListScope.ALL ? List.of(board.getId()) : List.<Long>of();
+        where = where.and(search.active() ? matching(board, search, viewerId, moderator)
+                .and(ArticleTextMatch.visibleTo(viewerId, moderator, shared))
                 : (root, query, cb) -> cb.isFalse(root.get("notice")));
         if (board.getListScope().ownOnly(moderator)) {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
@@ -173,9 +175,9 @@ public class ArticleQueryService {
                 && board.getListScope() == ListScope.ALL;
     }
 
-    private Specification<Article> matching(ArticleSearch search, Long viewerId, boolean moderator) {
+    private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
         if (search.field() != ArticleSearch.Field.AUTHOR) {
-            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator);
+            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()));
         }
         return names.idOf(search.query())
                 .<Specification<Article>>map(id -> (root, query, cb) -> cb.equal(root.get("author").get("id"), id))

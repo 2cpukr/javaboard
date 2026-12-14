@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardPermissions;
@@ -103,7 +104,8 @@ public class BoardAccess {
             if (allowed.contains(String.valueOf(board.getId()))) {
                 var group = board.getGroup();
                 groups.computeIfAbsent(group.getId(), id -> new BoardMenu(id, group.getName(), new ArrayList<>()))
-                        .boards().add(new BoardMenu.Item(board.getId(), board.getCode(), board.getName()));
+                        .boards().add(new BoardMenu.Item(board.getId(), board.getCode(), board.getName(),
+                                board.getListScope() == ListScope.ALL));
             }
         }
         return List.copyOf(groups.values());

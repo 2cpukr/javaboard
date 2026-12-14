@@ -79,8 +79,9 @@ public class SiteSearchService {
         var principal = authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal user ? user : null;
         boolean staff = principal != null && principal.getAdminUserId() != null;
         Long viewerId = principal == null || staff ? null : principal.getUserId();
-        var where = onReadable.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff))
-                .and(ArticleTextMatch.visibleTo(viewerId, staff));
+        var shared = readable.values().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
+        var where = onReadable.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, readable.keySet()))
+                .and(ArticleTextMatch.visibleTo(viewerId, staff, shared));
         var key = new CountKey(words, readable.keySet().stream().sorted().toList(), viewerId, staff);
         var cached = countCache.get(key);
         Map<Long, Long> counts;
