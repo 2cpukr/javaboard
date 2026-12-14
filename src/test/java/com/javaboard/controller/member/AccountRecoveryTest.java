@@ -6,8 +6,10 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.WithRecordedMail;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Username and password recovery by mail (a recording mail sender instead of SMTP): the pages answer the same for
- * members and strangers, mails go only to active members' own addresses at most once a minute, and a reset link sets
+ * members and strangers, mails go only to active members' own verified addresses at most once a minute (and not at
+ * all while email verification is off), and a reset link sets
  * a new password once, within its hour, ending the member's other sessions. Usernames start with "rcv-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -37,9 +40,10 @@ class AccountRecoveryTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            for (var name : List.of("rcv-member", "rcv-reset", "rcv-blocked")) {
+            for (var name : List.of("rcv-member", "rcv-reset", "rcv-blocked", "rcv-unverified")) {
                 var profile = new UserProfile(userRepository.save(new User(name, passwordEncoder.encode(PASSWORD))), name + "닉");
                 profile.setEmail(name + "@example.test");
+                profile.setEmailVerified(!name.equals("rcv-unverified"));
                 entityManager.persist(profile);
             }
             var admin = userRepository.save(new User("rcv-admin", passwordEncoder.encode(PASSWORD)));
@@ -49,6 +53,18 @@ class AccountRecoveryTest extends BoardWebTest {
             adminUserRepository.save(new AdminUser(admin, AdminRole.ADMIN));
         });
         jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE username = 'rcv-blocked'");
+        verification("true");
+    }
+
+    @AfterAll
+    void switchOff() {
+        verification("false");
+    }
+
+    /** Recovery works only while email verification is on (only verified emails recover an account). */
+    private void verification(String on) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", on,
+                EmailVerificationSettings.ENABLED_KEY);
     }
 
     @BeforeEach
@@ -142,5 +158,36 @@ class AccountRecoveryTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE email_verifications SET expires_at = DATEADD('HOUR', -2, expires_at) WHERE purpose = 'PASSWORD_RESET'");
         assertThat(page(browser(), second)).as("expired").contains("reset-invalid");
         assertThat(page(browser(), "/reset-password?token=made-up")).contains("reset-invalid");
+    }
+
+    @Test
+    void unverifiedEmailsRecoverNothing() throws Exception {
+        assertThat(findId("rcv-unverified@example.test")).isEqualTo("/find-id?sent");
+        assertThat(findPassword("rcv-unverified", "rcv-unverified@example.test")).isEqualTo("/find-password?sent");
+        assertThat(RecordingMail.SENT).as("same answer, no mail").isEmpty();
+
+        // A link sent while the email was verified stops working once it is not (an administrator reset it, say).
+        waitOver("rcv-member");
+        assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
+        assertThat(RecordingMail.SENT).hasSize(1);
+        var path = resetPath(RecordingMail.SENT.getFirst());
+        jdbcTemplate.update("UPDATE user_profiles SET email_verified = FALSE WHERE email = 'rcv-member@example.test'");
+        try {
+            assertThat(page(browser(), path)).contains("reset-invalid");
+        } finally {
+            jdbcTemplate.update("UPDATE user_profiles SET email_verified = TRUE WHERE email = 'rcv-member@example.test'");
+            waitOver("rcv-member");
+        }
+    }
+
+    @Test
+    void withoutEmailVerificationThereIsNoRecovery() throws Exception {
+        verification("false");
+        try {
+            assertThat(page(browser(), "/login")).doesNotContain("href=\"/find-id\"");
+            assertThat(get(browser(), "/find-password").statusCode()).isEqualTo(404);
+        } finally {
+            verification("true");
+        }
     }
 }

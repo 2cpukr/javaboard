@@ -16,7 +16,7 @@ import java.util.Optional;
 
 /**
  * Sets a new password through a mailed reset link ({@link AccountRecoveryService}). The link works while it is unused
- * and unexpired, the account is still a recoverable member and its email is still the one the link went to. A reset
+ * and unexpired, the account is still a recoverable member and its email is still the one the link went to and still verified. A reset
  * ends the account's other sessions (as any password change does), clears a sign-in lock and is recorded as
  * {@code MEMBER_PASSWORD_RESET}.
  */
@@ -64,6 +64,6 @@ public class PasswordResetService {
         return tokens.usable(token, AccountRecoveryService.PASSWORD_RESET)
                 .filter(row -> recovery.recoverable(row.getUser()))
                 .filter(row -> profileRepository.findById(row.getUser().getId())
-                        .map(profile -> row.getEmail().equals(profile.getEmail())).orElse(false));
+                        .map(profile -> AccountRecoveryService.recoversWith(profile, row.getEmail())).orElse(false));
     }
 }

@@ -81,7 +81,7 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 SiteSettingDefinition.bool(ENABLED_KEY, false,
-                        "가입 이메일 인증: 가입하면 레벨 1, 인증하면 레벨 2 (관리자 > 메일 설정 화면에서 수정)"),
+                        "가입 이메일 인증: 가입하면 레벨 1, 인증하면 레벨 2. 켜야 아이디·비밀번호 찾기를 씀(인증한 이메일로만) (관리자 > 메일 설정 화면에서 수정)"),
                 SiteSettingDefinition.number(HOURS_KEY, DEFAULT_HOURS, MIN_HOURS, MAX_HOURS, "인증 링크 유효 시간(시간)", INVALID_HOURS),
                 SiteSettingDefinition.number(DAILY_LIMIT_KEY, DEFAULT_DAILY_LIMIT, 0, MAX_DAILY_LIMIT,
                         "사이트 전체 하루 인증·찾기 메일 발송 한도 (0이면 제한 없음)", INVALID_DAILY_LIMIT),

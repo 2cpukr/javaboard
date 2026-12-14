@@ -10,7 +10,7 @@
 <main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <nav th:replace="~{fragments/recovery :: tabs('id')}"></nav>
-        <p th:if="${param.sent != null}" class="recovery-sent mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">가입한 이메일이면 아이디를 보냈습니다.</p>
+        <p th:if="${param.sent != null}" class="recovery-sent mt-6 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">가입하고 인증한 이메일이면 아이디를 보냈습니다.</p>
         <form th:action="@{/find-id}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">
             <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
             <button th:replace="~{fragments/form :: submit('아이디 받기')}"></button>
