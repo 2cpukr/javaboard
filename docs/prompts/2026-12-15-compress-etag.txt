@@ -1,0 +1,25 @@
+(코디네이터 트래픽 목록 4·5번) 압축: HTML·CSS·JS·API 응답을 brotli나 gzip으로. 다시 보내지 않기: 바뀌지 않은 화면과 API는 ETag로 "그대로예요"만. 사용자: "6번 cdn만 빼고 해줘"
+
+사용자 결정:
+- 트래픽 절감 목록은 CDN만 빼고 모두.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 압축: 앱 gzip(server.compression, 1KB 이상)은 이미 있었음. 종류에 text/plain, text/xml, application/xml, image/svg+xml, application/manifest+json 추가. brotli는 Tomcat이 못 해서 INSTALL 8.4에 nginx brotli 설정(앱은 압축 안 하고 nginx가 brotli/gzip) 추가.
+- ETag: 로그인하지 않은 방문자의 공개 화면(홈, 게시판 목록·글, 사이트 검색, /policies/*)에 ETag(MD5)와 Cache-Control: private, no-cache, If-None-Match가 같으면 304(config/VisitorPageEtags, 보안 필터 안쪽). 회원 화면은 개인 정보가 있어 no-store 그대로. API(앱)는 앱 HTTP 클라이언트가 캐시를 쓰지 않아 하지 않음. 정적 파일·사진은 원래 오래 캐시.
+- 바닥글의 "현재 시각"이 초 단위로 서버에서 찍혀 화면이 매번 달라졌음 → 서버는 시간대만 data-zone으로 주고 site-ui/common.js가 브라우저에서 그 시간대 시각을 채움(매초 갱신, 보이는 결과는 같음). 모르는 시간대면 시간대 이름만. serviceNow 모델 값 제거.
+- DEVELOPMENT.md 규칙: 공개 화면에 요청마다 바뀌는 값을 넣지 않음.
+
+템플릿을 복사해 쓰는 사람이 옮길 것: fragments/footer.html의 site-time(serviceNow 값이 없어짐, data-zone + .site-now).
+
+변경 파일
+- config/VisitorPageEtags.java(새), controller/site/SiteLayoutAdvice.java, templates/fragments/footer.html, static/site-ui/common.js, application.yml
+- 테스트: VisitorPageEtagsTest(새: 방문자 304, 바뀌면 200, 회원·로그인 화면 no-store), HomePageWebTest(data-zone)
+- 문서: INSTALL.md 8.4, docs/FEATURES.md, DEVELOPMENT.md
+
+테스트 (Java 21 + --enable-preview 임시 실행, 브라우저 테스트는 /opt/pw-browsers/chromium으로 임시 실행, 모두 되돌림)
+- VisitorPageEtagsTest 2, HomePageWebTest, TemplateContentSecurityPolicyTest, BannerSiteTest, BotBlockTest, IpBlockTest, HomeScreensBrowserTest, GalleryBrowserTest, EditorBrowserTest: 33 PASS, 실패 0
+
+남은 일
+- 실제 nginx brotli 설정은 운영 서버에서 확인.

@@ -6,13 +6,11 @@ import java.util.List;
 import com.javaboard.dto.member.MemberCardView;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.member.MemberCardService;
-import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-import java.time.Instant;
 import java.time.Year;
 
 /**
@@ -25,14 +23,11 @@ public class SiteLayoutAdvice {
 
     private final MemberCardService memberCardService;
     private final ServiceTimeZone serviceTimeZone;
-    private final DisplayTime displayTime;
     private final BoardAccess boardAccess;
 
-    public SiteLayoutAdvice(MemberCardService memberCardService, ServiceTimeZone serviceTimeZone, DisplayTime displayTime,
-                            BoardAccess boardAccess) {
+    public SiteLayoutAdvice(MemberCardService memberCardService, ServiceTimeZone serviceTimeZone, BoardAccess boardAccess) {
         this.memberCardService = memberCardService;
         this.serviceTimeZone = serviceTimeZone;
-        this.displayTime = displayTime;
         this.boardAccess = boardAccess;
     }
 
@@ -54,11 +49,6 @@ public class SiteLayoutAdvice {
     @ModelAttribute("serviceTimeZone")
     public String serviceTimeZone() {
         return serviceTimeZone.zone().getId();
-    }
-
-    @ModelAttribute("serviceNow")
-    public String serviceNow() {
-        return displayTime.format(Instant.now());
     }
 
     @ModelAttribute("copyrightYear")

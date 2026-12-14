@@ -492,6 +492,18 @@ server {
 ```
 
 - SNS 로그인을 쓰면 각 SNS 콘솔에 `https://<도메인>/login/oauth2/code/<SNS>` 콜백을 등록합니다.
+- 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. Ubuntu 24.04는 `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
+
+  ```nginx
+      proxy_set_header Accept-Encoding "";   # 앱은 압축하지 않고 보냄
+      brotli on;
+      brotli_comp_level 5;
+      brotli_types text/css application/javascript text/javascript application/json application/problem+json text/plain image/svg+xml application/xml;
+      gzip on;
+      gzip_proxied any;
+      gzip_types text/css application/javascript text/javascript application/json application/problem+json text/plain image/svg+xml application/xml;
+  ```
+  (`text/html`은 두 모듈 모두 늘 압축합니다.) 사진(JPEG·PNG·WebP)과 첨부 파일은 이미 압축된 형식이라 다시 압축하지 않습니다.
 - 서버는 HTTP와 HTTPS 어느 쪽 요청이든 받습니다. 운영에서는 **HTTP 주소를 모두 HTTPS로 넘기는 것을 권장합니다**. 회원 앱 API(`/api/v1`)는 요청마다 로그인 토큰을 보내므로, HTTP로 열려 있으면 같은 망에서 토큰을 엿볼 수 있습니다. nginx 예:
 
 ```nginx
