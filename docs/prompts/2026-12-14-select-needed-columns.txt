@@ -1,0 +1,57 @@
+쿼리가 불필요한 데이터를 가져오는 것이 더 있을까 ?
+(이어서 사용자 말: "select * from 처럼 *를 쓰는 쿼리는 불필요한 낭비를 하는거 같아")
+
+사용자 결정:
+- 엔티티 전체(= select *)를 읽지 말고 쓰는 칸만 읽기
+- 기능이 바뀌는 것만 묻고 나머지는 고쳐서 머지 (상시 규칙)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 제안하고 반영한 것
+전체 테스트를 돌리며 Hibernate가 보낸 SELECT를 호출 위치와 함께 모두 모았습니다(서로 다른 2,249개). 그중 큰 칸(글·댓글·쪽지 본문, 팝업 내용 등)이나 쓰지 않는 행 전체를 읽는 곳을 찾아, 자주 도는 것과 목록을 고쳤습니다.
+
+1. 글 본문을 읽지 않게 (ArticleSummary)
+   - Q&A·중고장터·구인 게시판 목록의 배지(채택·판매 상태·마감): 목록 한 쪽마다 글 전체(본문 포함)를 다시 읽던 것.
+   - 웹편집기 본문 이미지 요청: 이미지 하나마다 글 전체를 읽어 비밀글인지 보던 것. 이미지 10장 글이면 본문 10번.
+   - 관리자 다운로드 기록: 글이 남아 있는지 보려고 글 전체를 읽던 것 → id만.
+2. 앱 API 요청마다 회원 행 전체를 4번(토큰 확인, principal 만들기 2번, 관리자 확인) 읽던 것 → 비밀번호 지문·관리자 여부·등급·아이디·닉네임만 한 쿼리(findActiveSessionAccount). 웹 세션과 같은 CheckedAccount도 만들어 권한 판정이 다시 읽지 않음.
+3. 회원 행 전체 대신 쓰는 칸만
+   - 사이트 머리말 포인트(포인트를 켜면 모든 화면): users 전체 → points 한 칸.
+   - 출석 인사 목록: 인사마다 회원 행을 함께 읽던 것(EntityGraph) → 안 읽음(이름은 원래 따로 읽음).
+   - 관리자 감사 로그 4종·대시보드: 행마다 회원 행 전체를 join → 쪽의 아이디만 한 쿼리.
+4. 팝업 통계: 팝업 내용(본문) 대신 id·이름·종류만(PopupLabel).
+5. AGENTS 3.3에 "요청마다 도는 쿼리와 이름·존재만 필요한 곳도 엔티티 전체가 아니라 쓰는 칸만" 추가.
+
+그대로 둔 것(필요해서 읽음): 글 화면·검색 요약(본문을 보여 줌), 게시판 설정(그 화면이 씀), 한 행을 고치는 작업(엔티티로 고쳐야 함), 6시간마다 도는 문의 글 정리, 관리자 팝업 목록(수십 개).
+user_profiles.profile 칸은 어디서도 쓰지 않아 늘 비어 있어 낭비가 없음.
+
+기능 변화: 없음.
+
+## 재사용한 공통 코드
+ArticleSummary·ArticleHead, SessionAccount·CheckedAccount, BoardDirectory, support/SqlLog
+
+## 새로 분리한 공통 코드
+- DatabaseUserPrincipal.activeMember (한 쿼리로 읽은 계정으로 회원 principal)
+- ArticleSummaryRepository.findOnBoard, UserRepository.findUsernames·findPointsById, repository/popup/PopupLabel
+
+## 변경 파일
+- AGENTS.md (3.3)
+- src/main/java/com/javaboard/service/board/skin/QnaBoardSkin.java, JobBoardSkin.java, MarketBoardSkin.java, BoardSkin.java, service/board/SecretReaders.java
+- src/main/java/com/javaboard/service/editor/EditorImageService.java, repository/board/ArticleSummaryRepository.java
+- src/main/java/com/javaboard/service/attachment/DownloadLogQueryService.java
+- src/main/java/com/javaboard/security/app/AppTokenAuthentication.java, service/app/AppSessionService.java, security/DatabaseUserPrincipal.java, security/CheckedAccount.java
+- src/main/java/com/javaboard/repository/member/UserRepository.java, service/point/PointQueryService.java
+- src/main/java/com/javaboard/repository/attendance/AttendanceCheckRepository.java
+- src/main/java/com/javaboard/repository/audit/AuditLogRepository.java, service/audit/AuditLogReader.java, AuditLogPaging.java
+- src/main/java/com/javaboard/repository/popup/PopupRepository.java, PopupLabel.java (새), service/popup/PopupStatsQueryService.java
+- src/test/java/com/javaboard/controller/board/PageQueriesTest.java (앱 요청 테스트 추가), service/audit/AuditLogReaderTotalTest.java
+- docs/FEATURES.md
+
+## 테스트
+- PageQueriesTest 4 PASS (앱 요청 테스트 추가)
+- 전체 테스트 ./gradlew test: 801개 (통과 732, 선택 실행 SKIP 69, 실패 0)
+- 컨테이너에 Java 25가 없어 build.gradle을 임시로 21 + --enable-preview로 돌리고 되돌림
+
+## 남은 일·확인하지 못한 것
+- 홈 최신글·사이트 검색은 글과 함께 게시판 행 전체를 join으로 읽음(홈은 10분 캐시, 행 수가 게시판 수뿐이라 둠)
+- 실제 PostgreSQL에서 전송량 재기

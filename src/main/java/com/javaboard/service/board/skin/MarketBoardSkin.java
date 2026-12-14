@@ -1,6 +1,7 @@
 package com.javaboard.service.board.skin;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.point.PointReason;
@@ -10,6 +11,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.market.MarketStatus;
 import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.point.PointSettings;
@@ -38,12 +40,15 @@ public class MarketBoardSkin implements BoardSkin {
     public static final String REFUND_PERCENT = "refundPercent";
 
     private final ArticleRepository articles;
+    private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
     private final PointLedger ledger;
     private final PointSettings points;
 
     public MarketBoardSkin(ArticleRepository articles, ArticleCommentRepository comments, PointLedger ledger,
-                           PointSettings points) {
+                           PointSettings points,
+            ArticleSummaryRepository summaries) {
+        this.summaries = summaries;
         this.articles = articles;
         this.comments = comments;
         this.ledger = ledger;
@@ -84,7 +89,7 @@ public class MarketBoardSkin implements BoardSkin {
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
         var ids = Stream.concat(list.notices().stream(), list.rows().stream()).map(ArticleRow::id).toList();
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : articles.findAllById(ids)) {
+        for (var article : summaries.findAllById(ids)) {
             var status = status(article);
             if (status != MarketStatus.SELLING) {
                 badges.put(article.getId(), new RowBadge(status.label(), status.closed()));
@@ -107,7 +112,7 @@ public class MarketBoardSkin implements BoardSkin {
 
     /** A closed trade's commenters keep seeing it (only they could comment, as it was open then). */
     @Override
-    public boolean showsSecretTo(Article article, Long viewerId) {
+    public boolean showsSecretTo(ArticleHead article, Long viewerId) {
         return status(article).closed() && comments.hasCommented(article.getBoard().getId(), article.getId(), viewerId);
     }
 
@@ -116,7 +121,7 @@ public class MarketBoardSkin implements BoardSkin {
         return "secretMode=OFF listScope=ALL usePoll=false popularEnabled=false";
     }
 
-    public static MarketStatus status(Article article) {
+    public static MarketStatus status(ArticleHead article) {
         return MarketStatus.of(article.getExtras().get(STATUS));
     }
 

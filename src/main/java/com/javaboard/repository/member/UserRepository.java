@@ -64,6 +64,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByUsername(String username);
 
+    /** Only the member's points (shown on every site page while the point system is on). */
+    @Query("select u.points from User u where u.id = :id")
+    Optional<Long> findPointsById(@Param("id") Long id);
+
+    /** Usernames by id ({@code [id, username]} rows), for lists that show who acted without the rest of the account. */
+    @Query("select u.id, u.username from User u where u.id in :ids")
+    List<Object[]> findUsernames(@Param("ids") Collection<Long> ids);
+
     /** Only the password hash ({@code ""} while the account has none), for the per-request session check. */
     @Query("select coalesce(u.passwordHash, '') from User u where u.id = :id")
     Optional<String> findPasswordHashById(@Param("id") Long id);

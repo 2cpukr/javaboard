@@ -1,5 +1,6 @@
 package com.javaboard.service.audit;
 
+import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.ServiceTimeZone;
@@ -20,10 +21,12 @@ public class AuditLogPaging {
     final DisplayTime displayTime;
     final Duration totalCacheTtl;
     final ServiceTimeZone serviceTimeZone;
+    final UserRepository users;
 
     public AuditLogPaging(AdminListSettings listSettings, DisplayTime displayTime,
                           @Value("${javaboard.admin.audit-total-cache-ttl:30s}") Duration totalCacheTtl,
-                          ServiceTimeZone serviceTimeZone) {
+                          ServiceTimeZone serviceTimeZone, UserRepository users) {
+        this.users = users;
         this.listSettings = listSettings;
         this.displayTime = displayTime;
         this.totalCacheTtl = totalCacheTtl;

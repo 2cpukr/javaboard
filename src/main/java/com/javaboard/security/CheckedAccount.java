@@ -18,7 +18,7 @@ public record CheckedAccount(Long userId, int memberLevel, String username, Stri
 
     private static final String ATTRIBUTE = CheckedAccount.class.getName();
 
-    static void remember(HttpServletRequest request, Long userId, SessionAccount account) {
+    public static void remember(HttpServletRequest request, Long userId, SessionAccount account) {
         request.setAttribute(ATTRIBUTE, new CheckedAccount(userId, account.memberLevel(), account.username(),
                 account.nickname()));
     }

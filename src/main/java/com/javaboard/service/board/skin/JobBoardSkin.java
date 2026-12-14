@@ -1,6 +1,7 @@
 package com.javaboard.service.board.skin;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.dto.board.ArticleListView;
@@ -9,6 +10,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -44,10 +46,13 @@ public class JobBoardSkin implements BoardSkin {
     private static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("M.d");
 
     private final ArticleRepository articles;
+    private final ArticleSummaryRepository summaries;
     private final ArticleCommentRepository comments;
     private final ServiceTimeZone timeZone;
 
-    public JobBoardSkin(ArticleRepository articles, ArticleCommentRepository comments, ServiceTimeZone timeZone) {
+    public JobBoardSkin(ArticleRepository articles, ArticleCommentRepository comments, ServiceTimeZone timeZone,
+            ArticleSummaryRepository summaries) {
+        this.summaries = summaries;
         this.articles = articles;
         this.comments = comments;
         this.timeZone = timeZone;
@@ -95,7 +100,7 @@ public class JobBoardSkin implements BoardSkin {
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
         var ids = Stream.concat(list.notices().stream(), list.rows().stream()).map(ArticleRow::id).toList();
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : articles.findAllById(ids)) {
+        for (var article : summaries.findAllById(ids)) {
             var job = job(article, null);
             if (job.closed()) {
                 badges.put(article.getId(), new RowBadge("마감", true));
@@ -119,14 +124,14 @@ public class JobBoardSkin implements BoardSkin {
     }
 
     @Override
-    public String closedNotice(Article article) {
+    public String closedNotice(ArticleHead article) {
         var job = job(article, null);
         return job.closed() ? CLOSED_NOTICE : job.expired() ? EXPIRED_NOTICE : null;
     }
 
     /** A closed job's commenters keep seeing it (only they could comment, as it was open then). */
     @Override
-    public boolean showsSecretTo(Article article, Long viewerId) {
+    public boolean showsSecretTo(ArticleHead article, Long viewerId) {
         return closedNotice(article) != null && comments.hasCommented(article.getBoard().getId(), article.getId(), viewerId);
     }
 
@@ -135,7 +140,7 @@ public class JobBoardSkin implements BoardSkin {
         return "secretMode=OFF listScope=ALL usePoll=false popularEnabled=false";
     }
 
-    public Job job(Article article, Long viewerId) {
+    public Job job(ArticleHead article, Long viewerId) {
         var deadline = article.getExtras().get(DEADLINE) instanceof LocalDate date ? date : null;
         return new Job(deadline, CLOSED.equals(article.getExtras().get(STATUS)),
                 deadline != null && deadline.isBefore(today()), viewerId != null && article.isWrittenBy(viewerId));

@@ -1,6 +1,7 @@
 package com.javaboard.service.board.skin;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.dto.board.ArticleListView;
@@ -8,6 +9,7 @@ import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.point.PointSettings;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -39,8 +41,11 @@ public class QnaBoardSkin implements BoardSkin {
 
     private final PointSettings points;
     private final ArticleRepository articles;
+    private final ArticleSummaryRepository summaries;
 
-    public QnaBoardSkin(PointSettings points, ArticleRepository articles) {
+    public QnaBoardSkin(PointSettings points, ArticleRepository articles,
+            ArticleSummaryRepository summaries) {
+        this.summaries = summaries;
         this.points = points;
         this.articles = articles;
     }
@@ -92,7 +97,7 @@ public class QnaBoardSkin implements BoardSkin {
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
         var ids = Stream.concat(list.notices().stream(), list.rows().stream()).map(ArticleRow::id).toList();
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : articles.findAllById(ids)) {
+        for (var article : summaries.findAllById(ids)) {
             badge(article).ifPresent(badge -> badges.put(article.getId(), badge));
         }
         return Map.of("rowBadges", badges);
@@ -121,15 +126,15 @@ public class QnaBoardSkin implements BoardSkin {
         return reward * (100 - feePercent) / 100;
     }
 
-    public static long reward(Article article) {
+    public static long reward(ArticleHead article) {
         return article.getExtras().get(REWARD) instanceof Long reward ? reward : 0;
     }
 
-    public static Long chosen(Article article) {
+    public static Long chosen(ArticleHead article) {
         return article.getExtras().get(CHOSEN) instanceof Long chosen ? chosen : null;
     }
 
-    private static java.util.Optional<RowBadge> badge(Article article) {
+    private static java.util.Optional<RowBadge> badge(ArticleHead article) {
         if (chosen(article) != null) {
             return java.util.Optional.of(new RowBadge("채택 완료", true));
         }

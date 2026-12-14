@@ -1,9 +1,7 @@
 package com.javaboard.security.app;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.domain.member.User;
-import com.javaboard.repository.member.UserRepository;
-import com.javaboard.security.DatabaseUserDetailsService;
+import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.service.app.AppSessionService;
@@ -15,7 +13,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -39,15 +36,10 @@ public class AppTokenAuthentication {
     static final String INVALID_TOKEN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
 
     private final AppSessionService sessions;
-    private final UserRepository users;
-    private final DatabaseUserDetailsService userDetails;
     private final SecurityProblemWriter problems;
 
-    public AppTokenAuthentication(AppSessionService sessions, UserRepository users, DatabaseUserDetailsService userDetails,
-                                  SecurityProblemWriter problems) {
+    public AppTokenAuthentication(AppSessionService sessions, SecurityProblemWriter problems) {
         this.sessions = sessions;
-        this.users = users;
-        this.userDetails = userDetails;
         this.problems = problems;
     }
 
@@ -72,10 +64,14 @@ public class AppTokenAuthentication {
                     return;
                 }
                 var signedIn = sessions.find(header.substring(BEARER.length()).strip())
-                        .flatMap(found -> principal(found.userId()).map(principal -> {
+                        .filter(found -> found.account().activeAdminUserId() == null)
+                        .map(found -> {
                             request.setAttribute(SESSION_ATTRIBUTE, found.sessionId());
-                            return principal;
-                        }));
+                            // The account as the token check read it: no second read of the user for the principal,
+                            // the page header or the permission check.
+                            CheckedAccount.remember(request, found.userId(), found.account());
+                            return DatabaseUserPrincipal.activeMember(found.userId(), found.account());
+                        });
                 if (signedIn.isEmpty()) {
                     invalidToken(request, response);
                     return;
@@ -101,17 +97,5 @@ public class AppTokenAuthentication {
     private void invalidToken(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"");
         problems.write(request, response, HttpStatus.UNAUTHORIZED, INVALID_TOKEN);
-    }
-
-    /** The member's principal while the account is active and not an administrator. */
-    private Optional<DatabaseUserPrincipal> principal(Long userId) {
-        try {
-            return users.findById(userId).map(User::getUsername)
-                    .map(username -> (DatabaseUserPrincipal) userDetails.loadUserByUsername(username))
-                    .filter(DatabaseUserPrincipal::isEnabled)
-                    .filter(principal -> principal.getAdminUserId() == null);
-        } catch (UsernameNotFoundException gone) {
-            return Optional.empty();
-        }
     }
 }

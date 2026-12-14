@@ -5,7 +5,7 @@ import com.javaboard.domain.editor.EditorImage;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentNames;
@@ -45,12 +45,12 @@ public class EditorImageService {
     private final AttachmentStore store;
     private final AttachmentLimits limits;
     private final EditorFeatures features;
-    private final ArticleRepository articles;
+    private final ArticleSummaryRepository articles;
     private final SecretReaders secretReaders;
     private final UploadQuota quota;
 
     public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
-                              EditorFeatures features, ArticleRepository articles, SecretReaders secretReaders,
+                              EditorFeatures features, ArticleSummaryRepository articles, SecretReaders secretReaders,
                               UploadQuota quota) {
         this.quota = quota;
         this.articles = articles;
@@ -117,6 +117,7 @@ public class EditorImageService {
             }
         } else {
             BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+            // Who may see the post, from its summary: an image request never reads the post's text.
             var article = articles.findOnBoard(board.getId(), image.getArticleId()).orElseThrow(EditorImageService::missing);
             secretReaders.require(board, article, viewerId, moderator);
         }

@@ -115,7 +115,7 @@ public interface BoardSkin extends Skin {
      * {@link #closedNotice} is set (e.g. who commented on a closed trade or job): checked wherever such a post is
      * opened ({@code SecretReaders}). {@code viewerId} is never null.
      */
-    default boolean showsSecretTo(Article article, Long viewerId) {
+    default boolean showsSecretTo(ArticleHead article, Long viewerId) {
         return false;
     }
 
@@ -123,7 +123,7 @@ public interface BoardSkin extends Skin {
      * What everyone else sees instead of this post's content while it is closed to them (e.g. 마감된 공고입니다.):
      * only its author, board managers and those {@link #showsSecretTo} open it; {@code null} while it is open.
      */
-    default String closedNotice(Article article) {
+    default String closedNotice(ArticleHead article) {
         return null;
     }
 
