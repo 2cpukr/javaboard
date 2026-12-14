@@ -1,0 +1,13 @@
+(부하 테스트 다시 측정 중 발견. 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 않고 모두 반영해 각각 머지
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 문제: 다시 측정(run10, 검색 제외) 동안 앱 로그에 "Could not count a daily visitor: ... duplicate key ... visit_logs" 경고가 26,257번. 서버를 다시 켜기 전에 이미 센 방문자(또는 다른 서버가 센 방문자)를 다시 쓰려다 중복 키가 났는데, VisitRecorder가 EntityManager.flush를 직접 불러 Hibernate 예외가 Spring의 DataIntegrityViolationException으로 바뀌지 않음 → "이미 센 사람"으로 처리되지 않고 기억도 안 됨 → 그 방문자는 그날 모든 페이지마다 INSERT 실패와 경고를 반복.
+- 변경: VisitRecorder.write가 VisitLogRepository.saveAndFlush로 씀(저장소 프록시가 예외를 바꿔 줌). 방문자 수 계산은 그대로.
+- 재사용한 공통 코드: 없음(기존 저장소 메서드)
+- 변경 파일: service/analytics/VisitRecorder.java, VisitRecorderTest(새, 고치기 전 실패 확인), docs/FEATURES.md
+- 테스트(Java 21 + --enable-preview 임시 설정): VisitRecorderTest 1, VisitStatsTest 7 PASS
+- 남은 일: 없음
