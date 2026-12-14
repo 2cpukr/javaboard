@@ -1,6 +1,7 @@
 package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppDestination;
+import com.javaboard.dto.notification.NotificationFilter;
 import com.javaboard.dto.notification.NotificationListView;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.notification.NotificationQueryService;
@@ -39,11 +40,13 @@ public class AppNotificationController {
     }
 
     @GetMapping
-    @Operation(summary = "알림 목록", description = "새것부터 한 쪽에 20개, 전체·안 읽은 수")
+    @Operation(summary = "알림 목록", description = "새것부터 한 쪽에 20개, 전체·안 읽은 수. filter=unread면 안 읽은 것만"
+            + "(total은 그래도 전체 수, 응답 filter는 all 또는 unread)")
     public NotificationListView list(@RequestParam(defaultValue = "1") int page,
+                                     @RequestParam(required = false) String filter,
                                      @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         queries.recountUnread(principal.getUserId());
-        return queries.page(principal.getUserId(), page);
+        return queries.page(principal.getUserId(), page, NotificationFilter.of(filter));
     }
 
     @GetMapping("/unread-count")
