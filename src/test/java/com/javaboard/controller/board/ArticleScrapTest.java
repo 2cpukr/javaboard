@@ -12,6 +12,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,7 +36,7 @@ class ArticleScrapTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("scrap-writer", "스크랩글쓴이", "scrap-keeper", "스크랩하는이", "scrap-leaver", "스크랩떠날이"));
+        members(Map.of("scrap-writer", "스크랩글쓴이", "scrap-keeper", "스크랩하는이", "scrap-leaver", "스크랩떠날이", "scrap-finder", "스크랩찾는이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
                 new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("scrap_group", "스크랩 그룹");
@@ -137,5 +138,42 @@ class ArticleScrapTest extends BoardWebTest {
                 .isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_scraps WHERE user_id = ?", Integer.class,
                 user.getId())).as("a purged member's scraps go").isZero();
+    }
+
+    @Test
+    void scrapsAreFoundByTitleAndTheSearchStaysOnTabsPagesAndDeletes() throws Exception {
+        var writer = member("scrap-writer");
+        long catPhotos = write(writer, allowed, "고양이 사진 모음", "본문");
+        long dog = write(writer, other, "강아지 사진", "본문");
+        long catFood = write(writer, allowed, "고양이 먹이 정보", "본문");
+        var finder = member("scrap-finder");
+        for (var article : List.of(catPhotos, catFood)) {
+            scrap(finder, allowed, article);
+        }
+        scrap(finder, other, dog);
+
+        assertThat(page(finder, "/my/scraps")).contains("scrap-search", ">3건<");
+        var cats = page(finder, "/my/scraps?q=" + java.net.URLEncoder.encode(" 고양이 ", java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(cats).contains(">2건<", "고양이 사진 모음", "고양이 먹이 정보", "value=\"고양이\"", "scrap-search-clear")
+                .doesNotContain("강아지 사진", "/my/scraps?board=" + other.getId())
+                .contains("href=\"/my/scraps?board=" + allowed.getId() + "&amp;q=%EA%B3%A0%EC%96%91%EC%9D%B4\"");
+        assertThat(page(finder, "/my/scraps?q=%EC%82%AC%EC%A7%84%20%EA%B3%A0%EC%96%91%EC%9D%B4")).as("every word: 사진 고양이")
+                .contains(">1건<", "고양이 사진 모음").doesNotContain("고양이 먹이 정보");
+        assertThat(page(finder, "/my/scraps?q=%25")).as("% is a character, not a wildcard")
+                .contains(">0건<", "제목에 &#39;%&#39;이(가) 들어간 스크랩이 없습니다.");
+
+        var path = "/my/scraps?board=" + allowed.getId() + "&q=%EA%B3%A0%EC%96%91%EC%9D%B4";
+        var fields = new java.util.LinkedHashMap<String, Object>();
+        fields.put("board", String.valueOf(allowed.getId()));
+        fields.put("q", "고양이");
+        assertThat(location(submitForm(finder, path, "/my/scraps/" + scrapId("scrap-finder", catFood) + "/delete", fields)))
+                .as("location() decodes the address").isEqualTo("/my/scraps?board=" + allowed.getId() + "&q=고양이");
+        assertThat(page(finder, path)).contains(">1건<", "고양이 사진 모음").doesNotContain("고양이 먹이 정보");
+
+        var app = appCall("GET", "/api/v1/me/scraps?q=" + java.net.URLEncoder.encode("사진", java.nio.charset.StandardCharsets.UTF_8),
+                appToken("scrap-finder", PASSWORD), null);
+        assertThat(app.statusCode()).isEqualTo(200);
+        assertThat(((Number) com.jayway.jsonpath.JsonPath.read(app.body(), "$.total")).intValue()).isEqualTo(2);
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(app.body(), "$.q")).isEqualTo("사진");
     }
 }

@@ -8,7 +8,7 @@ import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.member.MyBoardActivity;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.repository.board.ArticleScrapRepository;
+import com.javaboard.repository.board.ArticleScrapSearch;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,11 +41,11 @@ public class MyBoardActivityService {
     private final ArticleCommentRepository comments;
     private final CommentQueryService commentCounts;
     private final DisplayTime displayTime;
-    private final ArticleScrapRepository scraps;
+    private final ArticleScrapSearch scraps;
 
     public MyBoardActivityService(BoardAccess boards, ArticleRepository articles, ArticleCommentRepository comments,
                                   CommentQueryService commentCounts, DisplayTime displayTime,
-                                  ArticleScrapRepository scraps) {
+                                  ArticleScrapSearch scraps) {
         this.scraps = scraps;
         this.boards = boards;
         this.articles = articles;
@@ -56,31 +56,36 @@ public class MyBoardActivityService {
 
     @Transactional(readOnly = true)
     public MyBoardActivity articles(Authentication authentication, Long userId, Long board, int page) {
-        return list(authentication, board, page, ids -> articles.countByAuthor(userId, ids),
+        return list(authentication, new MyBoardActivity.Filter(board), page, ids -> articles.countByAuthor(userId, ids),
                 (ids, pageable) -> articles.findByAuthor(userId, ids, pageable), this::articleRows);
     }
 
     @Transactional(readOnly = true)
     public MyBoardActivity comments(Authentication authentication, Long userId, Long board, int page) {
-        return list(authentication, board, page, ids -> comments.countByAuthor(userId, ids),
+        return list(authentication, new MyBoardActivity.Filter(board), page, ids -> comments.countByAuthor(userId, ids),
                 (ids, pageable) -> comments.findByAuthor(userId, ids, pageable), this::commentRows);
     }
 
-    /** The member's scraps, newest scrap first; their time is when they were scrapped. */
+    /**
+     * The member's scraps, newest scrap first; their time is when they were scrapped. With {@code q} only those whose
+     * post title has every word, and the board tabs count those.
+     */
     @Transactional(readOnly = true)
-    public MyBoardActivity scraps(Authentication authentication, Long userId, Long board, int page) {
-        return list(authentication, board, page, ids -> scraps.countByUser(userId, ids),
-                (ids, pageable) -> scraps.findByUser(userId, ids, pageable), this::scrapRows);
+    public MyBoardActivity scraps(Authentication authentication, Long userId, Long board, String q, int page) {
+        var filter = new MyBoardActivity.Filter(board, q);
+        var words = filter.words();
+        return list(authentication, filter, page, ids -> scraps.countByBoard(userId, ids, words),
+                (ids, pageable) -> scraps.find(userId, ids, words, pageable), this::scrapRows);
     }
 
-    private <T> MyBoardActivity list(Authentication authentication, Long board, int page,
+    private <T> MyBoardActivity list(Authentication authentication, MyBoardActivity.Filter filter, int page,
                                      Function<Collection<Long>, List<Object[]>> count,
                                      BiFunction<Collection<Long>, Pageable, List<T>> find,
                                      BiFunction<List<T>, Map<Long, BoardMenu.Item>, List<MyBoardActivity.Row>> rows) {
         var readable = new LinkedHashMap<Long, BoardMenu.Item>();
         boards.readable(authentication).forEach(group -> group.boards().forEach(item -> readable.put(item.id(), item)));
         if (readable.isEmpty()) {
-            return MyBoardActivity.EMPTY;
+            return new MyBoardActivity(filter.onBoard(null), 0, List.of(), List.of(), PageNavigation.of(1, 0));
         }
         var counts = new HashMap<Long, Long>();
         for (var row : count.apply(readable.keySet())) {
@@ -89,13 +94,14 @@ public class MyBoardActivityService {
         var tabs = readable.values().stream().filter(item -> counts.containsKey(item.id()))
                 .map(item -> new MyBoardActivity.Tab(item.id(), item.name(), counts.get(item.id()))).toList();
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
+        var board = filter.board();
         var shown = board != null && counts.containsKey(board) ? board : null;
         long matching = shown == null ? total : counts.get(shown);
         int pages = (int) ((matching + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.clamp(page, 1, Math.max(pages, 1));
         var found = matching == 0 ? List.<T>of()
                 : find.apply(shown == null ? readable.keySet() : Set.of(shown), PageRequest.of(current - 1, PAGE_SIZE));
-        return new MyBoardActivity(new MyBoardActivity.Filter(shown), total, tabs, rows.apply(found, readable),
+        return new MyBoardActivity(filter.onBoard(shown), total, tabs, rows.apply(found, readable),
                 PageNavigation.of(current, pages));
     }
 

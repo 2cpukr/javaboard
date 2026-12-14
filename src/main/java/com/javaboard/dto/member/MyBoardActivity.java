@@ -1,9 +1,12 @@
 package com.javaboard.dto.member;
 
 import com.javaboard.dto.board.PostLinks;
-
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.common.SearchWords;
+import com.javaboard.dto.common.TextSearch;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,17 +38,39 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<Ro
         }
     }
 
-    /** The board chosen ({@code null} for all), kept on the page links ({@code fragments/board :: pagination}). */
-    public record Filter(Long board) {
+    /**
+     * The board chosen ({@code null} for all) and, for scraps, the title search ({@code q}, trimmed and cut like other
+     * searches; empty for none), kept on the tabs, page links ({@code fragments/board :: pagination}) and after a delete.
+     */
+    public record Filter(Long board, String q) {
+
+        public Filter {
+            q = TextSearch.normalize(q);
+        }
+
+        public Filter(Long board) {
+            this(board, null);
+        }
 
         public Filter onBoard(Long boardId) {
-            return new Filter(boardId);
+            return new Filter(boardId, q);
+        }
+
+        public boolean searching() {
+            return !q.isEmpty();
+        }
+
+        public SearchWords words() {
+            return SearchWords.of(q);
         }
 
         public String link(int page) {
             var parts = new ArrayList<String>();
             if (board != null) {
                 parts.add("board=" + board);
+            }
+            if (searching()) {
+                parts.add("q=" + URLEncoder.encode(q, StandardCharsets.UTF_8));
             }
             if (page > 1) {
                 parts.add("page=" + page);
