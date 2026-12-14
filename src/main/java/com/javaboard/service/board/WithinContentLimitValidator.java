@@ -1,21 +1,27 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.TextLengthLimit;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
-import org.hibernate.validator.constraintvalidation.HibernateConstraintValidatorContext;
+import org.springframework.beans.factory.BeanFactory;
 
-/** Checks {@link WithinContentLimit}; made by Spring's validator factory, which injects the {@link ArticleContentLimit}. */
+/**
+ * Checks {@link WithinContentLimit}; made by Spring's validator factory, which injects the bean factory to find the
+ * limit named on the annotation.
+ */
 public class WithinContentLimitValidator implements ConstraintValidator<WithinContentLimit, String> {
 
-    private final ArticleContentLimit limit;
+    private final BeanFactory beans;
+    private TextLengthLimit limit;
     private boolean document;
 
-    public WithinContentLimitValidator(ArticleContentLimit limit) {
-        this.limit = limit;
+    public WithinContentLimitValidator(BeanFactory beans) {
+        this.beans = beans;
     }
 
     @Override
     public void initialize(WithinContentLimit annotation) {
+        this.limit = beans.getBean(annotation.limit());
         this.document = annotation.document();
     }
 
@@ -24,24 +30,24 @@ public class WithinContentLimitValidator implements ConstraintValidator<WithinCo
         if (value == null) {
             return true;
         }
-        int max = document ? limit.maxDocumentLength() : limit.maxLength();
-        if (value.length() <= max) {
-            return true;
+        String message;
+        if (document) {
+            var article = (ArticleContentLimit) limit;
+            if (value.length() <= article.maxDocumentLength()) {
+                return true;
+            }
+            message = article.documentTooLong();
+        } else {
+            int length = TextLengthLimit.count(value);
+            if (length <= limit.maxLength()) {
+                return true;
+            }
+            message = limit.tooLong(length);
         }
         context.disableDefaultConstraintViolation();
-        var hibernate = context.unwrap(HibernateConstraintValidatorContext.class)
-                .addMessageParameter("max", String.format("%,d", limit.maxLength()))
-                .addMessageParameter("lines", limit.lines());
-        if (document) {
-            hibernate.buildConstraintViolationWithTemplate(
-                    "본문이 너무 깁니다. 글자는 {max}자(약 {lines}줄)까지입니다. 내용을 줄이거나 나누어 올려 주세요.")
-                    .addConstraintViolation();
-        } else {
-            hibernate.addMessageParameter("length", String.format("%,d", value.length()))
-                    .buildConstraintViolationWithTemplate(
-                            "내용은 {max}자(약 {lines}줄) 이하로 입력하세요. 지금 {length}자입니다.")
-                    .addConstraintViolation();
-        }
+        // The message is plain text, not a template: escape what Hibernate would read as expressions.
+        context.buildConstraintViolationWithTemplate(message.replace("\\", "\\\\").replace("{", "\\{")
+                .replace("}", "\\}").replace("$", "\\$")).addConstraintViolation();
         return false;
     }
 }

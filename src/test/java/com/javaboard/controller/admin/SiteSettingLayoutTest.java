@@ -63,7 +63,8 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("message.page_size")).isEqualTo("쪽지");
         assertThat(groupName("site.title")).isEqualTo("사이트");
         assertThat(groupName("word_filter.nickname")).isEqualTo("금지어");
-        assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit", "message.page_size");
+        assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit", "message.max_length",
+                "message.page_size");
 
         var html = page();
         assertThat(html).containsSubsequence("class=\"group-name ", ">사이트</h2>", "data-key=\"site.description\"",
@@ -135,9 +136,9 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         // A system setting moves too, and back.
         Long messages = groupOf("message.page_size");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"UP\"}");
-        assertThat(keysIn(messages)).containsExactly("message.page_size", "message.daily_send_limit");
+        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.page_size", "message.max_length");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"DOWN\"}");
-        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.page_size");
+        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.max_length", "message.page_size");
     }
 
     @Test

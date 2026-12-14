@@ -3,6 +3,8 @@ package com.javaboard.dto.message;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.dto.common.PlainText;
+import com.javaboard.service.board.WithinContentLimit;
+import com.javaboard.service.message.MessageContentLimit;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
@@ -31,7 +33,7 @@ public class MessageForm {
     private String title;
 
     @NotBlank(message = "내용을 입력하세요.")
-    @Size(max = 5000, message = "내용은 5,000자 이하로 입력하세요.")
+    @WithinContentLimit(limit = MessageContentLimit.class)
     @PlainText(multiline = true, message = "내용에 입력할 수 없는 문자(제어 문자)가 들어 있습니다.")
     @NoBannedWords
     private String content;

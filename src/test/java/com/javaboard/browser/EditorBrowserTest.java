@@ -141,6 +141,13 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.keyboard().type(" 보통 글");
         page.keyboard().press("Enter");
 
+        // The count under the editor is the text people see (as the server counts it), not the formatting.
+        var counted = page.locator(".char-count[data-char-count-for=article-body]");
+        assertThat(counted).isVisible();
+        assertThat(counted.locator(".char-count-value")).hasText("19");
+        org.assertj.core.api.Assertions.assertThat(page.locator("#article-body").inputValue())
+                .isEqualTo("큰 제목\n빨간 글\n굵은 글 보통 글");
+
         editor.locator("input[type=file]").setInputFiles(picture());
         assertThat(surface.locator("img.rich-image")).hasCount(1);
         page.waitForFunction("() => document.querySelector('.ProseMirror img.rich-image').naturalWidth > 0");

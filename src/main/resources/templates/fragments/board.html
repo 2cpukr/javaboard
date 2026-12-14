@@ -128,12 +128,13 @@
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-        <textarea th:id="${formId + '-content'}" name="content" rows="3" required maxlength="2000" th:text="${content}"
+        <textarea th:id="${formId + '-content'}" name="content" rows="3" required th:text="${content}"
                   placeholder="댓글을 입력하세요"
                   class="block w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
         <button type="submit" th:text="${submit}"
                 class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">등록</button>
     </div>
+    <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${@commentContentLimit.maxLength()})}"></p>
     <label th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
            class="comment-secret-choice mt-1.5 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" name="secret" value="true" class="h-4 w-4 rounded border-slate-300">비밀 댓글
@@ -154,8 +155,9 @@
     <p id="content-hint" class="text-xs text-slate-500"
        th:with="max=|${#numbers.formatInteger(@articleContentLimit.maxLength(), 1, 'COMMA')}자(약 ${@articleContentLimit.lines()}줄)|"
        th:text="${rich}
-            ? |웹편집기로 서식·이미지·유튜브 동영상을 넣을 수 있습니다. 글자는 최대 ${max}.|
+            ? |웹편집기로 서식·이미지·유튜브 동영상을 넣을 수 있습니다. 글자는 최대 ${max}(서식은 세지 않음).|
             : |일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 ${max}.|">일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 20,000자(약 200줄).</p>
+    <p th:replace="~{fragments/form :: charCount('article-body', ${@articleContentLimit.maxLength()})}"></p>
     <ul th:if="${hasError}" id="content-error" class="space-y-0.5 text-sm text-rose-700">
         <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
     </ul>
