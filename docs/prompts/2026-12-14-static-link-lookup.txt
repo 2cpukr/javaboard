@@ -1,0 +1,24 @@
+(부하 테스트 후속, 사용자: "개선 제안이 나오면 모두 개선해줘")
+
+사용자 결정:
+- 부하 테스트에서 나온 개선은 묻지 말고 고쳐 각각 머지.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것 (검색 없이 잰 측정에서 앱 CPU가 한계 → JFR 프로파일)
+- 앱 CPU 표본의 64%가 ResourceUrlEncodingFilter → ResourceUrlProvider → 기본 정적 핸들러(/**)의 PathResourceResolver가 jar 안에서 파일을 찾는 데 쓰였음. 화면의 모든 링크(@{/boards/free/123} 등)마다 "이 이름의 정적 파일이 있나"를 여러 정적 폴더에서 찾고, 없다는 결과는 CachingResourceResolver가 기억하지 않음. 목록 화면 하나에 글 링크가 수십 개.
+- 고침: config/StaticAssetLinks — Spring Boot의 ResourceUrlEncodingFilter 대신 등록하는 같은 필터의 하위 클래스. 마지막 부분에 확장자가 있는 링크(.css, .js, .png 등)만 내용 해시 주소로 바꾸고, 나머지 링크는 필터가 없을 때처럼 그대로 둠.
+- 결과(검색 없이 동시 200명, 같은 컨테이너): 초당 46 → 77요청, 목록 p95 5.4초 → 1.3초, 글 보기 p95 2.7초 → 1.4초. 이제 DB CPU가 앱보다 큼.
+
+변경 내용
+- config/StaticAssetLinks(새), docs/FEATURES.md Cross-cutting 정적 파일 줄
+
+변경 파일
+- StaticAssetLinks.java, StaticAssetLinksTest.java(새), docs/FEATURES.md
+
+테스트 (Java 21 + --enable-preview 임시 설정, build.gradle은 되돌림)
+- StaticAssetLinksTest 1, TemplateContentSecurityPolicyTest 3, CustomFilesTest 4, BannerAdminTest 7, SeparateLoginPagesTest 4, HomePageWebTest 10 PASS
+- 실행 중인 서버에서 정적 파일 링크에 해시가 붙고(200) 글 링크는 그대로인 것 확인
+
+남은 일·확인하지 못한 것
+- 확장자 없는 정적 파일은 해시 주소가 붙지 않음(지금은 없음).
