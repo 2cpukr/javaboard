@@ -10,6 +10,7 @@ import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberSelfService;
+import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.service.member.SocialAccountQueryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,10 +44,12 @@ public class AppProfileController {
     private final EmailVerificationService verification;
     private final AppSessionService sessions;
     private final AppForms forms;
+    private final ReauthService reauth;
 
     public AppProfileController(MemberSelfService members, SocialAccountQueryService socialAccounts,
                                 MemberConsentService consents, EmailVerificationService verification,
-                                AppSessionService sessions, AppForms forms) {
+                                AppSessionService sessions, AppForms forms, ReauthService reauth) {
+        this.reauth = reauth;
         this.members = members;
         this.socialAccounts = socialAccounts;
         this.consents = consents;
@@ -62,12 +65,13 @@ public class AppProfileController {
     }
 
     @PutMapping(value = "/profile", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "내 정보 수정", description = "nickname, email, 바꿀 때만 newPassword·newPasswordConfirm. 확인용 currentPassword "
-            + "(비밀번호가 없는 SNS 가입 계정은 confirmUsername에 아이디). 비밀번호를 바꾸면 tokens에 이 기기의 새 토큰")
+    @Operation(summary = "내 정보 수정", description = "nickname, email, 바꿀 때만 newPassword·newPasswordConfirm. 확인용 currentPassword. "
+            + "비밀번호가 없는 SNS 가입 계정은 닉네임만 바꿀 때는 확인 없음, 이메일을 바꾸거나 처음 비밀번호를 정할 때는 "
+            + "본인 재확인 티켓(reauthTicket, /api/v1/me/reauth, 10분·한 번)이 필요(없으면 400). 비밀번호를 바꾸면 tokens에 이 기기의 새 토큰")
     public AppProfileSaved update(@RequestBody ProfileForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                   HttpServletRequest request) {
         Long userId = principal.getUserId();
-        members.updateProfile(userId, forms.checked(form));
+        members.updateProfile(userId, forms.checked(form), id -> reauth.takeTicket(id, form.getReauthTicket()));
         var tokens = form.getNewPassword() == null ? null : sessions.keepAfterPasswordChange(AppTokenAuthentication.requireSessionId(request),
                 request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
         return new AppProfileSaved(view(userId), tokens);

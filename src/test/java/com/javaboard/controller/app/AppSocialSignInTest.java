@@ -1,6 +1,10 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.domain.member.User;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.support.FakeSocialServer;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.javaboard.support.SocialWebTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -26,6 +30,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AppSocialSignInTest extends SocialWebTest {
 
     private static final String CALLBACK = "javaboard://auth";
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private AppSignInCodeService signInCodes;
 
     /** A PKCE pair: the verifier the app keeps and its S256 challenge. */
     private record Pkce(String verifier, String challenge) {
@@ -190,5 +200,55 @@ class AppSocialSignInTest extends SocialWebTest {
         linked = JsonPath.read(unlinked.body(), "$[?(@.provider == 'naver')].linked");
         assertThat(linked).containsExactly(false);
         assertThat(appCall("POST", "/api/v1/me/social/naver/link", null, null).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void anAccountWithoutAPasswordConfirmsWithItsSnsBeforeANewEmailOrWithdrawing() throws Exception {
+        var user = new FakeSocialServer.User("880099", "appsns.reauth@example.com", "앱재확인");
+        var pkce = Pkce.create();
+        var browser = browser();
+        startInApp(browser, "kakao", user, pkce);
+        var code = query(appAddress(submitForm(browser, "/register/social", "/register/social",
+                socialSignUp(user.nickname(), user.email())))).get("code");
+        String token = JsonPath.read(exchange(code, pkce.verifier()).body(), "$.tokens.accessToken");
+
+        var options = appCall("GET", "/api/v1/me/reauth", token, null);
+        assertThat(options.statusCode()).as(options.body()).isEqualTo(200);
+        assertThat((Boolean) JsonPath.read(options.body(), "$.required")).isTrue();
+        assertThat((List<String>) JsonPath.read(options.body(), "$.providers")).containsExactly("kakao");
+        assertThat((Boolean) JsonPath.read(options.body(), "$.email")).isFalse();
+
+        var newEmail = "{\"nickname\":\"앱재확인\",\"email\":\"appsns.reauth2@example.com\"%s}";
+        var refused = appCall("PUT", "/api/v1/me/profile", token, newEmail.formatted(""));
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(400);
+        assertThat(appCall("PUT", "/api/v1/me/profile", token, "{\"nickname\":\"앱재확인2\",\"email\":\"appsns.reauth@example.com\"}")
+                .statusCode()).as("a nickname alone needs nothing").isEqualTo(200);
+
+        // Signing in again in the app's browser gives a code; traded here, it becomes a one-time ticket.
+        var again = Pkce.create();
+        var reauthCode = query(startInApp(browser(), "kakao", user, again)).get("code");
+        var ticket = appCall("POST", "/api/v1/me/reauth/sns", token,
+                "{\"code\":\"" + reauthCode + "\",\"verifier\":\"" + again.verifier() + "\"}");
+        assertThat(ticket.statusCode()).as(ticket.body()).isEqualTo(200);
+        String reauthTicket = JsonPath.read(ticket.body(), "$.reauthTicket");
+        assertThat((Integer) JsonPath.read(ticket.body(), "$.expiresInSeconds")).isEqualTo(600);
+        var saved = appCall("PUT", "/api/v1/me/profile", token, newEmail.formatted(",\"reauthTicket\":\"" + reauthTicket + "\""));
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat(appCall("DELETE", "/api/v1/me", token, "{\"reauthTicket\":\"" + reauthTicket + "\"}").statusCode())
+                .as("a ticket works once").isEqualTo(400);
+
+        // Another member's SNS sign-in is not this member's confirmation.
+        var otherPkce = Pkce.create();
+        var otherId = userRepository.save(new User("appsns-reauth-x", null)).getId();
+        var otherCode = signInCodes.issue(otherId, otherPkce.challenge());
+        assertThat(appCall("POST", "/api/v1/me/reauth/sns", token,
+                "{\"code\":\"" + otherCode + "\",\"verifier\":\"" + otherPkce.verifier() + "\"}").statusCode()).isEqualTo(400);
+
+        var last = Pkce.create();
+        var lastCode = query(startInApp(browser(), "kakao", user, last)).get("code");
+        String withdrawTicket = JsonPath.read(appCall("POST", "/api/v1/me/reauth/sns", token,
+                "{\"code\":\"" + lastCode + "\",\"verifier\":\"" + last.verifier() + "\"}").body(), "$.reauthTicket");
+        assertThat(appCall("DELETE", "/api/v1/me", token, "{\"reauthTicket\":\"" + withdrawTicket + "\"}").statusCode())
+                .isEqualTo(204);
     }
 }

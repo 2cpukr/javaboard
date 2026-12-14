@@ -7,8 +7,9 @@ import com.javaboard.dto.common.NicknameField;
 import jakarta.validation.constraints.Pattern;
 
 /**
- * The profile form on the member's page ({@code POST /my/profile}). Every change needs the current password, or the
- * username for an account without one (SNS sign-up); {@code MemberSelfService} checks which. A blank new password
+ * The profile form on the member's page ({@code POST /my/profile}) and in the app. Every change needs the current
+ * password; an account without one (SNS sign-up) needs the confirmation once more ({@code ReauthService}) for a new
+ * email or its first password ({@code MemberSelfService} checks). A blank new password
  * keeps the current one (an account without a password gets its first).
  */
 @FieldsMatch(field = "newPassword", confirmation = "newPasswordConfirm")
@@ -28,8 +29,8 @@ public class ProfileForm {
     /** Confirms the change for an account with a password. */
     private String currentPassword;
 
-    /** Confirms the change for an account without a password (SNS sign-up): the member types their username. */
-    private String confirmUsername;
+    /** The app's one-time confirmation ticket for an account without a password ({@code POST /api/v1/me/reauth/...}). */
+    private String reauthTicket;
 
     public ProfileForm() {
     }
@@ -45,14 +46,14 @@ public class ProfileForm {
     public String getNewPassword() { return newPassword; }
     public String getNewPasswordConfirm() { return newPasswordConfirm; }
     public String getCurrentPassword() { return currentPassword; }
-    public String getConfirmUsername() { return confirmUsername; }
+    public String getReauthTicket() { return reauthTicket; }
 
     public void setNickname(String nickname) { this.nickname = AccountRules.normalizeNickname(nickname); }
     public void setEmail(String email) { this.email = AccountRules.normalizeEmail(email); }
     public void setNewPassword(String newPassword) { this.newPassword = AccountRules.emptyToNull(newPassword); }
     public void setNewPasswordConfirm(String newPasswordConfirm) { this.newPasswordConfirm = newPasswordConfirm; }
     public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
-    public void setConfirmUsername(String confirmUsername) { this.confirmUsername = AccountRules.normalizeUsername(confirmUsername); }
+    public void setReauthTicket(String reauthTicket) { this.reauthTicket = reauthTicket; }
 
     /** Never expose passwords in logs or exception messages. */
     @Override
