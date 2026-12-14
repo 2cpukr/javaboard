@@ -1,0 +1,33 @@
+앱 시작 정보에 글 본문 최대 글자 수
+
+(웹 스레드 알림) 게시글 본문 글자 수 한도가 관리자 설정(article.max_content_length, 기본 20,000자)이 됨. 앱이 글자 수를 미리 보여 주려면 /api/v1/app에 이 값이 필요하면 추가를 검토.
+
+사용자 결정:
+- (상시 규칙) 테스트 실패나 사용자 판단이 필요한 경우가 아니면 작업이 끝나면 머지하고 푸시.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 앱 시작 정보 GET /api/v1/app에 maxContentLength를 더함. 앱 글쓰기 화면이 "N / 20,000자"처럼 미리 보여 주고, 넘으면 보내기 전에 안내할 수 있음. 서버 검사(400)는 그대로.
+
+변경 내용
+- dto/app/AppInfoView: maxContentLength.
+- service/app/AppSettings.info: 값을 받아 넣음. controller/app/AppAuthController: ArticleContentLimit.maxLength().
+
+재사용한 공통 코드
+- ArticleContentLimit(웹 글쓰기 검사와 같은 설정).
+
+새로 분리한 공통 코드
+- 없음.
+
+변경 파일
+- src/main/java/com/javaboard/dto/app/AppInfoView.java, service/app/AppSettings.java, controller/app/AppAuthController.java
+- src/test/java/com/javaboard/controller/app/AppApiTest.java
+- docs/FEATURES.md(회원 앱 API), docs/prompts/README.md
+
+테스트
+- AppApiTest 9 PASS, AppSocialSignInTest 7 PASS, AppAccountTest 4 PASS
+- 전체 테스트는 돌리지 않음(보안 설정·마이그레이션·공통 기반 변경 없음).
+
+남은 일·확인하지 못한 것
+- 앱(javaboard-flutter) 글쓰기 화면의 글자 수 표시는 아직 없음.

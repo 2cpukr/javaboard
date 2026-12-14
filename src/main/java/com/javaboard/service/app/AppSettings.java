@@ -110,10 +110,11 @@ public class AppSettings implements SiteSettingDefinitions {
 
     /**
      * What the app reads at start; {@code appVersion} is the version it says it is (may be missing), the SNS list and
-     * whether account recovery works come from their own modules.
+     * whether account recovery works and the post length limit come from their own modules.
      */
     @Transactional(readOnly = true)
-    public AppInfoView info(String appVersion, List<AppSocialProviderView> socialProviders, boolean accountRecovery) {
+    public AppInfoView info(String appVersion, List<AppSocialProviderView> socialProviders, boolean accountRecovery,
+                            int maxContentLength) {
         var current = current();
         var version = AppVersion.parse(appVersion);
         return new AppInfoView(current.minVersion().map(AppVersion::toString).orElse(null),
@@ -122,7 +123,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 current.maintenance(), current.maintenance() ? current.maintenanceMessage() : null,
                 current.androidStoreUrl(), current.iosStoreUrl(),
                 "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
-                List.copyOf(socialProviders), current.signInCallback(), accountRecovery);
+                List.copyOf(socialProviders), current.signInCallback(), accountRecovery, maxContentLength);
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */

@@ -16,6 +16,7 @@ import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.app.AppSignIn;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.security.social.SocialProviders;
+import com.javaboard.service.board.ArticleContentLimit;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.app.AppSettings;
 import com.javaboard.service.app.AppSignInCodeService;
@@ -54,9 +55,11 @@ public class AppAuthController {
     private final SocialProviders providers;
     private final AccountRecoveryService recovery;
     private final AppSignInCodeService signInCodes;
+    private final ArticleContentLimit contentLimit;
 
     public AppAuthController(AppSettings settings, AppSignIn signIn, AppSessionService sessions, MemberCardService cards,
-                             SocialProviders providers, AccountRecoveryService recovery, AppSignInCodeService signInCodes) {
+                             SocialProviders providers, AccountRecoveryService recovery, AppSignInCodeService signInCodes,
+                             ArticleContentLimit contentLimit) {
         this.settings = settings;
         this.signIn = signIn;
         this.sessions = sessions;
@@ -64,16 +67,17 @@ public class AppAuthController {
         this.providers = providers;
         this.recovery = recovery;
         this.signInCodes = signInCodes;
+        this.contentLimit = contentLimit;
     }
 
     @GetMapping(value = AppGate.INFO, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "앱 시작 정보", description = "최소·최신 버전, 점검 여부와 안내문, 스토어 주소, 약관 주소, 쓸 수 있는 SNS. "
+    @Operation(summary = "앱 시작 정보", description = "최소·최신 버전, 점검 여부와 안내문, 스토어 주소, 약관 주소, 쓸 수 있는 SNS, 글 본문 최대 글자 수. "
             + "X-App-Version 헤더로 앱 버전을 보내면 업데이트가 필요한지 알려 줍니다. 점검 중에도 응답합니다.")
     public AppInfoView info(@RequestHeader(value = AppGate.VERSION_HEADER, required = false) String version) {
         var social = providers.enabled().stream()
                 .map(provider -> new AppSocialProviderView(provider.id(), provider.label(), AppHandoff.START + provider.id()))
                 .toList();
-        return settings.info(version, social, recovery.available());
+        return settings.info(version, social, recovery.available(), contentLimit.maxLength());
     }
 
     @PostMapping(value = AppSignIn.PATH, consumes = MediaType.APPLICATION_JSON_VALUE,

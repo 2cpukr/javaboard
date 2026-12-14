@@ -191,6 +191,7 @@ class AppApiTest extends BoardWebTest {
         var info = send(request("/api/v1/app"));
         assertThat(info.statusCode()).isEqualTo(200);
         assertThat((String) JsonPath.read(info.body(), "$.maintenanceMessage")).isEqualTo("새벽 점검 중입니다.");
+        assertThat((Integer) JsonPath.read(info.body(), "$.maxContentLength")).isEqualTo(20_000);
     }
 
     @Test
