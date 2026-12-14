@@ -7,7 +7,10 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.mail.MailAdminService;
 import com.javaboard.service.mail.MailSecurity;
+import com.javaboard.service.mail.MailService;
 import com.javaboard.service.mail.MailSettings;
+import com.javaboard.service.outbox.OutboxQueue;
+import org.springframework.mail.SimpleMailMessage;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.WithRecordedMail;
@@ -43,6 +46,12 @@ class MailAdminTest extends BoardWebTest {
 
     @Autowired
     private MailAdminService mailAdminService;
+
+    @Autowired
+    private MailService mailService;
+
+    @Autowired
+    private OutboxQueue outbox;
 
     @BeforeAll
     void seed() {
@@ -139,6 +148,25 @@ class MailAdminTest extends BoardWebTest {
         ReflectionTestUtils.setField(mailAdminService, "lastTest", new AtomicReference<>(Instant.EPOCH));
         assertThat(sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"not an address\"}").statusCode())
                 .isEqualTo(400);
+    }
+
+    @Test
+    void aMailTheServerRefusedIsKeptAndSentLater() throws Exception {
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        mailService.send("later@example.test", "다시 보낼 메일", "본문");
+        assertThat(RecordingMail.SENT).isEmpty();
+        assertThat(jdbcTemplate.queryForObject("SELECT attempts FROM outbox_jobs WHERE kind = 'MAIL'", Integer.class))
+                .isEqualTo(1);
+        // Not due yet: the next try waits a minute.
+        outbox.work();
+        assertThat(RecordingMail.SENT).isEmpty();
+
+        // The mail server works again and the minute has passed.
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        jdbcTemplate.update("UPDATE outbox_jobs SET next_try_at = next_try_at - INTERVAL '2' MINUTE");
+        outbox.work();
+        assertThat(RecordingMail.SENT).extracting(SimpleMailMessage::getSubject).containsExactly("다시 보낼 메일");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs", Integer.class)).isZero();
     }
 
     @Test

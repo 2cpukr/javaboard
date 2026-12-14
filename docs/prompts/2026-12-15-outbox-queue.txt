@@ -1,0 +1,30 @@
+(코디네이터 제안 4번) 메일·푸시를 DB 큐로: 요청 안에서 보내던 작업을 떼어 내서 응답이 빨라지고, 실패하면 다시 보내요. 사용자: "1번 3번 4번도 해줘"
+
+사용자 결정:
+- 메일·푸시를 DB 큐로 분리한다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- V59 outbox_jobs(kind, payload TEXT, attempts, next_try_at, claimed_at, created_at). 공통 service/outbox/OutboxQueue + OutboxHandler 빈(MailOutboxHandler "MAIL", PushOutboxHandler "PUSH").
+- OutboxQueue.add: 호출한 트랜잭션 안에서 행을 쓰고(롤백되면 안 보냄), 커밋 뒤 가상 스레드 하나가 바로 보냄. 예약 작업 "보낼 메일·푸시 다시 보내기"(javaboard.outbox.interval 30초)가 남은 것을 보냄(재시작·실패 대비). 실패하면 1·2·4·8분 뒤 다시, 5번이면 버림(로그). 서버 여러 대는 claimed_at으로 나눔(10분 지나면 다시). 보내면 행을 바로 지움.
+- 메일: 전에는 메모리 실행기(재시작·실패 시 사라짐) → DB. 큐에 있는 동안 주소·본문(인증 코드, 재설정 링크)이 DB에 있고 보내면 지움. 관리자 테스트 메일은 그대로 바로 보냄.
+- 푸시: 전에는 커밋 뒤 applicationTaskExecutor(메모리) → 알림과 같은 트랜잭션에 <알림 id>:<회원 id>를 넣고 커밋 뒤 보냄. 모든 기기가 실패하면 다시 보냄(일부 기기 성공이면 끝).
+- javaboard.mail.async 속성은 없어지고 javaboard.outbox.async(false면 커밋한 스레드에서 보냄, 테스트)로.
+- 시스템 상태: TaskExecutorGauge(이제 쓰지 않는 applicationTaskExecutor) 빼고 "보낼 메일·푸시 N개" 게이지.
+- 순환 의존(푸시 서비스 ↔ 큐)은 OutboxQueue가 처리기를 처음 쓸 때 찾는 것으로(ObjectProvider) 피함.
+
+새로 분리한 공통 코드: OutboxQueue, OutboxHandler
+
+변경 파일
+- V59__Outbox_jobs.sql, domain/outbox/OutboxJob, repository/outbox/OutboxJobRepository, service/outbox/OutboxQueue·OutboxHandler
+- service/mail/MailService·MailOutboxHandler, service/app/push/AppPushService·PushOutboxHandler, service/system/TaskExecutorGauge(삭제)
+- 테스트: MailAdminTest(서버가 거부한 메일이 남았다가 나중에 감), support/WithRecordedMail(outbox.async=false)
+- 문서: docs/FEATURES.md, docs/DB_DESIGN.md, docs/COMMON_CODE.md, manual/admins.md, FAQ.md
+
+테스트 (Java 21 + --enable-preview 임시 실행, 되돌림)
+- MailAdminTest, AccountRecoveryTest, EmailVerificationTest, ReauthTest, AppPushTest, FcmPushSenderTest, FlywayMigrationTest, SystemStatusTest, JobLabelTest, MemberDataCleanerCoverageTest, EnvSampleTest: 45개 중 32 PASS, 13 SKIP(opt-in), 실패 0
+
+남은 일
+- 시스템 상태 매뉴얼 사진 다시 찍기(게이지 줄이 바뀜).
+- 실제 SMTP·FCM으로 재시도 확인은 사용자가 나중에.

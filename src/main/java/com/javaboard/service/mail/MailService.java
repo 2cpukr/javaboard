@@ -1,36 +1,29 @@
 package com.javaboard.service.mail;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
+import com.javaboard.service.outbox.OutboxQueue;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Service;
-
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Sends the site's plain-text mails through the SMTP server of {@link MailSettings}. Sending happens on a background
- * thread, so a page answers equally fast whether or not a mail went out (account recovery must not tell who is a
- * member), and a slow or failing mail server never holds a request or a database connection. Failures are logged
- * without the address or the content (property {@code javaboard.mail.async=false} sends at once, for tests). Only the
- * administrators' test mail waits for the server, to show what went wrong.
+ * Sends the site's plain-text mails through the SMTP server of {@link MailSettings}. A mail is queued in the database
+ * ({@link OutboxQueue}, in the caller's transaction) and sent by {@link MailOutboxHandler} after the commit, so a page
+ * answers equally fast whether or not a mail went out (account recovery must not tell who is a member), a slow or
+ * failing mail server never holds a request, and a failed mail is tried again. Failures are logged without the address
+ * or the content. Only the administrators' test mail waits for the server, to show what went wrong.
  */
 @Service
 public class MailService {
 
-    private static final Logger log = LoggerFactory.getLogger(MailService.class);
-
     private final MailSettings settings;
     private final MailTransport transport;
-    private final Executor executor;
+    private final OutboxQueue outbox;
+    private final JsonMapper json = JsonMapper.builder().build();
 
-    public MailService(MailSettings settings, MailTransport transport, @Value("${javaboard.mail.async:true}") boolean async) {
+    public MailService(MailSettings settings, MailTransport transport, OutboxQueue outbox) {
         this.settings = settings;
         this.transport = transport;
-        this.executor = async ? Executors.newSingleThreadExecutor(Thread.ofVirtual().name("mail-", 0).factory())
-                : Runnable::run;
+        this.outbox = outbox;
     }
 
     public boolean available() {
@@ -39,16 +32,13 @@ public class MailService {
 
     /** Queues a plain-text mail; does nothing when mail is not set up. */
     public void send(String to, String subject, String text) {
-        settings.server().ifPresent(server -> {
-            var message = message(server, to, subject, text);
-            executor.execute(() -> {
-                try {
-                    transport.send(server, settings.password(), message);
-                } catch (MailException | IllegalStateException e) {
-                    log.warn("Sending a mail failed: {}", e.getClass().getSimpleName());
-                }
-            });
-        });
+        if (settings.configured()) {
+            outbox.add(MailOutboxHandler.KIND, json.writeValueAsString(new QueuedMail(to, subject, text)));
+        }
+    }
+
+    /** A queued mail ({@code outbox_jobs.payload}). */
+    record QueuedMail(String to, String subject, String text) {
     }
 
     /**
@@ -65,7 +55,7 @@ public class MailService {
         return settings.server().map(server -> server.link(path)).orElseThrow();
     }
 
-    private static SimpleMailMessage message(MailServer server, String to, String subject, String text) {
+    static SimpleMailMessage message(MailServer server, String to, String subject, String text) {
         var message = new SimpleMailMessage();
         message.setFrom(server.from());
         message.setTo(to);
