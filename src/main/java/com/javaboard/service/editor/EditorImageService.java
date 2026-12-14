@@ -117,7 +117,7 @@ public class EditorImageService {
             }
         } else {
             BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
-            var article = articles.findById(image.getArticleId()).orElseThrow(EditorImageService::missing);
+            var article = articles.findOnBoard(board.getId(), image.getArticleId()).orElseThrow(EditorImageService::missing);
             secretReaders.require(board, article, viewerId, moderator);
         }
         var name = image.getThumbnailName() == null ? image.getStoredName() : image.getThumbnailName();

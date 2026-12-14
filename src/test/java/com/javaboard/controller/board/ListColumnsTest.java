@@ -67,10 +67,11 @@ class ListColumnsTest extends BoardWebTest {
     }
 
     @Test
-    void thePostPageReadsItsNeighboursWithoutTheirText() throws Exception {
+    void thePostPageReadsThePostOnceAndItsNeighboursWithoutTheirText() throws Exception {
         var writer = member("listcol-writer");
-        assertThat(loadsDuring(ArticleSummary.class, () -> assertThat(page(writer, "/boards/listcol_board/" + middle))
-                .contains("가운데 본문", "첫 글", "끝 글"))).as("the previous and the next post").isEqualTo(2);
+        assertThat(loadsDuring(ArticleSummary.class, () -> assertThat(loadsDuring(Article.class,
+                () -> assertThat(page(writer, "/boards/listcol_board/" + middle)).contains("가운데 본문", "첫 글", "끝 글")))
+                .as("the post, once").isEqualTo(1))).as("the previous and the next post").isEqualTo(2);
     }
 
     @Test

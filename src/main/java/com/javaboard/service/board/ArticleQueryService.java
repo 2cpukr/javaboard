@@ -107,7 +107,7 @@ public class ArticleQueryService {
     /** The post with this id on this board; 404 when it is on another board or gone. */
     @Transactional(readOnly = true)
     public Article find(Board board, Long id) {
-        return articles.findById(id).filter(article -> article.getBoard().getId().equals(board.getId()))
+        return articles.findOnBoard(board.getId(), id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
     }
 

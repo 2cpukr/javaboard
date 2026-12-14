@@ -4,6 +4,7 @@ import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.service.common.DailyCounter;
@@ -52,6 +53,17 @@ public class ArticleViews implements MemoryQueue {
     /** Views of the post counted but not written yet (added to what the post page shows). */
     public long pending(Long articleId) {
         return counts.pending(articleId, VIEWS);
+    }
+
+    /**
+     * The views the post page shows for a post read before its view was counted: its count as read plus those not
+     * written yet. Written at once ({@code view-flush-seconds} 0, tests), the count is read again instead.
+     */
+    public long shown(ArticleHead article) {
+        if (immediate) {
+            return articles.findViewCount(article.getId()).orElse(article.getViewCount());
+        }
+        return article.getViewCount() + pending(article.getId());
     }
 
     @JobLabel("글 조회수 쓰기")

@@ -1,0 +1,37 @@
+성능 관련 추가로 개선할 사항은 없어?
+(제안 3: 글 하나를 찾을 때 게시판 조건(board_id)을 넣어 파티션 하나만 보게)
+3는 특정 게시판의 게시글 검색을 할때도 게시판 조건없이 검색한다는 거야?
+(답: 게시판 검색은 이미 게시판 조건이 있다. 3은 글 하나를 열 때 글 번호만으로 찾는 것)
+1.2 3 4 모두 이야기한거처럼 수정해줘
+다른 속도 개선할 방법이 더 있어?
+(답: 글 화면이 같은 글을 3번 읽음 → 3번 작업에서 함께 1번으로)
+
+사용자 결정:
+- 글 하나를 찾을 때 게시판 조건을 넣는다. 글 화면에서 글을 한 번만 읽는다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- `ArticleRepository.findOnBoard(boardId, id)`: 글 하나를 게시판 조건과 함께 찾는다. `ArticleQueryService.find`(글 화면·쓰기·댓글·투표·첨부 등 모든 글 열기)와 편집기 그림 보내기가 쓴다. PostgreSQL은 그 게시판 파티션 하나만 본다(로컬, 게시판 3개: 읽는 블록 13 → 4, 게시판이 많을수록 차이가 커짐).
+- 글 화면(웹 BoardReadController, 앱 AppArticleViewer)은 `ArticleReading.open`이 읽은 글을 `ArticleViewQuery.view(board, article, …)`와 스킨 `postExtras`에 넘겨 한 요청에서 글 전체를 한 번만 읽는다(예전 3번).
+- 조회수 표시: 먼저 읽은 글의 조회수 + 아직 쓰지 않은 수(`ArticleViews.shown`). 바로 쓰는 설정(view-flush-seconds 0, 테스트)에서는 조회수만 다시 읽는다(`findViewCount`).
+
+재사용한 공통 코드: ArticleReading, ArticleViews, ListColumnsTest(Hibernate 통계).
+새로 분리한 공통 코드: 없음.
+
+변경 파일
+- src/main/java/com/javaboard/repository/board/ArticleRepository.java
+- src/main/java/com/javaboard/service/board/ArticleQueryService.java, ArticleViewQuery.java, ArticleViews.java
+- src/main/java/com/javaboard/service/editor/EditorImageService.java
+- src/main/java/com/javaboard/service/app/AppArticleViewer.java
+- src/main/java/com/javaboard/controller/board/BoardReadController.java
+- src/test/java/com/javaboard/controller/board/ListColumnsTest.java(글 화면에서 Article 로드 1번 확인)
+- docs/FEATURES.md, docs/DB_DESIGN.md, docs/prompts/README.md
+
+테스트
+- 게시판·글·앱·편집기·스킨·댓글·투표·첨부·포인트·홈 관련 261개 중 실패 1(BoardArticleTest 조회수 표시: 먼저 읽은 글의 수를 보여 방금 센 조회가 빠짐) → ArticleViews.shown으로 고친 뒤 BoardArticleTest·ArticleViewsTest·ListColumnsTest·AppBoard* PASS
+- 전체 테스트 793개(opt-in SKIP 69 포함) 실패 0
+- Java 25가 없어 임시로 21 + --enable-preview로 실행
+
+남은 일·확인하지 못한 것
+- 조회수·추천 수 갱신(UPDATE … where id)은 아직 id만 쓴다(메모리에 모은 글 id만 있음).
