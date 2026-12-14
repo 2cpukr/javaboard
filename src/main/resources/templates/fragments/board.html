@@ -96,7 +96,7 @@
        th:aria-current="${filter.board() == tab.boardId()} ? 'page'"
        class="search-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium"
        th:classappend="${filter.board() == tab.boardId()} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">
-        <span th:text="${tab.name()}">게시판</span> <span th:text="${tab.count()}">0</span></a>
+        <span th:text="${tab.name()}">게시판</span> <span th:text="${tab.label()}">0</span></a>
 </nav>
 
 <!--/* Page links of a board list that keep the search (dto/common/TextSearch.link). base: the board's address. */-->

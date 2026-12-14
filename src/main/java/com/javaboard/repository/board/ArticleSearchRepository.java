@@ -15,7 +15,7 @@ import java.util.Objects;
 /**
  * Site search queries over posts of several boards (standard criteria queries, no database-specific SQL): a page in
  * relevance order (each word in the title counts {@value #TITLE_WEIGHT}, in the content {@value #CONTENT_WEIGHT}, then
- * newest) or newest first, and the number of results per board.
+ * newest) or newest first, and the number of results per board (all of them, or one board at a time up to a limit).
  */
 @Repository
 public class ArticleSearchRepository {
@@ -74,5 +74,17 @@ public class ArticleSearchRepository {
             counts.put((Long) row[0], (Long) row[1]);
         }
         return counts;
+    }
+
+    /**
+     * How many posts match, counting only up to {@code limit + 1} (their ids), so a count above {@code limit} means
+     * "more than that" and a common word does not read all its matches.
+     */
+    public long countUpTo(Specification<Article> where, int limit) {
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createQuery(Long.class);
+        var root = query.from(Article.class);
+        query.select(root.get("id")).where(where.toPredicate(root, query, cb));
+        return entityManager.createQuery(query).setMaxResults(limit + 1).getResultList().size();
     }
 }

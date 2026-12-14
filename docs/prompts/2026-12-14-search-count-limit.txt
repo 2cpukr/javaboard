@@ -1,0 +1,34 @@
+성능 관련 추가로 개선할 사항은 없어?
+(제안 4: 사이트 검색 게시판별 건수를 끝까지 세지 않고 상한까지만 세어 "1000+"로 표시)
+4번의 경우에는 관리자가 그 숫자를 지정하게 해줘. 디폴트 값에 1000을 넣고
+
+사용자 결정:
+- 사이트 검색 결과 수 상한은 관리자 사이트 설정, 기본 1000. 넘으면 "1000+".
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 사이트 설정 `search.count_limit`(그룹 "방문자·검색", 기본 1000, 0~100000, 0이면 모두 셈): service/search/SearchCountLimit.
+- 상한이 있으면 게시판마다 따로 그 게시판의 글·댓글만 보는 조건으로 상한+1개까지 id를 읽어 센다(ArticleSearchRepository.countUpTo). PostgreSQL은 그 게시판 파티션만 읽고 상한에서 멈춘다. 상한을 넘은 게시판은 탭에 "1000+", 전체 수도 "n+"(SiteSearchView.Tab.label, totalLabel). 쪽 넘김은 상한까지.
+- 수 저장(2분 캐시) 열쇠에 상한 값을 넣어 설정을 바꾸면 바로 새로 센다.
+- 게시판 탭 조각(fragments/board :: boardTabs)은 tab.label()을 쓴다(마이페이지 MyBoardActivity.Tab에도 label() 추가).
+- 측정(로컬 PostgreSQL, 글 30만·댓글 180만, 게시판 3개, 흔한 낱말 '사정' 게시판마다 약 4만 3천 건): 예전 묶어 세기 0.81초 → 게시판별 상한 세기 합 0.42초(게시판마다 약 0.14초).
+- 앱 API에는 사이트 검색이 없어 바뀐 것 없음.
+
+재사용한 공통 코드: CachedSetting, SiteSettingDefinition, ArticleTextMatch, RecentCache.
+새로 분리한 공통 코드: 없음.
+
+변경 파일
+- src/main/java/com/javaboard/service/search/SearchCountLimit.java(새), SiteSearchService.java
+- src/main/java/com/javaboard/repository/board/ArticleSearchRepository.java
+- src/main/java/com/javaboard/dto/search/SiteSearchView.java, dto/member/MyBoardActivity.java
+- src/main/resources/templates/fragments/board.html, search/results.html
+- src/test/java/com/javaboard/controller/search/SiteSearchTest.java, controller/admin/SiteSettingAdminControllerTest.java
+- manual/site.md, docs/FEATURES.md, docs/prompts/README.md
+
+테스트
+- SiteSearchTest(새 countsStopAtTheLimitAndShowAPlus 포함)·SiteSearchCacheTest·SiteSettingAdminControllerTest·MyBoardActivityTest·ArticleScrapTest·TemplateContentSecurityPolicyTest 37 PASS
+- Java 25가 없어 임시로 21 + --enable-preview로 실행
+
+남은 일·확인하지 못한 것
+- 게시판이 아주 많으면(수십 개) 드문 낱말에서도 게시판 수만큼 작은 쿼리가 돈다(각 1ms 안팎). 필요하면 상한을 0으로 두면 예전처럼 한 번에 센다.

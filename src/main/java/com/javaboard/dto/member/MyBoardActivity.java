@@ -22,6 +22,11 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<Ro
 
     /** One board and how many of the member's posts or comments are on it. */
     public record Tab(Long boardId, String name, long count) {
+
+        /** The count as the board tabs show it ({@code fragments/board :: boardTabs}). */
+        public String label() {
+            return String.valueOf(count);
+        }
     }
 
     /**
