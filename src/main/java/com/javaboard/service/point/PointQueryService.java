@@ -87,7 +87,7 @@ public class PointQueryService {
     /** The member's points, or empty once they are gone. */
     @Transactional(readOnly = true)
     public Optional<Long> balance(Long userId) {
-        return users.findById(userId).map(user -> user.getPoints());
+        return users.findPointsById(userId);
     }
 
     /** The member's own points and history page (1-based). */

@@ -12,6 +12,10 @@ public interface PopupRepository extends JpaRepository<Popup, Long> {
     @Query("select p from Popup p order by p.sortOrder, p.id")
     List<Popup> findAllInOrder();
 
+    /** Every popup's id, name and type in display order, without its content (the stats screen). */
+    @Query("select new com.javaboard.repository.popup.PopupLabel(p.id, p.name, p.type) from Popup p order by p.sortOrder, p.id")
+    List<PopupLabel> findLabelsInOrder();
+
     /** The active popups in display order (their period is checked when shown). */
     @Query("select p from Popup p where p.active = true order by p.sortOrder, p.id")
     List<Popup> findLive();

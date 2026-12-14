@@ -1,12 +1,12 @@
 package com.javaboard.service.popup;
 
 import com.javaboard.config.StorageTimeZone;
-import com.javaboard.domain.popup.Popup;
 import com.javaboard.domain.popup.PopupDailyStat;
 import com.javaboard.dto.common.DateRange;
 import com.javaboard.dto.popup.PopupStatsRow;
 import com.javaboard.dto.popup.PopupStatsView;
 import com.javaboard.repository.popup.PopupDailyStatRepository;
+import com.javaboard.repository.popup.PopupLabel;
 import com.javaboard.repository.popup.PopupRepository;
 import com.javaboard.service.common.Rates;
 import org.springframework.stereotype.Service;
@@ -54,30 +54,30 @@ public class PopupStatsQueryService {
             totals.put((Long) row[0], new long[]{((Number) row[1]).longValue(), ((Number) row[2]).longValue(),
                     ((Number) row[3]).longValue()});
         }
-        var all = popups.findAllInOrder();
+        var all = popups.findLabelsInOrder();
         var rows = all.stream().map(popup -> {
-            var counts = totals.getOrDefault(popup.getId(), new long[3]);
-            return row(popup.getId(), popup.getName(), popup.getType().label(), counts[0], counts[1], counts[2]);
+            var counts = totals.getOrDefault(popup.id(), new long[3]);
+            return row(popup.id(), popup.name(), popup.type().label(), counts[0], counts[1], counts[2]);
         }).toList();
         var total = row(null, "합계", null, rows.stream().mapToLong(PopupStatsRow::impressions).sum(),
                 rows.stream().mapToLong(PopupStatsRow::clicks).sum(), rows.stream().mapToLong(PopupStatsRow::hides).sum());
         var selected = popupId == null ? null
-                : all.stream().filter(popup -> popup.getId().equals(popupId)).findFirst().orElse(null);
+                : all.stream().filter(popup -> popup.id().equals(popupId)).findFirst().orElse(null);
         var daily = selected == null ? List.<PopupStatsRow>of() : daily(selected, start, end);
         long max = daily.stream().mapToLong(PopupStatsRow::impressions).max().orElse(0);
-        return new PopupStatsView(start, end, rows, total, selected == null ? null : selected.getId(),
-                selected == null ? null : selected.getName(), daily, max);
+        return new PopupStatsView(start, end, rows, total, selected == null ? null : selected.id(),
+                selected == null ? null : selected.name(), daily, max);
     }
 
     /** Every day of the period, newest first, days without counts as zeros. */
-    private List<PopupStatsRow> daily(Popup popup, LocalDate start, LocalDate end) {
-        var byDay = stats.daily(popup.getId(), start, end).stream()
+    private List<PopupStatsRow> daily(PopupLabel popup, LocalDate start, LocalDate end) {
+        var byDay = stats.daily(popup.id(), start, end).stream()
                 .collect(Collectors.toMap(PopupDailyStat::getStatDate, Function.identity()));
         var days = new ArrayList<PopupStatsRow>();
         for (var day = end; !day.isBefore(start); day = day.minusDays(1)) {
             var stat = byDay.get(day);
-            days.add(stat == null ? row(popup.getId(), day.toString(), null, 0, 0, 0)
-                    : row(popup.getId(), day.toString(), null, stat.getImpressions(), stat.getClicks(), stat.getHides()));
+            days.add(stat == null ? row(popup.id(), day.toString(), null, 0, 0, 0)
+                    : row(popup.id(), day.toString(), null, stat.getImpressions(), stat.getClicks(), stat.getHides()));
         }
         return days;
     }

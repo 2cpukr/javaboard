@@ -24,8 +24,7 @@ public interface AttendanceCheckRepository extends JpaRepository<AttendanceCheck
             + "and c.checkDate between :from and :to order by c.checkDate")
     List<LocalDate> findDays(@Param("userId") Long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    /** The greetings shown, newest first. */
-    @EntityGraph(attributePaths = "user")
+    /** The greetings shown, newest first (without their accounts: the names are read apart, by id). */
     Page<AttendanceCheck> findByDeletedAtIsNullOrderByIdDesc(Pageable pageable);
 
     /** The greetings of one day for administrators, deleted ones too, in arrival order. */

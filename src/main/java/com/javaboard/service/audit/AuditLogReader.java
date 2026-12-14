@@ -22,6 +22,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.HashMap;
 
 /**
  * Reads one audit table for its admin screen and the dashboard: pages newest first, narrowed by an
@@ -59,16 +61,18 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     public Page<AuditLogView> findPage(AuditLogFilter filter, int page) {
         var pageable = PageRequest.of(Math.max(page, 1) - 1, paging.listSettings.pageSize(), NEWEST_FIRST);
         if (filter.isEmpty()) {
-            return new PageImpl<>(views(repository.findPageContentBy(pageable)), pageable, countAll());
+            var rows = repository.findPageContentBy(pageable);
+            return new PageImpl<>(named(views(rows), rows), pageable, countAll());
         }
         var rows = repository.findAll(matching(filter), pageable);
-        return new PageImpl<>(views(rows.getContent()), pageable, rows.getTotalElements());
+        return new PageImpl<>(named(views(rows.getContent()), rows.getContent()), pageable, rows.getTotalElements());
     }
 
     /** The {@code limit} most recent rows, newest first. */
     @Transactional(readOnly = true)
     public List<AuditLogView> findRecent(int limit) {
-        return views(repository.findPageContentBy(PageRequest.of(0, limit, NEWEST_FIRST)));
+        var rows = repository.findPageContentBy(PageRequest.of(0, limit, NEWEST_FIRST));
+        return named(views(rows), rows);
     }
 
     /** Number of rows, reused for {@code audit-total-cache-ttl}. */
@@ -140,15 +144,41 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         };
     }
 
-    /** The acting account: fetched with the page's rows (no lazy loading in the view), only joined when counting. */
-    @SuppressWarnings("unchecked")
+    /** The acting account, joined only to search its username (the rows' accounts are not read with them). */
     private static <E> Join<E, ?> userOf(Root<E> root, CriteriaQuery<?> query) {
-        var counting = Long.class.equals(query.getResultType()) || long.class.equals(query.getResultType());
-        return counting ? root.join("user", JoinType.LEFT) : (Join<E, ?>) root.fetch("user", JoinType.LEFT);
+        return root.join("user", JoinType.LEFT);
     }
 
+    /** Filled in by {@link #named}, so a row never loads its whole account. */
     private static String username(AuditLogEntry log) {
-        return log.getUser() != null ? log.getUser().getUsername() : null;
+        return null;
+    }
+
+    /**
+     * The views with the acting accounts' usernames, read for the whole page in one query of ids and usernames
+     * (the views are in the rows' order).
+     */
+    private List<AuditLogView> named(List<AuditLogView> views, List<E> logs) {
+        var ids = logs.stream().map(AuditLogReader::userId).filter(Objects::nonNull).distinct().toList();
+        var names = new HashMap<Long, String>();
+        if (!ids.isEmpty()) {
+            for (var row : paging.users.findUsernames(ids)) {
+                names.put((Long) row[0], (String) row[1]);
+            }
+        }
+        var named = new ArrayList<AuditLogView>(views.size());
+        for (int i = 0; i < views.size(); i++) {
+            var view = views.get(i);
+            var userId = userId(logs.get(i));
+            named.add(userId == null ? view : new AuditLogView(view.id(), names.get(userId), view.action(),
+                    view.target(), view.ipAddress(), view.success(), view.failureReason(), view.createdAt()));
+        }
+        return named;
+    }
+
+    /** The account's id without loading it (the reference holds it). */
+    private static Long userId(AuditLogEntry log) {
+        return log.getUser() == null ? null : log.getUser().getId();
     }
 
     private String createdAt(AuditLogEntry log) {

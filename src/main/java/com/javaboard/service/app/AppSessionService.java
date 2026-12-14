@@ -2,10 +2,10 @@ package com.javaboard.service.app;
 
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.domain.app.AppSession;
-import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.dto.app.AppTokens;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.app.AppSessionRepository;
+import com.javaboard.repository.member.SessionAccount;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.SessionAccountGuard;
 import com.javaboard.service.member.LastLoginService;
@@ -29,7 +29,7 @@ import java.util.Optional;
 public class AppSessionService {
 
     /** Who an access token stands for. */
-    public record SignedIn(Long sessionId, Long userId) {
+    public record SignedIn(Long sessionId, Long userId, SessionAccount account) {
     }
 
     static final String SIGN_IN_AGAIN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
@@ -84,8 +84,10 @@ public class AppSessionService {
     public Optional<SignedIn> find(String accessToken) {
         return sessions.findByAccessTokenHash(hash(accessToken))
                 .filter(session -> Instant.now().isBefore(session.getAccessExpiresAt()))
-                .filter(this::accountUnchanged)
-                .map(session -> new SignedIn(session.getId(), session.getUserId()));
+                .flatMap(session -> users.findActiveSessionAccount(session.getUserId())
+                        .filter(account -> SessionAccountGuard.fingerprint(account.passwordHash())
+                                .equals(session.getPasswordFingerprint()))
+                        .map(account -> new SignedIn(session.getId(), session.getUserId(), account)));
     }
 
     /**
@@ -136,8 +138,7 @@ public class AppSessionService {
 
     /** The fingerprint of the account's password while it is ACTIVE; empty for a blocked, withdrawn or gone one. */
     private Optional<String> currentFingerprint(Long userId) {
-        return users.findById(userId).filter(user -> user.getStatus() == MemberStatus.ACTIVE)
-                .map(user -> SessionAccountGuard.fingerprint(user.hasPassword() ? user.getPasswordHash() : ""));
+        return users.findActiveSessionAccount(userId).map(account -> SessionAccountGuard.fingerprint(account.passwordHash()));
     }
 
     private static String newToken() {

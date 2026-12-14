@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.skin.BoardSkins;
@@ -21,19 +22,19 @@ public class SecretReaders {
         this.skins = skins;
     }
 
-    public boolean sees(Board board, Article article, Long viewerId, boolean moderator) {
+    public boolean sees(Board board, ArticleHead article, Long viewerId, boolean moderator) {
         return refusal(board, article, viewerId, moderator) == null;
     }
 
     /** Refuses (403) a post the viewer may not open; a closed one with its notice ({@link ClosedPostException}). */
-    public void require(Board board, Article article, Long viewerId, boolean moderator) {
+    public void require(Board board, ArticleHead article, Long viewerId, boolean moderator) {
         var refusal = refusal(board, article, viewerId, moderator);
         if (refusal != null) {
             throw refusal;
         }
     }
 
-    private BusinessException refusal(Board board, Article article, Long viewerId, boolean moderator) {
+    private BusinessException refusal(Board board, ArticleHead article, Long viewerId, boolean moderator) {
         if (moderator || viewerId != null && article.isWrittenBy(viewerId)) {
             return null;
         }

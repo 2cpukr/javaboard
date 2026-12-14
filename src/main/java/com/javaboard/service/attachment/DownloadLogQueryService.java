@@ -2,10 +2,10 @@ package com.javaboard.service.attachment;
 
 import com.javaboard.domain.attachment.AttachmentDownload;
 import com.javaboard.dto.attachment.DownloadLogView;
-import com.javaboard.dto.board.BoardAdminView;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
 import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.service.board.BoardAdminService;
+import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
@@ -35,14 +35,14 @@ public class DownloadLogQueryService {
 
     private final AttachmentDownloadRepository downloads;
     private final ArticleRepository articles;
-    private final BoardAdminService boards;
+    private final BoardDirectory boards;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
     private final AttachmentDownloadLog downloadLog;
 
     public DownloadLogQueryService(AttachmentDownloadRepository downloads, ArticleRepository articles,
-                                   BoardAdminService boards, MemberDisplayNames names, DisplayTime displayTime,
+                                   BoardDirectory boards, MemberDisplayNames names, DisplayTime displayTime,
                                    AdminListSettings listSettings, AttachmentDownloadLog downloadLog) {
         this.downloads = downloads;
         this.articles = articles;
@@ -54,8 +54,8 @@ public class DownloadLogQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<BoardAdminView> boards() {
-        return boards.findAll();
+    public List<BoardEntry> boards() {
+        return boards.all();
     }
 
     @Transactional(readOnly = true)
@@ -70,11 +70,11 @@ public class DownloadLogQueryService {
         var rows = boardId == null ? downloads.findAllByOrderByCreatedAtDescIdDesc(request)
                 : downloads.findByBoardIdOrderByCreatedAtDescIdDesc(boardId, request);
         var list = rows.getContent();
-        Map<Long, BoardAdminView> boardsById = boards().stream()
-                .collect(Collectors.toMap(BoardAdminView::id, Function.identity()));
+        Map<Long, BoardEntry> boardsById = boards().stream()
+                .collect(Collectors.toMap(BoardEntry::id, Function.identity()));
         Set<Long> liveArticles = new HashSet<>();
-        articles.findAllById(list.stream().map(AttachmentDownload::getArticleId).collect(Collectors.toSet()))
-                .forEach(article -> liveArticles.add(article.getId()));
+        liveArticles.addAll(articles.findExistingIds(list.stream().map(AttachmentDownload::getArticleId)
+                .collect(Collectors.toSet())));
         var people = names.of(list.stream().map(AttachmentDownload::getUserId).filter(Objects::nonNull).toList());
         return rows.map(row -> {
             var board = boardsById.get(row.getBoardId());

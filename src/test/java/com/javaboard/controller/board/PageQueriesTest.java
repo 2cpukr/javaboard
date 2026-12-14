@@ -53,11 +53,20 @@ class PageQueriesTest extends BoardWebTest {
         for (var path : List.of("/", "/boards/pageq_board", post, "/my/articles")) {
             page(writer, path);
             var statements = SqlLog.during(() -> page(writer, path));
-            assertThat(statements.stream().filter(sql -> sql.contains(" from users u1_0 where u1_0.id=?")
-                    && !sql.contains("unread_")).count()).as(path).isZero();
+            assertThat(statements).as(path).noneMatch(sql -> sql.contains("u1_0.failed_login_count"));
             assertThat(statements.stream().filter(sql -> sql.contains("password_hash")).count()).as(path).isEqualTo(1);
             assertThat(statements.stream().filter(sql -> sql.contains("user_group_members")).count()).as(path).isEqualTo(1);
         }
+    }
+
+    @Test
+    void anAppRequestReadsItsAccountOnceWithoutTheWholeRow() throws Exception {
+        var token = appToken("pageq-writer", PASSWORD);
+        var path = "/api/v1/boards/pageq_board/articles";
+        assertThat(appCall("GET", path, token, null).statusCode()).isEqualTo(200);
+        var statements = SqlLog.during(() -> appCall("GET", path, token, null));
+        assertThat(statements).noneMatch(sql -> sql.contains("u1_0.failed_login_count"));
+        assertThat(statements.stream().filter(sql -> sql.contains("password_hash")).count()).isEqualTo(1);
     }
 
     @Test
