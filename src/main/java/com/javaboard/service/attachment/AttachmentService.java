@@ -31,8 +31,11 @@ public class AttachmentService {
     private final ArticleAttachmentRepository attachments;
     private final AttachmentStore store;
     private final AttachmentLimits limits;
+    private final UploadQuota quota;
 
-    public AttachmentService(ArticleAttachmentRepository attachments, AttachmentStore store, AttachmentLimits limits) {
+    public AttachmentService(ArticleAttachmentRepository attachments, AttachmentStore store, AttachmentLimits limits,
+                             UploadQuota quota) {
+        this.quota = quota;
         this.attachments = attachments;
         this.store = store;
         this.limits = limits;
@@ -48,6 +51,7 @@ public class AttachmentService {
         var added = event.form().getFiles();
         if (!added.isEmpty()) {
             check(rules, added, kept.size());
+            quota.use(event.memberId(), added.size(), added.stream().mapToLong(MultipartFile::getSize).sum());
         }
         var removed = current.stream().filter(file -> removing.contains(file.getId())).toList();
         for (var file : removed) {
