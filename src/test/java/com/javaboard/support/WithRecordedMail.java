@@ -16,6 +16,6 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Import(RecordingMail.class)
 @TestPropertySource(properties = {"javaboard.mail.host=localhost", "javaboard.mail.from=Javaboard <no-reply@example.test>",
-        "javaboard.site-url=https://board.example.test/", "javaboard.mail.async=false", "javaboard.mail.cache-ttl=0s"})
+        "javaboard.site-url=https://board.example.test/", "javaboard.outbox.async=false", "javaboard.mail.cache-ttl=0s"})
 public @interface WithRecordedMail {
 }

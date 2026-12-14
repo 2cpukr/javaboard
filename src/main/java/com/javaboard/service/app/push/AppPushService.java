@@ -12,12 +12,11 @@ import com.javaboard.service.notification.NotificationCreatedEvent;
 import com.javaboard.service.notification.NotificationQueryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.core.task.TaskExecutor;
+import com.javaboard.service.outbox.OutboxQueue;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.LinkedHashMap;
@@ -27,7 +26,8 @@ import java.util.List;
  * App push: each app sign-in (device) may register its push token, and every new notification is pushed to the
  * member's devices after it is saved, unless the member switched app push off (the {@code APP_PUSH} notification
  * channel, also on the web's notification settings). Which notifications exist is the web's rule; push only tells
- * about them. Sending runs on the task executor after the commit, so a post never waits for it.
+ * about them. A push is queued with the notification ({@link OutboxQueue}) and sent by {@link PushOutboxHandler} after
+ * the commit, so a post never waits for it and a push that failed everywhere is tried again.
  */
 @Service
 public class AppPushService {
@@ -39,18 +39,17 @@ public class AppPushService {
     private final NotificationChannelService channels;
     private final NotificationQueryService notifications;
     private final AppPushSender sender;
-    private final TaskExecutor executor;
+    private final OutboxQueue outbox;
     private final TransactionTemplate transactions;
 
     public AppPushService(AppSessionRepository sessions, NotificationChannelService channels,
-                          NotificationQueryService notifications, AppPushSender sender,
-                          @Qualifier("applicationTaskExecutor") TaskExecutor executor,
+                          NotificationQueryService notifications, AppPushSender sender, OutboxQueue outbox,
                           TransactionTemplate transactions) {
         this.sessions = sessions;
         this.channels = channels;
         this.notifications = notifications;
         this.sender = sender;
-        this.executor = executor;
+        this.outbox = outbox;
         this.transactions = transactions;
     }
 
@@ -84,36 +83,34 @@ public class AppPushService {
         channels.set(userId, NotificationChannel.APP_PUSH, enabled);
     }
 
-    @TransactionalEventListener
+    /** Queues the push with the notification (sent once it is committed). */
+    @EventListener
     public void onNotificationCreated(NotificationCreatedEvent event) {
-        if (!sender.configured()) {
-            return;
+        if (sender.configured()) {
+            outbox.add(PushOutboxHandler.KIND, event.notificationId() + ":" + event.userId());
         }
-        executor.execute(() -> {
-            try {
-                push(event);
-            } catch (RuntimeException e) {
-                log.warn("Could not push notification {}: {}", event.notificationId(), e.toString());
-            }
-        });
     }
 
     /** A message and the devices it goes to. */
     private record Delivery(NotificationPush message, List<String> tokens) {
     }
 
-    void push(NotificationCreatedEvent event) {
+    /**
+     * Pushes a notification to the member's devices now; false when every device failed (try again later), true when
+     * sent or when there is nothing to send (push off, no device, the notification gone).
+     */
+    boolean push(Long notificationId, Long userId) {
         var work = transactions.execute(status -> {
-            if (!channels.isOn(event.userId(), NotificationChannel.APP_PUSH)) {
+            if (!channels.isOn(userId, NotificationChannel.APP_PUSH)) {
                 return null;
             }
-            var message = notifications.push(event.notificationId()).orElse(null);
-            var tokens = sessions.findByUserIdAndPushTokenIsNotNull(event.userId()).stream()
+            var message = notifications.push(notificationId).orElse(null);
+            var tokens = sessions.findByUserIdAndPushTokenIsNotNull(userId).stream()
                     .map(AppSession::getPushToken).distinct().toList();
             return message == null || tokens.isEmpty() ? null : new Delivery(message, tokens);
         });
         if (work == null) {
-            return;
+            return true;
         }
         var message = work.message();
         var tokens = work.tokens();
@@ -126,10 +123,17 @@ public class AppPushService {
         data.put("articleId", destination.articleId() == null ? null : String.valueOf(destination.articleId()));
         data.put("commentId", destination.commentId() == null ? null : String.valueOf(destination.commentId()));
         data.put("messageId", destination.messageId() == null ? null : String.valueOf(destination.messageId()));
+        boolean reached = false;
         for (var token : tokens) {
-            if (sender.send(token, message.title(), message.text(), data) == AppPushSender.Result.GONE) {
+            var result = sender.send(token, message.title(), message.text(), data);
+            if (result == AppPushSender.Result.GONE) {
                 transactions.executeWithoutResult(status -> sessions.clearPushToken(token));
             }
+            reached |= result != AppPushSender.Result.FAILED;
         }
+        if (!reached) {
+            log.info("Pushing notification {} failed on every device", notificationId);
+        }
+        return reached;
     }
 }
