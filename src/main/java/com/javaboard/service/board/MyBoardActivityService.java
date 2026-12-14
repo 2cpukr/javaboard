@@ -1,13 +1,13 @@
 package com.javaboard.service.board;
 
-import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.ArticleScrap;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.member.MyBoardActivity;
 import com.javaboard.repository.board.ArticleCommentRepository;
-import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.ArticleScrapSearch;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.PageRequest;
@@ -37,13 +37,13 @@ public class MyBoardActivityService {
     public static final int PAGE_SIZE = 20;
 
     private final BoardAccess boards;
-    private final ArticleRepository articles;
+    private final ArticleSummaryRepository articles;
     private final ArticleCommentRepository comments;
     private final CommentQueryService commentCounts;
     private final DisplayTime displayTime;
     private final ArticleScrapSearch scraps;
 
-    public MyBoardActivityService(BoardAccess boards, ArticleRepository articles, ArticleCommentRepository comments,
+    public MyBoardActivityService(BoardAccess boards, ArticleSummaryRepository articles, ArticleCommentRepository comments,
                                   CommentQueryService commentCounts, DisplayTime displayTime,
                                   ArticleScrapSearch scraps) {
         this.scraps = scraps;
@@ -105,7 +105,7 @@ public class MyBoardActivityService {
                 PageNavigation.of(current, pages));
     }
 
-    private List<MyBoardActivity.Row> articleRows(List<Article> found, Map<Long, BoardMenu.Item> readable) {
+    private List<MyBoardActivity.Row> articleRows(List<? extends ArticleHead> found, Map<Long, BoardMenu.Item> readable) {
         var counts = commentCounts.counts(found);
         return found.stream().map(article -> {
             var item = readable.get(article.getBoard().getId());
@@ -116,7 +116,7 @@ public class MyBoardActivityService {
     }
 
     private List<MyBoardActivity.Row> scrapRows(List<Object[]> found, Map<Long, BoardMenu.Item> readable) {
-        var articleRows = articleRows(found.stream().map(row -> (Article) row[1]).toList(), readable);
+        var articleRows = articleRows(found.stream().map(row -> (ArticleHead) row[1]).toList(), readable);
         var rows = new ArrayList<MyBoardActivity.Row>();
         for (int i = 0; i < found.size(); i++) {
             var scrap = (ArticleScrap) found.get(i)[0];
@@ -127,9 +127,10 @@ public class MyBoardActivityService {
         return rows;
     }
 
-    private List<MyBoardActivity.Row> commentRows(List<ArticleComment> found, Map<Long, BoardMenu.Item> readable) {
-        return found.stream().map(comment -> {
-            var article = comment.getArticle();
+    private List<MyBoardActivity.Row> commentRows(List<Object[]> found, Map<Long, BoardMenu.Item> readable) {
+        return found.stream().map(row -> {
+            var comment = (ArticleComment) row[0];
+            var article = (ArticleHead) row[1];
             var item = readable.get(article.getBoard().getId());
             return new MyBoardActivity.Row(item.code(), item.name(), article.getId(), comment.getId(), article.getTitle(),
                     comment.getContent(), displayTime.formatShort(comment.getCreatedAt()), 0, 0, null);

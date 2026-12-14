@@ -1,6 +1,8 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
+import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.NewMark;
@@ -9,10 +11,12 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleTextMatch;
+import com.javaboard.repository.common.MatchingIds;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
@@ -43,10 +47,11 @@ import java.util.stream.Stream;
 public class ArticleQueryService {
 
     private static final Sort LIST_ORDER = Sort.by("threadNo", "replyPath");
-    private static final Comparator<Article> NEWEST_FIRST = Comparator.comparing(Article::getCreatedAt)
-            .thenComparing(Article::getId).reversed();
+    private static final Comparator<ArticleSummary> NEWEST_FIRST = Comparator.comparing(ArticleSummary::getCreatedAt)
+            .thenComparing(ArticleSummary::getId).reversed();
 
     private final ArticleRepository articles;
+    private final ArticleSummaryRepository summaries;
     private final MemberDisplayNames names;
     private final CommentQueryService comments;
     private final DisplayTime displayTime;
@@ -54,13 +59,14 @@ public class ArticleQueryService {
     private final SecretReaders secretReaders;
     private final BoardPostCounts counts;
 
-    public ArticleQueryService(ArticleRepository articles, MemberDisplayNames names, CommentQueryService comments,
+    public ArticleQueryService(ArticleRepository articles, ArticleSummaryRepository summaries, MemberDisplayNames names, CommentQueryService comments,
                                DisplayTime displayTime, SkinFields skinFields, SecretReaders secretReaders,
                                BoardPostCounts counts) {
         this.counts = counts;
         this.secretReaders = secretReaders;
         this.skinFields = skinFields;
         this.articles = articles;
+        this.summaries = summaries;
         this.comments = comments;
         this.names = names;
         this.displayTime = displayTime;
@@ -74,7 +80,7 @@ public class ArticleQueryService {
      */
     @Transactional(readOnly = true)
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
-        var notices = search.active() ? List.<Article>of() : articles.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
+        var notices = search.active() ? List.<ArticleSummary>of() : summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
         Specification<Article> where = (root, query, cb) -> cb.equal(root.get("board"), board);
         var shared = board.getListScope() == ListScope.ALL ? List.of(board.getId()) : List.<Long>of();
         where = where.and(search.active() ? matching(board, search, viewerId, moderator)
@@ -86,7 +92,7 @@ public class ArticleQueryService {
         }
         var requested = Math.max(page, 1);
         boolean plain = !search.active() && !board.getListScope().ownOnly(moderator);
-        Page<Article> result = page(board, where, plain, requested - 1);
+        Page<ArticleSummary> result = page(board, where, plain, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
             result = page(board, where, plain, result.getTotalPages() - 1);
         }
@@ -125,7 +131,7 @@ public class ArticleQueryService {
         if (boardIds.isEmpty()) {
             return List.of();
         }
-        var found = boardIds.stream().flatMap(id -> articles.findRecent(id, PageRequest.of(0, limit)).stream())
+        var found = boardIds.stream().flatMap(id -> summaries.findRecent(id, PageRequest.of(0, limit)).stream())
                 .sorted(NEWEST_FIRST).limit(limit).toList();
         var shown = new Shown(found, null);
         return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
@@ -138,9 +144,9 @@ public class ArticleQueryService {
      */
     @Transactional(readOnly = true)
     public Map<Long, List<ArticleRow>> recentPerBoard(Map<Long, Integer> limits) {
-        var perBoard = new java.util.LinkedHashMap<Long, List<Article>>();
+        var perBoard = new java.util.LinkedHashMap<Long, List<ArticleSummary>>();
         limits.forEach((boardId, limit) -> perBoard.put(boardId,
-                articles.findRecent(boardId, PageRequest.of(0, limit))));
+                summaries.findRecent(boardId, PageRequest.of(0, limit))));
         var shown = new Shown(perBoard.values().stream().flatMap(List::stream).toList(), null);
         var rows = new java.util.LinkedHashMap<Long, List<ArticleRow>>();
         perBoard.forEach((boardId, found) -> rows.put(boardId, found.stream()
@@ -162,12 +168,13 @@ public class ArticleQueryService {
      * A page of the list. The plain list (no search, everyone's posts) takes its total from {@link BoardPostCounts}
      * instead of counting the board on every page.
      */
-    private Page<Article> page(Board board, Specification<Article> where, boolean plain, int index) {
+    private Page<ArticleSummary> page(Board board, Specification<Article> where, boolean plain, int index) {
         var pageable = PageRequest.of(index, board.getPageRows(), LIST_ORDER);
         if (!plain) {
-            return articles.findAll(where, pageable);
+            Specification<ArticleSummary> onBoard = (root, query, cb) -> cb.equal(root.get("board"), board);
+            return summaries.findAll(onBoard.and(MatchingIds.of(Article.class, where)), pageable);
         }
-        var found = articles.findByBoardAndNoticeFalse(board, pageable);
+        var found = summaries.findByBoardAndNoticeFalse(board, pageable);
         if (found.isEmpty() && index > 0) {
             counts.forget(board.getId()); // past the end: the kept count may be too high
         }
@@ -194,14 +201,14 @@ public class ArticleQueryService {
         private final Instant now = Instant.now();
         private final Long viewerId;
 
-        Shown(List<Article> posts, Long viewerId) {
+        Shown(List<? extends ArticleHead> posts, Long viewerId) {
             this.viewerId = viewerId;
-            authors = names.authors(posts.stream().map(Article::getAuthorId).toList());
+            authors = names.authors(posts.stream().map(ArticleHead::getAuthorId).toList());
             commentCounts = comments.counts(posts);
         }
     }
 
-    private ArticleRow row(Article article, Long number, Shown shown, NewMark newMark) {
+    private ArticleRow row(ArticleHead article, Long number, Shown shown, NewMark newMark) {
         var author = author(skinFields, article.getBoard(), article, shown.authors);
         return new ArticleRow(article.getId(), number, article.getTitle(), author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
                 article.getViewCount(), article.getDepth(), article.isNotice(),
@@ -211,7 +218,7 @@ public class ArticleQueryService {
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */
-    static MemberDisplayNames.Author author(SkinFields skinFields, Board board, Article article,
+    static MemberDisplayNames.Author author(SkinFields skinFields, Board board, ArticleHead article,
                                             Map<Long, MemberDisplayNames.Author> authors) {
         var guest = skinFields.guestName(board, article);
         return guest != null ? MemberDisplayNames.Author.guest(guest)

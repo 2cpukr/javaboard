@@ -18,7 +18,7 @@ import java.util.List;
 @Repository
 public class ArticleScrapSearch {
 
-    private static final String JOIN = " from ArticleScrap s join Article a on a.id = s.articleId and a.board.id = s.boardId";
+    private static final String JOIN = " from ArticleScrap s join ArticleSummary a on a.id = s.articleId and a.board.id = s.boardId";
     private static final String MINE = " where s.userId = :userId and s.boardId in :boardIds";
 
     private final EntityManager entityManager;
@@ -35,7 +35,7 @@ public class ArticleScrapSearch {
         return bind(query, userId, boardIds, words).getResultList();
     }
 
-    /** One page of the matching scraps with their posts: {@code [ArticleScrap, Article]}. */
+    /** One page of the matching scraps with their posts: {@code [ArticleScrap, ArticleSummary]} (without the posts' text). */
     public List<Object[]> find(Long userId, Collection<Long> boardIds, SearchWords words, Pageable pageable) {
         var query = entityManager.createQuery("select s, a" + JOIN + MINE + titleHas(words)
                 + " order by s.createdAt desc, s.id desc", Object[].class);

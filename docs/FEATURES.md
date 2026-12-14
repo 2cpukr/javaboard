@@ -277,6 +277,7 @@
 - 하루 한도 `message.daily_send_limit`(`MessageSettings`, 기본 100, 1~10000, 최근 24시간, 받는 사람마다 1통). 쪽지함 목록 수 `message.page_size`(`MessageSettings.pageSize`, 기본 10, 5~50, 일반 설정 화면).
 - 내용: 제목(한 줄 200자)·본문(일반 텍스트, 사이트 설정 `message.max_length` 기본 5,000자(100~50,000, 그룹 쪽지, `MessageContentLimit`), 줄바꿈 허용, 입력창 아래 글자 수), `@PlainText`, 화면은 이스케이프.
 - 읽음: `read_at` NULL = 안 읽음. 받은 사람이 열면 시각을 기록하고 보낸 쪽지함에 보입니다. 안 읽은 수는 헤더·사이드바 ✉ 뱃지(`MessageBadgeAdvice`의 `unreadMessages`, 99 넘으면 "99+").
+- 쪽지함 목록은 본문을 읽지 않습니다(`domain/message/MessageSummary`, 내용 검색은 `MatchingIds`로 `Message`에서 맞는 id만). 본문은 쪽지를 열 때만 읽습니다.
 - 검색: 쪽지함마다 제목·내용·둘 다(`field`, `q`; `MessageSearch`, 부분 일치, 대소문자 무시, 50자), 자기 쪽지함에 남은 것만.
 - 삭제: 각자 자기 사본만, 둘 다 지우면 행 삭제(`Message.keptByNobody`). 남의 쪽지 403, 지운 쪽지 404(`MessageErrorAdvice`, `messages/message`).
 - 화면: 쪽지 창 레이아웃 `layouts/popup.html`(탭: 받은·보낸·보내기·차단 목록). `a[data-popup]` 링크(헤더·사이드바 카드의 `fragments/message :: link`)를 `site-ui/common.js`가 팝업으로(좁은 화면이나 팝업 차단 때는 `rel="opener"` 새 탭) 열고, 창 높이를 화면에 맞추며(새 탭은 그대로), 창이 `body[data-unread-count]`로 원래 화면의 `[data-unread-badge]`를 갱신합니다.
@@ -388,6 +389,7 @@
 - 게시판이 있는 그룹, 글이 있는 게시판은 지울 수 없습니다(비활성으로 숨김). 지우면 그 권한 규칙도 지웁니다(`AclRuleService.forget`). 비활성 그룹·게시판은 화면에 보이지 않고 주소로 열면 404.
 - 관리자 화면은 권한을 공유 대화상자 `admin/acl :: dialog`(`common-ui/acl.js`)로, 추가·수정은 `adminDialogs.editor`로 합니다.
 - 새 글 표시 "N"(V24 `boards.new_mark_hours`, 쓴 뒤 몇 시간, 기본 24, 0 = 안 함, CHECK 0~8760; `domain/board/NewMark`, 대화상자 "새 글 표시(시간)"): 글은 제목 뒤(목록·홈, `ArticleRow.fresh`), 댓글은 시각 뒤(`CommentView.fresh`), 표시는 `fragments/board :: newMark`.
+- 목록은 본문을 읽지 않습니다: 게시판 목록·공지·게시판 검색, 글 화면의 이전·다음 글, 홈 최신글, 마이페이지 내 글·댓글·스크랩은 `domain/board/ArticleSummary`(같은 `articles` 표를 본문 `content`·`content_doc` 없이 읽는 읽기 전용 엔티티, `ArticleSummaryRepository`)로 읽습니다. 행을 그리는 코드는 `ArticleHead`(Article과 ArticleSummary 공통 인터페이스)를 받습니다. 본문을 보는 검색은 `Article`에서 맞는 id를 찾는 하위 쿼리로 목록을 거릅니다(`repository/common/MatchingIds`). 본문 요약을 보여 주는 사이트 검색만 `Article`을 읽습니다(`ListColumnsTest`).
 - 홈: 읽을 수 있는 게시판의 최근 글 10개와 그룹별 게시판 위젯(최대 12개, 글 수는 최신글 스킨에 따라). 사이드바(넓은 화면)와 게시판 화면 위 탭에 읽을 수 있는 게시판 목록(`siteBoards`). 목록·홈 날짜는 `DisplayTime.formatShort`.
 
 ### 게시판 권한 (Board permissions)

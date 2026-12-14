@@ -92,10 +92,14 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.boardId in :boardIds group by c.boardId")
     List<Object[]> countByAuthor(Long authorId, Collection<Long> boardIds);
 
-    /** The member's comments that are not deleted on the boards given, with their posts, newest first. */
-    @Query("select c from ArticleComment c join fetch c.article where c.author.id = :authorId and c.deleted = false "
+    /**
+     * The member's comments that are not deleted on the boards given, newest first, each with its post as lists read it
+     * (without the post's text): {@code [ArticleComment, ArticleSummary]}.
+     */
+    @Query("select c, a from ArticleComment c join ArticleSummary a on a.id = c.article.id and a.board.id = c.boardId "
+            + "where c.author.id = :authorId and c.deleted = false "
             + "and c.boardId in :boardIds order by c.createdAt desc, c.id desc")
-    List<ArticleComment> findByAuthor(Long authorId, Collection<Long> boardIds, Pageable page);
+    List<Object[]> findByAuthor(Long authorId, Collection<Long> boardIds, Pageable page);
 
     /** Makes a comment secret or not without touching its change time (not an edit). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)

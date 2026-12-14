@@ -40,7 +40,9 @@ class MemberDataCleanerCoverageTest {
             boolean refersToUser = entity.getAttributes().stream()
                     .filter(attribute -> attribute.getPersistentAttributeType() != Attribute.PersistentAttributeType.BASIC)
                     .anyMatch(attribute -> attribute.getJavaType() == User.class);
-            if (refersToUser && !NOT_PURGED.contains(entity.getJavaType())) {
+            // A read-only summary (ArticleSummary, MessageSummary) reads the table of an entity that has its cleaner.
+            boolean readOnly = entity.getJavaType().isAnnotationPresent(org.hibernate.annotations.Immutable.class);
+            if (refersToUser && !readOnly && !NOT_PURGED.contains(entity.getJavaType())) {
                 pointing.add(entity.getJavaType());
             }
         }

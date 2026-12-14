@@ -1,10 +1,10 @@
 package com.javaboard.service.board;
 
-import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
@@ -24,14 +24,14 @@ import java.util.Optional;
 public class ArticleViewQuery {
 
     private final ArticleQueryService posts;
-    private final ArticleRepository articles;
+    private final ArticleSummaryRepository articles;
     private final ArticleBodyRenderer bodyRenderer;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final ArticleViews views;
 
-    public ArticleViewQuery(ArticleQueryService posts, ArticleRepository articles, ArticleBodyRenderer bodyRenderer,
+    public ArticleViewQuery(ArticleQueryService posts, ArticleSummaryRepository articles, ArticleBodyRenderer bodyRenderer,
                             MemberDisplayNames names, DisplayTime displayTime, SkinFields skinFields, ArticleViews views) {
         this.posts = posts;
         this.articles = articles;
@@ -49,9 +49,9 @@ public class ArticleViewQuery {
         // Others' questions on a 1:1 문의 board are never pointed to, not even as the previous or next post.
         boolean neighbours = !board.getListScope().ownOnly(permissions.manage());
         var previous = neighbours ? articles.findBefore(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
-                : Optional.<Article>empty();
+                : Optional.<ArticleSummary>empty();
         var next = neighbours ? articles.findAfter(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
-                : Optional.<Article>empty();
+                : Optional.<ArticleSummary>empty();
         var edited = Duration.between(article.getCreatedAt(), article.getUpdatedAt()).toSeconds() > 0;
         var author = ArticleQueryService.author(skinFields, board, article,
                 names.authors(Collections.singleton(article.getAuthorId())));
@@ -65,7 +65,7 @@ public class ArticleViewQuery {
                 article.isSecret(), skinFields.shown(board, article.getExtras()), author.key());
     }
 
-    private static ArticleView.Neighbour neighbour(Article article) {
+    private static ArticleView.Neighbour neighbour(ArticleSummary article) {
         return new ArticleView.Neighbour(article.getId(), article.getTitle());
     }
 }

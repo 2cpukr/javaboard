@@ -1,5 +1,6 @@
 package com.javaboard.service.board.skin;
 
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
@@ -93,7 +94,7 @@ public class GuestInquiryBoardSkin implements BoardSkin {
     }
 
     @Override
-    public String guestName(Article article) {
+    public String guestName(ArticleHead article) {
         return article.getExtras().get(NAME) instanceof String name ? name + " (비회원)" : null;
     }
 
