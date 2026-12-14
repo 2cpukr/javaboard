@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A post's link preview (Open Graph) in the page head, from its ShareView: a secret post shows only "비밀글입니다",
+       a post visitors may not read only its title. */-->
+<th:block th:fragment="meta(share)">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" th:content="${share.siteName()}">
+    <meta property="og:title" th:content="${share.title()}">
+    <meta th:if="${!#strings.isEmpty(share.description())}" property="og:description" th:content="${share.description()}">
+    <meta th:if="${!#strings.isEmpty(share.description())}" name="description" th:content="${share.description()}">
+    <meta property="og:url" th:content="${share.url()}">
+    <meta property="og:image" th:content="${share.image()}">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" th:href="${share.url()}">
+    <script defer th:src="@{/site-ui/share.js}"></script>
+    <script th:each="script : ${share.scripts()}" defer th:src="@{${script}}"></script>
+</th:block>
+
+<!--/* The share buttons (ShareTarget beans, in order; the website has URL copy only). site-ui/share.js runs them. */-->
+<div th:fragment="buttons(share)" class="post-share flex flex-wrap items-center gap-2"
+     th:attr="data-share-url=${share.url()},data-share-title=${share.title()},data-share-text=${share.description()}">
+    <button th:each="button : ${share.buttons()}" type="button" th:attr="data-share=${button.key()}"
+            class="share-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            th:text="${button.label()}">URL 복사</button>
+    <span class="share-status text-sm text-emerald-700" role="status" aria-live="polite"></span>
+</div>
+</body>
+</html>
