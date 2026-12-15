@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title th:text="${popup.name}">팝업</title>
+    <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <link rel="stylesheet" th:href="@{/site-ui/site.css}">
     <script defer th:src="@{/site-ui/popup.js}"></script>
     <th:block th:replace="~{fragments/custom :: assets}"></th:block>

@@ -403,7 +403,7 @@
 
 ### User-Agent 통계 (User-Agent statistics)
 - V21 `user_agent_daily_stats`, `service/analytics`, 관리자 `/admin/agent-stats`(메뉴 `agent-stats`). IP는 남기지 않습니다.
-- `UserAgentFilter`가 정적 파일(`/site-ui/`, `/banner-images/`, favicon, `/error`)을 뺀 사이트 요청을 막힌 것까지 `UserAgentCounter`에 셉니다(메모리, 저장 시간대 날짜와 300자로 자른 User-Agent — 제어 문자는 `?`, `agent_hash` = `domain/common/Sha256`; 두 번 쓰기 사이 서로 다른 User-Agent가 10,000개를 넘으면 나머지는 "(그 밖의 User-Agent)").
+- `UserAgentFilter`가 정적 파일(`/site-ui/`, `/banner-images/`, `/level-icons/`, `/site-icons/`, favicon, `/error`)을 뺀 사이트 요청을 막힌 것까지 `UserAgentCounter`에 셉니다(메모리, 저장 시간대 날짜와 300자로 자른 User-Agent — 제어 문자는 `?`, `agent_hash` = `domain/common/Sha256`; 두 번 쓰기 사이 서로 다른 User-Agent가 10,000개를 넘으면 나머지는 "(그 밖의 User-Agent)").
 - `javaboard.agent-stats.flush-interval`(60초)마다와 정상 종료 때 `javaboard.agent-stats.batch-size`(200)개씩 묶어 한 묶음을 한 트랜잭션으로 씁니다(`UpdateOrInsert.applyAll`: 행마다 수정, 없으면 추가). 실패한 묶음(예: 다른 서버가 같은 행을 먼저 추가)만 메모리에 되돌려 다음 번에 다시 쓰고, 나머지 묶음은 그대로 씁니다(테스트는 `scheduled-flush`를 끄고 `flush()`를 부르며 묶음 크기 2). 갑자기 멈추면 쓰기 전 수는 사라집니다. 설정 `agent_stats.retention_days`(기본 400, 31~3650)보다 오래된 날은 `javaboard.agent-stats.cleanup-interval`(6시간)마다 지웁니다.
 - 화면(`UserAgentStatsQueryService`): 한 달의 날짜별(`?month=yyyy-MM`, `dto/common/StatsMonth`, 방문자 통계와 공유)·한 해의 월별 요청·차단·서로 다른 User-Agent 수, 한 달 또는 하루(`&day=yyyy-MM-dd`)의 요청 많은 User-Agent 상위 100(로봇이면 "봇" 배지 `VisitorAgent.isRobot`, 지금 걸리는 규칙).
 
@@ -693,6 +693,7 @@
 - 목록 건수 `admin.page_size`는 60초 메모리 캐시이고 저장하면 그 서버는 바로, 다른 서버는 최대 60초 뒤 반영됩니다(`javaboard.admin.page-size-cache-ttl`). 시간대·언어 캐시도 같은 방식입니다(`javaboard.site.time-zone-cache-ttl`, `javaboard.site.language-cache-ttl`).
 - 설정 화면(`/admin/settings`, V27): 관리자가 그룹을 추가·이름 변경·▲▼·삭제합니다(`SiteSettingLayoutService`, `GroupedLayout`, `PATCH /api/admin/settings/groups/{id}` `name` 또는 `direction`). 그룹이 없는 설정은 마지막에 "미분류"로, 그룹을 지우면 그 설정은 미분류 끝으로 갑니다. 설정은 그룹 안 ▲▼나 다른 그룹으로(`PATCH /api/admin/settings/{key}/place`).
 - 시스템 설정(`SiteSettingDefinitions`)은 값만 바뀌고(유형·설명은 정의대로) 지울 수 없습니다(400). 관리자가 더한 설정은 유형·설명을 바꾸고 지울 수 있습니다(`DELETE /api/admin/settings/{key}`, `SITE_SETTING_DELETE`). 그룹은 처음 기동 때 각 소유자의 `settingGroup()` 이름으로 시작하고, 나중에 더해진 시스템 설정은 소유자 그룹 끝으로 갑니다(형제가 있는 그룹, 없으면 그 이름의 그룹, 없으면 만듦).
+- 사이트 아이콘(파비콘, 설정 화면 맨 위 카드, `admin/settings-ui/site-icon.js`): `POST /api/admin/settings/site-icon`(multipart `file`, `SiteIconApiController` → `service/settings/siteicon/SiteIconService`)은 PNG·JPEG·GIF·WebP 1MB 이하를 `UploadedPicture`로 읽어 192×192 투명 정사각형 PNG로 다시 그리고 `SiteIconStore`(배너 폴더, 공개 `/site-icons/<무작위>.png`, 1년 immutable)에 저장, 이름을 설정 `site.icon`(`SiteIcon`, 빈 값 = 기본 아이콘; 직접 입력은 저장한 파일 이름만 받음)에 `SiteSettingService`로 저장(감사 `SITE_SETTING_UPDATE`), 예전 파일은 커밋 뒤 지움. `DELETE`는 기본 아이콘으로. 모든 화면의 head(사이트 `fragments/head`, 관리자 `admin/layout`·`admin/sign-in`, `challenge`, 팝업 창)는 `fragments/site-icon :: links`가 `${@siteIcon.url()}`(메모리 60초, 저장하면 바로 비움, `javaboard.site.icon-cache-ttl`)로 링크를 고릅니다. 글 공유 미리보기(`PostShares`)에서 글 사진이 없을 때의 그림도 이 아이콘.
 - 감사: 값 변경 `SITE_SETTING_UPDATE`(대상 키, 값은 기록하지 않음), 배치·그룹 `SITE_SETTING_PLACE`, `SITE_SETTING_GROUP_*`.
 - 대시보드의 "최근 24시간 로그인"·"최근 24시간 실패"는 보안 로그 건수입니다(보안 로그 메뉴 권한이 있을 때 표시). 카드는 `/admin/security-logs?outcome=success|failure&hours=24`로 갑니다.
 

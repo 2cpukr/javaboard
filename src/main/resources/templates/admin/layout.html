@@ -7,6 +7,7 @@
     <title th:replace="${title}">Javaboard 관리자</title>
     <!-- Tailwind CSS built from src/main/tailwind/admin.css (scripts/build-admin-css.sh), served by this app
          so the Content-Security-Policy allows only same-origin scripts and styles. Icons are inline Heroicons (MIT) SVGs. -->
+    <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <link rel="stylesheet" th:href="@{/admin/common-ui/admin.css}">
     <!-- Shared by every admin page script, which loads after these (defer keeps document order). -->
     <script defer th:src="@{/admin/common-ui/notice.js}"></script>

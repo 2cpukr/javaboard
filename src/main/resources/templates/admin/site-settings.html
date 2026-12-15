@@ -6,6 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/groups.js}"></script>
         <script defer th:src="@{/admin/settings-ui/settings.js}"></script>
+        <script defer th:src="@{/admin/settings-ui/site-icon.js}"></script>
     </th:block>
 </head>
 <body>
@@ -20,6 +21,24 @@
                         class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">설정 추가</button>
             </div>
         </header>
+
+        <!--/* The site icon (파비콘): uploaded at once when a file is chosen (site-icon.js), redrawn by the server. */-->
+        <section id="site-icon" class="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="site-icon-title">
+            <h2 id="site-icon-title" class="text-base font-semibold text-slate-900">사이트 아이콘 (파비콘)</h2>
+            <p class="mt-1 text-sm text-slate-500">브라우저 탭, 즐겨찾기, 휴대폰 홈 화면에 보이는 아이콘입니다. PNG·JPEG·GIF·WebP(1MB 이하)를 올리면 192×192 PNG로 바꿔 씁니다. 정사각형 그림이 가장 잘 보입니다. 올리지 않으면 javaboard 기본 아이콘을 씁니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('site-icon-errors')}"></div>
+            <div class="mt-4 flex flex-wrap items-center gap-4">
+                <img id="site-icon-preview" th:src="${siteIconUrl} != null ? @{${siteIconUrl}} : @{/site-ui/icons/favicon-192.png}"
+                     alt="지금 사이트 아이콘" class="h-12 w-12 rounded-md border border-slate-200 object-contain">
+                <span id="site-icon-state" class="text-sm text-slate-600" th:text="${siteIconUrl} != null ? '올린 아이콘' : '기본 아이콘'">기본 아이콘</span>
+                <label data-manage class="cursor-pointer rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500">
+                    아이콘 올리기
+                    <input id="site-icon-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="sr-only">
+                </label>
+                <button data-manage type="button" id="site-icon-remove" th:hidden="${siteIconUrl == null}"
+                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">기본 아이콘으로</button>
+            </div>
+        </section>
 
         <div class="space-y-6">
             <!--/* Groups in their order, then the settings in no group (미분류); settings.js moves, edits and deletes. */-->

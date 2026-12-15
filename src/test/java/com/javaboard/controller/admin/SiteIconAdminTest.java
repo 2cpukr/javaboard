@@ -1,0 +1,111 @@
+package com.javaboard.controller.admin;
+
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.settings.siteicon.SiteIcon;
+import com.javaboard.support.WebIntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 사이트 설정 > 사이트 아이콘: the administrator uploads the site icon (redrawn as a 192px PNG), every page links it
+ * instead of the bundled one, and "기본 아이콘으로" goes back. Usernames start with "siteicon-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class SiteIconAdminTest extends WebIntegrationTest {
+
+    private static final String PASSWORD = "Icon!pass1";
+    private static final String ADMIN = "siteicon-admin";
+    private static final String API = "/api/admin/settings/site-icon";
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeAll
+    void seed() {
+        var admin = userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD)));
+        grantAllAdminMenus(adminUserRepository.save(new AdminUser(admin, AdminRole.ADMIN)));
+    }
+
+    @AfterEach
+    void bundledIcon() throws Exception {
+        sendJson("DELETE", API, ADMIN, PASSWORD, "");
+    }
+
+    private static byte[] picture(int width, int height) throws Exception {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out);
+        return out.toByteArray();
+    }
+
+    @Test
+    void anUploadedIconReplacesTheBundledOneOnEveryPage() throws Exception {
+        assertThat(get(browser(), "/").body()).contains("/site-ui/icons/favicon-32");
+
+        var uploaded = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(300, 150));
+        assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(200);
+        String url = JsonPath.read(uploaded.body(), "$.url");
+        assertThat(url).matches("/site-icons/[0-9a-f]{32}\\.png");
+        assertThat(lastAudit("SITE_SETTING_UPDATE")).containsEntry("target_id", SiteIcon.KEY);
+
+        var served = send(request(url));
+        assertThat(served.statusCode()).isEqualTo(200);
+        assertThat(served.headers().firstValue("Content-Type")).hasValue("image/png");
+
+        var home = get(browser(), "/").body();
+        assertThat(home).contains("rel=\"icon\" type=\"image/png\" href=\"" + url + "\"", "rel=\"apple-touch-icon\" href=\"" + url + "\"")
+                .doesNotContain("/site-ui/icons/favicon-32");
+        assertThat(get(browser(), "/admin/login").body()).contains(url);
+
+        // A new upload gets a new name, and the old file goes.
+        var second = uploadFile(API, ADMIN, PASSWORD, "logo.png", "image/png", picture(64, 64));
+        String secondUrl = JsonPath.read(second.body(), "$.url");
+        assertThat(secondUrl).isNotEqualTo(url);
+        assertThat(send(request(url)).statusCode()).isEqualTo(404);
+
+        assertThat(sendJson("DELETE", API, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(send(request(secondUrl)).statusCode()).isEqualTo(404);
+        assertThat(get(browser(), "/").body()).contains("/site-ui/icons/favicon-32");
+    }
+
+    @Test
+    void onlyPicturesAreTakenAndTheSettingCannotNameAnotherFile() throws Exception {
+        var svg = uploadFile(API, ADMIN, PASSWORD, "x.svg", "image/svg+xml",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.UTF_8));
+        assertThat(svg.statusCode()).isEqualTo(400);
+        assertThat(svg.body()).contains("PNG, JPEG, GIF, WebP 그림만 올릴 수 있습니다.");
+
+        var typed = sendJson("PUT", "/api/admin/settings", ADMIN, PASSWORD,
+                "{\"settingKey\":\"site.icon\",\"settingValue\":\"0123456789abcdef0123456789abcdef.png\",\"valueType\":\"STRING\"}");
+        assertThat(typed.statusCode()).isEqualTo(400);
+        assertThat(sendJson("PUT", "/api/admin/settings", ADMIN, PASSWORD,
+                "{\"settingKey\":\"site.icon\",\"settingValue\":\"\",\"valueType\":\"STRING\"}").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void theSettingsPageShowsTheIconCard() throws Exception {
+        var page = send(request("/admin/settings", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
+        assertThat(page).contains("id=\"site-icon\"", "사이트 아이콘 (파비콘)", "id=\"site-icon-file\"", "기본 아이콘");
+    }
+}

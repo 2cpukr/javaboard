@@ -6,6 +6,7 @@ import com.javaboard.dto.board.ArticleView;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -35,9 +36,11 @@ public class PostShares {
     private final List<ShareTarget> targets;
     private final BoardAccess access;
     private final CachedSetting<String> siteTitle;
+    private final SiteIcon siteIcon;
 
-    public PostShares(List<ShareTarget> targets, BoardAccess access, SiteSettingRepository settings,
+    public PostShares(List<ShareTarget> targets, BoardAccess access, SiteSettingRepository settings, SiteIcon siteIcon,
                       @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+        this.siteIcon = siteIcon;
         this.targets = targets.stream().sorted(Comparator.comparingInt(ShareTarget::order)).toList();
         this.access = access;
         this.siteTitle = new CachedSetting<>(settings, SITE_TITLE,
@@ -56,8 +59,10 @@ public class PostShares {
         boolean open = !article.secret() && access.permissions(null, board).read();
         var title = article.secret() ? SECRET_TITLE : article.title();
         var description = open ? excerpt(article.content()) : "";
+        // No picture of its own (or not one to show): the site icon, the uploaded one when there is one.
+        var icon = Optional.ofNullable(siteIcon.url()).orElse(ICON);
         var image = base + (open ? attachments.images().stream().map(view -> view.imageUrl()).filter(Objects::nonNull)
-                .findFirst().orElse(ICON) : ICON);
+                .findFirst().orElse(icon) : icon);
         var shown = enabled();
         var buttons = shown.stream().map(target -> new ShareView.Button(target.key(), target.label()))
                 .toList();

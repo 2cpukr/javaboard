@@ -29,7 +29,7 @@ import java.util.Optional;
 public class UserAgentFilter extends OncePerRequestFilter {
 
     static final String ROBOTS_TXT = "/robots.txt";
-    private static final List<String> NOT_COUNTED = List.of("/site-ui/", "/banner-images/", "/level-icons/",
+    private static final List<String> NOT_COUNTED = List.of("/site-ui/", "/banner-images/", "/level-icons/", "/site-icons/",
             "/favicon.ico", "/error");
 
     private final UserAgentRules rules;

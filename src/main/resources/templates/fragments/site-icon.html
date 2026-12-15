@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/* The site icon (파비콘) links of every page, site and admin: the one the administrator uploaded on the site settings
+       screen (site.icon, a 192px PNG), or the bundled javaboard icon in site-ui/icons. */-->
+<body>
+<th:block th:fragment="links" th:with="siteIconUrl=${@siteIcon.url()}">
+    <th:block th:if="${siteIconUrl == null}">
+        <link rel="icon" th:href="@{/site-ui/icons/favicon.ico}" sizes="any">
+        <link rel="icon" type="image/png" th:href="@{/site-ui/icons/favicon-32.png}" sizes="32x32">
+        <link rel="icon" type="image/png" th:href="@{/site-ui/icons/favicon-192.png}" sizes="192x192">
+        <link rel="apple-touch-icon" th:href="@{/site-ui/icons/apple-touch-icon.png}">
+    </th:block>
+    <th:block th:unless="${siteIconUrl == null}">
+        <link rel="icon" type="image/png" th:href="@{${siteIconUrl}}" sizes="192x192">
+        <link rel="apple-touch-icon" th:href="@{${siteIconUrl}}">
+    </th:block>
+</th:block>
+</body>
+</html>

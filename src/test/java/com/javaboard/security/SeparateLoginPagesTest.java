@@ -63,7 +63,7 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
         assertThat(page.headers().firstValue("Content-Security-Policy")).hasValue(SecurityConfig.CONTENT_SECURITY_POLICY);
         assertThat(page.body()).contains("관리자 로그인", "action=\"/admin/login\"", "name=\"username\"", "name=\"password\"",
                 "<meta name=\"robots\" content=\"noindex, nofollow\">", "/admin/common-ui/admin-")
-                .doesNotContain("/oauth2/authorization/", "/register", "회원가입", "SNS", "/site-ui/", "site-header");
+                .doesNotContain("/oauth2/authorization/", "/register", "회원가입", "SNS", "/site-ui/site", "site-header");
         // Its stylesheet loads before anyone signs in; the admin scripts still need a signed-in user.
         var css = Pattern.compile("href=\"(/admin/common-ui/admin-[0-9a-f]{32}\\.css)\"").matcher(page.body());
         assertThat(css.find()).isTrue();
