@@ -2,17 +2,19 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A member's name that opens the member menu (site-ui/common.js builds it from the data-member-* links): "쪽지
-       보내기" when messaging (a signed-in member looking at someone else) and "작성글 보기" on the board boardCode
-       (null for none). The member is pointed at only by key, their random public id (MemberMenuController), never by
+       보내기" when messaging (a signed-in member looking at someone else), "작성글 보기" on the board boardCode
+       (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
+       opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. Without a key (a visitor's name, a withdrawn member) or any menu item it is plain text.
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,
        because list rows wrap it in their link; the script keeps a click from following that link. */-->
-<th:block th:fragment="name(name, key, messaging, boardCode, nameClass)"><span
-        th:if="${key != null and (messaging or boardCode != null)}" role="button" tabindex="0" aria-haspopup="menu"
+<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile)"><span
+        th:if="${key != null and (messaging or boardCode != null or profile)}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
         th:attr="data-member-message=${messaging} ? @{/members/{key}/message(key=${key})} : null,
-                 data-member-posts=${boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null"
-        th:text="${name}">글쓴이</span><span th:unless="${key != null and (messaging or boardCode != null)}"
+                 data-member-posts=${boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null,
+                 data-member-profile=${profile} ? @{/members/{key}/profile(key=${key})} : null"
+        th:text="${name}">글쓴이</span><span th:unless="${key != null and (messaging or boardCode != null or profile)}"
         th:class="${nameClass}" th:text="${name}">글쓴이</span></th:block>
 </body>
 </html>

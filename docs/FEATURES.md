@@ -184,8 +184,15 @@
 - V52 `users.public_id`(VARCHAR(22), 유일 `uk_users_public_id`): 16바이트 무작위 값의 URL-safe Base64(`domain/member/MemberPublicId`). 새 계정은 저장할 때(`User.@PrePersist`), 그 전 계정은 기동 때 500개씩(`MemberPublicIdInitializer`) 채웁니다.
 - 사이트 화면과 앱 API는 다른 회원을 공개 ID로만 가리킵니다. 로그인 아이디와 숫자 id(`users.id`)는 화면·링크·`data-*`에 넣지 않습니다(자기 아이디는 내 정보·사이드바에만). 값을 바꿔 넣어 회원을 훑을 수 없습니다.
 - 찾기: `MemberDisplayNames.byPublicId`(형식이 틀리거나 없거나 탈퇴한 회원은 없음 → 404). 글쓴이 이름(`MemberDisplayNames.Author.key`)에 함께 실려 `ArticleView`·`ArticleRow`·`CommentView`의 `authorKey`가 됩니다(방문자 이름·탈퇴 회원·프로필 없는 관리자는 `null`).
-- 회원 메뉴: 글 보기의 글쓴이, 댓글 글쓴이, 목록(기본·갤러리 스킨)의 글쓴이 이름(`fragments/member :: name(name, key, messaging, boardCode, nameClass)`, `role="button"` span)을 누르면 `site-ui/common.js`가 메뉴 하나를 띄웁니다: "쪽지 보내기"(로그인한 회원이 남의 이름을 볼 때, 쪽지 창으로), "작성글 보기"(그 게시판). 링크는 `MemberMenuController`의 `GET /members/{publicId}/message`(→ `/messages/write?to=<닉네임>`)와 `GET /members/{publicId}/posts?board=<code>`(→ 게시판 글쓴이 검색 `field=AUTHOR&q=<닉네임>`). 닉네임은 화면에 이미 보이는 값입니다.
+- 회원 메뉴: 글 보기의 글쓴이, 댓글 글쓴이, 목록(기본·갤러리 스킨)의 글쓴이 이름(`fragments/member :: name(name, key, messaging, boardCode, nameClass, profile)`, `role="button"` span)을 누르면 `site-ui/common.js`가 메뉴 하나를 띄웁니다: "쪽지 보내기"(로그인한 회원이 남의 이름을 볼 때, 쪽지 창으로), "작성글 보기"(그 게시판), "프로필 보기"(공개 프로필이 있을 때, 아래 "회원 프로필"). 링크는 `MemberMenuController`의 `GET /members/{publicId}/message`(→ `/messages/write?to=<닉네임>`)와 `GET /members/{publicId}/posts?board=<code>`(→ 게시판 글쓴이 검색 `field=AUTHOR&q=<닉네임>`). 닉네임은 화면에 이미 보이는 값입니다.
 - 앱 API: 글·목록·댓글 응답의 `authorKey`가 공개 ID입니다. 작성글 보기는 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`(그 게시판 글쓴이 검색, `field`·`q` 대신), 쪽지 보내기는 `GET /api/v1/messages/compose?toKey=<공개 ID>`(받는 사람 닉네임을 채움), 쪽지 차단 풀기는 `DELETE /api/v1/messages/blocks/{공개 ID}`. 없거나 탈퇴했거나 형식이 틀린 값(숫자 id, 아이디 포함)은 404(`MemberDisplayNames.nicknameByPublicId`). 앱 응답에 다른 회원의 아이디·숫자 id는 없습니다(`AppMemberKeyTest`).
+
+### 회원 프로필 (Member bio)
+- V60 `member_bios`(`user_id` PK·FK, `content` TEXT, `is_public`, 시각)와 `user_profiles.bio_shown`(공개이고 글자가 있을 때만 true). 쓰기는 `MemberBioService.save`만(`markBioShown`으로 함께 맞춤), 감사 `MEMBER_BIO_UPDATE`(내용은 기록 안 함). 회원 완전 삭제 때 `MemberAccountDataCleaner`가 지움, 탈퇴 회원은 이름이 "탈퇴한 회원"이 되어 보이지 않음.
+- 마이페이지 `POST /my/bio`(`BioForm`: 글자만, `@PlainText`·`@NoBannedWords`, 길이 `MemberBioLimit` 설정 `member.bio_max_length` 기본 200자 10~5,000, 빈 글 허용).
+- 쿼리: 글쓴이 이름 쿼리(`UserProfileRepository.findNicknames`)가 `bio_shown`도 함께 읽어 `MemberDisplayNames.Author.profile`이 됩니다. 프로필이 없거나 비공개면 추가 쿼리 0개. 글 보기는 글쓴이가 보여 줄 때만 내용 1번(`MemberBioService.under` → `ArticleView.authorBio`, 글 아래 `#author-bio`, 비어 있으면 안 보임). 댓글·글쓴이 이름은 `authorProfile`만(내용 안 읽음). 목록은 프로필 메뉴를 넣지 않음.
+- 회원 메뉴 "프로필 보기"(`fragments/member :: name(..., profile)`의 `data-member-profile`) → `site-ui/common.js`가 그때 `GET /members/{publicId}/profile`(JSON `{nickname, parts:[{text, href}]}`)을 읽어 `<dialog>`로 보임. 비공개·빈 프로필은 빈 `parts`(오류 아님), 없는 회원은 404(창은 빈 채로). 주소는 `dto/common/LinkedText`(http·https만, 뒤 문장부호 제외)가 조각으로 나누고, 화면은 글자로만 넣음(`rel="nofollow ugc noopener noreferrer"`).
+- 앱 API: 글 보기의 `article.authorProfile`·`authorBio`, 댓글의 `authorProfile`이 더해짐(앱용 프로필 쓰기·읽기 주소는 아직 없음).
 
 ### 회원 레벨 (Member levels)
 - V32 `member_levels`, `users.member_level`; `domain/member/MemberLevel`, `service/member/level`, 관리자 `/admin/member-levels`(메뉴 `member-levels` "회원 레벨", 그룹 회원).

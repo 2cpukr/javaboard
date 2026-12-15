@@ -2,6 +2,7 @@ package com.javaboard.repository.member;
 
 import com.javaboard.domain.member.UserProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.Collection;
@@ -24,11 +25,19 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
             + "and not exists (select a.id from AdminUser a where a.user = u)")
     List<UserProfile> findActiveMembersByNickname(Collection<String> nicknames);
 
-    /** Nickname, account status, member level, whether the account is an administrator's and public id, per user id. */
+    /**
+     * Nickname, account status, member level, whether the account is an administrator's, public id and whether it has
+     * a public profile text, per user id.
+     */
     @Query("select p.userId, p.nickname, u.status, u.memberLevel, "
-            + "(select count(a.id) from AdminUser a where a.user = u), u.publicId from UserProfile p join p.user u "
+            + "(select count(a.id) from AdminUser a where a.user = u), u.publicId, p.bioShown from UserProfile p join p.user u "
             + "where p.userId in :userIds")
     List<Object[]> findNicknames(Collection<Long> userIds);
+
+    /** Marks whether the member's profile text is shown to others (only {@code MemberBioService}). */
+    @Modifying
+    @Query("update UserProfile p set p.bioShown = :shown where p.userId = :userId")
+    int markBioShown(Long userId, boolean shown);
 
     /** The profile of the account with this public id. */
     @Query("select p from UserProfile p join fetch p.user u where u.publicId = :publicId")

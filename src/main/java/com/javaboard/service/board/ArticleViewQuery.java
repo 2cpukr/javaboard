@@ -7,6 +7,7 @@ import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.skin.SkinFields;
+import com.javaboard.service.member.MemberBioService;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.PageRequest;
@@ -31,9 +32,12 @@ public class ArticleViewQuery {
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final ArticleViews views;
+    private final MemberBioService bios;
 
     public ArticleViewQuery(ArticleQueryService posts, ArticleSummaryRepository articles, ArticleBodyRenderer bodyRenderer,
-                            MemberDisplayNames names, DisplayTime displayTime, SkinFields skinFields, ArticleViews views) {
+                            MemberDisplayNames names, DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
+                            MemberBioService bios) {
+        this.bios = bios;
         this.posts = posts;
         this.articles = articles;
         this.bodyRenderer = bodyRenderer;
@@ -68,7 +72,8 @@ public class ArticleViewQuery {
                 article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId),
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
-                article.isSecret(), skinFields.shown(board, article.getExtras()), author.key());
+                article.isSecret(), skinFields.shown(board, article.getExtras()), author.key(),
+                author.showsProfile(), bios.under(author, article.getAuthorId()));
     }
 
     private static ArticleView.Neighbour neighbour(ArticleSummary article) {

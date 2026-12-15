@@ -20,6 +20,7 @@ import com.javaboard.service.board.skin.QnaBoardSkin;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Page;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -292,6 +293,44 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".post-restored")).hasCount(0);
         page.navigate("/");
         assertThat(page.locator(".post-unsent")).hasCount(0);
+    }
+
+    /**
+     * 프로필: a member writes a public profile on the member page (the count follows the typing); it shows under their
+     * post, and "프로필 보기" in their name's menu opens it in a dialog with the address as a link.
+     */
+    @Test
+    void aPublicProfileShowsUnderThePostAndInThePopup() {
+        signIn("mobile", "browser-voter-mobile");
+        page.navigate("/my/profile");
+        page.locator("#bio-content").fill("브라우저 소개입니다. https://example.com/bio");
+        assertThat(page.locator("[data-char-count-for=bio-content] .char-count-value")).hasText("35");
+        page.locator("#bio-open").check();
+        page.locator("#save-bio").click();
+        page.waitForURL("**/my/profile?bioSaved#bio");
+        assertThat(page.locator("#bio-content")).hasValue("브라우저 소개입니다. https://example.com/bio");
+        page.navigate("/boards/brw_keep/write");
+        page.locator("#title").fill("프로필 있는 글");
+        page.locator("#article-body").fill("본문");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/brw_keep/*");
+        var postUrl = page.url();
+
+        signIn("mobile", "browser-board-mobile");
+        page.navigate(postUrl);
+        assertThat(page.locator("#author-bio")).containsText("브라우저 소개입니다.");
+        assertThat(page.locator("#author-bio a")).hasAttribute("href", "https://example.com/bio");
+        page.locator("main dd .member-name").first().click();
+        page.locator(".member-menu a", new Page.LocatorOptions().setHasText("프로필 보기")).click();
+        var dialog = page.locator("dialog.member-profile");
+        assertThat(dialog).isVisible();
+        assertThat(dialog.locator("h2")).hasText("추천인mobile 프로필");
+        assertThat(dialog.locator(".member-profile-text a")).hasAttribute("href", "https://example.com/bio");
+        assertThat(dialog.locator(".member-profile-text")).hasText("브라우저 소개입니다. https://example.com/bio");
+        expectNoSidewaysScroll("mobile-member-profile");
+        screenshot("mobile-member-profile");
+        dialog.locator("button").click();
+        assertThat(page.locator("dialog.member-profile")).hasCount(0);
     }
 
     /**
