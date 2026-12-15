@@ -1,0 +1,29 @@
+이미지 공유 차단 이슈는 어떻게 해결해? 이미지만 외부 사이트에서 공유될때, 차단할 수 있을까?
+(답: Sec-Fetch-Site로 서버에서 403 + Cross-Origin-Resource-Policy, Referer 검사는 안 씀. 카드: 범위·기본값)
+(카드: "모든 이미지, 관리자 설정(기본 켬)" → "관리자 설정을 기본으로 꺼줘" → "아, 켠다는 의미가 차단을 한다는거야? 그러면 기본으로 켜줘")
+
+사용자 결정:
+- 모든 이미지에 적용, 관리자 설정, 기본 켬(=차단), 허용 사이트 예외.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- security/HotlinkFilter(IP·봇 차단 다음, 로그인·파일 처리 전): 이미지 요청(Sec-Fetch-Dest: image, 헤더 없는 옛 브라우저는 Accept: image/...)만 봄. Sec-Fetch-Site: cross-site(옛 브라우저는 다른 호스트 Referer)면 403·빈 본문·no-store. Referer 없으면 막지 않음. 같은 사이트 화면의 이미지 응답엔 Cross-Origin-Resource-Policy: same-site(허용 사이트가 있으면 안 붙임).
+- service/block/HotlinkRules: 설정 image.hotlink_block(기본 true), image.hotlink_allowed_hosts(한 줄에 호스트, 하위 도메인 포함, 100개), 캐시 30초·저장하면 비움.
+- 그대로 되는 것: 주소 직접 열기, 링크 미리보기 봇(카카오톡 등), 앱(헤더를 보내지 않음).
+- 앱 API 변경 없음.
+
+재사용한 공통 코드: CachedSetting, SettingLines, SiteSettingDefinition.bool, OncePerRequestFilter 차단 방식(UserAgentFilter와 같음).
+새로 분리한 공통 코드: 없음.
+
+변경 파일
+- src/main/java/com/javaboard/security/HotlinkFilter.java, service/block/HotlinkRules.java
+- 테스트: HotlinkFilterTest(새, 4), SiteSettingAdminControllerTest(설정 목록)
+- 문서: docs/FEATURES.md, manual/site.md, FAQ.md, README.md
+
+테스트
+- 전체 테스트(`./gradlew test`): 846개, 실패 0
+
+남은 일·확인하지 못한 것
+- 실제 다른 도메인 페이지에서 브라우저로 막히는지는 헤더를 흉내 낸 HTTP 테스트로만 확인.
+- 막힌 횟수 통계는 없음.

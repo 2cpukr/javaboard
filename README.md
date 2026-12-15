@@ -181,7 +181,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 회원과 관리자는 로그인 화면이 따로입니다(`/login`, `/admin/login`). 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다
 - 관리자 OTP(TOTP, 복구 코드, 모든 관리자에게 강제 가능, 아래 "관리자 OTP 설정")
 - 로그인 실패 차단: [사이트 설정](http://localhost:8080/admin/settings)의 `login.*`로 "실패를 세는 시간"(기본 15분) 안에 한 IP·한 아이디 5회, 한 IP·여러 아이디 20회, 여러 IP·한 아이디 30회 실패하면 "차단 시간"(기본 15분) 동안 막습니다. 24시간 안에 다시 차단되면 차단 시간이 두 배씩 늘고(최대 24시간), 차단 중에는 맞는 비밀번호도 거부합니다
-- [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, "추천 목록 넣기" 버튼, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택)
+- [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, "추천 목록 넣기" 버튼, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택), 외부 사이트 이미지 차단(핫링크, 사이트 설정 `image.hotlink_block` 기본 켬)
 - 감사 로그 4종(관리자 작업, 회원 자기 작업, 게시판 글·댓글, 보안 이벤트). 비밀번호·토큰·요청 본문·설정 값 같은 민감 정보는 남기지 않습니다
 - 모든 화면에 엄격한 Content-Security-Policy(인라인 스크립트·스타일·외부 CDN 금지), 정적 파일은 내용 해시 주소
 - SNS 키·SMTP 비밀번호·OTP 암호화 키는 DB가 아니라 환경변수에만 둡니다
@@ -406,7 +406,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 |---|---|---|
 | README.md (이 문서) | 처음 보는 사람 | 소개, 기술 스택, 주요 기능, SNS·OTP 설정, 관리자 화면, API |
 | [INSTALL.md](INSTALL.md) | 설치·운영하는 사람 | 설치, 환경변수 전체, 운영 배포, 운영 전환(Live), 백업·복원, 업데이트와 되돌리기, 문제 해결 |
-| [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치 준비물, 약관·방침 견본(게시글 AI 활용 포함), 쪽지 창의 주소 줄, 비밀값 두는 곳, 업로드 파일 위치와 파일이 많을 때, 보안(로그인 공격·XSS·웹편집기·SQL 인젝션·악성 파일·스팸), AI 도구로 고치기, 백업 |
+| [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치 준비물, 약관·방침 견본(게시글 AI 활용 포함), 쪽지 창의 주소 줄, 이미지 핫링크 차단, 비밀값 두는 곳, 업로드 파일 위치와 파일이 많을 때, 보안(로그인 공격·XSS·웹편집기·SQL 인젝션·악성 파일·스팸), AI 도구로 고치기, 백업 |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, fork로 Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://javaboard.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
