@@ -49,7 +49,7 @@ public class PasswordReauth {
         }
         if (!accounts.passwordMatches(user, password)) {
             limiter.recordFailure(user.getUsername(), ipAddress);
-            failureAuditor.recordLoginFailure(PATH, "BAD_CREDENTIALS", ipAddress, userAgent);
+            failureAuditor.recordLoginFailure(PATH, "BAD_CREDENTIALS", ipAddress, userAgent, userId);
             throw new BusinessException(HttpStatus.BAD_REQUEST, MemberSelfService.WRONG_PASSWORD);
         }
         limiter.recordSuccess(user.getUsername(), ipAddress);

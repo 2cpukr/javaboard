@@ -64,7 +64,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
         try (var client = browser()) {
             assertThat(adminLoginRedirect(client, "test-disabled-user", "test-password")).startsWith(ADMIN_LOGIN + "?error");
         }
-        assertSecurityAudit("LOGIN_FAILURE", ADMIN_LOGIN, "ACCOUNT_DISABLED");
+        assertSecurityAudit("LOGIN_FAILURE", ADMIN_LOGIN, "ACCOUNT_DISABLED", "test-disabled-user");
         assertProblem(get(PATH, "test-disabled-user"), 401, "인증이 필요합니다.");
     }
 
@@ -96,7 +96,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
                     HttpResponse.BodyHandlers.ofString());
             assertThat(errorPage.statusCode()).isEqualTo(200);
             assertThat(errorPage.body()).containsSubsequence("login-error", "role=\"alert\"", message, "<form");
-            assertSecurityAudit("LOGIN_FAILURE", "/admin/login", "BAD_CREDENTIALS");
+            assertSecurityAudit("LOGIN_FAILURE", "/admin/login", "BAD_CREDENTIALS", "test-admin");
         }
     }
 

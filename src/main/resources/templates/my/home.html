@@ -65,6 +65,26 @@
         <p class="mt-2 text-xs text-slate-500">들어가기 전에 본인 확인을 한 번 더 합니다.</p>
     </section>
 
+    <section id="sign-in-history" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <h2 class="text-lg font-semibold text-slate-900">최근 로그인 기록</h2>
+        <p class="mt-1 text-xs text-slate-500">최근 90일 중 10개까지 보입니다. 내가 아닌 로그인이나 실패가 보이면 비밀번호를 바꾸세요.</p>
+        <p th:if="${#lists.isEmpty(signIns)}" class="sign-in-empty mt-4 text-sm text-slate-500">기록이 없습니다.</p>
+        <ul th:unless="${#lists.isEmpty(signIns)}" class="mt-4 divide-y divide-slate-100 text-sm">
+            <li th:each="signIn : ${signIns}" class="sign-in py-2">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span class="text-slate-900" th:text="${signIn.time()}">2026-12-15 17:00</span>
+                    <span th:class="${signIn.success()} ? 'sign-in-result text-emerald-700' : 'sign-in-result font-medium text-rose-700'"
+                          th:text="${signIn.result()}">성공</span>
+                </div>
+                <div class="mt-0.5 break-all text-xs text-slate-500">
+                    <span th:text="${signIn.method()}">아이디·비밀번호</span> ·
+                    <span th:text="${signIn.ipAddress()}">127.0.0.1</span> ·
+                    <span th:text="${signIn.browser()}">Chrome · Windows</span>
+                </div>
+            </li>
+        </ul>
+    </section>
+
     <div class="text-right">
         <a id="withdraw-link" th:href="@{/my/withdraw}" class="text-sm text-slate-500 hover:text-rose-700 hover:underline">회원 탈퇴</a>
     </div>

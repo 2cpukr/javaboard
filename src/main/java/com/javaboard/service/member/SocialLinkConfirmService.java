@@ -73,7 +73,7 @@ public class SocialLinkConfirmService {
         }
         if (!accountService.passwordMatches(user, password)) {
             limiter.recordFailure(user.getUsername(), ipAddress);
-            failureAuditor.recordLoginFailure(PATH, "BAD_CREDENTIALS", ipAddress, userAgent);
+            failureAuditor.recordLoginFailure(PATH, "BAD_CREDENTIALS", ipAddress, userAgent, user.getId());
             throw new BusinessException(HttpStatus.BAD_REQUEST, "password", MemberSelfService.WRONG_PASSWORD);
         }
         limiter.recordSuccess(user.getUsername(), ipAddress);
