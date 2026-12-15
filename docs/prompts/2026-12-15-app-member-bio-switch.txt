@@ -1,0 +1,37 @@
+앱 프로필 API에 관리자 사용 설정 적용
+
+"관리자가 프로필의 사용을 키고, 사용자도 커야지 프로필이 보이게."
+(코디네이터 전달) 웹 PR 68에서 관리자 "회원 프로필 사용" 설정(기본 꺼짐)이 생김. 프로필 API도 꺼져 있으면 웹과 같이 동작하게.
+
+사용자 결정:
+- 관리자가 프로필 사용을 켜고, 회원도 공개를 켜야 프로필이 보임.
+- (상시 규칙) 테스트 실패나 사용자 판단이 필요한 경우가 아니면 끝나면 머지하고 푸시.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 꺼져 있으면 앱의 내 프로필 보기·저장과 다른 회원 프로필 보기가 모두 404("프로필을 사용하지 않습니다."). 앱은 내 프로필 보기가 404면 프로필 칸을 숨기면 됨.
+- 글·댓글의 authorProfile은 웹 변경(MemberDisplayNames)으로 꺼져 있으면 false라 따로 고칠 것 없음.
+- PR 68 머지 뒤 main에서 AppBioTest가 실패하던 것(설정 기본 꺼짐)을 이 작업으로 함께 고침.
+
+변경 내용
+- controller/app/AppBioController: requireEnabled.
+- AppBioTest: 켤 때·끌 때 두 경우.
+
+재사용한 공통 코드
+- MemberBioService.enabled(MemberBioSwitch).
+
+새로 분리한 공통 코드
+- 없음.
+
+변경 파일
+- src/main/java/com/javaboard/controller/app/AppBioController.java
+- src/test/java/com/javaboard/controller/app/AppBioTest.java
+- README.md, docs/FEATURES.md, docs/prompts/README.md
+
+테스트
+- AppBioTest 2 PASS, MemberBioTest 4 PASS
+- 전체 테스트는 돌리지 않음(보안 설정·마이그레이션 변경 없음).
+
+남은 일·확인하지 못한 것
+- 앱(javaboard-flutter) 프로필 화면은 아직 없음.
