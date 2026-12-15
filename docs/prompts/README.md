@@ -234,6 +234,7 @@ EOF
 - [x] 회원 앱 API 4단계(관리자 보호): 관리자 주소 비밀 경로 `JAVABOARD_ADMIN_PATH`(화면·API, 원래 `/admin`은 404), 허용 IP `JAVABOARD_ADMIN_ALLOWED_IPS`(밖은 404), 관리자 화면·API의 HTTP Basic 기본 끔 `JAVABOARD_ADMIN_HTTP_BASIC`, INSTALL 부록 B·FAQ·매뉴얼 (`AdminAccessTest` 4·`AdminSecretPathTest` 4·`AdminAllowedIpsTest` 1 PASS)
 - [x] 회원 앱 API 쪽지: `/api/v1/messages`(쪽지함·읽기·쓰기 화면 값·보내기·지우기·안 읽은 수·받는 사람 확인), 쪽지 차단 `/api/v1/messages/blocks`, 웹 쪽지 규칙 그대로 (`AppMessageTest` 3 PASS)
 - [x] Turnstile 장애 때 경로별 동작: 회원가입·관리자 로그인은 "잠시 후 다시 시도"(통과 없음), 나머지는 짧은 통과 쿠키(기본 10분, 엄격한 곳에서는 안 받음), 봇 차단 화면에서 곳과 시간을 바꿈 (설정 `turnstile.fail_open_places`·`fail_open_minutes`, `TurnstileTest` 5·`TurnstilePassTest` 4 PASS, JDK 21 preview로 실행)
+- [x] 앱 회원 프로필 API: `GET·PUT /api/v1/me/bio`, `GET /api/v1/members/{공개 ID}/profile`(누구나), `SocialLoginWebTest`의 직접 INSERT에 `bio_shown` 추가(V60 뒤 6개 실패) (`AppBioTest` 1·`MemberBioTest` 3·`SocialLoginWebTest` 15 PASS, 전체 816개 중 실패는 고친 6개뿐)
 - [x] 앱 포인트 정책 API `GET /api/v1/points/policy`(웹 정책 페이지와 같은 절, 누구나, 포인트 꺼지면 404) (`PointPolicyPageTest` 3 PASS, 전체 758개 중 691 PASS·67 SKIP·실패 0)
 - [x] 앱 시작 정보에 글 공유용 `siteUrl`·`sharePath` (`AppApiTest` 9 PASS)
 - [x] 앱 시작 정보 `GET /api/v1/app`에 글 본문 최대 글자 수 `maxContentLength`(사이트 설정 `article.max_content_length`) (`AppApiTest` 9 PASS)

@@ -24,6 +24,7 @@ import com.javaboard.security.RecentAuthenticationCache;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.ThrottledAuthenticationProvider;
 import com.javaboard.security.otp.OtpPolicy;
+import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
@@ -149,7 +150,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/social/exchange", "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH).authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
+                                AppBioController.MEMBER_PROFILE_PATH).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(auditedEntryPoint)

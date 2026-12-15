@@ -1,0 +1,68 @@
+package com.javaboard.controller.app;
+
+import com.javaboard.dto.app.AppBioView;
+import com.javaboard.dto.member.BioForm;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.member.MemberBioLimit;
+import com.javaboard.service.member.MemberBioService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Member profiles in the app, with the web's rules ({@link MemberBioService}): the member's own text and whether it is
+ * public, and another member's profile by public id (empty {@code parts} when private or not written; open to
+ * everyone like the posts it is shown under).
+ */
+@RestController
+@Tag(name = "App - My page", description = "회원 앱: 내 정보, 프로필")
+public class AppBioController {
+
+    public static final String MEMBER_PROFILE_PATH = "/api/v1/members/*/profile";
+
+    private final MemberBioService bios;
+    private final MemberBioLimit limit;
+    private final AppForms forms;
+
+    public AppBioController(MemberBioService bios, MemberBioLimit limit, AppForms forms) {
+        this.bios = bios;
+        this.limit = limit;
+        this.forms = forms;
+    }
+
+    @GetMapping(value = "/api/v1/me/bio", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "내 프로필 글", description = "안 썼으면 빈 글·비공개")
+    public AppBioView mine(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        return view(principal.getUserId());
+    }
+
+    @PutMapping(value = "/api/v1/me/bio", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "내 프로필 글 저장", description = "content(일반 텍스트, maxLength 이하, 빈 글 가능), open(공개). "
+            + "너무 길거나 금지어·제어 문자면 400")
+    public AppBioView save(@RequestBody BioForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        bios.save(principal.getUserId(), forms.checked(form));
+        return view(principal.getUserId());
+    }
+
+    @GetMapping(value = "/api/v1/members/{publicId}/profile", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "회원 프로필 보기", description = "공개 ID(글·댓글의 authorKey)로. nickname, parts([{text, href}], "
+            + "href는 링크 주소 또는 null; 비공개·빈 프로필이면 빈 목록). 없는 회원은 404")
+    public MemberBioService.BioView profile(@PathVariable String publicId) {
+        return bios.byPublicId(publicId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+    }
+
+    private AppBioView view(Long userId) {
+        var form = bios.form(userId);
+        return new AppBioView(form.getContent(), form.isOpen(), limit.maxLength());
+    }
+}
