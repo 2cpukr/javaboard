@@ -82,6 +82,13 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         var left = ((Number) page.evaluate("Math.round(window.screenX + 40)")).intValue();
         var top = ((Number) page.evaluate("Math.round(window.screenY + 40)")).intValue();
         org.assertj.core.api.Assertions.assertThat(features).contains("left=" + left + ",top=" + top);
+        // It opens at the height the window last fitted itself to, so it does not open big and shrink.
+        var fitted = (String) page.evaluate("localStorage.getItem('javaboard.messageWindowHeight')");
+        org.assertj.core.api.Assertions.assertThat(fitted).isNotBlank();
+        openMessages().close();
+        var expected = Math.min(((Number) page.evaluate("screen.availHeight")).intValue(), Math.max(480, Integer.parseInt(fitted)));
+        org.assertj.core.api.Assertions.assertThat((String) page.evaluate("window.messageWindowFeatures"))
+                .contains("height=" + expected + ",");
     }
 
     @ParameterizedTest

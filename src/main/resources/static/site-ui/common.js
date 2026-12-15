@@ -20,6 +20,20 @@ document.querySelector("dialog[data-auto-open]")?.showModal();
 // the whole screen), a little inside it.
 const MESSAGE_WINDOW = "javaboard-messages";
 const MESSAGE_WINDOW_INSET = 40;
+// The window opens at the height it last fitted itself to (below), so it does not open big and then shrink. The first
+// time, before any height is known, it opens at a height that suits a short list.
+const MESSAGE_WINDOW_HEIGHT = "javaboard.messageWindowHeight";
+const MESSAGE_WINDOW_MIN_HEIGHT = 480;
+const messageWindowHeight = () => {
+    let stored = NaN;
+    try {
+        stored = Number(localStorage.getItem(MESSAGE_WINDOW_HEIGHT));
+    } catch (error) {
+        // Storage can be switched off; the first-time height is used.
+    }
+    const height = Number.isFinite(stored) && stored > 0 ? stored : 600;
+    return Math.round(Math.min(screen.availHeight, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, height)));
+};
 const narrow = window.matchMedia("(max-width: 640px)");
 const openInMessageWindow = (link, event) => {
     if (narrow.matches || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -28,7 +42,7 @@ const openInMessageWindow = (link, event) => {
     const left = Math.round(window.screenX + MESSAGE_WINDOW_INSET);
     const top = Math.round(window.screenY + MESSAGE_WINDOW_INSET);
     const popup = window.open(link.href, MESSAGE_WINDOW,
-        `width=760,height=780,left=${left},top=${top},scrollbars=yes,resizable=yes`);
+        `width=760,height=${messageWindowHeight()},left=${left},top=${top},scrollbars=yes,resizable=yes`);
     if (popup) {
         event.preventDefault();
         popup.focus();
@@ -204,9 +218,14 @@ if (unread !== undefined && window.name === MESSAGE_WINDOW && window.opener) {
     window.addEventListener("load", () => {
         const content = [...document.body.children].reduce((sum, element) => sum + element.offsetHeight, 0);
         const frame = window.outerHeight - window.innerHeight;
-        const wanted = Math.min(screen.availHeight, Math.max(480, content + frame));
+        const wanted = Math.min(screen.availHeight, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, content + frame));
         if (Math.abs(wanted - window.outerHeight) > 8) {
             window.resizeTo(window.outerWidth, wanted);
+        }
+        try {
+            localStorage.setItem(MESSAGE_WINDOW_HEIGHT, String(wanted));
+        } catch (error) {
+            // Without storage the next window opens at the first-time height.
         }
     });
 }
