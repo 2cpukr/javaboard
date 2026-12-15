@@ -16,7 +16,7 @@
     <script defer th:if="${adminReadOnly}" th:src="@{/admin/common-ui/read-only.js}"></script>
     <th:block th:replace="${assets}"></th:block>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-800 antialiased" th:classappend="${adminReadOnly} ? 'admin-read-only'">
+<body class="admin-body min-h-screen bg-slate-100 text-slate-800 antialiased" th:classappend="${adminReadOnly} ? 'admin-read-only'">
 <a href="#content"
    class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:shadow">본문으로 건너뛰기</a>
 

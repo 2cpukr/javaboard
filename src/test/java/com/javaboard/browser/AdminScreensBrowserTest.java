@@ -130,6 +130,21 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aNarrowWindowScrollsSidewaysInsteadOfSqueezingTheContent() {
+        page.setViewportSize(1000, 700);
+        page.navigate("/admin/security-logs");
+        assertThat(((Number) page.evaluate("document.querySelector('#content > div').getBoundingClientRect().width")).doubleValue())
+                .isGreaterThanOrEqualTo(960);
+        assertThat((Boolean) page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")).isTrue();
+        // The header stays as wide as the page, so scrolling right shows no gap beside it.
+        assertThat(((Number) page.evaluate("document.querySelector('header').getBoundingClientRect().width")).intValue())
+                .isEqualTo(((Number) page.evaluate("document.documentElement.scrollWidth")).intValue());
+        // Phones keep the stacked layout without a minimum width.
+        page.setViewportSize(360, 740);
+        assertThat(page.locator("body")).hasCSS("min-width", "0px");
+    }
+
+    @Test
     void moreOnAnAuditRowShowsItsUserAgent() {
         page.navigate("/admin/security-logs");
         var more = page.locator(".audit-more").first();
