@@ -39,19 +39,31 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 빠른 설치(개발·확인용 PC, Ubuntu 예). 명령마다 자세한 설명과 주의할 점은 [INSTALL.md](INSTALL.md)의 같은 절에 있습니다.
 
-1. 프로그램 설치: JDK 25, PostgreSQL(13 이상, 16 권장), git. Gradle은 `gradlew`가 받아 오고, Node.js는 설치하지 않아도 됩니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). JDK 25는 배포판 패키지나 [Adoptium](https://adoptium.net)에서 설치합니다. ([INSTALL 1](INSTALL.md#1-준비물))
+1. Java 25 설치(PostgreSQL보다 먼저): Ubuntu 24.04 이상은 아래 명령, 다른 배포판·Windows·macOS는 [Adoptium Temurin 25](https://adoptium.net/temurin/releases/?version=25)를 설치합니다. `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.1](INSTALL.md#11-java-25-설치))
+
+   ```bash
+   sudo apt update && sudo apt install -y openjdk-25-jdk-headless
+   ```
+
+   ```bash
+   java -version
+   ```
+
+   Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전을 받아 오므로 첫 빌드에는 인터넷이 필요합니다. Node.js도 필요 없습니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). ([INSTALL 1.2](INSTALL.md#12-gradle))
+
+2. 나머지 프로그램 설치: PostgreSQL(13 이상, 16 권장), git, 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.3](INSTALL.md#13-나머지-프로그램-설치))
 
    ```bash
    sudo apt install -y git postgresql apache2-utils
    ```
 
-2. 소스 받기 ([INSTALL 2](INSTALL.md#2-소스-받기))
+3. 소스 받기 ([INSTALL 2](INSTALL.md#2-소스-받기))
 
    ```bash
    git clone https://github.com/javaboard/javaboard.git && cd javaboard
    ```
 
-3. 데이터베이스 준비: PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
+4. 데이터베이스 준비: PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
 
    ```bash
    sudo -u postgres env PSQL_HISTORY=/dev/null psql
@@ -63,19 +75,19 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    \password app_user
    ```
 
-4. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 3에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
+5. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 4에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
 
    ```bash
    cp .env.bak .env && chmod 600 .env
    ```
 
-5. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
+6. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
 
    ```bash
    ./gradlew bootRun
    ```
 
-6. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+7. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
 
 더 볼 문서:
 
@@ -99,7 +111,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 | `SPRING_DATASOURCE_PASSWORD` | (필수) | DB 비밀번호 |
 
 - 나머지 선택 항목(운영 프로필, 저장 시간대, 업로드 폴더, 화면 폴더, Redis, 메일, SNS 키, OTP 키, 비상 끄기)의 전체 표는 [INSTALL.md](INSTALL.md) "4.2 선택 항목" 한 곳에 있습니다.
-- 올린 파일은 DB가 아니라 서버 폴더에 저장됩니다(기본은 실행 폴더 아래 `data/`). 첨부 파일·편집기 이미지는 `data/attachments`, 배너·팝업 이미지는 `data/banners`, 회원 레벨 아이콘은 `data/level-icons`입니다. 운영 경로, 백업, 권한은 [INSTALL 4.3](INSTALL.md#43-업로드-파일이-저장되는-곳)에 있습니다.
+- 올린 파일은 DB가 아니라 서버 폴더에 저장됩니다(기본은 실행 폴더 아래 `data/`). 첨부 파일·편집기 이미지는 `data/attachments`, 배너·팝업 이미지는 `data/banners`, 회원 레벨 아이콘·닉네임 아이콘은 `data/level-icons`입니다. 운영 경로, 백업, 권한은 [INSTALL 4.3](INSTALL.md#43-업로드-파일이-저장되는-곳)에 있습니다.
 - 값 작성 규칙(따옴표·역슬래시를 쓰지 않는 이유, 개발과 운영에서 같은 값이 되게)은 INSTALL.md "4.1"에 있습니다.
 - `JAVABOARD_STORAGE_TIME_ZONE`(기본 `Asia/Seoul`)은 DB에 저장하는 시각의 시간대이며 서버 시간대와 무관합니다. **데이터가 생긴 뒤에는 바꾸지 마세요.** 화면에 보이는 시간대는 관리자 사이트 설정 `site.time_zone`으로 따로 정합니다.
 - 스키마의 유일한 기준은 Flyway 마이그레이션(`src/main/resources/db/migration`)이고, 기동할 때 Hibernate가 스키마를 검증합니다(`ddl-auto=validate`). 스키마 변경은 새 버전의 마이그레이션으로만 합니다.
@@ -112,16 +124,22 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 - 회원가입(약관·개인정보 수집 동의 필수, 선택 동의), 가입 이메일 인증(선택), 아이디·비밀번호 찾기(메일)
 - SNS 로그인·가입·연결: 네이버·카카오·구글·애플(아래 "SNS 로그인 설정")
-- 마이페이지: 회원 정보·선택 동의 변경, 내 글·내 댓글, 포인트 내역, 탈퇴
+- 마이페이지: 회원 정보·선택 동의 변경, 내 글·내 댓글·스크랩(제목 검색), 포인트 내역, 탈퇴. 비밀번호 없는 SNS 계정의 이메일 변경·탈퇴는 본인 재확인(SNS 다시 로그인 또는 인증 메일 코드)
+- 회원 프로필(관리자가 켜면): 자기소개를 쓰고 공개하면 그 회원의 글 아래에 보이고, 닉네임 메뉴 "프로필 보기"로 창을 엽니다(글자만, 주소는 링크, 글자 수 관리자 설정)
+- 닉네임 아이콘(관리자가 켜면): 회원이 PNG·GIF·WebP 그림을 올리면 글·댓글·목록에서 닉네임 대신 보입니다(기본 높이 20px·최대 너비 80px·50KB, 관리자 설정)
 - 회원 레벨(1~최고 레벨, 아이콘), 포인트(로그인·글·댓글 적립과 차감, 소멸), 출석체크(`/attendance`)
-- 쪽지(닉네임으로 보내기, 받은·보낸 쪽지함, 차단, 하루 한도), 알림(쪽지, 내 글의 댓글·답글)
+- 쪽지(닉네임으로 보내기, 받은·보낸 쪽지함, 차단, 하루 한도), 알림(쪽지, 내 글의 댓글·답글, "전체 / 안 읽음" 탭)
+- 아이디·비밀번호 찾기 메일은 인증한 이메일로만 보냅니다
 
 ### 게시판
 
 - 게시판 그룹·게시판, 게시판마다 권한(목록·읽기·쓰기·댓글·다운로드 등, 레벨·그룹 기준), 공지, 비밀글
 - 게시판 스킨 8종: 기본, 갤러리, Q&A(포인트 걸고 답변 채택), 1:1 문의(본인 글만), 상담 문의(비회원 문의 폼), 중고장터(판매중·보류·완료), 구인(마감일), 한줄. 첫 화면 최신글 위젯 스킨(기본·갤러리)은 따로 고릅니다
 - 글쓰기: 텍스트 또는 웹편집기(Tiptap, 허용 기능은 관리자가 정함), 첨부 파일(게시판별 개수·크기·확장자, 이미지 작은 사본), 글쓰기 서식·안내문, 등록하지 못한 글 되살리기
-- 댓글·대댓글, 추천·비추천, 투표, 신고, 스크랩, 인기글(추천·조회 기준), 글 복사·이동, 새 글 "N" 표시
+- 댓글·대댓글(최상위 댓글 기준 페이지 나눔, 쪽당 수는 관리자 설정), 추천·비추천, 투표, 신고, 스크랩, 인기글(추천·조회 기준), 글 복사·이동, 새 글 "N" 표시, 글 주소 복사(공유 미리보기 Open Graph)
+- 글자 수 한도: 본문(기본 20,000자)·댓글(2,000자)·쪽지(5,000자), 입력창 아래에 남은 글자 표시
+- 첨부 칸 미리보기(사진·이름·크기, 파일 추가), 사진은 WebP 작은 사본을 만들어 목록·본문에 씀(업로드가 몰리면 줄을 세워 나중에), 사진의 위치 정보(GPS)는 지우고 저장
+- 신고 처리: 관리자·게시판 관리자가 신고마다 미처리·처리 완료·조치 불필요·보류로 기록
 - 검색: 게시판 목록 검색(제목·내용·댓글·글쓴이), 사이트 전체 검색(`/search`, 정확도순·최신순, PostgreSQL `pg_trgm` 인덱스, 두 글자 검색어는 `pg_bigm` 권장)
 - 작성 제한(기간별 글·댓글·쪽지 수, 새 회원·비회원 별도), 금지어(글·댓글·쪽지·닉네임)
 
@@ -129,7 +147,11 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 - 사이트 설정(제목, 언어, 화면 시간대 등, 그룹으로 정리), 약관·개인정보처리방침
 - 배너(홈 상단·사이드바·게시판 상단, 이미지 또는 애드센스, 통계), 팝업 공지(새 창·레이어, 통계)
-- 현재 접속자, 방문자 통계, 검색어 통계, User-Agent 통계, 첨부 다운로드 기록
+- 현재 접속자, 방문자 통계, 검색어 통계, User-Agent 통계, 첨부 다운로드 기록, 오류 기록
+- 회원별 하루 업로드 한도(기본 100개·200MB)와 하루 다운로드 한도(기본 없음), 관리자 업로드 사용량 화면
+- 포인트 정책 페이지(`/policies/points`, 포인트 설정에서 자동으로 만듦)
+- 시스템 상태 화면: 메모리 대기열, 예약 작업, DB 연결·썸네일 작업의 바쁜 정도(서버마다)
+- 부하를 줄이는 설정: 첫 화면 최신글 캐시(기본 10분), 게시판 글 수 다시 세는 간격(기본 60분), 사이트 검색 건수 상한("1000+"), 썸네일 동시 작업 수. 많이 도는 쿼리는 보여 주는 칸만 읽고 요청당 쿼리 수를 줄였습니다. 부하 테스트 스크립트는 [scripts/loadtest](scripts/loadtest/README.md)
 - 메일 설정 화면(SMTP, 테스트 메일, 인증 메일 문구, 하루 발송 한도)
 - DB 파티션 화면(PostgreSQL: 게시판별·월별 파티션 확인, 지난 달 로그 삭제)
 - 내 사이트 화면: `custom/` 폴더에 같은 경로로 넣은 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰임([DEVELOPMENT.md](DEVELOPMENT.md))
@@ -139,7 +161,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 회원과 관리자는 로그인 화면이 따로입니다(`/login`, `/admin/login`). 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다
 - 관리자 OTP(TOTP, 복구 코드, 모든 관리자에게 강제 가능, 아래 "관리자 OTP 설정")
 - 로그인 실패 차단: [사이트 설정](http://localhost:8080/admin/settings)의 `login.*`로 "실패를 세는 시간"(기본 15분) 안에 한 IP·한 아이디 5회, 한 IP·여러 아이디 20회, 여러 IP·한 아이디 30회 실패하면 "차단 시간"(기본 15분) 동안 막습니다. 24시간 안에 다시 차단되면 차단 시간이 두 배씩 늘고(최대 24시간), 차단 중에는 맞는 비밀번호도 거부합니다
-- [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택)
+- [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, "추천 목록 넣기" 버튼, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택)
 - 감사 로그 4종(관리자 작업, 회원 자기 작업, 게시판 글·댓글, 보안 이벤트). 비밀번호·토큰·요청 본문·설정 값 같은 민감 정보는 남기지 않습니다
 - 모든 화면에 엄격한 Content-Security-Policy(인라인 스크립트·스타일·외부 CDN 금지), 정적 파일은 내용 해시 주소
 - SNS 키·SMTP 비밀번호·OTP 암호화 키는 DB가 아니라 환경변수에만 둡니다

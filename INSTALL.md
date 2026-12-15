@@ -302,7 +302,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_STORAGE_TIME_ZONE` | `Asia/Seoul` | DB에 저장하는 시각의 시간대입니다. 서버 시간대와 무관합니다. **데이터가 생긴 뒤에는 바꾸지 마세요**(기존 행 변환 필요) |
 | `JAVABOARD_ATTACHMENT_UPLOAD_DIR` | `./data/attachments` | 첨부 파일·편집기 이미지 폴더 |
 | `JAVABOARD_BANNER_UPLOAD_DIR` | `./data/banners` | 배너·팝업 이미지 폴더 |
-| `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘 폴더 |
+| `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
 | `JAVABOARD_ATTACHMENT_MAX_FILE_SIZE` | `20MB` | 첨부 파일 하나의 서버 한도 |
 | `JAVABOARD_UPLOAD_MAX_REQUEST_SIZE` | `100MB` | 한 번에 올리는 전체 크기 한도 |
@@ -334,7 +334,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 |---|---|---|---|---|
 | 게시글 첨부 파일, 웹편집기 이미지 | `./data/attachments` | `/opt/javaboard/data/attachments` | `JAVABOARD_ATTACHMENT_UPLOAD_DIR` | 권한이 있는 사람만: 이미지는 그 글을 읽을 권한, 파일 받기는 읽기와 다운로드 권한(앱이 확인한 뒤 보냄) |
 | 배너·팝업 이미지 | `./data/banners` | `/opt/javaboard/data/banners` | `JAVABOARD_BANNER_UPLOAD_DIR` | 누구나(공개 이미지) |
-| 회원 레벨 아이콘 | `./data/level-icons` | `/opt/javaboard/data/level-icons` | `JAVABOARD_LEVEL_ICON_DIR` | 누구나(공개 이미지) |
+| 회원 레벨 아이콘, 닉네임 아이콘 | `./data/level-icons` | `/opt/javaboard/data/level-icons` | `JAVABOARD_LEVEL_ICON_DIR` | 누구나(공개 이미지) |
 
 - 파일은 올린 이름이 아니라 서버가 정한 무작위 이름으로 저장됩니다. 첨부 파일의 원래 이름은 받을 때의 파일 이름으로만 씁니다.
 - 폴더는 웹 서버가 바로 내보내는 곳이 아닙니다. 모든 파일은 앱을 거쳐 나갑니다.
