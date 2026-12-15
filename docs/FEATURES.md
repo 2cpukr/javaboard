@@ -184,7 +184,7 @@
 - V52 `users.public_id`(VARCHAR(22), 유일 `uk_users_public_id`): 16바이트 무작위 값의 URL-safe Base64(`domain/member/MemberPublicId`). 새 계정은 저장할 때(`User.@PrePersist`), 그 전 계정은 기동 때 500개씩(`MemberPublicIdInitializer`) 채웁니다.
 - 사이트 화면과 앱 API는 다른 회원을 공개 ID로만 가리킵니다. 로그인 아이디와 숫자 id(`users.id`)는 화면·링크·`data-*`에 넣지 않습니다(자기 아이디는 내 정보·사이드바에만). 값을 바꿔 넣어 회원을 훑을 수 없습니다.
 - 찾기: `MemberDisplayNames.byPublicId`(형식이 틀리거나 없거나 탈퇴한 회원은 없음 → 404). 글쓴이 이름(`MemberDisplayNames.Author.key`)에 함께 실려 `ArticleView`·`ArticleRow`·`CommentView`의 `authorKey`가 됩니다(방문자 이름·탈퇴 회원·프로필 없는 관리자는 `null`).
-- 회원 메뉴: 글 보기의 글쓴이, 댓글 글쓴이, 목록(기본·갤러리 스킨)의 글쓴이 이름(`fragments/member :: name(name, key, messaging, boardCode, nameClass, profile)`, `role="button"` span)을 누르면 `site-ui/common.js`가 메뉴 하나를 띄웁니다: "쪽지 보내기"(로그인한 회원이 남의 이름을 볼 때, 쪽지 창으로), "작성글 보기"(그 게시판), "프로필 보기"(공개 프로필이 있을 때, 아래 "회원 프로필"). 링크는 `MemberMenuController`의 `GET /members/{publicId}/message`(→ `/messages/write?to=<닉네임>`)와 `GET /members/{publicId}/posts?board=<code>`(→ 게시판 글쓴이 검색 `field=AUTHOR&q=<닉네임>`). 닉네임은 화면에 이미 보이는 값입니다.
+- 회원 메뉴: 글 보기의 글쓴이, 댓글 글쓴이, 목록(기본·갤러리 스킨)의 글쓴이 이름(`fragments/member :: name(name, key, messaging, boardCode, nameClass, profile, icon)`, `role="button"` span)을 누르면 `site-ui/common.js`가 메뉴 하나를 띄웁니다: "쪽지 보내기"(로그인한 회원이 남의 이름을 볼 때, 쪽지 창으로), "작성글 보기"(그 게시판), "프로필 보기"(공개 프로필이 있을 때, 아래 "회원 프로필"). 링크는 `MemberMenuController`의 `GET /members/{publicId}/message`(→ `/messages/write?to=<닉네임>`)와 `GET /members/{publicId}/posts?board=<code>`(→ 게시판 글쓴이 검색 `field=AUTHOR&q=<닉네임>`). 닉네임은 화면에 이미 보이는 값입니다.
 - 앱 API: 글·목록·댓글 응답의 `authorKey`가 공개 ID입니다. 작성글 보기는 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`(그 게시판 글쓴이 검색, `field`·`q` 대신), 쪽지 보내기는 `GET /api/v1/messages/compose?toKey=<공개 ID>`(받는 사람 닉네임을 채움), 쪽지 차단 풀기는 `DELETE /api/v1/messages/blocks/{공개 ID}`. 없거나 탈퇴했거나 형식이 틀린 값(숫자 id, 아이디 포함)은 404(`MemberDisplayNames.nicknameByPublicId`). 앱 응답에 다른 회원의 아이디·숫자 id는 없습니다(`AppMemberKeyTest`).
 
 ### 회원 프로필 (Member bio)
@@ -194,6 +194,13 @@
 - 쿼리: 글쓴이 이름 쿼리(`UserProfileRepository.findNicknames`)가 `bio_shown`도 함께 읽어 `MemberDisplayNames.Author.profile`이 됩니다. 프로필이 없거나 비공개면 추가 쿼리 0개. 글 보기는 글쓴이가 보여 줄 때만 내용 1번(`MemberBioService.under` → `ArticleView.authorBio`, 글 아래 `#author-bio`, 비어 있으면 안 보임). 댓글·글쓴이 이름은 `authorProfile`만(내용 안 읽음). 목록은 프로필 메뉴를 넣지 않음.
 - 회원 메뉴 "프로필 보기"(`fragments/member :: name(..., profile)`의 `data-member-profile`) → `site-ui/common.js`가 그때 `GET /members/{publicId}/profile`(JSON `{nickname, parts:[{text, href}]}`)을 읽어 `<dialog>`로 보임. 비공개·빈 프로필은 빈 `parts`(오류 아님), 없는 회원은 404(창은 빈 채로). 주소는 `dto/common/LinkedText`(http·https만, 뒤 문장부호 제외)가 조각으로 나누고, 화면은 글자로만 넣음(`rel="nofollow ugc noopener noreferrer"`).
 - 앱 API: 글 보기의 `article.authorProfile`·`authorBio`, 댓글의 `authorProfile`이 더해짐(앱용 프로필 쓰기·읽기 주소는 아직 없음).
+
+### 닉네임 아이콘 (Member icon)
+- 관리자 설정 `member.icon_enabled`(`MemberIconSettings`, 기본 끔)를 켜면 회원이 마이페이지 `#icon`에서 아이콘을 올리고 지울 수 있고, 글쓴이 이름(글 보기·댓글·목록·갤러리) 자리에 닉네임 대신 아이콘이 보입니다(`alt`·`title`은 닉네임, 누르면 회원 메뉴 그대로). 꺼지면 칸이 없고 `POST /my/icon`은 404, 이름은 닉네임(파일은 남김).
+- 크기 설정: `member.icon_height`(표시 높이 기본 20px, 12~64), `member.icon_max_width`(최대 너비 기본 80px, 20~320), `member.icon_max_kb`(파일 한도 기본 50KB, 5~1,000). PNG·GIF·WebP만(내용으로 판단, `ImageType`), 한 변 4,000px 넘으면 거부.
+- 저장(`MemberIconService.upload`): 2배(높이 40, 너비 160 안)로 비율대로 줄여 투명 배경 높이 꼭 2배의 PNG로 다시 그림(움직이는 GIF는 첫 장면만, 그림 안 숨은 내용 제거). 크기 설정은 그 뒤에 올리는 아이콘부터 적용. 파일은 `LevelIconStore`(공개 `/level-icons/<무작위>.png`, 1년 immutable 캐시)에, 이름은 V61 `user_profiles.icon_file`. 예전 파일은 커밋 뒤 지움, 감사 `MEMBER_ICON_UPDATE`, 회원 완전 삭제 때 `MemberAccountDataCleaner`가 파일도 지움.
+- 표시: `fragments/member :: label(name, icon)`이 `<img srcset="주소 2x">`만 씀(src 없음 → 브라우저가 절반 크기로 그림; Tailwind가 `img{height:auto}`라 height 속성은 안 먹음). 쿼리: 글쓴이 이름 쿼리(`findNicknames`)가 `icon_file`도 같이 읽어 `Author.icon` → `ArticleRow`·`ArticleView`·`CommentView`의 `authorIcon`(없거나 꺼지면 `null`). 추가 쿼리 0개.
+- 앱 API: 글·댓글 JSON에 `authorIcon`, `/api/v1/me/profile`에 `iconUrl`이 더해짐(앱용 업로드 주소는 아직 없음).
 
 ### 회원 레벨 (Member levels)
 - V32 `member_levels`, `users.member_level`; `domain/member/MemberLevel`, `service/member/level`, 관리자 `/admin/member-levels`(메뉴 `member-levels` "회원 레벨", 그룹 회원).

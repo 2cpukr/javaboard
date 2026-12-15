@@ -45,6 +45,18 @@ public final class LocalFiles {
         }
     }
 
+    /** Writes bytes made by the site to {@code target} through a temporary file in the same folder. */
+    public static void write(byte[] content, Path target) throws IOException {
+        Files.createDirectories(target.getParent());
+        Path temporary = Files.createTempFile(target.getParent(), "upload-", ".part");
+        try {
+            Files.write(temporary, content);
+            Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
     /** Deletes the files once the current transaction commits (at once outside one); missing files are fine. */
     public static void deleteAfterCommit(Path... files) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

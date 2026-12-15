@@ -22,6 +22,7 @@ import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
 import com.javaboard.service.member.MemberBioSwitch;
+import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
@@ -68,6 +69,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
     @Autowired
     private MemberBioSwitch bioSwitch;
+
+    @Autowired
+    private MemberIconSettings iconSettings;
 
     @BeforeAll
     void seed() {
@@ -348,6 +352,48 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         screenshot("mobile-member-profile");
         dialog.locator("button").click();
         assertThat(page.locator("dialog.member-profile")).hasCount(0);
+    }
+
+    /**
+     * 닉네임 아이콘: a member uploads an icon on the member page; their post then shows it instead of the nickname, and
+     * clicking it still opens the member menu.
+     */
+    @Test
+    void aNicknameIconIsShownInsteadOfTheNickname() throws Exception {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
+        iconSettings.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
+        try {
+            signIn("desktop", "browser-voter-desktop");
+            page.navigate("/my/profile");
+            var image = new java.awt.image.BufferedImage(120, 30, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            var out = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(image, "png", out);
+            page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
+                    out.toByteArray()));
+            page.locator("#save-icon").click();
+            page.waitForURL("**/my/profile?iconSaved#icon");
+            assertThat(page.locator("#icon-current")).isVisible();
+            page.navigate("/boards/brw_keep/write");
+            page.locator("#title").fill("아이콘 있는 글");
+            page.locator("#article-body").fill("본문");
+            page.locator("main form[method=post] button[type=submit]").click();
+            page.waitForURL("**/boards/brw_keep/*");
+            var postUrl = page.url();
+
+            signIn("desktop", "browser-board-desktop");
+            page.navigate(postUrl);
+            var icon = page.locator("main dd .member-name img.member-icon");
+            assertThat(icon).isVisible();
+            assertThat(icon).hasAttribute("alt", "추천인desktop");
+            org.assertj.core.api.Assertions.assertThat(icon.boundingBox().height).as("40px kept, shown at half").isEqualTo(20.0);
+            org.assertj.core.api.Assertions.assertThat(icon.boundingBox().width).isEqualTo(80.0);
+            screenshot("desktop-member-icon");
+            icon.click();
+            assertThat(page.locator(".member-menu")).isVisible();
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
+            iconSettings.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
+        }
     }
 
     /**

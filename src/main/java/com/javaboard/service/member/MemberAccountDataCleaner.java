@@ -6,19 +6,23 @@ import com.javaboard.domain.member.UserConsent;
 import com.javaboard.domain.member.UserOAuthAccount;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.member.UserGroupMember;
+import com.javaboard.service.member.icon.MemberIconService;
 import jakarta.persistence.EntityManager;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Deletes what belongs only to the account: profile, profile text, group memberships, email verifications, consents, OAuth links. */
+/** Deletes what belongs only to the account: profile (and its nickname icon file), profile text, group memberships, email verifications, consents, OAuth links. */
 @Component
 public class MemberAccountDataCleaner implements MemberDataCleaner {
 
     private final EntityManager entityManager;
+    private final ObjectProvider<MemberIconService> icons;
 
-    public MemberAccountDataCleaner(EntityManager entityManager) {
+    public MemberAccountDataCleaner(EntityManager entityManager, ObjectProvider<MemberIconService> icons) {
         this.entityManager = entityManager;
+        this.icons = icons;
     }
 
     @Override
@@ -29,6 +33,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
 
     @Override
     public void clean(Long userId) {
+        icons.ifAvailable(service -> service.forget(userId));
         MemberDataCleaner.execute(entityManager, userId,
                 "delete from UserGroupMember m where m.user.id = :id",
                 "delete from UserProfile p where p.userId = :id",

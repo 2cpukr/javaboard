@@ -131,7 +131,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
             link.addEventListener("click", event => {
                 event.preventDefault();
                 const address = name.dataset.memberProfile;
-                const nickname = name.textContent.trim();
+                const nickname = name.dataset.memberName || name.textContent.trim();
                 close();
                 showProfile(address, nickname);
             });
