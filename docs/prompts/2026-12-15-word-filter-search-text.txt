@@ -1,0 +1,22 @@
+관리자 검지어에서
+게시판 검색과 전체 검색에 들어가면 검색하지 않습니다. 글쓰기 금지어와 따로 적용됩니다.
+문구를
+게시판 검색과 전체 검색에 들어가면 검색하지 않으며, 글쓰기 금지어와 따로 적용됩니다.
+이렇게 바꿔줘. 글이 길어서 박스 맞춤이 안맞음
+
+사용자 결정:
+- 검색 금지어 설명 문구를 위 문장으로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 관리자 금지어 화면 "검색 금지어" 설명을 한 문장으로 줄여 한 줄에 들어가게 함(옆 "허용어" 칸과 높이가 맞음).
+
+변경 파일
+- src/main/java/com/javaboard/service/wordfilter/WordFilterList.java
+- manual/assets/images/word-filter.png (다시 찍음)
+
+테스트
+- WordFilterWebTest 6 PASS.
+
+남은 일: 없음.
