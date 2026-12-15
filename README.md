@@ -29,7 +29,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 
 - Java 25, Spring Boot 4.0.0, Spring Security 7, Spring Data JPA (Hibernate 7.1.8)
 - Thymeleaf 3.1 (서버 렌더링 화면), Tailwind CSS 3.4 (빌드한 CSS를 저장소에 포함), 웹편집기 Tiptap 3 (빌드한 스크립트를 저장소에 포함)
-- PostgreSQL 13 이상(16 이상 권장), Flyway 11 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
+- PostgreSQL 13 이상(Ubuntu 26.04 기본 18), Flyway 11 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
 - Gradle (저장소의 `gradlew`), 테스트는 H2 메모리 DB·Playwright(브라우저 테스트, 선택)
 - 선택: Redis(현재 접속자, 서버 여러 대), Cloudflare Turnstile, SMTP 메일
 
@@ -37,15 +37,17 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ## 설치
 
-빠른 설치(개발·확인용 PC, Ubuntu 예). 명령마다 자세한 설명과 주의할 점은 [INSTALL.md](INSTALL.md)의 같은 절에 있습니다.
+빠른 설치(개발·확인용 PC). 명령마다 자세한 설명과 주의할 점은 [INSTALL.md](INSTALL.md)의 같은 절에 있습니다.
 
-1. git 설치: 소스를 받고 업데이트할 때 씁니다. Ubuntu는 아래 명령, Windows는 [git-scm.com](https://git-scm.com/downloads/win), macOS는 `xcode-select --install`. ([INSTALL 1.1](INSTALL.md#11-git-설치))
+> **기준 환경: Ubuntu 26.04 LTS.** 이 문서의 명령과 패키지 이름은 Ubuntu 26.04 LTS(Java 25는 `openjdk-25-jdk-headless`, PostgreSQL은 배포판 기본 18)를 기준으로 작성했습니다. 다른 Ubuntu 버전이나 Rocky·RHEL 같은 다른 배포판, Windows·macOS에서는 패키지 이름·버전·경로를 그 환경에 맞게 바꿔 쓰세요.
+
+1. git 설치: 소스를 받고 업데이트할 때 씁니다. ([INSTALL 1.1](INSTALL.md#11-git-설치))
 
    ```bash
    sudo apt update && sudo apt install -y git
    ```
 
-2. Java 25 설치(PostgreSQL보다 먼저): Ubuntu 24.04 이상은 아래 명령, 다른 배포판·Windows·macOS는 [Adoptium Temurin 25](https://adoptium.net/temurin/releases/?version=25)를 설치합니다. `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.2](INSTALL.md#12-java-25-설치))
+2. Java 25 설치(PostgreSQL보다 먼저): `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.2](INSTALL.md#12-java-25-설치))
 
    ```bash
    sudo apt install -y openjdk-25-jdk-headless
@@ -57,7 +59,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
    Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전을 받아 오므로 첫 빌드에는 인터넷이 필요합니다. Node.js도 필요 없습니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). ([INSTALL 1.3](INSTALL.md#13-gradle))
 
-3. 나머지 프로그램 설치: PostgreSQL(13 이상, 16 권장), 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.4](INSTALL.md#14-나머지-프로그램-설치))
+3. 나머지 프로그램 설치: PostgreSQL(13 이상, Ubuntu 26.04는 18), 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.4](INSTALL.md#14-나머지-프로그램-설치))
 
    ```bash
    sudo apt install -y postgresql apache2-utils

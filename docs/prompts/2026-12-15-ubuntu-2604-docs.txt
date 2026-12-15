@@ -1,0 +1,25 @@
+지금 설치 테스트 하는 환경은 우분투 26.04 LTS 버젼이야. 그 기준으로 문서를 업데이트 해주고, 사람들에게그렇다고 알려줘. 그러면 사람들이 rocky나 다른 우분투 버젼일때 알아서 대응할거야
+
+사용자 결정:
+- 설치 문서는 Ubuntu 26.04 LTS 기준, 다른 OS별 명령은 줄이고 "맞게 바꿔 쓰라"고 안내.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 결과 요약
+- INSTALL.md 맨 앞과 README "설치" 절에 기준 환경 안내(Ubuntu 26.04 LTS, Java 25 openjdk-25-jdk-headless, PostgreSQL 기본 18, 다른 OS는 맞게 바꿔 씀).
+- git·Java 절에서 Rocky·macOS·Windows별 명령을 뺌(Java는 패키지가 없으면 Adoptium 한 줄만 남김). 준비물 표·README·FAQ의 PostgreSQL 버전을 "13 이상(26.04 기본 18)"으로, 1.4에 psql --version 확인 추가.
+- pg_bigm(3.2): 26.04 기본 저장소에 패키지가 없어 소스 빌드(build-essential, postgresql-server-dev-18, git clone, make USE_PGXS=1)를 기본으로, PGDG 저장소를 쓰면 postgresql-18-pg-bigm.
+- nginx brotli 줄의 "Ubuntu 24.04" 표기 제거.
+
+## 확인
+- Ubuntu 아카이브의 resolute(26.04) 패키지 목록에서 git, openjdk-25-jdk(-headless), postgresql(=postgresql-18), postgresql-server-dev-18, apache2-utils, build-essential, nginx, libnginx-mod-http-brotli-filter, ufw, redis-server가 있고 pg_bigm 패키지는 없음을 확인.
+- 실제 26.04 기계에서 설치·실행은 이 세션에서 못 함(사용자가 테스트 중). PostgreSQL 18에서 javaboard 기동·pg_bigm 빌드도 확인 안 함.
+
+## 변경 파일
+- INSTALL.md, README.md, FAQ.md
+
+## 테스트
+- 문서만 바꿈(테스트 없음).
+
+## 남은 일
+- Ubuntu 26.04 + PostgreSQL 18에서 기동·마이그레이션·pg_bigm 빌드 확인(사용자 설치 테스트 결과 반영).

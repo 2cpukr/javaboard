@@ -1,6 +1,9 @@
 # javaboard 설치 매뉴얼
 
 GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입니다.
+
+> **기준 환경: Ubuntu 26.04 LTS.** 이 문서의 명령과 패키지 이름은 Ubuntu 26.04 LTS(Java 25는 `openjdk-25-jdk-headless`, PostgreSQL은 배포판 기본 18)를 기준으로 작성했습니다. 다른 Ubuntu 버전이나 Rocky·RHEL 같은 다른 배포판, Windows·macOS에서는 패키지 이름·버전·경로를 그 환경에 맞게 바꿔 쓰세요.
+
 설치 방법이 바뀌면 이 문서도 함께 고칩니다. 바뀌는 예는 환경변수, 필요한 프로그램과 버전, DB 준비, 빌드·실행 방법, 업로드 폴더, 첫 관리자 만들기, 업데이트 절차 등입니다.
 
 - 기능 안내는 [README.md](README.md)에 있습니다.
@@ -34,7 +37,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 |---|---|---|
 | Java (JDK) | 25 | 빌드와 실행에 필요합니다. 설치는 1.2. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다 |
 | Gradle | 설치 안 함 | 저장소의 `./gradlew`가 맞는 버전을 받아 씁니다(1.3) |
-| PostgreSQL | 16 이상 권장(13 이상 필수) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 두 글자 검색을 빠르게 하려면 `pg_bigm` 확장을 권장합니다(3.2) |
+| PostgreSQL | 13 이상 필수(Ubuntu 26.04 기본 18) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 두 글자 검색을 빠르게 하려면 `pg_bigm` 확장을 권장합니다(3.2) |
 | git | 2.x | 소스 받기와 업데이트(`git pull`). 설치는 1.1 |
 | 리버스 프록시 (nginx 등) | | 운영 서버만. HTTPS를 맡습니다 |
 | Redis | | 선택. 서버 여러 대로 현재 접속자를 셀 때만 씁니다 |
@@ -48,16 +51,10 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 소스를 받고(2) 업데이트할 때(10) 씁니다. 가장 먼저 설치합니다.
 
-Ubuntu·Debian:
-
 ```bash
 sudo apt update
 sudo apt install -y git
 ```
-
-- Rocky·RHEL·Fedora: `sudo dnf install -y git`
-- macOS: `xcode-select --install`(또는 Homebrew `brew install git`)
-- Windows: [git-scm.com](https://git-scm.com/downloads/win)에서 받아 설치합니다(함께 설치되는 Git Bash에서 이 문서의 명령을 쓸 수 있습니다).
 
 설치 확인:
 
@@ -69,15 +66,12 @@ git --version
 
 javaboard는 Java 25로 빌드하고 실행합니다. PostgreSQL보다 먼저 설치합니다.
 
-Ubuntu 24.04 이상:
-
 ```bash
-sudo apt update
 sudo apt install -y openjdk-25-jdk-headless
 ```
 
 - 화면이 없는 서버는 `-headless`로 충분합니다. 데스크톱 PC는 `openjdk-25-jdk`도 됩니다.
-- 패키지가 없는 배포판(오래된 Ubuntu, Rocky·RHEL 등)과 Windows·macOS는 [Adoptium Temurin](https://adoptium.net/temurin/releases/?version=25)에서 JDK 25를 받아 설치합니다. Windows 설치 때는 "JAVA_HOME 설정"을 켭니다.
+- 배포판 패키지에 Java 25가 없으면 [Adoptium Temurin 25](https://adoptium.net/temurin/releases/?version=25)를 설치합니다.
 
 설치 확인(`25`로 시작해야 합니다):
 
@@ -85,7 +79,7 @@ sudo apt install -y openjdk-25-jdk-headless
 java -version
 ```
 
-Java가 여러 개 있으면 25를 기본으로 고릅니다(Ubuntu):
+Java가 여러 개 있으면 25를 기본으로 고릅니다:
 
 ```bash
 sudo update-alternatives --config java
@@ -101,10 +95,16 @@ Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradle
 
 ### 1.4 나머지 프로그램 설치
 
-Ubuntu 예(PostgreSQL, 비밀번호 해시 도구):
+PostgreSQL(Ubuntu 26.04는 18)과 비밀번호 해시 도구(`htpasswd`):
 
 ```bash
 sudo apt install -y postgresql apache2-utils
+```
+
+PostgreSQL 버전 확인(13 이상이면 됩니다):
+
+```bash
+psql --version
 ```
 
 서버 시계 동기화 확인(`System clock synchronized: yes`가 아니면 `sudo timedatectl set-ntp true`):
@@ -202,11 +202,15 @@ history -c && history -w
 
 기본 검색 색인(`pg_trgm`)은 세 글자 이상 검색어에만 쓰입니다. "자바"처럼 두 글자 검색어는 모든 글과 댓글을 읽어서, 글이 수십만 개면 한 번에 1~3초가 걸리고 검색이 몰리면 다른 화면까지 느려집니다. `pg_bigm` 확장을 설치하면 두 글자도 색인으로 찾습니다. 부하 테스트에서는 글 30만 개 기준으로 두 글자 검색이 1.3초에서 0.02초가 됐습니다([scripts/loadtest](scripts/loadtest/README.md)).
 
-1. DB 서버에 pg_bigm을 설치합니다. PostgreSQL 공식 저장소(apt.postgresql.org, yum.postgresql.org)를 쓰면 패키지로 설치됩니다:
+1. DB 서버에 pg_bigm을 설치합니다. Ubuntu 26.04 기본 저장소에는 pg_bigm 패키지가 없으므로 [소스](https://github.com/pgbigm/pg_bigm)로 빌드합니다(숫자 18은 PostgreSQL 버전):
    ```bash
-   sudo apt install postgresql-16-pg-bigm      # 숫자는 PostgreSQL 버전
+   sudo apt install -y build-essential postgresql-server-dev-18
+   git clone https://github.com/pgbigm/pg_bigm.git
+   cd pg_bigm
+   make USE_PGXS=1
+   sudo make USE_PGXS=1 install
    ```
-   패키지가 없으면 [소스](https://github.com/pgbigm/pg_bigm)로 빌드합니다(`postgresql-server-dev-16` 필요, `make USE_PGXS=1 && sudo make USE_PGXS=1 install`). 클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
+   PostgreSQL 공식 저장소(apt.postgresql.org)를 쓰고 있다면 `sudo apt install postgresql-18-pg-bigm`으로도 됩니다. 클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
 2. 슈퍼유저로 javaboard 데이터베이스에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
    ```bash
    sudo -u postgres psql -d javaboard -c "CREATE EXTENSION pg_bigm;"
@@ -548,7 +552,7 @@ server {
 ```
 
 - SNS 로그인을 쓰면 각 SNS 콘솔에 `https://<도메인>/login/oauth2/code/<SNS>` 콜백을 등록합니다.
-- 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. Ubuntu 24.04는 `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
+- 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
 
   ```nginx
       proxy_set_header Accept-Encoding "";   # 앱은 압축하지 않고 보냄
