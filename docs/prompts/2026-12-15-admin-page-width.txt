@@ -1,0 +1,28 @@
+관리자 메뉴에서 화면의 폭을 바꾸면 오른쪽의 영역에 있는 테이블이 늘어나는 경우도 있고, 그런 경우 내용이 화면의 중앙으로 오는데, 늘어나는 폭도 다 달라. 좀 안이쁨. 어떻게 개선할까?
+(제안: 내용 영역 왼쪽 정렬·최대 1400px, 표는 항상 꽉 차게, 입력 폼만 있는 화면은 같은 자리에서 900px)
+ㅇㅇ 이렇게 바꿔줘
+
+사용자 결정:
+- 모든 관리자 화면 같은 폭 규칙: 왼쪽 정렬, 최대 1400px, 표 100%, 폼 화면 900px.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 원인: 화면마다 감싸는 div가 mx-auto + max-w-md/4xl/5xl/6xl/7xl로 제각각이라 창을 넓히면 가운데로 모이고 멈추는 폭이 달랐음.
+- 관리자 CSS 원본(src/main/tailwind/admin.css)에 공통 클래스 두 개: admin-page(w-full, 최대 1400px), admin-page-form(최대 900px). 관리자 화면 39개의 감싸는 div를 이것으로 바꿈(mx-auto 없음 → 왼쪽 정렬).
+- 표가 있는 화면 32개는 admin-page(표는 원래 min-w-full이라 꽉 참), 표 없는 입력 화면(메일·약관·금지어·메뉴 관리·팝업 편집·OTP·OTP 코드)은 admin-page-form. 대시보드는 표는 없지만 카드·목록이라 admin-page.
+- 규칙 검사 테스트 AdminPageWidthTest 추가. COMMON_CODE·FEATURES 반영, 매뉴얼 관리자 화면 사진 다시 찍음.
+
+변경 파일
+- src/main/tailwind/admin.css, src/main/resources/static/admin/common-ui/admin.css
+- src/main/resources/templates/admin/*.html (39개)
+- src/test/java/com/javaboard/config/AdminPageWidthTest.java (새)
+- docs/COMMON_CODE.md, docs/FEATURES.md, manual/assets/images/*.png
+
+새로 분리한 공통 코드: admin-page·admin-page-form CSS 클래스.
+
+테스트
+- AdminPageWidthTest 1, TemplateContentSecurityPolicyTest 3 PASS.
+- AdminScreensBrowserTest 33개 중 32 PASS, 1개는 이 컨테이너의 알려진 404 콘솔 오류.
+
+남은 일: OTP 화면 카드도 900px로 넓어짐(규칙대로). 좁게 원하면 따로.

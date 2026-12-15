@@ -11,7 +11,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="boardQuery=${boardId == null} ? '' : '&board=' + ${boardId},
                listUrl='/admin/reports?status=' + ${filter.code()} + ${boardQuery}">
-    <div class="mx-auto max-w-6xl space-y-6">
+    <div class="admin-page space-y-6">
         <header>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">신고 관리</h1>
             <p class="mt-1 text-sm text-slate-500">신고를 쓰는 게시판(게시판 관리에서 "신고 사용")에서 회원이 글·댓글을 신고한 내역입니다.
