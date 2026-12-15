@@ -165,7 +165,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ### 사이트 운영
 
-- 사이트 설정(제목, 언어, 화면 시간대 등, 그룹으로 정리), 약관·개인정보처리방침
+- 사이트 설정(제목, 언어, 화면 시간대 등, 그룹으로 정리), 약관·개인정보처리방침(커뮤니티용 견본: [docs/policies](docs/policies/README.md))
 - 배너(홈 상단·사이드바·게시판 상단, 이미지 또는 애드센스, 통계), 팝업 공지(새 창·레이어, 통계)
 - 현재 접속자, 방문자 통계, 검색어 통계, User-Agent 통계, 첨부 다운로드 기록, 오류 기록
 - 회원별 하루 업로드 한도(기본 100개·200MB)와 하루 다운로드 한도(기본 없음), 관리자 업로드 사용량 화면
@@ -405,8 +405,9 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 |---|---|---|
 | README.md (이 문서) | 처음 보는 사람 | 소개, 기술 스택, 주요 기능, SNS·OTP 설정, 관리자 화면, API |
 | [INSTALL.md](INSTALL.md) | 설치·운영하는 사람 | 설치, 환경변수 전체, 운영 배포, 운영 전환(Live), 백업·복원, 업데이트와 되돌리기, 문제 해결 |
-| [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치 준비물, 비밀값 두는 곳, 업로드 파일 위치와 파일이 많을 때, 보안(로그인 공격·XSS·웹편집기·SQL 인젝션·악성 파일·스팸), AI 도구로 고치기, 백업 |
+| [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치 준비물, 약관·방침 견본, 비밀값 두는 곳, 업로드 파일 위치와 파일이 많을 때, 보안(로그인 공격·XSS·웹편집기·SQL 인젝션·악성 파일·스팸), AI 도구로 고치기, 백업 |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, fork로 Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
+| [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://javaboard.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스) |
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |

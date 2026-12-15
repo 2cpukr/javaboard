@@ -474,7 +474,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 관리자 화면에서 아래 순서로 설정하면 사이트를 쓸 수 있습니다.
 
 1. **사이트 설정** (`/admin/settings`): 사이트 제목(`site.title`)·설명(`site.description`), 서비스 시간대(`site.time_zone`), 언어(`site.language`)
-2. **약관·방침** (`/admin/policies`): 이용약관·개인정보처리방침·개인정보 수집·이용 동의 본문. 회원가입에 필요합니다
+2. **약관·방침** (`/admin/policies`): 이용약관·개인정보처리방침·개인정보 수집·이용 동의 본문. 회원가입에 필요합니다. 처음 쓸 본문은 [docs/policies](docs/policies/README.md)의 견본을 붙여 넣고 `[대괄호]`를 사이트에 맞게 고칩니다(법률 자문이 아닌 견본)
 3. **게시판 그룹 → 게시판 관리**: 게시판을 만들고 "권한"에서 목록·읽기·글쓰기 등을 정합니다. 공지는 게시판 행의 "공지"에서 정할 수 있습니다
 4. **회원 레벨**: 레벨 이름·아이콘, 최고 레벨
 5. 필요하면 SNS 로그인 키(`.env`), 배너, 금지어, 작성 제한, 포인트
@@ -843,7 +843,7 @@ sudo systemctl start javaboard
 - [ ] 개발용 가짜 SNS(`./gradlew bootRunFakeSns`)는 운영에서 쓰지 않음(운영 프로필이면 기동을 거부합니다)
 - [ ] 시작 로그에 오류·경고가 없는지(`journalctl -u javaboard`), `Custom screens` 줄이 의도한 화면 폴더인지
 - [ ] 관리자: 본인 OTP 등록 후 `security.admin_otp_required` 켜기(부록 A), 쓰지 않는 관리자 계정 정리
-- [ ] 약관·개인정보처리방침·수집 동의 본문이 실제 내용인지(`/admin/policies`)
+- [ ] 약관·개인정보처리방침·수집 동의 본문이 실제 내용인지(`/admin/policies`, 견본을 썼다면 `[대괄호]`가 남지 않았는지)
 - [ ] 시험용 게시판·글·배너·팝업·회원 정리(9.1 목록대로)
 - [ ] 검색엔진 노출: 봇 차단 화면(`/admin/bot-block`)의 robots.txt 내용 확인
 - [ ] 첫 백업을 받고 `pg_restore --list`로 확인
