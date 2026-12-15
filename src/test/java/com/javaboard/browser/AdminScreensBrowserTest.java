@@ -134,6 +134,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/admin/security-logs");
         var more = page.locator(".audit-more").first();
         var lines = page.locator(".audit-more-row").first().locator(".audit-more-lines");
+        var columnWidths = "() => [...document.querySelectorAll('#audit-log-table thead th')].map(th => th.getBoundingClientRect().width)";
+        var widthsBefore = page.evaluate(columnWidths);
         var rowHeight = ((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue();
         assertThat(lines).isHidden();
         more.locator("summary").click();
@@ -144,6 +146,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue())
                 .isCloseTo(rowHeight, org.assertj.core.data.Offset.offset(2.0));
         assertThat(more.locator("summary")).hasText("접기");
+        assertThat(page.evaluate(columnWidths)).as("opening keeps every column's width").isEqualTo(widthsBefore);
         screenshot("admin-security-log-more");
         more.locator("summary").click();
         assertThat(lines).isHidden();
