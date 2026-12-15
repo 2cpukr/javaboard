@@ -62,6 +62,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"popular-articles", "/admin/popular-articles"},
             new String[]{"attachment-downloads", "/admin/attachment-downloads"},
             new String[]{"upload-usage", "/admin/upload-usage"},
+            new String[]{"mcp", "/admin/mcp"},
             new String[]{"settings", "/admin/settings"},
             new String[]{"word-filter", "/admin/word-filter"},
             new String[]{"policies", "/admin/policies"},
@@ -171,6 +172,20 @@ class AdminManualScreenshots extends BrowserTestSupport {
             jdbc.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, last_path, user_agent, "
                     + "first_seen_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)", probe[0], now.toLocalDate().withDayOfMonth(1),
                     probe[1], probe[2], probe[3], now.minusDays(2), now.minusMinutes(5));
+        }
+
+        // AI connector (MCP): both addresses open and a month of calls by members, an address and boards.
+        jdbc.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key IN "
+                + "('mcp.guest_enabled', 'mcp.member_enabled')");
+        var month = now.toLocalDate().withDayOfMonth(1);
+        Object[][] calls = {{"hong01", null, "free", 132}, {"minji", null, "qna", 41}, {null, "198.51.100.23", "free", 870},
+                {null, "198.51.100.23", "notice", 214}, {null, "192.0.2.10", "free", 18}};
+        for (var call : calls) {
+            Long user = call[0] == null ? null
+                    : jdbc.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, call[0]);
+            long board = jdbc.queryForObject("SELECT id FROM boards WHERE code = ?", Long.class, call[2]);
+            jdbc.update("INSERT INTO mcp_usage (usage_month, user_id, ip_address, board_id, calls, created_at, updated_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?)", month, user, call[1], board, call[3], now, now);
         }
 
         var image = uploadFile("/api/admin/banners/images", ADMIN, PASSWORD, "banner.png", "image/png", bannerImage());

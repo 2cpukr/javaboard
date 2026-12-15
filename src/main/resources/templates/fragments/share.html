@@ -13,6 +13,7 @@
     <meta property="og:image" th:content="${share.image()}">
     <meta name="twitter:card" content="summary">
     <link rel="canonical" th:href="${share.url()}">
+    <script defer th:src="@{/site-ui/copy-text.js}"></script>
     <script defer th:src="@{/site-ui/share.js}"></script>
     <script th:each="script : ${share.scripts()}" defer th:src="@{${script}}"></script>
 </th:block>

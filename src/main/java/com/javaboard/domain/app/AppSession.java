@@ -49,6 +49,10 @@ public class AppSession {
     @Column(name = "push_token", length = 512)
     private String pushToken;
 
+    /** The AI app (MCP connector) this sign-in is for (V63); {@code null} for the member app. */
+    @Column(name = "mcp_client_id")
+    private Long mcpClientId;
+
     @Column(name = "ip_address", nullable = false, length = 45)
     private String ipAddress;
 
@@ -65,7 +69,14 @@ public class AppSession {
     }
 
     public AppSession(Long userId, String passwordFingerprint, String deviceName, String ipAddress, String userAgent) {
+        this(userId, passwordFingerprint, deviceName, null, ipAddress, userAgent);
+    }
+
+    /** A sign-in of the AI app {@code mcpClientId} (MCP connector), or of the member app when it is {@code null}. */
+    public AppSession(Long userId, String passwordFingerprint, String deviceName, Long mcpClientId, String ipAddress,
+                      String userAgent) {
         this.userId = userId;
+        this.mcpClientId = mcpClientId;
         this.passwordFingerprint = passwordFingerprint;
         this.deviceName = deviceName;
         this.ipAddress = ipAddress;
@@ -111,6 +122,7 @@ public class AppSession {
     public Instant getRefreshExpiresAt() { return refreshExpiresAt; }
     public String getDeviceName() { return deviceName; }
     public String getPushToken() { return pushToken; }
+    public Long getMcpClientId() { return mcpClientId; }
 
     /** The device's push token; {@code null} stops pushes to it. */
     public void changePushToken(String pushToken) {

@@ -86,6 +86,12 @@ public enum AuditAction {
     MEMBER_BIO_UPDATE(AuditLogKind.MEMBER, "POST", "/my/bio", "MEMBER"),
     /** The member uploaded a nickname icon, or took it away (detail {@code removed}). */
     MEMBER_ICON_UPDATE(AuditLogKind.MEMBER, "POST", "/my/icon", "MEMBER"),
+    /** The member allowed an AI app to read the site as them (MCP connector; detail {@code app=<name>}). */
+    MEMBER_MCP_CONNECT(AuditLogKind.MEMBER, "POST", "/oauth/authorize", "MEMBER"),
+    /** The member ended an AI app's access (detail {@code app=<name>}). */
+    MEMBER_MCP_DISCONNECT(AuditLogKind.MEMBER, "POST", "/my/ai/apps/{id}/delete", "MEMBER"),
+    /** The member kept their posts and comments away from AI apps, or showed them again (detail {@code hidden=true|false}). */
+    MEMBER_MCP_HIDDEN_UPDATE(AuditLogKind.MEMBER, "POST", "/my/ai", "MEMBER"),
     // Members' messages: who sent how many (never titles, text or receivers' names); blocks name the other member's id.
     MESSAGE_SEND(AuditLogKind.MEMBER, "POST", "/messages/write", "MESSAGE"),
     MESSAGE_BLOCK(AuditLogKind.MEMBER, "POST", "/messages/blocks", "MEMBER"),
@@ -132,6 +138,11 @@ public enum AuditAction {
     POPULAR_ARTICLE_BLOCK("PUT", "/api/admin/popular-articles/{id}/block", "ARTICLE"),
     /** An administrator putting a blocked popular post back (detail {@code board=<board id>}). */
     POPULAR_ARTICLE_UNBLOCK("DELETE", "/api/admin/popular-articles/{id}/block", "ARTICLE"),
+
+    /** Which boards AI apps may read (MCP connector; detail {@code open=<n>, closed=<n>}). */
+    MCP_BOARDS_UPDATE("PUT", "/api/admin/mcp/boards", "BOARD"),
+    /** An administrator ended a member's AI app connection (target: the member; detail {@code app=<name>}). */
+    MCP_CONNECTION_DELETE("DELETE", "/api/admin/mcp/connections/{id}", "MEMBER"),
 
     /** An administrator sent a test mail from 메일 설정 (no address or content recorded). */
     MAIL_TEST("POST", "/api/admin/mail/test", "SITE_SETTING"),

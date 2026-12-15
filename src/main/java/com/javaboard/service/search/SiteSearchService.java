@@ -78,8 +78,16 @@ public class SiteSearchService {
 
     @Transactional(readOnly = true)
     public SiteSearchView search(Authentication authentication, SiteSearch search, int page) {
+        return search(authentication, search, page, boardId -> true);
+    }
+
+    /** {@link #search} on the readable boards {@code onBoards} accepts (the MCP connector: boards open to AI apps). */
+    @Transactional(readOnly = true)
+    public SiteSearchView search(Authentication authentication, SiteSearch search, int page,
+                                 java.util.function.LongPredicate onBoards) {
         var readable = new LinkedHashMap<Long, BoardMenu.Item>();
-        boards.readable(authentication).forEach(group -> group.boards().forEach(item -> readable.put(item.id(), item)));
+        boards.readable(authentication).forEach(group -> group.boards().stream().filter(item -> onBoards.test(item.id()))
+                .forEach(item -> readable.put(item.id(), item)));
         if (!search.active() || readable.isEmpty()) {
             return SiteSearchView.empty(search);
         }
@@ -135,7 +143,7 @@ public class SiteSearchService {
             results.add(new SiteSearchView.Result(article.getId(), item.code(), item.name(),
                     SearchHighlighter.parts(article.getTitle(), words), snippet,
                     author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
-                    article.getCommentCount(), !inText));
+                    article.getCommentCount(), !inText, author.key()));
         }
         return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(current, pages));
     }

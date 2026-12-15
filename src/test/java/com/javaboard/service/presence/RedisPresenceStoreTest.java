@@ -8,8 +8,10 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,14 +36,20 @@ class RedisPresenceStoreTest {
         var at = Instant.parse("2026-12-05T10:00:00Z");
         store.touch("abc", at);
         verify(zSet).add(RedisPresenceStore.KEY, "abc", at.toEpochMilli());
+        verify(zSet, never()).add(eq(RedisPresenceStore.MEMBERS_KEY), anyString(), anyDouble());
+        store.touch("m12", at);
+        verify(zSet).add(RedisPresenceStore.MEMBERS_KEY, "m12", at.toEpochMilli());
 
         when(zSet.count(RedisPresenceStore.KEY, at.toEpochMilli(), Double.POSITIVE_INFINITY)).thenReturn(3L);
-        assertThat(store.countSince(at)).isEqualTo(3);
+        when(zSet.count(RedisPresenceStore.MEMBERS_KEY, at.toEpochMilli(), Double.POSITIVE_INFINITY)).thenReturn(1L);
+        assertThat(store.countWithMembersSince(at)).isEqualTo(new PresenceStore.Count(3, 1));
         when(zSet.count(eq(RedisPresenceStore.KEY), anyDouble(), anyDouble())).thenReturn(null);
-        assertThat(store.countSince(at)).isZero();
+        assertThat(store.countWithMembersSince(at).all()).isZero();
 
         store.removeBefore(at);
         verify(zSet).removeRangeByScore(RedisPresenceStore.KEY, Double.NEGATIVE_INFINITY,
+                Math.nextDown((double) at.toEpochMilli()));
+        verify(zSet).removeRangeByScore(RedisPresenceStore.MEMBERS_KEY, Double.NEGATIVE_INFINITY,
                 Math.nextDown((double) at.toEpochMilli()));
     }
 }

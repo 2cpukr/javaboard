@@ -34,9 +34,9 @@ class DatabasePresenceStore implements PresenceStore {
     }
 
     @Override
-    public long countSince(Instant since) {
-        Long count = transaction.get(() -> visitors.countSince(since));
-        return count == null ? 0 : count;
+    public Count countWithMembersSince(Instant since) {
+        var row = transaction.get(() -> visitors.countWithMembersSince(since)).getFirst();
+        return new Count(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
     }
 
     @Override

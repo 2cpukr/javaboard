@@ -6,6 +6,9 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.audit.AdminAuditLogReader;
 import com.javaboard.service.audit.SecurityAuditLogReader;
+import com.javaboard.service.mcp.McpActiveCallers;
+import com.javaboard.service.mcp.McpAdminService;
+import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.settings.SiteSettingService;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,7 +19,8 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Admin landing page shown after login, open to every administrator: the settings card for those who may open the
+ * Admin landing page shown after login, open to every administrator: who is on the site now (current visitors and
+ * the members among them, read in one query, and MCP callers for those who may open that menu), the settings card for those who may open the
  * settings menu, the admin audit card and most recent admin audit logs for those who may open that menu, and the
  * last day's sign-ins and refused requests for those who may open the security log.
  */
@@ -33,13 +37,18 @@ public class AdminDashboardController {
     private final AdminAuditLogReader auditLogs;
     private final SecurityAuditLogReader securityLogs;
     private final AdminMenuAccess menuAccess;
+    private final CurrentVisitors visitors;
+    private final McpActiveCallers mcpCallers;
 
     public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
-                                    SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess) {
+                                    SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
+                                    CurrentVisitors visitors, McpActiveCallers mcpCallers) {
         this.settingService = settingService;
         this.auditLogs = auditLogs;
         this.securityLogs = securityLogs;
         this.menuAccess = menuAccess;
+        this.visitors = visitors;
+        this.mcpCallers = mcpCallers;
     }
 
     /**
@@ -56,6 +65,14 @@ public class AdminDashboardController {
         boolean settings = menuAccess.canRead("settings");
         boolean audit = menuAccess.canRead("audit-logs");
         boolean security = menuAccess.canRead("security-logs");
+        boolean mcp = menuAccess.canRead(McpAdminService.MENU);
+        model.addAttribute("currentVisitors", visitors.current());
+        model.addAttribute("currentMembers", visitors.currentMembers());
+        model.addAttribute("visitorMinutes", visitors.window().toMinutes());
+        model.addAttribute("showMcp", mcp);
+        if (mcp) {
+            model.addAttribute("mcpActive", mcpCallers.now());
+        }
         model.addAttribute("showSettings", settings);
         model.addAttribute("showAudit", audit);
         model.addAttribute("showSecurity", security);

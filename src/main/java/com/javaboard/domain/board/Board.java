@@ -68,6 +68,10 @@ public class Board {
     @Column(name = "use_poll", nullable = false)
     private Boolean usePoll = false;
 
+    /** AI apps may read it through the MCP connector (V63), still only what the reader may read on the web. */
+    @Column(name = "mcp_open", nullable = false)
+    private Boolean mcpOpen = true;
+
     @Column(name = "use_attachment", nullable = false)
     private Boolean useAttachment = false;
 
@@ -259,6 +263,9 @@ public class Board {
     public BoardPopular getPopular() {
         return new BoardPopular(Boolean.TRUE.equals(popularEnabled), popularMinRecommends, popularMinViews);
     }
+    /** Whether AI apps may read it through the MCP connector. */
+    public boolean isMcpOpen() { return !Boolean.FALSE.equals(mcpOpen); }
+    public void changeMcpOpen(boolean open) { this.mcpOpen = open; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -1,0 +1,78 @@
+mcp 커넥터도 만들어줘. 비회원 위한 것 , 회원을 위한 것. 그리고 관리자가 비회원, 회원의 mcp 오픈 여부 설정 가능하게. mcp 오픈 여부를 각각 게시판 별로 설정도 가능하게. 이러면 될까? 다른 좋은 생각 있어?
+(선택 카드: "읽기만 (비회원 + 회원 OAuth)")
+그리고 mcp 호출 내역을 회원별, 게시판 별, 월별로 통계를 내는거는 어떨까?
+비회원 mcp 호출은 ip 별 누적도 통계에 넣어야 해
+특정 ip가 비회원으로 크롤링 할수도 있으니
+그리고 mcp 호출에 대한 시간.횟수 제한은 웹의 것을 그대로 쓰는게 좋아 ? 따로 만드는게 좋아 ?
+따로 만들어줘
+다른 고려사항 있을까?
+6번도 넣어줘. my에서 설정하게 해주면 되나?
+게시글 별로 ai 노출여부 설정은 머리 아플거 같으니
+그리고 mcp 쿼리 호출 최소화 해주고 성능도 잘 나오게 테크해줘.
+mcp 관련 추가로 개선하거나 보강할거 있어?
+5번 통계는 월별로 파티션을 만들어서 관리자가 파티션 관리하는데서 삭제할 수 있게 하면 됨. 24개월 그렇게 시간을 두기보다. 그리고 제안한거는 다 해주고, 쓰기는 나중에 고민. 보안 이슈도 있고 봇 이수도 있으니
+cimd도 해주고
+mcp로 특정 게시글 내용+댓글 내용을 다 읽는 것이 가능해?
+(답: 한 번에 본문 4000자·댓글 30개까지라 이어 읽기를 이번 PR에 넣겠다고 함)
+누군가 mcp를 가지고 개인용 자바보드 app을 만드는것도 가능하갰네
+(답: 읽기만이라 가능, 관리자가 허용할 AI 앱 주소를 정하는 설정을 넣겠다고 함)
+동시접속 회원수 처럼 동시접속 mcp 수도 얻을수 있겠네?
+대시보드에 동시접속 회원수, mcp 사용 숫자를 위에 보여줘
+
+사용자 결정:
+- 1단계는 읽기만(비회원 + 회원 OAuth). 쓰기 도구는 보안·봇 문제로 나중에 검토.
+- 주소 두 개 /mcp/guest(로그인 없음)·/mcp/member(OAuth). 관리자가 각각 켬(기본 끔), 게시판별 AI 허용.
+- 호출 통계: 월별 회원별·게시판별, 비회원은 IP별 누적(크롤링 대비), IP 표에서 IP 차단으로 연결.
+- 호출 한도는 웹·앱과 따로.
+- 회원이 마이페이지에서 "내 글·댓글 AI 제외"를 고름. 글마다 설정은 안 함.
+- 통계는 보관 기간 대신 월별 파티션, 관리자가 DB 파티션 화면에서 지움.
+- 제안한 보강(연결 주소 복사, 새 연결 알림, 관리자 강제 끊기, 쿼리 줄이기)은 모두 함. CIMD도 함.
+- 대시보드 맨 위에 현재 접속 회원 수와 MCP 사용 중 수.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 규격 2026-07-28(상태 없음, server/discover, 헤더 검사)과 옛 2025-11-25·06-18·03-26(initialize)을 함께 받음.
+- 도구: list_boards, list_posts, search_posts, read_post(긴 글은 part로 나눠 이어 읽기, 댓글은 comment_page로 다음 쪽), 회원만 my_notifications, my_posts. 사진·파일 없음, 조회수에 안 셈.
+- 회원 OAuth: RFC 9728·8414 메타데이터, CIMD(https 문서 주소, 공인 IP만·5초·5KB·리다이렉트 안 따라감·max-age 보관) + DCR, PKCE S256, 동의 화면(관리자 계정 거부, 문서 호스트·localhost 경고), 토큰은 앱 로그인과 같은 표이지만 AI 토큰과 앱 토큰은 서로의 주소에서 401. 비밀번호를 바꾸면 모두 끊김.
+- 관리자 설정 "MCP" 그룹: 두 주소 열기, 본문 글자 수·댓글 수, 허용할 AI 앱 호스트(mcp.allowed_app_hosts, 비우면 모두), 비회원·회원 한도와 막는 시간.
+- 관리자 "AI 연결 (MCP)" 화면: 두 주소 상태, 지금 사용 중인 회원·비회원 IP 수, 게시판별 AI 허용, 회원이 연결한 앱과 강제 끊기, 월별 호출 통계(회원·IP·게시판, IP는 [차단]).
+- 대시보드 맨 위: "현재 접속 회원"(전체 접속자 함께, 쿼리 1개로 둘 다 읽음)과 "지금 MCP 사용 중"(메모리, 쿼리 없음, MCP 메뉴 권한이 있을 때).
+- 마이페이지 "AI 앱(MCP)" 카드: 연결 주소 복사, 연결된 앱과 끊기, "내 글·댓글 AI 제외". 앱을 허용하면 알림(AI_APP).
+- 통계는 메모리에서 세고 10초마다 묶어 씀. PostgreSQL에서 mcp_usage는 월별 파티션(V64).
+
+변경 내용
+- 마이그레이션 V63(boards.mcp_open, mcp_clients, mcp_auth_codes, app_sessions.mcp_client_id, mcp_usage, user_profiles.mcp_hidden, 알림 종류 AI_APP), PostgreSQL 전용 V64(mcp_usage 월별 파티션).
+- 앱 토큰 확인이 토큰과 계정을 한 쿼리로 읽음(AppSessionRepository.findTokenCheck, 앱 API에도 적용: 2쿼리 → 1).
+- 현재 접속자: 회원 키 첫 글자를 m으로 저장하고 전체·회원 수를 한 쿼리로 읽음(Redis는 회원 sorted set 하나 더). PresenceStore.countSince는 countWithMembersSince로 바뀜.
+- 감사 작업: MEMBER_MCP_CONNECT, MEMBER_MCP_DISCONNECT, MEMBER_MCP_HIDDEN_UPDATE, MCP_BOARDS_UPDATE, MCP_CONNECTION_DELETE.
+
+쿼리 수(McpQueriesTest, 운영 캐시 시간)
+- 비회원: 연결 확인·도구 목록·list_boards 0, list_posts 4, search_posts 4, read_post 6.
+- 회원: list_boards 2, list_posts 6, search_posts 5, read_post 8, my_posts 4, my_notifications 5.
+
+재사용한 공통 코드
+- SiteSearchService(사이트 검색 규칙), BoardDirectory·ACL 캐시, AppSessionService 토큰, SettingLines, MemoryQueue·QueueActivity, PartitionedTables·MonthlyPartitions, adminDialogs.confirmEach, LandingPageSuccessHandler, NotificationService.
+
+새로 분리한 공통 코드
+- security/RateLimiter(앱 AppRateLimit과 MCP McpRateLimit), service/settings/HostList(핫링크 허용 도메인과 허용할 AI 앱), static/site-ui/copy-text.js(글 공유와 마이페이지 주소 복사), controller/member/MyHomeSection(마이페이지 카드), McpTestSupport(테스트).
+
+DEVELOPMENT 영향(템플릿을 복사해 쓰는 사람)
+- fragments/share.html이 share.js 앞에 site-ui/copy-text.js를 불러옴. 복사한 share.html이 있으면 같은 줄을 더해야 함.
+- my/home.html에 AI 앱 카드(#ai-connect, #ai-copy)가 더해짐.
+
+변경 파일
+- src/main: config/SecurityConfig, controller/mcp/*, controller/admin/mcp/*, controller/admin/dashboard/AdminDashboardController, controller/member/MyAiController·MyHomeSection·SignInHistorySection·MyPageController, domain/mcp/*, domain(app/AppSession, board/Board, member/UserProfile, notification/NotificationType, audit/AuditAction), repository/mcp/*, repository(app/AppSessionRepository, board/*, member/UserProfileRepository, presence/CurrentVisitorRepository), security/RateLimiter, security/mcp/*, security/app/*, security/LandingPageSuccessHandler, security/social/SocialLoginHandler, service/mcp/*, service/presence/*, service/settings/HostList, service/block/HotlinkRules, service/app/*, service/search/SiteSearchService, service/board/ArticleQueryService, db/migration/V63, db/vendor/postgresql/V64, templates(admin/mcp, admin/dashboard, oauth/*, my/home, fragments/share), static(admin/mcp-ui, admin/ip-blocks-ui, admin/common-ui/admin.css, site-ui/copy-text.js·share.js·oauth-return.js)
+- src/test: controller/mcp/*, service/mcp/*, PostgresFlywayMigrationTest, V11SplitAuditLogsTest, SiteSettingAdminControllerTest, SocialLoginWebTest, CurrentVisitorsTest, RedisPresenceStoreTest, AdminScreensBrowserTest, AdminManualScreenshots, config/application.yml
+- 문서: README.md, FAQ.md, INSTALL.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/DB_DESIGN.md, manual/(boards, site, admins, start, 사진 — 메뉴가 하나 늘어 모든 화면의 사이드바가 바뀜, 새 mcp.png)
+
+테스트
+- McpConnectorTest 10, McpMemberTest, McpAdminTest 6, McpQueriesTest, McpDocumentClientTest, McpClientDocumentsTest PASS
+- PostgresFlywayMigrationTest 13 PASS(로컬 PostgreSQL 16), FlywayMigrationTest 5 PASS
+- 브라우저: AdminScreensBrowserTest·MemberScreensBrowserTest·BoardFeaturesBrowserTest·BoardScreensBrowserTest 52, SiteFeaturesBrowserTest·HomeScreensBrowserTest·MessageScreensBrowserTest 8 PASS
+- 전체 테스트 `./gradlew test`: 880개(opt-in SKIP 76 포함) 실패 0
+
+남은 일·확인하지 못한 것
+- 실제 AI 앱(Claude, ChatGPT)으로 연결은 확인하지 못함(인터넷에 열린 사이트 필요).
+- 쓰기 도구(글·댓글 쓰기)는 사용자 결정으로 나중에.
+- 지금 MCP 사용 중 수는 서버 메모리라 서버가 여러 대면 서버마다 따로.

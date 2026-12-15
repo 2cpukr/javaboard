@@ -150,7 +150,8 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         }
         LastLoginSuccessHandler.record(lastLoginService, auditRecorder, request, principal,
                 AuditAction.SOCIAL_LOGIN_SUCCESS, "provider=" + profile.provider() + (forApp ? ", client=app" : ""));
-        return forApp ? appHandoff.finish(request, userId) : LandingPageSuccessHandler.MEMBER_HOME;
+        return forApp ? appHandoff.finish(request, userId)
+                : LandingPageSuccessHandler.takeReturn(request).orElse(LandingPageSuccessHandler.MEMBER_HOME);
     }
 
     private String link(HttpServletRequest request, HttpServletResponse response, Long userId, SocialProfile profile) {

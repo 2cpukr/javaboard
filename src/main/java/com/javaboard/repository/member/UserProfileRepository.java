@@ -52,4 +52,17 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     /** The profile of the account with this public id. */
     @Query("select p from UserProfile p join fetch p.user u where u.publicId = :publicId")
     Optional<UserProfile> findByPublicId(String publicId);
+
+    /** Members who keep their posts and comments away from AI apps (MCP connector): {@code [userId, publicId]}. */
+    @Query("select p.userId, u.publicId from UserProfile p join p.user u where p.mcpHidden = true")
+    List<Object[]> findMcpHidden();
+
+    @Query("select p.mcpHidden from UserProfile p where p.userId = :userId")
+    Optional<Boolean> findMcpHidden(Long userId);
+
+    /** Only {@code McpHiddenMembers}. */
+    @Modifying
+    @Query("update UserProfile p set p.mcpHidden = :hidden where p.userId = :userId")
+    int updateMcpHidden(Long userId,
+                        boolean hidden);
 }

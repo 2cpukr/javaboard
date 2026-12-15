@@ -114,6 +114,10 @@ class CurrentVisitorsTest extends WebIntegrationTest {
         assertThat(homeAs(phone, newBrowser())).isEqualTo(1);
         assertThat(homeAs(laptop, newBrowser())).isEqualTo(1);
         assertThat(rows()).isEqualTo(1);
+        // A member's key is marked so the administrators' dashboard can show the members among the visitors.
+        assertThat(jdbcTemplate.queryForObject("SELECT visitor_key FROM current_visitors", String.class))
+                .matches("m[0-9a-f]{63}");
+        assertThat(currentVisitors.currentMembers()).isEqualTo(1);
     }
 
     @Test

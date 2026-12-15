@@ -80,8 +80,8 @@ class SocialLoginWebTest extends SocialWebTest {
 
     private User memberWithPassword(String username) {
         var user = userRepository.save(new User(username, passwordEncoder.encode(PASSWORD)));
-        jdbcTemplate.update("INSERT INTO user_profiles (user_id, nickname, email, email_verified, bio_shown, created_at, "
-                + "updated_at) VALUES (?, ?, ?, FALSE, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", user.getId(), username + "-nick",
+        jdbcTemplate.update("INSERT INTO user_profiles (user_id, nickname, email, email_verified, bio_shown, mcp_hidden, "
+                + "created_at, updated_at) VALUES (?, ?, ?, FALSE, FALSE, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", user.getId(), username + "-nick",
                 username + "@example.com");
         return user;
     }

@@ -1,0 +1,193 @@
+package com.javaboard.controller.mcp;
+
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.http.HttpHeaders;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The members' MCP address and its OAuth sign-in: metadata, app registration, the consent page (after signing in),
+ * PKCE, refresh, the member's own tools, keeping app and AI tokens apart, and ending a connection from 마이페이지 or
+ * by a new password. Usernames start with "mcpm-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class McpMemberTest extends McpTestSupport {
+
+    private static final Pattern APP_ID = Pattern.compile("/my/ai/apps/(\\d+)/delete");
+
+    @BeforeAll
+    void seed() throws Exception {
+        members(Map.of("mcpm-reader", "엠씨피회원", "mcpm-other", "엠씨피다른", "mcpm-pass", "엠씨피비번"));
+        var board = board(openGroup("mcpm_group", "엠씨피 회원 그룹"), "mcpm_board", "엠씨피 회원 게시판", true);
+        write(member("mcpm-reader"), board, "회원 엠씨피 내 글", "회원 본문");
+    }
+
+    @Test
+    void theMetadataPointsAiAppsToTheSignIn() throws Exception {
+        open();
+        var resource = send(request("/.well-known/oauth-protected-resource/mcp/member").GET());
+        assertThat(resource.statusCode()).isEqualTo(200);
+        assertThat((String) JsonPath.read(resource.body(), "$.resource")).endsWith("/mcp/member");
+        var server = send(request("/.well-known/oauth-authorization-server").GET());
+        assertThat(server.statusCode()).isEqualTo(200);
+        List<String> methods = JsonPath.read(server.body(), "$.code_challenge_methods_supported");
+        assertThat(methods).containsExactly("S256");
+        assertThat((String) JsonPath.read(server.body(), "$.registration_endpoint")).endsWith("/oauth/register");
+
+        var anonymous = legacy(MEMBER, null, "initialize", "{}");
+        assertThat(anonymous.statusCode()).isEqualTo(401);
+        assertThat(anonymous.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE).orElseThrow())
+                .contains("resource_metadata=").contains("/.well-known/oauth-protected-resource/mcp/member");
+    }
+
+    @Test
+    void onlyHttpsOrLocalRedirectsMayRegister() throws Exception {
+        open();
+        var refused = send(request("/oauth/register").header(HttpHeaders.CONTENT_TYPE, "application/json")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                        "{\"client_name\":\"나쁜 앱\",\"redirect_uris\":[\"http://ai.example.com/cb\"]}")));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat((String) JsonPath.read(refused.body(), "$.error")).isEqualTo("invalid_redirect_uri");
+    }
+
+    @Test
+    void aVisitorSignsInFirstAndComesBackToTheConsentPage() throws Exception {
+        open();
+        var clientId = register("돌아오는 앱");
+        var browser = browser();
+        var path = authorizePath(clientId, challenge(verifier()), "back");
+        assertThat(location(get(browser, path))).isEqualTo("/login");
+        assertThat(loginRedirect(browser, "mcpm-other", PASSWORD)).startsWith("/oauth/authorize?");
+        assertThat(page(browser, path)).contains("돌아오는 앱").contains("id=\"mcp-allow\"");
+    }
+
+    @Test
+    void administratorsMayLimitWhichAppsMembersConnect() throws Exception {
+        open();
+        var clientId = register("가려진 앱");
+        var browser = member("mcpm-other");
+        var path = authorizePath(clientId, challenge(verifier()), "s1");
+        setting("mcp.allowed_app_hosts", "claude.ai");
+        assertThat(get(browser, path).statusCode()).isEqualTo(403);
+        setting("mcp.allowed_app_hosts", "claude.ai\nexample.com");
+        assertThat(page(browser, path)).contains("가려진 앱");
+    }
+
+    @Test
+    void denyingSendsTheAppBackWithAnError() throws Exception {
+        open();
+        var clientId = register("거절 앱");
+        var back = decide(member("mcpm-other"), clientId, challenge(verifier()), "deny");
+        assertThat(back).startsWith(REDIRECT);
+        assertThat(query(back, "error")).isEqualTo("access_denied");
+        assertThat(query(back, "state")).isEqualTo("s1");
+        assertThat(query(back, "iss")).isNotNull();
+        assertThat(query(back, "code")).isNull();
+    }
+
+    @Test
+    void aConnectedAppReadsAsTheMemberWithItsOwnTools() throws Exception {
+        open();
+        var answer = connect("mcpm-reader", "읽는 앱");
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        assertThat(answer.headers().firstValue(HttpHeaders.CACHE_CONTROL).orElse("")).contains("no-store");
+        String token = JsonPath.read(answer.body(), "$.access_token");
+        assertThat(lastAudit("MEMBER_MCP_CONNECT").get("detail").toString()).endsWith("app=읽는 앱");
+        assertThat(jdbcTemplate.queryForObject("SELECT summary FROM notifications WHERE notification_type = 'AI_APP' "
+                + "AND user_id = ? ORDER BY id DESC LIMIT 1", String.class, Long.valueOf(userId("mcpm-reader"))))
+                .as("the member is told an AI app was connected").isEqualTo("읽는 앱");
+
+        var tools = modern(MEMBER, token, "tools/list", null, null);
+        List<String> names = JsonPath.read(tools.body(), "$.result.tools[*].name");
+        assertThat(names).contains("my_posts", "my_notifications", "read_post");
+        assertThat((String) JsonPath.read(tools.body(), "$.result.cacheScope")).isEqualTo("private");
+        assertThat(tool(MEMBER, token, "my_posts", "{}")).contains("회원 엠씨피 내 글");
+        assertThat(tool(MEMBER, token, "my_notifications", "{}")).contains("\"notifications\"");
+
+        // A new pair for the refresh token; the old refresh token is used up.
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("grant_type", "refresh_token");
+        fields.put("client_id", lastClientId);
+        fields.put("refresh_token", JsonPath.read(answer.body(), "$.refresh_token"));
+        var refreshed = token(fields);
+        assertThat(refreshed.statusCode()).as(refreshed.body()).isEqualTo(200);
+        assertThat(token(fields).statusCode()).isEqualTo(400);
+        String fresh = JsonPath.read(refreshed.body(), "$.access_token");
+        assertThat(tool(MEMBER, fresh, "my_posts", "{}")).contains("회원 엠씨피 내 글");
+
+        setting("mcp.member_enabled", "false");
+        assertThat(modern(MEMBER, fresh, "tools/list", null, null).statusCode()).as("closed at once").isEqualTo(404);
+    }
+
+    /** The app {@link #register} registered last (the refresh needs its id). */
+    private String lastClientId;
+
+    @Override
+    protected String register(String name) throws Exception {
+        lastClientId = super.register(name);
+        return lastClientId;
+    }
+
+    @Test
+    void aCodeNeedsItsVerifierAndWorksOnce() throws Exception {
+        open();
+        var clientId = register("코드 앱");
+        var verifier = verifier();
+        var back = decide(member("mcpm-other"), clientId, challenge(verifier), "allow");
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("grant_type", "authorization_code");
+        fields.put("client_id", clientId);
+        fields.put("code", query(back, "code"));
+        fields.put("redirect_uri", REDIRECT);
+        fields.put("code_verifier", verifier());
+        var wrong = token(fields);
+        assertThat(wrong.statusCode()).isEqualTo(400);
+        assertThat((String) JsonPath.read(wrong.body(), "$.error")).isEqualTo("invalid_grant");
+        fields.put("code_verifier", verifier);
+        assertThat(token(fields).statusCode()).as("the code was used up by the wrong try").isEqualTo(400);
+    }
+
+    @Test
+    void appTokensAndAiTokensDoNotMix() throws Exception {
+        open();
+        var appToken = appToken("mcpm-other", PASSWORD);
+        assertThat(legacy(MEMBER, appToken, "initialize", "{}").statusCode()).isEqualTo(401);
+        var aiToken = accessToken("mcpm-other", "섞이지 않는 앱");
+        assertThat(appCall("GET", "/api/v1/me/profile", aiToken, null).statusCode()).isEqualTo(401);
+        assertThat(legacy(MEMBER, aiToken, "initialize", "{}").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void membersSeeAndEndTheirConnectionsOnTheirPage() throws Exception {
+        open();
+        var token = accessToken("mcpm-other", "끊을 앱");
+        var browser = member("mcpm-other");
+        var page = page(browser, "/my/profile");
+        assertThat(page).contains("끊을 앱").contains("id=\"ai-member-url\"").contains("/mcp/member</code>");
+        var matcher = APP_ID.matcher(page.substring(page.indexOf("끊을 앱")));
+        assertThat(matcher.find()).isTrue();
+        var ended = submitForm(browser, "/my/profile", matcher.group(0), Map.of());
+        assertThat(location(ended)).isEqualTo("/my/profile?aiDisconnected#ai");
+        assertThat(lastAudit("MEMBER_MCP_DISCONNECT").get("detail").toString()).endsWith("app=끊을 앱");
+        assertThat(legacy(MEMBER, token, "initialize", "{}").statusCode()).isEqualTo(401);
+        assertThat(page(browser, "/my/profile")).doesNotContain("끊을 앱");
+    }
+
+    @Test
+    void aNewPasswordEndsEveryConnection() throws Exception {
+        open();
+        var token = accessToken("mcpm-pass", "비번 앱");
+        assertThat(legacy(MEMBER, token, "initialize", "{}").statusCode()).isEqualTo(200);
+        jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE username = 'mcpm-pass'",
+                passwordEncoder.encode("Other!pass2"));
+        assertThat(legacy(MEMBER, token, "initialize", "{}").statusCode()).isEqualTo(401);
+    }
+}

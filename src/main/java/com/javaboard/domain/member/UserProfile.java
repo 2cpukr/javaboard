@@ -48,6 +48,10 @@ public class UserProfile {
     @Column(name = "icon_file", length = 40)
     private String iconFile;
 
+    /** The member keeps their posts and comments away from AI apps (MCP connector, V63); only {@code McpHiddenMembers}. */
+    @Column(name = "mcp_hidden", nullable = false)
+    private boolean mcpHidden = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

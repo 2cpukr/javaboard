@@ -47,9 +47,9 @@ public class CurrentVisitors implements SiteSettingDefinitions {
     private final Duration countCache;
     /** When each visitor was last written by this server, so most page requests write nothing. */
     private final Map<String, Instant> written = new ConcurrentHashMap<>();
-    private volatile Count count = new Count(Instant.EPOCH, 0);
+    private volatile Count count = new Count(Instant.EPOCH, 0, 0);
 
-    private record Count(Instant readAt, long value) {
+    private record Count(Instant readAt, long value, long members) {
     }
 
     public CurrentVisitors(PresenceStore store, SiteSettingRepository settings,
@@ -88,7 +88,9 @@ public class CurrentVisitors implements SiteSettingDefinitions {
         if (visitor.isEmpty()) {
             return current();
         }
-        record(visitor.get().key(), Instant.now());
+        var key = visitor.get().key();
+        // A member's key is marked so the members can be counted apart (the hash itself is lowercase hexadecimal).
+        record(visitor.get().member() ? PresenceStore.MEMBER_PREFIX + key.substring(1) : key, Instant.now());
         return Math.max(current(), 1);
     }
 
@@ -114,18 +116,28 @@ public class CurrentVisitors implements SiteSettingDefinitions {
 
     /** The number of current visitors, read from the store at most every {@code count-cache}. */
     public long current() {
+        return read().value();
+    }
+
+    /** The members among the current visitors (read with them, in the same query). */
+    public long currentMembers() {
+        return read().members();
+    }
+
+    private Count read() {
         var now = Instant.now();
         var cached = count;
         if (cached.readAt().plus(countCache).isAfter(now)) {
-            return cached.value();
+            return cached;
         }
         try {
-            long value = store.countSince(now.minus(window()));
-            count = new Count(now, value);
+            var read = store.countWithMembersSince(now.minus(window()));
+            var value = new Count(now, read.all(), read.members());
+            count = value;
             return value;
         } catch (RuntimeException e) {
             log.warn("Could not count current visitors: {}", e.toString());
-            return cached.value();
+            return cached;
         }
     }
 
@@ -142,7 +154,7 @@ public class CurrentVisitors implements SiteSettingDefinitions {
     public void onSaved(SiteSettingChangedEvent event) {
         if (WINDOW_KEY.equals(event.key())) {
             window.evict();
-            count = new Count(Instant.EPOCH, 0);
+            count = new Count(Instant.EPOCH, 0, 0);
         }
     }
 }
