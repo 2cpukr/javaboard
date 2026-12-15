@@ -13,8 +13,9 @@ package com.javaboard.dto.board;
  * @param secret  marked 🔒; the title is listed, the post opens only for its author and moderators
  * @param mine    written by the member looking at the list (who may change it in place on a one-line board)
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
+ * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  */
 public record ArticleRow(Long id, Long number, String title, String author, Integer authorLevel, String date, int views, int depth,
                          boolean notice, boolean fresh, int comments, int recommends, int disrecommends,
-                         boolean secret, boolean mine, String authorKey) {
+                         boolean secret, boolean mine, String authorKey, String authorIcon) {
 }

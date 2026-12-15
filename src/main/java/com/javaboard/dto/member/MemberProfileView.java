@@ -5,7 +5,8 @@ package com.javaboard.dto.member;
  *
  * @param hasPassword          false for an account made through SNS sign-up until the member sets a password
  * @param usernameChangeable   whether the username was generated at SNS sign-up and may still be changed (once)
+ * @param iconUrl              where the member's nickname icon is shown from, {@code null} for none
  */
 public record MemberProfileView(String username, String nickname, String email, String joinedAt, boolean hasPassword,
-                                boolean usernameChangeable) {
+                                boolean usernameChangeable, String iconUrl) {
 }

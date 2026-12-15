@@ -1,0 +1,162 @@
+package com.javaboard.controller.member;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Board;
+import com.javaboard.service.member.icon.MemberIconSettings;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import javax.imageio.ImageIO;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.awt.image.BufferedImage;
+import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Nickname icons, used only while administrators switch them on (member.icon_enabled, off by default): a member
+ * uploads a PNG, GIF or WebP up to the set size on the member page; the site redraws it at twice the shown height
+ * (a wide, short picture on a transparent band, never wider than twice the widest width) and shows it instead of the
+ * nickname on posts, comments and lists. Usernames start with "icon-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class MemberIconTest extends BoardWebTest {
+
+    private static final Pattern ICON = Pattern.compile("<img srcset=\"(/level-icons/[0-9a-f]{32}\\.png) 2x\" alt=\"아이콘쓴이\"");
+
+    @Autowired
+    private MemberIconSettings settings;
+
+    private Board board;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("icon-writer", "아이콘쓴이", "icon-reader", "아이콘독자"));
+        board = board(openGroup("icon_group", "아이콘 그룹"), "icon_board", "아이콘 게시판", true);
+        set(MemberIconSettings.ENABLED_KEY, "true");
+    }
+
+    @AfterAll
+    void switchOff() {
+        set(MemberIconSettings.ENABLED_KEY, "false");
+    }
+
+    private void set(String key, String value) {
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
+                .isEqualTo(1);
+        settings.onSaved(new SiteSettingChangedEvent(key));
+    }
+
+    private HttpResponse<String> upload(byte[] picture, String type) throws Exception {
+        return upload(member("icon-writer"), picture, type);
+    }
+
+    private HttpResponse<String> upload(java.net.http.HttpClient writer, byte[] picture, String type) throws Exception {
+        return submitMultipart(writer, "/my/profile", "/my/icon", Map.of(),
+                List.of(new Part("file", "icon", type, picture)));
+    }
+
+    private static byte[] picture(int width, int height, String format) throws Exception {
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(image, format, out);
+        return out.toByteArray();
+    }
+
+    private BufferedImage served(String url) throws Exception {
+        var response = get(member("icon-reader"), url);
+        assertThat(response.statusCode()).isEqualTo(200);
+        var bytes = member("icon-reader").send(htmlRequest(url).GET().build(), HttpResponse.BodyHandlers.ofByteArray()).body();
+        return ImageIO.read(new ByteArrayInputStream(bytes));
+    }
+
+    @Test
+    void anUploadedIconIsShownInsteadOfTheNickname() throws Exception {
+        var writer = member("icon-writer");
+        long post = write(writer, board, "아이콘 글", "본문");
+        var path = "/boards/icon_board/" + post;
+        submitForm(writer, path, path + "/comments", Map.of("content", "아이콘 댓글"));
+        var reader = member("icon-reader");
+        assertThat(page(reader, path)).doesNotContain("member-icon");
+
+        assertThat(location(upload(picture(300, 50, "png"), "image/png"))).isEqualTo("/my/profile?iconSaved#icon");
+        assertThat(lastAudit("MEMBER_ICON_UPDATE")).containsEntry("USER_ID", Long.valueOf(userId("icon-writer")));
+        var shown = page(reader, path);
+        var icon = ICON.matcher(shown);
+        assertThat(icon.find()).as(shown).isTrue();
+        var url = icon.group(1);
+        assertThat(shown.split(Pattern.quote(url), -1)).as("the post and its comment").hasSize(3);
+        assertThat(shown).contains("data-member-name=\"아이콘쓴이\"");
+        assertThat(page(reader, "/boards/icon_board")).contains(url);
+        // 300×50 fitted into 160×40: 160 wide, drawn on a band exactly 40 high.
+        var kept = served(url);
+        assertThat(kept.getHeight()).isEqualTo(40);
+        assertThat(kept.getWidth()).isEqualTo(160);
+
+        // A tall picture is as high as the band and narrower.
+        upload(picture(100, 200, "gif"), "image/gif");
+        var newer = ICON.matcher(page(reader, path));
+        assertThat(newer.find()).isTrue();
+        assertThat(newer.group(1)).isNotEqualTo(url);
+        assertThat(get(reader, url).statusCode()).as("the old file is gone").isEqualTo(404);
+        var tall = served(newer.group(1));
+        assertThat(tall.getHeight()).isEqualTo(40);
+        assertThat(tall.getWidth()).isEqualTo(20);
+
+        var removed = submitForm(writer, "/my/profile", "/my/icon/delete", Map.of());
+        assertThat(location(removed)).isEqualTo("/my/profile?iconRemoved#icon");
+        assertThat(page(reader, path)).doesNotContain("member-icon").contains("아이콘쓴이");
+        assertThat(get(reader, newer.group(1)).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void picturesThatAreTooLargeOrNotAcceptedAreRefused() throws Exception {
+        // The refusal comes back on the member page of the same browser (session).
+        var writer = member("icon-writer");
+        set(MemberIconSettings.MAX_KB_KEY, "5");
+        try {
+            var big = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
+            var random = new java.util.Random(1);
+            for (int x = 0; x < 400; x++) {
+                for (int y = 0; y < 400; y++) {
+                    big.setRGB(x, y, random.nextInt());
+                }
+            }
+            var out = new ByteArrayOutputStream();
+            ImageIO.write(big, "png", out);
+            assertThat(location(upload(writer, out.toByteArray(), "image/png"))).isEqualTo("/my/profile#icon");
+            assertThat(page(writer, "/my/profile")).contains("아이콘 파일은 5KB 이하여야 합니다.");
+        } finally {
+            set(MemberIconSettings.MAX_KB_KEY, "50");
+        }
+        upload(writer, picture(40, 20, "jpg"), "image/jpeg");
+        assertThat(page(writer, "/my/profile")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
+        upload(writer, "<svg xmlns='http://www.w3.org/2000/svg'/>".getBytes(), "image/png");
+        assertThat(page(writer, "/my/profile")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
+        assertThat(page(writer, "/my/profile")).as("shown once").doesNotContain("id=\"icon-error\"");
+    }
+
+    @Test
+    void nothingIsUsedWhileIconsAreOff() throws Exception {
+        upload(picture(40, 20, "png"), "image/png");
+        long post = write(member("icon-writer"), board, "꺼진 아이콘 글", "본문");
+        assertThat(page(member("icon-reader"), "/boards/icon_board/" + post)).contains("member-icon");
+        set(MemberIconSettings.ENABLED_KEY, "false");
+        try {
+            assertThat(page(member("icon-reader"), "/boards/icon_board/" + post)).doesNotContain("member-icon");
+            assertThat(page(member("icon-writer"), "/my/profile")).doesNotContain("id=\"icon\"");
+            assertThat(upload(picture(40, 20, "png"), "image/png").statusCode()).isEqualTo(404);
+        } finally {
+            set(MemberIconSettings.ENABLED_KEY, "true");
+            submitForm(member("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
+        }
+    }
+}

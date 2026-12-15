@@ -84,6 +84,8 @@ public enum AuditAction {
     MEMBER_CONSENT_UPDATE(AuditLogKind.MEMBER, "POST", "/my/consents", "MEMBER"),
     /** The member saved their profile text or its 프로필 공개 box (never the text). */
     MEMBER_BIO_UPDATE(AuditLogKind.MEMBER, "POST", "/my/bio", "MEMBER"),
+    /** The member uploaded a nickname icon, or took it away (detail {@code removed}). */
+    MEMBER_ICON_UPDATE(AuditLogKind.MEMBER, "POST", "/my/icon", "MEMBER"),
     // Members' messages: who sent how many (never titles, text or receivers' names); blocks name the other member's id.
     MESSAGE_SEND(AuditLogKind.MEMBER, "POST", "/messages/write", "MESSAGE"),
     MESSAGE_BLOCK(AuditLogKind.MEMBER, "POST", "/messages/blocks", "MEMBER"),

@@ -10,6 +10,7 @@ import com.javaboard.dto.member.WithdrawForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.member.reauth.ReauthProof;
 import com.javaboard.service.member.reauth.ReauthService;
 import org.springframework.http.HttpStatus;
@@ -74,7 +75,8 @@ public class MemberSelfService {
         var user = members.requireActive(userId);
         var profile = rules.profile(user);
         return new MemberProfileView(user.getUsername(), profile.getNickname(), profile.getEmail(),
-                displayTime.format(user.getCreatedAt()), user.hasPassword(), Boolean.TRUE.equals(user.getUsernameGenerated()));
+                displayTime.format(user.getCreatedAt()), user.hasPassword(), Boolean.TRUE.equals(user.getUsernameGenerated()),
+                LevelIconStore.url(profile.getIconFile()));
     }
 
     /**

@@ -6,6 +6,8 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.icon.MemberIconSettings;
+import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,12 +37,13 @@ public class MemberDisplayNames {
      * public id) is {@code null} when there is no member to point at (gone, a visitor's name, an administrator without
      * a profile). {@code profile}: the member has a public, non-empty profile text ({@code MemberBioService}), read in
      * the same query, so pages offer "프로필 보기" without reading anything more; always false while profiles are off
-     * ({@link MemberBioSwitch}).
+     * ({@link MemberBioSwitch}). {@code icon}: where the member's nickname icon is shown from, shown instead of the
+     * name, {@code null} for none or while icons are off ({@code MemberIconSettings}), read in the same query.
      */
-    public record Author(String name, Integer level, String key, boolean profile) {
+    public record Author(String name, Integer level, String key, boolean profile, String icon) {
 
         public Author(String name, Integer level, String key) {
-            this(name, level, key, false);
+            this(name, level, key, false, null);
         }
 
         /** Whether pages may offer this member's profile (a named member with a shown profile). */
@@ -65,10 +68,14 @@ public class MemberDisplayNames {
     private final MemberLevels levels;
     private final AdminUserRepository admins;
     private final MemberBioSwitch bioSwitch;
+    private final MemberIconSettings iconSettings;
+    private final LevelIconStore iconFiles;
 
     public MemberDisplayNames(UserProfileRepository profiles, MemberLevels levels, AdminUserRepository admins,
-                              MemberBioSwitch bioSwitch) {
+                              MemberBioSwitch bioSwitch, MemberIconSettings iconSettings, LevelIconStore iconFiles) {
         this.bioSwitch = bioSwitch;
+        this.iconSettings = iconSettings;
+        this.iconFiles = iconFiles;
         this.admins = admins;
         this.profiles = profiles;
         this.levels = levels;
@@ -100,11 +107,12 @@ public class MemberDisplayNames {
         });
         if (!ids.isEmpty()) {
             boolean bios = bioSwitch.enabled();
+            boolean icons = iconSettings.enabled();
             for (var row : profiles.findNicknames(ids)) {
                 boolean admin = ((Number) row[4]).longValue() > 0;
                 authors.put((Long) row[0], row[2] == MemberStatus.WITHDRAWN ? Author.NONE
                         : new Author((String) row[1], admin ? levels.highest() : (Integer) row[3], (String) row[5],
-                                bios && Boolean.TRUE.equals(row[6])));
+                                bios && Boolean.TRUE.equals(row[6]), icons ? iconFiles.urlOf((String) row[7]) : null));
             }
             var missing = ids.stream().filter(id -> !authors.containsKey(id)).toList();
             if (!missing.isEmpty()) {

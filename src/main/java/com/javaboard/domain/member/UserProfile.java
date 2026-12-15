@@ -44,6 +44,10 @@ public class UserProfile {
     @Column(name = "bio_shown", nullable = false)
     private boolean bioShown = false;
 
+    /** The member's nickname icon ({@code MemberIconStore} file name), {@code null} for none; only {@code MemberIconService}. */
+    @Column(name = "icon_file", length = 40)
+    private String iconFile;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -89,6 +93,7 @@ public class UserProfile {
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
     public String getPhone() { return phone; }
     public boolean isBioShown() { return bioShown; }
+    public String getIconFile() { return iconFile; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 

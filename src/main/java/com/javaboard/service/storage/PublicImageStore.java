@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * Images anyone may see, kept in one folder on the server's disk (banners, member level icons). Only PNG, JPEG, GIF
+ * Images anyone may see, kept in one folder on the server's disk (banners, member level icons, nickname icons). Only PNG, JPEG, GIF
  * and WebP are kept, recognized by their content (never by the uploaded name or type, so an HTML or SVG file cannot
  * pass as an image), up to a size. Each file gets a new random name with its type's extension, which is all the
  * database stores; the site serves it at {@code <urlPrefix><name>} ({@code PublicImageResponses}).
@@ -62,6 +62,17 @@ public class PublicImageStore {
                     "PNG, JPEG, GIF, WebP 이미지만 올릴 수 있습니다."));
             String name = LocalFiles.randomName() + "." + kind.extension();
             LocalFiles.write(file, directory.resolve(name));
+            return name;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not store an image", exception);
+        }
+    }
+
+    /** Keeps an image the site made (already checked) under a new name and returns that name. */
+    public String store(byte[] content, ImageType kind) {
+        try {
+            String name = LocalFiles.randomName() + "." + kind.extension();
+            LocalFiles.write(content, directory.resolve(name));
             return name;
         } catch (IOException exception) {
             throw new IllegalStateException("Could not store an image", exception);

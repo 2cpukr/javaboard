@@ -20,12 +20,14 @@ import java.util.List;
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
  * @param authorBio  the author's profile text shown under the post (addresses as links), {@code null} when none
+ * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  */
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
                           String writtenAt, String editedAt,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
                           Neighbour previous, Neighbour next, boolean secret, List<SkinFields.Shown> extras,
-                          String authorKey, boolean authorProfile, List<LinkedText.Part> authorBio) {
+                          String authorKey, boolean authorProfile, List<LinkedText.Part> authorBio,
+                          String authorIcon) {
 
     public record Neighbour(Long id, String title) {
     }

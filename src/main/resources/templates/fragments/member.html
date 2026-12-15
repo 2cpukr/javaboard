@@ -6,15 +6,25 @@
        (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
        opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. Without a key (a visitor's name, a withdrawn member) or any menu item it is plain text.
+       icon: the member's nickname icon shown instead of the name (null for none).
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,
        because list rows wrap it in their link; the script keeps a click from following that link. */-->
-<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile)"><span
+<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon)"><span
         th:if="${key != null and (messaging or boardCode != null or profile)}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
-        th:attr="data-member-message=${messaging} ? @{/members/{key}/message(key=${key})} : null,
+        th:attr="data-member-name=${name},
+                 data-member-message=${messaging} ? @{/members/{key}/message(key=${key})} : null,
                  data-member-posts=${boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null,
-                 data-member-profile=${profile} ? @{/members/{key}/profile(key=${key})} : null"
-        th:text="${name}">글쓴이</span><span th:unless="${key != null and (messaging or boardCode != null or profile)}"
-        th:class="${nameClass}" th:text="${name}">글쓴이</span></th:block>
+                 data-member-profile=${profile} ? @{/members/{key}/profile(key=${key})} : null"><th:block
+        th:replace="~{:: label(${name}, ${icon})}"></th:block></span><span
+        th:unless="${key != null and (messaging or boardCode != null or profile)}" th:class="${nameClass}"><th:block
+        th:replace="~{:: label(${name}, ${icon})}"></th:block></span></th:block>
+
+<!--/* The name itself: the member's nickname icon instead of the nickname when they have one (MemberIconService; the
+       file is twice the shown size, and given only as a "2x" srcset the browser shows it at half its pixels, so no
+       size is written on the page; a src would count as 1x and show it twice as big), else the nickname. */-->
+<th:block th:fragment="label(name, icon)"><img th:if="${icon != null}" th:srcset="|${icon} 2x|" th:alt="${name}"
+        th:title="${name}" loading="lazy" decoding="async"
+        class="member-icon inline-block w-auto align-middle"><th:block th:unless="${icon != null}" th:text="${name}">글쓴이</th:block></th:block>
 </body>
 </html>

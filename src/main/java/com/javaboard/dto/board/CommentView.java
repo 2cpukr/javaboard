@@ -16,8 +16,9 @@ package com.javaboard.dto.board;
  * @param hidden    secret and not the viewer's to see: shown as "비밀 댓글입니다." without text or actions
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
+ * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  */
 public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
-                          String authorKey, boolean authorProfile) {
+                          String authorKey, boolean authorProfile, String authorIcon) {
 }

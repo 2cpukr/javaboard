@@ -1,0 +1,36 @@
+관리자가 환경설정에서 아이콘 사용을 체크하면, 닉네임 대신 사용할 아이콘 이미지를 사용자가 올릴 수 있게 해줘. 그리고 닉네임 대신 아이콘을 출력하고. 아이콘 사이즈는 얼마가 좋을까?
+(제안: 표시 높이 20px, 최대 너비 80px, 2배(40×160)로 저장, 50KB 이하, PNG·GIF·WebP, 모두 관리자 설정, 기본 꺼짐, 꺼지거나 아이콘이 없으면 추가 쿼리 없이 닉네임)
+ㅇㅇ. 만들어줘
+
+사용자 결정:
+- 위 제안 그대로(크기·파일 한도는 관리자 설정, 기본 꺼짐).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 결과 요약
+- 관리자 설정(회원 그룹) member.icon_enabled(기본 끔), member.icon_height(20), member.icon_max_width(80), member.icon_max_kb(50).
+- 마이페이지 "닉네임 아이콘" 칸(#icon): 올리기 POST /my/icon, 지우기 POST /my/icon/delete. 꺼져 있으면 칸 없음, 주소 404.
+- 저장: PNG·GIF·WebP만(내용으로 판단), 한 변 4,000px 넘으면 거부. 2배 크기 안으로 비율대로 줄여 투명 배경 높이 2배의 PNG로 다시 그려 공개 아이콘 폴더(/level-icons/)에 저장. 움직이는 GIF는 첫 장면만. 예전 파일은 커밋 뒤 지움. 감사 MEMBER_ICON_UPDATE. 회원 완전 삭제 때 파일도 지움.
+- 표시: 글 보기·댓글·목록·갤러리의 글쓴이 이름 자리에 <img srcset="주소 2x">(alt·title은 닉네임, 누르면 회원 메뉴 그대로). 글쓴이 이름 쿼리가 icon_file을 함께 읽어 추가 쿼리 0개.
+- 앱 JSON: 글·댓글 authorIcon, /api/v1/me/profile iconUrl(앱 업로드 주소는 아직 없음).
+
+## 재사용한 공통 코드
+- LevelIconStore/PublicImageStore(공개 이미지·무작위 이름·immutable 캐시), ImageType, LocalFiles(커밋 뒤 삭제), MemberDisplayNames 글쓴이 쿼리, 설정 그룹(SiteSettingGroup 방식), fragments/member :: name.
+
+## 새로 분리한 공통 코드
+- PublicImageStore.store(byte[], ImageType), LocalFiles.write(byte[], Path), LevelIconStore.url(name), fragments/member :: label(name, icon).
+
+## 변경 파일
+- V61__Member_icons.sql, UserProfile, UserProfileRepository, service/member/icon/MemberIconSettings·MemberIconService, MyIconController, MemberProfileView, MemberSelfService, MemberDisplayNames, MemberAccountDataCleaner, ArticleRow·ArticleView·CommentView, ArticleQueryService·ArticleViewQuery·CommentQueryService, LevelIconStore, PublicImageStore, LocalFiles, AuditAction·AuditActionBadges
+- templates: fragments/member.html, fragments/board.html, board/view.html, board/skins/gallery.html, my/profile.html; static/site-ui/common.js, site.css
+- docs/FEATURES.md, docs/DB_DESIGN.md, docs/COMMON_CODE.md, DEVELOPMENT.md, manual/members.md
+- 테스트: MemberIconTest(새), BoardScreensBrowserTest, SiteSettingAdminControllerTest, V11SplitAuditLogsTest
+
+## 테스트 (JDK 21 + preview로 toolchain 임시 변경해 실행, 커밋 전 되돌림)
+- MemberIconTest 3, BoardScreensBrowserTest 10(브라우저, 아이콘 높이 20px·너비 80px 확인), TemplateContentSecurityPolicyTest 3, MemberDataCleanerCoverageTest 1, MemberManagementTest 25, SiteSettingAdminControllerTest 23, V11SplitAuditLogsTest 1, FlywayMigrationTest 5, MemberBioTest 4, PageQueriesTest 4, AdminPageQueriesTest 1, MemberMenuTest 2, MemberSelfServiceWebTest 14, AppBioTest 2, AppApiTest 9, AppMyPageTest 3, HomePageWebTest 10, BoardArticleTest 13, GalleryBrowserTest 2, ListColumnsTest 4, GallerySkinTest 3, BoardCommentTest 9 — 모두 PASS
+
+## 남은 일·확인하지 못한 것
+- 관리자가 다른 회원의 아이콘을 지우는 화면은 없음.
+- 앱 아이콘 올리기 API는 없음(API 스레드에 알림).
+- 매뉴얼 화면 사진은 다시 찍지 않음(한글 글꼴 환경 필요).
+- 실제 PostgreSQL에서 V61 확인 안 함(한 줄 ADD COLUMN).
