@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Member profiles in the app, with the web's rules ({@link MemberBioService}): the member's own text and whether it is
  * public, and another member's profile by public id (empty {@code parts} when private or not written; open to
- * everyone like the posts it is shown under).
+ * everyone like the posts it is shown under). While an administrator has not switched profiles on
+ * ({@code member.bio_enabled}) every one of them is 404, as on the web.
  */
 @RestController
 @Tag(name = "App - My page", description = "회원 앱: 내 정보, 프로필")
@@ -39,8 +40,9 @@ public class AppBioController {
     }
 
     @GetMapping(value = "/api/v1/me/bio", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "내 프로필 글", description = "안 썼으면 빈 글·비공개")
+    @Operation(summary = "내 프로필 글", description = "안 썼으면 빈 글·비공개. 관리자가 프로필을 켜지 않았으면 404(앱은 프로필 칸을 숨김)")
     public AppBioView mine(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        requireEnabled();
         return view(principal.getUserId());
     }
 
@@ -55,10 +57,17 @@ public class AppBioController {
 
     @GetMapping(value = "/api/v1/members/{publicId}/profile", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원 프로필 보기", description = "공개 ID(글·댓글의 authorKey)로. nickname, parts([{text, href}], "
-            + "href는 링크 주소 또는 null; 비공개·빈 프로필이면 빈 목록). 없는 회원은 404")
+            + "href는 링크 주소 또는 null; 비공개·빈 프로필이면 빈 목록). 없는 회원, 프로필을 쓰지 않으면 404")
     public MemberBioService.BioView profile(@PathVariable String publicId) {
+        requireEnabled();
         return bios.byPublicId(publicId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+    }
+
+    private void requireEnabled() {
+        if (!bios.enabled()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "프로필을 사용하지 않습니다.");
+        }
     }
 
     private AppBioView view(Long userId) {

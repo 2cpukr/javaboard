@@ -2,9 +2,13 @@ package com.javaboard.controller.app;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.jayway.jsonpath.JsonPath;
+import com.javaboard.service.member.MemberBioSwitch;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 import java.util.Map;
@@ -18,6 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AppBioTest extends BoardWebTest {
 
+    @Autowired
+    private MemberBioSwitch bioSwitch;
+
     @BeforeAll
     void seed() {
         members(Map.of("appbio-writer", "앱소개쓴이", "appbio-reader", "앱소개독자"));
@@ -28,8 +35,30 @@ class AppBioTest extends BoardWebTest {
         return jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = 'appbio-writer'", String.class);
     }
 
+    private void switchProfiles(boolean on) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on),
+                MemberBioSwitch.KEY);
+        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+    }
+
+    @AfterEach
+    void off() {
+        switchProfiles(false);
+    }
+
+    @Test
+    void whileAdministratorsHaveNotSwitchedProfilesOnThereIsNone() throws Exception {
+        switchProfiles(false);
+        var writer = appToken("appbio-writer", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/me/bio", writer, null).statusCode()).isEqualTo(404);
+        assertThat(appCall("PUT", "/api/v1/me/bio", writer, "{\"content\":\"소개\",\"open\":true}").statusCode())
+                .isEqualTo(404);
+        assertThat(send(request("/api/v1/members/" + key() + "/profile")).statusCode()).isEqualTo(404);
+    }
+
     @Test
     void aMemberWritesTheirProfileAndOthersReadItByPublicId() throws Exception {
+        switchProfiles(true);
         var writer = appToken("appbio-writer", PASSWORD);
         var mine = appCall("GET", "/api/v1/me/bio", writer, null);
         assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
