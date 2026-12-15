@@ -12,15 +12,16 @@ import java.util.Optional;
  * header ({@code MemberCardService}) and the permission check ({@code MemberAclService}) need not read the user again.
  * Only for the request that read it: a change saved by another request shows from the next one.
  *
- * @param nickname the profile nickname, {@code null} for accounts without a profile
+ * @param nickname   the profile nickname, {@code null} for accounts without a profile
+ * @param otpEnabled whether the account has OTP set up (the admin header shows it)
  */
-public record CheckedAccount(Long userId, int memberLevel, String username, String nickname) {
+public record CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled) {
 
     private static final String ATTRIBUTE = CheckedAccount.class.getName();
 
     public static void remember(HttpServletRequest request, Long userId, SessionAccount account) {
         request.setAttribute(ATTRIBUTE, new CheckedAccount(userId, account.memberLevel(), account.username(),
-                account.nickname()));
+                account.nickname(), account.otpEnabled()));
     }
 
     /** What this request's session check read of the user; empty when it did not run (app tokens, outside requests). */

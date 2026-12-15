@@ -42,7 +42,9 @@
             <span class="sr-only">로그인 계정:</span>
             <span class="admin-name font-medium text-slate-800" th:text="${adminName}">admin</span>
         </span>
-        <a th:href="@{/admin/otp}" class="otp-link rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">OTP</a>
+        <a th:href="@{/admin/otp}" class="otp-link rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+           th:classappend="${adminOtpEnabled == false} ? 'otp-off' : ''"
+           th:title="${adminOtpEnabled == false} ? 'OTP가 설정되지 않았습니다. 눌러서 설정하세요.' : 'OTP 사용 중'"><span th:if="${adminOtpEnabled == false}" class="text-red-600 line-through">OTP</span><span th:if="${adminOtpEnabled == false}" class="ml-1 text-xs text-red-600">미설정</span><th:block th:unless="${adminOtpEnabled == false}">OTP</th:block></a>
         <form class="logout" method="post" th:action="@{/admin/logout}">
             <button type="submit"
                     class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">

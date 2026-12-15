@@ -1,0 +1,29 @@
+관리자 상당 우측의 OTP 글자가 OTP키가 설정 되지 않았다면 가운데 줄을 긋거나, 지금 OTP 설정이 안되었다고 하거나 해줘. 그냥 OTP라고 되어 있으면 OTP 잘 도는지 알 수 있어
+
+사용자 결정:
+- 둘 다 적용: 등록 안 했으면 빨간 가운뎃줄 "OTP" + "미설정", 등록했으면 그냥 "OTP".
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 관리자 헤더 오른쪽 OTP 링크: 로그인한 관리자가 OTP를 등록하지 않았으면 빨간 가운뎃줄 "OTP"와 빨간 "미설정"을 보이고, 마우스를 올리면 "OTP가 설정되지 않았습니다. 눌러서 설정하세요."가 나옵니다. 등록했으면 그냥 "OTP"(툴팁 "OTP 사용 중").
+- 추가 쿼리 없음: 요청마다 도는 세션 계정 쿼리(UserRepository.findSessionAccount)가 totp_enabled 한 칸을 더 읽고 CheckedAccount에 담아, AdminLayoutAdvice의 adminOtpEnabled가 씁니다.
+- 매뉴얼 start.md OTP 단계에 표시 설명을 더하고, 헤더가 보이는 관리자 화면 사진을 다시 찍었습니다(매뉴얼 관리자는 OTP 미등록이라 "미설정"이 보임).
+
+변경 파일
+- src/main/java/com/javaboard/repository/member/SessionAccount.java, UserRepository.java
+- src/main/java/com/javaboard/security/CheckedAccount.java
+- src/main/java/com/javaboard/service/member/MemberCardService.java
+- src/main/java/com/javaboard/controller/admin/AdminLayoutAdvice.java
+- src/main/resources/templates/admin/layout.html
+- src/test/java/com/javaboard/security/otp/AdminOtpTest.java
+- docs/FEATURES.md, manual/start.md, manual/assets/images/*.png
+
+재사용한 공통 코드: CheckedAccount(요청 내 계정 캐시), AdminLayoutAdvice.
+새로 분리한 공통 코드: 없음.
+
+테스트
+- AdminOtpTest 5, SessionAccountGuardUnitTest 11, SessionAccountGuardTest 6, RecentAuthenticationCacheTest 3, PageQueriesTest 4, AdminPageQueriesTest 1, AdminDashboardAndAuditLogTest 15, MemberMenuTest 2, AppApiTest 9, TemplateContentSecurityPolicyTest 3 PASS.
+- 매뉴얼 사진 스크립트: 로그인 화면 사진만 이 컨테이너의 알려진 404 콘솔 오류로 실패(사진은 이전 것 유지).
+
+남은 일: 없음.

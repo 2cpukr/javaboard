@@ -36,7 +36,8 @@ public class MemberCardService {
     public Optional<MemberCardView> card(Long userId, boolean admin) {
         var account = CheckedAccount.of(userId).or(() -> userRepository.findById(userId)
                 .map(user -> new CheckedAccount(userId, user.getMemberLevel(), user.getUsername(),
-                        profileRepository.findById(userId).map(UserProfile::getNickname).orElse(null))));
+                        profileRepository.findById(userId).map(UserProfile::getNickname).orElse(null),
+                        Boolean.TRUE.equals(user.getTotpEnabled()))));
         return account.map(found -> new MemberCardView(found.username(),
                 found.nickname() == null ? found.username() : found.nickname(), activeGroups.of(userId), admin,
                 admin ? levels.highest() : found.memberLevel()));

@@ -1,5 +1,7 @@
 package com.javaboard.controller.admin;
 
+import com.javaboard.security.CheckedAccount;
+import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.menu.AdminMenuInterceptor;
 import com.javaboard.service.settings.ServiceTimeZone;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +25,18 @@ public class AdminLayoutAdvice {
     @ModelAttribute("adminName")
     public String adminName(Authentication authentication) {
         return authentication == null ? "" : authentication.getName();
+    }
+
+    /**
+     * Whether the signed-in administrator has OTP set up, for the header's "OTP" link (struck through with "미설정"
+     * when not). Read by this request's session check, so it costs no query of its own; unknown counts as set up.
+     */
+    @ModelAttribute("adminOtpEnabled")
+    public boolean adminOtpEnabled(Authentication authentication) {
+        if (authentication == null || !(authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
+            return true;
+        }
+        return CheckedAccount.of(principal.getUserId()).map(CheckedAccount::otpEnabled).orElse(true);
     }
 
     /** The zone the page's times are shown in (the {@code site.time_zone} setting), e.g. {@code Asia/Seoul}. */
