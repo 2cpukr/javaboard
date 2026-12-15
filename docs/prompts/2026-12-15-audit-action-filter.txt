@@ -1,0 +1,26 @@
+관리자 보안 로그를 보면, 작업 구분별로 보려면, 작업구분을 검색창에 넣고 입려해야 해. 불편함. 작업구분을 클릭하면 그 작업구분을 검색창에 넣고, 결과를 보여주게 하는 방법이나 더 편한 방법을 만들어줘
+그리고, 대시보드에서 최근 24시간 로그인을 누르면 관리자 보안에서 해당 건만 보게 검색을 한 결과로 이동하고, 최근 24시간 실패도 24시간 동안 실패한 결과만 보여주는 것으로 이동하게 값을 넣고 메뉴를 불러줘
+
+사용자 결정:
+- 작업 구분은 클릭으로 거르기(검색어 입력 없이). 대시보드 24시간 카드는 그 결과로 걸러 보안 로그를 열기.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 감사 로그 필터에 action(작업 이름 하나와 정확히 같음)과 hours(지금부터 최근 N시간, 1~720) 추가(AuditLogFilter, AuditLogReader.matching).
+- 네 감사 로그 화면: 필터 줄에 "작업 구분" 선택 칸(그 표 종류의 AuditAction 목록, AuditLogScreen.actions()), 목록의 작업 배지는 링크 — 누르면 다른 조건은 그대로 두고 그 작업만(filter.withAction). 검색어 칸에 넣는 대신 정확히 같은 작업만 걸러 다른 작업 이름이 섞이지 않음.
+- hours가 있으면 폼에 숨은 칸과 "최근 N시간" 표시, 초기화로 풂.
+- 대시보드 카드: 최근 24시간 로그인 → /admin/security-logs?outcome=success&hours=24, 실패 → ?outcome=failure&hours=24(대시보드 숫자와 같은 기준: 지금부터 24시간).
+- 문서: manual/audit.md·start.md, README 관리자 화면 줄, FEATURES. 매뉴얼 사진은 감사 로그 4장과 대시보드만 다시 찍음.
+
+변경 파일
+- dto/audit/AuditLogFilter, service/audit/AuditLogReader, controller/admin/audit/(AuditLogScreen, 네 컨트롤러)
+- templates/admin/audit-logs.html, templates/admin/dashboard.html
+- 테스트: AdminDashboardAndAuditLogTest
+- manual/audit.md, manual/start.md, manual/assets/images/(audit-logs, member-audit-logs, board-audit-logs, security-logs, dashboard).png, README.md, docs/FEATURES.md, docs/prompts/README.md, 이 파일
+
+테스트 (JDK 25)
+- AdminDashboardAndAuditLogTest 15 PASS, TemplateContentSecurityPolicyTest 3 PASS, AdminPageQueriesTest 1 PASS
+
+남은 일
+- 없음.

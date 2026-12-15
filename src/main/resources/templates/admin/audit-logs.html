@@ -26,6 +26,15 @@
                        class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
             <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">작업 구분</span>
+                <select name="action" id="log-action"
+                        class="mt-1 block max-w-xs rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">전체</option>
+                    <option th:each="name : ${screen.actions()}" th:value="${name}" th:text="${name}"
+                            th:selected="${filter.action() == name}">LOGIN_FAILURE</option>
+                </select>
+            </label>
             <label th:if="${screen.outcomes()}" class="block">
                 <span class="text-sm font-medium text-slate-700">결과</span>
                 <select name="outcome"
@@ -35,6 +44,11 @@
                     <option value="failure" th:selected="${filter.outcome() == 'failure'}">실패만</option>
                 </select>
             </label>
+            <th:block th:if="${filter.hours() != null}">
+                <input type="hidden" name="hours" th:value="${filter.hours()}">
+                <span id="log-hours" class="pb-2 text-sm font-medium text-indigo-700"
+                      th:text="|최근 ${filter.hours()}시간|">최근 24시간</span>
+            </th:block>
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <a th:unless="${filter.isEmpty()}" th:href="@{'/admin/' + ${screen.menu()}}" id="log-filter-clear"
@@ -69,7 +83,8 @@
                                   th:title="${log.success == false} ? '실패 이력에는 계정을 기록하지 않습니다' : '완전 삭제된 회원이라 계정 정보가 없습니다'">—</span>
                         </td>
                         <td class="px-4 py-3">
-                            <span th:replace="~{admin/badges :: action(${log.action})}"></span>
+                            <a th:href="@{${filter.withAction(log.action).link('/admin/' + screen.menu())}}" class="action-filter"
+                               th:title="|${log.action}만 보기|"><span th:replace="~{admin/badges :: action(${log.action})}"></span></a>
                             <div th:if="${log.target != null}" class="mt-1 font-mono text-xs text-slate-400" th:text="${log.target}">/api/admin/settings</div>
                             <details class="audit-more mt-1 max-w-md text-xs" th:data-id="${log.id}">
                                 <summary class="cursor-pointer font-medium text-indigo-700">더보기</summary>

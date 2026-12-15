@@ -70,7 +70,7 @@
 - 감사 로그 목록은 행만 읽고 계정은 쪽 전체의 아이디만 한 쿼리로 읽습니다(`AuditLogReader.named`, `UserRepository.findUsernames`; 회원 행 전체를 함께 읽지 않음).
 - 관리자 화면 쿼리(`AdminPageQueriesTest`): 사이트 설정 화면은 설정을 한 번에 읽어 그룹별로 나누고(그룹마다 한 번 읽지 않음), 약관·방침 문서는 본문·사용 여부를 한 쿼리로, 포인트·인기글·신고·검색 통계·게시판 감사 로그의 게시판 이름은 메모리의 게시판 목록(`BoardDirectory.all`, `labels`)에서, 인기글·신고 목록은 글 본문을 읽지 않고(`ArticleSummary`, 남아 있는지는 id만 `findExistingIds`·`findLiveIds`), 대시보드의 24시간 로그인 성공·실패 수는 한 쿼리(`countBySuccessSince`)로 읽습니다.
 - 엔티티는 `AuditLogEntry`/`AuditOrigin`을 공유하고, 테이블마다 읽기 클래스(`AuditLogReader` 하위, 전체 건수 30초 캐시 `javaboard.admin.audit-total-cache-ttl` — 페이지 번호와 대시보드 수는 최대 30초 늦을 수 있고 행 자체는 늘 최신)와 관리자 화면·메뉴가 있습니다(`/admin/audit-logs`, `/admin/member-audit-logs`, `/admin/board-audit-logs`, `/admin/security-logs`; 템플릿 하나 `AuditLogScreen`, 메뉴마다 컨트롤러).
-- 감사 로그 화면 필터(`AuditLogFilter`, `?q=&from=&to=&outcome=`): 단어마다 아이디·IP·작업 이름·(관리자·보안 로그) 주소 중 하나에 들어 있는 행(`TextMatch.everyWord`), 서비스 시간대의 날짜(양 끝 포함, 한쪽만도 됨, 앞뒤가 바뀌면 바로잡음), 보안 로그는 성공만·실패만. 거른 화면은 건수를 매번 셉니다(캐시 없음). 게시판 감사 로그는 작업 아래에 `그룹 › 게시판 · ARTICLE #12`를 보여 줍니다(`BoardAdminService.labels()`, 페이지마다 한 번, 지운 게시판은 `게시판 #3`).
+- 감사 로그 화면 필터(`AuditLogFilter`, `?q=&from=&to=&outcome=`): 단어마다 아이디·IP·작업 이름·(관리자·보안 로그) 주소 중 하나에 들어 있는 행(`TextMatch.everyWord`), 서비스 시간대의 날짜(양 끝 포함, 한쪽만도 됨, 앞뒤가 바뀌면 바로잡음), 보안 로그는 성공만·실패만, `action`(작업 이름 하나와 같음; 선택 칸은 `AuditLogScreen.actions()` = 그 표 종류의 `AuditAction`, 배지는 `filter.withAction` 링크), `hours`(지금부터 최근 N시간, 1~720, 폼에 숨은 칸과 "최근 N시간" 표시). 거른 화면은 건수를 매번 셉니다(캐시 없음). 게시판 감사 로그는 작업 아래에 `그룹 › 게시판 · ARTICLE #12`를 보여 줍니다(`BoardAdminService.labels()`, 페이지마다 한 번, 지운 게시판은 `게시판 #3`).
 - 줄마다 "더보기"(`<details class="audit-more">`, `admin/audit-logs-ui/audit-logs.js`): 펼칠 때 `GET /api/admin/<메뉴>/{id}/details`(각 감사 로그 컨트롤러, 그 메뉴의 READ)로 `AuditLogReader.details` — `[{label, value}]`, 관리자 감사 로그는 HTTP 방식·대상, 그다음 User-Agent·상세(비면 `—`). 목록 HTML에는 넣지 않습니다. Referer·쿼리 문자열은 저장하지 않습니다.
 - 작업 이름·주소·대상 종류는 `AuditAction` 상수이고, 새 작업마다 상수(종류 포함)와 `AuditActionBadges` 색을 더합니다. 역할 이름과 `@PreAuthorize` 식은 `AdminRoles`, 회원 상태 값은 `MemberStatus`.
 - 관리자 변경, 회원 본인 작업(`MEMBER_REGISTER`, `MEMBER_UPDATE`, `MEMBER_WITHDRAW`, `MEMBER_USERNAME_CHANGE`, `MEMBER_SOCIAL_REGISTER`/`LINK`/`UNLINK` 상세 `provider=<id>`), 글·댓글(`ARTICLE_*`, `COMMENT_*`)은 업무와 같은 트랜잭션(`MANDATORY`)에 기록해 함께 롤백됩니다.
@@ -690,7 +690,7 @@
 - 설정 화면(`/admin/settings`, V27): 관리자가 그룹을 추가·이름 변경·▲▼·삭제합니다(`SiteSettingLayoutService`, `GroupedLayout`, `PATCH /api/admin/settings/groups/{id}` `name` 또는 `direction`). 그룹이 없는 설정은 마지막에 "미분류"로, 그룹을 지우면 그 설정은 미분류 끝으로 갑니다. 설정은 그룹 안 ▲▼나 다른 그룹으로(`PATCH /api/admin/settings/{key}/place`).
 - 시스템 설정(`SiteSettingDefinitions`)은 값만 바뀌고(유형·설명은 정의대로) 지울 수 없습니다(400). 관리자가 더한 설정은 유형·설명을 바꾸고 지울 수 있습니다(`DELETE /api/admin/settings/{key}`, `SITE_SETTING_DELETE`). 그룹은 처음 기동 때 각 소유자의 `settingGroup()` 이름으로 시작하고, 나중에 더해진 시스템 설정은 소유자 그룹 끝으로 갑니다(형제가 있는 그룹, 없으면 그 이름의 그룹, 없으면 만듦).
 - 감사: 값 변경 `SITE_SETTING_UPDATE`(대상 키, 값은 기록하지 않음), 배치·그룹 `SITE_SETTING_PLACE`, `SITE_SETTING_GROUP_*`.
-- 대시보드의 "최근 24시간 로그인"·"최근 24시간 실패"는 보안 로그 건수입니다(보안 로그 메뉴 권한이 있을 때 표시).
+- 대시보드의 "최근 24시간 로그인"·"최근 24시간 실패"는 보안 로그 건수입니다(보안 로그 메뉴 권한이 있을 때 표시). 카드는 `/admin/security-logs?outcome=success|failure&hours=24`로 갑니다.
 
 ---
 
