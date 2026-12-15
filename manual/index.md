@@ -7,7 +7,7 @@ permalink: /
 # javaboard 관리자 매뉴얼
 {: .no_toc }
 
-javaboard 사이트를 운영하는 관리자를 위한 화면 사용법입니다. 서버 설치, 백업, 업데이트는 저장소의 [설치 매뉴얼(INSTALL.md)](https://github.com/2cpu-kr/javaboard/blob/main/INSTALL.md)을 보세요.
+javaboard 사이트를 운영하는 관리자를 위한 화면 사용법입니다. 서버 설치, 백업, 업데이트는 저장소의 [설치 매뉴얼(INSTALL.md)](https://github.com/javaboard/javaboard/blob/main/INSTALL.md)을 보세요.
 
 ![관리자 대시보드]({{ '/assets/images/dashboard.png' | relative_url }})
 

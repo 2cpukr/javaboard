@@ -9,7 +9,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 ## 목차
 
-1. [준비물](#1-준비물)
+1. [준비물](#1-준비물) (Java 25 설치, Gradle, 나머지 프로그램)
 2. [소스 받기](#2-소스-받기)
 3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, 두 글자 검색 빠르게 pg_bigm, PostgreSQL 권장 설정)
 4. [환경 설정 (`.env`)](#4-환경-설정-env) (값 작성 규칙, 업로드 파일이 저장되는 곳)
@@ -25,14 +25,15 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 ### 빠른 순서
 
-- 개발·확인용 PC: 1 준비물 → 2 소스 → 3 DB → 4 `.env` → 5 `./gradlew bootRun` → 6 첫 관리자 → 7 첫 설정
+- 개발·확인용 PC: 1 준비물(Java 25 → PostgreSQL 등) → 2 소스 → 3 DB → 4 `.env` → 5 `./gradlew bootRun` → 6 첫 관리자 → 7 첫 설정
 - 운영 서버: 위 순서에 더해 8 배포(jar, systemd, HTTPS, 방화벽, 백업) → 9 운영 전환 → 이후 업데이트는 10
 
 ## 1. 준비물
 
 | 항목 | 버전·내용 | 비고 |
 |---|---|---|
-| Java (JDK) | 25 | 빌드와 실행에 필요합니다. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다. Gradle은 저장소의 `gradlew`가 받아 오므로 따로 설치하지 않습니다 |
+| Java (JDK) | 25 | 빌드와 실행에 필요합니다. 설치는 1.1. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다 |
+| Gradle | 설치 안 함 | 저장소의 `./gradlew`가 맞는 버전을 받아 씁니다(1.2) |
 | PostgreSQL | 16 이상 권장(13 이상 필수) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 두 글자 검색을 빠르게 하려면 `pg_bigm` 확장을 권장합니다(3.2) |
 | git | | 소스 받기 |
 | 리버스 프록시 (nginx 등) | | 운영 서버만. HTTPS를 맡습니다 |
@@ -43,13 +44,47 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 - Node.js와 Tailwind CLI는 설치에 필요 없습니다. 빌드한 CSS와 편집기 스크립트가 저장소에 들어 있습니다. 화면 소스를 고치는 개발자만 필요합니다([DEVELOPMENT.md](DEVELOPMENT.md)).
 - 서버 사양: 측정한 권장 사양은 아직 없습니다. 작은 사이트라면 2코어·메모리 4GB 정도에서 시작해 메모리 사용량(8.3 `-Xmx`)과 디스크(DB, 업로드 폴더, 백업)를 지켜보며 늘리세요.
 
-Ubuntu 예:
+### 1.1 Java 25 설치
+
+javaboard는 Java 25로 빌드하고 실행합니다. PostgreSQL보다 먼저 설치합니다.
+
+Ubuntu 24.04 이상:
+
+```bash
+sudo apt update
+sudo apt install -y openjdk-25-jdk-headless
+```
+
+- 화면이 없는 서버는 `-headless`로 충분합니다. 데스크톱 PC는 `openjdk-25-jdk`도 됩니다.
+- 패키지가 없는 배포판(오래된 Ubuntu, Rocky·RHEL 등)과 Windows·macOS는 [Adoptium Temurin](https://adoptium.net/temurin/releases/?version=25)에서 JDK 25를 받아 설치합니다. Windows 설치 때는 "JAVA_HOME 설정"을 켭니다.
+
+설치 확인(`25`로 시작해야 합니다):
+
+```bash
+java -version
+```
+
+Java가 여러 개 있으면 25를 기본으로 고릅니다(Ubuntu):
+
+```bash
+sudo update-alternatives --config java
+```
+
+`./gradlew`는 `JAVA_HOME`이 있으면 그 Java를 씁니다. 다른 버전을 가리키면 25로 바꿉니다(예: `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`, 셸 시작 파일에 넣어 둠).
+
+### 1.2 Gradle
+
+Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전의 Gradle을 받아 사용자 폴더(`~/.gradle`)에 둡니다. 그래서 첫 빌드에는 인터넷 연결(services.gradle.org, Maven 저장소)이 필요하고 몇 분 걸릴 수 있습니다. 이미 설치된 `gradle` 명령은 버전이 달라 쓰지 않습니다.
+
+- 운영 서버에서 빌드하지 않고 다른 PC에서 만든 jar만 올리면(8.1), 서버에는 Java 25만 있으면 됩니다.
+
+### 1.3 나머지 프로그램 설치
+
+Ubuntu 예(PostgreSQL, git, 비밀번호 해시 도구):
 
 ```bash
 sudo apt install -y git postgresql apache2-utils
 ```
-
-JDK 25는 배포판 패키지나 [Adoptium](https://adoptium.net) 등에서 설치하고 `java -version`으로 25인지 확인합니다.
 
 서버 시계 동기화 확인(`System clock synchronized: yes`가 아니면 `sudo timedatectl set-ntp true`):
 
@@ -60,7 +95,7 @@ timedatectl status
 ## 2. 소스 받기
 
 ```bash
-git clone https://github.com/2cpu-kr/javaboard.git
+git clone https://github.com/javaboard/javaboard.git
 ```
 
 ```bash
