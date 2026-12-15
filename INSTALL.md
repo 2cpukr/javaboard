@@ -394,7 +394,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_SITE_URL` | | 사이트 주소(화면에서 비워 둘 때, 예: `https://example.com`, 경로 없이). 메일 안의 링크에 씁니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다. 관리자가 휴대폰과 복구 코드를 모두 잃어 들어가지 못할 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
-| `JAVABOARD_ADMIN_PATH` | | 관리자 주소를 숨기는 비밀 경로(영문·숫자·`-`·`_` 8~64자). 넣으면 관리자 화면·API가 `/<값>/admin`, `/<값>/api/admin`에서만 열리고 원래 `/admin`은 404입니다(부록 B) |
+| `JAVABOARD_ADMIN_PATH` | | 관리자 주소를 숨기는 비밀 경로(영문·숫자·`-`·`_` 8~64자). 넣으면 관리자 화면·API가 `/<값>/admin`, `/<값>/api/admin` 아래에서만 열리고 원래 `/admin`은 404입니다. 관리자 주소는 `/<값>/admin`(로그인 전이면 `/<값>/admin/login`으로 감)입니다(부록 B) |
 | `JAVABOARD_ADMIN_ALLOWED_IPS` | | 관리자 주소에 들어올 수 있는 IPv4 주소·대역, 쉼표로 구분(예: `203.0.113.7, 198.51.100.0/24`). 그 밖의 주소는 404. 비우면 모든 주소(부록 B) |
 | `JAVABOARD_ADMIN_HTTP_BASIC` | `false` | `true`면 관리자 화면·API가 HTTP Basic(요청마다 아이디·비밀번호, OTP 단계 없음)도 받습니다. 스크립트가 꼭 필요할 때만 켭니다(OTP를 켠 계정은 그래도 거부) |
 | `JAVABOARD_TURNSTILE_DISABLED` | `false` | `true`면 Cloudflare Turnstile 확인을 서버에서 끕니다. 잘못된 키로 관리자도 들어가지 못할 때 비상용입니다 |
@@ -462,7 +462,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
    COMMIT;
    ```
 
-3. [관리자 로그인 화면](http://localhost:8080/admin/login)에서 로그인하면 대시보드로 갑니다.
+3. [관리자 로그인 화면](http://localhost:8080/admin/login)에서 로그인하면 대시보드로 갑니다. `/admin`으로 열어도 로그인 전이면 로그인 화면, 로그인했으면 대시보드로 갑니다(`JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`).
 
 참고:
 
@@ -973,7 +973,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 두 글자로 검색하면 "3글자 이상 입력하세요" | 기본 동작입니다. 두 글자 검색이 필요하면 `pg_bigm`을 설치하고 `search.bigram_enabled`를 켭니다(부록 C). 켰는데도 그러면 관리자 화면 시스템 상태의 "두 글자 검색" 줄을 봅니다. 색인이 없다고 나오면 부록 C 3의 색인 만들기를 실행합니다 |
 | `extension "pg_trgm" is not available` | contrib 패키지 설치(`postgresql-contrib`), PostgreSQL 13 이상인지, 계정이 DB 소유자인지 |
 | OTP 키 오류로 기동 실패 | `JAVABOARD_OTP_ENCRYPTION_KEY`가 `openssl rand -base64 32`로 만든 32바이트 Base64 값인지 |
-| 관리자 로그인 화면이 404 | `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin/login`으로 엽니다. 허용 IP를 넣었다면 지금 내 IP가 목록에 있는지, 프록시 뒤라면 `prod` 프로필인지 확인합니다(부록 B) |
+| 관리자 로그인 화면이 404 | `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`(또는 `/<값>/admin/login`)으로 엽니다. 값을 바꿨다면 앱을 다시 시작해야 반영됩니다. 허용 IP를 넣었다면 지금 내 IP가 목록에 있는지, 프록시 뒤라면 `prod` 프로필인지 확인합니다(부록 B) |
 | 관리자가 OTP로 들어가지 못함 | 서버 시계가 맞는지(NTP), 복구 코드, 다른 슈퍼 관리자의 "OTP 초기화", 최후에는 `JAVABOARD_OTP_DISABLED=true`로 재시작(부록 A) |
 | 시간대 오류로 기동 실패 | `JAVABOARD_STORAGE_TIME_ZONE`이 올바른 ID(예: `Asia/Seoul`)인지 |
 | 관리자 로그인이 안 됨 | `/admin/login`으로 들어갔는지, `users.status='ACTIVE'`, `admin_users.is_active=TRUE`, 해시를 그대로 넣었는지. 여러 번 틀리면 잠시 차단됩니다(기본 15분) |
@@ -1116,7 +1116,7 @@ timedatectl status
 
 1. 짐작하기 어려운 값을 만듭니다(영문·숫자·`-`·`_` 8~64자, `admin`·`api`는 안 됨). 예: `openssl rand -hex 12`.
 2. 서버 `.env`에 `JAVABOARD_ADMIN_PATH=<값>`을 넣고 재시작합니다.
-3. 이제 관리자 로그인은 `https://<도메인>/<값>/admin/login`, 관리자 API는 `/<값>/api/admin/...`입니다. 원래 `/admin`, `/api/admin` 주소는 없는 주소처럼 404를 돌려줍니다.
+3. 이제 관리자 주소는 `https://<도메인>/<값>/admin`입니다. 로그인 전이면 로그인 화면(`/<값>/admin/login`), 로그인했으면 대시보드(`/<값>/admin/dashboard`)로 갑니다. 관리자 API는 `/<값>/api/admin/...`입니다. 원래 `/admin`, `/api/admin` 주소는 없는 주소처럼 404를 돌려줍니다.
 
 - 관리자 화면의 링크·이동, 사이트 위쪽의 "관리자 포털" 링크는 자동으로 새 주소를 씁니다.
 - 새 주소는 관리자끼리만 알리고, 브라우저 즐겨찾기를 바꿉니다. 값이 새어 나갔다면 바꾸고 재시작하면 됩니다.

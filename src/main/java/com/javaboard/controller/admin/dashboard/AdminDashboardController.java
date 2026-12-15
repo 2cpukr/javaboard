@@ -42,6 +42,15 @@ public class AdminDashboardController {
         this.menuAccess = menuAccess;
     }
 
+    /**
+     * The admin area's own address ({@code /admin}, or {@code /<secret>/admin}) opens the dashboard; a visitor not
+     * signed in is sent to the admin sign-in page first, as on every admin page.
+     */
+    @GetMapping({"/admin", "/admin/"})
+    public String home() {
+        return "redirect:/admin/dashboard";
+    }
+
     @GetMapping(value = "/admin/dashboard", produces = MediaType.TEXT_HTML_VALUE)
     public String dashboard(Model model) {
         boolean settings = menuAccess.canRead("settings");

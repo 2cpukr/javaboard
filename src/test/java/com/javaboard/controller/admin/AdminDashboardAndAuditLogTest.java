@@ -382,6 +382,22 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
     }
 
     @Test
+    void theAdminAddressOpensTheSignInPageOrTheDashboard() throws Exception {
+        for (String path : List.of("/admin", "/admin/")) {
+            assertThat(send(htmlRequest(path)).headers().firstValue(HttpHeaders.LOCATION)).as(path)
+                    .hasValueSatisfying(value -> assertThat(value).endsWith("/admin/login"));
+        }
+        var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
+        try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
+            login(client, "test-admin");
+            var home = client.send(htmlRequest("/admin").build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(home.statusCode()).isEqualTo(302);
+            assertThat(home.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
+                    assertThat(value).endsWith("/admin/dashboard"));
+        }
+    }
+
+    @Test
     void dashboardRequiresAnActiveAdministrator() throws Exception {
         var anonymous = send(htmlRequest(DASHBOARD));
         assertThat(anonymous.statusCode()).isEqualTo(302);

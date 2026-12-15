@@ -96,6 +96,20 @@ class AdminSecretPathTest extends WebIntegrationTest {
     }
 
     @Test
+    void theSecretAdminAddressOpensTheSignInPageThenTheDashboard() throws Exception {
+        try (var browser = browser()) {
+            for (var path : new String[]{DOOR + "/admin", DOOR + "/admin/"}) {
+                assertThat(location(get(browser, path))).as(path).isEqualTo(DOOR + "/admin/login");
+            }
+            var fields = new LinkedHashMap<String, String>();
+            fields.put("username", USERNAME);
+            fields.put("password", PASSWORD);
+            submitForm(browser, DOOR + "/admin/login", DOOR + "/admin/login", fields);
+            assertThat(location(get(browser, DOOR + "/admin"))).isEqualTo(DOOR + "/admin/dashboard");
+        }
+    }
+
+    @Test
     void httpBasicIsRefusedWithoutAChallenge() throws Exception {
         HttpResponse<String> response = HttpClient.newHttpClient().send(
                 request(DOOR + "/api/admin/settings", USERNAME, PASSWORD).GET().build(), HttpResponse.BodyHandlers.ofString());
