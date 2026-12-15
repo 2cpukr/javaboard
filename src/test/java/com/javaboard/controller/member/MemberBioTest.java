@@ -3,8 +3,10 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.MemberBioLimit;
+import com.javaboard.service.member.MemberBioSwitch;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -16,7 +18,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Profile text: a member writes it on the member page with "프로필 공개"; only while public and not empty it is shown
+ * Profile text, used only while an administrator switches it on (member.bio_enabled, off by default): a member writes it on the member page with "프로필 공개"; only while public and not empty it is shown
  * under their posts and their name's menu offers "프로필 보기", whose popup reads it as JSON (empty, not an error, when
  * there is nothing to show). Its length is a site setting (default 200). Usernames start with "bio-".
  */
@@ -26,12 +28,27 @@ class MemberBioTest extends BoardWebTest {
     @Autowired
     private MemberBioLimit limit;
 
+    @Autowired
+    private MemberBioSwitch bioSwitch;
+
     private Board board;
 
     @BeforeAll
     void seed() {
         members(Map.of("bio-writer", "소개글쓴이", "bio-reader", "소개독자"));
         board = board(openGroup("bio_group", "소개 그룹"), "bio_board", "소개 게시판", true);
+        use(true);
+    }
+
+    @AfterAll
+    void switchOff() {
+        use(false);
+    }
+
+    private void use(boolean on) {
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
+                String.valueOf(on), MemberBioSwitch.KEY)).isEqualTo(1);
+        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
     }
 
     private String key() {
@@ -105,6 +122,25 @@ class MemberBioTest extends BoardWebTest {
             save("가".repeat(201), true);
         } finally {
             set(MemberBioLimit.DEFAULT);
+            save("", false);
+        }
+    }
+
+    @Test
+    void nothingIsUsedWhileAdministratorsHaveNotSwitchedProfilesOn() throws Exception {
+        save("꺼질 때 숨는 소개", true);
+        var writer = member("bio-writer");
+        long post = write(writer, board, "꺼진 소개 글", "본문");
+        var reader = member("bio-reader");
+        assertThat(page(reader, "/boards/bio_board/" + post)).contains("author-bio", "data-member-profile");
+        use(false);
+        try {
+            assertThat(page(reader, "/boards/bio_board/" + post)).doesNotContain("author-bio", "data-member-profile");
+            assertThat(page(writer, "/my/profile")).doesNotContain("id=\"bio\"", "/my/bio");
+            assertThat(submitForm(writer, "/my/profile", "/my/bio", Map.of("content", "새 소개")).statusCode()).isEqualTo(404);
+            assertThat(getJson(reader, "/members/" + key() + "/profile").statusCode()).isEqualTo(404);
+        } finally {
+            use(true);
             save("", false);
         }
     }

@@ -34,7 +34,8 @@ public class MemberDisplayNames {
      * A member as shown next to what they wrote; {@code level} is {@code null} once they are gone, {@code key} (their
      * public id) is {@code null} when there is no member to point at (gone, a visitor's name, an administrator without
      * a profile). {@code profile}: the member has a public, non-empty profile text ({@code MemberBioService}), read in
-     * the same query, so pages offer "프로필 보기" without reading anything more.
+     * the same query, so pages offer "프로필 보기" without reading anything more; always false while profiles are off
+     * ({@link MemberBioSwitch}).
      */
     public record Author(String name, Integer level, String key, boolean profile) {
 
@@ -63,8 +64,11 @@ public class MemberDisplayNames {
     private final UserProfileRepository profiles;
     private final MemberLevels levels;
     private final AdminUserRepository admins;
+    private final MemberBioSwitch bioSwitch;
 
-    public MemberDisplayNames(UserProfileRepository profiles, MemberLevels levels, AdminUserRepository admins) {
+    public MemberDisplayNames(UserProfileRepository profiles, MemberLevels levels, AdminUserRepository admins,
+                              MemberBioSwitch bioSwitch) {
+        this.bioSwitch = bioSwitch;
         this.admins = admins;
         this.profiles = profiles;
         this.levels = levels;
@@ -95,11 +99,12 @@ public class MemberDisplayNames {
             }
         });
         if (!ids.isEmpty()) {
+            boolean bios = bioSwitch.enabled();
             for (var row : profiles.findNicknames(ids)) {
                 boolean admin = ((Number) row[4]).longValue() > 0;
                 authors.put((Long) row[0], row[2] == MemberStatus.WITHDRAWN ? Author.NONE
                         : new Author((String) row[1], admin ? levels.highest() : (Integer) row[3], (String) row[5],
-                                Boolean.TRUE.equals(row[6])));
+                                bios && Boolean.TRUE.equals(row[6])));
             }
             var missing = ids.stream().filter(id -> !authors.containsKey(id)).toList();
             if (!missing.isEmpty()) {

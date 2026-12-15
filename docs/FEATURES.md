@@ -188,6 +188,7 @@
 - 앱 API: 글·목록·댓글 응답의 `authorKey`가 공개 ID입니다. 작성글 보기는 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`(그 게시판 글쓴이 검색, `field`·`q` 대신), 쪽지 보내기는 `GET /api/v1/messages/compose?toKey=<공개 ID>`(받는 사람 닉네임을 채움), 쪽지 차단 풀기는 `DELETE /api/v1/messages/blocks/{공개 ID}`. 없거나 탈퇴했거나 형식이 틀린 값(숫자 id, 아이디 포함)은 404(`MemberDisplayNames.nicknameByPublicId`). 앱 응답에 다른 회원의 아이디·숫자 id는 없습니다(`AppMemberKeyTest`).
 
 ### 회원 프로필 (Member bio)
+- 관리자 설정 `member.bio_enabled`(`MemberBioSwitch`, 기본 끔)를 켜고, 회원이 "프로필 공개"를 체크해야 보입니다. 꺼져 있으면 마이페이지 칸 없음, `POST /my/bio`·`GET /members/{id}/profile` 404, `Author.profile`은 늘 false(쿼리 결과를 무시, 추가 쿼리 없음), 저장된 프로필은 그대로 둠.
 - V60 `member_bios`(`user_id` PK·FK, `content` TEXT, `is_public`, 시각)와 `user_profiles.bio_shown`(공개이고 글자가 있을 때만 true). 쓰기는 `MemberBioService.save`만(`markBioShown`으로 함께 맞춤), 감사 `MEMBER_BIO_UPDATE`(내용은 기록 안 함). 회원 완전 삭제 때 `MemberAccountDataCleaner`가 지움, 탈퇴 회원은 이름이 "탈퇴한 회원"이 되어 보이지 않음.
 - 마이페이지 `POST /my/bio`(`BioForm`: 글자만, `@PlainText`·`@NoBannedWords`, 길이 `MemberBioLimit` 설정 `member.bio_max_length` 기본 200자 10~5,000, 빈 글 허용).
 - 쿼리: 글쓴이 이름 쿼리(`UserProfileRepository.findNicknames`)가 `bio_shown`도 함께 읽어 `MemberDisplayNames.Author.profile`이 됩니다. 프로필이 없거나 비공개면 추가 쿼리 0개. 글 보기는 글쓴이가 보여 줄 때만 내용 1번(`MemberBioService.under` → `ArticleView.authorBio`, 글 아래 `#author-bio`, 비어 있으면 안 보임). 댓글·글쓴이 이름은 `authorProfile`만(내용 안 읽음). 목록은 프로필 메뉴를 넣지 않음.

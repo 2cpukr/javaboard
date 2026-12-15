@@ -1,0 +1,23 @@
+관리자가 프로필 사용을 check 해야지, 프로필이 사용되거 해줘.
+관리자가 프로필의 사용을 키고, 사용자도 커야지 프로필이 보이게.
+
+사용자 결정:
+- 관리자 설정 "회원 프로필 사용"을 켜고, 회원이 "프로필 공개"를 켜야 보임. 기본은 꺼짐.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 사이트 설정 member.bio_enabled(그룹 회원, 기본 false, MemberBioSwitch). 꺼지면 마이페이지 프로필 칸이 없고, POST /my/bio와 GET /members/{공개 ID}/profile은 404, 글 아래·닉네임 메뉴에도 안 보임(MemberDisplayNames가 Author.profile을 false로; 추가 쿼리 없음). 저장된 프로필은 지우지 않음.
+- 켜져 있을 때는 지난 작업(2026-12-15-member-bio.txt)과 같이 회원의 "프로필 공개"가 켜져 있고 글자가 있어야 보임.
+
+변경 파일
+- service/member/MemberBioSwitch(새), MemberDisplayNames, MemberBioService, controller/member/MyPageController, templates/my/profile.html
+- 테스트 MemberBioTest(꺼짐 테스트 추가, 켜고 시작), BoardScreensBrowserTest, SiteSettingAdminControllerTest
+- docs/FEATURES.md, manual/members.md
+
+테스트(빌드 도구를 Java 21 + --enable-preview로 임시 변경해 돌림)
+- MemberBioTest 4, SiteSettingAdminControllerTest 23, MemberMenuTest 2, PageQueriesTest 4, AdminPageQueriesTest 1, MemberSelfServiceWebTest 14 PASS
+- BoardScreensBrowserTest 9 PASS
+
+남은 일
+- 앱 API의 프로필 주소는 아직 없음(API 스레드).
