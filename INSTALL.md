@@ -245,23 +245,18 @@ history -c && history -w
 
 > 실행 계정: **[관리자]**
 
-PostgreSQL 기본 설정은 아주 작은 서버에 맞춰져 있어, 메모리가 있어도 거의 쓰지 않습니다. 아래는 **DB 전용 메모리 4GB**(앱과 같은 서버면 서버 메모리에서 앱의 `-Xmx`를 뺀 몫) 기준 시작값입니다. 메모리가 다르면 괄호 안 비율로 바꿉니다.
+PostgreSQL 기본 설정은 아주 작은 서버에 맞춰져 있어, 메모리가 있어도 거의 쓰지 않습니다. 아래 두 단계로 바꿉니다. 먼저 메모리와 상관없는 공통 설정을 넣고, 서버 메모리에 맞는 추천 설정 하나(16GB 또는 32GB)를 넣은 뒤 재시작합니다. 추천값은 **앱(javaboard)과 PostgreSQL이 한 서버**에 있는 경우입니다.
+
+1) 공통 설정(SSD 디스크 기준):
 
 ```bash
+cd /tmp
 sudo -u postgres psql <<'SQL'
--- 메모리
-ALTER SYSTEM SET shared_buffers = '1GB';            -- DB 몫의 25%. 바꾸면 재시작 필요
-ALTER SYSTEM SET effective_cache_size = '3GB';      -- DB 몫의 75%(운영체제 캐시 포함, 계획 세울 때만 씀)
-ALTER SYSTEM SET work_mem = '16MB';                 -- 정렬·해시 하나마다. 연결 수 × 몇 개만큼 쓸 수 있어 크게 잡지 않음
-ALTER SYSTEM SET maintenance_work_mem = '256MB';    -- 색인 만들기, VACUUM
--- 연결: 앱 서버 수 × JAVABOARD_DB_POOL_SIZE(기본 10) + 관리·백업 여유
-ALTER SYSTEM SET max_connections = 50;              -- 바꾸면 재시작 필요
 -- SSD 디스크
 ALTER SYSTEM SET random_page_cost = 1.1;
 ALTER SYSTEM SET effective_io_concurrency = 200;
 -- 쓰기(WAL): 체크포인트를 고르게
 ALTER SYSTEM SET checkpoint_completion_target = 0.9;
-ALTER SYSTEM SET max_wal_size = '2GB';
 -- 자동 정리(autovacuum): 조회수·댓글 수처럼 자주 고치는 표가 커지기 전에 자주 정리
 ALTER SYSTEM SET autovacuum_vacuum_scale_factor = 0.05;    -- 기본 0.2(행의 20%가 바뀌어야 정리)
 ALTER SYSTEM SET autovacuum_analyze_scale_factor = 0.02;   -- 기본 0.1, 통계를 자주 새로
@@ -269,11 +264,45 @@ ALTER SYSTEM SET autovacuum_vacuum_cost_limit = 1000;      -- 기본 200(-1), �
 -- 느린 쿼리 기록: 1초 넘는 쿼리를 로그에
 ALTER SYSTEM SET log_min_duration_statement = '1s';
 SQL
+```
+
+2-A) 서버 메모리 **16GB** 추천(앱 `-Xmx4g`, 운영체제 여유 약 1GB, DB 몫 약 11GB):
+
+```bash
+sudo -u postgres psql <<'SQL'
+ALTER SYSTEM SET shared_buffers = '3GB';            -- DB 몫의 약 25%. 바꾸면 재시작 필요
+ALTER SYSTEM SET effective_cache_size = '8GB';      -- DB 몫의 약 75%(운영체제 캐시 포함, 계획 세울 때만 씀)
+ALTER SYSTEM SET work_mem = '32MB';                 -- 정렬·해시 하나마다. 연결 수 × 몇 개만큼 쓸 수 있어 크게 잡지 않음
+ALTER SYSTEM SET maintenance_work_mem = '512MB';    -- 색인 만들기, VACUUM
+ALTER SYSTEM SET max_wal_size = '4GB';
+ALTER SYSTEM SET max_connections = 50;              -- 앱 서버 수 × JAVABOARD_DB_POOL_SIZE(기본 10) + 관리·백업 여유. 바꾸면 재시작 필요
+SQL
 sudo systemctl restart postgresql
 ```
 
+2-B) 서버 메모리 **32GB** 추천(앱 `-Xmx6g`, 운영체제 여유 약 2GB, DB 몫 약 24GB):
+
+```bash
+sudo -u postgres psql <<'SQL'
+ALTER SYSTEM SET shared_buffers = '6GB';
+ALTER SYSTEM SET effective_cache_size = '18GB';
+ALTER SYSTEM SET work_mem = '32MB';
+ALTER SYSTEM SET maintenance_work_mem = '1GB';
+ALTER SYSTEM SET max_wal_size = '8GB';
+ALTER SYSTEM SET max_connections = 100;             -- 앱 서버를 늘리거나 JAVABOARD_DB_POOL_SIZE를 키울 여유
+SQL
+sudo systemctl restart postgresql
+```
+
+| 서버 메모리 | 앱 `-Xms`·`-Xmx`(8.3) | `shared_buffers` | `effective_cache_size` | `work_mem` | `maintenance_work_mem` | `max_wal_size` | `max_connections` |
+|---|---|---|---|---|---|---|---|
+| 16GB | 4g | 3GB | 8GB | 32MB | 512MB | 4GB | 50 |
+| 32GB | 6g | 6GB | 18GB | 32MB | 1GB | 8GB | 100 |
+
+- 앱의 메모리는 8.3 서비스 파일의 `-Xms`·`-Xmx`를 표의 값으로 바꿉니다(예: 16GB면 `-Xms4g -Xmx4g`).
+- DB만 있는 서버(앱이 다른 서버)면 `shared_buffers`는 서버 메모리의 25%, `effective_cache_size`는 75%로 둡니다(16GB: 4GB·12GB, 32GB: 8GB·24GB).
+- 메모리가 이보다 작으면 같은 비율로 줄입니다. 예: 서버 4GB(앱 `-Xmx1g`, DB 몫 약 2.5GB)는 `shared_buffers` 640MB·`effective_cache_size` 1.8GB·`work_mem` 16MB·`maintenance_work_mem` 256MB·`max_wal_size` 2GB. `work_mem`은 메모리를 늘려도 32MB 정도까지만 올립니다.
 - 확인: `sudo -u postgres psql -c "SHOW shared_buffers;"`. 바꾼 값은 `postgresql.auto.conf`에 남고, 되돌리려면 `ALTER SYSTEM RESET <이름>;` 뒤 다시 읽거나 재시작합니다.
-- 메모리가 2GB면 `shared_buffers` 512MB·`effective_cache_size` 1.5GB, 8GB면 2GB·6GB처럼 비율대로 바꿉니다. `work_mem`은 메모리를 늘려도 32MB 정도까지만 올립니다.
 - HDD면 `random_page_cost`·`effective_io_concurrency`는 기본값(4, 1)으로 둡니다.
 - 클라우드 DB(AWS RDS 등)는 `ALTER SYSTEM` 대신 파라미터 그룹에서 같은 이름으로 바꿉니다.
 - 이 값은 출발점입니다. 실제 부하에서 [scripts/loadtest](scripts/loadtest/README.md)와 느린 쿼리 로그를 보며 고칩니다. 로그는 `journalctl -u postgresql` 또는 `/var/log/postgresql/`에 있습니다.
@@ -535,7 +564,7 @@ Restart=on-failure
 WantedBy=multi-user.target
 ```
 
-- `-Xmx`는 앱이 쓸 최대 메모리입니다. 서버 메모리의 절반 정도에서 시작하고, PostgreSQL이 같은 서버에 있으면 그 몫을 남깁니다.
+- `-Xmx`는 앱이 쓸 최대 메모리입니다. PostgreSQL이 같은 서버에 있으면 3.2 표의 값(서버 16GB는 `4g`, 32GB는 `6g`)으로 두고 나머지는 DB에 남깁니다. 앱만 있는 서버면 서버 메모리의 절반 정도에서 시작합니다.
 - `-Xms`를 `-Xmx`와 같게 두면 처음부터 그 메모리를 잡아 두어, 쓰는 중에 메모리를 늘리고 줄이는 일이 없습니다.
 - `-XX:+UseCompactObjectHeaders`(Java 25)는 객체마다 붙는 머리 정보를 줄여 같은 일에 메모리를 덜 쓰고(보통 10~20%) 가비지 정리도 덜 합니다. 문제가 생기면 이 옵션만 빼면 됩니다.
 - `-XX:+ExitOnOutOfMemoryError`는 메모리가 모자라면 앱을 바로 끝내, 반쯤 멈춘 채로 남지 않고 `Restart=on-failure`로 다시 켜지게 합니다.
