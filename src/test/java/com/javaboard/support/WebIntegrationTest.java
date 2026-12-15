@@ -115,14 +115,85 @@ public abstract class WebIntegrationTest {
                 .timeout(Duration.ofSeconds(10));
     }
 
-    /** A JSON request signed in with HTTP Basic, or anonymous when {@code username} is null. */
+    /**
+     * A JSON request signed in as {@code username}, or anonymous when it is null. The admin area and the API take no
+     * password on the request (the admin screens use their sign-in session), so there the account signs in on its
+     * sign-in form first and the request carries that session ({@link #sessionCookie}); a wrong password leaves it
+     * anonymous. Site pages still take HTTP Basic.
+     */
     protected HttpRequest.Builder request(String path, String username, String password) {
         var request = request(path);
         if (username != null) {
-            var token = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
-            request.header(HttpHeaders.AUTHORIZATION, "Basic " + token);
+            if (signsInWithSession(path)) {
+                sessionCookie(path, username, password).ifPresent(cookie -> request.header(HttpHeaders.COOKIE, cookie));
+            } else {
+                var token = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+                request.header(HttpHeaders.AUTHORIZATION, "Basic " + token);
+            }
         }
         return request;
+    }
+
+    private static boolean signsInWithSession(String path) {
+        return path.startsWith("/api/") || adminPrefix(path) != null;
+    }
+
+    /** What stands before {@code /admin} or {@code /api/admin} (a secret path, or empty), or null for other paths. */
+    private static String adminPrefix(String path) {
+        for (var area : new String[]{"/api/admin/", "/admin/", "/admin"}) {
+            var at = path.indexOf(area);
+            if (at >= 0 && (area.endsWith("/") || path.length() == at + area.length()
+                    || "/?#".indexOf(path.charAt(at + area.length())) >= 0)) {
+                return path.substring(0, at);
+            }
+        }
+        return null;
+    }
+
+    private final Map<String, java.util.Optional<String>> sessions = new java.util.HashMap<>();
+
+    @AfterEach
+    void forgetSessions() {
+        sessions.clear();
+    }
+
+    /**
+     * {@code SESSION=...} of the account signed in on the admin sign-in form, then the members' form (admin paths;
+     * a member's session there is refused with 403 as before), or the other way round (other API paths); empty when it does not sign in. Kept for the rest of the test.
+     */
+    private java.util.Optional<String> sessionCookie(String path, String username, String password) {
+        var prefix = adminPrefix(path);
+        var forms = prefix != null ? java.util.List.of(prefix + ADMIN_LOGIN, MEMBER_LOGIN)
+                : java.util.List.of(MEMBER_LOGIN, ADMIN_LOGIN);
+        return sessions.computeIfAbsent(String.join("\n", forms) + "\n" + username + "\n" + password, key -> {
+            for (var form : forms) {
+                try (var client = browser()) {
+                    var page = get(client, form);
+                    var csrf = FORM_CSRF.matcher(page.body());
+                    if (page.statusCode() != 200 || !csrf.find()) {
+                        continue;
+                    }
+                    var fields = new LinkedHashMap<String, Object>();
+                    fields.put("username", username);
+                    fields.put("password", password);
+                    fields.put("_csrf", csrf.group(1));
+                    var answer = postForm(client, form, fields);
+                    var target = answer.headers().firstValue(HttpHeaders.LOCATION).orElse("");
+                    if (answer.statusCode() == 302 && !target.contains(form)) {
+                        var cookies = (CookieManager) client.cookieHandler().orElseThrow();
+                        return cookies.getCookieStore().getCookies().stream()
+                                .filter(cookie -> cookie.getName().equals("SESSION"))
+                                .map(cookie -> "SESSION=" + cookie.getValue()).findFirst();
+                    }
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(e);
+                }
+            }
+            return java.util.Optional.empty();
+        });
     }
 
     /** A request for a page. */
@@ -130,7 +201,7 @@ public abstract class WebIntegrationTest {
         return request(path).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE);
     }
 
-    /** A JSON request with a body, signed in with HTTP Basic and sent with a CSRF token. */
+    /** A JSON request with a body, signed in as {@code username} ({@link #request(String, String, String)}) and sent with a CSRF token. */
     protected HttpResponse<String> sendJson(String method, String path, String username, String password, String body)
             throws IOException, InterruptedException {
         var request = request(path, username, password).header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -172,10 +243,10 @@ public abstract class WebIntegrationTest {
         }
     }
 
-    /** Adds a CSRF token (cookie and header) obtained by the given Basic user, for a request sent without cookies. */
+    /** Adds a CSRF token (cookie and header) for a request sent without other cookies than its sign-in session. */
     protected HttpRequest.Builder withCsrf(HttpRequest.Builder request, String username, String password)
             throws IOException, InterruptedException {
-        var cookie = send(request("/v3/api-docs", username, password)).headers().allValues(HttpHeaders.SET_COOKIE).stream()
+        var cookie = send(htmlRequest(MEMBER_LOGIN)).headers().allValues(HttpHeaders.SET_COOKIE).stream()
                 .flatMap(value -> HttpCookie.parse(value).stream())
                 .filter(candidate -> candidate.getName().equals("XSRF-TOKEN"))
                 .findFirst().orElseThrow();
@@ -183,7 +254,7 @@ public abstract class WebIntegrationTest {
                 .header("X-XSRF-TOKEN", cookie.getValue());
     }
 
-    /** Posts one file as multipart field {@code file} (as the admin upload dialogs do), with Basic auth and CSRF. */
+    /** Posts one file as multipart field {@code file} (as the admin upload dialogs do), signed in and with CSRF. */
     protected HttpResponse<String> uploadFile(String path, String username, String password, String filename,
                                               String contentType, byte[] content) throws IOException, InterruptedException {
         String boundary = "----upload" + UUID.randomUUID();

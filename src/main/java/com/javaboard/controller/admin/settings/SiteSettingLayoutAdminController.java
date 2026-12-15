@@ -6,7 +6,6 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.settings.SiteSettingLayoutService;
 import com.javaboard.service.settings.SiteSettingService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,8 +32,7 @@ public class SiteSettingLayoutAdminController extends GroupedLayoutApi {
 
     @DeleteMapping("/{key}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "관리자가 추가한 설정 삭제", description = "시스템 설정은 삭제할 수 없습니다(400).",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "관리자가 추가한 설정 삭제", description = "시스템 설정은 삭제할 수 없습니다(400).")
     public void delete(@PathVariable String key) {
         settings.delete(key);
     }

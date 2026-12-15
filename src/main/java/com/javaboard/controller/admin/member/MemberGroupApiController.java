@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -41,8 +40,7 @@ public class MemberGroupApiController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "회원그룹 등록", description = "코드는 등록 후 바꿀 수 없습니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "회원그룹 등록", description = "코드는 등록 후 바꿀 수 없습니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "201", description = "등록 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "필드 검증 실패",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -54,8 +52,7 @@ public class MemberGroupApiController {
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원그룹 수정",
-            description = "이름·설명·활성 여부를 바꿉니다. 비활성 그룹은 새로 부여할 수 없고, 이미 가진 회원은 그대로 유지합니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+            description = "이름·설명·활성 여부를 바꿉니다. 비활성 그룹은 새로 부여할 수 없고, 이미 가진 회원은 그대로 유지합니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "404", description = "회원그룹 없음",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -67,8 +64,7 @@ public class MemberGroupApiController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "회원그룹 삭제", description = "소속 회원이 없는 그룹만 삭제할 수 있습니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "회원그룹 삭제", description = "소속 회원이 없는 그룹만 삭제할 수 있습니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공")
     @ApiResponse(responseCode = "404", description = "회원그룹 없음",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))

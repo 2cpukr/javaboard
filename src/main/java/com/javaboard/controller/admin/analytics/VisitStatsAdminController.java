@@ -8,7 +8,6 @@ import com.javaboard.service.analytics.DailyVisitors;
 import com.javaboard.service.settings.SiteSettingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -36,8 +35,7 @@ public class VisitStatsAdminController {
     @PutMapping(value = "/sidebar", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "사이드바 방문자 수 표시 설정",
             description = "공개 화면 사이드바에 오늘·이번 달 방문자 수를 보여 줄지 정합니다(사이트 설정 visit.show_in_sidebar). "
-                    + "쓰기 요청에는 CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "쓰기 요청에는 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "저장 성공", useReturnTypeSchema = true)
     public Map<String, Boolean> sidebar(@Valid @RequestBody VisitSidebarRequest request) {
         settings.updateSetting(new SiteSettingUpdateRequest(DailyVisitors.SIDEBAR_KEY, String.valueOf(request.show()),

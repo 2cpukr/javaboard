@@ -325,7 +325,6 @@ JAVABOARD_OTP_ENCRYPTION_KEY=여기에_만든_값
 | 코드 | 앞뒤 30초 오차 허용, 같은 코드는 한 번만 |
 | 틀린 코드 | 비밀번호 실패와 같이 세어 로그인 차단 한도(`login.*`) 적용, 5번 틀리면 비밀번호부터 다시 |
 | 대기 시간 | 비밀번호 다음 5분 안에 코드 입력, 그 전에는 관리자 화면이 열리지 않음 |
-| HTTP Basic | OTP를 쓰는 관리자는 Basic 인증으로 API를 부를 수 없음 |
 | 휴대폰 분실 | 복구 코드로 로그인, 또는 슈퍼 관리자가 **관리자 관리**에서 **OTP 초기화** |
 | 비상 | `.env`에 `JAVABOARD_OTP_DISABLED=true` 후 재시작하면 OTP 확인을 건너뜀(해결 뒤 지우고 재시작) |
 | 기록 | 등록·해제·초기화는 관리자 감사 로그, OTP 로그인 성공·틀린 코드는 보안 로그 |
@@ -343,12 +342,8 @@ JAVABOARD_OTP_ENCRYPTION_KEY=여기에_만든_값
 
 ## API
 
-개발 서버(`./gradlew bootRun`)에서 [Swagger UI](http://localhost:8080/swagger-ui.html)로 관리자 API 문서를 봅니다. OpenAPI JSON은 `/v3/api-docs`입니다. 운영 프로필(`SPRING_PROFILES_ACTIVE=prod`)에서는 Swagger UI와 API 문서가 꺼집니다.
+관리자용 API는 따로 공개하지 않습니다. 관리자 화면이 안에서 쓰는 요청(`/api/admin/**`)은 관리자 로그인 화면(+OTP)으로 들어온 세션과 CSRF 토큰으로만 받고, 요청마다 아이디·비밀번호를 보내는 방식(HTTP Basic)이나 API 문서(Swagger)는 없습니다. 관리자 메뉴 권한도 화면과 똑같이 확인합니다.
 
-- 관리자 API(`/api/admin/**`)는 관리자 화면과 같은 권한(메뉴 권한)을 확인합니다. 활성 일반 회원이나 비활성 관리자는 `403`입니다
-- 인증: 브라우저 세션, 또는 HTTP Basic(`users.username`과 비밀번호). **OTP를 쓰는 관리자는 HTTP Basic을 쓸 수 없습니다**(OTP 단계가 없기 때문)
-- 저장 요청(POST·PUT·DELETE)은 CSRF 토큰이 필요합니다: GET 응답의 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보냅니다. Swagger UI는 자동으로 보냅니다
-- 예: `GET /api/admin/settings`(사이트 설정 목록), `PUT /api/admin/settings`(설정 하나 수정·등록: `settingKey`, `settingValue`, `valueType` = `STRING`·`BOOLEAN`·`NUMBER`·`JSON`, 선택 `description`; 키는 소문자로 정규화, 값 최대 10,000자)
 - 성공한 관리자 변경은 같은 트랜잭션에서 관리자 감사 로그에 남습니다(설정 값 자체는 남기지 않음). 인증·인가 실패(로그인 실패, 권한 부족, CSRF 거부)는 별도 트랜잭션으로 보안 로그에 남고, 계정명·자격 증명·요청 본문·쿼리 문자열은 남기지 않습니다
 
 ### 회원 앱 API (`/api/v1`)

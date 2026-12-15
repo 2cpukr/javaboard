@@ -1,6 +1,5 @@
 package com.javaboard.config;
 
-import com.javaboard.security.admin.AdminAccess;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -165,7 +164,7 @@ public class SecurityConfig {
                                               ProblemAccessDeniedHandler deniedHandler,
                                               DatabaseAdminAuthorizationManager adminAuthorization,
                                               SecurityFailureAuditor auditor, SessionAccountGuard sessionAccountGuard,
-                                              UnknownAddresses unknownAddresses, AdminAccess adminAccess)
+                                              UnknownAddresses unknownAddresses)
             throws Exception {
         var auditedEntryPoint = auditor.entryPoint(entryPoint);
         return http
@@ -181,9 +180,9 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(auditedEntryPoint)
                         .accessDeniedHandler(auditor.accessDenied(deniedHandler)))
-                // HTTP Basic sends the password with every request and has no OTP step: only when the server allows it.
-                .httpBasic(adminAccess.httpBasic() ? basic -> basic.authenticationEntryPoint(auditedEntryPoint)
-                        : AbstractHttpConfigurer::disable)
+                // The admin API serves the admin screens only: their sign-in session and CSRF token, never a password
+                // sent with each request (HTTP Basic has no OTP step).
+                .httpBasic(AbstractHttpConfigurer::disable)
                 .build();
     }
 
@@ -196,16 +195,15 @@ public class SecurityConfig {
     SecurityFilterChain adminSecurityFilterChain(HttpSecurity http, DatabaseAdminAuthorizationManager adminAuthorization,
                                                  SecurityFailureAuditor auditor, SessionAccountGuard sessionAccountGuard,
                                                  SignInForms signInForms, TurnstileGate turnstile,
-                                                 UnknownAddresses unknownAddresses, AdminAccess adminAccess)
+                                                 UnknownAddresses unknownAddresses)
             throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         // Served from src/main/resources/static, also under their content-hashed names (admin-<md5>.css).
         RequestMatcher adminAssets = paths.matcher(HttpMethod.GET, "/admin/*-ui/**");
         // The admin stylesheet holds no data; the sign-in page needs it before anyone is signed in.
         RequestMatcher adminStyles = paths.matcher(HttpMethod.GET, "/admin/common-ui/admin*.css");
-        // Requests that are not pages get 401; with HTTP Basic allowed, a Basic challenge.
-        var auditedBasic = auditor.entryPoint(adminAccess.httpBasic() ? basicEntryPoint()
-                : new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
+        // Requests that are not pages get 401.
+        var auditedUnauthorized = auditor.entryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
         return http
                 .securityMatcher("/admin/**")
                 .addFilterAfter(sessionAccountGuard.filter(), SecurityContextHolderFilter.class)
@@ -226,15 +224,15 @@ public class SecurityConfig {
                 .headers(pageHeaders(request -> false, adminAssets))
                 .exceptionHandling(exceptions -> exceptions
                         .defaultAuthenticationEntryPointFor(signInForms.loginPage(AccountKind.ADMINISTRATOR), htmlRequests())
-                        .defaultAuthenticationEntryPointFor(auditedBasic, AnyRequestMatcher.INSTANCE)
+                        .defaultAuthenticationEntryPointFor(auditedUnauthorized, AnyRequestMatcher.INSTANCE)
                         .accessDeniedHandler(auditor.accessDenied(new AccessDeniedHandlerImpl())))
                 // Cloudflare Turnstile on the admin sign-in form, when administrators chose it.
                 .addFilterBefore(turnstile.loginFilter(TurnstilePlace.ADMIN_LOGIN, AccountKind.ADMINISTRATOR.loginPage()),
                         UsernamePasswordAuthenticationFilter.class)
                 .formLogin(signInForms.form(AccountKind.ADMINISTRATOR))
                 .logout(signInForms.logout(AccountKind.ADMINISTRATOR))
-                .httpBasic(adminAccess.httpBasic() ? spec -> spec.authenticationEntryPoint(auditedBasic)
-                        : AbstractHttpConfigurer::disable)
+                // Administrators sign in on the form only (with OTP), never with a password on each request.
+                .httpBasic(AbstractHttpConfigurer::disable)
                 .build();
     }
 
@@ -263,8 +261,6 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.POST, "/popups/*/hidden"));
         RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*"),
                 paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
-        RequestMatcher swaggerUi = new OrRequestMatcher(paths.matcher("/swagger-ui.html"), paths.matcher("/swagger-ui/**"),
-                paths.matcher("/v3/api-docs"), paths.matcher("/v3/api-docs/**"), paths.matcher("/v3/api-docs.yaml"));
         // Writing on boards (form pages and every board POST) is for signed-in accounts, administrators included;
         // reading is open and decided per board by the member ACL (BoardAccess).
         RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write"),
@@ -303,7 +299,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/robots.txt").permitAll()
                         // The Cloudflare Turnstile check (TurnstileGate), before anything else.
                         .requestMatchers(TurnstileGate.CHALLENGE).permitAll()
-                        .requestMatchers(swaggerUi).permitAll()
                         // Members only: administrators manage their account in the admin area.
                         // One's own points: administrator accounts earn and spend them like members.
                         .requestMatchers(HttpMethod.GET, "/my/points").authenticated()
@@ -315,8 +310,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/boards/**").permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa().ignoringRequestMatchers(popupReports))
-                // Swagger UI (off in production) keeps the browser defaults.
-                .headers(pageHeaders(swaggerUi, new OrRequestMatcher(siteAssets, bannerImages)))
+                .headers(pageHeaders(request -> false, new OrRequestMatcher(siteAssets, bannerImages)))
                 .exceptionHandling(exceptions -> exceptions
                         .defaultAuthenticationEntryPointFor(signInForms.loginPage(AccountKind.MEMBER),
                                 new AndRequestMatcher(signInFirst, htmlRequests()))

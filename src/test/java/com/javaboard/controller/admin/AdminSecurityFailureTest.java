@@ -61,16 +61,22 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
 
     @Test
     void nonActiveUserCannotAuthenticateEvenWithAnActiveAdminRecord() throws Exception {
+        try (var client = browser()) {
+            assertThat(adminLoginRedirect(client, "test-disabled-user", "test-password")).startsWith(ADMIN_LOGIN + "?error");
+        }
+        assertSecurityAudit("LOGIN_FAILURE", ADMIN_LOGIN, "ACCOUNT_DISABLED");
         assertProblem(get(PATH, "test-disabled-user"), 401, "인증이 필요합니다.");
-        assertSecurityAudit("LOGIN_FAILURE", PATH, "ACCOUNT_DISABLED");
     }
 
     @Test
-    void wrongPasswordForKnownDatabaseAdminIsRejected() throws Exception {
-        String token = Base64.getEncoder().encodeToString("test-admin:wrong-password".getBytes(StandardCharsets.UTF_8));
-        var request = request(PATH, null).header(HttpHeaders.AUTHORIZATION, "Basic " + token);
-        assertProblem(send(request), 401, "인증이 필요합니다.");
-        assertSecurityAudit("LOGIN_FAILURE", PATH, "BAD_CREDENTIALS");
+    void theAdminApiTakesNoPasswordOnTheRequest() throws Exception {
+        // HTTP Basic has no OTP step: even an administrator's right password on the request is not a sign-in.
+        String token = Base64.getEncoder().encodeToString(("test-admin:test-password").getBytes(StandardCharsets.UTF_8));
+        for (var path : new String[]{PATH, "/admin/dashboard"}) {
+            var response = send(request(path, null).header(HttpHeaders.AUTHORIZATION, "Basic " + token));
+            assertThat(response.statusCode()).as(path).isIn(401, 302);
+            assertThat(response.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).as(path).isEmpty();
+        }
     }
 
     @Test
@@ -150,17 +156,16 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
         var response = send(request(PATH, null).setHeader("Accept", MediaType.TEXT_HTML_VALUE));
         var problem = assertProblem(response, 401, "인증이 필요합니다.");
         assertThat(problem.read("$.title", String.class)).isEqualTo("Unauthorized");
-        assertThat(response.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).contains("Basic realm=\"Realm\"");
+        assertThat(response.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).as("no password box").isEmpty();
     }
 
     @Test
-    void invalidBasicCredentialsReturnUnauthorizedProblem() throws Exception {
+    void unknownAccountsStayAnonymous() throws Exception {
         var response = get(PATH, "unknown-user");
 
         assertProblem(response, 401, "인증이 필요합니다.");
-        assertThat(response.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).contains("Basic realm=\"Realm\"");
+        assertThat(response.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
         assertThat(response.body()).doesNotContain("unknown-user");
-        assertSecurityAudit("LOGIN_FAILURE", PATH, "BAD_CREDENTIALS");
     }
 
     @Test

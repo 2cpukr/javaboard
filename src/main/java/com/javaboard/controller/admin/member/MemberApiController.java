@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -49,8 +48,7 @@ public class MemberApiController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "회원 수동 등록",
             description = "관리자가 회원을 등록합니다. 회원가입과 같은 규칙(형식, 아이디·이메일·닉네임 중복, 닉네임 금지어)으로 검사합니다. groupCodes로 활성 회원그룹을 여러 개 지정할 수 있고, 비우면 그룹 없이 등록합니다. "
-                    + "비밀번호는 BCrypt로 저장됩니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "비밀번호는 BCrypt로 저장됩니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "201", description = "등록 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "필드 검증 실패 또는 사용할 수 없는 회원그룹",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -65,8 +63,7 @@ public class MemberApiController {
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원 정보 수정",
             description = "닉네임·이메일과, 보냈을 때 비밀번호를 바꿉니다. 아이디는 바꿀 수 없습니다. 회원가입과 같은 규칙(형식, 중복, 닉네임 금지어)으로 검사합니다. "
-                    + "CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "필드 검증 실패 또는 금지어가 들어간 닉네임",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -80,8 +77,7 @@ public class MemberApiController {
 
     @PatchMapping(value = "/{id}/groups", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원그룹 변경",
-            description = "보낸 활성 그룹 목록으로 회원의 그룹을 교체합니다(추가·삭제). 빈 목록이면 활성 그룹을 모두 뺍니다. 비활성 그룹 소속은 유지됩니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+            description = "보낸 활성 그룹 목록으로 회원의 그룹을 교체합니다(추가·삭제). 빈 목록이면 활성 그룹을 모두 뺍니다. 비활성 그룹 소속은 유지됩니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "사용할 수 없는 회원그룹(없거나 비활성)",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -95,8 +91,7 @@ public class MemberApiController {
 
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원 상태 변경",
-            description = "회원 상태를 ACTIVE 또는 BLOCKED로 바꿉니다. 차단된 회원은 로그인할 수 없습니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+            description = "회원 상태를 ACTIVE 또는 BLOCKED로 바꿉니다. 차단된 회원은 로그인할 수 없습니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "지원하지 않는 상태",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -112,8 +107,7 @@ public class MemberApiController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "회원 삭제(탈퇴 처리)",
             description = "회원을 탈퇴 상태(WITHDRAWN)로 바꿉니다. 로그인할 수 없고 회원 목록에서 빠지며, 데이터는 남아 같은 아이디·이메일·닉네임으로 다시 가입할 수 없습니다. "
-                    + "완전 삭제는 탈퇴 회원 API(DELETE /api/admin/withdrawn-members/{id})로 합니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "완전 삭제는 탈퇴 회원 API(DELETE /api/admin/withdrawn-members/{id})로 합니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "204", description = "탈퇴 처리 성공")
     @ApiResponse(responseCode = "403", description = "관리자 권한 또는 유효한 CSRF 토큰 필요",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))

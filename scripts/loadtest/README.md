@@ -5,7 +5,7 @@
 
 | 파일 | 하는 일 |
 |------|---------|
-| `setup.sh` | 관리자 API로 테스트 게시판(`lt_free`, `lt_qna`, `lt_tips`, 그룹 `loadtest`)을 만들고 `seed.sql`을 부름 |
+| `setup.sh` | 관리자 로그인 뒤 관리자 화면과 같은 요청으로 테스트 게시판(`lt_free`, `lt_qna`, `lt_tips`, 그룹 `loadtest`)을 만들고 `seed.sql`을 부름 |
 | `seed.sql` | 테스트 회원(`lt_user_1`…), 게시판마다 글, 글마다 댓글을 넣고 `ANALYZE` |
 | `javaboard.js` | k6 시나리오: 비회원 읽기, 검색, 회원 쓰기를 단계적으로 늘림 |
 
@@ -20,7 +20,7 @@
 
 ## 2. 데이터 넣기
 
-`setup.sh`는 관리자 API를 HTTP Basic으로 부르므로, **이 단계 동안만** 서버를 `JAVABOARD_ADMIN_HTTP_BASIC=true`로 띄웁니다(끝나면 끄고 다시 띄움).
+`setup.sh`는 관리자 로그인 화면으로 로그인한 뒤 관리자 화면과 같은 방법(세션과 CSRF 토큰)으로 게시판을 만듭니다. 그래서 OTP를 쓰지 않는 슈퍼 관리자 계정이 필요합니다. 비밀 경로(`JAVABOARD_ADMIN_PATH`)를 넣었다면 `ADMIN_PATH`에 같은 값을 줍니다.
 테스트 회원 비밀번호는 아무 값이나 정하고 그 BCrypt 해시를 넘깁니다. 비밀번호는 기록에 남지 않게 `read -s`로 넣으세요.
 
 ```bash

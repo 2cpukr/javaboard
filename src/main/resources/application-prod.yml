@@ -9,9 +9,3 @@ server:
       cookie:
         secure: true
 
-# API documentation stays off in production; it maps the whole admin API for anyone.
-springdoc:
-  api-docs:
-    enabled: false
-  swagger-ui:
-    enabled: false

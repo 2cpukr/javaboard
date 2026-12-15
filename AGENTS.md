@@ -44,7 +44,7 @@
   - 관리자 변경과 회원 자기 작업·글·댓글은 업무 변경과 **같은 트랜잭션**(`MANDATORY`)에 기록해 함께 롤백되게 합니다.
   - 인증·인가 실패와 로그인 성공은 **별도 트랜잭션**(`REQUIRES_NEW`)에 기록하고, 기록 실패가 로그인을 막지 않게 합니다.
   - 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
-- 운영은 `SPRING_PROFILES_ACTIVE=prod`(`application-prod.yml`: Secure 쿠키, 내부 프록시의 forwarded 헤더, Swagger 꺼짐)입니다.
+- 운영은 `SPRING_PROFILES_ACTIVE=prod`(`application-prod.yml`: Secure 쿠키, 내부 프록시의 forwarded 헤더)입니다.
 
 ## 5. 명령과 테스트
 - 실행: `./gradlew bootRun`(PostgreSQL과 `.env` 필요). `./gradlew bootRunFakeSns`는 가짜 네이버·카카오·구글·애플(127.0.0.1:8089)로 실제 키 없이 SNS 로그인을 시험합니다(개발 전용, 운영 프로필이면 거부, jar에 들어가지 않음).

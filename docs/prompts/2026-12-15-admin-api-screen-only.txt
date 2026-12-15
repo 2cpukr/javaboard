@@ -1,0 +1,33 @@
+그리고 관리자도 로그인 api가 있어?
+여기에서 /<값>/api/admin 이 있다는 것은, 관리자 api가 있다는거 아냐? 관리자 화면 api는 보안상 나쁜거쟎아. 매뉴얼 수정하고, 관련 내용이 있으면 삭제해줘
+(답: 관리자 로그인 API는 없음. /api/admin은 관리자 화면 44개가 안에서 쓰는 요청(약 100개)이라 지우면 화면이 깨짐. 선택 카드 "관리자 API(/api/admin)를 어떻게 정리할까요?" → 사용자 선택 "화면 전용으로만 남기기": 화면 로그인 세션+CSRF로만 쓰고, HTTP Basic 옵션과 Swagger 문서를 없애고, 문서에서 관리자 API 안내를 지움.)
+
+사용자 결정:
+- 관리자 API는 공개하지 않음. /api/admin은 관리자 화면 전용(로그인 화면+OTP 세션, CSRF)으로만 남김.
+- HTTP Basic 옵션(JAVABOARD_ADMIN_HTTP_BASIC)과 Swagger·API 문서는 없앰.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 보안 체인: /admin/**와 /api/** 체인에서 HTTP Basic을 늘 끔(설정 없음). 401에 WWW-Authenticate도 보내지 않음(ProblemAuthenticationEntryPoint, 관리자 체인은 HttpStatusEntryPoint). AdminAccess에서 httpBasic 제거, application.yml의 http-basic·JAVABOARD_ADMIN_HTTP_BASIC 제거.
+- Swagger: springdoc 의존성을 빼고 설명용 swagger-annotations-jakarta만 남김. SwaggerConfig 삭제, springdoc 설정(기본·prod) 삭제, SecurityConfig의 Swagger 허용·CSP 예외 삭제, UserAgentFilter 예외 목록에서 Swagger 삭제, 컨트롤러의 basicAuth 보안 요구 애너테이션 삭제.
+- 사이트 화면(회원) 체인의 HTTP Basic은 그대로 둠(관리자 영역 아님, OTP 계정은 원래 거부).
+- 부하 테스트 scripts/loadtest/setup.sh: Basic 대신 관리자 로그인 화면으로 로그인(비밀번호는 표준 입력으로), 세션과 CSRF로 게시판 생성, 비밀 경로는 ADMIN_PATH.
+- 테스트: WebIntegrationTest.request(path, 아이디, 비밀번호)가 /admin·/api 경로에서는 로그인 폼(관리자 → 회원 순)으로 세션을 얻어 붙임(테스트 동안 기억). 테스트 설정의 http-basic 제거. Basic을 전제로 한 테스트를 바꿈: 관리자 API에 맞는 비밀번호를 Basic으로 보내도 401·암호 창 없음, 비활성 계정은 로그인 화면에서 ACCOUNT_DISABLED, API 문서·Swagger 404, 로그인 기억(Basic)은 사이트 화면 /my/points로 확인, OpenAPI 문서 테스트·SwaggerConfigTest 삭제.
+- 문서: README "API" 절(관리자 API 공개 안 함), OTP 표의 HTTP Basic 줄 삭제, INSTALL 환경변수 표·OTP 절·부록 B("관리자 API는 공개하지 않음")·시험 서버 주의·9.3 점검표, FAQ, manual/start.md, .env.bak, AGENTS.md(prod 설명), docs/FEATURES·COMMON_CODE·ARCHITECTURE, loadtest README.
+
+변경 파일
+- build.gradle, src/main/resources/application.yml, application-prod.yml
+- config/SecurityConfig, config/SwaggerConfig(삭제), security/admin/AdminAccess, security/ProblemAuthenticationEntryPoint, security/UserAgentFilter
+- controller/admin의 API 컨트롤러 12개(basicAuth 애너테이션만)
+- 테스트: support/WebIntegrationTest, src/test/resources/config/application.yml, AdminAccessTest, AdminSecretPathTest, AdminSecurityFailureTest, AdminPageConventionTest, SiteSettingAdminControllerTest, LoginThrottleTest, ProdProfileTest, MemberManagementTest, SwaggerConfigTest(삭제)
+- scripts/loadtest/setup.sh, scripts/loadtest/README.md
+- README.md, INSTALL.md, FAQ.md, .env.bak, AGENTS.md, manual/start.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/ARCHITECTURE.md, docs/prompts/README.md, 이 파일
+
+테스트 (JDK 25)
+- 전체 ./gradlew test 826개(opt-in SKIP 포함), 실패 0
+
+남은 일·확인하지 못한 것
+- setup.sh 로그인 흐름은 실제 서버에서 돌려 보지 못함.
+- 관리자 매뉴얼 사진은 화면이 바뀌지 않아 다시 찍지 않음.
+- 브라우저 테스트는 돌리지 않음(화면·스크립트 변경 없음).

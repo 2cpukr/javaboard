@@ -20,14 +20,13 @@ import java.util.LinkedHashMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The admin area behind a secret path ({@code JAVABOARD_ADMIN_PATH}), an allowed address list that holds the test
- * client, and HTTP Basic off (the production default): the plain addresses answer 404, the secret ones work with the
+ * The admin area behind a secret path ({@code JAVABOARD_ADMIN_PATH}) and an allowed address list that holds the test
+ * client (HTTP Basic is never accepted there): the plain addresses answer 404, the secret ones work with the
  * sign-in form and session, and every admin link and redirect carries the secret path.
  */
 @TestPropertySource(properties = {
         "javaboard.security.admin.path=test-secret-door",
         "javaboard.security.admin.allowed-ips=127.0.0.1, 10.0.0.0/8",
-        "javaboard.security.admin.http-basic=false"
 })
 class AdminSecretPathTest extends WebIntegrationTest {
 
@@ -111,8 +110,9 @@ class AdminSecretPathTest extends WebIntegrationTest {
 
     @Test
     void httpBasicIsRefusedWithoutAChallenge() throws Exception {
-        HttpResponse<String> response = HttpClient.newHttpClient().send(
-                request(DOOR + "/api/admin/settings", USERNAME, PASSWORD).GET().build(), HttpResponse.BodyHandlers.ofString());
+        var basic = java.util.Base64.getEncoder().encodeToString((USERNAME + ":" + PASSWORD).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        HttpResponse<String> response = HttpClient.newHttpClient().send(request(DOOR + "/api/admin/settings")
+                .header(HttpHeaders.AUTHORIZATION, "Basic " + basic).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     }

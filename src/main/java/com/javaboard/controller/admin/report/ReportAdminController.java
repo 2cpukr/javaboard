@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -38,7 +37,7 @@ public class ReportAdminController {
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "신고 항목 조회", security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "신고 항목 조회")
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     public ReportReasonsRequest.Saved find() {
         return new ReportReasonsRequest.Saved(reasons.list());
@@ -48,8 +47,7 @@ public class ReportAdminController {
     @Operation(summary = "신고 항목 수정",
             description = "회원이 신고할 때 고르는 항목을 바꿉니다(한 줄에 하나, " + ReportReasons.MAX_LENGTH + "자 이하, "
                     + ReportReasons.MAX_REASONS + "개까지). '기타'는 항상 마지막에 따로 표시됩니다. 이미 접수된 신고의 항목은 "
-                    + "그대로 남습니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "그대로 남습니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "너무 길거나 많은 항목",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

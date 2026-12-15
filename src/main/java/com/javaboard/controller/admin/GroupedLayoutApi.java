@@ -4,7 +4,6 @@ import com.javaboard.dto.common.GroupRequest;
 import com.javaboard.dto.common.PlaceRequest;
 import com.javaboard.service.common.GroupedLayoutOperations;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,32 +31,28 @@ public abstract class GroupedLayoutApi {
 
     @PatchMapping(value = "/{key}/place", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "위치 변경", description = "direction이 있으면 그룹 안에서 한 칸 이동, 없으면 groupId 그룹의 끝으로(null이면 그룹 없음).",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "위치 변경", description = "direction이 있으면 그룹 안에서 한 칸 이동, 없으면 groupId 그룹의 끝으로(null이면 그룹 없음).")
     public void place(@PathVariable String key, @RequestBody PlaceRequest request) {
         layout.place(key, request);
     }
 
     @PostMapping(value = "/groups", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "그룹 만들기", description = "맨 뒤에 추가합니다. 이름이 겹치면 409.",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "그룹 만들기", description = "맨 뒤에 추가합니다. 이름이 겹치면 409.")
     public Map<String, Long> createGroup(@Valid @RequestBody GroupRequest request) {
         return Map.of("id", layout.createGroup(request));
     }
 
     @PatchMapping(value = "/groups/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "그룹 이름 변경 또는 이동", description = "direction이 있으면 한 칸 이동, 없으면 name으로 이름을 바꿉니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "그룹 이름 변경 또는 이동", description = "direction이 있으면 한 칸 이동, 없으면 name으로 이름을 바꿉니다.")
     public void updateGroup(@PathVariable Long id, @Valid @RequestBody GroupRequest request) {
         layout.updateGroup(id, request);
     }
 
     @DeleteMapping("/groups/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "그룹 삭제", description = "그룹의 항목은 그룹 없음(미분류)의 끝으로 옮겨집니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "그룹 삭제", description = "그룹의 항목은 그룹 없음(미분류)의 끝으로 옮겨집니다.")
     public void deleteGroup(@PathVariable Long id) {
         layout.deleteGroup(id);
     }
