@@ -423,9 +423,10 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
-| [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 작업 기록 규칙과 진행 현황, 작업별 기록 `YYYY-MM-DD-<작업>.txt` |
+| [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법 |
+| [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
-문서 고치는 규칙: 설치 관련 사항(환경변수, 필요 프로그램, DB 준비, 빌드·실행, 업로드 폴더, 첫 관리자, 업데이트 절차)이 바뀌면 INSTALL.md를, 사이트 화면·템플릿 구조·`custom/` 동작이 바뀌면 DEVELOPMENT.md를, 기능이 바뀌면 docs/FEATURES.md를 같은 작업에서 고칩니다.
+문서 고치는 규칙: 바뀐 것에 맞는 문서를 같은 작업에서 고칩니다(어느 문서인지는 [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md)의 표).
 
 ## 기여
 

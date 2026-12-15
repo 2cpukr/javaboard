@@ -1,0 +1,27 @@
+agent.md claud.md를 개발 효율성, 토큰 효율성, 중복되지 않은 정의 등의 관점으로 정리하는게 가능해?
+(선택 카드: "규칙은 그대로, 자세한 건 문서로")
+다른 md들도 같이 정리해줘
+
+사용자 결정:
+- 규칙의 뜻은 바꾸지 않고, 매번 읽히는 AGENTS.md는 원칙만 두고 자세한 내용은 문서로 옮김.
+- 다른 md 문서도 같은 관점(중복 줄이기, 읽는 양 줄이기)으로 정리.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- AGENTS.md(작업마다 통째로 읽힘) 15.2KB → 10.8KB. 규칙은 모두 남기고, 문서 맞추기(6절)와 작업 기록(7절)의 세부는 새 docs/DOCS_GUIDE.md로 옮김(문서를 고치거나 기록을 쓸 때만 읽음). 겹치던 문장(감사 로그·CSP·시간대·테스트 목록)을 합침. FEATURES는 그 절만, COMMON_CODE는 영역만 찾아 읽는다는 것을 맨 위에 둠(CLAUDE.md에만 있던 줄을 모든 도구 공통으로 옮김).
+- 실제로 지키던 규칙 중 파일에 없던 것을 DOCS_GUIDE에 적음: 설치 문서 기준 Ubuntu 26.04, 매뉴얼 사진은 바뀐 것만 커밋, FAQ는 짧은 답 + 링크.
+- AGENTS의 "H2 호환 모드는 PostgreSQL이 아님"과 "H2(PostgreSQL 모드)"가 엇갈리던 문장을 사실대로 고침(FlywayMigrationTest만 PostgreSQL 모드).
+- docs/prompts/README.md 130KB → 22KB: 끝난 작업 목록(약 290줄)은 HISTORY.md로 그대로 옮기고 앞으로는 끝에 한 줄씩 더함(파일을 읽지 않고 붙일 수 있음). 옛 OpenCode 안내와 INSTALL과 겹치던 .env 예시는 지움. "현재 상태"는 FEATURES·DB_DESIGN과 겹치고 오래된 내용(V56)이라 문서 링크, 최신 마이그레이션 번호, 품질 게이트, 개발 환경만 남김.
+- DEVELOPMENT.md 9절: 세 도구 절에 똑같이 반복되던 5줄을 공통 사항으로 한 번만 두고 도구별 차이만 남김(21.2KB → 19KB). 9.1~9.3 절 번호와 FAQ 링크는 그대로.
+- README.md 문서 안내 표에 DOCS_GUIDE, prompts 설명 맞춤, "문서 고치는 규칙"은 DOCS_GUIDE 표로 링크.
+- 그대로 둔 것: README 설치 절은 INSTALL과 같은 명령이어야 한다는 사용자 규칙이라 그대로. INSTALL·FAQ·manual은 줄 단위로 겹치는 곳이 거의 없어(검사 스크립트로 80자 넘는 같은 줄을 찾음: README 설치 절 2줄뿐) 손대지 않음. FEATURES(227KB)는 절 단위로 읽으므로 그대로.
+
+변경 파일
+- AGENTS.md, CLAUDE.md, docs/DOCS_GUIDE.md(새 파일), docs/prompts/README.md, docs/prompts/HISTORY.md(새 파일), DEVELOPMENT.md, README.md, docs/COMMON_CODE.md
+
+테스트
+- 문서만 바꿔 테스트는 돌리지 않음.
+
+남은 일
+- 없음.

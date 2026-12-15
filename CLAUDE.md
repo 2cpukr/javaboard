@@ -7,4 +7,3 @@
 ## Claude Code에서만
 - 작업 기록의 답변 줄은 `--- 답변, <모델 이름> (Claude Code)`로 씁니다(예: `Claude Opus 5.5 (Claude Code)`).
 - 개발 서버(`./gradlew bootRun`, `bootRunFakeSns`)는 백그라운드로 띄우고, 확인이 끝나도 사용자가 쓸 수 있게 켜 둡니다. 전체 테스트·브라우저 테스트는 개발 서버를 멈춘 뒤 돌립니다.
-- 기능별 자세한 내용이 필요하면 `docs/FEATURES.md`에서 그 기능 절만 읽습니다(전체를 읽지 않음).
