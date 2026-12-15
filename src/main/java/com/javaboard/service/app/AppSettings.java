@@ -130,7 +130,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 current.androidStoreUrl(), current.iosStoreUrl(),
                 "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
-                textLimits.comment(), textLimits.message(),
+                textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH);
     }
 

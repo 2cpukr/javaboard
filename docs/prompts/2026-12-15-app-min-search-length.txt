@@ -1,0 +1,30 @@
+(웹 PR #80: 검색어 낱말마다 3글자 이상, 두 글자 검색이 켜지고 준비되면 2글자. 앱 시작 정보에 최소 글자 수를 줄지는 API 스레드 판단)
+상시 규칙: 테스트 실패나 사용자 판단이 필요한 경우가 아니면 작업이 끝나면 머지하고 푸시.
+
+사용자 결정:
+- 없음(앱 시작 정보에 필드 하나 더함, 기존 필드는 그대로).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 변경 내용
+- `GET /api/v1/app`에 `minSearchWordLength` 추가: `BigramSearch.minWordLength()`(기본 3, 관리자가 search.bigram_enabled를
+  켜고 서버가 pg_bigm·색인을 확인하면 2). 앱이 검색 전에 미리 안내할 수 있게 함. 서버 검사는 웹 PR #80 그대로(짧으면 400).
+- `AppTextLimits.Limits`에 `searchWord`를 더해 `AppSettings.info`가 함께 넘김. 확인 결과는 `BigramSearch`가 몇 분 보관하므로 추가 쿼리 없음.
+
+## 재사용한 공통 코드
+- `BigramSearch.minWordLength()`, `AppTextLimits`.
+
+## 새로 분리한 공통 코드
+- 없음.
+
+## 변경 파일
+- src/main/java/com/javaboard/dto/app/AppInfoView.java
+- src/main/java/com/javaboard/service/app/AppTextLimits.java, AppSettings.java
+- src/test/java/com/javaboard/controller/app/AppApiTest.java
+- docs/FEATURES.md, docs/prompts/README.md
+
+## 테스트
+- `AppApiTest` 9 PASS
+
+## 남은 일·확인하지 못한 것
+- 실제 PostgreSQL(pg_bigm 설치)에서 2가 나오는지는 확인하지 못함(H2는 3).
