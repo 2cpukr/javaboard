@@ -53,7 +53,7 @@
 
 ### 무엇을 설치해야 하나요? Node.js도 필요한가요?
 
-JDK 25, PostgreSQL(13 이상, 16 권장), git을 설치합니다. 운영 서버는 nginx 같은 HTTPS 프록시도 필요합니다.
+git, JDK 25, PostgreSQL(13 이상)을 설치합니다. 설치 문서는 Ubuntu 26.04 LTS 기준입니다(다른 OS는 패키지 이름을 맞게 바꿔 씁니다). 운영 서버는 nginx 같은 HTTPS 프록시도 필요합니다.
 
 Node.js와 Gradle은 설치하지 않아도 됩니다. Gradle은 저장소의 `gradlew`가 받아 옵니다. 화면 CSS와 웹편집기 스크립트는 미리 빌드해 저장소에 넣어 두었습니다. 화면 소스를 고치는 개발자만 Node.js가 필요합니다.
 
