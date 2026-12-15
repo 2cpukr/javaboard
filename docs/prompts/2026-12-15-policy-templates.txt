@@ -1,0 +1,23 @@
+커뮤니티 사이트를 위한 표준 약관, 개인정보처리 지침을 javaboard에 올려주고, 그것을 참조하라고 README에 남겨줘
+(이어서) 개인정보 수집 동의도 만들어서 견본을 올려줘
+
+사용자 결정:
+- 견본은 저장소에 올리고 README에서 참조.
+- 개인정보 수집·이용 동의 견본도 포함.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- docs/policies/에 관리자 화면 "약관·방침" 칸마다 견본 하나: terms.md(이용약관 12조+부칙), privacy.md(개인정보처리방침 13항목, 개인정보보호위원회 작성지침 순서), collection.md(필수 동의: 목적·항목·기간·거부 권리), marketing.md·third-party.md(선택 동의), inquiry.md(상담 문의). README.md는 쓰는 법과 "법률 자문이 아닌 견본" 안내.
+- 견본은 javaboard 실제 동작에 맞춤: 가입 항목(아이디·비밀번호 해시·닉네임·이메일·만 14세), SNS 식별값(토큰 저장 안 함), IP·User-Agent·쿠키, 사진 GPS 삭제, 탈퇴 뒤 글·댓글·보낸 쪽지는 "탈퇴한 회원"으로 남음, 완전 삭제는 관리자가 해야 함(견본의 "탈퇴 후 [30]일 안에 파기"를 지키려면), 위탁·국외 이전(Firebase, Cloudflare Turnstile)은 쓸 때만.
+- 안내 추가: README(주요 기능·문서 안내·FAQ 설명), INSTALL 7(첫 설정)·운영 점검 목록, FAQ 새 질문, 관리자 매뉴얼 site.md 약관·방침 절(글만 바뀌어 사진 다시 찍지 않음), FEATURES 약관 절.
+
+변경 파일
+- docs/policies/README.md, terms.md, privacy.md, collection.md, marketing.md, third-party.md, inquiry.md (새 파일)
+- README.md, INSTALL.md, FAQ.md, manual/site.md, docs/FEATURES.md
+
+재사용한 공통 코드: 없음(문서만). 새로 분리한 공통 코드: 없음.
+
+테스트: 코드 변경 없음, 돌리지 않음.
+
+남은 일: 법률 검토는 운영자 몫. 이전 판 보관 기능은 없음(개인정보처리방침 이전 판 공개는 운영자가 공지 게시판 등으로).
