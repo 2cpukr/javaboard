@@ -75,6 +75,7 @@
 - 작업 이름·주소·대상 종류는 `AuditAction` 상수이고, 새 작업마다 상수(종류 포함)와 `AuditActionBadges` 색을 더합니다. 역할 이름과 `@PreAuthorize` 식은 `AdminRoles`, 회원 상태 값은 `MemberStatus`.
 - 관리자 변경, 회원 본인 작업(`MEMBER_REGISTER`, `MEMBER_UPDATE`, `MEMBER_WITHDRAW`, `MEMBER_USERNAME_CHANGE`, `MEMBER_SOCIAL_REGISTER`/`LINK`/`UNLINK` 상세 `provider=<id>`), 글·댓글(`ARTICLE_*`, `COMMENT_*`)은 업무와 같은 트랜잭션(`MANDATORY`)에 기록해 함께 롤백됩니다.
 - 인증·인가 실패와 로그인 성공(`LOGIN_SUCCESS` 회원, `ADMIN_LOGIN_SUCCESS` 관리자, `SOCIAL_LOGIN_SUCCESS` SNS — 계정·IP·User-Agent)은 별도 트랜잭션(`REQUIRES_NEW`)이고, 기록 실패가 로그인을 막지 않습니다. HTTP Basic 요청은 기록하지 않습니다.
+- 로그인 실패(`LOGIN_FAILURE`)는 시도한 아이디의 계정이 있으면 그 계정(`user_id`)을 함께 남깁니다(폼은 입력한 아이디를 `UserRepository.findIdByUsername`으로 찾음 — 저장할 때만 조회, 앱·본인 확인·SNS 연결 확인·OTP는 아는 계정). 없는 아이디와 다른 실패는 계정 없음. 회원은 마이페이지 "최근 로그인 기록"에서 봅니다.
 - 보안 실패(`LOGIN_FAILURE`, `ACCESS_DENIED`)는 IP마다 1분에 30건까지만 저장하고, 넘으면 애플리케이션 로그에 한 번 경고합니다(`javaboard.security.audit.max-failures-per-ip-per-minute`).
 - 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
 - 구성: 감사 로그(`domain/audit`, `repository/audit`, `service/audit`, `controller/admin/audit`): 목적별 4개 테이블(관리자·회원·게시판·보안, `AuditLogKind`)마다 엔티티(공통 `AuditLogEntry`)·리포지토리(공통 `AuditLogRepository`)·조회(`AuditLogReader` 하위 클래스)·관리자 화면 컨트롤러(`@AdminMenu` 메뉴별, 공통 `AuditLogScreen` + `admin/audit-logs.html`). 기록은 `AuditRecorder` 하나가 작업 상수의 `kind()`를 확인하고 해당 테이블에 씀
@@ -178,6 +179,7 @@
 
 ### 내 정보와 탈퇴
 - 마이페이지(`/my/profile`, `my/home.html`): 계정 요약(아이디·닉네임·이메일·로그인 방법), 내 글·댓글·스크랩 링크, 이메일 인증 안내와 **회원 정보 수정**(`/my/profile/edit`)·**회원 탈퇴**(`/my/withdraw`) 버튼. 수정·탈퇴 화면은 들어가기 전에 본인 확인을 한 번 더 합니다(`MyReauthPage`, 확인 전에는 `my/confirm.html`): 비밀번호가 있으면 비밀번호(`POST /my/reauth/password`, `PasswordReauth`; 로그인과 같은 실패 횟수 잠금 `LoginAttemptLimiter`, 틀리면 보안 로그 로그인 실패), 없으면 아래 "본인 재확인"의 SNS·메일 코드. 확인은 그 세션에 10분(`ReauthSession`), 확인 뒤 어느 화면으로 돌아갈지는 `target`(`ReauthTarget`: `edit`·`withdraw`). 계정을 바꾸는 `/my` POST(정보·아이디·프로필·선택 동의·아이콘·SNS 연동·탈퇴)는 `@ReauthRequired`가 붙어 `ReauthRequiredInterceptor`가 확인이 없거나 지났으면 그 화면의 `?reauthExpired`로 돌려보냅니다. 새 POST를 더하면 이 애너테이션을 붙입니다. 앱 API는 그대로(토큰·`reauthTicket`).
+- 최근 로그인 기록(마이페이지 `#sign-in-history`, `service/member/signin/SignInHistory`): 보안 로그에서 내 계정의 로그인 성공(아이디·관리자·SNS·앱)과 실패(비밀번호·OTP 틀림, 막힘; 로그인 화면·앱·본인 확인·SNS 연결 확인)를 최근 90일 중 10개, 시각·결과·방법·IP·브라우저(`UserAgentSummary`가 User-Agent를 "Chrome · Windows"처럼 줄임). 쿼리 1번: V62 `idx_security_audit_logs_user (user_id, created_at)`, 보이는 칸만(`SignInRecord`), 90일 조건으로 오래된 월 파티션 제외.
 - 회원정보 수정(`/my/profile/edit`, `my/profile.html`): 닉네임·이메일·비밀번호. 어떤 변경이든 현재 비밀번호(없는 계정은 아이디) 확인. 새 비밀번호를 비우면 그대로. 이메일을 바꾸면 미인증으로. 바뀐 것이 없으면 감사 없음, 있으면 `MEMBER_UPDATE`.
 - 닉네임 변경 대기(Nickname change wait): 설정 `member.nickname_change_wait`(그룹 회원, "30일"·"12시간" 같은 기간 `DurationText`, "0" = 없음이 기본). 마지막 닉네임 변경(`user_profiles.nickname_changed_at`, 본인이나 관리자)부터 그 기간이 지나야 본인이 다시 바꿀 수 있습니다(`NicknameChangeLimit`, `MemberSelfService.updateProfile`). 가입 뒤 첫 변경은 바로 가능, 막히면 닉네임 칸에 가능해지는 시각을 보이고, 닉네임을 그대로 두면 다른 변경은 저장됩니다. 관리자의 수정은 제한하지 않습니다.
 - 탈퇴(`/my/withdraw`, `my/withdraw.html`): 비밀번호(없으면 본인 재확인) 확인 뒤 `WITHDRAWN`·`withdrawn_at`(소프트 삭제), 로그아웃하고 세션 삭제, 다른 세션도 다음 요청에서 끊김(`MEMBER_WITHDRAW`). 이후 로그인 불가, 관리자 화면에서는 탈퇴 회원 목록에 보입니다.

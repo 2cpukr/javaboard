@@ -4,8 +4,9 @@ import com.javaboard.domain.member.User;
 import jakarta.persistence.*;
 
 /**
- * A sign-in or a refused request ({@code security_audit_logs}). Successful sign-ins name the account; failures never
- * do (their detail is a reason code such as BAD_CREDENTIALS).
+ * A sign-in or a refused request ({@code security_audit_logs}). Successful sign-ins name the account; a failed
+ * sign-in names the account it was tried on when that account exists (the member sees it in 최근 로그인 기록), other
+ * failures name none. A failure's detail is a reason code such as BAD_CREDENTIALS.
  */
 @Entity
 @Table(name = "security_audit_logs")

@@ -2,6 +2,7 @@ package com.javaboard.security.otp;
 
 import com.javaboard.security.LockPeriod;
 import com.javaboard.security.LoginAttemptLimiter;
+import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SecurityFailureAuditor;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
@@ -41,7 +42,8 @@ public class OtpSignInAttempts {
     public boolean wrongCode(HttpServletRequest request, OtpSignIn.Pending pending) {
         limiter.recordFailure(pending.authentication().getName(), request.getRemoteAddr());
         auditor.recordLoginFailure(request.getRequestURI(), REASON, request.getRemoteAddr(),
-                SecurityFailureAuditor.userAgent(request));
+                SecurityFailureAuditor.userAgent(request),
+                pending.authentication().getPrincipal() instanceof DatabaseUserPrincipal account ? account.getUserId() : null);
         if (signIn.failed(request, pending) >= MAX_FAILURES) {
             signIn.drop(request);
             return false;

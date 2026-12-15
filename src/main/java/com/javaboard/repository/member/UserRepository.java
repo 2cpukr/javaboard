@@ -50,6 +50,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                   @Param("now") Instant now);
 
     /** The account with this public id. */
+    /** The account's id for a typed username (a failed sign-in's account), without reading the row. */
+    @Query("select u.id from User u where u.username = :username")
+    Optional<Long> findIdByUsername(@Param("username") String username);
+
     @Query("select u.id from User u where u.publicId = :publicId")
     Optional<Long> findIdByPublicId(@Param("publicId") String publicId);
 

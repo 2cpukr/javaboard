@@ -162,6 +162,14 @@ abstract class AdminWebTestSupport extends WebIntegrationTest {
     }
 
     protected void assertSecurityAudit(String action, String path, String reason) {
+        assertSecurityAudit(action, path, reason, null);
+    }
+
+    /**
+     * The latest security log row is this failure from the test client, on the account {@code username} (a failed
+     * sign-in names the account it was tried on) or on none (null).
+     */
+    protected void assertSecurityAudit(String action, String path, String reason, String username) {
         var audit = securityLogRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();
         assertThat(audit.getAction()).isEqualTo(action);
         assertThat(audit.getPath()).isEqualTo(path);
@@ -169,7 +177,14 @@ abstract class AdminWebTestSupport extends WebIntegrationTest {
         assertThat(audit.isSuccess()).isFalse();
         assertThat(audit.getIpAddress()).isEqualTo("127.0.0.1");
         assertThat(audit.getUserAgent()).isEqualTo("Javaboard-Integration-Test");
-        assertThat(audit.getUser()).isNull();
+        Long userId = jdbcTemplate.queryForObject("SELECT user_id FROM security_audit_logs WHERE id = ?", Long.class,
+                audit.getId());
+        if (username == null) {
+            assertThat(userId).isNull();
+        } else {
+            assertThat(userId).isEqualTo(jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?",
+                    Long.class, username));
+        }
     }
 
     /** Puts the service time zone setting back (null: the seeded default) and drops the audits of changing it. */

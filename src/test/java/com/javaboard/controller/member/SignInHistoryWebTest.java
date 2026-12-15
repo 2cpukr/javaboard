@@ -1,0 +1,69 @@
+package com.javaboard.controller.member;
+
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.support.WebIntegrationTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** 최근 로그인 기록 on 마이페이지: the member's own sign-ins and the failed attempts on their account, nobody else's. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class SignInHistoryWebTest extends WebIntegrationTest {
+
+    private static final String PASSWORD = "History!pass1";
+
+    @Autowired
+    private UserRepository userRepository;
+
+    private Long registered(String username) throws Exception {
+        assertThat(location(submitForm(browser(), "/register", "/register",
+                signUpFields(username, PASSWORD, username + "-nick", username + "@example.com"))))
+                .isEqualTo("/login?registered");
+        return userRepository.findByUsername(username).orElseThrow().getId();
+    }
+
+    @Test
+    void theMemberPageListsSignInsAndFailedAttemptsOnTheAccount() throws Exception {
+        Long id = registered("history-member");
+        registered("history-other");
+        assertThat(loginRedirect(browser(), "history-member", "wrong-password")).isEqualTo("/login?error=true");
+        assertThat(loginRedirect(browser(), "history-nobody", "wrong-password")).isEqualTo("/login?error=true");
+        assertThat(loginRedirect(browser(), "history-other", "wrong-password")).isEqualTo("/login?error=true");
+
+        // A failed attempt names the account it was tried on; an unknown username names none.
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM security_audit_logs "
+                + "WHERE action = 'LOGIN_FAILURE' AND user_id = ?", Integer.class, id)).isEqualTo(1);
+
+        var client = browser();
+        loginMember(client, "history-member", PASSWORD);
+        // A wrong password at 본인 확인 counts too.
+        submitForm(client, "/my/profile/edit", "/my/reauth/password", Map.of("password", "wrong-again", "target", "edit"));
+
+        var page = get(client, "/my/profile").body();
+        assertThat(page).contains("최근 로그인 기록");
+        var history = page.substring(page.indexOf("id=\"sign-in-history\""));
+        assertThat(history.split("class=\"sign-in ")).hasSize(4);
+        assertThat(history).contains("성공", "아이디·비밀번호", "실패 · 비밀번호가 틀림", "본인 확인", "127.0.0.1");
+        assertThat(history.indexOf("본인 확인")).isLessThan(history.indexOf(">성공<"));
+
+        var other = browser();
+        loginMember(other, "history-other", PASSWORD);
+        var otherHistory = get(other, "/my/profile").body();
+        assertThat(otherHistory.substring(otherHistory.indexOf("id=\"sign-in-history\"")).split("class=\"sign-in "))
+                .hasSize(3);
+        jdbcTemplate.update("DELETE FROM security_audit_logs WHERE action = 'LOGIN_FAILURE'");
+    }
+
+    @Test
+    void aMemberWithoutRecordsSeesAnEmptyHistory() throws Exception {
+        Long id = registered("history-empty");
+        var client = browser();
+        loginMember(client, "history-empty", PASSWORD);
+        jdbcTemplate.update("DELETE FROM security_audit_logs WHERE user_id = ?", id);
+        assertThat(get(client, "/my/profile").body()).contains("sign-in-empty", "기록이 없습니다.");
+    }
+}

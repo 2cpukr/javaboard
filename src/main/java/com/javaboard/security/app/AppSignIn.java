@@ -72,7 +72,7 @@ public class AppSignIn {
             }
             principal = signedIn;
         } catch (AuthenticationException refused) {
-            failures.formLogin(PATH, (req, res, exception) -> { }).onAuthenticationFailure(request, response, refused);
+            failures.signInFailure(request, PATH, refused, login.username());
             if (refused instanceof SignInLockedException locked) {
                 throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, LockPeriod.message(String.valueOf(locked.minutesLeft())));
             }

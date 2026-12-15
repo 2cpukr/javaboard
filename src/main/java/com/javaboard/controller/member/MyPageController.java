@@ -18,6 +18,7 @@ import com.javaboard.service.member.MemberBioService;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.SocialAccountQueryService;
+import com.javaboard.service.member.signin.SignInHistory;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -54,10 +55,13 @@ public class MyPageController {
     private final EmailVerificationService emailVerification;
     private final MyReauthPage reauthPage;
     private final MemberBioService bios;
+    private final SignInHistory signIns;
 
     public MyPageController(MemberSelfService memberSelfService, SocialAccountQueryService socialAccounts,
                             SessionSignIn sessionSignIn, MemberConsentService consents,
-                            EmailVerificationService emailVerification, MyReauthPage reauthPage, MemberBioService bios) {
+                            EmailVerificationService emailVerification, MyReauthPage reauthPage, MemberBioService bios,
+                            SignInHistory signIns) {
+        this.signIns = signIns;
         this.bios = bios;
         this.reauthPage = reauthPage;
         this.emailVerification = emailVerification;
@@ -72,6 +76,7 @@ public class MyPageController {
     public String home(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
         model.addAttribute("profile", memberSelfService.profile(principal.getUserId()));
         model.addAttribute("emailVerificationPending", emailVerification.pending(principal.getUserId()));
+        model.addAttribute("signIns", signIns.recent(principal.getUserId()));
         return HOME;
     }
 

@@ -107,8 +107,19 @@ public class AuditRecorder {
     /** Records an authentication or authorization failure in its own transaction, so it stays when the request fails. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordSecurityFailure(AuditAction action, String path, String reason, String ipAddress, String userAgent) {
+        recordSecurityFailure(action, path, reason, ipAddress, userAgent, null);
+    }
+
+    /**
+     * Like {@link #recordSecurityFailure(AuditAction, String, String, String, String)}, naming the account the attempt
+     * was made on ({@code userId}, null when unknown), so the member sees it in their sign-in history.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordSecurityFailure(AuditAction action, String path, String reason, String ipAddress, String userAgent,
+                                      Long userId) {
         require(action, AuditLogKind.SECURITY);
-        securityLogs.save(new SecurityAuditLog(null, action, path, false, new AuditOrigin(ipAddress, userAgent), reason));
+        var account = userId == null ? null : entityManager.getReference(User.class, userId);
+        securityLogs.save(new SecurityAuditLog(account, action, path, false, new AuditOrigin(ipAddress, userAgent), reason));
     }
 
     private static void require(AuditAction action, AuditLogKind kind) {

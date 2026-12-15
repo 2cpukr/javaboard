@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.function.Supplier;
 
 @Component
 public class SecurityFailureAuditor {
@@ -29,8 +31,11 @@ public class SecurityFailureAuditor {
     private static final int MAX_USER_AGENT_LENGTH = 512;
 
     private static final int MAX_TRACKED_ADDRESSES = 10_000;
+    /** Longer than any username; a longer typed name is not looked up. */
+    private static final int MAX_USERNAME_LENGTH = 100;
 
     private final AuditRecorder auditRecorder;
+    private final UserRepository users;
     private final int maxRecordsPerIpPerMinute;
     private final WindowedCounter recordsByIp;
 
@@ -38,9 +43,10 @@ public class SecurityFailureAuditor {
      * @param maxRecordsPerIpPerMinute failure records kept per client address per minute; anything beyond is only
      *                                 counted in the application log, so anonymous floods cannot fill the audit table
      */
-    public SecurityFailureAuditor(AuditRecorder auditRecorder,
+    public SecurityFailureAuditor(AuditRecorder auditRecorder, UserRepository users,
                                   @Value("${javaboard.security.audit.max-failures-per-ip-per-minute:30}") int maxRecordsPerIpPerMinute) {
         this.auditRecorder = auditRecorder;
+        this.users = users;
         this.maxRecordsPerIpPerMinute = maxRecordsPerIpPerMinute;
         this.recordsByIp = new WindowedCounter(Duration.ofMinutes(1), MAX_TRACKED_ADDRESSES, Clock.systemUTC());
     }
@@ -56,12 +62,31 @@ public class SecurityFailureAuditor {
         };
     }
 
-    /** Records a refused sign-in on the login page at {@code loginPage} (a fixed path), then hands over. */
+    /**
+     * Records a refused sign-in on the login page at {@code loginPage} (a fixed path), naming the account of the typed
+     * username when there is one, then hands over.
+     */
     public AuthenticationFailureHandler formLogin(String loginPage, AuthenticationFailureHandler delegate) {
         return (request, response, exception) -> {
-            record(request, AuditAction.LOGIN_FAILURE, loginPage, authenticationReason(exception));
+            signInFailure(request, loginPage, exception, request.getParameter("username"));
             delegate.onAuthenticationFailure(request, response, exception);
         };
+    }
+
+    /**
+     * Records a refused username/password sign-in at {@code path} (a fixed path), naming the account of
+     * {@code username} when there is one (looked up only when the record is kept).
+     */
+    public void signInFailure(HttpServletRequest request, String path, AuthenticationException exception, String username) {
+        record(AuditAction.LOGIN_FAILURE, path, authenticationReason(exception), request.getRemoteAddr(),
+                userAgent(request), () -> accountOf(username));
+    }
+
+    private Long accountOf(String username) {
+        if (username == null || username.isBlank() || username.length() > MAX_USERNAME_LENGTH) {
+            return null;
+        }
+        return users.findIdByUsername(username.strip()).orElse(null);
     }
 
     public AccessDeniedHandler accessDenied(AccessDeniedHandler delegate) {
@@ -73,18 +98,20 @@ public class SecurityFailureAuditor {
     }
 
     private void record(HttpServletRequest request, AuditAction action, String path, String reason) {
-        record(action, path, reason, request.getRemoteAddr(), userAgent(request));
+        record(action, path, reason, request.getRemoteAddr(), userAgent(request), () -> null);
     }
 
     /**
-     * Records a failed password check made outside the login form (e.g. confirming an SNS link with the existing
-     * account's password), under the same per-address cap. {@code path} must be a fixed path, never the raw request.
+     * Records a failed password or code check made outside the login form (e.g. confirming an SNS link with the
+     * existing account's password) on the account {@code userId}, under the same per-address cap. {@code path} must
+     * be a fixed path, never the raw request.
      */
-    public void recordLoginFailure(String path, String reason, String ipAddress, String userAgent) {
-        record(AuditAction.LOGIN_FAILURE, path, reason, ipAddress, userAgent);
+    public void recordLoginFailure(String path, String reason, String ipAddress, String userAgent, Long userId) {
+        record(AuditAction.LOGIN_FAILURE, path, reason, ipAddress, userAgent, () -> userId);
     }
 
-    private void record(AuditAction action, String path, String reason, String ipAddress, String userAgent) {
+    private void record(AuditAction action, String path, String reason, String ipAddress, String userAgent,
+                        Supplier<Long> account) {
         int recent = recordsByIp.increment(ipAddress);
         if (recent > maxRecordsPerIpPerMinute) {
             if (recent == maxRecordsPerIpPerMinute + 1) {
@@ -94,7 +121,7 @@ public class SecurityFailureAuditor {
             return;
         }
         try {
-            auditRecorder.recordSecurityFailure(action, path, reason, ipAddress, userAgent);
+            auditRecorder.recordSecurityFailure(action, path, reason, ipAddress, userAgent, account.get());
         } catch (RuntimeException exception) {
             // Preserve the security response even if the audit store is unavailable.
             log.error("Security failure audit could not be saved: action={}, reason={}", action, reason);
