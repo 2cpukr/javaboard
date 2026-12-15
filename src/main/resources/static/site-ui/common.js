@@ -16,14 +16,19 @@ document.querySelector("dialog[data-auto-open]")?.showModal();
 
 // Links marked data-popup (the ✉ links, "쪽지" next to a name) open in the one message window. On narrow screens,
 // or when the browser blocks popups, the link's own target="_blank" opens it as a tab instead (rel="opener", same
-// site, so the tab can still update the badge below).
+// site, so the tab can still update the badge below). The window opens at the top left of this browser window (not of
+// the whole screen), a little inside it.
 const MESSAGE_WINDOW = "javaboard-messages";
+const MESSAGE_WINDOW_INSET = 40;
 const narrow = window.matchMedia("(max-width: 640px)");
 const openInMessageWindow = (link, event) => {
     if (narrow.matches || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
     }
-    const popup = window.open(link.href, MESSAGE_WINDOW, "width=760,height=780,scrollbars=yes,resizable=yes");
+    const left = Math.round(window.screenX + MESSAGE_WINDOW_INSET);
+    const top = Math.round(window.screenY + MESSAGE_WINDOW_INSET);
+    const popup = window.open(link.href, MESSAGE_WINDOW,
+        `width=760,height=780,left=${left},top=${top},scrollbars=yes,resizable=yes`);
     if (popup) {
         event.preventDefault();
         popup.focus();
