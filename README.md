@@ -41,13 +41,19 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 > **기준 환경: Ubuntu 26.04 LTS.** 이 문서의 명령과 패키지 이름은 Ubuntu 26.04 LTS(Java 25는 `openjdk-25-jdk-headless`, PostgreSQL은 배포판 기본 18)를 기준으로 작성했습니다. 다른 Ubuntu 버전이나 Rocky·RHEL 같은 다른 배포판, Windows·macOS에서는 패키지 이름·버전·경로를 그 환경에 맞게 바꿔 쓰세요.
 
-1. git 설치: 소스를 받고 업데이트할 때 씁니다. ([INSTALL 1.1](INSTALL.md#11-git-설치))
+1. **[관리자]** 앱 전용 일반 사용자 만들기: 단계마다 **[관리자]**(`sudo`를 쓸 수 있는 서버 관리 계정)와 **[javaboard]**(앱 전용 일반 사용자, `sudo` 없음) 중 어느 계정으로 실행하는지 적어 두었습니다. 프로그램 설치·DB·서비스 등록은 관리자, 소스·빌드·`.env`·실행은 javaboard입니다. 관리자에서 javaboard로는 `sudo -iu javaboard`, 돌아올 때는 `exit`. ([INSTALL 1.1](INSTALL.md#11-실행-계정-나누기-관리자와-javaboard))
+
+   ```bash
+   sudo adduser javaboard
+   ```
+
+2. **[관리자]** git 설치: 소스를 받고 업데이트할 때 씁니다. ([INSTALL 1.2](INSTALL.md#12-git-설치))
 
    ```bash
    sudo apt update && sudo apt install -y git
    ```
 
-2. Java 25 설치(PostgreSQL보다 먼저): `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.2](INSTALL.md#12-java-25-설치))
+3. **[관리자]** Java 25 설치(PostgreSQL보다 먼저): `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 javaboard 계정의 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.3](INSTALL.md#13-java-25-설치))
 
    ```bash
    sudo apt install -y openjdk-25-jdk-headless
@@ -57,24 +63,24 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    java -version
    ```
 
-   Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전을 받아 오므로 첫 빌드에는 인터넷이 필요합니다. Node.js도 필요 없습니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). ([INSTALL 1.3](INSTALL.md#13-gradle))
+   Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전을 받아 오므로 첫 빌드에는 인터넷이 필요합니다. Node.js도 필요 없습니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). ([INSTALL 1.4](INSTALL.md#14-gradle))
 
-3. 나머지 프로그램 설치: PostgreSQL(13 이상, Ubuntu 26.04는 18), 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.4](INSTALL.md#14-나머지-프로그램-설치))
+4. **[관리자]** 나머지 프로그램 설치: PostgreSQL(13 이상, Ubuntu 26.04는 18), 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.5](INSTALL.md#15-나머지-프로그램-설치))
 
    ```bash
    sudo apt install -y postgresql apache2-utils
    ```
 
-4. 소스 받기 ([INSTALL 2](INSTALL.md#2-소스-받기))
+5. **[javaboard]** 소스 받기: `sudo -iu javaboard`로 바꾼 뒤 홈 폴더(`/home/javaboard`)에 받습니다. ([INSTALL 2](INSTALL.md#2-소스-받기))
 
    ```bash
    git clone https://github.com/javaboard/javaboard.git && cd javaboard
    ```
 
-5. 데이터베이스 준비: PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
+6. **[관리자]** 데이터베이스 준비(javaboard 계정이면 `exit`로 돌아와서): PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
 
    ```bash
-   sudo -u postgres env PSQL_HISTORY=/dev/null psql
+   cd /tmp && sudo -u postgres env PSQL_HISTORY=/dev/null psql
    ```
 
    ```sql
@@ -83,7 +89,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    \password app_user
    ```
 
-6. 두 글자 검색 빠르게 하기(선택, 권장): 기본 검색 색인은 세 글자 이상만 빠릅니다. "자바" 같은 두 글자 검색어도 색인으로 찾으려면 PostgreSQL에 `pg_bigm` 확장을 설치합니다. Ubuntu 26.04 저장소에는 패키지가 없어 소스로 빌드합니다(18은 PostgreSQL 버전). 없어도 검색은 되고, 나중에 설치해도 됩니다. ([INSTALL 3.2](INSTALL.md#32-두-글자-검색-빠르게-하기-pg_bigm-권장))
+7. **[관리자]** 두 글자 검색 빠르게 하기(선택, 권장): 기본 검색 색인은 세 글자 이상만 빠릅니다. "자바" 같은 두 글자 검색어도 색인으로 찾으려면 PostgreSQL에 `pg_bigm` 확장을 설치합니다. Ubuntu 26.04 저장소에는 패키지가 없어 소스로 빌드합니다(18은 PostgreSQL 버전). 없어도 검색은 되고, 나중에 설치해도 됩니다. ([INSTALL 3.2](INSTALL.md#32-두-글자-검색-빠르게-하기-pg_bigm-권장))
 
    ```bash
    sudo apt install -y build-essential postgresql-server-dev-18
@@ -91,25 +97,25 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    cd pg_bigm && make USE_PGXS=1 && sudo make USE_PGXS=1 install && cd ..
    ```
 
-   설치한 뒤 5에서 만든 DB에 확장을 만듭니다(슈퍼유저만 만들 수 있음). 처음 실행할 때 마이그레이션이 두 글자 색인을 만듭니다. 이미 실행한 뒤에 설치했다면 INSTALL 3.2의 색인 만들기 명령을 한 번 실행합니다.
+   설치한 뒤 6에서 만든 DB에 확장을 만듭니다(슈퍼유저만 만들 수 있음). 처음 실행할 때 마이그레이션이 두 글자 색인을 만듭니다. 이미 실행한 뒤에 설치했다면 INSTALL 3.2의 색인 만들기 명령을 한 번 실행합니다.
 
    ```bash
    sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
    ```
 
-7. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 5에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
+8. **[javaboard]** 환경 설정(`sudo -iu javaboard`, 소스 폴더에서): 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 6에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
 
    ```bash
    cp .env.bak .env && chmod 600 .env
    ```
 
-8. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
+9. **[javaboard]** 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
 
    ```bash
    ./gradlew bootRun
    ```
 
-9. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+10. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
 
 더 볼 문서:
 
