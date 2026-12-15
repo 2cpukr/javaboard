@@ -27,7 +27,7 @@
 ### 로그인 화면 (Sign-in pages)
 - 회원과 관리자는 로그인 화면과 보안 체인이 따로입니다(`SecurityConfig`: `/admin/**`는 `adminSecurityFilterChain`, 사이트는 `securityFilterChain`, 둘 다 `SignInForms`가 `AccountKind`로 만듦).
   - 회원: `/login`(사이트 화면, `LoginPageController`, `templates/login.html`, 좁은 레이아웃, SNS 버튼·회원가입 링크) → 홈 `/`, 로그아웃 `POST /logout` → `/login?logout`
-  - 관리자: `/admin/login`(`AdminLoginPageController`, `templates/admin/login.html`, 아이디·비밀번호만, SNS·가입 없음, `noindex`, 로그인 전에는 관리자 CSS만 열림) → `/admin/dashboard`, 로그아웃 `POST /admin/logout` → `/admin/login?logout`
+  - 관리자: `/admin`·`/admin/`은 `/admin/dashboard`로 넘김(`AdminDashboardController.home`, 로그인 전이면 로그인 화면), `/admin/login`(`AdminLoginPageController`, `templates/admin/login.html`, 아이디·비밀번호만, SNS·가입 없음, `noindex`, 로그인 전에는 관리자 CSS만 열림) → `/admin/dashboard`, 로그아웃 `POST /admin/logout` → `/admin/login?logout`
 - 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다. 관리자 계정으로 `/login`, 회원 계정으로 `/admin/login`에 오면 비밀번호가 맞아도 "아이디 또는 비밀번호가 올바르지 않습니다."이고 로그인 실패로 셉니다(시도 제한, `LOGIN_FAILURE` `BAD_CREDENTIALS`). `SignInDetails`가 화면 종류를 싣고 `ThrottledAuthenticationProvider`가 확인합니다.
 - 실패는 `<화면>?error=true`(로그인 차단 중이면 `?error=locked`). 로그인하지 않고 관리자 화면에 가면 `/admin/login`, 마이페이지면 `/login`. 회원 화면에는 관리자 로그인 주소를 링크하지 않습니다.
 - OTP를 쓰는 관리자(또는 `security.admin_otp_required`가 켜져 있으면 모든 관리자)는 비밀번호 다음 `/admin/login/otp`에서 멈춥니다(아래 "관리자 OTP").

@@ -1,0 +1,26 @@
+.env에서 JAVABOARD_ADMIN_PATH=admin-fake 이라고 바꾸고, 192.168.1.132:8080/admin-fake/admin 접속으 하면 오류가 ㄴ와. 404
+.gradlew bootRun으로 다시 시작한거야
+그런데 README, INSTALL에는 이렇게 되어 있어
+관리자 주소를 숨기는 비밀 경로(영문·숫자·-·_ 8~64자). 넣으면 관리자 화면·API가 /<값>/admin, /<값>/api/admin에서만 열리고 원래 /admin은 404입니다(부록 B)
+(/admin-fake/admin/login은 로그인 화면이 나옴. /<값>/admin(비밀 경로가 없으면 /admin)으로 오면 로그인 전이면 로그인 화면, 로그인했으면 대시보드로 가게 하고 문서에 로그인 주소를 분명히 적기.)
+
+사용자 결정:
+- /admin(비밀 경로면 /<값>/admin)은 로그인 전이면 로그인 화면, 로그인했으면 대시보드.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 원인: /admin 자체에 연결된 화면이 없었음. 관리자 영역은 로그인 전 방문자가 없는 주소를 열면 404(UnknownAddresses)라서 /admin-fake/admin이 404였음. 비밀 경로 기능은 정상(/admin-fake/admin/login은 열림).
+- AdminDashboardController에 GET /admin, /admin/ → /admin/dashboard 넘김을 더함. 로그인 전이면 관리자 보안이 /admin/login으로 보내고, 비밀 경로면 AdminLinks가 /<값>/admin/...으로 바꿔 넣음. 비밀 경로를 켜면 원래 /admin은 그대로 404.
+- 문서: INSTALL 환경변수 표·6절·11절 문제 해결(값을 바꾸면 재시작)·부록 B, README 첫 관리자 단계, .env.bak, manual/start.md(로그인·비밀 경로), FEATURES에 관리자 주소 /<값>/admin과 로그인 화면을 분명히 적음.
+
+변경 파일
+- src/main/java/com/javaboard/controller/admin/dashboard/AdminDashboardController.java
+- src/test/java/com/javaboard/controller/admin/AdminDashboardAndAuditLogTest.java, src/test/java/com/javaboard/security/admin/AdminSecretPathTest.java
+- INSTALL.md, README.md, .env.bak, manual/start.md, docs/FEATURES.md, docs/prompts/README.md, 이 파일
+
+테스트 (JDK 25)
+- AdminDashboardAndAuditLogTest 14 PASS, AdminSecretPathTest 5 PASS, AdminMenuPermissionTest 7 PASS, AdminAllowedIpsTest 1 PASS, AdminMenuLayoutTest 4 PASS
+
+남은 일·확인하지 못한 것
+- 매뉴얼 화면 사진은 바뀐 화면이 없어 다시 찍지 않음.
