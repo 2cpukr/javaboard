@@ -60,7 +60,7 @@ class ListColumnsTest extends BoardWebTest {
         var writer = member("listcol-writer");
         assertThat(loadsDuring(Article.class, () -> {
             assertThat(page(writer, "/boards/listcol_board")).contains("공지 글", "첫 글", "가운데 글", "끝 글");
-            assertThat(page(writer, "/boards/listcol_board?field=TITLE_CONTENT&q=" + enc("가운데 본문")))
+            assertThat(page(writer, "/boards/listcol_board?field=TITLE_CONTENT&q=" + enc("가운데")))
                     .contains("가운데 글").doesNotContain("끝 글");
             assertThat(page(writer, "/")).contains("끝 글");
         })).isZero();

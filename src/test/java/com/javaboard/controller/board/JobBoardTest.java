@@ -123,7 +123,7 @@ class JobBoardTest extends BoardWebTest {
         var other = member("job-other");
         assertThat(page(other, path(id))).contains(JobBoardSkin.EXPIRED_NOTICE).doesNotContain("비밀 연락처");
         assertThat(page(other, LIST)).contains("기간 만료");
-        var search = "/search?q=" + URLEncoder.encode("비밀 연락처", StandardCharsets.UTF_8);
+        var search = "/search?q=" + URLEncoder.encode("연락처", StandardCharsets.UTF_8);
         assertThat(page(other, search)).contains("기한 지난 공고").doesNotContain("abc");
         assertThat(page(member("job-poster"), path(id))).contains("비밀 연락처 abc", "기간 만료").doesNotContain("job-close\"");
 

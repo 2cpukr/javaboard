@@ -142,7 +142,7 @@ class WordFilterWebTest extends BoardWebTest {
                 .isEqualTo(logs);
 
         // An allowed word is an exception; the content and nickname lists do not apply to searches.
-        for (var query : new String[]{"토토로", "병신", "관리자"}) {
+        for (var query : new String[]{"토토로", "병신아", "관리자"}) {
             var encoded = URLEncoder.encode(query, StandardCharsets.UTF_8);
             assertThat(page(anyone, "/boards/wf_free?q=" + encoded)).as(query).contains("검색 결과")
                     .doesNotContain("검색할 수 없는 단어가 들어 있습니다");

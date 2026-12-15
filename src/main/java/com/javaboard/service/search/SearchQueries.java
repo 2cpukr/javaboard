@@ -1,6 +1,7 @@
 package com.javaboard.service.search;
 
 import com.javaboard.dto.board.ArticleSearch;
+import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.search.SiteSearch;
 import com.javaboard.service.wordfilter.WordFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,13 +10,17 @@ import org.springframework.stereotype.Service;
 
 /**
  * The searches people type on a board list and the site search: a query with a word of the search banned-word list
- * ({@link WordFilter#findInSearch}) is not searched (nor recorded in the statistics) and comes back with the refusal
- * to show; any other query is searched, then recorded with the number of results ({@link BoardSearchLogs}).
+ * ({@link WordFilter#findInSearch}) or a word shorter than {@link BigramSearch#minWordLength} (three letters, two
+ * with pg_bigm; not for an author search, which looks up a nickname) is not searched (nor recorded in the statistics)
+ * and comes back with the refusal to show; any other query is searched, then recorded with the number of results
+ * ({@link BoardSearchLogs}). The web and the app API both search through here.
  */
 @Service
 public class SearchQueries {
 
     public static final String REFUSED = "검색할 수 없는 단어가 들어 있습니다: ";
+    /** Followed by the fewest letters and "글자 이상 입력하세요." */
+    public static final String TOO_SHORT = "검색어는 낱말마다 ";
 
     /** The search to run (no search when refused) and the refusal to show ({@code null}: none). */
     public record Checked<S>(S search, String refusal) {
@@ -23,14 +28,16 @@ public class SearchQueries {
 
     private final WordFilter wordFilter;
     private final BoardSearchLogs logs;
+    private final BigramSearch bigram;
 
-    public SearchQueries(WordFilter wordFilter, BoardSearchLogs logs) {
+    public SearchQueries(WordFilter wordFilter, BoardSearchLogs logs, BigramSearch bigram) {
         this.wordFilter = wordFilter;
         this.logs = logs;
+        this.bigram = bigram;
     }
 
     public Checked<ArticleSearch> board(ArticleSearch.Field field, String query) {
-        var refusal = refusal(query);
+        var refusal = field == ArticleSearch.Field.AUTHOR ? bannedWord(query) : refusal(query);
         return new Checked<>(new ArticleSearch(field, refusal == null ? query : null), refusal);
     }
 
@@ -52,6 +59,21 @@ public class SearchQueries {
     }
 
     private String refusal(String query) {
+        var banned = bannedWord(query);
+        return banned != null ? banned : tooShort(query);
+    }
+
+    private String bannedWord(String query) {
         return wordFilter.findInSearch(query).map(word -> REFUSED + word).orElse(null);
+    }
+
+    private String tooShort(String query) {
+        var words = SearchWords.of(query).words();
+        if (words.isEmpty()) {
+            return null;
+        }
+        int min = bigram.minWordLength();
+        return words.stream().anyMatch(word -> word.codePointCount(0, word.length()) < min)
+                ? TOO_SHORT + min + "글자 이상 입력하세요." : null;
     }
 }

@@ -1,0 +1,32 @@
+관리자가 환경설정에서 pg_bigm 사용을 체크하고, 시스템에서 확인을 하면 사용하고, pg_bigm이 사용가능한 상태가 아니면 2글자 검색은 못하게 해줘. 3글자부터 가능하다고
+(코디네이터: 웹과 앱 API 검색 모두 같은 규칙, 관리자 화면에 pg_bigm 확인 결과 표시, 문서도 맞추기)
+pg_bigm이 복잡해서 실제 사용할 사람이 많지 않을것 같아
+(코디네이터: 사용 설정은 기본 꺼짐, 문서에서도 pg_bigm은 "선택"으로 뒤쪽에)
+
+사용자 결정:
+- 사이트 설정 search.bigram_enabled(기본 꺼짐)를 켜고 서버가 pg_bigm 설치를 확인해야 두 글자 검색. 아니면 검색어는 3글자 이상.
+- 문서에서 pg_bigm은 선택, 뒤쪽(INSTALL 부록 C)으로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 결과 요약
+- BigramSearch(service/search): 설정 search.bigram_enabled(그룹 "방문자·검색", 기본 false), DB 확인(pg_extension에 pg_bigm, pg_indexes에 V56 색인 3개; 10분 보관, 설정 저장 때 다시; PostgreSQL이 아니면 없음), minWordLength() = 사용 가능 2 / 아니면 3.
+- SearchQueries: 금지어 다음으로 낱말 길이 검사, 짧으면 "검색어는 낱말마다 N글자 이상 입력하세요." 거절(검색·기록 안 함). 글쓴이 검색은 제외. 웹 게시판·사이트 검색은 기존 거절 자리에, 앱 목록 검색은 400(같은 SearchQueries를 씀).
+- 내 판단: pg_bigm을 쓸 때도 한 글자 낱말은 받지 않음(2글자부터). 예전에는 한 글자도 검색했음.
+- 시스템 상태 "지금 바쁜 정도"에 "두 글자 검색 (pg_bigm)" 줄(BigramSearchGauge): 설치됨/확장만 있고 색인 없음/설치 안 됨 + 사용 중·설정 꺼짐, 켰는데 못 쓰면 빨강.
+- 문서: INSTALL 3.2(pg_bigm)를 부록 C "두 글자 검색 (pg_bigm, 선택)"으로 옮기고 설정 켜기·시스템 상태 확인 단계 추가, 3.3→3.2, 표·문제 해결 줄 고침. README 설치 단계에서 pg_bigm을 빼고 끝에 "선택" 안내, 기능 목록. FAQ 새 질문과 링크. manual site.md 설정 줄, admins.md 시스템 상태. FEATURES 검색 절. scripts/loadtest/README.
+
+## 재사용한 공통 코드
+- SearchQueries의 거절(Checked.refusal, fragments/search :: refused), SearchWords, CachedSetting·SiteSettingDefinitions, StatusGauge.
+
+## 변경 파일
+- src/main/java/com/javaboard/service/search/BigramSearch.java(새), BigramSearchGauge.java(새), SearchQueries.java
+- 테스트: SiteSearchTest(새 테스트 1, 두 글자 낱말을 세 글자로), AppApiTest(400), SystemStatusTest, SiteSettingAdminControllerTest(키), SearchStatsTest·JobBoardTest·ListColumnsTest·WordFilterWebTest(검색어를 세 글자 이상으로)
+- INSTALL.md, README.md, FAQ.md, docs/FEATURES.md, manual/site.md, manual/admins.md, scripts/loadtest/README.md
+
+## 테스트 (JDK 25)
+- SiteSearchTest 5, SearchStatsTest 5, AppApiTest 9, SystemStatusTest 2, SiteSettingAdminControllerTest 23, WordFilterWebTest 6, ListColumnsTest 4, JobBoardTest 3, BoardArticleTest 13, SecretArticleTest 5, InquiryBoardTest 2, PageQueriesTest 4, AdminPageQueriesTest 1, SiteSearchCacheTest 1, PopupTest 4, MemberMenuTest 2, ArticleScrapTest 3, MessageWebTest 12, TemplateContentSecurityPolicyTest 3 — 모두 PASS
+
+## 남은 일·확인하지 못한 것
+- 실제 PostgreSQL + pg_bigm에서 확인 쿼리(파티션 표 articles의 색인이 pg_indexes에 보이는지) 확인 안 함. 매뉴얼 시스템 상태 사진은 다시 찍지 않음.
+- 스크랩 제목 검색(/my/scraps?q=)과 쪽지 검색은 내 것만 읽으므로 길이 제한을 두지 않음.

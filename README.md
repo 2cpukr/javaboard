@@ -89,33 +89,21 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    \password app_user
    ```
 
-7. **[관리자]** 두 글자 검색 빠르게 하기(선택, 권장): 기본 검색 색인은 세 글자 이상만 빠릅니다. "자바" 같은 두 글자 검색어도 색인으로 찾으려면 PostgreSQL에 `pg_bigm` 확장을 설치합니다. Ubuntu 26.04 저장소에는 패키지가 없어 소스로 빌드합니다(18은 PostgreSQL 버전). 없어도 검색은 되고, 나중에 설치해도 됩니다. ([INSTALL 3.2](INSTALL.md#32-두-글자-검색-빠르게-하기-pg_bigm-권장))
-
-   ```bash
-   sudo apt install -y build-essential postgresql-server-dev-18
-   git clone https://github.com/pgbigm/pg_bigm.git
-   cd pg_bigm && make USE_PGXS=1 && sudo make USE_PGXS=1 install && cd ..
-   ```
-
-   설치한 뒤 6에서 만든 DB에 확장을 만듭니다(슈퍼유저만 만들 수 있음). 처음 실행할 때 마이그레이션이 두 글자 색인을 만듭니다. 이미 실행한 뒤에 설치했다면 INSTALL 3.2의 색인 만들기 명령을 한 번 실행합니다.
-
-   ```bash
-   sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
-   ```
-
-8. **[javaboard]** 환경 설정(`sudo -iu javaboard`, 소스 폴더에서): 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 6에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
+7. **[javaboard]** 환경 설정(`sudo -iu javaboard`, 소스 폴더에서): 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 6에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
 
    ```bash
    cp .env.bak .env && chmod 600 .env
    ```
 
-9. **[javaboard]** 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
+8. **[javaboard]** 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
 
    ```bash
    ./gradlew bootRun
    ```
 
-10. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+9. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+
+선택: 검색어는 기본으로 낱말마다 3글자 이상입니다. "자바" 같은 두 글자 검색이 필요하면 **[관리자]** 계정으로 PostgreSQL에 `pg_bigm` 확장을 소스로 설치하고, 관리자 사이트 설정 `search.bigram_enabled`를 켭니다. 서버가 설치를 확인해야 쓰이고, 결과는 관리자 화면 **시스템 상태**에 보입니다. ([INSTALL 부록 C](INSTALL.md#부록-c-두-글자-검색-pg_bigm-선택))
 
 더 볼 문서:
 
@@ -168,7 +156,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 글자 수 한도: 본문(기본 20,000자)·댓글(2,000자)·쪽지(5,000자), 입력창 아래에 남은 글자 표시
 - 첨부 칸 미리보기(사진·이름·크기, 파일 추가), 사진은 WebP 작은 사본을 만들어 목록·본문에 씀(업로드가 몰리면 줄을 세워 나중에), 사진의 위치 정보(GPS)는 지우고 저장
 - 신고 처리: 관리자·게시판 관리자가 신고마다 미처리·처리 완료·조치 불필요·보류로 기록
-- 검색: 게시판 목록 검색(제목·내용·댓글·글쓴이), 사이트 전체 검색(`/search`, 정확도순·최신순, PostgreSQL `pg_trgm` 인덱스, 두 글자 검색어는 `pg_bigm` 권장)
+- 검색: 게시판 목록 검색(제목·내용·댓글·글쓴이), 사이트 전체 검색(`/search`, 정확도순·최신순, PostgreSQL `pg_trgm` 인덱스). 검색어는 낱말마다 3글자 이상, `pg_bigm`을 설치하고 관리자가 켜면 2글자부터(선택)
 - 작성 제한(기간별 글·댓글·쪽지 수, 새 회원·비회원 별도), 금지어(글·댓글·쪽지·닉네임)
 
 ### 사이트 운영

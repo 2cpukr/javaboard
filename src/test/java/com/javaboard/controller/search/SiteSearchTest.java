@@ -47,13 +47,13 @@ class SiteSearchTest extends BoardWebTest {
         allow("BOARD", members.getId(), AclPermission.READ, AclSubjectType.LEVEL, "2");
         allow("BOARD", members.getId(), AclPermission.WRITE, AclSubjectType.LEVEL, "2");
         var writer = member("srch-writer");
-        split = write(writer, open, "스프링 이야기", "오늘은 자바 없이 지나간 하루");
-        both = write(writer, open, "자바 스프링 입문 <b>굵게</b>", "부트 설정");
+        split = write(writer, open, "스프링 이야기", "오늘은 자바빈 없이 지나간 하루");
+        both = write(writer, open, "자바빈 스프링 입문 <b>굵게</b>", "부트 설정");
         single = write(writer, open, "스프링만 있는 글", "내용");
         inComment = write(writer, open, "기타 글", "내용");
         var path = "/boards/srch_open/" + inComment;
         submitForm(writer, path, path + "/comments", Map.of("content", "고양이 사진 올립니다"));
-        secret = write(writer, members, "회원끼리 스프링 자바", "비밀");
+        secret = write(writer, members, "회원끼리 스프링 자바빈", "비밀");
     }
 
     private static String q(String words) {
@@ -66,21 +66,21 @@ class SiteSearchTest extends BoardWebTest {
 
     @Test
     void everyWordIsFoundAndTitleMatchesComeFirst() throws Exception {
-        var visitor = search(browser(), "스프링 자바");
+        var visitor = search(browser(), "스프링 자바빈");
         assertThat(visitor).contains("search-total", ">2건<")
                 .containsSubsequence("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\"")
                 .doesNotContain("/boards/srch_open/" + single + "\"", "/boards/srch_members/" + secret + "\"")
                 .contains("<mark class=\"search-mark", ">스프링</mark>", "&lt;b&gt;굵게&lt;/b&gt;")
                 .doesNotContain("<b>굵게</b>");
 
-        var member = search(member("srch-reader"), "스프링 자바");
+        var member = search(member("srch-reader"), "스프링 자바빈");
         assertThat(member).contains(">3건<", "/boards/srch_members/" + secret + "\"")
                 .containsSubsequence("search-tab", "검색 공개", "2", "search-tab", "검색 회원", "1");
-        var onlyMembers = page(member("srch-reader"), "/search?q=" + q("스프링 자바") + "&board=" + members.getId());
+        var onlyMembers = page(member("srch-reader"), "/search?q=" + q("스프링 자바빈") + "&board=" + members.getId());
         assertThat(onlyMembers).contains("/boards/srch_members/" + secret + "\"").doesNotContain("/boards/srch_open/" + both + "\"");
-        var newest = page(browser(), "/search?q=" + q("스프링 자바") + "&sort=RECENT");
+        var newest = page(browser(), "/search?q=" + q("스프링 자바빈") + "&sort=RECENT");
         assertThat(newest).containsSubsequence("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\"");
-        var visitorOnMembers = page(browser(), "/search?q=" + q("스프링 자바") + "&board=" + members.getId());
+        var visitorOnMembers = page(browser(), "/search?q=" + q("스프링 자바빈") + "&board=" + members.getId());
         assertThat(visitorOnMembers).as("a board the visitor cannot read is ignored")
                 .doesNotContain("/boards/srch_members/" + secret + "\"").contains(">2건<");
     }
@@ -90,8 +90,23 @@ class SiteSearchTest extends BoardWebTest {
         assertThat(search(browser(), "고양이")).contains("/boards/srch_open/" + inComment + "\"", "댓글에서 찾음");
         assertThat(page(browser(), "/boards/srch_open?q=" + q("고양이"))).contains("기타 글", "제목+내용+댓글");
         assertThat(page(browser(), "/boards/srch_open?field=TITLE_CONTENT&q=" + q("고양이"))).doesNotContain("기타 글");
-        assertThat(page(browser(), "/boards/srch_open?field=TITLE&q=" + q("스프링 입문")))
-                .contains("자바 스프링 입문").doesNotContain("스프링 이야기");
+        assertThat(page(browser(), "/boards/srch_open?field=TITLE&q=" + q("자바빈 스프링")))
+                .contains("자바빈 스프링 입문").doesNotContain("스프링 이야기");
+    }
+
+    @Test
+    void wordsShorterThanThreeLettersAreRefusedWithoutPgBigm() throws Exception {
+        // H2 has no pg_bigm: even with the setting on, every word needs three letters, on the site and on a board.
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'search.bigram_enabled'");
+        try {
+            assertThat(search(browser(), "스프링 이야")).contains("검색어는 낱말마다 3글자 이상 입력하세요.")
+                    .doesNotContain("search-results");
+            assertThat(page(browser(), "/boards/srch_open?q=" + q("이야"))).contains("검색어는 낱말마다 3글자 이상 입력하세요.")
+                    .doesNotContain("검색 결과");
+            assertThat(search(browser(), "스프링")).doesNotContain("검색어는 낱말마다");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'search.bigram_enabled'");
+        }
     }
 
     @Test
