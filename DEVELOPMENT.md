@@ -125,7 +125,7 @@ cd /opt/javaboard/custom && git init && git add . && git commit -m "내 사이�
 - Java 코드까지 고쳐야 하면 javaboard를 **fork**해서 내 저장소로 쓰고, 원본은 `upstream`으로 받아 합칩니다.
 
 ```bash
-git remote add upstream https://github.com/2cpu-kr/javaboard.git
+git remote add upstream https://github.com/javaboard/javaboard.git
 ```
 
 ```bash
