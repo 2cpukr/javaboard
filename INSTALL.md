@@ -211,14 +211,14 @@ history -c && history -w
    sudo make USE_PGXS=1 install
    ```
    PostgreSQL 공식 저장소(apt.postgresql.org)를 쓰고 있다면 `sudo apt install postgresql-18-pg-bigm`으로도 됩니다. 클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
-2. 슈퍼유저로 javaboard 데이터베이스에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
+2. 슈퍼유저로 javaboard가 쓰는 데이터베이스(3에서 만든 `app_db`)에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
    ```bash
-   sudo -u postgres psql -d javaboard -c "CREATE EXTENSION pg_bigm;"
+   sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
    ```
 3. 처음 설치라면 이제 javaboard를 실행하면 됩니다. 마이그레이션(V56)이 확장을 보고 두 글자 색인을 만들고, 기존 `pg_trgm` 색인은 지웁니다(pg_bigm 색인이 모든 길이를 맡고 크기도 절반 이하).
    이미 운영 중인 사이트라면 V56은 지나갔으므로 저장소 폴더에서 한 번 실행합니다:
    ```bash
-   sudo -u postgres psql -d javaboard -f scripts/search-bigram-indexes.sql
+   sudo -u postgres psql -d app_db -f scripts/search-bigram-indexes.sql
    ```
    글이 많으면 몇 분 걸리고(글 30만·댓글 180만에 약 1분 반) 그동안 글쓰기가 기다리므로 접속이 적을 때 합니다. 다시 실행해도 됩니다.
 

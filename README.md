@@ -83,19 +83,33 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    \password app_user
    ```
 
-6. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 5에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
+6. 두 글자 검색 빠르게 하기(선택, 권장): 기본 검색 색인은 세 글자 이상만 빠릅니다. "자바" 같은 두 글자 검색어도 색인으로 찾으려면 PostgreSQL에 `pg_bigm` 확장을 설치합니다. Ubuntu 26.04 저장소에는 패키지가 없어 소스로 빌드합니다(18은 PostgreSQL 버전). 없어도 검색은 되고, 나중에 설치해도 됩니다. ([INSTALL 3.2](INSTALL.md#32-두-글자-검색-빠르게-하기-pg_bigm-권장))
+
+   ```bash
+   sudo apt install -y build-essential postgresql-server-dev-18
+   git clone https://github.com/pgbigm/pg_bigm.git
+   cd pg_bigm && make USE_PGXS=1 && sudo make USE_PGXS=1 install && cd ..
+   ```
+
+   설치한 뒤 5에서 만든 DB에 확장을 만듭니다(슈퍼유저만 만들 수 있음). 처음 실행할 때 마이그레이션이 두 글자 색인을 만듭니다. 이미 실행한 뒤에 설치했다면 INSTALL 3.2의 색인 만들기 명령을 한 번 실행합니다.
+
+   ```bash
+   sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
+   ```
+
+7. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 5에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
 
    ```bash
    cp .env.bak .env && chmod 600 .env
    ```
 
-7. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
+8. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
 
    ```bash
    ./gradlew bootRun
    ```
 
-8. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+9. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
 
 더 볼 문서:
 
