@@ -16,7 +16,7 @@ public enum WordFilterList {
             "회원가입·SNS 가입·정보 수정 때 닉네임에 적용됩니다.",
             String.join("\n", "admin", "administrator", "webmaster", "sysop", "관리자", "운영자", "운영진", "운영팀")),
     SEARCH("search", "검색 금지어", "word_filter.search",
-            "게시판 검색과 전체 검색에 들어가면 검색하지 않습니다. 글쓰기 금지어와 따로 적용됩니다.", ""),
+            "게시판 검색과 전체 검색에 들어가면 검색하지 않으며, 글쓰기 금지어와 따로 적용됩니다.", ""),
     ALLOWED("allowed", "허용어(예외)", "word_filter.allowed",
             "금지어를 포함하지만 써도 되는 단어입니다. 이 단어 안에 든 금지어는 걸리지 않습니다.", "");
 
