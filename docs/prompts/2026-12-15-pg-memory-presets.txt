@@ -1,0 +1,21 @@
+install.md에서 postgres 설정을 램이 16GB일때, 32GB일때 2개의 추천 설정을 만들어줘
+
+사용자 결정:
+- INSTALL 3.2 PostgreSQL 설정에 서버 메모리 16GB·32GB 추천 설정 두 가지.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 결과 요약
+- INSTALL 3.2를 "1) 공통 설정(SSD, WAL, autovacuum, 느린 쿼리 기록)" + "2-A) 16GB" / "2-B) 32GB" 메모리 설정으로 나눔. 기준은 앱과 DB가 한 서버.
+  - 16GB: 앱 -Xmx4g, shared_buffers 3GB, effective_cache_size 8GB, work_mem 32MB, maintenance_work_mem 512MB, max_wal_size 4GB, max_connections 50.
+  - 32GB: 앱 -Xmx6g, shared_buffers 6GB, effective_cache_size 18GB, work_mem 32MB, maintenance_work_mem 1GB, max_wal_size 8GB, max_connections 100.
+- 요약 표, DB 전용 서버면 25%·75%, 작은 서버(4GB) 예. 8.3의 -Xmx 안내를 표와 맞춤. README 설치 절 끝에 "권장" 한 줄.
+
+## 변경 파일
+- INSTALL.md, README.md
+
+## 테스트
+- 문서만 바꿈(테스트 없음). 값은 일반적인 PostgreSQL 조정 비율로 정한 출발점이며 이 프로젝트 부하 테스트로 재지는 않음.
+
+## 남은 일
+- 실제 16GB·32GB 서버에서 scripts/loadtest로 확인.

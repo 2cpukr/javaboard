@@ -105,6 +105,8 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 선택: 검색어는 기본으로 낱말마다 3글자 이상입니다. "자바" 같은 두 글자 검색이 필요하면 **[관리자]** 계정으로 PostgreSQL에 `pg_bigm` 확장을 소스로 설치하고, 관리자 사이트 설정 `search.bigram_enabled`를 켭니다. 서버가 설치를 확인해야 쓰이고, 결과는 관리자 화면 **시스템 상태**에 보입니다. ([INSTALL 부록 C](INSTALL.md#부록-c-두-글자-검색-pg_bigm-선택))
 
+권장: PostgreSQL 기본 설정은 메모리를 거의 쓰지 않습니다. **[관리자]** 계정으로 서버 메모리 16GB·32GB용 추천 설정(앱과 DB가 한 서버일 때, 앱 `-Xmx`와 함께)을 넣습니다. ([INSTALL 3.2](INSTALL.md#32-postgresql-설정-권장))
+
 더 볼 문서:
 
 - 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS 프록시, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
