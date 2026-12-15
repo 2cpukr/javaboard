@@ -40,6 +40,10 @@ public class UserProfile {
     @Column(length = 30)
     private String phone;
 
+    /** The member's profile text is public and not empty ({@code MemberBio}); written only by {@code MemberBioService}. */
+    @Column(name = "bio_shown", nullable = false)
+    private boolean bioShown = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -84,6 +88,7 @@ public class UserProfile {
     public Boolean getEmailVerified() { return emailVerified; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
     public String getPhone() { return phone; }
+    public boolean isBioShown() { return bioShown; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 

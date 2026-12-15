@@ -1,0 +1,116 @@
+package com.javaboard.controller.member;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Board;
+import com.javaboard.service.member.MemberBioLimit;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Profile text: a member writes it on the member page with "프로필 공개"; only while public and not empty it is shown
+ * under their posts and their name's menu offers "프로필 보기", whose popup reads it as JSON (empty, not an error, when
+ * there is nothing to show). Its length is a site setting (default 200). Usernames start with "bio-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class MemberBioTest extends BoardWebTest {
+
+    @Autowired
+    private MemberBioLimit limit;
+
+    private Board board;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("bio-writer", "소개글쓴이", "bio-reader", "소개독자"));
+        board = board(openGroup("bio_group", "소개 그룹"), "bio_board", "소개 게시판", true);
+    }
+
+    private String key() {
+        return jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = 'bio-writer'", String.class);
+    }
+
+    private void save(String content, boolean open) throws Exception {
+        var fields = open ? Map.of("content", content, "open", "true") : Map.of("content", content);
+        var saved = submitForm(member("bio-writer"), "/my/profile", "/my/bio", fields);
+        assertThat(location(saved)).isEqualTo("/my/profile?bioSaved#bio");
+    }
+
+    private void set(int value) {
+        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
+                String.valueOf(value), MemberBioLimit.KEY)).isEqualTo(1);
+        limit.onSaved(new SiteSettingChangedEvent(MemberBioLimit.KEY));
+    }
+
+    private List<Map<String, Object>> parts(String body) {
+        return JsonPath.read(body, "$.parts");
+    }
+
+    @Test
+    void aPublicProfileIsShownUnderPostsAndInThePopupOnlyWhileItHasText() throws Exception {
+        var writer = member("bio-writer");
+        long post = write(writer, board, "소개 글", "본문");
+        var path = "/boards/bio_board/" + post;
+        submitForm(writer, path, path + "/comments", Map.of("content", "소개 댓글"));
+        var reader = member("bio-reader");
+        var popup = "/members/" + key() + "/profile";
+
+        // Never written: nothing offered, and the popup is empty rather than an error.
+        assertThat(page(reader, path)).doesNotContain("author-bio", "data-member-profile");
+        var empty = getJson(reader, popup);
+        assertThat(empty.statusCode()).isEqualTo(200);
+        assertThat(parts(empty.body())).isEmpty();
+        assertThat((String) JsonPath.read(empty.body(), "$.nickname")).isEqualTo("소개글쓴이");
+
+        save("자바 개발자입니다.\n블로그 https://example.com/me.", false);
+        assertThat(page(reader, path)).as("private").doesNotContain("author-bio", "data-member-profile");
+        assertThat(parts(getJson(reader, popup).body())).isEmpty();
+        assertThat(page(writer, "/my/profile")).contains("블로그 https://example.com/me.");
+
+        save("자바 개발자입니다.\n블로그 https://example.com/me.", true);
+        var shown = page(reader, path);
+        assertThat(shown).contains("id=\"author-bio\"", "자바 개발자입니다.",
+                "href=\"https://example.com/me\"", "rel=\"nofollow ugc noopener noreferrer\"");
+        assertThat(shown.split("data-member-profile=\"" + popup + "\"", -1)).as("the post and its comment").hasSize(3);
+        var parts = parts(getJson(reader, popup).body());
+        assertThat(parts).extracting(part -> part.get("href")).containsExactly(null, "https://example.com/me", null);
+        assertThat(parts).extracting(part -> part.get("text"))
+                .containsExactly("자바 개발자입니다.\n블로그 ", "https://example.com/me", ".");
+        assertThat(page(reader, "/boards/bio_board")).as("lists do not offer it").doesNotContain("data-member-profile");
+        assertThat(lastAudit("MEMBER_BIO_UPDATE")).containsEntry("USER_ID", Long.valueOf(userId("bio-writer")));
+
+        // Public but empty: not shown under posts, not offered; the popup is empty.
+        save("", true);
+        assertThat(page(reader, path)).doesNotContain("author-bio", "data-member-profile");
+        assertThat(parts(getJson(reader, popup).body())).isEmpty();
+    }
+
+    @Test
+    void theProfileLengthIsASiteSetting() throws Exception {
+        var writer = member("bio-writer");
+        var tooLong = submitForm(writer, "/my/profile", "/my/bio", Map.of("content", "가".repeat(201), "open", "true"));
+        assertThat(tooLong.statusCode()).isEqualTo(200);
+        assertThat(tooLong.body()).contains("프로필은 200자 이하로 입력하세요. 지금 201자입니다.", "/ <span>200</span>자");
+
+        set(300);
+        try {
+            save("가".repeat(201), true);
+        } finally {
+            set(MemberBioLimit.DEFAULT);
+            save("", false);
+        }
+    }
+
+    @Test
+    void anUnknownMemberIsNotFound() throws Exception {
+        assertThat(getJson(member("bio-reader"), "/members/x" + key().substring(1) + "/profile").statusCode()).isEqualTo(404);
+    }
+}

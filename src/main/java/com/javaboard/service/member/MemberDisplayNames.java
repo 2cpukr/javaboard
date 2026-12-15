@@ -33,9 +33,19 @@ public class MemberDisplayNames {
     /**
      * A member as shown next to what they wrote; {@code level} is {@code null} once they are gone, {@code key} (their
      * public id) is {@code null} when there is no member to point at (gone, a visitor's name, an administrator without
-     * a profile).
+     * a profile). {@code profile}: the member has a public, non-empty profile text ({@code MemberBioService}), read in
+     * the same query, so pages offer "프로필 보기" without reading anything more.
      */
-    public record Author(String name, Integer level, String key) {
+    public record Author(String name, Integer level, String key, boolean profile) {
+
+        public Author(String name, Integer level, String key) {
+            this(name, level, key, false);
+        }
+
+        /** Whether pages may offer this member's profile (a named member with a shown profile). */
+        public boolean showsProfile() {
+            return key != null && profile;
+        }
 
         static final Author NONE = new Author(GONE, null, null);
 
@@ -88,7 +98,8 @@ public class MemberDisplayNames {
             for (var row : profiles.findNicknames(ids)) {
                 boolean admin = ((Number) row[4]).longValue() > 0;
                 authors.put((Long) row[0], row[2] == MemberStatus.WITHDRAWN ? Author.NONE
-                        : new Author((String) row[1], admin ? levels.highest() : (Integer) row[3], (String) row[5]));
+                        : new Author((String) row[1], admin ? levels.highest() : (Integer) row[3], (String) row[5],
+                                Boolean.TRUE.equals(row[6])));
             }
             var missing = ids.stream().filter(id -> !authors.containsKey(id)).toList();
             if (!missing.isEmpty()) {

@@ -1,0 +1,47 @@
+개인 프로필 기능, 개인회원이 프로필 작성을 하고 프로필 공개를 체크 해두면, 해당 회원이 작성한 게시글 밑에서 보여줌, 게시글이나 댓글의 닉네임을 누르면 프로필 내용이 있으면 프로필 보기 뜸. 그것을 누루면 팝업으로 프로필이 보임
+프로필 내용이 없거나 프로필 비공개면 쿼리를 줄이게 최적화
+(질문: 프로필 형식 — 답: 글자만, 주소는 링크)
+프러필의 글자수는 관리자가 설정할 수 있게 해줘. 디폴트는 200자로 하고
+프로필에 글자가 없으면 팝업 보여줄때 글자없슴 오류 내지말고 빈거 보여줘. 글 밑의 프로필은 아예 노출하지 말고
+
+사용자 결정:
+- 형식은 글자만(줄바꿈 유지), http·https 주소는 링크.
+- 글자 수 한도는 관리자 설정, 기본 200자.
+- 내용이 없으면 팝업은 오류 없이 빈 채로, 글 밑에는 보이지 않음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 새 표 member_bios(V60)에 내용·공개 여부, user_profiles.bio_shown(공개이고 글자가 있을 때만 true). 글쓴이 이름 쿼리(findNicknames)가 bio_shown을 함께 읽어서 프로필이 없거나 비공개인 회원은 추가 쿼리가 없음. 글 보기는 글쓴이가 보여 줄 때만 내용 1번 읽음. 댓글·이름 메뉴는 표시만, 내용은 "프로필 보기"를 누를 때 GET /members/{공개 ID}/profile(JSON)로 읽음.
+- 마이페이지 "프로필" 칸(글자 수 표시, 프로필 공개 체크), POST /my/bio, 감사 MEMBER_BIO_UPDATE, 금지어·제어 문자 검사.
+- 글 아래 "<닉네임> 프로필" 상자, 이름 메뉴 "프로필 보기" → 창(dialog). 주소는 LinkedText가 조각으로 나눠 화면은 글자로만 넣음(rel="nofollow ugc noopener noreferrer").
+- 내용은 user_profiles에 넣지 않음: 회원 행을 읽을 때마다 큰 칸을 읽지 않게. V1의 user_profiles.profile 칸은 쓰지 않은 채 그대로 둠.
+- 목록 화면 이름에는 프로필 메뉴를 넣지 않음(요청은 글·댓글).
+
+변경 내용
+- 새 파일: V60__Member_bios.sql, domain/member/MemberBio, repository/member/MemberBioRepository, service/member/MemberBioService·MemberBioLimit, dto/member/BioForm, dto/common/LinkedText
+- UserProfile.bioShown, UserProfileRepository(findNicknames에 bio_shown, markBioShown), MemberDisplayNames.Author.profile·showsProfile
+- ArticleView.authorProfile·authorBio, CommentView.authorProfile(앱 JSON에도 더해짐), ArticleViewQuery, CommentQueryService
+- MyPageController /my/bio, MemberMenuController /members/{id}/profile, MemberAccountDataCleaner(완전 삭제 때 지움)
+- AuditAction.MEMBER_BIO_UPDATE + 배지
+- 템플릿: my/profile.html(프로필 칸), board/view.html(글 아래 프로필), fragments/member.html(name에 profile 값 추가), fragments/board.html·skins/gallery.html(false), site-ui/common.js(프로필 창), site.css 다시 만듦
+
+재사용한 공통 코드: TextLengthLimit·@WithinContentLimit·charCount 조각, @PlainText, @NoBannedWords, MemberDisplayNames.byPublicId, AuditRecorder
+새로 분리한 공통 코드: dto/common/LinkedText(COMMON_CODE에 추가)
+
+복사해 쓰는 사람이 옮길 템플릿 변경
+- fragments/member :: name에 6번째 값 profile이 생김. custom/ 템플릿에서 이 조각을 부르면 끝에 false나 ${article.authorProfile}·${comment.authorProfile}를 더해야 함.
+
+변경 파일
+- 위 코드, src/test/.../MemberBioTest(새), dto/common/LinkedTextTest(새), browser/BoardScreensBrowserTest, SiteSettingAdminControllerTest, V11SplitAuditLogsTest
+- docs/FEATURES.md, docs/DB_DESIGN.md, docs/COMMON_CODE.md, DEVELOPMENT.md, manual/members.md
+
+테스트(빌드 도구를 Java 21 + --enable-preview로 임시 변경해 돌림)
+- MemberBioTest 3, LinkedTextTest 2, MemberMenuTest 2, SiteSettingAdminControllerTest 23, V11SplitAuditLogsTest 1, MemberDataCleanerCoverageTest 1, FlywayMigrationTest 5, TemplateContentSecurityPolicyTest 3, PageQueriesTest 4, AdminPageQueriesTest 1, MemberSelfServiceWebTest 14, TextLengthLimitTest 4, AppBoardActionsTest 3, AppMemberKeyTest 1, AppApiTest 9, AppContentTest 4, MemberManagementTest 25, BoardCommentTest 9, BoardArticleTest 13 PASS
+- BoardScreensBrowserTest 9 PASS(새 aPublicProfileShowsUnderThePostAndInThePopup 포함)
+- PostgresFlywayMigrationTest는 실제 PostgreSQL 없이 건너뜀(13 SKIP).
+
+남은 일
+- 앱 API: 프로필 쓰기·다른 회원 프로필 읽기 주소(API 스레드에 알림).
+- 관리자가 회원 프로필을 보거나 지우는 화면은 없음(금지어로만 거름).
+- 매뉴얼 사진은 다시 찍지 않음(이 컨테이너에 한글 글꼴 없음).

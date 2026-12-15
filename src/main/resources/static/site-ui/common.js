@@ -62,6 +62,59 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         }
         return link;
     };
+    // "프로필 보기": the member's profile text in a small dialog, read only now (GET /members/{key}/profile). Web
+    // addresses come as separate pieces and become links; text is only ever set as text. Nothing to show (private,
+    // empty or no longer there) leaves the dialog empty rather than showing an error.
+    const showProfile = async (address, nickname) => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "member-profile w-[min(24rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/40";
+        dialog.setAttribute("aria-labelledby", "member-profile-title");
+        const box = document.createElement("div");
+        box.className = "p-6";
+        const title = document.createElement("h2");
+        title.id = "member-profile-title";
+        title.className = "text-lg font-bold text-slate-900";
+        title.textContent = `${nickname} 프로필`;
+        const text = document.createElement("p");
+        text.className = "member-profile-text mt-3 min-h-[3rem] whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700";
+        const actions = document.createElement("form");
+        actions.method = "dialog";
+        actions.className = "mt-5 flex justify-end";
+        const done = document.createElement("button");
+        done.type = "submit";
+        done.className = "rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50";
+        done.textContent = "닫기";
+        actions.append(done);
+        box.append(title, text, actions);
+        dialog.append(box);
+        dialog.addEventListener("close", () => dialog.remove());
+        dialog.addEventListener("click", event => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+        document.body.append(dialog);
+        dialog.showModal();
+        try {
+            const response = await fetch(address, {headers: {Accept: "application/json"}});
+            const profile = response.ok ? await response.json() : {parts: []};
+            for (const part of profile.parts || []) {
+                if (part.href && /^https?:\/\//i.test(part.href)) {
+                    const link = document.createElement("a");
+                    link.href = part.href;
+                    link.textContent = part.text;
+                    link.target = "_blank";
+                    link.rel = "nofollow ugc noopener noreferrer";
+                    link.className = "text-indigo-700 underline";
+                    text.append(link);
+                } else {
+                    text.append(document.createTextNode(part.text));
+                }
+            }
+        } catch {
+            // Shown empty.
+        }
+    };
     const open = name => {
         close();
         menu = document.createElement("div");
@@ -72,6 +125,17 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         }
         if (name.dataset.memberPosts) {
             menu.append(item("작성글 보기", name.dataset.memberPosts, false));
+        }
+        if (name.dataset.memberProfile) {
+            const link = item("프로필 보기", name.dataset.memberProfile, false);
+            link.addEventListener("click", event => {
+                event.preventDefault();
+                const address = name.dataset.memberProfile;
+                const nickname = name.textContent.trim();
+                close();
+                showProfile(address, nickname);
+            });
+            menu.append(link);
         }
         document.body.append(menu);
         const box = name.getBoundingClientRect();

@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.member.OptionalConsentForm;
+import com.javaboard.dto.member.BioForm;
 import com.javaboard.dto.member.ProfileForm;
 import com.javaboard.dto.member.UsernameForm;
 import com.javaboard.dto.member.WithdrawForm;
@@ -13,6 +14,7 @@ import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.service.member.MemberConsentService;
+import com.javaboard.service.member.MemberBioService;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.SocialAccountQueryService;
@@ -30,7 +32,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * The member's own page ({@code templates/my/profile.html}): change the profile, replace a username generated at SNS
+ * The member's own page ({@code templates/my/profile.html}): change the profile, write the profile text shown to
+ * others ({@link MemberBioService}), replace a username generated at SNS
  * sign-up (once), keep or withdraw the optional agreements, see and change SNS links ({@link MySocialController}), or
  * withdraw (which signs the member out and
  * ends the session). Only signed-in members reach it ({@code MemberAuthorizationManager}).
@@ -48,10 +51,13 @@ public class MyPageController {
     private final EmailVerificationService emailVerification;
     private final ReauthService reauth;
     private final DisplayTime displayTime;
+    private final MemberBioService bios;
 
     public MyPageController(MemberSelfService memberSelfService, SocialAccountQueryService socialAccounts,
                             SessionSignIn sessionSignIn, MemberConsentService consents,
-                            EmailVerificationService emailVerification, ReauthService reauth, DisplayTime displayTime) {
+                            EmailVerificationService emailVerification, ReauthService reauth, DisplayTime displayTime,
+                            MemberBioService bios) {
+        this.bios = bios;
         this.reauth = reauth;
         this.displayTime = displayTime;
         this.emailVerification = emailVerification;
@@ -99,6 +105,18 @@ public class MyPageController {
         return show(principal, model, request);
     }
 
+    /** Saves the profile text and whether others see it (empty text is allowed and shows nothing). */
+    @PostMapping("/bio")
+    public String updateBio(@AuthenticationPrincipal DatabaseUserPrincipal principal,
+                            @Valid @ModelAttribute("bioForm") BioForm form, BindingResult result, Model model,
+                            HttpServletRequest request) {
+        if (result.hasErrors()) {
+            return show(principal, model, request);
+        }
+        bios.save(principal.getUserId(), form);
+        return "redirect:/my/profile?bioSaved#bio";
+    }
+
     /** Keeps the checked optional agreements and withdraws the unchecked ones (no password: see the page). */
     @PostMapping("/consents")
     public String updateConsents(@AuthenticationPrincipal DatabaseUserPrincipal principal,
@@ -139,6 +157,9 @@ public class MyPageController {
         }
         if (!model.containsAttribute("usernameForm")) {
             model.addAttribute("usernameForm", new UsernameForm());
+        }
+        if (!model.containsAttribute("bioForm")) {
+            model.addAttribute("bioForm", bios.form(principal.getUserId()));
         }
         if (!model.containsAttribute("withdrawForm")) {
             model.addAttribute("withdrawForm", new WithdrawForm());

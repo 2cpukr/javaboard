@@ -82,6 +82,8 @@ public enum AuditAction {
     MEMBER_SOCIAL_UNLINK(AuditLogKind.MEMBER, "POST", "/my/social/{provider}/unlink", "MEMBER"),
     /** Optional agreements kept or withdrawn on the member page (detail: {@code <document>=agreed|withdrawn}). */
     MEMBER_CONSENT_UPDATE(AuditLogKind.MEMBER, "POST", "/my/consents", "MEMBER"),
+    /** The member saved their profile text or its 프로필 공개 box (never the text). */
+    MEMBER_BIO_UPDATE(AuditLogKind.MEMBER, "POST", "/my/bio", "MEMBER"),
     // Members' messages: who sent how many (never titles, text or receivers' names); blocks name the other member's id.
     MESSAGE_SEND(AuditLogKind.MEMBER, "POST", "/messages/write", "MESSAGE"),
     MESSAGE_BLOCK(AuditLogKind.MEMBER, "POST", "/messages/blocks", "MEMBER"),

@@ -1,7 +1,10 @@
 package com.javaboard.controller.member;
 
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.service.member.MemberBioService;
 import com.javaboard.service.member.MemberDisplayNames;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,17 +16,27 @@ import org.springframework.web.util.UriComponentsBuilder;
 /**
  * The member menu's links ({@code fragments/member :: name}, opened by clicking a member's name): they point at a
  * member only by public id, never by username or numeric id, and lead to the pages that already take a nickname
- * (which the page shows anyway): writing them a message and their posts on a board. An unknown or withdrawn member is
- * not found.
+ * (which the page shows anyway): writing them a message and their posts on a board, and their profile text for the
+ * "프로필 보기" popup (JSON, read only when opened; empty when they show none). An unknown or withdrawn member is not
+ * found.
  */
 @SitePage
 @RequestMapping("/members/{publicId}")
 public class MemberMenuController {
 
     private final MemberDisplayNames names;
+    private final MemberBioService bios;
 
-    public MemberMenuController(MemberDisplayNames names) {
+    public MemberMenuController(MemberDisplayNames names, MemberBioService bios) {
         this.names = names;
+        this.bios = bios;
+    }
+
+    /** The member's profile text for the popup, addresses as links; empty when private or not written. */
+    @GetMapping(value = "/profile", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public MemberBioService.BioView profile(@PathVariable String publicId) {
+        return bios.byPublicId(publicId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     /** Writing a message to the member (the message window asks to sign in first). */
