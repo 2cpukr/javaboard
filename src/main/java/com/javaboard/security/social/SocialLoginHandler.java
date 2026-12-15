@@ -48,10 +48,10 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
 
     public static final String SIGNUP_PAGE = "/register/social";
     public static final String LINK_PAGE = "/login/social/link";
-    public static final String MY_PAGE = "/my/profile";
+    /** Where SNS links are made and their results show: the member's 회원 정보 수정 page. */
+    public static final String MY_PAGE = "/my/profile/edit";
     static final String FAILED = "/login?error=social";
     static final String UNAVAILABLE = "/login?error=social-unavailable";
-    static final String REAUTH_FAILED = MY_PAGE + "?reauthError=failed#reauth";
     private static final Logger log = LoggerFactory.getLogger(SocialLoginHandler.class);
 
     private final SocialProviders providers;
@@ -119,7 +119,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         // A member who was linking is still signed in (the failed attempt did not replace their session's sign-in).
         var registrationId = request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1);
         if (SocialSession.takeReauthRequest(request, registrationId).isPresent()) {
-            redirects.sendRedirect(request, response, REAUTH_FAILED);
+            redirects.sendRedirect(request, response, ReauthSession.target(request).path() + "?reauthError=failed#reauth");
             return;
         }
         var linking = SocialSession.takeLinkRequest(request, registrationId).isPresent();
@@ -178,10 +178,10 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             return UNAVAILABLE;
         }
         if (!confirmed) {
-            return MY_PAGE + "?reauthError=mismatch#reauth";
+            return ReauthSession.target(request).path() + "?reauthError=mismatch#reauth";
         }
         ReauthSession.confirm(request, userId);
-        return MY_PAGE + "?reauthed#reauth";
+        return ReauthSession.target(request).path();
     }
 
     /** Signs the browser back in as the member (the provider's sign-in replaced it for this request). */

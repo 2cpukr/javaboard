@@ -111,7 +111,7 @@
 - `/register`와 `/register/social`은 이용약관·수집·이용 동의가 필수입니다(`PolicyConsentForm`: `agreeTerms`/`agreeCollection` `@AssertTrue`, 필드 이름 `agree<Id>`; 체크하지 않으면 그 항목 옆에 오류, 계정을 만들지 않음). 개인정보처리방침은 동의 대상이 아니라 "회원 정보는 개인정보처리방침에 따라 처리됩니다."와 "보기"로 안내만 합니다. 사용 중인 선택 항목은 골라도 안 골라도 가입됩니다(`optionalConsents`).
 - 화면: 조각 `fragments/form :: policyConsent`(항목 `consentItem`/`optionalConsent`, "보기"는 같은 본문을 대화상자로 — `policyView`가 `fragments/policy :: document`를 보여 주고 닫기·Esc·바깥 누르기로 닫음, 스크립트가 없으면 `/policies/{id}`로 이동; 선택 항목까지 체크하는 "전체 동의"는 서버로 보내지 않는 도우미, `site-ui/consent.js`).
 - 저장(`MemberConsentService.recordSignup`): 이용약관은 `users.terms_agreed_at`(`User.agreeToTerms`), 수집·이용과 체크한 선택 항목은 `user_consents` 행(`consent_type` = 문서 id, 동의 여부·시각). `users.privacy_agreed_at`은 더 이상 쓰지 않습니다(이전 가입 회원 기록으로만 남음). 관리자가 등록한 회원은 비어 있습니다.
-- 회원은 `/my/profile` "선택 동의"에서 비밀번호 없이 사용 중인 선택 항목을 바꿉니다(`POST /my/consents`; 철회하면 `agreed=false`, 시각 비움; 사용 중지된 항목은 그대로). 바뀐 것만 `MEMBER_CONSENT_UPDATE`(예: `marketing=agreed, third_party=withdrawn`).
+- 회원은 `/my/profile/edit` "선택 동의"에서 비밀번호 없이 사용 중인 선택 항목을 바꿉니다(`POST /my/consents`; 철회하면 `agreed=false`, 시각 비움; 사용 중지된 항목은 그대로). 바뀐 것만 `MEMBER_CONSENT_UPDATE`(예: `marketing=agreed, third_party=withdrawn`).
 - 약관이 바뀌어도 기존 회원에게 다시 동의를 받지 않습니다(아직 없음).
 
 ### SNS 로그인 (SNS sign-in)
@@ -177,9 +177,10 @@
 - 서버 폼은 폼 DTO와 Bean Validation, `BusinessException`의 칸 오류는 `FormErrors`로 보여 줍니다. 입력 글(제목·본문·댓글)에는 `@PlainText`(`dto/common`: NUL 같은 제어 문자 거부 — PostgreSQL이 저장하지 못함; `multiline`은 줄바꿈·탭 허용).
 
 ### 내 정보와 탈퇴
-- 회원정보 수정(`/my/profile`): 닉네임·이메일·비밀번호. 어떤 변경이든 현재 비밀번호(없는 계정은 아이디) 확인. 새 비밀번호를 비우면 그대로. 이메일을 바꾸면 미인증으로. 바뀐 것이 없으면 감사 없음, 있으면 `MEMBER_UPDATE`.
+- 마이페이지(`/my/profile`, `my/home.html`): 계정 요약(아이디·닉네임·이메일·로그인 방법), 내 글·댓글·스크랩 링크, 이메일 인증 안내와 **회원 정보 수정**(`/my/profile/edit`)·**회원 탈퇴**(`/my/withdraw`) 버튼. 수정·탈퇴 화면은 들어가기 전에 본인 확인을 한 번 더 합니다(`MyReauthPage`, 확인 전에는 `my/confirm.html`): 비밀번호가 있으면 비밀번호(`POST /my/reauth/password`, `PasswordReauth`; 로그인과 같은 실패 횟수 잠금 `LoginAttemptLimiter`, 틀리면 보안 로그 로그인 실패), 없으면 아래 "본인 재확인"의 SNS·메일 코드. 확인은 그 세션에 10분(`ReauthSession`), 확인 뒤 어느 화면으로 돌아갈지는 `target`(`ReauthTarget`: `edit`·`withdraw`). 계정을 바꾸는 `/my` POST(정보·아이디·프로필·선택 동의·아이콘·SNS 연동·탈퇴)는 `@ReauthRequired`가 붙어 `ReauthRequiredInterceptor`가 확인이 없거나 지났으면 그 화면의 `?reauthExpired`로 돌려보냅니다. 새 POST를 더하면 이 애너테이션을 붙입니다. 앱 API는 그대로(토큰·`reauthTicket`).
+- 회원정보 수정(`/my/profile/edit`, `my/profile.html`): 닉네임·이메일·비밀번호. 어떤 변경이든 현재 비밀번호(없는 계정은 아이디) 확인. 새 비밀번호를 비우면 그대로. 이메일을 바꾸면 미인증으로. 바뀐 것이 없으면 감사 없음, 있으면 `MEMBER_UPDATE`.
 - 닉네임 변경 대기(Nickname change wait): 설정 `member.nickname_change_wait`(그룹 회원, "30일"·"12시간" 같은 기간 `DurationText`, "0" = 없음이 기본). 마지막 닉네임 변경(`user_profiles.nickname_changed_at`, 본인이나 관리자)부터 그 기간이 지나야 본인이 다시 바꿀 수 있습니다(`NicknameChangeLimit`, `MemberSelfService.updateProfile`). 가입 뒤 첫 변경은 바로 가능, 막히면 닉네임 칸에 가능해지는 시각을 보이고, 닉네임을 그대로 두면 다른 변경은 저장됩니다. 관리자의 수정은 제한하지 않습니다.
-- 탈퇴: 비밀번호(없으면 아이디) 확인 뒤 `WITHDRAWN`·`withdrawn_at`(소프트 삭제), 로그아웃하고 세션 삭제, 다른 세션도 다음 요청에서 끊김(`MEMBER_WITHDRAW`). 이후 로그인 불가, 관리자 화면에서는 탈퇴 회원 목록에 보입니다.
+- 탈퇴(`/my/withdraw`, `my/withdraw.html`): 비밀번호(없으면 본인 재확인) 확인 뒤 `WITHDRAWN`·`withdrawn_at`(소프트 삭제), 로그아웃하고 세션 삭제, 다른 세션도 다음 요청에서 끊김(`MEMBER_WITHDRAW`). 이후 로그인 불가, 관리자 화면에서는 탈퇴 회원 목록에 보입니다.
 
 ### 회원 공개 ID와 회원 메뉴 (Member public ids)
 - V52 `users.public_id`(VARCHAR(22), 유일 `uk_users_public_id`): 16바이트 무작위 값의 URL-safe Base64(`domain/member/MemberPublicId`). 새 계정은 저장할 때(`User.@PrePersist`), 그 전 계정은 기동 때 500개씩(`MemberPublicIdInitializer`) 채웁니다.

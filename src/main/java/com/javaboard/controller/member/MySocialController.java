@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.ReauthRequired;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProviders;
 import com.javaboard.security.social.SocialSession;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
  * {@code ?linked}, {@code ?unlinked} or {@code ?socialError=<code>}.
  */
 @SitePage
+@ReauthRequired
 @RequestMapping("/my/social")
 public class MySocialController {
 

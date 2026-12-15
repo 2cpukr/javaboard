@@ -110,15 +110,16 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         assertThat(location(register("consent-member", List.of("marketing")))).isEqualTo("/login?registered");
         var member = browser();
         loginMember(member, "consent-member", PASSWORD);
+        confirmIdentity(member, PASSWORD);
 
-        var page = get(member, "/my/profile").body();
+        var page = get(member, "/my/profile/edit").body();
         assertThat(page).contains("id=\"consents\"", "선택 동의", "action=\"/my/consents\"", "id=\"consent-marketing\"",
                 "id=\"consent-third_party\"", " 동의</p>");
         assertThat(page.substring(page.indexOf("id=\"consent-marketing\"") - 200, page.indexOf("id=\"consent-marketing\"") + 200))
                 .contains("checked");
 
-        var saved = submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of("third_party")));
-        assertThat(location(saved)).isEqualTo("/my/profile?consentsSaved#consents");
+        var saved = submitForm(member, "/my/profile/edit", "/my/consents", Map.of("agreed", List.of("third_party")));
+        assertThat(location(saved)).isEqualTo("/my/profile/edit?consentsSaved#consents");
         assertThat(consents("consent-member")).containsEntry("marketing", false).containsEntry("third_party", true)
                 .containsEntry("collection", true);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_consents c JOIN users u ON u.id = c.user_id "
@@ -126,18 +127,18 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
                 "consent-member")).as("a withdrawn agreement has no time").isEqualTo(1);
         var audit = lastAudit("MEMBER_CONSENT_UPDATE");
         assertThat(String.valueOf(audit.get("DETAIL"))).isEqualTo("username=consent-member, marketing=withdrawn, third_party=agreed");
-        assertThat(get(member, "/my/profile?consentsSaved").body()).contains("선택 동의를 저장했습니다.");
+        assertThat(get(member, "/my/profile/edit?consentsSaved").body()).contains("선택 동의를 저장했습니다.");
 
         // Saving the same answers again changes and audits nothing; switched-off agreements are left as they are.
         long audits = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs WHERE action = ?", Long.class,
                 "MEMBER_CONSENT_UPDATE");
         setEnabled("third_party", false);
-        submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of()));
+        submitForm(member, "/my/profile/edit", "/my/consents", Map.of("agreed", List.of()));
         assertThat(consents("consent-member")).containsEntry("third_party", true);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs WHERE action = ?", Long.class,
                 "MEMBER_CONSENT_UPDATE")).isEqualTo(audits);
 
         setEnabled("marketing", false);
-        assertThat(get(member, "/my/profile").body()).doesNotContain("id=\"consents\"", "/site-ui/consent");
+        assertThat(get(member, "/my/profile/edit").body()).doesNotContain("id=\"consents\"", "/site-ui/consent");
     }
 }

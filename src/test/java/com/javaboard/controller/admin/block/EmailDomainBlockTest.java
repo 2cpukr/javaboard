@@ -184,16 +184,17 @@ class EmailDomainBlockTest extends WebIntegrationTest {
 
         var member = browser();
         loginMember(member, "mailblock-early", PASSWORD);
+        confirmIdentity(member, PASSWORD);
         var fields = new LinkedHashMap<String, String>();
         fields.put("nickname", "mailblock-early-new");
         fields.put("email", "early@later-blocked.com");
         fields.put("newPassword", "");
         fields.put("newPasswordConfirm", "");
         fields.put("currentPassword", PASSWORD);
-        assertThat(location(submitForm(member, "/my/profile", "/my/profile", fields))).as("kept email").isEqualTo("/my/profile?updated");
+        assertThat(location(submitForm(member, "/my/profile/edit", "/my/profile", fields))).as("kept email").isEqualTo("/my/profile/edit?updated");
 
         fields.put("email", "early@test.com");
-        var refused = submitForm(member, "/my/profile", "/my/profile", fields);
+        var refused = submitForm(member, "/my/profile/edit", "/my/profile", fields);
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains(BlockedEmailDomains.BLOCKED);
         assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles p JOIN users u ON u.id = p.user_id "

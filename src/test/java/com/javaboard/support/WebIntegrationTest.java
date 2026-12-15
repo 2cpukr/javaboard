@@ -386,6 +386,15 @@ public abstract class WebIntegrationTest {
         assertThat(loginRedirect(client, username, password)).isEqualTo("/");
     }
 
+    /**
+     * Confirms who the signed-in member is once more with their password (본인 확인), as 회원 정보 수정 and 회원 탈퇴
+     * ask before they open; fails unless it goes through.
+     */
+    protected void confirmIdentity(HttpClient client, String password) throws IOException, InterruptedException {
+        var answer = submitForm(client, "/my/profile/edit", "/my/reauth/password", Map.of("password", password, "target", "edit"));
+        assertThat(location(answer)).as("password confirmation").isEqualTo("/my/profile/edit");
+    }
+
     /** Asserts an RFC 9457 problem answer and returns it for further checks. */
     protected static DocumentContext assertProblemAt(HttpResponse<String> response, int status, String path) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(status);

@@ -6,12 +6,12 @@ import com.javaboard.dto.member.OptionalConsentForm;
 import com.javaboard.dto.member.BioForm;
 import com.javaboard.dto.member.ProfileForm;
 import com.javaboard.dto.member.UsernameForm;
-import com.javaboard.dto.member.WithdrawForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.ReauthRequired;
 import com.javaboard.security.ReauthSession;
-import com.javaboard.service.member.reauth.ReauthService;
-import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.security.ReauthTarget;
+import jakarta.servlet.http.HttpServletResponse;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberBioService;
@@ -19,11 +19,8 @@ import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.SocialAccountQueryService;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,34 +31,35 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 /**
- * The member's own page ({@code templates/my/profile.html}): change the profile, write the profile text shown to
- * others ({@link MemberBioService}), replace a username generated at SNS
- * sign-up (once), keep or withdraw the optional agreements, see and change SNS links ({@link MySocialController}), or
- * withdraw (which signs the member out and
- * ends the session). Only signed-in members reach it ({@code MemberAuthorizationManager}).
+ * The member's own page: 마이페이지 ({@code /my/profile}, {@code templates/my/home.html}) shows the account and
+ * leads to 회원 정보 수정 and 회원 탈퇴 ({@link MyWithdrawController}) by buttons. 회원 정보 수정
+ * ({@code /my/profile/edit}, {@code templates/my/profile.html}) opens only after the member confirms who they are once
+ * more ({@link MyReauthPage}), and every change it makes needs that confirmation ({@link ReauthRequired}): the
+ * profile, the profile text shown to others ({@link MemberBioService}), a username generated at SNS sign-up (once),
+ * the optional agreements, SNS links ({@link MySocialController}) and the nickname icon ({@link MyIconController}).
+ * Only signed-in members reach it ({@code MemberAuthorizationManager}).
  */
 @SitePage
 @RequestMapping("/my")
 public class MyPageController {
 
     private static final String VIEW = "my/profile";
+    private static final String HOME = "my/home";
+    static final String EDIT = "/my/profile/edit";
 
     private final MemberSelfService memberSelfService;
     private final SocialAccountQueryService socialAccounts;
     private final SessionSignIn sessionSignIn;
     private final MemberConsentService consents;
     private final EmailVerificationService emailVerification;
-    private final ReauthService reauth;
-    private final DisplayTime displayTime;
+    private final MyReauthPage reauthPage;
     private final MemberBioService bios;
 
     public MyPageController(MemberSelfService memberSelfService, SocialAccountQueryService socialAccounts,
                             SessionSignIn sessionSignIn, MemberConsentService consents,
-                            EmailVerificationService emailVerification, ReauthService reauth, DisplayTime displayTime,
-                            MemberBioService bios) {
+                            EmailVerificationService emailVerification, MyReauthPage reauthPage, MemberBioService bios) {
         this.bios = bios;
-        this.reauth = reauth;
-        this.displayTime = displayTime;
+        this.reauthPage = reauthPage;
         this.emailVerification = emailVerification;
         this.memberSelfService = memberSelfService;
         this.socialAccounts = socialAccounts;
@@ -69,12 +67,22 @@ public class MyPageController {
         this.consents = consents;
     }
 
+    /** 마이페이지: the account at a glance and the buttons to its pages. */
     @GetMapping("/profile")
-    public String profilePage(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model,
-                              HttpServletRequest request) {
+    public String home(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
+        model.addAttribute("profile", memberSelfService.profile(principal.getUserId()));
+        model.addAttribute("emailVerificationPending", emailVerification.pending(principal.getUserId()));
+        return HOME;
+    }
+
+    /** 회원 정보 수정, behind the confirmation. */
+    @GetMapping("/profile/edit")
+    public String editPage(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model,
+                           HttpServletRequest request) {
         return show(principal, model, request);
     }
 
+    @ReauthRequired
     @PostMapping("/username")
     public String changeUsername(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                                  @Valid @ModelAttribute("usernameForm") UsernameForm form, BindingResult result, Model model,
@@ -84,7 +92,7 @@ public class MyPageController {
                 memberSelfService.changeUsername(principal.getUserId(), form.getUsername());
                 // The session's sign-in carries the username; show the new one from now on.
                 sessionSignIn.refresh(request, response, principal.getUserId());
-                return "redirect:/my/profile?usernameChanged";
+                return "redirect:" + EDIT + "?usernameChanged";
             } catch (BusinessException e) {
                 FormErrors.reject(result, e);
             }
@@ -92,6 +100,7 @@ public class MyPageController {
         return show(principal, model, request);
     }
 
+    @ReauthRequired
     @PostMapping("/profile")
     public String updateProfile(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                                 @Valid @ModelAttribute("form") ProfileForm form, BindingResult result, Model model,
@@ -99,7 +108,7 @@ public class MyPageController {
         if (!result.hasErrors()) {
             try {
                 memberSelfService.updateProfile(principal.getUserId(), form, userId -> ReauthSession.confirmed(request, userId));
-                return "redirect:/my/profile?updated";
+                return "redirect:" + EDIT + "?updated";
             } catch (BusinessException e) {
                 FormErrors.reject(result, e);
             }
@@ -108,6 +117,7 @@ public class MyPageController {
     }
 
     /** Saves the profile text and whether others see it (empty text is allowed and shows nothing). */
+    @ReauthRequired
     @PostMapping("/bio")
     public String updateBio(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                             @Valid @ModelAttribute("bioForm") BioForm form, BindingResult result, Model model,
@@ -119,10 +129,11 @@ public class MyPageController {
             return show(principal, model, request);
         }
         bios.save(principal.getUserId(), form);
-        return "redirect:/my/profile?bioSaved#bio";
+        return "redirect:" + EDIT + "?bioSaved#bio";
     }
 
     /** Keeps the checked optional agreements and withdraws the unchecked ones (no password: see the page). */
+    @ReauthRequired
     @PostMapping("/consents")
     public String updateConsents(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                                  @Valid @ModelAttribute OptionalConsentForm form, BindingResult result, Model model,
@@ -131,30 +142,17 @@ public class MyPageController {
             return show(principal, model, request);
         }
         consents.updateOptional(principal.getUserId(), form.getAgreed());
-        return "redirect:/my/profile?consentsSaved#consents";
+        return "redirect:" + EDIT + "?consentsSaved#consents";
     }
 
-    @PostMapping("/withdraw")
-    public String withdraw(@AuthenticationPrincipal DatabaseUserPrincipal principal,
-                           @Valid @ModelAttribute("withdrawForm") WithdrawForm form, BindingResult result, Model model,
-                           Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
-        if (!result.hasErrors()) {
-            try {
-                memberSelfService.withdraw(principal.getUserId(), form, userId -> ReauthSession.confirmed(request, userId));
-                // Signs out and ends the session (the session row is removed from the store).
-                new SecurityContextLogoutHandler().logout(request, response, authentication);
-                return "redirect:/login?withdrawn";
-            } catch (BusinessException e) {
-                FormErrors.reject(result, e);
-            }
-        }
-        // The page opens the withdrawal dialog again to show the error.
-        model.addAttribute("withdrawOpen", true);
-        return show(principal, model, request);
-    }
-
-    /** The page with every form; a form that was just submitted keeps what was entered and its errors. */
+    /**
+     * The page with every form, or the confirmation in its place; a form that was just submitted keeps what was
+     * entered and its errors.
+     */
     private String show(DatabaseUserPrincipal principal, Model model, HttpServletRequest request) {
+        if (!reauthPage.passed(principal, request, model, ReauthTarget.EDIT)) {
+            return MyReauthPage.VIEW;
+        }
         var profile = memberSelfService.profile(principal.getUserId());
         model.addAttribute("profile", profile);
         if (!model.containsAttribute("form")) {
@@ -166,16 +164,8 @@ public class MyPageController {
         if (!model.containsAttribute("bioForm") && bios.enabled()) {
             model.addAttribute("bioForm", bios.form(principal.getUserId()));
         }
-        if (!model.containsAttribute("withdrawForm")) {
-            model.addAttribute("withdrawForm", new WithdrawForm());
-        }
         model.addAttribute("socialLinks", socialAccounts.links(principal.getUserId()));
         model.addAttribute("consents", consents.optional(principal.getUserId()));
-        model.addAttribute("emailVerificationPending", emailVerification.pending(principal.getUserId()));
-        if (!profile.hasPassword()) {
-            model.addAttribute("reauth", reauth.options(principal.getUserId()));
-            model.addAttribute("reauthUntil", ReauthSession.until(request, principal.getUserId()).map(displayTime::format).orElse(null));
-        }
         return VIEW;
     }
 }

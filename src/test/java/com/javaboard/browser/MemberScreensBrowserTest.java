@@ -16,8 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The member journey in headless Chromium on a small phone (360px, touch) and on a desktop screen: sign up, sign in
- * (landing on the home page), open the member page from the sidebar card, change the profile, withdraw through the
- * dialog, and the blocked sign-in afterwards. Checks that nothing scrolls
+ * (landing on the home page), open the member page from the sidebar card, open 회원 정보 수정 and 회원 탈퇴 from its
+ * buttons after confirming the password once more, and the blocked sign-in afterwards. Checks that nothing scrolls
  * sideways and that inputs and buttons are tall enough to tap. Screenshots go to build/browser-screenshots.
  * Opt-in, like every {@link BrowserTestSupport} test.
  */
@@ -104,7 +104,9 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
         expectFitsTheScreen(screen + "-profile");
-        assertThat(page.locator("#nickname")).hasValue(username + "-nick");
+        // The member page only summarises the account; editing and withdrawing open from its buttons.
+        assertThat(page.locator("#account-summary")).containsText(username + "-nick");
+        assertThat(page.locator("#nickname")).hasCount(0);
 
         // 내 글·내 댓글·스크랩 from the my page; a new member has none.
         page.locator("#my-articles-link").click();
@@ -120,32 +122,46 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/my/profile");
         expectNoSidewaysScroll(screen + "-profile-links");
 
+        // 회원 정보 수정 asks for the password once more first.
+        page.locator("#edit-profile-link").click();
+        page.waitForURL("**/my/profile/edit");
+        assertThat(page.locator("#nickname")).hasCount(0);
+        page.locator("#reauth-password").fill(NEW_PASSWORD);
+        page.locator("#reauth-confirm-password").click();
+        assertThat(page.locator("#reauth-error")).hasText("비밀번호가 올바르지 않습니다.");
+        expectFitsTheScreen(screen + "-reauth");
+        page.locator("#reauth-password").fill(PASSWORD);
+        page.locator("#reauth-confirm-password").click();
+        assertThat(page.locator("#reauth-done")).isVisible();
+        expectFitsTheScreen(screen + "-edit");
+        assertThat(page.locator("#nickname")).hasValue(username + "-nick");
+
         page.locator("#nickname").fill(username + "-new");
         page.locator("#newPassword").fill(NEW_PASSWORD);
         page.locator("#newPasswordConfirm").fill(NEW_PASSWORD);
         page.locator("#currentPassword").fill(PASSWORD);
         page.locator("form[action='/my/profile'] button[type=submit]").click();
-        page.waitForURL("**/my/profile?updated");
+        page.waitForURL("**/my/profile/edit?updated");
         assertThat(page.locator("#profile-notice")).hasText("회원정보를 저장했습니다.");
         assertThat(page.locator("#nickname")).hasValue(username + "-new");
 
-        page.locator("#open-withdraw").click();
-        var dialog = page.locator("#withdraw-dialog");
-        assertThat(dialog).isVisible();
-        dialog.locator("[data-close]").click();
-        assertThat(dialog).isHidden();
-
-        page.locator("#open-withdraw").click();
-        dialog.locator("#password").fill(PASSWORD);
-        page.locator("#withdraw-confirm").click();
-        // The old password no longer works: the dialog opens again with the error.
+        // 회원 탈퇴 is a button on the member page too; the confirmation just made still holds.
+        page.locator("#back-to-my-page").click();
+        page.waitForURL("**/my/profile");
+        page.locator("#withdraw-link").click();
         page.waitForURL("**/my/withdraw");
-        assertThat(dialog).isVisible();
+        page.locator("#withdraw-cancel").click();
+        page.waitForURL("**/my/profile");
+        page.locator("#withdraw-link").click();
+        page.waitForURL("**/my/withdraw");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#withdraw-confirm").click();
+        // The old password no longer works: the page shows the error.
         assertThat(page.locator("#password-error")).hasText("비밀번호가 올바르지 않습니다.");
         screenshot(screen + "-withdraw-error");
-        expectFitsTheScreen(screen + "-withdraw-dialog");
+        expectFitsTheScreen(screen + "-withdraw");
 
-        dialog.locator("#password").fill(NEW_PASSWORD);
+        page.locator("#password").fill(NEW_PASSWORD);
         page.locator("#withdraw-confirm").click();
         page.waitForURL("**/login?withdrawn");
         assertThat(page.locator(".login-notice")).containsText("회원 탈퇴가 처리되었습니다.");

@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.ReauthRequired;
 import com.javaboard.service.member.icon.MemberIconService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,10 +19,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  * to the page; a refused picture comes back as {@code iconError}. Not found while administrators have icons off.
  */
 @SitePage
+@ReauthRequired
 @RequestMapping("/my/icon")
 public class MyIconController {
 
-    private static final String BACK = "redirect:/my/profile";
+    private static final String BACK = "redirect:" + MyPageController.EDIT;
 
     private final MemberIconService icons;
 

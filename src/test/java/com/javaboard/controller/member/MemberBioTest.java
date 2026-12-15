@@ -57,8 +57,8 @@ class MemberBioTest extends BoardWebTest {
 
     private void save(String content, boolean open) throws Exception {
         var fields = open ? Map.of("content", content, "open", "true") : Map.of("content", content);
-        var saved = submitForm(member("bio-writer"), "/my/profile", "/my/bio", fields);
-        assertThat(location(saved)).isEqualTo("/my/profile?bioSaved#bio");
+        var saved = submitForm(confirmedMember("bio-writer"), "/my/profile/edit", "/my/bio", fields);
+        assertThat(location(saved)).isEqualTo("/my/profile/edit?bioSaved#bio");
     }
 
     private void set(int value) {
@@ -73,11 +73,11 @@ class MemberBioTest extends BoardWebTest {
 
     @Test
     void aPublicProfileIsShownUnderPostsAndInThePopupOnlyWhileItHasText() throws Exception {
-        var writer = member("bio-writer");
+        var writer = confirmedMember("bio-writer");
         long post = write(writer, board, "소개 글", "본문");
         var path = "/boards/bio_board/" + post;
         submitForm(writer, path, path + "/comments", Map.of("content", "소개 댓글"));
-        var reader = member("bio-reader");
+        var reader = confirmedMember("bio-reader");
         var popup = "/members/" + key() + "/profile";
 
         // Never written: nothing offered, and the popup is empty rather than an error.
@@ -90,7 +90,7 @@ class MemberBioTest extends BoardWebTest {
         save("자바 개발자입니다.\n블로그 https://example.com/me.", false);
         assertThat(page(reader, path)).as("private").doesNotContain("author-bio", "data-member-profile");
         assertThat(parts(getJson(reader, popup).body())).isEmpty();
-        assertThat(page(writer, "/my/profile")).contains("블로그 https://example.com/me.");
+        assertThat(page(writer, "/my/profile/edit")).contains("블로그 https://example.com/me.");
 
         save("자바 개발자입니다.\n블로그 https://example.com/me.", true);
         var shown = page(reader, path);
@@ -112,8 +112,8 @@ class MemberBioTest extends BoardWebTest {
 
     @Test
     void theProfileLengthIsASiteSetting() throws Exception {
-        var writer = member("bio-writer");
-        var tooLong = submitForm(writer, "/my/profile", "/my/bio", Map.of("content", "가".repeat(201), "open", "true"));
+        var writer = confirmedMember("bio-writer");
+        var tooLong = submitForm(writer, "/my/profile/edit", "/my/bio", Map.of("content", "가".repeat(201), "open", "true"));
         assertThat(tooLong.statusCode()).isEqualTo(200);
         assertThat(tooLong.body()).contains("프로필은 200자 이하로 입력하세요. 지금 201자입니다.", "/ <span>200</span>자");
 
@@ -129,15 +129,15 @@ class MemberBioTest extends BoardWebTest {
     @Test
     void nothingIsUsedWhileAdministratorsHaveNotSwitchedProfilesOn() throws Exception {
         save("꺼질 때 숨는 소개", true);
-        var writer = member("bio-writer");
+        var writer = confirmedMember("bio-writer");
         long post = write(writer, board, "꺼진 소개 글", "본문");
-        var reader = member("bio-reader");
+        var reader = confirmedMember("bio-reader");
         assertThat(page(reader, "/boards/bio_board/" + post)).contains("author-bio", "data-member-profile");
         use(false);
         try {
             assertThat(page(reader, "/boards/bio_board/" + post)).doesNotContain("author-bio", "data-member-profile");
-            assertThat(page(writer, "/my/profile")).doesNotContain("id=\"bio\"", "/my/bio");
-            assertThat(submitForm(writer, "/my/profile", "/my/bio", Map.of("content", "새 소개")).statusCode()).isEqualTo(404);
+            assertThat(page(writer, "/my/profile/edit")).doesNotContain("id=\"bio\"", "/my/bio");
+            assertThat(submitForm(writer, "/my/profile/edit", "/my/bio", Map.of("content", "새 소개")).statusCode()).isEqualTo(404);
             assertThat(getJson(reader, "/members/" + key() + "/profile").statusCode()).isEqualTo(404);
         } finally {
             use(true);
@@ -147,6 +147,6 @@ class MemberBioTest extends BoardWebTest {
 
     @Test
     void anUnknownMemberIsNotFound() throws Exception {
-        assertThat(getJson(member("bio-reader"), "/members/x" + key().substring(1) + "/profile").statusCode()).isEqualTo(404);
+        assertThat(getJson(confirmedMember("bio-reader"), "/members/x" + key().substring(1) + "/profile").statusCode()).isEqualTo(404);
     }
 }
