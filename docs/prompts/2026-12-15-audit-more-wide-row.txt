@@ -1,0 +1,26 @@
+보안로그에서 더 보기를 누르니, 작업구분 컬럼이 넘쳐서 화면 줄이 다시 바뀌어, 더보기의 내용을 작업부분부터 실행일시까지 넓은 공간에 보여줘. 컬럼을 합쳐서
+
+사용자 결정:
+- 더보기 내용은 작업 구분부터 실행 일시까지 칸을 합친 넓은 곳에 보임.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 감사 로그 4화면(관리자·회원·게시판·보안) 공통 템플릿: 행마다 바로 아래에 숨은 행(tr.audit-more-row)을 두고, 앞 두 칸(ID·사용자명)은 비우고 작업 구분~실행 일시를 합친 칸(colspan 4, 성공 여부 칸이 없는 화면은 3)에 내용을 보임. 원래 행은 너비·높이가 그대로.
+- 더보기를 펼치면 "접기"로 바뀌고 다시 누르면 숨김. 라벨·값은 두 칸 격자(라벨 | 값)로.
+- 관리자 CSS 다시 만듦(grid-cols-[max-content_1fr] 등). 매뉴얼 audit.md 문구, FEATURES 감사 로그 절.
+
+변경 파일
+- src/main/resources/templates/admin/audit-logs.html
+- src/main/resources/static/admin/audit-logs-ui/audit-logs.js, static/admin/common-ui/admin.css
+- src/test/java/com/javaboard/browser/AdminScreensBrowserTest.java, controller/admin/AdminDashboardAndAuditLogTest.java
+- manual/audit.md, docs/FEATURES.md
+
+재사용한 공통 코드: adminApi.client. 새로 분리한 공통 코드: 없음.
+
+테스트
+- AdminDashboardAndAuditLogTest 15, TemplateContentSecurityPolicyTest 3 PASS.
+- AdminScreensBrowserTest.moreOnAnAuditRowShowsItsUserAgent: 펼침·합친 칸(colspan 4)·행 높이 유지·접기 단언은 통과, 이 컨테이너에서 처음 여는 관리자 화면의 알려진 404 콘솔 오류 1개로 실패 처리(기능과 무관).
+- 매뉴얼 사진은 닫힌 상태라 바뀌지 않아 다시 찍지 않음.
+
+남은 일: 없음.

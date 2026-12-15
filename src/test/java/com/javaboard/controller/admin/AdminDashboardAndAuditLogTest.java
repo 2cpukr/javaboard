@@ -408,7 +408,8 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
         try {
             var page = send(request("/admin/security-logs", "test-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE));
             assertThat(page.body()).contains("data-api=\"../api/admin/security-logs\"",
-                    "class=\"audit-more ", "data-id=\"" + refused.getId() + "\"", ">더보기</summary>")
+                    "class=\"audit-more ", "data-id=\"" + refused.getId() + "\"", ">더보기</summary>",
+                    "class=\"audit-more-row hidden", "colspan=\"4\"")
                     .as("the list does not carry the User-Agent").doesNotContain("curl/8.5.0");
 
             var lines = JsonPath.parse(get("/api/admin/security-logs/" + refused.getId() + "/details", "test-admin").body());
