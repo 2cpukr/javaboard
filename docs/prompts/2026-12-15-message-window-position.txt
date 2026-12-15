@@ -1,0 +1,18 @@
+쪽지를 누르면 화면의 가장 왼쪽 위쪽에 창이 생기는데, 지금 브라우저의 왼쪽 위쪽에 생기는 것으로 바꿔저
+
+사용자 결정:
+- 쪽지 창은 지금 브라우저 창의 왼쪽 위에.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- site-ui/common.js의 쪽지 창 열기(window.open)에 left·top을 지금 브라우저 창 위치(window.screenX/screenY)에서 40px 안쪽으로 줌. 전에는 위치를 주지 않아 브라우저가 모니터 왼쪽 위에 띄웠음. 이미 열린 쪽지 창은 그 자리를 그대로 씀(브라우저 동작).
+
+변경 파일
+- src/main/resources/static/site-ui/common.js
+- src/test/java/com/javaboard/browser/MessageScreensBrowserTest.java
+
+테스트
+- MessageScreensBrowserTest 3 PASS(새 theMessageWindowOpensAtTheTopLeftOfTheBrowserWindow 포함).
+
+남은 일: 없음. custom/에 common.js를 복사해 쓰는 사이트는 이 변경을 옮겨야 함.

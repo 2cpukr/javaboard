@@ -9,6 +9,7 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +69,19 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         var window = page.waitForPopup(() -> page.locator("#profile-card .message-link").click());
         window.waitForLoadState();
         return window;
+    }
+
+    @Test
+    void theMessageWindowOpensAtTheTopLeftOfTheBrowserWindow() {
+        signIn("desktop", "browser-msg-to-desktop");
+        page.evaluate("""
+                () => { const open = window.open;
+                        window.open = (...args) => { window.messageWindowFeatures = args[2]; return open.apply(window, args); }; }""");
+        openMessages().close();
+        var features = (String) page.evaluate("window.messageWindowFeatures");
+        var left = ((Number) page.evaluate("Math.round(window.screenX + 40)")).intValue();
+        var top = ((Number) page.evaluate("Math.round(window.screenY + 40)")).intValue();
+        org.assertj.core.api.Assertions.assertThat(features).contains("left=" + left + ",top=" + top);
     }
 
     @ParameterizedTest
