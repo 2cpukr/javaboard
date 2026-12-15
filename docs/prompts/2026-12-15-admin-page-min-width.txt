@@ -1,0 +1,23 @@
+화면의 폭이 줄어도, 오른쪽의 내용이 어느정도 이하로는 안줄어들고 스크롤리을 하게 해줘
+
+사용자 결정:
+- 관리자 화면 내용이 일정 폭 아래로 줄지 않고 가로 스크롤.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 관리자 레이아웃 body에 admin-body(md 이상 min-width 1264px = 메뉴 240 + 여백 64 + 내용 960). 창이 그보다 좁으면 화면 전체가 가로 스크롤되고 내용 영역은 960px 아래로 줄지 않음. 머리글도 같은 폭이라 오른쪽으로 밀어도 빈 곳이 없음.
+- 휴대폰 배치(md 미만, 메뉴가 위로 쌓임)에는 최소 폭 없음.
+- 매뉴얼 사진은 1440px 폭이라 바뀌지 않아 다시 찍지 않음.
+
+변경 파일
+- src/main/tailwind/admin.css, src/main/resources/static/admin/common-ui/admin.css
+- src/main/resources/templates/admin/layout.html
+- src/test/java/com/javaboard/browser/AdminScreensBrowserTest.java
+- docs/FEATURES.md, docs/COMMON_CODE.md
+
+테스트
+- AdminScreensBrowserTest.aNarrowWindowScrollsSidewaysInsteadOfSqueezingTheContent(새): 1000px 창에서 내용 960px 이상·가로 스크롤·머리글 폭, 360px에서 최소 폭 없음 — 단언 통과(이 컨테이너의 알려진 404 콘솔 오류로만 실패 처리).
+- AdminScreensBrowserTest 34개 중 다른 실패는 알려진 환경 문제 2개(404 콘솔, 추천 봇 테스트)뿐.
+
+남은 일: 없음.

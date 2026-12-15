@@ -16,6 +16,13 @@
 /* One width rule for every admin screen: the content starts at the left of the area beside the menu (never centered) and
    grows with the window up to a fixed width. Screens with tables use admin-page and their tables fill it; screens that
    are only a form use the narrower admin-page-form, which starts at the same place (AdminPageWidthTest). */
+/* Below a minimum the page stops shrinking and scrolls sideways instead (user decision): beside the menu (md and up)
+   the whole page keeps the 240px menu + 64px padding + 960px of content; phones keep the stacked layout. The header
+   is part of the page, so it stays as wide as the content. */
+.admin-body {
+    @apply md:min-w-[1264px];
+}
+
 .admin-page {
     @apply w-full max-w-[1400px];
 }
