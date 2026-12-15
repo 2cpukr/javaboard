@@ -292,3 +292,4 @@
 - [x] AI 연결(MCP) 읽기 전용: /mcp/guest·/mcp/member(OAuth, CIMD·DCR), 게시판별 허용, 한도, 월별 통계(PostgreSQL 월 파티션), 회원 AI 제외·연결 관리, 관리자 강제 끊기, 허용할 AI 앱, 대시보드 현재 접속 회원·MCP 사용 중 (2026-12-15-mcp-connector.txt)
 - [x] MCP 문서 보강: DEVELOPMENT(공유 조각 copy-text.js), INSTALL 파티션·서버 여러 대, README (2026-12-15-mcp-docs.txt)
 - [x] AGENTS.md·문서 정리: 세부는 docs/DOCS_GUIDE.md로, 끝난 작업 목록은 HISTORY.md로, DEVELOPMENT 9절 중복 정리 (2026-12-16-docs-tidy.txt)
+- [x] 의존성 점검: 모두 그대로 두기로(사용자 결정), FAQ에 결과 기록 (2026-12-16-dependency-check.txt)

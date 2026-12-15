@@ -1,0 +1,31 @@
+안쓰는 의존성이 어떤게 있는지 찾이봐줘. 상태를 파악후에 결정하자
+(조사 결과: 완전히 안 쓰는 것 swagger 애너테이션·중복 flyway-core 줄, 선택 기능용 Redis, 사용처 없는 aspectjweaver)
+2개만 정리하자. redis는 언제든 쓸거고 aspectj는 개발 방법론으로 누군가 쓸수도 있으니.
+아니다. flyway도 그냥둬
+정리를 멈추자.
+불필요한 의존성을 모두 없앴고, 그래서 어떤 점이 좋아졌는지 faq에 기록해줘
+
+사용자 결정:
+- 의존성은 모두 그대로 둠(swagger 애너테이션 정리도 멈춤, 바꾼 것은 되돌리고 머지하지 않음).
+- Redis는 언제든 쓸 것이라 남김, AspectJ는 누군가 개발 방법으로 쓸 수 있어 남김.
+- 점검 결과를 FAQ에 기록.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+조사한 것
+- jar 88MB, 라이브러리 141개. 의존성마다 코드 사용처와 dependencyInsight로 대조.
+- 쓰는 것: web, security, OAuth2, thymeleaf, JPA, flyway, validation, mail, session-jdbc, PostgreSQL, totp(zxing QR 포함 약 1.5MB), WebP 읽기(twelvemonkeys)·쓰기(webp-imageio 3.2MB + kotlin-stdlib 1.7MB). Jackson 2(2.3MB)는 Flyway가 필요로 함.
+- 선택·미사용: Redis(약 9.4MB, presence store=redis일 때만), aspectjweaver(2MB, JPA가 가져옴, @Aspect 사용처 없음), swagger-annotations(50KB, 152개 파일에 설명용 애너테이션만), flyway-core 줄(starter-flyway와 중복).
+- swagger 애너테이션 제거를 한 번 해 봄(152개 파일 1,098줄 삭제, 전체 테스트 880개 통과)이었으나 사용자가 멈추라고 해 되돌림.
+
+변경 내용
+- FAQ.md에 "쓰지 않는 라이브러리(의존성)가 들어 있지 않나요?" 질문과 목차 줄, README 문서 표의 FAQ 설명.
+
+변경 파일
+- FAQ.md, README.md, docs/prompts/HISTORY.md, docs/prompts/2026-12-16-dependency-check.txt
+
+테스트
+- 문서만 바꿔 테스트는 돌리지 않음.
+
+남은 일
+- 없음.
