@@ -1,0 +1,22 @@
+문서에도 다 반영했어?
+(AI 연결(MCP) PR #105의 문서 반영 확인)
+
+사용자 결정:
+- 없음(확인 요청)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+확인한 것
+- PR #105에서 README·FAQ·INSTALL(JAVABOARD_SITE_URL)·docs/FEATURES·COMMON_CODE·DB_DESIGN·manual(boards, site, admins, start, 사진)은 이미 고침.
+
+이번에 더 고친 것
+- DEVELOPMENT.md: fragments/share.html이 share.js 앞에 site-ui/copy-text.js를 불러오는 것(예전 share.html을 복사한 사이트는 줄을 더해야 함), 마이페이지 AI 앱 카드의 id.
+- INSTALL.md 8.6: AI 연결 호출 통계도 월별 파티션이라 "DB 파티션"에서 지움(자동 삭제 없음, 앞으로 12달은 자동 생성).
+- INSTALL.md 8.8 서버 여러 대: "지금 MCP 사용 중"과 호출 한도는 서버마다 메모리, 통계는 DB에 모임. 대시보드 현재 접속 회원은 Redis 저장소면 함께 모임. 예약 작업 개수(13개)는 지금과 맞지 않아 뺌.
+- README.md: DB 파티션 화면 설명과 DB 이관의 파티션 목록에 V64.
+
+변경 파일
+- DEVELOPMENT.md, INSTALL.md, README.md, docs/prompts/README.md, docs/prompts/2026-12-15-mcp-docs.txt
+
+테스트
+- 문서만 바꿔 테스트는 돌리지 않음.

@@ -67,6 +67,8 @@ cp src/main/resources/templates/fragments/footer.html custom/templates/fragments
 
 글쓰기 화면의 첨부 파일 칸(`fragments/attachment.html`의 `form`)은 `site-ui/attachments.js`가 행(`.attachment-rows`, `.attachment-chosen`, `.attachment-existing`, `.attachment-remove`, `.attachment-remove-box`, `.attachment-name`), 개수(`.attachment-count`), "파일 추가"(`.attachment-add`)를 찾아 씁니다. 이 조각을 복사해 고칠 때는 이 클래스들을 남겨 두세요.
 
+글 공유 버튼(`fragments/share.html`)은 `site-ui/share.js` 앞에 글자 복사 공통 스크립트 `site-ui/copy-text.js`를 불러옵니다. 예전 `share.html`을 복사해 둔 사이트는 이 줄을 더해야 "URL 복사"가 동작합니다. 마이페이지(`my/home.html`)의 AI 앱(MCP) 카드는 `#ai-member-url`(연결 주소), `button#ai-copy`(`data-copy`), `#ai-copy-status`를 `copy-text.js`가 쓰므로, 복사해 고칠 때 남겨 두세요.
+
 바닥글의 약관·포인트 정책 링크는 `${@siteFooter.links()}`로 그립니다(포인트 정책은 포인트를 켰을 때만). 예전 `footer.html`을 복사해 둔 사이트는 이 반복으로 바꿔야 포인트 정책 링크가 보입니다. 바닥글에 링크를 코드로 더하려면 `FooterLinkSource` 빈을 하나 만듭니다.
 
 ## 3. 화면 만들 때 지켜야 할 규칙
