@@ -111,9 +111,13 @@ class AdminOtpTest extends WebIntegrationTest {
         saveAdmin("otp-admin", AdminRole.ADMIN);
         var first = browser();
         login(first, "otp-admin", PASSWORD);
-        assertThat(get(first, "/admin/dashboard").body()).contains("href=\"/admin/otp\"");
+        // Without OTP the header's link is struck through and says so.
+        assertThat(get(first, "/admin/dashboard").body()).contains("href=\"/admin/otp\"", "otp-off",
+                "class=\"text-red-600 line-through\">OTP</span>", ">미설정</span>");
         var enrolled = enroll(first, "/admin/otp");
         assertThat(otpEnabled("otp-admin")).isTrue();
+        assertThat(get(first, "/admin/dashboard").body()).contains("title=\"OTP 사용 중\">OTP</a>")
+                .doesNotContain("otp-off", ">미설정</span>");
         assertThat(lastAudit("ADMIN_OTP_ENABLE").get("DETAIL").toString()).startsWith("username=otp-admin");
         var stored = userRepository.findByUsername("otp-admin").orElseThrow().getTotpSecretEnc();
         assertThat(stored).startsWith("v1:").doesNotContain(enrolled.secret());

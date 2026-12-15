@@ -165,7 +165,7 @@
 - 로그인: 비밀번호가 맞으면(`OtpSignIn.gate`, `SignInForms` 안) 통과한 로그인을 세션에 5분 두고 브라우저는 로그아웃 상태로 둡니다. `/admin/login/otp`가 앱 코드나 복구 코드를 받습니다(`OtpCredentials.verify`, 사용자 행 잠금). 코드의 단계는 `totp_last_step`보다 뒤여야 해서 같은 코드는 한 번만, 복구 코드는 쓰면 없어집니다. 복호화되지 않는 비밀값(다른 키)은 틀린 코드로 보고 경고를 남깁니다. 맞으면 새 세션 id로 로그인하고 마지막 로그인과 `ADMIN_LOGIN_SUCCESS`(상세 `otp=code`/`recovery`/`setup`)를 기록합니다.
 - 틀린 코드는 로그인 실패(`LoginAttemptLimiter`, 차단 적용, `LOGIN_FAILURE` 사유 `OTP_INVALID`)이고, 5번 틀리면 비밀번호부터 다시(`/admin/login?error=true`, `OtpSignInAttempts`).
 - 등록해야 하는데 안 한 관리자는 `/admin/login/otp-setup`(QR을 `data:` 이미지로, 비밀값을 글자로; `OtpEnrollment`가 새 비밀값을 암호화해 세션에) 다음 복구 코드 화면으로. OTP를 써야 하는 계정은 HTTP Basic이 비밀번호가 틀린 것처럼 거부합니다(`ThrottledAuthenticationProvider`). HTTP Basic 자체도 기본으로 꺼져 있습니다(위 "관리자 주소 보호").
-- 본인 화면 `/admin/otp`(헤더 링크 "OTP", 메뉴 `dashboard`, `AdminOtpController`): 등록, 남은 복구 코드, 필수가 아닐 때 현재 코드로 해제(필수면 409). 새 코드는 `/admin/otp/codes`에서 한 번만 보입니다.
+- 본인 화면 `/admin/otp`(헤더 링크 "OTP", 메뉴 `dashboard`, `AdminOtpController`; OTP를 등록하지 않은 관리자에게는 헤더 링크가 빨간 가운뎃줄 "OTP" + "미설정"으로 보임 — `AdminLayoutAdvice.adminOtpEnabled`, 값은 요청마다 도는 세션 계정 쿼리(`SessionAccount`·`CheckedAccount.otpEnabled`)가 함께 읽어 추가 쿼리 없음): 등록, 남은 복구 코드, 필수가 아닐 때 현재 코드로 해제(필수면 409). 새 코드는 `/admin/otp/codes`에서 한 번만 보입니다.
 - 잃어버리면 슈퍼 관리자가 관리자 관리에서 "OTP 초기화"(`DELETE /api/admin/users/{id}/otp`, 목록에 OTP 배지). 아무도 들어갈 수 없으면 서버 비상 설정 `JAVABOARD_OTP_DISABLED=true`(모든 OTP 확인 건너뜀, 기동 때 로그, 해결 뒤 지움).
 - 감사 `ADMIN_OTP_ENABLE`, `ADMIN_OTP_DISABLE`, `ADMIN_OTP_RESET`. 화면: `admin/sign-in.html`(로그인 화면과 같은 카드), `admin/otp-login.html`, `admin/otp-setup.html`, `admin/otp.html`, `admin/otp-codes.html`, 조각 `admin/sign-in-parts.html`.
 - 아직 없음: 게시판 관리자(회원)의 2단계와 그 설정.
