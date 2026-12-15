@@ -583,7 +583,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now javaboard
 
 ### 8.4 HTTPS 리버스 프록시 (nginx 예)
 
-`prod` 프로필은 HTTPS 뒤에서 동작한다고 가정합니다.
+`prod` 프로필은 HTTPS 뒤에서 동작한다고 가정합니다. SSL 없이 시험하려면 이 절 끝의 "시험 서버: SSL 없이 HTTP로 열기"를 봅니다.
 
 - 세션 쿠키는 Secure이므로 HTTP로 열면 로그인이 유지되지 않습니다.
 - 앱은 내부 주소(127.0.0.1, 10/8, 172.16/12, 192.168/16)에서 온 `X-Forwarded-*`만 믿습니다. 그래서 프록시는 같은 서버나 내부망에 둡니다.
@@ -627,6 +627,57 @@ server {
     return 301 https://$host$request_uri;
 }
 ```
+
+#### 시험 서버: SSL 없이 HTTP로 열기
+
+집이나 사무실 안에서 처음 설치해 시험할 때는 인증서 없이 `http://<서버 IP>`로 열 수 있습니다. `prod`가 아니면 세션 쿠키가 Secure가 아니라서 HTTP로도 로그인이 유지됩니다.
+
+1. `/opt/javaboard/.env`에서 `SPRING_PROFILES_ACTIVE=prod` 줄을 지우거나 `#`으로 막고, 프록시 뒤의 실제 접속 IP를 읽도록 한 줄을 더합니다.
+
+   ```sh
+   # SPRING_PROFILES_ACTIVE=prod
+   SERVER_FORWARD_HEADERS_STRATEGY=native
+   ```
+
+2. nginx는 80번 포트만 받아 앱에 넘깁니다. 위 443·80 예 대신 이것을 씁니다.
+
+   ```bash
+   sudo apt install -y nginx
+   ```
+
+   `sudo nano /etc/nginx/sites-available/javaboard`에 넣습니다.
+
+   ```nginx
+   server {
+       listen 80 default_server;
+       server_name _;
+
+       client_max_body_size 100m;   # JAVABOARD_UPLOAD_MAX_REQUEST_SIZE 이상
+
+       location / {
+           proxy_pass http://127.0.0.1:8080;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
+
+   ```bash
+   sudo ln -sf /etc/nginx/sites-available/javaboard /etc/nginx/sites-enabled/javaboard && sudo rm -f /etc/nginx/sites-enabled/default && sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   ```bash
+   sudo systemctl restart javaboard
+   ```
+
+3. 브라우저에서 `http://<서버 IP>`로 엽니다. nginx 없이 바로 열려면 `http://<서버 IP>:8080`도 됩니다(8.5 방화벽에서 8080을 열어야 함).
+
+주의:
+
+- 시험 서버는 **내부망에서만** 씁니다. 비밀번호와 로그인 토큰이 암호화되지 않은 채 오가고, `prod`가 아니라 Swagger API 문서(`/swagger-ui.html`)도 열려 있습니다.
+- 인터넷에 공개할 때는 `SPRING_PROFILES_ACTIVE=prod`를 다시 켜고, 위의 HTTPS 설정(443 + HTTP→HTTPS 넘기기)으로 바꿉니다(9. 운영 전환 점검표).
+- `prod`를 켠 채 HTTP로 열면 로그인 화면에서 아이디·비밀번호를 넣어도 다시 로그인 화면으로 돌아옵니다(세션 쿠키가 Secure라 브라우저가 HTTP에서는 보내지 않음).
 
 ### 8.5 방화벽
 
@@ -901,6 +952,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 시간대 오류로 기동 실패 | `JAVABOARD_STORAGE_TIME_ZONE`이 올바른 ID(예: `Asia/Seoul`)인지 |
 | 관리자 로그인이 안 됨 | `/admin/login`으로 들어갔는지, `users.status='ACTIVE'`, `admin_users.is_active=TRUE`, 해시를 그대로 넣었는지. 여러 번 틀리면 잠시 차단됩니다(기본 15분) |
 | 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지 |
+| `http://` 주소에서 로그인해도 다시 로그인 화면이 나옴 | `prod` 프로필은 HTTPS 전용입니다. HTTPS로 열거나, 내부망 시험 서버면 `prod`를 끕니다(8.4 "시험 서버") |
 | 큰 파일 업로드 실패 | nginx `client_max_body_size`, `JAVABOARD_UPLOAD_MAX_REQUEST_SIZE`, 게시판의 첨부 크기 |
 | 업로드·저장 때 권한 오류(`AccessDenied`, `Permission denied`) | 업로드 폴더가 실행 계정(`javaboard`) 소유인지, 경로가 절대 경로인지 |
 | 화면이 예전 모양이거나 CSS가 깨짐 | `custom/` 파일을 바꾼 뒤 재시작했는지, 시작 로그의 `Custom screens` 줄, 브라우저 개발자 도구 콘솔의 CSP 오류([DEVELOPMENT.md](DEVELOPMENT.md) "3") |
@@ -1048,7 +1100,7 @@ timedatectl status
 
 - 관리자가 접속하는 IPv4 주소나 대역을 쉼표로 적습니다. 예: `JAVABOARD_ADMIN_ALLOWED_IPS=203.0.113.7, 198.51.100.0/24`(대역은 `/8`~`/32`).
 - 목록에 없는 주소는 관리자 주소에서 404를 받습니다. 사이트와 회원 앱은 그대로 쓸 수 있습니다.
-- nginx 같은 프록시 뒤에서는 반드시 `prod` 프로필로 실행합니다(8.4). 그래야 서버가 프록시가 아니라 방문자의 IP를 봅니다. Cloudflare처럼 프록시 앞에 또 다른 프록시가 있으면 nginx의 `real_ip` 설정으로 실제 방문자 IP를 넘겨야 합니다.
+- nginx 같은 프록시 뒤에서는 반드시 `prod` 프로필로 실행합니다(8.4, 시험 서버는 `SERVER_FORWARD_HEADERS_STRATEGY=native`). 그래야 서버가 프록시가 아니라 방문자의 IP를 봅니다. Cloudflare처럼 프록시 앞에 또 다른 프록시가 있으면 nginx의 `real_ip` 설정으로 실제 방문자 IP를 넘겨야 합니다.
 - 집이나 사무실 IP가 바뀌면 들어가지 못합니다. 그럴 때는 서버에서 값을 고치고 재시작합니다.
 
 ### HTTP Basic (`JAVABOARD_ADMIN_HTTP_BASIC`)

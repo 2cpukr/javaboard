@@ -1,0 +1,27 @@
+처음 개발하고 테스트할때는 ssl을 걸 필요도 없고 걸기도 쉽지 않아. 비 ssl 접속도 prod가 아니면 하게 해줘
+(배경: 집 NUC(Ubuntu 26.04)에 INSTALL대로 설치했더니 http://IP로 열리지 않음. nginx 예는 443과 80→HTTPS 넘기기뿐이고, prod 프로필은 세션 쿠키가 Secure라 HTTP에서는 로그인이 유지되지 않음.)
+
+사용자 결정:
+- prod가 아니면(개발·시험) SSL 없이 HTTP로 접속·로그인되게 함. prod는 지금처럼 HTTPS 전용.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 코드는 바꾸지 않았습니다. prod가 아닌 설정은 원래 세션 쿠키가 Secure가 아니어서 HTTP로도 로그인됩니다. 이를 테스트(PlainHttpSessionTest)로 고정했습니다(prod가 Secure인 것은 ProdProfileTest).
+- 문제는 설치 문서가 운영(prod + HTTPS)만 안내한 것이라, INSTALL 8.4 끝에 "시험 서버: SSL 없이 HTTP로 열기"를 더했습니다.
+  - .env에서 SPRING_PROFILES_ACTIVE=prod를 막고 SERVER_FORWARD_HEADERS_STRATEGY=native를 더함(nginx 뒤에서 방문자 IP를 읽도록. prod에는 이미 있음).
+  - nginx `listen 80 default_server` 프록시 예, nginx 설치·사이트 연결·재시작 명령.
+  - 주의: 내부망에서만(비밀번호·토큰이 평문, Swagger 열림), 공개할 때는 prod + HTTPS로(9절). prod를 켠 채 HTTP로 열면 로그인 화면으로 되돌아오는 까닭.
+- INSTALL 11 문제 해결 표에 "http:// 주소에서 로그인해도 다시 로그인 화면" 줄, 부록 B의 "프록시 뒤에서는 prod" 문장에 시험 서버 설정을 덧붙임.
+- README 설치 절에 "시험 서버" 안내와 문서 목록, FAQ에 "SSL 인증서 없이 http://서버IP로 시험할 수 있나요?", .env.bak에 주석.
+
+변경 파일
+- INSTALL.md, README.md, FAQ.md, .env.bak
+- src/test/java/com/javaboard/config/PlainHttpSessionTest.java (새 테스트)
+- docs/prompts/README.md, 이 파일
+
+테스트 (JDK 25)
+- PlainHttpSessionTest 1 PASS, ProdProfileTest 3 PASS, EnvSampleTest 2 PASS
+
+남은 일·확인하지 못한 것
+- 실제 nginx에서 HTTP 시험 설정은 이 컨테이너에서 돌려 보지 못함(사용자 NUC에서 확인).

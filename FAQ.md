@@ -65,6 +65,12 @@ Node.js와 Gradle은 설치하지 않아도 됩니다. Gradle은 저장소의 `g
 
 자세히: [INSTALL 부록 C](INSTALL.md#부록-c-두-글자-검색-pg_bigm-선택)
 
+### SSL 인증서 없이 `http://서버IP`로 시험할 수 있나요?
+
+네. `prod` 프로필이 아니면 HTTP로도 로그인됩니다. `.env`에서 `SPRING_PROFILES_ACTIVE=prod`를 빼고, nginx 뒤라면 `SERVER_FORWARD_HEADERS_STRATEGY=native`를 더한 뒤 nginx는 80번 포트만 앱에 넘기게 둡니다. `prod`는 세션 쿠키가 Secure라서 HTTP에서는 로그인해도 다시 로그인 화면으로 돌아옵니다. 시험 서버는 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꿉니다.
+
+자세히: [INSTALL 8.4 "시험 서버"](INSTALL.md#시험-서버-ssl-없이-http로-열기)
+
 ### `javaboard` 계정에서 `sudo -u postgres psql`이 안 돼요
 
 `javaboard`는 앱 전용 일반 사용자라 `sudo` 권한이 없습니다. `exit`로 `sudo`를 쓸 수 있는 관리자 계정에 돌아가서 실행합니다. 프로그램 설치·DB 만들기·서비스 등록은 관리자 계정, 소스 받기·빌드·`.env`·실행은 `javaboard` 계정입니다. 설치 문서의 단계마다 **[관리자]**·**[javaboard]**로 적어 두었습니다. 관리자 계정에서 `could not change directory` 경고가 나오면 무시하거나 `cd /tmp` 뒤에 실행합니다.
