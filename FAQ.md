@@ -59,6 +59,12 @@ Node.js와 Gradle은 설치하지 않아도 됩니다. Gradle은 저장소의 `g
 
 자세히: [INSTALL 1. 준비물](INSTALL.md#1-준비물)
 
+### `javaboard` 계정에서 `sudo -u postgres psql`이 안 돼요
+
+`javaboard`는 앱 전용 일반 사용자라 `sudo` 권한이 없습니다. `exit`로 `sudo`를 쓸 수 있는 관리자 계정에 돌아가서 실행합니다. 프로그램 설치·DB 만들기·서비스 등록은 관리자 계정, 소스 받기·빌드·`.env`·실행은 `javaboard` 계정입니다. 설치 문서의 단계마다 **[관리자]**·**[javaboard]**로 적어 두었습니다. 관리자 계정에서 `could not change directory` 경고가 나오면 무시하거나 `cd /tmp` 뒤에 실행합니다.
+
+자세히: [INSTALL 1.1 실행 계정 나누기](INSTALL.md#11-실행-계정-나누기-관리자와-javaboard)
+
 ### 빈 DB와 계정은 왜 만드나요? 테이블은 누가 만드나요?
 
 PostgreSQL 안에 이 프로그램만 쓰는 계정과 빈 데이터베이스를 만들고, 그 접속 정보(주소·계정·비밀번호)를 `.env`의 DB 세 줄에 적습니다. 다른 서비스와 DB 계정을 나눠 쓰지 않게 하려는 것입니다.

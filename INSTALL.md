@@ -12,7 +12,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 ## 목차
 
-1. [준비물](#1-준비물) (git 설치, Java 25 설치, Gradle, 나머지 프로그램)
+1. [준비물](#1-준비물) (실행 계정 나누기, git 설치, Java 25 설치, Gradle, 나머지 프로그램)
 2. [소스 받기](#2-소스-받기)
 3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, 두 글자 검색 빠르게 pg_bigm, PostgreSQL 권장 설정)
 4. [환경 설정 (`.env`)](#4-환경-설정-env) (값 작성 규칙, 업로드 파일이 저장되는 곳)
@@ -28,17 +28,17 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 ### 빠른 순서
 
-- 개발·확인용 PC: 1 준비물(git → Java 25 → PostgreSQL 등) → 2 소스 → 3 DB → 4 `.env` → 5 `./gradlew bootRun` → 6 첫 관리자 → 7 첫 설정
+- 개발·확인용 PC: 1 준비물(계정 → git → Java 25 → PostgreSQL 등) → 2 소스 → 3 DB → 4 `.env` → 5 `./gradlew bootRun` → 6 첫 관리자 → 7 첫 설정
 - 운영 서버: 위 순서에 더해 8 배포(jar, systemd, HTTPS, 방화벽, 백업) → 9 운영 전환 → 이후 업데이트는 10
 
 ## 1. 준비물
 
 | 항목 | 버전·내용 | 비고 |
 |---|---|---|
-| Java (JDK) | 25 | 빌드와 실행에 필요합니다. 설치는 1.2. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다 |
-| Gradle | 설치 안 함 | 저장소의 `./gradlew`가 맞는 버전을 받아 씁니다(1.3) |
+| Java (JDK) | 25 | 빌드와 실행에 필요합니다. 설치는 1.3. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다 |
+| Gradle | 설치 안 함 | 저장소의 `./gradlew`가 맞는 버전을 받아 씁니다(1.4) |
 | PostgreSQL | 13 이상 필수(Ubuntu 26.04 기본 18) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 두 글자 검색을 빠르게 하려면 `pg_bigm` 확장을 권장합니다(3.2) |
-| git | 2.x | 소스 받기와 업데이트(`git pull`). 설치는 1.1 |
+| git | 2.x | 소스 받기와 업데이트(`git pull`). 설치는 1.2 |
 | 리버스 프록시 (nginx 등) | | 운영 서버만. HTTPS를 맡습니다 |
 | Redis | | 선택. 서버 여러 대로 현재 접속자를 셀 때만 씁니다 |
 | `htpasswd` (apache2-utils) | | 첫 관리자 비밀번호 해시 만들 때 씁니다(다른 BCrypt 도구도 됩니다) |
@@ -47,9 +47,42 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 - Node.js와 Tailwind CLI는 설치에 필요 없습니다. 빌드한 CSS와 편집기 스크립트가 저장소에 들어 있습니다. 화면 소스를 고치는 개발자만 필요합니다([DEVELOPMENT.md](DEVELOPMENT.md)).
 - 서버 사양: 측정한 권장 사양은 아직 없습니다. 작은 사이트라면 2코어·메모리 4GB 정도에서 시작해 메모리 사용량(8.3 `-Xmx`)과 디스크(DB, 업로드 폴더, 백업)를 지켜보며 늘리세요.
 
-### 1.1 git 설치
+### 1.1 실행 계정 나누기 (관리자와 javaboard)
 
-소스를 받고(2) 업데이트할 때(10) 씁니다. 가장 먼저 설치합니다.
+설치와 운영은 두 계정으로 나눠서 합니다. 이 문서의 단계마다 어느 계정으로 실행하는지 적어 두었습니다.
+
+| 표시 | 계정 | 하는 일 |
+|---|---|---|
+| **[관리자]** | `sudo`를 쓸 수 있는 서버 관리 계정(예: `svradmin`). root로 직접 로그인하지 않습니다 | 프로그램 설치(`apt`), DB·DB 계정 만들기(`sudo -u postgres psql`), pg_bigm 설치, `/opt/javaboard` 준비, systemd·nginx·방화벽·백업 |
+| **[javaboard]** | 앱 전용 일반 사용자 `javaboard`. `sudo` 권한이 없습니다 | 소스 받기(`git clone`·`git pull`), 빌드(`./gradlew`), `.env`, 개발용 실행(`bootRun`), 운영 앱 실행(systemd가 이 계정으로 실행) |
+
+[관리자] 앱 전용 사용자를 만듭니다. 비밀번호를 묻고, 나머지 질문은 Enter로 넘겨도 됩니다. `sudo` 그룹에는 넣지 않습니다.
+
+```bash
+sudo adduser javaboard
+```
+
+[관리자] → [javaboard]로 바꾸기(홈 폴더 `/home/javaboard`에서 시작합니다):
+
+```bash
+sudo -iu javaboard
+```
+
+[javaboard] → [관리자]로 돌아가기:
+
+```bash
+exit
+```
+
+- `javaboard` 계정에서 `sudo`가 들어간 명령을 실행하면 "sudoers 파일에 없습니다" 오류가 납니다. `exit`로 관리자 계정에 돌아가서 실행합니다.
+- 관리자 계정에서 `sudo -u postgres ...`를 실행할 때 `could not change directory to ...` 경고가 나오면 무시해도 됩니다(postgres 계정이 지금 폴더를 못 읽는다는 뜻). `cd /tmp`를 한 뒤 실행하면 나오지 않습니다.
+- 소스는 `/home/javaboard/javaboard`에 받습니다(2). 관리자 계정은 이 폴더의 파일을 `sudo`로만 읽을 수 있으므로, 관리자 명령에는 전체 경로를 씁니다.
+
+### 1.2 git 설치
+
+소스를 받고(2) 업데이트할 때(10) 씁니다.
+
+> 실행 계정: **[관리자]**
 
 ```bash
 sudo apt update
@@ -62,9 +95,11 @@ sudo apt install -y git
 git --version
 ```
 
-### 1.2 Java 25 설치
+### 1.3 Java 25 설치
 
 javaboard는 Java 25로 빌드하고 실행합니다. PostgreSQL보다 먼저 설치합니다.
+
+> 실행 계정: **[관리자]**
 
 ```bash
 sudo apt install -y openjdk-25-jdk-headless
@@ -73,29 +108,31 @@ sudo apt install -y openjdk-25-jdk-headless
 - 화면이 없는 서버는 `-headless`로 충분합니다. 데스크톱 PC는 `openjdk-25-jdk`도 됩니다.
 - 배포판 패키지에 Java 25가 없으면 [Adoptium Temurin 25](https://adoptium.net/temurin/releases/?version=25)를 설치합니다.
 
-설치 확인(`25`로 시작해야 합니다):
+설치 확인(`25`로 시작해야 합니다, 어느 계정이든):
 
 ```bash
 java -version
 ```
 
-Java가 여러 개 있으면 25를 기본으로 고릅니다:
+[관리자] Java가 여러 개 있으면 25를 기본으로 고릅니다:
 
 ```bash
 sudo update-alternatives --config java
 ```
 
-`./gradlew`는 `JAVA_HOME`이 있으면 그 Java를 씁니다. 다른 버전을 가리키면 25로 바꿉니다(예: `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`, 셸 시작 파일에 넣어 둠).
+[javaboard] `./gradlew`는 `JAVA_HOME`이 있으면 그 Java를 씁니다. 다른 버전을 가리키면 25로 바꿉니다(예: `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`, `javaboard` 계정의 `~/.bashrc`에 넣어 둠).
 
-### 1.3 Gradle
+### 1.4 Gradle
 
-Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전의 Gradle을 받아 사용자 폴더(`~/.gradle`)에 둡니다. 그래서 첫 빌드에는 인터넷 연결(services.gradle.org, Maven 저장소)이 필요하고 몇 분 걸릴 수 있습니다. 이미 설치된 `gradle` 명령은 버전이 달라 쓰지 않습니다.
+Gradle은 설치하지 않습니다(계정 작업 없음). 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전의 Gradle을 받아 사용자 폴더(`~/.gradle`)에 둡니다. 그래서 첫 빌드에는 인터넷 연결(services.gradle.org, Maven 저장소)이 필요하고 몇 분 걸릴 수 있습니다. 이미 설치된 `gradle` 명령은 버전이 달라 쓰지 않습니다.
 
 - 운영 서버에서 빌드하지 않고 다른 PC에서 만든 jar만 올리면(8.1), 서버에는 Java 25만 있으면 됩니다.
 
-### 1.4 나머지 프로그램 설치
+### 1.5 나머지 프로그램 설치
 
 PostgreSQL(Ubuntu 26.04는 18)과 비밀번호 해시 도구(`htpasswd`):
+
+> 실행 계정: **[관리자]**
 
 ```bash
 sudo apt install -y postgresql apache2-utils
@@ -107,13 +144,15 @@ PostgreSQL 버전 확인(13 이상이면 됩니다):
 psql --version
 ```
 
-서버 시계 동기화 확인(`System clock synchronized: yes`가 아니면 `sudo timedatectl set-ntp true`):
+[관리자] 서버 시계 동기화 확인(`System clock synchronized: yes`가 아니면 `sudo timedatectl set-ntp true`):
 
 ```bash
 timedatectl status
 ```
 
 ## 2. 소스 받기
+
+> 실행 계정: **[javaboard]** — 관리자 계정이라면 먼저 `sudo -iu javaboard`로 바꿉니다. 홈 폴더(`/home/javaboard`)에 받습니다.
 
 ```bash
 git clone https://github.com/javaboard/javaboard.git
@@ -127,9 +166,12 @@ cd javaboard
 
 빈 데이터베이스와 계정만 만들면 됩니다. 테이블은 앱이 처음 기동할 때 Flyway 마이그레이션(`src/main/resources/db/migration`)으로 만듭니다.
 
+> 실행 계정: **[관리자]** — `javaboard` 계정에서는 `sudo`를 쓸 수 없으므로 `exit`로 돌아와서 합니다.
+
 psql을 **명령 기록을 남기지 않게** 엽니다. psql은 입력한 명령을 홈 폴더의 `.psql_history`에 저장하기 때문입니다.
 
 ```bash
+cd /tmp
 sudo -u postgres env PSQL_HISTORY=/dev/null psql
 ```
 
@@ -156,7 +198,7 @@ CREATE DATABASE app_db OWNER app_user ENCODING 'UTF8' LC_COLLATE 'C.UTF-8' LC_CT
 
 `CREATE USER ... PASSWORD '...'`처럼 비밀번호를 SQL에 직접 썼거나, 명령줄에 비밀번호를 쓴 적이 있으면(`psql -c "...PASSWORD..."`, `PGPASSWORD=...`) 기록에 남아 있습니다. 설치가 끝나면 확인하고 지웁니다. 6절에서 넣은 관리자 비밀번호 해시도 psql 기록에 남으므로 같은 방법으로 지웁니다.
 
-psql 기록은 psql을 실행한 계정의 홈 폴더에 있습니다.
+psql 기록은 psql을 실행한 계정의 홈 폴더에 있습니다. postgres 계정의 기록은 [관리자], `javaboard` 계정의 기록(6의 psql)은 [javaboard]로 확인합니다.
 
 | psql을 연 방법 | 기록 파일 |
 |---|---|
@@ -200,6 +242,8 @@ history -c && history -w
 
 ### 3.2 두 글자 검색 빠르게 하기 (pg_bigm, 권장)
 
+> 실행 계정: **[관리자]**
+
 기본 검색 색인(`pg_trgm`)은 세 글자 이상 검색어에만 쓰입니다. "자바"처럼 두 글자 검색어는 모든 글과 댓글을 읽어서, 글이 수십만 개면 한 번에 1~3초가 걸리고 검색이 몰리면 다른 화면까지 느려집니다. `pg_bigm` 확장을 설치하면 두 글자도 색인으로 찾습니다. 부하 테스트에서는 글 30만 개 기준으로 두 글자 검색이 1.3초에서 0.02초가 됐습니다([scripts/loadtest](scripts/loadtest/README.md)).
 
 1. DB 서버에 pg_bigm을 설치합니다. Ubuntu 26.04 기본 저장소에는 pg_bigm 패키지가 없으므로 [소스](https://github.com/pgbigm/pg_bigm)로 빌드합니다(숫자 18은 PostgreSQL 버전):
@@ -216,15 +260,17 @@ history -c && history -w
    sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
    ```
 3. 처음 설치라면 이제 javaboard를 실행하면 됩니다. 마이그레이션(V56)이 확장을 보고 두 글자 색인을 만들고, 기존 `pg_trgm` 색인은 지웁니다(pg_bigm 색인이 모든 길이를 맡고 크기도 절반 이하).
-   이미 운영 중인 사이트라면 V56은 지나갔으므로 저장소 폴더에서 한 번 실행합니다:
+   이미 운영 중인 사이트라면 V56은 지나갔으므로 한 번 실행합니다(소스 폴더의 SQL 파일을 `sudo`로 읽어 넘김):
    ```bash
-   sudo -u postgres psql -d app_db -f scripts/search-bigram-indexes.sql
+   sudo cat /home/javaboard/javaboard/scripts/search-bigram-indexes.sql | sudo -u postgres psql -d app_db
    ```
    글이 많으면 몇 분 걸리고(글 30만·댓글 180만에 약 1분 반) 그동안 글쓰기가 기다리므로 접속이 적을 때 합니다. 다시 실행해도 됩니다.
 
 pg_bigm이 없으면 V56은 아무것도 바꾸지 않고, 검색은 지금처럼(`pg_trgm`) 동작합니다.
 
 ### 3.3 PostgreSQL 설정 (권장)
+
+> 실행 계정: **[관리자]**
 
 PostgreSQL 기본 설정은 아주 작은 서버에 맞춰져 있어, 메모리가 있어도 거의 쓰지 않습니다. 아래는 **DB 전용 메모리 4GB**(앱과 같은 서버면 서버 메모리에서 앱의 `-Xmx`를 뺀 몫) 기준 시작값입니다. 메모리가 다르면 괄호 안 비율로 바꿉니다.
 
@@ -260,6 +306,8 @@ sudo systemctl restart postgresql
 - 이 값은 출발점입니다. 실제 부하에서 [scripts/loadtest](scripts/loadtest/README.md)와 느린 쿼리 로그를 보며 고칩니다. 로그는 `journalctl -u postgresql` 또는 `/var/log/postgresql/`에 있습니다.
 
 ## 4. 환경 설정 (`.env`)
+
+> 실행 계정: **[javaboard]** — 소스 폴더(`/home/javaboard/javaboard`)에서 합니다.
 
 프로젝트 루트의 샘플 `.env.bak`을 `.env`로 복사합니다. `.env`는 git에 올라가지 않는 파일입니다. 권한은 좁혀 둡니다.
 
@@ -370,6 +418,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 ## 5. 실행해 보기 (개발·확인용)
 
+> 실행 계정: **[javaboard]**
+
 ```bash
 ./gradlew bootRun
 ```
@@ -384,6 +434,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 ## 6. 첫 관리자 만들기
 
 기본 관리자 계정은 자동으로 만들지 않습니다. 앱을 한 번 기동해 테이블을 만든 뒤, DB에 슈퍼 관리자를 직접 넣습니다.
+
+> 실행 계정: **[javaboard]** — 1·2 모두(`htpasswd`는 1.5에서 설치, psql은 3에서 만든 DB 계정 비밀번호로 접속).
 
 1. 비밀번호의 BCrypt 해시를 만듭니다. 비밀번호는 명령줄에 쓰지 말고 물어볼 때 입력합니다(셸 기록에 남지 않게).
 
@@ -434,6 +486,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 ### 8.1 jar 만들기
 
+> 실행 계정: **[javaboard]** — 소스 폴더에서 합니다.
+
 ```bash
 ./gradlew bootJar
 ```
@@ -445,25 +499,23 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 ### 8.2 운영용 `.env`
 
-예: 앱 폴더 `/opt/javaboard`, 실행 계정 `javaboard`.
+예: 앱 폴더 `/opt/javaboard`, 실행 계정은 1.1에서 만든 `javaboard`.
 
-```bash
-sudo useradd --system --home /opt/javaboard --shell /usr/sbin/nologin javaboard
-```
+> 실행 계정: **[관리자]** — 8.2부터 8.7까지 모두 관리자 계정으로 합니다(`javaboard` 계정이면 `exit`).
 
 ```bash
 sudo mkdir -p /opt/javaboard/data
 ```
 
 ```bash
-sudo cp build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar
+sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar
 ```
 
 ```bash
-sudo cp .env /opt/javaboard/.env
+sudo cp /home/javaboard/javaboard/.env /opt/javaboard/.env
 ```
 
-`/opt/javaboard/.env`에 운영 값을 넣습니다. 경로는 모두 절대 경로로 씁니다(값은 예시).
+`/opt/javaboard/.env`에 운영 값을 넣습니다(`sudo nano /opt/javaboard/.env`). 경로는 모두 절대 경로로 씁니다(값은 예시).
 
 ```sh
 SPRING_PROFILES_ACTIVE=prod
@@ -750,6 +802,8 @@ sudo systemctl start javaboard
 
 업데이트 전 위치를 적어 둡니다(새 마이그레이션 확인과 내 화면 폴더 비교에 씀).
 
+> 실행 계정: **[javaboard]** — 소스 폴더(`/home/javaboard/javaboard`)에서 `git`·`./gradlew` 단계를 합니다.
+
 ```bash
 git rev-parse HEAD > ../javaboard-before-update.txt
 ```
@@ -775,6 +829,8 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 
 앱을 멈추고 **멈춘 상태에서** 백업합니다(백업 뒤에 쓰인 데이터가 없게). 이전 jar도 남겨 둡니다.
 
+> 실행 계정: **[관리자]** — `exit`로 관리자 계정에 돌아와서 합니다.
+
 ```bash
 sudo systemctl stop javaboard && sudo /usr/local/bin/javaboard-backup.sh
 ```
@@ -784,12 +840,12 @@ sudo cp /opt/javaboard/javaboard.jar /opt/javaboard/javaboard.jar.prev
 ```
 
 ```bash
-sudo cp build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
+sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
 ```
 
 - 기동할 때 새 마이그레이션이 자동으로 적용됩니다. `journalctl -u javaboard -f`로 `Started JavaboardApplication`까지 확인합니다.
 - 이미 적용된 마이그레이션 파일은 고치지 않습니다. 고치면 기동이 실패합니다.
-- 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.
+- [javaboard] 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.
 - 새 관리자 메뉴가 생기면 슈퍼 관리자는 바로 쓸 수 있습니다. 일반 관리자에게는 메뉴 권한을 따로 줍니다.
 - 메일을 `.env`로만 설정해 두었던 설치는 그대로 동작합니다(메일 설정 화면에서 비워 둔 값은 `.env` 값). `JAVABOARD_MAIL_SMTP_AUTH`는 더 쓰지 않습니다(SMTP 아이디가 있으면 인증).
 
@@ -810,15 +866,15 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 
 마이그레이션에는 되돌리는 기능이 없습니다. **업데이트 직전 백업으로 복원하는 것이 확실한 방법**입니다.
 
-1. 앱을 멈춥니다.
-2. 8.7의 복원 순서로 업데이트 직전 백업을 복원합니다(업로드 폴더는 필요할 때만).
-3. 이전 jar로 바꿉니다.
+1. [관리자] 앱을 멈춥니다.
+2. [관리자] 8.7의 복원 순서로 업데이트 직전 백업을 복원합니다(업로드 폴더는 필요할 때만).
+3. [관리자] 이전 jar로 바꿉니다.
 
    ```bash
    sudo cp /opt/javaboard/javaboard.jar.prev /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
    ```
 
-4. 소스도 이전 위치로 돌려 둡니다(다음 업데이트 때 다시 받음).
+4. [javaboard] 소스도 이전 위치로 돌려 둡니다(다음 업데이트 때 다시 받음).
 
    ```bash
    git checkout "$(cat ../javaboard-before-update.txt)"
