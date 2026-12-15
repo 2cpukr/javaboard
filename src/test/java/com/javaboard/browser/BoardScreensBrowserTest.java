@@ -21,6 +21,8 @@ import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
+import com.javaboard.service.member.MemberBioSwitch;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private MemberBioSwitch bioSwitch;
 
     @BeforeAll
     void seed() {
@@ -301,6 +306,18 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
      */
     @Test
     void aPublicProfileShowsUnderThePostAndInThePopup() {
+        // Profiles are off until an administrator switches them on.
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberBioSwitch.KEY);
+        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+        try {
+            profileJourney();
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", MemberBioSwitch.KEY);
+            bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+        }
+    }
+
+    private void profileJourney() {
         signIn("mobile", "browser-voter-mobile");
         page.navigate("/my/profile");
         page.locator("#bio-content").fill("브라우저 소개입니다. https://example.com/bio");

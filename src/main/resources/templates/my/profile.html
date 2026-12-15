@@ -155,7 +155,7 @@
 
     <!--/* The profile text others see (MemberBioService): under the member's posts and in the "프로필 보기" popup of their
            name, only while 공개 is checked and the text is not empty. Plain text; web addresses become links. */-->
-    <section id="bio" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+    <section th:if="${bioForm != null}" id="bio" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="text-lg font-semibold text-slate-900">프로필</h2>
         <p class="mt-2 text-sm text-slate-600">공개하면 내 글 아래와 닉네임의 "프로필 보기"에 보입니다. 주소(http://, https://)는 링크가 됩니다.</p>
         <form th:action="@{/my/bio}" th:object="${bioForm}" method="post" novalidate class="mt-5 space-y-3">

@@ -30,6 +30,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 /**
  * The member's own page ({@code templates/my/profile.html}): change the profile, write the profile text shown to
@@ -110,6 +112,9 @@ public class MyPageController {
     public String updateBio(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                             @Valid @ModelAttribute("bioForm") BioForm form, BindingResult result, Model model,
                             HttpServletRequest request) {
+        if (!bios.enabled()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         if (result.hasErrors()) {
             return show(principal, model, request);
         }
@@ -158,7 +163,7 @@ public class MyPageController {
         if (!model.containsAttribute("usernameForm")) {
             model.addAttribute("usernameForm", new UsernameForm());
         }
-        if (!model.containsAttribute("bioForm")) {
+        if (!model.containsAttribute("bioForm") && bios.enabled()) {
             model.addAttribute("bioForm", bios.form(principal.getUserId()));
         }
         if (!model.containsAttribute("withdrawForm")) {
