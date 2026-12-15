@@ -1,7 +1,9 @@
 package com.javaboard.service.audit;
 
 import com.javaboard.domain.audit.AuditLogEntry;
+import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
@@ -16,6 +18,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -88,6 +91,30 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             cachedTotal = new CachedTotal(total, now.plus(paging.totalCacheTtl));
         }
         return total;
+    }
+
+    /**
+     * What the list leaves out of one row, for its "더보기": this table's own lines ({@link #details(AuditLogEntry, List)}),
+     * then the User-Agent and the details text. 404 when there is no such row.
+     */
+    @Transactional(readOnly = true)
+    public List<AuditLogDetail> details(Long id) {
+        var log = repository.findById(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다."));
+        var lines = new ArrayList<AuditLogDetail>();
+        details(log, lines);
+        lines.add(new AuditLogDetail("User-Agent", shown(log.getUserAgent())));
+        lines.add(new AuditLogDetail("상세", shown(log.getDetail())));
+        return lines;
+    }
+
+    /** Adds this table's own "더보기" lines (e.g. the HTTP method); none by default. */
+    protected void details(E log, List<AuditLogDetail> lines) {
+    }
+
+    /** A stored value as shown, a dash when it is empty. */
+    protected static String shown(String value) {
+        return value == null || value.isBlank() ? "—" : value;
     }
 
     /** The table's own text attributes the words may be found in besides account, IP and action (e.g. a path). */

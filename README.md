@@ -336,7 +336,7 @@ JAVABOARD_OTP_ENCRYPTION_KEY=여기에_만든_값
 - 메뉴 권한: 슈퍼 관리자는 항상 모든 메뉴를 씁니다. 일반 관리자는 슈퍼 관리자가 [관리자 관리](http://localhost:8080/admin/users)의 **메뉴 권한**에서 준 메뉴만 사이드바에 보이며, 메뉴마다 없음·보기(조회만)·관리(변경까지)입니다. 새 관리자는 권한 없이 시작하고, 대시보드는 모두에게 열립니다
 - 관리자 메뉴의 그룹과 순서는 슈퍼 관리자가 **메뉴 관리**에서 정합니다
 - 회원 대상 권한(게시판 그룹·게시판)은 각 화면의 **권한** 대화상자에서, 전체는 **권한 관리**(조회)에서 봅니다
-- 감사 로그는 목적별로 네 화면(각각 메뉴 권한 따로)에서 최신순으로 봅니다: [관리자 감사 로그](http://localhost:8080/admin/audit-logs)(관리자 작업), [회원 감사 로그](http://localhost:8080/admin/member-audit-logs)(가입·정보 수정·탈퇴·SNS 연결), [게시판 감사 로그](http://localhost:8080/admin/board-audit-logs)(글·댓글 작성·수정·삭제), [보안 로그](http://localhost:8080/admin/security-logs)(로그인 성공, 인증·인가 실패)
+- 감사 로그는 목적별로 네 화면(각각 메뉴 권한 따로)에서 최신순으로 봅니다: [관리자 감사 로그](http://localhost:8080/admin/audit-logs)(관리자 작업), [회원 감사 로그](http://localhost:8080/admin/member-audit-logs)(가입·정보 수정·탈퇴·SNS 연결), [게시판 감사 로그](http://localhost:8080/admin/board-audit-logs)(글·댓글 작성·수정·삭제), [보안 로그](http://localhost:8080/admin/security-logs)(로그인 성공, 인증·인가 실패). 줄마다 **더보기**를 누르면 User-Agent와 상세(실패 사유 등)를 봅니다
 - 회원 메뉴: 회원 관리, 회원 그룹, 회원 레벨, 탈퇴 회원(완전 삭제), 포인트, 출석체크
 - 관리자 화면은 로그인 세션을 쓰고, 저장 요청에 CSRF 토큰을 자동으로 붙입니다
 

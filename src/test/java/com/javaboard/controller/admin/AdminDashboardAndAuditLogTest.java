@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import com.javaboard.repository.audit.MemberAuditLogRepository;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.ServiceTimeZone;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
@@ -378,6 +379,34 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
         } finally {
             auditRepository.delete(change);
             securityLogRepository.deleteAll(List.of(failure, old));
+        }
+    }
+
+    @Test
+    void moreShowsTheUserAgentAndDetailsOfOneRow() throws Exception {
+        var refused = securityLogRepository.save(new SecurityAuditLog(null, AuditAction.LOGIN_FAILURE, "/admin/login", false,
+                new AuditOrigin("198.51.100.9", "curl/8.5.0"), "BAD_CREDENTIALS"));
+        var change = adminLog("site.name", "198.51.100.10");
+        try {
+            var page = send(request("/admin/security-logs", "test-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE));
+            assertThat(page.body()).contains("data-api=\"../api/admin/security-logs\"",
+                    "class=\"audit-more ", "data-id=\"" + refused.getId() + "\"", ">더보기</summary>")
+                    .as("the list does not carry the User-Agent").doesNotContain("curl/8.5.0");
+
+            var lines = JsonPath.parse(get("/api/admin/security-logs/" + refused.getId() + "/details", "test-admin").body());
+            assertThat(lines.read("$[*].label", List.class)).containsExactly("User-Agent", "상세");
+            assertThat(lines.read("$[*].value", List.class)).containsExactly("curl/8.5.0", "BAD_CREDENTIALS");
+
+            var admin = JsonPath.parse(get("/api/admin/audit-logs/" + change.getId() + "/details", "test-admin").body());
+            assertThat(admin.read("$[*].label", List.class)).containsExactly("HTTP 방식", "대상", "User-Agent", "상세");
+            assertThat(admin.read("$[1].value", String.class)).endsWith(" #site.name");
+            assertThat(admin.read("$[2].value", String.class)).isEqualTo("test-agent");
+
+            assertThat(get("/api/admin/security-logs/999999999/details", "test-admin").statusCode()).isEqualTo(404);
+            assertThat(get("/api/admin/security-logs/" + refused.getId() + "/details", "test-member").statusCode()).isEqualTo(403);
+        } finally {
+            securityLogRepository.delete(refused);
+            auditRepository.delete(change);
         }
     }
 

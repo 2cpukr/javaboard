@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.audit;
 
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.audit.SecurityAuditLogReader;
@@ -10,9 +11,12 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /** Sign-ins and refused requests, newest first; rows per page come from {@code admin.page_size}. */
 @AdminMenu(value = "security-logs", label = "보안 로그", group = "감사 기록", order = 83,
@@ -33,5 +37,12 @@ public class SecurityLogController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        @RequestParam(required = false) String outcome, Model model) {
         return AuditLogScreen.SECURITY.show(model, page, AuditLogFilter.of(q, from, to, outcome), logs);
+    }
+
+    /** The row's "더보기" (User-Agent, details), read only when it is opened. */
+    @GetMapping(value = "/api/admin/security-logs/{id}/details", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public List<AuditLogDetail> details(@PathVariable Long id) {
+        return logs.details(id);
     }
 }

@@ -130,6 +130,17 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void moreOnAnAuditRowShowsItsUserAgent() {
+        page.navigate("/admin/security-logs");
+        var more = page.locator(".audit-more").first();
+        assertThat(more.locator(".audit-more-lines")).isHidden();
+        more.locator("summary").click();
+        assertThat(more.locator(".audit-more-lines dt").first()).hasText("User-Agent");
+        assertThat(more.locator(".audit-more-lines dd").first()).not().hasText("불러오는 중...");
+        screenshot("admin-security-log-more");
+    }
+
+    @Test
     void memberGroupsAreCreatedEditedAndDeletedThroughTheirDialogs() {
         page.navigate("/admin/member-groups");
 
