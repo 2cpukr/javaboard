@@ -33,7 +33,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - Gradle (저장소의 `gradlew`), 테스트는 H2 메모리 DB·Playwright(브라우저 테스트, 선택)
 - 선택: Redis(현재 접속자, 서버 여러 대), Cloudflare Turnstile, SMTP 메일
 
-DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQL 이관을 고려합니다. 다만 PostgreSQL 전용 기능이 있어 이관할 때는 대체가 필요합니다: 게시글·로그 테이블 파티션(V26, V30)과 검색용 `pg_trgm` 인덱스(V35)는 `db/vendor/postgresql`에만 있습니다.
+DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQL 이관을 고려합니다. 다만 PostgreSQL 전용 기능이 있어 이관할 때는 대체가 필요합니다: 게시글·로그 테이블 파티션(V26, V30, AI 연결 호출 통계 V64)과 검색용 `pg_trgm` 인덱스(V35)는 `db/vendor/postgresql`에만 있습니다.
 
 ## 설치
 
@@ -173,7 +173,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 시스템 상태 화면: 메모리 대기열, 예약 작업, DB 연결·썸네일 작업의 바쁜 정도(서버마다)
 - 부하를 줄이는 설정: 첫 화면 최신글 캐시(기본 10분), 게시판 글 수 다시 세는 간격(기본 60분), 사이트 검색 건수 상한("1000+"), 썸네일 동시 작업 수. 많이 도는 쿼리는 보여 주는 칸만 읽고 요청당 쿼리 수를 줄였습니다. 부하 테스트 스크립트는 [scripts/loadtest](scripts/loadtest/README.md)
 - 메일 설정 화면(SMTP, 테스트 메일, 인증 메일 문구, 하루 발송 한도)
-- DB 파티션 화면(PostgreSQL: 게시판별·월별 파티션 확인, 지난 달 로그 삭제)
+- DB 파티션 화면(PostgreSQL: 게시판별·월별 파티션 확인, 지난 달 로그·AI 연결 호출 통계 삭제)
 - AI 연결(MCP, 읽기만): Claude·ChatGPT 같은 AI 앱이 글을 읽음. 비회원 주소 `/mcp/guest`, 회원 주소 `/mcp/member`(OAuth 허용), 관리자가 켜고(기본 꺼짐) 게시판별 허용·호출 한도·월별 통계(회원·IP·게시판)·연결 끊기, 회원은 연결 관리와 "내 글 AI 제외"
 - 내 사이트 화면: `custom/` 폴더에 같은 경로로 넣은 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰임([DEVELOPMENT.md](DEVELOPMENT.md))
 
