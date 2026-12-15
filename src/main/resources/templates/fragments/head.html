@@ -8,11 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:replace="${title}">Javaboard</title>
-    <!-- javaboard icon ({ java board }), site-ui/icons; a custom folder can replace these files. -->
-    <link rel="icon" th:href="@{/site-ui/icons/favicon.ico}" sizes="any">
-    <link rel="icon" type="image/png" th:href="@{/site-ui/icons/favicon-32.png}" sizes="32x32">
-    <link rel="icon" type="image/png" th:href="@{/site-ui/icons/favicon-192.png}" sizes="192x192">
-    <link rel="apple-touch-icon" th:href="@{/site-ui/icons/apple-touch-icon.png}">
+    <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <!-- Tailwind CSS for the public and member pages, built from src/main/tailwind/site.css
          (scripts/build-admin-css.sh); open to everyone, unlike the admin stylesheet. -->
     <link rel="stylesheet" th:href="@{/site-ui/site.css}">

@@ -131,7 +131,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 | `SPRING_DATASOURCE_PASSWORD` | (필수) | DB 비밀번호 |
 
 - 나머지 선택 항목(운영 프로필, 저장 시간대, 업로드 폴더, 화면 폴더, Redis, 메일, SNS 키, OTP 키, 비상 끄기)의 전체 표는 [INSTALL.md](INSTALL.md) "4.2 선택 항목" 한 곳에 있습니다.
-- 올린 파일은 DB가 아니라 서버 폴더에 저장됩니다(기본은 실행 폴더 아래 `data/`). 첨부 파일·편집기 이미지는 `data/attachments`, 배너·팝업 이미지는 `data/banners`, 회원 레벨 아이콘·닉네임 아이콘은 `data/level-icons`입니다. 운영 경로, 백업, 권한은 [INSTALL 4.3](INSTALL.md#43-업로드-파일이-저장되는-곳)에 있습니다.
+- 올린 파일은 DB가 아니라 서버 폴더에 저장됩니다(기본은 실행 폴더 아래 `data/`). 첨부 파일·편집기 이미지는 `data/attachments`, 배너·팝업 이미지와 사이트 아이콘은 `data/banners`, 회원 레벨 아이콘·닉네임 아이콘은 `data/level-icons`입니다. 운영 경로, 백업, 권한은 [INSTALL 4.3](INSTALL.md#43-업로드-파일이-저장되는-곳)에 있습니다.
 - 값 작성 규칙(따옴표·역슬래시를 쓰지 않는 이유, 개발과 운영에서 같은 값이 되게)은 INSTALL.md "4.1"에 있습니다.
 - `JAVABOARD_STORAGE_TIME_ZONE`(기본 `Asia/Seoul`)은 DB에 저장하는 시각의 시간대이며 서버 시간대와 무관합니다. **데이터가 생긴 뒤에는 바꾸지 마세요.** 화면에 보이는 시간대는 관리자 사이트 설정 `site.time_zone`으로 따로 정합니다.
 - 스키마의 유일한 기준은 Flyway 마이그레이션(`src/main/resources/db/migration`)이고, 기동할 때 Hibernate가 스키마를 검증합니다(`ddl-auto=validate`). 스키마 변경은 새 버전의 마이그레이션으로만 합니다.
@@ -338,6 +338,7 @@ JAVABOARD_OTP_ENCRYPTION_KEY=여기에_만든_값
 - 회원 대상 권한(게시판 그룹·게시판)은 각 화면의 **권한** 대화상자에서, 전체는 **권한 관리**(조회)에서 봅니다
 - 감사 로그는 목적별로 네 화면(각각 메뉴 권한 따로)에서 최신순으로 봅니다: [관리자 감사 로그](http://localhost:8080/admin/audit-logs)(관리자 작업), [회원 감사 로그](http://localhost:8080/admin/member-audit-logs)(가입·정보 수정·탈퇴·SNS 연결), [게시판 감사 로그](http://localhost:8080/admin/board-audit-logs)(글·댓글 작성·수정·삭제), [보안 로그](http://localhost:8080/admin/security-logs)(로그인 성공, 인증·인가 실패). 작업 구분 선택이나 작업 배지 클릭으로 한 작업만 거르고, 줄마다 **더보기**를 누르면 User-Agent와 상세(실패 사유 등)를 봅니다
 - 회원 메뉴: 회원 관리, 회원 그룹, 회원 레벨, 탈퇴 회원(완전 삭제), 포인트, 출석체크
+- 사이트 아이콘(파비콘): **사이트 설정** 맨 위 카드에서 그림을 올리면 192×192 PNG로 바뀌어 모든 화면 탭·홈 화면 아이콘과 링크 미리보기에 쓰입니다
 - 관리자 화면은 로그인 세션을 쓰고, 저장 요청에 CSRF 토큰을 자동으로 붙입니다
 
 ## API

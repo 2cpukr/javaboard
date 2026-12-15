@@ -7,17 +7,13 @@ import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.level.LevelIconStore;
+import com.javaboard.service.storage.UploadedPicture;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.imageio.ImageIO;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.Set;
 
 /**
@@ -99,69 +95,12 @@ public class MemberIconService {
     }
 
     private BufferedImage read(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw invalid("아이콘 그림 파일을 고르세요.");
-        }
-        int maxKb = settings.maxKb();
-        if (file.getSize() > maxKb * 1024L) {
-            throw invalid("아이콘 파일은 " + maxKb + "KB 이하여야 합니다.");
-        }
-        try {
-            byte[] bytes = file.getBytes();
-            var kind = ImageType.of(bytes).filter(ACCEPTED::contains)
-                    .orElseThrow(() -> invalid("PNG, GIF, WebP 그림만 올릴 수 있습니다."));
-            try (var input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-                var readers = input == null ? null : ImageIO.getImageReaders(input);
-                if (readers == null || !readers.hasNext()) {
-                    throw invalid("그림을 읽을 수 없습니다.");
-                }
-                var reader = readers.next();
-                try {
-                    reader.setInput(input, true, true);
-                    if (reader.getWidth(0) > MAX_SIDE || reader.getHeight(0) > MAX_SIDE) {
-                        throw invalid("그림이 너무 큽니다. 가로·세로 " + MAX_SIDE + "px 이하로 올리세요.");
-                    }
-                    return reader.read(0);
-                } finally {
-                    reader.dispose();
-                }
-            } catch (IOException | RuntimeException exception) {
-                if (exception instanceof BusinessException business) {
-                    throw business;
-                }
-                throw invalid(kind.name() + " 그림을 읽을 수 없습니다.");
-            }
-        } catch (IOException exception) {
-            throw invalid("그림을 읽을 수 없습니다.");
-        }
+        return UploadedPicture.read(file, "아이콘", settings.maxKb() * 1024L, ACCEPTED, MAX_SIDE);
     }
 
     /** The picture fitted into twice the shown size, on a band exactly twice the shown height, as a PNG. */
     private byte[] redraw(BufferedImage picture) {
         int boxHeight = settings.height() * 2;
-        int boxWidth = settings.maxWidth() * 2;
-        double scale = Math.min((double) boxWidth / picture.getWidth(), (double) boxHeight / picture.getHeight());
-        int width = Math.max(1, (int) Math.round(picture.getWidth() * scale));
-        int height = Math.max(1, (int) Math.round(picture.getHeight() * scale));
-        var band = new BufferedImage(width, boxHeight, BufferedImage.TYPE_INT_ARGB);
-        var graphics = band.createGraphics();
-        try {
-            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-            graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-            graphics.drawImage(picture, 0, (boxHeight - height) / 2, width, height, null);
-        } finally {
-            graphics.dispose();
-        }
-        try {
-            var out = new ByteArrayOutputStream();
-            ImageIO.write(band, "png", out);
-            return out.toByteArray();
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not draw a nickname icon", exception);
-        }
-    }
-
-    private static BusinessException invalid(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "file", message);
+        return UploadedPicture.png(UploadedPicture.fit(picture, settings.maxWidth() * 2, boxHeight, 0, boxHeight));
     }
 }
