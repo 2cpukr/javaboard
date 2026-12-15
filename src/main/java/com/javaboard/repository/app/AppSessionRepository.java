@@ -1,7 +1,11 @@
 package com.javaboard.repository.app;
 
 import com.javaboard.domain.app.AppSession;
+import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.repository.member.SessionAccount;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -9,12 +13,38 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
 
-    Optional<AppSession> findByAccessTokenHash(String accessTokenHash);
+    /**
+     * What checking a request's access token needs (every app and MCP request), in one query: the sign-in and its
+     * member's account while they may still sign in (as {@code UserRepository#findActiveSessionAccount}).
+     */
+    record TokenCheck(Long id, Long userId, String passwordFingerprint, Instant accessExpiresAt, Long mcpClientId,
+                      String passwordHash, Long activeAdminUserId, int memberLevel, String username, String nickname,
+                      boolean otpEnabled) {
+
+        public SessionAccount account() {
+            return new SessionAccount(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled);
+        }
+    }
+
+    default Optional<TokenCheck> findTokenCheck(String accessTokenHash) {
+        return findTokenCheck(accessTokenHash, MemberStatus.ACTIVE, AdminRole.ALL);
+    }
+
+    @Query("select new com.javaboard.repository.app.AppSessionRepository$TokenCheck(s.id, s.userId, "
+            + "s.passwordFingerprint, s.accessExpiresAt, s.mcpClientId, coalesce(u.passwordHash, ''), a.id, "
+            + "u.memberLevel, u.username, p.nickname, coalesce(u.totpEnabled, false)) "
+            + "from AppSession s join User u on u.id = s.userId "
+            + "left join AdminUser a on a.user = u and a.isActive = true and a.adminRole in :adminRoles "
+            + "left join UserProfile p on p.userId = u.id "
+            + "where s.accessTokenHash = :hash and u.status = :status")
+    Optional<TokenCheck> findTokenCheck(@Param("hash") String accessTokenHash, @Param("status") MemberStatus status,
+                                        @Param("adminRoles") Collection<AdminRole> adminRoles);
 
     /** Locked, so two refreshes with the same token cannot both pass. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -28,6 +58,28 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     @Modifying
     @Query("update AppSession s set s.pushToken = null where s.pushToken = :token")
     int clearPushToken(@Param("token") String token);
+
+    /** The member's AI app sign-ins (MCP connector), last used first: {@code [id, app name, created, last used]}. */
+    @Query("select s.id, s.deviceName, s.createdAt, s.updatedAt from AppSession s "
+            + "where s.userId = :userId and s.mcpClientId is not null order by s.updatedAt desc, s.id desc")
+    List<Object[]> findMcpSignIns(@Param("userId") Long userId);
+
+    /** AI app sign-ins of every member, last used first: {@code [id, userId, appName, createdAt, updatedAt]}. */
+    @Query("select s.id, s.userId, s.deviceName, s.createdAt, s.updatedAt from AppSession s "
+            + "where s.mcpClientId is not null order by s.updatedAt desc, s.id desc")
+    List<Object[]> findAllMcpSignIns(Pageable page);
+
+    /** Whose AI app sign-in this is and the app's name: {@code [userId, appName]}. */
+    @Query("select s.userId, s.deviceName from AppSession s where s.id = :id and s.mcpClientId is not null")
+    List<Object[]> findMcpSignInOwner(@Param("id") Long id);
+
+    /** The app name of one of the member's AI app sign-ins. */
+    @Query("select s.deviceName from AppSession s where s.id = :id and s.userId = :userId and s.mcpClientId is not null")
+    Optional<String> findMcpAppName(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Modifying
+    @Query("delete from AppSession s where s.id = :id and s.userId = :userId and s.mcpClientId is not null")
+    int deleteMcpSignIn(@Param("id") Long id, @Param("userId") Long userId);
 
     @Modifying
     @Query("delete from AppSession s where s.refreshExpiresAt < :now")

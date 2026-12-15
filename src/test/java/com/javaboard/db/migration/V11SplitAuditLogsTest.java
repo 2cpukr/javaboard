@@ -40,7 +40,9 @@ class V11SplitAuditLogsTest {
             AuditAction.MEMBER_EMAIL_VERIFY, AuditAction.MAIL_TEST, AuditAction.BOARD_SKIN_OPTIONS_UPDATE, AuditAction.BOARD_WRITE_TEXTS_UPDATE,
             AuditAction.QNA_ANSWER_CHOOSE, AuditAction.MARKET_STATUS_CHANGE, AuditAction.JOB_CLOSE,
             AuditAction.ADMIN_OTP_ENABLE, AuditAction.ADMIN_OTP_DISABLE, AuditAction.ADMIN_OTP_RESET,
-            AuditAction.REPORT_STATUS_UPDATE, AuditAction.REPORT_HANDLE);
+            AuditAction.REPORT_STATUS_UPDATE, AuditAction.REPORT_HANDLE, AuditAction.MEMBER_MCP_CONNECT,
+            AuditAction.MEMBER_MCP_DISCONNECT, AuditAction.MEMBER_MCP_HIDDEN_UPDATE, AuditAction.MCP_BOARDS_UPDATE,
+            AuditAction.MCP_CONNECTION_DELETE);
 
     private static List<AuditAction> v11Actions() {
         return Arrays.stream(AuditAction.values()).filter(action -> !AFTER_V11.contains(action)).toList();

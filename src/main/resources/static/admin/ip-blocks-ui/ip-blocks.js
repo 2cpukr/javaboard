@@ -35,3 +35,15 @@ window.adminDialogs.confirmEach({
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: name => `IP ${name} 차단을 풀었습니다.`
 });
+
+// "차단" links from other screens (e.g. MCP calls by address) open the add dialog with ?ip= filled in; the address is
+// dropped from the page address first so the reload after saving does not open the dialog again.
+const prefill = new URLSearchParams(location.search).get("ip");
+if (prefill) {
+    history.replaceState(null, "", location.pathname);
+    const create = document.querySelector("#open-create");
+    if (create && !create.disabled) {
+        create.click();
+        document.querySelector("#block-dialog form").elements.address.value = prefill;
+    }
+}

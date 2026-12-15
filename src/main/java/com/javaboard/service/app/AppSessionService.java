@@ -28,8 +28,15 @@ import java.util.Optional;
 @Service
 public class AppSessionService {
 
-    /** Who an access token stands for. */
-    public record SignedIn(Long sessionId, Long userId, SessionAccount account) {
+    /**
+     * Who an access token stands for. {@code mcpClientId}: the AI app the sign-in is for (MCP connector), {@code null}
+     * for the member app; each takes only its own kind ({@code AppTokenAuthentication}, {@code McpTokenAuthentication}).
+     */
+    public record SignedIn(Long sessionId, Long userId, SessionAccount account, Long mcpClientId) {
+
+        public boolean mcp() {
+            return mcpClientId != null;
+        }
     }
 
     static final String SIGN_IN_AGAIN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
@@ -53,9 +60,22 @@ public class AppSessionService {
     /** A new sign-in for a member whose password just passed. */
     @Transactional
     public AppTokens signIn(Long userId, String deviceName, String ipAddress, String userAgent) {
+        return signIn(userId, deviceName, null, ipAddress, userAgent);
+    }
+
+    /**
+     * A new sign-in of the AI app {@code mcpClientId} for a member who just allowed it (MCP connector). A 401 for an
+     * account gone meanwhile leaves the caller's transaction (the used code) to commit.
+     */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public AppTokens signInMcp(Long userId, Long mcpClientId, String appName, String ipAddress, String userAgent) {
+        return signIn(userId, appName, mcpClientId, ipAddress, userAgent);
+    }
+
+    private AppTokens signIn(Long userId, String deviceName, Long mcpClientId, String ipAddress, String userAgent) {
         var session = new AppSession(userId, currentFingerprint(userId).orElseThrow(
                 () -> new BusinessException(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN)),
-                cut(deviceName, DEVICE_NAME_LENGTH), ipAddress, cut(userAgent, USER_AGENT_LENGTH));
+                cut(deviceName, DEVICE_NAME_LENGTH), mcpClientId, ipAddress, cut(userAgent, USER_AGENT_LENGTH));
         var tokens = renew(session, ipAddress, userAgent);
         sessions.save(session);
         return tokens;
@@ -63,11 +83,23 @@ public class AppSessionService {
 
     /**
      * New tokens for a refresh token that is still good; the old pair stops working. 401 when the token is unknown,
-     * used already or ran out, or the account changed (no longer ACTIVE, new password): the app signs in again.
+     * used already or ran out, or the account changed (no longer ACTIVE, new password): the app signs in again. An AI
+     * app's refresh token (MCP connector) is refused here.
      */
     @Transactional(noRollbackFor = BusinessException.class)
     public AppTokens refresh(String refreshToken, String ipAddress, String userAgent) {
+        return refresh(refreshToken, null, ipAddress, userAgent);
+    }
+
+    /** {@link #refresh} for the AI app {@code mcpClientId}: only that app's own sign-ins. */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public AppTokens refreshMcp(String refreshToken, Long mcpClientId, String ipAddress, String userAgent) {
+        return refresh(refreshToken, java.util.Objects.requireNonNull(mcpClientId), ipAddress, userAgent);
+    }
+
+    private AppTokens refresh(String refreshToken, Long mcpClientId, String ipAddress, String userAgent) {
         var session = sessions.findByRefreshTokenHash(hash(refreshToken))
+                .filter(found -> java.util.Objects.equals(found.getMcpClientId(), mcpClientId))
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, SIGN_IN_AGAIN));
         if (!Instant.now().isBefore(session.getRefreshExpiresAt()) || !accountUnchanged(session)) {
             sessions.delete(session);
@@ -82,12 +114,10 @@ public class AppSessionService {
     /** The sign-in behind a current access token whose account is unchanged; empty otherwise. */
     @Transactional(readOnly = true)
     public Optional<SignedIn> find(String accessToken) {
-        return sessions.findByAccessTokenHash(hash(accessToken))
-                .filter(session -> Instant.now().isBefore(session.getAccessExpiresAt()))
-                .flatMap(session -> users.findActiveSessionAccount(session.getUserId())
-                        .filter(account -> SessionAccountGuard.fingerprint(account.passwordHash())
-                                .equals(session.getPasswordFingerprint()))
-                        .map(account -> new SignedIn(session.getId(), session.getUserId(), account)));
+        return sessions.findTokenCheck(hash(accessToken))
+                .filter(session -> Instant.now().isBefore(session.accessExpiresAt()))
+                .filter(session -> SessionAccountGuard.fingerprint(session.passwordHash()).equals(session.passwordFingerprint()))
+                .map(session -> new SignedIn(session.id(), session.userId(), session.account(), session.mcpClientId()));
     }
 
     /**

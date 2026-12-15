@@ -19,13 +19,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Signs in each member app request that carries {@code Authorization: Bearer <access token>} ({@code /api/v1/**}). A
  * token that is unknown, ran out, or whose account changed (blocked, withdrawn, new password) gets 401 with
  * {@code WWW-Authenticate: Bearer error="invalid_token"}, so the app refreshes or signs in again. Requests without a
  * token go on as visitors. The app is for members: an administrator account is refused like an invalid token.
- * Nothing is kept in a session: every request carries its token.
+ * Nothing is kept in a session: every request carries its token. An AI app's sign-in (MCP connector) is refused here;
+ * {@link #mcpFilter} takes only those.
  */
 @Component
 public class AppTokenAuthentication {
@@ -54,7 +57,26 @@ public class AppTokenAuthentication {
     }
 
     public OncePerRequestFilter filter() {
+        return filter(false, request -> "Bearer error=\"invalid_token\"", request -> false);
+    }
+
+    /**
+     * The same for an AI app's sign-in (MCP connector) on the requests {@code skip} does not leave out: only AI app
+     * tokens pass, and a bad one is answered with {@code challenge} (which tells the AI app where to sign in again).
+     */
+    public OncePerRequestFilter mcpFilter(Function<HttpServletRequest, String> challenge,
+                                          Predicate<HttpServletRequest> skip) {
+        return filter(true, challenge, skip);
+    }
+
+    private OncePerRequestFilter filter(boolean mcp, Function<HttpServletRequest, String> challenge,
+                                        Predicate<HttpServletRequest> skip) {
         return new OncePerRequestFilter() {
+            @Override
+            protected boolean shouldNotFilter(HttpServletRequest request) {
+                return skip.test(request);
+            }
+
             @Override
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                     throws ServletException, IOException {
@@ -64,7 +86,7 @@ public class AppTokenAuthentication {
                     return;
                 }
                 var signedIn = sessions.find(header.substring(BEARER.length()).strip())
-                        .filter(found -> found.account().activeAdminUserId() == null)
+                        .filter(found -> found.account().activeAdminUserId() == null && found.mcp() == mcp)
                         .map(found -> {
                             request.setAttribute(SESSION_ATTRIBUTE, found.sessionId());
                             // The account as the token check read it: no second read of the user for the principal,
@@ -73,7 +95,8 @@ public class AppTokenAuthentication {
                             return DatabaseUserPrincipal.activeMember(found.userId(), found.account());
                         });
                 if (signedIn.isEmpty()) {
-                    invalidToken(request, response);
+                    response.setHeader(HttpHeaders.WWW_AUTHENTICATE, challenge.apply(request));
+                    problems.write(request, response, HttpStatus.UNAUTHORIZED, INVALID_TOKEN);
                     return;
                 }
                 var principal = signedIn.get();
@@ -92,10 +115,5 @@ public class AppTokenAuthentication {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             problems.write(request, response, HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         };
-    }
-
-    private void invalidToken(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"");
-        problems.write(request, response, HttpStatus.UNAUTHORIZED, INVALID_TOKEN);
     }
 }

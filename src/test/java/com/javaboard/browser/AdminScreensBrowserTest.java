@@ -362,6 +362,34 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
 
     @Test
+    void theDashboardAndTheMcpScreenShowWhoIsOnNowAndBoardsAreClosedToAiApps() {
+        if (boardRepository.findByCode("browser_mcp").isEmpty()) {
+            transactionTemplate.executeWithoutResult(status -> {
+                var group = boardGroupRepository.save(new com.javaboard.domain.board.BoardGroup("browser_mcp_group", "AI 그룹", 0, true));
+                boardRepository.save(new com.javaboard.domain.board.Board(group, "browser_mcp",
+                        new com.javaboard.domain.board.BoardSettings("브라우저 AI", null, 15,
+                                com.javaboard.domain.board.DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+            });
+        }
+        assertThat(page.locator("#stat-online .stat-value")).isVisible();
+        assertThat(page.locator("#stat-mcp")).isVisible();
+        page.locator("#stat-mcp").click();
+        page.waitForURL("**/admin/mcp");
+        assertThat(page.locator("#mcp-active-members")).hasText("0");
+        var box = page.locator("#mcp-boards-form tr:has-text('browser_mcp') input[name=open]");
+        assertThat(box).isChecked();
+        box.uncheck();
+        page.locator("#mcp-boards-form button[type=submit]").click();
+        assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
+        page.reload();
+        assertThat(box).not().isChecked();
+        box.check();
+        page.locator("#mcp-boards-form button[type=submit]").click();
+        assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
+        screenshot("admin-mcp");
+    }
+
+    @Test
     void administratorsMarkAndUnmarkANoticeFromTheBoardsScreen() {
         if (boardRepository.findByCode("browser_notice").isEmpty()) {
             transactionTemplate.executeWithoutResult(status -> {

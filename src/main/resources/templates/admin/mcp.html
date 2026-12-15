@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'mcp')}">
+<head>
+    <title>AI 연결 (MCP) | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/mcp-ui/mcp.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">AI 연결 (MCP)</h1>
+            <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트의 글을 읽게 합니다(읽기만, 사진·파일 없음).
+                비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다.
+                켜고 끄기와 본문 글자 수·댓글 수·호출 한도는 <a th:href="@{/admin/settings}" class="font-medium text-indigo-600 hover:text-indigo-500">환경설정</a>의
+                <span th:text="${settingGroup}">MCP</span> 그룹에서 정합니다.</p>
+        </header>
+
+        <dl class="grid gap-4 md:grid-cols-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <dt class="text-sm text-slate-500">비회원 MCP</dt>
+                <dd class="mt-1 flex flex-wrap items-center gap-2">
+                    <span id="mcp-guest-state" th:text="${guestEnabled ? '열림' : '닫힘'}"
+                          th:classappend="${guestEnabled ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}"
+                          class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset">닫힘</span>
+                    <code class="text-sm text-slate-700" th:text="${guestPath}">/mcp/guest</code>
+                </dd>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <dt class="text-sm text-slate-500">회원 MCP (OAuth)</dt>
+                <dd class="mt-1 flex flex-wrap items-center gap-2">
+                    <span id="mcp-member-state" th:text="${memberEnabled ? '열림' : '닫힘'}"
+                          th:classappend="${memberEnabled ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}"
+                          class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset">닫힘</span>
+                    <code class="text-sm text-slate-700" th:text="${memberPath}">/mcp/member</code>
+                </dd>
+            </div>
+            <!--/* Callers within the current visitors window, counted in this server's memory (McpActiveCallers). */-->
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <dt class="text-sm text-slate-500">지금 MCP 사용 중 (<span th:text="${activeMinutes}">5</span>분 안)</dt>
+                <dd class="mt-1 text-sm text-slate-700">
+                    회원 <strong id="mcp-active-members" class="text-lg text-slate-900" th:text="${mcpActive.members()}">0</strong>명 ·
+                    비회원 IP <strong id="mcp-active-addresses" class="text-lg text-slate-900" th:text="${mcpActive.addresses()}">0</strong>개
+                </dd>
+            </div>
+        </dl>
+
+        <!--/* mcp.js saves the switches through PUT /api/admin/mcp/boards. */-->
+        <form id="mcp-boards-form" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 class="text-base font-semibold text-slate-900">게시판별 AI 허용</h2>
+                <p class="mt-0.5 text-sm text-slate-500">끈 게시판은 AI 앱이 목록·검색·글 읽기 모두 못 합니다. 켜도 웹에서 그 사람이 읽을 수 없는 글은 주지 않습니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 AI 허용 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="w-0 whitespace-nowrap px-4 py-3">AI 허용</th>
+                        <th scope="col" class="px-4 py-3">게시판</th>
+                        <th scope="col" class="px-4 py-3">코드</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="board : ${boards}" class="mcp-board hover:bg-slate-50/60">
+                        <td class="px-4 py-3">
+                            <input type="checkbox" name="open" th:id="|mcp-board-${board.id()}|" th:value="${board.id()}"
+                                   th:checked="${board.mcpOpen()}"
+                                   class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        </td>
+                        <td class="px-4 py-3 text-slate-700">
+                            <label th:for="|mcp-board-${board.id()}|" th:text="|${board.group()} › ${board.name()}|">그룹 › 게시판</label>
+                            <span th:unless="${board.open()}" class="ml-1 text-xs text-slate-400">(사용 안 함)</span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-500"><code th:text="${board.code()}">free</code></td>
+                    </tr>
+                    <tr th:if="${boards.isEmpty()}">
+                        <td colspan="3" class="px-4 py-8 text-center text-slate-500">게시판이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+                <div th:replace="~{admin/dialogs :: errors('mcp-boards-errors')}"></div>
+                <div class="flex justify-end">
+                    <button data-manage type="submit"
+                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                </div>
+            </div>
+        </form>
+
+        <!--/* mcp.js ends a connection through DELETE /api/admin/mcp/connections/{id}. */-->
+        <section th:if="${memberEnabled}" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-connections-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="mcp-connections-title" class="text-base font-semibold text-slate-900">회원이 연결한 AI 앱</h2>
+                <p class="mt-0.5 text-sm text-slate-500">최근 사용 순, <span th:text="${connectionsShown}">100</span>개까지. [끊기]를 누르면 그 앱은 바로 못 읽고, 회원이 다시 허용해야 합니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원이 연결한 AI 앱 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">회원</th>
+                        <th scope="col" class="px-4 py-3">AI 앱</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">연결</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">최근 사용</th>
+                        <th scope="col" class="w-0 px-4 py-3"><span class="sr-only">끊기</span></th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="connection : ${connections}" class="mcp-connection hover:bg-slate-50/60">
+                        <td class="px-4 py-3 text-slate-700" th:text="${connection.member()}">회원</td>
+                        <td class="break-all px-4 py-3 text-slate-700" th:text="${connection.app()}">Claude</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.connectedAt()}">2026-12-15</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.lastUsedAt()}">2026-12-15</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                            <button data-manage type="button" th:attr="data-id=${connection.id()},data-name=|${connection.member()} · ${connection.app()}|"
+                                    class="mcp-connection-end text-sm font-medium text-red-600 hover:text-red-500">끊기</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${connections.isEmpty()}">
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">연결된 AI 앱이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <form method="get" th:action="@{/admin/mcp}"
+              class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">호출 통계 월</span>
+                <select id="mcp-month" name="month"
+                        class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option th:each="m : ${calls.months()}" th:value="${m}" th:text="${m}" th:selected="${m == calls.month()}">2026-12</option>
+                </select>
+            </label>
+            <button type="submit"
+                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
+            <p class="text-sm text-slate-500">
+                <span th:text="${calls.month()}">2026-12</span> 호출: 회원
+                <span id="mcp-member-calls" class="font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(calls.memberCalls(), 1, 'COMMA')}">0</span>번, 비회원
+                <span id="mcp-guest-calls" class="font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(calls.guestCalls(), 1, 'COMMA')}">0</span>번
+                (도구 호출만 셈, 최근 10초는 아직 안 보일 수 있음)
+            </p>
+        </form>
+
+        <div class="grid gap-6 xl:grid-cols-2">
+            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-members-title">
+                <div class="border-b border-slate-200 px-5 py-4">
+                    <h2 id="mcp-members-title" class="text-base font-semibold text-slate-900">회원별</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">많이 부른 순, 상위 <span th:text="${top}">100</span>명</p>
+                </div>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원별 MCP 호출 표">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">회원</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">호출</th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        <tr th:each="row : ${calls.members()}" class="mcp-member-row hover:bg-slate-50/60">
+                            <td class="px-4 py-3 text-slate-700" th:text="${row.name()}">회원</td>
+                            <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
+                        </tr>
+                        <tr th:if="${calls.members().isEmpty()}">
+                            <td colspan="2" class="px-4 py-8 text-center text-slate-500">이 달 회원 호출이 없습니다.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-addresses-title">
+                <div class="border-b border-slate-200 px-5 py-4">
+                    <h2 id="mcp-addresses-title" class="text-base font-semibold text-slate-900">비회원 IP별</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">많이 부른 순, 상위 <span th:text="${top}">100</span>개. 긁어 가는 IP는 [차단]으로 IP 차단 화면에 넣을 수 있습니다.</p>
+                </div>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="비회원 IP별 MCP 호출 표">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th scope="col" class="px-4 py-3">IP</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">호출</th>
+                            <th scope="col" class="w-0 px-4 py-3"><span class="sr-only">차단</span></th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        <tr th:each="row : ${calls.addresses()}" class="mcp-address-row hover:bg-slate-50/60">
+                            <td class="px-4 py-3 font-mono text-slate-700" th:text="${row.ipAddress()}">203.0.113.5</td>
+                            <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
+                            <td class="whitespace-nowrap px-4 py-3 text-right">
+                                <a th:href="@{/admin/ip-blocks(ip=${row.ipAddress()})}"
+                                   class="mcp-block-ip text-sm font-medium text-red-600 hover:text-red-500">차단</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${calls.addresses().isEmpty()}">
+                            <td colspan="3" class="px-4 py-8 text-center text-slate-500">이 달 비회원 호출이 없습니다.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-boards-calls-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="mcp-boards-calls-title" class="text-base font-semibold text-slate-900">게시판별</h2>
+                <p class="mt-0.5 text-sm text-slate-500">많이 부른 순. 게시판을 정하지 않은 호출(게시판 목록, 전체 검색, 내 알림)은 "게시판 없음"에 셉니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 MCP 호출 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">게시판</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">회원</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">비회원</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">합계</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${calls.boards()}" class="mcp-board-calls hover:bg-slate-50/60">
+                        <td class="px-4 py-3 text-slate-700" th:text="${row.name()}">게시판</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.memberCalls(), 1, 'COMMA')}">0</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.guestCalls(), 1, 'COMMA')}">0</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(row.total(), 1, 'COMMA')}">0</td>
+                    </tr>
+                    <tr th:if="${calls.boards().isEmpty()}">
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">이 달 호출이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <dialog id="mcp-end-dialog" aria-labelledby="mcp-end-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="mcp-end-title" class="text-lg font-semibold text-slate-900">AI 앱 연결 끊기</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="mcp-end-name" class="font-semibold text-slate-900"></strong> 연결을 끊을까요? 그 앱은 회원이 다시 허용할 때까지 글을 읽지 못합니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('mcp-end-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('mcp-end-confirm', '끊기')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

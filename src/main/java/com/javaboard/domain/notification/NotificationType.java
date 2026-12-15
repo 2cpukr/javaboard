@@ -4,14 +4,16 @@ package com.javaboard.domain.notification;
  * What a notification is about ({@code notifications.notification_type}, CHECK constraint in V18; a new type needs a
  * migration widening it). {@code target_id} is a message for {@link #MESSAGE}, a comment for {@link #COMMENT} and
  * {@link #COMMENT_REPLY}, the reply post for {@link #ARTICLE_REPLY}, and the point history entry for {@link #POINT}
- * (V29), whose actor is shown as "관리자" rather than by name.
+ * (V29), whose actor is shown as "관리자" rather than by name, and the AI app's registration for {@link #AI_APP} (V63).
  */
 public enum NotificationType {
     MESSAGE("쪽지", "님이 쪽지를 보냈습니다."),
     COMMENT("댓글", "님이 내 글에 댓글을 남겼습니다."),
     COMMENT_REPLY("답글", "님이 내 댓글에 답글을 남겼습니다."),
     ARTICLE_REPLY("답글", "님이 내 글에 답글을 썼습니다."),
-    POINT("포인트", "관리자", "가 포인트를 조정했습니다.");
+    POINT("포인트", "관리자", "가 포인트를 조정했습니다."),
+    /** The member allowed an AI app (MCP connector; target: the app's registration, summary: its name). */
+    AI_APP("AI 앱", "새 AI 앱", "이 내 계정에 연결되었습니다. 내가 한 일이 아니면 마이페이지에서 연결을 끊고 비밀번호를 바꾸세요.");
 
     private final String label;
     private final String actorLabel;

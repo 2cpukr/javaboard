@@ -63,6 +63,11 @@ javaboard:
   app:
     settings-cache-ttl: 0s
     default-rate-limits: false
+  # MCP tests switch the connector on and off and call it many times from one address.
+  mcp:
+    settings-cache-ttl: 0s
+    default-rate-limits: false
+    scheduled-flush: false
   # Editor tests switch features and read the effect at once; images go to the attachment folder (EditorImageService).
   editor:
     cache-ttl: 0s

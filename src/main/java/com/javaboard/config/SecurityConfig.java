@@ -28,6 +28,8 @@ import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
 import com.javaboard.security.app.AppGate;
+import com.javaboard.service.mcp.McpAddresses;
+import com.javaboard.service.mcp.McpOAuthChallenge;
 import com.javaboard.security.app.AppRateLimit;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.app.AppTokenAuthentication;
@@ -155,6 +157,31 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(auditedEntryPoint)
                         .accessDeniedHandler(auditor.accessDenied(deniedHandler)))
+                .build();
+    }
+
+    /**
+     * The MCP connector ({@code /mcp/**}) and its OAuth endpoints for AI apps: no session, no cookies, no CSRF token.
+     * {@code /mcp/member} signs in each request with an AI app's Bearer token ({@link AppTokenAuthentication#mcpFilter});
+     * the controllers decide the rest (switched on or not, request limits, a missing token). The page where a member
+     * allows an AI app ({@code /oauth/authorize}) is a site page with its session and CSRF token.
+     */
+    @Bean
+    @Order(-1)
+    SecurityFilterChain mcpSecurityFilterChain(HttpSecurity http, AppTokenAuthentication tokens, McpAddresses addresses)
+            throws Exception {
+        return http
+                .securityMatcher("/mcp/**", McpAddresses.TOKEN, McpAddresses.REGISTER,
+                        McpAddresses.PROTECTED_RESOURCE, McpAddresses.PROTECTED_RESOURCE + "/**",
+                        McpAddresses.AUTHORIZATION_SERVER, McpAddresses.AUTHORIZATION_SERVER + "/**")
+                .addFilterAfter(tokens.mcpFilter(request -> McpOAuthChallenge.of(addresses, request, "invalid_token"),
+                        request -> !McpAddresses.MEMBER_PATH.equals(request.getRequestURI().substring(
+                                request.getContextPath().length()))), SecurityContextHolderFilter.class)
+                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(cache -> cache.disable())
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
+                .httpBasic(AbstractHttpConfigurer::disable)
                 .build();
     }
 
@@ -298,6 +325,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/attendance").permitAll()
                         .requestMatchers(HttpMethod.GET, "/policies/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/robots.txt").permitAll()
+                        // An AI app asking a member to allow it: the page sends a visitor to sign in and back.
+                        .requestMatchers(HttpMethod.GET, McpAddresses.AUTHORIZE).permitAll()
                         // The Cloudflare Turnstile check (TurnstileGate), before anything else.
                         .requestMatchers(TurnstileGate.CHALLENGE).permitAll()
                         // Members only: administrators manage their account in the admin area.

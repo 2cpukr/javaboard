@@ -122,7 +122,7 @@ public class AppSignInCodeService {
     }
 
     /** S256: Base64URL (no padding) of the verifier's SHA-256 equals the challenge. */
-    static boolean matches(String verifier, String challenge) {
+    public static boolean matches(String verifier, String challenge) {
         if (verifier == null || verifier.length() < 43 || verifier.length() > 128) {
             return false;
         }

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title>AI 앱 연결 | Javaboard</title>
+    <th:block th:fragment="assets"></th:block>
+</head>
+<body>
+<!--/* A member allowing an AI app to read the site as them (McpAuthorizePageController, MCP connector). */-->
+<main id="content" class="mx-auto w-full max-w-md space-y-6 px-4 py-8 sm:px-6 sm:py-12">
+    <section id="mcp-authorize" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <h1 class="text-xl font-bold text-slate-900">AI 앱 연결</h1>
+        <p class="mt-3 text-sm text-slate-700">
+            <strong id="mcp-app-name" class="font-semibold text-slate-900" th:text="${appName}">AI 앱</strong>
+            (<span id="mcp-app-host" th:text="${appHost}">example.com</span>)이
+            내 계정으로 이 사이트를 읽으려고 합니다.</p>
+        <p th:if="${documentHost != null}" id="mcp-app-document" class="mt-2 text-xs text-slate-500">
+            앱 정보는 <span th:text="${documentHost}">app.example.com</span>에서 받았습니다. 아는 앱인지 확인하세요.</p>
+        <p th:if="${localReturn}" id="mcp-app-local" class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            이 앱은 연결이 끝나면 내 컴퓨터(localhost)의 프로그램으로 돌아갑니다. 내가 지금 연결하려는 프로그램이 맞는지 확인하세요.</p>
+        <ul class="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <li>내가 볼 수 있는 게시판의 글과 댓글을 읽고 검색합니다(관리자가 AI에 연 게시판만).</li>
+            <li>내 알림과 내가 쓴 글 목록을 봅니다.</li>
+            <li>글을 쓰거나 고치거나 지우지 않고, 쪽지와 개인 정보는 보지 않습니다.</li>
+        </ul>
+        <p class="mt-4 text-sm text-slate-600">연결은 마이페이지 "연결된 AI 앱"에서 언제든 끊을 수 있습니다. 비밀번호를 바꾸면 모두 끊깁니다.</p>
+        <form th:action="@{/oauth/authorize}" method="post" class="mt-6 flex gap-3">
+            <input type="hidden" name="client_id" th:value="${clientId}">
+            <input type="hidden" name="redirect_uri" th:value="${redirectUri}">
+            <input type="hidden" name="code_challenge" th:value="${challenge}">
+            <input type="hidden" name="state" th:if="${state != null}" th:value="${state}">
+            <input type="hidden" name="resource" th:if="${resource != null}" th:value="${resource}">
+            <button type="submit" name="decision" value="deny" id="mcp-deny"
+                    class="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3 text-base font-medium text-slate-700 hover:bg-slate-50">거부</button>
+            <button type="submit" name="decision" value="allow" id="mcp-allow"
+                    class="flex-1 rounded-lg bg-indigo-600 px-4 py-3 text-base font-semibold text-white hover:bg-indigo-500">허용</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

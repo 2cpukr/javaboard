@@ -2,6 +2,7 @@ package com.javaboard.service.block;
 
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.HostList;
 import com.javaboard.service.settings.SettingLines;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -12,9 +13,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * Whether other sites may show this site's images on their pages (hotlinking): site setting {@value #ENABLED_KEY}
@@ -26,10 +25,8 @@ public class HotlinkRules implements SiteSettingDefinitions {
 
     public static final String ENABLED_KEY = "image.hotlink_block";
     public static final String ALLOWED_KEY = "image.hotlink_allowed_hosts";
-    static final int MAX_HOSTS = 100;
-    static final int MAX_LENGTH = 253;
-    static final String INVALID = "허용할 사이트는 한 줄에 하나씩 example.com처럼 주소(호스트)만 " + MAX_HOSTS + "개까지 입력하세요.";
-    private static final Pattern HOST = Pattern.compile("^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$");
+    static final String INVALID = "허용할 사이트는 한 줄에 하나씩 example.com처럼 주소(호스트)만 " + HostList.MAX_HOSTS
+            + "개까지 입력하세요.";
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<List<String>> allowed;
@@ -41,11 +38,9 @@ public class HotlinkRules implements SiteSettingDefinitions {
         this.allowed = new CachedSetting<>(repository, ALLOWED_KEY, HotlinkRules::parse, List.of(), cacheTtl);
     }
 
-    /** The hosts of a typed list, lower case, without a scheme, path or "www." mistakes; empty when one is not a host. */
+    /** The hosts of a typed list ({@link HostList}). */
     public static Optional<List<String>> parse(String value) {
-        return SettingLines.parse(value, MAX_HOSTS, MAX_LENGTH, host -> host.toLowerCase(Locale.ROOT))
-                .map(hosts -> hosts.stream().map(host -> host.toLowerCase(Locale.ROOT)).toList())
-                .filter(hosts -> hosts.stream().allMatch(host -> HOST.matcher(host).matches()));
+        return HostList.parse(value);
     }
 
     @Override
@@ -74,11 +69,7 @@ public class HotlinkRules implements SiteSettingDefinitions {
 
     /** Whether {@code host} is an allowed site or under one. */
     public boolean allows(String host) {
-        if (host == null) {
-            return false;
-        }
-        var lower = host.toLowerCase(Locale.ROOT);
-        return allowedHosts().stream().anyMatch(allowed -> lower.equals(allowed) || lower.endsWith("." + allowed));
+        return HostList.covers(allowedHosts(), host);
     }
 
     @TransactionalEventListener

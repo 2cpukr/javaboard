@@ -214,8 +214,8 @@ public class ArticleQueryService {
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */
-    static MemberDisplayNames.Author author(SkinFields skinFields, Board board, ArticleHead article,
-                                            Map<Long, MemberDisplayNames.Author> authors) {
+    public static MemberDisplayNames.Author author(SkinFields skinFields, Board board, ArticleHead article,
+                                                   Map<Long, MemberDisplayNames.Author> authors) {
         var guest = skinFields.guestName(board, article);
         return guest != null ? MemberDisplayNames.Author.guest(guest)
                 : MemberDisplayNames.Author.of(authors, article.getAuthorId());
