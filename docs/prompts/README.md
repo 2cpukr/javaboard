@@ -234,6 +234,7 @@ EOF
 - [x] 회원 앱 API 4단계(관리자 보호): 관리자 주소 비밀 경로 `JAVABOARD_ADMIN_PATH`(화면·API, 원래 `/admin`은 404), 허용 IP `JAVABOARD_ADMIN_ALLOWED_IPS`(밖은 404), 관리자 화면·API의 HTTP Basic 기본 끔 `JAVABOARD_ADMIN_HTTP_BASIC`, INSTALL 부록 B·FAQ·매뉴얼 (`AdminAccessTest` 4·`AdminSecretPathTest` 4·`AdminAllowedIpsTest` 1 PASS)
 - [x] 회원 앱 API 쪽지: `/api/v1/messages`(쪽지함·읽기·쓰기 화면 값·보내기·지우기·안 읽은 수·받는 사람 확인), 쪽지 차단 `/api/v1/messages/blocks`, 웹 쪽지 규칙 그대로 (`AppMessageTest` 3 PASS)
 - [x] Turnstile 장애 때 경로별 동작: 회원가입·관리자 로그인은 "잠시 후 다시 시도"(통과 없음), 나머지는 짧은 통과 쿠키(기본 10분, 엄격한 곳에서는 안 받음), 봇 차단 화면에서 곳과 시간을 바꿈 (설정 `turnstile.fail_open_places`·`fail_open_minutes`, `TurnstileTest` 5·`TurnstilePassTest` 4 PASS, JDK 21 preview로 실행)
+- [x] 앱 닉네임 아이콘 API: `GET·POST(multipart file)·DELETE /api/v1/me/icon`(웹 규칙 그대로, 관리자가 아이콘을 꺼 두면 404) (`AppIconTest` 2·`MemberIconTest` 3·`AppRateLimitTest` 4 PASS)
 - [x] 앱 프로필 API도 관리자 "회원 프로필 사용"(`member.bio_enabled`)이 꺼져 있으면 404 (`AppBioTest` 2·`MemberBioTest` 4 PASS)
 - [x] 앱 회원 프로필 API: `GET·PUT /api/v1/me/bio`, `GET /api/v1/members/{공개 ID}/profile`(누구나), `SocialLoginWebTest`의 직접 INSERT에 `bio_shown` 추가(V60 뒤 6개 실패) (`AppBioTest` 1·`MemberBioTest` 3·`SocialLoginWebTest` 15 PASS, 전체 816개 중 실패는 고친 6개뿐)
 - [x] 앱 포인트 정책 API `GET /api/v1/points/policy`(웹 정책 페이지와 같은 절, 누구나, 포인트 꺼지면 404) (`PointPolicyPageTest` 3 PASS, 전체 758개 중 691 PASS·67 SKIP·실패 0)
@@ -331,7 +332,7 @@ EOF
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 3.1 바로 할 수 있는 것 (Claude가 이어서)
-- 닉네임 아이콘: 관리자가 다른 회원의 아이콘을 지우는 화면, 앱 아이콘 올리기 API, 매뉴얼 사진 다시 찍기
+- 닉네임 아이콘: 관리자가 다른 회원의 아이콘을 지우는 화면, 매뉴얼 사진 다시 찍기
 - [ ] 회원 프로필 이어서: 앱 API로 내 프로필 쓰기·다른 회원 프로필 읽기(API 스레드), 관리자가 회원 프로필을 보고 지우는 기능이 필요한지, 관리자 매뉴얼 사이트 설정 사진 다시 찍기
 - [ ] 회원 메뉴 이어서: 앱 API의 글·댓글 글쓴이에 공개 ID(`authorKey`) 싣기와 공개 ID로 쪽지·작성글(API 스레드), 브라우저 테스트로 메뉴 열기·닫기·키보드 확인, 다른 스킨(한줄·문의)과 통합 검색 결과의 글쓴이에도 메뉴를 넣을지, 사이트 전체 "작성글 보기"(지금은 그 게시판만)
 - [ ] Turnstile 장애 규칙 이어서: Java 25로 `TurnstileTest`·`TurnstilePassTest` 다시 확인, 봇 차단 화면 브라우저 테스트, 관리자 매뉴얼 봇 차단 사진 다시 찍기. 앱 API 가입에는 Turnstile이 없음(필요하면 방식 결정)

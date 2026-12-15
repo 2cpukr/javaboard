@@ -324,6 +324,7 @@ JAVABOARD_OTP_ENCRYPTION_KEY=여기에_만든_값
 - 추천 `POST .../articles/{id}/vote`, 스크랩 `PUT·DELETE .../articles/{id}/scrap`, 투표 `.../articles/{id}/poll`(보기·만들기·고치기·마감·삭제·투표하기), 편집기 이미지 `POST /api/v1/boards/{code}/images`와 글의 `contentDoc`
 - 내 정보 `/api/v1/me/profile`(별명·이메일·비밀번호, 비밀번호를 바꾸면 이 기기만 새 토큰), 아이디 바꾸기·선택 동의·인증 메일, SNS 연동·해제(`/api/v1/me/social`), 포인트·내 글·내 댓글·스크랩(`/api/v1/me/points` 등)
 - 회원 프로필: 내 프로필 글 `GET·PUT /api/v1/me/bio`, 다른 회원 프로필 `GET /api/v1/members/{공개 ID}/profile`(비공개면 빈 목록). 관리자가 프로필을 켜야 쓸 수 있고, 꺼져 있으면 404
+- 닉네임 아이콘: `GET·POST(multipart file)·DELETE /api/v1/me/icon`(웹과 같은 규칙, 관리자가 켜야 쓸 수 있고 꺼져 있으면 404). 글·댓글의 `authorIcon`은 높이 2배 PNG
 - 포인트 정책 `GET /api/v1/points/policy`(웹 포인트 정책 페이지와 같은 내용, 포인트를 쓰지 않으면 404)
 - 다른 회원은 공개 ID(글·댓글의 `authorKey`)로만 가리킵니다: 작성글 보기 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`, 쪽지 쓰기 `GET /api/v1/messages/compose?toKey=<공개 ID>`. 아이디·회원 번호는 응답에 나오지 않습니다
 - 쪽지 `/api/v1/messages`(받은·보낸 쪽지함, 읽기, 보내기, 지우기, 안 읽은 수), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
