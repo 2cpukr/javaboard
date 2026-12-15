@@ -1,17 +1,22 @@
 "use strict";
 
-// "더보기" under an audit row: the list leaves out the User-Agent and details; they are read when the row is opened.
+// "더보기" under an audit row: the list leaves out the User-Agent and details; they are read when the row is opened and
+// shown in the row below it, across the columns from 작업 구분 to 실행 일시, so the row itself keeps its width.
 const table = document.querySelector("#audit-log-table");
 if (table) {
     const details = window.adminApi.client(table.dataset.api);
     table.querySelectorAll(".audit-more").forEach(more => {
+        const row = more.closest("tr").nextElementSibling;
+        const list = row.querySelector(".audit-more-lines");
+        const summary = more.querySelector("summary");
         let loaded = false;
         more.addEventListener("toggle", async () => {
+            row.classList.toggle("hidden", !more.open);
+            summary.textContent = more.open ? "접기" : "더보기";
             if (!more.open || loaded) {
                 return;
             }
             loaded = true;
-            const list = more.querySelector(".audit-more-lines");
             try {
                 const lines = await details(`${more.dataset.id}/details`);
                 list.replaceChildren(...lines.flatMap(line => {
@@ -19,7 +24,7 @@ if (table) {
                     label.className = "font-semibold text-slate-500";
                     label.textContent = line.label;
                     const value = document.createElement("dd");
-                    value.className = "mb-1 break-all font-mono text-slate-700";
+                    value.className = "break-all font-mono text-slate-700";
                     value.textContent = line.value;
                     return [label, value];
                 }));

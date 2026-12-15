@@ -133,11 +133,20 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     void moreOnAnAuditRowShowsItsUserAgent() {
         page.navigate("/admin/security-logs");
         var more = page.locator(".audit-more").first();
-        assertThat(more.locator(".audit-more-lines")).isHidden();
+        var lines = page.locator(".audit-more-row").first().locator(".audit-more-lines");
+        var rowHeight = ((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue();
+        assertThat(lines).isHidden();
         more.locator("summary").click();
-        assertThat(more.locator(".audit-more-lines dt").first()).hasText("User-Agent");
-        assertThat(more.locator(".audit-more-lines dd").first()).not().hasText("불러오는 중...");
+        assertThat(lines.locator("dt").first()).hasText("User-Agent");
+        assertThat(lines.locator("dd").first()).not().hasText("불러오는 중...");
+        // The details take the row below, across 작업 구분 to 실행 일시; the log's own row keeps its height.
+        assertThat(page.locator(".audit-more-row").first().locator("td").nth(1).getAttribute("colspan")).isEqualTo("4");
+        assertThat(((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue())
+                .isCloseTo(rowHeight, org.assertj.core.data.Offset.offset(2.0));
+        assertThat(more.locator("summary")).hasText("접기");
         screenshot("admin-security-log-more");
+        more.locator("summary").click();
+        assertThat(lines).isHidden();
     }
 
     @Test
