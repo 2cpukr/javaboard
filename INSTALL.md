@@ -429,6 +429,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 - `bootRun`은 `.env`를 자동으로 읽습니다.
 - 처음 기동할 때 마이그레이션을 모두 적용하고 기본 설정, 관리자 메뉴, 회원 레벨 1~10을 넣습니다.
 - `Started JavaboardApplication`이 보이면 [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다.
+- 다른 PC에서는 `http://<서버 IP>:8080`으로 엽니다. nginx와 SSL은 없어도 됩니다(`prod`가 아니면 HTTP로 로그인됨). 방화벽(`ufw`)을 켰다면 내부망에만 8080을 엽니다(8.4 "시험 서버" 가.).
 - 서버는 IPv4로만 동작합니다(감사 로그의 IP를 IPv4로 남기기 위해).
 
 `.env`를 읽어 들인 셸에서는 `./gradlew test`를 실행하지 마세요. 테스트가 실제 DB를 지울 수 있습니다. 테스트는 DB 없이 돌아갑니다.
@@ -630,53 +631,72 @@ server {
 
 #### 시험 서버: SSL 없이 HTTP로 열기
 
-집이나 사무실 안에서 처음 설치해 시험할 때는 인증서 없이 `http://<서버 IP>`로 열 수 있습니다. `prod`가 아니면 세션 쿠키가 Secure가 아니라서 HTTP로도 로그인이 유지됩니다.
+집이나 사무실 안에서 처음 설치해 시험할 때는 인증서 없이 HTTP로 열 수 있습니다. `prod`가 아니면 세션 쿠키가 Secure가 아니라서 HTTP로도 로그인이 유지됩니다. 먼저 `/opt/javaboard/.env`에서 `SPRING_PROFILES_ACTIVE=prod` 줄을 지우거나 `#`으로 막습니다.
 
-1. `/opt/javaboard/.env`에서 `SPRING_PROFILES_ACTIVE=prod` 줄을 지우거나 `#`으로 막고, 프록시 뒤의 실제 접속 IP를 읽도록 한 줄을 더합니다.
+```sh
+# SPRING_PROFILES_ACTIVE=prod
+```
 
-   ```sh
-   # SPRING_PROFILES_ACTIVE=prod
-   SERVER_FORWARD_HEADERS_STRATEGY=native
-   ```
+그다음 둘 중 하나를 고릅니다.
 
-2. nginx는 80번 포트만 받아 앱에 넘깁니다. 위 443·80 예 대신 이것을 씁니다.
+**가. nginx 없이 `http://<서버 IP>:8080` (가장 간단)**
 
-   ```bash
-   sudo apt install -y nginx
-   ```
+개발·시험만 할 때는 nginx가 없어도 됩니다. 앱은 모든 주소의 8080번 포트에서 받으므로, 방화벽에서 내부망에만 8080을 열면 됩니다(`ufw`를 켜지 않았으면 이 명령은 건너뜀). `192.168.0.0/16`은 집·사무실 공유기 주소 범위의 예이니 내 망에 맞게 바꿉니다.
 
-   `sudo nano /etc/nginx/sites-available/javaboard`에 넣습니다.
+```bash
+sudo ufw allow from 192.168.0.0/16 to any port 8080 proto tcp
+```
 
-   ```nginx
-   server {
-       listen 80 default_server;
-       server_name _;
+```bash
+sudo systemctl restart javaboard
+```
 
-       client_max_body_size 100m;   # JAVABOARD_UPLOAD_MAX_REQUEST_SIZE 이상
+브라우저에서 `http://<서버 IP>:8080`으로 엽니다. systemd 서비스로 돌리지 않고 소스 폴더에서 `./gradlew bootRun`(5절)으로 띄워도 같은 주소로 열립니다.
 
-       location / {
-           proxy_pass http://127.0.0.1:8080;
-           proxy_set_header Host $host;
-           proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-           proxy_set_header X-Forwarded-Proto $scheme;
-       }
-   }
-   ```
+**나. nginx로 `http://<서버 IP>` (80번 포트)**
 
-   ```bash
-   sudo ln -sf /etc/nginx/sites-available/javaboard /etc/nginx/sites-enabled/javaboard && sudo rm -f /etc/nginx/sites-enabled/default && sudo nginx -t && sudo systemctl reload nginx
-   ```
+나중에 HTTPS로 바꿀 구성을 미리 맞춰 보려면 nginx가 80번 포트를 받아 앱에 넘기게 합니다. `.env`에 프록시 뒤의 실제 접속 IP를 읽도록 한 줄을 더합니다(`prod`에는 이미 들어 있음).
 
-   ```bash
-   sudo systemctl restart javaboard
-   ```
+```sh
+SERVER_FORWARD_HEADERS_STRATEGY=native
+```
 
-3. 브라우저에서 `http://<서버 IP>`로 엽니다. nginx 없이 바로 열려면 `http://<서버 IP>:8080`도 됩니다(8.5 방화벽에서 8080을 열어야 함).
+```bash
+sudo apt install -y nginx
+```
+
+`sudo nano /etc/nginx/sites-available/javaboard`에 넣습니다(위 443·80 예 대신).
+
+```nginx
+server {
+    listen 80 default_server;
+    server_name _;
+
+    client_max_body_size 100m;   # JAVABOARD_UPLOAD_MAX_REQUEST_SIZE 이상
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+```bash
+sudo ln -sf /etc/nginx/sites-available/javaboard /etc/nginx/sites-enabled/javaboard && sudo rm -f /etc/nginx/sites-enabled/default && sudo nginx -t && sudo systemctl reload nginx
+```
+
+```bash
+sudo systemctl restart javaboard
+```
+
+브라우저에서 `http://<서버 IP>`로 엽니다(방화벽은 8.5의 `'Nginx Full'`).
 
 주의:
 
 - 시험 서버는 **내부망에서만** 씁니다. 비밀번호와 로그인 토큰이 암호화되지 않은 채 오가고, `prod`가 아니라 Swagger API 문서(`/swagger-ui.html`)도 열려 있습니다.
-- 인터넷에 공개할 때는 `SPRING_PROFILES_ACTIVE=prod`를 다시 켜고, 위의 HTTPS 설정(443 + HTTP→HTTPS 넘기기)으로 바꿉니다(9. 운영 전환 점검표).
+- 인터넷에 공개할 때는 `SPRING_PROFILES_ACTIVE=prod`를 다시 켜고, 위의 HTTPS 설정(443 + HTTP→HTTPS 넘기기)으로 바꾸고, 가.에서 연 8080은 닫습니다(8.5, 9. 운영 전환 점검표).
 - `prod`를 켠 채 HTTP로 열면 로그인 화면에서 아이디·비밀번호를 넣어도 다시 로그인 화면으로 돌아옵니다(세션 쿠키가 Secure라 브라우저가 HTTP에서는 보내지 않음).
 
 ### 8.5 방화벽
@@ -689,6 +709,12 @@ sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full'
 
 ```bash
 sudo ufw enable && sudo ufw status
+```
+
+시험 서버(8.4 "시험 서버" 가.)에서 8080을 열었다면 운영 전에 닫습니다.
+
+```bash
+sudo ufw delete allow from 192.168.0.0/16 to any port 8080 proto tcp
 ```
 
 ### 8.6 로그
@@ -826,7 +852,7 @@ sudo systemctl start javaboard
 
 ### 9.3 보안 점검표
 
-- [ ] HTTPS로만 접속되고, 8080·5432 포트가 밖에서 열리지 않음(8.5)
+- [ ] HTTPS로만 접속되고, 8080·5432 포트가 밖에서 열리지 않음(8.5, 시험 때 연 8080도 닫음)
 - [ ] `prod` 프로필: `https://<도메인>/swagger-ui.html`이 열리지 않음
 - [ ] `/opt/javaboard/.env` 권한 600, 소유자 `javaboard`
 - [ ] psql·셸 기록에 비밀번호·해시가 없음(3.1)
