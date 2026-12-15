@@ -1,6 +1,6 @@
 # 먼저 찾아볼 공통 코드
 
-새 코드를 쓰기 전에(`AGENTS.md` "3. 코드 구조와 재사용") 해당 영역을 여기서 찾아 쓰고, 공통 코드를 새로 분리하거나 바꾸면 이 목록도 고칩니다. 기능별 규칙은 `docs/FEATURES.md`에 있습니다.
+새 코드를 쓰기 전에(`AGENTS.md` "3. 코드 구조와 재사용") 해당 영역을 여기서 찾아 씁니다(파일 전체가 아니라 영역 이름·키워드로 검색해 그 부분만 읽음). 공통 코드를 새로 분리하거나 바꾸면 이 목록도 고칩니다. 기능별 규칙은 `docs/FEATURES.md`에 있습니다.
 
 - Java
   - 상수·enum: `AuditAction`(+ `AuditActionBadges`), `MemberStatus`·`AdminRole`(엔티티에 enum으로 저장), `AdminRoles`(애너테이션용 문자열)
