@@ -88,7 +88,7 @@ class EmailVerificationTest extends BoardWebTest {
         fields.put("newPassword", "");
         fields.put("newPasswordConfirm", "");
         fields.put("currentPassword", PASSWORD);
-        return location(submitForm(client, "/my/profile", "/my/profile", fields));
+        return location(submitForm(client, "/my/profile/edit", "/my/profile", fields));
     }
 
     @Test
@@ -128,17 +128,17 @@ class EmailVerificationTest extends BoardWebTest {
         register("evf-change");
         confirm(RecordingMail.SENT.getFirst());
         RecordingMail.clear();
-        var client = member("evf-change");
+        var client = confirmedMember("evf-change");
         assertThat(get(client, "/my/profile").body()).doesNotContain("id=\"email-verification\"");
 
-        assertThat(changeEmail(client, "evf-change-닉", "evf-change2@example.test")).isEqualTo("/my/profile?updated");
+        assertThat(changeEmail(client, "evf-change-닉", "evf-change2@example.test")).isEqualTo("/my/profile/edit?updated");
         assertThat(state("evf-change")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
                 .containsEntry("EMAIL_VERIFIED", false);
         assertThat(get(client, "/my/profile").body()).contains("id=\"email-verification\"");
         var mail = RecordingMail.SENT.getFirst();
         assertThat(mail.getTo()).containsExactly("evf-change2@example.test");
 
-        assertThat(changeEmail(client, "evf-change-닉", "evf-change3@example.test")).isEqualTo("/my/profile?updated");
+        assertThat(changeEmail(client, "evf-change-닉", "evf-change3@example.test")).isEqualTo("/my/profile/edit?updated");
         assertThat(confirm(mail)).as("the link of the old address").isNull();
         assertThat(state("evf-change")).containsEntry("EMAIL_VERIFIED", false);
     }
@@ -149,7 +149,7 @@ class EmailVerificationTest extends BoardWebTest {
         confirm(RecordingMail.SENT.getFirst());
         jdbcTemplate.update("UPDATE users SET member_level = 1 WHERE username = 'evf-held'");
         RecordingMail.clear();
-        var client = member("evf-held");
+        var client = confirmedMember("evf-held");
         changeEmail(client, "evf-held-닉", "evf-held2@example.test");
 
         confirm(RecordingMail.SENT.getFirst());
@@ -161,7 +161,7 @@ class EmailVerificationTest extends BoardWebTest {
     @Test
     void theMailGoesAgainOnceAMinuteAndAFewTimesADay() throws Exception {
         register("evf-resend");
-        var client = member("evf-resend");
+        var client = confirmedMember("evf-resend");
         var resend = "/my/email-verification";
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
                 .isEqualTo("/my/profile?verificationRefused=wait");

@@ -1,0 +1,49 @@
+개인회원의 마이페이지 들어가면 바로 회원수정 화면이 보여. 회원수정도 버튼을 눌러서 들어가게 해주고, 회원수정 화면에 들어가려면 한번 더 회원 인증을 하게 해주고
+회원 탈퇴도 버튼을 눌러서 들어가게 해줘
+
+사용자 결정:
+- 마이페이지는 요약 화면, "회원 정보 수정"·"회원 탈퇴"는 버튼으로 들어감.
+- 수정 화면에 들어가기 전에 본인 확인을 한 번 더 함.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+제안하고 반영한 것
+- 본인 확인은 비밀번호(비밀번호 없는 SNS 계정은 기존의 SNS 다시 로그인 또는 인증 메일 8자 코드). 한 번 확인하면 그 세션에 10분 유지(기존 ReauthSession과 같은 시간).
+- 탈퇴 화면도 같은 확인을 거침(탈퇴는 계정을 바꾸는 가장 큰 작업이라 같은 규칙).
+- 화면만 막으면 POST를 직접 보내 우회할 수 있으므로, 계정을 바꾸는 /my POST(정보·아이디·프로필·선택 동의·아이콘·SNS 연동·탈퇴) 모두 서버에서 확인을 검사.
+- 비밀번호 확인 실패는 로그인과 같은 실패 횟수 잠금을 쓰고 보안 로그에 로그인 실패로 남김(비밀번호 대입 방어).
+
+변경 내용
+- /my/profile: 새 요약 화면(my/home.html) — 아이디·닉네임·이메일·로그인 방법, 내 글·댓글·스크랩, 이메일 인증 안내, "회원 정보 수정"·"회원 탈퇴" 버튼.
+- /my/profile/edit: 수정 화면(my/profile.html). 확인 전에는 my/confirm.html(비밀번호 또는 SNS·메일 코드). 확인 뒤 "본인 확인을 마쳤습니다. HH:mm까지 고칠 수 있습니다." 안내.
+- /my/withdraw: 탈퇴 화면(my/withdraw.html, 예전 대화상자 내용). 확인 전에는 같은 확인 화면.
+- POST /my/reauth/password(새), SNS·메일 재확인은 target(edit|withdraw)으로 돌아갈 화면을 기억.
+- @ReauthRequired + ReauthRequiredInterceptor: 확인이 없거나 지났으면 그 화면의 ?reauthExpired로 돌려보냄.
+- 수정 폼의 "현재 비밀번호" 칸은 그대로 둠(서비스 규칙을 앱 API와 같이 씀).
+- 앱 API 변경 없음.
+
+재사용한 공통 코드
+- ReauthSession, ReauthService(SNS·메일 재확인), LoginAttemptLimiter, LockPeriod.message, 로그인 실패 감사, fragments/form.
+
+새로 분리한 공통 코드
+- security/ReauthRequired·ReauthTarget·ReauthRequiredInterceptor·ReauthWebConfig, controller/member/MyReauthPage, service/member/reauth/PasswordReauth, 테스트 WebIntegrationTest.confirmIdentity·BoardWebTest.confirmedMember (COMMON_CODE에 적음).
+
+화면을 복사해 고친 사람이 옮길 것(custom/)
+- my/profile.html은 이제 수정 화면(재확인 절·탈퇴 대화상자·이메일 인증 안내가 빠짐). 새 템플릿 my/home.html, my/confirm.html, my/withdraw.html. static/site-ui/mypage.js 삭제(탈퇴 대화상자용).
+- 수정 화면 POST 뒤 주소가 /my/profile/edit?updated 등으로 바뀜.
+
+변경 파일
+- src/main/java/com/javaboard/security/ReauthRequired.java, ReauthTarget.java, ReauthRequiredInterceptor.java, ReauthWebConfig.java, ReauthSession.java, social/SocialLoginHandler.java
+- src/main/java/com/javaboard/service/member/reauth/PasswordReauth.java
+- src/main/java/com/javaboard/controller/member/MyPageController.java, MyReauthController.java, MyReauthPage.java, MyWithdrawController.java, MyIconController.java, MySocialController.java
+- src/main/resources/templates/my/home.html, confirm.html, withdraw.html, profile.html, static/site-ui/mypage.js(삭제), site.css
+- 테스트: WebIntegrationTest, BoardWebTest, MemberSelfServiceWebTest, ReauthTest, SocialLoginWebTest, MemberBioTest, MemberIconTest, EmailVerificationTest, WordFilterWebTest, PolicyConsentWebTest, EmailDomainBlockTest, MemberScreensBrowserTest, BoardScreensBrowserTest
+- 문서: docs/FEATURES.md, docs/COMMON_CODE.md, README.md
+
+테스트
+- MemberSelfServiceWebTest, MemberBioTest, MemberIconTest, EmailVerificationTest, WordFilterWebTest, PolicyConsentWebTest, EmailDomainBlockTest, ReauthTest, SocialLoginWebTest, MemberMenuTest, PageQueriesTest, TemplateContentSecurityPolicyTest, ListColumnsTest 73 PASS
+- 브라우저: MemberScreensBrowserTest 2, BoardScreensBrowserTest 10 PASS(컨테이너 Chromium 경로로 임시 실행)
+- 전체 테스트(`./gradlew test`): 832개(opt-in SKIP 포함), 실패 0
+
+남은 일·확인하지 못한 것
+- 실제 SNS(네이버·카카오 등)로 재확인해 돌아오는 흐름은 가짜 SNS 테스트로만 확인.

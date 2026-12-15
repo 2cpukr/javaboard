@@ -104,6 +104,13 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         return client;
     }
 
+    /** A signed-in member who has also confirmed who they are, as 회원 정보 수정 and 회원 탈퇴 ask. */
+    protected HttpClient confirmedMember(String username) throws Exception {
+        var client = member(username);
+        confirmIdentity(client, PASSWORD);
+        return client;
+    }
+
     protected long write(HttpClient client, Board board, String title, String content) throws Exception {
         return write(client, board, title, content, false);
     }

@@ -64,42 +64,42 @@ class ReauthTest extends SocialWebTest {
     void aCodeMailedToTheVerifiedEmailConfirmsOnce() throws Exception {
         var browser = browser();
         long member = snsMember(browser, "rea-code", "rea.code@example.com");
-        assertThat(get(browser, "/my/profile").body()).doesNotContain("id=\"reauth-send-code\"");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email", Map.of())))
-                .as("unverified email").isEqualTo("/my/profile?reauthError=noemail#reauth");
+        assertThat(get(browser, "/my/profile/edit").body()).doesNotContain("id=\"reauth-send-code\"");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email", Map.of())))
+                .as("unverified email").isEqualTo("/my/profile/edit?reauthError=noemail#reauth");
         assertThat(RecordingMail.SENT).isEmpty();
 
         verified(member);
-        assertThat(get(browser, "/my/profile").body()).contains("id=\"reauth-send-code\"", "id=\"reauth-naver\"");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email", Map.of())))
-                .isEqualTo("/my/profile?reauthCodeSent#reauth");
+        assertThat(get(browser, "/my/profile/edit").body()).contains("id=\"reauth-send-code\"", "id=\"reauth-naver\"");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email", Map.of())))
+                .isEqualTo("/my/profile/edit?reauthCodeSent#reauth");
         var code = mailedCode();
         assertThat(RecordingMail.SENT.getFirst().getTo()).containsExactly("rea.code@example.com");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email", Map.of())))
-                .as("once a minute").isEqualTo("/my/profile?reauthError=wait#reauth");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email", Map.of())))
+                .as("once a minute").isEqualTo("/my/profile/edit?reauthError=wait#reauth");
 
         // Someone else's code does nothing here.
         var other = browser();
         long otherMember = snsMember(other, "rea-other", "rea.other@example.com");
         verified(otherMember);
         RecordingMail.clear();
-        submitForm(other, "/my/profile", "/my/reauth/email", Map.of());
+        submitForm(other, "/my/profile/edit", "/my/reauth/email", Map.of());
         var otherCode = mailedCode();
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email/confirm", Map.of("code", otherCode))))
-                .isEqualTo("/my/profile?reauthError=code#reauth");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email/confirm", Map.of("code", "WRONG234"))))
-                .isEqualTo("/my/profile?reauthError=code#reauth");
-        assertThat(submitForm(browser, "/my/profile", "/my/profile", profile("rea-code닉", "rea.code2@example.com")).body())
-                .contains(ReauthService.REQUIRED);
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", otherCode))))
+                .isEqualTo("/my/profile/edit?reauthError=code#reauth");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", "WRONG234"))))
+                .isEqualTo("/my/profile/edit?reauthError=code#reauth");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/profile", profile("rea-code닉", "rea.code2@example.com"))))
+                .as("nothing is saved before the confirmation").isEqualTo("/my/profile/edit?reauthExpired");
 
         // Typed in lower case with a dash, it still matches; then the new email is saved, and the code is spent.
         var typed = code.substring(0, 4).toLowerCase() + "-" + code.substring(4);
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email/confirm", Map.of("code", typed))))
-                .isEqualTo("/my/profile?reauthed#reauth");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/profile", profile("rea-code닉", "rea.code2@example.com"))))
-                .isEqualTo("/my/profile?updated");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/email/confirm", Map.of("code", code))))
-                .as("used").isEqualTo("/my/profile?reauthError=code#reauth");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", typed))))
+                .isEqualTo("/my/profile/edit");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/profile", profile("rea-code닉", "rea.code2@example.com"))))
+                .isEqualTo("/my/profile/edit?updated");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", code))))
+                .as("used").isEqualTo("/my/profile/edit?reauthError=code#reauth");
     }
 
     @Test
@@ -108,7 +108,7 @@ class ReauthTest extends SocialWebTest {
         long member = snsMember(browser, "rea-none", "rea.none@example.com");
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'social.naver.enabled'");
         try {
-            var page = get(browser, "/my/profile").body();
+            var page = get(browser, "/my/profile/edit").body();
             assertThat(page).contains("id=\"reauth-none\"", "관리자에게 문의하세요").doesNotContain("id=\"reauth-naver\"");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'social.naver.enabled'");

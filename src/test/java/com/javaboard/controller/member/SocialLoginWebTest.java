@@ -9,7 +9,6 @@ import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserOAuthAccountRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.social.SocialLoginSettings;
 import com.javaboard.service.member.SignupGroups;
@@ -133,7 +132,8 @@ class SocialLoginWebTest extends SocialWebTest {
             var member = browser();
             memberWithPassword("social-off-member");
             loginMember(member, "social-off-member", PASSWORD);
-            var page = get(member, "/my/profile").body();
+            confirmIdentity(member, PASSWORD);
+            var page = get(member, "/my/profile/edit").body();
             assertThat(page).contains("id=\"social-naver\"").doesNotContain("id=\"social-kakao\"");
         } finally {
             allow("kakao", "true");
@@ -342,16 +342,17 @@ class SocialLoginWebTest extends SocialWebTest {
         var member = memberWithPassword("linking-member");
         var browser = browser();
         loginMember(browser, "linking-member", PASSWORD);
-        var page = get(browser, "/my/profile").body();
+        confirmIdentity(browser, PASSWORD);
+        var page = get(browser, "/my/profile/edit").body();
         assertThat(page).contains("id=\"social-links\"", "action=\"/my/social/kakao/link\"", "연동하기");
 
         PROVIDERS.nextUser("kakao", user("3003", "kakao-of-linking@example.com", "링크"));
-        var start = submitForm(browser, "/my/profile", "/my/social/kakao/link", Map.of());
+        var start = submitForm(browser, "/my/profile/edit", "/my/social/kakao/link", Map.of());
         assertThat(location(start)).isEqualTo("/oauth2/authorization/kakao");
-        assertThat(finishAtProvider(browser, "/oauth2/authorization/kakao")).isEqualTo("/my/profile?linked");
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/kakao")).isEqualTo("/my/profile/edit?linked");
 
         // Still signed in as the same member, with the link listed.
-        page = get(browser, "/my/profile?linked").body();
+        page = get(browser, "/my/profile/edit?linked").body();
         assertThat(page).contains("SNS 계정을 연동했습니다.", "kakao-of-linking@example.com", "action=\"/my/social/kakao/unlink\"");
         assertThat(links.findByProviderAndProviderUserId("kakao", "3003").orElseThrow().getUser().getId()).isEqualTo(member.getId());
         assertThat(lastAudit("MEMBER_SOCIAL_LINK")).containsEntry("user_id", member.getId())
@@ -359,10 +360,10 @@ class SocialLoginWebTest extends SocialWebTest {
         // Signing in with Kakao now reaches the same account.
         assertThat(signInWith(browser(), "kakao", user("3003", "kakao-of-linking@example.com", "링크"))).isEqualTo("/");
 
-        assertThat(location(submitForm(browser, "/my/profile", "/my/social/kakao/unlink", Map.of()))).isEqualTo("/my/profile?unlinked");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/social/kakao/unlink", Map.of()))).isEqualTo("/my/profile/edit?unlinked");
         assertThat(links.findByProviderAndProviderUserId("kakao", "3003")).isEmpty();
         assertThat(lastAudit("MEMBER_SOCIAL_UNLINK")).containsEntry("detail", "username=linking-member, provider=kakao");
-        assertThat(get(browser, "/my/profile?unlinked").body()).contains("SNS 연동을 해제했습니다.")
+        assertThat(get(browser, "/my/profile/edit?unlinked").body()).contains("SNS 연동을 해제했습니다.")
                 .contains("action=\"/my/social/kakao/link\"");
     }
 
@@ -372,16 +373,17 @@ class SocialLoginWebTest extends SocialWebTest {
         memberWithPassword("second-linker");
         var browser = browser();
         loginMember(browser, "second-linker", PASSWORD);
+        confirmIdentity(browser, PASSWORD);
 
         PROVIDERS.nextUser("naver", user("naver-owned", "naver.owned@example.com", "다른회원"));
-        submitForm(browser, "/my/profile", "/my/social/naver/link", Map.of());
-        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?socialError=taken");
-        assertThat(get(browser, "/my/profile?socialError=taken").body()).contains("이미 다른 계정에 연동된 SNS 계정입니다.");
+        submitForm(browser, "/my/profile/edit", "/my/social/naver/link", Map.of());
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile/edit?socialError=taken");
+        assertThat(get(browser, "/my/profile/edit?socialError=taken").body()).contains("이미 다른 계정에 연동된 SNS 계정입니다.");
 
         PROVIDERS.nextError("google", "access_denied");
-        submitForm(browser, "/my/profile", "/my/social/google/link", Map.of());
-        assertThat(finishAtProvider(browser, "/oauth2/authorization/google")).isEqualTo("/my/profile?socialError=failed");
-        assertThat(get(browser, "/my/profile").statusCode()).isEqualTo(200);
+        submitForm(browser, "/my/profile/edit", "/my/social/google/link", Map.of());
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/google")).isEqualTo("/my/profile/edit?socialError=failed");
+        assertThat(get(browser, "/my/profile/edit").statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -389,75 +391,76 @@ class SocialLoginWebTest extends SocialWebTest {
         var browser = browser();
         assertThat(signUpWith(browser, "naver", user("naver-solo", "naver.solo@example.com", "혼자회원"))).isEqualTo("/");
         var member = userByEmail("naver.solo@example.com");
-        var page = get(browser, "/my/profile").body();
-        assertThat(page).contains("id=\"username-section\"", "비밀번호 설정", "id=\"reauth\"", "id=\"reauth-naver\"")
-                .doesNotContain("id=\"currentPassword\"", "id=\"reauth-send-code\"", "id=\"reauth-done\"");
-
-        // The only way to sign in cannot be removed.
-        assertThat(location(submitForm(browser, "/my/profile", "/my/social/naver/unlink", Map.of())))
-                .isEqualTo("/my/profile?socialError=last");
+        // 회원 정보 수정 asks for the confirmation first: with the linked SNS (no password, no verified email yet).
+        var page = get(browser, "/my/profile/edit").body();
+        assertThat(page).contains("id=\"reauth\"", "id=\"reauth-naver\"", "name=\"target\" value=\"edit\"")
+                .doesNotContain("id=\"username-section\"", "id=\"reauth-send-code\"", "id=\"reauth-password\"");
+        // Nothing changes before it.
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/social/naver/unlink", Map.of())))
+                .isEqualTo("/my/profile/edit?reauthExpired");
         assertThat(links.findByProviderAndProviderUserId("naver", "naver-solo")).isPresent();
 
-        // A new nickname needs nothing; a new email or a first password needs the confirmation once more.
+        // Signing in again with another SNS account proves nothing; with the linked one it confirms.
+        PROVIDERS.nextUser("naver", user("naver-stranger", "naver.stranger@example.com", "남"));
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/sns/naver", Map.of("target", "edit"))))
+                .isEqualTo("/oauth2/authorization/naver");
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile/edit?reauthError=mismatch#reauth");
+        assertThat(get(browser, "/my/profile/edit?reauthError=mismatch").body()).contains("이 계정에 연동된 SNS 계정이 아닙니다.")
+                .doesNotContain("id=\"username-section\"");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/sns/kakao", Map.of("target", "edit"))))
+                .as("not linked").isEqualTo("/my/profile/edit?reauthError=unavailable#reauth");
+        PROVIDERS.nextUser("naver", user("naver-solo", "naver.solo@example.com", "혼자회원"));
+        submitForm(browser, "/my/profile/edit", "/my/reauth/sns/naver", Map.of("target", "edit"));
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile/edit");
+        page = get(browser, "/my/profile/edit").body();
+        assertThat(page).contains("id=\"username-section\"", "비밀번호 설정", "id=\"reauth-done\"")
+                .doesNotContain("id=\"currentPassword\"", "id=\"reauth-naver\"");
+
+        // The only way to sign in cannot be removed.
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/social/naver/unlink", Map.of())))
+                .isEqualTo("/my/profile/edit?socialError=last");
+        assertThat(links.findByProviderAndProviderUserId("naver", "naver-solo")).isPresent();
+
         var update = new LinkedHashMap<String, String>();
         update.put("nickname", "혼자회원2");
         update.put("email", "naver.solo@example.com");
         update.put("newPassword", "");
         update.put("newPasswordConfirm", "");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/profile", update))).isEqualTo("/my/profile?updated");
-        update.put("email", "naver.solo2@example.com");
-        var refused = submitForm(browser, "/my/profile", "/my/profile", update);
-        assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains(ReauthService.REQUIRED);
-        update.put("email", "naver.solo@example.com");
-
-        // Signing in again with another SNS account proves nothing; with the linked one it confirms.
-        PROVIDERS.nextUser("naver", user("naver-stranger", "naver.stranger@example.com", "남"));
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/sns/naver", Map.of())))
-                .isEqualTo("/oauth2/authorization/naver");
-        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?reauthError=mismatch#reauth");
-        assertThat(get(browser, "/my/profile?reauthError=mismatch").body()).contains("이 계정에 연동된 SNS 계정이 아닙니다.")
-                .doesNotContain("id=\"reauth-done\"");
-        assertThat(location(submitForm(browser, "/my/profile", "/my/reauth/sns/kakao", Map.of())))
-                .as("not linked").isEqualTo("/my/profile?reauthError=unavailable#reauth");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/profile", update))).isEqualTo("/my/profile/edit?updated");
 
         // The generated username is replaced once.
-        assertThat(location(submitForm(browser, "/my/profile", "/my/username", Map.of("username", "solo-member"))))
-                .isEqualTo("/my/profile?usernameChanged");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/username", Map.of("username", "solo-member"))))
+                .isEqualTo("/my/profile/edit?usernameChanged");
         var renamed = userRepository.findById(member.getId()).orElseThrow();
         assertThat(renamed.getUsername()).isEqualTo("solo-member");
         assertThat(renamed.getUsernameGenerated()).isFalse();
-        page = get(browser, "/my/profile?usernameChanged").body();
+        page = get(browser, "/my/profile/edit?usernameChanged").body();
         assertThat(page).contains("아이디를 바꿨습니다.", "solo-member").doesNotContain("id=\"username-section\"");
         assertThat(lastAudit("MEMBER_USERNAME_CHANGE")).containsEntry("user_id", member.getId());
-        var again = submitForm(browser, "/my/profile", "/my/username", Map.of("username", "solo-again"));
+        var again = submitForm(browser, "/my/profile/edit", "/my/username", Map.of("username", "solo-again"));
         assertThat(again.statusCode()).isEqualTo(200);
         assertThat(userRepository.findById(member.getId()).orElseThrow().getUsername()).isEqualTo("solo-member");
 
-        // Setting a password (after signing in again with the linked SNS) enables the username form login.
-        PROVIDERS.nextUser("naver", user("naver-solo", "naver.solo@example.com", "혼자회원"));
-        submitForm(browser, "/my/profile", "/my/reauth/sns/naver", Map.of());
-        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?reauthed#reauth");
-        assertThat(get(browser, "/my/profile?reauthed").body()).contains("id=\"reauth-done\"", "본인 확인을 마쳤습니다.");
+        // Setting a password enables the username form login; with it, the SNS link may now go.
         update.put("newPassword", PASSWORD);
         update.put("newPasswordConfirm", PASSWORD);
-        assertThat(location(submitForm(browser, "/my/profile", "/my/profile", update))).isEqualTo("/my/profile?updated");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/profile", update))).isEqualTo("/my/profile/edit?updated");
         loginMember(browser(), "solo-member", PASSWORD);
-        // With a password, the SNS link may now go.
-        assertThat(location(submitForm(browser, "/my/profile", "/my/social/naver/unlink", Map.of()))).isEqualTo("/my/profile?unlinked");
+        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/social/naver/unlink", Map.of())))
+                .isEqualTo("/my/profile/edit?unlinked");
     }
 
     @Test
     void aWithdrawnOrBlockedMemberCannotSignInThroughSns() throws Exception {
         var browser = browser();
         assertThat(signUpWith(browser, "naver", user("naver-leaving", "naver.leaving@example.com", "떠날회원"))).isEqualTo("/");
-        var refused = submitForm(browser, "/my/profile", "/my/withdraw", Map.of());
-        assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains(ReauthService.REQUIRED);
+        assertThat(get(browser, "/my/withdraw").body()).contains("id=\"reauth-naver\"").doesNotContain("id=\"withdraw-confirm\"");
+        assertThat(location(submitForm(browser, "/my/withdraw", "/my/withdraw", Map.of())))
+                .as("not before the confirmation").isEqualTo("/my/withdraw?reauthExpired");
         PROVIDERS.nextUser("naver", user("naver-leaving", "naver.leaving@example.com", "떠날회원"));
-        submitForm(browser, "/my/profile", "/my/reauth/sns/naver", Map.of());
-        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile?reauthed#reauth");
-        var withdraw = submitForm(browser, "/my/profile", "/my/withdraw", Map.of());
+        submitForm(browser, "/my/withdraw", "/my/reauth/sns/naver", Map.of("target", "withdraw"));
+        assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).as("back to 회원 탈퇴").isEqualTo("/my/withdraw");
+        var withdraw = submitForm(browser, "/my/withdraw", "/my/withdraw", Map.of());
         assertThat(location(withdraw)).isEqualTo("/login?withdrawn");
         assertThat(signInWith(browser(), "naver", user("naver-leaving", "naver.leaving@example.com", "떠날회원")))
                 .isEqualTo("/login?error=social-unavailable");

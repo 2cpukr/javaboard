@@ -122,7 +122,7 @@ class WordFilterWebTest extends BoardWebTest {
         var saved = sendJson("PUT", API, "wf-admin", PASSWORD, """
                 {"lists":{"search":"토토","content":"병신","allowed":"토토로"}}""");
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
-        var writer = member("wf-writer");
+        var writer = confirmedMember("wf-writer");
         write(writer, board, "토토 사이트 이야기", "토토로 영화와 관리자 공지");
         write(writer, board, "다른 글", "검색어 없음");
         searchLogs.flush();
@@ -159,7 +159,7 @@ class WordFilterWebTest extends BoardWebTest {
     @Test
     void postsAndCommentsWithABannedWordAreSentBackWithTheTextKept() throws Exception {
         lists("병신", "시발점");
-        var writer = member("wf-writer");
+        var writer = confirmedMember("wf-writer");
         var path = "/boards/wf_free/write";
         var refused = submitForm(writer, path, path, fields("제목은 괜찮음", "이런 개병 신 같은", false));
         assertThat(refused.statusCode()).isEqualTo(200);
@@ -170,7 +170,7 @@ class WordFilterWebTest extends BoardWebTest {
                 board.getId())).isZero();
 
         long article = write(writer, board, "관리자 공지 같은 글", "시발점에서 출발합니다");
-        var reader = member("wf-reader");
+        var reader = confirmedMember("wf-reader");
         var postPath = "/boards/wf_free/" + article;
         var comment = submitForm(reader, postPath, postPath + "/comments", Map.of("content", "ㅋㅋ 병신"));
         assertThat(location(comment)).endsWith("#comment-form");
@@ -207,7 +207,7 @@ class WordFilterWebTest extends BoardWebTest {
     }
 
     private void greetings() throws Exception {
-        var greeter = member("wf-greeter");
+        var greeter = confirmedMember("wf-greeter");
         var refused = submitForm(greeter, "/attendance", "/attendance", Map.of("greeting", "오늘도 병.신"));
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains("금지어가 들어 있어 저장할 수 없습니다: 병신", "value=\"오늘도 병.신\"",
@@ -221,7 +221,7 @@ class WordFilterWebTest extends BoardWebTest {
     @Test
     void messagesWithABannedWordAreSentBackButNicknameWordsAreFine() throws Exception {
         lists("지랄", "");
-        var writer = member("wf-writer");
+        var writer = confirmedMember("wf-writer");
         var refused = submitForm(writer, "/messages/write", "/messages/write",
                 Map.of("recipients", "금지어독자", "title", "안녕", "content", "지 랄 하네"));
         assertThat(refused.statusCode()).isEqualTo(200);
@@ -247,15 +247,15 @@ class WordFilterWebTest extends BoardWebTest {
         var contentWord = signUpFields("wf-content-nick", PASSWORD, "병신이", "wf-content-nick@example.com");
         assertThat(location(submitForm(browser(), "/register", "/register", contentWord))).isEqualTo("/login?registered");
 
-        var writer = member("wf-writer");
-        assertThat(submitForm(writer, "/my/profile", "/my/profile", profile("운영진 김씨", "금지어작성자@example.com")).body())
+        var writer = confirmedMember("wf-writer");
+        assertThat(submitForm(writer, "/my/profile/edit", "/my/profile", profile("운영진 김씨", "금지어작성자@example.com")).body())
                 .contains("닉네임에 쓸 수 없는 단어가 들어 있습니다: 운영진");
-        assertThat(location(submitForm(writer, "/my/profile", "/my/profile", profile("badminton왕", "금지어작성자@example.com"))))
-                .as("allowed word").isEqualTo("/my/profile?updated");
+        assertThat(location(submitForm(writer, "/my/profile/edit", "/my/profile", profile("badminton왕", "금지어작성자@example.com"))))
+                .as("allowed word").isEqualTo("/my/profile/edit?updated");
 
         // A nickname that became banned later does not stop other changes.
-        var legacy = member("wf-legacy");
-        assertThat(location(submitForm(legacy, "/my/profile", "/my/profile", profile("옛관리자", "new-legacy@example.com"))))
-                .isEqualTo("/my/profile?updated");
+        var legacy = confirmedMember("wf-legacy");
+        assertThat(location(submitForm(legacy, "/my/profile/edit", "/my/profile", profile("옛관리자", "new-legacy@example.com"))))
+                .isEqualTo("/my/profile/edit?updated");
     }
 }

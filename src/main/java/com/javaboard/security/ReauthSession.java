@@ -17,6 +17,7 @@ import java.util.Optional;
 public final class ReauthSession {
 
     private static final String ATTRIBUTE = "javaboard.member.REAUTH";
+    private static final String TARGET = "javaboard.member.REAUTH_TARGET";
 
     private ReauthSession() {
     }
@@ -42,5 +43,17 @@ public final class ReauthSession {
         return session != null && session.getAttribute(ATTRIBUTE) instanceof Confirmed confirmed
                 && confirmed.userId().equals(userId) && Instant.now().isBefore(confirmed.until())
                 ? Optional.of(confirmed.until()) : Optional.empty();
+    }
+
+    /** Remembers which page asked, for the way back after an SNS sign-in (which leaves the site). */
+    public static void rememberTarget(HttpServletRequest request, ReauthTarget target) {
+        request.getSession(true).setAttribute(TARGET, target.name());
+    }
+
+    /** The page that asked last in this session (the edit page when none did). */
+    public static ReauthTarget target(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session != null && session.getAttribute(TARGET) instanceof String name
+                ? ReauthTarget.find(name).orElse(ReauthTarget.EDIT) : ReauthTarget.EDIT;
     }
 }
