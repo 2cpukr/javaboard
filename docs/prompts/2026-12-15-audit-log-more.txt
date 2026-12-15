@@ -1,0 +1,33 @@
+보안로그를 보면, 지금 작업구분 ip 성공여부, 실행일시가 나오는데, user agent 같은 정보는 없어. 수집을 안한건가?
+(답: 네 감사 로그 모두 user_agent 칸에 저장, 화면에만 없음. 카드 "감사 로그 화면에 User-Agent도 보여 줄까요?"는 아래 답으로 거둠.)
+화면은 바꾸지 말고, 더보기 버튼을 누르면 보여주는 것으로 해줘. user agent 말고 더 보여줄 정보 있어? 접근url이나 referer도 있나?
+(답: 경로는 이미 작업 아래에 보임, 저장됐지만 안 보이는 것은 User-Agent·상세(실패 사유 등)·관리자 로그의 HTTP 방식·대상, Referer·쿼리 문자열·본문은 저장 안 함. Referer 저장은 카드로 따로 물음 — 답 대기.)
+그렇게 바꿔줘
+
+사용자 결정:
+- 화면(칸)은 그대로, 줄마다 "더보기"로 펼쳐 보기.
+- Referer 저장은 결정 대기(이 작업에 넣지 않음).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 네 감사 로그 화면(admin/audit-logs.html 공유)의 작업 칸 아래에 <details class="audit-more"> "더보기". 펼칠 때만 GET /api/admin/<메뉴>/{id}/details를 불러 dl로 그림(오류 기록의 스택 트레이스와 같은 방식, 목록 HTML에는 User-Agent를 넣지 않음).
+- AuditLogReader.details(id): 그 표의 줄(관리자 감사 로그는 HTTP 방식·대상) + User-Agent + 상세, 비면 "—", 없는 id 404. 컨트롤러는 각 감사 로그 화면 컨트롤러에 메서드 하나(그 메뉴 READ 권한).
+- 화면 스크립트 admin/audit-logs-ui/audit-logs.js(textContent로만 씀), Tailwind 관리자 CSS 다시 빌드.
+- 문서: manual/audit.md(더보기와 남기지 않는 정보), README 관리자 화면 줄, FEATURES 감사 로그 절. 매뉴얼 사진은 감사 로그 4장만 다시 찍음.
+
+재사용한 공통 코드: adminApi.client, BusinessException(404), 오류 기록의 펼칠 때 읽기 방식.
+
+변경 파일
+- dto/audit/AuditLogDetail(새), service/audit/AuditLogReader, AdminAuditLogReader
+- controller/admin/audit/AdminAuditLogController, MemberAuditLogController, BoardAuditLogController, SecurityLogController
+- templates/admin/audit-logs.html, static/admin/audit-logs-ui/audit-logs.js(새), static/admin/common-ui/admin.css
+- 테스트: AdminDashboardAndAuditLogTest, browser/AdminScreensBrowserTest
+- manual/audit.md, manual/assets/images/(audit-logs, member-audit-logs, board-audit-logs, security-logs).png, README.md, docs/FEATURES.md, docs/prompts/README.md, 이 파일
+
+테스트 (JDK 25)
+- AdminDashboardAndAuditLogTest 15 PASS, TemplateContentSecurityPolicyTest 3, AdminMenuPermissionTest 7, AdminPageConventionTest 3, AdminPageQueriesTest 1, V11SplitAuditLogsTest 1 PASS
+- 브라우저 AdminScreensBrowserTest 33 중 32 PASS(새 moreOnAnAuditRowShowsItsUserAgent 포함). 실패 1건은 이 컨테이너에서 처음 여는 관리자 화면의 404 콘솔 오류(봇 차단 화면, 이번 변경과 무관, 이전부터 있던 환경 문제). Chromium 경로는 임시로 바꿨다가 되돌림.
+
+남은 일
+- Referer 저장 여부(사용자 결정 대기).
