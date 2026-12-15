@@ -15,7 +15,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -53,8 +52,7 @@ public class AdminUserApiController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "신규 관리자 등록",
-            description = "슈퍼 관리자만 호출할 수 있습니다. 새 계정은 ADMIN 역할로 만들어지며 비밀번호는 BCrypt로 저장됩니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+            description = "슈퍼 관리자만 호출할 수 있습니다. 새 계정은 ADMIN 역할로 만들어지며 비밀번호는 BCrypt로 저장됩니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "201", description = "등록 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "필드 검증 실패(필드별 메시지는 errors에 포함)",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -70,8 +68,7 @@ public class AdminUserApiController {
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 정보 수정",
             description = "슈퍼 관리자만 호출할 수 있습니다. 이메일과 비밀번호만 바꿀 수 있고 아이디·역할은 바꿀 수 없습니다. "
-                    + "비밀번호를 비우면 기존 비밀번호를 유지합니다. 슈퍼 관리자 계정은 본인만 수정할 수 있습니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "비밀번호를 비우면 기존 비밀번호를 유지합니다. 슈퍼 관리자 계정은 본인만 수정할 수 있습니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "필드 검증 실패(필드별 메시지는 errors에 포함)",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -89,8 +86,7 @@ public class AdminUserApiController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 삭제",
-            description = "슈퍼 관리자만 호출할 수 있습니다. 계정을 탈퇴(WITHDRAWN)·비활성 처리하는 소프트 삭제이며, 슈퍼 관리자 계정은 삭제할 수 없습니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+            description = "슈퍼 관리자만 호출할 수 있습니다. 계정을 탈퇴(WITHDRAWN)·비활성 처리하는 소프트 삭제이며, 슈퍼 관리자 계정은 삭제할 수 없습니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공")
     @ApiResponse(responseCode = "403", description = "보호된 계정(슈퍼 관리자), 슈퍼 관리자 권한 또는 CSRF 토큰 필요",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -105,8 +101,7 @@ public class AdminUserApiController {
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 OTP 초기화",
             description = "슈퍼 관리자만 호출할 수 있습니다. 휴대폰을 잃은 관리자의 OTP와 복구 코드를 지웁니다. "
-                    + "관리자 OTP 필수가 켜져 있으면 다음 로그인 때 다시 등록합니다. ADMIN_OTP_RESET으로 감사 기록됩니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "관리자 OTP 필수가 켜져 있으면 다음 로그인 때 다시 등록합니다. ADMIN_OTP_RESET으로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "204", description = "초기화 성공")
     @ApiResponse(responseCode = "404", description = "관리자 계정 없음",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
@@ -118,8 +113,7 @@ public class AdminUserApiController {
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 메뉴 권한 조회",
             description = "슈퍼 관리자만 호출할 수 있습니다. 관리자(ADMIN)의 메뉴별 권한(NONE·READ·MANAGE)을 돌려줍니다. "
-                    + "슈퍼 관리자 계정은 항상 모든 권한이라 400입니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "슈퍼 관리자 계정은 항상 모든 권한이라 400입니다.")
     public AdminMenuPermissionsView menuPermissions(@PathVariable Long id) {
         return permissions.view(id);
     }
@@ -129,8 +123,7 @@ public class AdminUserApiController {
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 메뉴 권한 저장",
             description = "슈퍼 관리자만 호출할 수 있습니다. 메뉴 키별 NONE·READ·MANAGE 전체로 바꾸며 빠진 메뉴는 NONE입니다. "
-                    + "ADMIN_PERMISSION_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "ADMIN_PERMISSION_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     public AdminMenuPermissionsView updateMenuPermissions(@PathVariable Long id,
                                                           @Valid @RequestBody AdminMenuPermissionsRequest request) {
         return permissions.update(id, request.menus());

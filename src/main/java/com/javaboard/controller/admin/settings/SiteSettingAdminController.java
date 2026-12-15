@@ -6,12 +6,9 @@ import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.service.settings.SiteSettingService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -30,7 +27,6 @@ import java.util.List;
 @RequestMapping("/api/admin/settings")
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
 @Tag(name = "Admin - Site Settings", description = "사이트 설정 관리 API")
-@SecurityScheme(name = "basicAuth", type = SecuritySchemeType.HTTP, scheme = "basic")
 public class SiteSettingAdminController {
 
     private final SiteSettingService service;
@@ -40,8 +36,7 @@ public class SiteSettingAdminController {
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "사이트 설정 전체 조회", description = "저장된 모든 설정을 키 오름차순으로 반환합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "사이트 설정 전체 조회", description = "저장된 모든 설정을 키 오름차순으로 반환합니다.")
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "401", description = "인증 필요",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -56,7 +51,6 @@ public class SiteSettingAdminController {
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "사이트 설정 수정 또는 등록",
             description = "설정 키가 있으면 갱신하고 없으면 등록합니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"),
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = SiteSettingUpdateRequest.class))))

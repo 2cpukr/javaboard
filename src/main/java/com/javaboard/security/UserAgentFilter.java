@@ -30,8 +30,7 @@ public class UserAgentFilter extends OncePerRequestFilter {
 
     static final String ROBOTS_TXT = "/robots.txt";
     private static final List<String> NOT_COUNTED = List.of("/site-ui/", "/banner-images/", "/level-icons/",
-            "/favicon.ico",
-            "/swagger-ui", "/v3/api-docs", "/error");
+            "/favicon.ico", "/error");
 
     private final UserAgentRules rules;
     private final BlockedAgentCounts blockedCounts;

@@ -50,7 +50,8 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
+    // Annotations only (descriptions on the admin API classes); no API document or Swagger UI is served.
+    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.47'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     // Sign-up and sign-in with Naver, Kakao, Google and Apple (OAuth 2.0 / OpenID Connect).
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'

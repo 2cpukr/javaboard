@@ -261,10 +261,6 @@ class LoginThrottleTest extends WebIntegrationTest {
             assertThat(adminCss.body()).containsPattern("#admin-notice\\[hidden\\][^{]*\\{display:none!important\\}")
                     .containsPattern("\\.admin-read-only \\[data-manage\\][^{]*\\{display:none!important\\}");
         }
-
-        var docs = send(request("/v3/api-docs").GET());
-        assertThat(docs.statusCode()).isEqualTo(200);
-        assertThat(docs.headers().firstValue("Content-Security-Policy")).isEmpty();
     }
 
     @Test
@@ -315,8 +311,9 @@ class LoginThrottleTest extends WebIntegrationTest {
         assertThat(basic("basic-admin", "N3w!password").statusCode()).isEqualTo(401);
     }
 
+    /** HTTP Basic on a site page (the admin area never takes it); administrator accounts have their points there too. */
     private HttpResponse<String> basic(String username, String password) throws Exception {
-        return HttpClient.newHttpClient().send(request("/api/admin/settings")
+        return HttpClient.newHttpClient().send(request("/my/points")
                 .header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder()
                         .encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8)))
                 .GET().build(), HttpResponse.BodyHandlers.ofString());

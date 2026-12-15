@@ -8,9 +8,6 @@ javaboard:
     encryption-key: dGVzdC1vbmx5LW90cC1rZXktMzItYnl0ZXMtbG9uZyE=
     settings-cache-ttl: 0s
   security:
-    # Tests call the admin API with HTTP Basic (WebIntegrationTest.request); AdminAccessTest checks it off.
-    admin:
-      http-basic: true
     login:
       default-max-failures-per-account-ip: 1000
       default-max-failures-per-ip: 100000

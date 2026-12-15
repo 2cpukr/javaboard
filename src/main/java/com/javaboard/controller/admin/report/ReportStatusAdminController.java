@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -38,8 +37,7 @@ public class ReportStatusAdminController {
     @Operation(summary = "신고 처리 상태 변경",
             description = "신고의 처리 상태(OPEN 미처리, DONE 처리 완료, NO_ACTION 조치 불필요, ON_HOLD 보류)를 바꿉니다. "
                     + "같은 글·댓글에 대한 신고는 모두 함께 바뀌고, 처리한 관리자와 시각이 남습니다. "
-                    + "쓰기 요청에는 CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "쓰기 요청에는 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "404", description = "없는 신고",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

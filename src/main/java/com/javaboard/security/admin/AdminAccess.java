@@ -16,8 +16,6 @@ import java.util.regex.Pattern;
  *   <li>{@code JAVABOARD_ADMIN_PATH}: a secret first path segment. The admin area then answers only at
  *   {@code /<path>/admin/**} and {@code /<path>/api/admin/**}; the plain addresses give 404 ({@link AdminGateFilter}).</li>
  *   <li>{@code JAVABOARD_ADMIN_ALLOWED_IPS}: IPv4 addresses and ranges, comma separated. Any other client gets 404 there.</li>
- *   <li>{@code JAVABOARD_ADMIN_HTTP_BASIC}: whether the admin area accepts HTTP Basic (a password on every request,
- *   no OTP step); off unless a script needs it.</li>
  * </ul>
  * A wrong value stops the server at startup instead of silently opening the admin area.
  */
@@ -30,11 +28,9 @@ public class AdminAccess {
 
     private final String prefix;
     private final List<IpRange> allowed;
-    private final boolean httpBasic;
 
     public AdminAccess(@Value("${javaboard.security.admin.path:}") String path,
-                       @Value("${javaboard.security.admin.allowed-ips:}") String allowedIps,
-                       @Value("${javaboard.security.admin.http-basic:false}") boolean httpBasic) {
+                       @Value("${javaboard.security.admin.allowed-ips:}") String allowedIps) {
         var segment = path == null ? "" : path.strip();
         if (segment.startsWith("/")) {
             segment = segment.substring(1);
@@ -49,7 +45,6 @@ public class AdminAccess {
                 .filter(text -> !text.isEmpty())
                 .map(text -> IpRange.parse(text).orElseThrow(() -> new IllegalStateException(BAD_ADDRESS + text)))
                 .toList();
-        this.httpBasic = httpBasic;
     }
 
     /** {@code /<secret>} in front of the admin addresses, or empty when they stay at {@code /admin}. */
@@ -60,10 +55,6 @@ public class AdminAccess {
     /** Whether a client address may reach the admin area: any address when no list is set. */
     public boolean allows(String clientAddress) {
         return allowed.isEmpty() || allowed.stream().anyMatch(range -> range.contains(clientAddress));
-    }
-
-    public boolean httpBasic() {
-        return httpBasic;
     }
 
     /**

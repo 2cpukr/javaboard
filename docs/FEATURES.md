@@ -37,16 +37,16 @@
 - `security/admin`. 서버 설정(환경변수, 기동 때 한 번 읽음, 틀린 값이면 기동 실패)이라 관리자 화면에서 바꿀 수 없습니다(`AdminAccess`).
   - `JAVABOARD_ADMIN_PATH`(`javaboard.security.admin.path`, 영문·숫자·`-`·`_` 8~64자, `admin`·`api` 불가): 관리자 영역이 `/<값>/admin/**`, `/<값>/api/admin/**`에서만 열리고, 원래 `/admin/**`·`/api/admin/**`는 404.
   - `JAVABOARD_ADMIN_ALLOWED_IPS`(`...allowed-ips`, IPv4 주소·대역 쉼표 구분, `IpRange` 재사용): 목록 밖 `getRemoteAddr()`는 관리자 영역에서 404. 비우면 모든 주소.
-  - `JAVABOARD_ADMIN_HTTP_BASIC`(`...http-basic`, 기본 `false`): 끄면 `/admin/**`·`/api/**` 체인에 HTTP Basic이 없고 401에 `WWW-Authenticate: Basic`도 보내지 않습니다. 테스트 설정은 켭니다(`WebIntegrationTest.request`가 Basic 사용).
+- 관리자 API는 공개하지 않습니다(사용자 결정 2026-12-15): `/api/admin/**`는 관리자 화면 스크립트 전용으로 폼 로그인(+OTP) 세션과 CSRF 토큰만 받고, `/admin/**`·`/api/**` 체인에 HTTP Basic이 없으며 401에 `WWW-Authenticate`도 보내지 않습니다. Swagger·OpenAPI 문서(springdoc)도 없습니다(애너테이션 `swagger-annotations`만 설명으로 남김). 테스트는 `WebIntegrationTest.request(path, 아이디, 비밀번호)`가 그 경로들에서 로그인 폼으로 세션을 얻어 붙입니다(사이트 화면은 Basic 그대로).
 - `AdminGateFilter`(Spring Security와 `IpBlockFilter`보다 앞, `DEFAULT_FILTER_ORDER - 20`): 디코딩·정규화된 경로(`getServletPath`+`getPathInfo`)로 판단해 `/%61dmin`, `/x/../admin`으로 돌아가지 못합니다. 비밀 경로로 온 요청은 `AdminPathRequest`가 `/admin/...`으로 보이게 해서 보안 체인·컨트롤러·로그인 후 되돌아가기가 원래 주소 그대로 동작합니다. 404는 `sendError`(사이트 오류 화면, 관리자 영역이 있다는 표시 없음).
 - 주소 쓰기: 템플릿 링크 `@{/admin/...}`는 `AdminLinkBuilder`(Thymeleaf 링크 빌더; Spring Security가 `encodeURL`을 끄고 내용 해시 주소 변환이 그 뒤를 부르지 않기 때문), 리다이렉트·`Location` 헤더는 `AdminLinks`(응답 래퍼)가 비밀 경로를 붙입니다. 관리자 스크립트의 상대 주소 `../api/admin/...`은 그대로 비밀 경로 아래로 갑니다. 사이트 헤더의 "관리자 포털" 링크도 비밀 경로(관리자에게만 보임). 감사 로그·보안 체인은 원래 주소(`/admin/...`)를 봅니다.
 
 ### 정적 파일, CSP, 운영 프로필
 - 로그인하지 않은 방문자의 공개 화면(홈, 게시판 목록·글, 사이트 검색, 약관 등 `/policies/*`)은 ETag(화면 MD5)와 `Cache-Control: private, no-cache`를 붙이고, `If-None-Match`가 같으면 304로 본문 없이 답합니다(`config/VisitorPageEtags`, 보안 필터 안쪽에서 돌아 로그인 여부를 알고, 보안 헤더가 쓰이기 전에 캐시 헤더를 정함). 화면은 늘 새로 만들므로(조회수·권한 그대로) 줄어드는 것은 전송량뿐입니다. 회원 화면은 `no-store` 그대로. 그래서 화면에 요청마다 바뀌는 값을 넣지 않습니다: 바닥글의 현재 시각은 서버가 아니라 `site-ui/common.js`가 서비스 시간대(`data-zone`)로 채웁니다. 압축은 `server.compression`(1KB 넘는 HTML·CSS·JS·JSON·SVG·XML·텍스트 gzip), brotli는 nginx에서(INSTALL 8.4).
 - 정적 파일은 내용 해시 주소(`admin-<md5>.css`)로 1년 캐시: 사이트 파일(`/site-ui/**`)은 `public, immutable`(CDN도 보관, 새로 고침에도 다시 묻지 않음), 관리자 파일은 `private`. 화면과 API 응답은 `no-store`. 글의 사진(첨부 미리보기·썸네일 `/files/{id}/image`, 편집기 그림)은 `private, max-age` 30일(브라우저만, 볼 권한은 요청마다 확인하므로 CDN 안 됨, `FileResponses.shown`), 원본·다운로드는 기록하므로 `no-store`. 그래서 꼭 Thymeleaf `th:src`/`th:href`로 참조합니다. 주소 변환(`ResourceUrlEncodingFilter`)은 마지막 부분에 확장자가 있는 링크에만 합니다(`config/StaticAssetLinks`, Spring Boot 필터 대신): 글·게시판 링크마다 jar의 모든 정적 폴더에서 같은 이름의 파일을 찾고 없는 결과는 기억하지 않아, 부하 테스트에서 서버 CPU의 3분의 2를 썼습니다(바꾼 뒤 같은 부하에서 초당 46 → 77요청). `GET /admin/*-ui/**`는 로그인만 확인(요청마다 관리자 확인 없음), `GET /site-ui/**`는 누구나.
-- 엄격한 CSP(`script-src 'self'; style-src 'self'`, 편집기 동영상용 `frame-src 'self' https://www.youtube-nocookie.com`, Swagger 제외): 인라인 `<script>`·`<style>`, `style=""`·`on*=""`, 외부 CDN 없음. 예외는 `/challenge`(Turnstile)만 `https://challenges.cloudflare.com` 허용(`PageContentSecurityPolicy.allowTurnstile`), 애드센스 배너가 게시 중일 때 사이트 화면(아래 "배너"). `TemplateContentSecurityPolicyTest`가 템플릿과 관리자 스크립트를 검사합니다.
+- 엄격한 CSP(`script-src 'self'; style-src 'self'`, 편집기 동영상용 `frame-src 'self' https://www.youtube-nocookie.com`): 인라인 `<script>`·`<style>`, `style=""`·`on*=""`, 외부 CDN 없음. 예외는 `/challenge`(Turnstile)만 `https://challenges.cloudflare.com` 허용(`PageContentSecurityPolicy.allowTurnstile`), 애드센스 배너가 게시 중일 때 사이트 화면(아래 "배너"). `TemplateContentSecurityPolicyTest`가 템플릿과 관리자 스크립트를 검사합니다.
 - CSS: 관리자는 Tailwind 클래스를 `static/admin/common-ui/admin.css`로(소스: 관리자 템플릿·스크립트·`*Badges.java`), 사이트는 `static/site-ui/site.css`로(소스: 관리자 외 템플릿·`static/site-ui` 스크립트, `tailwind.site.config.js`) 빌드합니다. 사이트 CSS는 `hidden` 속성이 display 클래스를 이기게 하지만, 관리자 화면에서 숨기는 요소에는 display 클래스를 붙이지 않습니다. 클래스를 더하거나 바꾸면 `scripts/build-admin-css.sh`(둘 다 빌드)로 만들고 CSS를 함께 커밋합니다.
-- 운영: `SPRING_PROFILES_ACTIVE=prod`(`application-prod.yml`): Secure 세션 쿠키, 내부 프록시의 forwarded 헤더, Swagger·API 문서 꺼짐.
+- 운영: `SPRING_PROFILES_ACTIVE=prod`(`application-prod.yml`): Secure 세션 쿠키, 내부 프록시의 forwarded 헤더.
 - 입력 폼(로그인 화면 제외)의 필수 항목은 라벨 옆 작은 빨간 `*`(화면 낭독기에는 "필수")와 폼 위 "* 표시는 필수 입력 항목입니다."로 표시합니다. 선택 항목은 표시 없음. 도움말은 입력칸 바로 아래, 오류는 그 아래.
 - 아직 없는 기능은 링크 없이 "준비 중"으로 표시합니다(깨진 링크를 두지 않음).
 
@@ -398,7 +398,7 @@
 
 ### User-Agent 통계 (User-Agent statistics)
 - V21 `user_agent_daily_stats`, `service/analytics`, 관리자 `/admin/agent-stats`(메뉴 `agent-stats`). IP는 남기지 않습니다.
-- `UserAgentFilter`가 정적 파일(`/site-ui/`, `/banner-images/`, favicon, Swagger, `/error`)을 뺀 사이트 요청을 막힌 것까지 `UserAgentCounter`에 셉니다(메모리, 저장 시간대 날짜와 300자로 자른 User-Agent — 제어 문자는 `?`, `agent_hash` = `domain/common/Sha256`; 두 번 쓰기 사이 서로 다른 User-Agent가 10,000개를 넘으면 나머지는 "(그 밖의 User-Agent)").
+- `UserAgentFilter`가 정적 파일(`/site-ui/`, `/banner-images/`, favicon, `/error`)을 뺀 사이트 요청을 막힌 것까지 `UserAgentCounter`에 셉니다(메모리, 저장 시간대 날짜와 300자로 자른 User-Agent — 제어 문자는 `?`, `agent_hash` = `domain/common/Sha256`; 두 번 쓰기 사이 서로 다른 User-Agent가 10,000개를 넘으면 나머지는 "(그 밖의 User-Agent)").
 - `javaboard.agent-stats.flush-interval`(60초)마다와 정상 종료 때 `javaboard.agent-stats.batch-size`(200)개씩 묶어 한 묶음을 한 트랜잭션으로 씁니다(`UpdateOrInsert.applyAll`: 행마다 수정, 없으면 추가). 실패한 묶음(예: 다른 서버가 같은 행을 먼저 추가)만 메모리에 되돌려 다음 번에 다시 쓰고, 나머지 묶음은 그대로 씁니다(테스트는 `scheduled-flush`를 끄고 `flush()`를 부르며 묶음 크기 2). 갑자기 멈추면 쓰기 전 수는 사라집니다. 설정 `agent_stats.retention_days`(기본 400, 31~3650)보다 오래된 날은 `javaboard.agent-stats.cleanup-interval`(6시간)마다 지웁니다.
 - 화면(`UserAgentStatsQueryService`): 한 달의 날짜별(`?month=yyyy-MM`, `dto/common/StatsMonth`, 방문자 통계와 공유)·한 해의 월별 요청·차단·서로 다른 User-Agent 수, 한 달 또는 하루(`&day=yyyy-MM-dd`)의 요청 많은 User-Agent 상위 100(로봇이면 "봇" 배지 `VisitorAgent.isRobot`, 지금 걸리는 규칙).
 

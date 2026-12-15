@@ -9,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -37,7 +36,7 @@ public class WordFilterAdminController {
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "금지어 목록 조회", security = @SecurityRequirement(name = "basicAuth"))
+    @Operation(summary = "금지어 목록 조회")
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     public List<WordFilterListView> findAll() {
         return wordFilter.all();
@@ -46,8 +45,7 @@ public class WordFilterAdminController {
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "금지어 목록 수정",
             description = "글·댓글·쪽지·덕담 금지어(content), 닉네임 금지어(nickname), 허용어(allowed) 중 보낸 목록을 바꿉니다. "
-                    + "띄어쓰기·특수문자·대소문자를 무시하고 단어가 포함되면 걸립니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "띄어쓰기·특수문자·대소문자를 무시하고 단어가 포함되면 걸립니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "알 수 없는 목록, 글자 없는 단어, 너무 길거나 많은 단어",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,

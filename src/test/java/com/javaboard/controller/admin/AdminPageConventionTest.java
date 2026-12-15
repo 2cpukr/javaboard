@@ -38,11 +38,12 @@ class AdminPageConventionTest extends AdminWebTestSupport {
     }
 
     @Test
-    void adminPagesStayOutOfTheApiDocs() throws Exception {
-        var docs = get("/v3/api-docs", "test-admin");
-        assertThat(docs.statusCode()).isEqualTo(200);
-        Map<String, Object> paths = JsonPath.parse(docs.body()).read("$.paths");
-        assertThat(paths.keySet()).isNotEmpty().allSatisfy(path -> assertThat(path).startsWith("/api/"));
+    void noApiDocumentOrSwaggerUiIsServed() throws Exception {
+        // The admin API serves the admin screens only; nothing maps it for others (user decision 2026-12-15).
+        for (var path : new String[]{"/v3/api-docs", "/swagger-ui.html", "/swagger-ui/index.html"}) {
+            assertThat(get(path, null).statusCode()).as(path).isEqualTo(404);
+            assertThat(get(path, "test-admin").statusCode()).as(path).isEqualTo(404);
+        }
     }
 
     @Test

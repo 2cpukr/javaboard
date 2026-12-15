@@ -79,12 +79,12 @@ class ProdProfileTest extends WebIntegrationTest {
     @Test
     void theClientAddressAndSchemeComeFromTheInternalProxy() throws Exception {
         // The test connects from 127.0.0.1, one of the internal proxy addresses Tomcat trusts.
-        var refused = send(request("/api/admin/settings", "prod-nobody", "Wrong!pass1")
+        var refused = send(request("/api/admin/settings")
                 .header("X-Forwarded-For", "203.0.113.50")
                 .header("X-Forwarded-Proto", "https"));
         assertThat(refused.statusCode()).isEqualTo(401);
         var audit = auditRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();
-        assertThat(audit.getAction()).isEqualTo("LOGIN_FAILURE");
+        assertThat(audit.getAction()).isEqualTo("ACCESS_DENIED");
         assertThat(audit.getIpAddress()).isEqualTo("203.0.113.50");
 
         // HTTPS behind the proxy: browsers are told to keep using HTTPS. Plain HTTP gets no such header.

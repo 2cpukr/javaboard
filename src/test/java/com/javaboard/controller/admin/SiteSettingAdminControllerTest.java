@@ -447,25 +447,4 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
 
         assertProblemAt(send(request), 406, PATH);
     }
-
-    @Test
-    void openApiDocumentsTheResponseAndAuthentication() throws Exception {
-        var response = get("/v3/api-docs", null);
-
-        assertThat(response.statusCode()).isEqualTo(200);
-        var json = JsonPath.parse(response.body());
-        String operation = "$.paths['" + PATH + "'].get";
-        assertThat(json.read(operation + ".tags[0]", String.class)).isEqualTo("Admin - Site Settings");
-        assertThat(json.read(operation + ".responses['200'].content['application/json'].schema.items['$ref']", String.class))
-                .isEqualTo("#/components/schemas/SiteSettingResponse");
-        List<String> basicAuthScopes = json.read(operation + ".security[0].basicAuth");
-        assertThat(basicAuthScopes).isEmpty();
-        assertThat(json.read("$.components.securitySchemes.basicAuth.scheme", String.class)).isEqualTo("basic");
-
-        String updateOperation = "$.paths['" + PATH + "'].put";
-        assertThat(json.read(updateOperation + ".requestBody.content['application/json'].schema['$ref']", String.class))
-                .isEqualTo("#/components/schemas/SiteSettingUpdateRequest");
-        Map<String, Object> responses = json.read(updateOperation + ".responses");
-        assertThat(responses).containsKeys("200", "400", "401", "403", "409", "415");
-    }
 }

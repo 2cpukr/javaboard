@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -37,8 +36,7 @@ public class WithdrawnMemberApiController {
     @Operation(summary = "탈퇴 회원 완전 삭제",
             description = "탈퇴 처리된 회원을 DB에서 지웁니다. 프로필·회원그룹 소속·이메일 인증·동의·OAuth 연결·포인트 기록이 함께 삭제되고, "
                     + "감사 로그·방문 기록은 회원 연결만 끊긴 채 남습니다. 되돌릴 수 없으며 같은 아이디·이메일·닉네임으로 다시 가입할 수 있게 됩니다. "
-                    + "CSRF 토큰이 필요합니다.",
-            security = @SecurityRequirement(name = "basicAuth"))
+                    + "CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공")
     @ApiResponse(responseCode = "403", description = "관리자 권한 또는 유효한 CSRF 토큰 필요",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
