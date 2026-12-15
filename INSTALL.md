@@ -14,7 +14,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 1. [준비물](#1-준비물) (실행 계정 나누기, git 설치, Java 25 설치, Gradle, 나머지 프로그램)
 2. [소스 받기](#2-소스-받기)
-3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, 두 글자 검색 빠르게 pg_bigm, PostgreSQL 권장 설정)
+3. [데이터베이스 준비](#3-데이터베이스-준비) (psql 기록에 비밀번호 남기지 않기, PostgreSQL 권장 설정)
 4. [환경 설정 (`.env`)](#4-환경-설정-env) (값 작성 규칙, 업로드 파일이 저장되는 곳)
 5. [실행해 보기](#5-실행해-보기-개발확인용)
 6. [첫 관리자 만들기](#6-첫-관리자-만들기)
@@ -25,6 +25,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 11. [문제 해결](#11-문제-해결)
 - [부록 A. 관리자 OTP](#부록-a-관리자-otp-2단계-로그인)
 - [부록 B. 관리자 주소 숨기기와 허용 IP](#부록-b-관리자-주소-숨기기와-허용-ip)
+- [부록 C. 두 글자 검색 (pg_bigm, 선택)](#부록-c-두-글자-검색-pg_bigm-선택)
 
 ### 빠른 순서
 
@@ -37,7 +38,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 |---|---|---|
 | Java (JDK) | 25 | 빌드와 실행에 필요합니다. 설치는 1.3. 운영 서버에서 빌드하지 않으면 Java 25 실행 환경만 있어도 됩니다 |
 | Gradle | 설치 안 함 | 저장소의 `./gradlew`가 맞는 버전을 받아 씁니다(1.4) |
-| PostgreSQL | 13 이상 필수(Ubuntu 26.04 기본 18) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 두 글자 검색을 빠르게 하려면 `pg_bigm` 확장을 권장합니다(3.2) |
+| PostgreSQL | 13 이상 필수(Ubuntu 26.04 기본 18) | 데이터베이스 하나와 계정 하나가 필요합니다. 검색용 `pg_trgm` 확장(contrib, 보통 함께 설치됨)을 씁니다. 검색어는 3글자 이상이고, 두 글자 검색이 필요하면 `pg_bigm` 확장(선택, 부록 C) |
 | git | 2.x | 소스 받기와 업데이트(`git pull`). 설치는 1.2 |
 | 리버스 프록시 (nginx 등) | | 운영 서버만. HTTPS를 맡습니다 |
 | Redis | | 선택. 서버 여러 대로 현재 접속자를 셀 때만 씁니다 |
@@ -53,7 +54,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 | 표시 | 계정 | 하는 일 |
 |---|---|---|
-| **[관리자]** | `sudo`를 쓸 수 있는 서버 관리 계정(예: `svradmin`). root로 직접 로그인하지 않습니다 | 프로그램 설치(`apt`), DB·DB 계정 만들기(`sudo -u postgres psql`), pg_bigm 설치, `/opt/javaboard` 준비, systemd·nginx·방화벽·백업 |
+| **[관리자]** | `sudo`를 쓸 수 있는 서버 관리 계정(예: `svradmin`). root로 직접 로그인하지 않습니다 | 프로그램 설치(`apt`), DB·DB 계정 만들기(`sudo -u postgres psql`), pg_bigm 설치(선택), `/opt/javaboard` 준비, systemd·nginx·방화벽·백업 |
 | **[javaboard]** | 앱 전용 일반 사용자 `javaboard`. `sudo` 권한이 없습니다 | 소스 받기(`git clone`·`git pull`), 빌드(`./gradlew`), `.env`, 개발용 실행(`bootRun`), 운영 앱 실행(systemd가 이 계정으로 실행) |
 
 [관리자] 앱 전용 사용자를 만듭니다. 비밀번호를 묻고, 나머지 질문은 Enter로 넘겨도 됩니다. `sudo` 그룹에는 넣지 않습니다.
@@ -191,7 +192,7 @@ CREATE DATABASE app_db OWNER app_user ENCODING 'UTF8' LC_COLLATE 'C.UTF-8' LC_CT
 
 - 이름은 바꿔도 됩니다. 아래 `.env`의 주소·계정과 맞추기만 하면 됩니다.
 - 게시판 글과 로그 테이블은 PostgreSQL 파티션을 씁니다. 그래서 계정이 그 데이터베이스의 테이블을 만들 수 있어야 합니다(위처럼 OWNER면 됩니다).
-- 검색 속도를 위해 마이그레이션(V35)이 `pg_trgm` 확장을 직접 만듭니다. 한국어 두 글자 검색어까지 빠르게 하려면 `pg_bigm`도 설치합니다(3.2, 권장). PostgreSQL 13 이상에서는 데이터베이스 소유자가 만들 수 있으므로 따로 할 일은 없습니다. 확장이 없다는 오류가 나면 contrib 패키지를 설치합니다(배포판에 따라 `postgresql-contrib`).
+- 검색 속도를 위해 마이그레이션(V35)이 `pg_trgm` 확장을 직접 만듭니다. 검색어는 낱말마다 3글자 이상입니다. 두 글자 검색이 필요하면 `pg_bigm`을 설치합니다(선택, 부록 C). PostgreSQL 13 이상에서는 데이터베이스 소유자가 만들 수 있으므로 따로 할 일은 없습니다. 확장이 없다는 오류가 나면 contrib 패키지를 설치합니다(배포판에 따라 `postgresql-contrib`).
 - `LC_CTYPE`은 UTF-8 로캘(`C.UTF-8`, `ko_KR.UTF-8` 등)이어야 합니다. `C`이면 한글 검색에 인덱스를 쓰지 못해 느려집니다(결과는 같음). `C.UTF-8`이 없는 시스템이면 `locale -a`로 보이는 UTF-8 로캘을 씁니다.
 
 ### 3.1 psql·셸 기록에 남은 비밀번호 지우기
@@ -240,35 +241,7 @@ history -c && history -w
 - **기록에 비밀번호가 남았던 적이 있으면 지우는 것만으로 끝내지 말고 비밀번호를 바꾸세요.** 그 사이 백업이나 복사본에 들어갔을 수 있습니다. psql에서 `\password app_user`로 바꾸고 `.env`의 `SPRING_DATASOURCE_PASSWORD`도 바꾼 뒤 재시작합니다.
 - PostgreSQL 서버의 `log_statement`가 `all`이나 `ddl`이면 `CREATE USER ... PASSWORD` 문장이 서버 로그에도 남습니다. `\password`를 쓰면 이 문제가 없습니다.
 
-### 3.2 두 글자 검색 빠르게 하기 (pg_bigm, 권장)
-
-> 실행 계정: **[관리자]**
-
-기본 검색 색인(`pg_trgm`)은 세 글자 이상 검색어에만 쓰입니다. "자바"처럼 두 글자 검색어는 모든 글과 댓글을 읽어서, 글이 수십만 개면 한 번에 1~3초가 걸리고 검색이 몰리면 다른 화면까지 느려집니다. `pg_bigm` 확장을 설치하면 두 글자도 색인으로 찾습니다. 부하 테스트에서는 글 30만 개 기준으로 두 글자 검색이 1.3초에서 0.02초가 됐습니다([scripts/loadtest](scripts/loadtest/README.md)).
-
-1. DB 서버에 pg_bigm을 설치합니다. Ubuntu 26.04 기본 저장소에는 pg_bigm 패키지가 없으므로 [소스](https://github.com/pgbigm/pg_bigm)로 빌드합니다(숫자 18은 PostgreSQL 버전):
-   ```bash
-   sudo apt install -y build-essential postgresql-server-dev-18
-   git clone https://github.com/pgbigm/pg_bigm.git
-   cd pg_bigm
-   make USE_PGXS=1
-   sudo make USE_PGXS=1 install
-   ```
-   클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
-2. 슈퍼유저로 javaboard가 쓰는 데이터베이스(3에서 만든 `app_db`)에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
-   ```bash
-   sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
-   ```
-3. 처음 설치라면 이제 javaboard를 실행하면 됩니다. 마이그레이션(V56)이 확장을 보고 두 글자 색인을 만들고, 기존 `pg_trgm` 색인은 지웁니다(pg_bigm 색인이 모든 길이를 맡고 크기도 절반 이하).
-   이미 운영 중인 사이트라면 V56은 지나갔으므로 한 번 실행합니다(소스 폴더의 SQL 파일을 `sudo`로 읽어 넘김):
-   ```bash
-   sudo cat /home/javaboard/javaboard/scripts/search-bigram-indexes.sql | sudo -u postgres psql -d app_db
-   ```
-   글이 많으면 몇 분 걸리고(글 30만·댓글 180만에 약 1분 반) 그동안 글쓰기가 기다리므로 접속이 적을 때 합니다. 다시 실행해도 됩니다.
-
-pg_bigm이 없으면 V56은 아무것도 바꾸지 않고, 검색은 지금처럼(`pg_trgm`) 동작합니다.
-
-### 3.3 PostgreSQL 설정 (권장)
+### 3.2 PostgreSQL 설정 (권장)
 
 > 실행 계정: **[관리자]**
 
@@ -891,7 +864,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 개발(`bootRun`)에선 되는데 운영에서 DB·메일 비밀번호가 틀리다고 나옴 | 값에 역슬래시·따옴표·`$`·공백이 있는지(4.1 점검 명령). systemd는 이 문자를 다르게 읽습니다 |
 | `Port 8080 was already in use` | 이미 실행 중인 앱이 있는지(`ss -ltnp 'sport = :8080'`), 개발 서버를 두 번 켜지 않았는지 |
 | `Validate failed` / 마이그레이션 오류 | 10.2 |
-| 두 글자 검색어만 느림 | `pg_bigm`을 설치합니다(3.2). 설치했는데도 느리면 `\di *bigm*`로 색인이 있는지 보고, 없으면 `scripts/search-bigram-indexes.sql`을 슈퍼유저로 실행합니다 |
+| 두 글자로 검색하면 "3글자 이상 입력하세요" | 기본 동작입니다. 두 글자 검색이 필요하면 `pg_bigm`을 설치하고 `search.bigram_enabled`를 켭니다(부록 C). 켰는데도 그러면 관리자 화면 시스템 상태의 "두 글자 검색" 줄을 봅니다. 색인이 없다고 나오면 부록 C 3의 색인 만들기를 실행합니다 |
 | `extension "pg_trgm" is not available` | contrib 패키지 설치(`postgresql-contrib`), PostgreSQL 13 이상인지, 계정이 DB 소유자인지 |
 | OTP 키 오류로 기동 실패 | `JAVABOARD_OTP_ENCRYPTION_KEY`가 `openssl rand -base64 32`로 만든 32바이트 Base64 값인지 |
 | 관리자 로그인 화면이 404 | `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin/login`으로 엽니다. 허용 IP를 넣었다면 지금 내 IP가 목록에 있는지, 프록시 뒤라면 `prod` 프로필인지 확인합니다(부록 B) |
@@ -1053,3 +1026,33 @@ timedatectl status
 
 기본값(`false`)이면 관리자 화면·API는 로그인 화면으로 들어온 세션만 받습니다. `true`로 켜면 요청마다 아이디·비밀번호를 보내는 HTTP Basic도 받는데, 이 방식은 OTP 단계가 없으므로 꼭 필요한 스크립트가 있을 때만 켭니다. OTP를 켠 계정은 켜 두어도 Basic으로 들어갈 수 없습니다.
 
+## 부록 C. 두 글자 검색 (pg_bigm, 선택)
+
+> 실행 계정: **[관리자]**
+
+기본 설치에서는 검색어가 낱말마다 **3글자 이상**이어야 합니다("자바"처럼 두 글자면 "검색어는 낱말마다 3글자 이상 입력하세요."). 기본 검색 색인(`pg_trgm`)은 세 글자 이상 검색어에만 쓰이고, 두 글자 검색어는 모든 글과 댓글을 읽어서 글이 수십만 개면 한 번에 1~3초가 걸리고 검색이 몰리면 다른 화면까지 느려지기 때문입니다. 두 글자 검색이 꼭 필요하면 PostgreSQL에 `pg_bigm` 확장을 설치하고 관리자 설정을 켭니다. 설치가 번거로우므로 필요한 사이트만 하면 됩니다. 부하 테스트에서는 글 30만 개 기준으로 두 글자 검색이 1.3초에서 0.02초가 됐습니다([scripts/loadtest](scripts/loadtest/README.md)).
+
+1. DB 서버에 pg_bigm을 설치합니다. Ubuntu 26.04 기본 저장소에는 pg_bigm 패키지가 없으므로 [소스](https://github.com/pgbigm/pg_bigm)로 빌드합니다(숫자 18은 PostgreSQL 버전):
+   ```bash
+   sudo apt install -y build-essential postgresql-server-dev-18
+   git clone https://github.com/pgbigm/pg_bigm.git
+   cd pg_bigm
+   make USE_PGXS=1
+   sudo make USE_PGXS=1 install
+   ```
+   클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
+2. 슈퍼유저로 javaboard가 쓰는 데이터베이스(3장에서 만든 `app_db`)에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
+   ```bash
+   sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
+   ```
+3. 처음 설치라면 이제 javaboard를 실행하면 됩니다. 마이그레이션(V56)이 확장을 보고 두 글자 색인을 만들고, 기존 `pg_trgm` 색인은 지웁니다(pg_bigm 색인이 모든 길이를 맡고 크기도 절반 이하).
+   이미 운영 중인 사이트라면 V56은 지나갔으므로 한 번 실행합니다(소스 폴더의 SQL 파일을 `sudo`로 읽어 넘김):
+   ```bash
+   sudo cat /home/javaboard/javaboard/scripts/search-bigram-indexes.sql | sudo -u postgres psql -d app_db
+   ```
+   글이 많으면 몇 분 걸리고(글 30만·댓글 180만에 약 1분 반) 그동안 글쓰기가 기다리므로 접속이 적을 때 합니다. 다시 실행해도 됩니다.
+
+4. 관리자 화면 **사이트 설정**의 "방문자·검색" 그룹에서 `search.bigram_enabled`(두 글자 검색 사용, 기본 꺼짐)를 켜고 저장합니다.
+5. 관리자 화면 **시스템 상태**의 "두 글자 검색 (pg_bigm)" 줄이 "설치됨(확장과 색인 있음), 두 글자 검색 사용 중"이면 됩니다. 서버가 DB에 확장과 색인 세 개가 있는지 10분마다(설정을 저장하면 바로) 확인하고, 없으면 설정을 켜 두어도 검색어는 3글자 이상이어야 합니다.
+
+pg_bigm이 없으면 V56은 아무것도 바꾸지 않고, 검색은 지금처럼(`pg_trgm`, 3글자 이상) 동작합니다.

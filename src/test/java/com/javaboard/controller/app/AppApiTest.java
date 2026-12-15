@@ -216,6 +216,10 @@ class AppApiTest extends BoardWebTest {
         assertThat(titles).contains("앱에서 쓴 글");
         var searched = send(request("/api/v1/boards/app_board/articles?field=TITLE&q=" + java.net.URLEncoder.encode("앱에서", java.nio.charset.StandardCharsets.UTF_8)));
         assertThat((Integer) JsonPath.read(searched.body(), "$.total")).isEqualTo(1);
+        // Without pg_bigm every word needs three letters, as on the web.
+        var tooShort = send(request("/api/v1/boards/app_board/articles?field=TITLE&q=" + java.net.URLEncoder.encode("앱에", java.nio.charset.StandardCharsets.UTF_8)));
+        assertThat(tooShort.statusCode()).isEqualTo(400);
+        assertThat(tooShort.body()).contains("검색어는 낱말마다 3글자 이상 입력하세요.");
 
         var comment = appCall("POST", "/api/v1/boards/app_board/articles/" + id + "/comments", other, "{\"content\":\"앱 댓글\"}");
         assertThat(comment.statusCode()).as(comment.body()).isEqualTo(201);

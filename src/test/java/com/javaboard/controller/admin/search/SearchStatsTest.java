@@ -92,20 +92,20 @@ class SearchStatsTest extends BoardWebTest {
     @Test
     void everyFirstPageSearchIsLoggedWithoutWhoSearched() throws Exception {
         var browser = newBrowser();
-        searchRaw(browser(), browser, cats, "field=TITLE&q=" + URLEncoder.encode("  고양이 사료 ", StandardCharsets.UTF_8));
-        searchRaw(browser(), browser, cats, "page=2&field=TITLE&q=" + URLEncoder.encode("고양이 사료", StandardCharsets.UTF_8));
+        searchRaw(browser(), browser, cats, "field=TITLE&q=" + URLEncoder.encode("  고양이 사료통 ", StandardCharsets.UTF_8));
+        searchRaw(browser(), browser, cats, "page=2&field=TITLE&q=" + URLEncoder.encode("고양이 사료통", StandardCharsets.UTF_8));
         searchRaw(browser(), browser, cats, "field=TITLE&q=");
         search(browser(), "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", cats, "고양이");
         assertThat(logRows()).isEqualTo(1);
         var row = jdbcTemplate.queryForMap("SELECT * FROM search_logs");
         assertThat(row).containsEntry("BOARD_ID", cats.getId()).containsEntry("SEARCH_FIELD", "TITLE")
-                .containsEntry("KEYWORD", "고양이 사료").containsEntry("IS_MEMBER", false)
+                .containsEntry("KEYWORD", "고양이 사료통").containsEntry("IS_MEMBER", false)
                 .containsEntry("RESULT_COUNT", 0)
                 .containsOnlyKeys("ID", "BOARD_ID", "SEARCH_FIELD", "KEYWORD", "IS_MEMBER", "RESULT_COUNT", "CREATED_AT");
 
         var member = member("search-member");
-        search(member, newBrowser(), dogs, "산책");
-        assertThat(jdbcTemplate.queryForObject("SELECT is_member FROM search_logs WHERE keyword = '산책'", Boolean.class)).isTrue();
+        search(member, newBrowser(), dogs, "산책길");
+        assertThat(jdbcTemplate.queryForObject("SELECT is_member FROM search_logs WHERE keyword = '산책길'", Boolean.class)).isTrue();
     }
 
     @Test
@@ -130,7 +130,7 @@ class SearchStatsTest extends BoardWebTest {
     @Test
     void administratorsReadPopularKeywordsAndRecentSearches() throws Exception {
         for (int i = 0; i < 3; i++) {
-            search(browser(), newBrowser(), cats, "츄르");
+            search(browser(), newBrowser(), cats, "츄르간식");
         }
         search(browser(), newBrowser(), cats, "캣타워");
         search(browser(), newBrowser(), dogs, "산책줄");
@@ -138,13 +138,13 @@ class SearchStatsTest extends BoardWebTest {
         login(admin, "search-admin", PASSWORD);
 
         var all = get(admin, "/admin/search-stats").body();
-        assertThat(all.indexOf(">츄르<")).isPositive().isLessThan(all.indexOf(">캣타워<"));
+        assertThat(all.indexOf(">츄르간식<")).isPositive().isLessThan(all.indexOf(">캣타워<"));
         assertThat(all).contains("산책줄", "이 기간 검색 5회 중 최근 50건", "고양이 게시판", "제목+내용", "비회원",
                 "검색 기록은 90일 동안 보관합니다");
         assertThat(all.split("class=\"popular-row\"", -1)).hasSize(4);
 
         var dogsOnly = get(admin, "/admin/search-stats?board=" + dogs.getId()).body();
-        assertThat(dogsOnly).contains("산책줄", "이 기간 검색 1회").doesNotContain(">츄르<");
+        assertThat(dogsOnly).contains("산책줄", "이 기간 검색 1회").doesNotContain(">츄르간식<");
         var past = get(admin, "/admin/search-stats?from=2020-01-01&to=2020-01-31").body();
         assertThat(past).contains("이 기간에 검색한 내역이 없습니다.", "value=\"2020-01-01\"");
 
@@ -160,35 +160,35 @@ class SearchStatsTest extends BoardWebTest {
         write(member, dogs, "리드줄 추천", "튼튼한 리드줄");
         write(member, dogs, "리드줄 후기", "가벼운 리드줄");
         search(browser(), newBrowser(), dogs, "리드줄");
-        search(browser(), newBrowser(), dogs, "개껌");
-        search(browser(), newBrowser(), dogs, "개껌");
+        search(browser(), newBrowser(), dogs, "개껌류");
+        search(browser(), newBrowser(), dogs, "개껌류");
         search(browser(), newBrowser(), cats, "Hairball");
         var site = browser().send(htmlRequest("/search?q=" + URLEncoder.encode("리드줄", StandardCharsets.UTF_8))
                 .setHeader(HttpHeaders.USER_AGENT, newBrowser()).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(site.statusCode()).isEqualTo(200);
         searchLogs.flush();
         assertThat(jdbcTemplate.queryForList("SELECT keyword || ':' || result_count FROM search_logs ORDER BY id", String.class))
-                .containsExactly("리드줄:2", "개껌:0", "개껌:0", "Hairball:0", "리드줄:2");
+                .containsExactly("리드줄:2", "개껌류:0", "개껌류:0", "Hairball:0", "리드줄:2");
 
         var admin = browser();
         login(admin, "search-admin", PASSWORD);
         var page = get(admin, "/admin/search-stats").body();
         assertThat(page).contains("결과가 없는 검색어", "class=\"recent-results");
         assertThat(page.split("class=\"missing-row\"", -1)).hasSize(3);
-        assertThat(page.indexOf(">개껌<")).isPositive().isLessThan(page.indexOf(">hairball<"));
+        assertThat(page.indexOf(">개껌류<")).isPositive().isLessThan(page.indexOf(">hairball<"));
         assertThat(get(admin, "/admin/search-stats?board=" + cats.getId()).body()).contains(">hairball<")
-                .doesNotContain(">개껌<");
+                .doesNotContain(">개껌류<");
     }
 
     @Test
     void searchRowsGoAfterTheRetentionPeriodButTheKeywordCountsStay() throws Exception {
-        search(browser(), newBrowser(), cats, "오래된 검색");
-        search(browser(), newBrowser(), cats, "새 검색");
-        jdbcTemplate.update("UPDATE search_logs SET created_at = ? WHERE keyword = '오래된 검색'",
+        search(browser(), newBrowser(), cats, "오래된 검색어");
+        search(browser(), newBrowser(), cats, "새로운 검색어");
+        jdbcTemplate.update("UPDATE search_logs SET created_at = ? WHERE keyword = '오래된 검색어'",
                 Timestamp.from(Instant.now().minus(100, ChronoUnit.DAYS)));
         searchLogs.removeOldLogs();
-        assertThat(jdbcTemplate.queryForList("SELECT keyword FROM search_logs", String.class)).containsExactly("새 검색");
-        assertThat(people(cats, "오래된 검색")).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForList("SELECT keyword FROM search_logs", String.class)).containsExactly("새로운 검색어");
+        assertThat(people(cats, "오래된 검색어")).isEqualTo(1);
 
         var refused = sendJson("PUT", "/api/admin/settings", "search-admin", PASSWORD, """
                 {"settingKey":"search.log_retention_days","settingValue":"0","valueType":"NUMBER"}""");
