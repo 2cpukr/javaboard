@@ -200,7 +200,7 @@
 - 크기 설정: `member.icon_height`(표시 높이 기본 20px, 12~64), `member.icon_max_width`(최대 너비 기본 80px, 20~320), `member.icon_max_kb`(파일 한도 기본 50KB, 5~1,000). PNG·GIF·WebP만(내용으로 판단, `ImageType`), 한 변 4,000px 넘으면 거부.
 - 저장(`MemberIconService.upload`): 2배(높이 40, 너비 160 안)로 비율대로 줄여 투명 배경 높이 꼭 2배의 PNG로 다시 그림(움직이는 GIF는 첫 장면만, 그림 안 숨은 내용 제거). 크기 설정은 그 뒤에 올리는 아이콘부터 적용. 파일은 `LevelIconStore`(공개 `/level-icons/<무작위>.png`, 1년 immutable 캐시)에, 이름은 V61 `user_profiles.icon_file`. 예전 파일은 커밋 뒤 지움, 감사 `MEMBER_ICON_UPDATE`, 회원 완전 삭제 때 `MemberAccountDataCleaner`가 파일도 지움.
 - 표시: `fragments/member :: label(name, icon)`이 `<img srcset="주소 2x">`만 씀(src 없음 → 브라우저가 절반 크기로 그림; Tailwind가 `img{height:auto}`라 height 속성은 안 먹음). 쿼리: 글쓴이 이름 쿼리(`findNicknames`)가 `icon_file`도 같이 읽어 `Author.icon` → `ArticleRow`·`ArticleView`·`CommentView`의 `authorIcon`(없거나 꺼지면 `null`). 추가 쿼리 0개.
-- 앱 API: 글·댓글 JSON에 `authorIcon`, `/api/v1/me/profile`에 `iconUrl`이 더해짐(앱용 업로드 주소는 아직 없음).
+- 앱 API: 글·댓글 JSON에 `authorIcon`, `/api/v1/me/profile`의 `profile.iconUrl`. 앱에서 바꾸기는 `AppIconController`(`MemberIconService` 그대로): `GET /api/v1/me/icon`(`iconUrl`, `height`, `maxWidth`, `maxKb`), `POST /api/v1/me/icon`(multipart 칸 `file`, 거부는 400 problem detail), `DELETE /api/v1/me/icon`, 응답은 모두 같은 모양. 꺼지면 세 주소 모두 404(앱은 아이콘 칸을 숨김).
 
 ### 회원 레벨 (Member levels)
 - V32 `member_levels`, `users.member_level`; `domain/member/MemberLevel`, `service/member/level`, 관리자 `/admin/member-levels`(메뉴 `member-levels` "회원 레벨", 그룹 회원).
