@@ -158,6 +158,13 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             if (filter.to() != null) {
                 conditions.add(cb.lessThan(root.get("createdAt"), filter.to().plusDays(1).atStartOfDay(zone).toInstant()));
             }
+            if (!filter.action().isEmpty()) {
+                conditions.add(cb.equal(root.get("action"), filter.action()));
+            }
+            if (filter.hours() != null) {
+                conditions.add(cb.greaterThanOrEqualTo(root.get("createdAt"),
+                        Instant.now().minus(Duration.ofHours(filter.hours()))));
+            }
             if (!words.isEmpty()) {
                 var places = new ArrayList<TextMatch.Place<E>>();
                 places.add((r, q, builder, pattern) -> builder.like(builder.lower(user.get("username")), pattern, '\\'));

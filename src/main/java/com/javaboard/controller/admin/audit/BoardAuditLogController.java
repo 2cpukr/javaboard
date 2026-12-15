@@ -35,8 +35,9 @@ public class BoardAuditLogController {
     public String list(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) String q,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                       @RequestParam(required = false) String outcome, Model model) {
-        return AuditLogScreen.BOARD.show(model, page, AuditLogFilter.of(q, from, to, outcome), logs);
+                       @RequestParam(required = false) String outcome, @RequestParam(required = false) String action,
+                       @RequestParam(required = false) Integer hours, Model model) {
+        return AuditLogScreen.BOARD.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours), logs);
     }
 
     /** The row's "더보기" (User-Agent, details), read only when it is opened. */

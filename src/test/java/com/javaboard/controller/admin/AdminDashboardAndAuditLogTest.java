@@ -194,6 +194,21 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             var admins = client.send(htmlRequest("/admin/audit-logs?q=10.9.3&from=" + today + "&to=" + today).build(),
                     HttpResponse.BodyHandlers.ofString()).body();
             assertThat(admins).contains(">" + change.getId() + "</td>", "찾은 기록 1건").doesNotContain("name=\"outcome\"");
+
+            // A click on an action badge keeps the other conditions and shows only that action.
+            assertThat(byIp).contains("href=\"/admin/security-logs?q=10.9.1&amp;action=LOGIN_FAILURE\" class=\"action-filter\"",
+                    "<option value=\"LOGIN_FAILURE\">LOGIN_FAILURE</option>").doesNotContain("<option value=\"SITE_SETTING_UPDATE\"");
+            var oneAction = client.send(htmlRequest("/admin/security-logs?q=10.9&action=LOGIN_FAILURE").build(),
+                    HttpResponse.BodyHandlers.ofString()).body();
+            assertThat(oneAction).contains(">" + failure.getId() + "</td>", ">" + other.getId() + "</td>", "찾은 기록 2건",
+                    "<option value=\"LOGIN_FAILURE\" selected=\"selected\">").doesNotContain(">" + success.getId() + "</td>");
+            // The last hours (the dashboard cards): a row moved two days back drops out.
+            jdbcTemplate.update("UPDATE security_audit_logs SET created_at = ? WHERE id = ?",
+                    java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(2))), other.getId());
+            var recent = client.send(htmlRequest("/admin/security-logs?q=10.9&outcome=failure&hours=24").build(),
+                    HttpResponse.BodyHandlers.ofString()).body();
+            assertThat(recent).contains(">" + failure.getId() + "</td>", "찾은 기록 1건", "최근 24시간",
+                    "<input type=\"hidden\" name=\"hours\" value=\"24\">").doesNotContain(">" + other.getId() + "</td>");
         } finally {
             securityLogRepository.deleteAll(java.util.List.of(failure, success, other));
             auditRepository.delete(change);
@@ -367,6 +382,9 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             // The sign-in above counts as a success.
             assertThat(statValue(html, "stat-success")).isEqualTo(recentSuccess).isPositive();
             assertThat(statValue(html, "stat-failure")).isEqualTo(recentFailure).isPositive();
+            // The cards open the security log narrowed to what they count.
+            assertThat(html).contains("href=\"/admin/security-logs?outcome=success&amp;hours=24\" id=\"stat-success\"",
+                    "href=\"/admin/security-logs?outcome=failure&amp;hours=24\" id=\"stat-failure\"");
 
             // Recent administrators' changes only; sign-ins and failures are on the security log.
             var items = Pattern.compile("<li class=\"recent-log .*?</li>", Pattern.DOTALL).matcher(html).results()
@@ -466,7 +484,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(member, null, member.getAuthorities()));
         SecurityContextHolder.setContext(context);
         try {
-            assertThatThrownBy(() -> auditLogController.list(1, null, null, null, null, new org.springframework.ui.ExtendedModelMap()))
+            assertThatThrownBy(() -> auditLogController.list(1, null, null, null, null, null, null, new org.springframework.ui.ExtendedModelMap()))
                     .isInstanceOf(AccessDeniedException.class);
         } finally {
             SecurityContextHolder.clearContext();
