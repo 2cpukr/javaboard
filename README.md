@@ -39,31 +39,37 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 빠른 설치(개발·확인용 PC, Ubuntu 예). 명령마다 자세한 설명과 주의할 점은 [INSTALL.md](INSTALL.md)의 같은 절에 있습니다.
 
-1. Java 25 설치(PostgreSQL보다 먼저): Ubuntu 24.04 이상은 아래 명령, 다른 배포판·Windows·macOS는 [Adoptium Temurin 25](https://adoptium.net/temurin/releases/?version=25)를 설치합니다. `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.1](INSTALL.md#11-java-25-설치))
+1. git 설치: 소스를 받고 업데이트할 때 씁니다. Ubuntu는 아래 명령, Windows는 [git-scm.com](https://git-scm.com/downloads/win), macOS는 `xcode-select --install`. ([INSTALL 1.1](INSTALL.md#11-git-설치))
 
    ```bash
-   sudo apt update && sudo apt install -y openjdk-25-jdk-headless
+   sudo apt update && sudo apt install -y git
+   ```
+
+2. Java 25 설치(PostgreSQL보다 먼저): Ubuntu 24.04 이상은 아래 명령, 다른 배포판·Windows·macOS는 [Adoptium Temurin 25](https://adoptium.net/temurin/releases/?version=25)를 설치합니다. `java -version`이 `25`로 시작하는지 확인하고, Java가 여러 개면 `JAVA_HOME`을 25로 맞춥니다. ([INSTALL 1.2](INSTALL.md#12-java-25-설치))
+
+   ```bash
+   sudo apt install -y openjdk-25-jdk-headless
    ```
 
    ```bash
    java -version
    ```
 
-   Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전을 받아 오므로 첫 빌드에는 인터넷이 필요합니다. Node.js도 필요 없습니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). ([INSTALL 1.2](INSTALL.md#12-gradle))
+   Gradle은 설치하지 않습니다. 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전을 받아 오므로 첫 빌드에는 인터넷이 필요합니다. Node.js도 필요 없습니다(빌드한 CSS·편집기 스크립트가 저장소에 들어 있음). ([INSTALL 1.3](INSTALL.md#13-gradle))
 
-2. 나머지 프로그램 설치: PostgreSQL(13 이상, 16 권장), git, 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.3](INSTALL.md#13-나머지-프로그램-설치))
+3. 나머지 프로그램 설치: PostgreSQL(13 이상, 16 권장), 첫 관리자 비밀번호 해시용 `htpasswd`. ([INSTALL 1.4](INSTALL.md#14-나머지-프로그램-설치))
 
    ```bash
-   sudo apt install -y git postgresql apache2-utils
+   sudo apt install -y postgresql apache2-utils
    ```
 
-3. 소스 받기 ([INSTALL 2](INSTALL.md#2-소스-받기))
+4. 소스 받기 ([INSTALL 2](INSTALL.md#2-소스-받기))
 
    ```bash
    git clone https://github.com/javaboard/javaboard.git && cd javaboard
    ```
 
-4. 데이터베이스 준비: PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
+5. 데이터베이스 준비: PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
 
    ```bash
    sudo -u postgres env PSQL_HISTORY=/dev/null psql
@@ -75,19 +81,19 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    \password app_user
    ```
 
-5. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 4에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
+6. 환경 설정: 샘플 `.env.bak`(가짜 값)을 `.env`로 복사하고, DB 세 줄(`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`)을 5에서 만든 값으로 바꿉니다. `.env`는 git에 올라가지 않습니다. ([INSTALL 4](INSTALL.md#4-환경-설정-env))
 
    ```bash
    cp .env.bak .env && chmod 600 .env
    ```
 
-6. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
+7. 실행: 처음 기동할 때 마이그레이션이 테이블과 기본 설정을 만듭니다. [http://localhost:8080](http://localhost:8080)에서 사이트가 열립니다. ([INSTALL 5](INSTALL.md#5-실행해-보기-개발확인용))
 
    ```bash
    ./gradlew bootRun
    ```
 
-7. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+8. 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `htpasswd`로 비밀번호 해시를 만들어 DB에 슈퍼 관리자를 넣은 뒤 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다. ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
 
 더 볼 문서:
 
