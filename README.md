@@ -107,9 +107,11 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 권장: PostgreSQL 기본 설정은 메모리를 거의 쓰지 않습니다. **[관리자]** 계정으로 서버 메모리 16GB·32GB용 추천 설정(앱과 DB가 한 서버일 때, 앱 `-Xmx`와 함께)을 넣습니다. ([INSTALL 3.2](INSTALL.md#32-postgresql-설정-권장))
 
+시험 서버: 다른 PC에서 `http://<서버 IP>`로 열어 볼 때는 SSL이 없어도 됩니다. `prod` 프로필을 켜지 않으면 HTTP로도 로그인되고, nginx는 80번 포트만 앱에 넘기면 됩니다. 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꿉니다. ([INSTALL 8.4 "시험 서버"](INSTALL.md#시험-서버-ssl-없이-http로-열기))
+
 더 볼 문서:
 
-- 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS 프록시, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
+- 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS 프록시, SSL 없는 내부망 시험 서버, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
 - 화면을 내 사이트에 맞게 바꾸기(기본 파일은 고치지 않고 `custom/` 폴더에 복사해 고침): [DEVELOPMENT.md](DEVELOPMENT.md)
 - 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://javaboard.github.io/javaboard/)
 - 자주 묻는 질문(설치 준비물, 비밀값, 업로드 파일, 보안, AI 도구로 고치기, 백업): [FAQ.md](FAQ.md)
