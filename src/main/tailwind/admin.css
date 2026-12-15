@@ -12,3 +12,14 @@
 .admin-read-only [data-manage] {
     display: none !important;
 }
+
+/* One width rule for every admin screen: the content starts at the left of the area beside the menu (never centered) and
+   grows with the window up to a fixed width. Screens with tables use admin-page and their tables fill it; screens that
+   are only a form use the narrower admin-page-form, which starts at the same place (AdminPageWidthTest). */
+.admin-page {
+    @apply w-full max-w-[1400px];
+}
+
+.admin-page-form {
+    @apply w-full max-w-[900px];
+}

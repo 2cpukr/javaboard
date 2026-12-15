@@ -12,7 +12,7 @@
       th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
                env=${mail.environment()}">
-    <div class="mx-auto max-w-5xl space-y-6">
+    <div class="admin-page-form space-y-6">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">메일 설정</h1>
             <span th:if="${mail.configured()}" id="mail-state" class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">발송 가능</span>

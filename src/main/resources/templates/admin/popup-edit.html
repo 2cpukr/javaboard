@@ -15,7 +15,7 @@
        web editor (fragments/editor; its images go to /admin/popup-images with this form's CSRF token). Size, position
        and background are applied on the site by site-ui/popup.js. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-    <div class="mx-auto max-w-4xl space-y-6">
+    <div class="admin-page-form space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <h1 class="text-2xl font-bold tracking-tight text-slate-900" th:text="${popup.id} ? '팝업 수정' : '팝업 등록'">팝업 등록</h1>
             <a th:if="${popup.id}" th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
