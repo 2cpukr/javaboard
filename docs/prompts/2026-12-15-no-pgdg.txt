@@ -1,0 +1,19 @@
+사람들에게는 헷갈리지 않게 공식저장소는 말하지 않는게 좋을것 같아.
+(사용자가 Ubuntu 26.04에서 확인: PGDG 저장소에도 pg_bigm 패키지 없음)
+
+사용자 결정:
+- pg_bigm은 소스 설치만 안내하고 PostgreSQL 공식 저장소(PGDG) 패키지 언급은 뺌.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+## 결과 요약
+- INSTALL 3.2에서 "PostgreSQL 공식 저장소(apt.postgresql.org)를 쓰면 postgresql-18-pg-bigm" 문장을 지움. README·FAQ에는 해당 언급 없음(확인).
+
+## 변경 파일
+- INSTALL.md
+
+## 테스트
+- 문서만 바꿈(테스트 없음).
+
+## 남은 일
+- 없음.

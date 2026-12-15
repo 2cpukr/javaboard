@@ -254,7 +254,7 @@ history -c && history -w
    make USE_PGXS=1
    sudo make USE_PGXS=1 install
    ```
-   PostgreSQL 공식 저장소(apt.postgresql.org)를 쓰고 있다면 `sudo apt install postgresql-18-pg-bigm`으로도 됩니다. 클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
+   클라우드 DB는 지원하는지 확인합니다(예: AWS RDS는 지원).
 2. 슈퍼유저로 javaboard가 쓰는 데이터베이스(3에서 만든 `app_db`)에 확장을 만듭니다(pg_bigm은 DB 소유자가 만들 수 없는 확장입니다):
    ```bash
    sudo -u postgres psql -d app_db -c "CREATE EXTENSION pg_bigm;"
