@@ -107,7 +107,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 권장: PostgreSQL 기본 설정은 메모리를 거의 쓰지 않습니다. **[관리자]** 계정으로 서버 메모리 16GB·32GB용 추천 설정(앱과 DB가 한 서버일 때, 앱 `-Xmx`와 함께)을 넣습니다. ([INSTALL 3.2](INSTALL.md#32-postgresql-설정-권장))
 
-시험 서버: 다른 PC에서 `http://<서버 IP>`로 열어 볼 때는 SSL이 없어도 됩니다. `prod` 프로필을 켜지 않으면 HTTP로도 로그인되고, nginx는 80번 포트만 앱에 넘기면 됩니다. 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꿉니다. ([INSTALL 8.4 "시험 서버"](INSTALL.md#시험-서버-ssl-없이-http로-열기))
+시험 서버: 개발·시험만 할 때는 nginx도 SSL도 없어도 됩니다. `prod` 프로필을 켜지 않으면 HTTP로도 로그인되므로, 다른 PC에서 `http://<서버 IP>:8080`으로 바로 엽니다(방화벽을 켰다면 **[관리자]** 계정으로 내부망에만 8080 허용). nginx로 `http://<서버 IP>`(80번)로 여는 예도 있습니다. 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꾸고 8080은 닫습니다. ([INSTALL 8.4 "시험 서버"](INSTALL.md#시험-서버-ssl-없이-http로-열기))
 
 더 볼 문서:
 

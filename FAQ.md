@@ -67,7 +67,7 @@ Node.js와 Gradle은 설치하지 않아도 됩니다. Gradle은 저장소의 `g
 
 ### SSL 인증서 없이 `http://서버IP`로 시험할 수 있나요?
 
-네. `prod` 프로필이 아니면 HTTP로도 로그인됩니다. `.env`에서 `SPRING_PROFILES_ACTIVE=prod`를 빼고, nginx 뒤라면 `SERVER_FORWARD_HEADERS_STRATEGY=native`를 더한 뒤 nginx는 80번 포트만 앱에 넘기게 둡니다. `prod`는 세션 쿠키가 Secure라서 HTTP에서는 로그인해도 다시 로그인 화면으로 돌아옵니다. 시험 서버는 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꿉니다.
+네. `prod` 프로필이 아니면 HTTP로도 로그인됩니다. `.env`에서 `SPRING_PROFILES_ACTIVE=prod`를 빼고, 다른 PC에서 `http://<서버 IP>:8080`으로 바로 엽니다. 개발·시험만 할 때는 nginx가 없어도 됩니다(방화벽을 켰다면 내부망에만 8080 허용). nginx로 80번 포트를 쓰려면 `SERVER_FORWARD_HEADERS_STRATEGY=native`를 더하고 80번만 앱에 넘깁니다. `prod`는 세션 쿠키가 Secure라서 HTTP에서는 로그인해도 다시 로그인 화면으로 돌아옵니다. 시험 서버는 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꾸고 8080은 닫습니다.
 
 자세히: [INSTALL 8.4 "시험 서버"](INSTALL.md#시험-서버-ssl-없이-http로-열기)
 
