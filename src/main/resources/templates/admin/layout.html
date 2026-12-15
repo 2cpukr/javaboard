@@ -63,7 +63,7 @@
             <ul class="flex gap-1 overflow-x-auto md:flex-col">
                 <th:block th:each="section : ${@adminSidebar.visible()}">
                     <li th:if="${section.name() != null}" role="presentation"
-                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block" th:text="${section.name()}">사이트</li>
+                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-400 md:block" th:text="${section.name()}">사이트</li>
                     <th:block th:each="menu : ${section.menus()}">
                         <li th:replace="~{admin/nav :: item(${menu}, ${active})}"></li>
                     </th:block>

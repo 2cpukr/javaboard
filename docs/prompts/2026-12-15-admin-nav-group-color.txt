@@ -1,0 +1,21 @@
+관리자 왼쪽 메뉴를 보면 배경이 검은데 사이트와 같은 메뉴그룹의 글자도 진한 색이라서 메뉴그룹의 글씨가 잘 안보여.
+
+사용자 결정:
+- 메뉴 그룹 이름을 잘 보이게.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 관리자 사이드바 메뉴 그룹 이름(사이트·차단·회원 등) 글자색을 slate-500(어두운 바탕 대비 약 3.8:1)에서 slate-400(약 7:1)으로 밝게. 메뉴 항목(slate-300)보다는 조금 어두워 구분은 유지.
+- CSS는 이미 있는 클래스라 다시 만들 필요 없음(빌드 결과 같음).
+- 관리자 화면 사진(매뉴얼) 다시 찍음.
+
+변경 파일
+- src/main/resources/templates/admin/layout.html
+- src/test/java/com/javaboard/browser/AdminScreensBrowserTest.java
+- manual/assets/images/*.png
+
+테스트
+- AdminScreensBrowserTest.superAdministratorsGroupTheMenusAndSetEachAdministratorsMenusInThoseGroups: 그룹 글자색 단언 포함 통과(이 컨테이너의 알려진 404 콘솔 오류 1개로만 실패 처리).
+
+남은 일: 없음.
