@@ -1,0 +1,19 @@
+쪽지 창이 열릴때 아무것 쪽지 목록이 없으니, 큰 창이 열렸다가 줄어들었어. 처음부터 맞춰서 뜨게 하는 방법은 없어?
+
+사용자 결정:
+- 쪽지 창이 처음부터 맞는 크기로 뜨게.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 원인: 창을 높이 780으로 연 뒤, 열린 창이 내용 높이에 맞춰 resizeTo로 줄였음(내용 크기는 열기 전에는 알 수 없음).
+- 쪽지 창이 마지막으로 맞춘 높이를 브라우저 localStorage(javaboard.messageWindowHeight)에 두고, 다음에 열 때 그 높이로 바로 엶. 처음 한 번은 짧은 목록에 맞는 600(최소 480, 화면 높이 이하). 저장소를 끈 브라우저는 600으로 열고 맞춤.
+
+변경 파일
+- src/main/resources/static/site-ui/common.js
+- src/test/java/com/javaboard/browser/MessageScreensBrowserTest.java
+
+테스트
+- MessageScreensBrowserTest 3 PASS(두 번째 열 때 맞춘 높이로 여는지 단언 추가).
+
+남은 일: 처음 한 번(기억한 높이가 없을 때)은 목록이 길면 600에서 늘어날 수 있음. custom/에 common.js를 복사해 쓰는 사이트는 옮겨야 함.
