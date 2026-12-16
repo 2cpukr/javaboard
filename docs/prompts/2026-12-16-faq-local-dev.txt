@@ -1,0 +1,19 @@
+(앞선 대화: WSL PC에서 ./gradlew build, ./gradlew bootRun 후 localhost:8080이면 되는지, 8080 포트 충돌, 클라우드에서 AI가 올린 변경이 WSL 폴더에 안 보이는 이유와 git pull, 클라우드와 PC 작업의 차이·토큰)
+FAQ에 방금했던 대화를 정리해서 올려줘. 다른 개발자들은 궁금해 할거야
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- FAQ "설치"에 두 항목: "윈도우 PC(WSL)에서 개발용으로 띄워 보려면 어떻게 하나요? ./gradlew build도 해야 하나요?"(Java 25, app_user/app_db, .env DB 세 줄, 프로필 비움, bootRun → localhost:8080, 첫 관리자 INSTALL 6, build는 테스트 900개라 불필요·jar는 bootJar, .env를 불러온 창에서 테스트 금지, bootRunFakeSns), "8080 포트를 다른 프로그램이 쓰고 있어요"(SERVER_PORT=8081, .env에 넣기, 운영은 nginx proxy_pass도).
+- FAQ "고치기"에 두 항목: "클라우드에서 AI가 고친 코드가 내 PC 폴더에는 안 보여요"(git checkout main && git pull, 로컬 변경이 있으면 커밋·stash), "AI 작업은 클라우드와 내 PC 중 어디서 돌리는 게 나은가요? 토큰 차이가 있나요?"(토큰은 거의 같음, 차이와 긴 대화 주의).
+- 사용자의 다른 프로젝트 이름 등 개인 정보는 빼고 일반화.
+- README의 FAQ 요약 두 곳 맞춤.
+
+변경 파일
+- FAQ.md, README.md, docs/prompts/HISTORY.md, docs/prompts/2026-12-16-faq-local-dev.txt
+
+테스트
+- 문서만 바꿔 테스트는 돌리지 않음. .env의 SERVER_PORT가 bootRun 환경으로 넘어가는 것은 build.gradle loadEnv로 확인.
+
+남은 일
+- 없음.
