@@ -299,3 +299,4 @@
 - [x] 비밀번호 칸 눈 아이콘(보기): 사이트 설정 login.password_reveal 기본 켬, 웹 모든 비밀번호 칸·관리자 화면, 앱 /api/v1/app passwordReveal (2026-12-16-password-reveal.txt)
 - [x] 머리글의 마이페이지·쪽지·로그아웃(휴대폰 햄버거 포함) 삭제, 검색창 오른쪽 끝 (2026-12-16-header-account-links.txt)
 - [x] 로그인 기록 전체 보기: 웹 /my/sign-ins(90일, 20개씩), 앱 GET /api/v1/me/sign-ins (2026-12-16-sign-in-history-all.txt)
+- [x] 마이페이지 회원 탈퇴 링크를 회원 정보 카드 바로 아래로 (2026-12-16-withdraw-link-place.txt)
