@@ -11,7 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Set;
 
 /**
- * Uploads and removes the site icon (사이트 설정 > 사이트 아이콘). An upload is a PNG, JPEG, GIF or WebP up to
+ * Uploads the site icon (사이트 설정 > 사이트 아이콘). An upload is a PNG, JPEG, GIF or WebP up to
  * {@value #MAX_KB}KB; the site redraws it as a {@value #SIZE}px square PNG (a non-square picture is centred on a
  * transparent square), which browsers use for tabs, bookmarks and phone home screens. The new name goes into the
  * setting {@link SiteIcon#KEY} through {@link SiteSettingService} (checked, audited as {@code SITE_SETTING_UPDATE});
@@ -45,16 +45,6 @@ public class SiteIconService {
         save(name);
         store.deleteAfterCommit(old);
         return store.urlOf(name);
-    }
-
-    /** Goes back to the bundled javaboard icon (nothing when no icon was uploaded). */
-    @Transactional
-    public void remove() {
-        String old = current();
-        if (old != null) {
-            save("");
-            store.deleteAfterCommit(old);
-        }
     }
 
     private String current() {

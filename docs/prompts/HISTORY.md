@@ -301,3 +301,4 @@
 - [x] 로그인 기록 전체 보기: 웹 /my/sign-ins(90일, 20개씩), 앱 GET /api/v1/me/sign-ins (2026-12-16-sign-in-history-all.txt)
 - [x] 마이페이지 회원 탈퇴 링크를 회원 정보 카드 바로 아래로 (2026-12-16-withdraw-link-place.txt)
 - [x] FAQ: WSL에서 개발용 실행, 8080 포트 충돌, 클라우드 AI 변경을 PC로 받기(git pull), 클라우드·PC 작업 차이와 토큰 (2026-12-16-faq-local-dev.txt)
+- [x] 사이트 아이콘 "기본 아이콘으로" 버튼·API 삭제 (2026-12-16-site-icon-no-reset.txt)
