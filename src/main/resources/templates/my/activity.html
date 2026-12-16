@@ -16,17 +16,7 @@
                 <span th:text="${heading}">내 글</span>
                 <span class="activity-total text-base font-medium text-slate-500" th:text="|${activity.total()}건|">0건</span>
             </h1>
-            <nav class="flex gap-1 text-sm" aria-label="내 활동">
-                <a id="my-articles-link" th:href="@{/my/articles}" th:aria-current="${kind == 'articles'} ? 'page'"
-                   class="rounded-lg px-3 py-2 font-medium"
-                   th:classappend="${kind == 'articles'} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">내 글</a>
-                <a id="my-comments-link" th:href="@{/my/comments}" th:aria-current="${kind == 'comments'} ? 'page'"
-                   class="rounded-lg px-3 py-2 font-medium"
-                   th:classappend="${kind == 'comments'} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">내 댓글</a>
-                <a id="my-scraps-link" th:href="@{/my/scraps}" th:aria-current="${kind == 'scraps'} ? 'page'"
-                   class="rounded-lg px-3 py-2 font-medium"
-                   th:classappend="${kind == 'scraps'} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">스크랩</a>
-            </nav>
+            <nav th:replace="~{fragments/my :: tabs(${kind})}"></nav>
         </header>
         <!--/* Scraps: title search (every word in the title), kept on the board tabs, page links and after a delete. */-->
         <form th:if="${kind == 'scraps'}" th:action="@{/my/scraps}" method="get" role="search"

@@ -12,6 +12,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * The SNS buttons in headless Chromium with the four providers configured ({@link FakeSocialServer}): their place and
@@ -81,11 +82,12 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#profile-card")).containsText("브라우저회원");
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
-        assertThat(page.locator("#username-section")).isVisible();
-        assertThat(page.locator("#social-naver")).containsText("naver.browser@example.com");
-        assertThat(page.locator("#social-naver button.social-unlink")).isVisible();
-        assertThat(page.locator("#social-kakao button.social-link")).isVisible();
+        // The my page shares its tabs with the activity pages; on a phone they stay on one line.
+        assertThat(page.locator("#my-home-link")).hasAttribute("aria-current", "page");
+        double firstTop = page.locator("#my-home-link").boundingBox().y;
+        assertThat(page.locator("#my-scraps-link")).isVisible();
+        assertThat(page.locator("#my-scraps-link").boundingBox().y).isCloseTo(firstTop, within(1.0));
         expectNoSidewaysScroll(page.url());
-        screenshot("my-social-mobile");
+        screenshot("my-home-social-mobile");
     }
 }

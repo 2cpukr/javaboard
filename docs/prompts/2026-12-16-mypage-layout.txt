@@ -1,0 +1,32 @@
+my page를 웹에서 보면, 앱의 화면을 그대로 가져다 둔 것 같아서 보이는게 불편해. 개선할 방법이 없을까?
+(제안: A. 내 글 화면과 같은 틀, B. 넓은 화면 2단만, C. 그대로)
+A. 내 글 화면과 같은 틀
+
+사용자 결정:
+- 마이페이지를 내 글 화면처럼 사이드바가 있는 기본 틀로, 위에 마이페이지·내 글·내 댓글·스크랩 탭.
+- 넓은 화면에서는 회원 정보·최근 로그인 기록 카드를 2단, 휴대폰은 위아래.
+- 휴대폰에서도 탭은 한 줄.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 조각 fragments/my :: tabs(current): 마이페이지·내 글·내 댓글·스크랩 탭(링크 id my-home-link 등, 지금 화면은 aria-current). 휴대폰에서 줄바꿈 없이 한 줄, 좁으면 옆으로 밀림.
+- my/home.html: layouts/narrow(좁은 한 칸)에서 layouts/default(사이드바)로. 머리 카드(제목·아이디·가입일·포인트·알림 링크 + 탭), 예전 3칸 타일 메뉴 없앰, 회원 정보·최근 로그인 기록을 lg 이상 2단 그리드, AI 앱 카드와 탈퇴 링크는 그 아래.
+- my/activity.html: 자기 탭 대신 같은 조각(마이페이지 탭이 새로 생김).
+- site.css 다시 만듦(scripts/build-admin-css.sh).
+- SocialScreensBrowserTest의 SNS 가입 뒤 마이페이지 확인이 #99(마이페이지는 요약만) 이후의 화면과 맞지 않아 실패하던 것을 마이페이지 탭 확인(휴대폰 한 줄)으로 고침.
+
+발견한 문제(다음 작업)
+- 마이페이지 수정 화면의 "네이버로 확인"(SNS 본인 확인)과 "연동하기" 버튼이 실제 브라우저에서 동작하지 않음: 폼 POST가 SNS로 리다이렉트되는데 CSP form-action 'self'가 리다이렉트 끝 주소까지 막음. HTTP 테스트는 리다이렉트만 보므로 못 잡음. 다음 PR에서 고침.
+
+변경 파일
+- src/main/resources/templates/fragments/my.html(새), my/home.html, my/activity.html, static/site-ui/site.css
+- src/test/java/com/javaboard/browser/SocialScreensBrowserTest.java
+- DEVELOPMENT.md, README.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/prompts/HISTORY.md, docs/prompts/README.md
+
+테스트
+- 마이페이지 관련 HTTP·규칙 테스트(MemberSelfServiceWebTest, SignInHistoryWebTest, MyBoardActivityTest, ArticleScrapTest, NotificationTest, McpMemberTest, PageQueriesTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest 등 17개 클래스) 통과.
+- 브라우저 MemberScreensBrowserTest·SocialScreensBrowserTest 통과(컨테이너 Chromium 경로를 임시로 넣어 돌리고 되돌림). 데스크톱·휴대폰 사진 확인.
+
+남은 일
+- SNS 버튼 CSP 문제(위).
