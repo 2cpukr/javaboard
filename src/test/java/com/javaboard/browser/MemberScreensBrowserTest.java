@@ -94,21 +94,9 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         // Members land on the home page, whose sidebar card leads to their own page.
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
         assertThat(page.locator("#profile-card .profile-nickname")).hasText(username + "-nick");
-        if (mobile) {
-            // On a phone the header's account links fold behind the hamburger.
-            var menu = page.locator("#mobile-menu");
-            assertThat(menu).isHidden();
-            page.locator("#menu-toggle").click();
-            assertThat(menu).isVisible();
-            assertThat(page.locator("#menu-toggle")).hasAttribute("aria-expanded", "true");
-            assertThat(menu.locator("a[href='/my/profile']")).isVisible();
-            screenshot(screen + "-menu");
-            page.locator("#menu-toggle").click();
-            assertThat(menu).isHidden();
-        } else {
-            assertThat(page.locator("#menu-toggle")).isHidden();
-            assertThat(page.locator("#site-header nav:not(#mobile-menu) a[href='/my/profile']")).isVisible();
-        }
+        // The header has no account links (they would repeat the sidebar card); on a phone the card comes first.
+        assertThat(page.locator("#site-header a[href='/my/profile'], #site-header form[action='/logout']")).hasCount(0);
+        assertThat(page.locator("#profile-card a[href='/my/profile']")).isInViewport();
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
         expectFitsTheScreen(screen + "-profile");
@@ -193,7 +181,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         screenshot(name);
         expectNoSidewaysScroll(name);
         var controls = page.locator("main input:visible:not([type=hidden]):not([type=checkbox]), "
-                + "main label:has(input[type=checkbox]):visible, main button:visible, #menu-toggle:visible");
+                + "main label:has(input[type=checkbox]):visible, main button:visible");
         for (int i = 0; i < controls.count(); i++) {
             var box = controls.nth(i).boundingBox();
             assertThat(box.height).as(name + ": height of control " + i).isGreaterThanOrEqualTo(44);

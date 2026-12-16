@@ -92,7 +92,7 @@ class HomePageWebTest extends WebIntegrationTest {
         var html = page.body();
         // Header, then the content and the sidebar in the two-column grid, then the footer, in one document.
         assertThat(html).containsSubsequence("<html lang=\"ko\">", "<meta name=\"viewport\"", "/site-ui/site-",
-                "/site-ui/header-", "id=\"site-header\"",
+                "/site-ui/common-", "id=\"site-header\"",
                 "grid-cols-1", "lg:grid-cols-4", "lg:col-span-3", "id=\"recent-posts\"",
                 "lg:col-span-1", "id=\"site-sidebar\"", "id=\"site-footer\"");
         assertThat(html).containsOnlyOnce("<html").containsOnlyOnce("<body").containsOnlyOnce("id=\"site-header\"");
@@ -137,10 +137,10 @@ class HomePageWebTest extends WebIntegrationTest {
         var html = get(client, "/").body();
         assertThat(html).contains("id=\"profile-card\"", "홈회원", "home-member", "홈활성그룹", "href=\"/my/profile\"",
                 "action=\"/logout\"").doesNotContain("id=\"login-card\"", "홈비활성그룹", "href=\"/admin/dashboard\"");
-        // Members get the account links in the header, folded behind the hamburger on phones; still no menu items.
+        // The account links are only on the sidebar card, not repeated in the header.
         var header = html.substring(html.indexOf("id=\"site-header\""), html.indexOf("</header>"));
-        assertThat(header).contains("id=\"menu-toggle\"", "id=\"mobile-menu\"", "href=\"/my/profile\"", "action=\"/logout\"")
-                .doesNotContain(">홈<", "게시판");
+        assertThat(header).doesNotContain("id=\"menu-toggle\"", "id=\"mobile-menu\"", "href=\"/my/profile\"",
+                "action=\"/logout\"", "href=\"/messages", ">홈<", "게시판");
     }
 
     @Test
