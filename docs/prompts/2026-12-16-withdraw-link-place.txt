@@ -1,0 +1,15 @@
+웹에서 회원탈퇴 링크는 회원정보 Box 밑에 넣어줘. 지금은 최근 로그인 기록 밑에 있는데, 회원 탈퇴를 너무 숨긴거 같아. 원래는 긴 흐름이었던거를 2줄로 바꿔서 생긴 이슈지만
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- my/home.html: "회원 탈퇴" 링크(#withdraw-link)를 페이지 맨 아래에서 회원 정보 카드 바로 아래(같은 칸, 오른쪽 정렬)로 옮김. 휴대폰에서는 회원 정보 카드와 최근 로그인 기록 사이에 보임.
+
+변경 파일
+- src/main/resources/templates/my/home.html, docs/prompts/HISTORY.md
+
+테스트
+- MemberSelfServiceWebTest, TemplateContentSecurityPolicyTest, 브라우저 MemberScreensBrowserTest 통과(Chromium 경로 임시 지정 후 되돌림), 데스크톱·휴대폰 사진 확인.
+
+남은 일
+- 없음.

@@ -10,7 +10,8 @@
 <body>
 <!--/* 마이페이지 (MyPageController.home): the account at a glance, in the site layout with the same tabs as 내 글·내 댓글·스크랩
        (fragments/my :: tabs); the cards sit side by side on a wide screen. Changing it (회원 정보 수정) and withdrawing
-       (회원 탈퇴) are pages of their own behind buttons, and each asks the member to confirm who they are first. */-->
+       (회원 탈퇴, linked right under the 회원 정보 card) are pages of their own, and each asks the member to confirm who
+       they are first. */-->
 <main id="content" class="space-y-4">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
@@ -43,6 +44,7 @@
     </form>
 
     <div class="grid items-start gap-4 lg:grid-cols-2">
+    <div class="space-y-2">
     <section id="account-summary" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="text-lg font-semibold text-slate-900">회원 정보</h2>
         <dl class="mt-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
@@ -63,6 +65,10 @@
            class="mt-6 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">회원 정보 수정</a>
         <p class="mt-2 text-xs text-slate-500">들어가기 전에 본인 확인을 한 번 더 합니다.</p>
     </section>
+    <div class="text-right">
+        <a id="withdraw-link" th:href="@{/my/withdraw}" class="text-sm text-slate-500 hover:text-rose-700 hover:underline">회원 탈퇴</a>
+    </div>
+    </div>
 
     <section id="sign-in-history" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="text-lg font-semibold text-slate-900">최근 로그인 기록</h2>
@@ -119,10 +125,6 @@
             </ul>
         </div>
     </section>
-
-    <div class="text-right">
-        <a id="withdraw-link" th:href="@{/my/withdraw}" class="text-sm text-slate-500 hover:text-rose-700 hover:underline">회원 탈퇴</a>
-    </div>
 </main>
 </body>
 </html>
