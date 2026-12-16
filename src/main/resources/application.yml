@@ -113,7 +113,7 @@ javaboard:
     # The server's ceiling for one file, above any board's own limit (also spring.servlet.multipart.max-file-size).
     max-file-size: ${JAVABOARD_ATTACHMENT_MAX_FILE_SIZE:20MB}
   banner:
-    # Where uploaded banner images are kept (served at /banner-images/<name>). Keep it outside the deployed files and
+    # Where uploaded banner images are kept (served at /site-images/<name>). Keep it outside the deployed files and
     # back it up with the database.
     upload-dir: ${JAVABOARD_BANNER_UPLOAD_DIR:./data/banners}
     max-image-size: 2MB

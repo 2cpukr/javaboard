@@ -1,0 +1,30 @@
+웹에서 adblock을 쓰는 사람들이 많아. adblock을 써도 배너 이미지나 구글 adsense가 잘 보이게 하는 방법이 없을까?
+adsense는 어쩌지 못하지만, 우리 서버의 배너 차단은 막아줄 수 있으면 막아줘. adblock에서 차단이 안되게.
+
+사용자 결정:
+- 애드센스는 건드리지 않음. 우리 서버 이미지 배너만 광고 차단기에 걸리지 않게.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+확인한 것
+- 실제 필터 목록을 받아 Brave의 adblock 엔진(python adblock)으로 검사: EasyList 원본(easylist/easylist 저장소의 general·specific·adservers·allowlist), AdGuard 기본 필터 general 절, uBlock Origin filters.txt, List-KR(한국) filters-share general 절. easylist.to 등 공식 배포 주소는 이 환경에서 막혀 GitHub 원본을 씀.
+- 바꾸기 전 화면도 이 목록들의 일반 규칙에는 걸리지 않았음(요즘 EasyList는 /banners/ 같은 넓은 규칙 대신 구체적 규칙을 씀). 그래도 banner·ad 낱말은 필터가 가장 흔히 노리는 이름이라 앞으로의 규칙·다른 목록에 대비해 중립 이름으로 바꿈.
+- 바꾼 뒤 실제 홈 화면 HTML(이미지 배너 3개, 링크 있는 것 포함)을 Chromium에 띄워 일반 숨김 선택자 574개와 주소 차단 규칙을 모두 대조: 숨겨지는 요소 0, 막히는 주소 0.
+
+변경 내용
+- 클릭 주소 /banners/{id}/click → /go/{id}(SiteBanners.CLICK_PREFIX), 이미지 /banner-images/ → /site-images/(BannerImageStore.URL_PREFIX). 예전 주소는 그대로 응답(이미 열린 화면·걸린 링크), 보안 설정·방문 통계 제외 목록도 둘 다.
+- fragments/banner: class banner-slot·banner → site-slot·slot-item, data-banner → data-item. rel="sponsored"는 검색엔진 규칙이라 유지(필터에 걸리지 않음 확인).
+- site-ui/banner.js → site-ui/slots.js(data-banner-ready → data-unit-ready).
+- BannerSiteTest: 배너 영역에 banner·ad 낱말이 없는지 검사 추가. 예전 클릭·이미지 주소가 동작하는지도 검사.
+- 문서: FEATURES 배너 절(이름 규칙), FAQ "광고 차단기(애드블록)를 쓰면 배너가 안 보이나요?", DEVELOPMENT(복사한 head·banner 조각 고치기), README, application.yml 주석.
+
+변경 파일
+- src/main: controller/banner/BannerController, service/banner/BannerImageStore·SiteBanners, config/SecurityConfig, security/UserAgentFilter, templates/fragments/banner.html·head.html, static/site-ui/slots.js(banner.js에서 이름 바꿈), application.yml
+- src/test: controller/banner/BannerSiteTest·BannerAdminTest, browser/AdminScreensBrowserTest
+- FAQ.md, README.md, DEVELOPMENT.md, docs/FEATURES.md, docs/prompts/HISTORY.md
+
+테스트
+- BannerSiteTest, BannerAdminTest, HomePageWebTest, HotlinkFilterTest, BotBlockTest, UserAgent 관련, AdminDashboardAndAuditLogTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest, PageQueriesTest, 브라우저 AdminScreensBrowserTest 배너 테스트 통과.
+
+남은 일
+- 필터 목록은 바뀌므로 100% 보장은 아님. 애드센스는 피할 수 없음(구글 정책상 피하면 안 됨).

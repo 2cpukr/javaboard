@@ -275,10 +275,10 @@
 - V12 `banner_groups`/`banners`/`banner_daily_stats`, `domain|service|controller/admin/banner`, 사이트 `controller/banner`.
 - 배너 그룹(`/admin/banner-groups`, 메뉴 `banner-groups`): 코드(등록 뒤 변경 불가, 게시판 코드와 같은 규칙)·이름·표시 위치(`BannerSlot`: HOME_TOP 홈 상단, SIDEBAR_BOTTOM 사이드바 하단, BOARD_TOP 게시판 상단)·순서·활성. 같은 위치에 여러 그룹을 두면 순서대로 보이고, 배너가 있는 그룹은 지울 수 없습니다. 새 위치는 상수와 템플릿의 `fragments/banner :: slot('NAME')`입니다.
 - 배너(`/admin/banners`, 메뉴 `banners`):
-  - 이미지(IMAGE): 업로드(`POST /api/admin/banners/images`, `BannerImageStore`가 내용으로 PNG·JPEG·GIF·WebP 확인 — SVG·HTML 거부, 2MB 이하, 서버가 무작위 이름, 폴더 `javaboard.banner.upload-dir`/`JAVABOARD_BANNER_UPLOAD_DIR`, `/banner-images/{name}`에서 1년 공개 캐시·`nosniff`), 대체 텍스트, 선택 링크(http/https 전체 주소만, 새 창 여부)
+  - 이미지(IMAGE): 업로드(`POST /api/admin/banners/images`, `BannerImageStore`가 내용으로 PNG·JPEG·GIF·WebP 확인 — SVG·HTML 거부, 2MB 이하, 서버가 무작위 이름, 폴더 `javaboard.banner.upload-dir`/`JAVABOARD_BANNER_UPLOAD_DIR`, `/site-images/{name}`에서 1년 공개 캐시·`nosniff`; 예전 `/banner-images/`도 응답), 대체 텍스트, 선택 링크(http/https 전체 주소만, 새 창 여부)
   - 애드센스(ADSENSE): 게시자 ID(`ca-pub-숫자`)와 광고 단위 ID(숫자)만 받고 광고 태그는 사이트가 씁니다(붙여넣은 HTML·스크립트를 저장하거나 실행하지 않음)
   - 게시 기간(서비스 시간대, 시작을 비우면 바로·종료를 비우면 계속, 종료 시각부터 안 보임), 기기(모두·PC·모바일, User-Agent로), 순서, 활성. 상태: 게시 중·예정·종료·꺼짐. 이미지를 바꾸거나 배너를 지우면 이전 파일을 지우고, 지우면 통계도 지웁니다.
-- 보이기: `SiteBanners`(빈 `siteBanners`, 게시 중 목록을 `javaboard.banner.cache-ttl` 캐시, `BannersChangedEvent`로 비움)가 위치를 그리며 노출을 셉니다. `GET /banners/{id}/click`이 클릭을 세고 링크로 보냅니다.
+- 보이기: `SiteBanners`(빈 `siteBanners`, 게시 중 목록을 `javaboard.banner.cache-ttl` 캐시, `BannersChangedEvent`로 비움)가 위치를 그리며 노출을 셉니다. `GET /go/{id}`(예전 `/banners/{id}/click`도 응답)가 클릭을 세고 링크로 보냅니다. 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음. 애드센스는 구글 주소라 차단을 피할 수 없습니다. 새 위치·조각을 더할 때도 이 이름 규칙을 지킵니다.
 - 통계(`/admin/banner-stats`, 메뉴 `banner-stats`): 배너별·날짜별(저장 시간대) 노출·클릭·클릭률, 조회 기간 최대 366일. 클릭은 같은 IP·배너·날에 한 번, 검색 로봇·User-Agent 없는 요청은 세지 않음. `BannerCounter`가 메모리에 모았다가 설정 `banner.stats_flush_seconds`(5~3600, 기본 60, 배너 화면에서 정함)마다와 정상 종료 때 `BannerStatsWriter`로 씁니다(갱신 후 없으면 삽입, 방언 upsert 없음). 그래서 화면 수는 최대 한 주기 늦고, 서버가 갑자기 멈추면 아직 쓰지 않은 수는 빠집니다.
 - CSP: 애드센스 배너가 게시 중일 때만 `@SitePage` 화면에 `PageContentSecurityPolicy.AD_PAGE_POLICY`(구글 광고 주소, 인라인 스타일; `BannerPageAdvice`). 관리자 화면·API는 늘 엄격합니다.
 - 감사: `BANNER_GROUP_*`, `BANNER_*`(상세 `type=`), 주기 변경 `SITE_SETTING_UPDATE`, 같은 트랜잭션.
@@ -403,7 +403,7 @@
 
 ### User-Agent 통계 (User-Agent statistics)
 - V21 `user_agent_daily_stats`, `service/analytics`, 관리자 `/admin/agent-stats`(메뉴 `agent-stats`). IP는 남기지 않습니다.
-- `UserAgentFilter`가 정적 파일(`/site-ui/`, `/banner-images/`, `/level-icons/`, `/site-icons/`, favicon, `/error`)을 뺀 사이트 요청을 막힌 것까지 `UserAgentCounter`에 셉니다(메모리, 저장 시간대 날짜와 300자로 자른 User-Agent — 제어 문자는 `?`, `agent_hash` = `domain/common/Sha256`; 두 번 쓰기 사이 서로 다른 User-Agent가 10,000개를 넘으면 나머지는 "(그 밖의 User-Agent)").
+- `UserAgentFilter`가 정적 파일(`/site-ui/`, `/site-images/`·`/banner-images/`, `/level-icons/`, `/site-icons/`, favicon, `/error`)을 뺀 사이트 요청을 막힌 것까지 `UserAgentCounter`에 셉니다(메모리, 저장 시간대 날짜와 300자로 자른 User-Agent — 제어 문자는 `?`, `agent_hash` = `domain/common/Sha256`; 두 번 쓰기 사이 서로 다른 User-Agent가 10,000개를 넘으면 나머지는 "(그 밖의 User-Agent)").
 - `javaboard.agent-stats.flush-interval`(60초)마다와 정상 종료 때 `javaboard.agent-stats.batch-size`(200)개씩 묶어 한 묶음을 한 트랜잭션으로 씁니다(`UpdateOrInsert.applyAll`: 행마다 수정, 없으면 추가). 실패한 묶음(예: 다른 서버가 같은 행을 먼저 추가)만 메모리에 되돌려 다음 번에 다시 쓰고, 나머지 묶음은 그대로 씁니다(테스트는 `scheduled-flush`를 끄고 `flush()`를 부르며 묶음 크기 2). 갑자기 멈추면 쓰기 전 수는 사라집니다. 설정 `agent_stats.retention_days`(기본 400, 31~3650)보다 오래된 날은 `javaboard.agent-stats.cleanup-interval`(6시간)마다 지웁니다.
 - 화면(`UserAgentStatsQueryService`): 한 달의 날짜별(`?month=yyyy-MM`, `dto/common/StatsMonth`, 방문자 통계와 공유)·한 해의 월별 요청·차단·서로 다른 User-Agent 수, 한 달 또는 하루(`&day=yyyy-MM-dd`)의 요청 많은 User-Agent 상위 100(로봇이면 "봇" 배지 `VisitorAgent.isRobot`, 지금 걸리는 규칙).
 

@@ -92,7 +92,8 @@ class BannerAdminTest extends BannerTestSupport {
         String name = JsonPath.parse(response.body()).read("$.imageFile", String.class);
         assertThat(name).matches("[0-9a-f]{32}\\.png");
         String url = JsonPath.parse(response.body()).read("$.url", String.class);
-        assertThat(url).isEqualTo("/banner-images/" + name);
+        assertThat(url).isEqualTo("/site-images/" + name);
+        assertThat(image("/banner-images/" + name).statusCode()).as("the address used before").isEqualTo(200);
 
         var served = image(url);
         assertThat(served.statusCode()).isEqualTo(200);
@@ -100,9 +101,9 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(served.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValueSatisfying(value ->
                 assertThat(value).contains("max-age=31536000", "immutable"));
         assertThat(served.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
-        assertThat(image("/banner-images/" + "0".repeat(32) + ".png").statusCode()).isEqualTo(404);
-        assertThat(image("/banner-images/passwd").statusCode()).isEqualTo(404);
-        assertThat(image("/banner-images/..%2Fapplication.yml").statusCode()).isIn(400, 404);
+        assertThat(image("/site-images/" + "0".repeat(32) + ".png").statusCode()).isEqualTo(404);
+        assertThat(image("/site-images/passwd").statusCode()).isEqualTo(404);
+        assertThat(image("/site-images/..%2Fapplication.yml").statusCode()).isIn(400, 404);
 
         assertThat(send(request(BANNERS + "/images", NO_MENU, PASSWORD).POST(java.net.http.HttpRequest.BodyPublishers.noBody()))
                 .statusCode()).isEqualTo(403);
@@ -144,22 +145,22 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(JsonPath.parse(switched.body()).read("$.imageFile", String.class)).isNull();
         assertThat(jdbcTemplate.queryForMap("SELECT image_file, image_alt, link_url FROM banners WHERE id = ?", id))
                 .containsEntry("image_file", null).containsEntry("image_alt", null).containsEntry("link_url", null);
-        assertThat(image("/banner-images/" + first).statusCode()).isEqualTo(404);
+        assertThat(image("/site-images/" + first).statusCode()).isEqualTo(404);
         assertThat(lastAudit("BANNER_UPDATE")).containsEntry("detail", "username=banner-admin, type=ADSENSE");
 
         String second = uploadPng();
         String third = uploadPng();
         assertThat(call("PUT", BANNERS + "/" + id, imageBanner(group, "봄", second, null, "")).statusCode()).isEqualTo(200);
         assertThat(call("PUT", BANNERS + "/" + id, imageBanner(group, "봄", third, null, "")).statusCode()).isEqualTo(200);
-        assertThat(image("/banner-images/" + second).statusCode()).isEqualTo(404);
-        assertThat(image("/banner-images/" + third).statusCode()).isEqualTo(200);
+        assertThat(image("/site-images/" + second).statusCode()).isEqualTo(404);
+        assertThat(image("/site-images/" + third).statusCode()).isEqualTo(200);
 
         jdbcTemplate.update("INSERT INTO banner_daily_stats (banner_id, stat_date, impressions, clicks) VALUES (?, DATE '2026-12-01', 5, 1)", id);
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("BANNER_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banner_daily_stats WHERE banner_id = ?", Integer.class, id))
                 .isZero();
-        assertThat(image("/banner-images/" + third).statusCode()).isEqualTo(404);
+        assertThat(image("/site-images/" + third).statusCode()).isEqualTo(404);
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(404);
     }
 

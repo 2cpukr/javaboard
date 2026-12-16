@@ -1,6 +1,7 @@
 package com.javaboard.security;
 
 import com.javaboard.service.analytics.UserAgentCounter;
+import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.block.BlockedAgentCounts;
 import com.javaboard.service.block.UserAgentRules;
 import jakarta.servlet.FilterChain;
@@ -29,7 +30,8 @@ import java.util.Optional;
 public class UserAgentFilter extends OncePerRequestFilter {
 
     static final String ROBOTS_TXT = "/robots.txt";
-    private static final List<String> NOT_COUNTED = List.of("/site-ui/", "/banner-images/", "/level-icons/", "/site-icons/",
+    private static final List<String> NOT_COUNTED = List.of("/site-ui/", BannerImageStore.URL_PREFIX,
+            BannerImageStore.OLD_URL_PREFIX, "/level-icons/", "/site-icons/",
             "/favicon.ico", "/error");
 
     private final UserAgentRules rules;
