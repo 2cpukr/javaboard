@@ -17,6 +17,7 @@
     <script defer th:src="@{/site-ui/slots.js}"></script>
     <script defer th:src="@{/site-ui/post-keep.js}"></script>
     <script defer th:src="@{/site-ui/char-count.js}"></script>
+    <script defer th:if="${@passwordReveal.enabled()}" th:src="@{/site-ui/password-reveal.js}"></script>
     <th:block th:replace="${assets}"></th:block>
     <th:block th:replace="~{fragments/custom :: assets}"></th:block>
 </head>

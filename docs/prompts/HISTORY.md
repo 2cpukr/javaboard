@@ -296,3 +296,4 @@
 - [x] 마이페이지를 내 글 화면과 같은 틀로(사이드바, 공통 탭 fragments/my, 넓은 화면 2단) (2026-12-16-mypage-layout.txt)
 - [x] SNS 본인 확인·연동하기 버튼이 CSP form-action에 막히던 버그: 같은 사이트 화면을 거쳐 링크로 이동(SocialStart, follow-link.js) (2026-12-16-sns-button-csp.txt)
 - [x] 이미지 배너가 광고 차단기에 걸리지 않게: 주소 /go/·/site-images/, class site-slot·slot-item, slots.js, 실제 필터 목록으로 확인 (2026-12-16-banner-adblock.txt)
+- [x] 비밀번호 칸 눈 아이콘(보기): 사이트 설정 login.password_reveal 기본 켬, 웹 모든 비밀번호 칸·관리자 화면, 앱 /api/v1/app passwordReveal (2026-12-16-password-reveal.txt)

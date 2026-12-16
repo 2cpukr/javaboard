@@ -44,6 +44,14 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         expectFitsTheScreen(screen + "-register");
         page.locator("#username").fill(username);
         page.locator("#password").fill(PASSWORD);
+        // The eye button shows what was typed and hides it again (site setting login.password_reveal).
+        var reveal = page.locator("#password + button.password-reveal-button");
+        assertThat(reveal).hasAttribute("aria-label", "비밀번호 보기");
+        reveal.click();
+        assertThat(page.locator("#password")).hasAttribute("type", "text");
+        assertThat(reveal).hasAttribute("aria-pressed", "true");
+        reveal.click();
+        assertThat(page.locator("#password")).hasAttribute("type", "password");
         page.locator("#passwordConfirm").fill("Mismatch!9x");
         page.locator("#nickname").fill(username + "-nick");
         page.locator("#email").fill(username + "@example.com");

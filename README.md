@@ -181,6 +181,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 - 회원과 관리자는 로그인 화면이 따로입니다(`/login`, `/admin/login`). 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다
 - 관리자 OTP(TOTP, 복구 코드, 모든 관리자에게 강제 가능, 아래 "관리자 OTP 설정")
+- 비밀번호 보기: 비밀번호 칸의 눈 아이콘으로 입력한 비밀번호를 확인(웹·앱, [사이트 설정](http://localhost:8080/admin/settings) `login.password_reveal`로 끌 수 있음, 기본 켬)
 - 로그인 실패 차단: [사이트 설정](http://localhost:8080/admin/settings)의 `login.*`로 "실패를 세는 시간"(기본 15분) 안에 한 IP·한 아이디 5회, 한 IP·여러 아이디 20회, 여러 IP·한 아이디 30회 실패하면 "차단 시간"(기본 15분) 동안 막습니다. 24시간 안에 다시 차단되면 차단 시간이 두 배씩 늘고(최대 24시간), 차단 중에는 맞는 비밀번호도 거부합니다
 - [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, "추천 목록 넣기" 버튼, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택), 외부 사이트 이미지 차단(핫링크, 사이트 설정 `image.hotlink_block` 기본 켬)
 - 감사 로그 4종(관리자 작업, 회원 자기 작업, 게시판 글·댓글, 보안 이벤트). 비밀번호·토큰·요청 본문·설정 값 같은 민감 정보는 남기지 않습니다

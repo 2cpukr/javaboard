@@ -23,7 +23,7 @@ nav_order: 3
 | `site.time_zone` | 화면에 보일 시각의 시간대(예: `Asia/Seoul`). 서버가 다른 나라에 있어도 이 시간대로 보입니다. |
 | `site.language` | 페이지 언어 |
 | `admin.page_size` | 관리자 목록 한 쪽의 건수 |
-| `login.*` | 로그인 실패를 세는 시간, 막는 횟수와 시간 |
+| `login.*` | 로그인 실패를 세는 시간, 막는 횟수와 시간, 비밀번호 칸 눈 아이콘(`login.password_reveal`, 기본 켬 — 웹과 앱) |
 | `security.admin_otp_required` | 모든 관리자에게 OTP 요구 ([OTP](start.html#otp-2단계-로그인)) |
 | `posting.*` | 작성 제한: 회원·새 회원·비회원이 일정 시간에 쓸 수 있는 글·댓글 수와, 가입 뒤 쓰기까지 기다릴 시간 |
 | `point.*` | [포인트](members.html#포인트) 사용 여부와 적립·만료 |
