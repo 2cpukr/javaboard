@@ -1222,7 +1222,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("통계 반영 주기를 60초로 저장했습니다.");
 
         page.navigate("/");
-        assertThat(page.locator(".banner-slot[data-slot=HOME_TOP] img[alt='브라우저 배너 안내']")).isVisible();
+        assertThat(page.locator(".site-slot[data-slot=HOME_TOP] img[alt='브라우저 배너 안내']")).isVisible();
         page.navigate("/admin/banner-stats");
         assertThat(page.locator("#banner-totals")).containsText("브라우저 배너");
 

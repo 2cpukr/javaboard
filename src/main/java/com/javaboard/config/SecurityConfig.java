@@ -280,7 +280,8 @@ public class SecurityConfig {
         // Styles and scripts of the public pages (login, sign-up, member pages); they hold no data.
         RequestMatcher siteAssets = paths.matcher(HttpMethod.GET, "/site-ui/**");
         // Banner, popup, member level and site icon images (named once, cached for a year) and banner clicks are for every visitor.
-        RequestMatcher bannerImages = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/banner-images/*"),
+        RequestMatcher bannerImages = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/site-images/*"),
+                paths.matcher(HttpMethod.GET, "/banner-images/*"),
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
         // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid. The
@@ -308,7 +309,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/login").permitAll()
                         .requestMatchers(siteAssets).permitAll()
                         .requestMatchers(bannerImages).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/banners/*/click").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/go/*", "/banners/*/click").permitAll()
                         .requestMatchers(popups).permitAll()
                         .requestMatchers("/register").permitAll()
                         .requestMatchers("/find-id", "/find-password", AccountRecoveryService.RESET_PATH).permitAll()

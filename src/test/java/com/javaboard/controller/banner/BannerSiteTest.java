@@ -74,19 +74,23 @@ class BannerSiteTest extends BannerTestSupport {
         var desktop = page("/");
         assertThat(desktop.statusCode()).isEqualTo(200);
         String top = slot(desktop.body(), "HOME_TOP");
-        assertThat(top).contains("data-banner=\"" + live + "\"", "href=\"/banners/" + live + "/click\"",
+        // Ad blockers' filter lists hide addresses and classes that say "banner" or "ad"; the site's own banners
+        // avoid them (EasyList, AdGuard Base, uBlock filters and List-KR were checked against this markup).
+        assertThat(top).doesNotContainIgnoringCase("banner").doesNotContain("/ad", "\"ad", " ad-", "ads/");
+        assertThat(desktop.body()).doesNotContain("/site-ui/banner");
+        assertThat(top).contains("data-item=\"" + live + "\"", "href=\"/go/" + live + "\"",
                         "target=\"_blank\"", "rel=\"nofollow sponsored noopener\"", "alt=\"지금 안내\"",
-                        "data-banner=\"" + noLink + "\"")
-                .containsSubsequence("data-banner=\"" + live + "\"", "data-banner=\"" + noLink + "\"")
-                .doesNotContain("/banners/" + noLink + "/click", "data-banner=\"" + future + "\"",
-                        "data-banner=\"" + ended + "\"", "data-banner=\"" + off + "\"");
-        assertThat(slot(desktop.body(), "SIDEBAR_BOTTOM")).contains("data-banner=\"" + pc + "\"")
-                .doesNotContain("data-banner=\"" + mobile + "\"");
+                        "data-item=\"" + noLink + "\"")
+                .containsSubsequence("data-item=\"" + live + "\"", "data-item=\"" + noLink + "\"")
+                .doesNotContain("/go/" + noLink + "\"", "data-item=\"" + future + "\"",
+                        "data-item=\"" + ended + "\"", "data-item=\"" + off + "\"");
+        assertThat(slot(desktop.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + pc + "\"")
+                .doesNotContain("data-item=\"" + mobile + "\"");
         assertThat(desktop.body()).containsSubsequence("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\"");
 
         var phone = page("/", PHONE);
-        assertThat(slot(phone.body(), "SIDEBAR_BOTTOM")).contains("data-banner=\"" + mobile + "\"")
-                .doesNotContain("data-banner=\"" + pc + "\"");
+        assertThat(slot(phone.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + mobile + "\"")
+                .doesNotContain("data-item=\"" + pc + "\"");
 
         // A switched-off group shows nothing.
         call("PUT", GROUPS + "/" + home, """
@@ -107,7 +111,7 @@ class BannerSiteTest extends BannerTestSupport {
 
         var list = page("/boards/banner_free");
         assertThat(list.statusCode()).isEqualTo(200);
-        assertThat(slot(list.body(), "BOARD_TOP")).contains("data-banner=\"" + banner + "\"");
+        assertThat(slot(list.body(), "BOARD_TOP")).contains("data-item=\"" + banner + "\"");
         assertThat(slot(page("/").body(), "BOARD_TOP")).isEmpty();
     }
 
@@ -140,25 +144,26 @@ class BannerSiteTest extends BannerTestSupport {
         long banner = createBanner(imageBanner(group, "클릭", uploadPng(), "https://example.com/landing?from=banner", ""));
         long noLink = createBanner(imageBanner(group, "링크없음", uploadPng(), null, ""));
 
-        var click = send(request("/banners/" + banner + "/click").GET());
+        var click = send(request("/go/" + banner).GET());
         assertThat(click.statusCode()).isEqualTo(302);
         assertThat(click.headers().firstValue(HttpHeaders.LOCATION)).hasValue("https://example.com/landing?from=banner");
         assertThat(click.headers().firstValue(HttpHeaders.CACHE_CONTROL)).hasValueSatisfying(value ->
                 assertThat(value).contains("no-store"));
+        // The address used before still counts and redirects.
         send(request("/banners/" + banner + "/click").GET());
-        send(request("/banners/" + banner + "/click").GET().setHeader(HttpHeaders.USER_AGENT, ROBOT));
+        send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, ROBOT));
         counter.flush();
         assertThat(number(stats(banner).get("clicks"))).isEqualTo(1);
 
-        assertThat(send(request("/banners/" + noLink + "/click").GET()).statusCode()).isEqualTo(404);
-        assertThat(send(request("/banners/999999/click").GET()).statusCode()).isEqualTo(404);
-        assertThat(send(request("/banners/abc/click").GET()).statusCode()).isIn(400, 404);
+        assertThat(send(request("/go/" + noLink).GET()).statusCode()).isEqualTo(404);
+        assertThat(send(request("/go/999999").GET()).statusCode()).isEqualTo(404);
+        assertThat(send(request("/go/abc").GET()).statusCode()).isIn(400, 404);
 
         // A page shown before the banner ended still leads to its link, without counting.
         call("PUT", BANNERS + "/" + banner, imageBanner(group, "클릭", jdbcTemplate.queryForObject(
                 "SELECT image_file FROM banners WHERE id = ?", String.class, banner), "https://example.com/landing", "")
                 .replace("\"active\":true", "\"active\":false"));
-        var late = send(request("/banners/" + banner + "/click").GET().setHeader(HttpHeaders.USER_AGENT, "Other-Browser"));
+        var late = send(request("/go/" + banner).GET().setHeader(HttpHeaders.USER_AGENT, "Other-Browser"));
         assertThat(late.statusCode()).isEqualTo(302);
         counter.flush();
         assertThat(number(stats(banner).get("clicks"))).isEqualTo(1);
@@ -173,9 +178,9 @@ class BannerSiteTest extends BannerTestSupport {
         long ads = createBanner(adSenseBanner(group, "애드센스"));
         var home = page("/");
         assertThat(home.headers().firstValue("Content-Security-Policy")).hasValue(PageContentSecurityPolicy.AD_PAGE_POLICY);
-        assertThat(slot(home.body(), "HOME_TOP")).contains("class=\"banner adsbygoogle", "data-banner=\"" + ads + "\"",
+        assertThat(slot(home.body(), "HOME_TOP")).contains("class=\"slot-item adsbygoogle", "data-item=\"" + ads + "\"",
                 "data-ad-client=\"ca-pub-1234567890123456\"", "data-ad-slot=\"9876543210\"");
-        assertThat(home.body()).contains("/site-ui/banner").doesNotContain("pagead2.googlesyndication.com/pagead/js");
+        assertThat(home.body()).contains("/site-ui/slots").doesNotContain("pagead2.googlesyndication.com/pagead/js");
         assertThat(page("/login").headers().firstValue("Content-Security-Policy"))
                 .hasValue(PageContentSecurityPolicy.AD_PAGE_POLICY);
 

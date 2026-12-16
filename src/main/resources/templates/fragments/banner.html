@@ -3,23 +3,24 @@
 <body>
 <!--/* The banners of one slot (BannerSlot name), from SiteBanners: every banner group placed there, in order, with the
        banners inside their period for the visitor's device. Drawing them counts an impression. An image links through
-       /banners/{id}/click (counted, then the banner's link) when it has a link; an AdSense unit is an <ins> filled by
-       site-ui/banner.js. Nothing is drawn when the slot has no banners. Place a slot with
+       /go/{id} (counted, then the banner's link) when it has a link; an AdSense unit is an <ins> filled by
+       site-ui/slots.js. Addresses, classes and data attributes avoid words such as "banner", "ad" or "sponsor" that
+       ad blockers' filter lists hide, so the site's own banners stay visible (AdSense itself is still blocked). Nothing is drawn when the slot has no banners. Place a slot with
        <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>. */-->
 <th:block th:fragment="slot(name)" th:with="banners=${@siteBanners.show(name)}">
-    <div th:unless="${#lists.isEmpty(banners)}" class="banner-slot space-y-3" th:attr="data-slot=${name}">
+    <div th:unless="${#lists.isEmpty(banners)}" class="site-slot space-y-3" th:attr="data-slot=${name}">
         <th:block th:each="banner : ${banners}">
             <a th:if="${banner.image and banner.clickUrl != null}" th:href="${banner.clickUrl}"
                th:target="${banner.newWindow} ? '_blank' : null" rel="nofollow sponsored noopener"
-               class="banner block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-               th:attr="data-banner=${banner.id}"><img th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
+               class="slot-item block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+               th:attr="data-item=${banner.id}"><img th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
                                                       class="block h-auto w-full" loading="lazy" decoding="async"></a>
             <div th:if="${banner.image and banner.clickUrl == null}"
-                 class="banner overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
-                 th:attr="data-banner=${banner.id}"><img th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
+                 class="slot-item overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+                 th:attr="data-item=${banner.id}"><img th:src="${banner.imageUrl}" th:alt="${banner.imageAlt}"
                                                         class="block h-auto w-full" loading="lazy" decoding="async"></div>
-            <ins th:unless="${banner.image}" class="banner adsbygoogle block overflow-hidden"
-                 th:attr="data-banner=${banner.id},data-ad-client=${banner.adsenseClient},data-ad-slot=${banner.adsenseSlot}"
+            <ins th:unless="${banner.image}" class="slot-item adsbygoogle block overflow-hidden"
+                 th:attr="data-item=${banner.id},data-ad-client=${banner.adsenseClient},data-ad-slot=${banner.adsenseSlot}"
                  data-ad-format="auto" data-full-width-responsive="true"></ins>
         </th:block>
     </div>

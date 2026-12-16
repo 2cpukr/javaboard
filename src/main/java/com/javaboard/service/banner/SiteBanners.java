@@ -29,6 +29,12 @@ import java.util.Optional;
 @Service("siteBanners")
 public class SiteBanners {
 
+    /**
+     * Where a click on a banner goes first ({@code /go/<id>}); a neutral word, because ad blockers hide links whose
+     * address says "banner" or "ad". The older {@code /banners/<id>/click} still answers.
+     */
+    public static final String CLICK_PREFIX = "/go/";
+
     private record Snapshot(List<Banner> banners, Instant until) {
     }
 
@@ -106,7 +112,7 @@ public class SiteBanners {
         boolean image = banner.getType() == BannerType.IMAGE;
         return new ShownBanner(banner.getId(), image, BannerImageStore.url(banner.getImageFile()),
                 banner.getImageAlt() == null ? "" : banner.getImageAlt(),
-                image && banner.getLinkUrl() != null ? "/banners/" + banner.getId() + "/click" : null,
+                image && banner.getLinkUrl() != null ? CLICK_PREFIX + banner.getId() : null,
                 banner.isOpenInNewWindow(), banner.getAdsenseClient(), banner.getAdsenseSlot());
     }
 
