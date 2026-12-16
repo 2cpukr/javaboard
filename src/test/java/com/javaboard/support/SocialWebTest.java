@@ -14,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +49,17 @@ public abstract class SocialWebTest extends WebIntegrationTest {
     protected String signInWith(HttpClient browser, String provider, FakeSocialServer.User user) throws Exception {
         PROVIDERS.nextUser(provider, user);
         return finishAtProvider(browser, "/oauth2/authorization/" + provider);
+    }
+
+    /**
+     * Where a member's form that starts an SNS sign-in (re-check, link) sends the browser: not a redirect, which CSP
+     * form-action would stop, but a page of the site whose link a script follows ({@code SocialStart}).
+     */
+    protected static String continuesTo(HttpResponse<String> response) {
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        var matcher = Pattern.compile("id=\"social-continue\" href=\"([^\"]+)\" data-follow-link").matcher(response.body());
+        assertThat(matcher.find()).as(response.body()).isTrue();
+        return matcher.group(1);
     }
 
     protected String finishAtProvider(HttpClient browser, String startPath) throws Exception {

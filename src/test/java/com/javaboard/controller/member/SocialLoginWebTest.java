@@ -348,7 +348,7 @@ class SocialLoginWebTest extends SocialWebTest {
 
         PROVIDERS.nextUser("kakao", user("3003", "kakao-of-linking@example.com", "링크"));
         var start = submitForm(browser, "/my/profile/edit", "/my/social/kakao/link", Map.of());
-        assertThat(location(start)).isEqualTo("/oauth2/authorization/kakao");
+        assertThat(continuesTo(start)).isEqualTo("/oauth2/authorization/kakao");
         assertThat(finishAtProvider(browser, "/oauth2/authorization/kakao")).isEqualTo("/my/profile/edit?linked");
 
         // Still signed in as the same member, with the link listed.
@@ -402,7 +402,7 @@ class SocialLoginWebTest extends SocialWebTest {
 
         // Signing in again with another SNS account proves nothing; with the linked one it confirms.
         PROVIDERS.nextUser("naver", user("naver-stranger", "naver.stranger@example.com", "남"));
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/sns/naver", Map.of("target", "edit"))))
+        assertThat(continuesTo(submitForm(browser, "/my/profile/edit", "/my/reauth/sns/naver", Map.of("target", "edit"))))
                 .isEqualTo("/oauth2/authorization/naver");
         assertThat(finishAtProvider(browser, "/oauth2/authorization/naver")).isEqualTo("/my/profile/edit?reauthError=mismatch#reauth");
         assertThat(get(browser, "/my/profile/edit?reauthError=mismatch").body()).contains("이 계정에 연동된 SNS 계정이 아닙니다.")

@@ -294,3 +294,4 @@
 - [x] AGENTS.md·문서 정리: 세부는 docs/DOCS_GUIDE.md로, 끝난 작업 목록은 HISTORY.md로, DEVELOPMENT 9절 중복 정리 (2026-12-16-docs-tidy.txt)
 - [x] 의존성 점검: 모두 그대로 두기로(사용자 결정), FAQ에 결과 기록 (2026-12-16-dependency-check.txt)
 - [x] 마이페이지를 내 글 화면과 같은 틀로(사이드바, 공통 탭 fragments/my, 넓은 화면 2단) (2026-12-16-mypage-layout.txt)
+- [x] SNS 본인 확인·연동하기 버튼이 CSP form-action에 막히던 버그: 같은 사이트 화면을 거쳐 링크로 이동(SocialStart, follow-link.js) (2026-12-16-sns-button-csp.txt)

@@ -4,6 +4,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.social.SocialSession;
 import com.javaboard.security.social.SocialProviders;
+import com.javaboard.security.social.SocialStart;
 import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.controller.site.SitePage;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +41,7 @@ public class AppSocialStartController {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "앱에서 다시 시작해 주세요.");
         }
         handoff.start(request, challenge);
-        return "redirect:/oauth2/authorization/" + provider;
+        return "redirect:" + SocialStart.path(provider);
     }
 
     /**
@@ -54,6 +55,6 @@ public class AppSocialStartController {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "사용할 수 없는 SNS입니다."));
         SocialSession.requestLink(request, codes.takeLink(ticket, enabled.id()), enabled.id());
         handoff.startLink(request);
-        return "redirect:/oauth2/authorization/" + enabled.id();
+        return "redirect:" + SocialStart.path(enabled.id());
     }
 }
