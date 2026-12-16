@@ -1,0 +1,26 @@
+위의 메이페이지, 쪽지, 로그아웃은 밑의 login box의 버튼과 중복됨. 모두 삭제해줘
+로그인 박스가 안보이는 화면에서는 로그인 박스가 보이는 화면으로 가면 되니, 굳이 위에 둘 이유는 없어
+그리고 검색창과 검색버튼을 가장 오른쪽으로 이동해줘. 우측 줄맞춤
+
+사용자 결정:
+- 머리글의 계정 링크(마이페이지·쪽지·로그아웃)는 사이드바 로그인 박스와 겹치므로 모두 지움. 사이드바가 없는 화면은 사이드바가 있는 화면으로 가면 됨.
+- 검색창과 검색 버튼은 머리글 오른쪽 끝에 맞춤.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- fragments/header.html: 데스크톱 계정 링크, 휴대폰 햄버거 버튼·접힌 메뉴, account 조각을 지우고 로고와 사이트 검색만 남김. 검색 폼에 ml-auto(오른쪽 끝).
+- site-ui/header.js(햄버거 여닫기)를 지우고 fragments/head.html에서 뺌.
+- 테스트: HomePageWebTest(머리글에 계정 링크 없음), MemberScreensBrowserTest(햄버거 대신 머리글 링크 없음·휴대폰에서 프로필 카드가 화면 안).
+- 문서: FEATURES 사이드바 절, COMMON_CODE 조각 목록, DEVELOPMENT(header.js 줄 지우기 안내, 파일 구조 설명). site.css 다시 만듦.
+
+변경 파일
+- src/main/resources/templates/fragments/header.html·head.html, static/site-ui/header.js(삭제), static/site-ui/site.css
+- src/test/java/com/javaboard/controller/site/HomePageWebTest.java, browser/MemberScreensBrowserTest.java
+- DEVELOPMENT.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/prompts/HISTORY.md
+
+테스트
+- HomePageWebTest, 브라우저 MemberScreensBrowserTest·HomeScreensBrowserTest 통과(Chromium 경로 임시 지정 후 되돌림), 앞서 TemplateContentSecurityPolicyTest·TemplateLanguageTest·PageQueriesTest 통과. 데스크톱·휴대폰 사진 확인.
+
+남은 일
+- 없음.

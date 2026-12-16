@@ -1,38 +1,18 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The site's global navigation bar (layouts/default.html, layouts/narrow.html): the logo, which leads home, the
-       site search box and the account links once signed in. On small screens those fold behind a hamburger button (site-ui/header.js);
-       visitors have neither. siteMember is null when nobody is signed in (SiteLayoutAdvice). */-->
+<!--/* The site's global navigation bar (layouts/default.html, layouts/narrow.html): the logo, which leads home, and the
+       site search box. The account links (member page or admin portal, messages, notifications, sign out) are only on
+       the sidebar card (fragments/sidebar, first on phones), not repeated here. */-->
 <header th:fragment="header" id="site-header" class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <a th:href="@{/}" class="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white">J</span>
             <span class="hidden sm:inline">javaboard</span>
         </a>
-        <form th:replace="~{fragments/site-search :: form('header-search-query', '', 'flex min-w-0 max-w-sm flex-1 gap-1.5')}"></form>
-        <nav th:if="${siteMember != null}" aria-label="계정 메뉴" class="hidden items-center md:flex">
-            <div th:replace="~{fragments/header :: account('flex items-center gap-2', 'rounded-md px-3 py-2 text-sm font-medium')}"></div>
-        </nav>
-        <button th:if="${siteMember != null}" type="button" id="menu-toggle" aria-controls="mobile-menu" aria-expanded="false" aria-label="메뉴 열기"
-                class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden">
-            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
-        </button>
+        <form th:replace="~{fragments/site-search :: form('header-search-query', '', 'ml-auto flex min-w-0 max-w-sm flex-1 gap-1.5')}"></form>
     </div>
-    <nav th:if="${siteMember != null}" id="mobile-menu" aria-label="계정 메뉴" class="border-t border-slate-200 px-4 py-2 md:hidden" hidden>
-        <div th:replace="~{fragments/header :: account('flex flex-col gap-1', 'block rounded-md px-3 py-3 text-base font-medium')}"></div>
-    </nav>
 </header>
 
-<!--/* Account links once signed in: the member page (the admin portal for administrators), messages (members) and sign out. Visitors get
-       nothing here: sign-in and sign-up are on the sidebar login card (first on phones) and linked from the form pages. */-->
-<div th:fragment="account(boxClass, linkClass)" th:if="${siteMember != null}" th:class="${boxClass}">
-    <a th:if="${siteMember.admin}" th:href="@{/admin/dashboard}" th:class="${linkClass} + ' text-slate-700 hover:bg-slate-100'">관리자 포털</a>
-    <a th:unless="${siteMember.admin}" th:href="@{/my/profile}" th:class="${linkClass} + ' text-slate-700 hover:bg-slate-100'">마이페이지</a>
-    <a th:replace="~{fragments/message :: link(${linkClass})}"></a>
-    <form th:action="@{/logout}" method="post">
-        <button type="submit" th:class="${linkClass} + ' w-full text-left text-slate-700 hover:bg-slate-100'">로그아웃</button>
-    </form>
-</div>
 </body>
 </html>

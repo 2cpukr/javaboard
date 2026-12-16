@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--/* The head element of every site page (layouts/default.html, layouts/narrow.html): the page's title, the site stylesheet,
-       the header script, the shared site script (confirm forms, the message window), keeping an unsent post
+       the shared site script (confirm forms, the message window), keeping an unsent post
        (before the page's own assets, so the web editor starts from a restored post), the page's own assets and last the
        custom folder's custom.css and custom.js (fragments/custom.html). */-->
 <head th:fragment="head(title, assets)">
@@ -12,7 +12,6 @@
     <!-- Tailwind CSS for the public and member pages, built from src/main/tailwind/site.css
          (scripts/build-admin-css.sh); open to everyone, unlike the admin stylesheet. -->
     <link rel="stylesheet" th:href="@{/site-ui/site.css}">
-    <script defer th:src="@{/site-ui/header.js}"></script>
     <script defer th:src="@{/site-ui/common.js}"></script>
     <script defer th:src="@{/site-ui/slots.js}"></script>
     <script defer th:src="@{/site-ui/post-keep.js}"></script>
