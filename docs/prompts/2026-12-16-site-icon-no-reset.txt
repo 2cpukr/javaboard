@@ -1,0 +1,24 @@
+관리자 사이트 설정 관리에서 기본아이콘으로 메뉴와 기능은 없애줘. 그냥 새로운 아이콘 올렸으면 된거지, javaboard의 기본 아이콘으로 되돌리는 기능이 있을 필요는 없어
+
+사용자 결정:
+- 사이트 아이콘 카드의 "기본 아이콘으로" 버튼과 기능을 없앰. 아이콘은 새로 올리면 바뀜.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- admin/site-settings.html: "기본 아이콘으로" 버튼(#site-icon-remove) 삭제. 아직 올리지 않았을 때 "기본 아이콘" 표시와 안내는 그대로.
+- site-icon.js: 되돌리기 처리 삭제.
+- SiteIconApiController: DELETE /api/admin/settings/site-icon 삭제. SiteIconService.remove 삭제.
+- 테스트: SiteIconAdminTest는 설정 site.icon을 빈 값으로 저장해 초기화(설정 표의 직접 입력은 그대로), DELETE가 없는지·버튼이 없는지 확인.
+- docs/FEATURES 사이트 아이콘 줄.
+
+변경 파일
+- src/main: templates/admin/site-settings.html, static/admin/settings-ui/site-icon.js, controller/admin/settings/SiteIconApiController, service/settings/siteicon/SiteIconService
+- src/test: controller/admin/SiteIconAdminTest
+- docs/FEATURES.md, docs/prompts/HISTORY.md
+
+테스트
+- SiteIconAdminTest, SiteSettingAdminControllerTest, AdminMenuPermissionTest, TemplateContentSecurityPolicyTest 통과.
+
+남은 일
+- 없음. 매뉴얼에는 이 버튼 설명이 없어 고칠 것 없음.

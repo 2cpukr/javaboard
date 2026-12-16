@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 사이트 설정 > 사이트 아이콘: the administrator uploads the site icon (redrawn as a 192px PNG), every page links it
- * instead of the bundled one, and "기본 아이콘으로" goes back. Usernames start with "siteicon-".
+ * instead of the bundled one; there is no "back to the bundled icon" (the tests reset the setting). Usernames start with "siteicon-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SiteIconAdminTest extends WebIntegrationTest {
@@ -50,7 +50,8 @@ class SiteIconAdminTest extends WebIntegrationTest {
 
     @AfterEach
     void bundledIcon() throws Exception {
-        sendJson("DELETE", API, ADMIN, PASSWORD, "");
+        sendJson("PUT", "/api/admin/settings", ADMIN, PASSWORD,
+                "{\"settingKey\":\"site.icon\",\"settingValue\":\"\",\"valueType\":\"STRING\"}");
     }
 
     private static byte[] picture(int width, int height) throws Exception {
@@ -84,9 +85,9 @@ class SiteIconAdminTest extends WebIntegrationTest {
         assertThat(secondUrl).isNotEqualTo(url);
         assertThat(send(request(url)).statusCode()).isEqualTo(404);
 
-        assertThat(sendJson("DELETE", API, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
-        assertThat(send(request(secondUrl)).statusCode()).isEqualTo(404);
-        assertThat(get(browser(), "/").body()).contains("/site-ui/icons/favicon-32");
+        // No way back to the bundled icon from the card.
+        assertThat(sendJson("DELETE", API, ADMIN, PASSWORD, "").statusCode()).isIn(404, 405);
+        assertThat(send(request(secondUrl)).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -106,6 +107,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
     @Test
     void theSettingsPageShowsTheIconCard() throws Exception {
         var page = send(request("/admin/settings", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
-        assertThat(page).contains("id=\"site-icon\"", "사이트 아이콘 (파비콘)", "id=\"site-icon-file\"", "기본 아이콘");
+        assertThat(page).contains("id=\"site-icon\"", "사이트 아이콘 (파비콘)", "id=\"site-icon-file\"", "기본 아이콘")
+                .doesNotContain("site-icon-remove", "기본 아이콘으로");
     }
 }
