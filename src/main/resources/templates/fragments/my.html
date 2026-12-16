@@ -10,5 +10,19 @@
        class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
        th:classappend="${current == tab[0]} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">내 글</a>
 </nav>
+<!--/* One row of the sign-in history (SignInHistory.Entry): time and result, then how, from where and which browser.
+       Shared by the member page's latest ten and the full list (my/sign-ins.html). */-->
+<li th:fragment="signIn(entry)" class="sign-in py-2">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span class="text-slate-900" th:text="${entry.time()}">2026-12-15 17:00</span>
+        <span th:class="${entry.success()} ? 'sign-in-result text-emerald-700' : 'sign-in-result font-medium text-rose-700'"
+              th:text="${entry.result()}">성공</span>
+    </div>
+    <div class="mt-0.5 break-all text-xs text-slate-500">
+        <span th:text="${entry.method()}">아이디·비밀번호</span> ·
+        <span th:text="${entry.ipAddress()}">127.0.0.1</span> ·
+        <span th:text="${entry.browser()}">Chrome · Windows</span>
+    </div>
+</li>
 </body>
 </html>

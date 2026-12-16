@@ -9,6 +9,9 @@ import com.javaboard.service.member.SocialLinkConfirmService;
 import com.javaboard.service.member.reauth.PasswordReauth;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,13 +23,16 @@ import java.util.Map;
 /**
  * 최근 로그인 기록 on the member's page: their latest sign-ins and the failed attempts made on their account (a wrong
  * password or OTP code, a locked account), from the security log. One indexed query for the last {@link #DAYS} days,
- * at most {@link #ROWS} rows, reading only the shown columns.
+ * at most {@link #ROWS} rows, reading only the shown columns. The full list ({@code /my/sign-ins}, app
+ * {@code GET /api/v1/me/sign-ins}) shows all of those days, {@link #PAGE_SIZE} a page; it counts only when the page is
+ * not the first or is full.
  */
 @Service
 public class SignInHistory {
 
     static final int ROWS = 10;
     static final int DAYS = 90;
+    public static final int PAGE_SIZE = 20;
 
     private static final List<String> ACTIONS = List.of(AuditAction.LOGIN_SUCCESS.name(),
             AuditAction.ADMIN_LOGIN_SUCCESS.name(), AuditAction.SOCIAL_LOGIN_SUCCESS.name(),
@@ -63,6 +69,17 @@ public class SignInHistory {
     public List<Entry> recent(Long userId) {
         var since = Instant.now().minus(Duration.ofDays(DAYS));
         return logs.findSignIns(userId, since, ACTIONS, Limit.of(ROWS)).stream().map(this::entry).toList();
+    }
+
+    /** One page (from 1) of the last {@link #DAYS} days, newest first. */
+    @Transactional(readOnly = true)
+    public Page<Entry> page(Long userId, int page) {
+        var since = Instant.now().minus(Duration.ofDays(DAYS));
+        var request = PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE);
+        var rows = logs.findSignInPage(userId, since, ACTIONS, request).stream().map(this::entry).toList();
+        long total = request.getPageNumber() == 0 && rows.size() < PAGE_SIZE ? rows.size()
+                : logs.countSignIns(userId, since, ACTIONS);
+        return new PageImpl<>(rows, request, total);
     }
 
     private Entry entry(SignInRecord row) {

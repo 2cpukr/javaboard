@@ -1,0 +1,25 @@
+개인회원 my 페이지에서 최근 90일 로그인 기록을 10개 보여주는데, 로그인을 90개 이상 했다면 어떻게 할까? 90일 이력을 다 보여줄까? 그냥 지금이 충분할까?
+ㅇㅇ. 전체보기를 하나 더 만들어줘. 웹이랑 앱 모두
+
+사용자 결정:
+- 마이페이지의 최근 10개는 그대로 두고 "전체 보기"를 더해 90일 전체를 보여 줌. 웹과 앱 모두.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 마이페이지 "최근 로그인 기록" 아래 "전체 보기"(#sign-ins-all, 기록이 있을 때).
+- 웹 /my/sign-ins?page=(MySignInsController, my/sign-ins.html): 90일 전체, 새것부터 20개씩, 건수와 쪽 번호(fragments/board :: pagination 재사용), 내 활동 탭.
+- SignInHistory.page: 기존 칸만 읽는 쿼리(SignInRecord, idx_security_audit_logs_user, 90일 조건)에 쪽 나눔. 첫 쪽이 20개 미만이면 count 쿼리 생략.
+- 로그인 기록 한 줄을 fragments/my :: signIn(entry)로 묶어 마이페이지와 전체 보기가 함께 씀(복사 대신 공통 조각).
+- 앱 GET /api/v1/me/sign-ins?page=(AppActivityController, AppSignInPage): {rows:[{time, success, method, result, ipAddress, browser}], total, page, totalPages}. 새 경로만 더함.
+
+변경 파일
+- src/main: controller/member/MySignInsController(새), controller/app/AppActivityController, dto/app/AppSignInPage(새), service/member/signin/SignInHistory, repository/audit/SecurityAuditLogRepository, templates/my/sign-ins.html(새)·my/home.html·fragments/my.html, static/site-ui/site.css
+- src/test: controller/member/SignInHistoryWebTest, browser/MemberScreensBrowserTest
+- README.md, docs/FEATURES.md, docs/COMMON_CODE.md, docs/prompts/HISTORY.md
+
+테스트
+- SignInHistoryWebTest(25개+91일 전 1개: 웹 1쪽 20·2쪽 5, 앱 2쪽 6개, 비회원 401·로그인 화면), MemberSelfServiceWebTest, AppApiTest, PageQueriesTest, ListColumnsTest, HomePageWebTest, McpMemberTest, CSP·언어 규칙, 브라우저 MemberScreensBrowserTest(전체 보기 화면 사진) 통과.
+
+남은 일
+- 앱 화면은 앱 스레드에서.

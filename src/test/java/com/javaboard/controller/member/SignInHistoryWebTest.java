@@ -59,6 +59,50 @@ class SignInHistoryWebTest extends WebIntegrationTest {
     }
 
     @Test
+    void theFullListShowsEveryRecordOfNinetyDaysAPageAtATimeOnTheWebAndInTheApp() throws Exception {
+        Long id = registered("history-many");
+        var client = browser();
+        loginMember(client, "history-many", PASSWORD);
+        jdbcTemplate.update("DELETE FROM security_audit_logs WHERE user_id = ?", id);
+        var now = java.time.Instant.now();
+        for (int i = 0; i < 25; i++) {
+            addSignIn(id, now.minus(java.time.Duration.ofHours(i + 1)), "10.0.0." + i);
+        }
+        // Older than 90 days: not listed.
+        addSignIn(id, now.minus(java.time.Duration.ofDays(91)), "10.9.9.9");
+
+        var home = get(client, "/my/profile").body();
+        var box = home.substring(home.indexOf("id=\"sign-in-history\""));
+        assertThat(box.split("class=\"sign-in ")).hasSize(11);
+        assertThat(box).contains("id=\"sign-ins-all\"", "href=\"/my/sign-ins\"");
+
+        var first = get(client, "/my/sign-ins").body();
+        assertThat(first).contains("로그인 기록", "id=\"sign-in-total\">25<", "10.0.0.0", "10.0.0.19", "href=\"/my/sign-ins?page=2\"")
+                .doesNotContain("10.0.0.20", "10.9.9.9");
+        assertThat(first.split("class=\"sign-in ")).hasSize(21);
+        var second = get(client, "/my/sign-ins?page=2").body();
+        assertThat(second).contains("10.0.0.20", "10.0.0.24").doesNotContain("10.0.0.19<", "10.9.9.9");
+        assertThat(second.split("class=\"sign-in ")).hasSize(6);
+
+        String token = appToken("history-many", PASSWORD);
+        var app = send(request("/api/v1/me/sign-ins?page=2").header("Authorization", "Bearer " + token));
+        assertThat(app.statusCode()).as(app.body()).isEqualTo(200);
+        assertThat((Integer) com.jayway.jsonpath.JsonPath.read(app.body(), "$.total")).isEqualTo(26);
+        assertThat((Integer) com.jayway.jsonpath.JsonPath.read(app.body(), "$.page")).isEqualTo(2);
+        assertThat((Integer) com.jayway.jsonpath.JsonPath.read(app.body(), "$.totalPages")).isEqualTo(2);
+        assertThat((java.util.List<?>) com.jayway.jsonpath.JsonPath.read(app.body(), "$.rows")).hasSize(6);
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(app.body(), "$.rows[0].result")).isEqualTo("성공");
+        assertThat(send(request("/api/v1/me/sign-ins")).statusCode()).as("signed-in members only").isEqualTo(401);
+        assertThat(location(get(browser(), "/my/sign-ins"))).endsWith("/login");
+    }
+
+    private void addSignIn(Long userId, java.time.Instant at, String ip) {
+        jdbcTemplate.update("INSERT INTO security_audit_logs (user_id, action, path, success, ip_address, user_agent, detail, "
+                + "created_at) VALUES (?, 'LOGIN_SUCCESS', '/login', TRUE, ?, 'Mozilla/5.0 Chrome/140', NULL, ?)",
+                userId, ip, java.sql.Timestamp.from(at));
+    }
+
+    @Test
     void aMemberWithoutRecordsSeesAnEmptyHistory() throws Exception {
         Long id = registered("history-empty");
         var client = browser();
