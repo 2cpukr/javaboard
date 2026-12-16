@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title>마이페이지 | Javaboard</title>
     <th:block th:fragment="assets">
@@ -8,29 +8,25 @@
     </th:block>
 </head>
 <body>
-<!--/* 마이페이지 (MyPageController.home): the account at a glance. Changing it (회원 정보 수정) and withdrawing
+<!--/* 마이페이지 (MyPageController.home): the account at a glance, in the site layout with the same tabs as 내 글·내 댓글·스크랩
+       (fragments/my :: tabs); the cards sit side by side on a wide screen. Changing it (회원 정보 수정) and withdrawing
        (회원 탈퇴) are pages of their own behind buttons, and each asks the member to confirm who they are first. */-->
-<main id="content" class="mx-auto w-full max-w-md space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-    <div class="flex items-center justify-between gap-3">
-        <div class="min-w-0">
-            <h1 class="text-2xl font-bold text-slate-900">마이페이지</h1>
-            <p class="break-all text-sm text-slate-500">
-                <span th:text="${profile.username}">member01</span> · 가입 <span th:text="${profile.joinedAt}">2026-01-01 00:00:00</span>
-            </p>
-        </div>
-        <div class="flex shrink-0 gap-2">
-            <a th:replace="~{fragments/point :: link('rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm')}"></a>
-            <a th:replace="~{fragments/notification :: link('rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium')}"></a>
-        </div>
-    </div>
-    <nav class="grid grid-cols-3 gap-2" aria-label="내 활동">
-        <a id="my-articles-link" th:href="@{/my/articles}"
-           class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">내 글</a>
-        <a id="my-comments-link" th:href="@{/my/comments}"
-           class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">내 댓글</a>
-        <a id="my-scraps-link" th:href="@{/my/scraps}"
-           class="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">스크랩</a>
-    </nav>
+<main id="content" class="space-y-4">
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+            <div class="min-w-0">
+                <h1 class="text-xl font-bold text-slate-900">마이페이지</h1>
+                <p class="break-all text-sm text-slate-500">
+                    <span th:text="${profile.username}">member01</span> · 가입 <span th:text="${profile.joinedAt}">2026-01-01 00:00:00</span>
+                </p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <a th:replace="~{fragments/point :: link('rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm')}"></a>
+                    <a th:replace="~{fragments/notification :: link('rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium')}"></a>
+                </div>
+            </div>
+            <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
+        </header>
+    </section>
 
     <p th:if="${param.verificationSent != null}" id="verification-sent" role="status"
        class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">인증 메일을 보냈습니다.</p>
@@ -46,6 +42,7 @@
         <button type="submit" class="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100">인증 메일 다시 보내기</button>
     </form>
 
+    <div class="grid items-start gap-4 lg:grid-cols-2">
     <section id="account-summary" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="text-lg font-semibold text-slate-900">회원 정보</h2>
         <dl class="mt-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
@@ -63,7 +60,7 @@
             <dd class="text-slate-900" th:text="${profile.hasPassword} ? '아이디·비밀번호' : 'SNS'">아이디·비밀번호</dd>
         </dl>
         <a id="edit-profile-link" th:href="@{/my/profile/edit}"
-           class="mt-6 block w-full rounded-lg bg-indigo-600 px-4 py-3 text-center text-base font-semibold text-white hover:bg-indigo-500">회원 정보 수정</a>
+           class="mt-6 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">회원 정보 수정</a>
         <p class="mt-2 text-xs text-slate-500">들어가기 전에 본인 확인을 한 번 더 합니다.</p>
     </section>
 
@@ -86,6 +83,8 @@
             </li>
         </ul>
     </section>
+
+    </div>
 
     <section th:if="${ai != null}" id="ai" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <h2 class="text-lg font-semibold text-slate-900">AI 앱(MCP)</h2>

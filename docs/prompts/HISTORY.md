@@ -293,3 +293,4 @@
 - [x] MCP 문서 보강: DEVELOPMENT(공유 조각 copy-text.js), INSTALL 파티션·서버 여러 대, README (2026-12-15-mcp-docs.txt)
 - [x] AGENTS.md·문서 정리: 세부는 docs/DOCS_GUIDE.md로, 끝난 작업 목록은 HISTORY.md로, DEVELOPMENT 9절 중복 정리 (2026-12-16-docs-tidy.txt)
 - [x] 의존성 점검: 모두 그대로 두기로(사용자 결정), FAQ에 결과 기록 (2026-12-16-dependency-check.txt)
+- [x] 마이페이지를 내 글 화면과 같은 틀로(사이드바, 공통 탭 fragments/my, 넓은 화면 2단) (2026-12-16-mypage-layout.txt)
