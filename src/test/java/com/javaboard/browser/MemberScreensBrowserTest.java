@@ -100,6 +100,13 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
         expectFitsTheScreen(screen + "-profile");
+        // The latest ten sign-ins link to the full list of 90 days.
+        page.locator("#sign-ins-all").click();
+        page.waitForURL("**/my/sign-ins");
+        assertThat(page.locator("#sign-in-list .sign-in").first()).isVisible();
+        expectFitsTheScreen(screen + "-sign-ins");
+        page.goBack();
+        page.waitForURL("**/my/profile");
         // The member page only summarises the account; editing and withdrawing open from its buttons.
         assertThat(page.locator("#account-summary")).containsText(username + "-nick");
         assertThat(page.locator("#nickname")).hasCount(0);

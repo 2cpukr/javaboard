@@ -2,9 +2,11 @@ package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppActivityPage;
 import com.javaboard.dto.app.AppPointPage;
+import com.javaboard.dto.app.AppSignInPage;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.MyBoardActivityService;
+import com.javaboard.service.member.signin.SignInHistory;
 import com.javaboard.service.point.PointQueryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -22,21 +24,32 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The member's own activity in the app, as the web's member pages: points (/my/points), posts, comments and scraps
- * (/my/articles, /my/comments, /my/scraps) on the boards the member may read now.
+ * (/my/articles, /my/comments, /my/scraps) on the boards the member may read now, and the sign-in history (/my/sign-ins).
  */
 @RestController
 @RequestMapping(value = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
-@Tag(name = "App - My activity", description = "회원 앱: 포인트, 내 글·댓글, 스크랩")
+@Tag(name = "App - My activity", description = "회원 앱: 포인트, 내 글·댓글, 스크랩, 로그인 기록")
 public class AppActivityController {
 
     private final PointQueryService points;
     private final MyBoardActivityService activity;
     private final ArticleScrapService scraps;
+    private final SignInHistory signIns;
 
-    public AppActivityController(PointQueryService points, MyBoardActivityService activity, ArticleScrapService scraps) {
+    public AppActivityController(PointQueryService points, MyBoardActivityService activity, ArticleScrapService scraps,
+                                 SignInHistory signIns) {
         this.points = points;
         this.activity = activity;
         this.scraps = scraps;
+        this.signIns = signIns;
+    }
+
+    @GetMapping("/sign-ins")
+    @Operation(summary = "내 로그인 기록", description = "최근 90일의 로그인 성공과 내 계정으로 실패한 시도, 새것부터 한 쪽 "
+            + SignInHistory.PAGE_SIZE + "개(웹 /my/sign-ins와 같음)")
+    public AppSignInPage signIns(@RequestParam(defaultValue = "1") int page,
+                                 @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        return AppSignInPage.of(signIns.page(principal.getUserId(), page));
     }
 
     @GetMapping("/points")
