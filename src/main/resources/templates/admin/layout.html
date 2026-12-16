@@ -14,6 +14,7 @@
     <script defer th:src="@{/admin/common-ui/api.js}"></script>
     <script defer th:src="@{/admin/common-ui/dialogs.js}"></script>
     <script defer th:src="@{/admin/common-ui/nav.js}"></script>
+    <script defer th:if="${@passwordReveal.enabled()}" th:src="@{/site-ui/password-reveal.js}"></script>
     <script defer th:if="${adminReadOnly}" th:src="@{/admin/common-ui/read-only.js}"></script>
     <th:block th:replace="${assets}"></th:block>
 </head>
