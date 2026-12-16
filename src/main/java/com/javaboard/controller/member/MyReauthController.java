@@ -8,11 +8,13 @@ import com.javaboard.security.ReauthTarget;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialSession;
+import com.javaboard.security.social.SocialStart;
 import com.javaboard.service.member.reauth.PasswordReauth;
 import com.javaboard.service.member.reauth.ReauthService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,7 +58,7 @@ public class MyReauthController {
 
     @PostMapping("/sns/{provider}")
     public String sns(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable String provider,
-                      @RequestParam(required = false) String target, HttpServletRequest request) {
+                      @RequestParam(required = false) String target, HttpServletRequest request, Model model) {
         var page = ReauthTarget.of(target);
         if (!reauth.options(principal.getUserId()).providers().contains(provider)) {
             return "redirect:" + page.path() + "?reauthError=unavailable#reauth";
@@ -64,7 +66,7 @@ public class MyReauthController {
         // The SNS sign-in leaves the site; SocialLoginHandler sends the member back to this page.
         ReauthSession.rememberTarget(request, page);
         SocialSession.requestReauth(request, principal.getUserId(), provider);
-        return "redirect:/oauth2/authorization/" + provider;
+        return SocialStart.page(model, provider);
     }
 
     @PostMapping("/email")

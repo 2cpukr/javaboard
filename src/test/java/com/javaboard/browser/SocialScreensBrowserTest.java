@@ -5,6 +5,7 @@ import com.javaboard.support.BrowserTestSupport;
 import com.javaboard.support.FakeSocialServer;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -89,5 +90,23 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#my-scraps-link").boundingBox().y).isCloseTo(firstTop, within(1.0));
         expectNoSidewaysScroll(page.url());
         screenshot("my-home-social-mobile");
+
+        // Editing the account asks a member without a password to sign in with Naver again; the button passes
+        // through a page of the site, because a form may not redirect to another site (CSP form-action).
+        page.locator("#edit-profile-link").click();
+        page.waitForURL("**/my/profile/edit");
+        PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-browser-1", "naver.browser@example.com", "브라우저회원"));
+        page.locator("#reauth-naver").click();
+        assertThat(page.locator("#username-section")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
+        assertThat(page.locator("#social-naver")).containsText("naver.browser@example.com");
+        assertThat(page.locator("#social-naver button.social-unlink")).isVisible();
+        assertThat(page.locator("#social-kakao button.social-link")).isVisible();
+        expectNoSidewaysScroll(page.url());
+        screenshot("my-social-mobile");
+
+        // Linking another SNS account goes the same way and comes back with it listed.
+        PROVIDERS.nextUser("kakao", new FakeSocialServer.User("4004", "kakao.browser@example.com", "브라우저회원"));
+        page.locator("#social-kakao button.social-link").click();
+        assertThat(page.locator("#social-kakao button.social-unlink")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
     }
 }

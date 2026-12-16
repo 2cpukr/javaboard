@@ -7,15 +7,17 @@ import com.javaboard.security.ReauthRequired;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProviders;
 import com.javaboard.security.social.SocialSession;
+import com.javaboard.security.social.SocialStart;
 import com.javaboard.service.member.MemberSocialService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * Linking and unlinking SNS accounts from the member's page. Linking sends the member to the provider; the answer
+ * Linking and unlinking SNS accounts from the member's page. Linking sends the member to the provider through a page of this site ({@link SocialStart}); the answer
  * comes back to {@link SocialLoginHandler}, which links it and returns to the member's page. Results show there as
  * {@code ?linked}, {@code ?unlinked} or {@code ?socialError=<code>}.
  */
@@ -34,13 +36,13 @@ public class MySocialController {
 
     @PostMapping("/{provider}/link")
     public String link(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable String provider,
-                       HttpServletRequest request) {
+                       HttpServletRequest request, Model model) {
         var enabled = providers.enabled().stream().filter(candidate -> candidate.id().equals(provider)).findFirst();
         if (enabled.isEmpty()) {
             return "redirect:" + SocialLoginHandler.MY_PAGE + "?socialError=unavailable";
         }
         SocialSession.requestLink(request, principal.getUserId(), enabled.get().id());
-        return "redirect:/oauth2/authorization/" + enabled.get().id();
+        return SocialStart.page(model, enabled.get().id());
     }
 
     @PostMapping("/{provider}/unlink")
