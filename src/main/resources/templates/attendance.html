@@ -14,15 +14,14 @@
     <p th:if="${param.deleted != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">덕담을 지웠습니다. 받은 포인트는 회수했습니다.</p>
 
 
-    <!--/* Attending on top, then a small calendar with the rules beside the week's hall of fame, then the day's list. */-->
-    <th:block th:replace="~{attendance :: todayCard}"></th:block>
-    <div class="grid gap-4 md:grid-cols-2">
-        <div class="space-y-4">
-            <th:block th:replace="~{attendance :: calendarCard}"></th:block>
-            <th:block th:replace="~{attendance :: rulesCard}"></th:block>
-        </div>
+    <!--/* Three boxes side by side (a small calendar, the rules, the week's hall of fame), attending below them, then the
+           day's list. */-->
+    <div class="grid gap-4 md:grid-cols-3">
+        <th:block th:replace="~{attendance :: calendarCard}"></th:block>
+        <th:block th:replace="~{attendance :: rulesCard}"></th:block>
         <th:block th:replace="~{attendance :: rankingCard}"></th:block>
     </div>
+    <th:block th:replace="~{attendance :: todayCard}"></th:block>
 
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-greetings">
         <h2 id="attendance-greetings" class="border-b border-slate-200 px-4 py-3 text-lg font-bold text-slate-900 sm:px-5" th:text="|${attendance.listDay()} 출석 (출석 순서)|">12월 18일 출석</h2>
@@ -64,7 +63,7 @@
                 <a th:if="${attendance.calendar().next() != null}" th:href="@{/attendance(month=${attendance.calendar().next()})}" class="calendar-next inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="다음 달">›</a>
                 <span th:if="${attendance.calendar().next() == null}" class="h-10 min-w-10" aria-hidden="true"></span>
             </header>
-            <table class="attendance-calendar mt-3 w-full table-fixed text-center text-sm">
+            <table class="attendance-calendar mt-3 w-full table-fixed text-center text-xs">
                 <thead class="text-xs font-medium text-slate-500">
                 <tr><th scope="col" class="py-1 text-rose-600">일</th><th scope="col" class="py-1">월</th><th scope="col" class="py-1">화</th><th scope="col" class="py-1">수</th><th scope="col" class="py-1">목</th><th scope="col" class="py-1">금</th><th scope="col" class="py-1 text-blue-600">토</th></tr>
                 </thead>
