@@ -46,7 +46,10 @@ public class ArticleNoticeAdminService {
         return new BoardNoticePage(BoardSummary.of(board), query.list(board, page, search, null, true));
     }
 
-    /** Marks a first post as a notice ({@code true}) or no longer; recorded as {@code BOARD_NOTICE_UPDATE}. */
+    /**
+     * Marks a first post as a notice ({@code true}) or no longer; recorded as {@code BOARD_NOTICE_UPDATE}. Not an edit,
+     * so the post's change time stays.
+     */
     @Transactional
     public boolean mark(Long boardId, Long articleId, boolean notice) {
         var board = find(boardId);
@@ -54,11 +57,11 @@ public class ArticleNoticeAdminService {
         if (!article.isFirstPost()) {
             throw new BusinessException(HttpStatus.CONFLICT, "답글은 공지로 정할 수 없습니다.");
         }
-        article.markNotice(notice);
+        articles.markNotice(articleId, notice);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
         auditRecorder.recordAdminAction(AuditAction.BOARD_NOTICE_UPDATE, String.valueOf(articleId),
                 "board=" + board.getCode() + ", notice=" + notice);
-        return article.isNotice();
+        return notice;
     }
 
     /**

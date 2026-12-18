@@ -14,7 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Optional;
 
@@ -33,11 +33,13 @@ public class ArticleViewQuery {
     private final SkinFields skinFields;
     private final ArticleViews views;
     private final MemberBioService bios;
+    private final EditedMark editedMark;
 
     public ArticleViewQuery(ArticleQueryService posts, ArticleSummaryRepository articles, ArticleBodyRenderer bodyRenderer,
                             MemberDisplayNames names, DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
-                            MemberBioService bios) {
+                            MemberBioService bios, EditedMark editedMark) {
         this.bios = bios;
+        this.editedMark = editedMark;
         this.posts = posts;
         this.articles = articles;
         this.bodyRenderer = bodyRenderer;
@@ -62,7 +64,7 @@ public class ArticleViewQuery {
                 : Optional.<ArticleSummary>empty();
         var next = neighbours ? articles.findAfter(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
                 : Optional.<ArticleSummary>empty();
-        var edited = Duration.between(article.getCreatedAt(), article.getUpdatedAt()).toSeconds() > 0;
+        var edited = editedMark.shows(article.getCreatedAt(), article.getUpdatedAt(), Instant.now());
         var author = ArticleQueryService.author(skinFields, board, article,
                 names.authors(Collections.singleton(article.getAuthorId())));
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),

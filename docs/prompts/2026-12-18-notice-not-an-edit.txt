@@ -1,0 +1,53 @@
+게시글의 수정도 같은 기준으로 수정됨이 붙어?
+(답: 게시글은 작성일 옆에 "수정 시각"이 나오고, 관리자의 비밀글 전환은 수정으로 치지 않지만 공지 지정·해제는 수정 시각이 바뀌어 "수정"이 붙음)
+공지지정을 수정으로 하는 것은 불합리해. 공지는 글의 수정이 아니므로 수정으로 치면 안되.
+
+사용자 결정:
+- 공지 지정·해제는 글 수정이 아니므로 수정 시각을 바꾸지 않음(비밀글 전환과 같게).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- ArticleRepository.markNotice: 공지 여부만 일괄 갱신(markSecret과 같은 방식, @PreUpdate를 거치지 않아 updated_at 그대로).
+- ArticleService.markNotice(사이트의 "공지로"/"공지 해제")와 ArticleNoticeAdminService.mark(관리자 게시판 관리 → 공지)가 엔티티 변경 대신 이것을 씀.
+- 글쓴이(게시판 관리자)가 수정 화면에서 공지 체크를 바꾸며 저장하는 것은 글 수정이므로 그대로 수정 시각이 바뀜.
+
+변경 파일
+- src/main/java/com/javaboard/repository/board/ArticleRepository.java
+- src/main/java/com/javaboard/service/board/ArticleService.java, ArticleNoticeAdminService.java
+- src/test/java/com/javaboard/controller/board/BoardArticleTest.java, AdminNoticeTest.java
+- docs/FEATURES.md("공지" 절), docs/prompts/HISTORY.md
+
+테스트
+- BoardArticleTest 13, AdminNoticeTest 1, SecretArticleTest 5 PASS (Java 25). 공지 지정 뒤 updated_at이 created_at 그대로인지, 글 화면에 "수정"이 없는지 확인.
+
+남은 일
+- 없음.
+
+(이어서)
+수정됨을 보여주는 것은 수정일로 부터 지정된 기간까지만 하고, 수정됨을 보여주는 기간은 관리자가 환경설정에서 설정할 수 있게 해줘
+한달 지나서 그 글을 보는 사람은 수정된 글을 보는게 아니라, 원본글을 보는거쟎아.
+
+사용자 결정:
+- "수정됨"(글은 수정 시각)은 수정한 뒤 관리자가 정한 기간 안에만 보임. 글·댓글, 웹·앱 모두. 기본 30일(사용자 예시 "한달"), 0이면 보이지 않음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 EditedMark(service/board): 사이트 설정 board.edited_mark_days(그룹 "게시판", 기본 30, 0~3650). 작성 뒤 1초 넘게 지나 바뀌었고 바뀐 지 그 기간 안이면 수정 표시. 설정은 CachedSetting으로 메모리에 두어 쿼리 없음.
+- ArticleViewQuery(글 화면·앱 글 보기)와 CommentQueryService(댓글, 웹·앱)가 EditedMark를 씀. 글의 기준이 "1초 이상"에서 댓글과 같은 "1초 넘게"로 맞춰짐.
+- ArticleViewQuery 생성자 의존성이 9개가 됨(규칙의 대략 8개를 하나 넘음, 82줄이라 나누지 않음).
+
+새로 분리한 공통 코드
+- EditedMark(COMMON_CODE 게시판 공개 화면 줄에 더함).
+
+변경 파일(추가)
+- src/main/java/com/javaboard/service/board/EditedMark.java, ArticleViewQuery.java, CommentQueryService.java
+- src/test/java/com/javaboard/service/board/EditedMarkTest.java, controller/board/BoardArticleTest.java, SecretArticleTest.java, controller/admin/SiteSettingAdminControllerTest.java
+- docs/FEATURES.md, docs/COMMON_CODE.md, manual/site.md, README.md
+
+테스트
+- EditedMarkTest 2, BoardArticleTest 13, SecretArticleTest 5, AdminNoticeTest 1, SiteSettingAdminControllerTest 22, AppApiTest 9, PageQueriesTest 4 PASS (Java 25).
+
+남은 일
+- 관리자 매뉴얼 사이트 설정 사진 다시 찍기(설정 한 줄 추가).

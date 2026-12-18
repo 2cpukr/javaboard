@@ -303,3 +303,4 @@
 - [x] FAQ: WSL에서 개발용 실행, 8080 포트 충돌, 클라우드 AI 변경을 PC로 받기(git pull), 클라우드·PC 작업 차이와 토큰 (2026-12-16-faq-local-dev.txt)
 - [x] 사이트 아이콘 "기본 아이콘으로" 버튼·API 삭제 (2026-12-16-site-icon-no-reset.txt)
 - [x] 글쓴이 본인이 자기 글을 볼 때 조회수에 세지 않음(웹·앱, 추가 쿼리 없음) (2026-12-18-author-views-not-counted.txt)
+- [x] 공지 지정·해제는 수정으로 치지 않음, "수정됨" 표시는 고친 뒤 관리자 설정 기간(board.edited_mark_days, 기본 30일)만 (2026-12-18-notice-not-an-edit.txt)

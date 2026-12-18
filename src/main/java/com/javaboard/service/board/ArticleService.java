@@ -166,13 +166,13 @@ public class ArticleService {
         articles.delete(article);
     }
 
-    /** A board manager marks a first post as a notice, or no longer. */
+    /** A board manager marks a first post as a notice, or no longer; not an edit, so the post's change time stays. */
     @Transactional
     public void markNotice(Board board, Long id, Long managerId, boolean notice, BoardPermissions permissions) {
         BoardAccess.require(permissions.manage(), "공지를 정할 권한이 없습니다.");
         var article = query.find(board, id);
         BoardAccess.require(article.isFirstPost(), "답글은 공지로 정할 수 없습니다.");
-        article.markNotice(notice);
+        articles.markNotice(id, notice);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_NOTICE, member(managerId), board.getId(), id,
                 "board=" + board.getCode() + ", notice=" + notice);
