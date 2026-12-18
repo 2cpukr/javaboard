@@ -88,7 +88,7 @@ class AttendanceRpsTest extends BoardWebTest {
         var first = member("rps-first");
         assertThat(page(first, "/attendance")).contains("attendance-rps-form", "attendance-rps-rules",
                 "이기면 5점, 비기면 3점, 지면 1점", "rps-hand", "오늘도 힘내서 출석합니다", "명예의 전당")
-                .doesNotContain("포인트 받는 방법");
+                .doesNotContain("attendance-rules ");
         assertThat(attend(first, null, "오늘도 힘내서 출석합니다")).contains(AttendanceRpsRules.HAND_REQUIRED);
         assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRpsRules.lengthText(5, 100));
         assertThat(attend(first, "ROCK", "오늘도 힘내서 출석합니다")).isEqualTo("/attendance?attended");
