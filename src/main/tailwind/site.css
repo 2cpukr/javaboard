@@ -7,6 +7,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
+   post) does not widen the page and shift the centered frame sideways. */
+html {
+    scrollbar-gutter: stable;
+}
+
 /* The hidden attribute always hides, even on elements with a display class (the ✉ unread badge at zero, buttons that
    scripts show): without this a class such as inline-flex would win over the browser's [hidden] rule. */
 [hidden]:where(:not([hidden="until-found"])) {

@@ -1,0 +1,13 @@
+2cpu 처음화면의 최근글의 글을 누르면, 게시글로 이동하는데, 그순간 화면의 폭이나 넓이가 달라져.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+살펴본 것
+- 첫 화면(index.html)과 글 화면(board/view.html)은 같은 틀(layouts/default.html, max-w-6xl 가운데 정렬)을 씀. 2cpu-custom의 머리글도 같은 max-w-6xl. 틀의 폭 차이는 없음.
+- 원인: 첫 화면은 길어서 세로 스크롤바가 생기고, 짧은 글은 스크롤바가 없어 화면이 스크롤바 폭(약 15px)만큼 넓어짐. 가운데 정렬된 틀이 옆으로 움직여 폭이 달라진 것처럼 보임. 모든 사이트에 생기는 일이라 코어에서 고침.
+
+변경 내용
+- src/main/tailwind/site.css: html { scrollbar-gutter: stable; } (스크롤바가 없을 때도 그 자리를 비워 둠). scripts/build-admin-css.sh로 site-ui/site.css 다시 만듦. 관리자 화면은 그대로.
+
+테스트
+- CSS 한 줄이라 테스트는 돌리지 않음(템플릿·스크립트 변경 없음).
