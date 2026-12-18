@@ -1,0 +1,30 @@
+javaboard 사용자가, 자신만의 사이트를 위한 코어기능을 custom에 추가하고 관리자에 메뉴를 추가하는 것도 가능해?
+custom에서도 관리자 화면의 수정을 못해도 메뉴의 추가를 하고, 추가된 메뉴의 화면을 만들 수 있게 해줘
+사용자가 코어를 수정하는 것은 javaboard와의 결별을 의미하는 것이지만, 쇼핑몰 같은 새로운 기능을 자신의 사이트에 추가하는 것은 커스텀이니, 그러한 작업은 모두 custom에서 하라고 관련된 agent claude md들도 다 고쳐줘
+개발의 원칙에 "운영에 필요한 최소한의 정보만 수집하고, 사용자의 개인정보와 사생활을 존중하는 방향으로 개발하라"는 것도 넣어줘
+
+사용자 결정:
+- 사이트 저장소(custom)에서 관리자 메뉴를 더하고 그 화면을 만들 수 있게 함. 기본 관리자 화면 수정은 계속 막음.
+- 개발 원칙: 운영에 필요한 최소한의 정보만 수집, 개인정보·사생활 존중(javaboard·2cpu-custom AGENTS.md).
+- 코어 수정 = javaboard와 결별(fork). 쇼핑몰 같은 사이트만의 새 기능은 모두 사이트 저장소에서. 에이전트 문서(AGENTS.md·CLAUDE.md)에 반영.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용(javaboard)
+- 관리자 메뉴는 이미 @AdminMenu를 붙인 컨트롤러를 모아 만들므로(AdminMenuRegistry), 사이트 저장소의 컨트롤러(com.javaboard.sites.<사이트>)에 붙이면 사이드바·권한 설정·OTP·메뉴 권한 검사가 그대로 걸림. 코드 변경 없음.
+- CustomFiles.isNewAdmin: 기본에 없는 admin/ 템플릿 이름. jar의 custom 리졸버(CustomScreensConfig)만 이 이름을 찾음(사이트 관리자 메뉴의 화면). 기본 관리자 화면 덮어쓰기와 서버 custom 폴더의 admin/은 지금처럼 무시. 기동 로그에 "admin screen added".
+- AGENTS.md "0. 코어와 사이트 저장소": 코어는 모든 사이트 공통, 사이트만의 화면·설정·새 기능(쇼핑몰, 관리자 메뉴)은 사이트 저장소, 코어 수정은 결별, 확장 지점이 없으면 코어에 확장 지점부터.
+- AGENTS.md 1절 첫 줄에 개발 원칙(최소 수집, 개인정보·사생활 존중, 새 칸·기록·로그·통계는 필요·보관 기간·보는 사람을 먼저 따짐), README 기여 절에도 한 줄.
+- 문서: DEVELOPMENT 1·2·4·7·9·10절(관리자 메뉴 추가 방법, 결별), README, FEATURES 9, COMMON_CODE.
+
+2cpu-custom
+- 예시 관리자 메뉴 "2cpu 관리"(TwoCpuAdminController, 메뉴 키 twocpu-home, 사이트 그룹, /admin/twocpu)와 화면 custom/templates/admin/twocpu/home.html.
+- build.gradle: 사이트 코드가 컴파일할 스타터(web, thymeleaf, data-jpa, validation, security) 추가(javaboard의 implementation 의존성은 컴파일 경로에 오지 않음).
+- AGENTS.md(어디서 고치나, 무엇을 어디에, 규칙), CLAUDE.md(이 폴더에서 열고 javaboard는 읽기만), README.
+
+테스트
+- CustomFilesTest 5(jar의 새 관리자 화면은 쓰이고 폴더의 새 관리자 화면·기본 관리자 화면 덮어쓰기는 안 됨), AdminMenuPermissionTest 7, TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1 PASS (Java 25).
+- 합친 jar를 임시 PostgreSQL 16에 붙여 슈퍼 관리자로 로그인(Playwright): 사이드바 "사이트" 그룹에 "2cpu 관리"가 보이고 /admin/twocpu 200, 브라우저 콘솔 오류 없음, 로그인 전에는 401.
+
+남은 일
+- 사이트 저장소용 관리자 화면 스크립트 자리(지금은 /site-ui/ 아래 jar 파일), 사이트 관리자 변경의 감사 로그 작업 종류(AuditAction은 코어 enum이라 사이트가 더할 수 없음: 확장 지점 필요한지).

@@ -25,7 +25,8 @@ import java.util.stream.Stream;
  * {@code custom/static/site-ui/<path>} is used instead of the shipped file of the same path (or added, when there is
  * none), the folder first, then the packaged one, so updating javaboard never touches it and every file not copied
  * keeps getting the shipped improvements. Admin screens ({@value #PROTECTED} and the shared fragments they include,
- * {@link ProtectedTemplates}) are never taken from either.
+ * {@link ProtectedTemplates}) are never replaced from either; only the jar may add admin templates javaboard does not
+ * ship ({@link #isNewAdmin}), the screens of a site's own admin menus.
  * {@code custom/static/site-ui/custom.css} and {@code custom.js}, when present in either, load on every site page after
  * the shipped ones. Both are read at startup (restart after changing them); the startup log lists what they override.
  */
@@ -84,6 +85,15 @@ public class CustomFiles {
         return protectedTemplates.covers(template);
     }
 
+    /**
+     * Whether this is an admin template javaboard does not ship, e.g. {@code admin/twocpu/hello}: a site build may add it
+     * in the jar (the screen of its own admin menu); the custom folder never may, and no shipped admin screen is replaced.
+     */
+    public boolean isNewAdmin(String template) {
+        return template.startsWith(PROTECTED) && !template.contains("..")
+                && !new ClassPathResource("templates/" + template + ".html").exists();
+    }
+
     /** Whether this {@code /site-ui/} file (path below it) always comes from the shipped files (an admin screen loads it). */
     public boolean isProtectedAsset(String path) {
         return protectedTemplates.coversAsset(path);
@@ -124,27 +134,29 @@ public class CustomFiles {
 
     @EventListener(ApplicationReadyEvent.class)
     void report() {
-        report("the jar (" + packaged + ")", names(packagedTemplates()), names(packagedSiteAssets()));
+        report("the jar (" + packaged + ")", names(packagedTemplates()), names(packagedSiteAssets()), true);
         if (!Files.isDirectory(root)) {
             log.info("Custom screens: none in the folder ({} does not exist)", root);
             return;
         }
-        report(root.toString(), files(templates()), files(siteAssets()));
+        report(root.toString(), files(templates()), files(siteAssets()), false);
         if (Files.isDirectory(root.resolve("static").resolve("admin"))) {
             log.warn("Custom static files under {} are ignored: admin screens always use the shipped files",
                     root.resolve("static").resolve("admin"));
         }
     }
 
-    private void report(String source, List<String> templateFiles, List<String> assets) {
+    private void report(String source, List<String> templateFiles, List<String> assets, boolean jar) {
         var templates = templateNames(templateFiles);
         if (templates.isEmpty() && assets.isEmpty()) {
             return;
         }
         log.info("Custom screens from {}: {} template(s), {} site file(s)", source,
-                templates.stream().filter(name -> !isProtected(name)).count(), assets.size());
+                templates.stream().filter(name -> !isProtected(name) || jar && isNewAdmin(name)).count(), assets.size());
         for (var name : templates) {
-            if (isProtected(name)) {
+            if (jar && isNewAdmin(name)) {
+                log.info("  template {}.html (admin screen added)", name);
+            } else if (isProtected(name)) {
                 log.warn("Custom template {}.html is ignored: admin screens and the fragments they share ({}) always use the shipped files",
                         name, protectedTemplates.shared());
             } else {

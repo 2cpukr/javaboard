@@ -25,7 +25,7 @@
 - [ ] 검사 테스트 추가: 게시판 목록·홈 화면 쿼리 수 고정(`AclQueryCountTest`처럼), 템플릿이 참조하는 정적 파일(`th:src`·`th:href`)이 실제로 있는지, 관리자 화면의 변경 버튼(`edit-`·`delete-`·`open-` 등)에 `data-manage`가 빠지지 않았는지
 - [ ] 배너 대화상자에서 올리고 저장하지 않은 이미지 파일을 주기적으로 지우기
 - [ ] `@PlainText`를 다른 입력 폼(닉네임, 관리자 약관·설정 등)에도 적용 검토
-- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), 사이트 저장소용 기동 테스트(H2), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
+- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 변경의 감사 로그 작업 종류(`AuditAction`이 코어 enum이라 사이트가 더할 수 없음, 확장 지점 검토), 사이트 관리자 화면 스크립트 자리, 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), 사이트 저장소용 기동 테스트(H2), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
 - [ ] custom 폴더 도구: custom 템플릿의 CSP 위반을 미리 찾는 검사 명령, custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법
 - [ ] 문서: README와 INSTALL에 겹친 관리자 OTP 설명 정리(README는 링크만), 의존 라이브러리 라이선스 목록(배포 jar 포함분)
 

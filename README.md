@@ -113,7 +113,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 - 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS 프록시, SSL 없는 내부망 시험 서버, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
 - 화면을 내 사이트에 맞게 바꾸기(기본 파일은 고치지 않고 `custom/` 폴더에 복사해 고침): [DEVELOPMENT.md](DEVELOPMENT.md)
-- 내 사이트 저장소: javaboard는 원본 그대로 두고(보안 패치를 그대로 받음) 내 사이트의 화면·설정·Java 확장을 별도 저장소에 두어 둘을 합쳐 빌드(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)): [DEVELOPMENT.md](DEVELOPMENT.md) "4"
+- 내 사이트 저장소: javaboard(코어)는 원본 그대로 두고(보안 패치를 그대로 받음) 내 사이트의 화면·설정·새 기능(쇼핑몰 등)·관리자 메뉴와 그 화면을 별도 저장소에 두어 둘을 합쳐 빌드(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)). 코어를 고치는 것은 javaboard와 결별(fork)하는 것: [DEVELOPMENT.md](DEVELOPMENT.md) "4"·"7"
 - 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://javaboard.github.io/javaboard/)
 - 자주 묻는 질문(설치 준비물, 윈도우 WSL에서 띄우기·포트 바꾸기, 비밀값, 업로드 파일, 보안, AI 도구로 고치기, 백업): [FAQ.md](FAQ.md)
 
@@ -424,7 +424,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스) |
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
-| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
+| [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법 |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
@@ -434,7 +434,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 
 버그 신고와 개선 제안은 GitHub 이슈로, 코드는 Pull Request로 보내 주세요.
 
-- 작업 규칙은 [AGENTS.md](AGENTS.md)(규칙 원본, 사람과 AI 도구 공통)를 따릅니다(복사·붙여넣기 대신 공통 코드, 스키마는 새 마이그레이션으로만, 서버 시간대 사용 금지 등).
+- 작업 규칙은 [AGENTS.md](AGENTS.md)(규칙 원본, 사람과 AI 도구 공통)를 따릅니다(운영에 필요한 최소한의 정보만 수집하고 개인정보·사생활을 존중, 복사·붙여넣기 대신 공통 코드, 스키마는 새 마이그레이션으로만, 서버 시간대 사용 금지 등).
 - 바꾼 부분의 테스트를 함께 넣고, 관련 테스트가 통과하는지 확인합니다(위 "테스트").
 - 기본 템플릿을 바꾸면 `custom/`에 복사해 쓰는 사람에게 영향이 있으므로 PR 설명에 바뀐 템플릿과 이유를 적습니다([DEVELOPMENT.md](DEVELOPMENT.md) "9").
 - 내 사이트 전용 화면(`custom/`), `.env`, 비밀번호·키·토큰은 PR에 넣지 않습니다.

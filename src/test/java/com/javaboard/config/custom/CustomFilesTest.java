@@ -2,8 +2,12 @@ package com.javaboard.config.custom;
 
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.thymeleaf.ITemplateEngine;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.exceptions.TemplateInputException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,16 +17,21 @@ import java.nio.file.Path;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * The custom folder (JAVABOARD_CUSTOM_DIR) and the custom files a site build packaged in the jar (here
  * {@code src/test/resources/custom-packaged-test}) replace site templates and {@code /site-ui/} files, the folder
  * first, add custom.css and custom.js to site pages, fall back to the shipped files for everything they do not hold,
- * and never change an admin screen (admin templates, the fragments they share, the site files they load).
+ * and never change an admin screen (admin templates, the fragments they share, the site files they load); only the
+ * jar may add an admin screen javaboard does not ship (a site's own admin menu).
  */
 class CustomFilesTest extends WebIntegrationTest {
 
     private static final Path CUSTOM = createCustomFolder();
+    @Autowired
+    private ITemplateEngine templates;
+
     private static final String PACKAGED = "custom-packaged-test";
     private static final Pattern SCRIPT_LINK = Pattern.compile("src=\"(/site-ui/custom-[0-9a-f]+\\.js)\"");
     private static final Pattern STYLE_LINK = Pattern.compile("href=\"(/site-ui/custom-[0-9a-f]+\\.css)\"");
@@ -44,6 +53,7 @@ class CustomFilesTest extends WebIntegrationTest {
                     </html>
                     """);
             write(root.resolve("templates/admin/login.html"), "<p>CUSTOM-ADMIN</p>");
+            write(root.resolve("templates/admin/folder-new.html"), "<p>CUSTOM-NEW-ADMIN</p>");
             write(root.resolve("templates/fragments/form.html"), "<div th:fragment=\"field(name, label, type, autocomplete, required, hint)\">CUSTOM-FORM</div>");
             write(root.resolve("static/site-ui/custom.css"), ".custom-marker{color:red}");
             write(root.resolve("static/site-ui/extra.txt"), "CUSTOM-EXTRA");
@@ -111,6 +121,19 @@ class CustomFilesTest extends WebIntegrationTest {
             assertThat(rich.statusCode()).isEqualTo(200);
             assertThat(rich.body()).doesNotContain("PACKAGED-RICH");
         }
+    }
+
+    @Test
+    void onlyTheJarMayAddAdminScreensJavaboardDoesNotShip() {
+        assertThat(templates.process("admin/packaged-test/hello", new Context())).contains("PACKAGED-NEW-ADMIN");
+        assertThatThrownBy(() -> templates.process("admin/folder-new", new Context()))
+                .as("the folder never adds an admin screen").isInstanceOf(TemplateInputException.class);
+
+        var files = new CustomFiles(CUSTOM.toString(), PACKAGED);
+        assertThat(files.isNewAdmin("admin/packaged-test/hello")).isTrue();
+        assertThat(files.isNewAdmin("admin/login")).as("shipped admin screens are never replaced").isFalse();
+        assertThat(files.isNewAdmin("admin/../index")).isFalse();
+        assertThat(files.isNewAdmin("fragments/form")).isFalse();
     }
 
     @Test
