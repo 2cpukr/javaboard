@@ -1,0 +1,13 @@
+2cpu 사이트 개편(2cpu-custom) 중 로고 옆 배너 자리 2개(작은·큰)
+
+사용자 결정:
+- 배너 위치 2개를 코어에 추가(모든 사이트가 쓸 수 있음, DB 변경 없음).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- BannerSlot HEADER_SMALL(머리글 작은 배너), HEADER_LARGE(머리글 큰 배너). 기본 머리글에는 놓지 않고 사이트 저장소의 fragments/header.html이 fragments/banner :: slot으로 놓음. slot 칸은 애플리케이션이 검사해 마이그레이션 없음.
+- 문서: FEATURES 배너, manual/banners.md.
+
+테스트
+- BannerAdminTest, BannerSiteTest (아래 결과).

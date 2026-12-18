@@ -47,10 +47,24 @@
         </div>
     </section>
 
-    <a th:if="${@attendanceSettings.enabled()}" id="attendance-link" th:href="@{/attendance}"
+    <a th:if="${@attendanceSettings.enabled() and @siteMenu.groups(siteBoards) == null}" id="attendance-link" th:href="@{/attendance}"
        class="flex items-center justify-between rounded-2xl bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200 hover:text-indigo-700">출석체크<span aria-hidden="true" class="text-slate-400">›</span></a>
 
-    <nav th:if="${!#lists.isEmpty(siteBoards)}" id="board-menu" aria-label="게시판"
+    <!--/* The menu bar the administrator arranged (site setting site.menu, SiteMenu: board codes and "name | link"
+           entries in order, under "# group" titles like the default menu); otherwise every readable board by group. The attendance card hides then (add it as an entry). */-->
+    <th:block th:with="arranged=${@siteMenu.groups(siteBoards)}">
+    <nav th:if="${arranged != null}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+        <div th:each="group, state : ${arranged}" th:classappend="${!state.first} ? 'mt-4'">
+            <p th:if="${group.name() != null}" class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.name()}">그룹</p>
+            <ul class="space-y-0.5" th:classappend="${group.name() != null} ? 'mt-1.5'">
+                <li th:each="item : ${group.links()}">
+                    <a th:href="@{${item.href()}}" th:text="${item.name()}" th:attr="data-board=${item.board()}"
+                       class="block rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-700">메뉴</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <nav th:if="${arranged == null and !#lists.isEmpty(siteBoards)}" id="board-menu" aria-label="게시판"
          class="hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
         <div th:each="group, state : ${siteBoards}" th:classappend="${!state.first} ? 'mt-4'">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.groupName}">그룹</p>
@@ -62,6 +76,8 @@
             </ul>
         </div>
     </nav>
+
+    </th:block>
 
     <section th:if="${currentVisitors != null}" id="site-stats" aria-label="접속 통계"
              class="space-y-1 rounded-2xl bg-white px-5 py-3 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">

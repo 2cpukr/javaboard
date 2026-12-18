@@ -5,7 +5,8 @@
        filled in by site-ui/common.js in that zone (not by the server, so the page stays the same and a visitor's
        browser can be answered "not changed", config/VisitorPageEtags). Server details (host
        names, versions) are not shown: they help attackers more than visitors. The links come from every
-       FooterLinkSource (SiteFooter): the policy documents (terms, privacy in bold), the point policy while points are on. */-->
+       FooterLinkSource (SiteFooter): the policy documents (terms, privacy in bold), the point policy while points are on, the administrator's links. Below them the
+       administrator's top-line items and text lines (FooterExtras: footer.top, footer.text). */-->
 <footer th:fragment="footer" id="site-footer" class="border-t border-slate-200 bg-white">
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between">
         <ul class="flex flex-wrap gap-x-4 gap-y-1">
@@ -15,6 +16,15 @@
                    th:classappend="${link.emphasized()} ? 'font-semibold text-slate-600'">이용약관</a>
             </li>
         </ul>
+        <div class="space-y-1">
+            <p th:unless="${#lists.isEmpty(@footerExtras.top())}" id="footer-top" class="flex flex-wrap gap-x-3">
+                <th:block th:each="item : ${@footerExtras.top()}">
+                    <a th:if="${item.href() != null}" th:href="@{${item.href()}}" th:text="${item.text()}" class="hover:text-slate-800 hover:underline">안내</a>
+                    <span th:if="${item.href() == null}" th:text="${item.text()}">문의</span>
+                </th:block>
+            </p>
+            <p th:each="line : ${@footerExtras.text()}" th:text="${line}" class="footer-text">회사 정보</p>
+        </div>
         <p id="site-time">서비스 시간대 <span th:text="${serviceTimeZone}">Asia/Seoul</span><span class="site-now" hidden> · 현재 <span th:attr="data-zone=${serviceTimeZone}"></span></span></p>
         <p>&copy; <span th:text="${copyrightYear}">2026</span> javaboard. All rights reserved.</p>
     </div>

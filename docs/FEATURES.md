@@ -109,7 +109,7 @@
 
 ### 가입 동의와 약관 문서 (Sign-up consent, Policy pages)
 - 문서(`PolicyDocuments`, 동의 방식 `PolicyConsent`): 이용약관 `terms`(REQUIRED), 개인정보처리방침 `privacy`(NONE, 공개 문서), 개인정보 수집·이용 동의 `collection`(REQUIRED), 마케팅 정보 수신 동의 `marketing`·개인정보 제3자 제공 동의 `third_party`(OPTIONAL, 설정 `policy.<id>.enabled`가 켜져 있을 때만 — 기본 끔, 화면의 "사용" 체크 `PUT /api/admin/policies/{id}/enabled`, 다른 문서는 400), 상담 문의 개인정보 수집·이용 동의 `inquiry`(FORM: 상담 문의 폼에서 동의, 가입 때 아님).
-- 본문은 설정 `policy.<id>`의 일반 텍스트(30,000자 이하, 현재 본문만, 이전 버전·시행일은 보관하지 않음). `/admin/policies`에서 고치고(`PUT /api/admin/policies/{id}`, 둘 다 `SITE_SETTING_UPDATE`), `/policies/{id}`에서 누구나 봅니다(줄바꿈 그대로, HTML은 글자로, 최종 수정 날짜 `yyyy-MM-dd`, 비어 있으면 "아직 등록되지 않았습니다"). 처음 쓸 본문의 견본은 `docs/policies/`(문서마다 파일 하나, 코드가 읽지 않음). 푸터는 이용약관과 개인정보처리방침을 링크합니다(`PolicyDocuments.footer`). 푸터 링크는 `service/footer`의 `FooterLinkSource` 빈들이 내고(`SiteFooter`, 템플릿 `@siteFooter.links()`, `order` 순), 새 링크는 빈 하나를 더하면 붙습니다(예: 포인트 정책).
+- 본문은 설정 `policy.<id>`의 일반 텍스트(30,000자 이하, 현재 본문만, 이전 버전·시행일은 보관하지 않음). `/admin/policies`에서 고치고(`PUT /api/admin/policies/{id}`, 둘 다 `SITE_SETTING_UPDATE`), `/policies/{id}`에서 누구나 봅니다(줄바꿈 그대로, HTML은 글자로, 최종 수정 날짜 `yyyy-MM-dd`, 비어 있으면 "아직 등록되지 않았습니다"). 처음 쓸 본문의 견본은 `docs/policies/`(문서마다 파일 하나, 코드가 읽지 않음). 푸터는 이용약관과 개인정보처리방침을 링크합니다(`PolicyDocuments.footer`). 푸터 링크는 `service/footer`의 `FooterLinkSource` 빈들이 내고(`SiteFooter`, 템플릿 `@siteFooter.links()`, `order` 순), 새 링크는 빈 하나를 더하면 붙습니다(예: 포인트 정책). 관리자가 사이트 설정 "사이트" 그룹에서 바닥글을 채울 수도 있습니다(`FooterExtras`, 설정마다 한 줄에 하나): `footer.links`(약관 뒤 링크 `이름 | 링크`, 링크는 `/`로 시작하거나 http(s) 주소), `footer.top`(링크 위 맨 윗줄 항목, `이름 | 링크`면 링크·아니면 글자, 예: 처음 오시는 분을 위한 안내 글, 공지 게시판, 제휴 문의), `footer.text`(아래 글자 줄, 예: 회사 정보). 메모리에 두고 다시 읽으므로 화면마다 쿼리가 늘지 않습니다.
 - `/register`와 `/register/social`은 이용약관·수집·이용 동의가 필수입니다(`PolicyConsentForm`: `agreeTerms`/`agreeCollection` `@AssertTrue`, 필드 이름 `agree<Id>`; 체크하지 않으면 그 항목 옆에 오류, 계정을 만들지 않음). 개인정보처리방침은 동의 대상이 아니라 "회원 정보는 개인정보처리방침에 따라 처리됩니다."와 "보기"로 안내만 합니다. 사용 중인 선택 항목은 골라도 안 골라도 가입됩니다(`optionalConsents`).
 - 화면: 조각 `fragments/form :: policyConsent`(항목 `consentItem`/`optionalConsent`, "보기"는 같은 본문을 대화상자로 — `policyView`가 `fragments/policy :: document`를 보여 주고 닫기·Esc·바깥 누르기로 닫음, 스크립트가 없으면 `/policies/{id}`로 이동; 선택 항목까지 체크하는 "전체 동의"는 서버로 보내지 않는 도우미, `site-ui/consent.js`).
 - 저장(`MemberConsentService.recordSignup`): 이용약관은 `users.terms_agreed_at`(`User.agreeToTerms`), 수집·이용과 체크한 선택 항목은 `user_consents` 행(`consent_type` = 문서 id, 동의 여부·시각). `users.privacy_agreed_at`은 더 이상 쓰지 않습니다(이전 가입 회원 기록으로만 남음). 관리자가 등록한 회원은 비어 있습니다.
@@ -175,6 +175,7 @@
 ### 사이트 화면 (Site pages)
 - 홈 `GET /`, `GET/POST /register`, 게시판 읽기 `GET /boards/**`는 누구나. `/my/**`는 로그인한 회원만(관리자 아님, `MemberAuthorizationManager`).
 - 사이트 화면 컨트롤러에는 `@SitePage`를 붙입니다(`SiteLayoutAdvice`가 로그인 카드 `siteMember`, 서비스 시간대, 저작권 연도를 넣음). 레이아웃은 `layouts/default.html`(헤더·본문·오른쪽 사이드바·푸터) 또는 `layouts/narrow.html`(폼, 사이드바 없음), 조각은 `templates/fragments/`(`head`, `header`, `sidebar`, `footer`, `form`).
+- 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음. 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본). 메뉴바를 쓰면 출석체크 카드는 숨김(항목으로 넣음). `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
 - 사이드바(모바일은 맨 위): 비로그인이면 로그인 카드(로그인·회원가입; 헤더에는 로그인·가입 링크 없음), 로그인하면 사이드바에 프로필 카드(헤더에는 계정 링크 없음 — 카드와 겹쳐 2026-12-16에 뺌; 사이드바가 없는 좁은 화면에서는 로고로 홈에 가서 카드를 씀)(닉네임·아이디·활성 회원그룹, 마이페이지 또는 관리자 포털, 로그아웃). 프로필이 없는 계정은 닉네임 대신 아이디.
 - 서버 폼은 폼 DTO와 Bean Validation, `BusinessException`의 칸 오류는 `FormErrors`로 보여 줍니다. 입력 글(제목·본문·댓글)에는 `@PlainText`(`dto/common`: NUL 같은 제어 문자 거부 — PostgreSQL이 저장하지 못함; `multiline`은 줄바꿈·탭 허용).
 
@@ -274,7 +275,7 @@
 
 ### 배너 (Banners)
 - V12 `banner_groups`/`banners`/`banner_daily_stats`, `domain|service|controller/admin/banner`, 사이트 `controller/banner`.
-- 배너 그룹(`/admin/banner-groups`, 메뉴 `banner-groups`): 코드(등록 뒤 변경 불가, 게시판 코드와 같은 규칙)·이름·표시 위치(`BannerSlot`: HOME_TOP 홈 상단, SIDEBAR_BOTTOM 사이드바 하단, BOARD_TOP 게시판 상단)·순서·활성. 같은 위치에 여러 그룹을 두면 순서대로 보이고, 배너가 있는 그룹은 지울 수 없습니다. 새 위치는 상수와 템플릿의 `fragments/banner :: slot('NAME')`입니다.
+- 배너 그룹(`/admin/banner-groups`, 메뉴 `banner-groups`): 코드(등록 뒤 변경 불가, 게시판 코드와 같은 규칙)·이름·표시 위치(`BannerSlot`: HOME_TOP 홈 상단, SIDEBAR_BOTTOM 사이드바 하단, BOARD_TOP 게시판 상단, HEADER_SMALL·HEADER_LARGE 머리글 작은·큰 배너 — 기본 머리글에는 없고 사이트 저장소의 `fragments/header.html`이 놓음)·순서·활성. 같은 위치에 여러 그룹을 두면 순서대로 보이고, 배너가 있는 그룹은 지울 수 없습니다. 새 위치는 상수와 템플릿의 `fragments/banner :: slot('NAME')`입니다.
 - 배너(`/admin/banners`, 메뉴 `banners`):
   - 이미지(IMAGE): 업로드(`POST /api/admin/banners/images`, `BannerImageStore`가 내용으로 PNG·JPEG·GIF·WebP 확인 — SVG·HTML 거부, 2MB 이하, 서버가 무작위 이름, 폴더 `javaboard.banner.upload-dir`/`JAVABOARD_BANNER_UPLOAD_DIR`, `/site-images/{name}`에서 1년 공개 캐시·`nosniff`; 예전 `/banner-images/`도 응답), 대체 텍스트, 선택 링크(http/https 전체 주소만, 새 창 여부)
   - 애드센스(ADSENSE): 게시자 ID(`ca-pub-숫자`)와 광고 단위 ID(숫자)만 받고 광고 태그는 사이트가 씁니다(붙여넣은 HTML·스크립트를 저장하거나 실행하지 않음)

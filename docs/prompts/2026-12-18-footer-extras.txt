@@ -1,0 +1,18 @@
+(2cpu 사이트 개편 중) 이게 현재의 2cpu footer인데, 이렇게 하고 싶어. 내용은 그대로 다 넣고, 8155 -> 현재 접속자 숫자, 처음 오시는 분을 위한 안내, 공지사항 -> 공지사항 게시판 링크, 검색과 포인트충전, 2개는 제외하고
+이부분은 관리자가 수정할 수 있게, custom footer 관리에 넣어주고 (회사 정보, 무단 사용 금지 문구)
+공지글을 가져 오는게 아니라, 저 링크를 클릭하면 해당 게시글로 이동하고, 저 링크를 클릭하면 공지 게시판으로 이동하면 되
+
+사용자 결정:
+- 바닥글 항목은 관리자가 고침. 공지글을 읽어 오지 않고 링크만(쿼리 없음).
+- 다른 사이트도 쓸 수 있게 설정은 코어에, 2cpu 모양(줄 배치, 접속자 수 위치)은 2cpu-custom 바닥글 템플릿에.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- FooterExtras(service/footer, 그룹 사이트): footer.links(약관 뒤 링크 "이름 | 링크", FooterLinkSource로 붙음), footer.top(맨 윗줄 항목, "이름 | 링크"면 링크·아니면 글자), footer.text(아래 글자 줄). 링크는 /로 시작하거나 http(s)만, 아니면 저장 거부. 메모리 캐시(CachedSetting)라 화면마다 쿼리 없음.
+- 기본 바닥글(fragments/footer.html)에 맨 윗줄 항목과 글자 줄을 보임.
+- 문서: FEATURES(약관·푸터 절), manual/site.md, README.
+
+확인
+- FooterExtrasTest, HomePageWebTest, SiteSettingAdminControllerTest, PointPolicyPageTest, TemplateContentSecurityPolicyTest 통과(Java 25).
+- 2cpu-custom과 합친 jar를 PostgreSQL 16으로 띄워 바닥글 화면 확인.
