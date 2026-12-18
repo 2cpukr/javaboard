@@ -15,14 +15,14 @@ import java.util.Optional;
 /**
  * Whether a post or comment shows that it was edited (the post's edit time, the comment's "수정됨"), web and app: it
  * was changed more than a second after it was written, and the change is at most site setting {@value #KEY} days old
- * (30; 0: never shown). Steps that are not edits (a notice, a moderator's secret switch, counts) keep the change time.
+ * (3; 0: never shown). Steps that are not edits (a notice, a moderator's secret switch, counts) keep the change time.
  * The setting is kept in memory, so this needs no query.
  */
 @Component
 public class EditedMark implements SiteSettingDefinitions {
 
     public static final String KEY = "board.edited_mark_days";
-    static final int DEFAULT = 30;
+    static final int DEFAULT = 3;
     static final int MAX = 3650;
 
     private final CachedSetting<Integer> days;
