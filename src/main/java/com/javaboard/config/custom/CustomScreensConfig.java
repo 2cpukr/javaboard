@@ -28,7 +28,8 @@ import java.util.Map;
  * resolver is order 2, {@code spring.thymeleaf.template-resolver-order}), and a {@code /site-ui/**} handler that serves
  * the folder's, then the jar's {@code custom/static/site-ui} before the shipped files, with the same content-hashed URLs
  * and one-year cache as every static file. Admin templates, the fragments they share and the site files they load are
- * never taken from either ({@link CustomFiles#isProtected}, {@link CustomFiles#isProtectedAsset}).
+ * never taken from either ({@link CustomFiles#isProtected}, {@link CustomFiles#isProtectedAsset}); the jar may only add
+ * admin templates javaboard does not ship ({@link CustomFiles#isNewAdmin}).
  */
 @Configuration(proxyBeanMethods = false)
 public class CustomScreensConfig implements WebMvcConfigurer {
@@ -57,7 +58,8 @@ public class CustomScreensConfig implements WebMvcConfigurer {
             @Override
             protected boolean computeResolvable(IEngineConfiguration configuration, String ownerTemplate, String template,
                                                 Map<String, Object> attributes) {
-                return allowed(template) && super.computeResolvable(configuration, ownerTemplate, template, attributes);
+                return (allowed(template) || files.isNewAdmin(template))
+                        && super.computeResolvable(configuration, ownerTemplate, template, attributes);
             }
         };
         return configure(resolver, "custom-packaged", files.packagedTemplates(), cache, 1);

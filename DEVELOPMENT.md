@@ -18,13 +18,14 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 | 브라우저 탭 아이콘(파비콘) 바꾸기 | 관리자 > 사이트 설정 맨 위 "사이트 아이콘"에서 올리기(가장 쉬움). 파일로 바꾸려면 `custom/static/site-ui/icons/`에 `favicon.ico`·`favicon-32.png`·`favicon-192.png`·`apple-touch-icon.png`를 같은 이름으로(관리자가 올린 아이콘이 있으면 그것이 먼저) | 충돌 없음 |
 | 사이트 이름·메뉴·배너·팝업·약관·게시판 설정 | 관리자 화면(코드 수정 아님) | 영향 없음 |
 | 내 사이트 설정 값(`application.yml`의 값) | 사이트 저장소의 `custom/application.yml`(4절, 비밀값 제외) | 충돌 없음 |
-| 새 게시판 스킨, 새 기능 | 사이트 저장소의 Java 코드(4절·7절) — javaboard는 고치지 않음 | 충돌 없음, 확장 지점이 바뀌면 맞춰 고침 |
-| javaboard 자체의 동작을 바꾸기, 관리자 화면 | javaboard를 fork해서 고침(7절) | 충돌할 수 있음 |
+| 새 게시판 스킨, 새 기능(쇼핑몰 등 내 사이트만의 기능) | 사이트 저장소의 Java 코드(4절·7절) — javaboard는 고치지 않음 | 충돌 없음, 확장 지점이 바뀌면 맞춰 고침 |
+| 내 사이트만의 관리자 메뉴와 그 화면 추가 | 사이트 저장소의 `@AdminMenu` 컨트롤러와 `custom/templates/admin/<사이트>/`(7절) | 충돌 없음 |
+| javaboard 자체(코어)의 동작이나 기본 관리자 화면 바꾸기 | javaboard를 fork해서 고침 — javaboard와 **결별**하는 것(7절) | 충돌할 수 있음 |
 
 고치지 않는 것:
 
 - `src/main/**` (Java, 기본 템플릿, 기본 정적 파일, 마이그레이션) — 배포 원본입니다. 고치면 업데이트 때마다 충돌합니다.
-- 관리자 화면(`templates/admin/**`, `static/admin/**`) — `custom/`에 넣어도 **쓰이지 않습니다**(보안 화면이 섞이지 않게).
+- 관리자 화면(`templates/admin/**`, `static/admin/**`) — `custom/`에 넣어도 **쓰이지 않습니다**(보안 화면이 섞이지 않게). 단, 사이트 저장소의 jar 안에서는 javaboard에 **없는 새 이름**의 관리자 화면(내 관리자 메뉴의 화면)을 더할 수 있습니다(7절).
 - 관리자 화면과 함께 쓰는 조각 `fragments/form`, `fragments/editor`, `fragments/policy`와 관리자 화면이 읽는 `/site-ui/editor.js`, `/site-ui/rich.css` — 같은 이유로 `custom/`의 것은 쓰이지 않습니다. 모양은 `custom.css`로 바꾸세요.
 
 ## 2. custom 폴더
@@ -161,7 +162,7 @@ cd /opt/javaboard/custom && git init && git add . && git commit -m "내 사이�
 ```
 
 - `custom/` 폴더나 사이트 저장소는 업로드 폴더·DB와 함께 백업합니다.
-- javaboard 자체의 동작을 바꿔야 할 때만 javaboard를 **fork**해서 내 저장소로 쓰고, 원본은 `upstream`으로 받아 합칩니다(7절).
+- javaboard 자체(코어)의 동작을 바꿔야 할 때만 javaboard를 **fork**해서 내 저장소로 씁니다. 이것은 javaboard와 결별하는 것이라 이후 업데이트·보안 패치를 직접 합쳐야 합니다. 원본은 `upstream`으로 받아 합칩니다(7절). 필요한 확장 지점이 없으면 fork 대신 javaboard에 확장 지점을 제안해 주세요(10절).
 
 ```bash
 git remote add upstream https://github.com/javaboard/javaboard.git
@@ -197,7 +198,10 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 
 ## 7. Java 코드로 확장하기
 
-화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. javaboard가 열어 둔 확장 지점(아래 스킨·공유 방식·`FooterLinkSource` 같은 인터페이스 빈, 이벤트)에 새 클래스를 더하는 것은 **사이트 저장소(4절)**에서 javaboard를 고치지 않고 할 수 있습니다. javaboard의 클래스 자체를 고쳐야 할 때만 fork합니다. 어느 쪽이든 아래 규칙을 지키면 원본 업데이트를 받기 쉽습니다.
+화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. 쇼핑몰처럼 내 사이트에만 있는 새 기능(엔티티·리포지토리·서비스·컨트롤러·마이그레이션)이나 javaboard가 열어 둔 확장 지점(아래 스킨·공유 방식·`FooterLinkSource` 같은 인터페이스 빈, 이벤트)에 새 클래스를 더하는 것은 모두 **사이트 저장소(4절)**에서 javaboard를 고치지 않고 합니다. javaboard의 클래스 자체를 고치는 것(fork)은 javaboard와 결별하는 것이니 피합니다. 어느 쪽이든 아래 규칙을 지키면 원본 업데이트를 받기 쉽습니다.
+
+- **관리자 메뉴 추가**: 사이트 저장소에 컨트롤러를 만들고 `@AdminMenu`(메뉴 키·이름·아이콘·그룹·순서)와 `@AdminPage`를 붙이면 관리자 사이드바와 관리자 권한 설정에 메뉴가 생기고, 로그인·OTP·메뉴 권한 검사도 기본 메뉴와 똑같이 걸립니다. 메뉴 키는 다른 메뉴와 겹치지 않게 사이트 이름으로 시작합니다(예: `twocpu-home`). 주소는 `/admin/<사이트>/...`(API는 `/api/admin/<사이트>/...`).
+- **그 메뉴의 화면**: `custom/templates/admin/<사이트>/<화면>.html`에 두고 컨트롤러가 `admin/<사이트>/<화면>`을 돌려줍니다. 사이트 저장소의 jar 안에서만, javaboard에 없는 새 이름만 쓰입니다(기본 관리자 화면은 바꿀 수 없고, 서버의 custom 폴더에 둔 관리자 화면은 쓰이지 않음). 틀은 `admin/layout :: layout(제목, 추가 파일, 본문, '<메뉴 키>')`. 관리자 화면 CSS에는 기본 관리자 화면에 쓰인 Tailwind 클래스만 있으니 그 클래스를 씁니다. 예: 2cpu-custom의 `TwoCpuAdminController`와 `custom/templates/admin/twocpu/home.html`.
 
 - **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다(사이트 저장소에서는 클래스는 `com.javaboard.sites.<사이트>`, 템플릿은 `custom/templates/board/skins/`). 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings". 비회원 글쓴이 이름을 주는 `BoardSkin.guestName`은 글 전체(`Article`)가 아닌 `ArticleHead`를 받습니다(목록이 본문 없이 읽으므로, 2026-12-14 변경: 직접 만든 스킨이 이 메서드를 구현했다면 인자 형식만 바꾸면 됩니다).
 - **글 공유 방식**: 기본은 "URL 복사"만 있습니다. 새 방식은 `service/board/share`에 `ShareTarget` 빈 클래스(키, 버튼 이름, 순서)와, 필요하면 `static/site-ui/share/<키>.js`(`window.javaboardShare.register("<키>", share => …)`, `share.url`·`share.title`·`share.text`·`share.done(메시지)`)를 더하면 글 아래 버튼이 생깁니다. 외부 SDK를 쓰려면 Content-Security-Policy 예외가 필요하므로 따로 검토하세요.
@@ -229,7 +233,7 @@ AI 코딩 도구로 고쳐도 됩니다. 아래 공통 사항과 쓰는 도구�
 
 - 실제 DB: `.env`를 불러온 셸(`source .env` 등)에서 테스트를 돌리면 실제 DB가 지워질 수 있습니다(8절). "테스트는 `.env`를 불러오지 않은 셸에서만 돌린다"고 말해 둡니다. 운영 서버와 운영 DB에서는 쓰지 않습니다.
 - 비밀값: "`.env`는 읽지 마"라고 말해 두고, 실제 키와 비밀번호는 대화에 붙여 넣지 않습니다. 도구별로 막는 방법은 아래 절에 있습니다.
-- 고칠 곳: "javaboard는 고치지 말고 사이트 저장소의 `custom/`(화면·설정)이나 `src/main/java`(확장)에서 고쳐 줘, DB 변경은 `V1000__`처럼 큰 번호의 새 마이그레이션으로"(4절·7절)라고 먼저 말합니다. 말하지 않으면 원본을 고쳐 업데이트 때 충돌이 납니다.
+- 고칠 곳: 사이트 저장소 폴더에서 도구를 열고 "javaboard는 고치지 말고 사이트 저장소의 `custom/`(화면·설정)이나 `src/main/java`(새 기능·관리자 메뉴)에서 만들어 줘, DB 변경은 `V1000__`처럼 큰 번호의 새 마이그레이션으로"(4절·7절)라고 먼저 말합니다. 사이트 저장소의 `AGENTS.md`(예시 저장소에 있음)에 이 규칙을 적어 두면 매번 말하지 않아도 됩니다. 말하지 않으면 원본을 고쳐 업데이트 때 충돌이 납니다.
 - 따르지 않아도 되는 규칙: AGENTS.md의 작업 기록(`docs/prompts`)과 관리자 매뉴얼(`manual/`) 화면 사진은 원 저장소 메인테이너용입니다. "작업 기록과 매뉴얼 규칙은 따르지 않는다"고 말합니다.
 - 그 밖에: 기본 템플릿의 Tailwind 클래스나 웹편집기 소스를 고치면 Node.js가 필요합니다(8절). 전체 테스트 대신 바뀐 부분만 `--tests`로 돌리게 하면 사용량이 줄어듭니다.
 
@@ -258,4 +262,4 @@ AI 코딩 도구로 고쳐도 됩니다. 아래 공통 사항과 쓰는 도구�
 
 ## 10. 기여하기
 
-버그 수정이나 모두에게 쓸모 있는 기능은 javaboard에 Pull Request로 보내 주세요. 내 사이트 전용 화면(`custom/`)은 보내지 않습니다. 기본 템플릿을 바꾸는 변경은 `custom/`에 복사해 쓰는 사람에게 영향을 주므로, PR 설명에 바뀐 템플릿과 이유를 적어 주세요.
+버그 수정이나 모두에게 쓸모 있는 기능, 사이트 저장소가 코어를 고치지 않고 붙는 데 필요한 확장 지점은 javaboard에 Pull Request로 보내 주세요. 내 사이트 전용 화면(`custom/`)은 보내지 않습니다. 기본 템플릿을 바꾸는 변경은 `custom/`에 복사해 쓰는 사람에게 영향을 주므로, PR 설명에 바뀐 템플릿과 이유를 적어 주세요.
