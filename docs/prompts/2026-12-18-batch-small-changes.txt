@@ -1,0 +1,12 @@
+작은 수정은 한번에 몰아서 작업해줘. 그렇게 하라고 claude.md에도 넣어줘
+
+사용자 결정:
+- 작은 수정은 모아서 한 번에(한 PR로), 사용량 절약.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- CLAUDE.md "Claude Code에서만"에 규칙 한 줄(2cpu-custom CLAUDE.md에도 같은 줄).
+
+테스트
+- 문서만 바꿔 돌리지 않음.
