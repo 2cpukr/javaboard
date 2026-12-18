@@ -1,0 +1,12 @@
+출석체크는 아이콘으로 만들어줘. 나중에 그 옆에 다른거도 넣게
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 조각 fragments/quick-icons.html(row): 사이드바의 바로가기 아이콘 줄(flex-wrap, 작은 정사각 버튼 w-16). 지금은 출석체크(Heroicons calendar-days + "출석체크" 글자) 하나, 다른 부가기능은 이 조각에 <a class="quick-icon">을 하나 더함. 사이트 저장소는 이 조각만 덮어쓸 수 있음. 보일 아이콘이 없으면 줄도 안 나옴.
+- sidebar.html: 출석체크 글자 카드 대신 이 조각. 조건은 그대로(출석 켜짐, 관리자 메뉴바를 안 쓸 때). th:if가 th:with보다 먼저 계산되어 th:with는 바깥 th:block에 둠.
+- site.css 다시 만듦. 문서: FEATURES(메뉴바·출석), manual/members.md.
+
+테스트
+- AttendanceTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest 통과.
+- 2cpu-custom과 합친 jar를 임시 PostgreSQL로 띄워 첫 화면 확인, 콘솔 오류 없음.

@@ -47,11 +47,10 @@
         </div>
     </section>
 
-    <a th:if="${@attendanceSettings.enabled() and @siteMenu.groups(siteBoards) == null}" id="attendance-link" th:href="@{/attendance}"
-       class="flex items-center justify-between rounded-2xl bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200 hover:text-indigo-700">출석체크<span aria-hidden="true" class="text-slate-400">›</span></a>
+    <th:block th:replace="~{fragments/quick-icons :: row}"></th:block>
 
     <!--/* The menu bar the administrator arranged (site setting site.menu, SiteMenu: board codes and "name | link"
-           entries in order, under "# group" titles like the default menu); otherwise every readable board by group. The attendance card hides then (add it as an entry). */-->
+           entries in order, under "# group" titles like the default menu); otherwise every readable board by group. The attendance icon (fragments/quick-icons) hides then (add it as an entry). */-->
     <th:block th:with="arranged=${@siteMenu.groups(siteBoards)}">
     <nav th:if="${arranged != null}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
         <div th:each="group, state : ${arranged}" th:classappend="${!state.first} ? 'mt-4'">
