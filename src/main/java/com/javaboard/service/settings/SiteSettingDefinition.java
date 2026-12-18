@@ -1,5 +1,6 @@
 package com.javaboard.service.settings;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -9,7 +10,29 @@ import java.util.function.Function;
  * value is not allowed; saving it then fails with {@code invalidMessage}.
  */
 public record SiteSettingDefinition(String key, String valueType, String defaultValue, String description,
-                                    Function<String, Optional<String>> normalizer, String invalidMessage) {
+                                    Function<String, Optional<String>> normalizer, String invalidMessage,
+                                    List<Choice> choices) {
+
+    /** One allowed value of a {@link #choice} setting and its name on the settings screen (radio buttons). */
+    public record Choice(String value, String label) {
+    }
+
+    /** A setting without fixed choices: the screen shows a text box (or true/false radios for BOOLEAN). */
+    public SiteSettingDefinition(String key, String valueType, String defaultValue, String description,
+                                 Function<String, Optional<String>> normalizer, String invalidMessage) {
+        this(key, valueType, defaultValue, description, normalizer, invalidMessage, List.of());
+    }
+
+    /**
+     * One of fixed values, picked with radio buttons on the settings screen; stored stripped and in lower case,
+     * anything else is refused.
+     */
+    public static SiteSettingDefinition choice(String key, String defaultValue, String description, List<Choice> choices) {
+        var values = choices.stream().map(Choice::value).toList();
+        return new SiteSettingDefinition(key, "STRING", defaultValue, description,
+                value -> Optional.ofNullable(value).map(String::strip).map(String::toLowerCase).filter(values::contains),
+                String.join(" 또는 ", values) + " 중에서 고르세요.", List.copyOf(choices));
+    }
 
     /** Free text: any value is stored as given. */
     public static SiteSettingDefinition text(String key, String defaultValue, String description) {

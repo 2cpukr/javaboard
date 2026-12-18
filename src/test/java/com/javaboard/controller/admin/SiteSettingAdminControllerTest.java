@@ -48,9 +48,12 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                 "social.kakao.enabled", "social.naver.enabled", "turnstile.enabled", "turnstile.exempt_agents", "turnstile.fail_open_minutes",
                 "turnstile.fail_open_places",
                 "turnstile.pass_hours", "turnstile.places", "turnstile.secret_key", "turnstile.site_key", "visit.show_in_sidebar", "word_filter.allowed", "word_filter.content", "word_filter.nickname", "word_filter.search");
+        // A setting with fixed values carries them for the settings screen's radio buttons.
+        assertThat(json.read("$[" + keys.indexOf("attendance.mode") + "].choices[*].value", java.util.List.class))
+                .containsExactly("greeting", "rps");
         Map<String, Object> item = json.read("$[" + keys.indexOf("site.custom") + "]");
         assertThat(item).containsOnlyKeys("settingKey", "settingValue", "valueType", "description", "updatedAt", "groupId",
-                        "sortOrder", "system", "page")
+                        "sortOrder", "system", "page", "choices")
                 .containsEntry("settingKey", "site.custom")
                 .containsEntry("settingValue", "custom value")
                 .containsEntry("valueType", "STRING")

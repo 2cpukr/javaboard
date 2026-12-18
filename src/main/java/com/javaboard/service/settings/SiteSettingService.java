@@ -119,7 +119,7 @@ public class SiteSettingService {
         return new SiteSettingResponse(setting.getSettingKey(), value,
                 setting.getValueType(), setting.getDescription(), setting.getUpdatedAt(), setting.getGroupId(),
                 setting.getSortOrder(), registry.isSystem(setting.getSettingKey()),
-                registry.page(setting.getSettingKey()).orElse(null));
+                registry.page(setting.getSettingKey()).orElse(null), registry.choices(setting.getSettingKey()));
     }
 
     private Long group(Long groupId) {
