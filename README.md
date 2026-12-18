@@ -434,7 +434,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 
 버그 신고와 개선 제안은 GitHub 이슈로, 코드는 Pull Request로 보내 주세요.
 
-- 작업 규칙은 [AGENTS.md](AGENTS.md)(규칙 원본, 사람과 AI 도구 공통)를 따릅니다(복사·붙여넣기 대신 공통 코드, 스키마는 새 마이그레이션으로만, 서버 시간대 사용 금지 등).
+- 작업 규칙은 [AGENTS.md](AGENTS.md)(규칙 원본, 사람과 AI 도구 공통)를 따릅니다(운영에 필요한 최소한의 정보만 수집하고 개인정보·사생활을 존중, 복사·붙여넣기 대신 공통 코드, 스키마는 새 마이그레이션으로만, 서버 시간대 사용 금지 등).
 - 바꾼 부분의 테스트를 함께 넣고, 관련 테스트가 통과하는지 확인합니다(위 "테스트").
 - 기본 템플릿을 바꾸면 `custom/`에 복사해 쓰는 사람에게 영향이 있으므로 PR 설명에 바뀐 템플릿과 이유를 적습니다([DEVELOPMENT.md](DEVELOPMENT.md) "9").
 - 내 사이트 전용 화면(`custom/`), `.env`, 비밀번호·키·토큰은 PR에 넣지 않습니다.
