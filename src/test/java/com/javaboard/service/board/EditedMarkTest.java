@@ -27,17 +27,17 @@ class EditedMarkTest {
     }
 
     @Test
-    void showsForThirtyDaysAfterTheEditByDefault() {
+    void showsForThreeDaysAfterTheEditByDefault() {
         var mark = mark(null);
         assertThat(mark.shows(WRITTEN, WRITTEN.plusSeconds(1), EDITED)).as("saved with the post").isFalse();
-        assertThat(mark.shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(29)))).isTrue();
-        assertThat(mark.shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(30)))).as("a month on it reads as written").isFalse();
+        assertThat(mark.shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(2)))).isTrue();
+        assertThat(mark.shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(3)))).as("later it reads as written").isFalse();
     }
 
     @Test
     void theAdministratorChoosesTheDaysOrNever() {
-        assertThat(mark("3").shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(2)))).isTrue();
-        assertThat(mark("3").shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(3)))).isFalse();
+        assertThat(mark("30").shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(29)))).isTrue();
+        assertThat(mark("30").shows(WRITTEN, EDITED, EDITED.plus(Duration.ofDays(30)))).isFalse();
         assertThat(mark("0").shows(WRITTEN, EDITED, EDITED)).isFalse();
     }
 }

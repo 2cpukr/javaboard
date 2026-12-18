@@ -1,0 +1,21 @@
+표시 기본값을 3일로 해줘
+(board.edited_mark_days, "수정됨" 표시 기간의 기본값)
+
+사용자 결정:
+- "수정됨" 표시 기간 기본값 30일 → 3일.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- EditedMark.DEFAULT 3. 관리자가 사이트 설정에 값을 저장해 두었으면 그 값을 그대로 씀.
+
+변경 파일
+- src/main/java/com/javaboard/service/board/EditedMark.java
+- src/test/java/com/javaboard/service/board/EditedMarkTest.java, controller/board/BoardArticleTest.java, SecretArticleTest.java(설명 문구)
+- docs/FEATURES.md, manual/site.md, README.md, docs/prompts/HISTORY.md
+
+테스트
+- EditedMarkTest 2, BoardArticleTest 13, SecretArticleTest 5, SiteSettingAdminControllerTest 22 PASS (Java 25).
+
+남은 일
+- 관리자 매뉴얼 사이트 설정 사진 다시 찍기.

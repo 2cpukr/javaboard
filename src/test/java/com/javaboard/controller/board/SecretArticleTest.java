@@ -224,7 +224,7 @@ class SecretArticleTest extends BoardWebTest {
         assertThat(page(writer, offPath)).as("an edit shows for a while").contains("수정됨");
         jdbcTemplate.update("UPDATE article_comments SET created_at = DATEADD('DAY', -40, created_at), "
                 + "updated_at = DATEADD('DAY', -40, updated_at) WHERE id = ?", offComment);
-        assertThat(page(writer, offPath)).as("not after board.edited_mark_days (30)").doesNotContain("수정됨");
+        assertThat(page(writer, offPath)).as("not after board.edited_mark_days (3)").doesNotContain("수정됨");
     }
 
     @Test

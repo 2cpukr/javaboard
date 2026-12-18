@@ -238,7 +238,7 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(page(writer, view)).as("an edit shows for a while").contains("<dt>수정</dt>");
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('DAY', -40, created_at), "
                 + "updated_at = DATEADD('DAY', -40, updated_at) WHERE id = ?", ignored);
-        assertThat(page(writer, view)).as("not after board.edited_mark_days (30)").doesNotContain("<dt>수정</dt>");
+        assertThat(page(writer, view)).as("not after board.edited_mark_days (3)").doesNotContain("<dt>수정</dt>");
         assertThat(lastAudit("ARTICLE_NOTICE").get("detail").toString()).contains("notice=true");
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "false")))).isEqualTo(view);
 
