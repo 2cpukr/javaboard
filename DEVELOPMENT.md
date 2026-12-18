@@ -5,6 +5,7 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 
 핵심은 하나입니다. **javaboard가 배포하는 파일은 고치지 말고, 바꾸고 싶은 화면만 `custom/` 폴더에 복사해서 고칩니다.**
 이렇게 하면 `git pull`로 업데이트해도 내 화면이 덮어써지지 않고, 복사하지 않은 화면은 계속 새 버전의 개선을 받습니다.
+보안 패치 같은 코어 업데이트를 쉽게 받으려면 javaboard(코어)는 원본 그대로 두고, 내 사이트의 화면·설정·Java 확장은 **내 사이트 저장소**에 모아 두 저장소를 합쳐 빌드하는 방법(4절)을 권장합니다.
 
 ## 1. 무엇을 어디서 고치나
 
@@ -16,7 +17,9 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 | 로고·이미지·사이트 스크립트 바꾸기·추가 | `custom/static/site-ui/`에 같은 이름으로 넣음 | 충돌 없음 |
 | 브라우저 탭 아이콘(파비콘) 바꾸기 | 관리자 > 사이트 설정 맨 위 "사이트 아이콘"에서 올리기(가장 쉬움). 파일로 바꾸려면 `custom/static/site-ui/icons/`에 `favicon.ico`·`favicon-32.png`·`favicon-192.png`·`apple-touch-icon.png`를 같은 이름으로(관리자가 올린 아이콘이 있으면 그것이 먼저) | 충돌 없음 |
 | 사이트 이름·메뉴·배너·팝업·약관·게시판 설정 | 관리자 화면(코드 수정 아님) | 영향 없음 |
-| 새 게시판 스킨, 새 기능, 관리자 화면 | Java 코드 수정(7절) — 내 저장소(fork)에서 | 충돌할 수 있음 |
+| 내 사이트 설정 값(`application.yml`의 값) | 사이트 저장소의 `custom/application.yml`(4절, 비밀값 제외) | 충돌 없음 |
+| 새 게시판 스킨, 새 기능 | 사이트 저장소의 Java 코드(4절·7절) — javaboard는 고치지 않음 | 충돌 없음, 확장 지점이 바뀌면 맞춰 고침 |
+| javaboard 자체의 동작을 바꾸기, 관리자 화면 | javaboard를 fork해서 고침(7절) | 충돌할 수 있음 |
 
 고치지 않는 것:
 
@@ -26,7 +29,9 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 
 ## 2. custom 폴더
 
-위치는 환경변수 `JAVABOARD_CUSTOM_DIR`(기본 `./custom`, 실행한 폴더 기준)입니다. 운영 서버에서는 절대 경로를 권장합니다(예: `/opt/javaboard/custom`). 폴더가 없으면 기본 화면만 씁니다.
+`custom/`은 두 곳에서 읽습니다. 서버의 폴더(환경변수 `JAVABOARD_CUSTOM_DIR`)와, 사이트 저장소로 합쳐 빌드한 jar 안의 `custom/`(4절)입니다. 둘 다 있으면 같은 파일은 **폴더 → jar → 기본 파일** 순서로 먼저 있는 것을 씁니다(급히 화면 하나만 서버에서 바꿀 때 폴더를 쓰면 됨).
+
+폴더 위치는 환경변수 `JAVABOARD_CUSTOM_DIR`(기본 `./custom`, 실행한 폴더 기준)입니다. 운영 서버에서는 절대 경로를 권장합니다(예: `/opt/javaboard/custom`). 폴더가 없으면 기본 화면만 씁니다.
 
 ```text
 custom/
@@ -47,6 +52,8 @@ custom/
 - 시작할 때 로그에 덮어쓴 파일과 무시한 파일이 나옵니다.
 
 ```text
+Custom screens from the jar (custom/): 3 template(s), 2 site file(s)
+  ...
 Custom screens from /opt/javaboard/custom: 2 template(s), 1 site file(s)
   template index.html (overrides the shipped file)
   /site-ui/custom.css (added)
@@ -111,20 +118,50 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 - 버튼·폼의 `id`, `class`, `data-*`, `name`은 스크립트(`/site-ui/*.js`)와 서버가 씁니다. 모양 클래스는 바꿔도 되지만 이 값들은 그대로 두세요.
 - 폼에는 CSRF 값이 자동으로 들어갑니다(`th:action` 사용 시). `action`을 `th:action` 없이 쓰지 마세요.
 
-## 4. 내 사이트 관리 방법(권장)
+## 4. 내 사이트 관리 방법(권장): 사이트 저장소와 합친 빌드
+
+javaboard(코어)는 받은 그대로 두고 `git pull`로 업데이트만 받습니다. 내 사이트에만 필요한 것은 모두 **내 사이트 저장소** 하나에 둡니다. 서버에 올리는 jar는 두 저장소를 합쳐 한 번에 빌드합니다. 이렇게 하면 보안 패치가 나와도 javaboard 쪽은 충돌 없이 받고, 내 사이트 저장소는 그대로 다시 빌드하면 됩니다.
 
 ```text
-/opt/javaboard/
+/opt/javaboard/src/
 ├── javaboard/      ← github의 javaboard (git pull 로 업데이트, 직접 고치지 않음)
-└── custom/         ← 내 화면 (내 git 저장소, JAVABOARD_CUSTOM_DIR=/opt/javaboard/custom)
+└── my-site/        ← 내 사이트 저장소 (내 git 저장소)
+    ├── settings.gradle, build.gradle, gradlew  ← 옆의 ../javaboard 를 함께 빌드
+    ├── custom/
+    │   ├── application.yml       ← 내 사이트 설정 값(비밀값 제외)
+    │   ├── templates/            ← 2절과 같음(바꿀 화면만)
+    │   └── static/site-ui/       ← 2절과 같음(custom.css, custom.js, 로고 등)
+    ├── src/main/java/com/javaboard/sites/<내 사이트>/   ← Java 확장(필요할 때만)
+    └── src/main/resources/db/migration/                 ← 내 마이그레이션 V1000__ 부터(필요할 때만)
 ```
+
+예시 저장소: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)(2cpu 사이트). 이것을 복사해 이름만 바꿔 시작하면 됩니다.
+
+빌드와 실행:
+
+```bash
+cd /opt/javaboard/src/my-site && ./gradlew bootJar
+```
+
+```bash
+java -jar build/libs/<사이트>.jar
+```
+
+- 사이트 저장소의 `settings.gradle`이 옆 폴더 `../javaboard`(다른 곳이면 환경변수 `JAVABOARD_DIR`)를 함께 빌드합니다. Spring Boot 버전도 javaboard의 `build.gradle`에서 읽어 맞춥니다.
+- jar 안의 `custom/templates`, `custom/static/site-ui`는 2절의 폴더와 똑같이 동작합니다(같은 경로면 기본 파일 대신, 관리자 화면은 바뀌지 않음). 화면 파일을 `src/main/resources/templates`나 `static`에 두면 빌드가 실패합니다(관리자 화면을 덮어쓸 수 있어서). `src/main/resources/application.yml`도 javaboard의 설정을 통째로 가리므로 쓸 수 없습니다.
+- `custom/application.yml`의 값은 javaboard의 `application.yml` 위에 얹힙니다. 운영 프로필(`application-prod.yml`)과 환경변수(`.env`, 서버 환경)는 이보다 우선합니다. 비밀값은 여기 쓰지 말고 `.env`나 서버 환경변수에 둡니다. 사이트 이름·메뉴·게시판처럼 관리자 화면에서 정하는 값은 DB에 있으므로 관리자 화면에서 바꿉니다.
+- Java 확장과 마이그레이션은 7절 규칙을 그대로 따릅니다. 코드는 `com.javaboard` 아래 패키지(`com.javaboard.sites.<사이트>`)에 두어야 javaboard의 빈·엔티티와 함께 찾아집니다.
+- 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`(그 폴더의 `.env`를 읽음)을 씁니다.
+- javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절).
+
+Java 확장이 필요 없고 화면만 바꾼다면, 사이트 저장소 대신 `custom/` 폴더만 별도 git 저장소로 두고 서버에서 `JAVABOARD_CUSTOM_DIR`로 가리켜도 됩니다(2절).
 
 ```bash
 cd /opt/javaboard/custom && git init && git add . && git commit -m "내 사이트 화면"
 ```
 
-- `custom/`은 업로드 폴더·DB와 함께 백업합니다.
-- Java 코드까지 고쳐야 하면 javaboard를 **fork**해서 내 저장소로 쓰고, 원본은 `upstream`으로 받아 합칩니다.
+- `custom/` 폴더나 사이트 저장소는 업로드 폴더·DB와 함께 백업합니다.
+- javaboard 자체의 동작을 바꿔야 할 때만 javaboard를 **fork**해서 내 저장소로 쓰고, 원본은 `upstream`으로 받아 합칩니다(7절).
 
 ```bash
 git remote add upstream https://github.com/javaboard/javaboard.git
@@ -133,8 +170,6 @@ git remote add upstream https://github.com/javaboard/javaboard.git
 ```bash
 git fetch upstream && git merge upstream/main
 ```
-
-fork에서도 화면은 `custom/`에 두는 것을 권장합니다(코드 충돌을 줄임). 이때는 fork의 `.gitignore`에서 `/custom/` 줄을 지워 함께 관리해도 됩니다.
 
 ## 5. 업데이트
 
@@ -145,14 +180,14 @@ fork에서도 화면은 `custom/`에 두는 것을 권장합니다(코드 충돌
 git rev-parse HEAD > ../javaboard-before-update.txt
 ```
 
-3. [INSTALL.md "10. 업데이트"](INSTALL.md#10-업데이트) 순서대로 받고 빌드·재시작합니다(실패했을 때와 되돌리기도 그 절에 있습니다).
+3. [INSTALL.md "10. 업데이트"](INSTALL.md#10-업데이트) 순서대로 받고 빌드·재시작합니다(실패했을 때와 되돌리기도 그 절에 있습니다). 사이트 저장소(4절)를 쓰면 javaboard에서 `git pull`만 하고, 빌드는 사이트 저장소 폴더에서 `./gradlew bootJar`로 해서 그 jar를 배포합니다.
 4. 6절 방법으로 내가 복사한 템플릿의 원본이 바뀌었는지 확인합니다.
 5. 브라우저 개발자 도구 콘솔에 CSP 오류가 없는지, 로그인·글쓰기·댓글이 되는지 확인합니다.
 
 ## 6. 기본 화면이 바뀌었는지 확인하기
 
 `custom/`에 복사한 템플릿은 업데이트되지 않습니다. 원본이 바뀌면(새 버튼, 새 값, 보안 수정) 내 복사본에도 옮겨야 할 수 있습니다.
-javaboard 폴더에서 아래를 실행하면 **내가 덮어쓴 파일 중 원본이 바뀐 것**과 원본의 바뀐 내용이 나옵니다(인수는 업데이트 전 위치, 두 번째 인수로 custom 폴더를 줄 수 있음).
+javaboard 폴더에서 아래를 실행하면 **내가 덮어쓴 파일 중 원본이 바뀐 것**과 원본의 바뀐 내용이 나옵니다(인수는 업데이트 전 위치, 두 번째 인수로 custom 폴더를 줄 수 있음, 사이트 저장소면 `../my-site/custom`).
 
 ```bash
 scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
@@ -160,14 +195,14 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 
 바뀐 내용을 보고 같은 변경을 `custom/`의 파일에 옮깁니다. 크게 바뀌었으면 새 원본을 다시 복사해 내 수정을 다시 하는 편이 쉽습니다.
 
-## 7. Java 코드로 확장하기(fork)
+## 7. Java 코드로 확장하기
 
-화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. 이때는 fork해서 작업하고, 아래 규칙을 지키면 원본 업데이트를 합치기 쉽습니다.
+화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. javaboard가 열어 둔 확장 지점(아래 스킨·공유 방식·`FooterLinkSource` 같은 인터페이스 빈, 이벤트)에 새 클래스를 더하는 것은 **사이트 저장소(4절)**에서 javaboard를 고치지 않고 할 수 있습니다. javaboard의 클래스 자체를 고쳐야 할 때만 fork합니다. 어느 쪽이든 아래 규칙을 지키면 원본 업데이트를 받기 쉽습니다.
 
-- **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `service/board/skin`에 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다. 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings". 비회원 글쓴이 이름을 주는 `BoardSkin.guestName`은 글 전체(`Article`)가 아닌 `ArticleHead`를 받습니다(목록이 본문 없이 읽으므로, 2026-12-14 변경: 직접 만든 스킨이 이 메서드를 구현했다면 인자 형식만 바꾸면 됩니다).
+- **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다(사이트 저장소에서는 클래스는 `com.javaboard.sites.<사이트>`, 템플릿은 `custom/templates/board/skins/`). 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings". 비회원 글쓴이 이름을 주는 `BoardSkin.guestName`은 글 전체(`Article`)가 아닌 `ArticleHead`를 받습니다(목록이 본문 없이 읽으므로, 2026-12-14 변경: 직접 만든 스킨이 이 메서드를 구현했다면 인자 형식만 바꾸면 됩니다).
 - **글 공유 방식**: 기본은 "URL 복사"만 있습니다. 새 방식은 `service/board/share`에 `ShareTarget` 빈 클래스(키, 버튼 이름, 순서)와, 필요하면 `static/site-ui/share/<키>.js`(`window.javaboardShare.register("<키>", share => …)`, `share.url`·`share.title`·`share.text`·`share.done(메시지)`)를 더하면 글 아래 버튼이 생깁니다. 외부 SDK를 쓰려면 Content-Security-Policy 예외가 필요하므로 따로 검토하세요.
 - 새 기능은 기존 클래스에 `if`를 더하지 말고 새 클래스(빈)로 더합니다. 공통 코드는 [docs/COMMON_CODE.md](docs/COMMON_CODE.md)에서 먼저 찾습니다.
-- DB 변경은 `src/main/resources/db/migration`에 **새 번호**의 마이그레이션으로 더합니다. 원본과 번호가 겹치지 않게 내 마이그레이션은 큰 번호(예: `V1000__...`)를 쓰고, 뒤에 받는 원본 마이그레이션(작은 번호)도 적용되도록 fork의 `application.yml`에 `spring.flyway.out-of-order: true`를 둡니다. 적용된 마이그레이션은 고치지 않습니다.
+- DB 변경은 `src/main/resources/db/migration`에 **새 번호**의 마이그레이션으로 더합니다. 원본과 번호가 겹치지 않게 내 마이그레이션은 큰 번호(예: `V1000__...`)를 쓰고, 뒤에 받는 원본 마이그레이션(작은 번호)도 적용되도록 `spring.flyway.out-of-order: true`를 둡니다(사이트 저장소는 `custom/application.yml`, fork는 `application.yml`). 적용된 마이그레이션은 고치지 않습니다.
 - 시각은 `Instant.now()`, 날짜는 `LocalDate.now(zone)`만 씁니다(서버 시간대 사용 금지).
 - 관리자 화면을 더하면 컨트롤러에 `@AdminMenu`가 필요합니다.
 - 코드 규칙 전체는 [AGENTS.md](AGENTS.md), 구조는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -180,6 +215,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 
 - 테스트는 메모리 DB(H2)에서 돌아 PostgreSQL이 필요 없습니다. **`.env`를 불러온 셸에서 테스트를 돌리지 마세요**(실제 DB가 지워질 수 있음, 보호 장치가 있지만 습관으로).
 - 템플릿 규칙 검사(`TemplateContentSecurityPolicyTest`)는 기본 템플릿만 봅니다. `custom/` 화면은 브라우저 콘솔에서 CSP 오류가 없는지 직접 확인하세요.
+- 사이트 저장소는 그 폴더에서 `./gradlew build`로 javaboard와 함께 컴파일하고 사이트 저장소의 테스트를 돌립니다(javaboard의 테스트는 javaboard 폴더에서).
 - Tailwind로 기본 CSS를 다시 만드는 방법(fork에서 기본 템플릿을 고친 경우): `scripts/build-admin-css.sh` 머리 주석 참고.
 - 편집기 번들: `scripts/build-editor.sh`(Node 필요).
 
@@ -193,7 +229,7 @@ AI 코딩 도구로 고쳐도 됩니다. 아래 공통 사항과 쓰는 도구�
 
 - 실제 DB: `.env`를 불러온 셸(`source .env` 등)에서 테스트를 돌리면 실제 DB가 지워질 수 있습니다(8절). "테스트는 `.env`를 불러오지 않은 셸에서만 돌린다"고 말해 둡니다. 운영 서버와 운영 DB에서는 쓰지 않습니다.
 - 비밀값: "`.env`는 읽지 마"라고 말해 두고, 실제 키와 비밀번호는 대화에 붙여 넣지 않습니다. 도구별로 막는 방법은 아래 절에 있습니다.
-- 고칠 곳: 화면만 바꿀 때는 "`custom/` 폴더에 복사해서 고쳐 줘"(2절), 동작을 바꿀 때는 "fork에서, DB 변경은 `V1000__`처럼 큰 번호의 새 마이그레이션으로"(7절)라고 먼저 말합니다. 말하지 않으면 원본을 고쳐 업데이트 때 충돌이 납니다.
+- 고칠 곳: "javaboard는 고치지 말고 사이트 저장소의 `custom/`(화면·설정)이나 `src/main/java`(확장)에서 고쳐 줘, DB 변경은 `V1000__`처럼 큰 번호의 새 마이그레이션으로"(4절·7절)라고 먼저 말합니다. 말하지 않으면 원본을 고쳐 업데이트 때 충돌이 납니다.
 - 따르지 않아도 되는 규칙: AGENTS.md의 작업 기록(`docs/prompts`)과 관리자 매뉴얼(`manual/`) 화면 사진은 원 저장소 메인테이너용입니다. "작업 기록과 매뉴얼 규칙은 따르지 않는다"고 말합니다.
 - 그 밖에: 기본 템플릿의 Tailwind 클래스나 웹편집기 소스를 고치면 Node.js가 필요합니다(8절). 전체 테스트 대신 바뀐 부분만 `--tests`로 돌리게 하면 사용량이 줄어듭니다.
 

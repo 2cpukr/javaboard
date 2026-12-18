@@ -496,6 +496,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 - 결과물은 `build/libs/javaboard-0.0.1-SNAPSHOT.jar`입니다.
 - `-plain.jar`는 쓰지 않습니다.
+- 내 사이트 저장소(화면·설정·확장, [DEVELOPMENT.md](DEVELOPMENT.md) "4")를 쓰면 javaboard 옆에 받아 두고 **사이트 저장소 폴더에서** `./gradlew bootJar`를 실행합니다. 두 저장소를 합친 jar가 그 폴더의 `build/libs/`에 생기고, 아래의 jar 대신 이것을 씁니다.
 - jar로 실행할 때는 `.env`를 자동으로 읽지 않습니다. 환경변수는 아래 systemd 설정으로 넣습니다.
 - 다른 PC에서 빌드해 jar만 옮겨도 됩니다. 운영 서버에는 Java 25 실행 환경이 필요합니다.
 
@@ -890,6 +891,8 @@ git rev-parse HEAD > ../javaboard-before-update.txt
 ```bash
 git pull
 ```
+
+내 사이트 저장소를 쓰면 그 폴더에서도 `git pull`하고, 아래 `./gradlew bootJar`와 jar 복사는 사이트 저장소 폴더(`build/libs/`의 사이트 jar)로 합니다.
 
 이번에 새로 들어온 DB 마이그레이션을 확인합니다. 아무것도 나오지 않으면 DB는 바뀌지 않습니다.
 
