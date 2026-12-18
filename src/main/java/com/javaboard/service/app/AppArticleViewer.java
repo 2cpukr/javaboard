@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 /**
  * One post for the app, opened under the web's rules ({@link ArticleReading}: secret posts, points, closed posts):
  * the post, the reader's permissions, the comments, the attachments, votes, scrap and poll, whose addresses are the app's
- * ({@code /api/v1/boards/...}, asked with the token). Views count once per app sign-in or address.
+ * ({@code /api/v1/boards/...}, asked with the token). Views count once per app sign-in or address, never the author's own.
  */
 @Component
 public class AppArticleViewer {
@@ -46,7 +46,7 @@ public class AppArticleViewer {
     /** {@code readerKey} tells readers apart for the view count (the app sign-in, or the address). */
     public AppArticleView view(Board board, Long id, Long viewerId, BoardPermissions permissions, String readerKey) {
         var opened = reading.open(board, id, viewerId, false, permissions);
-        views.count(readerKey, id);
+        views.count(readerKey, opened, viewerId);
         var article = articles.view(board, opened, viewerId, permissions);
         // Administrators cannot sign in to the app, so the scrap state is a member's.
         return new AppArticleView(article, permissions,

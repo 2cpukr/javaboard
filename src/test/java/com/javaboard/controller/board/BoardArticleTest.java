@@ -243,7 +243,7 @@ class BoardArticleTest extends BoardWebTest {
     }
 
     @Test
-    void viewsCountOnceADayPerReaderWithoutASessionAndNeverForRobots() throws Exception {
+    void viewsCountOnceADayPerReaderWithoutASessionAndNeverForRobotsOrTheAuthor() throws Exception {
         long id = write(member("art-writer"), free, "조회 글", "조회");
         var reader = browser();
         var first = get(reader, "/boards/art_free/" + id);
@@ -260,6 +260,9 @@ class BoardArticleTest extends BoardWebTest {
         page(member("art-other"), "/boards/art_free/" + id);
         assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, id))
                 .as("a member counts once whatever the browser; a robot never").isEqualTo(3);
+        page(member("art-writer"), "/boards/art_free/" + id);
+        assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, id))
+                .as("the author reading their own post is not counted").isEqualTo(3);
     }
 
     @Test

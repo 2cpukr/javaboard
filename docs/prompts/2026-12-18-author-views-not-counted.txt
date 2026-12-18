@@ -1,0 +1,33 @@
+새로고침할때 조횟수 안올라가게
+같은 사람이 계속 볼때 조횟수 안올라가게
+게시글 작성자가 자기글을 볼때 조횟수 안올라가게
+
+이것은 적용되어 있어?
+(앞의 두 가지는 이미 적용됨: 글마다 사람당 하루 한 번. 작성자 본인은 세고 있었음 → 새 스레드에서 적용 요청)
+
+사용자 결정:
+- 글쓴이 본인이 자기 글을 볼 때 조회수에 세지 않음(웹·앱 API 모두), 추가 쿼리 없이.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- ArticleViews.count(reader, article, viewerId): 로그인한 계정이 그 글의 작성자면(ArticleHead.isWrittenBy) 세지 않음. 글 화면이 권한 확인 때 이미 읽은 글(ArticleReading.open)을 그대로 넘기므로 쿼리가 늘지 않음.
+- 웹 BoardReadController.view, 앱 AppArticleViewer.view가 읽은 글과 보는 사람 id를 넘김.
+- 새로고침·같은 사람 반복 보기는 이미 글마다 사람당 하루 한 번(회원은 계정, 비회원은 IP+브라우저, 앱은 로그인 또는 IP)이라 바꾸지 않음.
+- 비회원이 쓴 글(작성자 id 없음)은 작성자를 알 수 없어 그대로 셈.
+
+재사용한 공통 코드
+- ArticleHead.isWrittenBy, DailyCounter(그대로).
+
+변경 파일
+- src/main/java/com/javaboard/service/board/ArticleViews.java
+- src/main/java/com/javaboard/controller/board/BoardReadController.java
+- src/main/java/com/javaboard/service/app/AppArticleViewer.java
+- src/test/java/com/javaboard/service/board/ArticleViewsTest.java, controller/board/BoardArticleTest.java, controller/app/AppApiTest.java
+- docs/FEATURES.md(조회수 절, 앱 게시판 API), docs/prompts/HISTORY.md
+
+테스트
+- ArticleViewsTest 2, BoardArticleTest 13, AppApiTest 9, PopularArticleTest 4, PageQueriesTest 4 PASS (Java 25).
+
+남은 일
+- 없음.
