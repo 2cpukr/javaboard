@@ -52,6 +52,11 @@ public class WordFilter implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/word-filter";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return Arrays.stream(WordFilterList.values()).map(list -> new SiteSettingDefinition(list.settingKey(), "STRING",
                 list.defaultWords(), list.title() + " (한 줄에 하나, 관리자 > 금지어 화면에서 수정)", WordFilterText::storedForm,

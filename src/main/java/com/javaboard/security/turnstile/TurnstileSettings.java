@@ -101,6 +101,11 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/bot-block";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 SiteSettingDefinition.bool(ENABLED_KEY, false, "Cloudflare Turnstile 사용 (관리자 > 봇 차단 화면에서 수정)"),

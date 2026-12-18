@@ -44,6 +44,11 @@ public class SiteIcon implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/settings#site-icon";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
                 "사이트 아이콘(파비콘) 파일: 위의 \"사이트 아이콘\"에서 올리고 지웁니다. 비우면 기본 아이콘",

@@ -99,6 +99,11 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/visit-stats";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.bool(SIDEBAR_KEY, false,
                 "공개 화면 사이드바에 오늘·이번 달 방문자 수를 보여 줄지 (관리자 > 방문자 통계 화면에서 변경)"));

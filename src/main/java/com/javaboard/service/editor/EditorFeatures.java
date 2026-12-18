@@ -60,6 +60,11 @@ public class EditorFeatures implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/editor";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", String.join("\n", keys()),
                 "웹편집기에서 허용하는 기능 (한 줄에 하나, 관리자 > 웹편집기 화면에서 수정)",

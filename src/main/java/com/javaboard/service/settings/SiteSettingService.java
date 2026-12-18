@@ -118,7 +118,8 @@ public class SiteSettingService {
                 : setting.getSettingValue();
         return new SiteSettingResponse(setting.getSettingKey(), value,
                 setting.getValueType(), setting.getDescription(), setting.getUpdatedAt(), setting.getGroupId(),
-                setting.getSortOrder(), registry.isSystem(setting.getSettingKey()));
+                setting.getSortOrder(), registry.isSystem(setting.getSettingKey()),
+                registry.page(setting.getSettingKey()).orElse(null));
     }
 
     private Long group(Long groupId) {

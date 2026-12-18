@@ -47,6 +47,11 @@ public class BannerSettings implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/banners";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(FLUSH_KEY, DEFAULT_FLUSH_SECONDS, MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS,
                 "배너 노출·클릭 수를 메모리에 모았다가 DB에 반영하는 주기(초, " + MIN_FLUSH_SECONDS + "~" + MAX_FLUSH_SECONDS + ")",

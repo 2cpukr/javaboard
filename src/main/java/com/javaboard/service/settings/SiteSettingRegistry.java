@@ -15,6 +15,7 @@ public class SiteSettingRegistry {
 
     private final Map<String, SiteSettingDefinition> definitions;
     private final Map<String, String> groups;
+    private final Map<String, String> pages;
 
     public SiteSettingRegistry(List<SiteSettingDefinitions> owners) {
         this.definitions = owners.stream().flatMap(owner -> owner.siteSettings().stream())
@@ -24,6 +25,14 @@ public class SiteSettingRegistry {
         this.groups = owners.stream().flatMap(owner -> owner.siteSettings().stream()
                         .map(definition -> Map.entry(definition.key(), owner.settingGroup())))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+        this.pages = owners.stream().filter(owner -> owner.settingsPage() != null)
+                .flatMap(owner -> owner.siteSettings().stream().map(definition -> Map.entry(definition.key(), owner.settingsPage())))
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /** The admin screen where a system setting is changed, when it has one ({@link SiteSettingDefinitions#settingsPage}). */
+    public Optional<String> page(String key) {
+        return Optional.ofNullable(pages.get(key));
     }
 
     /** Whether the application defines the key (a system setting: its value may change, it is never deleted). */

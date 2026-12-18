@@ -60,6 +60,11 @@ public class UserAgentRules implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/bot-block";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 new SiteSettingDefinition(RULES_KEY, "STRING", "",

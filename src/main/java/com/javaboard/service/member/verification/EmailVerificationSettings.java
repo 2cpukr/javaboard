@@ -78,6 +78,11 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/mail";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 SiteSettingDefinition.bool(ENABLED_KEY, false,

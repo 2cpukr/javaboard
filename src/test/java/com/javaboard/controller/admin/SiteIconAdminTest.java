@@ -107,7 +107,7 @@ class SiteIconAdminTest extends WebIntegrationTest {
     @Test
     void theSettingsPageShowsTheIconCard() throws Exception {
         var page = send(request("/admin/settings", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body();
-        assertThat(page).contains("id=\"site-icon\"", "사이트 아이콘 (파비콘)", "id=\"site-icon-file\"", "기본 아이콘")
-                .doesNotContain("site-icon-remove", "기본 아이콘으로");
+        assertThat(page).contains("id=\"site-icon\"", "사이트 아이콘 (파비콘)", "id=\"site-icon-file\"")
+                .doesNotContain("site-icon-remove", "site-icon-state", "기본 아이콘으로");
     }
 }

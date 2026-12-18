@@ -306,3 +306,4 @@
 - [x] 공지 지정·해제는 수정으로 치지 않음, "수정됨" 표시는 고친 뒤 관리자 설정 기간(board.edited_mark_days, 기본 30일)만 (2026-12-18-notice-not-an-edit.txt)
 - [x] "수정됨" 표시 기간 기본값 3일 (2026-12-18-edited-mark-three-days.txt)
 - [x] 사이트 저장소와 합친 빌드: jar 안 custom/ 화면·설정(custom/application.yml) 읽기, 2cpu-custom 저장소 뼈대 (2026-12-18-site-repository-build.txt)
+- [x] 사이트 아이콘 "기본/올린 아이콘" 글자 삭제, 따로 화면이 있는 설정은 "수정"이 그 화면으로 (2026-12-18-settings-edit-on-own-screen.txt)

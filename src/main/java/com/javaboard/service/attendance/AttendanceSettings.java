@@ -83,6 +83,11 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/attendance";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 SiteSettingDefinition.bool(ENABLED_KEY, true, "출석체크 사용 (관리자 > 출석체크 화면에서 수정)"),

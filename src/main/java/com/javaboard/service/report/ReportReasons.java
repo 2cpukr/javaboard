@@ -53,6 +53,11 @@ public class ReportReasons implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/reports";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", DEFAULTS,
                 "신고 항목 (한 줄에 하나, 관리자 > 신고 관리 화면에서 수정)",
