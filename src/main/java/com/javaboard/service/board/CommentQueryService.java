@@ -37,10 +37,12 @@ public class CommentQueryService {
     private final CommentPageSize pageSize;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
+    private final EditedMark editedMark;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
-                               CommentPageSize pageSize) {
+                               CommentPageSize pageSize, EditedMark editedMark) {
         this.pageSize = pageSize;
+        this.editedMark = editedMark;
         this.comments = comments;
         this.names = names;
         this.displayTime = displayTime;
@@ -76,7 +78,8 @@ public class CommentQueryService {
         for (var comment : inDisplayOrder(all)) {
             if (!(comment.isDeleted() && hideDeleted)) {
                 items.add(view(comment, authors, viewerId, moderator, permissions,
-                        board.getNewMark().shows(comment.getCreatedAt(), now)));
+                        board.getNewMark().shows(comment.getCreatedAt(), now),
+                        editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now)));
             }
         }
         return new ArticleComments(List.copyOf(items), count, PageNavigation.of(current, pages));
@@ -124,13 +127,12 @@ public class CommentQueryService {
     }
 
     private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long viewerId, boolean moderator,
-                             BoardPermissions permissions, boolean fresh) {
+                             BoardPermissions permissions, boolean fresh, boolean edited) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
                     false, false, null, false, null);
         }
-        boolean edited = comment.getUpdatedAt().isAfter(comment.getCreatedAt().plusSeconds(1));
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
         return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatShort(comment.getCreatedAt()),

@@ -23,3 +23,31 @@
 
 남은 일
 - 없음.
+
+(이어서)
+수정됨을 보여주는 것은 수정일로 부터 지정된 기간까지만 하고, 수정됨을 보여주는 기간은 관리자가 환경설정에서 설정할 수 있게 해줘
+한달 지나서 그 글을 보는 사람은 수정된 글을 보는게 아니라, 원본글을 보는거쟎아.
+
+사용자 결정:
+- "수정됨"(글은 수정 시각)은 수정한 뒤 관리자가 정한 기간 안에만 보임. 글·댓글, 웹·앱 모두. 기본 30일(사용자 예시 "한달"), 0이면 보이지 않음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 EditedMark(service/board): 사이트 설정 board.edited_mark_days(그룹 "게시판", 기본 30, 0~3650). 작성 뒤 1초 넘게 지나 바뀌었고 바뀐 지 그 기간 안이면 수정 표시. 설정은 CachedSetting으로 메모리에 두어 쿼리 없음.
+- ArticleViewQuery(글 화면·앱 글 보기)와 CommentQueryService(댓글, 웹·앱)가 EditedMark를 씀. 글의 기준이 "1초 이상"에서 댓글과 같은 "1초 넘게"로 맞춰짐.
+- ArticleViewQuery 생성자 의존성이 9개가 됨(규칙의 대략 8개를 하나 넘음, 82줄이라 나누지 않음).
+
+새로 분리한 공통 코드
+- EditedMark(COMMON_CODE 게시판 공개 화면 줄에 더함).
+
+변경 파일(추가)
+- src/main/java/com/javaboard/service/board/EditedMark.java, ArticleViewQuery.java, CommentQueryService.java
+- src/test/java/com/javaboard/service/board/EditedMarkTest.java, controller/board/BoardArticleTest.java, SecretArticleTest.java, controller/admin/SiteSettingAdminControllerTest.java
+- docs/FEATURES.md, docs/COMMON_CODE.md, manual/site.md, README.md
+
+테스트
+- EditedMarkTest 2, BoardArticleTest 13, SecretArticleTest 5, AdminNoticeTest 1, SiteSettingAdminControllerTest 22, AppApiTest 9, PageQueriesTest 4 PASS (Java 25).
+
+남은 일
+- 관리자 매뉴얼 사이트 설정 사진 다시 찍기(설정 한 줄 추가).
