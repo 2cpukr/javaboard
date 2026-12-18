@@ -681,10 +681,11 @@
 
 ## 9. 사용자 화면 폴더 (Custom screens)
 - `config/custom`: `CustomFiles`(폴더 `javaboard.custom.dir` = `JAVABOARD_CUSTOM_DIR`, 기본 `./custom`, 기동 때 읽음 — 바꾸면 재시작), `CustomScreensConfig`, `ProtectedTemplates`. 받아 쓰는 사람의 매뉴얼은 `DEVELOPMENT.md`이고, `/custom/`은 git에서 뺍니다.
-- 템플릿: `custom/templates/`의 `FileTemplateResolver`(순서 0, `checkExistence`, 캐시는 `spring.thymeleaf.cache`)가 기본 classpath 리졸버(`spring.thymeleaf.template-resolver-order: 1`)보다 먼저 물어, 같은 이름의 화면·조각이 기본 것을 대신하고 나머지는 기본으로 돌아갑니다. 거기서 찾지 않는 것(`CustomFiles.isProtected`): `admin/`으로 시작하는 이름, `..`이 든 이름, 관리자 템플릿이 직접 또는 다른 조각을 거쳐 쓰는 사이트 조각(기동 때 기본 템플릿의 `~{name` 참조에서 찾음: `fragments/form`, `fragments/editor`, `fragments/policy`).
-- 정적 파일: `/site-ui/**`는 `custom/static/site-ui/`를 먼저, 다음 `classpath:/static/site-ui/`에서 보내며 `/**`와 같은 내용 해시 주소(`VersionResourceResolver`)와 1년 public 캐시를 씁니다. 관리자 템플릿이 불러오는 `/site-ui/` 파일(`editor.js`, `rich.css`, `CustomFiles.isProtectedAsset`)은 늘 기본 파일, `/admin/**` 파일은 폴더에서 가져오지 않습니다.
-- `custom/static/site-ui/custom.css`·`custom.js`가 기동 때 있으면 모든 사이트 화면 머리 끝에 붙습니다(`fragments/custom :: assets`, `fragments/head.html`·`challenge.html`·`popup/window.html`에서).
-- 기동 로그: 폴더, 템플릿·파일마다 "기본 파일을 대신함"/"추가됨", 보호되어 무시한 것마다 경고.
+- 사이트 저장소(합친 빌드, `DEVELOPMENT.md` "4", 예: 2cpukr/2cpu-custom): javaboard를 Gradle 복합 빌드(`includeBuild`, 의존성 `com.javaboard:javaboard`)로 함께 빌드한 jar 안의 classpath `custom/`(`javaboard.custom.packaged`, 기본 `custom`, 테스트만 바꿈)도 같은 규칙으로 읽습니다. 순서는 폴더 → jar → 기본 파일. `custom/application.yml`은 `spring.config.import: optional:classpath:custom/application.yml`로 기본 `application.yml` 위에 얹힙니다(프로필 파일·환경변수가 우선). 사이트 코드는 `com.javaboard.sites.<사이트>`(기본 스캔 범위), 실행 클래스는 `JavaboardApplication` 그대로.
+- 템플릿: 폴더 `custom/templates/`의 `FileTemplateResolver`(순서 0)와 jar `custom/templates/`의 `ClassLoaderTemplateResolver`(순서 1, 둘 다 `checkExistence`, 캐시는 `spring.thymeleaf.cache`)가 기본 classpath 리졸버(`spring.thymeleaf.template-resolver-order: 2`)보다 먼저 물어, 같은 이름의 화면·조각이 기본 것을 대신하고 나머지는 기본으로 돌아갑니다. 거기서 찾지 않는 것(`CustomFiles.isProtected`): `admin/`으로 시작하는 이름, `..`이 든 이름, 관리자 템플릿이 직접 또는 다른 조각을 거쳐 쓰는 사이트 조각(기동 때 기본 템플릿의 `~{name` 참조에서 찾음: `fragments/form`, `fragments/editor`, `fragments/policy`).
+- 정적 파일: `/site-ui/**`는 폴더 `custom/static/site-ui/`, jar `classpath:/custom/static/site-ui/`, `classpath:/static/site-ui/` 순서로 보내며 `/**`와 같은 내용 해시 주소(`VersionResourceResolver`)와 1년 public 캐시를 씁니다. 관리자 템플릿이 불러오는 `/site-ui/` 파일(`editor.js`, `rich.css`, `CustomFiles.isProtectedAsset`)은 늘 기본 파일, `/admin/**` 파일은 폴더·jar의 custom에서 가져오지 않습니다.
+- `custom/static/site-ui/custom.css`·`custom.js`가 기동 때 폴더나 jar에 있으면 모든 사이트 화면 머리 끝에 붙습니다(`fragments/custom :: assets`, `fragments/head.html`·`challenge.html`·`popup/window.html`에서).
+- 기동 로그: jar의 custom(있을 때)과 폴더, 템플릿·파일마다 "기본 파일을 대신함"/"추가됨", 보호되어 무시한 것마다 경고.
 - `scripts/custom-changes.sh <commit>`이 그 커밋 뒤 기본 원본이 바뀐 사용자 파일과 diff를 보여 줍니다(업데이트 절차 `INSTALL.md` "10.1").
 - 사용자 템플릿도 같은 CSP 규칙을 지켜야 합니다(`TemplateContentSecurityPolicyTest`는 기본 템플릿만 검사). `site.css`에 없는 Tailwind 클래스는 스타일이 없으니 사이트 클래스는 `custom.css`에 둡니다.
 

@@ -1,0 +1,36 @@
+javaboard repo를 지금처럼 개발하는 배포용 javaboard와, 2cpu 사이트 적용을 위한 custom을 위한 2cpu-custom으로 나누고, 2cpu를 위한 ux나 설정은 모두 2cpu-custom에 넣고 싶어. 실제 사이트는 javaboard + 2cpu-custom 2개의 repo를 합쳐서 build 하게
+(다른 사이트 운영자들도 javaboard를 받아서 코어는 계속 원본 유지하고, 자기 사이트 커스텀만 따로 만들게 하려고. 그래야 보안이나 그런 패치를 쉽게 할수 있거든)
+
+사용자 결정:
+- javaboard는 배포용 코어(원본 유지), 사이트 전용 화면·설정·확장은 사이트 저장소(2cpu는 2cpukr/2cpu-custom)에 두고 둘을 합쳐 빌드.
+- 다른 운영자도 같은 방식으로 자기 사이트 저장소를 만들게 함(2cpu-custom이 예시).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+살펴본 것
+- javaboard에는 2cpu 전용 코드·설정이 없었음(작업 기록 문장에만 이름이 나옴). 옮길 것은 없고, 앞으로 2cpu용 UX·설정을 2cpu-custom에 넣는 구조를 만듦.
+- 이미 있던 custom 폴더(JAVABOARD_CUSTOM_DIR, 관리자 화면 보호)를 넓혀 jar 안에서도 읽게 함. 새 구조를 따로 만들지 않고 같은 규칙을 그대로 씀.
+
+변경 내용(javaboard)
+- CustomFiles: jar 안 classpath custom/(javaboard.custom.packaged, 기본 custom, 테스트만 바꿈)의 templates·static/site-ui도 읽음. custom.css·custom.js는 폴더나 jar에 있으면 붙음. 기동 로그에 jar 것도 나옴.
+- CustomScreensConfig: 템플릿 리졸버 순서 폴더(0) → jar(1, ClassLoaderTemplateResolver) → 기본(2, spring.thymeleaf.template-resolver-order 1→2). /site-ui/**도 폴더 → jar → 기본. 관리자 화면·그 조각·그 파일은 둘 다에서 가져오지 않음.
+- application.yml: spring.config.import optional:classpath:custom/application.yml(사이트 설정 값이 기본값 위에 얹힘, 프로필 파일·환경변수가 우선).
+- build.gradle group com.example → com.javaboard(사이트 저장소가 com.javaboard:javaboard로 받음).
+- 문서: DEVELOPMENT.md 1·2·4·5·6·7·8·9절(4절을 "사이트 저장소와 합친 빌드" 권장으로), INSTALL.md 8.1·10.1, README, FEATURES 9, COMMON_CODE.
+
+2cpu-custom 저장소(새로 만듦)
+- settings.gradle: 옆 폴더 ../javaboard(또는 JAVABOARD_DIR, -PjavaboardDir)를 includeBuild, Spring Boot·dependency-management 버전을 javaboard build.gradle에서 읽음.
+- build.gradle: com.javaboard:javaboard 의존, 실행 클래스 JavaboardApplication, custom/을 jar의 custom/으로, src/main/resources/templates·static·custom·application.yml·config가 있으면 빌드 실패(checkSiteLayout, 관리자 화면·기본 설정을 가리지 않게), jar 이름 2cpu-javaboard.jar, bootRun이 .env를 읽음.
+- custom/application.yml(spring.flyway.out-of-order: true), custom/templates·static/site-ui, src/main/java/com/javaboard/sites/twocpu, db/migration(V1000__부터), README, AGENTS.md·CLAUDE.md.
+
+재사용한 공통 코드
+- CustomFiles·ProtectedTemplates(관리자 화면 보호 규칙), scripts/custom-changes.sh(두 번째 인수로 사이트 저장소의 custom 폴더).
+
+테스트
+- CustomFilesTest 4 PASS(jar 안 custom: 바닥글 덮어쓰기, custom.js, 폴더가 jar보다 먼저, 관리자 로그인·rich.css는 jar 것 무시).
+- 전체 ./gradlew test 885개, 실패 0 (Java 25, 템플릿 리졸버 순서와 설정 import가 모든 화면에 걸려서 전체를 돌림).
+- 2cpu-custom ./gradlew build·bootJar 통과. 합친 jar를 임시 PostgreSQL 16에 붙여 기동: custom/application.yml의 값(임시 port 18181) 적용, 바닥글 덮어쓰기와 custom.css(해시 주소) 확인, 관리자 로그인 덮어쓰기는 무시(경고 로그). templates를 src/main/resources에 두면 빌드 실패 확인. 확인용 임시 파일은 지움.
+
+남은 일
+- 2cpu 전용 화면·설정을 실제로 넣기(지금은 빈 뼈대).
+- 사이트 저장소에서 custom 템플릿의 CSP 위반을 빌드 때 검사, 사이트 저장소용 기동 테스트, javaboard 버전 고정(태그·서브모듈) 필요한지.

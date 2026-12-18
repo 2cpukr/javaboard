@@ -13,6 +13,10 @@ server:
 spring:
   application:
     name: javaboard
+  # A site build's own settings (custom/application.yml packaged in the jar by a site repository, DEVELOPMENT.md "4"):
+  # its values win over this file (application-prod.yml and environment variables still win over it).
+  config:
+    import: optional:classpath:custom/application.yml
   web:
     resources:
       # Static files get a content hash in their URL (admin-<md5>.css), so browsers may keep them for a year
@@ -26,9 +30,10 @@ spring:
         cachecontrol:
           max-age: 365d
           cache-private: true
-  # The custom folder's template resolver (config/custom/CustomScreensConfig) is order 0, so it is asked first.
+  # The custom screens' template resolvers (config/custom/CustomScreensConfig) are order 0 (folder) and 1 (jar), so
+  # they are asked before the shipped templates.
   thymeleaf:
-    template-resolver-order: 1
+    template-resolver-order: 2
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/app_db}
     username: ${SPRING_DATASOURCE_USERNAME:app_user}
