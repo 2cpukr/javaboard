@@ -35,16 +35,7 @@
             <a th:replace="~{fragments/message :: link('w-full justify-center rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
             <a th:replace="~{fragments/notification :: link('w-full justify-center rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
         </div>
-        <div class="grid grid-cols-2 gap-2" th:classappend="${unreadMessages != null} ? 'mt-2' : 'mt-4'">
-            <a th:if="${siteMember.admin}" th:href="@{/admin/dashboard}"
-               class="rounded-lg border border-slate-300 px-3 py-3 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">관리자 포털</a>
-            <a th:unless="${siteMember.admin}" th:href="@{/my/profile}"
-               class="rounded-lg border border-slate-300 px-3 py-3 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">마이페이지</a>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit"
-                        class="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">로그아웃</button>
-            </form>
-        </div>
+        <div th:replace="~{fragments/member-actions :: buttons}"></div>
     </section>
 
     <th:block th:replace="~{fragments/quick-icons :: row}"></th:block>

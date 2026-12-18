@@ -1,0 +1,11 @@
+관리자 포털 로그아웃은 아이콘으로 바꿔줘. 이거는 공용이니, javaboard에 반영해주고
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 조각 fragments/member-actions.html(buttons): 사이드바 프로필 카드 아래 버튼을 아이콘만으로(관리자 포털 shield-check, 마이페이지 user-circle, 로그아웃 arrow-right-on-rectangle, Heroicons). 이름은 title(풍선 도움말)과 sr-only 글자로. 좁은 사이드바에서도 글자가 두 줄로 깨지지 않음.
+- sidebar.html은 이 조각을 씀(사이트 저장소의 사이드바 복사본도 조각만 부르면 됨).
+
+테스트
+- HomePageWebTest 등 프로필 카드·로그아웃을 보는 웹 테스트 7개, TemplateContentSecurityPolicyTest, TemplateLanguageTest 통과.
+- 2cpu-custom과 합친 jar로 관리자 로그인 뒤 첫 화면 확인, 콘솔 오류 없음.

@@ -110,9 +110,9 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
-        definitions.add(new SiteSettingDefinition(MODE_KEY, "STRING", GREETING,
-                "출석체크 방식: greeting(덕담 글자수 맞히기) 또는 rps(가위바위보)", value -> parseMode(value),
-                "greeting 또는 rps를 쓰세요."));
+        definitions.add(SiteSettingDefinition.choice(MODE_KEY, GREETING, "출석체크 방식", List.of(
+                new SiteSettingDefinition.Choice(GREETING, "덕담 글자수 맞히기"),
+                new SiteSettingDefinition.Choice(RPS, "가위바위보"))));
         for (var result : RpsResult.values()) {
             definitions.add(new SiteSettingDefinition(pointsKey(result), "STRING", DEFAULT_POINTS,
                     "가위바위보 " + result.label() + " 포인트 (예: 1-2, 최소-최대)",

@@ -132,6 +132,12 @@
                     </label>
                 </div>
             </fieldset>
+            <!--/* A setting with fixed values (SiteSettingDefinition.choice): settings.js puts one radio per value here,
+                   shaped like the true/false radios above. */-->
+            <fieldset id="choice-value" hidden>
+                <legend class="block text-sm font-medium text-slate-700">값</legend>
+                <div id="choice-options" class="mt-2 flex flex-wrap gap-3"></div>
+            </fieldset>
             <div class="custom-only">
                 <label for="description" class="block text-sm font-medium text-slate-700">설명</label>
                 <input id="description" name="description" maxlength="255"

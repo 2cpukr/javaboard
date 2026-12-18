@@ -11,6 +11,10 @@ const settingSubmit = document.querySelector("#setting-submit");
 const textValue = document.querySelector("#text-value");
 const booleanValue = document.querySelector("#boolean-value");
 const booleanRadios = [...booleanValue.querySelectorAll("input[type=radio]")];
+const choiceValue = document.querySelector("#choice-value");
+const choiceOptions = document.querySelector("#choice-options");
+// One radio of the true/false pair, copied for each fixed value of a choice setting (same look).
+const choiceTemplate = booleanRadios[0].closest("label");
 const systemDescription = document.querySelector("#system-description");
 const fieldLabels = { settingKey: "설정 키", settingValue: "값", valueType: "값 유형", description: "설명", groupId: "그룹" };
 let editing = null;
@@ -24,17 +28,42 @@ function checkedBoolean() {
     return booleanRadios.find(radio => radio.checked)?.value ?? null;
 }
 
-// BOOLEAN values use the true/false radios, other types the text area; only the visible input is enabled.
-function showValueInput(isBoolean, value) {
-    textValue.hidden = isBoolean;
+function checkedChoice() {
+    return choiceOptions.querySelector("input:checked")?.value ?? null;
+}
+
+// A setting with fixed values (setting.choices) shows one radio per value, named "value (label)".
+function showChoices(choices, value) {
+    const normalized = String(value ?? "").trim().toLowerCase();
+    choiceOptions.replaceChildren(...choices.map(choice => {
+        const label = choiceTemplate.cloneNode(true);
+        const radio = label.querySelector("input");
+        radio.name = "settingValueChoice";
+        radio.value = choice.value;
+        radio.disabled = false;
+        radio.checked = choice.value === normalized;
+        const [code, name] = label.querySelectorAll("span > span");
+        code.textContent = choice.value;
+        name.textContent = `(${choice.label})`;
+        return label;
+    }));
+}
+
+// BOOLEAN values use the true/false radios, settings with fixed values their own radios, other types the text area;
+// only the visible input is enabled.
+function showValueInput(isBoolean, value, choices = []) {
+    const isChoice = choices.length > 0;
+    choiceValue.hidden = !isChoice;
+    showChoices(choices, value);
+    textValue.hidden = isBoolean || isChoice;
     booleanValue.hidden = !isBoolean;
-    fields.settingValue.disabled = isBoolean;
+    fields.settingValue.disabled = isBoolean || isChoice;
     const normalized = String(value ?? "").trim().toLowerCase();
     for (const radio of booleanRadios) {
         radio.disabled = !isBoolean;
         radio.checked = isBoolean && radio.value === normalized;
     }
-    if (!isBoolean) {
+    if (!isBoolean && !isChoice) {
         fields.settingValue.value = value ?? "";
     }
 }
@@ -57,7 +86,7 @@ function openSetting(setting, groupId) {
     }
     systemDescription.hidden = !system;
     systemDescription.textContent = system ? setting.description ?? "" : "";
-    showValueInput(fields.valueType.value === "BOOLEAN", setting?.settingValue ?? "");
+    showValueInput(fields.valueType.value === "BOOLEAN", setting?.settingValue ?? "", setting?.choices ?? []);
     settingDialog.showModal();
 }
 
@@ -91,7 +120,7 @@ for (const button of document.querySelectorAll(".edit-setting")) {
 settingForm.addEventListener("submit", async event => {
     event.preventDefault();
     const key = fields.settingKey.value.trim().toLowerCase();
-    const value = booleanValue.hidden ? fields.settingValue.value : checkedBoolean();
+    const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? fields.settingValue.value : checkedBoolean();
     const groupId = fields.groupId.value ? Number(fields.groupId.value) : null;
     settingSubmit.disabled = true;
     try {

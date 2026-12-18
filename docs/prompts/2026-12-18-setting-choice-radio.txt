@@ -1,0 +1,14 @@
+관리자 출석체크 방식 2개인데, radio button으로 해줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- SiteSettingDefinition: Choice(value, label) 목록 칸과 choice(키, 기본값, 설명, 선택지) 팩터리(저장 값은 앞뒤 공백 없이 소문자, 목록 밖 값은 거부). 예전 6개 인자 생성자는 그대로(선택지 없음).
+- SiteSettingRegistry.choices, SiteSettingResponse.choices(관리자 설정 API 응답에 칸 추가, 없으면 빈 목록).
+- attendance.mode를 choice로(greeting 덕담 글자수 맞히기, rps 가위바위보).
+- 설정 화면(site-settings.html, settings.js): 선택지가 있는 설정은 true/false 라디오와 같은 모양의 라디오를 값마다 만들어 보임(글자 칸·true/false 라디오는 숨김). 다른 정해진 값 설정도 choice로 선언하면 같은 화면이 됨.
+- 문서: FEATURES 사이트 설정 절, COMMON_CODE 설정, manual/members.md 출석 방식.
+
+테스트
+- SiteSettingAdminControllerTest(응답 칸, attendance.mode 선택지), Attendance*Test, TemplateContentSecurityPolicyTest 통과.
+- 2cpu-custom과 합친 jar를 임시 PostgreSQL로 띄워 설정 수정 창에서 rps를 골라 저장(DB 값 rps 확인), 글자 설정은 그대로 글자 칸, 콘솔 오류 없음.

@@ -2,7 +2,9 @@ package com.javaboard.dto.settings;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import com.javaboard.service.settings.SiteSettingDefinition;
 import java.time.Instant;
+import java.util.List;
 
 @Schema(description = "사이트 설정 조회 응답")
 public record SiteSettingResponse(
@@ -23,6 +25,8 @@ public record SiteSettingResponse(
         @Schema(description = "시스템 설정 여부. 시스템 설정은 값만 바꿀 수 있고 삭제할 수 없습니다.", example = "true")
         boolean system,
         @Schema(description = "이 설정을 바꾸는 관리자 화면 주소. 없으면 설정 화면에서 바꿉니다.", example = "/admin/editor")
-        String page
+        String page,
+        @Schema(description = "정해진 값 중 고르는 설정의 값과 이름(설정 화면은 라디오 버튼). 없으면 빈 목록")
+        List<SiteSettingDefinition.Choice> choices
 ) {
 }
