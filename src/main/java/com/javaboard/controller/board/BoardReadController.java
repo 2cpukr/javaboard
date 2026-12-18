@@ -129,7 +129,7 @@ public class BoardReadController {
             model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
             return "board/closed";
         }
-        VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), id));
+        VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), opened, viewerId));
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
         var article = viewer.view(board, opened, viewerId, permissions);

@@ -302,3 +302,4 @@
 - [x] 마이페이지 회원 탈퇴 링크를 회원 정보 카드 바로 아래로 (2026-12-16-withdraw-link-place.txt)
 - [x] FAQ: WSL에서 개발용 실행, 8080 포트 충돌, 클라우드 AI 변경을 PC로 받기(git pull), 클라우드·PC 작업 차이와 토큰 (2026-12-16-faq-local-dev.txt)
 - [x] 사이트 아이콘 "기본 아이콘으로" 버튼·API 삭제 (2026-12-16-site-icon-no-reset.txt)
+- [x] 글쓴이 본인이 자기 글을 볼 때 조회수에 세지 않음(웹·앱, 추가 쿼리 없음) (2026-12-18-author-views-not-counted.txt)

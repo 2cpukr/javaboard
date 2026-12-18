@@ -240,8 +240,9 @@ class AppApiTest extends BoardWebTest {
         assertThat((Integer) JsonPath.read(commentPage.body(), "$.pages.current")).isEqualTo(1);
         assertThat((Integer) JsonPath.read(commentPage.body(), "$.pages.total")).isEqualTo(1);
         assertThat((Integer) JsonPath.read(commentPage.body(), "$.items.length()")).isEqualTo(2);
-        // Counted once per app sign-in.
+        // Counted once per app sign-in, never for the author.
         appCall("GET", "/api/v1/boards/app_board/articles/" + id, other, null);
+        appCall("GET", "/api/v1/boards/app_board/articles/" + id, writer, null);
         assertThat(jdbcTemplate.queryForObject("SELECT view_count FROM articles WHERE id = ?", Integer.class, id)).isEqualTo(1);
 
         // Only the author edits; the other member is refused.

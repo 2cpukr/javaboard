@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
  * A post's view count, web and app: each reader counts once a day per post (a member by account, a visitor by address
  * and browser, the app by its sign-in or address), remembered in memory, and the counts are written in one batch every
  * {@code javaboard.board.view-flush-seconds} (10) and when the server stops, so reading a post needs no session and no
- * database write. Search robots are not counted. Counts not yet written are lost if the server dies; {@code 0} writes
+ * database write. Search robots and the post's own author are not counted. Counts not yet written are lost if the server dies; {@code 0} writes
  * each view at once (tests).
  */
 @Component
@@ -43,9 +43,15 @@ public class ArticleViews implements MemoryQueue {
                 () -> flushSeconds, !immediate);
     }
 
-    /** Counts {@code reader}'s view of the post unless they already read it today. */
-    public void count(String reader, Long articleId) {
-        if (counts.countOnce(articleId, VIEWS, reader) && immediate) {
+    /**
+     * Counts {@code reader}'s view of the post unless they already read it today or wrote it ({@code viewerId}, the
+     * signed-in account or {@code null}; the post is already read for the page, so this needs no query).
+     */
+    public void count(String reader, ArticleHead article, Long viewerId) {
+        if (article.isWrittenBy(viewerId)) {
+            return;
+        }
+        if (counts.countOnce(article.getId(), VIEWS, reader) && immediate) {
             counts.flush();
         }
     }
