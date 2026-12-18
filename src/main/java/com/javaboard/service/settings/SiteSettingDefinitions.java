@@ -17,4 +17,12 @@ public interface SiteSettingDefinitions {
     default String settingGroup() {
         return "기타";
     }
+
+    /**
+     * The admin screen where these settings are changed (e.g. {@code /admin/editor}), or {@code null} when only the
+     * settings screen changes them; its "수정" then opens that screen.
+     */
+    default String settingsPage() {
+        return null;
+    }
 }

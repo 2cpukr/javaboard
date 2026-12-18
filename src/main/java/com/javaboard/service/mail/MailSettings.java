@@ -90,6 +90,11 @@ public class MailSettings implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/mail";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 new SiteSettingDefinition(HOST_KEY, "STRING", "", "메일(SMTP) 서버 주소 (관리자 > 메일 설정 화면에서 수정, 비우면 서버 환경설정)",

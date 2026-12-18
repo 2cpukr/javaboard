@@ -75,6 +75,11 @@ public class PolicyDocuments implements SiteSettingDefinitions, FooterLinkSource
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/policies";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
         for (var document : DOCUMENTS) {

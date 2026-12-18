@@ -46,6 +46,11 @@ public class RobotsTxt implements SiteSettingDefinitions {
     }
 
     @Override
+    public String settingsPage() {
+        return "/admin/bot-block";
+    }
+
+    @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", DEFAULT,
                 "/robots.txt 내용 (관리자 > 봇 차단 화면에서 수정)", RobotsTxt::normalize, INVALID));

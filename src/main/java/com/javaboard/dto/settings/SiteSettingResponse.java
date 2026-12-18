@@ -21,6 +21,8 @@ public record SiteSettingResponse(
         @Schema(description = "그룹 안의 순서(0부터)", example = "0")
         int sortOrder,
         @Schema(description = "시스템 설정 여부. 시스템 설정은 값만 바꿀 수 있고 삭제할 수 없습니다.", example = "true")
-        boolean system
+        boolean system,
+        @Schema(description = "이 설정을 바꾸는 관리자 화면 주소. 없으면 설정 화면에서 바꿉니다.", example = "/admin/editor")
+        String page
 ) {
 }

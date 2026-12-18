@@ -1,0 +1,27 @@
+관리자 -> 사이트 설정 관리 -> 사이트 아이콘에서 올리는 아이콘이 1개 뿐인데, 기본 아이콘이라고 하는 것은 이상해. 기본 아이콘 글자를 지워줘.
+
+설정관리에서 웹편집기 설정이 있어. 메뉴로 따로 있는데, 설정관리에서도 있어서 헷갈림. 별도의 수정 메뉴나 화면이 있는 설정 변경은 수정을 누르면, 그 메뉴나 화면으로 이동하게 해줘
+(사진: 아이콘 옆 "올린 아이콘" 글자에 줄, editor.features·report.reasons 줄)
+
+사용자 결정:
+- 사이트 아이콘 카드의 "기본 아이콘"/"올린 아이콘" 글자를 없앰(그림만).
+- 따로 수정 화면이 있는 설정은 설정 화면의 "수정"이 그 화면으로 이동.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- admin/site-settings.html: #site-icon-state 글자 삭제. 설정 줄의 "수정"은 page가 있으면 그 화면 링크(a.setting-page), 없으면 예전 대화상자 버튼.
+- SiteSettingDefinitions.settingsPage()(기본 null): 설정 소유자가 자기 설정을 바꾸는 관리자 화면을 알림. SiteSettingRegistry.page(key), SiteSettingResponse.page(관리자 설정 API 응답에 칸 하나 추가).
+- 화면이 있는 소유자: EditorFeatures(/admin/editor), ReportReasons(/admin/reports), WordFilter(/admin/word-filter), PolicyDocuments(/admin/policies), MailSettings·EmailVerificationSettings(/admin/mail), UserAgentRules·RobotsTxt·TurnstileSettings(/admin/bot-block), BannerSettings(/admin/banners), DailyVisitors(/admin/visit-stats), AttendanceSettings(/admin/attendance), SiteIcon(/admin/settings#site-icon). 각 화면의 저장 서비스가 실제로 저장하는 키인지 확인함.
+- 링크는 @{...}라 비밀 관리자 경로에서도 맞는 주소.
+
+변경 파일
+- 위 소유자 13개, service/settings/SiteSettingDefinitions.java, SiteSettingRegistry.java, SiteSettingService.java, dto/settings/SiteSettingResponse.java, templates/admin/site-settings.html
+- src/test/java/com/javaboard/controller/admin/SiteSettingAdminControllerTest.java, SiteIconAdminTest.java
+- docs/FEATURES.md, manual/site.md, docs/prompts/HISTORY.md
+
+테스트
+- SiteSettingAdminControllerTest 23, SiteIconAdminTest 3, SiteSettingLayoutTest 4, TemplateContentSecurityPolicyTest 3 PASS, 브라우저 AdminScreensBrowserTest.settingsAreAddedMoved... 1 PASS(Chromium 경로 임시 지정 후 되돌림) (Java 25).
+
+남은 일
+- 관리자 매뉴얼 사이트 설정 사진 다시 찍기.

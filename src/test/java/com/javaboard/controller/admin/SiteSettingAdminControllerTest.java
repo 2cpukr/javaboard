@@ -50,13 +50,28 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                 "turnstile.pass_hours", "turnstile.places", "turnstile.secret_key", "turnstile.site_key", "visit.show_in_sidebar", "word_filter.allowed", "word_filter.content", "word_filter.nickname", "word_filter.search");
         Map<String, Object> item = json.read("$[" + keys.indexOf("site.custom") + "]");
         assertThat(item).containsOnlyKeys("settingKey", "settingValue", "valueType", "description", "updatedAt", "groupId",
-                        "sortOrder", "system")
+                        "sortOrder", "system", "page")
                 .containsEntry("settingKey", "site.custom")
                 .containsEntry("settingValue", "custom value")
                 .containsEntry("valueType", "STRING")
                 .containsEntry("description", "Custom setting");
         assertThat(Instant.parse((String) item.get("updatedAt"))).isEqualTo(
                 repository.findById(custom.getSettingKey()).orElseThrow().getUpdatedAt());
+    }
+
+    @Test
+    void settingsWithTheirOwnScreenAreEditedThere() throws Exception {
+        var json = JsonPath.parse(get(PATH, "test-admin").body());
+        List<String> keys = json.read("$[*].settingKey");
+        assertThat((String) json.read("$[" + keys.indexOf("editor.features") + "].page")).isEqualTo("/admin/editor");
+        assertThat((String) json.read("$[" + keys.indexOf("report.reasons") + "].page")).isEqualTo("/admin/reports");
+        assertThat((Object) json.read("$[" + keys.indexOf("board.count_cache_minutes") + "].page")).isNull();
+
+        var page = send(request(PAGE, "test-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body();
+        assertThat(page).contains("href=\"/admin/editor\" class=\"setting-page", "editor.features 수정 (설정 화면으로)",
+                        "href=\"/admin/reports\" class=\"setting-page", "href=\"/admin/mail\" class=\"setting-page")
+                .doesNotContain("aria-label=\"editor.features 수정\"")
+                .contains("aria-label=\"board.count_cache_minutes 수정\"");
     }
 
     @Test
