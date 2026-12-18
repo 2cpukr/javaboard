@@ -1,6 +1,7 @@
 package com.javaboard.service.attendance;
 
 import com.javaboard.domain.attendance.AttendanceCheck;
+import com.javaboard.domain.attendance.RpsHand;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.point.PointReason;
@@ -44,10 +45,13 @@ public class AttendanceService {
     private final AuditRecorder auditRecorder;
     private final StorageTimeZone storageTimeZone;
     private final TransactionTemplate transactions;
+    private final AttendanceRpsRules rpsRules;
+    private final AttendanceLimits limits;
 
     public AttendanceService(AttendanceRules rules, AttendanceSettings settings, AttendanceCheckRepository checks,
                              EntityManager entityManager, PointLedger ledger, AuditRecorder auditRecorder,
-                             StorageTimeZone storageTimeZone, TransactionTemplate transactions) {
+                             StorageTimeZone storageTimeZone, TransactionTemplate transactions,
+                             AttendanceRpsRules rpsRules, AttendanceLimits limits) {
         this.rules = rules;
         this.settings = settings;
         this.checks = checks;
@@ -56,6 +60,8 @@ public class AttendanceService {
         this.auditRecorder = auditRecorder;
         this.storageTimeZone = storageTimeZone;
         this.transactions = transactions;
+        this.rpsRules = rpsRules;
+        this.limits = limits;
     }
 
     /** Today's date in the storage time zone, which decides what "once a day" and "in a row" mean. */
@@ -63,37 +69,59 @@ public class AttendanceService {
         return LocalDate.now(storageTimeZone.zone());
     }
 
-    /** Records today's attendance with its points; 409 when the member already attended today. */
-    public AttendanceCheck attend(Long userId, String input) {
+    /**
+     * Records today's attendance with its points: a greeting, or with rock-paper-scissors on a hand ({@code hand}) and
+     * a phrase. {@code address} is the member's address for one attendance per address a day (only its day's hash is
+     * kept). 409 when the member, or the address, already attended today or outside the attendance hours.
+     */
+    public AttendanceCheck attend(Long userId, String input, String hand, String address) {
         if (!settings.enabled()) {
             throw new BusinessException(HttpStatus.NOT_FOUND, OFF);
         }
         rules.requirePointsOn();
-        var greeting = rules.greeting(input);
+        limits.requireOpen();
+        boolean rps = rpsRules.on();
+        var played = rps ? rpsRules.hand(hand) : null;
+        var text = rps ? rpsRules.phrase(input) : rules.greeting(input);
         var today = today();
+        var addressHash = limits.addressHash(address, today);
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             try {
-                return transactions.execute(status -> insert(userId, today, greeting));
+                return transactions.execute(status -> insert(userId, today, text, played, addressHash));
             } catch (DataIntegrityViolationException collision) {
                 if (checks.findByUser_IdAndCheckDate(userId, today).isPresent()) {
                     throw new BusinessException(HttpStatus.CONFLICT, ALREADY);
+                }
+                if (addressHash != null && checks.existsByCheckDateAndIpHash(today, addressHash)) {
+                    throw new BusinessException(HttpStatus.CONFLICT, AttendanceLimits.SAME_ADDRESS);
                 }
             }
         }
         throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, BUSY);
     }
 
-    private AttendanceCheck insert(Long userId, LocalDate today, String greeting) {
+    private AttendanceCheck insert(Long userId, LocalDate today, String text, RpsHand hand, String addressHash) {
         if (checks.findByUser_IdAndCheckDate(userId, today).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, ALREADY);
         }
+        if (addressHash != null && checks.existsByCheckDateAndIpHash(today, addressHash)) {
+            throw new BusinessException(HttpStatus.CONFLICT, AttendanceLimits.SAME_ADDRESS);
+        }
         int rank = Math.toIntExact(checks.countByCheckDate(today) + 1);
-        int daysInRow = checks.findByUser_IdAndCheckDate(userId, today.minusDays(1)).filter(check -> !check.isDeleted())
-                .map(check -> check.getStreakDays() + 1).orElse(1);
-        var points = rules.draw(greeting, rank, daysInRow);
-        var check = checks.saveAndFlush(new AttendanceCheck(entityManager.getReference(User.class, userId), today,
-                greeting, points));
-        ledger.apply(PointChange.once(userId, points.total(), PointReason.ATTENDANCE, String.valueOf(check.getId()), null));
+        var yesterday = checks.findByUser_IdAndCheckDate(userId, today.minusDays(1)).orElse(null);
+        AttendanceCheck check;
+        if (hand == null) {
+            int daysInRow = yesterday == null || yesterday.isDeleted() ? 1 : yesterday.getStreakDays() + 1;
+            check = new AttendanceCheck(entityManager.getReference(User.class, userId), today, text,
+                    rules.draw(text, rank, daysInRow));
+        } else {
+            var play = rpsRules.play(hand, text, rank, yesterday);
+            check = new AttendanceCheck(entityManager.getReference(User.class, userId), today, text, play.points());
+            check.played(hand, play.server());
+        }
+        check.fromAddress(addressHash);
+        check = checks.saveAndFlush(check);
+        ledger.apply(PointChange.once(userId, check.getPoints(), PointReason.ATTENDANCE, String.valueOf(check.getId()), null));
         return check;
     }
 

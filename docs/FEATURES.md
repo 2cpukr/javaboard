@@ -656,9 +656,15 @@
 - 회원과 관리자 계정이 하루 한 번 덕담(`attendance.greeting_length` 코드 포인트 이하 — 이모지 1자, 앞뒤 공백 제외, `@PlainText`, 글·댓글 금지어 목록; Turnstile 쓰기)을 쓰면 출석합니다.
 - 포인트 = 무작위 `min_points..max_points`, 쓴 글자 수가 서버가 제출 때 뽑은 길이(1..제한)와 같으면 × `multiplier`, + 그날 순번의 선착순 보너스(`arrival_bonuses`, 쉼표 목록, n번째가 n등), + 연속 `streak_days`일마다 `streak_bonus`(0 = 끔). `ATTENDANCE` 장부 항목 하나로 줍니다. 순번은 지운 것까지 그날 행으로 셉니다(유일 `(check_date, arrival_rank)`, 겹치면 재시도).
 - 포인트가 꺼져 있으면 출석할 수 없습니다(`AttendanceRules.requirePointsOn`, 409 "포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요"). 화면은 폼 대신 같은 안내(`.attendance-points-off`)와 달력·랭킹·덕담을 보입니다.
-- "포인트 받는 방법"(`<details>`, 포인트가 켜졌을 때만; 오늘 출석할 수 있는 회원에게는 펼쳐서): 기본 범위, 글자 수 맞히기(배수가 1보다 클 때), 선착순(`AttendancePage.Rules.arrivalText`, 같은 이웃 순번은 "4~10등 10점"처럼 묶고 0은 뺌), 연속 출석, 합산, 주간 랭킹, 지우면 회수.
+- 화면 배치(두 방식 같음): 위에 세 칸(작은 달력과 오늘 출석 수, 출석하기(폼 또는 오늘 결과), 명예의 전당), 그 아래 "출석체크 방법", 맨 아래 고른 날의 출석 목록.
+- "출석체크 방법"(포인트가 켜졌을 때만, 덕담 방식): 기본 범위, 글자 수 맞히기(배수가 1보다 클 때), 선착순(`AttendancePage.Rules.arrivalText`, 같은 이웃 순번은 "4~10등 10점"처럼 묶고 0은 뺌), 연속 출석, 합산, 주간 랭킹, 지우면 회수.
 - 덕담은 최신순(`page_size`), 누구나 봅니다. 작성자는 고칠 수 없고 지울 수만 있습니다(`POST /attendance/{id}/delete`, 회원 로그 `ATTENDANCE_DELETE`): 포인트를 회수하고(음수 가능), 그날은 다시 출석할 수 없고, 연속이 끊기며, 랭킹에서 빠지고, 순번은 다음 사람에게 넘어가지 않습니다.
-- 주간 랭킹(월~일, 저장 시간대): 출석 포인트 → 출석일 → 먼저 온 순 10명.
+- 명예의 전당(주간 랭킹, 월~일, 저장 시간대): 출석 포인트 → 출석일 → 먼저 온 순 10명. 가위바위보면 이번 주 같은 결과가 가장 길게 이어진 순(회원마다 가장 긴 것, 같으면 먼저 온 순, "9연 무").
+- 목록은 고른 날(달력의 날짜를 누름, 기본 오늘, `?date=yyyy-MM-dd`, 오늘 뒤는 오늘)의 출석을 출석 순서(순번)대로 `attendance.page_size`개씩 보입니다(순번, 닉네임, 덕담·한마디, 포인트, 가위바위보면 손과 결과·연속). 달력 아래에 오늘 출석 회원 수(가위바위보면 승·무·패 수).
+- 출석 방식(`attendance.mode`, `AttendanceRpsSettings`, 사이트 설정 "출석체크" 그룹): `greeting`(덕담, 기본) 또는 `rps`(가위바위보). 같은 `/attendance`·같은 표(`attendance_checks`, V65 칸)·같은 포인트 장부(`ATTENDANCE`)·지우기·관리자 화면을 씁니다.
+  - 가위바위보: 손(`hand` = ROCK·SCISSORS·PAPER)과 한마디(`attendance.rps.min_length`~`max_length`자, 덕담과 같은 금지어·`@PlainText`; 관리자가 `attendance.rps.phrases`에 10개까지 보기를 두면 고르거나 직접 씀)를 내면 서버가 그때 손을 뽑습니다(`AttendanceRpsRules`). 포인트 = 결과의 범위(`attendance.rps.win_points`·`draw_points`·`lose_points`, "최소-최대") 중 무작위 + 같은 결과가 날마다 이어진 날수에 맞는 부가 포인트(`attendance.rps.win_bonus`·`draw_bonus`·`lose_bonus`, "일수:포인트"를 쉼표로, 그 날수가 된 날에만). 어제 출석(지우지 않은)과 결과가 같으면 이어지고, 아니면 1부터. 배수·선착순 보너스는 없습니다.
+  - 두 방식 공통(`AttendanceLimits`): 출석 시간(`attendance.hours` "시:분-시:분", 서비스 시간대, 비우면 하루 종일; 밖이면 409와 폼 대신 안내), 한 IP 하루 한 번(`attendance.ip_once`, 기본 끔; IP는 저장하지 않고 그날 날짜와 IP의 해시만 `ip_hash`에 두었다가 저장 시간대 매일 00:07 `AttendanceIpPurge`가 지난 날 것을 지움).
+  - 포인트 정책 화면의 출석체크 절도 방식에 맞게 바뀝니다(`AttendancePointPolicy`).
 - 관리자 "출석체크"(`/admin/attendance`, 메뉴 `attendance`, 그룹 회원): 설정(`PUT /api/admin/attendance/settings`, `SettingChanges`로 저장)과 하루의 행(지운 것 포함). 관리자가 덕담을 지우면(`DELETE /api/admin/attendance/{id}`, `ATTENDANCE_ADMIN_DELETE`) 포인트는 회수하지 않습니다.
 
 ---

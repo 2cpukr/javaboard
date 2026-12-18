@@ -321,6 +321,8 @@ cp .env.bak .env
 chmod 600 .env
 ```
 
+내 사이트 저장소([DEVELOPMENT.md](DEVELOPMENT.md) "4")로 실행하면 `.env`는 **사이트 저장소 폴더**에 둡니다(`bootRun`은 실행한 폴더의 `.env`만 읽음). javaboard 폴더에서 만든 `.env`가 있으면 사이트 저장소 폴더로 옮기고(`mv ../javaboard/.env .env && chmod 600 .env`), javaboard 폴더의 `.env`는 남기지 않습니다(비밀번호 사본이 두 곳에 남지 않게). 사이트 저장소의 `.gitignore`에 `.env`가 있는지도 확인합니다.
+
 샘플의 값은 모두 가짜입니다. DB 세 줄은 실제 값으로 바꾸고, 쓸 선택 항목은 줄 앞의 `#`를 지운 뒤 값을 넣습니다. 최소 내용:
 
 ```sh

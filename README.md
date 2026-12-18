@@ -121,7 +121,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 값은 `.env` 파일에 넣습니다. 꼭 필요한 것은 DB 세 개입니다.
 
-- 개발: 프로젝트 루트의 `.env`를 `bootRun`이 자동으로 읽습니다.
+- 개발: 프로젝트 루트의 `.env`를 `bootRun`이 자동으로 읽습니다. 내 사이트 저장소로 실행하면 `.env`를 사이트 저장소 폴더로 옮기고 javaboard 폴더의 `.env`는 지웁니다(사이트 저장소 `.gitignore`에 `.env` 확인, [INSTALL 4](INSTALL.md#4-환경-설정-env)).
 - 운영: 실행 계정만 읽을 수 있는 `.env`(`chmod 600`)를 systemd `EnvironmentFile`로 읽어 앱에만 넘깁니다([INSTALL 8.2](INSTALL.md#82-운영용-env)).
 - 비밀값은 서비스 파일의 `Environment=`, `/etc/environment`·`~/.bashrc`, 명령줄 `java -D…`, git에 올리는 파일에 넣지 않습니다. 다른 계정이나 기록에서 보입니다.
 
@@ -148,7 +148,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 마이페이지: 내 글 화면과 같은 틀(사이드바, 마이페이지·내 글·내 댓글·스크랩 탭, 넓은 화면은 2단), 계정 요약, 최근 로그인 기록(성공과 내 아이디로 틀린 시도, 시각·IP·브라우저; 10개와 "전체 보기"로 90일 전체, 앱도 같음), 내 글·내 댓글·스크랩(제목 검색), 포인트 내역. **회원 정보 수정**(정보·선택 동의 변경)과 **회원 탈퇴**는 버튼으로 들어가며, 들어가기 전에 본인 확인을 한 번 더 합니다(비밀번호, 비밀번호 없는 SNS 계정은 SNS 다시 로그인 또는 인증 메일 코드, 10분 유지)
 - 회원 프로필(관리자가 켜면): 자기소개를 쓰고 공개하면 그 회원의 글 아래에 보이고, 닉네임 메뉴 "프로필 보기"로 창을 엽니다(글자만, 주소는 링크, 글자 수 관리자 설정)
 - 닉네임 아이콘(관리자가 켜면): 회원이 PNG·GIF·WebP 그림을 올리면 글·댓글·목록에서 닉네임 대신 보입니다(기본 높이 20px·최대 너비 80px·50KB, 관리자 설정)
-- 회원 레벨(1~최고 레벨, 아이콘), 포인트(로그인·글·댓글 적립과 차감, 소멸), 출석체크(`/attendance`)
+- 회원 레벨(1~최고 레벨, 아이콘), 포인트(로그인·글·댓글 적립과 차감, 소멸), 출석체크(`/attendance`, 덕담 또는 가위바위보 중 관리자가 선택, 주간 명예의 전당, 날짜별 출석 목록)
 - 쪽지(닉네임으로 보내기, 받은·보낸 쪽지함, 차단, 하루 한도), 알림(쪽지, 내 글의 댓글·답글, "전체 / 안 읽음" 탭)
 - 아이디·비밀번호 찾기 메일은 인증한 이메일로만 보냅니다
 
@@ -425,6 +425,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법 |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
@@ -432,11 +433,13 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 
 ## 기여
 
-버그 신고와 개선 제안은 GitHub 이슈로, 코드는 Pull Request로 보내 주세요.
+버그 신고와 개선 제안은 GitHub 이슈로, 코드는 Pull Request로 보내 주세요. PR 규칙(javaboard와 사이트 저장소 중 어디로 보내는지, 확인할 것, 설명에 적을 것)은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다. 요약:
+
+- 모든 사이트에 쓸모 있는 수정·기능·확장 지점은 javaboard로, 한 사이트만의 화면·설정·기능은 그 사이트 저장소(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom))로 보냅니다. 코어를 내 사이트에 맞게 고친 것은 보내지 않습니다.
 
 - 작업 규칙은 [AGENTS.md](AGENTS.md)(규칙 원본, 사람과 AI 도구 공통)를 따릅니다(운영에 필요한 최소한의 정보만 수집하고 개인정보·사생활을 존중, 복사·붙여넣기 대신 공통 코드, 스키마는 새 마이그레이션으로만, 서버 시간대 사용 금지 등).
 - 바꾼 부분의 테스트를 함께 넣고, 관련 테스트가 통과하는지 확인합니다(위 "테스트").
-- 기본 템플릿을 바꾸면 `custom/`에 복사해 쓰는 사람에게 영향이 있으므로 PR 설명에 바뀐 템플릿과 이유를 적습니다([DEVELOPMENT.md](DEVELOPMENT.md) "9").
+- 기본 템플릿을 바꾸면 `custom/`에 복사해 쓰는 사람에게 영향이 있으므로 PR 설명에 바뀐 템플릿과 이유를 적습니다([DEVELOPMENT.md](DEVELOPMENT.md) "5").
 - 내 사이트 전용 화면(`custom/`), `.env`, 비밀번호·키·토큰은 PR에 넣지 않습니다.
 - 보내 주신 기여는 이 프로젝트와 같은 Apache License 2.0으로 배포됩니다(라이선스 5조).
 

@@ -152,7 +152,7 @@ java -jar build/libs/<사이트>.jar
 - jar 안의 `custom/templates`, `custom/static/site-ui`는 2절의 폴더와 똑같이 동작합니다(같은 경로면 기본 파일 대신, 관리자 화면은 바뀌지 않음). 화면 파일을 `src/main/resources/templates`나 `static`에 두면 빌드가 실패합니다(관리자 화면을 덮어쓸 수 있어서). `src/main/resources/application.yml`도 javaboard의 설정을 통째로 가리므로 쓸 수 없습니다.
 - `custom/application.yml`의 값은 javaboard의 `application.yml` 위에 얹힙니다. 운영 프로필(`application-prod.yml`)과 환경변수(`.env`, 서버 환경)는 이보다 우선합니다. 비밀값은 여기 쓰지 말고 `.env`나 서버 환경변수에 둡니다. 사이트 이름·메뉴·게시판처럼 관리자 화면에서 정하는 값은 DB에 있으므로 관리자 화면에서 바꿉니다.
 - Java 확장과 마이그레이션은 7절 규칙을 그대로 따릅니다. 코드는 `com.javaboard` 아래 패키지(`com.javaboard.sites.<사이트>`)에 두어야 javaboard의 빈·엔티티와 함께 찾아집니다.
-- 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`(그 폴더의 `.env`를 읽음)을 씁니다.
+- 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`을 쓰는데, 이때는 **사이트 저장소 폴더의 `.env`**만 읽습니다. javaboard 폴더에 `.env`를 만들어 두었다면 사이트 저장소 폴더로 옮기고(`mv ../javaboard/.env .env && chmod 600 .env`) javaboard 폴더의 `.env`는 지웁니다(비밀번호 사본이 두 곳에 남지 않게). 사이트 저장소의 `.gitignore`에 `.env`가 있는지 확인합니다(예시 저장소에는 있음).
 - javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절).
 
 Java 확장이 필요 없고 화면만 바꾼다면, 사이트 저장소 대신 `custom/` 폴더만 별도 git 저장소로 두고 서버에서 `JAVABOARD_CUSTOM_DIR`로 가리켜도 됩니다(2절).
