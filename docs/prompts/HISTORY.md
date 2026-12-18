@@ -317,3 +317,4 @@
 - [x] 사이트 저장소 관리자 메뉴 주소 안내 바로잡기(/admin/<메뉴 키>) (2026-12-18-site-admin-menu-address.txt)
 - [x] 사이드바 바로가기 아이콘 줄(출석체크 아이콘) (2026-12-18-sidebar-quick-icons.txt)
 - [x] 정해진 값 중 고르는 사이트 설정은 라디오 버튼(출석 방식부터) (2026-12-18-setting-choice-radio.txt)
+- [x] 사이드바 프로필 카드의 관리자 포털·마이페이지·로그아웃을 아이콘 버튼으로 (2026-12-18-profile-icon-buttons.txt)
