@@ -425,6 +425,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법 |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
@@ -432,11 +433,13 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 
 ## 기여
 
-버그 신고와 개선 제안은 GitHub 이슈로, 코드는 Pull Request로 보내 주세요.
+버그 신고와 개선 제안은 GitHub 이슈로, 코드는 Pull Request로 보내 주세요. PR 규칙(javaboard와 사이트 저장소 중 어디로 보내는지, 확인할 것, 설명에 적을 것)은 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다. 요약:
+
+- 모든 사이트에 쓸모 있는 수정·기능·확장 지점은 javaboard로, 한 사이트만의 화면·설정·기능은 그 사이트 저장소(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom))로 보냅니다. 코어를 내 사이트에 맞게 고친 것은 보내지 않습니다.
 
 - 작업 규칙은 [AGENTS.md](AGENTS.md)(규칙 원본, 사람과 AI 도구 공통)를 따릅니다(운영에 필요한 최소한의 정보만 수집하고 개인정보·사생활을 존중, 복사·붙여넣기 대신 공통 코드, 스키마는 새 마이그레이션으로만, 서버 시간대 사용 금지 등).
 - 바꾼 부분의 테스트를 함께 넣고, 관련 테스트가 통과하는지 확인합니다(위 "테스트").
-- 기본 템플릿을 바꾸면 `custom/`에 복사해 쓰는 사람에게 영향이 있으므로 PR 설명에 바뀐 템플릿과 이유를 적습니다([DEVELOPMENT.md](DEVELOPMENT.md) "9").
+- 기본 템플릿을 바꾸면 `custom/`에 복사해 쓰는 사람에게 영향이 있으므로 PR 설명에 바뀐 템플릿과 이유를 적습니다([DEVELOPMENT.md](DEVELOPMENT.md) "5").
 - 내 사이트 전용 화면(`custom/`), `.env`, 비밀번호·키·토큰은 PR에 넣지 않습니다.
 - 보내 주신 기여는 이 프로젝트와 같은 Apache License 2.0으로 배포됩니다(라이선스 5조).
 
