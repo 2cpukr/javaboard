@@ -7,7 +7,10 @@ package com.javaboard.domain.banner;
 public enum BannerSlot {
     HOME_TOP("홈 상단"),
     SIDEBAR_BOTTOM("사이드바 하단"),
-    BOARD_TOP("게시판 상단");
+    BOARD_TOP("게시판 상단"),
+    /** Header banners beside the logo; the shipped header does not place them, a site's own header.html does. */
+    HEADER_SMALL("머리글 작은 배너"),
+    HEADER_LARGE("머리글 큰 배너");
 
     private final String label;
 
