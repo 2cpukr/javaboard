@@ -121,7 +121,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 값은 `.env` 파일에 넣습니다. 꼭 필요한 것은 DB 세 개입니다.
 
-- 개발: 프로젝트 루트의 `.env`를 `bootRun`이 자동으로 읽습니다.
+- 개발: 프로젝트 루트의 `.env`를 `bootRun`이 자동으로 읽습니다. 내 사이트 저장소로 실행하면 `.env`를 사이트 저장소 폴더로 옮기고 javaboard 폴더의 `.env`는 지웁니다(사이트 저장소 `.gitignore`에 `.env` 확인, [INSTALL 4](INSTALL.md#4-환경-설정-env)).
 - 운영: 실행 계정만 읽을 수 있는 `.env`(`chmod 600`)를 systemd `EnvironmentFile`로 읽어 앱에만 넘깁니다([INSTALL 8.2](INSTALL.md#82-운영용-env)).
 - 비밀값은 서비스 파일의 `Environment=`, `/etc/environment`·`~/.bashrc`, 명령줄 `java -D…`, git에 올리는 파일에 넣지 않습니다. 다른 계정이나 기록에서 보입니다.
 
