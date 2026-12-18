@@ -310,3 +310,4 @@
 - [x] 사이트 저장소에서 관리자 메뉴와 그 화면 추가(기본 관리자 화면은 계속 보호), 코어 수정은 결별이라는 규칙을 AGENTS.md에 (2026-12-18-site-admin-menus.txt)
 - [x] 작은 수정은 모아서 한 번에(한 PR로) 작업하는 규칙을 CLAUDE.md에 (2026-12-18-batch-small-changes.txt)
 - [x] 배너 위치 머리글 작은·큰 배너(HEADER_SMALL·HEADER_LARGE) (2026-12-18-header-banner-slots.txt)
+- [x] 관리자가 정하는 메뉴바(게시판·이름+링크·그룹·순서)와 첫 화면 두 칸 배치 (2026-12-18-site-menu-home-layout.txt)

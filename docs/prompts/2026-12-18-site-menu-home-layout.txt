@@ -1,0 +1,25 @@
+(2cpu 사이트 개편 중) 메뉴바의 순서는 관리자가 하고, 어떤 게시판을 메뉴바에 노출할지도 관리자가 하고. 메인의 최근 글은 2줄로 하고, 어떤 것을 어떤 위치에 넣을지를 관리자가 선택할 수 있게. 출석체크와 같은 부가기능을 메뉴에 넣을 수 있게 이름, 링크로 입력 가능하게.
+무리해서 2cpu-custom에 다 넣지 말고, 다른 곳들도 쓸만한 것은 javaboard에 넣어줘
+메뉴바의 가장 위에 있는 "메뉴"라는 것은 다 아는 것이쟎아. 제외해줘
+클리앙처럼 메뉴를 그룹화 할 수 있게 해줘
+
+사용자 결정:
+- 메뉴바(게시판 노출·순서, 이름+링크 항목, 그룹)와 첫 화면 두 칸 배치는 모든 사이트가 쓸 수 있게 코어에. "메뉴" 제목은 없음.
+- 관리 화면은 따로 만들지 않고 사이트 설정 값으로(크레딧 절약, Claude 판단).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- SiteMenu(site.menu, 그룹 사이트): 줄 순서대로 게시판 코드, "이름 | 링크"(/경로 또는 http(s), javascript: 등은 저장 거부), "# 그룹" 줄 아래 묶음. 읽을 수 있는 게시판만, 빈 그룹은 빠짐. 비우면 기존 그룹별 게시판 메뉴. 메뉴바를 쓰면 출석체크 카드는 숨김.
+- HomeLayout(home.left·home.right, 그룹 게시판): 첫 화면 두 칸에 recent 또는 게시판 위젯. 이미 만든 홈 위젯에서 골라 쿼리 늘지 않음. 둘 다 비우면 기본 첫 화면.
+- 설정은 메모리 캐시(CachedSetting, 게시판 설정 캐시 시간)라 요청마다 쿼리 없음.
+- 템플릿: fragments/sidebar.html, index.html(최근 글·위젯을 조각으로 나눠 기본과 두 칸이 함께 씀).
+- 배너 위치 HEADER_SMALL·HEADER_LARGE(같은 PR, 2026-12-18-header-banner-slots.txt).
+- 문서: FEATURES, manual/site.md, README.
+
+테스트
+- SiteMenuTest 4, HomePageWebTest 10, AttendanceTest 4, SiteSettingAdminControllerTest 23(새 키 목록), TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1, BannerAdminTest 7, BannerSiteTest 5 PASS (Java 25).
+- 2cpu-custom과 합친 jar로 첫 화면·메뉴바 그룹 확인.
+
+남은 일
+- 메뉴바·첫 화면 배치 전용 관리 화면(끌어서 순서 바꾸기)이 필요한지, 관리자 매뉴얼 사이트 설정 사진.

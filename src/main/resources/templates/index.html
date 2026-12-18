@@ -7,10 +7,31 @@
 <body>
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the
        visitor may read, then each board group with a widget per board drawn by its latest-post skin (BoardHomeService,
-       board/latest/*.html). */-->
-<main id="content" class="space-y-6">
+       board/latest/*.html), or the two columns the administrator placed (HomeLayout). */-->
+<main id="content" class="space-y-6" th:with="placed=${@homeLayout.columns(home)}">
     <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
-    <section id="recent-posts" aria-labelledby="recent-posts-title" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+    <!--/* Two columns when the administrator places the widgets (site settings home.left, home.right, HomeLayout);
+           otherwise the default home page below. */-->
+    <div th:if="${placed != null}" id="home-columns" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div th:each="column : ${placed}" class="home-column space-y-4">
+            <th:block th:each="cell : ${column}">
+                <th:block th:if="${cell.recent()}" th:insert="~{index :: recentPosts}"></th:block>
+                <th:block th:unless="${cell.recent()}" th:with="widget=${cell.widget()}" th:insert="~{index :: boardWidget}"></th:block>
+            </th:block>
+        </div>
+    </div>
+    <th:block th:if="${placed == null}">
+    <th:block th:insert="~{index :: recentPosts}"></th:block>
+    <section th:each="group : ${home.groups}" class="board-group space-y-3" th:aria-label="${group.groupName}">
+        <h2 class="px-1 text-base font-bold text-slate-700" th:text="${group.groupName}">그룹</h2>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <th:block th:each="widget : ${group.widgets}" th:insert="~{index :: boardWidget}"></th:block>
+        </div>
+    </section>
+    </th:block>
+    <!--/* The newest posts and a board widget, used above (not drawn here). */-->
+    <th:block th:if="false">
+    <section th:fragment="recentPosts" id="recent-posts" aria-labelledby="recent-posts-title" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <h2 id="recent-posts-title" class="text-lg font-bold text-slate-900">최근 게시글</h2>
         <ul th:unless="${#lists.isEmpty(home.recent)}" class="recent-list mt-3 divide-y divide-slate-100">
             <li th:each="recent : ${home.recent}">
@@ -33,10 +54,7 @@
         </div>
     </section>
 
-    <section th:each="group : ${home.groups}" class="board-group space-y-3" th:aria-label="${group.groupName}">
-        <h2 class="px-1 text-base font-bold text-slate-700" th:text="${group.groupName}">그룹</h2>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <article th:each="widget : ${group.widgets}" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+            <article th:fragment="boardWidget" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="font-semibold text-slate-900">
                         <a th:href="@{/boards/{code}(code=${widget.board.code})}" class="hover:text-indigo-700" th:text="${widget.board.name}">게시판</a>
@@ -47,8 +65,7 @@
                 <!--/* The body comes from the board's latest-post skin; the fragment name is from code only. */-->
                 <th:block th:replace="~{__${widget.fragment}__}"></th:block>
             </article>
-        </div>
-    </section>
+    </th:block>
 </main>
 </body>
 </html>

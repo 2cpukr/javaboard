@@ -1,0 +1,71 @@
+package com.javaboard.service.board;
+
+import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.dto.board.BoardMenu;
+import com.javaboard.dto.board.ArticleRow;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/** The menu bar (site.menu) and the home columns (home.left, home.right) the administrator arranges. */
+class SiteMenuTest {
+
+    private static final List<BoardMenu> READABLE = List.of(new BoardMenu(1L, "일반", List.of(
+            new BoardMenu.Item(1L, "free", "자유게시판", true), new BoardMenu.Item(2L, "qna", "QnA", true))));
+
+    private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
+
+    private void set(String key, String value) {
+        when(settings.findById(key)).thenReturn(Optional.ofNullable(value).map(v -> new SiteSetting(key, v, "STRING", "")));
+    }
+
+    @Test
+    void theMenuBarFollowsTheLinesAndLeavesOutUnlistedAndUnreadableBoards() {
+        set(SiteMenu.KEY, "qna\n# 커뮤니티\n출석체크 | /attendance\nsecret\nfree\n# 빈 그룹\nsecret\n");
+        var groups = new SiteMenu(settings, Duration.ZERO).groups(READABLE);
+        assertThat(groups).containsExactly(
+                new SiteMenu.Group(null, List.of(new SiteMenu.Link("QnA", "/boards/qna", "qna"))),
+                new SiteMenu.Group("커뮤니티", List.of(new SiteMenu.Link("출석체크", "/attendance", null),
+                        new SiteMenu.Link("자유게시판", "/boards/free", "free"))));
+    }
+
+    @Test
+    void anEmptyMenuBarMeansTheDefaultMenu() {
+        set(SiteMenu.KEY, null);
+        assertThat(new SiteMenu(settings, Duration.ZERO).groups(READABLE)).isNull();
+    }
+
+    @Test
+    void onlyBoardCodesAndNamedPathsOrWebAddressesAreSaved() {
+        assertThat(SiteMenu.valid("# 그룹\nfree\n출석 | /attendance\n외부 | https://example.com")).isTrue();
+        assertThat(SiteMenu.valid("#")).isFalse();
+        assertThat(SiteMenu.valid("출석 | javascript:alert(1)")).isFalse();
+        assertThat(SiteMenu.valid(" | /x")).isFalse();
+        assertThat(SiteMenu.valid("자유 게시판")).isFalse();
+    }
+
+    @Test
+    void homeColumnsPlaceTheNewestPostsAndTheWidgetsInOrder() {
+        set(HomeLayout.LEFT, "free\nrecent");
+        set(HomeLayout.RIGHT, "qna\nnone");
+        var free = new BoardHomeService.Widget(READABLE.get(0).boards().get(0), List.<ArticleRow>of(), "f", Map.of());
+        var qna = new BoardHomeService.Widget(READABLE.get(0).boards().get(1), List.<ArticleRow>of(), "f", Map.of());
+        var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", List.of(free, qna))));
+
+        var columns = new HomeLayout(settings, Duration.ZERO).columns(home);
+        assertThat(columns.get(0)).containsExactly(new HomeLayout.Cell(false, free), new HomeLayout.Cell(true, null));
+        assertThat(columns.get(1)).containsExactly(new HomeLayout.Cell(false, qna));
+
+        set(HomeLayout.LEFT, "");
+        set(HomeLayout.RIGHT, null);
+        assertThat(new HomeLayout(settings, Duration.ZERO).columns(home)).as("default home page").isNull();
+    }
+}
