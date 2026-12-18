@@ -1,0 +1,8 @@
+관리자에서 2cpu 관리 메뉴를 누르니
+{"detail":"No static resource admin/twocpu-home.","instance":"/admin/twocpu-home","status":404,"title":"Not Found"}
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+- 원인: 관리자 사이드바(admin/nav.html)는 메뉴를 /admin/{메뉴 키}로 연결하는데, 2cpu-custom 예시 컨트롤러는 /admin/twocpu에 있었음. DEVELOPMENT.md 7절도 "/admin/<사이트>/..."로 잘못 안내.
+- 변경: DEVELOPMENT.md 7절에 "메뉴의 첫 화면 주소는 꼭 /admin/<메뉴 키>" (2cpu-custom 컨트롤러는 /admin/twocpu-home으로, 2cpu-custom PR 6).
+- 테스트: 문서만 바꿔 돌리지 않음.
