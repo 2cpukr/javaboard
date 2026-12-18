@@ -315,3 +315,4 @@
 - [x] 가위바위보 출석(관리자가 방식 선택), 명예의 전당과 날짜별 출석 목록 (2026-12-18-attendance-rock-paper-scissors.txt)
 - [x] 짧은 글로 옮겨도 화면 폭이 그대로(스크롤바 자리 늘 확보) (2026-12-18-scrollbar-gutter.txt)
 - [x] 사이트 저장소 관리자 메뉴 주소 안내 바로잡기(/admin/<메뉴 키>) (2026-12-18-site-admin-menu-address.txt)
+- [x] 사이드바 바로가기 아이콘 줄(출석체크 아이콘) (2026-12-18-sidebar-quick-icons.txt)

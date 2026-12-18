@@ -175,7 +175,7 @@
 ### 사이트 화면 (Site pages)
 - 홈 `GET /`, `GET/POST /register`, 게시판 읽기 `GET /boards/**`는 누구나. `/my/**`는 로그인한 회원만(관리자 아님, `MemberAuthorizationManager`).
 - 사이트 화면 컨트롤러에는 `@SitePage`를 붙입니다(`SiteLayoutAdvice`가 로그인 카드 `siteMember`, 서비스 시간대, 저작권 연도를 넣음). 레이아웃은 `layouts/default.html`(헤더·본문·오른쪽 사이드바·푸터) 또는 `layouts/narrow.html`(폼, 사이드바 없음), 조각은 `templates/fragments/`(`head`, `header`, `sidebar`, `footer`, `form`).
-- 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음. 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본). 메뉴바를 쓰면 출석체크 카드는 숨김(항목으로 넣음). `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
+- 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음. 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본). 메뉴바를 쓰면 출석체크 아이콘은 숨김(항목으로 넣음). `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
 - 사이드바(모바일은 맨 위): 비로그인이면 로그인 카드(로그인·회원가입; 헤더에는 로그인·가입 링크 없음), 로그인하면 사이드바에 프로필 카드(헤더에는 계정 링크 없음 — 카드와 겹쳐 2026-12-16에 뺌; 사이드바가 없는 좁은 화면에서는 로고로 홈에 가서 카드를 씀)(닉네임·아이디·활성 회원그룹, 마이페이지 또는 관리자 포털, 로그아웃). 프로필이 없는 계정은 닉네임 대신 아이디.
 - 서버 폼은 폼 DTO와 Bean Validation, `BusinessException`의 칸 오류는 `FormErrors`로 보여 줍니다. 입력 글(제목·본문·댓글)에는 `@PlainText`(`dto/common`: NUL 같은 제어 문자 거부 — PostgreSQL이 저장하지 못함; `multiline`은 줄바꿈·탭 허용).
 
@@ -652,7 +652,7 @@
 - 관리자 계정도 회원처럼 포인트를 받고 씁니다(로그인·글·댓글·출석). 작은 사이트는 관리자를 회원처럼 운영해서이며, 나눠야 하는 사이트는 고쳐 씁니다.
 
 ### 출석체크 (Attendance)
-- V37 `attendance_checks`, `service/attendance`. `/attendance`(설정 `attendance.enabled`(그룹 출석체크)가 켜져 있으면 사이드바 링크, 꺼지면 404). 달력(저장 시간대, 일요일부터)에 회원이 출석한 날을 표시합니다.
+- V37 `attendance_checks`, `service/attendance`. `/attendance`(설정 `attendance.enabled`(그룹 출석체크)가 켜져 있으면 사이드바 바로가기 아이콘 줄(`fragments/quick-icons`, 다른 부가기능 아이콘도 이 줄에 더함), 꺼지면 404). 달력(저장 시간대, 일요일부터)에 회원이 출석한 날을 표시합니다.
 - 회원과 관리자 계정이 하루 한 번 덕담(`attendance.greeting_length` 코드 포인트 이하 — 이모지 1자, 앞뒤 공백 제외, `@PlainText`, 글·댓글 금지어 목록; Turnstile 쓰기)을 쓰면 출석합니다.
 - 포인트 = 무작위 `min_points..max_points`, 쓴 글자 수가 서버가 제출 때 뽑은 길이(1..제한)와 같으면 × `multiplier`, + 그날 순번의 선착순 보너스(`arrival_bonuses`, 쉼표 목록, n번째가 n등), + 연속 `streak_days`일마다 `streak_bonus`(0 = 끔). `ATTENDANCE` 장부 항목 하나로 줍니다. 순번은 지운 것까지 그날 행으로 셉니다(유일 `(check_date, arrival_rank)`, 겹치면 재시도).
 - 포인트가 꺼져 있으면 출석할 수 없습니다(`AttendanceRules.requirePointsOn`, 409 "포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요"). 화면은 폼 대신 같은 안내(`.attendance-points-off`)와 달력·랭킹·덕담을 보입니다.
