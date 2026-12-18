@@ -15,18 +15,22 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The custom folder (JAVABOARD_CUSTOM_DIR) replaces site templates and {@code /site-ui/} files, adds custom.css and
- * custom.js to site pages, falls back to the shipped files for everything it does not hold, and never changes an
- * admin screen (admin templates, the fragments they share, the site files they load).
+ * The custom folder (JAVABOARD_CUSTOM_DIR) and the custom files a site build packaged in the jar (here
+ * {@code src/test/resources/custom-packaged-test}) replace site templates and {@code /site-ui/} files, the folder
+ * first, add custom.css and custom.js to site pages, fall back to the shipped files for everything they do not hold,
+ * and never change an admin screen (admin templates, the fragments they share, the site files they load).
  */
 class CustomFilesTest extends WebIntegrationTest {
 
     private static final Path CUSTOM = createCustomFolder();
+    private static final String PACKAGED = "custom-packaged-test";
+    private static final Pattern SCRIPT_LINK = Pattern.compile("src=\"(/site-ui/custom-[0-9a-f]+\\.js)\"");
     private static final Pattern STYLE_LINK = Pattern.compile("href=\"(/site-ui/custom-[0-9a-f]+\\.css)\"");
 
     @DynamicPropertySource
     static void customFolder(DynamicPropertyRegistry registry) {
         registry.add("javaboard.custom.dir", CUSTOM::toString);
+        registry.add("javaboard.custom.packaged", () -> PACKAGED);
     }
 
     private static Path createCustomFolder() {
@@ -60,11 +64,12 @@ class CustomFilesTest extends WebIntegrationTest {
         try (HttpClient client = HttpClient.newHttpClient()) {
             var home = get(client, "/");
             assertThat(home.statusCode()).isEqualTo(200);
-            assertThat(home.body()).contains("CUSTOM-HOME");
+            assertThat(home.body()).as("the folder wins over the jar").contains("CUSTOM-HOME").doesNotContain("PACKAGED-HOME");
 
             var login = get(client, MEMBER_LOGIN);
             assertThat(login.statusCode()).isEqualTo(200);
             assertThat(login.body()).contains("name=\"username\"").doesNotContain("CUSTOM-FORM");
+            assertThat(login.body()).as("the jar's footer replaces the shipped one").contains("PACKAGED-FOOTER");
         }
     }
 
@@ -74,14 +79,18 @@ class CustomFilesTest extends WebIntegrationTest {
             var login = get(client, MEMBER_LOGIN);
             var link = STYLE_LINK.matcher(login.body());
             assertThat(link.find()).as("custom.css link").isTrue();
-            assertThat(login.body()).as("no custom.js link without the file").doesNotContainPattern("/site-ui/custom-[0-9a-f]+\\.js");
 
             var css = get(client, link.group(1));
             assertThat(css.statusCode()).isEqualTo(200);
             assertThat(css.body()).contains("custom-marker");
             assertThat(css.headers().firstValue("cache-control").orElse("")).contains("public", "max-age=31536000");
 
-            assertThat(get(client, "/site-ui/extra.txt").body()).isEqualTo("CUSTOM-EXTRA");
+            var script = SCRIPT_LINK.matcher(login.body());
+            assertThat(script.find()).as("custom.js link from the jar").isTrue();
+            assertThat(get(client, script.group(1)).body()).contains("packaged");
+
+            assertThat(get(client, "/site-ui/extra.txt").body()).as("the folder wins over the jar").isEqualTo("CUSTOM-EXTRA");
+            assertThat(get(client, "/site-ui/packaged.txt").body()).isEqualTo("PACKAGED-ONLY");
             assertThat(get(client, "/site-ui/site.css").statusCode()).isEqualTo(200);
         }
     }
@@ -91,17 +100,22 @@ class CustomFilesTest extends WebIntegrationTest {
         try (HttpClient client = HttpClient.newHttpClient()) {
             var adminLogin = get(client, ADMIN_LOGIN);
             assertThat(adminLogin.statusCode()).isEqualTo(200);
-            assertThat(adminLogin.body()).contains("name=\"username\"").doesNotContain("CUSTOM-ADMIN").doesNotContain("CUSTOM-FORM");
+            assertThat(adminLogin.body()).contains("name=\"username\"").doesNotContain("CUSTOM-ADMIN").doesNotContain("CUSTOM-FORM")
+                    .doesNotContain("PACKAGED-ADMIN");
 
             var editor = get(client, "/site-ui/editor.js");
             assertThat(editor.statusCode()).isEqualTo(200);
             assertThat(editor.body()).doesNotContain("CUSTOM-EDITOR");
+
+            var rich = get(client, "/site-ui/rich.css");
+            assertThat(rich.statusCode()).isEqualTo(200);
+            assertThat(rich.body()).doesNotContain("PACKAGED-RICH");
         }
     }
 
     @Test
     void theFragmentsAndFilesAdminScreensShareAreFoundFromTheShippedTemplates() {
-        var files = new CustomFiles(CUSTOM.toString());
+        var files = new CustomFiles(CUSTOM.toString(), PACKAGED);
         assertThat(files.isProtected("admin/login")).isTrue();
         assertThat(files.isProtected("fragments/form")).isTrue();
         assertThat(files.isProtected("fragments/editor")).isTrue();
@@ -112,6 +126,7 @@ class CustomFilesTest extends WebIntegrationTest {
         assertThat(files.isProtectedAsset("rich.css")).isTrue();
         assertThat(files.isProtectedAsset("site.css")).isFalse();
         assertThat(files.hasStyle()).isTrue();
-        assertThat(files.hasScript()).isFalse();
+        assertThat(files.hasScript()).as("custom.js packaged in the jar").isTrue();
+        assertThat(new CustomFiles(CUSTOM.toString(), "no-such-folder").hasScript()).isFalse();
     }
 }

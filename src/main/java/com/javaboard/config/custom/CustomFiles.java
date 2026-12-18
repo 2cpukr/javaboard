@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -13,16 +14,20 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
- * The site's own screens, kept apart from the shipped ones ({@code JAVABOARD_CUSTOM_DIR}, default {@code ./custom}):
- * a file at {@code custom/templates/<path>} or {@code custom/static/site-ui/<path>} is used instead of the shipped file
- * of the same path (or added, when there is none), so updating javaboard never touches it and every file not copied
+ * The site's own screens, kept apart from the shipped ones, from two places: the custom folder
+ * ({@code JAVABOARD_CUSTOM_DIR}, default {@code ./custom}) and the {@code custom/} folder packaged in the jar by a site
+ * build (a site repository built together with javaboard, DEVELOPMENT.md "4"; classpath prefix
+ * {@code javaboard.custom.packaged}, only changed by tests). A file at {@code custom/templates/<path>} or
+ * {@code custom/static/site-ui/<path>} is used instead of the shipped file of the same path (or added, when there is
+ * none), the folder first, then the packaged one, so updating javaboard never touches it and every file not copied
  * keeps getting the shipped improvements. Admin screens ({@value #PROTECTED} and the shared fragments they include,
- * {@link ProtectedTemplates}) are never taken from here.
- * {@code custom/static/site-ui/custom.css} and {@code custom.js}, when present, load on every site page after the
- * shipped ones. The folder is read at startup (restart after changing it); the startup log lists what it overrides.
+ * {@link ProtectedTemplates}) are never taken from either.
+ * {@code custom/static/site-ui/custom.css} and {@code custom.js}, when present in either, load on every site page after
+ * the shipped ones. Both are read at startup (restart after changing them); the startup log lists what they override.
  */
 @Component
 public class CustomFiles {
@@ -35,14 +40,17 @@ public class CustomFiles {
     private static final Logger log = LoggerFactory.getLogger(CustomFiles.class);
 
     private final Path root;
+    private final String packaged;
     private final ProtectedTemplates protectedTemplates = new ProtectedTemplates();
     private final boolean style;
     private final boolean script;
 
-    public CustomFiles(@Value("${javaboard.custom.dir:./custom}") String dir) {
+    public CustomFiles(@Value("${javaboard.custom.dir:./custom}") String dir,
+                       @Value("${javaboard.custom.packaged:custom}") String packaged) {
         this.root = Path.of(dir).toAbsolutePath().normalize();
-        this.style = Files.isRegularFile(siteAssets().resolve(STYLE));
-        this.script = Files.isRegularFile(siteAssets().resolve(SCRIPT));
+        this.packaged = packaged + "/";
+        this.style = Files.isRegularFile(siteAssets().resolve(STYLE)) || packagedAsset(STYLE).exists();
+        this.script = Files.isRegularFile(siteAssets().resolve(SCRIPT)) || packagedAsset(SCRIPT).exists();
     }
 
     public Path root() {
@@ -57,6 +65,20 @@ public class CustomFiles {
         return root.resolve("static").resolve(SITE_ASSETS);
     }
 
+    /** Classpath prefix of the templates a site build packaged in the jar ({@code custom/templates/}). */
+    public String packagedTemplates() {
+        return packaged + "templates/";
+    }
+
+    /** Classpath location of the {@code /site-ui/} files a site build packaged in the jar ({@code custom/static/site-ui/}). */
+    public String packagedSiteAssets() {
+        return packaged + "static/" + SITE_ASSETS + "/";
+    }
+
+    private ClassPathResource packagedAsset(String name) {
+        return new ClassPathResource(packagedSiteAssets() + name);
+    }
+
     /** Whether this template always comes from the shipped files (an admin template or a fragment admin pages use). */
     public boolean isProtected(String template) {
         return protectedTemplates.covers(template);
@@ -67,31 +89,59 @@ public class CustomFiles {
         return protectedTemplates.coversAsset(path);
     }
 
-    /** Whether {@code custom/static/site-ui/custom.css} is there (for the page head). */
+    /** Whether {@code custom/static/site-ui/custom.css} is there, in the folder or the jar (for the page head). */
     public boolean hasStyle() {
         return style;
     }
 
-    /** Whether {@code custom/static/site-ui/custom.js} is there (for the page head). */
+    /** Whether {@code custom/static/site-ui/custom.js} is there, in the folder or the jar (for the page head). */
     public boolean hasScript() {
         return script;
     }
 
-    /** Template names (without {@code .html}) under {@code custom/templates}, admin ones included. */
-    List<String> templateNames() {
-        return files(templates()).stream().filter(name -> name.endsWith(".html"))
+    /** Template names (without {@code .html}) among these files, admin ones included. */
+    private static List<String> templateNames(List<String> files) {
+        return files.stream().filter(name -> name.endsWith(".html"))
                 .map(name -> name.substring(0, name.length() - ".html".length())).toList();
+    }
+
+    /** Files under this classpath prefix in every jar or folder of the classpath, as paths below it, sorted. */
+    private static List<String> names(String prefix) {
+        try {
+            var names = new TreeSet<String>();
+            for (var resource : new PathMatchingResourcePatternResolver().getResources("classpath*:" + prefix + "**/*")) {
+                var url = resource.getURL().toString();
+                var at = url.lastIndexOf("/" + prefix);
+                if (resource.isReadable() && at >= 0 && !url.endsWith("/")) {
+                    names.add(url.substring(at + prefix.length() + 1));
+                }
+            }
+            return List.copyOf(names);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @EventListener(ApplicationReadyEvent.class)
     void report() {
+        report("the jar (" + packaged + ")", names(packagedTemplates()), names(packagedSiteAssets()));
         if (!Files.isDirectory(root)) {
-            log.info("Custom screens: none ({} does not exist)", root);
+            log.info("Custom screens: none in the folder ({} does not exist)", root);
             return;
         }
-        var templates = templateNames();
-        var assets = files(siteAssets());
-        log.info("Custom screens from {}: {} template(s), {} site file(s)", root,
+        report(root.toString(), files(templates()), files(siteAssets()));
+        if (Files.isDirectory(root.resolve("static").resolve("admin"))) {
+            log.warn("Custom static files under {} are ignored: admin screens always use the shipped files",
+                    root.resolve("static").resolve("admin"));
+        }
+    }
+
+    private void report(String source, List<String> templateFiles, List<String> assets) {
+        var templates = templateNames(templateFiles);
+        if (templates.isEmpty() && assets.isEmpty()) {
+            return;
+        }
+        log.info("Custom screens from {}: {} template(s), {} site file(s)", source,
                 templates.stream().filter(name -> !isProtected(name)).count(), assets.size());
         for (var name : templates) {
             if (isProtected(name)) {
@@ -110,10 +160,6 @@ public class CustomFiles {
             }
             log.info("  /{}/{} ({})", SITE_ASSETS, name,
                     new ClassPathResource("static/" + SITE_ASSETS + "/" + name).exists() ? "overrides the shipped file" : "added");
-        }
-        if (Files.isDirectory(root.resolve("static").resolve("admin"))) {
-            log.warn("Custom static files under {} are ignored: admin screens always use the shipped files",
-                    root.resolve("static").resolve("admin"));
         }
     }
 

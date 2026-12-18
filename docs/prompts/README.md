@@ -5,7 +5,7 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V63, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
-- Total Quality Gate (2026-12-15, AI 연결 MCP): 880개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
+- Total Quality Gate (2026-12-18, 사이트 저장소 합친 빌드): 885개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
 - 개발 환경: 작업 프롬프트는 Gemini에서 작성, 구현은 Claude Code (Claude Opus 5.5)
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
@@ -25,6 +25,7 @@
 - [ ] 검사 테스트 추가: 게시판 목록·홈 화면 쿼리 수 고정(`AclQueryCountTest`처럼), 템플릿이 참조하는 정적 파일(`th:src`·`th:href`)이 실제로 있는지, 관리자 화면의 변경 버튼(`edit-`·`delete-`·`open-` 등)에 `data-manage`가 빠지지 않았는지
 - [ ] 배너 대화상자에서 올리고 저장하지 않은 이미지 파일을 주기적으로 지우기
 - [ ] `@PlainText`를 다른 입력 폼(닉네임, 관리자 약관·설정 등)에도 적용 검토
+- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), 사이트 저장소용 기동 테스트(H2), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
 - [ ] custom 폴더 도구: custom 템플릿의 CSP 위반을 미리 찾는 검사 명령, custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법
 - [ ] 문서: README와 INSTALL에 겹친 관리자 OTP 설명 정리(README는 링크만), 의존 라이브러리 라이선스 목록(배포 jar 포함분)
 

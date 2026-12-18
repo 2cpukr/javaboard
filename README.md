@@ -113,6 +113,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 - 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS 프록시, SSL 없는 내부망 시험 서버, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
 - 화면을 내 사이트에 맞게 바꾸기(기본 파일은 고치지 않고 `custom/` 폴더에 복사해 고침): [DEVELOPMENT.md](DEVELOPMENT.md)
+- 내 사이트 저장소: javaboard는 원본 그대로 두고(보안 패치를 그대로 받음) 내 사이트의 화면·설정·Java 확장을 별도 저장소에 두어 둘을 합쳐 빌드(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)): [DEVELOPMENT.md](DEVELOPMENT.md) "4"
 - 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://javaboard.github.io/javaboard/)
 - 자주 묻는 질문(설치 준비물, 윈도우 WSL에서 띄우기·포트 바꾸기, 비밀값, 업로드 파일, 보안, AI 도구로 고치기, 백업): [FAQ.md](FAQ.md)
 
@@ -175,7 +176,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 메일 설정 화면(SMTP, 테스트 메일, 인증 메일 문구, 하루 발송 한도)
 - DB 파티션 화면(PostgreSQL: 게시판별·월별 파티션 확인, 지난 달 로그·AI 연결 호출 통계 삭제)
 - AI 연결(MCP, 읽기만): Claude·ChatGPT 같은 AI 앱이 글을 읽음. 비회원 주소 `/mcp/guest`, 회원 주소 `/mcp/member`(OAuth 허용), 관리자가 켜고(기본 꺼짐) 게시판별 허용·호출 한도·월별 통계(회원·IP·게시판)·연결 끊기, 회원은 연결 관리와 "내 글 AI 제외"
-- 내 사이트 화면: `custom/` 폴더에 같은 경로로 넣은 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰임([DEVELOPMENT.md](DEVELOPMENT.md))
+- 내 사이트 화면: `custom/` 폴더(또는 내 사이트 저장소로 합쳐 빌드한 jar 안의 `custom/`)에 같은 경로로 넣은 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰임, 사이트 설정 값은 `custom/application.yml`([DEVELOPMENT.md](DEVELOPMENT.md))
 
 ### 보안
 
@@ -417,7 +418,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | README.md (이 문서) | 처음 보는 사람 | 소개, 기술 스택, 주요 기능, SNS·OTP 설정, 관리자 화면, API |
 | [INSTALL.md](INSTALL.md) | 설치·운영하는 사람 | 설치, 환경변수 전체, 운영 배포, 운영 전환(Live), 백업·복원, 업데이트와 되돌리기, 문제 해결 |
 | [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치 준비물, WSL에서 개발용 실행·8080 포트 충돌, 약관·방침 견본(게시글 AI 활용 포함), 쪽지 창의 주소 줄, 이미지 핫링크 차단, 광고 차단기와 배너, 비밀값 두는 곳, 업로드 파일 위치와 파일이 많을 때, 보안(로그인 공격·XSS·웹편집기·SQL 인젝션·악성 파일·스팸), 쓰지 않는 의존성 점검, AI 도구로 고치기(클라우드 작업을 내 PC로 받기, 클라우드·PC 차이와 토큰), 백업 |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, fork로 Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 내 사이트 저장소와 합친 빌드, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://javaboard.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스) |
