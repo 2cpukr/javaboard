@@ -58,8 +58,12 @@ class AdminNoticeTest extends BoardWebTest {
                 .containsPattern("data-switch=\"secret\"[^>]*data-id=\"" + reply + "\"");
         assertThat(page(admin, "/admin/boards")).contains("href=\"/admin/boards/" + board.getId() + "/notices\"");
 
+        jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('HOUR', -1, created_at), "
+                + "updated_at = DATEADD('HOUR', -1, created_at) WHERE id = ?", post);
         var marked = sendJson("PUT", path(post), ADMIN, PASSWORD, "{\"notice\":true}");
         assertThat(marked.statusCode()).as(marked.body()).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT updated_at = created_at FROM articles WHERE id = ?", Boolean.class, post))
+                .as("a notice is not an edit").isTrue();
         assertThat(JsonPath.<Boolean>read(marked.body(), "$.notice")).isTrue();
         assertThat(lastAudit("BOARD_NOTICE_UPDATE").get("detail").toString())
                 .isEqualTo("username=" + ADMIN + ", board=ntc_board, notice=true");

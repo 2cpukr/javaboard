@@ -227,8 +227,13 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(list.split("필독 공지", -1)).as("listed once, above the posts").hasSize(2);
 
         var view = "/boards/art_free/" + ignored;
+        jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('HOUR', -1, created_at), "
+                + "updated_at = DATEADD('HOUR', -1, created_at) WHERE id = ?", ignored);
         assertThat(page(manager, view)).contains("class=\"delete-button", "공지로");
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "true")))).isEqualTo(view);
+        assertThat(jdbcTemplate.queryForObject("SELECT updated_at = created_at FROM articles WHERE id = ?", Boolean.class, ignored))
+                .as("a notice is not an edit").isTrue();
+        assertThat(page(writer, view)).doesNotContain("<dt>수정</dt>");
         assertThat(lastAudit("ARTICLE_NOTICE").get("detail").toString()).contains("notice=true");
         assertThat(location(submitForm(manager, view, view + "/notice", Map.of("notice", "false")))).isEqualTo(view);
 

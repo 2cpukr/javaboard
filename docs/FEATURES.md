@@ -461,7 +461,7 @@
 - 세션이 끝난 뒤 보낸 화면 폼(CSRF 거부, 로그인 없음, HTML 요청)은 `/login?expired`("로그인이 만료되었습니다. 다시 로그인하세요.", `security/ExpiredSignInFormHandler`, 감사 `ACCESS_DENIED`/`CSRF_REJECTED`는 그대로). 로그인한 회원의 토큰 거부는 403. 임시 저장 버튼은 두지 않기로 했습니다.
 
 ### 공지 (Notices)
-- 첫 글만 공지가 됩니다(답글 불가). 게시판 MANAGE 회원은 글쓰기의 "공지" 체크나 글의 "공지로"/"공지 해제"(`POST /boards/{code}/{id}/notice`, `ARTICLE_NOTICE`).
+- 첫 글만 공지가 됩니다(답글 불가). 게시판 MANAGE 회원은 글쓰기의 "공지" 체크나 글의 "공지로"/"공지 해제"(`POST /boards/{code}/{id}/notice`, `ARTICLE_NOTICE`). 공지 지정·해제는 수정으로 치지 않습니다(수정 시각 그대로, 일괄 갱신 `ArticleRepository.markNotice`; 관리자 화면도 같음). 글쓴이가 수정 화면에서 바꾸는 것은 수정입니다.
 - 관리자는 사이트에서 같게 하거나, 게시판 관리 행의 "공지": `GET /admin/boards/{id}/notices`(`BoardNoticePageController`, `admin/board-notices.html`, `boards-ui/board-notices.js`; `ArticleQueryService.list`로 그 게시판 목록 — 공지 먼저, 같은 검색, 비활성 게시판도)와 `PUT /api/admin/boards/{id}/articles/{articleId}/notice` `{"notice":true|false}`(`BoardNoticeApiController`, `ArticleNoticeAdminService`; 메뉴 `boards`, 답글 409, 감사 `BOARD_NOTICE_UPDATE` `board=<code>, notice=<bool>`).
 
 ### 비밀글 (Secret posts)
