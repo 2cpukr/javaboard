@@ -3,6 +3,8 @@ package com.javaboard.domain.attendance;
 import com.javaboard.domain.member.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -70,6 +72,21 @@ public class AttendanceCheck {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rps_hand", length = 10)
+    private RpsHand rpsHand;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rps_server", length = 10)
+    private RpsHand rpsServer;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rps_result", length = 10)
+    private RpsResult rpsResult;
+
+    @Column(name = "ip_hash", length = 64)
+    private String ipHash;
+
     protected AttendanceCheck() {
     }
 
@@ -86,6 +103,18 @@ public class AttendanceCheck {
         this.streakDays = points.streakDays();
         this.streakBonus = points.streakBonus();
         this.points = points.total();
+    }
+
+    /** Records the rock-paper-scissors round of this attendance (before it is saved). */
+    public void played(RpsHand hand, RpsHand server) {
+        this.rpsHand = hand;
+        this.rpsServer = server;
+        this.rpsResult = hand.against(server);
+    }
+
+    /** Keeps the day's address hash for one attendance per address a day (cleared the next day). */
+    public void fromAddress(String ipHash) {
+        this.ipHash = ipHash;
     }
 
     @PrePersist
@@ -110,6 +139,9 @@ public class AttendanceCheck {
     public int getPoints() { return points; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getDeletedAt() { return deletedAt; }
+    public RpsHand getRpsHand() { return rpsHand; }
+    public RpsHand getRpsServer() { return rpsServer; }
+    public RpsResult getRpsResult() { return rpsResult; }
 
     public boolean isDeleted() {
         return deletedAt != null;

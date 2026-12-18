@@ -15,9 +15,11 @@ import java.util.Optional;
 public class AttendancePointPolicy implements PointPolicySection {
 
     private final AttendanceSettings settings;
+    private final AttendanceRpsRules rps;
 
-    public AttendancePointPolicy(AttendanceSettings settings) {
+    public AttendancePointPolicy(AttendanceSettings settings, AttendanceRpsRules rps) {
         this.settings = settings;
+        this.rps = rps;
     }
 
     @Override
@@ -29,6 +31,11 @@ public class AttendancePointPolicy implements PointPolicySection {
     public Optional<Section> section(Authentication viewer) {
         if (!settings.enabled()) {
             return Optional.empty();
+        }
+        if (rps.on()) {
+            var lines = new ArrayList<>(rps.ruleLines());
+            lines.add("한마디를 지우면 받은 포인트를 돌려놓습니다.");
+            return Optional.of(new Section("attendance", "출석체크", List.copyOf(lines), List.of(), "/attendance", "출석체크 하기"));
         }
         var rules = new AttendancePage.Rules(settings.greetingLength(), settings.minPoints(), settings.maxPoints(),
                 settings.multiplier(), settings.arrivalBonuses(), settings.streakDays(), settings.streakBonus(), true);

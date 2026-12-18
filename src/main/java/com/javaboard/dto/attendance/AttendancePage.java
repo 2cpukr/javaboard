@@ -1,5 +1,7 @@
 package com.javaboard.dto.attendance;
 
+import com.javaboard.domain.attendance.RpsHand;
+import com.javaboard.domain.attendance.RpsResult;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -9,15 +11,34 @@ import java.util.List;
  * result, the rules in numbers, the greetings and this week's ranking.
  *
  * @param attend       null for visitors and administrators (they do not attend)
+ * @param listDay      the day whose attendance the list shows, in arrival order ("12월 18일")
+ * @param listDate     that day as yyyy-MM-dd (for the list's page links)
+ * @param open         whether members may attend now (attendance hours)
  */
 public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page<Greeting> greetings,
-                             Ranking ranking) {
+                             Ranking ranking, Rps rps, Today today, String listDay, String listDate, boolean open) {
+
+    /** The rock-paper-scissors attendance (null when the site uses greetings). */
+    public record Rps(List<String> rules, List<String> phrases, int minLength, int maxLength) {
+        public List<RpsHand> hands() {
+            return List.of(RpsHand.values());
+        }
+    }
+
+    /** The list's page links: the listed day and the page ({@code fragments/board :: pagination}). */
+    public String link(int page) {
+        return "?date=" + listDate + "&page=" + page;
+    }
+
+    /** Today's attendance count and, with rock-paper-scissors, how many won, drew and lost. */
+    public record Today(long members, long wins, long draws, long losses) {
+    }
 
     public record Calendar(String title, String previous, String next, List<List<Day>> weeks) {
     }
 
     /** One calendar cell; {@code day} 0 is an empty cell before the 1st or after the last day. */
-    public record Day(int day, boolean attended, boolean today) {
+    public record Day(int day, boolean attended, boolean today, String date) {
     }
 
     /** The member's state today: may attend, or what they got (null until they attend). */
@@ -26,7 +47,7 @@ public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page
 
     public record Result(int typedLength, int drawnLength, boolean matched, int randomPoints, int multiplier,
                          int arrivalRank, int arrivalBonus, int streakDays, int streakBonus, int points,
-                         boolean deleted) {
+                         boolean deleted, RpsHand hand, RpsHand server, RpsResult result) {
     }
 
     public record Rules(int greetingLength, int minPoints, int maxPoints, int multiplier, List<Integer> arrivalBonuses,
@@ -57,12 +78,14 @@ public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page
     }
 
     public record Greeting(Long id, String nickname, Integer level, String greeting, int points, boolean matched,
-                           int multiplier, int arrivalRank, int streakDays, String time, boolean mine) {
+                           int multiplier, int arrivalRank, int streakDays, String time, boolean mine,
+                           RpsHand hand, RpsHand server, RpsResult result) {
     }
 
     public record Ranking(String title, List<Rank> rows) {
     }
 
-    public record Rank(int rank, String nickname, Integer level, long points, long days) {
+    /** A ranked member: the week's points and days, or with rock-paper-scissors their longest run ({@code run}). */
+    public record Rank(int rank, String nickname, Integer level, long points, long days, String run) {
     }
 }

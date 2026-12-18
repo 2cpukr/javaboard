@@ -117,7 +117,7 @@ class AttendanceTest extends BoardWebTest {
         assertThat(points("attend-broken")).as("a deleted day breaks the streak").isEqualTo(15);
 
         var visitor = page(browser(), "/attendance");
-        assertThat(visitor).contains("attendance-login", "주간 출석 랭킹", "출석일등", "운").doesNotContain("attendance-form", "greeting-delete");
+        assertThat(visitor).contains("attendance-login", "명예의 전당", "출석일등", "운").doesNotContain("attendance-form", "greeting-delete");
         assertThat(visitor).containsSubsequence("ranking-row", "출석일등", "115점", "ranking-row", "출석이등", "65점");
         assertThat(location(postForm(browser(), "/attendance", Map.of("greeting", "복")))).as("visitors cannot attend")
                 .isEqualTo("/login?expired");
@@ -127,7 +127,7 @@ class AttendanceTest extends BoardWebTest {
         try {
             var other = member("attend-other");
             assertThat(page(other, "/attendance")).as("members cannot attend while points are off")
-                    .contains("attendance-points-off", "관리자에게 포인트 설정을 요청하세요", "주간 출석 랭킹")
+                    .contains("attendance-points-off", "관리자에게 포인트 설정을 요청하세요", "명예의 전당")
                     .doesNotContain("attendance-form", "포인트 받는 방법");
             assertThat(page(browser(), "/attendance")).contains("attendance-points-off").doesNotContain("attendance-login");
             assertThat(attend(other, "복")).contains("포인트 설정이 되지 않아서 출석을 할 수 없습니다.");

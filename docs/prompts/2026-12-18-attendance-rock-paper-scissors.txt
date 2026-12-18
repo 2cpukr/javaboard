@@ -1,0 +1,20 @@
+(2cpu 사이트 개편 중) 그리고 출석체크를 하나 더 만들고 싶어. 가위바위보 출석체크. https://www.2cpu.co.kr/plugin/attendance/attendance.php
+규칙은 화면과 같고, 1주일 단위로 명예의 전당을 하고, 밑에 넣는 글자는 관리자가 설정할 수 있고, 최대 10개, 그것을 고르거나 직접 입려할 수 있고, 연승 연패에 대한 포인트 추가를 관리자가 설정할 수 있고, 출석체크의 내용을 밑에 목록으로 보여주게.
+출석 체크를 어떤 것을 사용할지 관리자가 설정할 수 있게 해줘
+그리고, 지금 만들어져 있는 출석 체크에도 명예의 전당(1주 단위) 그리고 매일 출석체크 하는 순서대로 입력한 내용 포인트 누구인가 같은 것을 밑에 출력해줘. 페이징 하고. 환경설정의 기본 페이징 숫자로
+
+사용자 결정:
+- 출석 방식은 관리자가 고름(덕담 / 가위바위보). 다른 사이트도 쓸 수 있게 코어에(사용자 원칙: 다른 곳도 쓸 만한 것은 javaboard에).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- attendance.mode(greeting/rps)와 가위바위보 설정(AttendanceRpsSettings, 사이트 설정 "출석체크" 그룹): 승·무·패 포인트 범위, 연승·연무·연패 부가 포인트("일수:포인트"), 한마디 보기 10개, 한마디 글자 수, 출석 시간, 한 IP 하루 한 번.
+- 같은 /attendance·attendance_checks를 씀(V65: rps_hand, rps_server, rps_result, ip_hash). 서버가 제출 때 손을 뽑음(AttendanceRpsRules). 같은 결과가 날마다 이어지면 streak_days가 늘고 그 날수의 부가 포인트.
+- IP는 저장하지 않고 날짜+IP 해시만, 다음 날 AttendanceIpPurge가 지움(개인정보 최소 수집 원칙). 기본은 끔.
+- 화면: 달력 날짜를 누르면 그날 출석 목록(출석 순서, attendance.page_size 페이징), 오늘 출석 회원 수(승·무·패), "명예의 전당"(덕담은 포인트 합계, 가위바위보는 가장 긴 연속 결과). 손 고르기는 라디오 버튼(스크립트 없음), 한마디 보기는 datalist.
+- 포인트 정책 화면도 방식에 맞게. 문서: FEATURES, DB_DESIGN, manual/members.md, README.
+- 원래 화면의 "회원등급 1 이상"은 넣지 않음(회원만 출석). 필요하면 나중에.
+
+확인
+- AttendanceRpsRulesTest, AttendanceRpsTest, AttendanceTest, SiteSettingAdminControllerTest, FlywayMigrationTest, PostgresFlywayMigrationTest(PostgreSQL 16), TemplateContentSecurityPolicyTest, PointPolicyPageTest, ListColumnsTest, MemberDataCleanerCoverageTest, ServerTimeZoneUsageTest 통과(Java 25).
