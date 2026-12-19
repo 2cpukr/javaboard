@@ -118,6 +118,28 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aTopBarPushesThePageDownUntilItIsClosedForTheDay() throws Exception {
+        var created = sendJson("POST", "/api/admin/popups", ADMIN, PASSWORD, """
+                {"name":"맨 위 띠","type":"TOP_BAR","width":420,"height":360,"contentFormat":"TEXT",
+                 "content":"맨 위 띠 공지","hideDays":1,"sortOrder":0,"active":true}""");
+        org.assertj.core.api.Assertions.assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        open(false);
+        page.navigate("/");
+        var bar = page.locator(".site-popup-top");
+        assertThat(bar).isVisible();
+        assertThat(bar).containsText("맨 위 띠 공지");
+        // The bar is the first thing on the page, above the header.
+        org.assertj.core.api.Assertions.assertThat(page.evaluate("document.body.firstElementChild.classList.contains('site-popup-top')"))
+                .isEqualTo(true);
+        screenshot("popup-top-bar");
+        bar.locator(".popup-hide").check();
+        bar.locator(".popup-close").click();
+        assertThat(page.locator(".site-popup-top")).hasCount(0);
+        page.navigate("/");
+        assertThat(page.locator(".site-popup-top")).isHidden();
+    }
+
+    @Test
     void aMemberChecksInOnTheAttendancePage() {
         set(Map.of("point.enabled", "true", AttendanceSettings.ENABLED_KEY, "true",
                 AttendanceSettings.MIN_POINTS_KEY, "3", AttendanceSettings.MAX_POINTS_KEY, "3",

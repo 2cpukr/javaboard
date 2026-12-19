@@ -75,6 +75,7 @@
 
             <fieldset class="grid gap-4 rounded-lg border border-slate-200 p-4 sm:grid-cols-4">
                 <legend class="px-1 text-sm font-semibold text-slate-900">크기·위치(px)</legend>
+                <p class="text-xs text-slate-500 sm:col-span-4">"사이트 맨 위 띠"는 크기·위치를 쓰지 않습니다(화면 맨 위에 가로 가득, 높이는 내용만큼 들어와 본문을 아래로 밀어냄).</p>
                 <label class="block">
                     <span th:class="${label}">너비<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="width" type="number" required th:min="${minSize}" th:max="${maxSize}" th:value="${popup.width}" th:class="${number}">
