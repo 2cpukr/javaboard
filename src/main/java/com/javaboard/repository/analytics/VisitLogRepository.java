@@ -15,4 +15,8 @@ public interface VisitLogRepository extends JpaRepository<VisitLog, Long> {
     @Modifying
     @Query("delete from VisitLog v where v.visitDate < :before")
     int deleteBefore(@Param("before") LocalDate before);
+
+    /** Members that visited on or after {@code from} ({@code idx_visit_logs_date_user}). */
+    @Query("select count(distinct v.user.id) from VisitLog v where v.visitDate >= :from and v.user is not null")
+    long countMembersSince(@Param("from") LocalDate from);
 }

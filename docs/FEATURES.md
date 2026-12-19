@@ -33,6 +33,7 @@
 - 실패는 `<화면>?error=true`(로그인 차단 중이면 `?error=locked`). 로그인하지 않고 관리자 화면에 가면 `/admin/login`, 마이페이지면 `/login`. 회원 화면에는 관리자 로그인 주소를 링크하지 않습니다.
 - OTP를 쓰는 관리자(또는 `security.admin_otp_required`가 켜져 있으면 모든 관리자)는 비밀번호 다음 `/admin/login/otp`에서 멈춥니다(아래 "관리자 OTP").
 - 비밀번호 보기: 사이트 설정 `login.password_reveal`(그룹 "로그인", `security/PasswordRevealSetting` 빈 `passwordReveal`, 기본 켬)이 켜져 있으면 사이트·관리자·관리자 로그인 화면이 `site-ui/password-reveal.js`를 불러 모든 `input[type=password]` 오른쪽에 눈 버튼(`button.password-reveal-button`, `aria-pressed`, "비밀번호 보기/숨기기")을 넣습니다. 폼을 보내거나 되돌리면 다시 가림, `data-no-reveal`을 붙인 칸은 제외. 끄면 스크립트를 불러오지 않습니다. 앱은 `GET /api/v1/app`의 `passwordReveal`을 따릅니다.
+- 대시보드 사이트 요약(`SiteActivity`, `#site-summary`, 모든 관리자): 활동 회원 수(프로필 있는 ACTIVE)와 최근 24시간 가입, 최근 24시간 글·댓글 수(지운 댓글 포함), 최근 7일(저장 시간대 오늘 포함) `visit_logs`에 있는 회원 수. 서버마다 5분에 한 번 세고(그 사이 같은 값), 24시간 수는 V74 `created_at` 인덱스로.
 - 로그인 후 이동: 관리자는 대시보드, 회원은 홈. 회원은 관리자 화면에 들어갈 수 없고 관리자는 마이페이지를 쓰지 않습니다.
 
 ### 관리자 주소 보호 (Admin access)

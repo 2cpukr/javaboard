@@ -1,5 +1,6 @@
 package com.javaboard.repository.board;
 
+import java.time.Instant;
 import com.javaboard.domain.board.ArticleComment;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -118,4 +119,8 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     /** [comment id, title of its post] for each of these comments. */
     @Query("select c.id, a.title from ArticleComment c join c.article a where c.id in :ids")
     List<Object[]> postTitles(@Param("ids") Collection<Long> ids);
+
+    /** Comments written since {@code since}, deleted ones too (the admin dashboard's summary; {@code idx_article_comments_created}). */
+    @Query("select count(c) from ArticleComment c where c.createdAt >= :since")
+    long countWrittenSince(@Param("since") Instant since);
 }
