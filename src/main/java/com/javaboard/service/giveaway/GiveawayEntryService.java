@@ -90,9 +90,6 @@ public class GiveawayEntryService {
     /** The post's giveaway, locked, while it takes applications. */
     private Giveaway taking(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        if (!board.allowsGiveaways()) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다.");
-        }
         levels.requireMember(memberId);
         articles.findVisible(board, articleId, memberId, permissions.manage());
         var giveaway = giveaways.lockByArticleId(articleId)

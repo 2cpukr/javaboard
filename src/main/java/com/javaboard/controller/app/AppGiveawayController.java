@@ -58,8 +58,7 @@ public class AppGiveawayController {
     public GiveawayView view(@PathVariable String code, @PathVariable Long id,
                              @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.openReadable(code, authentication);
-        var giveaway = board.allowsGiveaways()
-                ? giveaway(board, id, principal == null ? null : principal.getUserId(), authentication) : null;
+        var giveaway = giveaway(board, id, principal == null ? null : principal.getUserId(), authentication);
         if (giveaway == null) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다.");
         }
