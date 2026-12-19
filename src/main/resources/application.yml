@@ -103,6 +103,12 @@ javaboard:
   otp:
     encryption-key: ${JAVABOARD_OTP_ENCRYPTION_KEY:}
     disabled: ${JAVABOARD_OTP_DISABLED:false}
+  # Site themes (관리자 > 사이트 설정 > 사이트 테마, service/settings/SiteTheme): a site repository's own themes, added
+  # to the built-in ones as "id|name" comma separated (their CSS under [data-theme="id"] in its custom.css), and the
+  # theme a new site starts with. Usually set in a site repository's custom/application.yml (DEVELOPMENT.md "4").
+  site:
+    themes: ""
+    default-theme: javaboard
   # This site's public address (https://example.com), used for links in mails; taken from here, never from the
   # request's Host header, which a visitor controls.
   site-url: ${JAVABOARD_SITE_URL:}

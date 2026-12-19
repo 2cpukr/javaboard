@@ -1,0 +1,135 @@
+/* The example looks an operator can pick besides daisyUI's own themes (site.theme, scripts/site-themes): their
+   colours are daisyUI themes made from each kit's palette, and these rules give the parts the kit's shape. The page
+   layout and markup stay javaboard's; only cards, tables, badges, fields and page links change. No script of the kits
+   (flowbite.js, Alpine.js) is used. Sized by the pages' own Tailwind classes and fixed class names (board-pagination,
+   article-row, board-menu), so check these when the core markup changes.
+   Flowbite: https://github.com/themesberg/flowbite (MIT, Copyright (c) 2023 Bergside Inc.).
+   TailAdmin: https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template (MIT, Copyright (c) 2023 TailAdmin).
+   HyperUI: https://github.com/markmead/hyperui (MIT, Copyright (c) Mark Mead).
+   Meraki UI: https://github.com/merakiuilabs/merakiui (MIT, Copyright (c) 2021 Khatab Wedaa). */
+
+/* ===== Flowbite: grey page, 8px cards with a 1px border, grey fields, square badges, joined page links. ===== */
+[data-theme="flowbite"] .rounded-2xl.ring-1,
+[data-theme="flowbite"] .rounded-xl.ring-1 {
+    border: 1px solid var(--jb-slate-200);
+    --tw-ring-color: transparent;
+}
+[data-theme="flowbite"] .article-row > .grid:hover { background-color: var(--jb-slate-50); }
+[data-theme="flowbite"] .md\:grid.bg-slate-50.border-b { color: var(--jb-slate-700); font-weight: 600; }
+[data-theme="flowbite"] span.rounded-full.shrink-0,
+[data-theme="flowbite"] .rounded.bg-slate-100 { border-radius: 0.25rem; }
+[data-theme="flowbite"] input.border-slate-300,
+[data-theme="flowbite"] select.border-slate-300,
+[data-theme="flowbite"] textarea.border-slate-300 { background-color: var(--jb-slate-50); }
+[data-theme="flowbite"] input.border-slate-300:focus,
+[data-theme="flowbite"] select.border-slate-300:focus,
+[data-theme="flowbite"] textarea.border-slate-300:focus {
+    border-color: var(--brand-600);
+    box-shadow: 0 0 0 1px var(--brand-600);
+}
+[data-theme="flowbite"] .board-pagination { gap: 0; }
+[data-theme="flowbite"] .board-pagination > a,
+[data-theme="flowbite"] .board-pagination > span {
+    border: 1px solid var(--jb-slate-300);
+    border-radius: 0;
+    margin-left: -1px;
+    background-color: var(--jb-page);
+    font-weight: 500;
+}
+[data-theme="flowbite"] .board-pagination > :first-child {
+    margin-left: 0;
+    border-top-left-radius: var(--rounded-btn);
+    border-bottom-left-radius: var(--rounded-btn);
+}
+[data-theme="flowbite"] .board-pagination > :last-child {
+    border-top-right-radius: var(--rounded-btn);
+    border-bottom-right-radius: var(--rounded-btn);
+}
+[data-theme="flowbite"] .board-pagination > [aria-current="page"] {
+    position: relative;
+    z-index: 1;
+    background-color: var(--brand-50);
+    color: var(--brand-600);
+}
+[data-theme="flowbite"] #board-menu a { border-radius: var(--rounded-btn); color: var(--jb-slate-900); }
+[data-theme="flowbite"] #board-menu a:hover { background-color: var(--jb-slate-100); }
+
+/* ===== TailAdmin: 16px cards with a 1px border and no shadow, tall fields with a soft focus ring, pill badges,
+   rounded page links. ===== */
+[data-theme="tailadmin"] .rounded-2xl.ring-1,
+[data-theme="tailadmin"] .rounded-xl.ring-1 {
+    border: 1px solid var(--jb-slate-200);
+    --tw-ring-color: transparent;
+    --tw-shadow: 0 0 #0000;
+}
+[data-theme="tailadmin"] .md\:grid.bg-slate-50.border-b {
+    background-color: transparent;
+    color: var(--jb-slate-500);
+    font-weight: 500;
+}
+[data-theme="tailadmin"] .article-row > .grid:hover { background-color: var(--jb-slate-50); }
+[data-theme="tailadmin"] .rounded.bg-slate-100 { border-radius: 9999px; padding-left: 0.5rem; padding-right: 0.5rem; }
+[data-theme="tailadmin"] input.border-slate-300,
+[data-theme="tailadmin"] select.border-slate-300,
+[data-theme="tailadmin"] textarea.border-slate-300 { box-shadow: 0 1px 2px 0 rgb(16 24 40 / 0.05); }
+[data-theme="tailadmin"] input.border-slate-300:focus,
+[data-theme="tailadmin"] select.border-slate-300:focus,
+[data-theme="tailadmin"] textarea.border-slate-300:focus {
+    border-color: var(--brand-300);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand-600) 12%, transparent);
+}
+[data-theme="tailadmin"] .board-pagination > a,
+[data-theme="tailadmin"] .board-pagination > span[aria-current="page"] { border-radius: var(--rounded-btn); }
+[data-theme="tailadmin"] .board-pagination > a { border: 1px solid var(--jb-slate-300); background-color: var(--jb-page); }
+[data-theme="tailadmin"] #board-menu a { border-radius: var(--rounded-btn); padding-top: 0.5rem; padding-bottom: 0.5rem; }
+[data-theme="tailadmin"] #board-menu a:hover { background-color: var(--brand-50); color: var(--brand-600); }
+
+/* ===== HyperUI: plain cards with a thin border, a 2px rule under table heads, small corners, pill badges. ===== */
+[data-theme="hyperui"] .rounded-2xl.ring-1,
+[data-theme="hyperui"] .rounded-xl.ring-1 {
+    border: 1px solid var(--jb-slate-200);
+    --tw-ring-color: transparent;
+    --tw-shadow: 0 0 #0000;
+}
+[data-theme="hyperui"] .md\:grid.bg-slate-50.border-b {
+    background-color: var(--jb-page);
+    border-bottom-width: 2px;
+    color: var(--jb-slate-900);
+    font-weight: 500;
+}
+[data-theme="hyperui"] .article-row > .grid:hover { background-color: var(--jb-slate-50); }
+[data-theme="hyperui"] .rounded.bg-slate-100 { border-radius: 9999px; padding-left: 0.5rem; padding-right: 0.5rem; }
+[data-theme="hyperui"] input.border-slate-300:focus,
+[data-theme="hyperui"] select.border-slate-300:focus,
+[data-theme="hyperui"] textarea.border-slate-300:focus {
+    border-color: var(--brand-600);
+    box-shadow: 0 0 0 1px var(--brand-600);
+}
+[data-theme="hyperui"] .board-pagination > a { border: 1px solid var(--jb-slate-200); background-color: var(--jb-page); }
+[data-theme="hyperui"] .board-pagination > [aria-current="page"] { border: 1px solid var(--brand-600); }
+
+/* ===== Meraki UI: soft cards with a medium shadow and no border, rounded fields with a faint blue ring, wide
+   letter spacing on buttons. ===== */
+[data-theme="merakiui"] .rounded-2xl.ring-1,
+[data-theme="merakiui"] .rounded-xl.ring-1 {
+    --tw-ring-color: transparent;
+    --tw-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+[data-theme="merakiui"] .md\:grid.bg-slate-50.border-b { color: var(--jb-slate-600); }
+[data-theme="merakiui"] .article-row > .grid:hover { background-color: var(--brand-50); }
+[data-theme="merakiui"] .bg-indigo-600 { letter-spacing: 0.025em; }
+[data-theme="merakiui"] input.border-slate-300,
+[data-theme="merakiui"] select.border-slate-300,
+[data-theme="merakiui"] textarea.border-slate-300 { border-color: var(--jb-slate-200); }
+[data-theme="merakiui"] input.border-slate-300:focus,
+[data-theme="merakiui"] select.border-slate-300:focus,
+[data-theme="merakiui"] textarea.border-slate-300:focus {
+    border-color: var(--brand-400);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-300) 40%, transparent);
+}
+[data-theme="merakiui"] .board-pagination > a,
+[data-theme="merakiui"] .board-pagination > span[aria-current="page"] {
+    border-radius: var(--rounded-btn);
+    --tw-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+[data-theme="merakiui"] .board-pagination > a { background-color: var(--jb-page); }
