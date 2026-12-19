@@ -374,3 +374,4 @@
 - [x] 비로그인 방문자는 이름을 눌러도 메뉴 없음(웹·앱) (2026-12-19-guest-name-menu.txt)
 - [x] 글 보기 URL 복사를 글 정보 줄 오른쪽 링크 아이콘으로(ShareTarget.icon) (2026-12-19-share-icon.txt)
 - [x] 비로그인 방문자가 목록·홈의 이름을 눌러도 글로 가지 않음(member-plain) (2026-12-19-guest-name-click.txt)
+- [x] 사이드바 메뉴 조각 menuNav(버튼 없는 메뉴), common.js의 data-fold-toggle 여닫기(사이트가 휴대폰에서 접어 둘 부분용) (2026-12-19-menu-nav-fold-toggle.txt)

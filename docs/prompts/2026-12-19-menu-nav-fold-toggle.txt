@@ -1,0 +1,17 @@
+2cpu 화면 균형 잡기(Fable) 스레드 작업
+
+모바일 화면에서 저게 맞는거야? 아이콘으로 바꿔서, 상단의 오른쪽 위에 넣어줘. 안이쁨
+모바일에서는 푸터가 항상 나오면 보기 시름. 평소에는 접어두고 누르면 그때 data를 서버에서 가져와서 펴지게 만들어줘. 그렇게 해야 트래픽도 줄어들어
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+변경 내용(코어는 사이트 저장소가 붙을 확장 지점만, 기본 화면은 그대로)
+1. fragments/sidebar-parts에 menuNav 조각: "메뉴" 버튼 없는 메뉴. 사이트가 머리글 등에 자기 #board-menu-toggle 버튼을 둘 때 menu 대신 씀. menu는 버튼 + menuNav로 그대로 동작.
+2. site-ui/common.js: 메뉴 버튼과 같은 여닫기를 data-fold-toggle 버튼에도(aria-controls 대상의 hidden 클래스만 바꿈). 사이트가 휴대폰에서 접어 둘 부분(예: 바닥글)에 씀.
+3. DEVELOPMENT.md "4" 조각·화면 id 표에 반영.
+- 2cpu-custom: 휴대폰 머리글 오른쪽에 로그인·메뉴 아이콘, 휴대폰 바닥글은 "사이트 정보"를 눌러 펼침.
+- 바닥글을 누를 때 서버에서 받는 것은 넣지 않음: 바닥글은 쪽마다 압축 뒤 약 0.5KB(쪽 전체 약 4.3KB)이고, 빼려면 서버가 휴대폰인지 User-Agent로 가려야 하며 누를 때마다 요청이 하나 더 생김. 사용자에게 선택을 물음.
+
+확인
+- HomePageWebTest, TemplateContentSecurityPolicyTest, SiteMenuTest 통과. 2cpu-custom 합친 빌드 통과.
+- 합친 빌드를 띄워 휴대폰 폭에서 메뉴·바닥글 여닫기 확인, 콘솔 오류 없음. SidebarMenuBrowserTest는 이 환경에서 돌리지 않음.
