@@ -47,7 +47,7 @@ nav_order: 3
 | `analytics.script` | 구글 애널리틱스(GA4). 구글이 준 코드를 그대로 붙여 넣거나 측정 ID(`G-`로 시작)만 넣으면, 관리자 화면 밖 모든 화면에 들어갑니다. 측정 ID만 저장되고, 보안 정책(CSP) 때문에 붙인 코드를 그대로 쓰지 않고 같은 일을 하는 사이트 스크립트를 씁니다. 비우면 끕니다. |
 | `site.time_zone` | 화면에 보일 시각의 시간대(예: `Asia/Seoul`). 서버가 다른 나라에 있어도 이 시간대로 보입니다. |
 | `site.language` | 페이지 언어 |
-| `site.theme` | 사이트 테마: 회원·방문자 화면의 색과 부품 모양(기본, daisyUI 테마 7가지, Flowbite·TailAdmin·HyperUI·Meraki UI 모양, 사이트 저장소가 더한 사이트 테마). 배치와 관리자 화면은 그대로 |
+| `site.theme` | 사이트 테마: 회원·방문자 화면의 색과 부품 모양(기본, daisyUI 테마 7가지, Flowbite·TailAdmin·HyperUI·Meraki UI 모양, 사이트 저장소가 더한 사이트 테마). 배치는 그대로이고 관리자 화면도 같은 테마의 색·모서리를 따름 |
 | `admin.page_size` | 관리자 목록 한 쪽의 건수 |
 | `login.*` | 로그인 실패를 세는 시간, 막는 횟수와 시간, 비밀번호 칸 눈 아이콘(`login.password_reveal`, 기본 켬 — 웹과 앱) |
 | `security.admin_otp_required` | 모든 관리자에게 OTP 요구 ([OTP](start.html#otp-2단계-로그인)) |

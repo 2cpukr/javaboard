@@ -39,10 +39,10 @@
                 <div th:unless="${#lists.isEmpty(list.tabs)}" class="activity-boards flex flex-wrap gap-1 text-sm">
                     <a th:href="@{${base}(type=${kind})}"
                        class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
-                       th:classappend="${list.filter.board() == null} ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">전체</a>
+                       th:classappend="${list.filter.board() == null} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">전체</a>
                     <a th:each="tab : ${list.tabs}" th:href="@{${base}(type=${kind},board=${tab.boardId()})}"
                        class="activity-board inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
-                       th:classappend="${tab.boardId() == list.filter.board()} ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
+                       th:classappend="${tab.boardId() == list.filter.board()} ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
                         <span th:text="${tab.name()}">게시판</span><span class="tabular-nums" th:text="${tab.label()}">3</span>
                     </a>
                 </div>

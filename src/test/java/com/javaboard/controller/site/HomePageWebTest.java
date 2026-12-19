@@ -189,7 +189,7 @@ class HomePageWebTest extends WebIntegrationTest {
                 // check of their own.
                 .filter(type -> type != ChallengeController.class && type != PopupController.class)
                 // The footer's contents alone draw no layout either, and must not count as a visit.
-                .filter(type -> type != SiteFooterController.class)
+                .filter(type -> type != SiteFooterController.class && type != AdminThemeController.class)
                 .toList();
         assertThat(pages).hasSizeGreaterThanOrEqualTo(3)
                 .allSatisfy(type -> assertThat(type.isAnnotationPresent(SitePage.class)).as(type.getName()).isTrue());
