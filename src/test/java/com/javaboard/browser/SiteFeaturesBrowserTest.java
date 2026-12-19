@@ -7,6 +7,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceSettings;
+import com.javaboard.service.minigame.snail.SnailSettings;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -25,7 +26,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 /**
  * Site features in headless Chromium: a popup notice opens as a new window on a desktop and as a layer on a phone,
- * a member checks in on the attendance page, and an administrator whose session ended sees the refusal in the dialog
+ * a member checks in on the attendance page, a member bets on the snail race and watches it run, and an administrator whose session ended sees the refusal in the dialog
  * instead of a silent failure (today the CSRF check answers first: 403 "요청에 대한 접근이 거부되었습니다.", not a
  * sign-in prompt — left for a decision). Usernames start with "browser-site-".
  */
@@ -137,6 +138,38 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".site-popup-top")).hasCount(0);
         page.navigate("/");
         assertThat(page.locator(".site-popup-top")).isHidden();
+    }
+
+    @Test
+    void aMemberBetsOnTheSnailRaceAndWatchesItRun() {
+        set(Map.of("point.enabled", "true", SnailSettings.ENABLED_KEY, "true"));
+        jdbcTemplate.update("UPDATE users SET points = 5000 WHERE username = 'browser-site-member'");
+        try {
+            open(true);
+            signIn("/login", "browser-site-member", ":" + port + "/");
+            page.locator("#games-link").click();
+            page.locator(".game-row a").first().click();
+            page.locator(".snail-pick").nth(2).click();
+            page.locator("#bet").fill("300");
+            page.locator(".snail-form button[type=submit]").click();
+            page.waitForURL("**/games/snail");
+            // The result shows once every snail has reached the line (a few seconds of running).
+            var result = page.locator("#snail-result");
+            assertThat(result).isHidden();
+            page.waitForTimeout(1500);
+            screenshot("snail-running");
+            assertThat(result).isVisible(new com.microsoft.playwright.assertions.LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
+            assertThat(result).containsText("3번 달팽이가");
+            assertThat(page.locator(".snail-place").first()).isVisible();
+            expectNoSidewaysScroll("snail-mobile");
+            screenshot("snail-mobile");
+            open(false);
+            signIn("/login", "browser-site-member", ":" + port + "/");
+            page.navigate("/games/snail");
+            screenshot("snail-desktop");
+        } finally {
+            set(Map.of(SnailSettings.ENABLED_KEY, "false"));
+        }
     }
 
     @Test

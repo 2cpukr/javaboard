@@ -328,6 +328,8 @@ public class SecurityConfig {
                         // Site search: everyone, results only from boards the visitor may read (SiteSearchService).
                         .requestMatchers(HttpMethod.GET, "/search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/attendance").permitAll()
+                        // Mini games: everyone sees the pages, members play (MiniGamesController, SnailController).
+                        .requestMatchers(HttpMethod.GET, "/games", "/games/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/policies/*").permitAll()
                         // The report policy (linked from the report form) is for everyone to read.
                         .requestMatchers(HttpMethod.GET, com.javaboard.service.report.ReportPolicyPage.PATH).permitAll()

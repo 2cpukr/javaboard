@@ -1,0 +1,56 @@
+"use strict";
+
+// The snail race page (templates/games/snail.html). After a bet the track carries the finishing order the server drew
+// (data-order, winner first): each snail crawls to the finish line at an uneven pace, the winner first, then every
+// lane shows its place and the result appears. With reduced motion the snails jump straight to the line.
+(() => {
+    const track = document.getElementById("snail-track");
+    const order = track?.dataset.order?.split(",").map(Number);
+    if (!order || order.length === 0) {
+        return;
+    }
+    const result = document.getElementById("snail-result");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Progress points (0..1) that only go forward, at uneven steps, ending at the line.
+    function pace(steps) {
+        const points = [0];
+        let left = 1;
+        for (let i = 1; i < steps; i++) {
+            const step = left * (0.15 + Math.random() * 0.35);
+            points.push(points[i - 1] + step);
+            left -= step;
+        }
+        points.push(1);
+        return points;
+    }
+
+    function finish() {
+        for (const place of track.querySelectorAll(".snail-place")) {
+            place.classList.remove("invisible");
+        }
+        if (result) {
+            result.hidden = false;
+        }
+    }
+
+    const runs = [];
+    order.forEach((number, index) => {
+        const lane = track.querySelector(`.snail-lane[data-snail="${number}"]`);
+        const runner = lane?.querySelector(".snail-runner");
+        const path = lane?.querySelector(".snail-path");
+        if (!runner || !path) {
+            return;
+        }
+        const distance = Math.max(0, path.clientWidth - runner.offsetWidth - 4);
+        if (reduced) {
+            runner.style.transform = `translateX(${distance}px)`;
+            return;
+        }
+        // Later places take longer: 0.45 s more per place, less than that of random spread, so the order holds.
+        const duration = 3000 + index * 450 + Math.random() * 300;
+        const frames = pace(6).map(progress => ({transform: `translateX(${Math.round(progress * distance)}px)`}));
+        runs.push(runner.animate(frames, {duration, easing: "linear", fill: "forwards"}).finished);
+    });
+    Promise.all(runs).then(finish, finish);
+})();
