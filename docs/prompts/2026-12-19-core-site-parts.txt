@@ -12,7 +12,7 @@
 - A · 2cpu-custom PR 10 첫 커밋: 합친 화면 테스트 TwoCpuScreensWebTest(메모리 H2, support/SiteWebTest)와 실제 DB 차단
   support/TestDatabaseGuard(테스트 spring.factories의 ApplicationContextInitializer, H2가 아니면 Hibernate보다 먼저 멈춤).
   옛 코어(main)와 새 코어(이 PR) 둘 다에서 통과 = 기존 사이트가 이 코어 변경으로 깨지지 않음.
-- B · javaboard(이 작업)
+- B · javaboard PR 138(이 작업)
   - 사이드바를 배치(fragments/sidebar.html)와 부품(fragments/sidebar-parts.html: loginCard, profileCard, menu, stats)으로 나눔.
     프로필 이름 줄은 fragments/profile-name.html, 바닥글 링크 목록은 fragments/footer-links.html의 list(links).
     사이트가 교체하는 파일과 재사용할 조각을 다른 파일에 둠(R01, 추가 1).

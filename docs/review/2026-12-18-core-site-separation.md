@@ -1,6 +1,6 @@
 # 01. javaboard와 2cpu-custom의 책임 분리
 
-**2026-12-18 초안 · 2026-12-19 메인테이너 승인 · 구현 대기**
+**2026-12-18 초안 · 2026-12-19 메인테이너 승인 · 2026-12-19 구현 완료**
 
 검토 기준은 [javaboard bbbd23e](https://github.com/2cpukr/javaboard/tree/bbbd23e68bc9ad6d5fb7acce3e78caae5a545061)와 [2cpu-custom 1ca67c8](https://github.com/2cpukr/2cpu-custom/tree/1ca67c846cbd389eb64f0f2eb934f6c42117814f)이다. 두 저장소의 소스와 변경 이력을 읽었다. 서버 실행과 브라우저 검증은 하지 않았다.
 
@@ -87,4 +87,16 @@
 
 양쪽 화면에서 390·1023·1024·1280px, 모바일에서 닫은 뒤 PC로 전환, 키보드 조작과 CSP 오류를 확인한다. 메뉴 미설정·출석 포함·출석 제외, 회원별 게시판 접근 권한, 사이트 사이드바 170px도 검증한다.
 
-**설계 검토 종료 · 개발과 검증은 미실시.** 후속 PR과 [작업 기록](../prompts/README.md), 검증 결과는 구현 후 연결한다.
+## 구현 결과 (2026-12-19)
+
+| 단계 | PR | 내용 |
+|---|---|---|
+| A | [2cpu-custom #10](https://github.com/2cpukr/2cpu-custom/pull/10) 첫 커밋 | 합친 화면 테스트(H2), 테스트 classpath의 `ApplicationContextInitializer`로 실제 DB 차단 |
+| B | [javaboard #138](https://github.com/2cpukr/javaboard/pull/138) | `sidebar-parts.html`·`profile-name.html`·`footer-links.html`, 레이아웃 id, 휴대폰 메뉴 버튼(`common.js`), 배너 위치 안내, DEVELOPMENT "4" 호환 약속 |
+| C | [2cpu-custom #10](https://github.com/2cpukr/2cpu-custom/pull/10) 둘째 커밋 | 코어 부품·조각 사용, id로 170px, 로그인 상자는 CSS, 쓰지 않던 설정 조회 제거 |
+
+A·C는 B에 기대므로 한 PR에 커밋을 나눠 담았고, B를 먼저 머지한 뒤 이어서 머지한다. R03은 결정대로 보류했다.
+
+검증: A 테스트는 옛 코어와 새 코어 모두 통과(기존 사이트 호환). 코어 브라우저 테스트로 390px 접힘·열기·Enter로 닫기, 1023·1024·1280px 전환, 데스크톱 표시를 확인했다. 합친 jar를 PostgreSQL로 띄워 메뉴 비움·출석 링크 포함 조건에서 390·1023·1024·1280px, 휴대폰에서 닫고 넓히기, 사이드바 170px, 가로 스크롤·중복 id·CSP 오류 없음을 확인했다. 회원별 게시판 권한은 코어 `BoardArticleTest`와 2cpu `TwoCpuScreensWebTest`가 검사한다. 자세한 내용은 [작업 기록](../prompts/2026-12-19-core-site-parts.txt).
+
+**설계 검토 종료 · 구현 완료.**
