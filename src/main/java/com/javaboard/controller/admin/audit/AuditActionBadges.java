@@ -117,6 +117,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.MARKET_STATUS_CHANGE, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.JOB_CLOSE, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.ARTICLE_NOTICE, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.ARTICLE_GLOBAL_NOTICE, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.ARTICLE_COPY, "bg-teal-50 text-teal-700 ring-teal-200");
         CLASSES.put(AuditAction.ARTICLE_MOVE, "bg-violet-50 text-violet-700 ring-violet-200");
         CLASSES.put(AuditAction.ARTICLE_SECRET, "bg-slate-100 text-slate-700 ring-slate-300");

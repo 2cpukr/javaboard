@@ -78,6 +78,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.notice = :notice where a.id = :id")
     void markNotice(Long id, boolean notice);
 
+    /** Makes a first post a site-wide notice or not, without touching its change time (an administrator's step). */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Article a set a.globalNotice = :notice where a.id = :id")
+    void markGlobalNotice(Long id, boolean notice);
+
     /** Adds to a post's recommend ({@code up}) and not-recommend ({@code down}) counts (negative to take away). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.recommendCount = a.recommendCount + :up, "

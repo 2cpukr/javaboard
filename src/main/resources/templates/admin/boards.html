@@ -102,7 +102,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     th:attr="data-id=${board.id},data-name=${board.name}">삭제</button>
@@ -198,6 +198,22 @@
                                    class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
                             <span><span class="font-medium text-slate-700">흔적 없이 숨김</span>
                                 <span class="block text-xs text-slate-500">지운 댓글은 보이지 않고, 다른 회원이 단 답글은 그대로 보입니다.</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset class="sm:col-span-2">
+                    <legend class="text-sm font-medium text-slate-700">전체 공지</legend>
+                    <p class="mt-0.5 text-xs text-slate-500">관리자가 글 화면에서 "전체 공지로"를 누른 글을 이 게시판 목록 맨 위(게시판 공지 위)에 보일지 정합니다.</p>
+                    <div class="mt-2 space-y-2 text-sm">
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="showGlobalNotices" value="true" checked
+                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="font-medium text-slate-700">허용(보임)</span>
+                        </label>
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="showGlobalNotices" value="false"
+                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="font-medium text-slate-700">허용 안 함(숨김)</span>
                         </label>
                     </div>
                 </fieldset>

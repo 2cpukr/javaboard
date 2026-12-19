@@ -72,6 +72,11 @@ public class Board {
     @Column(name = "mcp_open", nullable = false)
     private Boolean mcpOpen = true;
 
+    /** Lists the site-wide notices above its own (V68). */
+    @org.hibernate.annotations.ColumnDefault("true")
+    @Column(name = "show_global_notices", nullable = false)
+    private Boolean showGlobalNotices = true;
+
     @Column(name = "use_attachment", nullable = false)
     private Boolean useAttachment = false;
 
@@ -266,6 +271,8 @@ public class Board {
     /** Whether AI apps may read it through the MCP connector. */
     public boolean isMcpOpen() { return !Boolean.FALSE.equals(mcpOpen); }
     public void changeMcpOpen(boolean open) { this.mcpOpen = open; }
+    public boolean showsGlobalNotices() { return !Boolean.FALSE.equals(showGlobalNotices); }
+    public void changeShowGlobalNotices(boolean show) { this.showGlobalNotices = show; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

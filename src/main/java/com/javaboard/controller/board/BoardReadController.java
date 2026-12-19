@@ -21,6 +21,7 @@ import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.GlobalNotices;
 import com.javaboard.service.board.CommentQueryService;
 import com.javaboard.service.search.SearchQueries;
 import com.javaboard.service.visitor.VisitorIdentity;
@@ -54,12 +55,14 @@ public class BoardReadController {
     private final ArticleScrapService scraps;
     private final PostShares shares;
     private final ArticleViewQuery viewer;
+    private final GlobalNotices globalNotices;
 
     public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleViews views,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
                                PollQueryService polls, AttachmentQueryService attachments,
                                ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
-                               PostShares shares, ArticleViewQuery viewer) {
+                               PostShares shares, ArticleViewQuery viewer, GlobalNotices globalNotices) {
+        this.globalNotices = globalNotices;
         this.viewer = viewer;
         this.shares = shares;
         this.scraps = scraps;
@@ -97,6 +100,7 @@ public class BoardReadController {
         var list = articles.list(board, page, search, BoardPages.userId(principal),
                 permissions.manage());
         model.addAttribute("list", list);
+        model.addAttribute("globalNotices", globalNotices.on(board, authentication, search.active()));
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath(base));
         model.addAllAttributes(skin.listExtras(board, list, permissions));
@@ -151,6 +155,7 @@ public class BoardReadController {
         model.addAttribute("votes", board.getVoting().any() ? votes.panel(board, id, viewerId) : null);
         model.addAttribute("scrapped", scraps.state(board, id, viewerId, BoardPages.isAdministrator(principal)));
         model.addAttribute("canLock", viewerId != null && permissions.manage());
+        model.addAttribute("canGlobalNotice", BoardPages.isAdministrator(principal));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));
         model.addAttribute("search", new ArticleSearch(field, q));
         model.addAttribute("page", Math.max(page, 1));

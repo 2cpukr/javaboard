@@ -468,6 +468,7 @@
 
 ### 공지 (Notices)
 - 첫 글만 공지가 됩니다(답글 불가). 게시판 MANAGE 회원은 글쓰기의 "공지" 체크나 글의 "공지로"/"공지 해제"(`POST /boards/{code}/{id}/notice`, `ARTICLE_NOTICE`). 공지 지정·해제는 수정으로 치지 않습니다(수정 시각 그대로, 일괄 갱신 `ArticleRepository.markNotice`; 관리자 화면도 같음). 글쓴이가 수정 화면에서 바꾸는 것은 수정입니다.
+- 전체 공지(V68 `articles.is_global_notice`, `boards.show_global_notices`): 관리자 계정은 글 화면의 "전체 공지로"/"전체 공지 해제"(`POST /boards/{code}/{id}/global-notice`, `controller/board/GlobalNoticeController`, `GlobalNoticeService`; 첫 글만, 수정으로 치지 않음, 감사 `ARTICLE_GLOBAL_NOTICE` `board=<code>, global_notice=<bool>`)로 정합니다. 게시판 목록 맨 위, 그 게시판 공지보다 위에 최신순으로 보이고(`GlobalNotices.on`, 모델 `globalNotices`, 조각 `fragments/board :: globalNotices`, 링크는 글이 있는 게시판), 검색 중, 그 게시판 자신의 글, 보는 사람이 목록을 볼 수 없는 게시판의 글은 빼고, 게시판 설정 "전체 공지"(라디오, 기본 허용)를 끈 게시판에는 보이지 않습니다. 목록은 서버 메모리에 10분 두고 전체 공지가 있는 게시판의 글·댓글·설정이 바뀌거나 공지·비밀이 바뀌면 바로 다시 읽습니다(목록마다 쿼리가 늘지 않음). 앱 API 목록에는 아직 없습니다.
 - 관리자는 사이트에서 같게 하거나, 게시판 관리 행의 "공지": `GET /admin/boards/{id}/notices`(`BoardNoticePageController`, `admin/board-notices.html`, `boards-ui/board-notices.js`; `ArticleQueryService.list`로 그 게시판 목록 — 공지 먼저, 같은 검색, 비활성 게시판도)와 `PUT /api/admin/boards/{id}/articles/{articleId}/notice` `{"notice":true|false}`(`BoardNoticeApiController`, `ArticleNoticeAdminService`; 메뉴 `boards`, 답글 409, 감사 `BOARD_NOTICE_UPDATE` `board=<code>, notice=<bool>`).
 
 ### 비밀글 (Secret posts)

@@ -22,13 +22,14 @@ import java.util.List;
  * @param authorBio  the author's profile text shown under the post (addresses as links), {@code null} when none
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
+ * @param globalNotice listed on every board that shows site-wide notices (전체 공지)
  */
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
                           String writtenAt, String editedAt,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
                           Neighbour previous, Neighbour next, boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorBio,
-                          String authorIcon, boolean authorGone) {
+                          String authorIcon, boolean authorGone, boolean globalNotice) {
 
     public record Neighbour(Long id, String title) {
     }

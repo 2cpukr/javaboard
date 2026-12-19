@@ -34,6 +34,11 @@ public class Article implements ArticleHead {
     @Column(name = "is_notice", nullable = false)
     private Boolean notice = false;
 
+    /** Shown at the top of every board that shows site-wide notices (V68, set by administrators). */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "is_global_notice", nullable = false)
+    private Boolean globalNotice = false;
+
     /** Seen only by its author, administrators and board managers (V39). */
     @Column(name = "is_secret", nullable = false)
     private Boolean secret = false;
@@ -185,6 +190,7 @@ public class Article implements ArticleHead {
     public String getReplyPath() { return replyPath; }
     public int getDepth() { return ReplyPath.depth(replyPath); }
     public boolean isNotice() { return Boolean.TRUE.equals(notice); }
+    public boolean isGlobalNotice() { return Boolean.TRUE.equals(globalNotice); }
     public boolean isSecret() { return Boolean.TRUE.equals(secret); }
 
     /** Makes the post secret or not (its author on a board that lets them choose, or a board manager). */

@@ -129,11 +129,8 @@ public class ArticleQueryService {
         if (boardIds.isEmpty()) {
             return List.of();
         }
-        var found = boardIds.stream().flatMap(id -> summaries.findRecent(id, PageRequest.of(0, limit)).stream())
-                .sorted(NEWEST_FIRST).limit(limit).toList();
-        var shown = new Shown(found, null);
-        return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
-                article.getBoard().getName(), row(article, null, shown, article.getBoard().getNewMark()))).toList();
+        return withBoards(boardIds.stream().flatMap(id -> summaries.findRecent(id, PageRequest.of(0, limit)).stream())
+                .sorted(NEWEST_FIRST).limit(limit).toList());
     }
 
     /**
@@ -150,6 +147,19 @@ public class ArticleQueryService {
         perBoard.forEach((boardId, found) -> rows.put(boardId, found.stream()
                 .map(article -> row(article, null, shown, article.getBoard().getNewMark())).toList()));
         return rows;
+    }
+
+    /** The site-wide notices (전체 공지), newest first, made without a viewer (for {@link GlobalNotices}). */
+    @Transactional(readOnly = true)
+    public List<RecentArticle> globalNotices() {
+        return withBoards(summaries.findGlobalNotices());
+    }
+
+    /** Rows with their boards, made without a viewer. */
+    private List<RecentArticle> withBoards(List<ArticleSummary> found) {
+        var shown = new Shown(found, null);
+        return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
+                article.getBoard().getName(), row(article, null, shown, article.getBoard().getNewMark()))).toList();
     }
 
     /** A post of {@link #recent} with its board. */

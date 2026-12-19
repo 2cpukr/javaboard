@@ -26,6 +26,10 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
 
     List<ArticleSummary> findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(Board board);
 
+    /** The site-wide notices (전체 공지), newest first, with their boards. */
+    @Query("select a from ArticleSummary a join fetch a.board where a.globalNotice = true order by a.id desc")
+    List<ArticleSummary> findGlobalNotices();
+
     /** A page of the board's plain list (notices left out), without counting the whole list. */
     List<ArticleSummary> findByBoardAndNoticeFalse(Board board, Pageable page);
 

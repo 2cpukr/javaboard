@@ -36,6 +36,9 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "is_notice", nullable = false, insertable = false, updatable = false)
     private Boolean notice;
 
+    @Column(name = "is_global_notice", nullable = false, insertable = false, updatable = false)
+    private Boolean globalNotice;
+
     @Column(name = "is_secret", nullable = false, insertable = false, updatable = false)
     private Boolean secret;
 

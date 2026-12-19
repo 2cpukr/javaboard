@@ -104,6 +104,11 @@
                     <button type="submit" class="notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"
                             th:text="${article.notice} ? '공지 해제' : '공지로'">공지로</button>
                 </form>
+                <form th:if="${canGlobalNotice and article.firstPost}" th:action="${postUrl + '/global-notice'}" method="post">
+                    <input type="hidden" name="notice" th:value="${!article.globalNotice}">
+                    <button type="submit" class="global-notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"
+                            th:text="${article.globalNotice} ? '전체 공지 해제' : '전체 공지로'">전체 공지로</button>
+                </form>
                 <form th:if="${canLock}" th:action="${postUrl + '/secret'}" method="post">
                     <input type="hidden" name="secret" th:value="${!article.secret}">
                     <button type="submit" class="secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
