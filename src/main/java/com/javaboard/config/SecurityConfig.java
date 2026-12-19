@@ -338,6 +338,8 @@ public class SecurityConfig {
                         // Members only: administrators manage their account in the admin area.
                         // One's own points: administrator accounts earn and spend them like members.
                         .requestMatchers(HttpMethod.GET, "/my/points").authenticated()
+                        // Member rankings: signed-in accounts only (user decision), not visitors.
+                        .requestMatchers(HttpMethod.GET, com.javaboard.controller.ranking.RankingController.PATH).authenticated()
                         .requestMatchers(memberPages).access(memberAuthorization)
                         .requestMatchers(messagePages).access(messageAuthorization)
                         // A 상담 문의 board's form: visitors write there too (GuestInquiryController checks the skin

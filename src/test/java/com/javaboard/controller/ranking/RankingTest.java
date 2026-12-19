@@ -1,0 +1,168 @@
+package com.javaboard.controller.ranking;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.point.PointEntryType;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.domain.point.PointHistory;
+import com.javaboard.domain.point.PointReason;
+import com.javaboard.domain.ranking.RankingPeriod;
+import com.javaboard.repository.point.PointHistoryRepository;
+import com.javaboard.service.ranking.RankingBuilder;
+import com.javaboard.service.ranking.RankingSettings;
+import com.javaboard.service.settings.ServiceTimeZone;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 회원 순위: counted once for a period (here the current week, which the builder can count like any other), points
+ * earned, posts and comments, ties sharing a place, secret posts and administrators left out; shown to signed-in
+ * accounts only, on the web and in the app; off when the shown size is 0. Usernames start with "rank-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class RankingTest extends BoardWebTest {
+
+    @Autowired
+    private RankingBuilder builder;
+
+    @Autowired
+    private RankingSettings settings;
+
+    @Autowired
+    private ServiceTimeZone timeZone;
+
+    @Autowired
+    private PointHistoryRepository points;
+
+    @Autowired
+    private AdminUserRepository adminUsers;
+
+    @BeforeAll
+    void seed() throws Exception {
+        members(Map.of("rank-a", "순위가", "rank-b", "순위나", "rank-c", "순위다", "rank-boss", "순위관리"));
+        Board board = board(openGroup("rank_group", "순위 그룹"), "rank_board", "순위 게시판", true);
+        var a = confirmedMember("rank-a");
+        var b = confirmedMember("rank-b");
+        var c = confirmedMember("rank-c");
+        var boss = confirmedMember("rank-boss");
+        long first = write(a, board, "가 글1", "본문");
+        write(a, board, "가 글2", "본문");
+        write(b, board, "나 글", "본문");
+        write(c, board, "다 글", "본문");
+        long secret = write(c, board, "다 비밀글", "본문");
+        jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", secret);
+        write(boss, board, "관리자 글1", "본문");
+        write(boss, board, "관리자 글2", "본문");
+        write(boss, board, "관리자 글3", "본문");
+        adminUsers.save(new AdminUser(userRepository.findByUsername("rank-boss").orElseThrow(), AdminRole.ADMIN));
+        var path = "/boards/rank_board/" + first;
+        submitForm(b, path, path + "/comments", Map.of("content", "나 댓글"));
+        submitForm(b, path, path + "/comments", Map.of("content", "나 댓글2"));
+        give("rank-c", PointEntryType.EARN, 5000);
+        give("rank-c", PointEntryType.ADJUST, 3000);
+        give("rank-a", PointEntryType.EARN, 2000);
+        give("rank-a", PointEntryType.USE, -10000);
+        give("rank-b", PointEntryType.EARN, 4000);
+        give("rank-b", PointEntryType.CANCEL, -2000);
+    }
+
+    private void give(String username, PointEntryType type, long delta) {
+        var user = userRepository.findByUsername(username).orElseThrow();
+        points.save(new PointHistory(user, type, delta, 0, 0, "순위 시험", PointReason.LOGIN, null, null, null));
+    }
+
+    private LocalDate thisWeek() {
+        return RankingPeriod.WEEK.lastStart(LocalDate.now(timeZone.zone())).plusWeeks(1);
+    }
+
+    private void size(int value) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(value),
+                RankingSettings.SIZE_KEY);
+        settings.onSaved(new SiteSettingChangedEvent(RankingSettings.SIZE_KEY));
+    }
+
+    private static String between(String page, String from, String to) {
+        int start = page.indexOf(from);
+        int end = to == null ? page.length() : page.indexOf(to);
+        assertThat(start).as(from).isNotNegative();
+        return page.substring(start, end);
+    }
+
+    @Test
+    void aPeriodIsCountedOnceAndShownToMembers() throws Exception {
+        size(100);   // other classes' members may come first
+        builder.count(RankingPeriod.WEEK, thisWeek());
+        assertThat(builder.count(RankingPeriod.WEEK, thisWeek())).as("once").isFalse();
+
+        var page = page(confirmedMember("rank-a"), "/rankings");
+        assertThat(page).contains("id=\"ranking-dates\"", thisWeek().toString(), "id=\"ranking-link\"");
+        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000점");
+        assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
+
+        // Other test classes share the database, so the places are checked for this class's members only.
+        var app = appCall("GET", "/api/v1/rankings?period=week", appToken("rank-b", PASSWORD), null);
+        assertThat(app.statusCode()).as(app.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(app.body(), "$.from")).isEqualTo(thisWeek().toString());
+        var points = places(app.body(), "points");
+        assertThat(points.get("순위다")).as("earned and granted").containsExactly(1, 8000);
+        assertThat(points.get("순위나")).as("earned less taken back").containsExactly(2, 2000);
+        assertThat(points.get("순위가")).as("spending does not count; a tie shares the place").containsExactly(2, 2000);
+        var posts = places(app.body(), "articles");
+        assertThat(posts).doesNotContainKey("순위관리");
+        assertThat(posts.get("순위가").get(1)).isEqualTo(2);
+        assertThat(posts.get("순위다")).as("the secret post left out; a tie with 나").isEqualTo(posts.get("순위나"));
+        assertThat(posts.get("순위가").get(0)).isLessThan(posts.get("순위나").get(0));
+        assertThat(places(app.body(), "comments").get("순위나").get(1)).isEqualTo(2);
+        size(RankingSettings.DEFAULT_SIZE);
+    }
+
+    /** Name → [place, score] of one list in the app's answer. */
+    private static Map<String, List<Integer>> places(String json, String category) {
+        List<Map<String, Object>> rows = JsonPath.read(json, "$.boards[?(@.category == '" + category + "')].places[*]");
+        var byName = new java.util.HashMap<String, List<Integer>>();
+        rows.forEach(row -> byName.put((String) row.get("name"),
+                List.of(((Number) row.get("rank")).intValue(), ((Number) row.get("score")).intValue())));
+        return byName;
+    }
+
+    @Test
+    void visitorsDoNotSeeTheRankings() throws Exception {
+        assertThat(location(get(browser(), "/rankings"))).endsWith("/login");
+        assertThat(appCall("GET", "/api/v1/rankings", null, null).statusCode()).isEqualTo(401);
+        assertThat(page(browser(), "/")).doesNotContain("id=\"ranking-link\"");
+    }
+
+    @Test
+    void aSizeOfZeroTurnsTheRankingsOff() throws Exception {
+        size(0);
+        try {
+            var member = confirmedMember("rank-c");
+            assertThat(get(member, "/rankings").statusCode()).isEqualTo(404);
+            assertThat(page(member, "/")).doesNotContain("id=\"ranking-link\"");
+            assertThat(appCall("GET", "/api/v1/rankings", appToken("rank-c", PASSWORD), null).statusCode()).isEqualTo(404);
+        } finally {
+            size(RankingSettings.DEFAULT_SIZE);
+        }
+    }
+
+    @Test
+    void onlyTheLatestPeriodIsKept() {
+        var old = thisWeek().minusMonths(3).withDayOfMonth(1);
+        assertThat(builder.count(RankingPeriod.MONTH, old)).isTrue();
+        assertThat(builder.count(RankingPeriod.MONTH, old.plusMonths(1))).isTrue();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_ranking_periods WHERE period_type = 'MONTH'",
+                Integer.class)).isEqualTo(1);
+    }
+}
