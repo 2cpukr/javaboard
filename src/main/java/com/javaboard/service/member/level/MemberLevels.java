@@ -1,5 +1,6 @@
 package com.javaboard.service.member.level;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.member.MemberLevel;
 import com.javaboard.repository.member.MemberLevelRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -59,7 +60,7 @@ public class MemberLevels implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.MEMBER;
     }
 
     @Override

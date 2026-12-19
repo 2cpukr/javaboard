@@ -1,5 +1,6 @@
 package com.javaboard.service.partition;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.common.NewTransaction;
@@ -88,7 +89,7 @@ public class LogRetention implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "로그 보관";
+        return SettingGroups.LOG;
     }
 
     @Override

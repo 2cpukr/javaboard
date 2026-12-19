@@ -1,5 +1,6 @@
 package com.javaboard.service.ratelimit;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.repository.common.NewTransaction;
@@ -73,7 +74,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
 
     @Override
     public String settingGroup() {
-        return "봇 차단";
+        return SettingGroups.RATE_LIMIT;
     }
 
     @Override

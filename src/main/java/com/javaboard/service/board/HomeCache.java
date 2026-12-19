@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
@@ -56,7 +57,7 @@ public class HomeCache implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.LAYOUT;
     }
 
     @Override

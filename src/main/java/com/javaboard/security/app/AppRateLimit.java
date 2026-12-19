@@ -1,5 +1,6 @@
 package com.javaboard.security.app;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.domain.ratelimit.RateLimitArea;
@@ -78,7 +79,7 @@ public class AppRateLimit implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "앱";
+        return SettingGroups.RATE_LIMIT;
     }
 
     @Override

@@ -1,0 +1,19 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자 환경설정의 설정값들을 기능이나 관심별로 다시 분류해서 정리해줘. 그룹도 필요하면 만들고.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 설정 그룹을 기능·관심별 18개로 다시 나눔(이 순서로 보임): 사이트 기본, 화면 구성, 게시판·검색, 첨부·이미지, 작성 제한·금지어, 신고, 회원, 쪽지·알림, 포인트, 출석·미니 게임, 로그인·계정 보안, 메일·인증, 약관·마케팅, 봇 차단, 요청 한도, 앱, MCP, 로그 보관.
+- 새로 만든 그룹: 화면 구성, 첨부·이미지, 쪽지·알림, 출석·미니 게임(출석체크·미니 게임 합침), 로그인·계정 보안, 메일·인증, 약관·마케팅, 요청 한도(보안 쿨링 타임·스로틀링 알림·앱·MCP 호출 한도를 한곳에), 로그 보관(User-Agent 통계 보관 포함).
+- 기존 사이트: V85가 그룹을 비우면 다음 기동 때 새 그룹으로 다시 묶음. 설정 값은 그대로, 관리자가 직접 만든 설정은 미분류로 감.
+
+변경 내용
+- service/settings/SettingGroups(그룹 이름 상수·순서 ORDER·rank), 모든 설정 소유자의 settingGroup()이 이 상수를 씀.
+- SiteSettingPlacement: 첫 기동 때 그룹을 SettingGroups 순서로 만듦(사이트 저장소 그룹은 뒤에 이름순).
+- V85__Regroup_site_settings.sql, MCP 관리자 화면 안내 문구(호출 한도는 "요청 한도" 그룹).
+- 문서: manual/site.md 그룹 표, FEATURES·manual·README·FAQ·INSTALL의 옛 그룹 이름, COMMON_CODE, DB_DESIGN.
+
+테스트
+- SiteSettingLayoutTest(새 그룹 위치·순서), AppRateLimitTest, *Setting*·*Mcp*·FlywayMigrationTest·AdminMenuLayoutTest·출석·OTP 테스트 통과, 실제 PostgreSQL PostgresFlywayMigrationTest 13개 통과.

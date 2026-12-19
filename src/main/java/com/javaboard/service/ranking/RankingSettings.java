@@ -1,5 +1,6 @@
 package com.javaboard.service.ranking;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -36,7 +37,7 @@ public class RankingSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.MEMBER;
     }
 
     @Override

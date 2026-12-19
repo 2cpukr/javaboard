@@ -1,5 +1,6 @@
 package com.javaboard.service.block;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
@@ -56,7 +57,7 @@ public class UserAgentRules implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "봇 차단";
+        return SettingGroups.BOT;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.javaboard.service.editor;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.editor.EditorFormView;
 import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.service.editor.parts.EditorColor;
@@ -56,7 +57,7 @@ public class EditorFeatures implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.BOARD;
     }
 
     @Override

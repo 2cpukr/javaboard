@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -36,7 +37,7 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.LAYOUT;
     }
 
     @Override

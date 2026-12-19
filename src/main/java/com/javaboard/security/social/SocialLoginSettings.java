@@ -1,5 +1,6 @@
 package com.javaboard.security.social;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -47,7 +48,7 @@ public class SocialLoginSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "로그인";
+        return SettingGroups.LOGIN;
     }
 
     @Override

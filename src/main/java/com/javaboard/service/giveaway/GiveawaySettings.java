@@ -1,5 +1,6 @@
 package com.javaboard.service.giveaway;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -45,7 +46,7 @@ public class GiveawaySettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "포인트";
+        return SettingGroups.POINT;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.javaboard.service.search;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -68,7 +69,7 @@ public class BigramSearch implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "방문자·검색";
+        return SettingGroups.BOARD;
     }
 
     @Override

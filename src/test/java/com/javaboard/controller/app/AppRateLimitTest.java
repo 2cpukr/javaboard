@@ -53,7 +53,7 @@ class AppRateLimitTest extends BoardWebTest {
     @Test
     void theSettingsAreInTheAppGroupWithDefaults() {
         var group = jdbcTemplate.queryForList("SELECT s.setting_key FROM site_settings s JOIN site_setting_groups g "
-                + "ON s.group_id = g.id WHERE g.name = '앱' AND s.setting_key LIKE 'app.%rate%'", String.class);
+                + "ON s.group_id = g.id WHERE g.name = '요청 한도' AND s.setting_key LIKE 'app.%rate%'", String.class);
         assertThat(group).containsExactlyInAnyOrder("app.rate_limits", "app.write_rate_limits", "app.rate_block_minutes");
     }
 

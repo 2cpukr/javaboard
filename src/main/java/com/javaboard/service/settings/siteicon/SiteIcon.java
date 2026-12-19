@@ -1,5 +1,6 @@
 package com.javaboard.service.settings.siteicon;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -40,7 +41,7 @@ public class SiteIcon implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "사이트";
+        return SettingGroups.SITE;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.StatusGauge;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
@@ -49,7 +50,7 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.ATTACHMENT;
     }
 
     @Override

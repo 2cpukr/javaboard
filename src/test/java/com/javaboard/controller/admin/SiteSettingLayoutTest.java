@@ -60,15 +60,22 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
 
     @Test
     void systemSettingsStartInTheirOwnersGroupsAndThePageShowsThemInOrder() throws Exception {
-        assertThat(groupName("message.page_size")).isEqualTo("쪽지");
-        assertThat(groupName("site.title")).isEqualTo("사이트");
-        assertThat(groupName("word_filter.nickname")).isEqualTo("금지어");
-        assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit", "message.max_length",
-                "message.page_size");
+        assertThat(groupName("message.page_size")).isEqualTo("쪽지·알림");
+        assertThat(groupName("site.title")).isEqualTo("사이트 기본");
+        assertThat(groupName("app.rate_limits")).isEqualTo("요청 한도");
+        assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("요청 한도");
+        assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("요청 한도");
+        assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
+        assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
+        assertThat(keysIn(groupOf("message.page_size"))).containsExactly("member.unread_sync_hours",
+                "message.daily_send_limit", "message.max_length", "message.page_size", "notification.retention_days");
 
         var html = page();
-        assertThat(html).containsSubsequence("class=\"group-name ", ">사이트</h2>", "data-key=\"site.description\"",
+        assertThat(html).containsSubsequence("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.description\"",
                 "data-key=\"site.title\"");
+        // The starting groups come by what an administrator looks for (SettingGroups.ORDER).
+        assertThat(html).containsSubsequence(com.javaboard.service.settings.SettingGroups.ORDER.stream()
+                .map(name -> ">" + name + "</h2>").toList());
         var siteRow = html.substring(html.indexOf("data-key=\"site.title\""));
         assertThat(siteRow.substring(0, siteRow.indexOf("</tr>"))).contains("class=\"edit-setting ")
                 .doesNotContain("class=\"delete-setting ");
@@ -136,9 +143,11 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         // A system setting moves too, and back.
         Long messages = groupOf("message.page_size");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"UP\"}");
-        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.page_size", "message.max_length");
+        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.daily_send_limit",
+                "message.page_size", "message.max_length", "notification.retention_days");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"DOWN\"}");
-        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.max_length", "message.page_size");
+        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.daily_send_limit",
+                "message.max_length", "message.page_size", "notification.retention_days");
     }
 
     @Test
@@ -146,7 +155,7 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         Long group = createGroup("배치 그룹");
         assertThat(send("POST", PATH + "/groups", "{\"name\":\"배치 그룹\"}").statusCode()).isEqualTo(409);
         assertThat(send("POST", PATH + "/groups", "{\"name\":\"  \"}").statusCode()).isEqualTo(400);
-        assertThat(send("PATCH", PATH + "/groups/" + group, "{\"name\":\"사이트\"}").statusCode()).isEqualTo(409);
+        assertThat(send("PATCH", PATH + "/groups/" + group, "{\"name\":\"사이트 기본\"}").statusCode()).isEqualTo(409);
 
         assertThat(send("PATCH", PATH + "/groups/" + group, "{\"name\":\"배치 새이름\"}").statusCode()).isEqualTo(204);
         assertThat(groups.findById(group).orElseThrow().getName()).isEqualTo("배치 새이름");

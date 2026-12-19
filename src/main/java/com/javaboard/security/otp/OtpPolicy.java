@@ -1,5 +1,6 @@
 package com.javaboard.security.otp;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
@@ -68,7 +69,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
 
     @Override
     public String settingGroup() {
-        return "로그인";
+        return SettingGroups.LOGIN;
     }
 
     @Override

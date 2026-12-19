@@ -1,5 +1,6 @@
 package com.javaboard.service.message;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.TextLengthLimit;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +20,7 @@ public class MessageContentLimit extends TextLengthLimit {
 
     public MessageContentLimit(SiteSettingRepository settings,
                                @Value("${javaboard.message.settings-cache-ttl:60s}") Duration cacheTtl) {
-        super(settings, cacheTtl, KEY, DEFAULT, 100, 50_000, "쪽지", "쪽지 최대 글자 수");
+        super(settings, cacheTtl, KEY, DEFAULT, 100, 50_000, SettingGroups.MESSAGE, "쪽지 최대 글자 수");
     }
 
     @Override

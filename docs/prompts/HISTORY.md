@@ -361,3 +361,4 @@
 - [x] 쓰지 않던 옛 자기소개 칸 user_profiles.profile 삭제(V84), 전화번호 칸은 유지 (2026-12-19-drop-old-profile-text.txt)
 - [x] 보안 실패 쿨링 타임: IP마다 1분 30건을 넘으면 security.failure_cooldown_minutes(기본 10분) 동안 관리자 화면 밖 전체 429, 저절로 풀림 (2026-12-19-security-failure-cooldown.txt)
 - [x] 문서 정리: 저장소·매뉴얼 주소를 2cpukr로, README OTP 절을 요약과 링크로, FAQ·FEATURES·다음 작업 목록의 옛 내용 고침 (2026-12-19-docs-cleanup.txt)
+- [x] 관리자 사이트 설정을 기능·관심별 그룹 18개로 다시 분류(SettingGroups), 기존 DB는 V85로 다음 기동 때 다시 묶음 (2026-12-19-settings-regroup.txt)

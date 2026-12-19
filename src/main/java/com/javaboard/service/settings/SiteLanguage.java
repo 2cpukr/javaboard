@@ -36,7 +36,7 @@ public class SiteLanguage implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "사이트";
+        return SettingGroups.SITE;
     }
 
     @Override

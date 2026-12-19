@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
@@ -52,7 +53,7 @@ public class DownloadQuota implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.ATTACHMENT;
     }
 
     @Override

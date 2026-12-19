@@ -1,5 +1,6 @@
 package com.javaboard.service.attendance;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.attendance.RpsResult;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
@@ -104,7 +105,7 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "출석체크";
+        return SettingGroups.FUN;
     }
 
     @Override

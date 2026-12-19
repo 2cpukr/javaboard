@@ -1,5 +1,6 @@
 package com.javaboard.service.footer;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -49,7 +50,7 @@ public class FooterExtras implements FooterLinkSource, SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "사이트";
+        return SettingGroups.LAYOUT;
     }
 
     @Override

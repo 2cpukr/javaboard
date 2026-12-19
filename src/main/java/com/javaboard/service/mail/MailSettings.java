@@ -1,5 +1,6 @@
 package com.javaboard.service.mail;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -86,7 +87,7 @@ public class MailSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "메일";
+        return SettingGroups.MAIL;
     }
 
     @Override

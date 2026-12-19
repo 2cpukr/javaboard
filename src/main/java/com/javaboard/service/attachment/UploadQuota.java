@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.attachment.UploadUsage;
@@ -68,7 +69,7 @@ public class UploadQuota implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.ATTACHMENT;
     }
 
     @Override

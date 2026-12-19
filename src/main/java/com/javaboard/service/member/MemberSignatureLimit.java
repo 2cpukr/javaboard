@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.TextLengthLimit;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +20,7 @@ public class MemberSignatureLimit extends TextLengthLimit {
 
     public MemberSignatureLimit(SiteSettingRepository settings,
                                 @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        super(settings, settingsCacheTtl, KEY, DEFAULT, 10, 2_000, "회원", "서명 최대 글자 수");
+        super(settings, settingsCacheTtl, KEY, DEFAULT, 10, 2_000, SettingGroups.MEMBER, "서명 최대 글자 수");
     }
 
     @Override
