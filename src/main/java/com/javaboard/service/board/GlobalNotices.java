@@ -1,7 +1,6 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.service.board.ArticleQueryService.RecentArticle;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -13,10 +12,12 @@ import java.util.HashSet;
 import java.util.List;
 
 /**
- * The site-wide notices (전체 공지) listed above a board's own notices, on every page while not searching, on boards
- * that show them ({@code boards.show_global_notices}, on by default). Only notices of boards whose list the viewer may
- * see, and not the board's own posts (listed there as usual). The notices are kept in this server's memory for
- * {@link #TTL} and forgotten as soon as one of them or its board changes, so a board list reads no more posts.
+ * The group and site-wide notices (그룹·전체 공지) listed above a board's own notices, on every page while not
+ * searching, on boards that show them ({@code boards.show_global_notices}, on by default): the site-wide ones on every
+ * board, the group ones on the other boards of their group, each between its start and its end. Only notices of
+ * boards whose list the viewer may see, and not the board's own posts (listed there as usual). The notices are kept in
+ * this server's memory for {@link #TTL} and forgotten as soon as one of them or its board changes, so a board list
+ * reads no more posts.
  */
 @Component
 public class GlobalNotices {
@@ -26,7 +27,7 @@ public class GlobalNotices {
     private final ArticleQueryService query;
     private final BoardAccess access;
     /** The notices and until when they are kept; {@code null}: read them again. */
-    private record Kept(List<RecentArticle> notices, Instant until) {
+    private record Kept(List<WideNotice> notices, Instant until) {
     }
 
     private volatile Kept kept;
@@ -36,28 +37,28 @@ public class GlobalNotices {
         this.access = access;
     }
 
-    /** The notices to list on the board for this viewer; none while searching or on a board that hides them. */
-    public List<RecentArticle> on(Board board, Authentication viewer, boolean searching) {
+    /** The notices to list on the board for this viewer now; none while searching or on a board that hides them. */
+    public List<ArticleQueryService.RecentArticle> on(Board board, Authentication viewer, boolean searching) {
         if (searching || !board.showsGlobalNotices()) {
             return List.of();
         }
-        var all = all();
-        if (all.isEmpty()) {
-            return all;
+        var now = Instant.now();
+        var reaching = all().stream().filter(notice -> notice.showsAt(now) && notice.reaches(board)).toList();
+        if (reaching.isEmpty()) {
+            return List.of();
         }
         var listed = new HashSet<Long>();
         access.menu(viewer).forEach(group -> group.boards().forEach(entry -> listed.add(entry.id())));
-        return all.stream().filter(notice -> !notice.boardId().equals(board.getId()) && listed.contains(notice.boardId()))
-                .toList();
+        return reaching.stream().map(WideNotice::article).filter(notice -> listed.contains(notice.boardId())).toList();
     }
 
-    private List<RecentArticle> all() {
+    private List<WideNotice> all() {
         var now = Instant.now();
         var found = kept;
         if (found != null && found.until().isAfter(now)) {
             return found.notices();
         }
-        var notices = query.globalNotices();
+        var notices = query.wideNotices();
         kept = new Kept(notices, now.plus(TTL));
         return notices;
     }
@@ -65,7 +66,7 @@ public class GlobalNotices {
     /** Forgets the notices when one of them may have changed (its board's posts or comments, or the board). */
     private void forget(Long boardId) {
         var found = kept;
-        if (found != null && found.notices().stream().anyMatch(notice -> notice.boardId().equals(boardId))) {
+        if (found != null && found.notices().stream().anyMatch(notice -> notice.article().boardId().equals(boardId))) {
             kept = null;
         }
     }

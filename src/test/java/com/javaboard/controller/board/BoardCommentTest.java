@@ -137,8 +137,17 @@ class BoardCommentTest extends BoardWebTest {
             assertThat(page(writer, post(shown, article) + "?comment=" + reply)).contains("첫 댓글의 답글");
             // The list it came from is kept on the comment page links.
             assertThat(page(writer, post(shown, article) + "?page=3")).contains("?page=3&amp;cpage=2#comments");
+
+            // Site setting comment.order: latest comments first; replies stay under their comment, oldest first.
+            assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = 'newest' WHERE setting_key = 'comment.order'"))
+                    .isEqualTo(1);
+            assertThat(page(writer, post(shown, article))).containsSubsequence("페이지댓글8끝", "페이지댓글7끝", "페이지댓글4끝")
+                    .doesNotContain("페이지댓글3끝", "첫 댓글의 답글");
+            assertThat(page(writer, post(shown, article) + "?comment=" + reply))
+                    .containsSubsequence("페이지댓글3끝", "페이지댓글1끝", "첫 댓글의 답글");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '50' WHERE setting_key = 'comment.page_size'");
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'oldest' WHERE setting_key = 'comment.order'");
         }
         assertThat(page(writer, post(shown, article))).contains("페이지댓글8끝").doesNotContain("class=\"comment-pages");
     }

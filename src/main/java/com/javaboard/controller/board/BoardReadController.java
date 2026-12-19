@@ -155,7 +155,7 @@ public class BoardReadController {
         model.addAttribute("votes", board.getVoting().any() ? votes.panel(board, id, viewerId) : null);
         model.addAttribute("scrapped", scraps.state(board, id, viewerId, BoardPages.isAdministrator(principal)));
         model.addAttribute("canLock", viewerId != null && permissions.manage());
-        model.addAttribute("canGlobalNotice", BoardPages.isAdministrator(principal));
+        model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));
         model.addAttribute("search", new ArticleSearch(field, q));
         model.addAttribute("page", Math.max(page, 1));

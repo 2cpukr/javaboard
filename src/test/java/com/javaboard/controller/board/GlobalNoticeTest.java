@@ -8,19 +8,25 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.settings.DisplayTime;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Site-wide notices (전체 공지): administrators mark a first post on its page, and it is listed above the own notices
- * of every board that shows them (each board's choice, shown by default), linked to its own board; never on a board
- * that hides them, while searching, or from a board the viewer may not list. Usernames start with "gnt-".
+ * Group and site-wide notices (그룹·전체 공지): the managers of a board group put a first post on the other boards of
+ * their group, administrators on every board, from a start until an end, with the form on the post; listed above the
+ * boards' own notices, linked to the post's own board; never on a board that hides them, while searching, outside
+ * their period, or from a board the viewer may not list. Usernames start with "gnt-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class GlobalNoticeTest extends BoardWebTest {
@@ -30,21 +36,27 @@ class GlobalNoticeTest extends BoardWebTest {
     @Autowired
     private AdminUserRepository adminUserRepository;
 
+    @Autowired
+    private DisplayTime displayTime;
+
     private Board source;
-    private Board showing;
+    private Board sibling;
     private Board hiding;
+    private Board elsewhere;
     private Board staff;
 
     @BeforeAll
     void seed() {
-        members(Map.of("gnt-writer", "전체공지작가"));
+        members(Map.of("gnt-writer", "전체공지작가", "gnt-manager", "그룹지기"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("gnt_group", "전체 공지 그룹");
+        allow("BOARD_GROUP", group.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("gnt-manager"));
         source = board(group, "gnt_source", "알림 게시판", true);
-        showing = board(group, "gnt_show", "보이는 게시판", true);
+        sibling = board(group, "gnt_sibling", "같은 그룹 게시판", true);
         hiding = board(group, "gnt_hide", "숨기는 게시판", true);
         jdbcTemplate.update("UPDATE boards SET show_global_notices = FALSE WHERE id = ?", hiding.getId());
+        elsewhere = board(openGroup("gnt_other", "다른 그룹"), "gnt_other", "다른 그룹 게시판", true);
         var closed = groupRepository.save(new BoardGroup("gnt_staff", "운영 그룹", 0, true));
         allow("BOARD_GROUP", closed.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "9");
         staff = board(closed, "gnt_staff", "운영 게시판", true);
@@ -54,44 +66,66 @@ class GlobalNoticeTest extends BoardWebTest {
         return "/boards/" + board.getCode() + "/" + id;
     }
 
+    private String list(Board board) throws Exception {
+        return page(browser(), "/boards/" + board.getCode());
+    }
+
+    private String in(Duration from) {
+        return displayTime.toInput(Instant.now().plus(from));
+    }
+
+    private HttpResponse<String> mark(HttpClient client, Board board, long id, String scope, String startsAt,
+                                      String endsAt) throws Exception {
+        return submitForm(client, view(board, id), view(board, id) + "/global-notice",
+                Map.of("scope", scope, "startsAt", startsAt, "endsAt", endsAt));
+    }
+
     @Test
-    void administratorsShowAPostOnEveryBoardThatAllowsIt() throws Exception {
+    void groupManagersReachTheirGroupAndAdministratorsEveryBoardForAPeriod() throws Exception {
         var writer = member("gnt-writer");
         long post = write(writer, source, "모두 보세요", "내용");
         long reply = reply(writer, source, post, "답글");
+        var manager = member("gnt-manager");
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
 
-        assertThat(page(writer, view(source, post))).doesNotContain("전체 공지로");
-        var refused = submitForm(writer, view(source, post), view(source, post) + "/global-notice", Map.of("notice", "true"));
-        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(page(writer, view(source, post))).doesNotContain("id=\"wide-notice\"");
+        assertThat(mark(writer, source, post, "GROUP", "", "").statusCode()).isEqualTo(403);
 
-        assertThat(page(admin, view(source, post))).contains("global-notice-button", "전체 공지로");
-        assertThat(page(admin, view(source, reply))).doesNotContain("global-notice-button");
-        assertThat(location(submitForm(admin, view(source, post), view(source, post) + "/global-notice",
-                Map.of("notice", "true")))).isEqualTo(view(source, post));
-        assertThat(lastAudit("ARTICLE_GLOBAL_NOTICE").get("detail").toString())
-                .contains("board=gnt_source", "global_notice=true");
-        assertThat(page(admin, view(source, post))).contains("전체 공지 해제");
-
-        var visitor = browser();
-        assertThat(page(visitor, "/boards/gnt_show")).containsSubsequence("notice-row", "href=\"" + view(source, post) + "\"",
-                "모두 보세요");
-        assertThat(page(visitor, "/boards/gnt_hide")).as("the board hides them").doesNotContain("모두 보세요");
-        assertThat(page(visitor, "/boards/gnt_show?field=TITLE&q=아무거나")).as("not while searching")
+        // A group manager: group notices only, on the other boards of the group.
+        assertThat(page(manager, view(source, post))).contains("id=\"wide-notice\"", "value=\"GROUP\"")
+                .doesNotContain("value=\"SITE\"");
+        assertThat(mark(manager, source, post, "SITE", "", "").statusCode()).isEqualTo(403);
+        assertThat(location(mark(manager, source, post, "GROUP", "", ""))).isEqualTo(view(source, post));
+        assertThat(lastAudit("ARTICLE_GLOBAL_NOTICE").get("detail").toString()).contains("board=gnt_source", "scope=GROUP");
+        assertThat(list(sibling)).containsSubsequence("notice-row", "href=\"" + view(source, post) + "\"", "모두 보세요");
+        assertThat(list(elsewhere)).as("another group").doesNotContain("모두 보세요");
+        assertThat(list(hiding)).as("the board hides them").doesNotContain("모두 보세요");
+        assertThat(page(browser(), "/boards/gnt_sibling?field=TITLE&q=아무거나")).as("not while searching")
                 .doesNotContain("모두 보세요");
 
-        long secret = write(admin, staff, "운영진 전체 공지", "내용");
-        submitForm(admin, view(staff, secret), view(staff, secret) + "/global-notice", Map.of("notice", "true"));
-        assertThat(page(visitor, "/boards/gnt_show")).as("a board the visitor may not list")
-                .contains("모두 보세요").doesNotContain("운영진 전체 공지");
-        assertThat(page(admin, "/boards/gnt_show")).contains("운영진 전체 공지");
+        // An administrator: every board, between the start and the end.
+        assertThat(page(admin, view(source, post))).contains("value=\"GROUP\"", "value=\"SITE\"", "그룹 공지 중");
+        assertThat(page(admin, view(source, reply))).doesNotContain("id=\"wide-notice\"");
+        mark(admin, source, post, "SITE", in(Duration.ofDays(1)), "");
+        assertThat(list(elsewhere)).as("not before its start (scheduled)").doesNotContain("모두 보세요");
+        mark(admin, source, post, "SITE", in(Duration.ofDays(-1)), in(Duration.ofDays(1)));
+        assertThat(list(elsewhere)).contains("모두 보세요");
+        assertThat(page(admin, view(source, post))).contains("전체 공지 중", "value=\"" + in(Duration.ofDays(1)).substring(0, 10));
+        mark(admin, source, post, "SITE", in(Duration.ofDays(-2)), in(Duration.ofDays(-1)));
+        assertThat(list(elsewhere)).as("after its end").doesNotContain("모두 보세요");
+        assertThat(mark(admin, source, post, "SITE", in(Duration.ofDays(2)), in(Duration.ofDays(1))).statusCode())
+                .as("the end before the start").isEqualTo(409);
 
-        submitForm(admin, view(source, post), view(source, post) + "/global-notice", Map.of("notice", "false"));
-        assertThat(page(visitor, "/boards/gnt_show")).doesNotContain("모두 보세요");
-        assertThat(jdbcTemplate.queryForObject("SELECT is_global_notice FROM articles WHERE id = ?", Boolean.class, post))
-                .isFalse();
-        submitForm(admin, view(staff, secret), view(staff, secret) + "/global-notice", Map.of("notice", "false"));
+        long secret = write(admin, staff, "운영진 전체 공지", "내용");
+        mark(admin, staff, secret, "SITE", "", "");
+        assertThat(list(elsewhere)).as("a board the visitor may not list").doesNotContain("운영진 전체 공지");
+        assertThat(page(admin, "/boards/gnt_other")).contains("운영진 전체 공지");
+
+        mark(admin, staff, secret, "", "", "");
+        mark(manager, source, post, "", "", "");
+        assertThat(jdbcTemplate.queryForObject("SELECT notice_scope FROM articles WHERE id = ?", String.class, post)).isNull();
+        assertThat(page(admin, "/boards/gnt_other")).doesNotContain("운영진 전체 공지");
     }
 
     @Test

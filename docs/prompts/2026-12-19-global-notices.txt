@@ -25,3 +25,33 @@
 
 남은 일
 - 앱 API 게시판 목록의 전체 공지, 관리자 "공지" 화면의 전체 공지 스위치, 매뉴얼 게시판 수정 사진.
+
+
+(이어서, 같은 날)
+1. 공지 시작관 끝나는 날을 관리자가 정할 수 있게 해줘. 이것은 그런데, 이것은 게시판 그룹 관리자는 자기 그룹 게시판에만 전체 공지이고, 최고 관리자는 전체 게시판 공지로.
+2. 별도 안내문은 필요 없고, 공지 안내로 충분
+3. 글 임시 저장 안함
+4. 에약발행은 1과 같이
+5. 댓글은 기존처럼.
+
+전체 공지를 위한 게시판을 따로 만들지 말고, 관리자가 선택해서 전체 공지로 바꿀 수 있게 해줘
+
+게시판 스레드에서 작업, 게시판 댓글 정렬은 사이트 전체의 공통인 환경이야. 기본이 작성일 기준 내림 차순인데, 작성일부터 보여주고 싶은 경우도 있어. 이것을 디폴트는 내림차순으로 하고, 변경이 가능하게 관리자 환경 설정에 넣어줘
+
+사용자 결정:
+- 그룹 공지(게시판 그룹 관리자, 자기 그룹 게시판)와 전체 공지(관리자, 모든 게시판). 시작·끝 일시, 시작을 나중으로 = 예약 발행.
+- 공지 전용 게시판은 두지 않음. 게시판 안내문·글 임시 저장은 하지 않음.
+- 댓글 정렬은 사이트 설정(라디오). 기본은 지금 순서.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용(같은 PR 137, V68은 아직 적용 전이라 고쳐 씀)
+- V68을 articles.notice_scope(GROUP·SITE·NULL, CHECK, 인덱스), notice_starts_at, notice_ends_at로 바꿈(is_global_notice 없앰). NoticeScope enum.
+- 글 화면 아래 "그룹·전체 공지로 올리기" 폼(details#wide-notice): 범위 라디오(없음·그룹·전체), 시작·끝 datetime-local(서비스 시간대, DisplayTime.fromInput/toInput). 끝은 시작 뒤(409).
+- 권한 BoardAccess.noticeScopes: 관리자 계정은 둘 다(관리자 역할 ADMIN·SUPER_ADMIN 모두), 게시판 그룹 MANAGE(BOARD_GROUP ACL)는 그룹 공지만.
+- GlobalNotices가 WideNotice(범위, 그룹, 기간)를 메모리에 두고 요청마다 기간과 범위(WideNotice.showsAt·reaches)로 거름.
+- 댓글 정렬: 사이트 설정 comment.order(그룹 게시판, 라디오, oldest 기본·newest; CommentOrder). findThreads의 정렬을 Pageable Sort로, newest일 때 댓글 위치는 countThreadsFrom. 답글은 늘 오래된 것부터. 사용자는 지금 순서를 "내림차순"이라 불러서 기본은 지금 그대로(먼저 쓴 댓글부터)로 두고 고를 이름은 "먼저 쓴 댓글부터"·"최근 쓴 댓글부터"로 분명히 씀.
+- 문서: FEATURES 공지·댓글 절, DB_DESIGN V68, manual/boards.md·site.md, README.
+
+테스트
+- GlobalNoticeTest 2(그룹 관리자 범위, 관리자 전체, 예약·끝, 끝<시작 409, 숨김·검색·목록 권한), BoardCommentTest 9(최근 쓴 댓글부터 포함), SiteSettingAdminControllerTest 23, SiteSettingInitializerTest 2, BoardArticleTest 13, AppContentTest 4, ListColumnsTest 4, PageQueriesTest 4, AdminPageQueriesTest 1, FlywayMigrationTest 5, V11SplitAuditLogsTest 1, TemplateContentSecurityPolicyTest 3, ServerTimeZoneUsageTest 2 PASS. scripts/build-admin-css.sh로 CSS 다시 만듦(바뀐 것 없음). 실제 PostgreSQL 16으로 PostgresFlywayMigrationTest 13, 브라우저 AdminScreensBrowserTest 35·BoardScreensBrowserTest 11·BoardFeaturesBrowserTest 5 PASS.

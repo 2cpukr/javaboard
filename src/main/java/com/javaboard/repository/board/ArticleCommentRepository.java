@@ -34,15 +34,20 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId order by c.id")
     List<ArticleComment> findByArticle(Long boardId, Long articleId);
 
-    /** A page of the post's comments that are not replies, oldest first. */
+    /** A page of the post's comments that are not replies, in the page's order (by id). */
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.parent is null order by c.id")
+            + "and c.parent is null")
     List<ArticleComment> findThreads(Long boardId, Long articleId, Pageable page);
 
     /** How many comments of the post are not replies, up to and including {@code lastId}. */
     @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
             + "and c.parent is null and c.id <= :lastId")
     long countThreadsUpTo(Long boardId, Long articleId, long lastId);
+
+    /** How many comments of the post are not replies, from {@code firstId} on (newest first: up to that one). */
+    @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
+            + "and c.parent is null and c.id >= :firstId")
+    long countThreadsFrom(Long boardId, Long articleId, long firstId);
 
     /** The replies to these comments of the post, oldest first. */
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "

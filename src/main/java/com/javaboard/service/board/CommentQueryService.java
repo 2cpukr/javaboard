@@ -25,7 +25,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Reading comments: a post's comments in display order (each comment followed by its replies, oldest first) with
+ * Reading comments: a post's comments in display order (each comment followed by its replies, oldest first; the
+ * comments oldest or newest first by {@link CommentOrder}) with
  * what the viewer may do on each. Deleted comments that still have replies are shown
  * as "삭제된 댓글입니다." or left out as the board's {@link DeletedCommentDisplay} says; their replies stay either way.
  * A secret comment shows its text only to its author and moderators ({@link SecretAccess}).
@@ -38,9 +39,11 @@ public class CommentQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final EditedMark editedMark;
+    private final CommentOrder order;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
-                               CommentPageSize pageSize, EditedMark editedMark) {
+                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order) {
+        this.order = order;
         this.pageSize = pageSize;
         this.editedMark = editedMark;
         this.comments = comments;
@@ -50,20 +53,22 @@ public class CommentQueryService {
 
     /**
      * Page {@code page} of the post's comments (clamped to the pages there are): {@link CommentPageSize} comments that
-     * are not replies, oldest first, each followed by its replies. Only that page's rows are read.
+     * are not replies, in {@link CommentOrder} (oldest first by default), each followed by its replies (oldest first).
+     * Only that page's rows are read.
      */
     @Transactional(readOnly = true)
     public ArticleComments of(Board board, Long articleId, Long viewerId, boolean moderator, BoardPermissions permissions,
                               int page) {
         int size = pageSize.get();
+        var sort = order.threads();
         // The first page is read first: when it is not full it holds every thread, so they need no count.
-        var firstPage = page <= 1 ? comments.findThreads(board.getId(), articleId, PageRequest.of(0, size)) : null;
+        var firstPage = page <= 1 ? comments.findThreads(board.getId(), articleId, PageRequest.of(0, size, sort)) : null;
         long threadCount = firstPage != null && firstPage.size() < size ? firstPage.size()
                 : comments.countThreadsUpTo(board.getId(), articleId, Long.MAX_VALUE);
         int pages = (int) Math.max(1, (threadCount + size - 1) / size);
         int current = Math.clamp(page, 1, pages);
         var threads = current == 1 && firstPage != null ? firstPage : threadCount == 0 ? List.<ArticleComment>of()
-                : comments.findThreads(board.getId(), articleId, PageRequest.of(current - 1, size));
+                : comments.findThreads(board.getId(), articleId, PageRequest.of(current - 1, size, sort));
         var all = new ArrayList<>(threads);
         if (!threads.isEmpty()) {
             all.addAll(comments.findReplies(board.getId(), articleId, threads.stream().map(ArticleComment::getId).toList()));
@@ -90,7 +95,8 @@ public class CommentQueryService {
     public int pageOf(Board board, Long articleId, Long commentId) {
         return comments.findOne(board.getId(), articleId, commentId).map(comment -> {
             long root = comment.getParentId() == null ? comment.getId() : comment.getParentId();
-            long position = comments.countThreadsUpTo(board.getId(), articleId, root);
+            long position = order.newestFirst() ? comments.countThreadsFrom(board.getId(), articleId, root)
+                    : comments.countThreadsUpTo(board.getId(), articleId, root);
             int size = pageSize.get();
             return (int) Math.max(1, (position + size - 1) / size);
         }).orElse(1);
@@ -116,7 +122,7 @@ public class CommentQueryService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."));
     }
 
-    /** Each comment followed by its replies; both in the order they were written (ids ascending). */
+    /** Each comment (in the page's order, which comes first) followed by its replies (oldest first). */
     private static List<ArticleComment> inDisplayOrder(List<ArticleComment> oldestFirst) {
         var threads = new LinkedHashMap<Long, List<ArticleComment>>();
         for (var comment : oldestFirst) {

@@ -2,6 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
+import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardPermissions;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Which boards a visitor sees and what they may do there. Only active boards of active groups are open; what each
@@ -61,6 +63,22 @@ public class BoardAccess {
             return BoardPermissions.of(EnumSet.allOf(AclPermission.class));
         }
         return BoardPermissions.of(acl.permissionsOn(authentication, BoardAcl.BOARD, String.valueOf(board.getId())));
+    }
+
+    /**
+     * The notice scopes the visitor may give the board's posts: both for administrator accounts, a group notice for the
+     * managers (MANAGE) of the board's group, none for others.
+     */
+    @Transactional(readOnly = true)
+    public Set<NoticeScope> noticeScopes(Authentication authentication, Board board) {
+        if (AccountKind.ADMINISTRATOR.matches(authentication)) {
+            return EnumSet.allOf(NoticeScope.class);
+        }
+        if (authentication == null) {
+            return EnumSet.noneOf(NoticeScope.class);
+        }
+        return acl.permissionsOn(authentication, BoardAcl.GROUP, String.valueOf(board.getGroup().getId()))
+                .contains(AclPermission.MANAGE) ? EnumSet.of(NoticeScope.GROUP) : EnumSet.noneOf(NoticeScope.class);
     }
 
     /** Refuses (403) what the visitor may not do, with the reason shown on the page. */

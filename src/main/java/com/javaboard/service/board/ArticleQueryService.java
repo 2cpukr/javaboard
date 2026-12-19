@@ -149,10 +149,18 @@ public class ArticleQueryService {
         return rows;
     }
 
-    /** The site-wide notices (전체 공지), newest first, made without a viewer (for {@link GlobalNotices}). */
+    /** The group and site-wide notices (any period), newest first, made without a viewer (for {@link GlobalNotices}). */
     @Transactional(readOnly = true)
-    public List<RecentArticle> globalNotices() {
-        return withBoards(summaries.findGlobalNotices());
+    public List<WideNotice> wideNotices() {
+        var found = summaries.findWideNotices();
+        var rows = withBoards(found);
+        var notices = new ArrayList<WideNotice>();
+        for (int i = 0; i < found.size(); i++) {
+            var article = found.get(i);
+            notices.add(new WideNotice(rows.get(i), article.getNoticeScope(), article.getBoard().getGroup().getId(),
+                    article.getNoticeStartsAt(), article.getNoticeEndsAt()));
+        }
+        return List.copyOf(notices);
     }
 
     /** Rows with their boards, made without a viewer. */
