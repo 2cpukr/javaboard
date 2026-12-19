@@ -7,15 +7,12 @@ import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.skin.SkinFields;
-import com.javaboard.service.member.MemberBioService;
-import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.Collections;
 import java.util.Optional;
 
 /**
@@ -28,22 +25,22 @@ public class ArticleViewQuery {
     private final ArticleQueryService posts;
     private final ArticleSummaryRepository articles;
     private final ArticleBodyRenderer bodyRenderer;
-    private final MemberDisplayNames names;
+    private final PostAuthors authors;
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final ArticleViews views;
-    private final MemberBioService bios;
     private final EditedMark editedMark;
+    private final VisitorCache visitorCache;
 
     public ArticleViewQuery(ArticleQueryService posts, ArticleSummaryRepository articles, ArticleBodyRenderer bodyRenderer,
-                            MemberDisplayNames names, DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
-                            MemberBioService bios, EditedMark editedMark) {
-        this.bios = bios;
+                            PostAuthors authors, DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
+                            EditedMark editedMark, VisitorCache visitorCache) {
+        this.authors = authors;
+        this.visitorCache = visitorCache;
         this.editedMark = editedMark;
         this.posts = posts;
         this.articles = articles;
         this.bodyRenderer = bodyRenderer;
-        this.names = names;
         this.displayTime = displayTime;
         this.skinFields = skinFields;
         this.views = views;
@@ -54,9 +51,19 @@ public class ArticleViewQuery {
         return view(board, posts.find(board, id), viewerId, permissions);
     }
 
-    /** The page of a post already read (by {@link ArticleReading#open}), so the post is not read again. */
+    /**
+     * The page of a post already read (by {@link ArticleReading#open}), so the post is not read again. What visitors
+     * see is the same for all of them and kept a few seconds ({@link VisitorCache}).
+     */
     @Transactional(readOnly = true)
     public ArticleView view(Board board, Article article, Long viewerId, BoardPermissions permissions) {
+        if (viewerId == null && !permissions.manage()) {
+            return visitorCache.get("post", () -> build(board, article, null, permissions), article.getId());
+        }
+        return build(board, article, viewerId, permissions);
+    }
+
+    private ArticleView build(Board board, Article article, Long viewerId, BoardPermissions permissions) {
         var limit = PageRequest.of(0, 1);
         // Others' questions on a 1:1 문의 board are never pointed to, not even as the previous or next post.
         boolean neighbours = !board.getListScope().ownOnly(permissions.manage());
@@ -65,8 +72,7 @@ public class ArticleViewQuery {
         var next = neighbours ? articles.findAfter(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
                 : Optional.<ArticleSummary>empty();
         var edited = editedMark.shows(article.getCreatedAt(), article.getUpdatedAt(), Instant.now());
-        var author = ArticleQueryService.author(skinFields, board, article,
-                names.authors(Collections.singleton(article.getAuthorId())));
+        var author = authors.of(board, article);
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
                 displayTime.format(article.getCreatedAt()), edited ? displayTime.format(article.getUpdatedAt()) : null,
@@ -75,7 +81,7 @@ public class ArticleViewQuery {
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
                 article.isSecret(), skinFields.shown(board, article.getExtras()), author.key(),
-                author.showsProfile(), bios.under(author, article.getAuthorId()), author.icon(), author.gone(),
+                author.showsProfile(), authors.bio(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()));
     }

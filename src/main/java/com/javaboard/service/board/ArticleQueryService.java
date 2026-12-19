@@ -20,7 +20,6 @@ import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -56,12 +55,14 @@ public class ArticleQueryService {
     private final DisplayTime displayTime;
     private final SkinFields skinFields;
     private final SecretReaders secretReaders;
-    private final BoardPostCounts counts;
+    private final BoardListPages listPages;
+    private final VisitorCache visitorCache;
 
     public ArticleQueryService(ArticleRepository articles, ArticleSummaryRepository summaries, MemberDisplayNames names,
                                DisplayTime displayTime, SkinFields skinFields, SecretReaders secretReaders,
-                               BoardPostCounts counts) {
-        this.counts = counts;
+                               BoardListPages listPages, VisitorCache visitorCache) {
+        this.listPages = listPages;
+        this.visitorCache = visitorCache;
         this.secretReaders = secretReaders;
         this.skinFields = skinFields;
         this.articles = articles;
@@ -78,6 +79,14 @@ public class ArticleQueryService {
      */
     @Transactional(readOnly = true)
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
+        if (viewerId == null && !moderator && !search.active()) {
+            // The same for every visitor: kept a few seconds (VisitorCache).
+            return visitorCache.get("list", () -> read(board, page, search, null, false), board.getId(), page);
+        }
+        return read(board, page, search, viewerId, moderator);
+    }
+
+    private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
         var notices = search.active() ? List.<ArticleSummary>of() : summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
         Specification<Article> where = (root, query, cb) -> cb.equal(root.get("board"), board);
         var shared = board.getListScope() == ListScope.ALL ? List.of(board.getId()) : List.<Long>of();
@@ -190,12 +199,7 @@ public class ArticleQueryService {
             Specification<ArticleSummary> onBoard = (root, query, cb) -> cb.equal(root.get("board"), board);
             return summaries.findAll(onBoard.and(MatchingIds.of(Article.class, where)), pageable);
         }
-        var found = summaries.findByBoardAndNoticeFalse(board, pageable);
-        if (found.isEmpty() && index > 0) {
-            counts.forget(board.getId()); // past the end: the kept count may be too high
-        }
-        long total = counts.of(board.getId(), () -> articles.countByBoardAndNoticeFalse(board));
-        return new PageImpl<>(found, pageable, total);
+        return listPages.page(board, pageable);
     }
 
     private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
