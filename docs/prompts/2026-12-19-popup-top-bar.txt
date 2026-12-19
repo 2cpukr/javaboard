@@ -5,7 +5,7 @@
 --- 답변, Claude Opus 5.5 (Claude Code)
 
 변경 내용
-- 팝업 여는 방식에 TOP_BAR "사이트 맨 위 띠" 추가(PopupType, V70: ck_popups_type 제약에 TOP_BAR 더함).
+- 팝업 여는 방식에 TOP_BAR "사이트 맨 위 띠" 추가(PopupType, V71: ck_popups_type 제약에 TOP_BAR 더함).
 - 화면: fragments/popup :: topBar(숨긴 띠, 오른쪽에 다시 보지 않기·닫기). site-ui/popup.js가 숨김이 없으면 body 맨 앞으로 옮겨 보여 머리글·본문을 아래로 밀어냄. 다시 보지 않기·노출·숨김 통계·링크·배경 이미지는 레이어와 같음. 크기·위치 칸은 띠에서 안 씀(관리자 폼에 안내).
 - 사이트 CSS는 scripts/build-admin-css.sh로 다시 만듦(Tailwind CLI 체크섬 확인).
 - 문서: FEATURES 팝업, manual/site.md, README.
