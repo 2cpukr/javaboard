@@ -362,3 +362,4 @@
 - [x] 보안 실패 쿨링 타임: IP마다 1분 30건을 넘으면 security.failure_cooldown_minutes(기본 10분) 동안 관리자 화면 밖 전체 429, 저절로 풀림 (2026-12-19-security-failure-cooldown.txt)
 - [x] 문서 정리: 저장소·매뉴얼 주소를 2cpukr로, README OTP 절을 요약과 링크로, FAQ·FEATURES·다음 작업 목록의 옛 내용 고침 (2026-12-19-docs-cleanup.txt)
 - [x] 관리자 사이트 설정을 기능·관심별 그룹 18개로 다시 분류(SettingGroups), 기존 DB는 V85로 다음 기동 때 다시 묶음 (2026-12-19-settings-regroup.txt)
+- [x] 사이드바: 회원 순위 바로가기 </a> 빠져 생긴 빈 상자 고침, 머리글자 둥근 사각형, "관리자" 라벨 레벨 옆(adminBadge) (2026-12-19-sidebar-fixes.txt)

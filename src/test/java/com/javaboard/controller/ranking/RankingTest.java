@@ -108,6 +108,8 @@ class RankingTest extends BoardWebTest {
 
         var page = page(confirmedMember("rank-a"), "/rankings");
         assertThat(page).contains("id=\"ranking-dates\"", thisWeek().toString(), "id=\"ranking-link\"");
+        // The shortcut is closed: an open <a> makes the browser copy its box into the menu below.
+        assertThat(page).containsPattern("<span>회원 순위</span>\\s*</a>");
         assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000점");
         assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
 
