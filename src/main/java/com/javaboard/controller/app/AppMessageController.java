@@ -89,7 +89,8 @@ public class AppMessageController {
         var recipient = toKey != null ? names.nicknameByPublicId(toKey) : to;
         var form = new MessageForm(recipient == null ? List.of() : List.of(recipient),
                 reply == null ? null : queries.replyTitle(principal.getUserId(), reply));
-        return new AppMessageCompose(form.getRecipients(), form.getTitle(), MessageForm.MAX_RECIPIENTS, settings.dailyLimit());
+        return new AppMessageCompose(form.getRecipients(), form.getTitle(), MessageForm.MAX_RECIPIENTS, settings.dailyLimit(),
+                settings.composeNotice());
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

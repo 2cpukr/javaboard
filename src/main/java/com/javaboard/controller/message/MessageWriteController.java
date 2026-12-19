@@ -66,6 +66,7 @@ public class MessageWriteController {
     private String show(Model model) {
         model.addAttribute("maxRecipients", MessageForm.MAX_RECIPIENTS);
         model.addAttribute("dailyLimit", settings.dailyLimit());
+        model.addAttribute("composeNotice", settings.composeNotice());
         return VIEW;
     }
 }

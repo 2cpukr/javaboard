@@ -1,0 +1,15 @@
+변경한 쪽지창 괜찮아. 관리자에서 문구 변경을 할 수 있게 해주고
+
+(설계 검토 04, 리뷰 PR #207의 메인테이너 결정)
+- 쪽지는 암호화하지 않는다. 대신 쪽지 쓰기 창(웹·앱)에 "쪽지 내용은 암호화되어 저장되지 않습니다. 주민등록번호·계좌·비밀번호 같은 민감한 정보는 쓰지 마세요."를 보인다.
+- 문구는 관리자 설정, 비우면 숨김. 모양은 회색 상자, 자리는 보내기 버튼 아래(입력창 위는 밀리고 지저분함). 시안 승인.
+- 푸시 알림을 보낼 때, 누가 보낸 쪽지가 왔다고만 알린다(제목 빼기). 같은 PR에.
+- 검색어 통계의 보관 기간은 관리자가 정하게 하고, 기본은 2년.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 쪽지 안내: MessageSettings에 message.compose_notice(기본 위 문구, 저장한 빈 값은 그대로 두어 숨김). messages/write.html 보내기 버튼 아래 #message-notice(회색 상자, 기존 Tailwind 클래스라 CSS 다시 만들지 않음). 앱은 GET /api/v1/messages/compose 응답에 notice를 더함(필드 추가만). Flutter 앱에는 아직 쪽지 화면이 없어 앱 쪽 변경은 없음.
+- 쪽지 알림: MessageSentEvent에서 제목을 빼서 알림·푸시는 "○○님이 쪽지를 보냈습니다."만(설계 검토 04 S08).
+- 검색어 집계: SearchStatsRetention, 설정 log.search_stats_retention_months(그룹 로그 보관, 기본 24, 1~120). daily_search_stats는 파티션이 없는 작은 표라 매일 04:40(javaboard.search.stats-retention-cron) 지난 날 행을 지움(S06).
+- 문서: FEATURES(쪽지, 알림, 로그 보관, 검색어 통계), FAQ 보관 표, manual/audit.md·stats.md, README.
+- 테스트: MessageWebTest(안내 기본·숨김·변경), AppMessageTest(notice), NotificationTest(알림에 제목 없음), SearchStatsTest(기간 지난 집계 삭제), SiteSettingAdminControllerTest, AppPushTest, JobLabelTest, ServerTimeZoneUsageTest, Marketing*, TemplateContentSecurityPolicyTest 통과. 마이그레이션 변경 없음.

@@ -30,7 +30,7 @@ public class NotificationEventListener {
     @EventListener
     public void onMessageSent(MessageSentEvent event) {
         notifications.notify(event.receiverId(), NotificationType.MESSAGE, event.senderId(), event.messageId(),
-                "/messages/" + event.messageId(), event.title());
+                "/messages/" + event.messageId(), null);
     }
 
     @EventListener

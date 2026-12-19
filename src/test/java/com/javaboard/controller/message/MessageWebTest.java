@@ -223,6 +223,27 @@ class MessageWebTest extends WebIntegrationTest {
         }
     }
 
+    @Test
+    void theFormShowsTheSiteNoticeUnderTheButtonsUntilItIsEmptied() throws Exception {
+        var alice = member("msg-alice");
+        var form = page(alice, WRITE);
+        assertThat(form).contains("id=\"message-notice\"").contains(MessageSettings.DEFAULT_NOTICE);
+        assertThat(form.indexOf("id=\"message-notice\"")).as("under the send button").isGreaterThan(form.indexOf("보내기</button>"));
+        try {
+            notice("");
+            assertThat(page(alice, WRITE)).doesNotContain("id=\"message-notice\"");
+            notice("  쪽지 안내 바꿈  ");
+            assertThat(page(alice, WRITE)).contains(">쪽지 안내 바꿈</p>");
+        } finally {
+            notice(MessageSettings.DEFAULT_NOTICE);
+        }
+    }
+
+    private void notice(String text) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", text, MessageSettings.NOTICE_KEY);
+        messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.NOTICE_KEY));
+    }
+
     private void pageSize(int size) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(size),
                 MessageSettings.PAGE_SIZE_KEY);

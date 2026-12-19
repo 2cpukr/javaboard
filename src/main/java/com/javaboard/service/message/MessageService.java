@@ -75,7 +75,7 @@ public class MessageService {
         for (var receiver : receivers) {
             var message = messages.save(new Message(sender, receiver, form.getTitle(), form.getContent()));
             counters.add(receiver.getId(), UnreadKind.MESSAGE, 1);
-            events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiver.getId(), form.getTitle()));
+            events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiver.getId()));
         }
         auditRecorder.recordMemberAction(AuditAction.MESSAGE_SEND, sender, "count=" + receivers.size());
         return receivers.size();
@@ -93,7 +93,7 @@ public class MessageService {
         var message = messages.save(Message.mailing(users.getReferenceById(senderId), users.getReferenceById(receiverId),
                 title, content, mailingUrl));
         counters.add(receiverId, UnreadKind.MESSAGE, 1);
-        events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiverId, title));
+        events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiverId));
         return true;
     }
 
