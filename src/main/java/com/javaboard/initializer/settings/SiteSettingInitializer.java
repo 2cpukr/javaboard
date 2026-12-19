@@ -38,8 +38,9 @@ public class SiteSettingInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         boolean firstGrouping = placement.ungrouped();
         var seeded = new ArrayList<SiteSetting>();
+        var existing = repository.findAllKeys();
         for (var definition : registry.all()) {
-            if (!repository.existsById(definition.key())) {
+            if (!existing.contains(definition.key())) {
                 // The key is assigned; persist explicitly so seeding never merges into an existing row.
                 var setting = new SiteSetting(definition.key(), definition.defaultValue(), definition.valueType(),
                         definition.description());

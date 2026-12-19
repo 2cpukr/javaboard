@@ -33,6 +33,10 @@ public class MiniGameAdminService {
 
     /** One game's card. */
     public record Game(String key, String label, String description, String page, List<Field> fields) {
+        /** Whether the card has a number field, the only required kind (the card then explains the * mark). */
+        public boolean hasNumber() {
+            return fields.stream().anyMatch(field -> "NUMBER".equals(field.type()));
+        }
     }
 
     private final List<MiniGameSettings> games;

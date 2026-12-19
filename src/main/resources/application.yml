@@ -189,3 +189,6 @@ logging:
     # SecurityConfig builds the DaoAuthenticationProvider itself (behind the sign-in attempt limit), which this
     # class reports as a warning at startup.
     org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsBeanManagerConfigurer: ERROR
+    # StorageTimeZone sets hibernate.type.preferred_instant_jdbc_type on purpose; Hibernate reported it as an
+    # incubating setting once per Instant column (about 150 lines at every startup).
+    org.hibernate.orm.incubating: ERROR

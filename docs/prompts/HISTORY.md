@@ -377,3 +377,4 @@
 - [x] 사이드바 메뉴 조각 menuNav(버튼 없는 메뉴), common.js의 data-fold-toggle 여닫기(사이트가 휴대폰에서 접어 둘 부분용) (2026-12-19-menu-nav-fold-toggle.txt)
 - [x] 게시판 목록 제목 위의 게시판 그룹 이름 뺌(사용자 화면) (2026-12-19-hide-group-name.txt)
 - [x] 글 보기 작성·수정 시각을 목록·댓글처럼 짧게(오늘 시:분, 올해 월-일) (2026-12-19-view-short-time.txt)
+- [x] 켜는 시간 줄이기: 시작 쿼리 250→2개, 실서버 AOT 캐시 실행 스크립트(deploy/javaboard-start.sh), 원래 실패하던 테스트 4개 (2026-12-19-faster-startup.txt)

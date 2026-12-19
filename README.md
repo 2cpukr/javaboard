@@ -113,7 +113,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 더 볼 문서:
 
-- 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS·HTTP/2 프록시, 장애·정비 화면, SSL 없는 내부망 시험 서버, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
+- 자세한 설치와 운영 서버(배포: jar, systemd(AOT 캐시로 빠른 재시작), HTTPS·HTTP/2 프록시, 장애·정비 화면, SSL 없는 내부망 시험 서버, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
 - 화면을 내 사이트에 맞게 바꾸기(기본 파일은 고치지 않고 `custom/` 폴더에 복사해 고침): [DEVELOPMENT.md](DEVELOPMENT.md)
 - 내 사이트 저장소: javaboard(코어)는 원본 그대로 두고(보안 패치를 그대로 받음) 내 사이트의 화면·설정·새 기능(쇼핑몰 등)·관리자 메뉴와 그 화면, 관리자 화면 로고를 별도 저장소에 두어 둘을 합쳐 빌드(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)). 사이트가 기대도 되는 조각·id·화면 값(사이드바 부품 `sidebar-parts`, 이름 줄 `profile-name`, 바닥글 링크 `footer-links`, 레이아웃 `#site-columns` 등)과 사이트 저장소의 합친 화면 테스트도 같은 곳에. 코어를 고치는 것은 javaboard와 결별(fork)하는 것: [DEVELOPMENT.md](DEVELOPMENT.md) "4"·"7"
 - 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://2cpukr.github.io/javaboard/)

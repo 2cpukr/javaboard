@@ -38,6 +38,7 @@
 - [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 변경의 감사 로그 작업 종류(`AuditAction`이 코어 enum이라 사이트가 더할 수 없음, 확장 지점 검토), 사이트 관리자 화면 스크립트 자리, 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
 - [ ] custom 폴더 도구: custom 템플릿의 CSP 위반을 미리 찾는 검사 명령, custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법
 - [ ] 문서: 의존 라이브러리 라이선스 목록(배포 jar 포함분)
+- [ ] 켜는 시간 이어서: 사용자 서버에서 `deploy/javaboard-start.sh`(AOT 캐시) 실제 시간·메모리 확인(2026-12-19-faster-startup.txt)
 
 ### 2.2 결정이 먼저 필요한 것 (Gemini 프롬프트에 방향을 적어 주면 진행)
 - [ ] 로그 보관 이어서: 오류 기록·MCP 통계도 매월 15일 월 파티션 삭제(`LogRetention.PERIODS`에 한 줄)로 바꿀지

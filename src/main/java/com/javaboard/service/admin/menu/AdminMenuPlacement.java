@@ -42,8 +42,9 @@ public class AdminMenuPlacement {
      * this makes the starting groups in the order of their first menu.
      */
     public void placeMissing() {
+        var placed = positions.findAllKeys();
         for (var menu : registry.all()) {
-            if (positions.existsById(menu.key())) {
+            if (placed.contains(menu.key())) {
                 continue;
             }
             var position = positions.save(new AdminMenuPosition(menu.key()));
