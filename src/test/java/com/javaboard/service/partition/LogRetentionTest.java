@@ -1,0 +1,105 @@
+package com.javaboard.service.partition;
+
+import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.repository.common.NewTransaction;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import org.junit.jupiter.api.Test;
+
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class LogRetentionTest {
+
+    private static final YearMonth NOW = YearMonth.of(2026, 12);
+    private static final PartitionedTable ADMIN = new PartitionedTable("admin_audit_logs", "created_at", false);
+    private static final PartitionedTable SECURITY = new PartitionedTable("security_audit_logs", "created_at", false);
+    private static final PartitionedTable SEARCH = new PartitionedTable("search_logs", "created_at", false);
+
+    private final PartitionedTables tables = mock(PartitionedTables.class);
+    private final MonthlyPartitions monthly = mock(MonthlyPartitions.class);
+    private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
+    private final NewTransaction transaction = mock(NewTransaction.class);
+    private final PartitionDropGuard guard = mock(PartitionDropGuard.class);
+    private final LogRetention retention = new LogRetention(tables, monthly, List.of(guard), settings, transaction);
+
+    LogRetentionTest() {
+        when(monthly.currentMonth()).thenReturn(NOW);
+        when(settings.findById(anyString())).thenReturn(Optional.empty());
+        when(guard.refusal(any(), anyString())).thenReturn(Optional.empty());
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(transaction).run(any());
+    }
+
+    @Test
+    void keepsTheWholePeriodAndDropsOnlyOlderMonths() {
+        assertThat(LogRetention.expired(YearMonth.of(2025, 11), NOW, 12)).isTrue();
+        assertThat(LogRetention.expired(YearMonth.of(2025, 12), NOW, 12)).isFalse();
+        assertThat(LogRetention.expired(YearMonth.of(2023, 11), NOW, 36)).isTrue();
+        assertThat(LogRetention.expired(YearMonth.of(2023, 12), NOW, 36)).isFalse();
+    }
+
+    @Test
+    void dropsExpiredMonthsOfTheLogTablesWithTheirDefaults() {
+        when(tables.byMonth()).thenReturn(List.of(ADMIN, SECURITY, SEARCH));
+        when(tables.partitions(ADMIN)).thenReturn(partitions("admin_audit_logs", "202311", "202312", "202512"));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202511", "202512", "202612"));
+
+        assertThat(retention.removeExpired()).containsExactly("admin_audit_logs_p202311", "security_audit_logs_p202511");
+
+        verify(monthly).drop(ADMIN, YearMonth.of(2023, 11));
+        verify(monthly).drop(SECURITY, YearMonth.of(2025, 11));
+        verify(tables, never()).partitions(SEARCH);
+    }
+
+    @Test
+    void followsTheSettingAndItsLeastValue() {
+        var access = setting("3");
+        var admin = setting("1");
+        when(settings.findById(LogRetention.ACCESS_KEY)).thenReturn(Optional.of(access));
+        when(settings.findById(LogRetention.ADMIN_KEY)).thenReturn(Optional.of(admin));
+
+        assertThat(retention.months(LogRetention.ACCESS_KEY)).isEqualTo(3);
+        assertThat(retention.months(LogRetention.ADMIN_KEY)).isEqualTo(12);
+        assertThat(retention.months(LogRetention.AUDIT_KEY)).isEqualTo(12);
+    }
+
+    @Test
+    void aGuardKeepsAMonth() {
+        when(tables.byMonth()).thenReturn(List.of(SECURITY));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202401"));
+        when(guard.refusal(SECURITY, "security_audit_logs_p202401")).thenReturn(Optional.of("kept"));
+
+        assertThat(retention.removeExpired()).isEmpty();
+        verify(monthly, never()).drop(any(), any());
+    }
+
+    @Test
+    void noPartitionsNoDrops() {
+        when(tables.byMonth()).thenReturn(List.of());
+
+        assertThat(retention.removeExpired()).isEmpty();
+    }
+
+    private static List<PartitionedTables.Partition> partitions(String table, String... months) {
+        return java.util.Arrays.stream(months).map(month -> new PartitionedTables.Partition(table + "_p" + month, 10, 8192))
+                .toList();
+    }
+
+    private static SiteSetting setting(String value) {
+        var setting = mock(SiteSetting.class);
+        when(setting.getSettingValue()).thenReturn(value);
+        return setting;
+    }
+}
