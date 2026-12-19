@@ -1,5 +1,7 @@
 package com.javaboard.security;
 
+import com.javaboard.domain.ratelimit.RateLimitArea;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.audit.AuditRecorder;
@@ -37,14 +39,16 @@ public class SecurityFailureAuditor {
     private final AuditRecorder auditRecorder;
     private final UserRepository users;
     private final int maxRecordsPerIpPerMinute;
+    private final RateLimitRecorder rateLimits;
     private final WindowedCounter recordsByIp;
 
     /**
      * @param maxRecordsPerIpPerMinute failure records kept per client address per minute; anything beyond is only
      *                                 counted in the application log, so anonymous floods cannot fill the audit table
      */
-    public SecurityFailureAuditor(AuditRecorder auditRecorder, UserRepository users,
+    public SecurityFailureAuditor(AuditRecorder auditRecorder, UserRepository users, RateLimitRecorder rateLimits,
                                   @Value("${javaboard.security.audit.max-failures-per-ip-per-minute:30}") int maxRecordsPerIpPerMinute) {
+        this.rateLimits = rateLimits;
         this.auditRecorder = auditRecorder;
         this.users = users;
         this.maxRecordsPerIpPerMinute = maxRecordsPerIpPerMinute;
@@ -126,6 +130,7 @@ public class SecurityFailureAuditor {
             if (recent == maxRecordsPerIpPerMinute + 1) {
                 log.warn("Too many security failures from {}; not auditing more of them for the rest of the minute",
                         ipAddress);
+                rateLimits.wentOver(RateLimitArea.SECURITY_LOG, ipAddress, null);
             }
             return;
         }
