@@ -1,0 +1,16 @@
+2cpu 화면 균형 잡기(Fable) 스레드 작업
+
+그거도 고쳐줘
+(실패하는 테스트: EmailVerificationTest 하루 발송 한도 검사가 자정 직후에 실패)
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+원인
+- 테스트가 1분 대기를 넘기려고 발송 기록(created_at)을 2분씩 과거로 옮김. 저장 시간대 자정 직후(약 10분 동안)에 돌리면 기록이 어제로 넘어가 "오늘 보낸 수"에 안 잡혀 한도 검사가 실패. 기능 문제는 아님.
+
+변경 내용
+- EmailVerificationTest.waitOver: 기록을 2분 옮기되 오늘 시작(EmailTokens.startOfToday)보다 앞으로는 옮기지 않음. 테스트만 고침.
+
+확인
+- 한국 시간 00:08에 고치기 전 실패, 고친 뒤 통과(EmailVerificationTest).
+- 자정 뒤 첫 1분은 1분 대기 자체가 안 끝나 여전히 실패할 수 있음(시계를 옮길 수 없음).
