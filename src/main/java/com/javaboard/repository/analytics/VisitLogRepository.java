@@ -10,8 +10,6 @@ import java.time.LocalDate;
 
 public interface VisitLogRepository extends JpaRepository<VisitLog, Long> {
 
-    boolean existsByVisitDateAndVisitorKey(LocalDate visitDate, String visitorKey);
-
     @Modifying
     @Query("delete from VisitLog v where v.visitDate < :before")
     int deleteBefore(@Param("before") LocalDate before);

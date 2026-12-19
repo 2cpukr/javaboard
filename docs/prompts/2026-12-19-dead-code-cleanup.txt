@@ -1,0 +1,23 @@
+불필요한 주석·안 쓰는 기능 정리 스레드 작업
+
+지금까지 작업한 코드를 전체적으로 리뷰 해서 불필요한 주석이나 사용안되는 기능을 모두 정리해줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+점검 범위
+- javaboard(main·test), 2cpu-custom, javaboard-flutter의 클래스·메서드·상수·enum·템플릿·정적 파일·application.yml 키·CSS 클래스·JS 함수·주석(TODO, 주석 처리한 코드, 없는 대상을 가리키는 {@link})을 이름 참조로 찾아 봄.
+- 안 쓰는 클래스·템플릿·JS 함수·설정 키·TODO·주석 처리한 코드는 없었음. 의존성은 사용자 결정(2026-12-16)대로 손대지 않음.
+
+지운 것
+- 어디서도 부르지 않는 메서드: VisitLogRepository.existsByVisitDateAndVisitorKey, AttendanceCheckRepository.findByDeletedAtIsNullOrderByIdDesc, GiveawayEntryRepository.deleteByGiveaways, McpOAuthException.invalidRequest, PostingLimits.isNewMember, DailyVisitStat.updateCounts.
+- 쓰지 않는 엔티티 setter: User(setMemberLevel, setTotpEnabled, setTotpSecretEnc, setFailedLoginCount, setLastLoginIp), AccessBlock.setExpiresAt, AclPolicy(setEffect, setPriority), EmailVerification.setVerifiedAt.
+- 쓰지 않는 import 20개 파일(main 11, test 9), 참조 없는 static/site-ui/icons/favicon-512.png.
+- ListPostsTool의 "비밀글입니다." 문자열을 쓰이지 않던 SecretAccess.HIDDEN_ARTICLE로 바꿈.
+- Poll.change 주석이 없는 메서드(replaceOptions)를 가리켜 clearOptions·addOptions로 고침.
+
+남긴 것(사용자 결정 대기)
+- user_profiles.phone, user_profiles.profile 칸: 아무 곳에서도 값을 넣지 않음(전화번호 안 받음, 자기소개는 member_bios). 지우려면 새 마이그레이션이 필요해 사용자에게 물음.
+- 앱이 아직 부르지 않는 /api/v1 주소(순위, 서명, 신고, 나눔 등)는 앱이 곧 쓸 API라 남김.
+
+테스트
+- compileJava·compileTestJava, Mcp·Posting·Giveaway·Attendance·Visit·Scrap·Report·Poll·Acl·Secret·Attachment 관련 테스트, AppApiTest, SocialLoginWebTest, FlywayMigrationTest 등 통과. 2cpu-custom ./gradlew build 통과.

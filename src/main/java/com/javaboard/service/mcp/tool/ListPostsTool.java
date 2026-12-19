@@ -3,6 +3,7 @@ package com.javaboard.service.mcp.tool;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.SecretAccess;
 import com.javaboard.service.mcp.McpArguments;
 import com.javaboard.service.mcp.McpBoards;
 import com.javaboard.service.mcp.McpCaller;
@@ -80,7 +81,7 @@ public class ListPostsTool implements McpTool {
                 .map(row -> {
                     var item = new LinkedHashMap<String, Object>();
                     item.put("id", row.id());
-                    item.put("title", row.secret() && !row.mine() ? "비밀글입니다." : row.title());
+                    item.put("title", row.secret() && !row.mine() ? SecretAccess.HIDDEN_ARTICLE : row.title());
                     item.put("author", row.author());
                     item.put("date", row.date());
                     item.put("comments", row.comments());

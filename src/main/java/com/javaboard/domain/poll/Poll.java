@@ -83,7 +83,7 @@ public class Poll {
         updatedAt = Instant.now();
     }
 
-    /** Everything but the options, which {@link #replaceOptions} sets. */
+    /** Everything but the options, which {@link #clearOptions} and {@link #addOptions} set. */
     public void change(PollSettings settings) {
         this.title = settings.title();
         this.startsAt = settings.startsAt();

@@ -1,6 +1,5 @@
 package com.javaboard.controller.admin;
 
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
@@ -14,7 +13,6 @@ import java.net.CookiePolicy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
-import java.util.Map;
 
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;

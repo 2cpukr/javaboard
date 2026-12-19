@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,10 +24,6 @@ public interface GiveawayEntryRepository extends JpaRepository<GiveawayEntry, Lo
     @Modifying
     @Query("delete from GiveawayEntry e where e.giveawayId = :giveawayId")
     int deleteByGiveaway(@Param("giveawayId") Long giveawayId);
-
-    @Modifying
-    @Query("delete from GiveawayEntry e where e.giveawayId in :giveawayIds")
-    int deleteByGiveaways(@Param("giveawayIds") Collection<Long> giveawayIds);
 
     @Modifying
     @Query("delete from GiveawayEntry e where e.userId = :userId")

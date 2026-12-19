@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import static com.javaboard.support.GpsPhotos.*;
 
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;

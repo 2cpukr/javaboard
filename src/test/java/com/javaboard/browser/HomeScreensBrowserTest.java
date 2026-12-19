@@ -3,7 +3,6 @@ package com.javaboard.browser;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
-import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.Test;
 
 

@@ -1,6 +1,5 @@
 package com.javaboard.service.board;
 
-import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.exception.BusinessException;

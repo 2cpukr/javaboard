@@ -1,6 +1,5 @@
 package com.javaboard.controller.member;
 
-import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.support.FakeSocialServer;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.SocialWebTest;
