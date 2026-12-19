@@ -7,6 +7,7 @@ package com.javaboard.dto.report;
  * @param link        the post (or the comment on it), or {@code null} once it is deleted
  * @param summary     the start of its title or text when reported
  * @param author      who wrote it ("탈퇴한 회원" once withdrawn or purged)
+ * @param authorId    their user id, for the admin page of their posts and comments ({@code null} for a visitor's)
  * @param reason      the reason picked, or "기타"
  * @param detail      what the member typed, or {@code null}
  * @param targetCount how many reports its post or comment has
@@ -16,6 +17,6 @@ package com.javaboard.dto.report;
  * @param handledAt   when, or {@code null}
  */
 public record BoardReportView(Long id, String reportedAt, String board, String target, String link, String summary,
-                              String author, String reporter, String reason, String detail, long targetCount,
+                              String author, Long authorId, String reporter, String reason, String detail, long targetCount,
                               String status, String statusLabel, String handler, String handledAt) {
 }

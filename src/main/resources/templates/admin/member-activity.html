@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, ${menu})}">
+<head>
+    <title th:text="${author.name} + ' 글·댓글 | Javaboard'">회원 글·댓글 | Javaboard</title>
+    <th:block th:fragment="assets"></th:block>
+</head>
+<body>
+<!--/* One member's posts or comments on the whole site (AuthorActivityPage, AuthorActivityService): the same page from
+       회원 관리 (/admin/members/{id}/activity) and 신고 관리 (/admin/reports/authors/{id}). Read only; the rows open
+       the post on the site. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
+      th:with="list=${author.activity}, kind=${author.kind.param()},
+               listUrl=${base + '?type=' + kind + (list.filter.board() == null ? '' : '&board=' + list.filter.board())}">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <a th:href="@{${back}}" class="text-sm font-medium text-indigo-700 hover:underline" th:text="${backLabel}">회원 관리</a>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                    <span class="author-name" th:text="${author.name}">회원</span>의 글·댓글
+                </h1>
+                <p class="mt-1 text-sm text-slate-500">사이트 전체 게시판에서 이 회원이 쓴 글이나 댓글을 새것부터 봅니다(지운 글·댓글은 빠짐).</p>
+            </div>
+        </header>
+
+        <nav class="flex flex-wrap gap-2" aria-label="글·댓글">
+            <a th:each="choice : ${kinds}" th:href="@{${base}(type=${choice.param()})}"
+               class="activity-kind inline-flex items-center rounded-md border px-3 py-1.5 text-sm font-medium"
+               th:classappend="${choice == author.kind} ? 'border-indigo-300 bg-indigo-50 text-indigo-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+               th:attr="aria-current=${choice == author.kind} ? 'page' : null" th:text="${choice.label()}">글</a>
+        </nav>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="text-base font-semibold text-slate-900">
+                    <span th:text="${author.kind.label()}">글</span>
+                    <span class="activity-total text-sm font-normal text-slate-500" th:text="|${list.total}건|">0건</span>
+                </h2>
+                <div th:unless="${#lists.isEmpty(list.tabs)}" class="activity-boards flex flex-wrap gap-1 text-sm">
+                    <a th:href="@{${base}(type=${kind})}"
+                       class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium"
+                       th:classappend="${list.filter.board() == null} ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">전체</a>
+                    <a th:each="tab : ${list.tabs}" th:href="@{${base}(type=${kind},board=${tab.boardId()})}"
+                       class="activity-board inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium"
+                       th:classappend="${tab.boardId() == list.filter.board()} ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'">
+                        <span th:text="${tab.name()}">게시판</span><span class="tabular-nums" th:text="${tab.label()}">3</span>
+                    </a>
+                </div>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" th:aria-label="${author.kind.label()} + ' 목록'">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">게시판</th>
+                        <th scope="col" class="px-4 py-3" th:text="${author.kind.name() == 'COMMENTS'} ? '댓글(글 제목)' : '제목'">제목</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">날짜</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${list.rows}" class="activity-row hover:bg-slate-50/60">
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${row.boardName()}">게시판</td>
+                        <td class="min-w-[16rem] px-4 py-3">
+                            <a th:href="@{${row.path()}}" target="_blank" rel="noopener"
+                               class="activity-title font-medium text-slate-800 hover:text-indigo-700 hover:underline"
+                               th:text="${row.text()} ?: ${row.title()}">제목</a>
+                            <span th:if="${row.text()}" class="mt-0.5 block text-xs text-slate-500" th:text="${row.title()}">글 제목</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500" th:text="${row.date()}">날짜</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(list.rows)}">
+                        <td colspan="3" class="px-4 py-8 text-center text-slate-500" th:text="|쓴 ${author.kind.label()}이 없습니다.|">쓴 글이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div th:if="${list.navigation.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${list.navigation}, ${listUrl})}"></nav>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
