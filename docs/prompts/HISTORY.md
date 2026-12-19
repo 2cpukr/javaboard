@@ -345,3 +345,4 @@
 - [x] 관리자 "투표 모아 보기"(최고 관리자는 모든 게시판, 다른 관리자는 관리하는 게시판만, 항목별 결과) (2026-12-19-admin-polls.txt)
 - [x] 관리자 대시보드 사이트 요약(회원·24시간 새 회원, 24시간 글·댓글, 7일 활동 회원; 5분 캐시, V74 인덱스) (2026-12-19-dashboard-site-summary.txt)
 - [x] 자기소개와 서명 나누기: 자기소개는 닉네임 "프로필 보기"에서만, 서명은 글 아래(V73, 설정 member.signature_*), 앱 API도, 마이페이지 차단 관리(/my/blocks)·신고 내역(/my/reports) (2026-12-19-member-signature.txt)
+- [x] 방문자 화면 gzip(약한 ETag), 첫 사진 먼저 받기, nginx 장애·정비 화면(deploy/nginx, 점검 스위치·관리자 IP)·HTTP/2 문서, FAQ 사이트를 빠르게 하는 nginx 설정 (2026-12-19-nginx-pages-and-speed.txt)

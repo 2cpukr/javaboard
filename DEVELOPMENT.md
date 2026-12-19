@@ -138,6 +138,7 @@ javaboard(코어)는 받은 그대로 두고 `git pull`로 업데이트만 받�
     │   ├── templates/            ← 2절과 같음(바꿀 화면만)
     │   └── static/site-ui/       ← 2절과 같음(custom.css, custom.js, 로고 등)
     ├── src/main/java/com/javaboard/sites/<내 사이트>/   ← Java 확장(필요할 때만)
+    ├── deploy/nginx/                                    ← 내 장애·정비 화면(필요할 때만, nginx가 직접 보냄)
     └── src/main/resources/db/migration/                 ← 내 마이그레이션 V1000__ 부터(필요할 때만)
 ```
 
@@ -159,6 +160,7 @@ java -jar build/libs/<사이트>.jar
 - Java 확장과 마이그레이션은 7절 규칙을 그대로 따릅니다. 코드는 `com.javaboard` 아래 패키지(`com.javaboard.sites.<사이트>`)에 두어야 javaboard의 빈·엔티티와 함께 찾아집니다.
 - 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`을 쓰는데, 이때는 **사이트 저장소 폴더의 `.env`**만 읽습니다. javaboard 폴더에 `.env`를 만들어 두었다면 사이트 저장소 폴더로 옮기고(`mv ../javaboard/.env .env && chmod 600 .env`) javaboard 폴더의 `.env`는 지웁니다(비밀번호 사본이 두 곳에 남지 않게). 사이트 저장소의 `.gitignore`에 `.env`가 있는지 확인합니다(예시 저장소에는 있음).
 - javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절).
+- nginx가 보이는 장애·정비 화면(`javaboard-error.html`, `javaboard-maintenance.html`)은 jar 밖의 정적 파일이라 `custom/`으로 바뀌지 않습니다. 바꾸려면 javaboard의 `deploy/nginx/`에서 복사해 사이트 저장소의 `deploy/nginx/`에 같은 이름으로 두고 고친 뒤, 서버의 `/var/www/javaboard-pages/`에는 그 파일을 복사합니다([INSTALL.md 8.4 "장애·정비 화면"](INSTALL.md#장애정비-화면)). 앱이 꺼져 있어도 떠야 하므로 CSS·그림은 파일 안에 넣고(그림은 `data:` 주소) 외부 파일을 부르지 않습니다.
 - 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). 실제 DB를 지우지 않게 테스트 전용 `META-INF/spring.factories`에 H2가 아니면 멈추는 `ApplicationContextInitializer`를 등록합니다. javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
 
 #### 사이트가 기대도 되는 것(호환 약속)

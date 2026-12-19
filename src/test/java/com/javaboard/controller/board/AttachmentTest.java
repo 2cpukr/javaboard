@@ -134,7 +134,9 @@ class AttachmentTest extends BoardWebTest {
         assertThat(html).contains("메모.txt", "넓은.png", "첨부 파일", "원본 보기")
                 .contains(post(files, article) + "/files/" + ids.get(1) + "/image")
                 .contains("width=\"200\"", "height=\"50\"")
-                .containsSubsequence("article-content", "attachment-images");
+                .containsSubsequence("article-content", "attachment-images")
+                .as("below the text, pictures load as they come into view").contains("loading=\"lazy\"")
+                .doesNotContain("fetchpriority");
 
         // The writer's edit form lists both with the count, a small picture for the image and a box to delete each.
         var form = page(member("att-writer"), post(files, article) + "/edit");
@@ -261,7 +263,9 @@ class AttachmentTest extends BoardWebTest {
         assertThat(small.headers().firstValue(HttpHeaders.CONTENT_TYPE)).hasValue("image/webp");
         assertThat(ImageIO.read(new ByteArrayInputStream(small.body())).getWidth()).isEqualTo(400);
         assertThat(small.body().length).isLessThan(shown.body().length);
-        assertThat(page(reader, post(images, article))).contains("srcset=\"" + base + "?size=small 400w, " + base + " 800w\"");
+        assertThat(page(reader, post(images, article))).contains("srcset=\"" + base + "?size=small 400w, " + base + " 800w\"")
+                .as("the first picture above the text is fetched at once").contains("fetchpriority=\"high\"")
+                .doesNotContain("loading=\"lazy\"");
 
         // Both copies sit beside the file.
         var stored = jdbcTemplate.queryForObject("SELECT stored_name FROM article_attachments WHERE id = ?", String.class, fileId);

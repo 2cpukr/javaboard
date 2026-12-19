@@ -57,6 +57,19 @@ class VisitorPageEtagsTest extends BoardWebTest {
         assertThat(changed.body()).contains("새 글");
     }
 
+    @Test
+    void theTaggedPageIsStillGzipped() throws Exception {
+        var path = "/boards/etag_board/" + article;
+        var zipped = browser().send(htmlRequest(path).GET().header(HttpHeaders.ACCEPT_ENCODING, "gzip").build(),
+                HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(zipped.statusCode()).isEqualTo(200);
+        assertThat(zipped.headers().firstValue(HttpHeaders.CONTENT_ENCODING)).as("a strong ETag stopped Tomcat's gzip")
+                .hasValue("gzip");
+        var etag = zipped.headers().firstValue(HttpHeaders.ETAG).orElseThrow();
+        assertThat(etag).startsWith("W/\"");
+        assertThat(visit(path, etag.substring(2)).statusCode()).as("the tag without W/ matches too").isEqualTo(304);
+    }
+
     private static String difference(String a, String b) {
         var left = a.lines().toList();
         var right = b.lines().toList();

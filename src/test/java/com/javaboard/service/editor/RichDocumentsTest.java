@@ -119,6 +119,16 @@ class RichDocumentsTest {
     }
 
     @Test
+    void onlyTheFirstImageIsFetchedAtOnce() {
+        var json = documents.check(doc("{\"type\":\"image\",\"attrs\":{\"id\":7}},{\"type\":\"image\",\"attrs\":{\"id\":8}}"));
+        var html = documents.render(json.json(), new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 300, 200),
+                8L, new ImageView("/boards/b/images/8", 300, 200))));
+        assertThat(html).contains("images/7\" alt=\"\" width=\"300\" height=\"200\" fetchpriority=\"high\"")
+                .contains("images/8\" alt=\"\" width=\"300\" height=\"200\" loading=\"lazy\"");
+        assertThat(html.split("fetchpriority", -1)).hasSize(2);
+    }
+
+    @Test
     void aFeatureSwitchedOffIsDroppedFromNewDocumentsAndHiddenInStoredOnes() {
         var stored = documents.check(doc("{\"type\":\"heading\",\"attrs\":{\"level\":2},\"content\":["
                 + marked("제목", "{\"type\":\"bold\"}") + "]},{\"type\":\"youtube\",\"attrs\":{\"videoId\":\"dQw4w9WgXcQ\"}}")).json();
