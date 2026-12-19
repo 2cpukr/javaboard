@@ -1,0 +1,13 @@
+클로드가 작업할 동안 보안 관점과 개인정보 보호의 관점에서 리뷰를 해줘. 해킹을 당할 포인트가 있으면 지적을 해주고, 해킹을 당했을때 개인정보 유출이 최소가 되는지 체크를 해줘
+PR에 리뷰를 등록해줘
+
+사용자 결정:
+- 보안과 개인정보 보호 검토를 리뷰 PR에 등록한다.
+
+--- 답변, GPT-6 (Codex)
+결과 요약
+- docs/review/2026-12-20-privacy-data-minimization.md에 S01~S11과 회원 파기 후 남는 정보의 검토 기준을 정리했다.
+- README.md, docs/review/README.md, docs/prompts/README.md와 HISTORY.md에 연결했다. 기능·공통 코드·스키마 변경 없음.
+- 코어 83ff854e 임시 사본에서 기존 테스트 54개 통과. AdminOtpTest 6, AdminMenuPermissionTest 7, SessionAccountGuardTest 6,
+  MemberManagementTest 26, MemberAutoPurgeTest 2, MemberDataCleanerCoverageTest 1, ServerErrorLogTest 2, PhotoLocationTest 4.
+- 운영 DB·로그·백업과 외부 전송 내역은 확인하지 않았다. Claude Code 교차 검토와 메인테이너 결정이 남았다.
