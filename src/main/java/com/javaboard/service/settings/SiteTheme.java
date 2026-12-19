@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * and Meraki UI. A site
  * repository adds its own with {@code javaboard.site.themes} in its custom/application.yml ("id|name", comma separated)
  * and their CSS under {@code [data-theme="id"]} in its custom.css (DEVELOPMENT.md "4"). The admin pages keep their
- * own look. Templates read it as {@code ${@siteTheme.current()}}; kept in memory like the other page settings and
+ * own layout and parts but take the theme's colours and corners (admin/layout, AdminThemeVariables). Templates read it as {@code ${@siteTheme.current()}}; kept in memory like the other page settings and
  * dropped as soon as the setting is saved.
  */
 @Component("siteTheme")
@@ -100,7 +100,7 @@ public class SiteTheme implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.choice(KEY, defaultTheme,
-                "사이트 테마: 회원·방문자 화면의 색과 부품 모양 (배치는 그대로, 관리자 화면은 바뀌지 않음)", choices));
+                "사이트 테마: 회원·방문자 화면의 색과 부품 모양 (배치는 그대로, 관리자 화면은 색·모서리만 따라 바뀜)", choices));
     }
 
     /** The theme id for {@code data-theme}; the default theme when missing or no longer offered. */

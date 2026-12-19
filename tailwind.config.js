@@ -1,4 +1,6 @@
 /** Tailwind CSS 3.4.17 build for the admin pages (scripts/build-admin-css.sh). */
+const theme = require('./tailwind.theme.js');
+
 module.exports = {
     content: [
         './src/main/resources/templates/admin/**/*.html',
@@ -12,8 +14,9 @@ module.exports = {
         // Badge colors kept in Java (AuditActionBadges). Its Java keywords add one unused rule (.static).
         './src/main/java/**/*Badges.java',
     ],
+    // Colours and corners come from the site theme (tailwind.theme.js), as on the site pages.
     theme: {
-        extend: {},
+        extend: theme,
     },
     plugins: [],
 };

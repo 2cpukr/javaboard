@@ -14,7 +14,7 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
             <a th:href="${postUrl}" class="text-xs font-medium text-indigo-600 hover:underline">글로 돌아가기</a>
-            <h1 id="form-title" class="mt-1 text-xl font-bold text-slate-900" th:text="${editing} ? '투표 수정' : '투표 만들기'">투표 만들기</h1>
+            <h1 id="form-title" class="box-title mt-1" th:text="${editing} ? '투표 수정' : '투표 만들기'">투표 만들기</h1>
             <p th:if="${locked}" class="poll-locked mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 참여한 회원이 있어 마감 일시만 바꿀 수 있습니다.</p>
         </header>

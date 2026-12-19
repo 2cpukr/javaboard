@@ -8,7 +8,7 @@
 <!--/* A policy document (PolicyDocuments) on its own page; the body is fragments/policy :: document. */-->
 <main id="content" class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
     <article class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h1 class="text-2xl font-bold text-slate-900" th:text="${policy.title()}">이용약관</h1>
+        <h1 class="box-title" th:text="${policy.title()}">이용약관</h1>
         <div class="mt-6">
             <th:block th:replace="~{fragments/policy :: document(${policy})}"></th:block>
         </div>

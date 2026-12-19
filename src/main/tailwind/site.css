@@ -6,95 +6,57 @@
    (Flowbite, TailAdmin). */
 @import "./daisyui-themes.css";
 @import "./themes.css";
+/* The variables the colour classes read, shared with the admin pages. */
+@import "./theme-variables.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Colours come from the site's daisyUI theme (site.theme, tailwind.site.config.js): the Tailwind colour classes of the
-   templates read these variables, each a whole colour mixed from the theme's colours, so a dark theme makes the
-   pages dark without any template change. Declared wherever a theme is set, so they follow that theme.
-   --brand-*: the site's main colour (buttons, links, marks), light to dark; 600 is the main shade (buttons), 500 its
-   hover, 700 dark text, 50~200 light backgrounds and rings. By default the theme's primary colour; a site may give its
-   own in its custom.css (:root { --brand-600: #336699; ... } with any CSS colour, DEVELOPMENT.md "4"). */
-:where(:root, [data-theme]) {
-    --jb-text: oklch(var(--bc));
-    --jb-page: oklch(var(--b1));
-    --jb-slate-50: color-mix(in oklab, oklch(var(--b2)) 50%, oklch(var(--b1)));
-    --jb-slate-100: oklch(var(--b2));
-    --jb-slate-200: oklch(var(--b3));
-    --jb-slate-300: color-mix(in oklab, var(--jb-text) 22%, var(--jb-page));
-    --jb-slate-400: color-mix(in oklab, var(--jb-text) 40%, var(--jb-page));
-    --jb-slate-500: color-mix(in oklab, var(--jb-text) 58%, var(--jb-page));
-    --jb-slate-600: color-mix(in oklab, var(--jb-text) 70%, var(--jb-page));
-    --jb-slate-700: color-mix(in oklab, var(--jb-text) 82%, var(--jb-page));
-    --jb-slate-800: color-mix(in oklab, var(--jb-text) 92%, var(--jb-page));
-    --jb-slate-900: var(--jb-text);
-    --jb-slate-950: var(--jb-text);
-    --jb-primary: oklch(var(--p));
-    --brand-50: color-mix(in oklab, var(--jb-primary) 7%, var(--jb-page));
-    --brand-100: color-mix(in oklab, var(--jb-primary) 14%, var(--jb-page));
-    --brand-200: color-mix(in oklab, var(--jb-primary) 28%, var(--jb-page));
-    --brand-300: color-mix(in oklab, var(--jb-primary) 45%, var(--jb-page));
-    --brand-400: color-mix(in oklab, var(--jb-primary) 70%, var(--jb-page));
-    --brand-500: color-mix(in oklab, var(--jb-primary) 85%, var(--jb-page));
-    --brand-600: var(--jb-primary);
-    --brand-700: color-mix(in oklab, var(--jb-primary) 82%, var(--jb-text));
-    --brand-800: color-mix(in oklab, var(--jb-primary) 68%, var(--jb-text));
-    --brand-900: color-mix(in oklab, var(--jb-primary) 55%, var(--jb-text));
-    --brand-950: color-mix(in oklab, var(--jb-primary) 40%, var(--jb-text));
-    --jb-success: oklch(var(--su));
-    --jb-error: oklch(var(--er));
-    --jb-warning: oklch(var(--wa));
-    --jb-info: oklch(var(--in));
-    --jb-success-50: color-mix(in oklab, var(--jb-success) 8%, var(--jb-page));
-    --jb-success-100: color-mix(in oklab, var(--jb-success) 15%, var(--jb-page));
-    --jb-success-200: color-mix(in oklab, var(--jb-success) 28%, var(--jb-page));
-    --jb-success-300: color-mix(in oklab, var(--jb-success) 45%, var(--jb-page));
-    --jb-success-400: color-mix(in oklab, var(--jb-success) 70%, var(--jb-page));
-    --jb-success-500: var(--jb-success);
-    --jb-success-600: color-mix(in oklab, var(--jb-success) 88%, var(--jb-text));
-    --jb-success-700: color-mix(in oklab, var(--jb-success) 62%, var(--jb-text));
-    --jb-success-800: color-mix(in oklab, var(--jb-success) 50%, var(--jb-text));
-    --jb-success-900: color-mix(in oklab, var(--jb-success) 40%, var(--jb-text));
-    --jb-success-950: color-mix(in oklab, var(--jb-success) 30%, var(--jb-text));
-    --jb-error-50: color-mix(in oklab, var(--jb-error) 8%, var(--jb-page));
-    --jb-error-100: color-mix(in oklab, var(--jb-error) 15%, var(--jb-page));
-    --jb-error-200: color-mix(in oklab, var(--jb-error) 28%, var(--jb-page));
-    --jb-error-300: color-mix(in oklab, var(--jb-error) 45%, var(--jb-page));
-    --jb-error-400: color-mix(in oklab, var(--jb-error) 70%, var(--jb-page));
-    --jb-error-500: var(--jb-error);
-    --jb-error-600: color-mix(in oklab, var(--jb-error) 88%, var(--jb-text));
-    --jb-error-700: color-mix(in oklab, var(--jb-error) 62%, var(--jb-text));
-    --jb-error-800: color-mix(in oklab, var(--jb-error) 50%, var(--jb-text));
-    --jb-error-900: color-mix(in oklab, var(--jb-error) 40%, var(--jb-text));
-    --jb-error-950: color-mix(in oklab, var(--jb-error) 30%, var(--jb-text));
-    --jb-warning-50: color-mix(in oklab, var(--jb-warning) 8%, var(--jb-page));
-    --jb-warning-100: color-mix(in oklab, var(--jb-warning) 15%, var(--jb-page));
-    --jb-warning-200: color-mix(in oklab, var(--jb-warning) 28%, var(--jb-page));
-    --jb-warning-300: color-mix(in oklab, var(--jb-warning) 45%, var(--jb-page));
-    --jb-warning-400: color-mix(in oklab, var(--jb-warning) 70%, var(--jb-page));
-    --jb-warning-500: var(--jb-warning);
-    --jb-warning-600: color-mix(in oklab, var(--jb-warning) 88%, var(--jb-text));
-    --jb-warning-700: color-mix(in oklab, var(--jb-warning) 62%, var(--jb-text));
-    --jb-warning-800: color-mix(in oklab, var(--jb-warning) 50%, var(--jb-text));
-    --jb-warning-900: color-mix(in oklab, var(--jb-warning) 40%, var(--jb-text));
-    --jb-warning-950: color-mix(in oklab, var(--jb-warning) 30%, var(--jb-text));
-    --jb-info-50: color-mix(in oklab, var(--jb-info) 8%, var(--jb-page));
-    --jb-info-100: color-mix(in oklab, var(--jb-info) 15%, var(--jb-page));
-    --jb-info-200: color-mix(in oklab, var(--jb-info) 28%, var(--jb-page));
-    --jb-info-300: color-mix(in oklab, var(--jb-info) 45%, var(--jb-page));
-    --jb-info-400: color-mix(in oklab, var(--jb-info) 70%, var(--jb-page));
-    --jb-info-500: var(--jb-info);
-    --jb-info-600: color-mix(in oklab, var(--jb-info) 88%, var(--jb-text));
-    --jb-info-700: color-mix(in oklab, var(--jb-info) 62%, var(--jb-text));
-    --jb-info-800: color-mix(in oklab, var(--jb-info) 50%, var(--jb-text));
-    --jb-info-900: color-mix(in oklab, var(--jb-info) 40%, var(--jb-text));
-    --jb-info-950: color-mix(in oklab, var(--jb-info) 30%, var(--jb-text));
-}
-
-/* White surfaces (cards, the header) are the theme's page colour; text-white stays white, on the main colour. */
+/* White surfaces (cards, the header) are the theme's page colour; text-white stays white, on the main colour.
+   After the utilities, so it wins over Tailwind's own bg-white. */
 .bg-white { background-color: var(--jb-page); }
+
+/* The look every theme shares (user decisions, first tried on the 2cpu site): calm buttons, one heading scale, a
+   slightly smaller page on wide screens and Korean system fonts. Colours are the theme's variables, so dark themes
+   follow. */
+/* Fonts: no web font. system-ui mixes Segoe UI (Latin, digits) with Malgun Gothic (Korean) on Windows, so the Korean
+   system fonts come first and one font draws both. */
+body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif; }
+/* Main-colour buttons and links (write, comment, sign in, search: bg-indigo-600) look like the other buttons, a page
+   coloured surface with a grey edge and dark text, since a filled or coloured one glares. Only what is selected
+   (aria-current, aria-pressed) is told apart, by a light tint of the main colour. The edge is an inset shadow, so
+   sizes do not change. Bars and badges (not a or button) keep the main colour. */
+a.bg-indigo-600, button.bg-indigo-600 {
+    background-color: var(--jb-page);
+    color: var(--jb-slate-900);
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--jb-slate-300);
+}
+a.bg-indigo-600:hover, button.bg-indigo-600:hover { background-color: var(--jb-slate-100); color: var(--brand-700); }
+a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indigo-600[aria-pressed="true"] {
+    background-color: var(--brand-50);
+    color: var(--brand-800);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--brand-300);
+}
+/* Headings: page titles 1.125rem, a post's title 1.25rem, section titles 1rem (box titles use .box-title). Headings
+   inside a post (no class) are not touched. */
+h1.text-2xl, h1.text-xl, h1.text-lg { font-size: 1.125rem; line-height: 1.5; letter-spacing: -0.01em; }
+#article-title { font-size: 1.25rem; line-height: 1.4; }
+h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-weight: 700; }
+/* Wide screens only: a 15px base (Tailwind sizes are rem, so text and spacing shrink together) and lower buttons,
+   fields and list rows (about 36px). Phones keep 16px and the taller controls: smaller text is hard to read there,
+   fields under 16px make iOS zoom, and tall controls are easier to tap. */
+@media (min-width: 1024px) {
+    html { font-size: 15px; }
+    #site-header + div { padding-top: 1.5rem; }
+    #content a.rounded-lg.py-2\.5, #content button.rounded-lg.py-2\.5,
+    #content input.rounded-lg.py-2\.5, #content select.rounded-lg.py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    main input.rounded-lg.py-3, main button.rounded-lg.py-3, main a.rounded-lg.py-3 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .article-row > a.grid { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    #content section[aria-labelledby="board-title"] > .md\:grid > span:nth-child(2) { text-align: left; }
+}
 
 /* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
    post) does not widen the page and shift the centered frame sideways. */
@@ -138,14 +100,28 @@ html {
 
 /* SNS sign-in buttons (templates/fragments/social.html): one .social-<id> per provider with its brand colors. */
 @layer components {
+    /* The title of every box (card) on the site's pages: page titles, section and widget titles. Small, normal weight and
+       faint so the content below (post titles, lists) stands out; one place to change them all (user request). A
+       post's own title, a message's subject and other content titles do not use it. */
+    .box-title {
+        @apply text-sm font-normal text-slate-400;
+    }
+    /* The level in the sidebar's profile card is plain text, without the grey tag it has beside names elsewhere. */
+    #profile-card .level-mark > span {
+        @apply bg-transparent px-0 text-xs;
+    }
     /* A nickname (fragments/member, .member-nick) is cut with "…" on its own, except inside a row cell that already
        cuts its whole line (.truncate, e.g. the board list's author cell): there it stays inline so the cell's "…" applies. */
     .truncate .member-nick {
         @apply inline max-w-none;
     }
-    /* site-ui/toast.js: a short note at the bottom of the screen that fades away. */
+    /* site-ui/toast.js: a short note that fades away, at the bottom of the screen or at the pressed element. */
     .site-toast {
         @apply fixed bottom-6 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
+    }
+    /* Shown at the element that was pressed (toast.js sets top and left). */
+    .site-toast[data-anchored] {
+        @apply bottom-auto translate-x-0;
     }
     .site-toast[data-leaving] {
         @apply opacity-0;

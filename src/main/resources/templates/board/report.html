@@ -11,7 +11,7 @@
 <main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <a th:href="${placeUrl}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${placeName}">게시판</a>
-        <h1 class="mt-1 text-2xl font-bold text-slate-900" th:text="|${target.type().label()} 신고|">게시글 신고</h1>
+        <h1 class="box-title mt-1" th:text="|${target.type().label()} 신고|">게시글 신고</h1>
         <p class="report-target mt-3 break-words rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700" th:text="${target.summary()}">신고할 글</p>
 
         <p th:if="${target.reported()}" id="report-done" role="status"

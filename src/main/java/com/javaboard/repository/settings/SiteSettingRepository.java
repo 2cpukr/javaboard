@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Set;
 
 public interface SiteSettingRepository extends JpaRepository<SiteSetting, String> {
 
@@ -18,4 +19,8 @@ public interface SiteSettingRepository extends JpaRepository<SiteSetting, String
     List<SiteSetting> findAllByOrderBySortOrderAscSettingKeyAsc();
 
     boolean existsByGroupIdIsNotNull();
+
+    /** Every setting key (one query at startup instead of one per setting, {@code SiteSettingInitializer}). */
+    @Query("SELECT s.settingKey FROM SiteSetting s")
+    Set<String> findAllKeys();
 }

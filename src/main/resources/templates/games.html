@@ -8,7 +8,7 @@
 <!--/* The games page (MiniGamesController): every mini game the administrator turned on, with a link to its page. */-->
 <main id="content" class="space-y-4">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="games-title">
-        <h1 id="games-title" class="border-b border-slate-200 px-4 py-3 text-lg font-bold text-slate-900 sm:px-5">미니 게임</h1>
+        <h1 id="games-title" class="box-title border-b border-slate-200 px-4 py-3 sm:px-5">미니 게임</h1>
         <ul class="divide-y divide-slate-100">
             <li th:each="game : ${games}" class="game-row">
                 <a th:href="@{${game.path()}}" class="block px-4 py-3 hover:bg-slate-50 sm:px-5">

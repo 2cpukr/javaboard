@@ -104,6 +104,20 @@ public class CustomFiles {
         return style;
     }
 
+    /** The text of {@code custom.css}, the folder's before the jar's, or empty when there is none. */
+    String styleText() {
+        try {
+            var file = siteAssets().resolve(STYLE);
+            if (Files.isRegularFile(file)) {
+                return Files.readString(file);
+            }
+            var inJar = packagedAsset(STYLE);
+            return inJar.exists() ? inJar.getContentAsString(java.nio.charset.StandardCharsets.UTF_8) : "";
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** Whether {@code custom/static/site-ui/custom.js} is there, in the folder or the jar (for the page head). */
     public boolean hasScript() {
         return script;

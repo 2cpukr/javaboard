@@ -11,7 +11,7 @@
 <main id="content">
     <form th:action="@{/messages/write}" th:object="${form}" method="post" novalidate
           class="space-y-5 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
-        <h1 class="text-base font-bold text-slate-900">쪽지 보내기</h1>
+        <h1 class="box-title">쪽지 보내기</h1>
         <p th:replace="~{fragments/form :: requiredNote}"></p>
         <div th:replace="~{fragments/form :: globalErrors}"></div>
         <div id="recipient-picker" class="space-y-1.5" th:attr="data-max=${maxRecipients},data-check-url=@{/messages/recipients/check}"

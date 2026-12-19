@@ -11,7 +11,7 @@
        administrator. It lasts 10 minutes in this browser. */-->
 <main id="content" class="mx-auto w-full max-w-md space-y-6 px-4 py-8 sm:px-6 sm:py-12">
     <div class="flex items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-slate-900"
+        <h1 class="box-title"
             th:text="${target.name() == 'WITHDRAW'} ? '회원 탈퇴' : '회원 정보 수정'">회원 정보 수정</h1>
         <a id="back-to-my-page" th:href="@{/my/profile}"
            class="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">마이페이지</a>
@@ -20,7 +20,7 @@
        class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">본인 확인 시간(10분)이 지나 저장하지 못했습니다. 다시 확인한 뒤 고쳐 주세요.</p>
 
     <section th:if="${profile.hasPassword}" id="reauth" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="text-lg font-semibold text-slate-900">본인 확인</h2>
+        <h2 class="box-title">본인 확인</h2>
         <p class="mt-2 text-sm text-slate-600">개인 정보를 보호하기 위해 비밀번호를 한 번 더 입력하세요.</p>
         <p th:if="${reauthMessage != null}" id="reauth-error" role="alert"
            class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" th:text="${reauthMessage}">비밀번호가 올바르지 않습니다.</p>
@@ -37,7 +37,7 @@
     </section>
 
     <section th:if="${reauth != null}" id="reauth" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="text-lg font-semibold text-slate-900">본인 확인</h2>
+        <h2 class="box-title">본인 확인</h2>
         <p class="mt-2 text-sm text-slate-600">비밀번호가 없는 계정입니다. 연동한 SNS로 다시 로그인하거나, 인증된 이메일로 받은 확인 코드를 입력하세요.</p>
         <p th:if="${param.reauthCodeSent != null}" id="reauth-code-sent" role="status"
            class="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">인증된 이메일로 확인 코드를 보냈습니다. 10분 안에 입력하세요.</p>

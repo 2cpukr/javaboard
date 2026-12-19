@@ -47,7 +47,8 @@
        Boards the visitor may not read are left out either way. Wide screens always show it; on phones it starts
        folded (no jump while the page loads) and the 메뉴 button opens it (site-ui/common.js shows the button and
        switches aria-expanded; without the script phones simply do not get the menu, as before). Nothing is shown when
-       there is nothing to list, also when the arranged menu has nothing this visitor may see (no fallback to the boards). */-->
+       there is nothing to list, also when the arranged menu has nothing this visitor may see (no fallback to the boards).
+       On a board's pages (model "board") that board's entry is marked (aria-current, highlighted). */-->
 <th:block th:fragment="menu" th:with="arranged=${@siteMenu.groups(siteBoards)}">
 <th:block th:if="${arranged != null ? !#lists.isEmpty(arranged) : !#lists.isEmpty(siteBoards)}">
 <button type="button" id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden
@@ -66,7 +67,9 @@
         <ul class="space-y-0.5" th:classappend="${group.name() != null} ? 'mt-1.5'">
             <li th:each="item : ${group.links()}">
                 <a th:href="@{${item.href()}}" th:text="${item.name()}" th:attr="data-board=${item.board()}"
-                   class="block rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-700">메뉴</a>
+                   th:with="here=${board != null and item.board() != null and item.board() == board.code}" th:aria-current="${here} ? 'page'"
+                   class="block rounded-md px-2 py-1.5 text-sm"
+                   th:classappend="${here} ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'">메뉴</a>
             </li>
         </ul>
     </div>
@@ -78,7 +81,9 @@
         <ul class="mt-1.5 space-y-0.5">
             <li th:each="item : ${group.boards}">
                 <a th:href="@{/boards/{code}(code=${item.code})}" th:text="${item.name}"
-                   class="block rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-700">게시판</a>
+                   th:with="here=${board != null and item.code == board.code}" th:aria-current="${here} ? 'page'"
+                   class="block rounded-md px-2 py-1.5 text-sm"
+                   th:classappend="${here} ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-700 hover:bg-slate-50 hover:text-indigo-700'">게시판</a>
             </li>
         </ul>
     </div>

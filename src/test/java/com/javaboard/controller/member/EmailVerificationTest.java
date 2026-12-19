@@ -1,6 +1,8 @@
 package com.javaboard.controller.member;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.repository.member.EmailVerificationRepository;
+import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.level.MemberLevels;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
@@ -11,9 +13,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -29,6 +33,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @WithRecordedMail
 class EmailVerificationTest extends BoardWebTest {
+
+    @Autowired
+    private EmailTokens emailTokens;
+
+    @Autowired
+    private EmailVerificationRepository emailVerifications;
+
 
     @BeforeAll
     void switchOn() {
@@ -76,9 +87,22 @@ class EmailVerificationTest extends BoardWebTest {
     }
 
     /** Lets the next mail of the account go out at once (one per minute otherwise). */
+    /**
+     * Makes the member's mails two minutes older, so the one-minute wait is over, but never older than the start of
+     * today (storage time zone): run just after midnight, a mail moved into yesterday would stop counting towards the
+     * daily limit. (In the first minute of the day the wait itself is still on; nothing here can move the clock.)
+     */
     private void waitOver(String username) {
-        jdbcTemplate.update("UPDATE email_verifications SET created_at = DATEADD('MINUTE', -2, created_at) "
-                + "WHERE user_id = (SELECT id FROM users WHERE username = ?)", username);
+        var userId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+        var earliest = emailTokens.startOfToday().plusSeconds(1);
+        for (var mail : emailVerifications.findAll()) {
+            if (!mail.getUser().getId().equals(userId)) {
+                continue;
+            }
+            var seconds = Math.clamp(Duration.between(earliest, mail.getCreatedAt()).getSeconds(), 0, 120);
+            jdbcTemplate.update("UPDATE email_verifications SET created_at = DATEADD('SECOND', ?, created_at) WHERE id = ?",
+                    -seconds, mail.getId());
+        }
     }
 
     private String changeEmail(HttpClient client, String nickname, String email) throws Exception {

@@ -21,7 +21,7 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
             <a th:href="${base}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
-            <h1 id="form-title" class="mt-1 text-xl font-bold text-slate-900" th:text="${mode.title()}">글쓰기</h1>
+            <h1 id="form-title" class="box-title mt-1" th:text="${mode.title()}">글쓰기</h1>
             <p th:if="${parentTitle}" class="mt-1 truncate text-sm text-slate-500">원글: <span th:text="${parentTitle}">원글 제목</span></p>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-6">

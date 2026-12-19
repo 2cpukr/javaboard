@@ -12,7 +12,7 @@
        (hidden until then). */-->
 <main id="content" class="space-y-4">
     <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-title">
-        <h1 id="snail-title" class="text-lg font-bold text-slate-900">달팽이 경주</h1>
+        <h1 id="snail-title" class="box-title">달팽이 경주</h1>
 
         <ol id="snail-track" class="mt-4 space-y-2" th:attr="data-order=${race != null ? race.orderText() : null}">
             <li th:each="number : ${snail.numbers()}" class="snail-lane flex items-center gap-2" th:attr="data-snail=${number}">
@@ -38,7 +38,7 @@
     </section>
 
     <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-bet-title">
-        <h2 id="snail-bet-title" class="text-base font-bold text-slate-900">포인트 걸기</h2>
+        <h2 id="snail-bet-title" class="box-title">포인트 걸기</h2>
 
         <div th:object="${form}" class="mt-3 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
 
@@ -75,7 +75,7 @@
     </section>
 
     <section class="snail-rules rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-rules-title">
-        <h2 id="snail-rules-title" class="text-base font-bold text-slate-900">게임 방법</h2>
+        <h2 id="snail-rules-title" class="box-title">게임 방법</h2>
         <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
             <li th:text="|달팽이 ${snail.snails()}마리 중 한 마리를 골라 ${snail.minBet()}~${snail.maxBet()}점을 걸어요.|">달팽이 5마리</li>
             <li th:text="|1등이면 건 포인트의 ${snail.firstTimes()}배를 받아요.|">1등이면 3배</li>

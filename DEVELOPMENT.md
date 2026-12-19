@@ -101,7 +101,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 .my-brand-bar { background: #0f766e; color: #fff; }
 ```
 
-화면 테마는 관리자 > 사이트 설정 > 사이트 기본의 "사이트 테마"(`site.theme`)에서 고릅니다. 배치는 그대로 두고 색·모서리와 카드·입력칸·페이지 번호 모양만 바뀝니다(관리자 화면은 그대로).
+화면 테마는 관리자 > 사이트 설정 > 사이트 기본의 "사이트 테마"(`site.theme`)에서 고릅니다. 배치는 그대로 두고 색·모서리와 카드·입력칸·페이지 번호 모양만 바뀝니다. 관리자 화면도 같은 테마의 색과 모서리를 따릅니다(배치·부품 모양은 그대로, 왼쪽 메뉴는 밝은 바탕에 고른 메뉴만 옅은 대표 색, 로그인 화면의 어두운 바탕은 어느 테마에서나 어둡게: `--jb-ink`). 사이트 테마의 색은 `custom.css`에서 선택자가 `[data-theme="아이디"]`나 `:root` 하나뿐인 규칙의 변수(`--이름: 값`)만 골라 관리자 화면에 전합니다(`AdminThemeVariables`, `/site-ui/admin-theme.css`). `custom.css`의 다른 규칙은 관리자 화면에 닿지 않습니다. 회원 순위·출석체크·미니 게임·마이페이지 같은 부가 화면도 같은 색 클래스를 써서 함께 바뀝니다(버튼·고른 탭은 대표 색 `bg-indigo-600`, 진한 회색 채움은 쓰지 않음, `TemplateThemeColorTest`).
 
 | 테마 | 모양 |
 |---|---|
@@ -114,6 +114,8 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `merakiui` | Meraki UI 모양: 파랑, 그림자 있는 부드러운 카드, 옅은 파랑 테두리의 입력칸 |
 
 기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
+
+모든 테마가 함께 쓰는 모양(`src/main/tailwind/site.css`): 대표 색 버튼(`bg-indigo-600`인 버튼·링크: 글쓰기, 댓글 등록, 로그인 등)은 다른 버튼과 같은 모양(바탕색, 회색 테두리, 진한 글자)이고 고른 탭·눌린 버튼만 옅은 대표 색입니다. 화면 제목 1.125rem, 글 제목 1.25rem, 넓은 화면(1024px 이상)은 기준 글자 15px에 버튼·입력칸·목록 줄이 낮고, 휴대폰은 16px과 44px 높이 그대로입니다. 글꼴은 한글 시스템 글꼴 먼저(웹폰트 없음). 사이트가 다르게 하려면 `custom.css`에서 같은 선택자로 덮어씁니다.
 
 **내 사이트 테마 더하기**: 사이트 저장소의 `custom/application.yml`에 테마 이름을 더하고(`"아이디|이름"`, 여럿이면 쉼표), `custom.css`에 `[data-theme="아이디"]`로 그 테마의 색과 모양을 씁니다. 목록에 "(사이트 테마)"로 함께 나옵니다. `default-theme`은 새 사이트가 처음 쓰는 테마입니다(그 뒤로는 설정 값).
 

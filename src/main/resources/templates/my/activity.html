@@ -12,7 +12,7 @@
       th:with="base=|/my/${kind}|, heading=${kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="activity-title">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-            <h1 id="activity-title" class="text-xl font-bold text-slate-900">
+            <h1 id="activity-title" class="box-title">
                 <span th:text="${heading}">내 글</span>
                 <span class="activity-total text-base font-medium text-slate-500" th:text="|${activity.total()}건|">0건</span>
             </h1>
@@ -25,7 +25,7 @@
             <label for="scrap-q" class="sr-only">스크랩한 글 제목 검색</label>
             <input id="scrap-q" name="q" type="search" maxlength="50" th:value="${activity.filter().q()}" placeholder="제목 검색"
                    class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
-            <button type="submit" class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">검색</button>
+            <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">검색</button>
             <a th:if="${activity.filter().searching()}" th:href="@{/my/scraps(board=${activity.filter().board()})}"
                class="scrap-search-clear inline-flex shrink-0 items-center rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100">지우기</a>
         </form>

@@ -119,13 +119,13 @@ class BoardWriteTextTest extends BoardWebTest {
         var post = page(writer, "/boards/bwt_market/" + id);
         assertThat(post).contains("post-notice-top", "거래 전 판매자 정보를 확인하세요.",
                 "href=\"https://example.com/guide\"", "rel=\"noopener nofollow ugc\"").doesNotContain("post-notice-bottom");
-        assertThat(post.indexOf("post-notice-top")).isLessThan(post.indexOf("본문입니다", post.indexOf("<main")));
+        assertThat(post.indexOf("post-notice-top")).isLessThan(post.indexOf("본문입니다", post.indexOf("article-content")));
         assertThat(jdbcTemplate.queryForObject("SELECT content FROM articles WHERE id = ?", String.class, id)).isEqualTo("본문입니다");
 
         save(false, "BOTTOM");
         post = page(writer, "/boards/bwt_market/" + id);
         assertThat(post).contains("post-notice-bottom").doesNotContain("post-notice-top");
-        assertThat(post.indexOf("post-notice-bottom")).isGreaterThan(post.indexOf("본문입니다", post.indexOf("<main")));
+        assertThat(post.indexOf("post-notice-bottom")).isGreaterThan(post.indexOf("본문입니다", post.indexOf("article-content")));
 
         save(false, "NONE");
         assertThat(page(writer, "/boards/bwt_market/" + id)).doesNotContain("post-notice");

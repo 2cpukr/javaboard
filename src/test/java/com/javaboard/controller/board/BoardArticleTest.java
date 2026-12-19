@@ -339,10 +339,16 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(home).containsPattern("<button type=\"button\" id=\"board-menu-toggle\" aria-controls=\"board-menu\" "
                 + "aria-expanded=\"false\" hidden\\s").containsPattern("id=\"board-menu\"[^>]*class=\"[^\"]*\\bhidden\\b[^\"]*lg:block");
         assertThat(page(visitor, "/boards/art_free")).contains("class=\"board-tabs", "글 페이지");
+        // The board being read is marked in the menu; the home page marks none.
+        assertThat(page(visitor, "/boards/art_free")).containsPattern(
+                "href=\"/boards/art_free\"\\s+aria-current=\"page\"\\s+class=\"block rounded-md px-2 py-1.5 text-sm bg-indigo-50");
+        assertThat(home).doesNotContain("text-sm bg-indigo-50");
 
         var admin = browser();
         login(admin, "art-admin", PASSWORD);
         long byAdmin = write(admin, free, "관리자가 쓴 글", "관리자 본문");
+        assertThat(page(admin, "/boards/art_free/" + byAdmin)).as("the board's name sits above the post's card")
+                .containsPattern("board-name-link[^>]*>[^<]+</a>\\s*<article");
         assertThat(page(admin, "/boards/art_free/" + byAdmin)).as("administrators write and own their posts")
                 .contains("관리자 본문", "/boards/art_free/" + byAdmin + "/edit");
         assertThat(page(admin, "/boards/art_secret")).as("and manage every board").contains("글 비밀");
@@ -376,11 +382,14 @@ class BoardArticleTest extends BoardWebTest {
         long id = write(member("art-writer"), free, "홈에 보일 글", "홈");
         var home = page(browser(), "/");
         assertThat(home).contains("class=\"recent-list", "홈에 보일 글", "href=\"/boards/art_free/" + id + "\"",
-                "class=\"board-widget", "글 그룹");
+                "class=\"board-widget");
+        assertThat(home).as("no group heading on the page").doesNotContain(">글 그룹</h2>");
         // The new-post "N" comes right after the title, before the author's name.
         var recent = home.substring(home.indexOf("class=\"recent-list"));
         recent = recent.substring(recent.indexOf("홈에 보일 글"));
-        assertThat(recent).containsSubsequence("홈에 보일 글</span>", "class=\"fresh-mark", ">N</span>", ">글쓴이</span>");
+        // Then the board's name, faint.
+        assertThat(recent).containsSubsequence("홈에 보일 글</span>", "class=\"fresh-mark", ">N</span>",
+                "class=\"recent-board", ">글 자유</span>", ">글쓴이</span>");
     }
 
     @Test
