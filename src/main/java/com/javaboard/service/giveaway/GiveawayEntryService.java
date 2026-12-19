@@ -22,8 +22,8 @@ import java.time.Instant;
 /**
  * Applying to a post's giveaway and withdrawing while it takes applications. A signed-in member who may read the post
  * applies once, unless they wrote it, its author blocked them, or they miss one of its conditions
- * ({@link GiveawayEligibility}). The giveaway's row is locked, so a first-come giveaway is drawn by the application
- * that fills it and never takes one more.
+ * ({@link GiveawayEligibility}). The giveaway's row is locked, so a first-come giveaway or a ladder is drawn by the
+ * application that fills it and never takes one more.
  */
 @Service
 public class GiveawayEntryService {
@@ -69,9 +69,12 @@ public class GiveawayEntryService {
             throw new BusinessException(HttpStatus.CONFLICT, reason);
         });
         entries.saveAndFlush(new GiveawayEntry(giveaway.getId(), memberId));
-        if (giveaway.getMethod() == GiveawayMethod.FIRST_COME
+        if (giveaway.getMethod().drawnWhenFull()
                 && entries.countByGiveawayId(giveaway.getId()) >= giveaway.getWinners()) {
             draw.draw(giveaway, Instant.now());
+            if (giveaway.getMethod() == GiveawayMethod.LADDER) {
+                return "참가했습니다. 자리가 다 차서 사다리를 탔습니다!";
+            }
             return draw.won(giveaway.getId(), memberId) ? "신청했습니다. 당첨되었습니다!" : "신청했습니다.";
         }
         return "신청했습니다.";

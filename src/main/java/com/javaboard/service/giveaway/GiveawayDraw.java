@@ -4,6 +4,7 @@ import com.javaboard.domain.giveaway.Giveaway;
 import com.javaboard.domain.giveaway.GiveawayEntry;
 import com.javaboard.domain.giveaway.GiveawayMethod;
 import com.javaboard.domain.giveaway.GiveawayStatus;
+import com.javaboard.domain.giveaway.Ladder;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
@@ -36,7 +37,8 @@ import java.util.Collections;
  * minute); nobody may draw again. A winner must still hold what the giveaway costs, or the next applicant takes the
  * place. Then the points move (user decision 2026-12-19): each winner pays the cost, which is gone; each other
  * applicant pays the fee fixed on the giveaway (what they still hold at most), and the author earns what was paid.
- * Winners get a notification; the post shows their names.
+ * Winners get a notification; the post shows their names. A ladder (사다리 타기) instead gives every entrant one of its
+ * results by a ladder drawn here, without points, and tells every entrant.
  */
 @Service
 public class GiveawayDraw {
@@ -91,6 +93,10 @@ public class GiveawayDraw {
     @Transactional
     public void draw(Giveaway giveaway, Instant now) {
         var applied = entries.findByGiveawayIdOrderByIdAsc(giveaway.getId());
+        if (giveaway.getMethod() == GiveawayMethod.LADDER) {
+            drawLadder(giveaway, applied, now);
+            return;
+        }
         var order = new ArrayList<>(applied);
         if (giveaway.getMethod() == GiveawayMethod.RANDOM) {
             Collections.shuffle(order, random);
@@ -125,12 +131,36 @@ public class GiveawayDraw {
             ledger.apply(new PointChange(giveaway.getAuthorId(), PointEntryType.EARN, earned,
                     PointReason.GIVEAWAY_INCOME, refId, giveaway.getBoardId(), null, false, false));
         }
+        notifyAll(giveaway, winners);
+    }
+
+    /**
+     * A ladder: the entrants take random lanes, the ladder is drawn once with as many lanes as results, and each
+     * entrant gets the result their lane ends at. No points move; every entrant is told.
+     */
+    private void drawLadder(Giveaway giveaway, java.util.List<GiveawayEntry> applied, Instant now) {
+        int lanes = giveaway.ladderResultList().size();
+        var ladder = Ladder.draw(lanes, random);
+        var order = new ArrayList<Integer>(java.util.stream.IntStream.range(0, lanes).boxed().toList());
+        Collections.shuffle(order, random);
+        for (int i = 0; i < applied.size() && i < lanes; i++) {
+            int lane = order.get(i);
+            applied.get(i).ladder(lane, ladder.follow(lane));
+        }
+        giveaway.ladderDrawn(ladder);
+        giveaway.drawn(now);
+        notifyAll(giveaway, applied);
+    }
+
+    /** Tells the members (winners, or a ladder's entrants) that the post's giveaway was drawn. */
+    private void notifyAll(Giveaway giveaway, java.util.List<GiveawayEntry> told) {
         var title = entityManager.createQuery("select a.title from Article a where a.id = :id", String.class)
                 .setParameter("id", giveaway.getArticleId()).getResultStream().findFirst().orElse("");
         var code = boards.byId(giveaway.getBoardId()).map(board -> board.code()).orElse("");
         var link = "/boards/" + code + "/" + giveaway.getArticleId() + "#giveaway";
-        for (var winner : winners) {
-            notifications.notify(winner.getUserId(), NotificationType.GIVEAWAY, giveaway.getAuthorId(),
+        for (var entry : told) {
+            notifications.notify(entry.getUserId(), giveaway.getMethod() == GiveawayMethod.LADDER
+                            ? NotificationType.LADDER : NotificationType.GIVEAWAY, giveaway.getAuthorId(),
                     giveaway.getArticleId(), link, title);
         }
     }

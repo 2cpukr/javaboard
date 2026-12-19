@@ -70,6 +70,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private com.javaboard.service.giveaway.GiveawayDraw giveawayDraw;
+
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
@@ -83,12 +86,15 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             settings.save(consent);
         });
         var group = groupRepository.save(new BoardGroup("brf_group", "기능 그룹", 0, true));
-        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact"}) {
+        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("기능 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(false, false, false), false)));
         }
         jdbcTemplate.update("UPDATE boards SET use_poll = true WHERE code = 'brf_poll'");
+        jdbcTemplate.update("UPDATE boards SET use_giveaway = true WHERE code = 'brf_ladder'");
+        jdbcTemplate.update("UPDATE users SET created_at = ? WHERE username LIKE 'browser-feat-%'",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(3))));
         jdbcTemplate.update("UPDATE boards SET use_attachment = true, attachment_extensions = 'txt,png' WHERE code = 'brf_files'");
         jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE code = 'brf_secret'");
         jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' "
@@ -137,6 +143,38 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("main form[method=post] button[type=submit]").click();
         page.waitForURL("**/boards/" + board + "/*");
         return page.url().substring(page.url().indexOf("/boards/"));
+    }
+
+    @Test
+    void aWriterMakesALadderAndEveryoneSeesItDrawn() {
+        open("browser-feat-writer", false);
+        var post = write("brf_ladder", "커피 사다리", false);
+        page.locator(".giveaway-new-link").click();
+        page.locator("input[name=method][value=LADDER]").check();
+        page.locator("#ladderResults").fill("커피\n꽝\n꽝");
+        var ends = LocalDateTime.now().plusDays(1).withSecond(0).withNano(0);
+        page.locator("#endsAt").fill(ends.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        page.locator("#minJoinDays").fill("1");
+        screenshot("ladder-new");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**" + post + "**");
+        assertThat(page.locator(".giveaway-ladder-results")).containsText("커피 · 꽝 · 꽝");
+
+        open("browser-feat-reader", true);
+        page.navigate(post);
+        page.locator(".giveaway-apply").click();
+        page.waitForURL("**" + post + "**");
+        assertThat(page.locator(".giveaway-applied")).isVisible();
+        // The period ends with one of three lanes taken: the next draw runs the ladder with whoever joined.
+        jdbcTemplate.update("UPDATE giveaways SET ends_at = ? WHERE method = 'LADDER'",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(1)));
+        giveawayDraw.drawDue();
+        page.navigate(post);
+        assertThat(page.locator(".ladder-board svg")).isVisible();
+        assertThat(page.locator(".ladder-mine")).containsText("내 결과: ");
+        page.waitForTimeout(2000);
+        expectNoSidewaysScroll("ladder-mobile");
+        screenshot("ladder-mobile");
     }
 
     @Test

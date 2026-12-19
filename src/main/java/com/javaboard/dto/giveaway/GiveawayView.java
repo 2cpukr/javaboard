@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * A post's giveaway as its page shows it to one viewer. Nobody sees who applied, only how many; once drawn, the
- * winners' names.
+ * winners' names (a ladder: every entrant's name with the result they reached).
  *
  * @param state      {@code UPCOMING}, {@code OPEN}, {@code DRAWING} (ended, being drawn), {@code DRAWN} or
  *                   {@code CANCELED}
@@ -20,9 +20,29 @@ public record GiveawayView(String method, String methodLabel, int winners, Strin
                            @Schema(description = "내가 신청했는지") boolean applied,
                            @Schema(description = "내가 당첨됐는지") boolean won,
                            boolean canApply, boolean canWithdraw, boolean canCancel,
-                           @Schema(description = "당첨자(추첨 뒤)") List<Winner> winnerList) {
+                           @Schema(description = "당첨자(추첨 뒤)") List<Winner> winnerList,
+                           @Schema(description = "사다리 타기(방법이 LADDER일 때만, 아니면 null)") LadderPanel ladder) {
 
     public record Winner(String name, String key) {
+    }
+
+    /**
+     * A ladder: its results in lane order, and once drawn its rungs ("row:lane" joined by ";", lane = left of the
+     * rung, {@code rows} rows) and every entrant's lane and result. Entrants are named only after the draw.
+     */
+    public record LadderPanel(List<String> results, int rows, String rungs, List<Lane> lanes) {
+
+        public record Lane(int lane, int result, String name, String key, boolean mine) {
+        }
+
+        public boolean drawn() {
+            return rungs != null;
+        }
+
+        /** The viewer's lane, or {@code null}. */
+        public Lane myLane() {
+            return lanes.stream().filter(Lane::mine).findFirst().orElse(null);
+        }
     }
 
     public boolean open() {

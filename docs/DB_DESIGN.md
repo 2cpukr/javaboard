@@ -107,6 +107,7 @@
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
 - V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움
+- V79: 사다리 타기(나눔의 방법 LADDER). `giveaways.ladder_results` TEXT NULL(결과, 한 줄에 하나)·`ladder_rungs` TEXT NULL(그린 가로대 "줄:칸;…"), `ck_giveaways_method`에 LADDER, `giveaway_entries.ladder_lane`·`ladder_result` INT NULL, 알림 `ck_notifications_type`에 LADDER
 - V71: 팝업 여는 방식 TOP_BAR(사이트 맨 위 띠). `ck_popups_type` 제약을 지우고 `WINDOW`·`LAYER`·`TOP_BAR`로 다시 만듦(FEATURES "Popup notices")
 - V70: 검색 없는 목록용 인덱스 `idx_articles_plain_list (board_id, is_notice, thread_no, reply_path, id)`(깊은 쪽은 이 인덱스만 읽어 글 번호를 찾음, FEATURES 게시판 목록), 같은 앞부분인 `idx_articles_notice`는 지움
 - V69: 관리자 종류·OTP 면제. `admin_users.otp_exempt` BOOLEAN NOT NULL DEFAULT FALSE(관리자 OTP 필수여도 OTP 없이 로그인), `admin_users.appointed` BOOLEAN NOT NULL DEFAULT FALSE(회원에서 지정한 관리자, 해제하면 행을 끄고 회원으로 남음; FEATURES "로그인 화면"·"회원 관리")

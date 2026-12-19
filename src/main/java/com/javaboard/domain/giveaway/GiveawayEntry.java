@@ -31,6 +31,13 @@ public class GiveawayEntry {
     @Column(nullable = false)
     private Boolean winner = false;
 
+    /** On a drawn ladder (V79): the entrant's lane (0-based) and the result it ends at. */
+    @Column(name = "ladder_lane")
+    private Integer ladderLane;
+
+    @Column(name = "ladder_result")
+    private Integer ladderResult;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -51,9 +58,17 @@ public class GiveawayEntry {
         winner = true;
     }
 
+    /** Where the entrant starts on the drawn ladder and which result they reach. */
+    public void ladder(Integer lane, Integer result) {
+        ladderLane = lane;
+        ladderResult = result;
+    }
+
     public Long getId() { return id; }
     public Long getGiveawayId() { return giveawayId; }
     public Long getUserId() { return userId; }
     public boolean isWinner() { return Boolean.TRUE.equals(winner); }
     public Instant getCreatedAt() { return createdAt; }
+    public Integer getLadderLane() { return ladderLane; }
+    public Integer getLadderResult() { return ladderResult; }
 }

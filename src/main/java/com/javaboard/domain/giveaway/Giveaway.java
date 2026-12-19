@@ -66,6 +66,14 @@ public class Giveaway {
     @Column(name = "min_comments", updatable = false)
     private Integer minComments;
 
+    /** A ladder's results, one per line (V79); {@code null} for the other ways. */
+    @Column(name = "ladder_results", updatable = false)
+    private String ladderResults;
+
+    /** A drawn ladder's rungs ({@link Ladder#text()}). */
+    @Column(name = "ladder_rungs")
+    private String ladderRungs;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private GiveawayStatus status;
@@ -96,14 +104,16 @@ public class Giveaway {
         this.minPoints = rules.minPoints();
         this.minArticles = rules.minArticles();
         this.minComments = rules.minComments();
+        this.ladderResults = rules.ladderResults();
         this.status = GiveawayStatus.OPEN;
     }
 
     /** The same giveaway on a post moved to another board: same rules, status and draw. */
     public Giveaway movedTo(Long boardId, Long articleId) {
         var moved = new Giveaway(boardId, articleId, authorId, new GiveawayRules(method, winners, startsAt, endsAt,
-                costPoints, loserFee, minJoinDays, minPoints, minArticles, minComments));
+                costPoints, loserFee, minJoinDays, minPoints, minArticles, minComments, ladderResults));
         moved.status = status;
+        moved.ladderRungs = ladderRungs;
         moved.drawnAt = drawnAt;
         return moved;
     }
@@ -121,6 +131,21 @@ public class Giveaway {
     public void drawn(Instant now) {
         status = GiveawayStatus.DRAWN;
         drawnAt = now;
+    }
+
+    /** Keeps a ladder's drawn rungs. */
+    public void ladderDrawn(Ladder ladder) {
+        ladderRungs = ladder.text();
+    }
+
+    /** A ladder's results in lane order (empty for the other ways). */
+    public java.util.List<String> ladderResultList() {
+        return ladderResults == null ? java.util.List.of() : ladderResults.lines().toList();
+    }
+
+    /** A drawn ladder, or {@code null} before the draw and for the other ways. */
+    public Ladder ladder() {
+        return ladderRungs == null ? null : Ladder.parse(ladderResultList().size(), ladderRungs);
     }
 
     public void cancel() {

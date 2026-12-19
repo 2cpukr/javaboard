@@ -2,7 +2,9 @@ package com.javaboard.service.giveaway;
 
 import com.javaboard.domain.giveaway.Giveaway;
 import com.javaboard.domain.giveaway.GiveawayEntry;
+import com.javaboard.domain.giveaway.GiveawayMethod;
 import com.javaboard.domain.giveaway.GiveawayStatus;
+import com.javaboard.domain.giveaway.Ladder;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.giveaway.GiveawayView;
 import com.javaboard.repository.giveaway.GiveawayEntryRepository;
@@ -62,11 +64,32 @@ public class GiveawayQueryService {
         }
         return new GiveawayView(giveaway.getMethod().name(), giveaway.getMethod().label(), giveaway.getWinners(),
                 displayTime.formatMinutes(giveaway.getStartsAt()), displayTime.formatMinutes(giveaway.getEndsAt()),
-                state, label(state), giveaway.getCostPoints(), giveaway.getLoserFee(),
+                state, label(state, giveaway.getMethod() == GiveawayMethod.LADDER), giveaway.getCostPoints(), giveaway.getLoserFee(),
                 GiveawayEligibility.describe(giveaway), entries.countByGiveawayId(giveaway.getId()), mine.isPresent(),
                 mine.map(GiveawayEntry::isWinner).orElse(false),
                 taking && viewerId != null && !author && permissions.read() && mine.isEmpty(),
-                taking && mine.isPresent(), author && giveaway.getStatus() == GiveawayStatus.OPEN, winners);
+                taking && mine.isPresent(), author && giveaway.getStatus() == GiveawayStatus.OPEN, winners,
+                ladder(giveaway, viewerId));
+    }
+
+    /** A ladder's results, and once drawn its rungs and every entrant's lane and result by name. */
+    private GiveawayView.LadderPanel ladder(Giveaway giveaway, Long viewerId) {
+        if (giveaway.getMethod() != GiveawayMethod.LADDER) {
+            return null;
+        }
+        var drawn = giveaway.ladder();
+        if (drawn == null) {
+            return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, null, List.of());
+        }
+        var placed = entries.findByGiveawayIdOrderByIdAsc(giveaway.getId()).stream()
+                .filter(entry -> entry.getLadderLane() != null).toList();
+        var authors = names.authors(placed.stream().map(GiveawayEntry::getUserId).toList());
+        var lanes = placed.stream().map(entry -> {
+            var found = MemberDisplayNames.Author.of(authors, entry.getUserId());
+            return new GiveawayView.LadderPanel.Lane(entry.getLadderLane(), entry.getLadderResult(), found.name(),
+                    found.key(), entry.getUserId().equals(viewerId));
+        }).sorted(java.util.Comparator.comparingInt(GiveawayView.LadderPanel.Lane::lane)).toList();
+        return new GiveawayView.LadderPanel(giveaway.ladderResultList(), Ladder.ROWS, drawn.text(), lanes);
     }
 
     private static String state(Giveaway giveaway, Instant now) {
@@ -78,12 +101,12 @@ public class GiveawayQueryService {
         };
     }
 
-    private static String label(String state) {
+    private static String label(String state, boolean ladder) {
         return switch (state) {
             case "UPCOMING" -> "시작 전";
-            case "OPEN" -> "신청 중";
-            case "DRAWING" -> "추첨 중";
-            case "DRAWN" -> "당첨자 발표";
+            case "OPEN" -> ladder ? "참가 중" : "신청 중";
+            case "DRAWING" -> ladder ? "사다리 타는 중" : "추첨 중";
+            case "DRAWN" -> ladder ? "결과 발표" : "당첨자 발표";
             default -> "취소됨";
         };
     }
