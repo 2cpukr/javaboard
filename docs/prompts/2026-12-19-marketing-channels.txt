@@ -1,0 +1,28 @@
+개인정보 스레드 작업
+
+마케팅 수신 동의를 했을때, my에서 이메일, sms, push의 마케팅 정보의 수신방법을 선택할 수 있게 해줘
+마케팅 수신정보에 쪽지도 추가해줘. 방법론으로
+push는 알림으로 바꿔주고
+이메일, sms, 알림, 쪽지 - 4개
+아, sms를 골랐다고 전화번호를 받을 필요는 없어
+전화 번호 없는 회원에게는 sms 안보내면 되고, 지금은 자바보드에 전화번호 받는 기능이 없쟎아
+
+사용자 결정
+- 받을 방법은 이메일·SMS·알림·쪽지 네 가지.
+- SMS를 골라도 전화번호는 받지 않음. 번호가 없는 회원에게는 SMS를 보내지 않으면 됨.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- MarketingChannel(email·sms·notification·message, 이름 이메일·SMS·알림·쪽지). 저장은 새 마이그레이션 없이 user_consents 행 marketing.<id>(MarketingChannels).
+- 마이페이지 회원 정보 수정 "선택 동의": 마케팅 동의 아래 "받을 방법" 체크(스크립트 없음). 동의하면서 하나도 안 고르면 "마케팅 정보를 받을 방법을 하나 이상 고르세요."(OptionalConsentForm @AssertTrue).
+- 마케팅 철회 = 네 방법 모두 철회. 방법 없이 동의(가입 화면, 앱이 channels를 뺌) = 네 방법 모두. 감사 기록에 바뀐 방법도 남김(marketing.email=agreed 등).
+- 앱 API: GET /api/v1/me/profile의 선택 동의에 channels[{id,label,chosen}](더하기만), PUT /api/v1/me/consents에 channels(빼면 그대로, 동의하면서 빈 목록은 400).
+- 발송용 공개 서비스 MarketingRecipients: activeMemberIds(방법, afterId, size ≤ 1000)로 ACTIVE 회원 id를 키셋 페이지로, receives(userId, 방법). 관리자 화면 수정 모음 스레드의 "마케팅 이벤트 발송"이 이것으로 받는 사람을 고름. 연락처(이메일·푸시 토큰·전화번호) 확인은 발송 쪽.
+- 문서: FEATURES(약관·동의, 앱 내 정보), COMMON_CODE, DB_DESIGN V4 줄, README 마이페이지, manual/site.md, docs/policies/marketing.md 견본(보내는 방법·이용 항목).
+
+테스트
+- PolicyConsentWebTest(가입 때 네 방법, 방법 고르기·오류·변경·철회, MarketingRecipients), AppMyPageTest(빈 channels 400), MemberSelfServiceWebTest, SocialLoginWebTest, MemberManagementTest, MemberDataCleanerCoverageTest, TemplateContentSecurityPolicyTest, ListColumnsTest, PageQueriesTest 통과.
+
+남은 일
+- 실제 마케팅 발송(관리자 화면 수정 모음 스레드), 앱 화면의 방법 고르기, 가입 화면에서도 고를지, 매뉴얼 사진.

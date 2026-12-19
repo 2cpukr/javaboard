@@ -338,3 +338,4 @@
 - [x] 회원 차단: 차단한 회원의 글·댓글 내용과 이름(목록·홈 최신글·검색)을 가림, 이름 메뉴 "차단하기", 앱도 같은 규칙 (2026-12-19-member-block.txt)
 - [x] 관리자 화면 로고를 사이트 저장소에서 바꾸기(admin/site-brand, 2cpu 로고) (2026-12-19-admin-site-brand.txt)
 - [x] 게시판 깊은 쪽 목록을 인덱스로 빠르게(V70), 비로그인 목록·글 화면 5초 캐시 (2026-12-19-board-list-performance.txt)
+- [x] 마케팅 수신 동의 때 받을 방법(이메일·SMS·알림·쪽지) 고르기, 발송용 수신자 조회 MarketingRecipients (2026-12-19-marketing-channels.txt)

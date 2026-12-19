@@ -85,10 +85,13 @@ public class AppProfileController {
     }
 
     @PutMapping(value = "/consents", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "선택 동의 바꾸기", description = "{\"agreed\": [동의할 문서 키]}; 빠진 선택 동의는 철회")
+    @Operation(summary = "선택 동의 바꾸기", description = "{\"agreed\": [동의할 문서 키], \"channels\": [마케팅 수신 방법 "
+            + "email·sms·notification·message]}; 빠진 선택 동의는 철회. channels를 빼면 수신 방법은 그대로(마케팅에 새로 "
+            + "동의하면 모두), 마케팅에 동의하면서 보내면 하나 이상")
     public AppProfileView consents(@RequestBody OptionalConsentForm form,
                                    @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        consents.updateOptional(principal.getUserId(), forms.checked(form).getAgreed());
+        var checked = forms.checked(form);
+        consents.updateOptional(principal.getUserId(), checked.getAgreed(), checked.getChannels());
         return view(principal.getUserId());
     }
 
