@@ -381,3 +381,4 @@
 - [x] 짧은 알림(복사·저장 등)을 토스트로(site-ui/toast.js, data-toast), 로그인 상자 닉네임 뒤 "님" 없앰 (2026-12-19-toast.txt)
 - [x] 30자 닉네임: 모든 닉네임 자리에서 …로 줄이고 툴팁(웹·2cpu·앱), 닉네임 제한 2~30자 확인 (2026-12-19-long-nickname.txt)
 - [x] 닉네임 글자 수 한도를 관리자 설정으로(member.nickname_max_length, 기본 30, 2~80, 앱 maxNicknameLength) (2026-12-19-nickname-length-setting.txt)
+- [x] 관리자 사이트 설정 화면에 그룹 탭(누르면 그 그룹만, 주소 #tab-에 유지) (2026-12-19-settings-group-tabs.txt)

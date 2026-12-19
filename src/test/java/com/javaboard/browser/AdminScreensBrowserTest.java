@@ -824,7 +824,23 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     void settingsAreAddedMovedAndDeletedInGroupsAndSystemSettingsOnlyChangeTheirValue() {
         try {
             page.navigate("/admin/settings");
-            assertThat(page.locator("section.setting-group[data-group-name='쪽지'] tr.setting-row[data-key='message.page_size'] .delete-setting"))
+            // Group tabs: the first group (사이트 기본, with the site icon) shows alone until another tab is chosen.
+            var tabs = page.locator("#setting-tabs .setting-tab");
+            assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
+            assertThat(page.locator("section.setting-group:visible")).hasCount(1);
+            // 미분류 gets a tab only when it holds settings.
+            assertThat(tabs.filter(new Locator.FilterOptions().setHasText("미분류"))).hasCount(0);
+            assertThat(page.locator("#site-icon")).isVisible();
+            var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지·알림"));
+            messageTab.click();
+            assertThat(messageTab).hasAttribute("aria-pressed", "true");
+            assertThat(page.locator("#site-icon")).isHidden();
+            assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "쪽지·알림");
+            screenshot("admin-settings-tabs");
+            page.reload();
+            assertThat(messageTab).hasAttribute("aria-pressed", "true");
+            assertThat(page.locator("section.setting-group[data-group-name='쪽지·알림'] tr.setting-row[data-key='message.page_size']")).isVisible();
+            assertThat(page.locator("section.setting-group[data-group-name='쪽지·알림'] tr.setting-row[data-key='message.page_size'] .delete-setting"))
                     .hasCount(0);
 
             page.locator("#new-group").click();
@@ -841,7 +857,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             page.locator("#boolean-value input[value=true]").check();
             page.locator("#setting-submit").click();
             expectNotice("설정 'browser.flag'을(를) 저장했습니다.");
+            // The page comes back on the new setting's group.
             var row = page.locator("section[data-group-name='브라우저 그룹'] tr.setting-row[data-key='browser.flag']");
+            assertThat(row).isVisible();
             assertThat(row).containsText("true");
             assertThat(settingRepository.findById("browser.flag")).hasValueSatisfying(setting -> {
                 assertThat(setting.getSettingValue()).isEqualTo("true");
@@ -849,6 +867,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             });
 
             // A system setting shows its value only: no type or description to change.
+            messageTab.click();
             page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting").click();
             assertThat(page.locator("#setting-dialog")).isVisible();
             assertThat(page.locator("#valueType")).isHidden();
@@ -856,6 +875,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#settingKey")).hasAttribute("readonly", "");
             page.keyboard().press("Escape");
 
+            tabs.filter(new Locator.FilterOptions().setHasText("브라우저 그룹")).click();
             row.locator(".delete-setting").click();
             expectNotice("설정 'browser.flag'을(를) 삭제했습니다.");
             assertThat(settingRepository.existsById("browser.flag")).isFalse();
