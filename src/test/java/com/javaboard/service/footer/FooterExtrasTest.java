@@ -32,6 +32,24 @@ class FooterExtrasTest {
     }
 
     @Test
+    void boldNamesAndEmptyLinesBetweenRows() {
+        var saved = extras.siteSettings().getFirst().normalizer()
+                .apply("\n이용약관 | /policies/terms\n**개인정보처리방침** | /policies/privacy\n\n\n 법적고지 | /boards/notice/2 \n\n");
+        assertThat(saved).contains("이용약관 | /policies/terms\n**개인정보처리방침** | /policies/privacy\n\n법적고지 | /boards/notice/2");
+        set(FooterExtras.LINKS, saved.orElseThrow());
+        assertThat(extras.footerLinks()).extracting(FooterLink::title, FooterLink::emphasized, FooterLink::newRow).containsExactly(
+                tuple("이용약관", false, false), tuple("개인정보처리방침", true, false), tuple("법적고지", false, true));
+    }
+
+    @Test
+    void aNewSiteStartsWithThePolicyLinks() {
+        assertThat(extras.siteSettings().getFirst().defaultValue()).isEqualTo(FooterExtras.DEFAULT_LINKS);
+        set(FooterExtras.LINKS, FooterExtras.DEFAULT_LINKS);
+        assertThat(extras.footerLinks()).extracting(FooterLink::href, FooterLink::emphasized).containsExactly(
+                tuple("/policies/terms", false), tuple("/policies/privacy", true), tuple("/policies/email_refusal", false));
+    }
+
+    @Test
     void theTopLineHasLinksAndText() {
         set(FooterExtras.TOP, "처음 오시는 분을 위한 안내 | /boards/notice/1\n제휴 문의(이메일: help@example.com)\n공지사항 | /boards/notice");
         assertThat(extras.top()).containsExactly(new FooterExtras.Item("처음 오시는 분을 위한 안내", "/boards/notice/1"),

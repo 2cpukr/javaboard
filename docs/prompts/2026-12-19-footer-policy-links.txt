@@ -1,0 +1,17 @@
+관리자의 약관 메뉴에 이메일주소무단수집거부 항목을 추가 해줘
+footer에서 약관 있는 부분을 수정할 수 없어. 그것을 없애고 footer에서 줄바꿈 해서 넣을 수 있게 해줘. 기존의 footer 환경 설정에서.
+(2cpu-custom) 2CPU 관리 라는 메뉴 이름이 좀 이상해. CUSTOM 관리 하고 메뉴이름을 바꿔줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 약관·방침에 "이메일무단수집거부"(email_refusal, 공개 문서, /policies/email_refusal) 추가. PolicyDocument에 처음 본문 initialText를 두고, 이 문서만 흔히 쓰는 거부 문구(정보통신망법)로 시작(다른 문서는 지금처럼 빈칸).
+- 바닥글 약관 링크를 코드에서 빼고(PolicyDocument의 inFooter·emphasized, PolicyDocuments의 FooterLinkSource 삭제) 사이트 설정 footer.links의 줄로 옮김. 처음 값 FooterExtras.DEFAULT_LINKS: 이용약관, **개인정보처리방침**(굵게), 이메일무단수집거부.
+- footer.links: "**이름** | 링크"는 굵게(FooterLink.emphasized), 빈 줄은 다음 줄로(FooterLink.newRow, 템플릿에 w-full 빈 li; 여러 빈 줄은 하나로, 처음·끝 빈 줄은 지움). 포인트 정책 링크는 관리자 링크 뒤(order 1000).
+- 예전 사이트: V66__Footer_policy_links(Java 마이그레이션, DB 문자열 함수 없이)가 footer.links 앞에 약관 줄을 넣어 바닥글이 그대로 보이게 함. 이미 "무단수집" 링크가 있으면 이메일무단수집거부 줄은 넣지 않음.
+- 2cpu-custom: 바닥글 템플릿에 줄 나눔 반영, 관리자 메뉴 이름 "2cpu 관리" → "CUSTOM 관리"(메뉴 키·주소 twocpu-home 그대로), README·MANUAL.
+- 문서: FEATURES(약관 문서, 바닥글), COMMON_CODE, manual/site.md·start.md, docs/policies/README.md, README.
+
+테스트
+- FooterExtrasTest(굵게·줄 나눔·처음 값), V66FooterPolicyLinksTest, PolicyDocumentWebTest, PolicyConsentWebTest, SiteSettingAdminControllerTest, FlywayMigrationTest, PointPolicyPageTest, TemplateContentSecurityPolicyTest, PageQueriesTest 통과. 2cpu-custom ./gradlew build(합친 컴파일) 통과.
+- 관리자 매뉴얼 사진(policies.png)은 다시 찍지 않음(문서 한 칸이 늘어난 것뿐).
