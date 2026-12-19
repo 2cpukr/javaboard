@@ -90,7 +90,9 @@
                             <a th:if="${report.link()}" th:href="${report.link()}" target="_blank" rel="noopener"
                                class="report-summary mt-1 block break-words font-medium text-indigo-700 hover:underline" th:text="${report.summary()}">신고된 글</a>
                             <span th:unless="${report.link()}" class="report-summary mt-1 block break-words text-slate-500" th:text="${report.summary()}">신고된 글</span>
-                            <span class="mt-0.5 block text-xs text-slate-500">글쓴이 <span class="report-author" th:text="${report.author()}">회원</span></span>
+                            <span class="mt-0.5 block text-xs text-slate-500">글쓴이 <a th:if="${report.authorId()}" class="report-author font-medium text-indigo-700 hover:underline"
+                                    th:href="@{/admin/reports/authors/{id}(id=${report.authorId()})}" title="이 회원의 글·댓글 모아 보기"
+                                    th:text="${report.author()}">회원</a><span th:unless="${report.authorId()}" class="report-author" th:text="${report.author()}">회원</span></span>
                         </td>
                         <td class="max-w-xs px-4 py-3">
                             <span class="report-reason font-medium text-slate-800" th:text="${report.reason()}">스팸·광고</span>

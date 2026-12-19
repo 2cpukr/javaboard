@@ -147,6 +147,9 @@ class AdminManualScreenshots extends BrowserTestSupport {
             get(writer, "/boards/" + post[1] + "?field=ALL&q=" + java.net.URLEncoder.encode("모임", java.nio.charset.StandardCharsets.UTF_8));
         }
 
+        // A member made an administrator who signs in without OTP (관리자 관리: 지정, OTP 제외).
+        api("POST", "/api/admin/users/appoint", """
+                {"username":"seojun","otpExempt":true}""");
         api("POST", "/api/admin/points/grants", """
                 {"username":"hong01","points":500,"reason":"이벤트 당첨"}""");
         api("POST", "/api/admin/ip-blocks", """

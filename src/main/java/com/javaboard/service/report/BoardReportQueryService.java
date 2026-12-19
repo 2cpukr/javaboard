@@ -98,7 +98,7 @@ public class BoardReportQueryService {
             return new BoardReportView(report.getId(), displayTime.format(report.getCreatedAt()),
                     board == null ? DELETED_BOARD : board.name(), report.getTargetType().label(),
                     live && board != null ? link(board.code(), report) : null, report.getTargetSummary(),
-                    MemberDisplayNames.nameOf(people, report.getTargetAuthorId()),
+                    MemberDisplayNames.nameOf(people, report.getTargetAuthorId()), report.getTargetAuthorId(),
                     MemberDisplayNames.nameOf(people, report.getReporterId()),
                     report.getReason() == null ? ReportReasons.OTHER : report.getReason(), report.getDetail(),
                     counts.getOrDefault(report.getTargetType() + ":" + report.getTargetId(), 1L),
