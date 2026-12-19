@@ -3,6 +3,7 @@ package com.javaboard.repository.board;
 import com.javaboard.domain.board.BoardReport;
 import com.javaboard.domain.board.ReportStatus;
 import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.dto.report.MyReportRow;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -43,4 +44,11 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
     @Query("select r.targetType, r.targetId, count(r) from BoardReport r where r.targetId in :ids "
             + "group by r.targetType, r.targetId")
     List<Object[]> countByTargets(@Param("ids") Collection<Long> ids);
+
+    /** The reports this member made, newest first, with their board's code (only the columns the list shows). */
+    @Query(value = "select new com.javaboard.dto.report.MyReportRow(r.targetType, r.targetSummary, r.reason, r.status, "
+            + "r.createdAt, b.code, r.articleId, r.targetId) from BoardReport r, Board b "
+            + "where b.id = r.boardId and r.reporterId = :userId order by r.id desc",
+            countQuery = "select count(r) from BoardReport r where r.reporterId = :userId")
+    Page<MyReportRow> findByReporter(@Param("userId") Long userId, Pageable pageable);
 }

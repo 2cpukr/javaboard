@@ -10,8 +10,9 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * A member's own profile text (마이페이지 > 프로필): plain text, shown under their posts and in the "프로필 보기" popup
- * while {@code public} and not empty. Kept out of {@link UserProfile} so reading a member never reads this text.
+ * A member's own profile text and signature (마이페이지 > 프로필, 서명): plain text. The profile is shown only in the
+ * "프로필 보기" popup of their name while {@code public} and not empty; the signature under each of their posts while
+ * not empty (V73). Kept out of {@link UserProfile} so reading a member never reads these texts.
  */
 @Entity
 @Table(name = "member_bios")
@@ -26,6 +27,9 @@ public class MemberBio {
 
     @Column(name = "is_public", nullable = false)
     private boolean open;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String signature = "";
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -57,6 +61,15 @@ public class MemberBio {
         return open && !content.isBlank();
     }
 
+    /** Not empty: shown under the member's posts. */
+    public boolean signatureShown() {
+        return !signature.isBlank();
+    }
+
+    public void changeSignature(String signature) {
+        this.signature = signature == null ? "" : signature;
+    }
+
     public void change(String content, boolean open) {
         this.content = content == null ? "" : content;
         this.open = open;
@@ -65,4 +78,5 @@ public class MemberBio {
     public Long getUserId() { return userId; }
     public String getContent() { return content; }
     public boolean isOpen() { return open; }
+    public String getSignature() { return signature; }
 }

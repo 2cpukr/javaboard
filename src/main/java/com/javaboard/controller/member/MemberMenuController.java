@@ -46,10 +46,10 @@ public class MemberMenuController {
                 .queryParam("to", nickname(publicId)).build().encode().toUriString();
     }
 
-    /** Blocking the member: the block form in the message window, filled in (it asks to sign in first). */
+    /** Blocking the member: the block form of 차단 관리 on the member page, filled in (it asks to sign in first). */
     @GetMapping("/block")
     public String block(@PathVariable String publicId) {
-        return "redirect:" + UriComponentsBuilder.fromPath("/messages/blocks")
+        return "redirect:" + UriComponentsBuilder.fromPath("/my/blocks")
                 .queryParam("nickname", nickname(publicId)).build().encode().toUriString();
     }
 

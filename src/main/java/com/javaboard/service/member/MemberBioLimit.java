@@ -19,11 +19,11 @@ public class MemberBioLimit extends TextLengthLimit {
 
     public MemberBioLimit(SiteSettingRepository settings,
                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        super(settings, settingsCacheTtl, KEY, DEFAULT, 10, 5_000, "회원", "프로필 최대 글자 수");
+        super(settings, settingsCacheTtl, KEY, DEFAULT, 10, 5_000, "회원", "자기소개 최대 글자 수");
     }
 
     @Override
     public String tooLong(int length) {
-        return "프로필은 " + formatted(maxLength()) + "자 이하로 입력하세요. 지금 " + formatted(length) + "자입니다.";
+        return "자기소개는 " + formatted(maxLength()) + "자 이하로 입력하세요. 지금 " + formatted(length) + "자입니다.";
     }
 }

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.List;
 
-/** The author of one post as its page shows them: name (or a guest's name), level, icon and profile text. */
+/** The author of one post as its page shows them: name (or a guest's name), level, icon and signature. */
 @Component
 class PostAuthors {
 
@@ -29,8 +29,8 @@ class PostAuthors {
         return ArticleQueryService.author(skinFields, board, article, names.authors(Collections.singleton(article.getAuthorId())));
     }
 
-    /** The author's profile text shown under the post, {@code null} when none. */
-    List<LinkedText.Part> bio(MemberDisplayNames.Author author, Article article) {
-        return bios.under(author, article.getAuthorId());
+    /** The author's signature shown under the post, {@code null} when none. */
+    List<LinkedText.Part> signature(MemberDisplayNames.Author author, Article article) {
+        return bios.signatureUnder(author, article.getAuthorId());
     }
 }

@@ -5,6 +5,7 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.member.OptionalConsentForm;
 import com.javaboard.dto.member.BioForm;
 import com.javaboard.dto.member.ProfileForm;
+import com.javaboard.dto.member.SignatureForm;
 import com.javaboard.dto.member.UsernameForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -136,6 +137,22 @@ public class MyPageController {
         return "redirect:" + EDIT + "?bioSaved#bio";
     }
 
+    /** Saves the signature shown under the member's posts (empty text is allowed and shows nothing). */
+    @ReauthRequired
+    @PostMapping("/signature")
+    public String updateSignature(@AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                  @Valid @ModelAttribute("signatureForm") SignatureForm form, BindingResult result,
+                                  Model model, HttpServletRequest request) {
+        if (!bios.signaturesEnabled()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (result.hasErrors()) {
+            return show(principal, model, request);
+        }
+        bios.saveSignature(principal.getUserId(), form);
+        return "redirect:" + EDIT + "?signatureSaved#signature";
+    }
+
     /**
      * Keeps the checked optional agreements and withdraws the unchecked ones, with the ways to receive marketing
      * information checked (no password: see the page; the page always sends the ways, none checked = none).
@@ -171,6 +188,9 @@ public class MyPageController {
         }
         if (!model.containsAttribute("bioForm") && bios.enabled()) {
             model.addAttribute("bioForm", bios.form(principal.getUserId()));
+        }
+        if (!model.containsAttribute("signatureForm") && bios.signaturesEnabled()) {
+            model.addAttribute("signatureForm", bios.signatureForm(principal.getUserId()));
         }
         model.addAttribute("socialLinks", socialAccounts.links(principal.getUserId()));
         model.addAttribute("consents", consents.optional(principal.getUserId()));

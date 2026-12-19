@@ -34,6 +34,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
@@ -305,19 +307,24 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
-     * 프로필: a member writes a public profile on the member page (the count follows the typing); it shows under their
-     * post, and "프로필 보기" in their name's menu opens it in a dialog with the address as a link.
+     * 자기소개·서명: a member writes a public profile and a signature on the member page (the count follows the typing);
+     * the signature shows under their post, the profile only when "프로필 보기" in their name's menu opens it in a dialog
+     * with the address as a link.
      */
     @Test
     void aPublicProfileShowsUnderThePostAndInThePopup() {
         // Profiles are off until an administrator switches them on.
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberBioSwitch.KEY);
-        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+        for (var key : List.of(MemberBioSwitch.KEY, MemberBioSwitch.SIGNATURE_KEY)) {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", key);
+            bioSwitch.onSaved(new SiteSettingChangedEvent(key));
+        }
         try {
             profileJourney();
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", MemberBioSwitch.KEY);
-            bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+            for (var key : List.of(MemberBioSwitch.KEY, MemberBioSwitch.SIGNATURE_KEY)) {
+                jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", key);
+                bioSwitch.onSaved(new SiteSettingChangedEvent(key));
+            }
         }
     }
 
@@ -338,6 +345,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator("#save-bio").click();
         page.waitForURL("**/my/profile/edit?bioSaved#bio");
         assertThat(page.locator("#bio-content")).hasValue("브라우저 소개입니다. https://example.com/bio");
+        page.locator("#signature-text").fill("브라우저 서명 https://example.com/sig");
+        page.locator("#save-signature").click();
+        page.waitForURL("**/my/profile/edit?signatureSaved#signature");
         page.navigate("/boards/brw_keep/write");
         page.locator("#title").fill("프로필 있는 글");
         page.locator("#article-body").fill("본문");
@@ -347,8 +357,9 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
 
         signIn("mobile", "browser-board-mobile");
         page.navigate(postUrl);
-        assertThat(page.locator("#author-bio")).containsText("브라우저 소개입니다.");
-        assertThat(page.locator("#author-bio a")).hasAttribute("href", "https://example.com/bio");
+        assertThat(page.locator("#author-signature")).containsText("브라우저 서명");
+        assertThat(page.locator("#author-signature a")).hasAttribute("href", "https://example.com/sig");
+        assertThat(page.locator("main")).not().containsText("브라우저 소개입니다.");
         page.locator("main dd .member-name").first().click();
         page.locator(".member-menu a", new Page.LocatorOptions().setHasText("프로필 보기")).click();
         var dialog = page.locator("dialog.member-profile");

@@ -1,19 +1,25 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/popup :: layout(~{::title}, ~{}, 'blocks', ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>차단 목록 | Javaboard</title>
+    <title>차단 관리 | Javaboard</title>
 </head>
 <body>
-<!--/* The members the viewer blocked: neither side can send the other a message, and their posts and comments are
+<!--/* 차단 관리 (MessageBlockController, linked from the member page): the members the viewer blocked: neither side can send the other a message, and their posts and comments are
        covered for the viewer (BlockedMembers). The blocked member is not told. */-->
 <main id="content" class="space-y-4">
+    <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">차단 관리</h1>
+            <p class="mt-1 text-sm text-slate-500">차단하면 그 회원과 서로 쪽지를 주고받을 수 없고, 게시판에서 그 회원의 글·댓글 내용이 가려지며 이름은 "차단한 회원"으로 보입니다. 상대에게는 알리지 않습니다.</p>
+        </div>
+        <nav th:replace="~{fragments/my :: tabs('blocks')}"></nav>
+    </section>
     <p th:if="${param.blocked}" role="status" class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단했습니다. 서로 쪽지를 보낼 수 없고, 그 회원의 글·댓글은 가려집니다.</p>
     <p th:if="${param.unblocked}" role="status" class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
-    <form th:action="@{/messages/blocks}" th:object="${blockForm}" method="post" novalidate
+    <form th:action="@{/my/blocks}" th:object="${blockForm}" method="post" novalidate
           class="space-y-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
-        <h1 class="text-base font-bold text-slate-900">회원 차단</h1>
-        <p class="text-sm text-slate-500">차단하면 그 회원과 서로 쪽지를 주고받을 수 없고, 게시판에서 그 회원의 글·댓글 내용이 가려지며 이름은 "차단한 회원"으로 보입니다. 상대에게는 알리지 않습니다.</p>
+        <h2 class="text-base font-bold text-slate-900">회원 차단하기</h2>
         <div th:replace="~{fragments/form :: globalErrors}"></div>
         <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'off', true, '차단할 회원의 닉네임을 정확히 입력하세요.')}"></div>
         <div class="flex justify-end">
@@ -29,7 +35,7 @@
                     <p class="block-name truncate text-sm font-medium text-slate-900" th:text="${block.name()}">닉네임</p>
                     <p class="text-xs text-slate-500" th:text="|${block.since()}부터|">2026-12-05부터</p>
                 </div>
-                <form th:action="@{/messages/blocks/{member}/delete(member=${block.key()})}" method="post">
+                <form th:action="@{/my/blocks/{member}/delete(member=${block.key()})}" method="post">
                     <button type="submit" class="block-remove shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">차단 풀기</button>
                 </form>
             </li>

@@ -347,9 +347,9 @@ class MessageWebTest extends WebIntegrationTest {
     void aBlockStopsMessagesBothWaysUntilItIsLifted() throws Exception {
         var erin = member("msg-erin");
         var carol = member("msg-carol");
-        var blocked = submitForm(erin, "/messages/blocks", "/messages/blocks", Map.of("nickname", "캐럴"));
-        assertThat(location(blocked)).isEqualTo("/messages/blocks?blocked");
-        assertThat(page(erin, "/messages/blocks")).contains("class=\"block-name", "캐럴");
+        var blocked = submitForm(erin, "/my/blocks", "/my/blocks", Map.of("nickname", "캐럴"));
+        assertThat(location(blocked)).isEqualTo("/my/blocks?blocked");
+        assertThat(page(erin, "/my/blocks")).contains("class=\"block-name", "캐럴");
         assertThat(lastAudit("MESSAGE_BLOCK").get("detail").toString()).contains("blocked=" + id("msg-carol"));
 
         assertThat(send(carol, List.of("에린"), "차단됨").body()).contains("쪽지를 받을 수 없는 회원입니다: 에린");
@@ -357,19 +357,19 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(count("1 = 1")).isZero();
         assertThat(available(carol, "에린")).isFalse();
 
-        assertThat(submitForm(erin, "/messages/blocks", "/messages/blocks", Map.of("nickname", "에린")).body())
+        assertThat(submitForm(erin, "/my/blocks", "/my/blocks", Map.of("nickname", "에린")).body())
                 .contains("자기 자신은 차단할 수 없습니다.");
-        assertThat(submitForm(erin, "/messages/blocks", "/messages/blocks", Map.of("nickname", "없는이")).body())
+        assertThat(submitForm(erin, "/my/blocks", "/my/blocks", Map.of("nickname", "없는이")).body())
                 .contains("그 닉네임의 회원을 찾을 수 없습니다.");
 
         var carolKey = jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = ?", String.class, "msg-carol");
-        assertThat(page(erin, "/messages/blocks")).as("the block list names members by public id only")
-                .contains("/messages/blocks/" + carolKey + "/delete").doesNotContain("/messages/blocks/" + id("msg-carol") + "/");
-        assertThat(location(submitForm(erin, "/messages/blocks", "/messages/blocks/" + id("msg-carol") + "/delete", Map.of())))
-                .as("a numeric id lifts nothing").isEqualTo("/messages/blocks?unblocked");
+        assertThat(page(erin, "/my/blocks")).as("the block list names members by public id only")
+                .contains("/my/blocks/" + carolKey + "/delete").doesNotContain("/my/blocks/" + id("msg-carol") + "/");
+        assertThat(location(submitForm(erin, "/my/blocks", "/my/blocks/" + id("msg-carol") + "/delete", Map.of())))
+                .as("a numeric id lifts nothing").isEqualTo("/my/blocks?unblocked");
         assertThat(available(carol, "에린")).isFalse();
-        var lifted = submitForm(erin, "/messages/blocks", "/messages/blocks/" + carolKey + "/delete", Map.of());
-        assertThat(location(lifted)).isEqualTo("/messages/blocks?unblocked");
+        var lifted = submitForm(erin, "/my/blocks", "/my/blocks/" + carolKey + "/delete", Map.of());
+        assertThat(location(lifted)).isEqualTo("/my/blocks?unblocked");
         assertThat(lastAudit("MESSAGE_UNBLOCK").get("detail").toString()).contains("blocked=" + id("msg-carol"));
         assertThat(location(send(carol, List.of("에린"), "다시"))).isEqualTo("/messages/sent?sent=1");
     }
@@ -380,7 +380,7 @@ class MessageWebTest extends WebIntegrationTest {
         var bob = member("msg-bob");
         send(alice, List.of("밥"), "광고");
         long messageId = messageTo("msg-bob", "광고");
-        var blocked = submitForm(bob, "/messages/" + messageId, "/messages/blocks?message=" + messageId,
+        var blocked = submitForm(bob, "/messages/" + messageId, "/my/blocks?message=" + messageId,
                 Map.of("nickname", "앨리스"));
         assertThat(location(blocked)).isEqualTo("/messages/" + messageId + "?blocked");
         assertThat(page(bob, "/messages/" + messageId + "?blocked")).contains("이 회원을 차단했습니다.")
@@ -428,7 +428,7 @@ class MessageWebTest extends WebIntegrationTest {
         send(bob, List.of("앨리스"), "앨리스가 받은 쪽지");
         submitForm(member("msg-carol"), "/messages/inbox", "/messages/delete",
                 Map.of("ids", String.valueOf(messageTo("msg-carol", "지워진 쪽지")), "box", "inbox"));
-        submitForm(bob, "/messages/blocks", "/messages/blocks", Map.of("nickname", "앨리스"));
+        submitForm(bob, "/my/blocks", "/my/blocks", Map.of("nickname", "앨리스"));
 
         transactionTemplate.executeWithoutResult(status -> cleaner.clean(id("msg-alice")));
         assertThat(count("title = ? AND sender_id IS NULL", "남는 쪽지")).isEqualTo(1);
