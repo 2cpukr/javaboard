@@ -101,16 +101,44 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 .my-brand-bar { background: #0f766e; color: #fff; }
 ```
 
-대표 색(버튼·링크·표시의 남색)은 한 곳에서 바꿉니다. 기본 화면의 `indigo-*` 클래스는 CSS 변수 `--brand-50`~`--brand-950`을 읽으므로, `custom.css`에서 이 변수만 내 색으로 바꿉니다(값은 `R G B`, 600이 버튼 기본색·500은 마우스를 올렸을 때·700은 진한 글자·50~200은 옅은 바탕과 테두리):
+화면 테마는 관리자 > 사이트 설정 > 사이트 기본의 "사이트 테마"(`site.theme`)에서 고릅니다. 배치는 그대로 두고 색·모서리와 카드·입력칸·페이지 번호 모양만 바뀝니다(관리자 화면은 그대로).
+
+| 테마 | 모양 |
+|---|---|
+| `javaboard`(기본) | 지금 색(남색, 흰 카드, 푸른 회색 바탕) |
+| `dark`, `dim` | daisyUI 어두운 테마, 부드러운 어두운 테마 |
+| `corporate`, `nord`, `winter`, `emerald`, `cupcake` | daisyUI 차분한 파랑(각진 모서리), 북유럽, 겨울 파랑, 초록, 파스텔 |
+| `flowbite` | Flowbite 모양: 진한 파랑, 회색 바탕, 테두리 카드, 이어 붙인 페이지 번호 |
+| `tailadmin` | TailAdmin 모양: 밝은 파랑, 그림자 없는 둥근 카드, 알약 배지 |
+| `hyperui` | HyperUI 모양: 남색, 얇은 테두리 카드, 작은 모서리, 표 머리 아래 굵은 줄 |
+| `merakiui` | Meraki UI 모양: 파랑, 그림자 있는 부드러운 카드, 옅은 파랑 테두리의 입력칸 |
+
+기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
+
+**내 사이트 테마 더하기**: 사이트 저장소의 `custom/application.yml`에 테마 이름을 더하고(`"아이디|이름"`, 여럿이면 쉼표), `custom.css`에 `[data-theme="아이디"]`로 그 테마의 색과 모양을 씁니다. 목록에 "(사이트 테마)"로 함께 나옵니다. `default-theme`은 새 사이트가 처음 쓰는 테마입니다(그 뒤로는 설정 값).
+
+```yaml
+# custom/application.yml
+javaboard:
+  site:
+    themes: "mysite|우리 사이트"
+    default-theme: mysite
+```
+
+테마에서 바꿀 수 있는 변수(값은 아무 CSS 색):
+- `--brand-50`~`--brand-950`: 대표 색(버튼·링크·표시). 600이 버튼 기본색, 500은 마우스를 올렸을 때, 700은 진한 글자, 50~200은 옅은 바탕과 테두리. 비우면 테마의 primary 색에서 만듭니다.
+- `--jb-page`(카드·머리글 바탕), `--jb-text`(글자). 회색 단계 `--jb-slate-50`~`--jb-slate-950`은 이 둘을 섞어 만들므로 둘만 바꿔도 되고, 단계마다 따로 줄 수도 있습니다(`--jb-slate-100`이 페이지 바탕, 200이 테두리).
 
 ```css
-/* custom/static/site-ui/custom.css: 대표 색을 파란색(#336699)으로 */
-:root {
-    --brand-50: 240 245 250; --brand-100: 224 234 244; --brand-200: 194 213 232; --brand-300: 153 184 214;
-    --brand-400: 102 147 191; --brand-500: 71 122 173; --brand-600: 51 102 153; --brand-700: 40 85 128;
-    --brand-800: 33 69 105; --brand-900: 27 56 84; --brand-950: 17 36 54;
+/* custom/static/site-ui/custom.css: "mysite" 테마, 대표 색을 파란색(#336699)으로 */
+[data-theme="mysite"] {
+    --brand-50: #f0f5fa; --brand-100: #e0eaf4; --brand-200: #c2d5e8; --brand-300: #99b8d6;
+    --brand-400: #6693bf; --brand-500: #477aad; --brand-600: #336699; --brand-700: #285580;
+    --brand-800: #214569; --brand-900: #1b3854; --brand-950: #112436;
 }
 ```
+
+어느 테마에서든 같은 색을 쓰려면 `[data-theme="..."]` 대신 `:root`에 씁니다.
 
 사이트 이름은 관리자 > 사이트 설정의 "사이트 제목"(`site.title`)입니다. 탭 제목, 기본 머리글의 로고 글자와 이름, 바닥글 저작권 줄에 쓰입니다. 내 템플릿에서는 `${@generalSiteSettings.title()}`로 읽습니다(탭 제목은 `<title th:text="'화면 이름 | ' + ${@generalSiteSettings.title()}">`).
 
@@ -183,7 +211,7 @@ java -jar build/libs/<사이트>.jar
 | 종류 | 이름 |
 |---|---|
 | 레이아웃 id(`layouts/default.html`) | `#site-columns`(본문+사이드바 격자), `#site-main-column`, `#site-sidebar-column`. 사이드바 폭은 이 id로 정합니다(예: `@media (min-width:1024px){#site-columns{grid-template-columns:minmax(0,1fr) 170px}#site-columns>div{grid-column:auto}}`) |
-| 색 변수 | `--brand-50`~`--brand-950`(대표 색, 위 "대표 색") |
+| 색 변수 | `--brand-50`~`--brand-950`(대표 색), `--jb-page`·`--jb-text`·`--jb-slate-50`~`950`(위 "사이트 테마"), 테마 선택자 `[data-theme="아이디"]` |
 | 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), `#quick-icons`, `#site-stats` |
 | 조각 | `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`stats`·`adminBadge`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)`, `fragments/attendance :: calendarCard`·`todayCard`·`rankingCard`·`rulesCard`(값 `attendance`) |
 | 화면 값 | `siteMember`(로그인한 회원, `nickname`·`username`·`level`·`groups`·`admin`), `siteBoards`(읽을 수 있는 게시판, 그룹별), `unreadMessages`, `currentVisitors`, `siteVisits`, Spring 빈 `@siteMenu`·`@siteFooter`·`@footerExtras` |

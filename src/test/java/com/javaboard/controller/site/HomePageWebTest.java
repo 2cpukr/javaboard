@@ -91,7 +91,7 @@ class HomePageWebTest extends WebIntegrationTest {
         assertThat(page.statusCode()).isEqualTo(200);
         var html = page.body();
         // Header, then the content and the sidebar in the two-column grid, then the footer, in one document.
-        assertThat(html).containsSubsequence("<html lang=\"ko\">", "<meta name=\"viewport\"", "/site-ui/site-",
+        assertThat(html).containsSubsequence("<html lang=\"ko\" data-theme=\"javaboard\">", "<meta name=\"viewport\"", "/site-ui/site-",
                 "/site-ui/common-", "id=\"site-header\"",
                 "id=\"site-columns\"", "grid-cols-1", "lg:grid-cols-4", "id=\"site-main-column\"", "lg:col-span-3",
                 "id=\"recent-posts\"", "id=\"site-sidebar-column\"", "lg:col-span-1", "id=\"site-sidebar\"", "id=\"site-footer\"");

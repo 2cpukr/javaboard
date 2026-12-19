@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:attr="data-theme=${@siteTheme.current()}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, content)">
 <!--/* The main site frame: header, the page's content (left, 3/4 on wide screens) and the sidebar (right, 1/4), footer.
        On small screens everything stacks in one column with the sidebar card first. Pages replace their <html> with

@@ -169,6 +169,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ### 사이트 운영
 
+- 사이트 테마: 기본, daisyUI 테마 7가지(어두운·부드러운 어두운·차분한 파랑·북유럽·겨울 파랑·초록·파스텔), Flowbite·TailAdmin·HyperUI·Meraki UI 모양 중에서 고름(배치는 그대로, 색·모서리·부품 모양만; 사이트 저장소는 자기 테마를 목록에 더함, [DEVELOPMENT.md](DEVELOPMENT.md) "4")
 - 사이트 설정(제목, 언어, 화면 시간대 등, 그룹으로 정리), 약관·개인정보처리방침·이메일무단수집거부(커뮤니티용 견본: [docs/policies](docs/policies/README.md))
 - 배너(홈 상단·사이드바·게시판 상단·머리글 작은·큰 배너(머리글 배너는 사이트 머리글이 자리를 둘 때만), 이미지 또는 애드센스, 통계; 이미지 배너는 광고 차단기 필터 목록에 걸리지 않는 주소·이름), 팝업 공지(새 창·레이어·사이트 맨 위 띠, 통계)
 - 현재 접속자(관리자 대시보드에 회원 수·MCP 사용 중 수, 사이트 요약), 방문자 통계, 검색어 통계, User-Agent 통계, 첨부 다운로드 기록, 오류 기록
@@ -415,4 +416,5 @@ javaboard는 [Apache License 2.0](LICENSE)으로 배포됩니다. javaboard가 �
 - 상업적 사용, 수정, 재배포가 자유롭습니다. 재배포할 때는 라이선스 사본을 함께 두고, 고친 파일에는 고쳤다는 표시를 남깁니다.
 - 기여자의 특허 사용 허락이 포함되어 있습니다. 상표(javaboard 이름) 사용 허락은 포함되지 않습니다.
 - 소프트웨어는 "있는 그대로" 제공되며 보증하지 않습니다.
-- 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를 포함합니다. 그 밖의 라이브러리는 각자의 라이선스를 따릅니다.
+- 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를 포함합니다.
+- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다.
