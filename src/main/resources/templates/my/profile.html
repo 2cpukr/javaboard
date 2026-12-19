@@ -59,7 +59,7 @@
         <form th:action="@{/my/profile}" th:object="${form}" method="post" novalidate class="mt-5 space-y-5">
             <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, '2~30자')}"></div>
+            <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${@nicknameLengthLimit.hint()})}"></div>
             <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
             <th:block th:if="${profile.hasPassword}">
                 <div th:replace="~{fragments/form :: field('newPassword', '새 비밀번호', 'password', 'new-password', false, '바꾸지 않으려면 비워 두세요. 8~72자, 영문·숫자·특수문자 포함')}"></div>
