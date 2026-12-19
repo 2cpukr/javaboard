@@ -384,3 +384,4 @@
 - [x] 닉네임 글자 수 한도를 관리자 설정으로(member.nickname_max_length, 기본 30, 2~80, 앱 maxNicknameLength) (2026-12-19-nickname-length-setting.txt)
 - [x] 켜는 시간 줄이기: 시작 쿼리 250→2개, 실서버 AOT 캐시 실행 스크립트(deploy/javaboard-start.sh), 원래 실패하던 테스트 4개 (2026-12-19-faster-startup.txt)
 - [x] 댓글 메뉴를 줄 오른쪽 끝 아이콘으로, 게시판 이름을 글 상자 위 칩으로·사이드바 현재 게시판 강조, 관리자 전용 버튼에 방패 뱃지 (2026-12-19-comment-icons.txt)
+- [x] FAQ 성능 항목(bootRun, 부하, JVM, nginx, 알림 수, 두 글자 검색)을 "성능" 절로 모음 (2026-12-19-faq-performance.txt)
