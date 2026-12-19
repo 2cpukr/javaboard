@@ -10,7 +10,7 @@
         <header>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">배너 통계</h1>
             <p id="stats-note" class="mt-1 text-sm text-slate-500"
-               th:text="|배너별 일별 노출·클릭 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 검색 로봇은 세지 않고, 클릭은 같은 IP에서 하루 한 번만 셉니다.|">배너별 일별 노출·클릭 수입니다.</p>
+               th:text="|배너별 일별 노출·클릭 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 노출은 브라우저가 화면에 실제로 보였다고 알린 배너만 셉니다(화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 검색 로봇은 세지 않음). 클릭은 같은 IP에서 하루 한 번만 셉니다.|">배너별 일별 노출·클릭 수입니다.</p>
         </header>
 
         <form th:replace="~{admin/stats :: periodForm('/admin/banner-stats', ${stats.from}, ${stats.to}, 'banner', ${stats.selectedId})}"></form>

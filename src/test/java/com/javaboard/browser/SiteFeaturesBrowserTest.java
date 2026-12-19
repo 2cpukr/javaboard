@@ -26,7 +26,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 /**
  * Site features in headless Chromium: a popup notice opens as a new window on a desktop and as a layer on a phone,
- * a member checks in on the attendance page, a member bets on the snail race and watches it run, and an administrator whose session ended sees the refusal in the dialog
+ * a banner is counted and an AdSense unit filled only once it takes up room on the screen, a member checks in on the attendance page, a member bets on the snail race and watches it run, and an administrator whose session ended sees the refusal in the dialog
  * instead of a silent failure (today the CSRF check answers first: 403 "요청에 대한 접근이 거부되었습니다.", not a
  * sign-in prompt — left for a decision). Usernames start with "browser-site-".
  */
@@ -206,5 +206,53 @@ class SiteFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#group-errors")).containsText("요청에 대한 접근이 거부되었습니다.");
         assertThat(dialog).isVisible();
         screenshot("admin-session-ended");
+    }
+
+    @Test
+    void aBannerIsCountedAndAnAdSenseUnitFilledOnlyOnceItShows() throws Exception {
+        var group = sendJson("POST", "/api/admin/banner-groups", ADMIN, PASSWORD,
+                "{\"code\":\"browser_slot\",\"name\":\"브라우저 배너\",\"slot\":\"HOME_TOP\",\"sortOrder\":0,\"active\":true}");
+        org.assertj.core.api.Assertions.assertThat(group.statusCode()).as(group.body()).isEqualTo(201);
+        long groupId = com.jayway.jsonpath.JsonPath.parse(group.body()).read("$.id", Long.class);
+        var unit = sendJson("POST", "/api/admin/banners", ADMIN, PASSWORD, """
+                {"groupId":%d,"name":"광고 칸","type":"ADSENSE","adsenseClient":"ca-pub-1234567890123456",
+                 "adsenseSlot":"9876543210","sortOrder":0,"active":true}""".formatted(groupId));
+        org.assertj.core.api.Assertions.assertThat(unit.statusCode()).as(unit.body()).isEqualTo(201);
+        long unitId = com.jayway.jsonpath.JsonPath.parse(unit.body()).read("$.id", Long.class);
+        try {
+            open(false);
+            // Google's script is not fetched in tests; the page only queues the unit (window.adsbygoogle).
+            context.route("https://pagead2.googlesyndication.com/**", route -> route.fulfill(
+                    new com.microsoft.playwright.Route.FulfillOptions().setStatus(200).setContentType("text/javascript").setBody("")));
+            var reports = new java.util.ArrayList<String>();
+            page.onRequest(request -> {
+                if (request.url().contains("/go/seen")) {
+                    reports.add(request.url());
+                }
+            });
+            // The slot is hidden as a narrow screen hides a wide banner, until the test shows it.
+            page.addInitScript("new MutationObserver(() => document.querySelectorAll('.site-slot:not([data-test-shown])')"
+                    + ".forEach(slot => { slot.style.display = 'none'; })).observe(document, {childList: true, subtree: true});");
+            page.navigate("/");
+            page.waitForTimeout(500);
+            org.assertj.core.api.Assertions.assertThat(reports).as("a hidden banner is not reported").isEmpty();
+            org.assertj.core.api.Assertions.assertThat(page.evaluate("(window.adsbygoogle || []).length")).isEqualTo(0);
+
+            page.waitForRequest("**/go/seen**", () -> page.evaluate("document.querySelectorAll('.site-slot').forEach(slot => {"
+                    + " slot.dataset.testShown = ''; slot.style.display = ''; }); window.dispatchEvent(new Event('resize'));"));
+            org.assertj.core.api.Assertions.assertThat(reports).hasSize(1);
+            org.assertj.core.api.Assertions.assertThat(reports.get(0)).endsWith("/go/seen?i=" + unitId);
+            org.assertj.core.api.Assertions.assertThat(page.evaluate("window.adsbygoogle.length")).isEqualTo(1);
+
+            // Once per page: a later change of width reports and fills nothing again.
+            page.evaluate("window.dispatchEvent(new Event('resize'))");
+            page.waitForTimeout(500);
+            org.assertj.core.api.Assertions.assertThat(reports).hasSize(1);
+            org.assertj.core.api.Assertions.assertThat(page.evaluate("window.adsbygoogle.length")).isEqualTo(1);
+        } finally {
+            jdbcTemplate.update("DELETE FROM banner_daily_stats");
+            jdbcTemplate.update("DELETE FROM banners");
+            jdbcTemplate.update("DELETE FROM banner_groups");
+        }
     }
 }

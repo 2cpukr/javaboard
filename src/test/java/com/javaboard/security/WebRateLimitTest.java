@@ -68,6 +68,8 @@ class WebRateLimitTest extends BoardWebTest {
             assertThat(WebRateLimit.counts("GET", file)).as(file).isFalse();
         }
         assertThat(WebRateLimit.counts("POST", "/popups/3/seen")).isFalse();
+        assertThat(WebRateLimit.counts("POST", "/go/seen")).isFalse();
+        assertThat(WebRateLimit.counts("GET", "/go/12")).isTrue();
         assertThat(WebRateLimit.counts("GET", "/admin/boards")).isFalse();
         assertThat(WebRateLimit.counts("PUT", "/api/admin/settings/1")).isFalse();
     }

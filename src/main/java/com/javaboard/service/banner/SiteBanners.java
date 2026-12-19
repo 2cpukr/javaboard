@@ -17,14 +17,19 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * The banners site pages show ({@code @siteBanners} in {@code fragments/banner}). The active banners of active
  * groups are read once and kept for {@code javaboard.banner.cache-ttl} (dropped at once when an administrator changes
- * banners, {@link BannersChangedEvent}); each page then picks the ones inside their period for the visitor's device,
- * and counts an impression for each banner it draws (robots are not counted, {@link VisitorAgent}).
+ * banners, {@link BannersChangedEvent}); each page then picks the ones inside their period for the visitor's device.
+ * An impression is counted only when the browser reports the banner took up room on the screen ({@link #seen}, design
+ * review 03 R08): a banner the page hides for the screen's width is not counted, a page answered "not modified" (304)
+ * still is, and robots are not ({@link VisitorAgent}).
  */
 @Service("siteBanners")
 public class SiteBanners {
@@ -34,6 +39,9 @@ public class SiteBanners {
      * address says "banner" or "ad". The older {@code /banners/<id>/click} still answers.
      */
     public static final String CLICK_PREFIX = "/go/";
+
+    /** Where the browser reports the banners it showed ({@link #seen}), beside the clicks for the same reason. */
+    public static final String SEEN_PATH = CLICK_PREFIX + "seen";
 
     private record Snapshot(List<Banner> banners, Instant until) {
     }
@@ -50,21 +58,36 @@ public class SiteBanners {
         this.ttl = ttl;
     }
 
-    /** The banners to draw in {@code slot} (a {@link BannerSlot} name) on this request, counted as shown. */
+    /** The most banners one report counts (a page shows a few; more is not a page's report). */
+    static final int MAX_REPORTED = 20;
+
+    /** The banners to draw in {@code slot} (a {@link BannerSlot} name) on this request (counted when seen). */
     @Transactional(readOnly = true)
     public List<ShownBanner> show(String slot) {
         var place = BannerSlot.valueOf(slot);
         var userAgent = currentRequest().map(request -> request.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
         boolean mobile = VisitorAgent.isMobile(userAgent);
         var now = Instant.now();
-        var shown = live().stream()
+        return live().stream()
                 .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile))
-                .toList();
-        if (!VisitorAgent.isRobot(userAgent)) {
-            shown.forEach(banner -> counter.impression(banner.getId()));
+                .map(SiteBanners::toShown).toList();
+    }
+
+    /**
+     * The browser showed these banners (site-ui/slots.js: each took up room on the screen, once per page): an
+     * impression for each one inside its period, unless a robot says so. Only adds to counts; nothing of the visitor
+     * is kept.
+     */
+    @Transactional(readOnly = true)
+    public void seen(Collection<Long> ids) {
+        if (VisitorAgent.isRobot(currentRequest().map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null))) {
+            return;
         }
-        return shown.stream().map(SiteBanners::toShown).toList();
+        var reported = ids.stream().filter(Objects::nonNull).distinct().limit(MAX_REPORTED).collect(Collectors.toSet());
+        var now = Instant.now();
+        live().stream().filter(banner -> reported.contains(banner.getId()) && banner.isShowingAt(now))
+                .forEach(banner -> counter.impression(banner.getId()));
     }
 
     /** Whether any page may show an AdSense unit now, so pages let Google's ad scripts run. */
