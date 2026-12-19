@@ -1,0 +1,199 @@
+package com.javaboard.controller.admin;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserConsent;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.marketing.MarketingFooter;
+import com.javaboard.service.marketing.MarketingWorker;
+import com.javaboard.service.message.MessageBlockService;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+
+import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 마케팅 이벤트 발송: mailings wait in the queue and are sent by {@link MarketingWorker} (called here) to the members who
+ * agreed to marketing and chose the way, narrowed to the audience; failures are kept, the rest counted; the mailing's
+ * page opens without signing in and its button refuses that way. Usernames start with "mkt-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class MarketingAdminTest extends BoardWebTest {
+
+    private static final String ADMIN = "mkt-super";
+
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+    @Autowired
+    private MarketingWorker worker;
+    @Autowired
+    private MessageBlockService blocks;
+
+    @BeforeAll
+    void seed() throws Exception {
+        members(Map.of("mkt-sender", "운영자mkt", "mkt-one", "마케팅하나", "mkt-two", "마케팅둘",
+                "mkt-three", "마케팅셋", "mkt-none", "마케팅없음"));
+        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
+                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN)));
+        transactionTemplate.executeWithoutResult(status -> {
+            for (var username : List.of("mkt-one", "mkt-two", "mkt-three")) {
+                var user = userRepository.findByUsername(username).orElseThrow();
+                entityManager.persist(new UserConsent(user, "marketing", true));
+                entityManager.persist(new UserConsent(user, "marketing.notification", true));
+                entityManager.persist(new UserConsent(user, "marketing.message", !username.equals("mkt-three")));
+            }
+        });
+        jdbcTemplate.update("UPDATE users SET member_level = 5 WHERE username = 'mkt-one'");
+        // mkt-two has blocked the account messages come from.
+        blocks.block(Long.valueOf(userId("mkt-two")), "운영자mkt");
+        assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":true}")
+                .statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void aMessageMailingReachesWhoChoseMessagesAndKeepsTheFailures() throws Exception {
+        var created = create("""
+                {"channel":"MESSAGE","audience":"ALL","senderNickname":"운영자mkt","title":"(광고) 쪽지 이벤트",
+                 "contentDoc":%s}""".formatted(doc("쪽지 본문입니다")));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        assertThat(lastAudit("MARKETING_CREATE")).containsEntry("DETAIL", "username=mkt-super, channel=MESSAGE, audience=ALL");
+        // Not sent while saving: the queue sends it.
+        assertThat(messagesTo("mkt-one")).isZero();
+
+        worker.work();
+
+        assertThat(messagesTo("mkt-one")).isEqualTo(1);
+        assertThat(messagesTo("mkt-two")).isZero();
+        assertThat(messagesTo("mkt-three")).isZero();
+        assertThat(messagesTo("mkt-none")).isZero();
+        var id = campaignId("(광고) 쪽지 이벤트");
+        assertThat(jdbcTemplate.queryForMap("SELECT status, sent_count, failed_count FROM marketing_campaigns WHERE id = ?", id))
+                .containsEntry("STATUS", "DONE").containsEntry("SENT_COUNT", 1).containsEntry("FAILED_COUNT", 1);
+        var content = jdbcTemplate.queryForObject("SELECT m.content FROM messages m JOIN users u ON u.id = m.receiver_id "
+                + "WHERE u.username = 'mkt-one'", String.class);
+        assertThat(content).startsWith("쪽지 본문입니다").endsWith(MarketingFooter.DEFAULT.strip());
+
+        var list = html("/admin/marketing");
+        assertThat(list.body()).contains("(광고) 쪽지 이벤트", "완료", "id=\"marketing-totals\"", "공통 아래 문구");
+        var failures = html("/admin/marketing/failures");
+        assertThat(failures.body()).contains("마케팅둘", "보내는 회원과 차단 관계").doesNotContain("마케팅하나");
+        assertThat(html("/admin/marketing/" + id).body()).contains("쪽지 본문입니다", "마케팅둘");
+
+        // The member's message links to the mailing's page, which opens without signing in and shows nobody.
+        var messageId = jdbcTemplate.queryForObject("SELECT m.id FROM messages m JOIN users u ON u.id = m.receiver_id "
+                + "WHERE u.username = 'mkt-one'", Long.class);
+        var mailingUrl = jdbcTemplate.queryForObject("SELECT mailing_url FROM messages WHERE id = ?", String.class, messageId);
+        assertThat(page(member("mkt-one"), "/messages/" + messageId)).contains("웹에서 보기 · 수신거부", mailingUrl);
+        var visitor = browser();
+        var mailing = get(visitor, mailingUrl);
+        assertThat(mailing.statusCode()).isEqualTo(200);
+        assertThat(mailing.body()).contains("(광고) 쪽지 이벤트", "쪽지 본문입니다", "쪽지 수신거부")
+                .doesNotContain("마케팅하나", "mkt-one");
+        assertThat(consent("mkt-one", "marketing.message")).isTrue();
+
+        var refused = submitForm(visitor, mailingUrl, mailingUrl + "/unsubscribe", Map.of());
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("수신을 거부했습니다", "쪽지").doesNotContain("마케팅하나");
+        assertThat(consent("mkt-one", "marketing.message")).isFalse();
+        assertThat(consent("mkt-one", "marketing.notification")).isTrue();
+        assertThat(lastAudit("MEMBER_CONSENT_UPDATE")).satisfies(row ->
+                assertThat(String.valueOf(row.get("DETAIL"))).contains("marketing.message=withdrawn"));
+    }
+
+    @Test
+    void aNotificationMailingGoesToTheLevelAndAWrongTokenIsLogged() throws Exception {
+        var created = create("""
+                {"channel":"NOTIFICATION","audience":"LEVEL","minLevel":5,"title":"레벨 소식","contentDoc":%s}"""
+                .formatted(doc("알림 본문")));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        worker.work();
+        assertThat(notifications("mkt-one")).isEqualTo(1);
+        assertThat(notifications("mkt-two")).isZero();
+        var link = jdbcTemplate.queryForObject("SELECT n.link FROM notifications n JOIN users u ON u.id = n.user_id "
+                + "WHERE u.username = 'mkt-one' AND n.notification_type = 'MARKETING'", String.class);
+        assertThat(get(browser(), link).body()).contains("알림 본문", "알림 수신거부");
+
+        var id = campaignId("레벨 소식");
+        var wrong = get(browser(), "/marketing/" + id + "/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+        assertThat(wrong.statusCode()).isEqualTo(404);
+        assertThat(lastAudit("MARKETING_LINK_REFUSED")).containsEntry("PATH", "/marketing/" + id)
+                .containsEntry("DETAIL", "token=invalid");
+        // A token of one mailing does not open another.
+        var token = link.substring(link.lastIndexOf('/') + 1);
+        assertThat(get(browser(), "/marketing/" + (id + 1000) + "/" + token).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void emailIsNotReadyAndALaterMailingCanBeCanceledThenDeleted() throws Exception {
+        var email = create("""
+                {"channel":"EMAIL","audience":"ALL","title":"메일","contentDoc":%s}""".formatted(doc("본문")));
+        assertProblemAt(email, 400, "/api/admin/marketing");
+        assertThat(email.body()).contains("이메일 발송은 아직 준비 중입니다.");
+        assertThat(html("/admin/marketing/new").body()).contains("이메일 (준비 중)", "SMS (준비 중)", "disabled=\"disabled\"");
+
+        var later = create("""
+                {"channel":"NOTIFICATION","audience":"ALL","title":"나중 소식","contentDoc":%s,"sendAt":"2099-01-01T09:00"}"""
+                .formatted(doc("나중 본문")));
+        assertThat(later.statusCode()).isEqualTo(201);
+        worker.work();
+        var id = campaignId("나중 소식");
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM marketing_campaigns WHERE id = ?", String.class, id))
+                .isEqualTo("SCHEDULED");
+        assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/cancel", ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(lastAudit("MARKETING_CANCEL")).containsEntry("TARGET_ID", String.valueOf(id));
+        assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM marketing_campaigns WHERE id = ?", Integer.class, id)).isZero();
+    }
+
+    @Test
+    void theCommonFooterIsSavedFromTheMailingScreen() throws Exception {
+        var saved = sendJson("PUT", "/api/admin/marketing/footer", ADMIN, PASSWORD, "{\"footer\":\"새 공통 문구\"}");
+        assertThat(saved.statusCode()).isEqualTo(204);
+        assertThat(html("/admin/marketing").body()).contains("새 공통 문구");
+        assertThat(sendJson("PUT", "/api/admin/marketing/footer", ADMIN, PASSWORD,
+                "{\"footer\":\"" + MarketingFooter.DEFAULT.replace("\n", "\\n") + "\"}").statusCode()).isEqualTo(204);
+    }
+
+    private HttpResponse<String> create(String json) throws Exception {
+        return sendJson("POST", "/api/admin/marketing", ADMIN, PASSWORD, json);
+    }
+
+    private static String doc(String text) {
+        return "\"{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[{\\\"type\\\":\\\"paragraph\\\",\\\"content\\\":[{\\\"type\\\":\\\"text\\\",\\\"text\\\":\\\""
+                + text + "\\\"}]}]}\"";
+    }
+
+    private HttpResponse<String> html(String path) throws Exception {
+        return send(request(path, ADMIN, PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE));
+    }
+
+    private Long campaignId(String title) {
+        return jdbcTemplate.queryForObject("SELECT id FROM marketing_campaigns WHERE title = ?", Long.class, title);
+    }
+
+    private int messagesTo(String username) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM messages m JOIN users u ON u.id = m.receiver_id "
+                + "WHERE u.username = ?", Integer.class, username);
+    }
+
+    private int notifications(String username) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id "
+                + "WHERE u.username = ? AND n.notification_type = 'MARKETING'", Integer.class, username);
+    }
+
+    private boolean consent(String username, String type) {
+        return jdbcTemplate.queryForObject("SELECT c.agreed FROM user_consents c JOIN users u ON u.id = c.user_id "
+                + "WHERE u.username = ? AND c.consent_type = ?", Boolean.class, username, type);
+    }
+}

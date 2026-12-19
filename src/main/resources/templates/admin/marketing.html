@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing')}">
+<head>
+    <title>마케팅 이벤트 발송 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/marketing-ui/marketing.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* Marketing mailings (MarketingQueryService): totals over every mailing, the common footer (MarketingFooter, plain
+       text added under every mailing) and the mailings, newest first. A mailing waits in the queue until its time and is
+       sent by the server's scheduled task (MarketingWorker); only failures are kept per member. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:attr="data-api=@{/api/admin/marketing}">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">마케팅 이벤트 발송</h1>
+            <div class="flex flex-wrap gap-2">
+                <a th:href="@{/admin/marketing/failures}"
+                   class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">실패 모아 보기</a>
+                <a data-manage th:href="@{/admin/marketing/new}" id="open-create"
+                   class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">새 발송</a>
+            </div>
+        </header>
+
+        <p th:unless="${consentAsked}" role="alert" id="consent-off"
+           class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            약관·방침에서 마케팅 정보 수신 동의가 꺼져 있어 보낼 수 없습니다. 꺼진 동안 시각이 된 발송은 "중단"됩니다.</p>
+
+        <section th:replace="~{admin/marketing :: totals(${list.totals})}"></section>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="발송 목록">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="발송 목록 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">제목</th>
+                        <th scope="col" class="px-4 py-3">방법·대상</th>
+                        <th scope="col" class="px-4 py-3">보낼 시각</th>
+                        <th scope="col" class="px-4 py-3">상태</th>
+                        <th scope="col" class="px-4 py-3 text-right">성공</th>
+                        <th scope="col" class="px-4 py-3 text-right">실패</th>
+                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody id="campaigns" class="divide-y divide-slate-100">
+                    <tr th:each="item : ${list.items}" class="campaign-row" th:attr="data-id=${item.id()}">
+                        <td class="px-4 py-3">
+                            <a th:href="@{/admin/marketing/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
+                               th:text="${item.title()}">(광고) 연말 이벤트</a>
+                        </td>
+                        <td class="px-4 py-3 text-slate-700"><span th:text="${item.channel()}">쪽지</span>
+                            <span class="block text-xs text-slate-500" th:text="${item.audience()}">전체</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600" th:text="${item.sendAt()}">2026-12-24 10:00</td>
+                        <td class="px-4 py-3 whitespace-nowrap">
+                            <span th:replace="~{admin/marketing :: status(${item})}"></span>
+                        </td>
+                        <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.sent()}">0</td>
+                        <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.failed()}">0</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button th:if="${item.cancelable()}" data-manage type="button"
+                                    class="cancel-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${item.id()},data-name=${item.title()}">취소</button>
+                            <button th:if="${item.deletable()}" data-manage type="button"
+                                    class="delete-campaign inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${item.id()},data-name=${item.title()}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(list.items)}">
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">보낸 발송이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <nav th:replace="~{admin/pagination :: pagination(${list.navigation}, '/admin/marketing')}"></nav>
+
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="footer-title">
+            <form id="footer-form" novalidate class="space-y-3">
+                <h2 id="footer-title" class="text-base font-semibold text-slate-900">공통 아래 문구</h2>
+                <p class="text-sm text-slate-500">모든 발송의 본문 아래에 붙는 텍스트입니다(쪽지는 본문 뒤, 알림은 소식 화면의 본문 아래). 그 아래에 수신거부 버튼이 붙습니다.</p>
+                <div th:replace="~{admin/dialogs :: errors('footer-errors')}"></div>
+                <textarea name="footer" rows="4" th:maxlength="${footerMax}" aria-label="공통 아래 문구" th:text="${footer}"
+                          class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+                <div class="flex justify-end">
+                    <button data-manage type="submit" id="footer-submit"
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <dialog id="cancel-dialog" aria-labelledby="cancel-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="cancel-title" class="text-lg font-semibold text-slate-900">발송 취소</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="cancel-name" class="font-semibold text-slate-900"></strong> 발송을 취소할까요?</p>
+            <div th:replace="~{admin/dialogs :: errors('cancel-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('cancel-confirm', '발송 취소')}"></div>
+        </div>
+    </dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">발송 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 발송과 실패 기록을 삭제할까요? 받은 회원의 웹에서 보기·수신거부 링크도 더 이상 열리지 않습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+
+<!--/* Totals over every mailing (also on the failures page). */-->
+<section th:fragment="totals(totals)" id="marketing-totals" aria-label="전체 통계"
+         class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div><dt class="text-xs font-medium text-slate-500">발송</dt>
+            <dd class="total-campaigns mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.campaigns()}">0</dd></div>
+        <div><dt class="text-xs font-medium text-slate-500">성공</dt>
+            <dd class="total-sent mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.sent()}">0</dd></div>
+        <div><dt class="text-xs font-medium text-slate-500">실패</dt>
+            <dd class="total-failed mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.failed()}">0</dd></div>
+        <div><dt class="text-xs font-medium text-slate-500">성공률</dt>
+            <dd class="total-rate mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.successRate()}">-</dd></div>
+    </dl>
+</section>
+
+<!--/* A mailing's status badge. */-->
+<span th:fragment="status(item)"
+      class="campaign-status inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset"
+      th:classappend="${item.status() == 'DONE'} ? 'bg-green-50 text-green-700 ring-green-200'
+          : (${item.status() == 'SCHEDULED'} ? 'bg-blue-50 text-blue-700 ring-blue-200'
+          : (${item.status() == 'SENDING'} ? 'bg-indigo-50 text-indigo-700 ring-indigo-200'
+          : (${item.status() == 'CANCELED'} ? 'bg-slate-100 text-slate-600 ring-slate-200'
+          : 'bg-amber-50 text-amber-800 ring-amber-200')))"
+      th:text="${item.statusLabel()}">예약</span>
+</body>
+</html>

@@ -328,6 +328,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/attendance").permitAll()
                         .requestMatchers(HttpMethod.GET, "/policies/*").permitAll()
+                        // A marketing mailing's page and its 수신거부 button: the sealed token is the proof.
+                        .requestMatchers(com.javaboard.controller.marketing.MarketingPageController.PATHS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/robots.txt").permitAll()
                         // An AI app asking a member to allow it: the page sends a visitor to sign in and back.
                         .requestMatchers(HttpMethod.GET, McpAddresses.AUTHORIZE).permitAll()

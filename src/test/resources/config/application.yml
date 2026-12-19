@@ -111,6 +111,9 @@ javaboard:
   popup:
     cache-ttl: 0s
     scheduled-flush: false
+  # Marketing tests send the queued mailings themselves (MarketingWorker.work).
+  marketing:
+    scheduled: false
 spring:
   # One in-memory database per Spring context (random name), built by Hibernate. Test classes with the same
   # configuration share a context; FlywayMigrationTest and PostgresFlywayMigrationTest set their own database.

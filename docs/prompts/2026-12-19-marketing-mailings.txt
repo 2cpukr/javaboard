@@ -1,0 +1,21 @@
+관리자 화면 수정 모음 스레드 작업
+
+그리고 관리자에 마케팅 이벤트 발송이라고 두고, 이메일 발송, SMS 발송, 알림 발송, 쪽지 발송을 선택할 수 있게 해줘.수신 거부되거나 마케팅 거부한 사람을 제외한 사람에게 발송하게. 발송 날짜 시간을 지정해서 발송이 가능하게 해주고. 발송 내역은 log로 기록하고, 성공 실패는 전체 통계로 만들어주고. 실패 내역은 모아서 볼 수 있게 해주고. 이메일과 SMS 발송은 개발하지 말고 메뉴만 만들어 두고, 쪽지 알림은 실시간이 아닌 큐에서 작업하게 해줘
+(이어서) 광고 발송도 있고 그냥 공지 발송도 있으니 발송하는 제목으로 입력. 수신거부 링크를 누르면 그냥 수신거부. 메시지는 관리자가 편집기로 작성, 발송 시간 제한 없음. 발송할 사람의 선택은 전체, 회원 레벨, 회원그룹(더 추가적인 발송 방법은 추가로). 마케팅 알림의 밑은 공통 사항이니 TEXT로 만들어 합치고 관리자가 수정, 기본은 표준적인 문구. 수신거부 요청에 IP 한도를 따로 두지 말고 사이트 공통 제한만, 해킹 시도 로그는 공통(보안 로그)에, 회원의 로그에도 남겨줘.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 관리자 "마케팅 이벤트 발송"(메뉴 marketing, 회원 그룹): 목록·전체 통계(발송·성공·실패·성공률)·공통 아래 문구, 새 발송, 발송별 화면(본문·실패), 실패 모아 보기. 저장·취소·삭제 API와 감사 MARKETING_CREATE/CANCEL/DELETE.
+- 보낼 방법은 MarketingSender 빈이 있는 것만: 알림(NotificationType.MARKETING)·쪽지(고른 회원 계정이 보냄, 하루 한도 밖, 차단이면 실패). 이메일·SMS는 "(준비 중)"으로 메뉴만. 사이트 저장소가 빈을 더하면 쓰임(DEVELOPMENT).
+- 받는 사람: 개인정보 스레드의 MarketingRecipients(마케팅 동의 + 그 방법) 중 대상(전체·레벨 이상·그룹, MemberAudience). 마케팅 동의가 꺼져 있으면 만들 수 없고 시각이 되어도 중단.
+- 큐: MarketingWorker가 1분마다 예약 시각이 된 발송을 잡아 회원 id 순으로 한 명씩(보내기와 진행을 한 트랜잭션) 보냄. 받은 회원은 수만, 실패만 이유와 함께 저장(V72 marketing_campaigns·marketing_failures).
+- 본문은 웹편집기(이미지 없음), "(광고)" 자동 표기 없음, 발송 시각 제한 없음. 공통 아래 문구 marketing.footer(기본 표준 안내 문구, 발송 목록에서 고침).
+- 소식 화면 /marketing/{발송}/{토큰}: 토큰은 회원 id를 발송마다 다른 열쇠로 AES-GCM 봉인(회원 정보 없음, 다른 회원·발송으로 못 바꿈). 화면에는 본문·공통 문구·"수신거부" 버튼만, 버튼(POST)이 그 방법만 끔(refuseMarketing, 회원 감사 MEMBER_CONSENT_UPDATE). 틀린 토큰은 404와 보안 로그 MARKETING_LINK_REFUSED(토큰은 기록 안 함). IP 한도는 따로 두지 않음. 쪽지 화면에 "웹에서 보기 · 수신거부" 링크(messages.mailing_url).
+- 문서: FEATURES "Marketing mailings"·알림 종류, DB_DESIGN V72, DEVELOPMENT 확장 지점, manual/members.md(사진), README.
+
+테스트
+- MarketingAdminTest(쪽지·알림 발송과 대상, 실패 기록, 통계·실패 화면, 소식 화면과 수신거부, 틀린 토큰 보안 로그, 이메일 준비 중, 예약 취소·삭제, 공통 문구) 통과.
+- 규칙 검사: TemplateContentSecurityPolicyTest, TemplateLanguageTest, AdminMenuPermissionTest, V11SplitAuditLogsTest, AuditActionBadgesTest, ListColumnsTest, PageQueriesTest, ServerTimeZoneUsageTest, MemberDataCleanerCoverageTest, FlywayMigrationTest, JobLabelTest, SiteSettingAdminControllerTest, MessageWebTest, NotificationTest, PolicyConsentWebTest 통과.
+- 실제 PostgreSQL 16(컨테이너 임시 DB)에서 PostgresFlywayMigrationTest 통과.
+- 브라우저: AdminScreensBrowserTest(새 발송 폼, 예약, 공통 문구 저장, 취소), MessageScreensBrowserTest 통과.

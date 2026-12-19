@@ -23,6 +23,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.LOGIN_FAILURE, "bg-amber-50 text-amber-800 ring-amber-200");
         CLASSES.put(AuditAction.ACCESS_DENIED, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.TURNSTILE_FAILURE, "bg-amber-50 text-amber-800 ring-amber-200");
+        CLASSES.put(AuditAction.MARKETING_LINK_REFUSED, "bg-amber-50 text-amber-800 ring-amber-200");
         CLASSES.put(AuditAction.TURNSTILE_UNAVAILABLE, "bg-slate-100 text-slate-700 ring-slate-300");
         CLASSES.put(AuditAction.SITE_SETTING_UPDATE, "bg-indigo-50 text-indigo-700 ring-indigo-200");
         CLASSES.put(AuditAction.SITE_SETTING_DELETE, "bg-orange-50 text-orange-700 ring-orange-200");
@@ -111,6 +112,9 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.POPUP_CREATE, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.POPUP_UPDATE, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.POPUP_DELETE, "bg-orange-50 text-orange-700 ring-orange-200");
+        CLASSES.put(AuditAction.MARKETING_CREATE, "bg-orange-50 text-orange-700 ring-orange-200");
+        CLASSES.put(AuditAction.MARKETING_CANCEL, "bg-orange-50 text-orange-700 ring-orange-200");
+        CLASSES.put(AuditAction.MARKETING_DELETE, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.ARTICLE_CREATE, "bg-green-50 text-green-700 ring-green-200");
         CLASSES.put(AuditAction.ARTICLE_REPLY, "bg-green-50 text-green-700 ring-green-200");
         CLASSES.put(AuditAction.ARTICLE_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");

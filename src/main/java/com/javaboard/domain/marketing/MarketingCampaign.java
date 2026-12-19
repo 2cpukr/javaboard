@@ -1,0 +1,142 @@
+package com.javaboard.domain.marketing;
+
+import com.javaboard.domain.member.MarketingChannel;
+import jakarta.persistence.*;
+
+import java.time.Instant;
+
+/**
+ * A marketing mailing (V72 {@code marketing_campaigns}): a title and web editor body sent at {@code sendAt} by one way
+ * ({@link MarketingChannel}) to the members of an audience who receive marketing that way. It is sent member by member
+ * in id order: {@code lastUserId} is the last member done, so a stopped server carries on where it was. Only counts
+ * are kept for those reached; failures are rows of their own ({@link MarketingFailure}). {@code unsubscribeKey} keys
+ * the links of this mailing ({@code MarketingLinks}).
+ */
+@Entity
+@Table(name = "marketing_campaigns")
+public class MarketingCampaign {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private MarketingChannel channel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private MarketingAudience audience;
+
+    @Column(name = "min_level")
+    private Integer minLevel;
+
+    @Column(name = "group_id")
+    private Long groupId;
+
+    @Column(name = "sender_id")
+    private Long senderId;
+
+    @Column(nullable = false, length = 100)
+    private String title;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String content;
+
+    @Column(name = "content_doc", nullable = false, columnDefinition = "TEXT")
+    private String contentDoc;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private MarketingStatus status = MarketingStatus.SCHEDULED;
+
+    @Column(name = "send_at", nullable = false)
+    private Instant sendAt;
+
+    @Column(name = "claimed_at")
+    private Instant claimedAt;
+
+    @Column(name = "last_user_id", nullable = false)
+    private Long lastUserId = 0L;
+
+    @Column(name = "sent_count", nullable = false)
+    private Integer sentCount = 0;
+
+    @Column(name = "failed_count", nullable = false)
+    private Integer failedCount = 0;
+
+    @Column(name = "unsubscribe_key", nullable = false, length = 64)
+    private String unsubscribeKey;
+
+    @Column(name = "started_at")
+    private Instant startedAt;
+
+    @Column(name = "finished_at")
+    private Instant finishedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected MarketingCampaign() {
+    }
+
+    public MarketingCampaign(MarketingChannel channel, MarketingAudience audience, Integer minLevel, Long groupId,
+                             Long senderId, String title, String content, String contentDoc, Instant sendAt,
+                             String unsubscribeKey) {
+        this.channel = channel;
+        this.audience = audience;
+        this.minLevel = minLevel;
+        this.groupId = groupId;
+        this.senderId = senderId;
+        this.title = title;
+        this.content = content;
+        this.contentDoc = contentDoc;
+        this.sendAt = sendAt;
+        this.unsubscribeKey = unsubscribeKey;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    /** Canceled before it started; false when it already started or ended. */
+    public boolean cancel() {
+        if (status != MarketingStatus.SCHEDULED) {
+            return false;
+        }
+        status = MarketingStatus.CANCELED;
+        finishedAt = Instant.now();
+        return true;
+    }
+
+    public Long getId() { return id; }
+    public MarketingChannel getChannel() { return channel; }
+    public MarketingAudience getAudience() { return audience; }
+    public Integer getMinLevel() { return minLevel; }
+    public Long getGroupId() { return groupId; }
+    public Long getSenderId() { return senderId; }
+    public String getTitle() { return title; }
+    public String getContent() { return content; }
+    public String getContentDoc() { return contentDoc; }
+    public MarketingStatus getStatus() { return status; }
+    public Instant getSendAt() { return sendAt; }
+    public Instant getClaimedAt() { return claimedAt; }
+    public Long getLastUserId() { return lastUserId; }
+    public Integer getSentCount() { return sentCount; }
+    public Integer getFailedCount() { return failedCount; }
+    public String getUnsubscribeKey() { return unsubscribeKey; }
+    public Instant getStartedAt() { return startedAt; }
+    public Instant getFinishedAt() { return finishedAt; }
+    public Instant getCreatedAt() { return createdAt; }
+}

@@ -43,7 +43,8 @@ class V11SplitAuditLogsTest {
             AuditAction.REPORT_STATUS_UPDATE, AuditAction.REPORT_HANDLE, AuditAction.MEMBER_MCP_CONNECT,
             AuditAction.MEMBER_MCP_DISCONNECT, AuditAction.MEMBER_MCP_HIDDEN_UPDATE, AuditAction.MCP_BOARDS_UPDATE,
             AuditAction.MCP_CONNECTION_DELETE, AuditAction.ARTICLE_GLOBAL_NOTICE,
-            AuditAction.ADMIN_USER_APPOINT, AuditAction.ADMIN_USER_DISMISS);
+            AuditAction.ADMIN_USER_APPOINT, AuditAction.ADMIN_USER_DISMISS, AuditAction.MARKETING_LINK_REFUSED,
+            AuditAction.MARKETING_CREATE, AuditAction.MARKETING_CANCEL, AuditAction.MARKETING_DELETE);
 
     private static List<AuditAction> v11Actions() {
         return Arrays.stream(AuditAction.values()).filter(action -> !AFTER_V11.contains(action)).toList();

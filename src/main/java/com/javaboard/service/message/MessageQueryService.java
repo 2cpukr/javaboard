@@ -125,7 +125,8 @@ public class MessageQueryService {
         String nickname = MemberDisplayNames.GONE.equals(name) ? null : name;
         return new MessageView(message.getId(), box, name, nickname, message.getTitle(), message.getContent(),
                 displayTime.format(message.getCreatedAt()), displayTime.format(message.getReadAt()),
-                otherId != null && blocks.hasBlocked(userId, otherId), userId.equals(otherId));
+                otherId != null && blocks.hasBlocked(userId, otherId), userId.equals(otherId),
+                box == MessageBox.INBOX ? message.getMailingUrl() : null);
     }
 
     /**

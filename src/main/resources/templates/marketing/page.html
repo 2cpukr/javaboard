@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
+<head>
+    <title th:text="${mailing.title()} + ' | Javaboard'">소식 | Javaboard</title>
+</head>
+<body>
+<!--/* A marketing mailing's own page for one member (MarketingPageService), opened without signing in from its message
+       or notification: the body, the common footer and the 수신거부 button. Nothing about the member is shown. */-->
+<main id="content" class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <article class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <h1 class="mailing-title break-words text-2xl font-bold text-slate-900" th:text="${mailing.title()}">연말 이벤트</h1>
+        <div class="mailing-content rich-content mt-6 break-words text-base leading-relaxed text-slate-800" th:utext="${mailing.html()}">본문</div>
+        <p th:unless="${#strings.isEmpty(mailing.footer())}"
+           class="mailing-footer mt-8 whitespace-pre-wrap break-words border-t border-slate-200 pt-4 text-sm text-slate-500"
+           th:text="${mailing.footer()}">공통 문구</p>
+        <form th:action="@{${unsubscribeUrl}}" method="post" class="mt-6">
+            <button type="submit"
+                    class="mailing-unsubscribe rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    th:text="|${mailing.channel()} 수신거부|">쪽지 수신거부</button>
+        </form>
+    </article>
+</main>
+</body>
+</html>

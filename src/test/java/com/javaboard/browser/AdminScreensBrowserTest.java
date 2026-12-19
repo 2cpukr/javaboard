@@ -1308,6 +1308,44 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("팝업 '브라우저 팝업'을(를) 삭제했습니다.");
     }
 
+    @Test
+    void aMarketingMailingIsWrittenWithTheEditorQueuedAndCanceled() {
+        jdbc.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'policy.marketing.enabled'");
+        page.navigate("/admin/marketing/new");
+        var form = page.locator("#marketing-form");
+        assertThat(form.locator("input[name=channel][value=EMAIL]")).isDisabled();
+        assertThat(form.locator("input[name=channel][value=SMS]")).isDisabled();
+        assertThat(page.locator("#sender-field")).isVisible();
+        form.locator("input[name=channel][value=NOTIFICATION]").check();
+        assertThat(page.locator("#sender-field")).isHidden();
+        assertThat(page.locator("#level-field")).isHidden();
+        form.locator("input[name=audience][value=LEVEL]").check();
+        assertThat(page.locator("#level-field")).isVisible();
+        form.locator("input[name=title]").fill("브라우저 소식");
+        page.locator("#marketing-form .ProseMirror").click();
+        page.keyboard().type("브라우저 소식 본문");
+        form.locator("input[name=sendAt]").fill("2099-01-01T09:00");
+        screenshot("admin-marketing-create");
+        page.locator("#marketing-submit").click();
+        expectNotice("'브라우저 소식' 발송을 예약했습니다.");
+        var row = page.locator("tr.campaign-row:has-text('브라우저 소식')");
+        assertThat(row.locator(".campaign-status")).hasText("예약");
+
+        page.locator("#footer-form textarea[name=footer]").fill("브라우저 공통 문구");
+        page.locator("#footer-submit").click();
+        expectNotice("공통 아래 문구를 저장했습니다.");
+        assertThat(page.locator("#footer-form textarea[name=footer]")).hasValue("브라우저 공통 문구");
+        screenshot("admin-marketing");
+
+        row.locator(".cancel-campaign").click();
+        page.locator("#cancel-confirm").click();
+        expectNotice("'브라우저 소식' 발송을 취소했습니다.");
+        assertThat(row.locator(".campaign-status")).hasText("취소");
+        page.locator("#footer-form textarea[name=footer]").fill(com.javaboard.service.marketing.MarketingFooter.DEFAULT);
+        page.locator("#footer-submit").click();
+        expectNotice("공통 아래 문구를 저장했습니다.");
+    }
+
     private void expectNotice(String message) {
         assertThat(page.locator("#admin-notice")).isVisible();
         assertThat(page.locator("#admin-notice-text")).hasText(message);

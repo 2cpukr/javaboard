@@ -9,7 +9,7 @@
 1. 공통 규칙 — 로그인 화면, 관리자 주소 보호, 정적 파일·CSP, 시각, 언어, 네트워크, 감사 로그, 오류 기록
 2. 회원 — 가입·동의·SNS·찾기·메일·이메일 인증·로그인 제한·관리자 OTP·화면·레벨·관리·내 글·스크랩·약관
 3. 권한(ACL)과 관리자 메뉴
-4. 사이트 기능 — 배너, 팝업, 쪽지, 알림, 금지어, 현재 접속자, 방문자, 검색어 통계, IP·이메일 도메인·봇 차단, Turnstile, User-Agent 통계
+4. 사이트 기능 — 배너, 팝업, 쪽지, 알림, 마케팅 이벤트 발송, 금지어, 현재 접속자, 방문자, 검색어 통계, IP·이메일 도메인·봇 차단, Turnstile, User-Agent 통계
 5. 게시판 — 권한, 게시판, 검색, 글, 공지, 비밀글, 복사·이동, 인기글, 신고, 투표, 첨부, 웹편집기, 댓글, 스킨
 6. 작성 제한
 7. 포인트와 출석
@@ -323,10 +323,20 @@
 
 ### 알림 (Notifications)
 - V18 `notifications`/`notification_channel_settings`, `domain|repository|dto|service|controller/notification`. 다른 모듈의 이벤트(`MessageSentEvent`, `CommentWrittenEvent`, `ArticleRepliedEvent`)를 `NotificationEventListener`가 같은 트랜잭션에서 받아 만듭니다. 자기 행동은 알리지 않습니다.
-- 종류(`NotificationType`): MESSAGE(받는 사람), COMMENT(글쓴이), COMMENT_REPLY(답한 댓글의 쓴이; 글쓴이는 같은 사람이 아니면 COMMENT도 받음, 같으면 하나만), ARTICLE_REPLY(답한 글의 쓴이). 새 종류는 상수와 `ck_notifications_type`을 넓히는 마이그레이션.
+- 종류(`NotificationType`): MESSAGE(받는 사람), COMMENT(글쓴이), COMMENT_REPLY(답한 댓글의 쓴이; 글쓴이는 같은 사람이 아니면 COMMENT도 받음, 같으면 하나만), ARTICLE_REPLY(답한 글의 쓴이), MARKETING(마케팅 이벤트 발송, 아래 절). 새 종류는 상수와 `ck_notifications_type`을 넓히는 마이그레이션.
 - 알림은 받지 않을 수 없고(늘 기록), 회원이 지우거나 보관 기간(`notification.retention_days`, 기본 90일, 1~3650, `NotificationRetention`이 6시간마다 — `javaboard.notification.cleanup-interval`; 읽지 않은 것도 지우고 그만큼 안 읽은 수를 줄임)이 지나기 전까지 남습니다. `target_id`, `link`, `summary`(`domain/common/Summary`)를 그때 값으로 두고 대상에 FK가 없어 대상이 지워져도 남습니다.
 - `/notifications`(회원만, `NotificationController`): 최신순 20개, "전체 / 안 읽음" 탭(`?filter=unread`, `NotificationFilter`; 페이지·삭제 뒤에도 유지, 안 읽음 탭에도 전체 수는 그대로), `GET /notifications/{id}/open`이 읽음 처리 후 이동(쪽지는 쪽지 창; 남의 것·없는 것은 `?missing`), "모두 읽음", 하나 삭제, "전체 삭제". 댓글·답글 알림은 어느 글인지 글 제목도 보입니다(댓글·대댓글은 그 댓글이 달린 글, 게시글 답글은 답한 내 글; 화면을 그릴 때 지금 제목을 찾고, 글이 없어졌으면 빼고 보임). 쪽지함에서 쪽지를 열어도 그 알림은 읽음(`MessageOpenedEvent`).
 - 안 읽은 수: `NotificationAdvice`의 `unreadNotifications`(사이드바 카드·마이페이지, `fragments/notification :: link`). 세지 않고 회원 행의 카운터를 읽습니다(아래 "안 읽은 수 카운터").
+
+### 마케팅 이벤트 발송 (Marketing mailings)
+- 사용자 요청·결정 2026-12-19. V72 `marketing_campaigns`/`marketing_failures`, `messages.mailing_url`, `ck_notifications_type`에 MARKETING. `domain|repository|dto|service/marketing`, `controller/admin/marketing`(관리자 "마케팅 이벤트 발송" `/admin/marketing`, 메뉴 `marketing`, 그룹 회원; 새 발송 `/admin/marketing/new`, 한 발송과 그 실패 `/admin/marketing/{id}`, 실패 모아 보기 `/admin/marketing/failures`; 저장 `POST /api/admin/marketing`, 취소 `POST /api/admin/marketing/{id}/cancel`, 삭제 `DELETE /api/admin/marketing/{id}`, 공통 문구 `PUT /api/admin/marketing/footer`), 공개 `controller/marketing`(`/marketing/{id}/{token}`).
+- 보낼 방법(`MarketingChannel`): 이메일·SMS·알림·쪽지 중 하나. 보내는 빈(`MarketingSender`, 방법마다 하나)이 있는 방법만 고를 수 있고, 없는 방법은 "(준비 중)"으로 막힘. javaboard는 알림(`NotificationMarketingSender`, 종류 MARKETING, "사이트에서 소식을 보냈습니다: 제목", 누르면 소식 화면)과 쪽지(`MessageMarketingSender`, 관리자가 고른 회원 계정이 보냄, 본문 텍스트 + 공통 문구, 하루 한도 밖, 서로 차단이면 실패)만 있음. 이메일·SMS는 메뉴만(사용자 결정), 사이트 저장소가 `MarketingSender` 빈을 더하면 바로 쓰임.
+- 받는 사람: `MarketingRecipients.activeMemberIds`(개인정보 쪽, ACTIVE이고 마케팅 수신 동의 + 그 방법을 고른 회원, id 순)에서 대상(`MarketingAudience`: 전체, 회원 레벨 N 이상, 회원 그룹 — `MemberAudience`가 id만 읽어 거름)만. 약관·방침에서 마케팅 동의(`policy.marketing.enabled`)가 꺼져 있으면 만들 수 없고, 꺼진 동안 시각이 된 발송은 STOPPED(중단).
+- 큐: 저장한 요청에서는 보내지 않습니다. `MarketingWorker`가 `javaboard.marketing.interval`(1분)마다 보낼 시각이 된 발송을 잡아(`claim`, 10분 넘은 잡음은 다른 서버가 이어 받음) 500명씩 회원 id 순으로 보내고, 회원마다 보내기와 진행(`last_user_id`, 성공·실패 수)을 한 트랜잭션에 씀(서버가 멈춰도 이어서, 두 번 가지 않음). `javaboard.marketing.scheduled=false`면 정기 실행 없음(테스트). 보낼 시각은 서비스 시간대, 비우면 바로, 야간 제한 없음(사용자 결정: 운영자 책임). 상태 SCHEDULED(예약)·SENDING·DONE·CANCELED(시작 전만 취소)·STOPPED, 끝난 것만 삭제(실패 기록·링크도 함께 끝남).
+- 기록과 통계: 받은 회원은 남기지 않고 수만 셈(최소 수집). 실패만 회원·이유(100자)와 함께 `marketing_failures`에 남고 발송을 지우면 지워짐. 목록 위 전체 통계(발송 수, 성공, 실패, 성공률), 실패 모아 보기(최신순, 발송 제목·방법·회원 닉네임·이유).
+- 본문: 관리자 웹편집기(이미지 없음, 10,000자 이하, `RichDocuments`로 검사). "(광고)"는 자동으로 붙이지 않음(광고·공지는 관리자가 제목에 직접, 사용자 결정). 공통 아래 문구 `marketing.footer`(텍스트, 1,000자, 기본은 수신 동의 안내·수신거부 안내 표준 문구, 발송 목록 화면에서 고침, `SITE_SETTING_UPDATE`)가 쪽지 본문 뒤와 소식 화면 본문 아래에 붙음.
+- 소식 화면·수신거부(`MarketingPageService`, 로그인 없이): 주소 `/marketing/{발송}/{토큰}`, 토큰은 회원 id를 그 발송의 무작위 열쇠(`unsubscribe_key`)로 AES-GCM 봉인한 것(`MarketingLinks`; 회원 정보가 드러나지 않고, 다른 회원·발송·방법으로 바꿀 수 없음). 화면은 제목·본문·공통 문구와 "<방법> 수신거부" 버튼만(회원 정보 없음). 여는 것만으로는 바뀌지 않고(링크 검사기 대비) 버튼(POST, CSRF)을 누르면 그 방법만 거부(`MemberConsentService.refuseMarketing`, 회원 감사 `MEMBER_CONSENT_UPDATE` `marketing.<방법>=withdrawn`). 쪽지 화면은 받은 쪽지에 `mailing_url`이 있으면 "웹에서 보기 · 수신거부" 링크를 보임. 틀린 토큰·없는 발송은 404이고 보안 로그 `MARKETING_LINK_REFUSED`(경로는 토큰 없이 `/marketing/{id}`)에 남음. 따로 IP 한도는 두지 않음(사용자 결정: 사이트 공통 제한만, 공격 기록은 공통 보안 로그에서 봄).
+- 감사(같은 트랜잭션): `MARKETING_CREATE`(상세 `channel=`, `audience=`), `MARKETING_CANCEL`, `MARKETING_DELETE`.
 
 ### 안 읽은 수 카운터 (Unread counts)
 - V53 `users.unread_notifications`·`unread_messages`(INT, 기본 0)·`unread_synced_at`. 화면마다 COUNT 두 번 대신 회원 행의 두 숫자를 한 번 읽습니다(`service/member/unread/UnreadCounters.current`, 요청마다 한 번 — 두 Advice가 나눠 씀; 앱 `unread-count`도 같음).
