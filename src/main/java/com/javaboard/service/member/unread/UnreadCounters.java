@@ -72,6 +72,17 @@ public class UnreadCounters {
         forget(userId);
     }
 
+    /**
+     * Lowers one count for each unread item removed at once: {@code owners} holds the member of each such item (a
+     * member once per item), in the caller's transaction.
+     */
+    @Transactional
+    public void removed(UnreadKind kind, java.util.Collection<Long> owners) {
+        var byMember = new java.util.HashMap<Long, Integer>();
+        owners.forEach(userId -> byMember.merge(userId, 1, Integer::sum));
+        byMember.forEach((userId, count) -> add(userId, kind, -count));
+    }
+
     /** Sets one count to 0 (everything of that kind was removed), in the caller's transaction. */
     @Transactional
     public void clear(Long userId, UnreadKind kind) {

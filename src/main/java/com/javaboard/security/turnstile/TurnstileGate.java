@@ -1,7 +1,7 @@
 package com.javaboard.security.turnstile;
 
 import com.javaboard.domain.audit.AuditAction;
-import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.security.SecurityFailureAuditor;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,9 +36,9 @@ public class TurnstileGate {
 
     private final TurnstileSettings settings;
     private final TurnstileVerifier verifier;
-    private final AuditRecorder audit;
+    private final SecurityFailureAuditor audit;
 
-    public TurnstileGate(TurnstileSettings settings, TurnstileVerifier verifier, AuditRecorder audit) {
+    public TurnstileGate(TurnstileSettings settings, TurnstileVerifier verifier, SecurityFailureAuditor audit) {
         this.settings = settings;
         this.verifier = verifier;
         this.audit = audit;
@@ -148,7 +148,7 @@ public class TurnstileGate {
     }
 
     private void recordFailure(AuditAction action, String detail, HttpServletRequest request) {
-        audit.recordSecurityFailure(action, CHALLENGE, detail, request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
+        audit.recordFailure(action, CHALLENGE, detail, request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
     }
 
     public String siteKey() {

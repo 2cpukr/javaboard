@@ -25,7 +25,8 @@
                     <dd class="mt-1 text-sm text-slate-900" th:text="${campaign.sendAt()}">2026-12-24 10:00</dd></div>
                 <div><dt class="text-xs font-medium text-slate-500">상태</dt>
                     <dd class="mt-1"><span th:replace="~{admin/marketing :: status(${campaign})}"></span>
-                        <span class="block text-xs text-slate-500" th:if="${campaign.finishedAt()}" th:text="|끝난 시각 ${campaign.finishedAt()}|"></span></dd></div>
+                        <span class="block text-xs text-slate-500" th:if="${campaign.finishedAt()}" th:text="|끝난 시각 ${campaign.finishedAt()}|"></span>
+                        <span class="campaign-recall block text-xs text-slate-500" th:if="${campaign.recall()}" th:text="${campaign.recall()}">회수 중</span></dd></div>
                 <div><dt class="text-xs font-medium text-slate-500">성공 · 실패</dt>
                     <dd class="campaign-counts mt-1 text-sm tabular-nums text-slate-900" th:text="|${campaign.sent()} · ${campaign.failed()}|">0 · 0</dd></div>
             </dl>

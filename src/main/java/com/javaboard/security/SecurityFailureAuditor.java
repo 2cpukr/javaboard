@@ -110,6 +110,15 @@ public class SecurityFailureAuditor {
         record(AuditAction.LOGIN_FAILURE, path, reason, ipAddress, userAgent, () -> userId);
     }
 
+    /**
+     * Records a refused check made outside the security chains (a mailing's link, the bot challenge) under the same
+     * per-address cap, so a flood of them cannot fill the security log. {@code path} must be a fixed path, never the
+     * raw request.
+     */
+    public void recordFailure(AuditAction action, String path, String reason, String ipAddress, String userAgent) {
+        record(action, path, reason, ipAddress, userAgent, () -> null);
+    }
+
     private void record(AuditAction action, String path, String reason, String ipAddress, String userAgent,
                         Supplier<Long> account) {
         int recent = recordsByIp.increment(ipAddress);

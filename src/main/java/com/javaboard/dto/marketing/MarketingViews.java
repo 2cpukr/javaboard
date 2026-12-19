@@ -10,9 +10,13 @@ public final class MarketingViews {
     private MarketingViews() {
     }
 
-    /** One mailing in the list (and at the top of its own page). */
+    /**
+     * One mailing in the list (and at the top of its own page). {@code recall} says where taking it back is ("회수 중",
+     * "회수함 · 120건"), or null when it was not asked back.
+     */
     public record Campaign(Long id, String channel, String audience, String title, String status, String statusLabel,
-                           String sendAt, int sent, int failed, String finishedAt, boolean cancelable, boolean deletable) {
+                           String sendAt, int sent, int failed, String finishedAt, boolean cancelable, boolean deletable,
+                           boolean stoppable, boolean recallable, String recall) {
     }
 
     /** Totals over every mailing: how many, members reached, failures, and the share reached ("98.5%", or "-"). */

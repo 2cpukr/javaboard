@@ -29,7 +29,9 @@ import java.util.Set;
  * agreed and chose that way) in id order, narrowed to its audience ({@link MemberAudience}). Each member is sent in a
  * transaction of their own together with the mailing's progress, so a stopped server carries on after the last member
  * done (another server takes a mailing whose claim is older than {@link #CLAIM_FOR}) and nobody gets it twice. A
- * member the sender cannot reach is kept as a failure with its reason; the others are only counted.
+ * member the sender cannot reach is kept as a failure with its reason; the others are only counted. An administrator's
+ * 중지 ({@link MarketingCampaignRepository#stop}) ends the sending at the next member: their progress update finds the
+ * mailing no longer SENDING and what was just sent to them is rolled back.
  */
 @Component
 public class MarketingWorker {
@@ -101,13 +103,16 @@ public class MarketingWorker {
             }
             var wanted = audience(campaign, ids);
             for (var userId : ids) {
-                if (wanted.contains(userId)) {
-                    sendOne(campaign, sender.get(), userId, text);
+                if (wanted.contains(userId) && !sendOne(campaign, sender.get(), userId, text)) {
+                    return;
                 }
             }
             after = ids.getLast();
             long last = after;
-            transaction.executeWithoutResult(status -> campaigns.advance(id, last, 0, 0, Instant.now()));
+            Integer moved = transaction.execute(status -> campaigns.advance(id, last, 0, 0, Instant.now()));
+            if (moved == null || moved == 0) {
+                return;
+            }
         }
     }
 
@@ -121,16 +126,19 @@ public class MarketingWorker {
         return Set.copyOf(ids);
     }
 
-    private void sendOne(MarketingCampaign campaign, MarketingSender sender, Long userId, String text) {
+    /** Sends to one member; false once an administrator stopped the mailing (nothing is sent or kept for them). */
+    private boolean sendOne(MarketingCampaign campaign, MarketingSender sender, Long userId, String text) {
         var delivery = new MarketingDelivery(campaign.getId(), userId, campaign.getSenderId(), campaign.getTitle(), text,
                 MarketingLinks.page(campaign, userId));
         String reason;
         try {
             transaction.executeWithoutResult(status -> {
                 sender.send(delivery);
-                campaigns.advance(campaign.getId(), userId, 1, 0, Instant.now());
+                moveOn(campaign.getId(), userId, 1, 0);
             });
-            return;
+            return true;
+        } catch (Stopped stopped) {
+            return false;
         } catch (MarketingRefusal refused) {
             reason = refused.getMessage();
         } catch (RuntimeException e) {
@@ -138,10 +146,29 @@ public class MarketingWorker {
             reason = "오류: " + e.getClass().getSimpleName();
         }
         String why = reason;
-        transaction.executeWithoutResult(status -> {
-            failures.save(new MarketingFailure(campaign.getId(), userId, why));
-            campaigns.advance(campaign.getId(), userId, 0, 1, Instant.now());
-        });
+        try {
+            transaction.executeWithoutResult(status -> {
+                failures.save(new MarketingFailure(campaign.getId(), userId, why));
+                moveOn(campaign.getId(), userId, 0, 1);
+            });
+            return true;
+        } catch (Stopped stopped) {
+            return false;
+        }
+    }
+
+    /** Counts the member in the mailing's progress; throws {@link Stopped} (rolling back their send) once it is stopped. */
+    private void moveOn(Long id, Long userId, int sent, int failed) {
+        if (campaigns.advance(id, userId, sent, failed, Instant.now()) == 0) {
+            throw new Stopped();
+        }
+    }
+
+    /** The mailing was stopped (중지) while it was being sent. */
+    private static final class Stopped extends RuntimeException {
+        Stopped() {
+            super(null, null, false, false);
+        }
     }
 
     private void finish(Long id, MarketingStatus status) {

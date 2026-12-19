@@ -172,6 +172,8 @@ public enum AuditAction {
     MARKETING_CREATE("POST", "/api/admin/marketing", "MARKETING"),
     MARKETING_CANCEL("POST", "/api/admin/marketing/{id}/cancel", "MARKETING"),
     MARKETING_DELETE("DELETE", "/api/admin/marketing/{id}", "MARKETING"),
+    MARKETING_STOP("POST", "/api/admin/marketing/{id}/stop", "MARKETING"),
+    MARKETING_RECALL("POST", "/api/admin/marketing/{id}/recall", "MARKETING"),
 
     /** Posts by members (actor: the member; target: the post; detail: {@code board=<code>}). */
     ARTICLE_CREATE(AuditLogKind.BOARD, "POST", "/boards/{code}/write", "ARTICLE"),
