@@ -136,7 +136,8 @@ class HomePageWebTest extends WebIntegrationTest {
         loginMember(client, "home-member", PASSWORD);
         var html = get(client, "/").body();
         assertThat(html).contains("id=\"profile-card\"", "홈회원", "home-member", "홈활성그룹", "href=\"/my/profile\"",
-                "action=\"/logout\"").doesNotContain("id=\"login-card\"", "홈비활성그룹", "href=\"/admin/dashboard\"");
+                "action=\"/logout\"").doesNotContain("id=\"login-card\"", "홈비활성그룹", "href=\"/admin/dashboard\"",
+                "profile-admin");
         // The account links are only on the sidebar card, not repeated in the header.
         var header = html.substring(html.indexOf("id=\"site-header\""), html.indexOf("</header>"));
         assertThat(header).doesNotContain("id=\"menu-toggle\"", "id=\"mobile-menu\"", "href=\"/my/profile\"",
@@ -151,6 +152,8 @@ class HomePageWebTest extends WebIntegrationTest {
         // No profile row: the card falls back to the username.
         assertThat(html).contains("id=\"profile-card\"", "home-admin", "관리자 포털", "href=\"/admin/dashboard\"")
                 .doesNotContain("href=\"/my/profile\"", "id=\"login-card\"");
+        // "관리자" sits on the name line, beside the level.
+        assertThat(html.indexOf("profile-admin")).isPositive().isLessThan(html.indexOf("profile-nickname"));
     }
 
     @Test

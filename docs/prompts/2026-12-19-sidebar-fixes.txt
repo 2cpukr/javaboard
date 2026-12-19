@@ -1,0 +1,9 @@
+--- 요청
+처음 화면에서 빨간 원의 부문은 뭐야? (사이드바 회원 순위 아래·게시판 메뉴 위아래의 빈 둥근 상자)
+로그인 박스에서 A 있는 부분은 원에서 박스로 바꿔줘. 4각 박스에 라운드 넣어서
+로그인 박스의 관리자 라벨은 레벨10 옆에 옮겨주고
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 빈 상자: fragments/quick-icons의 "회원 순위" 링크에 </a>가 빠져 있었음(회원 순위 PR과 미니 게임 PR을 합칠 때 빠짐). 닫히지 않은 <a>는 브라우저가 그 뒤 상자들(메뉴 그룹 등)에 빈 사본을 만들어 둥근 빈 상자로 보임. </a>를 넣고 RankingTest에 검사 추가.
+- 프로필 카드 머리글자: rounded-full → rounded-xl(둥근 모서리 사각형).
+- "관리자" 라벨: 카드 아래 줄에서 이름 줄 레벨 옆으로. 공통 조각 fragments/sidebar-parts :: adminBadge(레벨 표시와 같은 크기), core profile-name과 사이트 저장소 profile-name이 함께 씀(2cpu-custom도 같이 고침). HomePageWebTest 검사 추가. DEVELOPMENT 맞춤. 새 Tailwind 클래스 없음(CSS 다시 만들어도 그대로).
