@@ -336,3 +336,4 @@
 - [x] 관리자 회원 글·댓글 모아 보기(회원 관리 "글·댓글", 신고 관리 글쓴이), 관리자 매뉴얼 사진 새로 (2026-12-19-admin-member-activity-manual.txt)
 - [x] 출석 화면 카드 조각을 fragments/attendance.html로 분리(사이트가 배치만 바꿔도 코어 카드 사용, 설계 검토 01 R03) (2026-12-19-attendance-card-fragments.txt)
 - [x] 회원 차단: 차단한 회원의 글·댓글 내용과 이름(목록·홈 최신글·검색)을 가림, 이름 메뉴 "차단하기", 앱도 같은 규칙 (2026-12-19-member-block.txt)
+- [x] 관리자 화면 로고를 사이트 저장소에서 바꾸기(admin/site-brand, 2cpu 로고) (2026-12-19-admin-site-brand.txt)
