@@ -298,7 +298,8 @@ public class SecurityConfig {
         RequestMatcher boardWriting = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/boards/*/write"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/reply"), paths.matcher(HttpMethod.GET, "/boards/*/*/edit"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/report"), paths.matcher(HttpMethod.GET, "/boards/*/*/comments/*/report"),
-                paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/reports"),
+                paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/*/giveaway/**"),
+                paths.matcher(HttpMethod.GET, "/boards/*/reports"),
                 paths.matcher(HttpMethod.POST, "/boards/**"));
         RequestMatcher signInFirst = new OrRequestMatcher(memberPages, messagePages, boardWriting);
         var auditedBasic = auditor.entryPoint(basicEntryPoint());

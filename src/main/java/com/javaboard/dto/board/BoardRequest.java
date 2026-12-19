@@ -109,7 +109,9 @@ public record BoardRequest(
         @Schema(description = "조회 수가 이 값 이상이 되면 바로 인기글로 등록(0이면 안 씀). 없으면 0.", example = "500")
         Integer popularMinViews,
         @Schema(description = "관리자가 정한 전체 공지를 이 게시판 목록 맨 위에 보임. 없으면 true.", example = "true")
-        Boolean showGlobalNotices
+        Boolean showGlobalNotices,
+        @Schema(description = "글쓴이가 글에 나눔 신청을 붙일 수 있음. 없으면 false.", example = "false")
+        Boolean useGiveaway
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 
@@ -146,6 +148,7 @@ public record BoardRequest(
         popularMinRecommends = popularMinRecommends == null ? 0 : popularMinRecommends;
         popularMinViews = popularMinViews == null ? 0 : popularMinViews;
         showGlobalNotices = showGlobalNotices == null || showGlobalNotices;
+        useGiveaway = Boolean.TRUE.equals(useGiveaway);
     }
 
     /** Taking part in popular posts needs at least one criterion. */

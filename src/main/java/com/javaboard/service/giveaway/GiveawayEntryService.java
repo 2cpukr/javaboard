@@ -1,0 +1,107 @@
+package com.javaboard.service.giveaway;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.giveaway.Giveaway;
+import com.javaboard.domain.giveaway.GiveawayEntry;
+import com.javaboard.domain.giveaway.GiveawayMethod;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.giveaway.GiveawayEntryRepository;
+import com.javaboard.repository.giveaway.GiveawayRepository;
+import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.member.level.MemberLevelGuard;
+import com.javaboard.service.message.MessageBlockService;
+import com.javaboard.service.point.PointSettings;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+
+/**
+ * Applying to a post's giveaway and withdrawing while it takes applications. A signed-in member who may read the post
+ * applies once, unless they wrote it, its author blocked them, or they miss one of its conditions
+ * ({@link GiveawayEligibility}). The giveaway's row is locked, so a first-come giveaway is drawn by the application
+ * that fills it and never takes one more.
+ */
+@Service
+public class GiveawayEntryService {
+
+    public static final String ALREADY_APPLIED = "이미 신청했습니다.";
+
+    private final GiveawayRepository giveaways;
+    private final GiveawayEntryRepository entries;
+    private final ArticleQueryService articles;
+    private final MemberLevelGuard levels;
+    private final MessageBlockService blocks;
+    private final GiveawayEligibility eligibility;
+    private final GiveawayDraw draw;
+    private final PointSettings points;
+
+    public GiveawayEntryService(GiveawayRepository giveaways, GiveawayEntryRepository entries,
+                                ArticleQueryService articles, MemberLevelGuard levels, MessageBlockService blocks,
+                                GiveawayEligibility eligibility, GiveawayDraw draw, PointSettings points) {
+        this.giveaways = giveaways;
+        this.entries = entries;
+        this.articles = articles;
+        this.levels = levels;
+        this.blocks = blocks;
+        this.eligibility = eligibility;
+        this.draw = draw;
+        this.points = points;
+    }
+
+    /** Records the application; returns what to tell the member. */
+    @Transactional
+    public String apply(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
+        var giveaway = taking(board, articleId, memberId, permissions);
+        if (giveaway.getAuthorId().equals(memberId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "내 나눔에는 신청할 수 없습니다.");
+        }
+        if (entries.findByGiveawayIdAndUserId(giveaway.getId(), memberId).isPresent()) {
+            throw new BusinessException(HttpStatus.CONFLICT, ALREADY_APPLIED);
+        }
+        if (blocks.hasBlocked(giveaway.getAuthorId(), memberId)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "이 나눔에는 신청할 수 없습니다.");
+        }
+        eligibility.refusal(giveaway, memberId, points.enabled()).ifPresent(reason -> {
+            throw new BusinessException(HttpStatus.CONFLICT, reason);
+        });
+        entries.saveAndFlush(new GiveawayEntry(giveaway.getId(), memberId));
+        if (giveaway.getMethod() == GiveawayMethod.FIRST_COME
+                && entries.countByGiveawayId(giveaway.getId()) >= giveaway.getWinners()) {
+            draw.draw(giveaway, Instant.now());
+            return draw.won(giveaway.getId(), memberId) ? "신청했습니다. 당첨되었습니다!" : "신청했습니다.";
+        }
+        return "신청했습니다.";
+    }
+
+    /** Withdraws the member's application while the giveaway takes applications. */
+    @Transactional
+    public String withdraw(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
+        var giveaway = taking(board, articleId, memberId, permissions);
+        var entry = entries.findByGiveawayIdAndUserId(giveaway.getId(), memberId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "신청하지 않은 나눔입니다."));
+        entries.delete(entry);
+        return "신청을 취소했습니다.";
+    }
+
+    /** The post's giveaway, locked, while it takes applications. */
+    private Giveaway taking(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
+        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        if (!board.allowsGiveaways()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다.");
+        }
+        levels.requireMember(memberId);
+        articles.findVisible(board, articleId, memberId, permissions.manage());
+        var giveaway = giveaways.lockByArticleId(articleId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다."));
+        var now = Instant.now();
+        if (!giveaway.takesApplications(now)) {
+            throw new BusinessException(HttpStatus.CONFLICT, now.isBefore(giveaway.getStartsAt())
+                    ? "아직 신청을 받지 않습니다." : "신청이 끝난 나눔입니다.");
+        }
+        return giveaway;
+    }
+}

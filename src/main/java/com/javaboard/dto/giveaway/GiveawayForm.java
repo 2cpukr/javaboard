@@ -1,0 +1,72 @@
+package com.javaboard.dto.giveaway;
+
+import com.javaboard.domain.giveaway.GiveawayMethod;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+/**
+ * The giveaway form (web and app). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone; an empty start means
+ * now. The {@code min*} conditions are optional each, but at least one is required; empty means none.
+ */
+public class GiveawayForm {
+
+    public static final int MAX_WINNERS = 100;
+    public static final long MAX_POINTS = 1_000_000;
+
+    @NotNull(message = "나눔 방법을 선택하세요.")
+    private GiveawayMethod method = GiveawayMethod.FIRST_COME;
+
+    @NotNull(message = "나눔 인원을 입력하세요.")
+    @Min(value = 1, message = "나눔 인원은 1명 이상이어야 합니다.")
+    @Max(value = MAX_WINNERS, message = "나눔 인원은 " + MAX_WINNERS + "명 이하로 입력하세요.")
+    private Integer winners = 1;
+
+    private String startsAt;
+
+    private String endsAt;
+
+    @Min(value = 0, message = "차감 포인트는 0 이상이어야 합니다.")
+    @Max(value = MAX_POINTS, message = "차감 포인트가 너무 큽니다.")
+    private Long costPoints = 0L;
+
+    @Min(value = 1, message = "가입 일수는 1 이상으로 입력하세요.")
+    @Max(value = 3650, message = "가입 일수는 3650 이하로 입력하세요.")
+    private Integer minJoinDays;
+
+    @Min(value = 1, message = "포인트 조건은 1 이상으로 입력하세요.")
+    @Max(value = MAX_POINTS, message = "포인트 조건이 너무 큽니다.")
+    private Long minPoints;
+
+    @Min(value = 1, message = "게시글 수 조건은 1 이상으로 입력하세요.")
+    @Max(value = 100_000, message = "게시글 수 조건이 너무 큽니다.")
+    private Integer minArticles;
+
+    @Min(value = 1, message = "댓글 수 조건은 1 이상으로 입력하세요.")
+    @Max(value = 100_000, message = "댓글 수 조건이 너무 큽니다.")
+    private Integer minComments;
+
+    /** Whether the author set at least one condition. */
+    public boolean hasCondition() {
+        return minJoinDays != null || minPoints != null || minArticles != null || minComments != null;
+    }
+
+    public GiveawayMethod getMethod() { return method; }
+    public void setMethod(GiveawayMethod method) { this.method = method; }
+    public Integer getWinners() { return winners; }
+    public void setWinners(Integer winners) { this.winners = winners; }
+    public String getStartsAt() { return startsAt; }
+    public void setStartsAt(String startsAt) { this.startsAt = startsAt; }
+    public String getEndsAt() { return endsAt; }
+    public void setEndsAt(String endsAt) { this.endsAt = endsAt; }
+    public Long getCostPoints() { return costPoints; }
+    public void setCostPoints(Long costPoints) { this.costPoints = costPoints; }
+    public Integer getMinJoinDays() { return minJoinDays; }
+    public void setMinJoinDays(Integer minJoinDays) { this.minJoinDays = minJoinDays; }
+    public Long getMinPoints() { return minPoints; }
+    public void setMinPoints(Long minPoints) { this.minPoints = minPoints; }
+    public Integer getMinArticles() { return minArticles; }
+    public void setMinArticles(Integer minArticles) { this.minArticles = minArticles; }
+    public Integer getMinComments() { return minComments; }
+    public void setMinComments(Integer minComments) { this.minComments = minComments; }
+}

@@ -1,0 +1,90 @@
+package com.javaboard.service.giveaway;
+
+import com.javaboard.domain.giveaway.Giveaway;
+import com.javaboard.domain.giveaway.GiveawayEntry;
+import com.javaboard.domain.giveaway.GiveawayStatus;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.giveaway.GiveawayView;
+import com.javaboard.repository.giveaway.GiveawayEntryRepository;
+import com.javaboard.repository.giveaway.GiveawayRepository;
+import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.settings.DisplayTime;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Reading a post's giveaway for one viewer: its rules and conditions, how many applied (never who), whether the viewer
+ * applied or won, what they may do, and once drawn the winners' names. A fixed number of queries.
+ */
+@Service
+public class GiveawayQueryService {
+
+    private final GiveawayRepository giveaways;
+    private final GiveawayEntryRepository entries;
+    private final MemberDisplayNames names;
+    private final DisplayTime displayTime;
+
+    public GiveawayQueryService(GiveawayRepository giveaways, GiveawayEntryRepository entries, MemberDisplayNames names,
+                                DisplayTime displayTime) {
+        this.giveaways = giveaways;
+        this.entries = entries;
+        this.names = names;
+        this.displayTime = displayTime;
+    }
+
+    /**
+     * The giveaway of a post for one viewer, or {@code null} when it has none.
+     *
+     * @param viewerId the signed-in member, or {@code null}
+     * @param author   whether the viewer wrote the post
+     */
+    @Transactional(readOnly = true)
+    public GiveawayView panel(Long articleId, Long viewerId, boolean author, BoardPermissions permissions) {
+        var giveaway = giveaways.findByArticleId(articleId).orElse(null);
+        if (giveaway == null) {
+            return null;
+        }
+        var now = Instant.now();
+        var mine = viewerId == null ? Optional.<GiveawayEntry>empty()
+                : entries.findByGiveawayIdAndUserId(giveaway.getId(), viewerId);
+        var state = state(giveaway, now);
+        boolean taking = "OPEN".equals(state);
+        List<GiveawayView.Winner> winners = List.of();
+        if (giveaway.getStatus() == GiveawayStatus.DRAWN) {
+            var ids = entries.findWinnerIds(giveaway.getId());
+            var authors = names.authors(ids);
+            winners = ids.stream().map(id -> MemberDisplayNames.Author.of(authors, id))
+                    .map(found -> new GiveawayView.Winner(found.name(), found.key())).toList();
+        }
+        return new GiveawayView(giveaway.getMethod().name(), giveaway.getMethod().label(), giveaway.getWinners(),
+                displayTime.formatMinutes(giveaway.getStartsAt()), displayTime.formatMinutes(giveaway.getEndsAt()),
+                state, label(state), giveaway.getCostPoints(), giveaway.getLoserFee(),
+                GiveawayEligibility.describe(giveaway), entries.countByGiveawayId(giveaway.getId()), mine.isPresent(),
+                mine.map(GiveawayEntry::isWinner).orElse(false),
+                taking && viewerId != null && !author && permissions.read() && mine.isEmpty(),
+                taking && mine.isPresent(), author && giveaway.getStatus() == GiveawayStatus.OPEN, winners);
+    }
+
+    private static String state(Giveaway giveaway, Instant now) {
+        return switch (giveaway.getStatus()) {
+            case DRAWN -> "DRAWN";
+            case CANCELED -> "CANCELED";
+            case OPEN -> now.isBefore(giveaway.getStartsAt()) ? "UPCOMING"
+                    : now.isBefore(giveaway.getEndsAt()) ? "OPEN" : "DRAWING";
+        };
+    }
+
+    private static String label(String state) {
+        return switch (state) {
+            case "UPCOMING" -> "시작 전";
+            case "OPEN" -> "신청 중";
+            case "DRAWING" -> "추첨 중";
+            case "DRAWN" -> "당첨자 발표";
+            default -> "취소됨";
+        };
+    }
+}

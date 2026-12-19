@@ -10,7 +10,7 @@
 2. 회원 — 가입·동의·SNS·찾기·메일·이메일 인증·로그인 제한·관리자 OTP·화면·레벨·관리·내 글·스크랩·약관
 3. 권한(ACL)과 관리자 메뉴
 4. 사이트 기능 — 배너, 팝업, 쪽지, 알림, 마케팅 이벤트 발송, 금지어, 현재 접속자, 방문자, 검색어 통계, IP·이메일 도메인·봇 차단, Turnstile, User-Agent 통계
-5. 게시판 — 권한, 게시판, 검색, 글, 공지, 비밀글, 복사·이동, 인기글, 신고, 투표, 첨부, 웹편집기, 댓글, 스킨
+5. 게시판 — 권한, 게시판, 검색, 글, 공지, 비밀글, 복사·이동, 인기글, 신고, 투표, 나눔 신청, 첨부, 웹편집기, 댓글, 스킨
 6. 작성 제한
 7. 포인트와 출석 — 포인트, 출석체크, 회원 순위
 8. DB 파티션
@@ -535,6 +535,18 @@
 - 완전 삭제된 회원의 참여는 지웁니다(`PollMemberCleaner`). 감사 없음.
 - 관리자 "투표 모아 보기"(메뉴 `polls`, 그룹 게시판, `GET /admin/polls`·`/admin/polls/{id}`, `PollAdminPageController`, `PollAdminService`, `admin/polls.html`·`admin/poll.html`): 최신순, 게시판·상태(전체·진행 중·마감) 거르기, 제목·게시판·글 링크·기간·상태·참여 인원(`PollRepository.findAdminRows`, `PollRow`, 참여 수는 쪽마다 한 쿼리 `PollVoteRepository.countByPolls`). 결과 화면은 항목별 수·비율만(무기명 그대로). 보이는 게시판(`ManagedBoards`, 사용자 결정): 최고 관리자는 모든 게시판, 다른 관리자는 그 계정이 회원 ACL로 MANAGE를 가진 게시판(게시판 그룹 MANAGE 포함)만, 밖의 투표는 404. 보기 전용이라 감사 없음.
 - 구성: 게시글 투표(`domain/poll`, `repository/poll`, `dto/poll`, `service/poll`, `controller/board/PollController`): 만들기·수정·마감·삭제 `PollService`, 투표 `PollVoteService`, 글 화면 패널·수정 폼 값 `PollQueryService`, 회원 완전 삭제 `PollMemberCleaner`. 게시판 모듈은 투표를 모르고 글 삭제 직전에 `ArticleDeletingEvent`만 발행(투표 모듈이 거부하거나 정리)
+
+### 나눔 신청 (Giveaways)
+- 사용자 결정(2026-12-19): 나눔을 댓글 대신 글 안의 신청으로. 게시판 설정 `use_giveaway`(V77, 기본 끔, 관리자 게시판 화면 "나눔 신청 사용"). 끄면 새 나눔도 못 만들고 글에도 안 보임(그 게시판 글만 나눔을 읽으므로 다른 글은 쿼리 없음), 추첨은 그대로.
+- 글쓴이가 자기 글에 하나(`/boards/{code}/{id}/giveaway/new`, `board/giveaway.html`): 방법(선착순 FIRST_COME — 인원이 차면 그 신청이 바로 추첨; 추첨 RANDOM — 끝나는 일시에 `SecureRandom`으로), 인원 1~100, 기간(시작 비우면 지금, 최대 1년), 차감 포인트(당첨자, 포인트 꺼진 사이트는 0만), 신청 조건 하나 이상(가입 n일·포인트 n점·글 n개·댓글 n개 이상, `GiveawayEligibility`). 만든 뒤 바꿀 수 없음.
+- 포인트(사용자 결정): 당첨자는 차감 포인트를 냄(사라짐, `GIVEAWAY_WIN`). 떨어진 신청자는 만들 때 정해진 수수료(차감 포인트 × 사이트 설정 `giveaway.loser_fee_percent`, "포인트" 그룹, 기본 20%, 내림, 가진 만큼만)를 내고(`GIVEAWAY_FEE`), 그 합이 글쓴이에게(`GIVEAWAY_INCOME`). 신청자가 한 명이면 글쓴이가 받는 것이 없어 판매가 되지 않음. 포인트는 추첨 때만 움직임.
+- 신청(`/giveaway/apply`, 로그인·읽기 권한·회원 등급): 한 사람 한 번(유일 제약), 글쓴이 본인·글쓴이가 차단한 회원(`MessageBlockService.hasBlocked`) 안 됨, 조건 미달·차감 포인트보다 적게 가지면 안 됨(이유를 그대로 보여 줌). 신청 중에는 취소(`/withdraw`). 나눔 행을 잠그고(`lockByArticleId`) 처리해 선착순이 넘치지 않음.
+- 추첨(`GiveawayDraw`): 선착순은 인원이 찬 신청에서, 아니면 끝난 뒤 매분(`javaboard.giveaway.draw-cron`, 기본 매분 30초, 테스트는 `-`; `@JobLabel` "나눔 추첨") 끝난 OPEN 나눔을 50개씩 각자 트랜잭션에서. 당첨 순서의 회원이 차감 포인트를 못 내면 다음 사람. 다시 뽑기 없음. 당첨자에게 알림 `GIVEAWAY`(V77 제약, 글쓴이 이름으로, 글 `#giveaway`).
+- 누가 보나(사용자 결정): 신청한 사람 수는 모두, 누가 신청했는지는 글쓴이도 못 봄. 추첨 뒤 당첨자 닉네임만 글에. 주소 같은 정보는 사이트가 받지 않고 쪽지로. 당첨자가 연락이 없어도 다음 순번으로 넘기지 않음.
+- 취소: 글쓴이가 추첨 전에만(`/giveaway/cancel`). 신청자가 없으면 나눔을 지움(다시 만들 수 있음), 있으면 CANCELED로 두고 신청을 지움. 추첨 뒤 취소 없음. 글을 지우면 나눔과 신청도 지우고 돌려주지 않음. 글을 옮기면 나눔과 신청·당첨이 따라감(`GiveawayMover`), 복사에는 안 따라감(두 번 추첨 방지).
+- 앱 `/api/v1/boards/{code}/articles/{id}/giveaway`(GET 보기, POST 만들기 JSON, `/apply`, `/withdraw`, `/cancel` → `{message, state}`), 글 보기 JSON의 `giveaway`(`GiveawayView`, 게시판이 안 쓰면 null).
+- 회원 완전 삭제: 그 회원의 신청을 지움(`GiveawayMemberCleaner`), 그 회원의 나눔은 글과 함께 남음.
+- 구성: `domain/giveaway`, `repository/giveaway`, `service/giveaway`(`GiveawayService` 만들기·취소, `GiveawayEntryService` 신청, `GiveawayDraw`, `GiveawayQueryService` 화면, `GiveawaySettings`), `controller/board/GiveawayController`, `controller/app/AppGiveawayController`, `fragments/giveaway.html`.
 
 ### 첨부 파일 (Attachments)
 - V22 `article_attachments`/`attachment_downloads`, 게시판 칸 `use_attachment`·`attachment_*`; `domain|repository|dto|service/attachment`, `AttachmentController`, `fragments/attachment :: images|list|form`, `site-ui/attachments.js`, 관리자 `/admin/attachment-downloads`(메뉴 `attachment-downloads` "다운로드 기록").
