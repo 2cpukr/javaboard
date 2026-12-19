@@ -25,9 +25,6 @@ public class UserProfile {
     @Column(name = "nickname_changed_at")
     private Instant nicknameChangedAt;
 
-    @Column(columnDefinition = "TEXT")
-    private String profile;
-
     @Column(unique = true, length = 120)
     private String email;
 
@@ -95,7 +92,6 @@ public class UserProfile {
     public String getName() { return name; }
     public String getNickname() { return nickname; }
     public Instant getNicknameChangedAt() { return nicknameChangedAt; }
-    public String getProfile() { return profile; }
     public String getEmail() { return email; }
     public Boolean getEmailVerified() { return emailVerified; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
@@ -109,7 +105,6 @@ public class UserProfile {
     public void setName(String name) { this.name = name; }
     public void setNickname(String nickname) { this.nickname = nickname; }
     public void setNicknameChangedAt(Instant nicknameChangedAt) { this.nicknameChangedAt = nicknameChangedAt; }
-    public void setProfile(String profile) { this.profile = profile; }
     public void setEmail(String email) { this.email = email; }
     public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
     public void setEmailVerifiedAt(Instant emailVerifiedAt) { this.emailVerifiedAt = emailVerifiedAt; }

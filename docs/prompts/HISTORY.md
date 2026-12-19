@@ -358,3 +358,4 @@
 - [x] 마케팅 발송 중지(보내는 중 다음 회원에서 멈춤)·알림/쪽지 회수(큐가 500개씩 지우고 안 읽은 수 맞춤, V81), 수신거부 틀린 토큰·봇 확인 실패 기록에 공통 IP 한도 (2026-12-19-marketing-stop-recall.txt)
 - [x] 스로틀링 기록(보안 로그와 분리, rate_limit_logs V82·월 파티션 V83, 넘을 때 한 번, 즉시 관리자 알림·같은 IP 10분 모음)과 관리자 메뉴 "스로틀링 기록"·"정기 작업 결과" (2026-12-19-rate-limit-records-job-results.txt)
 - [x] 안 쓰는 메서드·setter·import·아이콘 파일 정리, 없는 메서드를 가리키던 주석 고침 (2026-12-19-dead-code-cleanup.txt)
+- [x] 쓰지 않던 옛 자기소개 칸 user_profiles.profile 삭제(V84), 전화번호 칸은 유지 (2026-12-19-drop-old-profile-text.txt)

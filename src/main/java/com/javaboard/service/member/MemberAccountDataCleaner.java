@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * Deletes what belongs only to the account: the nickname icon file, profile text, group memberships, email
  * verifications, consents, OAuth links, OTP recovery codes. The profile row stays for the former member's nickname (shown on their posts
- * and comments, never given to anyone else) with everything else in it emptied: name, email, phone, old profile text and signature.
+ * and comments, never given to anyone else) with everything else in it emptied: name, email, phone and signature.
  */
 @Component
 public class MemberAccountDataCleaner implements MemberDataCleaner {
@@ -42,7 +42,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
         MemberDataCleaner.execute(entityManager, userId,
                 "delete from UserGroupMember m where m.user.id = :id",
                 "update UserProfile p set p.name = null, p.email = null, p.emailVerified = false, p.emailVerifiedAt = null, "
-                        + "p.phone = null, p.profile = null, p.bioShown = false, p.signatureShown = false, p.iconFile = null where p.userId = :id",
+                        + "p.phone = null, p.bioShown = false, p.signatureShown = false, p.iconFile = null where p.userId = :id",
                 "delete from EmailVerification e where e.user.id = :id",
                 "delete from UserConsent c where c.user.id = :id",
                 "delete from UserOAuthAccount o where o.user.id = :id",
