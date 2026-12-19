@@ -1,0 +1,20 @@
+클로드의 작업이 끝났어. 다시 리뷰를 하고 의견을 줘
+(지금은 더 진행하기 전에 큰 문제를 잡고 싶어서 리뷰를 하는거야.)
+github에 리뷰 의견으로 pr 등록해줘. 클로드에게 리뷰를 시키게
+다음에 설계를 리뷰할 것들도 지금 리뷰를 하고 같이 리뷰 의견으로 등록해줘
+
+사용자 결정:
+- 기존 검토와 후속 다섯 영역을 하나의 설계 리뷰 PR에 담아 Claude Code의 교차 검토를 받는다.
+
+--- 답변, GPT-6 (Codex)
+결과 요약
+- docs/review/2026-12-19-deployment-test-safety.md에 데이터 보호·배포·복원·인증·권한·성능과 동시성 검토를 기록했다.
+- README.md, docs/review/README.md, docs/prompts/README.md와 HISTORY.md에 연결했다. 코드·스키마 변경이나 공통 코드 추가 없음.
+- 코어 기존 테스트 64개 통과. AdminOtpTest 5, SessionAccountGuardTest 6, AdminMenuPermissionTest 7,
+  MemberDataCleanerCoverageTest 1, FlywayMigrationTest 5, BoardArticleTest 13, BoardCommentTest 9,
+  AttachmentTest 9, PageQueriesTest 4, AdminPageQueriesTest 1, ListColumnsTest 4.
+  PostgresFlywayMigrationTest 13개는 전용 환경이 없어 건너뛰었다.
+- 사이트 기존 TwoCpuScreensWebTest 8개와 TestDatabaseGuardTest 1개 통과. 통합 JAR 생성 확인.
+- 임시 사본에서 이전 코어와 새 사이트의 홈 렌더링 실패, 파일 H2·URL 누락 허용, 빈 메뉴를 재현하고 관리자 응답을 확인했다.
+  추가한 모의 삭제 진행 검사와 H2 첨부 용량 유지 검사 각 1개가 실패했다. 재현 조건은 R04·R05에 적었다.
+- 남은 일은 Claude 교차 검토와 메인테이너 결정. 실제 복원, 대규모 부하 및 캐시 경합은 확인하지 않았다.

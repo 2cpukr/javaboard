@@ -328,3 +328,4 @@
 - [x] 그룹·전체 공지(그룹 관리자·관리자, 시작·끝 일시 예약, 게시판마다 허용 라디오)와 댓글 정렬 사이트 설정 (2026-12-19-global-notices.txt)
 - [x] PR 130 코어와 사이트 책임 분리 최종 결정 기록 (2026-12-19-core-site-separation-decision.txt)
 - [x] 코어 사이드바 부품·이름 줄·바닥글 링크 조각, 레이아웃 id, 휴대폰 메뉴 버튼, 배너 위치 안내와 2cpu-custom 합친 화면 테스트·적용 (2026-12-19-core-site-parts.txt)
+- [x] 데이터 보호와 배포 안정성 설계 검토 의견 정리 (2026-12-19-deployment-test-safety.txt)
