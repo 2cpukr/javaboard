@@ -12,7 +12,7 @@
 4. 사이트 기능 — 배너, 팝업, 쪽지, 알림, 마케팅 이벤트 발송, 금지어, 현재 접속자, 방문자, 검색어 통계, IP·이메일 도메인·봇 차단, Turnstile, User-Agent 통계
 5. 게시판 — 권한, 게시판, 검색, 글, 공지, 비밀글, 복사·이동, 인기글, 신고, 투표, 나눔 신청, 첨부, 웹편집기, 댓글, 스킨
 6. 작성 제한
-7. 포인트와 출석 — 포인트, 출석체크, 회원 순위
+7. 포인트와 출석, 미니 게임 — 포인트, 출석체크, 회원 순위, 미니 게임
 8. DB 파티션
 9. 사용자 화면 폴더(custom)
 10. 사이트 설정
@@ -679,7 +679,7 @@
 
 ---
 
-## 7. 포인트와 출석
+## 7. 포인트와 출석, 미니 게임
 
 ### 포인트 (Points)
 - V29, V30. 설정 `point.enabled`(그룹 포인트, `service/point/PointSettings`)로 켭니다. 끄면 적립·차감·읽기 거부가 모두 없고, 관리자 지급과 만료는 동작합니다.
@@ -719,6 +719,14 @@
 - 화면 `/rankings`(`?period=week|month`, 기본 지난주; `controller/ranking/RankingController`, `templates/rankings.html`): 기간 탭, 기간 날짜(또는 "아직 집계 전"), 세 칸. 사이드바 바로가기 아이콘 줄(`fragments/quick-icons`, `#ranking-link`, 트로피)에 로그인한 회원에게만. 비회원은 로그인 화면으로(`SecurityConfig`).
 - 앱 API `GET /api/v1/rankings?period=week|month`(`AppRankingController`, 토큰 필요): `{period, label, from, to, boards:[{category, label, unit, places:[{rank, name, key, icon, score}]}]}`, 아직 없으면 `from`·`to` null과 빈 places, 꺼지면 404.
 - 회원 완전 삭제 시 그 회원의 순위 행도 지움(`RankingMemberCleaner`, FK도 CASCADE).
+
+### 미니 게임 (Mini games)
+- 틀(`service/minigame`): 게임은 `MiniGame` 빈(키·이름·한 줄 설명·주소·켜짐·순서)으로 더하면 `/games`(`MiniGamesController`, `templates/games.html`, 켜진 게임 목록, 하나도 없으면 404)와 사이드바 바로가기 아이콘 "미니 게임"(`fragments/quick-icons`, `MiniGames.anyEnabled`)에 붙습니다. 모든 게임은 기본 꺼짐입니다. 화면은 누구나 보고(`SecurityConfig` GET `/games`, `/games/*`), 하는 것은 로그인한 회원(관리자 계정 포함, 포인트처럼)입니다.
+- 하루 판 수(`MiniGamePlays`, V78 `minigame_plays`): 회원·날짜(저장 시간대)·게임마다 판 수 한 행만 두고 판마다 잠가 늘립니다(`take`, 업무와 같은 트랜잭션; 처음 두 요청이 겹치면 한쪽은 "잠시 뒤에 다시"). 누가 언제 했는지는 남기지 않고, 지난 날 행은 매일 00:09에 지웁니다(`purge`, 회원 완전 삭제 때 `MiniGameMemberCleaner`). 포인트 내역은 사유 `MINIGAME`("미니 게임", 대상 `게임:날짜:판 번호`).
+- 별도 IP 한도는 없고 사이트 공통 요청 한도를 씁니다. 감사 로그도 남기지 않습니다(포인트 내역이 기록).
+- 달팽이 경주(`/games/snail`, `service/minigame/snail`: `SnailGame`·`SnailRace`·`SnailSettings`, `SnailController`, `templates/games/snail.html`, `site-ui/snail.js`): 회원이 달팽이 하나(1..`minigame.snail.snails`, 기본 5, 3~8)를 골라 `min_bet`~`max_bet`(기본 200~1000)점을 걸면, 한 요청·한 트랜잭션에서 하루 판 수 확인 → 건 포인트 차감(`PointChange` `requireBalance`, 모자라면 "포인트가 부족합니다") → 서버가 순위를 뽑고(`SecureRandom` 섞기, 모두 같은 확률) → 1등은 건 포인트 × `first_times`(기본 3), 2등은 × `second_times`(기본 1 = 본전, 0 = 없음), 3등은 `third_points`(기본 50), 그 밖은 0을 같은 사유로 돌려줍니다(0이면 항목 없음). 하루 `daily_plays`판(기본 20). 기본값이면 기댓값은 건 포인트의 0.8배 + 10점이라 포인트가 늘지 않습니다.
+- 포인트가 꺼져 있으면 할 수 없습니다(409, 화면은 폼 대신 안내). 결과는 세션 플래시로 넘겨 PRG(새로 고침해도 다시 걸리지 않음), 화면은 받은 순위(`data-order`, 1등부터)대로 달팽이를 달리게 한 뒤(뒤 등수일수록 늦게, 움직임 줄이기 설정이면 바로) 등수와 결과를 보입니다. 브라우저는 결과를 정하지 않습니다(예전 그누보드판은 스크립트가 정해 조작할 수 있었음).
+- 설정은 사이트 설정 "미니 게임" 그룹(`minigame.snail.*`, 따로 관리자 화면 없음).
 
 ---
 

@@ -26,6 +26,8 @@ public enum PointReason {
     GIVEAWAY_FEE("나눔 신청(미당첨)", "ARTICLE"),
     /** A giveaway's author earns the fees of the applicants who did not win (target: the post). */
     GIVEAWAY_INCOME("나눔 신청 수수료", "ARTICLE"),
+    /** A mini game's bet (negative) and what it paid back; target "game:date:round" (e.g. snail:2026-12-19:3). */
+    MINIGAME("미니 게임", "MINIGAME"),
     EXPIRE("유효기간 만료", "POINT");
 
     private final String label;
