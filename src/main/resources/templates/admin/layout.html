@@ -60,6 +60,13 @@
         </form>
     </div>
 </header>
+<!--/* Admin alerts not yet confirmed (AdminAlerts; only for administrators who may open the system status screen). */-->
+<div th:if="${openAdminAlerts > 0}" id="admin-alerts-banner" role="alert"
+     class="flex items-center gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800 sm:px-6">
+    <svg class="h-5 w-5 shrink-0 text-rose-700" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+    <span>확인하지 않은 관리자 알림이 <strong class="font-semibold tabular-nums" th:text="${openAdminAlerts}">1</strong>건 있습니다.</span>
+    <a th:href="@{/admin/system-status#admin-alerts}" class="font-semibold underline">확인하기</a>
+</div>
 
 <div class="md:flex">
     <aside class="sidebar border-b border-slate-800 bg-slate-900 [scrollbar-color:#334155_transparent] [scrollbar-width:thin] md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-b-0">

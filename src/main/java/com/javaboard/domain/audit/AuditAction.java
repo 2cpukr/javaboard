@@ -155,6 +155,9 @@ public enum AuditAction {
     /** A past month's partition dropped with its rows (target: the partition name; detail {@code rows=, bytes=}). */
     PARTITION_DROP("DELETE", "/api/admin/partitions/{table}/{month}", "PARTITION"),
 
+    /** An administrator confirmed an admin alert (target: its id; detail {@code kind=}). */
+    ADMIN_ALERT_CONFIRM("POST", "/api/admin/system-status/alerts/{id}/confirm", "ADMIN_ALERT"),
+
     BANNER_GROUP_CREATE("POST", "/api/admin/banner-groups", "BANNER_GROUP"),
     BANNER_GROUP_UPDATE("PUT", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),
     BANNER_GROUP_DELETE("DELETE", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),

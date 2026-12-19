@@ -1,10 +1,13 @@
 package com.javaboard.service.partition;
 
+import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.system.AdminAlerts;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +15,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -21,6 +26,7 @@ import static org.mockito.Mockito.when;
 class LogRetentionTest {
 
     private static final YearMonth NOW = YearMonth.of(2026, 12);
+    private static final LocalDate DUE = LocalDate.of(2026, 12, 15);
     private static final PartitionedTable ADMIN = new PartitionedTable("admin_audit_logs", "created_at", false);
     private static final PartitionedTable SECURITY = new PartitionedTable("security_audit_logs", "created_at", false);
     private static final PartitionedTable ERRORS = new PartitionedTable("error_logs", "created_at", false);
@@ -30,10 +36,12 @@ class LogRetentionTest {
     private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
     private final NewTransaction transaction = mock(NewTransaction.class);
     private final PartitionDropGuard guard = mock(PartitionDropGuard.class);
-    private final LogRetention retention = new LogRetention(tables, monthly, List.of(guard), settings, transaction);
+    private final AdminAlerts alerts = mock(AdminAlerts.class);
+    private final LogRetention retention = new LogRetention(tables, monthly, List.of(guard), settings, transaction,
+            mock(StorageTimeZone.class), alerts, List.of(() -> List.of(new RetainedLogs.Period(
+            "log.test_retention_months", List.of("test_logs"), 6, 1, "test"))));
 
     LogRetentionTest() {
-        when(monthly.currentMonth()).thenReturn(NOW);
         when(settings.findById(anyString())).thenReturn(Optional.empty());
         when(guard.refusal(any(), anyString())).thenReturn(Optional.empty());
         doAnswer(invocation -> {
@@ -56,11 +64,28 @@ class LogRetentionTest {
         when(tables.partitions(ADMIN)).thenReturn(partitions("admin_audit_logs", "202311", "202312", "202512"));
         when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202511", "202512", "202612"));
 
-        assertThat(retention.removeExpired()).containsExactly("admin_audit_logs_p202311", "security_audit_logs_p202511");
+        assertThat(retention.removeExpired(DUE)).containsExactly("admin_audit_logs_p202311", "security_audit_logs_p202511");
+        verify(alerts, never()).raise(any(), any(), any(), any());
 
         verify(monthly).drop(ADMIN, YearMonth.of(2023, 11));
         verify(monthly).drop(SECURITY, YearMonth.of(2025, 11));
         verify(tables, never()).partitions(ERRORS);
+    }
+
+    @Test
+    void aMonthIsDueFromItsFifteenthAndAMissedRunIsCaughtUpTheNextDays() {
+        assertThat(LogRetention.dueMonth(LocalDate.of(2026, 12, 14))).isEqualTo(YearMonth.of(2026, 11));
+        assertThat(LogRetention.dueMonth(DUE)).isEqualTo(NOW);
+        assertThat(LogRetention.dueMonth(LocalDate.of(2027, 1, 3))).isEqualTo(NOW);
+        when(tables.byMonth()).thenReturn(List.of(SECURITY));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202510", "202511", "202512"));
+
+        assertThat(retention.removeExpired(LocalDate.of(2026, 12, 14))).containsExactly("security_audit_logs_p202510");
+        verify(alerts).raise(eq(AdminAlerts.JOB_MISSED), any(), any(), contains("2026-11-15"));
+        assertThat(retention.removeExpired(LocalDate.of(2026, 12, 16)))
+                .containsExactly("security_audit_logs_p202510", "security_audit_logs_p202511");
+        assertThat(retention.removeExpired(LocalDate.of(2027, 1, 2)))
+                .containsExactly("security_audit_logs_p202510", "security_audit_logs_p202511");
     }
 
     @Test
@@ -75,6 +100,7 @@ class LogRetentionTest {
         assertThat(retention.months(LogRetention.AUDIT_KEY)).isEqualTo(12);
         assertThat(retention.months(LogRetention.SEARCH_KEY)).isEqualTo(12);
         assertThat(retention.months(LogRetention.DOWNLOAD_KEY)).isEqualTo(12);
+        assertThat(retention.months("log.test_retention_months")).isEqualTo(6);
     }
 
     @Test
@@ -83,7 +109,7 @@ class LogRetentionTest {
         when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202401"));
         when(guard.refusal(SECURITY, "security_audit_logs_p202401")).thenReturn(Optional.of("kept"));
 
-        assertThat(retention.removeExpired()).isEmpty();
+        assertThat(retention.removeExpired(DUE)).isEmpty();
         verify(monthly, never()).drop(any(), any());
     }
 
@@ -91,7 +117,7 @@ class LogRetentionTest {
     void noPartitionsNoDrops() {
         when(tables.byMonth()).thenReturn(List.of());
 
-        assertThat(retention.removeExpired()).isEmpty();
+        assertThat(retention.removeExpired(DUE)).isEmpty();
     }
 
     private static List<PartitionedTables.Partition> partitions(String table, String... months) {

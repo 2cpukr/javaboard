@@ -30,6 +30,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Map;
 
 /**
  * Deciding a giveaway's winners, once, with its row locked. First come: the earliest applicants (drawn as soon as it is
@@ -102,10 +103,14 @@ public class GiveawayDraw {
             Collections.shuffle(order, random);
         }
         boolean charging = points.enabled();
+        // Every applicant's points in one query per thousand, not one per applicant.
+        var held = charging ? balances.balances(order.stream().map(GiveawayEntry::getUserId).toList()) : Map.<Long, Long>of();
         var winners = new ArrayList<GiveawayEntry>();
         var others = new ArrayList<GiveawayEntry>();
         for (var entry : order) {
-            if (winners.size() < giveaway.getWinners() && (!charging || canPay(entry.getUserId(), giveaway.getCostPoints()))) {
+            long cost = giveaway.getCostPoints();
+            boolean canPay = !charging || cost == 0 || held.getOrDefault(entry.getUserId(), 0L) >= cost;
+            if (winners.size() < giveaway.getWinners() && canPay) {
                 winners.add(entry);
             } else {
                 others.add(entry);
@@ -113,23 +118,26 @@ public class GiveawayDraw {
         }
         winners.forEach(GiveawayEntry::win);
         giveaway.drawn(now);
-        var refId = String.valueOf(giveaway.getArticleId());
         if (charging) {
+            var refId = String.valueOf(giveaway.getArticleId());
+            var changes = new ArrayList<PointChange>();
             for (var winner : winners) {
-                ledger.apply(new PointChange(winner.getUserId(), PointEntryType.USE, -giveaway.getCostPoints(),
+                changes.add(new PointChange(winner.getUserId(), PointEntryType.USE, -giveaway.getCostPoints(),
                         PointReason.GIVEAWAY_WIN, refId, giveaway.getBoardId(), null, false, false));
             }
             long earned = 0;
             for (var other : others) {
-                long fee = Math.min(giveaway.getLoserFee(), Math.max(0, balance(other.getUserId())));
+                long fee = Math.min(giveaway.getLoserFee(), Math.max(0, held.getOrDefault(other.getUserId(), 0L)));
                 if (fee > 0) {
-                    ledger.apply(new PointChange(other.getUserId(), PointEntryType.USE, -fee, PointReason.GIVEAWAY_FEE,
+                    changes.add(new PointChange(other.getUserId(), PointEntryType.USE, -fee, PointReason.GIVEAWAY_FEE,
                             refId, giveaway.getBoardId(), null, false, false));
                     earned += fee;
                 }
             }
-            ledger.apply(new PointChange(giveaway.getAuthorId(), PointEntryType.EARN, earned,
+            changes.add(new PointChange(giveaway.getAuthorId(), PointEntryType.EARN, earned,
                     PointReason.GIVEAWAY_INCOME, refId, giveaway.getBoardId(), null, false, false));
+            // All the members at once: a few queries for the locks and what they can spend, then one row each.
+            ledger.applyAll(changes);
         }
         notifyAll(giveaway, winners);
     }
@@ -170,11 +178,4 @@ public class GiveawayDraw {
         return entries.findByGiveawayIdAndUserId(giveawayId, memberId).map(GiveawayEntry::isWinner).orElse(false);
     }
 
-    private boolean canPay(Long userId, long cost) {
-        return cost == 0 || balance(userId) >= cost;
-    }
-
-    private long balance(Long userId) {
-        return balances.balance(userId).orElse(0L);
-    }
 }

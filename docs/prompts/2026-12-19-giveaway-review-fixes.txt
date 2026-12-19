@@ -1,0 +1,9 @@
+--- 요청
+(리뷰 후속) 차감포인트 상한은 관리자가 정하게 해줘. 음수포인트는 어쩔수 없고. 1은 방법을 찾아줘
+(1 = 나눔 추첨이 신청자를 한 명씩 처리해 수천 명이면 무거움, 2 = 차감 포인트 최대 100만이라 가짜 나눔으로 수수료 모으기, 6 = 드문 음수 포인트)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 1: 추첨이 신청자마다 잔액 조회, 회원 행 잠금(flush+refresh), 사용할 포인트 조회를 하던 것을 묶음. 잔액은 PointQueryService.balances(천 명씩 한 쿼리), 포인트는 새 PointLedger.applyAll(회원 잠금 500명씩 id 순 한 쿼리 + 사용할 포인트 한 쿼리, 회원마다 기록 insert·잔액 update만). 신청자 40명 추첨에서 회원마다 쿼리 약 7개 → 3개(쓰기만), flush 반복(신청자 수의 제곱) 없어짐. 잠금을 id 순으로 한 번에 잡아 교착 위험도 줄임.
+- 2: 사이트 설정 giveaway.max_cost_points("포인트" 그룹, 기본 10,000, 0~1,000,000). 넘으면 폼 오류, 폼 안내에 "최대 n점".
+- 6: 그대로(사용자).
+- 테스트: GiveawayTest.theAdministratorCapsTheCost, SiteSettingAdminControllerTest 키 목록. 문서: FEATURES 나눔, COMMON_CODE 포인트, manual/site.md.

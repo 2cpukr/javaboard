@@ -201,6 +201,21 @@ class GiveawayTest extends BoardWebTest {
     }
 
     @Test
+    void theAdministratorCapsTheCost() throws Exception {
+        var writer = member("ga-writer");
+        long article = write(writer, giving, "상한", "본문");
+        var path = post(giving, article) + "/giveaway/new";
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '50' WHERE setting_key = 'giveaway.max_cost_points'");
+        try {
+            assertThat(page(writer, path)).contains("최대 50점");
+            assertThat(submitForm(writer, path, path, form("RANDOM", 1, 51)).body()).contains("차감 포인트는 50점 이하로 입력하세요.");
+            assertThat(location(submitForm(writer, path, path, form("RANDOM", 1, 50)))).endsWith(post(giving, article) + "#giveaway");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '10000' WHERE setting_key = 'giveaway.max_cost_points'");
+        }
+    }
+
+    @Test
     void turningTheBoardOffKeepsTheGiveawaysItHas() throws Exception {
         var group = openGroup("ga_group2", "나눔 그룹 2");
         var board = new Board(group, "ga_later",
