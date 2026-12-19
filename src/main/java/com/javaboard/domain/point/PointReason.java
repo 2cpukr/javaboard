@@ -28,6 +28,8 @@ public enum PointReason {
     GIVEAWAY_INCOME("나눔 신청 수수료", "ARTICLE"),
     /** A mini game's bet (negative) and what it paid back; target "game:date:round" (e.g. snail:2026-12-19:3). */
     MINIGAME("미니 게임", "MINIGAME"),
+    /** What the comment bot gave a post's author (target: the post), taken back when the author deletes it. */
+    COMMENT_BOT("댓글 봇", "ARTICLE"),
     EXPIRE("유효기간 만료", "POINT");
 
     private final String label;

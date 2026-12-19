@@ -1,0 +1,43 @@
+package com.javaboard.service.minigame;
+
+import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.SiteSettingDefinitions;
+
+/**
+ * The settings of one mini game (or a game-like feature such as the comment bot). Every bean of this type gets a card
+ * on the admin menu 미니 게임 ({@code /admin/minigames}) where its settings are changed together; the site settings
+ * screen links there. A new game needs only this bean.
+ */
+public interface MiniGameSettings extends SiteSettingDefinitions {
+
+    /** Its id in the admin screen's address (letters, digits and {@code -}), e.g. {@code snail}. */
+    String gameKey();
+
+    /** Its name on the admin screen. */
+    String gameLabel();
+
+    /** One sentence for the admin screen, or empty. */
+    default String gameDescription() {
+        return "";
+    }
+
+    /** The members' page of the game, or {@code null}. */
+    default String gamePage() {
+        return null;
+    }
+
+    /** Its place on the admin screen, smallest first. */
+    default int gameOrder() {
+        return 0;
+    }
+
+    @Override
+    default String settingGroup() {
+        return SettingGroups.FUN;
+    }
+
+    @Override
+    default String settingsPage() {
+        return "/admin/minigames";
+    }
+}

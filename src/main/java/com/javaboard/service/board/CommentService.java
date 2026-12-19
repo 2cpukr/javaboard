@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
@@ -73,14 +74,30 @@ public class CommentService {
         }
         // On a 1:1 문의 board the question is seen only by its author and moderators already, so answers stay readable.
         comment.markSecret(board.getListScope() == ListScope.ALL && board.getSecretMode().secret(form.isSecret()));
+        return save(board, article, comment, to);
+    }
+
+    /**
+     * A comment the site itself writes on a post (e.g. the comment bot) as the member {@code authorId}: no board
+     * permission or posting limit applies, otherwise it is an ordinary comment (audited, counted, notified, earning
+     * the board's comment points). Returns its id.
+     */
+    @Transactional
+    public Long writeBySite(Board board, Long articleId, Long authorId, String content) {
+        var article = articles.find(board, articleId);
+        return save(board, article, ArticleComment.on(article, member(authorId), content), null);
+    }
+
+    private Long save(Board board, Article article, ArticleComment comment, ArticleComment to) {
+        var author = comment.getAuthor();
         comment = comments.save(comment);
-        posts.addComments(board.getId(), articleId, 1);
-        auditRecorder.recordBoardAction(AuditAction.COMMENT_CREATE, author, board.getId(), comment.getId(), detail(board, articleId)
+        posts.addComments(board.getId(), article.getId(), 1);
+        auditRecorder.recordBoardAction(AuditAction.COMMENT_CREATE, author, board.getId(), comment.getId(), detail(board, article.getId())
                 + (comment.getParentId() == null ? "" : ", parent=" + comment.getParentId()));
-        events.publishEvent(new CommentWrittenEvent(board.getId(), comment.getId(), board.getCode(), articleId,
+        events.publishEvent(new CommentWrittenEvent(board.getId(), comment.getId(), board.getCode(), article.getId(),
                 article.getAuthorId(), to != null,
-                to == null ? null : to.getAuthorId(), authorId,
-                comment.isSecret() ? SecretAccess.HIDDEN_COMMENT : form.getContent(), article.getCreatedAt()));
+                to == null ? null : to.getAuthorId(), author.getId(),
+                comment.isSecret() ? SecretAccess.HIDDEN_COMMENT : comment.getContent(), article.getCreatedAt()));
         return comment.getId();
     }
 
