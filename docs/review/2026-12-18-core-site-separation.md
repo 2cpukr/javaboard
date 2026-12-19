@@ -70,7 +70,7 @@
 |---|---|
 | R01 사이드바 | 채택. 사이트가 교체하는 파일 안에서는 같은 이름의 코어 조각을 재사용하기 어렵다. 코어 공통 부분은 `sidebar-parts.html`로 분리한다. 사이트는 배치와 `profile-name.html`만 교체해 프로필 HTML에 아이디를 넣지 않는다. |
 | R02 배너 위치 | 기본 머리글이 지원하지 않는 위치를 관리자에게 안내한다. 등록 방식은 새 위치 수요가 생길 때 검토한다. |
-| R03 출석 화면 | 보류. 현재 배치를 유지하고 다른 배치가 필요할 때 카드 조각을 별도 파일로 옮긴다. |
+| R03 출석 화면 | 처음엔 보류, 2026-12-19 채택. 카드 조각을 `fragments/attendance.html`로 옮겨, 사이트가 `attendance.html`을 덮어써 배치만 바꿔도 카드는 코어 것을 쓴다. |
 | R04 레이아웃 | 채택. `site-columns`, `site-main-column`, `site-sidebar-column` ID를 제공해 사이트가 코어의 내부 태그 구조에 기대지 않게 한다. |
 | R05 모바일 메뉴 | 채택. 처음부터 접어 화면 흔들림을 막는다. `lg:hidden` 버튼과 `site-ui/common.js`로 열고 닫으며 `aria-controls`와 `aria-expanded`를 적용한다. PC에서는 `lg:block`으로 항상 표시한다. 스크립트가 실행되지 않으면 모바일 메뉴는 열리지 않는다. |
 | R06 결합 테스트 | 단계적으로 채택. 실제 DB 접근은 Hibernate 초기화 전에 차단한다. 기존 가짜 SNS 개발 서버에 영향을 줄 수 있는 테스트 기반 공용화는 미룬다. |
@@ -95,7 +95,7 @@
 | B | [javaboard #138](https://github.com/2cpukr/javaboard/pull/138) | `sidebar-parts.html`·`profile-name.html`·`footer-links.html`, 레이아웃 id, 휴대폰 메뉴 버튼(`common.js`), 배너 위치 안내, DEVELOPMENT "4" 호환 약속 |
 | C | [2cpu-custom #10](https://github.com/2cpukr/2cpu-custom/pull/10) 둘째 커밋 | 코어 부품·조각 사용, id로 170px, 로그인 상자는 CSS, 쓰지 않던 설정 조회 제거 |
 
-A·C는 B에 기대므로 한 PR에 커밋을 나눠 담았고, B를 먼저 머지한 뒤 이어서 머지한다. R03은 결정대로 보류했다.
+A·C는 B에 기대므로 한 PR에 커밋을 나눠 담았고, B를 먼저 머지한 뒤 이어서 머지한다. R03은 처음엔 보류했다가 메인테이너 요청으로 뒤에 구현했다(출석 카드를 `fragments/attendance.html`로 분리, [작업 기록](../prompts/2026-12-19-attendance-card-fragments.txt)).
 
 검증: A 테스트는 옛 코어와 새 코어 모두 통과(기존 사이트 호환). 코어 브라우저 테스트로 390px 접힘·열기·Enter로 닫기, 1023·1024·1280px 전환, 데스크톱 표시를 확인했다. 합친 jar를 PostgreSQL로 띄워 메뉴 비움·출석 링크 포함 조건에서 390·1023·1024·1280px, 휴대폰에서 닫고 넓히기, 사이드바 170px, 가로 스크롤·중복 id·CSP 오류 없음을 확인했다. 회원별 게시판 권한은 코어 `BoardArticleTest`와 2cpu `TwoCpuScreensWebTest`가 검사한다. 자세한 내용은 [작업 기록](../prompts/2026-12-19-core-site-parts.txt).
 

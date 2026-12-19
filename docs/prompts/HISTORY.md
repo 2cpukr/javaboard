@@ -334,3 +334,4 @@
 - [x] 최고 관리자는 쪽지 없음(보내기·받기·✉ 링크), 일반 관리자는 그대로 (2026-12-19-super-admin-no-messages.txt)
 - [x] 회원을 관리자로 지정·해제, 관리자별 "OTP 없이 로그인", 등록·지정 관리자는 회원으로도 로그인(관리자 종류 셋) (2026-12-19-member-admin-appoint.txt)
 - [x] 관리자 회원 글·댓글 모아 보기(회원 관리 "글·댓글", 신고 관리 글쓴이), 관리자 매뉴얼 사진 새로 (2026-12-19-admin-member-activity-manual.txt)
+- [x] 출석 화면 카드 조각을 fragments/attendance.html로 분리(사이트가 배치만 바꿔도 코어 카드 사용, 설계 검토 01 R03) (2026-12-19-attendance-card-fragments.txt)
