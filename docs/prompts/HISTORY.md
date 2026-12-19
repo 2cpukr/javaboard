@@ -375,5 +375,6 @@
 - [x] 글 보기 URL 복사를 글 정보 줄 오른쪽 링크 아이콘으로(ShareTarget.icon) (2026-12-19-share-icon.txt)
 - [x] 비로그인 방문자가 목록·홈의 이름을 눌러도 글로 가지 않음(member-plain) (2026-12-19-guest-name-click.txt)
 - [x] 사이드바 메뉴 조각 menuNav(버튼 없는 메뉴), common.js의 data-fold-toggle 여닫기(사이트가 휴대폰에서 접어 둘 부분용) (2026-12-19-menu-nav-fold-toggle.txt)
+- [x] 휴대폰에서 접어 둔 바닥글을 누를 때 받기: GET /site-footer, PhoneRequest, common.js data-fold-src(사이트 저장소용, 기본 바닥글은 그대로) (2026-12-19-lazy-footer.txt)
 - [x] 게시판 목록 제목 위의 게시판 그룹 이름 뺌(사용자 화면) (2026-12-19-hide-group-name.txt)
 - [x] 글 보기 작성·수정 시각을 목록·댓글처럼 짧게(오늘 시:분, 올해 월-일) (2026-12-19-view-short-time.txt)

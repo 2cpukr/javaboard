@@ -15,17 +15,39 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
 // 메뉴 button, hidden until this script runs, opens and closes it. Only the "hidden" class changes, so a menu closed
 // on a phone still shows once the window is wide. A site's own folded part works the same way with a button marked
 // data-fold-toggle (for example a footer folded on phones): <button data-fold-toggle aria-controls="id"
-// aria-expanded="false" hidden> and the part with class "hidden lg:block".
+// aria-expanded="false" hidden> and the part with class "hidden lg:block". With data-fold-src="/address" the part is
+// empty in the page and its contents are fetched from that address the first time it is opened (the footer of a
+// phone's page, /site-footer), or at once when the button is not shown (a phone browser on a wide screen).
 for (const toggle of document.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle, button[aria-controls][aria-expanded][data-fold-toggle]")) {
-    const menu = document.getElementById(toggle.getAttribute("aria-controls"));
-    if (!menu) {
+    const part = document.getElementById(toggle.getAttribute("aria-controls"));
+    if (!part) {
         continue;
     }
+    let loading = null;
+    const load = () => {
+        if (!toggle.dataset.foldSrc || loading) {
+            return;
+        }
+        loading = fetch(toggle.dataset.foldSrc, { credentials: "same-origin" })
+            .then(response => response.ok ? response.text() : Promise.reject(new Error(String(response.status))))
+            .then(html => {
+                part.innerHTML = html;
+            })
+            .catch(() => {
+                loading = null;
+            });
+    };
     toggle.hidden = false;
+    if (getComputedStyle(toggle).display === "none") {
+        load();
+    }
     toggle.addEventListener("click", () => {
         const open = toggle.getAttribute("aria-expanded") !== "true";
         toggle.setAttribute("aria-expanded", String(open));
-        menu.classList.toggle("hidden", !open);
+        part.classList.toggle("hidden", !open);
+        if (open) {
+            load();
+        }
     });
 }
 
