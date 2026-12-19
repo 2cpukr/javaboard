@@ -9,9 +9,12 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +23,7 @@ import java.util.Optional;
 
 /**
  * How long the logs (audit logs, searches, downloads) are kept, in months, set by the administrator, and the monthly job that removes the older ones:
- * on the 15th (storage time zone) the month partitions (V26) of each log table whose whole month is older than its
+ * on the 15th (storage time zone; checked every day, so a missed 15th is caught up the next day) the month partitions (V26) of each log table whose whole month is older than its
  * period are dropped at once (DETACH, then DROP), never deleted row by row, so the tables are not left to be vacuumed.
  * Databases without partitions (H2, MariaDB) keep every row. A {@link PartitionDropGuard} refusal keeps a month.
  */
@@ -38,6 +41,8 @@ public class LogRetention implements SiteSettingDefinitions {
     /** Attachment downloads ({@code attachment_downloads}). */
     public static final String DOWNLOAD_KEY = "log.download_retention_months";
     static final int MAX_MONTHS = 120;
+    /** The day of the month the logs are cleaned up. */
+    static final int DUE_DAY = 15;
 
     private static final Logger log = LoggerFactory.getLogger(LogRetention.class);
 
@@ -62,14 +67,17 @@ public class LogRetention implements SiteSettingDefinitions {
     private final List<PartitionDropGuard> guards;
     private final SiteSettingRepository settings;
     private final NewTransaction transaction;
+    private final StorageTimeZone storageTimeZone;
 
     public LogRetention(PartitionedTables tables, MonthlyPartitions monthly, List<PartitionDropGuard> guards,
-                        SiteSettingRepository settings, NewTransaction transaction) {
+                        SiteSettingRepository settings, NewTransaction transaction,
+                        StorageTimeZone storageTimeZone) {
         this.tables = tables;
         this.monthly = monthly;
         this.guards = guards;
         this.settings = settings;
         this.transaction = transaction;
+        this.storageTimeZone = storageTimeZone;
     }
 
     @Override
@@ -93,13 +101,23 @@ public class LogRetention implements SiteSettingDefinitions {
                 .orElse(period.defaultMonths());
     }
 
-    /** Drops the expired month partitions of every kept log; returns the partitions dropped. */
+    /**
+     * Drops the expired month partitions of every kept log; returns the partitions dropped. Runs every day and at
+     * startup, but a month only becomes due on its {@value #DUE_DAY}th ({@link #dueMonth}), so the 15th's run does the
+     * work and the other days find nothing; when the 15th's run did not happen (server down, failure), the next run
+     * catches up the same month, says so in the log, and never moves the work to the next month.
+     */
     @JobLabel("보관 기간 지난 로그 파티션 지우기")
-    @Scheduled(cron = "${javaboard.log.retention-cron:0 30 4 15 * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
+    @EventListener(ApplicationReadyEvent.class)
+    @Scheduled(cron = "${javaboard.log.retention-cron:0 30 4 * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public List<String> removeExpired() {
+        return removeExpired(LocalDate.now(storageTimeZone.zone()));
+    }
+
+    List<String> removeExpired(LocalDate today) {
         var byName = new HashMap<String, PartitionedTable>();
         tables.byMonth().forEach(table -> byName.put(table.name(), table));
-        var current = monthly.currentMonth();
+        var current = dueMonth(today);
         var dropped = new ArrayList<String>();
         for (var period : PERIODS) {
             var months = months(period.key());
@@ -110,7 +128,16 @@ public class LogRetention implements SiteSettingDefinitions {
                 }
             }
         }
+        if (!dropped.isEmpty() && today.getDayOfMonth() != DUE_DAY) {
+            log.warn("Log retention did not run on {}-{}; caught up on {}: {}", current, DUE_DAY, today, dropped);
+        }
         return dropped;
+    }
+
+    /** The month whose {@value #DUE_DAY}th has come: this month from the 15th, the month before until then. */
+    static YearMonth dueMonth(LocalDate today) {
+        var month = YearMonth.from(today);
+        return today.getDayOfMonth() >= DUE_DAY ? month : month.minusMonths(1);
     }
 
     private List<String> drop(PartitionedTable table, YearMonth current, int months) {
@@ -133,7 +160,7 @@ public class LogRetention implements SiteSettingDefinitions {
     }
 
     /**
-     * Whether every row of {@code month} is older than {@code months} months: on 2026-12-15 with 12 months, 2025-11 and
+     * Whether every row of {@code month} is older than {@code months} months counted from the due month: on 2026-12-15 with 12 months, 2025-11 and
      * before go and 2025-12 stays, so at least the whole period is always kept.
      */
     static boolean expired(YearMonth month, YearMonth current, int months) {
