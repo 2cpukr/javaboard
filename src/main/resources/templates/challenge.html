@@ -18,7 +18,7 @@
 </head>
 <body class="flex min-h-screen items-center justify-center bg-slate-100 px-4 text-slate-800 antialiased">
 <main id="content" class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
-    <h1 class="text-lg font-bold text-slate-900">접속 확인</h1>
+    <h1 class="box-title">접속 확인</h1>
     <p th:if="${failed}" class="challenge-failed mt-3 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">확인하지 못했습니다. 다시 시도해 주세요.</p>
     <p th:if="${unavailable}" class="challenge-unavailable mt-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">확인 서비스에 잠시 문제가 있습니다. 잠시 후 다시 시도해 주세요.</p>
     <form id="challenge-form" method="post" th:action="@{/challenge}" class="mt-4 flex flex-col items-center gap-4">

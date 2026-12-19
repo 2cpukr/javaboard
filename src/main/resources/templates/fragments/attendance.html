@@ -7,7 +7,7 @@
         <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-month">
             <header class="flex items-center justify-between gap-2">
                 <a th:href="@{/attendance(month=${attendance.calendar().previous()})}" class="calendar-previous inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="이전 달">‹</a>
-                <h1 id="attendance-month" class="text-lg font-bold text-slate-900"><span class="sr-only">출석체크 </span><span th:text="${attendance.calendar().title()}">2026년 12월</span></h1>
+                <h1 id="attendance-month" class="box-title"><span class="sr-only">출석체크 </span><span th:text="${attendance.calendar().title()}">2026년 12월</span></h1>
                 <a th:if="${attendance.calendar().next() != null}" th:href="@{/attendance(month=${attendance.calendar().next()})}" class="calendar-next inline-flex h-10 min-w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100" aria-label="다음 달">›</a>
                 <span th:if="${attendance.calendar().next() == null}" class="h-10 min-w-10" aria-hidden="true"></span>
             </header>
@@ -36,7 +36,7 @@
 </th:block>
 <th:block th:fragment="todayCard">
         <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-today">
-            <h2 id="attendance-today" class="text-lg font-bold text-slate-900">오늘 출석</h2>
+            <h2 id="attendance-today" class="box-title">오늘 출석</h2>
 
             <div th:object="${form}" class="mt-4 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
 
@@ -112,7 +112,7 @@
 <th:block th:fragment="rankingCard">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-ranking">
         <header class="flex items-baseline justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
-            <h2 id="attendance-ranking" class="text-lg font-bold text-slate-900">명예의 전당</h2>
+            <h2 id="attendance-ranking" class="box-title">명예의 전당</h2>
             <span class="text-xs tabular-nums text-slate-500" th:text="${attendance.ranking().title()}">12/7 ~ 12/13</span>
         </header>
         <ol class="divide-y divide-slate-100">
@@ -132,7 +132,7 @@
 </th:block>
 <th:block th:fragment="rulesCard">
         <section th:if="${attendance.rules().pointsOn()}" th:with="rules=${attendance.rules()}" class="attendance-rules-card rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-rules-title">
-            <h2 id="attendance-rules-title" class="text-base font-bold text-slate-900">출석체크 방법</h2>
+            <h2 id="attendance-rules-title" class="box-title">출석체크 방법</h2>
                 <dl th:if="${attendance.rps() == null}" class="attendance-rules mt-2 space-y-2.5 text-sm text-slate-700">
                     <div class="rule-random">
                         <dt class="font-medium text-slate-900">기본</dt>

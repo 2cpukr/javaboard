@@ -9,13 +9,13 @@
 <!--/* 회원 탈퇴 (MyWithdrawController), reached by its button on 마이페이지 after the confirmation (MyReauthPage). */-->
 <main id="content" class="mx-auto w-full max-w-md space-y-6 px-4 py-8 sm:px-6 sm:py-12">
     <div class="flex items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold text-slate-900">회원 탈퇴</h1>
+        <h1 class="box-title">회원 탈퇴</h1>
         <a id="back-to-my-page" th:href="@{/my/profile}"
            class="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">마이페이지</a>
     </div>
     <section id="withdraw" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <form th:action="@{/my/withdraw}" th:object="${withdrawForm}" method="post" novalidate class="space-y-5">
-            <h2 class="text-lg font-semibold text-slate-900">정말 탈퇴할까요?</h2>
+            <h2 class="box-title">정말 탈퇴할까요?</h2>
             <p class="text-sm text-slate-600">탈퇴하면 로그인할 수 없고, 같은 아이디·이메일·닉네임으로 다시 가입할 수 없습니다. 쓴 글과 댓글은 지워지지 않으니 필요하면 먼저 지우세요.</p>
             <th:block th:if="${profile.hasPassword}">
                 <p class="text-sm text-slate-600">비밀번호를 입력하면 탈퇴가 처리되고 로그아웃됩니다.</p>

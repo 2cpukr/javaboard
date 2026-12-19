@@ -12,7 +12,7 @@
        only post to this site, so the way back is a link the script follows). */-->
 <main id="content" class="mx-auto w-full max-w-md space-y-6 px-4 py-8 sm:px-6 sm:py-12">
     <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h1 class="text-xl font-bold text-slate-900" th:text="${allowed} ? 'AI 앱을 연결했습니다' : 'AI 앱 연결을 거부했습니다'">AI 앱을 연결했습니다</h1>
+        <h1 class="box-title" th:text="${allowed} ? 'AI 앱을 연결했습니다' : 'AI 앱 연결을 거부했습니다'">AI 앱을 연결했습니다</h1>
         <p class="mt-3 text-sm text-slate-600"><span th:text="${appName}">AI 앱</span>(으)로 돌아갑니다. 넘어가지 않으면 아래 버튼을 누르세요.</p>
         <a id="oauth-return" th:href="${returnUrl}" rel="noreferrer" data-follow-link
            class="mt-6 block rounded-lg bg-indigo-600 px-4 py-3 text-center text-base font-semibold text-white hover:bg-indigo-500">앱으로 돌아가기</a>

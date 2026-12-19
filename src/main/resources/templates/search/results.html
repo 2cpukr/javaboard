@@ -10,7 +10,7 @@
 <main id="content" class="space-y-4" th:with="search=${result.search}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="search-title">
         <header class="space-y-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-            <h1 id="search-title" class="text-xl font-bold text-slate-900">
+            <h1 id="search-title" class="box-title">
                 <th:block th:if="${search.active()}">'<span th:text="${search.query()}">검색어</span>' 검색 결과
                     <span class="search-total text-base font-medium text-slate-500" th:text="|${result.totalLabel()}건|">0건</span></th:block>
                 <th:block th:unless="${search.active()}">검색</th:block>

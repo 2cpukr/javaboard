@@ -10,7 +10,7 @@
       th:with="postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
         <a th:href="@{/boards/{code}(code=${board.code})}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
-        <h1 class="mt-1 text-2xl font-bold text-slate-900">복사·이동</h1>
+        <h1 class="box-title mt-1">복사·이동</h1>
         <p class="copy-target mt-3 break-words rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700" th:text="${article.title}">글 제목</p>
 
         <form th:action="${postUrl + '/copy'}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">

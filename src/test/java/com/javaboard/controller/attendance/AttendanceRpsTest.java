@@ -108,7 +108,7 @@ class AttendanceRpsTest extends BoardWebTest {
         assertThat(visitor).contains("attendance-stats", "ranking-run", "1연 ", "greeting-rps", "1등", "2등",
                 "오늘도 힘내서 출석합니다").containsPattern("오늘의 출석 회원 \\d+명").containsPattern("승 \\d+명 / 무 \\d+명 / 패 \\d+명");
         assertThat(visitor.indexOf("가위바위보일")).as("arrival order").isLessThan(visitor.lastIndexOf("가위바위보이"));
-        assertThat(page(browser(), "/attendance?date=" + today().minusDays(400))).contains("이날 출석이 없습니다.");
+        assertThat(page(browser(), "/attendance?date=" + today().minusDays(400))).contains("이 날짜에 출석이 없습니다.");
         assertThat(page(first, "/policies/points")).contains("가위바위보");
     }
 

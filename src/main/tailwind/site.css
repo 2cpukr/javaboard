@@ -59,14 +59,28 @@ html {
 
 /* SNS sign-in buttons (templates/fragments/social.html): one .social-<id> per provider with its brand colors. */
 @layer components {
+    /* The title of every box (card) on the site's pages: page titles, section and widget titles. Small, normal weight and
+       faint so the content below (post titles, lists) stands out; one place to change them all (user request). A
+       post's own title, a message's subject and other content titles do not use it. */
+    .box-title {
+        @apply text-sm font-normal text-slate-400;
+    }
+    /* The level in the sidebar's profile card is plain text, without the grey tag it has beside names elsewhere. */
+    #profile-card .level-mark > span {
+        @apply bg-transparent px-0 text-xs;
+    }
     /* A nickname (fragments/member, .member-nick) is cut with "…" on its own, except inside a row cell that already
        cuts its whole line (.truncate, e.g. the board list's author cell): there it stays inline so the cell's "…" applies. */
     .truncate .member-nick {
         @apply inline max-w-none;
     }
-    /* site-ui/toast.js: a short note at the bottom of the screen that fades away. */
+    /* site-ui/toast.js: a short note that fades away, at the bottom of the screen or at the pressed element. */
     .site-toast {
         @apply fixed bottom-6 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
+    }
+    /* Shown at the element that was pressed (toast.js sets top and left). */
+    .site-toast[data-anchored] {
+        @apply bottom-auto translate-x-0;
     }
     .site-toast[data-leaving] {
         @apply opacity-0;

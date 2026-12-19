@@ -21,7 +21,7 @@
 <!--/* The post's files: name, size and downloads; the name downloads the file when the viewer may. */-->
 <section th:fragment="list(attachments, visitor)" aria-labelledby="files-title"
          class="attachment-files mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:mx-6">
-    <h2 id="files-title" class="text-sm font-semibold text-slate-700">첨부 파일 <span class="tabular-nums text-indigo-600" th:text="${#lists.size(attachments.files())}">1</span></h2>
+    <h2 id="files-title" class="box-title">첨부 파일 <span class="tabular-nums text-indigo-600" th:text="${#lists.size(attachments.files())}">1</span></h2>
     <ul class="mt-2 space-y-1.5 text-sm">
         <li th:each="file : ${attachments.files()}" class="attachment-file flex flex-wrap items-center gap-x-2 gap-y-1">
             <a th:if="${file.downloadUrl() != null}" th:href="@{${file.downloadUrl()}}" download

@@ -8,11 +8,11 @@
 <!--/* The point policy (PointPolicyPage): one part per PointPolicySection, made from the current settings. */-->
 <main id="content" class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
     <article class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h1 class="text-2xl font-bold text-slate-900" th:text="${pageTitle}">포인트 정책</h1>
+        <h1 class="box-title" th:text="${pageTitle}">포인트 정책</h1>
         <p class="mt-2 text-sm text-slate-500">지금 사이트 설정으로 받고 쓰는 포인트를 요약한 것입니다. 설정이 바뀌면 이 내용도 바로 바뀝니다.</p>
         <section th:each="section : ${sections}" th:id="|point-policy-${section.id()}|"
                  class="point-policy-section mt-8" th:attr="aria-labelledby=|point-policy-${section.id()}-title|">
-            <h2 th:id="|point-policy-${section.id()}-title|" class="text-lg font-semibold text-slate-900" th:text="${section.title()}">기본</h2>
+            <h2 th:id="|point-policy-${section.id()}-title|" class="box-title" th:text="${section.title()}">기본</h2>
             <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
                 <li th:each="line : ${section.lines()}" th:text="${line}">하루 한 번 로그인하면 10점을 받습니다.</li>
             </ul>

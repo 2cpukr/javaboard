@@ -10,7 +10,7 @@
 <main id="content" class="space-y-4">
     <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div>
-            <h1 class="text-xl font-bold text-slate-900">차단 관리</h1>
+            <h1 class="box-title">차단 관리</h1>
             <p class="mt-1 text-sm text-slate-500">차단하면 그 회원과 서로 쪽지를 주고받을 수 없고, 게시판에서 그 회원의 글·댓글 내용이 가려지며 이름은 "차단한 회원"으로 보입니다. 상대에게는 알리지 않습니다.</p>
         </div>
         <nav th:replace="~{fragments/my :: tabs('blocks')}"></nav>
@@ -19,7 +19,7 @@
     <p th:if="${param.unblocked}" role="status" data-toast class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <form th:action="@{/my/blocks}" th:object="${blockForm}" method="post" novalidate
           class="space-y-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
-        <h2 class="text-base font-bold text-slate-900">회원 차단하기</h2>
+        <h2 class="box-title">회원 차단하기</h2>
         <div th:replace="~{fragments/form :: globalErrors}"></div>
         <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'off', true, '차단할 회원의 닉네임을 정확히 입력하세요.')}"></div>
         <div th:replace="~{fragments/form :: field('reason', '차단 사유', 'text', 'off', false, '적지 않아도 됩니다. 관리자만 보고 상대에게는 알리지 않습니다(200자까지).')}"></div>
@@ -28,7 +28,7 @@
         </div>
     </form>
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="blocks-title">
-        <h2 id="blocks-title" class="border-b border-slate-200 px-4 py-3 text-base font-bold text-slate-900">
+        <h2 id="blocks-title" class="box-title border-b border-slate-200 px-4 py-3">
             차단한 회원 <span class="ml-1 text-sm font-normal text-slate-500" th:text="|${#lists.size(blocks)}명|">0명</span></h2>
         <ul class="divide-y divide-slate-100">
             <li th:each="block : ${blocks}" class="block-row flex items-center justify-between gap-3 px-4 py-3">

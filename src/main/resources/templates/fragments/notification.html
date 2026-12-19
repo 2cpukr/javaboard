@@ -18,7 +18,7 @@
 <dialog th:fragment="loginAlert" th:if="${loginAlert != null}" id="login-alert" data-auto-open aria-labelledby="login-alert-title"
         class="w-[min(24rem,calc(100%-2rem))] rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/40">
     <div class="p-6">
-        <h2 id="login-alert-title" class="text-lg font-bold text-slate-900">새 알림</h2>
+        <h2 id="login-alert-title" class="box-title">새 알림</h2>
         <p class="mt-2 text-sm text-slate-600">읽지 않은 알림이 <strong class="login-alert-count text-rose-600" th:text="${loginAlert}">1</strong>개 있습니다.</p>
         <div class="mt-5 flex justify-end gap-2">
             <form method="dialog"><button type="submit" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button></form>
