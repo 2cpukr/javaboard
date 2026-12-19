@@ -1,7 +1,15 @@
 /* Source for src/main/resources/static/admin/common-ui/admin.css. Rebuild with scripts/build-admin-css.sh. */
+/* The site themes' colours and the variables the colour classes read: the admin pages follow site.theme too. */
+@import "./daisyui-themes.css";
+@import "./theme-variables.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* White surfaces (cards, the header) are the theme's page colour; text-white stays white, on the main colour.
+   After the utilities, so it wins over Tailwind's own bg-white. */
+.bg-white { background-color: var(--jb-page); }
 
 /* Tailwind's "flex" would override the hidden attribute, so the empty notice must be forced out. */
 #admin-notice[hidden] {
@@ -29,4 +37,23 @@
 
 .admin-page-form {
     @apply w-full max-w-[900px];
+}
+
+/* Dark surfaces of the admin pages keep dark in every theme, light or dark (theme-variables.css --jb-ink): the menu
+   and stack traces use admin-ink, where the grey classes become light text on the dark surface; the sign-in pages use
+   admin-ink-bg behind their card. */
+.admin-ink {
+    --jb-slate-900: var(--jb-ink);
+    --jb-slate-800: color-mix(in oklab, var(--jb-ink) 86%, var(--jb-ink-text));
+    --jb-slate-700: color-mix(in oklab, var(--jb-ink) 72%, var(--jb-ink-text));
+    --jb-slate-600: color-mix(in oklab, var(--jb-ink) 58%, var(--jb-ink-text));
+    --jb-slate-500: color-mix(in oklab, var(--jb-ink) 42%, var(--jb-ink-text));
+    --jb-slate-400: color-mix(in oklab, var(--jb-ink) 28%, var(--jb-ink-text));
+    --jb-slate-300: color-mix(in oklab, var(--jb-ink) 14%, var(--jb-ink-text));
+    --jb-slate-200: var(--jb-ink-text);
+    --jb-slate-100: var(--jb-ink-text);
+}
+
+.admin-ink-bg {
+    background-color: var(--jb-ink);
 }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:attr="data-theme=${@siteTheme.current()}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, content, active)">
 <head>
     <meta charset="UTF-8">
@@ -9,6 +9,9 @@
          so the Content-Security-Policy allows only same-origin scripts and styles. Icons are inline Heroicons (MIT) SVGs. -->
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <link rel="stylesheet" th:href="@{/admin/common-ui/admin.css}">
+    <!--/* The colour variables of a site's own themes, taken out of its custom.css (AdminThemeVariables): variables only,
+           so a site can recolour the admin pages but not restyle them. */-->
+    <link th:if="${@adminThemeVariables.present()}" rel="stylesheet" th:href="@{/site-ui/admin-theme.css(v=${@adminThemeVariables.version()})}">
     <!-- Shared by every admin page script, which loads after these (defer keeps document order). -->
     <script defer th:src="@{/admin/common-ui/notice.js}"></script>
     <script defer th:src="@{/admin/common-ui/api.js}"></script>
@@ -69,7 +72,7 @@
 </div>
 
 <div class="md:flex">
-    <aside class="sidebar border-b border-slate-800 bg-slate-900 [scrollbar-color:#334155_transparent] [scrollbar-width:thin] md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-b-0">
+    <aside class="sidebar admin-ink border-b border-slate-800 bg-slate-900 [scrollbar-color:#334155_transparent] [scrollbar-width:thin] md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-b-0">
         <nav aria-label="관리자 메뉴" class="p-2 md:p-3">
             <!--/* The sidebar as super administrators arranged it (메뉴 관리): menus above the groups, then each group
                    with a heading; only the menus this administrator may open (AdminSidebar.visible). */-->

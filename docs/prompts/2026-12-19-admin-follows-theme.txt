@@ -1,0 +1,24 @@
+2cpu 화면 균형 잡기(Fable) 스레드 작업
+
+테마를 바꾸면 모든 사이트 요소의 ux가 같은 것으로 바뀌게 해줘. 관리자도
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+사용자 결정
+- 관리자 화면도 사이트 테마를 따름(예전 "관리자 화면은 안 바꿈"이 바뀜). 사이트 저장소가 관리자 화면을 바꿀 수 없는 보호는 그대로 두고 색·모서리만 따르게 함.
+
+변경 내용
+1. 관리자 CSS가 사이트 CSS와 같은 색 변수를 읽음: 색·모서리 대응을 tailwind.theme.js로 빼서 두 빌드(tailwind.config.js, tailwind.site.config.js)가 함께 쓰고, 변수 정의를 src/main/tailwind/theme-variables.css로 빼서 site.css·admin.css가 함께 import(daisyUI 테마 색 포함). 부품 모양(themes.css)은 관리자에 넣지 않음.
+2. admin/layout.html, admin/sign-in.html: <html data-theme>.
+3. 어두운 바탕은 어느 테마에서나 어둡게: 메뉴·오류 스택은 admin-ink(회색 클래스가 어두운 바탕 위 밝은 글자가 됨), 로그인 화면 바탕은 admin-ink-bg. 색은 --jb-ink(기본 daisyUI neutral). 회원 활동의 고른 탭은 대표 색.
+4. 사이트 저장소 테마의 색을 관리자에 전하기: custom.css를 관리자에 읽히면 관리자 화면을 가리거나 고칠 수 있으므로, 테마 선택자([data-theme="..."], :root)만 있는 규칙의 변수 선언만 뽑아(AdminThemeVariables, url( 값 제외) /site-ui/admin-theme.css로 보냄(AdminThemeController, 누구나, 하루 캐시·주소에 버전). 변수가 없으면 링크도 없음.
+5. 설정 설명, DEVELOPMENT.md "4", FEATURES, COMMON_CODE, manual/site.md, README.
+6. CSS 다시 빌드(admin.css, site.css).
+
+확인
+- AdminThemeVariablesTest, AdminThemeTest(새), 전체 테스트(결과는 PR에).
+- 2cpu-custom과 합친 빌드를 띄워 관리자 로그인·대시보드·회원 관리·사이트 설정·게시판 관리를 2cpu 테마(파란색)와 dark 테마로 확인. 콘솔 오류 없음.
+
+남은 일
+- 주황·보라 등 배지 색(테마 대응에 없는 색)은 그대로라 어두운 테마에서 조금 밝게 보임.
+- 관리자 매뉴얼 사진은 다시 찍지 않음(기본 테마에서는 색이 거의 같음).
