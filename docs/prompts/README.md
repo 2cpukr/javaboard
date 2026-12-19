@@ -5,6 +5,7 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
 
+- [설계 검토 03](../review/2026-12-20-home-board-performance.md)에 홈페이지와 게시판 성능 측정 결과를 정리했습니다.
 - [설계 검토 02](../review/2026-12-19-deployment-test-safety.md)(데이터 보호와 배포 안정성)는 결정과 구현까지 끝났습니다(2026-12-19-review-02-fixes.txt). 리뷰 처리 순서는 `docs/DOCS_GUIDE.md` "설계 검토".
 - [설계 검토](../review/README.md) 첫 주제(코어와 2cpu-custom의 책임 분리)는 구현까지 끝났습니다(2026-12-19-core-site-parts.txt).
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V88, PostgreSQL 전용 `db/vendor/postgresql` V83까지.
@@ -15,6 +16,7 @@
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 2.1 바로 할 수 있는 것 (Claude가 이어서)
+- [ ] 스킨 정리가 끝나면 설계 검토 03의 R01~R09를 최신 코어와 사이트에서 교차 검토하기
 - [ ] 미니 게임 이어서: 포인트 정책 화면에 미니 게임 절, 앱 API, 실제 PostgreSQL로 V78 확인, 다음 게임(사용자가 정할 때)
 - [ ] 마케팅 수신 방법 이어서: 실제 마케팅 발송(관리자 화면 수정 모음 스레드에서 `MarketingRecipients`로), 앱 화면에서 받을 방법 고르기(API는 `PUT /api/v1/me/consents`의 `channels`), 가입 화면에서도 방법을 고를지, 관리자 매뉴얼 회원 정보 수정 사진
 - [ ] 코어와 사이트 책임 분리 이어서: 사이트 테스트가 늘면 테스트 기반(DB 가드·로그인 도우미) 공용화 검토, 출석 화면을 다른 배치로 쓸 사이트가 생기면 카드 조각을 별도 파일로(R03 보류)
