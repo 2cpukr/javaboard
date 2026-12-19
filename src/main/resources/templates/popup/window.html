@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:attr="data-theme=${@siteTheme.current()}" xmlns:th="http://www.thymeleaf.org">
 <!--/* A popup notice opened in its own window (PopupController, /popups/{id}), or an administrator's preview of it
        (data-preview: nothing is counted or remembered). site-ui/popup.js applies the background and wires the bar. */-->
 <head>

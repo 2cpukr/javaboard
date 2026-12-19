@@ -1,0 +1,30 @@
+javaboard 화면을 daisyUI 테마로 바꾸기 스레드 작업
+
+javaboard의 대해서도 시안을 추천해줘
+(daisyUI, Flowbite, 지금 그대로+대표 색 변수 세 가지 추천을 보고)
+자바보드는 1번으로 해줘.
+javaboard에는 예제 템플릿으로 추천해준 flowbite, daisyUI, TailAdmin Free를 넣어줘. 사용자가 택할 수 있게
+그리고 2cpu-custom에 넣는 flowbite 테마는 색이 2cpu 스타일이니, flowbite-2cpu라고 이름을 넣어줘
+ㅇㅇ. custom 테마로 넣어줘 목록에
+ok 진행해!
+Preline UI은 빼고, 추가로 테마를 넣어줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+사용자 결정
+- 화면 배치는 그대로 두고 색·모서리·부품 모양만 테마로 바꿈. 자바스크립트는 늘리지 않음(flowbite.js, Alpine.js 안 씀). 관리자 화면은 그대로.
+- 운영자가 관리자 사이트 설정에서 테마를 고름. 기본은 지금 색. daisyUI 테마와 Flowbite·TailAdmin Free·HyperUI·Meraki UI 모양 예제(모두 MIT, 라이선스 표기). Preline UI는 이중 라이선스라 뺌.
+- 2cpu의 Flowbite 모양(2cpu 색)은 2cpu-custom의 사이트 테마 "flowbite-2cpu"로 목록에 함께 보임.
+
+변경 내용
+1. 설정 site.theme(사이트 기본 그룹, service/settings/SiteTheme): 모든 사이트 화면의 <html data-theme>. 기본 javaboard, daisyUI dark·dim·corporate·nord·winter·emerald·cupcake, 예제 flowbite·tailadmin·hyperui·merakiui. 사이트 저장소는 javaboard.site.themes("아이디|이름", 쉼표)로 자기 테마를 더하고 javaboard.site.default-theme으로 처음 값을 정함(잘못된 값은 기동 실패).
+2. 색: tailwind.site.config.js가 slate·gray·indigo·emerald·green·rose·red·amber·blue·sky 클래스를 CSS 변수(--jb-slate-*, --brand-*, --jb-success-* 등)에서 읽게 함. 변수는 daisyUI 테마 변수에서 color-mix로 만듦(site.css). 템플릿은 고치지 않음. bg-white는 테마의 바탕색, 모서리(rounded-md~2xl)는 테마 값.
+3. --brand-* 값이 "R G B"에서 CSS 색(#336699 등)으로 바뀜. 사이트 custom.css는 새 형식으로 옮겨야 함(2cpu-custom은 같은 날 옮김). rich.css도 새 변수(관리자 화면에서는 기본 색).
+4. daisyUI 테마 색은 scripts/build-site-themes.sh(Node 필요, 테마를 바꿀 때만)로 src/main/tailwind/daisyui-themes.css를 만들어 커밋. 평소 CSS 빌드(build-admin-css.sh, standalone CLI)는 Node 없이 그대로. daisyUI 컴포넌트 클래스는 만들지 않음(styled·utils 끔).
+5. 부품 모양(카드·표 머리·배지·입력칸·페이지 번호·메뉴): src/main/tailwind/themes.css, [data-theme="..."] 아래.
+6. site.css는 38KB→65KB(gzip 7.7KB→12.1KB, 1년 캐시).
+7. 문서: DEVELOPMENT.md "4"(사이트 테마, 내 테마 더하기, 변수), FEATURES, README(기능·라이선스), 관리자 매뉴얼 사이트 설정.
+
+확인
+- 클라우드에서 bootRun 후 첫 화면·목록·글 보기를 테마별 넓은 화면·휴대폰으로 캡처(콘솔 오류 없음).
+- 전체 테스트 1010개: RequiredFieldMarkTest(admin/emergency-alerts)·JobLabelTest(RateLimitBurstAlert)는 main에서도 실패(이 작업과 무관), 나머지 통과. 2cpu-custom 합친 빌드 통과.
