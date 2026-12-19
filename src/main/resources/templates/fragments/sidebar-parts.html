@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The parts of the right-hand sidebar (fragments/sidebar.html arranges them). A site repository that replaces
+       sidebar.html to change the order or leave a part out uses these parts from here, so fixes to them reach the site
+       too; this file is javaboard's and a site does not replace it. To change only the name lines of the profile card,
+       replace fragments/profile-name.html. Model values: siteMember (SiteLayoutAdvice), siteBoards (the boards the
+       visitor may read), unreadMessages, currentVisitors (CurrentVisitorsAdvice), siteVisits (VisitStatsAdvice). */-->
+
+<!--/* Visitors: sign in, find the account, sign up. The SNS buttons are on the sign-in and sign-up pages. A site can
+       drop the box with CSS (#login-card). */-->
+<section th:fragment="loginCard" th:if="${siteMember == null}" id="login-card" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <a th:href="@{/login}"
+       class="block w-full rounded-lg bg-indigo-600 px-4 py-3 text-center text-base font-bold text-white hover:bg-indigo-500">로그인</a>
+    <div class="mt-3 flex items-center justify-between gap-2 text-sm">
+        <th:block th:replace="~{fragments/recovery :: link('py-2 text-slate-600 hover:text-indigo-600')}"></th:block>
+        <a th:href="@{/register}" class="shrink-0 whitespace-nowrap py-2 font-semibold text-indigo-600 hover:text-indigo-500">회원가입</a>
+    </div>
+</section>
+
+<!--/* Signed in: the initial, name lines (fragments/profile-name), active member groups, points, messages,
+       notifications and the account buttons (fragments/member-actions). */-->
+<section th:fragment="profileCard" th:if="${siteMember != null}" id="profile-card" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div class="flex items-center gap-3">
+        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-700"
+              th:text="${siteMember.initial()}" aria-hidden="true">J</span>
+        <div th:replace="~{fragments/profile-name :: name}"></div>
+    </div>
+    <ul th:if="${!siteMember.groups.isEmpty()}" class="mt-3 flex flex-wrap gap-1.5" aria-label="소속 회원그룹">
+        <li th:each="group : ${siteMember.groups}" th:text="${group.name}"
+            class="profile-group rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200">회원그룹</li>
+    </ul>
+    <span th:if="${siteMember.admin}"
+          class="mt-3 inline-block rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">관리자</span>
+    <a th:replace="~{fragments/point :: link('mt-3 w-full justify-center rounded-lg border border-slate-300 px-3 py-2 text-sm')}"></a>
+    <div th:if="${unreadMessages != null}" class="mt-4 grid grid-cols-2 gap-2">
+        <a th:replace="~{fragments/message :: link('w-full justify-center rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
+        <a th:replace="~{fragments/notification :: link('w-full justify-center rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
+    </div>
+    <div th:replace="~{fragments/member-actions :: buttons}"></div>
+</section>
+
+<!--/* The menu (#board-menu): the one the administrator arranged (site setting site.menu, SiteMenu: board codes and
+       "name | link" entries in order, under "# group" titles), otherwise every board the visitor may read, by group.
+       Boards the visitor may not read are left out either way. Wide screens always show it; on phones it starts
+       folded (no jump while the page loads) and the 메뉴 button opens it (site-ui/common.js shows the button and
+       switches aria-expanded; without the script phones simply do not get the menu, as before). Nothing is shown when
+       there is nothing to list. */-->
+<th:block th:fragment="menu" th:with="arranged=${@siteMenu.groups(siteBoards)}">
+<th:block th:if="${arranged != null or !#lists.isEmpty(siteBoards)}">
+<button type="button" id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden
+        class="w-full rounded-2xl bg-white px-5 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 lg:hidden">메뉴</button>
+<nav th:if="${arranged != null}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+    <div th:each="group, state : ${arranged}" th:classappend="${!state.first} ? 'mt-4'">
+        <p th:if="${group.name() != null}" class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.name()}">그룹</p>
+        <ul class="space-y-0.5" th:classappend="${group.name() != null} ? 'mt-1.5'">
+            <li th:each="item : ${group.links()}">
+                <a th:href="@{${item.href()}}" th:text="${item.name()}" th:attr="data-board=${item.board()}"
+                   class="block rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-700">메뉴</a>
+            </li>
+        </ul>
+    </div>
+</nav>
+<nav th:if="${arranged == null}" id="board-menu" aria-label="게시판"
+     class="hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+    <div th:each="group, state : ${siteBoards}" th:classappend="${!state.first} ? 'mt-4'">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.groupName}">그룹</p>
+        <ul class="mt-1.5 space-y-0.5">
+            <li th:each="item : ${group.boards}">
+                <a th:href="@{/boards/{code}(code=${item.code})}" th:text="${item.name}"
+                   class="block rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 hover:text-indigo-700">게시판</a>
+            </li>
+        </ul>
+    </div>
+</nav>
+</th:block>
+</th:block>
+
+<!--/* Current visitors, and today's and this month's visitors when administrators show them (visit.show_in_sidebar). */-->
+<section th:fragment="stats" th:if="${currentVisitors != null}" id="site-stats" aria-label="접속 통계"
+         class="space-y-1 rounded-2xl bg-white px-5 py-3 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">
+    <p id="current-visitors">현재 접속자 <strong class="current-visitors-count font-semibold tabular-nums text-slate-900"
+                    th:text="${#numbers.formatInteger(currentVisitors, 1, 'COMMA')}">1</strong>명</p>
+    <th:block th:if="${siteVisits != null}">
+        <p id="today-visitors">오늘 방문자 <strong class="today-visitors-count font-semibold tabular-nums text-slate-900"
+                    th:text="${#numbers.formatInteger(siteVisits.today(), 1, 'COMMA')}">0</strong>명</p>
+        <p id="month-visitors">이번 달 방문자 <strong class="month-visitors-count font-semibold tabular-nums text-slate-900"
+                    th:text="${#numbers.formatInteger(siteVisits.month(), 1, 'COMMA')}">0</strong>명</p>
+    </th:block>
+</section>
+</body>
+</html>

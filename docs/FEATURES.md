@@ -175,8 +175,8 @@
 
 ### 사이트 화면 (Site pages)
 - 홈 `GET /`, `GET/POST /register`, 게시판 읽기 `GET /boards/**`는 누구나. `/my/**`는 로그인한 회원만(관리자 아님, `MemberAuthorizationManager`).
-- 사이트 화면 컨트롤러에는 `@SitePage`를 붙입니다(`SiteLayoutAdvice`가 로그인 카드 `siteMember`, 서비스 시간대, 저작권 연도를 넣음). 레이아웃은 `layouts/default.html`(헤더·본문·오른쪽 사이드바·푸터) 또는 `layouts/narrow.html`(폼, 사이드바 없음), 조각은 `templates/fragments/`(`head`, `header`, `sidebar`, `footer`, `form`).
-- 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음. 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본). 메뉴바를 쓰면 출석체크 아이콘은 숨김(항목으로 넣음). `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
+- 사이트 화면 컨트롤러에는 `@SitePage`를 붙입니다(`SiteLayoutAdvice`가 로그인 카드 `siteMember`, 서비스 시간대, 저작권 연도를 넣음). 레이아웃은 `layouts/default.html`(헤더·본문·오른쪽 사이드바·푸터) 또는 `layouts/narrow.html`(폼, 사이드바 없음), 조각은 `templates/fragments/`(`head`, `header`, `sidebar`, `footer`, `form`). 레이아웃 격자는 고정 id `#site-columns`·`#site-main-column`·`#site-sidebar-column`(사이트 CSS가 열 폭을 정할 때 씀). 사이드바는 배치(`sidebar.html`)와 부품(`sidebar-parts.html`: `loginCard`·`profileCard`·`menu`·`stats`)이 따로이고, 프로필 이름 줄은 `profile-name.html`, 바닥글 링크 목록은 `footer-links.html`(`list(links)`)이라 사이트 저장소가 배치·이름 줄만 바꿔도 나머지는 코어 것을 씁니다(DEVELOPMENT "4" 호환 약속).
+- 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음. 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본). 메뉴바를 쓰면 출석체크 아이콘은 숨김(항목으로 넣음). 넓은 화면은 메뉴가 늘 보이고, 휴대폰은 처음부터 접혀 있다가(화면 흔들림 없음) `lg:hidden` "메뉴" 버튼(`#board-menu-toggle`, `aria-controls="board-menu"`·`aria-expanded`)으로 엶 — `site-ui/common.js`가 버튼을 보이고 `hidden` 클래스만 바꾸므로 휴대폰에서 닫은 뒤 넓혀도 보임. 스크립트가 돌지 않으면 휴대폰은 예전처럼 메뉴 없음(사용자 결정 2026-12-19, docs/review 01 R05). `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
 - 사이드바(모바일은 맨 위): 비로그인이면 로그인 카드(로그인·회원가입; 헤더에는 로그인·가입 링크 없음), 로그인하면 사이드바에 프로필 카드(헤더에는 계정 링크 없음 — 카드와 겹쳐 2026-12-16에 뺌; 사이드바가 없는 좁은 화면에서는 로고로 홈에 가서 카드를 씀)(닉네임·아이디·활성 회원그룹, 마이페이지 또는 관리자 포털, 로그아웃). 프로필이 없는 계정은 닉네임 대신 아이디.
 - 서버 폼은 폼 DTO와 Bean Validation, `BusinessException`의 칸 오류는 `FormErrors`로 보여 줍니다. 입력 글(제목·본문·댓글)에는 `@PlainText`(`dto/common`: NUL 같은 제어 문자 거부 — PostgreSQL이 저장하지 못함; `multiline`은 줄바꿈·탭 허용).
 
@@ -280,7 +280,7 @@
 
 ### 배너 (Banners)
 - V12 `banner_groups`/`banners`/`banner_daily_stats`, `domain|service|controller/admin/banner`, 사이트 `controller/banner`.
-- 배너 그룹(`/admin/banner-groups`, 메뉴 `banner-groups`): 코드(등록 뒤 변경 불가, 게시판 코드와 같은 규칙)·이름·표시 위치(`BannerSlot`: HOME_TOP 홈 상단, SIDEBAR_BOTTOM 사이드바 하단, BOARD_TOP 게시판 상단, HEADER_SMALL·HEADER_LARGE 머리글 작은·큰 배너 — 기본 머리글에는 없고 사이트 저장소의 `fragments/header.html`이 놓음)·순서·활성. 같은 위치에 여러 그룹을 두면 순서대로 보이고, 배너가 있는 그룹은 지울 수 없습니다. 새 위치는 상수와 템플릿의 `fragments/banner :: slot('NAME')`입니다.
+- 배너 그룹(`/admin/banner-groups`, 메뉴 `banner-groups`): 코드(등록 뒤 변경 불가, 게시판 코드와 같은 규칙)·이름·표시 위치(`BannerSlot`: HOME_TOP 홈 상단, SIDEBAR_BOTTOM 사이드바 하단, BOARD_TOP 게시판 상단, HEADER_SMALL·HEADER_LARGE 머리글 작은·큰 배너 — 기본 머리글에는 없고 사이트 저장소의 `fragments/header.html`이 놓음, 그룹 등록 창의 `#slot-header-note`가 이것을 안내)·순서·활성. 같은 위치에 여러 그룹을 두면 순서대로 보이고, 배너가 있는 그룹은 지울 수 없습니다. 새 위치는 상수와 템플릿의 `fragments/banner :: slot('NAME')`입니다.
 - 배너(`/admin/banners`, 메뉴 `banners`):
   - 이미지(IMAGE): 업로드(`POST /api/admin/banners/images`, `BannerImageStore`가 내용으로 PNG·JPEG·GIF·WebP 확인 — SVG·HTML 거부, 2MB 이하, 서버가 무작위 이름, 폴더 `javaboard.banner.upload-dir`/`JAVABOARD_BANNER_UPLOAD_DIR`, `/site-images/{name}`에서 1년 공개 캐시·`nosniff`; 예전 `/banner-images/`도 응답), 대체 텍스트, 선택 링크(http/https 전체 주소만, 새 창 여부)
   - 애드센스(ADSENSE): 게시자 ID(`ca-pub-숫자`)와 광고 단위 ID(숫자)만 받고 광고 태그는 사이트가 씁니다(붙여넣은 HTML·스크립트를 저장하거나 실행하지 않음)

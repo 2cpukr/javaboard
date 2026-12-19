@@ -11,6 +11,22 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
     });
 }
 
+// The sidebar menu (fragments/sidebar-parts :: menu) starts folded on phones (hidden, lg:block on wide screens); its
+// 메뉴 button, hidden until this script runs, opens and closes it. Only the "hidden" class changes, so a menu closed
+// on a phone still shows once the window is wide.
+for (const toggle of document.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle")) {
+    const menu = document.getElementById(toggle.getAttribute("aria-controls"));
+    if (!menu) {
+        continue;
+    }
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(open));
+        menu.classList.toggle("hidden", !open);
+    });
+}
+
 // The new-notifications notice after signing in (fragments/notification :: loginAlert).
 document.querySelector("dialog[data-auto-open]")?.showModal();
 

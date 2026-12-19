@@ -6,20 +6,11 @@
        browser can be answered "not changed", config/VisitorPageEtags). Server details (host
        names, versions) are not shown: they help attackers more than visitors. The links come from every
        FooterLinkSource (SiteFooter): the administrator's links (FooterExtras: footer.links, seeded with the policy
-       documents, privacy in bold; an empty line there starts a new row), then the point policy while points are on. Below them the
+       documents, privacy in bold; an empty line there starts a new row), then the point policy while points are on, listed by fragments/footer-links (a site's own footer reuses it). Below them the
        administrator's top-line items and text lines (FooterExtras: footer.top, footer.text). */-->
 <footer th:fragment="footer" id="site-footer" class="border-t border-slate-200 bg-white">
     <div class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between">
-        <ul class="flex flex-wrap gap-x-4 gap-y-1">
-            <th:block th:each="link : ${@siteFooter.links()}">
-                <li th:if="${link.newRow()}" class="w-full" aria-hidden="true"></li>
-                <li>
-                    <a th:href="@{${link.href()}}" th:text="${link.title()}"
-                       class="hover:text-slate-800 hover:underline"
-                       th:classappend="${link.emphasized()} ? 'font-semibold text-slate-600'">이용약관</a>
-                </li>
-            </th:block>
-        </ul>
+        <ul th:replace="~{fragments/footer-links :: list(${@siteFooter.links()})}"></ul>
         <div class="space-y-1">
             <p th:unless="${#lists.isEmpty(@footerExtras.top())}" id="footer-top" class="flex flex-wrap gap-x-3">
                 <th:block th:each="item : ${@footerExtras.top()}">

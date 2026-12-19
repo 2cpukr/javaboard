@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The name lines of the sidebar profile card (fragments/sidebar-parts :: profileCard): the member's level and
+       nickname, then their username. Kept in its own file so a site repository can replace just these lines
+       (custom/templates/fragments/profile-name.html, for example to leave the username out of the page) and still use
+       the rest of the card from javaboard. Uses siteMember (SiteLayoutAdvice). */-->
+<div th:fragment="name" class="min-w-0">
+    <p class="break-all font-semibold text-slate-900"><span th:replace="~{fragments/level :: mark(${siteMember.level})}"></span> <span class="profile-nickname" th:text="${siteMember.nickname}">닉네임</span>님</p>
+    <p class="break-all text-sm text-slate-500 profile-username" th:text="${siteMember.username}">member01</p>
+</div>
+</body>
+</html>

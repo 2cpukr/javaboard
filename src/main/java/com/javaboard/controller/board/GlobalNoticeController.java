@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * administrator accounts ({@link GlobalNoticeService}).
  */
 @Controller
+@SitePage
 public class GlobalNoticeController {
 
     private final BoardAccess access;

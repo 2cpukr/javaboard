@@ -3,18 +3,20 @@
       th:fragment="layout(title, assets, content)">
 <!--/* The main site frame: header, the page's content (left, 3/4 on wide screens) and the sidebar (right, 1/4), footer.
        On small screens everything stacks in one column with the sidebar card first. Pages replace their <html> with
-       this layout and pass their title, extra assets and <main>. */-->
+       this layout and pass their title, extra assets and <main>. The ids #site-columns, #site-main-column and
+       #site-sidebar-column stay the same, so a site's CSS can size the columns without relying on the tags inside
+       (for example a fixed sidebar width, DEVELOPMENT.md "4"). */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title>Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
 <header th:replace="~{fragments/header :: header}"></header>
 <div class="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div class="min-w-0 lg:col-span-3">
+    <div id="site-columns" class="grid grid-cols-1 gap-6 lg:grid-cols-4">
+        <div id="site-main-column" class="min-w-0 lg:col-span-3">
             <main id="content" th:replace="${content}"></main>
         </div>
-        <div class="order-first lg:order-none lg:col-span-1">
+        <div id="site-sidebar-column" class="order-first lg:order-none lg:col-span-1">
             <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
         </div>
     </div>
