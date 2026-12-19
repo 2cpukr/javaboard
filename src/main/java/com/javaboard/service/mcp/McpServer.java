@@ -1,7 +1,6 @@
 package com.javaboard.service.mcp;
 
 import com.javaboard.exception.BusinessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

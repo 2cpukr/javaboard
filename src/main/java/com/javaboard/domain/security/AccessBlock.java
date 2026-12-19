@@ -60,7 +60,6 @@ public class AccessBlock {
     public Instant getCreatedAt() { return createdAt; }
 
     public void setReason(String reason) { this.reason = reason; }
-    public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
 
     /** Changes what is blocked, why and until when ({@code null}: no end). */
     public void change(String blockValue, String reason, Instant expiresAt) {

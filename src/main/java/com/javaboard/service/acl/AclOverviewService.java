@@ -1,7 +1,6 @@
 package com.javaboard.service.acl;
 
 import com.javaboard.domain.security.AclEffect;
-import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.dto.acl.AclOverview;

@@ -2,7 +2,6 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberStatus;
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.dto.member.MemberCreateRequest;

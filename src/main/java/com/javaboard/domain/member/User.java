@@ -193,7 +193,6 @@ public class User {
         this.termsAgreedAt = agreedAt;
     }
 
-    public void setMemberLevel(Integer memberLevel) { this.memberLevel = memberLevel; }
     public void setPoints(Long points) { this.points = points; }
     public void setStatus(MemberStatus status) { this.status = status; }
     public void setWithdrawnAt(Instant withdrawnAt) { this.withdrawnAt = withdrawnAt; }
@@ -219,10 +218,6 @@ public class User {
         this.privacyAgreedAt = null;
         this.purgedAt = now;
     }
-    public void setTotpEnabled(Boolean totpEnabled) { this.totpEnabled = totpEnabled; }
-    public void setTotpSecretEnc(String totpSecretEnc) { this.totpSecretEnc = totpSecretEnc; }
-    public void setFailedLoginCount(Integer failedLoginCount) { this.failedLoginCount = failedLoginCount; }
     public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
-    public void setLastLoginIp(String lastLoginIp) { this.lastLoginIp = lastLoginIp; }
 }

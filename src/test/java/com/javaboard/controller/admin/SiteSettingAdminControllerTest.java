@@ -1,7 +1,6 @@
 package com.javaboard.controller.admin;
 
 import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.service.settings.SiteLanguage;

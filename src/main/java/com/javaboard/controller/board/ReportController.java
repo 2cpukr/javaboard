@@ -12,7 +12,6 @@ import com.javaboard.service.report.BoardReportService;
 import com.javaboard.service.report.ReportReasons;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;

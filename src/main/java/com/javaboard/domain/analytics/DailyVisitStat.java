@@ -54,9 +54,4 @@ public class DailyVisitStat {
     public Long getLoggedInVisitors() { return loggedInVisitors; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
-
-    public void updateCounts(Long uniqueVisitors, Long loggedInVisitors) {
-        this.uniqueVisitors = uniqueVisitors;
-        this.loggedInVisitors = loggedInVisitors;
-    }
 }

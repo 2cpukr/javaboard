@@ -102,12 +102,6 @@ public class PostingLimits {
         return Math.min(limit, settings.newMemberMessages());
     }
 
-    /** Whether the member is still new (the new-member limits apply). */
-    @Transactional(readOnly = true)
-    public boolean isNewMember(Long memberId) {
-        return isNew(joinedAt(memberId));
-    }
-
     private Instant joinedAt(Long memberId) {
         return users.findById(memberId).map(user -> user.getCreatedAt()).orElse(Instant.EPOCH);
     }

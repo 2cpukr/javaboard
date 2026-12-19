@@ -1,7 +1,6 @@
 package com.javaboard.service.board.skin;
 
 import com.javaboard.domain.board.ArticleHead;
-import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.ExtraColumn;

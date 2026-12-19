@@ -60,5 +60,4 @@ public class EmailVerification {
     public Instant getVerifiedAt() { return verifiedAt; }
     public Instant getCreatedAt() { return createdAt; }
 
-    public void setVerifiedAt(Instant verifiedAt) { this.verifiedAt = verifiedAt; }
 }

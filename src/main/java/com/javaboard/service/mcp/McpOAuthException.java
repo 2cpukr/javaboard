@@ -17,10 +17,6 @@ public class McpOAuthException extends RuntimeException {
         this.code = code;
     }
 
-    public static McpOAuthException invalidRequest(String description) {
-        return new McpOAuthException(HttpStatus.BAD_REQUEST, "invalid_request", description);
-    }
-
     public static McpOAuthException invalidGrant(String description) {
         return new McpOAuthException(HttpStatus.BAD_REQUEST, "invalid_grant", description);
     }

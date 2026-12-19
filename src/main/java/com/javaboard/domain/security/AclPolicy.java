@@ -107,6 +107,4 @@ public class AclPolicy {
     public Integer getPriority() { return priority; }
     public Instant getCreatedAt() { return createdAt; }
 
-    public void setEffect(AclEffect effect) { this.effect = effect; }
-    public void setPriority(Integer priority) { this.priority = priority; }
 }
