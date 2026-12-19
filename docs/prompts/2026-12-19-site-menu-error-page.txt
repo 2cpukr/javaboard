@@ -1,0 +1,14 @@
+2cpu 화면 균형 잡기(Fable) 스레드 작업
+
+너무 ux의 밸런스가 이상해. 페이블을 돌려서 이쁘게 균형을 다 잡아줘
+그리고 2cpu-custom의 회원가입 화면에 버튼은 어디로? 버튼들도 다 체크 해줘
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+변경 내용
+- 2cpu 화면의 버튼을 점검하다 찾은 코어 버그 하나만 고침(화면 균형은 2cpu-custom에서).
+- 관리자가 메뉴바(site.menu)를 정해 둔 사이트에서, 화면 틀의 모델 값 없이 그려지는 오류 화면(예: 글쓰기 권한이 없는 회원이 글쓰기 주소를 엶)이 500으로 바뀌던 것: SiteMenu.groups가 게시판 목록 null을 받으면 NullPointerException. null이면 게시판 없이 메뉴의 "이름 | 링크" 항목만 그림.
+
+확인
+- SiteMenuTest에 aPageWithoutTheLayoutModelShowsOnlyTheMenusOwnLinks 추가, 통과.
+- 2cpu-custom과 합친 빌드(./gradlew build) 통과.
