@@ -11,9 +11,12 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** The 닉네임 rule of the site's member forms ({@link AccountRules}), with its Korean messages. */
+/**
+ * The 닉네임 rule of the site's member forms ({@link AccountRules}), with its Korean messages. The most characters is a
+ * site setting, checked by {@code NicknameLengthLimit} where the nickname is saved; 80 here is the column's size.
+ */
 @NotBlank(message = "닉네임을 입력하세요.")
-@Size(min = 2, max = 30, message = AccountRules.NICKNAME_MESSAGE)
+@Size(min = 2, max = 80, message = AccountRules.NICKNAME_MESSAGE)
 @Constraint(validatedBy = {})
 @Documented
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER})

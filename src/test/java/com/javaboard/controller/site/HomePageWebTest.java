@@ -188,6 +188,8 @@ class HomePageWebTest extends WebIntegrationTest {
                 // The Turnstile check page and the popup window stand alone: no layout, visitor count or site-wide
                 // check of their own.
                 .filter(type -> type != ChallengeController.class && type != PopupController.class)
+                // The footer's contents alone draw no layout either, and must not count as a visit.
+                .filter(type -> type != SiteFooterController.class)
                 .toList();
         assertThat(pages).hasSizeGreaterThanOrEqualTo(3)
                 .allSatisfy(type -> assertThat(type.isAnnotationPresent(SitePage.class)).as(type.getName()).isTrue());

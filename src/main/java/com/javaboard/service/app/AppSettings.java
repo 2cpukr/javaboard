@@ -135,7 +135,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
-                mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled());
+                mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname());
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */

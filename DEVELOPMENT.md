@@ -101,7 +101,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 .my-brand-bar { background: #0f766e; color: #fff; }
 ```
 
-화면 테마는 관리자 > 사이트 설정 > 사이트 기본의 "사이트 테마"(`site.theme`)에서 고릅니다. 배치는 그대로 두고 색·모서리와 카드·입력칸·페이지 번호 모양만 바뀝니다(관리자 화면은 그대로).
+화면 테마는 관리자 > 사이트 설정 > 사이트 기본의 "사이트 테마"(`site.theme`)에서 고릅니다. 배치는 그대로 두고 색·모서리와 카드·입력칸·페이지 번호 모양만 바뀝니다(관리자 화면은 그대로). 회원 순위·출석체크·미니 게임·마이페이지 같은 부가 화면도 같은 색 클래스를 써서 함께 바뀝니다(버튼·고른 탭은 대표 색 `bg-indigo-600`, 진한 회색 채움은 쓰지 않음, `TemplateThemeColorTest`).
 
 | 테마 | 모양 |
 |---|---|
@@ -212,7 +212,7 @@ java -jar build/libs/<사이트>.jar
 |---|---|
 | 레이아웃 id(`layouts/default.html`) | `#site-columns`(본문+사이드바 격자), `#site-main-column`, `#site-sidebar-column`. 사이드바 폭은 이 id로 정합니다(예: `@media (min-width:1024px){#site-columns{grid-template-columns:minmax(0,1fr) 170px}#site-columns>div{grid-column:auto}}`) |
 | 색 변수 | `--brand-50`~`--brand-950`(대표 색), `--jb-page`·`--jb-text`·`--jb-slate-50`~`950`(위 "사이트 테마"), 테마 선택자 `[data-theme="아이디"]` |
-| 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), 휴대폰에서 접어 둘 사이트 자기 부분은 `<button data-fold-toggle aria-controls="id" aria-expanded="false" hidden>`과 `class="hidden lg:block"`(같은 스크립트가 여닫음), `#quick-icons`, `#site-stats` |
+| 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), 휴대폰에서 접어 둘 사이트 자기 부분은 `<button data-fold-toggle aria-controls="id" aria-expanded="false" hidden>`과 `class="hidden lg:block"`(같은 스크립트가 여닫음). 휴대폰 쪽에서 바닥글 내용을 빼고 누를 때 받게 하려면: 사이트 `footer.html`의 내용을 `th:fragment="content"`로 두고, `${@phoneRequest.phone()}`(휴대폰 요청: `Sec-CH-UA-Mobile: ?1` 또는 User-Agent의 "Mobi")일 때 내용 대신 버튼에 `data-fold-src="/site-footer"`를 줌(`GET /site-footer`가 `fragments/footer :: content`만 보냄, 방문 수에 안 셈, 브라우저 1분 보관), `#quick-icons`, `#site-stats` |
 | 조각 | `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`menuNav`·`stats`·`adminBadge`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)`, `fragments/attendance :: calendarCard`·`todayCard`·`rankingCard`·`rulesCard`(값 `attendance`) |
 | 화면 값 | `siteMember`(로그인한 회원, `nickname`·`username`·`level`·`groups`·`admin`), `siteBoards`(읽을 수 있는 게시판, 그룹별), `unreadMessages`, `currentVisitors`, `siteVisits`, Spring 빈 `@siteMenu`·`@siteFooter`·`@footerExtras` |
 

@@ -39,7 +39,7 @@
             </a>
         </nav>
 
-        <p th:if="${param.deleted != null or param.cleared != null or param.allRead != null or param.saved != null}" role="status"
+        <p th:if="${param.deleted != null or param.cleared != null or param.allRead != null or param.saved != null}" role="status" data-toast
            class="notification-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800"
            th:text="${param.deleted != null} ? '알림을 삭제했습니다.' : (${param.cleared != null} ? '알림을 모두 삭제했습니다.'
                : (${param.allRead != null} ? '알림을 모두 읽음으로 표시했습니다.' : '알림 받는 방법을 저장했습니다.'))">알림을 삭제했습니다.</p>
@@ -52,7 +52,7 @@
                       th:classappend="${item.read()} ? 'bg-slate-100 text-slate-500' : 'bg-indigo-600 text-white'" th:text="${item.label()}">댓글</span>
                 <a th:href="@{/notifications/{id}/open(id=${item.id()})}" class="notification-open min-w-0 flex-1"
                    th:attr="data-popup=${item.messageWindow()} ? '' : null, target=${item.messageWindow()} ? '_blank' : null, rel=${item.messageWindow()} ? 'opener' : null">
-                    <span class="block text-sm text-slate-800" th:classappend="${item.read()} ? '' : 'font-semibold'">
+                    <span class="block break-all text-sm text-slate-800" th:classappend="${item.read()} ? '' : 'font-semibold'">
                         <span class="notification-actor" th:text="${item.actor()}">회원</span><span th:text="${item.sentence()}">님이 내 글에 댓글을 남겼습니다.</span>
                         <span th:unless="${item.read()}" class="sr-only">(안 읽음)</span></span>
                     <span th:if="${item.post() != null}" class="notification-post mt-0.5 block truncate text-sm font-medium text-slate-700"><span class="sr-only">글: </span><span th:text="${item.post()}">글 제목</span></span>

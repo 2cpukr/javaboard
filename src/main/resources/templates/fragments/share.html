@@ -20,11 +20,10 @@
 
 <!--/* The share buttons (ShareTarget beans, in order; the website has URL copy only), at the right end of the post's
        information line (board/view.html). A target with an icon is a small icon button named by its label (also the
-       tooltip); one without is a text button. The status ("주소를 복사했습니다.") shows before them. site-ui/share.js runs
-       them. */-->
+       tooltip); one without is a text button. The outcome ("주소를 복사했습니다.") is a toast (site-ui/toast.js). site-ui/share.js
+       runs them. */-->
 <div th:fragment="buttons(share)" class="post-share flex flex-wrap items-center gap-2"
      th:attr="data-share-url=${share.url()},data-share-title=${share.title()},data-share-text=${share.description()}">
-    <span class="share-status text-sm text-emerald-700" role="status" aria-live="polite"></span>
     <th:block th:each="button : ${share.buttons()}">
     <button th:if="${button.icon() != null}" type="button" th:attr="data-share=${button.key()},aria-label=${button.label()}"
             th:title="${button.label()}"

@@ -6,7 +6,7 @@
        (custom/templates/fragments/profile-name.html, for example to leave the username out of the page) and still use
        the rest of the card from javaboard; put "관리자" beside the level with fragments/sidebar-parts :: adminBadge. Uses siteMember (SiteLayoutAdvice). */-->
 <div th:fragment="name" class="min-w-0">
-    <p class="break-all font-semibold text-slate-900"><span th:replace="~{fragments/level :: mark(${siteMember.level})}"></span> <span th:replace="~{fragments/sidebar-parts :: adminBadge}"></span> <span class="profile-nickname" th:text="${siteMember.nickname}">닉네임</span>님</p>
+    <p class="break-all font-semibold text-slate-900"><span th:replace="~{fragments/level :: mark(${siteMember.level})}"></span> <span th:replace="~{fragments/sidebar-parts :: adminBadge}"></span> <span class="profile-nickname inline-block max-w-full truncate align-bottom" th:title="${siteMember.nickname}" th:text="${siteMember.nickname}">닉네임</span></p>
     <p class="break-all text-sm text-slate-500 profile-username" th:text="${siteMember.username}">member01</p>
 </div>
 </body>

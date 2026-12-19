@@ -2,7 +2,7 @@
 
 // Share buttons of a post page (fragments/share :: buttons, one per ShareTarget). Each button's data-share names its
 // handler; a target with its own script adds one with window.javaboardShare.register(key, handler), where handler gets
-// { url, title, text, button, done(message) }. URL copy ("url") is built in (site-ui/copy-text.js copies).
+// { url, title, text, button, done(message) }; done shows the message as a toast (site-ui/toast.js). URL copy ("url") is built in (site-ui/copy-text.js copies).
 (() => {
     const handlers = new Map();
     window.javaboardShare = {
@@ -22,7 +22,6 @@
 
     function start() {
         for (const box of document.querySelectorAll(".post-share")) {
-            const status = box.querySelector(".share-status");
             for (const button of box.querySelectorAll("button[data-share]")) {
                 button.addEventListener("click", () => {
                     const handler = handlers.get(button.dataset.share);
@@ -35,7 +34,7 @@
                         text: box.dataset.shareText,
                         button,
                         done(message) {
-                            status.textContent = message;
+                            window.javaboardToast(message);
                         }
                     });
                 });

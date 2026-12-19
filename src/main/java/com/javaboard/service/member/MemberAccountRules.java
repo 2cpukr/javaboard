@@ -30,9 +30,11 @@ public class MemberAccountRules {
     private final UserProfileRepository profileRepository;
     private final WordFilter wordFilter;
     private final BlockedEmailDomains blockedEmailDomains;
+    private final NicknameLengthLimit nicknameLength;
 
     public MemberAccountRules(AccountService accountService, UserProfileRepository profileRepository, WordFilter wordFilter,
-                              BlockedEmailDomains blockedEmailDomains) {
+                              BlockedEmailDomains blockedEmailDomains, NicknameLengthLimit nicknameLength) {
+        this.nicknameLength = nicknameLength;
         this.accountService = accountService;
         this.profileRepository = profileRepository;
         this.wordFilter = wordFilter;
@@ -66,29 +68,30 @@ public class MemberAccountRules {
         return !blockedEmailDomains.isBlocked(email);
     }
 
-    /** Refuses (400 on {@code nickname}) a nickname with a banned word. */
+    /** Refuses (400 on {@code nickname}) a nickname longer than the site's limit or with a banned word. */
     public void requireAllowedNickname(String nickname) {
+        nicknameLength.requireFits(nickname);
         wordFilter.requireAllowedNickname(nickname);
     }
 
     public boolean allowsNickname(String nickname) {
-        return wordFilter.findInNickname(nickname).isEmpty();
+        return nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
     }
 
     public AccountService.NewAccount create(String username, String rawPassword, String nickname, String email) {
-        wordFilter.requireAllowedNickname(nickname);
+        requireAllowedNickname(nickname);
         return accountService.create(username, rawPassword, nickname, email, AccountService.NICKNAME_TAKEN);
     }
 
     /**
      * Saves the nickname, the email and, when given, a new password; returns the names of what changed (nickname,
-     * email, password), empty when nothing did. Only a new nickname is checked against the banned words, so a member
-     * whose old one became banned can still change other things.
+     * email, password), empty when nothing did. Only a new nickname is checked against the length limit and the banned
+     * words, so a member whose old one became too long or banned can still change other things.
      */
     public Set<String> change(User user, UserProfile profile, String nickname, String email, String newPassword) {
         var changed = new LinkedHashSet<String>();
         if (!nickname.equals(profile.getNickname())) {
-            wordFilter.requireAllowedNickname(nickname);
+            requireAllowedNickname(nickname);
         }
         if (accountService.changeNickname(profile, nickname)) {
             changed.add("nickname");

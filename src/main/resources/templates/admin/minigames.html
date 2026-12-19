@@ -26,7 +26,7 @@
                 </div>
                 <a th:if="${game.page() != null}" th:href="@{${game.page()}}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">회원 화면 보기</a>
             </div>
-            <div th:if="${game.hasNumber()}" class="px-5 pt-4"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
+            <div class="px-5 pt-4"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
                 <th:block th:each="field : ${game.fields()}">
                     <label th:if="${field.type() == 'BOOLEAN'}" class="flex items-start gap-2 text-sm sm:col-span-2">
