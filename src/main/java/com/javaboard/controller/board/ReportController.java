@@ -82,9 +82,7 @@ public class ReportController {
                 flash.addFlashAttribute("reportedComment", commentId);
                 return "redirect:" + BoardPages.postPath(board.getCode(), id) + (commentId == null ? "" : "#comment-" + commentId);
             } catch (BusinessException e) {
-                // Shown on the form: already reported (409) and a refused reason or text (400 on a field).
-                boolean onForm = e.getStatus() == HttpStatus.CONFLICT
-                        || e.getStatus() == HttpStatus.BAD_REQUEST && e.getField() != null;
+                boolean onForm = ReportForms.onForm(e);
                 if (!onForm) {
                     throw e;
                 }
@@ -101,7 +99,12 @@ public class ReportController {
     private String form(String code, Long id, Long commentId, DatabaseUserPrincipal principal, Authentication authentication,
                         Model model, ReportForm form) {
         var board = access.open(code);
+        var post = BoardPages.postPath(board.getCode(), id);
         model.addAttribute("board", BoardSummary.of(board));
+        model.addAttribute("placeName", board.getName());
+        model.addAttribute("placeUrl", "/boards/" + board.getCode());
+        model.addAttribute("action", commentId == null ? post + "/report" : post + "/comments/" + commentId + "/report");
+        model.addAttribute("back", commentId == null ? post : post + "#comment-" + commentId);
         model.addAttribute("target", reports.target(board, id, commentId, principal.getUserId(),
                 access.permissions(authentication, board)));
         model.addAttribute("other", ReportReasons.OTHER);

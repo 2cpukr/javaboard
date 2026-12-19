@@ -3,6 +3,7 @@
 // The reports page: the reasons box is saved through PUT ../api/admin/reports/reasons and then shows the list as
 // stored (trimmed, repeats and "기타" left out) with its count. Each report's status is saved through
 // PUT ../api/admin/reports/{id}/status (every report of the same post or comment changes), then the list reloads.
+// 허위신고 marks one report through PUT ../api/admin/reports/{id}/false (a warning to its reporter).
 const request = window.adminApi.client("../api/admin/reports/reasons");
 const reportsApi = window.adminApi.client("../api/admin/reports");
 const statusErrors = document.querySelector("#status-errors");
@@ -34,6 +35,20 @@ form.addEventListener("submit", async event => {
 });
 
 document.querySelectorAll(".report-row").forEach(row => {
+    const falseButton = row.querySelector(".report-false-toggle");
+    falseButton.addEventListener("click", async () => {
+        const marking = falseButton.dataset.false === "true";
+        falseButton.disabled = true;
+        statusErrors.replaceChildren();
+        statusErrors.hidden = true;
+        try {
+            await reportsApi(`${row.dataset.id}/false`, { method: "PUT", json: { falseReport: marking } });
+            window.adminNotice.reloadWith(marking ? "허위신고로 표시했습니다. 신고한 회원에게 경고가 기록됩니다." : "허위신고 표시를 풀었습니다.");
+        } catch (error) {
+            window.adminApi.showErrors(statusErrors, error);
+            falseButton.disabled = false;
+        }
+    });
     const select = row.querySelector(".report-status-select");
     const button = row.querySelector(".report-status-save");
     button.addEventListener("click", async () => {

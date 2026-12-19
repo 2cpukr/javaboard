@@ -25,13 +25,22 @@ public class MessageBlock {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Why, if the blocker said (V75, up to 200 characters); administrators see it, the blocked member never. */
+    @Column(length = 200)
+    private String reason;
+
     protected MessageBlock() {
     }
 
     public MessageBlock(User blocker, User blocked) {
+        this(blocker, blocked, null);
+    }
+
+    public MessageBlock(User blocker, User blocked, String reason) {
         this.id = new MessageBlockId(blocker.getId(), blocked.getId());
         this.blocker = blocker;
         this.blocked = blocked;
+        this.reason = reason;
     }
 
     @PrePersist
@@ -42,4 +51,5 @@ public class MessageBlock {
     public MessageBlockId getId() { return id; }
     public User getBlocked() { return blocked; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getReason() { return reason; }
 }
