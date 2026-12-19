@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'system-status')}">
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'system-status')}">
 <head>
     <title>시스템 상태 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/system-status-ui/alerts.js}"></script>
+    </th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
@@ -14,6 +17,55 @@
                 <span class="status-started" th:text="${status.startedAt()}">2026-01-01 00:00:00</span> 시작)가 메모리에 모았다가 저장하는 것, 예약 작업, 지금 바쁜 정도입니다.
                 숫자는 서버가 시작된 뒤부터 세며, 서버를 여러 대 띄우면 서버마다 다릅니다. 새로 고치면 다시 읽습니다.</p>
         </header>
+
+        <section id="admin-alerts" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="alerts-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="alerts-title" class="text-base font-semibold text-slate-900">관리자 알림</h2>
+                <p class="mt-0.5 text-sm text-slate-500">예약 작업이 제때 돌지 않았거나 실패한 것처럼 관리자가 봐야 할 일입니다. 확인할 때까지 모든 관리자 화면 위에 알림이 보이고, 같은 일이 다시 생기면 횟수가 늘어납니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="관리자 알림 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">알림</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">횟수</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">처음</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막</th>
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">확인</span></th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="alert : ${openAlerts}" class="admin-alert bg-rose-50">
+                        <td class="px-4 py-3">
+                            <span class="admin-alert-title font-medium text-slate-900" th:text="${alert.title}">예약 작업 실패</span>
+                            <span th:if="${alert.message}" class="admin-alert-message block break-all text-xs text-rose-700" th:text="${alert.message}">내용</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${alert.occurrences}">1</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${@displayTime.format(alert.firstAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="${@displayTime.format(alert.lastAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                            <button data-manage type="button"
+                                    class="confirm-alert inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${alert.id},data-name=${alert.title}">확인</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${openAlerts.isEmpty()}">
+                        <td colspan="5" class="px-5 py-6 text-center text-sm text-slate-500">확인할 알림이 없습니다.</td>
+                    </tr>
+                    <tr th:each="alert : ${confirmedAlerts}" class="admin-alert-confirmed text-slate-500">
+                        <td class="px-4 py-3">
+                            <span th:text="${alert.title}">예약 작업 안 돎</span>
+                            <span th:if="${alert.message}" class="block break-all text-xs" th:text="${alert.message}">내용</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums" th:text="${alert.occurrences}">1</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums" th:text="${@displayTime.format(alert.firstAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums" th:text="${@displayTime.format(alert.lastAt)}">-</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right text-xs" th:text="|${@displayTime.format(alert.confirmedAt)} 확인|">확인함</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="readings-title">
             <div class="border-b border-slate-200 px-5 py-4">
@@ -103,6 +155,16 @@
             </div>
         </section>
     </div>
+
+    <dialog id="alert-dialog" aria-labelledby="alert-dialog-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="alert-dialog-title" class="text-lg font-semibold text-slate-900">알림 확인</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="alert-name" class="font-semibold text-slate-900"></strong> 알림을 확인했다고 표시할까요? 화면 위 알림에서 빠집니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('alert-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('alert-confirm', '확인')}"></div>
+        </div>
+    </dialog>
 </main>
 </body>
 </html>
