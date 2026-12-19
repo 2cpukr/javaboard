@@ -1,0 +1,17 @@
+관리자 화면 수정 모음 스레드 작업
+
+미니게임에 대한 것들은 모두 1개의 관리자 메뉴로 모아줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 관리자 메뉴 "미니 게임"(/admin/minigames, 그룹 회원) 하나에 게임마다 카드로 설정을 모음. 게임마다 저장.
+- 지금은 달팽이 경주(minigame.snail.*). 사다리 타기는 게시판 설정("나눔 신청 사용")이라 안내만. 만들고 있는 댓글 봇 등 새 게임은 MiniGameSettings 빈을 구현하면 카드가 저절로 붙음(그 스레드에 알림).
+- 사이트 설정 "출석·미니 게임" 그룹에도 그대로 보이고, "수정"은 이 메뉴로 감. 출석체크는 원래 자기 메뉴가 있어 그대로 둠.
+
+변경 내용
+- service/minigame/MiniGameSettings(설정 소유자 확장, 기본 그룹·settingsPage), MiniGameAdminService, controller/admin/minigame(MiniGamePageController·MiniGameApiController), admin/minigames.html·minigames-ui/minigames.js, SnailSettings가 MiniGameSettings 구현.
+- 문서: FEATURES, COMMON_CODE, manual/members.md.
+
+테스트
+- MiniGameAdminTest 2(화면, 함께 저장·검사, 다른 게임 키 400, 없는 게임 404, 설정 화면 링크), SnailGameTest, SnailRaceTest, AdminMenuLayoutTest, AdminMenuPermissionTest, SiteSettingAdminControllerTest, SiteSettingLayoutTest, CSP·언어·정적 파일·관리자 쿼리 검사 통과. 브라우저 AdminScreensBrowserTest 미니 게임 화면(저장, 잘못된 값 오류) 통과.

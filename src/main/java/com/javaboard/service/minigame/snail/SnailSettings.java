@@ -1,12 +1,11 @@
 package com.javaboard.service.minigame.snail;
 
-import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.minigame.MiniGameSettings;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.CachedSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
-import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -15,12 +14,12 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * The snail race's settings (group 미니 게임, on the site settings screen): on/off (off by default), how many snails
- * run, the smallest and largest bet, what the first and second snail pay (times the bet), the third's consolation
- * points and how many rounds a member may play a day.
+ * The snail race's settings (admin menu 미니 게임; group 출석·미니 게임 on the site settings screen): on/off (off by
+ * default), how many snails run, the smallest and largest bet, what the first and second snail pay (times the bet), the
+ * third's consolation points and how many rounds a member may play a day.
  */
 @Component
-public class SnailSettings implements SiteSettingDefinitions {
+public class SnailSettings implements MiniGameSettings {
 
     public static final String ENABLED_KEY = "minigame.snail.enabled";
     public static final String SNAILS_KEY = "minigame.snail.snails";
@@ -60,8 +59,28 @@ public class SnailSettings implements SiteSettingDefinitions {
     }
 
     @Override
-    public String settingGroup() {
-        return SettingGroups.FUN;
+    public String gameKey() {
+        return SnailGame.KEY;
+    }
+
+    @Override
+    public String gameLabel() {
+        return "달팽이 경주";
+    }
+
+    @Override
+    public String gameDescription() {
+        return "회원이 포인트를 걸고 달팽이를 고르면 서버가 순위를 정합니다. 포인트가 켜져 있어야 합니다.";
+    }
+
+    @Override
+    public String gamePage() {
+        return "/games/snail";
+    }
+
+    @Override
+    public int gameOrder() {
+        return 10;
     }
 
     @Override

@@ -1,12 +1,11 @@
 package com.javaboard.service.minigame.commentbot;
 
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.minigame.MiniGameSettings;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.CachedSettings;
-import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
-import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -18,12 +17,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * The comment bot's settings (group 미니 게임): on/off (off by default), the member account it writes as, its chance
+ * The comment bot's settings (admin menu 미니 게임; group 출석·미니 게임 on the site settings screen): on/off (off by default), the member account it writes as, its chance
  * per new post, the smallest and largest points it gives, how many times a member may get them a day, the boards it
  * visits and its words ({@code {points}} becomes the points).
  */
 @Component
-public class CommentBotSettings implements SiteSettingDefinitions {
+public class CommentBotSettings implements MiniGameSettings {
 
     public static final String ENABLED_KEY = "minigame.comment_bot.enabled";
     public static final String MEMBER_KEY = "minigame.comment_bot.member";
@@ -62,8 +61,23 @@ public class CommentBotSettings implements SiteSettingDefinitions {
     }
 
     @Override
-    public String settingGroup() {
-        return SettingGroups.FUN;
+    public String gameKey() {
+        return CommentBot.GAME;
+    }
+
+    @Override
+    public String gameLabel() {
+        return "댓글 봇";
+    }
+
+    @Override
+    public String gameDescription() {
+        return "회원이 새 글을 쓰면 정한 확률로 봇 회원이 축하 댓글을 달고 포인트를 줍니다. 포인트가 켜져 있고 봇 회원 아이디가 있어야 합니다.";
+    }
+
+    @Override
+    public int gameOrder() {
+        return 20;
     }
 
     @Override
