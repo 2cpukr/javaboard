@@ -347,3 +347,4 @@
 - [x] 자기소개와 서명 나누기: 자기소개는 닉네임 "프로필 보기"에서만, 서명은 글 아래(V73, 설정 member.signature_*), 앱 API도, 마이페이지 차단 관리(/my/blocks)·신고 내역(/my/reports) (2026-12-19-member-signature.txt)
 - [x] 신고 남용 방지 규칙(설정)·허위신고 버튼·신고 정책 페이지, 받은 쪽지 신고, 차단 사유와 관리자 차단 내역(V75) (2026-12-19-report-rules-message-reports-blocks.txt)
 - [x] 방문자 화면 gzip(약한 ETag), 첫 사진 먼저 받기, nginx 장애·정비 화면(deploy/nginx, 점검 스위치·관리자 IP)·HTTP/2 문서, FAQ 사이트를 빠르게 하는 nginx 설정 (2026-12-19-nginx-pages-and-speed.txt)
+- [x] 회원 순위: 지난주·지난달 얻은 포인트·글·댓글(V76, 설정 ranking.size 기본 30, /rankings 회원만, 사이드바 아이콘, 앱 /api/v1/rankings) (2026-12-19-member-rankings.txt)
