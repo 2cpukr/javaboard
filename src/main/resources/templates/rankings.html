@@ -31,7 +31,7 @@
             <ol class="divide-y divide-slate-100">
                 <li th:each="place : ${board.places()}" class="ranking-row flex items-center gap-3 px-4 py-2 text-sm">
                     <span class="ranking-rank w-10 shrink-0 font-bold tabular-nums text-slate-500" th:text="|${place.rank()}위|">1위</span>
-                    <span class="ranking-name min-w-0 flex-1 truncate text-slate-900" th:text="${place.name()}">닉네임</span>
+                    <span class="ranking-name min-w-0 flex-1 truncate text-slate-900" th:title="${place.name()}" th:text="${place.name()}">닉네임</span>
                     <span class="ranking-score shrink-0 font-semibold tabular-nums text-slate-900"
                           th:text="|${#numbers.formatInteger(place.score(), 1, 'COMMA')}${board.unit()}|">120점</span>
                 </li>

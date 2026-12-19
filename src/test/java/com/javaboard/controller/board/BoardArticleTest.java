@@ -144,6 +144,8 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(page(browser(), "/boards/art_free")).as("in the list the name does nothing (common.js)")
                 .contains("member-plain").doesNotContain("data-member-posts");
         assertThat(page(member("art-other"), "/boards/art_free")).doesNotContain("member-plain");
+        assertThat(page(member("art-other"), path)).as("a long nickname is cut with … and named in full by its tooltip")
+                .contains("member-nick inline-block max-w-[12rem] truncate");
         var list = page(browser(), "/boards/art_free");
         assertThat(list.substring(list.indexOf("<main"), list.indexOf("id=\"board-title\"")))
                 .as("no board group name over the title (an administrator's view)").doesNotContain("글 그룹");

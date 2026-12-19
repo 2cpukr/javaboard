@@ -1,0 +1,13 @@
+--- 요청
+그리고 닉네임이 30자면 어떻게 하거야?
+게시판에서 목록, 최근글 같은 곳에서도 긴 닉네임 문제가 된다. 30자 닉네임을 넣어서 닉네임 나오는 모든 곳에서 문제가 없게 해줘
+그리고 닉네임은 글자수 제한이 없어?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 제한: 닉네임 2~30자(NicknameField, 웹 가입·SNS 가입·내 정보·관리자 등록·앱 가입 같음), DB 칸 VARCHAR(80).
+- 30자 한글·영문(띄어쓰기 없음) 회원으로 글·댓글·쪽지를 만들고 홈·목록·글 보기·검색·받은/보낸 쪽지·알림·순위·마이페이지·관리자 회원 관리를 넓은 화면·휴대폰 폭으로 찍어 확인.
+- fragments/member :: label·plain: 닉네임을 member-nick(inline-block max-w-[12rem] truncate, title=전체 이름)으로. 줄 전체를 줄이는 칸(.truncate, 게시판 목록 글쓴이 칸) 안에서는 인라인으로 두어 칸의 …가 그대로 적용(site.css .truncate .member-nick).
+- 프로필 상자 닉네임 한 줄 …+툴팁(코어 profile-name, 2cpu-custom profile-name), 쪽지 목록 상대 이름, 덕담 출석 이름, 나눔 당첨자, 순위 툴팁. 줄바꿈으로 충분한 곳(쪽지 보기 보낸 사람, 알림 문장, 사다리 결과, 마이페이지 닉네임)은 break-all로 넘침 방지.
+- 덤: 사이드바 쪽지·알림 버튼 글자가 좁은 폭에서 "알 림"으로 갈라지던 것 whitespace-nowrap.
+- 앱 MemberName: 한 줄, 넘치면 …(위젯 테스트 추가).
+- 테스트: BoardArticleTest(member-nick), MemberBlockTest 검색 기대값.

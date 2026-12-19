@@ -138,6 +138,11 @@ html {
 
 /* SNS sign-in buttons (templates/fragments/social.html): one .social-<id> per provider with its brand colors. */
 @layer components {
+    /* A nickname (fragments/member, .member-nick) is cut with "…" on its own, except inside a row cell that already
+       cuts its whole line (.truncate, e.g. the board list's author cell): there it stays inline so the cell's "…" applies. */
+    .truncate .member-nick {
+        @apply inline max-w-none;
+    }
     /* site-ui/toast.js: a short note at the bottom of the screen that fades away. */
     .site-toast {
         @apply fixed bottom-6 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
