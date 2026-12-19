@@ -1,0 +1,7 @@
+--- 요청
+그리고 비회원이 회원을 클릭해도 쪽지보내기, 작성글 보기가 나오는데, 비회원은 클릭을 하면 아무 것도 나오지 않게 해줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- fragments/member :: name이 로그인한 계정(siteMember)에게만 이름 메뉴를 붙임. 비로그인 방문자에게는 이름이 그냥 글자(쪽지 보내기·작성글 보기·프로필 보기·탈퇴 안내 모두 없음). 예전 결정(PR 141, 방문자에게도 쪽지 보내기)을 바꿈.
+- 앱(javaboard-flutter): MemberName이 signedIn일 때만 눌러서 프로필 팝업. 위젯 테스트 추가.
+- 테스트: BoardArticleTest(방문자는 메뉴 없음), 탈퇴 회원 표시 검사는 회원으로 보도록(BoardArticleTest·BoardCommentTest). FEATURES "회원 메뉴" 맞춤.

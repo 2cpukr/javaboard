@@ -197,6 +197,11 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         menu.querySelector("[role=menuitem]")?.focus();
     };
     document.addEventListener("click", event => {
+        // A visitor's name (fragments/member, member-plain) inside a row's link: clicking it does nothing.
+        if (event.target.closest?.(".member-plain")) {
+            event.preventDefault();
+            return;
+        }
         const name = event.target.closest?.(".member-name");
         if (name) {
             event.preventDefault();

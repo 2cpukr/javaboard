@@ -139,8 +139,11 @@ class BoardArticleTest extends BoardWebTest {
                 "data-member-message=\"/members/" + key + "/message\"", "data-member-posts=\"/members/" + key + "/posts?board=art_free\"");
         assertThat(page(member("art-writer"), path)).as("not to themselves").doesNotContain("data-member-message")
                 .contains("data-member-posts");
-        assertThat(page(browser(), path)).as("visitors are offered it too (the message window asks them to sign in)")
-                .contains("data-member-message=\"/members/" + key + "/message\"", "data-member-posts");
+        assertThat(page(browser(), path)).as("visitors get no menu at all, the name is plain text")
+                .contains("쪽지 링크").doesNotContain("member-name", "data-member-message", "data-member-posts");
+        assertThat(page(browser(), "/boards/art_free")).as("in the list the name does nothing (common.js)")
+                .contains("member-plain").doesNotContain("data-member-posts");
+        assertThat(page(member("art-other"), "/boards/art_free")).doesNotContain("member-plain");
         var admin = browser();
         login(admin, "art-admin", PASSWORD);
         assertThat(page(admin, path)).as("administrator accounts send messages too")
@@ -383,14 +386,14 @@ class BoardArticleTest extends BoardWebTest {
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
         // The nickname stays; its menu says only that the member has withdrawn (no public id to point at).
-        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠날회원", "data-member-gone=\"true\"")
+        assertThat(page(member("art-other"), "/boards/art_free/" + id)).contains("떠날회원", "data-member-gone=\"true\"")
                 .doesNotContain("탈퇴한 회원");
-        assertThat(page(browser(), "/boards/art_free")).contains("떠날회원", "data-member-gone=\"true\"");
+        assertThat(page(member("art-other"), "/boards/art_free")).contains("떠날회원", "data-member-gone=\"true\"");
 
         assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "art-admin", PASSWORD, "")
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM articles WHERE id = ?", Long.class, id)).isEqualTo(leaver.getId());
-        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠난 사람의 글", "떠날회원", "data-member-gone=\"true\"");
+        assertThat(page(member("art-other"), "/boards/art_free/" + id)).contains("떠난 사람의 글", "떠날회원", "data-member-gone=\"true\"");
 
         var refused = sendJson("DELETE", "/api/admin/boards/" + free.getId(), "art-admin", PASSWORD, "");
         assertProblem(refused, 409, "/api/admin/boards/" + free.getId(),

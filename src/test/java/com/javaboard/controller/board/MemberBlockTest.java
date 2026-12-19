@@ -51,7 +51,7 @@ class MemberBlockTest extends BoardWebTest {
                 .doesNotContain("막힌이의 본문", "막힌이의 댓글", "data-member-name=\"막힌이\"", "data-member-message");
         assertThat(page(blocker, "/boards/blk_free")).contains("막힌이의 제목", "차단한 회원").doesNotContain(">막힌이<");
         assertThat(page(blocker, "/search?q=" + URLEncoder.encode("막힌이의", StandardCharsets.UTF_8)))
-                .as("site search").contains("class=\"article-author\">차단한 회원</span>");
+                .as("site search").contains("class=\"article-author\"><span>차단한 회원</span>");
         assertThat(page(blocker, "/")).as("the home page's recent posts (a cache shared by everyone)")
                 .contains("막힌이의 제목", "차단한 회원");
         assertThat(page(member("blk-other"), "/")).contains("막힌이의 제목", "막힌이").doesNotContain("차단한 회원");
