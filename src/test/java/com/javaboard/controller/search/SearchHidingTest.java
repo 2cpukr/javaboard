@@ -1,0 +1,95 @@
+package com.javaboard.controller.search;
+
+import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.service.search.BoardSearchLogs;
+import com.javaboard.service.search.PopularSearches;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.wordfilter.WordFilter;
+import com.javaboard.service.wordfilter.WordFilterList;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Hiding without refusing (admin 금지어): posts with a search-hidden word stay on their board but leave board and site
+ * search results; the search page's popular keywords show only keywords searched by 3 or more people in the last 7
+ * days, without popular-hidden or search banned words. Usernames start with "shid-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class SearchHidingTest extends BoardWebTest {
+
+    @Autowired
+    private WordFilter wordFilter;
+    @Autowired
+    private PopularSearches popular;
+    @Autowired
+    private com.javaboard.config.StorageTimeZone storageTimeZone;
+
+    private long plain;
+    private long hidden;
+
+    @BeforeAll
+    void seed() throws Exception {
+        members(Map.of("shid-writer", "숨김쓴이"));
+        var board = board(openGroup("shid_group", "숨김 그룹"), "shid_board", "숨김 게시판", true);
+        var writer = member("shid-writer");
+        plain = write(writer, board, "두리안 나눔합니다", "맛있어요");
+        hidden = write(writer, board, "두리안 판매", "도매가광고 문의 주세요");
+    }
+
+    private void setList(WordFilterList list, String words) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", words, list.settingKey());
+        var event = new SiteSettingChangedEvent(list.settingKey());
+        wordFilter.onSaved(event);
+        popular.onSaved(event);
+    }
+
+    private static String q(String words) {
+        return URLEncoder.encode(words, StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void postsWithAHiddenWordLeaveSearchResultsButStayOnTheirBoard() throws Exception {
+        setList(WordFilterList.SEARCH_HIDDEN, "도매가광고");
+        try {
+            assertThat(page(browser(), "/search?q=" + q("두리안"))).contains("/boards/shid_board/" + plain + "\"", ">1건<")
+                    .doesNotContain("/boards/shid_board/" + hidden + "\"");
+            assertThat(page(browser(), "/boards/shid_board?q=" + q("두리안"))).contains("/boards/shid_board/" + plain)
+                    .doesNotContain("/boards/shid_board/" + hidden);
+            assertThat(page(browser(), "/boards/shid_board")).as("still listed")
+                    .contains("/boards/shid_board/" + plain, "/boards/shid_board/" + hidden);
+            assertThat(page(browser(), "/boards/shid_board/" + hidden)).contains("두리안 판매");
+        } finally {
+            setList(WordFilterList.SEARCH_HIDDEN, "");
+        }
+        assertThat(page(browser(), "/boards/shid_board?q=" + q("두리안 판매"))).contains("/boards/shid_board/" + hidden);
+    }
+
+    @Test
+    void popularKeywordsAreCommonAndNotHidden() throws Exception {
+        var today = LocalDate.now(storageTimeZone.zone());
+        for (var row : Map.of("망고빙수", 90L, "옆집주소", 2L, "숨길키워드", 80L, "금지검색", 70L).entrySet()) {
+            jdbcTemplate.update("INSERT INTO daily_search_stats (stat_date, board_id, keyword, search_count) VALUES (?, ?, ?, ?)",
+                    today, BoardSearchLogs.SITE_BOARD_ID, row.getKey(), row.getValue());
+        }
+        setList(WordFilterList.POPULAR_HIDDEN, "숨길");
+        setList(WordFilterList.SEARCH, "금지검색");
+        try {
+            var search = page(browser(), "/search");
+            assertThat(search).contains("id=\"popular-searches\"", ">망고빙수</span>", "href=\"/search?q=")
+                    .as("fewer than 3 people, hidden or banned").doesNotContain("옆집주소", "숨길키워드", "금지검색");
+        } finally {
+            setList(WordFilterList.POPULAR_HIDDEN, "");
+            setList(WordFilterList.SEARCH, "");
+        }
+        assertThat(page(browser(), "/search")).contains(">숨길키워드</span>");
+    }
+}

@@ -16,6 +16,17 @@
                 <th:block th:unless="${search.active()}">검색</th:block>
             </h1>
             <form th:replace="~{fragments/site-search :: form('page-search-query', ${search.query()}, 'flex gap-2')}"></form>
+            <!--/* Popular keywords (PopularSearches: last 7 days, searched by 3 or more people, admin hidden words left out). */-->
+            <nav th:if="${!#lists.isEmpty(popularSearches)}" id="popular-searches" aria-labelledby="popular-searches-title"
+                 class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <h2 id="popular-searches-title" class="box-title">인기 검색어</h2>
+                <ol class="flex flex-wrap gap-x-3 gap-y-1">
+                    <li th:each="keyword, state : ${popularSearches}">
+                        <a th:href="@{/search(q=${keyword})}" class="popular-search text-slate-600 hover:text-indigo-700 hover:underline"><span
+                                class="mr-1 tabular-nums text-slate-400" th:text="${state.count}">1</span><span th:text="${keyword}">검색어</span></a>
+                    </li>
+                </ol>
+            </nav>
         </header>
         <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
 
