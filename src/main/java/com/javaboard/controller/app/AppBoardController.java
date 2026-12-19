@@ -12,7 +12,7 @@ import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
-import com.javaboard.service.app.AppArticleViewer;
+import com.javaboard.service.app.AppBoardViews;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
@@ -55,13 +55,13 @@ public class AppBoardController {
     private final BoardSkins skins;
     private final ArticleQueryService articles;
     private final ArticleService service;
-    private final AppArticleViewer viewer;
+    private final AppBoardViews views;
     private final SearchQueries searchQueries;
     private final MemberDisplayNames names;
     private final AppForms forms;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, ArticleQueryService articles, ArticleService service,
-                              AppArticleViewer viewer, SearchQueries searchQueries, AppForms forms,
+                              AppBoardViews views, SearchQueries searchQueries, AppForms forms,
                               MemberDisplayNames names) {
         this.names = names;
         this.forms = forms;
@@ -69,7 +69,7 @@ public class AppBoardController {
         this.skins = skins;
         this.articles = articles;
         this.service = service;
-        this.viewer = viewer;
+        this.views = views;
         this.searchQueries = searchQueries;
     }
 
@@ -109,7 +109,7 @@ public class AppBoardController {
         }
         var list = articles.list(board, page, checked.search(), userId(principal), permissions.manage());
         searchQueries.recordBoard(board.getId(), checked.search(), page, list.total(), request, authentication);
-        return AppArticlePage.of(list);
+        return views.page(list, userId(principal));
     }
 
     @GetMapping("/{code}/articles/{id}")
@@ -120,7 +120,7 @@ public class AppBoardController {
         var board = access.open(code);
         var readerKey = AppTokenAuthentication.sessionId(request).map(session -> "session:" + session)
                 .orElse("address:" + request.getRemoteAddr());
-        return viewer.view(board, id, userId(principal), access.permissions(authentication, board), readerKey);
+        return views.view(board, id, userId(principal), access.permissions(authentication, board), readerKey);
     }
 
     @PostMapping(value = "/{code}/articles", consumes = MediaType.APPLICATION_JSON_VALUE)

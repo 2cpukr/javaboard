@@ -20,4 +20,10 @@ public record ArticleRow(Long id, Long number, String title, String author, Inte
                          boolean notice, boolean fresh, int comments, int recommends, int disrecommends,
                          boolean secret, boolean mine, String authorKey, String authorIcon,
                          boolean authorGone) {
+
+    /** This row for a viewer who blocked the author: named "차단한 회원", no icon (BlockedMembers). */
+    public ArticleRow blocked(String name) {
+        return new ArticleRow(id, number, title, name, authorLevel, date, views, depth, notice, fresh, comments,
+                recommends, disrecommends, secret, mine, authorKey, null, authorGone);
+    }
 }

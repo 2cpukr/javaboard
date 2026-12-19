@@ -35,6 +35,16 @@ public record ArticleView(Long id, String title, String content, String contentH
                           String authorIcon, boolean authorGone, NoticeScope noticeScope,
                           String noticeStartsAt, String noticeEndsAt) {
 
+    /**
+     * This post for a viewer who blocked the author: named "차단한 회원", its text, skin values and the author's
+     * profile replaced or left out; the title stays (lists show it anyway) (BlockedMembers).
+     */
+    public ArticleView blocked(String name, String text) {
+        return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, views, depth, notice,
+                firstPost, mine, canReply, previous, next, secret, List.of(), authorKey, false, null, null, authorGone,
+                noticeScope, noticeStartsAt, noticeEndsAt);
+    }
+
     public record Neighbour(Long id, String title) {
     }
 }

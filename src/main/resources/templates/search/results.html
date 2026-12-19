@@ -38,7 +38,7 @@
                     <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
                         <span th:if="${item.inComments()}" class="in-comments rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">댓글에서 찾음</span>
                         <span th:replace="~{fragments/level :: mark(${item.authorLevel()})}"></span>
-                        <span class="article-author" th:text="${item.author()}">글쓴이</span> · <span th:text="${item.date()}">날짜</span>
+                        <span class="article-author"><th:block th:replace="~{fragments/member :: plain(${item.author()}, ${item.authorKey()})}"></th:block></span> · <span th:text="${item.date()}">날짜</span>
                     </p>
                 </li>
             </ol>

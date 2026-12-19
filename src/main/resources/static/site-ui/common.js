@@ -68,8 +68,8 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
     link.addEventListener("click", event => openInMessageWindow(link, event));
 }
 
-// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 보내기 (in the message
-// window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
+// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 보내기 and 차단하기 or
+// 차단 풀기 (in the message window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
 // name, data-member-gone, says only "탈퇴한 회원입니다"). One menu for the
 // page, closed by clicking elsewhere, Escape or scrolling. The name sits in a list row's link, so a click on it never
 // follows that link.
@@ -183,9 +183,14 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
             });
             menu.append(link);
         }
+        if (name.dataset.memberBlock) {
+            menu.append(item(name.dataset.memberBlocked ? "차단 풀기" : "차단하기", name.dataset.memberBlock, true));
+        }
         document.body.append(menu);
         const box = name.getBoundingClientRect();
-        menu.style.top = `${Math.round(box.bottom + 4)}px`;
+        // Under the name, or above it when it would run past the bottom of the window.
+        const below = box.bottom + 4 + menu.offsetHeight <= window.innerHeight;
+        menu.style.top = `${Math.round(below ? box.bottom + 4 : Math.max(4, box.top - 4 - menu.offsetHeight))}px`;
         menu.style.left = `${Math.round(Math.min(box.left, window.innerWidth - menu.offsetWidth - 8))}px`;
         owner = name;
         owner.setAttribute("aria-expanded", "true");

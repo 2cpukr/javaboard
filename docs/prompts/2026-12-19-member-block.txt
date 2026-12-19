@@ -1,0 +1,30 @@
+게시판 스레드 작업
+
+(코디네이터와의 대화에서, 애플 심사 지침 1.2 대비 회원 차단)
+목록을 바꾸는 것은 어려워. 귀챦고. 게시글 내용, 댓글 내용만 안보이면 하면 되는거 아냐?
+그러면 목록까지 바꾸는게 맞네. 최신글의 회원명도 바꿔도 될 듯
+ㅇㅇ. 그렇게 만들어저
+
+사용자 결정:
+- 내가 차단한 회원의 글·댓글 내용은 가리고, 목록·홈 최신글의 글쓴이 이름은 "차단한 회원"으로.
+- 모두가 같이 쓰는 캐시(홈 최신글)는 그대로 두고 그릴 때 바꿈. 차단 목록은 들고 있어 부하 없게.
+- 그 회원의 쪽지는 받지 않음. 앱 API도 같은 규칙.
+- 예전 결정 "회원 차단 기능 없음"을 바꿈.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 테이블 없이 쪽지 차단 목록(message_blocks)을 회원 차단으로 씀(차단하면 원래대로 서로 쪽지도 못 보냄).
+- BlockedMembers(service/message): 회원마다 차단한 공개 ID 목록을 메모리(RecentCache)에 10분, 차단·풀기 때 MemberBlocksChangedEvent로 바로 버림. 차단한 적 없는 회원과 비회원은 빈 목록.
+- 웹: BlockedMembersAdvice가 blockedKeys를 넣고, fragments/member :: name(글·댓글·목록·갤러리)과 새 :: plain(홈 최신글, 검색 결과, 한 줄·문의 스킨)이 "차단한 회원"으로 이름을 바꿈(아이콘·프로필·쪽지 보내기 없음). 글 보기는 제목만 두고 본문·첨부·투표·스킨 값·프로필 소개를 "차단한 회원의 글입니다."로, 댓글은 "차단한 회원의 댓글입니다."로, 공유 설명(og:description·URL 복사 글)도 뺌(ShareView.withoutDescription). 한 줄 게시판은 줄 내용도 가림.
+- 이름 메뉴 "차단하기"(쪽지를 쓰는 로그인 계정): GET /members/{공개ID}/block → 쪽지 창 차단 화면(/messages/blocks?nickname=)에 닉네임을 채워 엶. 차단한 회원이면 "차단 풀기" → 차단 목록. 차단 화면 안내 문구도 바꿈.
+- 앱: service/app/AppBoardViews가 글 목록·글 보기·댓글 응답의 값만 바꿈(author "차단한 회원", 내용 문구, 첨부·투표 없음). 응답 모양은 그대로. AppBoardController는 AppArticleViewer 대신 AppBoardViews를 씀(의존성 수 그대로).
+- 문서: FEATURES 쪽지 차단·회원 메뉴, COMMON_CODE, README.
+
+테스트
+- MemberBlockTest(새): 차단 전후 글·댓글·목록·검색·홈 최신글, 다른 회원·비회원은 그대로, 앱 목록·글·댓글, 풀면 바로 다시 보임.
+- 전체 테스트 929개 통과(건너뜀은 브라우저·실제 DB 테스트).
+- 브라우저: BoardScreensBrowserTest 11, MessageScreensBrowserTest 3, BoardFeaturesBrowserTest 5 통과(Chromium 경로만 임시로 바꿔 돌림). 처음에 메뉴 항목이 늘어 화면 아래쪽 이름의 메뉴가 창 밖으로 나가 "프로필 보기"를 못 눌렀음 → 메뉴가 창 아래로 넘치면 이름 위에 띄우고, "차단하기"는 맨 아래로.
+
+남은 일
+- MCP 회원 도구(글 읽기·목록)에는 아직 차단 규칙을 넣지 않음.

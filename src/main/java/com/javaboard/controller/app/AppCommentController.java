@@ -2,6 +2,7 @@ package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppCreated;
 import com.javaboard.dto.board.ArticleComments;
+import com.javaboard.service.app.AppBoardViews;
 import com.javaboard.dto.board.CommentForm;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleQueryService;
@@ -36,9 +37,11 @@ public class AppCommentController {
     private final ArticleQueryService articles;
     private final CommentQueryService comments;
     private final CommentService service;
+    private final AppBoardViews views;
 
     public AppCommentController(BoardAccess access, ArticleQueryService articles, CommentQueryService comments,
-                                CommentService service) {
+                                CommentService service, AppBoardViews views) {
+        this.views = views;
         this.access = access;
         this.articles = articles;
         this.comments = comments;
@@ -56,7 +59,7 @@ public class AppCommentController {
         var permissions = access.permissions(authentication, board);
         var viewerId = principal == null ? null : principal.getUserId();
         articles.findVisible(board, id, viewerId, permissions.manage());
-        return comments.of(board, id, viewerId, permissions.manage(), permissions, page);
+        return views.comments(comments.of(board, id, viewerId, permissions.manage(), permissions, page), viewerId);
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

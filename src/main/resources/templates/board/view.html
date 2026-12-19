@@ -5,7 +5,7 @@
     <title th:text="${article.title} + ' - ' + ${board.name} + ' | Javaboard'">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}"></script>
-        <th:block th:replace="~{fragments/share :: meta(${share})}"></th:block>
+        <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
 </head>
 <body>
@@ -16,7 +16,8 @@
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
-    <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title">
+    <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
+             th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
             <a th:href="${base}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
             <h1 id="article-title" class="mt-1 break-words text-xl font-bold text-slate-900">
@@ -33,6 +34,9 @@
                 <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00:00</dd></div>
             </dl>
         </header>
+        <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
+        <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-6">차단한 회원의 글입니다.</p>
+        <th:block th:unless="${blockedPost}">
         <dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl>
         <th:block th:if="${skinPost != null}"><th:block th:replace="~{__${skinPost}__}"></th:block></th:block>
 
@@ -61,6 +65,7 @@
                     target="_blank" rel="nofollow ugc noopener noreferrer" class="text-indigo-700 underline">주소</a><th:block
                     th:unless="${part.href() != null}" th:text="${part.text()}">소개</th:block></th:block></p>
         </section>
+        </th:block>
 
         <!--/* Recommend / not recommend (board settings): pressing the same button again takes the vote back, the other
                turns it around. Visitors are sent to sign in; the author and administrators cannot vote. */-->
@@ -96,7 +101,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <a th:href="${base + back}"
                    class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-                <div th:replace="~{fragments/share :: buttons(${share})}"></div>
+                <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
@@ -188,7 +193,8 @@
                 th:classappend="${comment.reply} ? 'comment-reply bg-slate-50 pl-8 sm:pl-12'">
                 <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
                 <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.mine and !comment.hidden and (visitor or (siteMember != null and !siteMember.admin))},
-                         secretToggle=${comment.mine and board.secretMode.authorChooses() or canLock}">
+                         secretToggle=${comment.mine and board.secretMode.authorChooses() or canLock},
+                         blockedComment=${comment.authorKey != null and blockedKeys != null and blockedKeys.contains(comment.authorKey)}">
                     <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
                         <span th:if="${comment.reply}" class="text-slate-400" aria-hidden="true">↳</span>
                         <span th:if="${comment.reply}" class="sr-only">답글</span>
@@ -200,7 +206,8 @@
                         <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                     </div>
                     <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀 댓글입니다.</p>
-                    <div th:unless="${comment.hidden}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
+                    <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
+                    <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
                          th:text="${comment.content}">내용</div>
                     <div th:if="${comment.canReply or comment.mine or comment.canDelete or reportable or secretToggle}" class="-ml-2 mt-1 flex flex-wrap items-center text-sm">
                         <button th:if="${comment.canReply}" type="button" th:data-toggle="${'reply-form-' + comment.id}"
