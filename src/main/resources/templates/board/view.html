@@ -27,7 +27,7 @@
             </h1>
             <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
                 <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
-                    th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${unreadMessages != null and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon})}"></th:block></dd></div>
+                    th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${unreadMessages != null and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone})}"></th:block></dd></div>
                 <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00:00</dd></div>
                 <div class="flex gap-1"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
                 <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00:00</dd></div>
@@ -155,7 +155,7 @@
                         <span th:if="${comment.reply}" class="text-slate-400" aria-hidden="true">↳</span>
                         <span th:if="${comment.reply}" class="sr-only">답글</span>
                         <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
-                            th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${unreadMessages != null and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon})}"></th:block></strong>
+                            th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${unreadMessages != null and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone})}"></th:block></strong>
                         <span class="text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
                         <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
                         <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>

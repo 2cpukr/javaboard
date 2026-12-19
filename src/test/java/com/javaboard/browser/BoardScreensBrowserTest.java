@@ -404,6 +404,33 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** A withdrawn member's post keeps their nickname; clicking it says only that they have withdrawn. */
+    @Test
+    void aWithdrawnMembersNameSaysTheyHaveWithdrawn() {
+        transactionTemplate.executeWithoutResult(status -> {
+            var user = userRepository.save(new User("browser-leaver", passwordEncoder.encode(PASSWORD)));
+            entityManager.persist(new UserProfile(user, "떠난이"));
+        });
+        signIn("desktop", "browser-leaver");
+        page.navigate("/boards/brw_keep/write");
+        page.locator("#title").fill("떠난 사람의 글");
+        page.locator("#article-body").fill("본문");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/brw_keep/*");
+        var postUrl = page.url();
+        jdbcTemplate.update("UPDATE users SET status = 'WITHDRAWN' WHERE username = 'browser-leaver'");
+
+        signIn("desktop", "browser-board-desktop");
+        page.navigate(postUrl);
+        var name = page.locator("main dd .member-name");
+        assertThat(name).hasText("떠난이");
+        name.click();
+        var menu = page.locator(".member-menu");
+        assertThat(menu).hasText("탈퇴한 회원입니다");
+        assertThat(menu.locator("a")).hasCount(0);
+        screenshot("desktop-withdrawn-member-menu");
+    }
+
     /**
      * 한줄 게시판: a line is written in the box above the list, "수정" opens its form in the line (focused), "취소" closes
      * it, a saved change shows in place, and deleting asks first. Nothing scrolls sideways.

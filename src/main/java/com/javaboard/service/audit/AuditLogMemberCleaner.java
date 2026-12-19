@@ -10,7 +10,12 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Audit logs outlive a purged member: every audit table keeps its rows with the member link cleared. */
+/**
+ * Audit logs outlive a purged member and keep pointing at the empty former member, whose username is by then their
+ * alias ({@code FormerMemberAlias}, set before the cleaners run): the screens name the rows by it, and the username the
+ * rows wrote first in their detail ({@code username=…}, {@link AuditRecorder}) is replaced by it too, so every trace
+ * of the member reads as the same unnamed person.
+ */
 @Component
 public class AuditLogMemberCleaner implements MemberDataCleaner {
 
@@ -30,9 +35,13 @@ public class AuditLogMemberCleaner implements MemberDataCleaner {
 
     @Override
     public void clean(Long userId) {
+        var alias = entityManager.createQuery("select u.username from User u where u.id = :id", String.class)
+                .setParameter("id", userId).getSingleResult();
         for (var log : LOGS) {
-            MemberDataCleaner.execute(entityManager, userId,
-                    "update " + log.getSimpleName() + " l set l.user = null where l.user.id = :id");
+            entityManager.createQuery("update " + log.getSimpleName() + " l set l.detail = concat('username=', :alias, "
+                            + "case when locate(', ', l.detail) > 0 then substring(l.detail, locate(', ', l.detail)) "
+                            + "else '' end) where l.user.id = :id and l.detail like 'username=%'")
+                    .setParameter("alias", alias).setParameter("id", userId).executeUpdate();
         }
     }
 }

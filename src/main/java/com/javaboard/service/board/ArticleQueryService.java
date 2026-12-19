@@ -210,7 +210,8 @@ public class ArticleQueryService {
                 article.getViewCount(), article.getDepth(), article.isNotice(),
                 newMark.shows(article.getCreatedAt(), shown.now), article.getCommentCount(),
                 article.getRecommendCount(), article.getDisrecommendCount(), article.isSecret(),
-                shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key(), author.icon());
+                shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key(), author.icon(),
+                author.gone());
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */

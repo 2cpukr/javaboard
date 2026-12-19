@@ -67,6 +67,17 @@ public class AuditRecorder {
     }
 
     /**
+     * Records an administrator action the server took by itself (a scheduled job, e.g. purging withdrawn members after
+     * the waiting days) in the caller's transaction: no account and no request, {@code system=true} first in the detail.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordSystemAction(AuditAction action, String targetId, String detail) {
+        require(action, AuditLogKind.ADMIN);
+        adminLogs.save(new AdminAuditLog(null, null, action, targetId, AuditOrigin.NONE,
+                detail != null ? "system=true, " + detail : "system=true"));
+    }
+
+    /**
      * Records a successful action a member took on their own account (sign-up, profile change, withdrawal) in the
      * caller's transaction. The member is the actor; there is no administrator.
      */
@@ -128,7 +139,10 @@ public class AuditRecorder {
         }
     }
 
-    /** The actor's username first, so the row still says who it was once the member is purged. */
+    /**
+     * The actor's username first, so the row says who it was even without reading the account; once the member is
+     * purged it is replaced by their alias ({@code AuditLogMemberCleaner}).
+     */
     private static String actorDetail(User actor, String detail) {
         if (actor == null) {
             // A visitor (a 상담 문의 from someone without an account): the origin's IP says who.
