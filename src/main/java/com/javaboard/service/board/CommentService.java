@@ -80,7 +80,7 @@ public class CommentService {
         events.publishEvent(new CommentWrittenEvent(board.getId(), comment.getId(), board.getCode(), articleId,
                 article.getAuthorId(), to != null,
                 to == null ? null : to.getAuthorId(), authorId,
-                comment.isSecret() ? SecretAccess.HIDDEN_COMMENT : form.getContent()));
+                comment.isSecret() ? SecretAccess.HIDDEN_COMMENT : form.getContent(), article.getCreatedAt()));
         return comment.getId();
     }
 

@@ -639,16 +639,16 @@
 
 ### 포인트 (Points)
 - V29, V30. 설정 `point.enabled`(그룹 포인트, `service/point/PointSettings`)로 켭니다. 끄면 적립·차감·읽기 거부가 모두 없고, 관리자 지급과 만료는 동작합니다.
-- 설정: `point.login`(로그인, 저장 시간대 하루 한 번, 관리자 계정 포함; 로그인이 커밋된 뒤 별도 트랜잭션이라 로그인을 막지 않음), `point.message_send`(받는 사람마다; 나에게 보낸 쪽지는 적립 없음, 하루 `point.message_daily_limit`통까지; 음수는 나에게 보내는 것까지 모든 쪽지의 사용료이고 모자라면 쪽지를 보내지 않음), `point.expire_days`(0 = 무기한; 적립·지급한 포인트가 그 일수 뒤 만료, 바꾸면 그 뒤 적립분부터).
+- 설정: `point.login`(로그인, 저장 시간대 하루 한 번, 관리자 계정 포함; 로그인이 커밋된 뒤 별도 트랜잭션이라 로그인을 막지 않음), `point.message_send`(받는 사람마다; 나에게 보낸 쪽지는 적립 없음, 하루 `point.message_daily_limit`통까지; 음수는 나에게 보내는 것까지 모든 쪽지의 사용료이고 모자라면 쪽지를 보내지 않음), `point.expire_days`(0 = 무기한; 적립·지급한 포인트가 그 일수 뒤 만료, 바꾸면 그 뒤 적립분부터), `point.comment_article_days`(기본 90, 0 = 제한 없음; 쓴 지 그 일수가 지난 글(답글은 답글 자신의 작성 시각)에 단 댓글은 게시판의 댓글 포인트를 적립하지 않음, 음수 사용료는 그대로 냄).
 - 게시판 포인트: 게시판마다 `board_point_settings`(행 없음 = 끔), 게시판 관리의 "포인트" 버튼(`GET/PUT /api/admin/boards/{id}/points`, 메뉴 `boards`, 감사 `BOARD_POINT_UPDATE`; 게시판 삭제 때 `BoardDeletingEvent`로 지움).
-  - 글·답글 쓰기(`ArticleSavedEvent`), 댓글 쓰기(`CommentWrittenEvent`): 한 번 적립. 음수인데 모자라면 거부(글·댓글을 저장하지 않음).
+  - 글·답글 쓰기(`ArticleSavedEvent`), 댓글 쓰기(`CommentWrittenEvent`): 한 번 적립. 음수인데 모자라면 거부(글·댓글을 저장하지 않음). 댓글은 `CommentWrittenEvent.articleCreatedAt`이 `point.comment_article_days`보다 오래되면 적립하지 않습니다(`PointSettings.tooOldToEarnByComment`).
   - 읽기(`service/board/ArticleReading`의 `ArticleOpeningEvent`, 글 화면과 첨부 이미지·받기·원본): 회원·글마다 한 번(다시 읽으면 무료). 음수인데 모자라거나 비회원이면 403(로그인 안내). 작성자·게시판 관리자·관리자는 무료.
   - 작성자가 자기 글을 지우면(`ArticleDeletingEvent.byAuthor`) 쓰기로 받은 것과 그 아래 자기 댓글로 받은 것을 회수하고 게시판의 "글 삭제" 점수를 더합니다. 자기 댓글을 지우면(`CommentDeletingEvent`) 받은 것을 회수하고 "댓글 삭제" 점수. 게시판 관리자가 남의 것을 지우면 아무것도 회수하지 않습니다. 회수는 포인트가 켜져 있으면 게시판 포인트를 그 사이 꺼도 적용됩니다.
 - 장부(`service/point/PointLedger`, `users.points`와 `point_histories`를 쓰는 유일한 곳): 회원 행을 잠급니다. 적립은 먼저 음수 잔액을 갚고 나머지를 `remaining_points`에 둡니다. 사용은 먼저 만료되는 항목부터(무기한은 마지막). 회수·삭제 점수·관리자 차감으로 잔액이 음수가 될 수 있습니다. 내역은 적립/사용/만료/조정/취소와 잔액(`balance_after`)을 남기고 지우지 않습니다(회원 완전 삭제 때만). 한 번만 생기는 변동(로그인 날, 글의 쓰기·읽기·삭제, 댓글, 쪽지)은 `point_once`로 유일하게 지킵니다(`point_histories`는 파티션이라 유일 키를 둘 수 없음). 회수는 그 사유·대상에서 회원이 아직 가진 만큼의 `CANCEL` 항목입니다.
 - 만료: `PointExpiry`가 저장 시간대 매일 00:05(`javaboard.point.expire-cron`)에 회원마다 한 트랜잭션으로 기한이 된 항목을 만료 처리하고 남은 양을 `EXPIRE` 항목으로 뺍니다.
 - 관리자 "포인트"(`/admin/points`, 메뉴 `points`, 그룹 회원): 모두의 내역 최신순, 정확한 아이디·게시판 필터, 준·뺀 합계와 회원 잔액. "포인트 지급"은 한 회원에게 사유와 함께 줍니다(음수는 뺌; `POST /api/admin/points/grants`, 감사 `POINT_GRANT`는 `points=<n>`만, 사유는 기록하지 않음). 회원에게 알림이 갑니다(`NotificationType.POINT`, "관리자", 링크 `/my/points`).
 - 회원 쪽: `/my/points`(잔액, 30일 안에 만료될 양, 내역; 관리자 계정도 여는 유일한 `/my` 화면, `SecurityConfig`), 사이드바 카드와 마이페이지의 잔액 링크(`fragments/point :: link`, `PointAdvice`의 `memberPoints`, 포인트가 켜졌을 때만).
-- 포인트 정책(`/policies/points`, `PointPolicyPage`, `PointPolicyPageController`, 템플릿 `point-policy.html`): 포인트가 켜졌을 때만 푸터에 "포인트 정책" 링크가 붙고, 꺼지면 링크가 없고 404입니다. 내용은 지금 설정에서 바로 만듭니다(따로 쓰는 글 없음). 절은 `service/point/policy`의 `PointPolicySection` 빈(`order` 순): 기본(`EverydayPointPolicy`: 로그인, 쪽지, 만료, 관리자 지급), 게시판(`BoardPointPolicy`: 보는 사람이 목록을 볼 수 있는 게시판 중 포인트를 켠 곳의 0이 아닌 항목만, `BoardPointSettingsService.allRules`), 출석체크(`service/attendance/AttendancePointPolicy`, 출석체크가 켜졌을 때만, `AttendancePage.Rules` 문구 재사용). 앱 API는 아직 없습니다.
+- 포인트 정책(`/policies/points`, `PointPolicyPage`, `PointPolicyPageController`, 템플릿 `point-policy.html`): 포인트가 켜졌을 때만 푸터에 "포인트 정책" 링크가 붙고, 꺼지면 링크가 없고 404입니다. 내용은 지금 설정에서 바로 만듭니다(따로 쓰는 글 없음). 절은 `service/point/policy`의 `PointPolicySection` 빈(`order` 순): 기본(`EverydayPointPolicy`: 로그인, 쪽지, 만료, 관리자 지급), 게시판(`BoardPointPolicy`: 보는 사람이 목록을 볼 수 있는 게시판 중 포인트를 켠 곳의 0이 아닌 항목만, `BoardPointSettingsService.allRules`; 댓글 적립이 있는 게시판이 있고 `point.comment_article_days`가 0이 아니면 오래된 글 댓글 안내 한 줄), 출석체크(`service/attendance/AttendancePointPolicy`, 출석체크가 켜졌을 때만, `AttendancePage.Rules` 문구 재사용). 앱 API는 아직 없습니다.
 - 관리자 계정도 회원처럼 포인트를 받고 씁니다(로그인·글·댓글·출석). 작은 사이트는 관리자를 회원처럼 운영해서이며, 나눠야 하는 사이트는 고쳐 씁니다.
 
 ### 출석체크 (Attendance)

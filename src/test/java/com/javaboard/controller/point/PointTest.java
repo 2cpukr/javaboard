@@ -40,7 +40,7 @@ class PointTest extends BoardWebTest {
 
     private static final String ADMIN = "pt-admin";
     private static final List<String> SETTINGS = List.of("point.enabled", "point.login", "point.message_send",
-            "point.message_daily_limit", "point.expire_days");
+            "point.message_daily_limit", "point.expire_days", "point.comment_article_days");
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -74,6 +74,7 @@ class PointTest extends BoardWebTest {
         setting("point.message_send", "1");
         setting("point.message_daily_limit", "10");
         setting("point.expire_days", "0");
+        setting("point.comment_article_days", "90");
     }
 
     @AfterAll
@@ -154,6 +155,31 @@ class PointTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForList("SELECT entry_type FROM point_histories h JOIN users u ON u.id = h.user_id "
                 + "WHERE u.username = 'pt-writer' ORDER BY h.id", String.class))
                 .containsSubsequence("EARN", "EARN", "CANCEL", "USE", "EARN", "CANCEL", "CANCEL", "USE");
+    }
+
+    @Test
+    void commentsOnPostsOlderThanTheSettingEarnNothingButStillPayACharge() throws Exception {
+        boardRules(rules(true, 0, 0, 2, 0, 0));
+        var writer = member("pt-writer");
+        long article = write(writer, board, "오래된 글", "본문");
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(91))), article);
+        long before = points("pt-writer");
+        comment(writer, article, "늦은 댓글");
+        assertThat(points("pt-writer")).as("older than 90 days").isEqualTo(before);
+
+        setting("point.comment_article_days", "100");
+        comment(writer, article, "기준 안 댓글");
+        assertThat(points("pt-writer")).as("within 100 days").isEqualTo(before + 2);
+
+        setting("point.comment_article_days", "0");
+        comment(writer, article, "제한 없음 댓글");
+        assertThat(points("pt-writer")).as("no limit").isEqualTo(before + 4);
+
+        setting("point.comment_article_days", "90");
+        boardRules(rules(true, 0, 0, -1, 0, 0));
+        comment(writer, article, "사용료 댓글");
+        assertThat(points("pt-writer")).as("a charge still applies").isEqualTo(before + 3);
     }
 
     @Test
