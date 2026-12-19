@@ -1,0 +1,67 @@
+package com.javaboard.controller.admin.marketing;
+
+import com.javaboard.dto.marketing.MarketingRequest;
+import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.marketing.MarketingAdminService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
+
+@AdminMenu(MarketingAdminService.MENU)
+@RestController
+@RequestMapping("/api/admin/marketing")
+@Tag(name = "Admin - Marketing", description = "마케팅 이벤트 발송 API")
+public class MarketingAdminApiController {
+
+    private final MarketingAdminService marketing;
+
+    public MarketingAdminApiController(MarketingAdminService marketing) {
+        this.marketing = marketing;
+    }
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "발송 예약", description = "정한 시각(없으면 바로)에 큐에서 보냅니다. CSRF 토큰이 필요하고 "
+            + "MARKETING_CREATE로 감사 기록됩니다.")
+    public Map<String, Long> create(@Valid @RequestBody MarketingRequest request) {
+        return Map.of("id", marketing.create(request));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "발송 취소", description = "보내기 시작 전만 취소합니다. MARKETING_CANCEL로 감사 기록됩니다.")
+    public ResponseEntity<Void> cancel(@PathVariable Long id) {
+        marketing.cancel(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "발송 삭제", description = "끝난 발송과 그 실패 기록을 지웁니다. MARKETING_DELETE로 감사 기록됩니다.")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        marketing.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The common footer under every mailing. */
+    public record FooterRequest(String footer) {
+    }
+
+    @PutMapping(value = "/footer", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "공통 아래 문구 저장", description = "SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다.")
+    public ResponseEntity<Void> footer(@RequestBody FooterRequest request) {
+        marketing.saveFooter(request.footer());
+        return ResponseEntity.noContent().build();
+    }
+}

@@ -152,4 +152,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("update User u set u.memberLevel = :to, u.updatedAt = :now where u.memberLevel >= :from "
             + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     int changeMemberLevels(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
+
+    /** Of these members, those at {@code level} or above (marketing audiences). */
+    @Query("select u.id from User u where u.id in :ids and u.memberLevel >= :level")
+    List<Long> findIdsAtLevel(@Param("ids") Collection<Long> ids, @Param("level") int level);
 }

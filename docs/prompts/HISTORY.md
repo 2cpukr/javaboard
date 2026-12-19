@@ -341,3 +341,4 @@
 - [x] 마케팅 수신 동의 때 받을 방법(이메일·SMS·알림·쪽지) 고르기, 발송용 수신자 조회 MarketingRecipients (2026-12-19-marketing-channels.txt)
 - [x] 팝업 여는 방식 "사이트 맨 위 띠"(본문을 아래로 밀어냄, V71) (2026-12-19-popup-top-bar.txt)
 - [x] 마케팅 수신거부 링크용 MemberConsentService.refuseMarketing(방법 하나만 철회) (2026-12-19-marketing-refuse-link.txt)
+- [x] 관리자 "마케팅 이벤트 발송"(알림·쪽지 예약 발송 큐, 대상 전체·레벨·그룹, 통계·실패 모아 보기, 공통 문구, 로그인 없는 수신거부, V72) (2026-12-19-marketing-mailings.txt)

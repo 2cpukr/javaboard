@@ -6,6 +6,7 @@ import com.javaboard.domain.member.UserGroupMemberId;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -25,4 +26,9 @@ public interface UserGroupMemberRepository extends JpaRepository<UserGroupMember
     /** Rows of {group id, member count} for groups that have members. */
     @Query("select m.group.id, count(m) from UserGroupMember m group by m.group.id")
     List<Object[]> countMembersByGroup();
+
+    /** Of these members, those in the group while it is active (marketing audiences). */
+    @Query("select m.user.id from UserGroupMember m where m.group.id = :groupId and m.group.isActive = true "
+            + "and m.user.id in :ids")
+    List<Long> findIdsInGroup(@Param("ids") Collection<Long> ids, @Param("groupId") Long groupId);
 }

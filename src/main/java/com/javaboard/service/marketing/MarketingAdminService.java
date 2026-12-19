@@ -1,0 +1,151 @@
+package com.javaboard.service.marketing;
+
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.marketing.MarketingAudience;
+import com.javaboard.domain.marketing.MarketingCampaign;
+import com.javaboard.domain.member.MarketingChannel;
+import com.javaboard.dto.marketing.MarketingRequest;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.marketing.MarketingCampaignRepository;
+import com.javaboard.repository.marketing.MarketingFailureRepository;
+import com.javaboard.repository.member.UserGroupRepository;
+import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.editor.RichDocuments;
+import com.javaboard.service.member.MemberLookup;
+import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.settings.SettingChanges;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * Marketing mailings on the admin menu {@value #MENU}: saving one (sent later from the queue by {@link MarketingWorker},
+ * at its time or at once), canceling one that has not started and deleting one that ended (its failures go with it).
+ * Each change is audited in the same transaction.
+ */
+@Service
+public class MarketingAdminService {
+
+    public static final String MENU = "marketing";
+
+    private final MarketingCampaignRepository campaigns;
+    private final MarketingFailureRepository failures;
+    private final MarketingSenders senders;
+    private final RichDocuments documents;
+    private final MemberLookup members;
+    private final MemberLevels levels;
+    private final UserGroupRepository groups;
+    private final DisplayTime displayTime;
+    private final AuditRecorder audit;
+    private final MarketingFooter footer;
+    private final SettingChanges changes;
+
+    public MarketingAdminService(MarketingCampaignRepository campaigns, MarketingFailureRepository failures,
+                                 MarketingSenders senders, RichDocuments documents, MemberLookup members,
+                                 MemberLevels levels, UserGroupRepository groups, DisplayTime displayTime,
+                                 AuditRecorder audit, MarketingFooter footer, SettingChanges changes) {
+        this.footer = footer;
+        this.changes = changes;
+        this.campaigns = campaigns;
+        this.failures = failures;
+        this.senders = senders;
+        this.documents = documents;
+        this.members = members;
+        this.levels = levels;
+        this.groups = groups;
+        this.displayTime = displayTime;
+        this.audit = audit;
+    }
+
+    @Transactional
+    public Long create(MarketingRequest request) {
+        if (!senders.ready(request.channel())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "channel",
+                    request.channel().label() + " 발송은 아직 준비 중입니다.");
+        }
+        if (!senders.consentAsked()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "channel",
+                    "약관 관리에서 마케팅 정보 수신 동의를 켜야 보낼 수 있습니다.");
+        }
+        Integer minLevel = null;
+        Long groupId = null;
+        if (request.audience() == MarketingAudience.LEVEL) {
+            if (request.minLevel() == null || !levels.inUse(request.minLevel())) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "minLevel", "회원 레벨을 고르세요.");
+            }
+            minLevel = request.minLevel();
+        } else if (request.audience() == MarketingAudience.GROUP) {
+            if (request.groupId() == null || !groups.existsById(request.groupId())) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "groupId", "회원 그룹을 고르세요.");
+            }
+            groupId = request.groupId();
+        }
+        Long senderId = null;
+        if (request.channel() == MarketingChannel.MESSAGE) {
+            var nickname = request.senderNickname() == null ? "" : request.senderNickname().strip();
+            var sender = nickname.isEmpty() ? null : members.activeByNickname(List.of(nickname)).get(nickname);
+            if (sender == null) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "senderNickname",
+                        "쪽지를 보낼 회원의 닉네임을 입력하세요(활동 중인 회원이나 회원을 겸하는 관리자).");
+            }
+            senderId = sender.getId();
+        }
+        var checked = documents.check(request.contentDoc());
+        if (!checked.images().isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "contentDoc", "발송 본문에는 이미지를 넣을 수 없습니다.");
+        }
+        if (checked.text().isBlank()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "contentDoc", "본문을 입력하세요.");
+        }
+        if (checked.text().length() > MarketingRequest.MAX_CONTENT) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "contentDoc", "본문은 10,000자 이하로 입력하세요.");
+        }
+        var sendAt = request.sendAt() == null ? Instant.now() : displayTime.toInstant(request.sendAt());
+        var saved = campaigns.save(new MarketingCampaign(request.channel(), request.audience(), minLevel, groupId,
+                senderId, request.title().strip(), checked.text(), checked.json(), sendAt, MarketingLinks.newKey()));
+        audit.recordAdminAction(AuditAction.MARKETING_CREATE, String.valueOf(saved.getId()),
+                "channel=" + request.channel().name() + ", audience=" + request.audience().name());
+        return saved.getId();
+    }
+
+    /** Cancels a mailing that has not started (409 once it has). */
+    @Transactional
+    public void cancel(Long id) {
+        if (!find(id).cancel()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "이미 보내기 시작했거나 끝난 발송은 취소할 수 없습니다.");
+        }
+        audit.recordAdminAction(AuditAction.MARKETING_CANCEL, String.valueOf(id));
+    }
+
+    /** Deletes a mailing that ended, with its failures; its links stop working (409 while it waits or is sent). */
+    @Transactional
+    public void delete(Long id) {
+        var campaign = find(id);
+        if (!campaign.getStatus().finished()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "예약 중이거나 보내는 중인 발송은 지울 수 없습니다. 먼저 취소하세요.");
+        }
+        failures.deleteByCampaign(id);
+        campaigns.delete(campaign);
+        audit.recordAdminAction(AuditAction.MARKETING_DELETE, String.valueOf(id));
+    }
+
+    /** Saves the common footer (audited as a setting change, only when it changed). */
+    @Transactional
+    public void saveFooter(String text) {
+        var value = text == null ? "" : text.strip();
+        if (value.length() > MarketingFooter.MAX_LENGTH) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "footer",
+                    "공통 문구는 " + MarketingFooter.MAX_LENGTH + "자 이하로 입력하세요.");
+        }
+        changes.saveIfChanged(MarketingFooter.KEY, footer.text(), value, "STRING");
+    }
+
+    private MarketingCampaign find(Long id) {
+        return campaigns.findById(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "발송을 찾을 수 없습니다."));
+    }
+}

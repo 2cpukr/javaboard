@@ -26,6 +26,10 @@
             </dl>
         </header>
         <div class="message-content whitespace-pre-wrap break-words px-4 py-5 text-base leading-relaxed text-slate-800" th:text="${message.content()}">내용</div>
+        <!--/* A site mailing (marketing): its own page has the formatted body and the 수신거부 button. */-->
+        <p th:if="${message.mailingUrl()}" class="message-mailing border-t border-slate-100 px-4 py-3 text-sm">
+            <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline">웹에서 보기 · 수신거부</a>
+        </p>
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
             <a th:href="@{/messages/{box}(box=${message.box().path()})}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             <div class="flex flex-wrap gap-2">

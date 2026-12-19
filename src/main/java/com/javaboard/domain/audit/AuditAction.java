@@ -22,6 +22,8 @@ public enum AuditAction {
     TURNSTILE_FAILURE(AuditLogKind.SECURITY, "POST", "/challenge", null),
     /** A Cloudflare Turnstile check Cloudflare could not answer; the visitor was let through. */
     TURNSTILE_UNAVAILABLE(AuditLogKind.SECURITY, "POST", "/challenge", null),
+    /** A marketing mailing's page or unsubscribe button asked for with a token that mailing never made (path without the token). */
+    MARKETING_LINK_REFUSED(AuditLogKind.SECURITY, "GET", "/marketing/{id}/{token}", null),
 
     SITE_SETTING_UPDATE("PUT", "/api/admin/settings", "SITE_SETTING"),
     SITE_SETTING_DELETE("DELETE", "/api/admin/settings/{key}", "SITE_SETTING"),
@@ -164,6 +166,11 @@ public enum AuditAction {
     POPUP_CREATE("POST", "/api/admin/popups", "POPUP"),
     POPUP_UPDATE("PUT", "/api/admin/popups/{id}", "POPUP"),
     POPUP_DELETE("DELETE", "/api/admin/popups/{id}", "POPUP"),
+
+    /** Marketing mailings; detail {@code channel=..., audience=...}. */
+    MARKETING_CREATE("POST", "/api/admin/marketing", "MARKETING"),
+    MARKETING_CANCEL("POST", "/api/admin/marketing/{id}/cancel", "MARKETING"),
+    MARKETING_DELETE("DELETE", "/api/admin/marketing/{id}", "MARKETING"),
 
     /** Posts by members (actor: the member; target: the post; detail: {@code board=<code>}). */
     ARTICLE_CREATE(AuditLogKind.BOARD, "POST", "/boards/{code}/write", "ARTICLE"),

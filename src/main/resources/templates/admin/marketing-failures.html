@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'marketing')}">
+<head>
+    <title>발송 실패 모아 보기 | Javaboard</title>
+</head>
+<body>
+<!--/* Every member a marketing mailing could not reach, newest first (MarketingQueryService.failures). */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">발송 실패 모아 보기</h1>
+            <a th:href="@{/admin/marketing}"
+               class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">발송 목록</a>
+        </header>
+        <section th:replace="~{admin/marketing :: totals(${totals})}"></section>
+        <section th:replace="~{admin/marketing-failures :: table(${failures}, true)}"></section>
+        <nav th:replace="~{admin/pagination :: pagination(${failures.navigation()}, ${listUrl})}"></nav>
+    </div>
+</main>
+
+<!--/* The failures table; withMailing adds the mailing's title (the page of one mailing leaves it out). */-->
+<section th:fragment="table(failures, withMailing)" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="실패 목록">
+    <div class="border-b border-slate-200 px-5 py-4">
+        <h2 class="text-base font-semibold text-slate-900">실패 <span class="failure-total tabular-nums" th:text="${failures.total()}">0</span>건</h2>
+    </div>
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="실패 목록 표">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+                <th th:if="${withMailing}" scope="col" class="px-4 py-3">발송</th>
+                <th scope="col" class="px-4 py-3">회원</th>
+                <th scope="col" class="px-4 py-3">이유</th>
+                <th scope="col" class="px-4 py-3">시각</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+            <tr th:each="failure : ${failures.items()}" class="failure-row">
+                <td th:if="${withMailing}" class="px-4 py-3">
+                    <a th:href="@{/admin/marketing/{id}(id=${failure.campaignId()})}" class="font-medium text-indigo-700 hover:underline"
+                       th:text="${failure.title()}">연말 이벤트</a>
+                    <span class="block text-xs text-slate-500" th:text="${failure.channel()}">쪽지</span>
+                </td>
+                <td class="px-4 py-3 text-slate-700" th:text="${failure.member()}">회원</td>
+                <td class="failure-reason px-4 py-3 text-slate-700" th:text="${failure.reason()}">차단</td>
+                <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600" th:text="${failure.at()}">2026-12-24 10:00:00</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(failures.items())}">
+                <td th:colspan="${withMailing} ? 4 : 3" class="px-4 py-8 text-center text-slate-500">실패한 발송이 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</body>
+</html>

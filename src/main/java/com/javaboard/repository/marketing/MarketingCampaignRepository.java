@@ -1,0 +1,57 @@
+package com.javaboard.repository.marketing;
+
+import com.javaboard.domain.marketing.MarketingCampaign;
+import com.javaboard.domain.marketing.MarketingStatus;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.time.Instant;
+import java.util.List;
+
+public interface MarketingCampaignRepository extends JpaRepository<MarketingCampaign, Long> {
+
+    String ROW = "select new com.javaboard.repository.marketing.MarketingCampaignRow(c.id, c.channel, c.audience, "
+            + "c.minLevel, c.groupId, c.title, c.status, c.sendAt, c.sentCount, c.failedCount, c.finishedAt) "
+            + "from MarketingCampaign c";
+
+    @Query(value = ROW + " order by c.id desc", countQuery = "select count(c) from MarketingCampaign c")
+    Page<MarketingCampaignRow> findRows(Pageable pageable);
+
+    @Query(ROW + " where c.id = :id")
+    java.util.Optional<MarketingCampaignRow> findRow(@Param("id") Long id);
+
+    /** Mailings whose time has come, and those a stopped server was sending (claimed before {@code staleBefore}). */
+    @Query("select c.id from MarketingCampaign c where (c.status = com.javaboard.domain.marketing.MarketingStatus.SCHEDULED "
+            + "and c.sendAt <= :now) or (c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING "
+            + "and c.claimedAt < :staleBefore) order by c.sendAt, c.id")
+    List<Long> findDue(@Param("now") Instant now, @Param("staleBefore") Instant staleBefore, Limit limit);
+
+    /** Takes a mailing for this server; 0 when another server has it or it was canceled. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING, "
+            + "c.claimedAt = :now, c.startedAt = coalesce(c.startedAt, :now) where c.id = :id and "
+            + "((c.status = com.javaboard.domain.marketing.MarketingStatus.SCHEDULED and c.sendAt <= :now) or "
+            + "(c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING and c.claimedAt < :staleBefore))")
+    int claim(@Param("id") Long id, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore);
+
+    /** Moves past one member (in the same transaction as what was sent to them) and keeps the claim fresh. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.lastUserId = :userId, c.sentCount = c.sentCount + :sent, "
+            + "c.failedCount = c.failedCount + :failed, c.claimedAt = :now where c.id = :id")
+    int advance(@Param("id") Long id, @Param("userId") Long userId, @Param("sent") int sent, @Param("failed") int failed,
+                @Param("now") Instant now);
+
+    @Modifying
+    @Query("update MarketingCampaign c set c.status = :status, c.finishedAt = :now, c.claimedAt = null where c.id = :id "
+            + "and c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING")
+    int finish(@Param("id") Long id, @Param("status") MarketingStatus status, @Param("now") Instant now);
+
+    /** Mailings, members reached and failures, over all mailings. */
+    @Query("select count(c), coalesce(sum(c.sentCount), 0), coalesce(sum(c.failedCount), 0) from MarketingCampaign c")
+    List<Object[]> totals();
+}

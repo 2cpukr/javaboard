@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing')}">
+<head>
+    <title th:text="${campaign.title()} + ' | 마케팅 이벤트 발송 | Javaboard'">발송 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
+    </th:block>
+</head>
+<body>
+<!--/* One marketing mailing: what and to whom, its counts, its body as members see it, and the members it could not
+       reach. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <h1 class="campaign-title break-words text-2xl font-bold tracking-tight text-slate-900" th:text="${campaign.title()}">연말 이벤트</h1>
+            <a th:href="@{/admin/marketing}"
+               class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">발송 목록</a>
+        </header>
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="발송 정보">
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div><dt class="text-xs font-medium text-slate-500">방법·대상</dt>
+                    <dd class="mt-1 text-sm text-slate-900" th:text="|${campaign.channel()} · ${campaign.audience()}|">쪽지 · 전체</dd></div>
+                <div><dt class="text-xs font-medium text-slate-500">보낼 시각</dt>
+                    <dd class="mt-1 text-sm text-slate-900" th:text="${campaign.sendAt()}">2026-12-24 10:00</dd></div>
+                <div><dt class="text-xs font-medium text-slate-500">상태</dt>
+                    <dd class="mt-1"><span th:replace="~{admin/marketing :: status(${campaign})}"></span>
+                        <span class="block text-xs text-slate-500" th:if="${campaign.finishedAt()}" th:text="|끝난 시각 ${campaign.finishedAt()}|"></span></dd></div>
+                <div><dt class="text-xs font-medium text-slate-500">성공 · 실패</dt>
+                    <dd class="campaign-counts mt-1 text-sm tabular-nums text-slate-900" th:text="|${campaign.sent()} · ${campaign.failed()}|">0 · 0</dd></div>
+            </dl>
+        </section>
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-label="본문">
+            <div class="campaign-content rich-content break-words text-base leading-relaxed text-slate-800" th:utext="${html}">본문</div>
+        </section>
+        <section th:replace="~{admin/marketing-failures :: table(${failures}, false)}"></section>
+        <nav th:replace="~{admin/pagination :: pagination(${failures.navigation()}, ${listUrl})}"></nav>
+    </div>
+</main>
+</body>
+</html>

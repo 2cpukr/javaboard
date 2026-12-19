@@ -40,6 +40,10 @@ public class Message {
     @Column(name = "receiver_deleted", nullable = false)
     private Boolean receiverDeleted = false;
 
+    /** A site mailing's own page (its formatted body and unsubscribe button, V72), or {@code null} for a member's message. */
+    @Column(name = "mailing_url", length = 200)
+    private String mailingUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -51,6 +55,13 @@ public class Message {
         this.receiver = receiver;
         this.title = title;
         this.content = content;
+    }
+
+    /** A message of a site mailing (marketing), with the address of the mailing's own page for its receiver. */
+    public static Message mailing(User sender, User receiver, String title, String content, String mailingUrl) {
+        var message = new Message(sender, receiver, title, content);
+        message.mailingUrl = mailingUrl;
+        return message;
     }
 
     @PrePersist
@@ -100,6 +111,7 @@ public class Message {
     public User getReceiver() { return receiver; }
     public String getTitle() { return title; }
     public String getContent() { return content; }
+    public String getMailingUrl() { return mailingUrl; }
     public Instant getReadAt() { return readAt; }
     public boolean isSenderDeleted() { return senderDeleted; }
     public boolean isReceiverDeleted() { return receiverDeleted; }

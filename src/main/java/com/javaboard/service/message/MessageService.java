@@ -81,6 +81,22 @@ public class MessageService {
         return receivers.size();
     }
 
+    /**
+     * Sends one message of a site mailing (marketing) from {@code senderId} to an active member, outside the daily limit;
+     * returns {@code false} without sending when either has blocked the other. Not audited per message: the mailing is.
+     */
+    @Transactional
+    public boolean sendMailing(Long senderId, Long receiverId, String title, String content, String mailingUrl) {
+        if (!blocks.blockedEitherWay(senderId, List.of(receiverId)).isEmpty()) {
+            return false;
+        }
+        var message = messages.save(Message.mailing(users.getReferenceById(senderId), users.getReferenceById(receiverId),
+                title, content, mailingUrl));
+        counters.add(receiverId, UnreadKind.MESSAGE, 1);
+        events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiverId, title));
+        return true;
+    }
+
     /** Whether {@code senderId} may send a message to the member with this nickname (the form's receiver check). */
     @Transactional(readOnly = true)
     public boolean canSendTo(Long senderId, String nickname) {
