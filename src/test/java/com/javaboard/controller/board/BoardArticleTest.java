@@ -137,8 +137,13 @@ class BoardArticleTest extends BoardWebTest {
                 "data-member-message=\"/members/" + key + "/message\"", "data-member-posts=\"/members/" + key + "/posts?board=art_free\"");
         assertThat(page(member("art-writer"), path)).as("not to themselves").doesNotContain("data-member-message")
                 .contains("data-member-posts");
-        assertThat(page(browser(), path)).as("visitors cannot send messages").doesNotContain("data-member-message")
-                .contains("data-member-posts");
+        assertThat(page(browser(), path)).as("visitors are offered it too (the message window asks them to sign in)")
+                .contains("data-member-message=\"/members/" + key + "/message\"", "data-member-posts");
+        var admin = browser();
+        login(admin, "art-admin", PASSWORD);
+        assertThat(page(admin, path)).as("administrator accounts send messages too")
+                .contains("data-member-message=\"/members/" + key + "/message\"", "data-member-posts")
+                .as("but report nothing (reports are members' and visitors')").doesNotContain("class=\"report-link");
     }
 
     @Test

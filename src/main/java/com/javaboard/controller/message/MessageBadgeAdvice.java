@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
- * The signed-in member's unread message count for the site pages' ✉ link ({@code unreadMessages}); {@code null}
- * for visitors and administrators, who have no messages.
+ * The signed-in account's unread message count for the site pages' ✉ link ({@code unreadMessages}); {@code null}
+ * for visitors. Administrator accounts send and receive messages like members.
  */
 @ControllerAdvice(annotations = SitePage.class)
 public class MessageBadgeAdvice {
@@ -22,8 +22,7 @@ public class MessageBadgeAdvice {
 
     @ModelAttribute("unreadMessages")
     public Long unreadMessages(Authentication authentication) {
-        if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
-                && principal.getAdminUserId() == null) {
+        if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal) {
             return queries.unreadCount(principal.getUserId());
         }
         return null;

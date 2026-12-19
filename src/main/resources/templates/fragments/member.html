@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A member's name that opens the member menu (site-ui/common.js builds it from the data-member-* links): "쪽지
-       보내기" when messaging (a signed-in member looking at someone else), "작성글 보기" on the board boardCode
+       보내기" when messaging (anyone but the person themselves; visitors are asked to sign in first), "작성글 보기" on the board boardCode
        (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
        opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. gone: the member has withdrawn (name is the nickname they had, no key); the menu then

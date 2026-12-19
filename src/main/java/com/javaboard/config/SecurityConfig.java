@@ -264,7 +264,7 @@ public class SecurityConfig {
     }
 
     /**
-     * The site: public pages, sign-up and SNS sign-in, and the member pages ({@code /my/**}, {@code /messages/**}). Its sign-in page
+     * The site: public pages, sign-up and SNS sign-in, and the member pages ({@code /my/**}) and messages ({@code /messages/**}). Its sign-in page
      * {@code /login} is for members only.
      */
     @Bean
@@ -274,9 +274,10 @@ public class SecurityConfig {
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
                                             TurnstileGate turnstile, UnknownAddresses unknownAddresses) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
-        // The member's own page and messages (opened in a popup window): signed-in members only.
-        RequestMatcher memberPages = new OrRequestMatcher(paths.matcher("/my/**"), paths.matcher("/messages/**"),
-                paths.matcher("/notifications/**"));
+        // The member's own page and notifications: signed-in members only.
+        RequestMatcher memberPages = new OrRequestMatcher(paths.matcher("/my/**"), paths.matcher("/notifications/**"));
+        // Messages (opened in a popup window): every signed-in account, administrators included.
+        RequestMatcher messagePages = paths.matcher("/messages/**");
         // Styles and scripts of the public pages (login, sign-up, member pages); they hold no data.
         RequestMatcher siteAssets = paths.matcher(HttpMethod.GET, "/site-ui/**");
         // Banner, popup, member level and site icon images (named once, cached for a year) and banner clicks are for every visitor.
@@ -297,7 +298,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/boards/*/*/report"), paths.matcher(HttpMethod.GET, "/boards/*/*/comments/*/report"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/reports"),
                 paths.matcher(HttpMethod.POST, "/boards/**"));
-        RequestMatcher signInFirst = new OrRequestMatcher(memberPages, boardWriting);
+        RequestMatcher signInFirst = new OrRequestMatcher(memberPages, messagePages, boardWriting);
         var auditedBasic = auditor.entryPoint(basicEntryPoint());
         return http
                 // Sessions end once the account's password changes (see SessionAccountGuard).
@@ -334,6 +335,7 @@ public class SecurityConfig {
                         // One's own points: administrator accounts earn and spend them like members.
                         .requestMatchers(HttpMethod.GET, "/my/points").authenticated()
                         .requestMatchers(memberPages).access(memberAuthorization)
+                        .requestMatchers(messagePages).authenticated()
                         // A 상담 문의 board's form: visitors write there too (GuestInquiryController checks the skin
                         // and the board's WRITE permission).
                         .requestMatchers("/boards/*/" + GuestInquiryBoardSkin.FORM).permitAll()
