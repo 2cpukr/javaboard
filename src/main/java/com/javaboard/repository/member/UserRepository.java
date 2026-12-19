@@ -99,25 +99,25 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                                                 @Param("adminRoles") Collection<AdminRole> adminRoles);
 
     /**
-     * Users that are not administrators (no {@code admin_users} row) and whose status is not the given one; only the
+     * Users the member screens manage (no {@code admin_users} row, or a dismissed appointee, {@code AdminUser.managedAsMember}) and whose status is not the given one; only the
      * page's rows (the admin list counts them apart, see {@link #countMembersWithStatusNot}).
      */
-    @Query("select u from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u)")
+    @Query("select u from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     Slice<User> findMembersWithStatusNot(@Param("status") MemberStatus status, Pageable pageable);
 
-    @Query("select count(u) from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u)")
+    @Query("select count(u) from User u where u.status <> :status and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     long countMembersWithStatusNot(@Param("status") MemberStatus status);
 
     /**
-     * Users that are not administrators (no {@code admin_users} row) and have the given status, purged former members
+     * Users the member screens manage (no {@code admin_users} row, or a dismissed appointee, {@code AdminUser.managedAsMember}) and have the given status, purged former members
      * left out; the page's rows only.
      */
     @Query("select u from User u where u.status = :status and u.purgedAt is null "
-            + "and not exists (select 1 from AdminUser a where a.user = u)")
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     Slice<User> findMembersWithStatus(@Param("status") MemberStatus status, Pageable pageable);
 
     @Query("select count(u) from User u where u.status = :status and u.purgedAt is null "
-            + "and not exists (select 1 from AdminUser a where a.user = u)")
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     long countMembersWithStatus(@Param("status") MemberStatus status);
 
     /**
@@ -128,28 +128,28 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "where u.status = com.javaboard.domain.member.MemberStatus.WITHDRAWN "
             + "and u.purgedAt is null and u.withdrawnAt < :before "
             + "and (u.withdrawnAt > :afterAt or (u.withdrawnAt = :afterAt and u.id > :afterId)) "
-            + "and not exists (select 1 from AdminUser a where a.user = u) order by u.withdrawnAt, u.id")
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false)) order by u.withdrawnAt, u.id")
     List<PurgeDue> findPurgeDue(@Param("before") Instant before, @Param("afterAt") Instant afterAt,
                                 @Param("afterId") Long afterId, Pageable pageable);
 
     /** Like {@link #findMembersWithStatusNot}, only members at this level. */
     @Query("select u from User u where u.status <> :status and u.memberLevel = :level "
-            + "and not exists (select 1 from AdminUser a where a.user = u)")
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     Slice<User> findMembersWithStatusNotAndLevel(@Param("status") MemberStatus status, @Param("level") int level,
                                                  Pageable pageable);
 
     @Query("select count(u) from User u where u.status <> :status and u.memberLevel = :level "
-            + "and not exists (select 1 from AdminUser a where a.user = u)")
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     long countMembersWithStatusNotAndLevel(@Param("status") MemberStatus status, @Param("level") int level);
 
     /** How many members (not administrators, withdrawn ones included) are at each level: level, count. */
-    @Query("select u.memberLevel, count(u) from User u where not exists (select 1 from AdminUser a where a.user = u) "
+    @Query("select u.memberLevel, count(u) from User u where not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false)) "
             + "group by u.memberLevel")
     List<Object[]> countMembersByLevel();
 
     /** Moves every member (not administrators, withdrawn ones included) at {@code from} or above to {@code to}. */
     @Modifying
     @Query("update User u set u.memberLevel = :to, u.updatedAt = :now where u.memberLevel >= :from "
-            + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u)")
+            + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     int changeMemberLevels(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
 }

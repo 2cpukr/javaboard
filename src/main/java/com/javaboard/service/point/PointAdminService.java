@@ -48,7 +48,7 @@ public class PointAdminService {
         }
         var member = users.findByUsername(request.username().strip())
                 .filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
-                .filter(user -> admins.findByUser_Id(user.getId()).isEmpty())
+                .filter(user -> admins.findByUser_Id(user.getId()).map(admin -> admin.memberSide()).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "username", "회원을 찾을 수 없습니다."));
         var admin = currentAdmin.require();
         var reason = request.reason().strip();

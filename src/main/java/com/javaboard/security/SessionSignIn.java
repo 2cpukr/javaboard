@@ -48,9 +48,20 @@ public class SessionSignIn {
         sessionAccountGuard.remember(request, principal.getUserId());
     }
 
-    /** Replaces the signed-in principal with the account's current state, keeping the session (e.g. a new username). */
+    /** {@link #principal} as it signs in on the member side ({@link DatabaseUserPrincipal#forMemberSide}). */
+    public Optional<DatabaseUserPrincipal> memberPrincipal(Long userId) {
+        return principal(userId).map(DatabaseUserPrincipal::forMemberSide);
+    }
+
+    /**
+     * Replaces the signed-in principal with the account's current state, keeping the session (e.g. a new username).
+     * A member-side session of an administrator that is also a member stays a member one.
+     */
     public void refresh(HttpServletRequest request, HttpServletResponse response, Long userId) {
-        principal(userId).ifPresent(principal -> save(request, response, principal));
+        var current = holder.getContext().getAuthentication();
+        boolean memberSide = current == null || !(current.getPrincipal() instanceof DatabaseUserPrincipal signedIn)
+                || signedIn.getAdminUserId() == null;
+        (memberSide ? memberPrincipal(userId) : principal(userId)).ifPresent(principal -> save(request, response, principal));
     }
 
     /** Leaves the browser signed out (the session itself stays, with anything else it holds). */

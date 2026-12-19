@@ -21,9 +21,12 @@ public record AdminUserCreateRequest(
         String password,
         @NotBlank @Email(message = AccountRules.EMAIL_MESSAGE) @Size(max = 120)
         @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다.", example = "manager01@example.com")
-        String email
+        String email,
+        @Schema(description = "관리자 OTP 필수가 켜져 있어도 OTP 없이 로그인", example = "false")
+        Boolean otpExempt
 ) {
     public AdminUserCreateRequest {
+        otpExempt = Boolean.TRUE.equals(otpExempt);
         username = AccountRules.normalizeUsername(username);
         email = AccountRules.normalizeEmail(email);
     }

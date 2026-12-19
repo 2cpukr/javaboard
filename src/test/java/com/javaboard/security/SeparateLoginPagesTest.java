@@ -47,8 +47,12 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
     }
 
     private User saveAdmin(String username) {
+        return saveAdmin(username, AdminRole.ADMIN);
+    }
+
+    private User saveAdmin(String username, AdminRole role) {
         var user = saveMember(username);
-        adminUserRepository.save(new AdminUser(user, AdminRole.ADMIN));
+        adminUserRepository.save(new AdminUser(user, role));
         return user;
     }
 
@@ -76,7 +80,8 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
 
     @Test
     void eachPageRefusesTheOtherKindLikeAWrongPassword() throws Exception {
-        saveAdmin("split-admin");
+        // The super administrator is an administrator only; other administrators are members too (below).
+        saveAdmin("split-admin", AdminRole.SUPER_ADMIN);
         saveMember("split-member");
 
         var adminOnMemberPage = browser();
@@ -101,6 +106,14 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
         assertThat(lastAudit("LOGIN_SUCCESS")).containsEntry("PATH", "/login")
                 .containsEntry("USER_ID", userRepository.findByUsername("split-member").orElseThrow().getId());
         assertThat(failedLogins("split-admin")).isZero();
+
+        // An ADMIN account signs in on the members' page as a member: no admin screens on that session.
+        saveAdmin("split-dual");
+        var dual = browser();
+        loginMember(dual, "split-dual", PASSWORD);
+        assertThat(lastAudit("LOGIN_SUCCESS")).containsEntry("PATH", "/login")
+                .containsEntry("USER_ID", userRepository.findByUsername("split-dual").orElseThrow().getId());
+        assertThat(get(dual, "/admin/dashboard").statusCode()).isEqualTo(403);
     }
 
     @Test

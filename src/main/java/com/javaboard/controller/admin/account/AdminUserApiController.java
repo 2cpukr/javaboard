@@ -6,6 +6,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.admin.AdminMenuPermissionsRequest;
 import com.javaboard.dto.admin.AdminMenuPermissionsView;
+import com.javaboard.dto.admin.AdminUserAppointRequest;
 import com.javaboard.dto.admin.AdminUserCreateRequest;
 import com.javaboard.dto.admin.AdminUserUpdateRequest;
 import com.javaboard.dto.admin.AdminUserView;
@@ -64,6 +65,21 @@ public class AdminUserApiController {
         return service.create(request);
     }
 
+    @PostMapping(value = "/appoint", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
+    @Operation(summary = "회원을 관리자로 지정",
+            description = "슈퍼 관리자만 호출할 수 있습니다. 활동 중인 회원을 ADMIN으로 지정합니다(메뉴 권한은 따로 줌). 회원으로도 그대로 활동하고, "
+                    + "관리자 화면은 같은 아이디·비밀번호로 관리자 로그인에서 들어옵니다. 해제(DELETE)하면 회원으로 돌아갑니다. CSRF 토큰이 필요합니다.")
+    @ApiResponse(responseCode = "201", description = "지정 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "활동 중인 회원 없음",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "이미 관리자",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public AdminUserView appoint(@Valid @RequestBody AdminUserAppointRequest request) {
+        return service.appoint(request);
+    }
+
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 정보 수정",
@@ -86,7 +102,7 @@ public class AdminUserApiController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
     @Operation(summary = "관리자 삭제",
-            description = "슈퍼 관리자만 호출할 수 있습니다. 계정을 탈퇴(WITHDRAWN)·비활성 처리하는 소프트 삭제이며, 슈퍼 관리자 계정은 삭제할 수 없습니다. CSRF 토큰이 필요합니다.")
+            description = "슈퍼 관리자만 호출할 수 있습니다. 등록한 관리자는 계정을 탈퇴(WITHDRAWN)·비활성 처리하는 소프트 삭제, 회원에서 지정한 관리자는 관리자만 해제하고 회원으로 남깁니다. 슈퍼 관리자 계정은 삭제할 수 없습니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공")
     @ApiResponse(responseCode = "403", description = "보호된 계정(슈퍼 관리자), 슈퍼 관리자 권한 또는 CSRF 토큰 필요",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))

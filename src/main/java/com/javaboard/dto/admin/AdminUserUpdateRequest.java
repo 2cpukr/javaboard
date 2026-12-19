@@ -16,7 +16,9 @@ public record AdminUserUpdateRequest(
         @Pattern(regexp = AccountRules.PASSWORD_PATTERN, message = AccountRules.PASSWORD_MESSAGE)
         @Schema(description = "새 비밀번호. 비우거나 생략하면 기존 비밀번호를 유지합니다.", example = "N3w!password",
                 accessMode = Schema.AccessMode.WRITE_ONLY, nullable = true)
-        String password
+        String password,
+        @Schema(description = "관리자 OTP 필수가 켜져 있어도 OTP 없이 로그인(슈퍼 관리자는 안 됨). 생략하면 그대로", nullable = true)
+        Boolean otpExempt
 ) {
     public AdminUserUpdateRequest {
         email = AccountRules.normalizeEmail(email);

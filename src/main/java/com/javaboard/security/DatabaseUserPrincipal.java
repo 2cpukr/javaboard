@@ -16,6 +16,8 @@ public final class DatabaseUserPrincipal extends User {
 
     private final Long userId;
     private final Long adminUserId;
+    /** An administrator account that is also a member ({@code AdminRole.alsoMember}). */
+    private final boolean memberToo;
 
     /**
      * An ACTIVE member (not an administrator) as a request already read it in one query ({@link SessionAccount}),
@@ -31,9 +33,32 @@ public final class DatabaseUserPrincipal extends User {
 
     DatabaseUserPrincipal(Long userId, Long adminUserId, String username, String passwordHash, boolean enabled,
                           Collection<? extends GrantedAuthority> authorities) {
+        this(userId, adminUserId, false, username, passwordHash, enabled, authorities);
+    }
+
+    DatabaseUserPrincipal(Long userId, Long adminUserId, boolean memberToo, String username, String passwordHash,
+                          boolean enabled, Collection<? extends GrantedAuthority> authorities) {
         super(username, passwordHash, enabled, true, true, true, authorities);
         this.userId = userId;
         this.adminUserId = adminUserId;
+        this.memberToo = memberToo && adminUserId != null;
+    }
+
+    /**
+     * This account as it signs in on the member side ({@code /login}, SNS, the app): an administrator that is also a
+     * member becomes a plain member principal (no admin row, member authority only); any other account is unchanged
+     * (a super administrator stays an administrator and is refused there).
+     */
+    public DatabaseUserPrincipal forMemberSide() {
+        if (!memberToo) {
+            return this;
+        }
+        return new DatabaseUserPrincipal(userId, null, false, getUsername(), getPassword() == null ? "" : getPassword(),
+                isEnabled(), List.of(new SimpleGrantedAuthority("ROLE_USER")));
+    }
+
+    public boolean isMemberToo() {
+        return memberToo;
     }
 
     public Long getUserId() {

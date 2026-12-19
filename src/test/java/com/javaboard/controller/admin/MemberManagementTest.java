@@ -637,7 +637,8 @@ class MemberManagementTest extends WebIntegrationTest {
             // Every way to a page shows the same rows as reading by position: "다음" and "이전" read from the ids
             // of the page seen, the last page from the oldest.
             var expected = jdbcTemplate.queryForList("select u.username from users u where u.status <> 'WITHDRAWN' "
-                    + "and not exists (select 1 from admin_users a where a.user_id = u.id) order by u.id desc", String.class);
+                    + "and not exists (select 1 from admin_users a where a.user_id = u.id and (a.is_active = true or a.appointed = false)) "
+                    + "order by u.id desc", String.class);
             int pages = (expected.size() + 1) / 2;
             assertThat(pages).isGreaterThan(2);
             assertThat(usernames(first)).isEqualTo(expected.subList(0, 2));

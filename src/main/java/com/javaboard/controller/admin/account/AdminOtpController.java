@@ -83,7 +83,7 @@ public class AdminOtpController {
     private String view(DatabaseUserPrincipal principal, HttpServletRequest request, Model model) {
         boolean enabled = credentials.enrolled(principal.getUserId());
         model.addAttribute("enabled", enabled);
-        model.addAttribute("required", policy.adminRequired());
+        model.addAttribute("required", policy.requiredFor(principal.getAdminUserId()));
         model.addAttribute("available", enrollment.available());
         if (enabled) {
             model.addAttribute("remainingCodes", credentials.remainingRecoveryCodes(principal.getUserId()));

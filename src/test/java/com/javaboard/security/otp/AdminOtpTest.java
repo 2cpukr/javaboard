@@ -162,8 +162,9 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(undecryptable.body()).contains(OtpAccounts.WRONG_CODE);
         jdbcTemplate.update("UPDATE users SET totp_secret_enc = ? WHERE username = 'otp-admin'", saved);
 
-        // HTTP Basic has no OTP step.
-        assertThat(send(request("/api/admin/users", "otp-admin", PASSWORD).GET()).statusCode()).isEqualTo(401);
+        // Without the code the password reaches only the member side (an ADMIN account is a member too), which the
+        // admin API refuses.
+        assertThat(send(request("/api/admin/users", "otp-admin", PASSWORD).GET()).statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -210,6 +211,18 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(otpEnabled("otp-plain")).isTrue();
         assertThat(lastAudit("ADMIN_LOGIN_SUCCESS")).containsEntry("DETAIL", "otp=setup");
         assertThat(lastAudit("ADMIN_OTP_ENABLE").get("DETAIL").toString()).startsWith("username=otp-plain");
+    }
+
+    @Test
+    void anAdministratorExemptFromOtpSignsInWithoutItWhileOtpIsRequired() throws Exception {
+        var exempt = saveAdmin("otp-exempt", AdminRole.ADMIN);
+        exempt.setOtpExempt(true);
+        adminUserRepository.save(exempt);
+        saveAdmin("otp-not-exempt", AdminRole.ADMIN);
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", OtpPolicy.ADMIN_REQUIRED_KEY);
+
+        assertThat(adminLoginRedirect(browser(), "otp-exempt", PASSWORD)).isEqualTo("/admin/dashboard");
+        assertThat(adminLoginRedirect(browser(), "otp-not-exempt", PASSWORD)).isEqualTo("/admin/login/otp");
     }
 
     @Test

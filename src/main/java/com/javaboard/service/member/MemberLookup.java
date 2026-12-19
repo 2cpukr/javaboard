@@ -1,5 +1,7 @@
 package com.javaboard.service.member;
 
+import com.javaboard.domain.security.AdminUser;
+
 import com.javaboard.domain.member.MemberStatus;
 
 import com.javaboard.domain.member.User;
@@ -17,7 +19,7 @@ import java.util.stream.Collectors;
 
 /**
  * Finds members ({@code users} rows without an {@code admin_users} row): for the member admin screens, and the
- * accounts members can reach by nickname (messages, administrators included).
+ * accounts members can reach by nickname (messages; administrators too, not the top administrator).
  */
 @Component
 public class MemberLookup {
@@ -35,8 +37,8 @@ public class MemberLookup {
 
     /**
      * The ACTIVE accounts with these exact nicknames, by nickname, in one query: members, and administrators with a
-     * profile nickname (they send and receive messages too). Nicknames that are unknown, withdrawn or blocked are
-     * missing from the answer.
+     * profile nickname (they send and receive messages too) except the top administrator. Nicknames that are
+     * unknown, withdrawn, blocked or the top administrator's are missing from the answer.
      */
     @Transactional(readOnly = true)
     public Map<String, User> activeByNickname(Collection<String> nicknames) {
@@ -47,10 +49,14 @@ public class MemberLookup {
                 .collect(Collectors.toMap(profile -> profile.getNickname(), profile -> profile.getUser()));
     }
 
-    /** The member with this id, in any status; 404 when there is none or the account is an administrator. */
+    /**
+     * The member with this id, in any status, for the member admin screens; 404 when there is none or the account is an
+     * administrator (managed on the administrator screen, {@code AdminUser.managedAsMember}).
+     */
     public User require(Long memberId) {
         return userRepository.findById(memberId)
-                .filter(candidate -> adminUserRepository.findByUser_Id(candidate.getId()).isEmpty())
+                .filter(candidate -> adminUserRepository.findByUser_Id(candidate.getId())
+                        .map(AdminUser::managedAsMember).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
     }
 
@@ -63,9 +69,15 @@ public class MemberLookup {
         return user;
     }
 
-    /** The signed-in member acting on their own account; administrators (404) and accounts no longer active (403) are refused. */
+    /**
+     * The signed-in member acting on their own account: members and administrators that are also members
+     * ({@code AdminUser.memberSide}); administrators only (404) and accounts no longer active (403) are refused.
+     */
     public User requireActive(Long memberId) {
-        var user = require(memberId);
+        var user = userRepository.findById(memberId)
+                .filter(candidate -> adminUserRepository.findByUser_Id(candidate.getId())
+                        .map(AdminUser::memberSide).orElse(true))
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         if (user.getStatus() != MemberStatus.ACTIVE) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "사용할 수 없는 계정입니다.");
         }

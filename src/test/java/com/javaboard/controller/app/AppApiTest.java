@@ -40,8 +40,9 @@ class AppApiTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("app-writer", "앱글쓴이", "app-other", "앱다른이", "app-mover", "앱이사", "app-quitter", "앱탈퇴"));
+        // The super administrator is an administrator only; other administrators sign in to the app as members.
         adminUserRepository.save(new AdminUser(userRepository.save(new User("app-admin", passwordEncoder.encode(PASSWORD))),
-                AdminRole.ADMIN));
+                AdminRole.SUPER_ADMIN));
         var group = openGroup("app_group", "앱 그룹");
         board = board(group, "app_board", "앱 게시판", true);
         secret = board(group, "app_secret", "앱 비밀 게시판", true);

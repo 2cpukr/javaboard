@@ -33,7 +33,8 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     }
 
     default Optional<TokenCheck> findTokenCheck(String accessTokenHash) {
-        return findTokenCheck(accessTokenHash, MemberStatus.ACTIVE, AdminRole.ALL);
+        // An administrator that is also a member uses the app as a member, so only administrator-only rows count here.
+        return findTokenCheck(accessTokenHash, MemberStatus.ACTIVE, AdminRole.ADMIN_ONLY);
     }
 
     @Query("select new com.javaboard.repository.app.AppSessionRepository$TokenCheck(s.id, s.userId, "

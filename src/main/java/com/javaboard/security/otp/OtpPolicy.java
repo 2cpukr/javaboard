@@ -1,7 +1,9 @@
 package com.javaboard.security.otp;
 
 import com.javaboard.exception.BusinessException;
+import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.security.DatabaseUserPrincipal;
@@ -25,7 +27,8 @@ import java.util.Optional;
 
 /**
  * Who must enter an OTP code at sign-in. Site setting {@value #ADMIN_REQUIRED_KEY} (group 로그인, off on a new install)
- * makes it every administrator account; an administrator who set OTP up is asked anyway. It can be switched on only
+ * makes it every administrator account except those a super administrator exempted ({@code admin_users.otp_exempt},
+ * e.g. one who only handles reports); an administrator who set OTP up is asked anyway. It can be switched on only
  * while the server has the encryption key and the administrator switching it has OTP, so nobody locks the site out by
  * one click. {@code JAVABOARD_OTP_DISABLED=true} skips every OTP check (emergency, e.g. every phone lost).
  */
@@ -39,16 +42,18 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
 
     private final CachedSetting<Boolean> adminRequired;
     private final UserRepository users;
+    private final AdminUserRepository admins;
     private final OtpSecretCipher cipher;
     private final CurrentAdmin currentAdmin;
     private final boolean disabledOnServer;
 
-    public OtpPolicy(SiteSettingRepository repository, UserRepository users, OtpSecretCipher cipher,
+    public OtpPolicy(SiteSettingRepository repository, UserRepository users, AdminUserRepository admins, OtpSecretCipher cipher,
                      CurrentAdmin currentAdmin, @Value("${javaboard.otp.disabled:false}") boolean disabledOnServer,
                      @Value("${javaboard.otp.settings-cache-ttl:30s}") Duration ttl) {
         this.adminRequired = new CachedSetting<>(repository, ADMIN_REQUIRED_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
         this.users = users;
+        this.admins = admins;
         this.cipher = cipher;
         this.currentAdmin = currentAdmin;
         this.disabledOnServer = disabledOnServer;
@@ -69,12 +74,24 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.bool(ADMIN_REQUIRED_KEY, false,
-                "관리자 OTP 필수: 모든 관리자 계정이 로그인할 때 OTP 코드 입력 (켜려면 서버의 OTP 암호화 키와 본인 OTP 등록 필요)"));
+                "관리자 OTP 필수: 모든 관리자 계정이 로그인할 때 OTP 코드 입력 (관리자 관리에서 \"OTP 없이 로그인\"으로 뺀 관리자는 제외, "
+                        + "켜려면 서버의 OTP 암호화 키와 본인 OTP 등록 필요)"));
     }
 
     /** Whether every administrator must use OTP now. */
     public boolean adminRequired() {
         return !disabledOnServer && adminRequired.get();
+    }
+
+    /** Whether this administrator must use OTP now (every administrator must, unless exempted). */
+    public boolean requiredFor(AdminUser admin) {
+        return adminRequired() && !admin.isOtpExempt();
+    }
+
+    /** {@link #requiredFor(AdminUser)} by {@code admin_users.id}. */
+    @Transactional(readOnly = true)
+    public boolean requiredFor(Long adminUserId) {
+        return adminRequired() && admins.findById(adminUserId).map(admin -> !admin.isOtpExempt()).orElse(true);
     }
 
     public boolean disabledOnServer() {
@@ -87,7 +104,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
         if (disabledOnServer || principal.getAdminUserId() == null) {
             return false;
         }
-        return adminRequired() || users.findById(principal.getUserId())
+        return requiredFor(principal.getAdminUserId()) || users.findById(principal.getUserId())
                 .map(user -> Boolean.TRUE.equals(user.getTotpEnabled())).orElse(false);
     }
 

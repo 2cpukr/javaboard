@@ -16,14 +16,16 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Remembers successful sign-ins for a short while, so HTTP Basic clients (which send the password with every
  * request) do not pay a BCrypt check each time. Entries are keyed by an HMAC of username and password under a
  * random per-process key, so the password itself is never stored. A hit is trusted only while the account is still
- * ACTIVE and its password hash unchanged (one cheap query), so password changes, blocking and withdrawal take effect
- * at once; the administrator role is checked separately on every request.
+ * ACTIVE, its password hash unchanged and its administrator row the same (one cheap query), so password changes,
+ * blocking, withdrawal and appointing or dismissing an administrator take effect at once; the administrator role is
+ * checked separately on every request.
  */
 @Component
 public class RecentAuthenticationCache {
@@ -66,7 +68,9 @@ public class RecentAuthenticationCache {
         }
         boolean stillValid = clock.instant().isBefore(entry.expiresAt()) && userRepository
                 .findActiveSessionAccount(entry.principal().getUserId())
-                .map(account -> SessionAccountGuard.fingerprint(account.passwordHash()).equals(entry.passwordFingerprint()))
+                .map(account -> SessionAccountGuard.fingerprint(account.passwordHash()).equals(entry.passwordFingerprint())
+                        // An administrator dismissed (or appointed) since then signs in afresh as what it is now.
+                        && Objects.equals(account.activeAdminUserId(), entry.principal().getAdminUserId()))
                 .orElse(false);
         if (!stillValid) {
             entries.remove(cacheKey, entry);

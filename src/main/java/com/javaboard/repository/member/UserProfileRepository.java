@@ -19,9 +19,11 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     Optional<UserProfile> findByNickname(String nickname);
 
-    /** Profiles with these exact nicknames whose accounts are ACTIVE (members and administrators alike). */
+    /** Profiles with these exact nicknames whose accounts are ACTIVE members or administrators, not the top administrator. */
     @Query("select p from UserProfile p join fetch p.user u where p.nickname in :nicknames "
-            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
+            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE "
+            + "and not exists (select a.id from AdminUser a where a.user = u "
+            + "and a.adminRole = com.javaboard.domain.security.AdminRole.SUPER_ADMIN)")
     List<UserProfile> findActiveByNickname(Collection<String> nicknames);
 
     /**

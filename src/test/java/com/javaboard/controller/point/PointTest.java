@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PointTest extends BoardWebTest {
 
     private static final String ADMIN = "pt-admin";
+    private static final String SUPER = "pt-super";
     private static final List<String> SETTINGS = List.of("point.enabled", "point.login", "point.message_send",
             "point.message_daily_limit", "point.expire_days", "point.comment_article_days");
 
@@ -61,6 +62,7 @@ class PointTest extends BoardWebTest {
                 Map.entry("pt-off", "포인트꺼짐")));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        adminUserRepository.save(new AdminUser(userRepository.save(new User(SUPER, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
         board = board(openGroup("pt_group", "포인트 그룹"), "pt_board", "포인트 게시판", true);
         grantDefaults("BOARD", board.getId());
         allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("pt-manager"));
@@ -288,7 +290,8 @@ class PointTest extends BoardWebTest {
 
         assertThat(grant("pt-gift", 0, "영")).isEqualTo(400);
         assertThat(grant("pt-nobody", 10, "없음")).isEqualTo(404);
-        assertThat(grant(ADMIN, 10, "관리자")).isEqualTo(404);
+        // The super administrator is no member; other administrators are (members too) and get points.
+        assertThat(grant(SUPER, 10, "최고 관리자")).isEqualTo(404);
 
         var admin = browser();
         login(admin, ADMIN, PASSWORD);

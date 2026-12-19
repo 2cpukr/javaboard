@@ -37,6 +37,8 @@ public enum AuditAction {
     ADMIN_USER_CREATE("POST", "/api/admin/users", "ADMIN_USER"),
     ADMIN_USER_UPDATE("PUT", "/api/admin/users/{id}", "ADMIN_USER"),
     ADMIN_USER_DELETE("DELETE", "/api/admin/users/{id}", "ADMIN_USER"),
+    ADMIN_USER_APPOINT("POST", "/api/admin/users/appoint", "ADMIN_USER"),
+    ADMIN_USER_DISMISS("DELETE", "/api/admin/users/{id}", "ADMIN_USER"),
 
     ACL_UPDATE("PUT", "/api/admin/acl/{resourceType}/{resourceKey}", "ACL"),
     ADMIN_PERMISSION_UPDATE("PUT", "/api/admin/users/{id}/menu-permissions", "ADMIN_USER"),

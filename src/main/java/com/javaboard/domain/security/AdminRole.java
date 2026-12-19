@@ -14,6 +14,17 @@ public enum AdminRole {
 
     /** Every role that may use the admin area. */
     public static final Set<AdminRole> ALL = Set.of(values());
+    /**
+     * The roles whose accounts are administrators only. An ADMIN account (made by a super administrator, or a member
+     * made an administrator) is also a member: it signs in at {@code /login}, the app and SNS as a member, and at
+     * {@code /admin/login} as an administrator, each a separate sign-in.
+     */
+    public static final Set<AdminRole> ADMIN_ONLY = Set.of(SUPER_ADMIN);
+
+    /** Whether an account with this role is also a member ({@link #ADMIN_ONLY}). */
+    public boolean alsoMember() {
+        return !ADMIN_ONLY.contains(this);
+    }
 
     /** The role names, e.g. for {@code hasAnyRole}. */
     public static List<String> names() {
