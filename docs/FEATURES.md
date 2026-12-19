@@ -509,6 +509,7 @@
 - 목록 거르기 `?status=open|done|no_action|on_hold|all`(`dto/report/ReportStatusFilter`, 없거나 모르는 값은 open — 기본 미처리), 상태별 건수 탭(`statusCounts`).
 - 관리자(메뉴 `reports`): `/admin/reports`에서 행마다 상태 선택 → `PUT /api/admin/reports/{id}/status {status}`(`ReportStatusAdminController`, 응답 status·statusLabel·reports 바뀐 수), 감사 `REPORT_STATUS_UPDATE`(관리자 로그). 처리자 이름은 프로필 없으면 "관리자".
 - 게시판 관리자(그 게시판 MANAGE, 사이트 관리자 계정 포함): 목록 머리의 "신고 관리 n"(미처리 수, 신고 사용 게시판만) → `/boards/{code}/reports`(`ReportHandlingController`, `board/reports.html`, 로그인 필요 `SecurityConfig`), `POST /boards/{code}/reports/{id}/status`(status, 돌아갈 list·page). 그 게시판 신고만 보이고 다른 게시판 신고 id는 404, MANAGE 없으면 403. 감사 `REPORT_HANDLE`(게시판 로그). 완전 삭제된 처리자는 `handled_by` NULL(`BoardReportMemberCleaner`). 앱 API에는 처리 기능 없음(신고 접수만).
+- 회원 글·댓글 모아 보기(사용자 요청 2026-12-19, 신고 처리용): 신고 목록의 글쓴이 이름 → `/admin/reports/authors/{userId}`(메뉴 `reports`, `ReportAuthorActivityPageController`), 회원 관리 행의 "글·댓글" → `/admin/members/{id}/activity`(메뉴 `members`, `MemberActivityPageController`). 둘 다 `AuthorActivityPage`가 `admin/member-activity.html`을 채우고, `AuthorActivityService`가 마이페이지 내 글·내 댓글과 같은 `MyBoardActivityService`를 관리자 인증과 대상 회원 id로 부름(`?type=articles|comments&board=&page=`, 게시판 탭·건수, 지운 글·댓글 빠짐). 관리자·탈퇴 회원의 글도 볼 수 있음(없는 id는 404). 읽기만, `BoardReportView.authorId`.
 
 ### 투표 (Polls)
 - V20 `polls`/`poll_options`/`poll_votes`/`poll_vote_options`, `boards.use_poll`(`Board.allowsPolls`, 기본 끔, 끄면 새 투표만 막음); `domain|repository|dto|service/poll`, `PollController`, `board/poll.html` + `fragments/poll :: panel`.
@@ -665,7 +666,7 @@
 - 회원과 관리자 계정이 하루 한 번 덕담(`attendance.greeting_length` 코드 포인트 이하 — 이모지 1자, 앞뒤 공백 제외, `@PlainText`, 글·댓글 금지어 목록; Turnstile 쓰기)을 쓰면 출석합니다.
 - 포인트 = 무작위 `min_points..max_points`, 쓴 글자 수가 서버가 제출 때 뽑은 길이(1..제한)와 같으면 × `multiplier`, + 그날 순번의 선착순 보너스(`arrival_bonuses`, 쉼표 목록, n번째가 n등), + 연속 `streak_days`일마다 `streak_bonus`(0 = 끔). `ATTENDANCE` 장부 항목 하나로 줍니다. 순번은 지운 것까지 그날 행으로 셉니다(유일 `(check_date, arrival_rank)`, 겹치면 재시도).
 - 포인트가 꺼져 있으면 출석할 수 없습니다(`AttendanceRules.requirePointsOn`, 409 "포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요"). 화면은 폼 대신 같은 안내(`.attendance-points-off`)와 달력·랭킹·덕담을 보입니다.
-- 화면 배치(두 방식 같음): 위에 세 칸(작은 달력과 오늘 출석 수, 출석하기(폼 또는 오늘 결과), 명예의 전당), 그 아래 "출석체크 방법", 맨 아래 고른 날의 출석 목록.
+- 화면 배치(두 방식 같음): 위에 세 칸(작은 달력과 오늘 출석 수, 출석하기(폼 또는 오늘 결과), 명예의 전당), 그 아래 "출석체크 방법", 맨 아래 고른 날의 출석 목록. 배치는 `templates/attendance.html`, 카드 넷은 `fragments/attendance.html`(`calendarCard`·`todayCard`·`rankingCard`·`rulesCard`)에 있어 사이트가 배치만 바꿔도 카드는 코어 것을 씁니다.
 - "출석체크 방법"(포인트가 켜졌을 때만, 덕담 방식): 기본 범위, 글자 수 맞히기(배수가 1보다 클 때), 선착순(`AttendancePage.Rules.arrivalText`, 같은 이웃 순번은 "4~10등 10점"처럼 묶고 0은 뺌), 연속 출석, 합산, 주간 랭킹, 지우면 회수.
 - 덕담은 최신순(`page_size`), 누구나 봅니다. 작성자는 고칠 수 없고 지울 수만 있습니다(`POST /attendance/{id}/delete`, 회원 로그 `ATTENDANCE_DELETE`): 포인트를 회수하고(음수 가능), 그날은 다시 출석할 수 없고, 연속이 끊기며, 랭킹에서 빠지고, 순번은 다음 사람에게 넘어가지 않습니다.
 - 명예의 전당(주간 랭킹, 월~일, 저장 시간대): 출석 포인트 → 출석일 → 먼저 온 순 10명. 가위바위보면 이번 주 같은 결과가 가장 길게 이어진 순(회원마다 가장 긴 것, 같으면 먼저 온 순, "9연 무").
