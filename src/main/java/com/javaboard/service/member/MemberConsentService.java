@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserConsent;
+import com.javaboard.domain.member.UserConsentId;
 import com.javaboard.dto.member.MemberConsentView;
 import com.javaboard.dto.member.PolicyConsentForm;
 import com.javaboard.dto.policy.PolicyDocumentView;
@@ -109,6 +110,24 @@ public class MemberConsentService {
         if (!changes.isEmpty()) {
             auditRecorder.recordMemberAction(AuditAction.MEMBER_CONSENT_UPDATE, user, String.join(", ", changes));
         }
+    }
+
+    /**
+     * Stops marketing by one way for a member, e.g. from the 수신거부 link in a marketing message (no sign-in: the
+     * sender checks the link, the member is the actor). The other ways and the marketing consent stay. Audited as
+     * {@code MEMBER_CONSENT_UPDATE} ({@code marketing.sms=withdrawn}). Returns whether anything changed: false when
+     * the member had not chosen that way.
+     */
+    @Transactional
+    public boolean refuseMarketing(long userId, MarketingChannel channel) {
+        var consent = consents.findById(new UserConsentId(userId, channel.consentType())).orElse(null);
+        if (consent == null || !Boolean.TRUE.equals(consent.getAgreed())) {
+            return false;
+        }
+        consent.updateConsent(false);
+        auditRecorder.recordMemberAction(AuditAction.MEMBER_CONSENT_UPDATE, consent.getUser(),
+                channel.consentType() + "=withdrawn");
+        return true;
     }
 
     private Map<String, UserConsent> stored(Long userId) {

@@ -1,0 +1,12 @@
+개인정보 스레드 작업
+
+(관리자 화면 수정 모음 스레드의 요청) 발송된 쪽지·알림의 "수신거부" 링크를 누르면 로그인 없이 바로 그 방법(채널)을 거부 처리해야 함(사용자 결정). 공개 서비스 메서드를 두어 달라.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- MemberConsentService.refuseMarketing(userId, MarketingChannel): 그 방법의 user_consents 행만 agreed=false, 마케팅 동의와 다른 방법은 그대로. 회원 본인을 행위자로 MEMBER_CONSENT_UPDATE(marketing.sms=withdrawn). 이미 꺼져 있거나 고른 적 없으면 false(기록 없음). 링크 서명·검증은 발송 쪽.
+- 문서: FEATURES 마케팅 수신 방법 줄.
+
+테스트
+- PolicyConsentWebTest 통과.
