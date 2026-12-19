@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * How long the logs are kept, in months, set by the administrator, and the monthly job that removes the older ones:
+ * How long the logs (audit logs, searches, downloads) are kept, in months, set by the administrator, and the monthly job that removes the older ones:
  * on the 15th (storage time zone) the month partitions (V26) of each log table whose whole month is older than its
  * period are dropped at once (DETACH, then DROP), never deleted row by row, so the tables are not left to be vacuumed.
  * Databases without partitions (H2, MariaDB) keep every row. A {@link PartitionDropGuard} refusal keeps a month.
@@ -33,6 +33,10 @@ public class LogRetention implements SiteSettingDefinitions {
     public static final String ACCESS_KEY = "log.access_retention_months";
     /** Members' own account changes and posts ({@code member_audit_logs}, {@code board_audit_logs}). */
     public static final String AUDIT_KEY = "log.audit_retention_months";
+    /** Board searches ({@code search_logs}); the daily keyword counts stay. */
+    public static final String SEARCH_KEY = "log.search_retention_months";
+    /** Attachment downloads ({@code attachment_downloads}). */
+    public static final String DOWNLOAD_KEY = "log.download_retention_months";
     static final int MAX_MONTHS = 120;
 
     private static final Logger log = LoggerFactory.getLogger(LogRetention.class);
@@ -47,7 +51,11 @@ public class LogRetention implements SiteSettingDefinitions {
             new Period(ACCESS_KEY, List.of("security_audit_logs"), 12, 3,
                     "접속 로그(로그인 성공·실패, 거부된 요청; 보안 로그)를 보관할 개월 수 (3~120)"),
             new Period(AUDIT_KEY, List.of("member_audit_logs", "board_audit_logs"), 12, 1,
-                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 개월 수 (1~120)"));
+                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 개월 수 (1~120)"),
+            new Period(SEARCH_KEY, List.of("search_logs"), 12, 1,
+                    "게시판 검색 기록을 보관할 개월 수 (1~120, 날짜별 검색어 집계는 계속 보관)"),
+            new Period(DOWNLOAD_KEY, List.of("attachment_downloads"), 12, 1,
+                    "첨부 파일 다운로드 기록을 보관할 개월 수 (1~120)"));
 
     private final PartitionedTables tables;
     private final MonthlyPartitions monthly;

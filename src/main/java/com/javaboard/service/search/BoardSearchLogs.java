@@ -13,11 +13,6 @@ import com.javaboard.dto.search.SiteSearch;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.search.DailySearchStatRepository;
 import com.javaboard.repository.search.SearchLogRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
-import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
-import com.javaboard.service.settings.SiteSettingDefinition;
-import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.visitor.SeenToday;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.annotation.PreDestroy;
@@ -28,10 +23,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionalEventListener;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,11 +32,10 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.Optional;
 
 /**
  * Records board searches for the search statistics: every search (first page only, robots never) as a
- * {@code search_logs} row kept {@value #RETENTION_KEY} days, and the keyword once per person, day and board in
+ * {@code search_logs} row (kept as long as the setting {@code log.search_retention_months}: {@code LogRetention} drops past months), and the keyword once per person, day and board in
  * {@code daily_search_stats} (author searches only in the log). Nothing identifies the person; a person is told
  * apart only in this server's memory for the day ({@link VisitorIdentity}). The search page never waits for this:
  * searches go to a bounded queue in memory ({@code javaboard.search.queue-size}, 10,000; past it they are dropped) and
@@ -52,15 +43,11 @@ import java.util.Optional;
  * stops; a batch that fails is tried again the next time. A sudden stop loses the searches not yet written.
  */
 @Service
-public class BoardSearchLogs implements SiteSettingDefinitions, MemoryQueue {
+public class BoardSearchLogs implements MemoryQueue {
 
-    public static final String RETENTION_KEY = "search.log_retention_days";
     /** The board id and field kept for a site search ({@code /search}); no board has id 0. */
     public static final long SITE_BOARD_ID = 0L;
     public static final String SITE_FIELD = "SITE";
-    static final int DEFAULT_RETENTION_DAYS = 90;
-    static final int MIN_RETENTION_DAYS = 1;
-    static final int MAX_RETENTION_DAYS = 3650;
     private static final int MAX_REMEMBERED = 200_000;
     static final int BATCH = 200;
     private static final Logger log = LoggerFactory.getLogger(BoardSearchLogs.class);
@@ -70,7 +57,6 @@ public class BoardSearchLogs implements SiteSettingDefinitions, MemoryQueue {
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
     private final NewTransaction transaction;
-    private final CachedSetting<Integer> retentionDays;
     private final SeenToday counted = new SeenToday(MAX_REMEMBERED);
     private final BlockingQueue<SearchLog> queue;
     private final ConcurrentHashMap<StatKey, Long> people = new ConcurrentHashMap<>();
@@ -84,8 +70,6 @@ public class BoardSearchLogs implements SiteSettingDefinitions, MemoryQueue {
 
     public BoardSearchLogs(SearchLogRepository logs, DailySearchStatRepository stats, UpdateOrInsert updateOrInsert,
                            StorageTimeZone storageTimeZone, NewTransaction transaction,
-                           SiteSettingRepository settings,
-                           @Value("${javaboard.search.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                            @Value("${javaboard.search.queue-size:10000}") int queueSize,
                            @Value("${javaboard.search.scheduled-flush:true}") boolean scheduled) {
         this.queue = new ArrayBlockingQueue<>(Math.max(1, queueSize));
@@ -95,25 +79,6 @@ public class BoardSearchLogs implements SiteSettingDefinitions, MemoryQueue {
         this.updateOrInsert = updateOrInsert;
         this.storageTimeZone = storageTimeZone;
         this.transaction = transaction;
-        this.retentionDays = new CachedSetting<>(settings, RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
-                DEFAULT_RETENTION_DAYS, settingsCacheTtl);
-    }
-
-    @Override
-    public String settingGroup() {
-        return "방문자·검색";
-    }
-
-    @Override
-    public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.number(RETENTION_KEY, DEFAULT_RETENTION_DAYS, MIN_RETENTION_DAYS,
-                MAX_RETENTION_DAYS, "게시판 검색 기록(search_logs)을 보관할 날짜 수 (1~3650, 날짜별 검색어 집계는 계속 보관)",
-                "검색 기록 보관 기간은 1~3650일 사이의 정수로 입력하세요."));
-    }
-
-    public int retentionDays() {
-        return retentionDays.get();
     }
 
     /**
@@ -230,20 +195,5 @@ public class BoardSearchLogs implements SiteSettingDefinitions, MemoryQueue {
     @Override
     public QueueStatus queueStatus() {
         return activity.status("검색 기록·검색어 집계", queue.size() + people.size());
-    }
-
-    /** Deletes search rows older than the retention period (the daily keyword counts stay). */
-    @JobLabel("오래된 검색 기록 지우기")
-    @Scheduled(fixedDelayString = "${javaboard.search.cleanup-interval:6h}")
-    public void removeOldLogs() {
-        var before = Instant.now().minus(Duration.ofDays(retentionDays()));
-        transaction.run(() -> logs.deleteBefore(before));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (RETENTION_KEY.equals(event.key())) {
-            retentionDays.evict();
-        }
     }
 }

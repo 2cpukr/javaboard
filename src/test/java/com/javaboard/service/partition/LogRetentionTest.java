@@ -23,7 +23,7 @@ class LogRetentionTest {
     private static final YearMonth NOW = YearMonth.of(2026, 12);
     private static final PartitionedTable ADMIN = new PartitionedTable("admin_audit_logs", "created_at", false);
     private static final PartitionedTable SECURITY = new PartitionedTable("security_audit_logs", "created_at", false);
-    private static final PartitionedTable SEARCH = new PartitionedTable("search_logs", "created_at", false);
+    private static final PartitionedTable ERRORS = new PartitionedTable("error_logs", "created_at", false);
 
     private final PartitionedTables tables = mock(PartitionedTables.class);
     private final MonthlyPartitions monthly = mock(MonthlyPartitions.class);
@@ -52,7 +52,7 @@ class LogRetentionTest {
 
     @Test
     void dropsExpiredMonthsOfTheLogTablesWithTheirDefaults() {
-        when(tables.byMonth()).thenReturn(List.of(ADMIN, SECURITY, SEARCH));
+        when(tables.byMonth()).thenReturn(List.of(ADMIN, SECURITY, ERRORS));
         when(tables.partitions(ADMIN)).thenReturn(partitions("admin_audit_logs", "202311", "202312", "202512"));
         when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202511", "202512", "202612"));
 
@@ -60,7 +60,7 @@ class LogRetentionTest {
 
         verify(monthly).drop(ADMIN, YearMonth.of(2023, 11));
         verify(monthly).drop(SECURITY, YearMonth.of(2025, 11));
-        verify(tables, never()).partitions(SEARCH);
+        verify(tables, never()).partitions(ERRORS);
     }
 
     @Test
@@ -73,6 +73,8 @@ class LogRetentionTest {
         assertThat(retention.months(LogRetention.ACCESS_KEY)).isEqualTo(3);
         assertThat(retention.months(LogRetention.ADMIN_KEY)).isEqualTo(12);
         assertThat(retention.months(LogRetention.AUDIT_KEY)).isEqualTo(12);
+        assertThat(retention.months(LogRetention.SEARCH_KEY)).isEqualTo(12);
+        assertThat(retention.months(LogRetention.DOWNLOAD_KEY)).isEqualTo(12);
     }
 
     @Test
