@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'polls')}">
+<head>
+    <title>투표 모아 보기 | Javaboard</title>
+</head>
+<body>
+<!--/* Polls on posts (PollAdminService): every board's for a top administrator, the managed boards' for other
+       administrators (ManagedBoards), newest first, by board and state. Results are counts only. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">투표 모아 보기</h1>
+        </header>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+            <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                    <h2 id="list-title" class="text-base font-semibold text-slate-900">투표 목록</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">
+                        총 <span class="poll-total" th:text="${entries.totalElements}">0</span>건,
+                        <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
+                    </p>
+                    <nav class="mt-3 flex gap-1 text-sm" aria-label="상태">
+                        <a th:each="choice : ${states}"
+                           th:href="@{/admin/polls(state=${choice}, board=${boardId})}"
+                           th:aria-current="${choice == state} ? 'page'"
+                           class="status-tab rounded-md px-3 py-1.5 font-medium"
+                           th:classappend="${choice == state} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+                           th:text="${choice.label()}">전체</a>
+                    </nav>
+                </div>
+                <form th:replace="~{admin/stats :: boardFilterKeeping('/admin/polls', 'poll-board', ${boards}, ${boardId}, 'state', ${state})}"></form>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="투표 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">투표</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">게시판·글</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">기간</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">상태</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">참여</th>
+                    </tr>
+                    </thead>
+                    <tbody id="polls" class="divide-y divide-slate-100">
+                    <tr th:each="entry : ${entries.content}" class="poll-row align-top hover:bg-slate-50/60" th:attr="data-id=${entry.id()}">
+                        <td class="min-w-[12rem] px-4 py-3">
+                            <a th:href="@{/admin/polls/{id}(id=${entry.id()})}" class="poll-title font-medium text-indigo-700 hover:underline"
+                               th:text="${entry.title()}">점심 메뉴</a>
+                            <span class="mt-0.5 block text-xs text-slate-500" th:text="${entry.maxChoices() > 1} ? |최대 ${entry.maxChoices()}개| : '하나만'">하나만</span>
+                        </td>
+                        <td class="min-w-[12rem] max-w-md px-4 py-3">
+                            <span class="poll-board block text-xs text-slate-500" th:text="${entry.board()}">커뮤니티 › 자유게시판</span>
+                            <a th:if="${entry.link()}" th:href="${entry.link()}" target="_blank" rel="noopener"
+                               class="block break-words text-slate-700 hover:underline" th:text="${entry.articleTitle()}">글 제목</a>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600">
+                            <span class="block" th:text="${entry.startsAt()}">시작</span>
+                            <span class="block" th:text="'~ ' + ${entry.endsAt()}">~ 마감</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <span th:replace="~{admin/polls :: state(${entry})}"></span>
+                        </td>
+                        <td class="poll-voters whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${entry.voters()}">0</td>
+                    </tr>
+                    <tr th:if="${entries.content.isEmpty()}">
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">투표가 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+    </div>
+</main>
+
+<!--/* A poll's state badge. */-->
+<span th:fragment="state(entry)"
+      class="poll-state inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset"
+      th:classappend="${entry.open()} ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'"
+      th:text="${entry.open()} ? '진행 중' : '마감'">진행 중</span>
+</body>
+</html>

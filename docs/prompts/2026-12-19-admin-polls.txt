@@ -1,0 +1,19 @@
+관리자 화면 수정 모음 스레드 작업
+
+투표에 대한 것을 관리자가 모아서 보는 기능이 있지?
+투표를 모아보는 기능은 관리자에 만들어줘. 전체 관리자는 모든 투표를 볼 수 있고, 게시판 관리자는 본인이 관리하는 게시판의 투표만 볼 수 있게
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 전에는 투표를 모아 보는 관리자 화면이 없었음(글 화면의 투표 패널뿐). 새 메뉴 "투표 모아 보기"를 만듦.
+- "게시판 관리자"는 관리자 계정의 회원 계정이 게시판(또는 게시판 그룹) 권한 "관리"(MANAGE)를 가진 게시판으로 해석함(전체 공지가 닿는 범위와 같은 규칙). 최고 관리자는 모든 게시판.
+
+변경 내용
+- 관리자 메뉴 `polls` "투표 모아 보기"(그룹 게시판): GET /admin/polls(게시판·상태 전체/진행 중/마감 거르기, 최신순, 참여 인원), GET /admin/polls/{id}(항목별 표 수·비율, 무기명 그대로). 범위 밖 투표는 404. 보기 전용, 감사 없음.
+- PollAdminPageController, PollAdminService, PollAdminView, PollRow, PollRepository.findAdminRows, PollVoteRepository.countByPolls(쪽마다 한 쿼리), Poll.getBoardId, 화면 admin/polls.html·admin/poll.html.
+- 전체 공지용 WideNoticeReach를 ManagedBoards로 이름을 바꿔 두 기능이 함께 씀(관리자가 관리하는 게시판 = 회원 ACL MANAGE).
+- 문서: FEATURES 투표, manual/boards.md "투표 모아 보기", manual/index.md, README 관리자 화면.
+
+테스트
+- PollAdminTest(최고 관리자는 모두, 다른 관리자는 관리하는 게시판만·밖은 404, 결과 수, 상태·게시판 거르기), PollTest, GlobalNoticeTest, AdminMenuPermissionTest, V5SeedAdminMenuPermissionsTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest, ListColumnsTest, PageQueriesTest, AdminPageQueriesTest 통과.

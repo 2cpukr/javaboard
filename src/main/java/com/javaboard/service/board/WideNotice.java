@@ -14,7 +14,7 @@ import java.util.Set;
  * @param startsAt when it starts to show ({@code null}: at once)
  * @param endsAt   when it stops ({@code null}: never)
  * @param byId     who made it one
- * @param onlyOn   the boards it may reach ({@link WideNoticeReach}), {@code null} for no limit
+ * @param onlyOn   the boards it may reach ({@link ManagedBoards}), {@code null} for no limit
  */
 public record WideNotice(RecentArticle article, NoticeScope scope, Long groupId, Instant startsAt, Instant endsAt,
                          Long byId, Set<Long> onlyOn) {

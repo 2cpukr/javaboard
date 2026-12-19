@@ -70,7 +70,7 @@ public class BoardAccess {
     /**
      * The notice scopes the visitor may give the board's posts: a group notice for a top administrator and for the
      * managers (MANAGE, by the member ACL) of the board's group, a site-wide notice for administrator accounts (reaching
-     * every board for a top administrator, the boards they manage for others: {@link WideNoticeReach}).
+     * every board for a top administrator, the boards they manage for others: {@link ManagedBoards}).
      */
     @Transactional(readOnly = true)
     public Set<NoticeScope> noticeScopes(Authentication authentication, Board board) {
