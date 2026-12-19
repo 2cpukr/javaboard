@@ -318,6 +318,7 @@
 - [x] 사이드바 바로가기 아이콘 줄(출석체크 아이콘) (2026-12-18-sidebar-quick-icons.txt)
 - [x] 정해진 값 중 고르는 사이트 설정은 라디오 버튼(출석 방식부터) (2026-12-18-setting-choice-radio.txt)
 - [x] 사이드바 프로필 카드의 관리자 포털·마이페이지·로그아웃을 아이콘 버튼으로 (2026-12-18-profile-icon-buttons.txt)
+- [x] 코어와 2cpu-custom의 책임 분리 검토 초안 작성 (2026-12-18-core-site-separation-review.txt)
 - [x] 오래된 글(기본 90일, 관리자 설정)에 단 댓글은 댓글 포인트 적립 없음, 포인트 정책에 안내 (2026-12-19-old-article-comment-points.txt)
 - [x] 약관에 이메일무단수집거부, 바닥글 약관 링크를 footer.links로(굵게·줄 나눔) (2026-12-19-footer-policy-links.txt)
 - [x] 감사 로그 보관 기간 관리자 설정(관리자 3년·보안 1년·회원·게시판 1년), 매월 15일 기간 지난 월 파티션 삭제 (2026-12-19-log-retention.txt)
@@ -325,3 +326,4 @@
 - [x] 탈퇴 30일 뒤 자동 완전 삭제(빈 회원 행만 남김), 글·댓글 닉네임 유지·"탈퇴한 회원입니다" 메뉴, 감사 로그 흔적은 가명 "삭제된 회원$xxxx" (2026-12-19-member-purge-after-30-days.txt)
 - [x] 관리자 폼의 정해진 선택지(게시판·안내문·팝업·배너·메일 보안)를 라디오 버튼으로 (2026-12-19-admin-fixed-choice-radios.txt)
 - [x] 그룹·전체 공지(그룹 관리자·관리자, 시작·끝 일시 예약, 게시판마다 허용 라디오)와 댓글 정렬 사이트 설정 (2026-12-19-global-notices.txt)
+- [x] PR 130 코어와 사이트 책임 분리 최종 결정 기록 (2026-12-19-core-site-separation-decision.txt)

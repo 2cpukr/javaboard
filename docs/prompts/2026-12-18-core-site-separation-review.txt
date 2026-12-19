@@ -1,0 +1,12 @@
+그러면 docs/review에 첫 번째 리뷰 문서를 작성하고 github에 올려 줘.
+
+사용자 결정:
+- docs/review에 설계 검토를 기록한다.
+- Claude Code가 검토한 뒤 메인테이너가 최종 방향을 정한다.
+
+--- 답변, Codex
+docs/review/README.md와 2026-12-18-core-site-separation.md를 작성했다.
+두 저장소의 책임 분리와 업데이트 영향을 일곱 항목으로 나누고 결정·결과 기록란을 뒀다.
+README.md와 docs/prompts/README.md, HISTORY.md에 문서 안내와 이력을 추가했다.
+코드 변경 없음. 문서 내부 상대 링크와 git diff --check로 공백 오류를 확인했다.
+애플리케이션 테스트는 실행하지 않았다. 모바일 동작 확인과 교차 검토, 최종 결정이 남았다.
