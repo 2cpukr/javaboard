@@ -4,7 +4,7 @@
 
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V63, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V68, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
 - Total Quality Gate (2026-12-18, 사이트 저장소 합친 빌드): 885개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
 - 개발 환경: 작업 프롬프트는 Gemini에서 작성, 구현은 Claude Code (Claude Opus 5.5)
 
@@ -12,6 +12,7 @@
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 2.1 바로 할 수 있는 것 (Claude가 이어서)
+- [ ] 전체 공지 이어서: 앱 API 게시판 목록에 전체 공지 싣기(API 스레드), 관리자 게시판 관리 → 공지 화면에 "전체 공지" 스위치, 관리자 매뉴얼 게시판 수정 사진 다시 찍기
 - [ ] 탈퇴 회원 완전 삭제 이어서: 앱 API에 탈퇴한 글쓴이 표시(authorGone), 관리자 매뉴얼 탈퇴 회원·사이트 설정 사진 다시 찍기
 - [ ] AI 연결(MCP) 이어서: 인터넷에 열린 사이트에서 실제 Claude·ChatGPT 연결 확인, 쓰기 도구(글·댓글)는 사용자가 정할 때, 서버 여러 대면 "지금 MCP 사용 중"·호출 한도를 공유 저장소로
 - 실제 PostgreSQL + pg_bigm에서 BigramSearch 확인 쿼리(파티션 표 색인) 확인, 매뉴얼 시스템 상태 사진 다시 찍기

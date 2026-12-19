@@ -34,6 +34,21 @@ public class Article implements ArticleHead {
     @Column(name = "is_notice", nullable = false)
     private Boolean notice = false;
 
+    /** Shown at the top of the boards of its group or of every board (V68), from its start until its end. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "notice_scope", length = 10)
+    private NoticeScope noticeScope;
+
+    @Column(name = "notice_starts_at")
+    private Instant noticeStartsAt;
+
+    @Column(name = "notice_ends_at")
+    private Instant noticeEndsAt;
+
+    /** Who made it a group or site-wide notice (a site-wide one reaches what they may reach). */
+    @Column(name = "notice_by_id")
+    private Long noticeById;
+
     /** Seen only by its author, administrators and board managers (V39). */
     @Column(name = "is_secret", nullable = false)
     private Boolean secret = false;
@@ -185,6 +200,9 @@ public class Article implements ArticleHead {
     public String getReplyPath() { return replyPath; }
     public int getDepth() { return ReplyPath.depth(replyPath); }
     public boolean isNotice() { return Boolean.TRUE.equals(notice); }
+    public NoticeScope getNoticeScope() { return noticeScope; }
+    public Instant getNoticeStartsAt() { return noticeStartsAt; }
+    public Instant getNoticeEndsAt() { return noticeEndsAt; }
     public boolean isSecret() { return Boolean.TRUE.equals(secret); }
 
     /** Makes the post secret or not (its author on a board that lets them choose, or a board manager). */

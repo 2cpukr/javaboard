@@ -19,6 +19,7 @@
                class="line-error text-sm text-rose-700" th:text="${lineError}">오류</p>
         </form>
         <ul class="board-list line-list divide-y divide-slate-100" aria-label="글 목록">
+            <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
             <th:block th:each="row : ${list.notices}">
                 <li th:replace="~{board/skins/oneline :: line(${row}, ${list.navigation.current})}"></li>
             </th:block>

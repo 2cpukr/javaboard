@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.dto.common.LinkedText;
 import com.javaboard.service.board.skin.SkinFields;
 
@@ -22,13 +23,17 @@ import java.util.List;
  * @param authorBio  the author's profile text shown under the post (addresses as links), {@code null} when none
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
+ * @param noticeScope   shown on other boards too (그룹·전체 공지), or {@code null}
+ * @param noticeStartsAt that notice's start, as a datetime-local value in the service time zone ("" for at once)
+ * @param noticeEndsAt   that notice's end, the same way ("" for no end)
  */
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
                           String writtenAt, String editedAt,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
                           Neighbour previous, Neighbour next, boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorBio,
-                          String authorIcon, boolean authorGone) {
+                          String authorIcon, boolean authorGone, NoticeScope noticeScope,
+                          String noticeStartsAt, String noticeEndsAt) {
 
     public record Neighbour(Long id, String title) {
     }

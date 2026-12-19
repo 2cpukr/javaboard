@@ -36,6 +36,19 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "is_notice", nullable = false, insertable = false, updatable = false)
     private Boolean notice;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "notice_scope", length = 10, insertable = false, updatable = false)
+    private NoticeScope noticeScope;
+
+    @Column(name = "notice_starts_at", insertable = false, updatable = false)
+    private Instant noticeStartsAt;
+
+    @Column(name = "notice_ends_at", insertable = false, updatable = false)
+    private Instant noticeEndsAt;
+
+    @Column(name = "notice_by_id", insertable = false, updatable = false)
+    private Long noticeById;
+
     @Column(name = "is_secret", nullable = false, insertable = false, updatable = false)
     private Boolean secret;
 
@@ -70,6 +83,10 @@ public class ArticleSummary implements ArticleHead {
     public String getReplyPath() { return replyPath; }
     @Override public int getDepth() { return ReplyPath.depth(replyPath); }
     @Override public boolean isNotice() { return Boolean.TRUE.equals(notice); }
+    public NoticeScope getNoticeScope() { return noticeScope; }
+    public Instant getNoticeStartsAt() { return noticeStartsAt; }
+    public Instant getNoticeEndsAt() { return noticeEndsAt; }
+    public Long getNoticeById() { return noticeById; }
     @Override public boolean isSecret() { return Boolean.TRUE.equals(secret); }
     @Override public String getTitle() { return title; }
     @Override public ArticleExtras getExtras() { return extras == null ? ArticleExtras.empty() : extras; }

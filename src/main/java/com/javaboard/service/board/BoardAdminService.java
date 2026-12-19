@@ -73,7 +73,9 @@ public class BoardAdminService {
             throw new BusinessException(HttpStatus.CONFLICT, "code", "이미 사용 중인 게시판 코드입니다.");
         }
         skins.require(request.settings());
-        var board = boards.save(new Board(group(request), request.code(), request.settings()));
+        var board = new Board(group(request), request.code(), request.settings());
+        board.changeShowGlobalNotices(request.showGlobalNotices());
+        board = boards.save(board);
         events.publishEvent(new BoardCreatedEvent(board.getId()));
         auditRecorder.recordAdminAction(AuditAction.BOARD_CREATE, String.valueOf(board.getId()));
         return toView(board, Set.of());
@@ -84,6 +86,7 @@ public class BoardAdminService {
         var board = find(id);
         skins.require(request.settings());
         board.change(group(request), request.settings());
+        board.changeShowGlobalNotices(request.showGlobalNotices());
         events.publishEvent(new BoardUpdatedEvent(id));
         auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
         return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(id))));
@@ -125,6 +128,6 @@ public class BoardAdminService {
                 board.isActive(), board.getVoting().recommend(), board.getVoting().disrecommend(),
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
-                displayTime.format(board.getCreatedAt()));
+                displayTime.format(board.getCreatedAt()), board.showsGlobalNotices());
     }
 }

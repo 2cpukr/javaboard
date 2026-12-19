@@ -65,9 +65,21 @@ public class MemberAclService {
      */
     @Transactional(readOnly = true)
     public Set<AclPermission> permissionsOn(Authentication authentication, String resourceType, String resourceKey) {
+        return permissionsOf(subjectsOf(authentication), resourceType, resourceKey);
+    }
+
+    /**
+     * What a member may do on one resource by their own rules, whether or not they are signed in, also when they hold
+     * an administrator account (whose sign-in does everything anyway): e.g. the boards an administrator manages.
+     */
+    @Transactional(readOnly = true)
+    public Set<AclPermission> permissionsOfMember(Long userId, String resourceType, String resourceKey) {
+        return permissionsOf(subjectsOfMember(userId), resourceType, resourceKey);
+    }
+
+    private Set<AclPermission> permissionsOf(Set<AclSubject> subjects, String resourceType, String resourceKey) {
         var type = resourceTypes.find(resourceType)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown ACL resource type: " + resourceType));
-        var subjects = subjectsOf(authentication);
         var resource = new AclResourceRef(resourceType, resourceKey);
         for (int depth = 0; resource != null && depth < MAX_DEPTH; depth++) {
             var own = rules.rulesOf(resource);
@@ -92,8 +104,19 @@ public class MemberAclService {
     @Transactional(readOnly = true)
     public Set<String> allowedKeys(Authentication authentication, String resourceType, Collection<String> resourceKeys,
                                    AclPermission permission) {
+        return allowedKeys(subjectsOf(authentication), resourceType, resourceKeys, permission);
+    }
+
+    /** {@link #allowedKeys} by a member's own rules, as {@link #permissionsOfMember}. */
+    @Transactional(readOnly = true)
+    public Set<String> allowedKeysOfMember(Long userId, String resourceType, Collection<String> resourceKeys,
+                                           AclPermission permission) {
+        return allowedKeys(subjectsOfMember(userId), resourceType, resourceKeys, permission);
+    }
+
+    private Set<String> allowedKeys(Set<AclSubject> subjects, String resourceType, Collection<String> resourceKeys,
+                                    AclPermission permission) {
         requireType(resourceType);
-        var subjects = subjectsOf(authentication);
         var allowed = new HashSet<String>();
         // Each asked key with the resource whose rules decide it: itself, then its parent while it has no rules.
         Map<String, AclResourceRef> pending = new LinkedHashMap<>();

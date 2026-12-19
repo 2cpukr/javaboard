@@ -135,6 +135,44 @@
                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>
             </div>
         </footer>
+        <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period. */-->
+        <details th:if="${!noticeScopes.isEmpty() and article.firstPost}" id="wide-notice"
+                 class="border-t border-slate-200 px-4 py-3 sm:px-6" th:open="${article.noticeScope != null}">
+            <summary class="cursor-pointer text-sm font-medium text-amber-800"
+                     th:text="${article.noticeScope == null} ? '그룹·전체 공지로 올리기' : |${article.noticeScope.label()} 중 (바꾸기·내리기)|">그룹·전체 공지로 올리기</summary>
+            <form th:action="${postUrl + '/global-notice'}" method="post" class="mt-3 space-y-3 text-sm">
+                <fieldset>
+                    <legend class="font-medium text-slate-700">범위</legend>
+                    <div class="mt-2 flex flex-wrap gap-4">
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="scope" value="" th:checked="${article.noticeScope == null}"
+                                   class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span>없음(내리기)</span>
+                        </label>
+                        <label th:each="choice : ${noticeScopes}" class="flex items-center gap-2">
+                            <input type="radio" name="scope" th:value="${choice}" th:checked="${article.noticeScope == choice}"
+                                   class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span th:text="${choice.name() == 'SITE' and noticeSiteLimited} ? '전체 공지(내가 관리하는 게시판)' : ${choice.label()}">그룹 공지</span>
+                        </label>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500">그룹 공지는 이 게시판 그룹의 다른 게시판, 전체 공지는 모든 게시판(최고 관리자가 아니면 그 관리자가 "관리" 권한을 가진 게시판) 목록 맨 위에 보입니다.</p>
+                </fieldset>
+                <div class="flex flex-wrap gap-4">
+                    <label class="block">
+                        <span class="font-medium text-slate-700">시작</span>
+                        <input type="datetime-local" name="startsAt" th:value="${article.noticeStartsAt}"
+                               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
+                    </label>
+                    <label class="block">
+                        <span class="font-medium text-slate-700">끝</span>
+                        <input type="datetime-local" name="endsAt" th:value="${article.noticeEndsAt}"
+                               class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm">
+                    </label>
+                </div>
+                <p class="text-xs text-slate-500">시작을 비우면 바로, 끝을 비우면 내릴 때까지 보입니다. 시작을 나중으로 정하면 그때 올라갑니다(예약).</p>
+                <button type="submit" class="global-notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50">저장</button>
+            </form>
+        </details>
     </article>
 
     <!--/* Comments, each followed by its replies. A deleted comment that still has replies shows as "삭제된 댓글입니다."

@@ -1,0 +1,74 @@
+게시판 스레드 작업이야,
+
+모든 게시판에 공고 걸기를 하고 싶어. 게시판 관리자에서 모든 게시판 공고를 허용할지 여부를 선택 가능하게 하고, 디폴드는 가능. 라디오 버튼으로 만들어줘. 입력하게 하지 말고.
+다른 개발 아이디어도 줘
+
+사용자 결정:
+- 전체 공지(모든 게시판 맨 위 공지). 게시판마다 허용 여부를 라디오 버튼으로(기본 허용).
+- 아직 개발 중이라 기존 데이터 호환은 고려하지 않아도 됨.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- V68: articles.is_global_notice(기본 FALSE, 인덱스), boards.show_global_notices(기본 TRUE).
+- 관리자 계정은 사이트 글 화면에서 "전체 공지로"/"전체 공지 해제"(POST /boards/{code}/{id}/global-notice, GlobalNoticeController·GlobalNoticeService). 첫 글만, 수정으로 치지 않음, 감사 ARTICLE_GLOBAL_NOTICE(게시판 로그).
+- 게시판 목록 맨 위(게시판 공지 위)에 전체 공지를 최신순으로(GlobalNotices.on, 조각 fragments/board :: globalNotices, 기본·갤러리·한줄·문의 스킨). 링크는 글이 있는 게시판. 검색 중, 그 게시판 자신의 글, 보는 사람이 목록을 볼 수 없는 게시판의 글은 뺌(운영진 게시판 글이 새지 않게).
+- 전체 공지 목록은 서버 메모리에 10분, 전체 공지가 있는 게시판의 글·댓글·설정이 바뀌거나 공지·비밀이 바뀌면 바로 버림(목록마다 쿼리가 늘지 않음).
+- 게시판 관리 → 수정 창에 "전체 공지" 라디오(허용(보임) / 허용 안 함(숨김), 처음 허용). BoardRequest.showGlobalNotices(없으면 true), BoardAdminView, boards.js.
+- 문서: FEATURES 공지 절, DB_DESIGN V68, manual/boards.md 게시판 설정, README 기능 요약.
+
+재사용한 공통 코드: ArticleQueryService 행 만들기(RecentArticle; recent와 같은 부분을 withBoards로 분리), fragments/board :: row, BoardAccess.menu, ArticleFlagsChangedEvent.
+
+테스트
+- GlobalNoticeTest 2(새), AdminNoticeTest 1, BoardArticleTest 13, BoardAdminTest 8, GallerySkinTest 3, OneLineBoardTest 4, InquiryBoardTest 2, ListColumnsTest 4, PageQueriesTest 4, AdminPageQueriesTest 1, FlywayMigrationTest 5, PostgresFlywayMigrationTest 13(실제 PostgreSQL 16), V11SplitAuditLogsTest 1, AuditActionBadgesTest 2, AdminMenuPermissionTest 7, TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1, ServerTimeZoneUsageTest 2 PASS.
+- 브라우저: AdminScreensBrowserTest 35, BoardScreensBrowserTest 11 PASS(Chromium 경로만 임시로 바꿔 돌림). 처음에 인기글 브라우저 테스트가 SQL로 글을 넣다가 새 칸이 NULL이라 실패해서 엔티티에 @ColumnDefault를 붙임.
+
+남은 일
+- 앱 API 게시판 목록의 전체 공지, 관리자 "공지" 화면의 전체 공지 스위치, 매뉴얼 게시판 수정 사진.
+
+
+(이어서, 같은 날)
+1. 공지 시작관 끝나는 날을 관리자가 정할 수 있게 해줘. 이것은 그런데, 이것은 게시판 그룹 관리자는 자기 그룹 게시판에만 전체 공지이고, 최고 관리자는 전체 게시판 공지로.
+2. 별도 안내문은 필요 없고, 공지 안내로 충분
+3. 글 임시 저장 안함
+4. 에약발행은 1과 같이
+5. 댓글은 기존처럼.
+
+전체 공지를 위한 게시판을 따로 만들지 말고, 관리자가 선택해서 전체 공지로 바꿀 수 있게 해줘
+
+게시판 스레드에서 작업, 게시판 댓글 정렬은 사이트 전체의 공통인 환경이야. 기본이 작성일 기준 내림 차순인데, 작성일부터 보여주고 싶은 경우도 있어. 이것을 디폴트는 내림차순으로 하고, 변경이 가능하게 관리자 환경 설정에 넣어줘
+
+사용자 결정:
+- 그룹 공지(게시판 그룹 관리자, 자기 그룹 게시판)와 전체 공지(관리자, 모든 게시판). 시작·끝 일시, 시작을 나중으로 = 예약 발행.
+- 공지 전용 게시판은 두지 않음. 게시판 안내문·글 임시 저장은 하지 않음.
+- 댓글 정렬은 사이트 설정(라디오). 기본은 지금 순서.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용(같은 PR 137, V68은 아직 적용 전이라 고쳐 씀)
+- V68을 articles.notice_scope(GROUP·SITE·NULL, CHECK, 인덱스), notice_starts_at, notice_ends_at로 바꿈(is_global_notice 없앰). NoticeScope enum.
+- 글 화면 아래 "그룹·전체 공지로 올리기" 폼(details#wide-notice): 범위 라디오(없음·그룹·전체), 시작·끝 datetime-local(서비스 시간대, DisplayTime.fromInput/toInput). 끝은 시작 뒤(409).
+- 권한 BoardAccess.noticeScopes: 관리자 계정은 둘 다(관리자 역할 ADMIN·SUPER_ADMIN 모두), 게시판 그룹 MANAGE(BOARD_GROUP ACL)는 그룹 공지만.
+- GlobalNotices가 WideNotice(범위, 그룹, 기간)를 메모리에 두고 요청마다 기간과 범위(WideNotice.showsAt·reaches)로 거름.
+- 댓글 정렬: 사이트 설정 comment.order(그룹 게시판, 라디오, oldest 기본·newest; CommentOrder). findThreads의 정렬을 Pageable Sort로, newest일 때 댓글 위치는 countThreadsFrom. 답글은 늘 오래된 것부터. 사용자는 지금 순서를 "내림차순"이라 불러서 기본은 지금 그대로(먼저 쓴 댓글부터)로 두고 고를 이름은 "먼저 쓴 댓글부터"·"최근 쓴 댓글부터"로 분명히 씀.
+- 문서: FEATURES 공지·댓글 절, DB_DESIGN V68, manual/boards.md·site.md, README.
+
+테스트
+- GlobalNoticeTest 2(그룹 관리자 범위, 관리자 전체, 예약·끝, 끝<시작 409, 숨김·검색·목록 권한), BoardCommentTest 9(최근 쓴 댓글부터 포함), SiteSettingAdminControllerTest 23, SiteSettingInitializerTest 2, BoardArticleTest 13, AppContentTest 4, ListColumnsTest 4, PageQueriesTest 4, AdminPageQueriesTest 1, FlywayMigrationTest 5, V11SplitAuditLogsTest 1, TemplateContentSecurityPolicyTest 3, ServerTimeZoneUsageTest 2 PASS. scripts/build-admin-css.sh로 CSS 다시 만듦(바뀐 것 없음). 실제 PostgreSQL 16으로 PostgresFlywayMigrationTest 13, 브라우저 AdminScreensBrowserTest 35·BoardScreensBrowserTest 11·BoardFeaturesBrowserTest 5 PASS.
+
+
+(이어서)
+전체 공지는 일반 관리자도 가능하지만, 그 관리자가 관리하는 게시판들만 가능하게 해줘.
+먼저 쓴 댓글부터 보이는게 맞아. 내림차순의 단어를 내가 잘못 쓴거 같아
+
+사용자 결정:
+- 댓글 기본은 먼저 쓴 댓글부터(그대로).
+- 전체 공지: 최고 관리자(SUPER_ADMIN)는 모든 게시판, 일반 관리자는 그 관리자가 관리하는 게시판에만.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+- "관리하는 게시판"은 관리자 계정의 회원 쪽 ACL에 MANAGE(게시판 또는 그 그룹)를 준 게시판으로 봄(관리자 로그인은 원래 모든 게시판을 다룰 수 있어 따로 범위가 없음). articles.notice_by_id(V68, 아직 적용 전이라 고쳐 씀)에 정한 사람을 남기고 WideNoticeReach가 목록 캐시를 만들 때 닿는 게시판을 계산.
+- MemberAclService.permissionsOfMember·allowedKeysOfMember(회원 id 기준, 관리자 계정도 회원 규칙으로) 추가, 기존 permissionsOn·allowedKeys는 같은 내부 메서드를 씀.
+- 그룹 공지: 그 그룹의 MANAGE(회원 ACL)와 최고 관리자. 일반 관리자는 그 그룹을 관리할 때만.
+- 글 화면 범위 라디오: 일반 관리자에게는 "전체 공지(내가 관리하는 게시판)".
+- 테스트: GlobalNoticeTest 2(일반 관리자는 관리하는 게시판에만, 최고 관리자는 모든 게시판), MemberAclTest 12, BoardArticleTest 13, ListColumnsTest 4, PageQueriesTest 4, FlywayMigrationTest 5, TemplateContentSecurityPolicyTest 3, BoardCommentTest 9, 실제 PostgreSQL 16 PostgresFlywayMigrationTest 13 PASS.

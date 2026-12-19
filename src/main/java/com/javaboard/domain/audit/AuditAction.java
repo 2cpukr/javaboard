@@ -177,6 +177,8 @@ public enum AuditAction {
     JOB_CLOSE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/close", "ARTICLE"),
     /** A board manager marking or unmarking a notice (detail {@code notice=true|false}). */
     ARTICLE_NOTICE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/notice", "ARTICLE"),
+    /** An administrator marking or unmarking a site-wide notice (detail {@code board=<code>, global_notice=true|false}). */
+    ARTICLE_GLOBAL_NOTICE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/global-notice", "ARTICLE"),
     /**
      * A board manager copying or moving a post (on the target board; target: the new post; detail
      * {@code board=<target>, from=<source code>/<source id>}).

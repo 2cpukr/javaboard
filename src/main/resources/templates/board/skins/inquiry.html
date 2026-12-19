@@ -9,6 +9,7 @@
             <span>번호</span><span>제목</span><span>글쓴이</span><span>상태</span><span>날짜</span>
         </div>
         <ul class="board-list inquiry-list divide-y divide-slate-100" aria-label="글 목록">
+            <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
             <th:block th:each="row : ${list.notices}">
                 <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})})}"></li>
             </th:block>
