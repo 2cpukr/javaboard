@@ -382,7 +382,8 @@ class BoardArticleTest extends BoardWebTest {
         long id = write(member("art-writer"), free, "홈에 보일 글", "홈");
         var home = page(browser(), "/");
         assertThat(home).contains("class=\"recent-list", "홈에 보일 글", "href=\"/boards/art_free/" + id + "\"",
-                "class=\"board-widget", "글 그룹");
+                "class=\"board-widget", "aria-label=\"글 그룹\"");
+        assertThat(home).as("no group heading on the page").doesNotContain(">글 그룹</h2>");
         // The new-post "N" comes right after the title, before the author's name.
         var recent = home.substring(home.indexOf("class=\"recent-list"));
         recent = recent.substring(recent.indexOf("홈에 보일 글"));

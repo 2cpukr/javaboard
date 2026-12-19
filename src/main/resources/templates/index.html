@@ -22,8 +22,9 @@
     </div>
     <th:block th:if="${placed == null}">
     <th:block th:insert="~{index :: recentPosts}"></th:block>
+    <!--/* One section per board group; the group's name only for screen readers (the user's request: group names are the
+           administrator's view, not shown on the site). */-->
     <section th:each="group : ${home.groups}" class="board-group space-y-3" th:aria-label="${group.groupName}">
-        <h2 class="px-1 text-base font-bold text-slate-700" th:text="${group.groupName}">그룹</h2>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <th:block th:each="widget : ${group.widgets}" th:insert="~{index :: boardWidget}"></th:block>
         </div>
