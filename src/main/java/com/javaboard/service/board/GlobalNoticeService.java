@@ -19,7 +19,7 @@ import java.util.Set;
 /**
  * Group and site-wide notices (그룹·전체 공지): a first post shown on the other boards of its group (by the group's
  * managers) or on every board (by administrators: a top administrator's on every board, another's on the boards they
- * manage, {@link WideNoticeReach}), from a start (blank: at once) until an end (blank: no end), or no longer
+ * manage, {@link ManagedBoards}), from a start (blank: at once) until an end (blank: no end), or no longer
  * ({@code scope} null). Not an edit, so the post's change time stays.
  */
 @Service

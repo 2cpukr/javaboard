@@ -17,6 +17,10 @@ public interface PollVoteRepository extends JpaRepository<PollVote, Long> {
 
     long countByPollId(Long pollId);
 
+    /** Voters per poll ({@code [pollId, count]}); polls nobody voted on are missing. */
+    @Query("select v.pollId, count(v) from PollVote v where v.pollId in :pollIds group by v.pollId")
+    List<Object[]> countByPolls(@Param("pollIds") java.util.Collection<Long> pollIds);
+
     Optional<PollVote> findByPollIdAndUserId(Long pollId, Long userId);
 
     /** Whether members other than {@code userId} voted. */

@@ -11,24 +11,24 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Which boards a site-wide notice (전체 공지) reaches by who set it: every board for a top administrator
- * ({@code SUPER_ADMIN}); otherwise only the boards the setter manages by the member ACL (MANAGE on the board or its
- * group, given to their member account) — an administrator's site-wide notice stays on the boards they look after.
+ * The boards an account looks after: every board for a top administrator ({@code SUPER_ADMIN}); otherwise only the
+ * boards it manages by the member ACL (MANAGE on the board or its group, given to its member account). A site-wide
+ * notice (전체 공지) reaches these boards, and the admin poll list (투표 모아 보기) shows their polls.
  */
 @Component
-public class WideNoticeReach {
+public class ManagedBoards {
 
     private final AdminUserRepository adminUsers;
     private final MemberAclService acl;
     private final BoardDirectory directory;
 
-    public WideNoticeReach(AdminUserRepository adminUsers, MemberAclService acl, BoardDirectory directory) {
+    public ManagedBoards(AdminUserRepository adminUsers, MemberAclService acl, BoardDirectory directory) {
         this.adminUsers = adminUsers;
         this.acl = acl;
         this.directory = directory;
     }
 
-    /** The boards the setter's site-wide notices may reach; {@code null} for every board. */
+    /** The boards {@code setterId} looks after; {@code null} for every board. */
     @Transactional(readOnly = true)
     public Set<Long> of(Long setterId) {
         if (setterId == null) {

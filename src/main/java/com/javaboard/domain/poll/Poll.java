@@ -121,6 +121,7 @@ public class Poll {
 
     public Long getId() { return id; }
     public Long getArticleId() { return articleId; }
+    public Long getBoardId() { return boardId; }
     public String getTitle() { return title; }
     public Instant getStartsAt() { return startsAt; }
     public Instant getEndsAt() { return endsAt; }
