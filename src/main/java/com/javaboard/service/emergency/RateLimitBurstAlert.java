@@ -8,6 +8,7 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.system.JobLabel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -95,6 +96,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
                         "다시 보내는 간격은 1~1440 사이의 정수(분)로 입력하세요."));
     }
 
+    @JobLabel("스로틀링 급증 알림 확인")
     @Scheduled(fixedDelayString = "${javaboard.emergency.rate-check-interval:60s}",
             initialDelayString = "${javaboard.emergency.rate-check-interval:60s}")
     @Transactional(readOnly = true)

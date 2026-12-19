@@ -10,10 +10,10 @@
                           {'blocks','/my/blocks','차단 관리','my-blocks-link'}} }"
        th:id="${tab[3]}" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:aria-current="${current == tab[0]} ? 'page'"
        class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
-       th:classappend="${current == tab[0]} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">내 글</a>
+       th:classappend="${current == tab[0]} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">내 글</a>
     <a th:if="${@myReports.open()}" id="my-reports-link" th:href="@{/my/reports}" th:aria-current="${current == 'reports'} ? 'page'"
        class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
-       th:classappend="${current == 'reports'} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">신고 내역</a>
+       th:classappend="${current == 'reports'} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">신고 내역</a>
 </nav>
 <!--/* One row of the sign-in history (SignInHistory.Entry): time and result, then how, from where and which browser.
        Shared by the member page's latest ten and the full list (my/sign-ins.html). */-->

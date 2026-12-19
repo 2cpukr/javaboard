@@ -11,9 +11,8 @@ group = 'com.javaboard'
 version = '0.0.1-SNAPSHOT'
 
 // .env 파일 자동 로드 헬퍼 함수
-def loadEnv() {
+def parseEnv = { File envFile ->
     def envMap = [:]
-    def envFile = file('.env')
     if (envFile.exists()) {
         envFile.eachLine { line ->
             line = line.trim()
@@ -26,16 +25,23 @@ def loadEnv() {
     return envMap
 }
 
-// Gradle 및 bootRun 실행 시 환경변수/시스템프로퍼티 주입
-def envVars = loadEnv()
-envVars.each { key, value ->
+// Gradle 실행 시 시스템프로퍼티 주입
+parseEnv(file('.env')).each { key, value ->
     System.setProperty(key, value)
 }
 
-tasks.named('bootRun') {
-    envVars.each { key, value ->
-        environment key, value
+// bootRun에는 실행할 때 읽어 넘깁니다(값이 Gradle configuration cache에 남지 않고, .env를 고치면 바로 반영).
+def envFile = file('.env')
+def applyEnv = { task ->
+    task.doFirst {
+        parseEnv(envFile).each { key, value ->
+            task.environment key, value
+        }
     }
+}
+
+tasks.named('bootRun') {
+    applyEnv(it)
 }
 
 java {
@@ -116,7 +122,5 @@ tasks.register('bootRunFakeSns', org.springframework.boot.gradle.tasks.run.BootR
     description = 'Runs the app like bootRun, with a local fake SNS server in place of the real providers.'
     classpath = sourceSets.testFixtures.runtimeClasspath
     mainClass = 'com.javaboard.dev.FakeSnsDevServer'
-    envVars.each { key, value ->
-        environment key, value
-    }
+    applyEnv(it)
 }

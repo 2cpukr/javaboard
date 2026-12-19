@@ -1,0 +1,22 @@
+2cpu 화면 균형 잡기(Fable) 스레드 작업
+
+2cpu-custom과 같이 회원이 custom으로 사이트의 ux를 바꿀때 미니게임부터 출석체크 회원 순위의 ux 스타일도 같이 바뀌게 해줘. 지금 회원 순위에 뜬금없이 검정 버튼이 나오고 있어.
+테마를 바꾸면 모든 사이트 요소의 ux가 같은 것으로 바뀌게 해줘. 관리자도
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+원인
+- 회원 순위·마이페이지의 고른 탭, 차단하기·스크랩 검색·목록 검색·머리글 검색 버튼, 팝업 막대가 대표 색(bg-indigo-600) 대신 진한 회색(bg-slate-800·900)으로 칠해져 있어 어느 테마에서나 검정으로 보였음. 사다리 게임 그림은 색이 스크립트에 고정.
+
+변경 내용(회원 화면, 관리자 화면은 다음 작업)
+1. rankings.html, fragments/my.html(고른 탭), my/blocks.html, my/activity.html, fragments/search.html, fragments/site-search.html(버튼), fragments/popup.html(막대): bg-indigo-600 / hover:bg-indigo-500으로. 테마의 --brand-* 를 따름.
+2. ladder.js: 사다리 선·번호 색을 currentColor(투명도)로 해서 테마 글자 색을 따름.
+3. TemplateThemeColorTest(새): 관리자 밖 템플릿에 진한 회색 채움(bg-slate-700·800·900)이 다시 들어오면 실패.
+4. 이미 있는 클래스만 써서 CSS는 다시 만들지 않음.
+
+확인
+- TemplateThemeColorTest, TemplateContentSecurityPolicyTest, RankingTest, PopupTest, SiteSearchTest, MemberBlockTest, ArticleScrapTest, LadderTest 통과. 2cpu-custom 합친 빌드 통과.
+- 합친 빌드를 띄워 순위·출석·달팽이 경주·스크랩·차단·검색 화면 확인(콘솔 오류 없음, 검정 버튼 없음).
+
+남은 일
+- 관리자 화면이 사이트 테마 색을 따르게 하는 것은 따로 작업(관리자 CSS는 별도 빌드).

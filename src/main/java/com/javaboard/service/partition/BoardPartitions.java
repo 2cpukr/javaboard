@@ -7,6 +7,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 import static com.javaboard.service.partition.PartitionedTables.quote;
 
 /**
@@ -27,7 +29,7 @@ public class BoardPartitions {
 
     @EventListener
     public void onBoardCreated(BoardCreatedEvent event) {
-        create(event.boardId());
+        create(tables.byBoard(), event.boardId());
     }
 
     @EventListener
@@ -46,13 +48,15 @@ public class BoardPartitions {
 
     @EventListener(ApplicationReadyEvent.class)
     public void checkExistingBoards() {
-        if (!tables.byBoard().isEmpty()) {
-            jdbc.queryForList("SELECT id FROM boards", Long.class).forEach(this::create);
+        var byBoard = tables.byBoard();
+        if (!byBoard.isEmpty()) {
+            // The partitioned tables are read once, not again for every board.
+            jdbc.queryForList("SELECT id FROM boards", Long.class).forEach(id -> create(byBoard, id));
         }
     }
 
-    private void create(long boardId) {
-        for (var table : tables.byBoard()) {
+    private void create(List<PartitionedTable> byBoard, long boardId) {
+        for (var table : byBoard) {
             tables.execute("CREATE TABLE IF NOT EXISTS " + quote(table.boardPartition(boardId)) + " PARTITION OF "
                     + quote(table.name()) + " FOR VALUES IN (" + boardId + ")");
         }
