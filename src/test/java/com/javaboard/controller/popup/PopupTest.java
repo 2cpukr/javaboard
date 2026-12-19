@@ -143,6 +143,19 @@ class PopupTest extends BoardWebTest {
     }
 
     @Test
+    void aTopBarIsABarNotADialog() throws Exception {
+        long bar = create(popup("zqpopbar", ",\"type\":\"TOP_BAR\",\"placement\":\"ALL\""));
+        var home = visitorPage("/");
+        var start = home.indexOf("data-popup=\"" + bar + "\"");
+        assertThat(start).isPositive();
+        var tag = home.substring(home.lastIndexOf("<", start), start);
+        assertThat(tag).startsWith("<div").contains("site-popup-top", "hidden");
+        assertThat(home).contains("data-type=\"TOP_BAR\"", "zqpopbar 내용", "site-ui/popup");
+        assertThat(page(admin(), "/admin/popups/new")).contains("value=\"TOP_BAR\"", "사이트 맨 위 띠");
+        assertThat(page(admin(), "/admin/popups")).contains("사이트 맨 위 띠");
+    }
+
+    @Test
     void wrongValuesAreRefused() throws Exception {
         assertThat(call("POST", POPUPS, popup("x", ",\"startsAt\":\"2026-12-10T00:00\",\"endsAt\":\"2026-12-09T00:00\""))
                 .statusCode()).isEqualTo(400);

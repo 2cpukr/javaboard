@@ -4,7 +4,8 @@
 // unless the visitor chose "다시 보지 않기" for this version of it (kept in localStorage until the chosen day ends).
 // A WINDOW popup opens /popups/{id} in its own window at its size and position; when the browser blocks that, and on
 // phones, it opens as a layer like a LAYER popup. A layer is a non-modal dialog (the page and other popups stay
-// usable) placed by its pixel position (none: centered, several popups stepped aside) and kept inside the screen.
+// usable) placed by its pixel position (none: centered, several popups stepped aside) and kept inside the screen. A
+// TOP_BAR popup is a bar moved to the very top of the page, pushing the header and the page down.
 // Sizes, positions and backgrounds are set through the style object, never style attributes (Content-Security-Policy).
 // Shown popups and "다시 보지 않기" are reported for the daily statistics; the popup window reports itself.
 (() => {
@@ -130,6 +131,15 @@
         wire(page, () => window.close(), true);
         report(page, "seen");
         return;
+    }
+
+    // Bars across the top (TOP_BAR): moved to the start of the page in their order, so they push it down.
+    const bars = [...document.querySelectorAll("div.site-popup-top")].filter(bar => !hiddenNow(bar.dataset.key));
+    for (const bar of bars.reverse()) {
+        page.prepend(bar);
+        wire(bar, () => bar.remove(), false);
+        bar.classList.remove("hidden");
+        report(bar, "seen");
     }
 
     let step = 0;

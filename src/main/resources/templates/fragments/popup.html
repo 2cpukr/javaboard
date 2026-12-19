@@ -7,7 +7,10 @@
        the attributes (no style attributes in the page). Nothing is drawn when no popup is due. */-->
 <th:block th:fragment="popups" th:with="popups=${@sitePopups.show()}">
     <th:block th:unless="${#lists.isEmpty(popups)}">
-        <th:block th:each="popup : ${popups}"><dialog th:replace="~{fragments/popup :: layer(${popup})}"></dialog></th:block>
+        <th:block th:each="popup : ${popups}">
+            <th:block th:if="${popup.type == 'TOP_BAR'}"><div th:replace="~{fragments/popup :: topBar(${popup})}"></div></th:block>
+            <th:block th:unless="${popup.type == 'TOP_BAR'}"><dialog th:replace="~{fragments/popup :: layer(${popup})}"></dialog></th:block>
+        </th:block>
         <script defer th:src="@{/site-ui/popup.js}"></script>
     </th:block>
 </th:block>
@@ -20,6 +23,31 @@
                  data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})}">
     <th:block th:replace="~{fragments/popup :: box(${popup})}"></th:block>
 </dialog>
+
+<!--/* A bar across the top of the site (TOP_BAR): hidden until popup.js moves it to the start of the page and shows it,
+       so it pushes the header and the page down; the body, then "다시 보지 않기" and 닫기 on the right. */-->
+<div th:fragment="topBar(popup)" class="site-popup site-popup-top hidden w-full border-b border-slate-200 bg-white text-slate-800"
+     role="region"
+     th:attr="aria-label=${popup.name},data-popup=${popup.id},data-key=${popup.key},data-type=${popup.type},
+              data-background=(${popup.backgroundUrl != null} ? @{${popup.backgroundUrl}} : null),
+              data-click=(${popup.clickUrl != null} ? @{${popup.clickUrl}} : null),data-new-window=${popup.newWindow},
+              data-hide-days=${popup.hideDays},data-report=@{/popups/{id}(id=${popup.id})}">
+    <div class="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2 sm:px-6">
+        <div class="popup-body min-w-0 flex-1 bg-cover bg-center"
+             th:classappend="${popup.clickUrl != null} ? 'cursor-pointer'"
+             th:attr="role=${popup.clickUrl != null} ? 'link',tabindex=${popup.clickUrl != null} ? '0'">
+            <div th:if="${popup.rich}" class="rich-content break-words" th:utext="${popup.html}"></div>
+            <p th:unless="${popup.rich}" class="whitespace-pre-line break-words text-sm" th:text="${popup.text}">내용</p>
+        </div>
+        <div class="popup-bar flex shrink-0 items-center gap-2 text-xs text-slate-600">
+            <label th:if="${popup.hideLabel}" class="flex items-center gap-1.5">
+                <input type="checkbox" class="popup-hide h-4 w-4 rounded border-slate-400">
+                <span th:text="${popup.hideLabel}">오늘 하루 보지 않기</span>
+            </label>
+            <button type="button" class="popup-close rounded px-2 py-1 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500">닫기</button>
+        </div>
+    </div>
+</div>
 
 <!--/* The inside of a popup, shared by the layer above and the popup window (popup/window.html): the body (web editor
        HTML written by the site, or text) and a bar with "다시 보지 않기" (when the popup offers it) and 닫기. */-->
