@@ -17,7 +17,7 @@
             <h1 class="message-subject break-words text-lg font-bold text-slate-900" th:text="${message.title()}">제목</h1>
             <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt class="text-slate-500" th:text="${message.received()} ? '보낸 사람' : '받는 사람'">보낸 사람</dt>
-                <dd class="message-from font-medium text-slate-800" th:text="${message.counterpart()}">닉네임</dd>
+                <dd class="message-from break-all font-medium text-slate-800" th:text="${message.counterpart()}">닉네임</dd>
                 <dt class="text-slate-500" th:text="${message.received()} ? '받은 시각' : '보낸 시각'">받은 시각</dt>
                 <dd class="text-slate-700" th:text="${message.sentAt()}">2026-12-05 10:00:00</dd>
                 <th:block th:unless="${message.received()}">

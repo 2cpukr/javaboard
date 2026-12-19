@@ -38,5 +38,7 @@ public record AppInfoView(
                 example = "https://example.com") String siteUrl,
         @Schema(description = "글 공유 경로(siteUrl 뒤에 붙임, 미리보기 지원)", example = "/boards/{code}/{id}") String sharePath,
         @Schema(description = "비밀번호 칸에 눈 아이콘(입력한 비밀번호 보기)을 둠(사이트 설정 login.password_reveal, 기본 true)")
-        boolean passwordReveal) {
+        boolean passwordReveal,
+        @Schema(description = "닉네임 최대 글자 수(사이트 설정 member.nickname_max_length, 기본 30, 최소는 2)", example = "30")
+        int maxNicknameLength) {
 }

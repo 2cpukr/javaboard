@@ -380,3 +380,5 @@
 - [x] 글 보기 작성·수정 시각을 목록·댓글처럼 짧게(오늘 시:분, 올해 월-일) (2026-12-19-view-short-time.txt)
 - [x] 짧은 알림(복사·저장 등)을 토스트로(site-ui/toast.js, data-toast), 로그인 상자 닉네임 뒤 "님" 없앰 (2026-12-19-toast.txt)
 - [x] 회원 화면의 검정 버튼·탭(순위, 마이페이지, 검색, 팝업 막대)을 테마 대표 색으로, 사다리 그림 색도 테마를 따름 (2026-12-19-theme-colors-everywhere.txt)
+- [x] 30자 닉네임: 모든 닉네임 자리에서 …로 줄이고 툴팁(웹·2cpu·앱), 닉네임 제한 2~30자 확인 (2026-12-19-long-nickname.txt)
+- [x] 닉네임 글자 수 한도를 관리자 설정으로(member.nickname_max_length, 기본 30, 2~80, 앱 maxNicknameLength) (2026-12-19-nickname-length-setting.txt)
