@@ -40,14 +40,14 @@ class MemberBlockTest extends BoardWebTest {
         assertThat(page(blocker, path)).as("before blocking").contains("막힌이의 본문", "막힌이의 댓글",
                 "data-member-block=\"/members/" + key + "/block\"");
         assertThat(location(get(blocker, "/members/" + key + "/block")))
-                .isEqualTo("/messages/blocks?nickname=막힌이");
-        assertThat(page(blocker, "/messages/blocks?nickname=막힌이")).contains("value=\"막힌이\"");
-        assertThat(location(submitForm(blocker, "/messages/blocks", "/messages/blocks", Map.of("nickname", "막힌이"))))
-                .isEqualTo("/messages/blocks?blocked");
+                .isEqualTo("/my/blocks?nickname=막힌이");
+        assertThat(page(blocker, "/my/blocks?nickname=막힌이")).contains("value=\"막힌이\"");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "막힌이"))))
+                .isEqualTo("/my/blocks?blocked");
 
         var view = page(blocker, path);
         assertThat(view).contains("막힌이의 제목", "차단한 회원의 글입니다.", "차단한 회원의 댓글입니다.", "차단한 회원",
-                        "data-member-block=\"/messages/blocks\"", "data-member-blocked=\"true\"")
+                        "data-member-block=\"/my/blocks\"", "data-member-blocked=\"true\"")
                 .doesNotContain("막힌이의 본문", "막힌이의 댓글", "data-member-name=\"막힌이\"", "data-member-message");
         assertThat(page(blocker, "/boards/blk_free")).contains("막힌이의 제목", "차단한 회원").doesNotContain(">막힌이<");
         assertThat(page(blocker, "/search?q=" + URLEncoder.encode("막힌이의", StandardCharsets.UTF_8)))
@@ -75,8 +75,8 @@ class MemberBlockTest extends BoardWebTest {
                 .contains("막힌이의 본문");
 
         // Unblocking shows it all again at once.
-        assertThat(location(submitForm(blocker, "/messages/blocks", "/messages/blocks/" + key + "/delete", Map.of())))
-                .isEqualTo("/messages/blocks?unblocked");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of())))
+                .isEqualTo("/my/blocks?unblocked");
         assertThat(page(blocker, path)).contains("막힌이의 본문", "막힌이의 댓글").doesNotContain("차단한 회원");
     }
 }

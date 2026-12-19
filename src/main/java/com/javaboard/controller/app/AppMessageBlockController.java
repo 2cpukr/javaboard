@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * The member's message block list in the app, the same as the web's (/messages/blocks): a blocked member cannot send
+ * The member's message block list in the app, the same as the web's (/my/blocks, 차단 관리): a blocked member cannot send
  * this member messages, and neither can this member send to them.
  */
 @RestController

@@ -81,7 +81,7 @@ public class ArticleViewQuery {
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
                 article.isSecret(), skinFields.shown(board, article.getExtras()), author.key(),
-                author.showsProfile(), authors.bio(author, article), author.icon(), author.gone(),
+                author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()));
     }

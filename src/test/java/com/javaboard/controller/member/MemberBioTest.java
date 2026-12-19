@@ -18,8 +18,9 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Profile text, used only while an administrator switches it on (member.bio_enabled, off by default): a member writes it on the member page with "프로필 공개"; only while public and not empty it is shown
- * under their posts and their name's menu offers "프로필 보기", whose popup reads it as JSON (empty, not an error, when
+ * Profile text (자기소개), used only while an administrator switches it on (member.bio_enabled, off by default): a member
+ * writes it on the member page with "공개"; only while public and not empty their name's menu offers "프로필 보기"
+ * (it is never shown under their posts: that is the signature, MemberSignatureTest), whose popup reads it as JSON (empty, not an error, when
  * there is nothing to show). Its length is a site setting (default 200). Usernames start with "bio-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -72,7 +73,7 @@ class MemberBioTest extends BoardWebTest {
     }
 
     @Test
-    void aPublicProfileIsShownUnderPostsAndInThePopupOnlyWhileItHasText() throws Exception {
+    void aPublicProfileIsShownInThePopupOnlyWhileItHasText() throws Exception {
         var writer = confirmedMember("bio-writer");
         long post = write(writer, board, "소개 글", "본문");
         var path = "/boards/bio_board/" + post;
@@ -81,21 +82,20 @@ class MemberBioTest extends BoardWebTest {
         var popup = "/members/" + key() + "/profile";
 
         // Never written: nothing offered, and the popup is empty rather than an error.
-        assertThat(page(reader, path)).doesNotContain("author-bio", "data-member-profile");
+        assertThat(page(reader, path)).doesNotContain("data-member-profile");
         var empty = getJson(reader, popup);
         assertThat(empty.statusCode()).isEqualTo(200);
         assertThat(parts(empty.body())).isEmpty();
         assertThat((String) JsonPath.read(empty.body(), "$.nickname")).isEqualTo("소개글쓴이");
 
         save("자바 개발자입니다.\n블로그 https://example.com/me.", false);
-        assertThat(page(reader, path)).as("private").doesNotContain("author-bio", "data-member-profile");
+        assertThat(page(reader, path)).as("private").doesNotContain("data-member-profile");
         assertThat(parts(getJson(reader, popup).body())).isEmpty();
         assertThat(page(writer, "/my/profile/edit")).contains("블로그 https://example.com/me.");
 
         save("자바 개발자입니다.\n블로그 https://example.com/me.", true);
         var shown = page(reader, path);
-        assertThat(shown).contains("id=\"author-bio\"", "자바 개발자입니다.",
-                "href=\"https://example.com/me\"", "rel=\"nofollow ugc noopener noreferrer\"");
+        assertThat(shown).as("not under the post").doesNotContain("자바 개발자입니다.", "author-signature");
         assertThat(shown.split("data-member-profile=\"" + popup + "\"", -1)).as("the post and its comment").hasSize(3);
         var parts = parts(getJson(reader, popup).body());
         assertThat(parts).extracting(part -> part.get("href")).containsExactly(null, "https://example.com/me", null);
@@ -104,9 +104,9 @@ class MemberBioTest extends BoardWebTest {
         assertThat(page(reader, "/boards/bio_board")).as("lists do not offer it").doesNotContain("data-member-profile");
         assertThat(lastAudit("MEMBER_BIO_UPDATE")).containsEntry("USER_ID", Long.valueOf(userId("bio-writer")));
 
-        // Public but empty: not shown under posts, not offered; the popup is empty.
+        // Public but empty: not offered; the popup is empty.
         save("", true);
-        assertThat(page(reader, path)).doesNotContain("author-bio", "data-member-profile");
+        assertThat(page(reader, path)).doesNotContain("data-member-profile");
         assertThat(parts(getJson(reader, popup).body())).isEmpty();
     }
 
@@ -115,7 +115,7 @@ class MemberBioTest extends BoardWebTest {
         var writer = confirmedMember("bio-writer");
         var tooLong = submitForm(writer, "/my/profile/edit", "/my/bio", Map.of("content", "가".repeat(201), "open", "true"));
         assertThat(tooLong.statusCode()).isEqualTo(200);
-        assertThat(tooLong.body()).contains("프로필은 200자 이하로 입력하세요. 지금 201자입니다.", "/ <span>200</span>자");
+        assertThat(tooLong.body()).contains("자기소개는 200자 이하로 입력하세요. 지금 201자입니다.", "/ <span>200</span>자");
 
         set(300);
         try {
@@ -132,10 +132,10 @@ class MemberBioTest extends BoardWebTest {
         var writer = confirmedMember("bio-writer");
         long post = write(writer, board, "꺼진 소개 글", "본문");
         var reader = confirmedMember("bio-reader");
-        assertThat(page(reader, "/boards/bio_board/" + post)).contains("author-bio", "data-member-profile");
+        assertThat(page(reader, "/boards/bio_board/" + post)).contains("data-member-profile");
         use(false);
         try {
-            assertThat(page(reader, "/boards/bio_board/" + post)).doesNotContain("author-bio", "data-member-profile");
+            assertThat(page(reader, "/boards/bio_board/" + post)).doesNotContain("data-member-profile");
             assertThat(page(writer, "/my/profile/edit")).doesNotContain("id=\"bio\"", "/my/bio");
             assertThat(submitForm(writer, "/my/profile/edit", "/my/bio", Map.of("content", "새 소개")).statusCode()).isEqualTo(404);
             assertThat(getJson(reader, "/members/" + key() + "/profile").statusCode()).isEqualTo(404);

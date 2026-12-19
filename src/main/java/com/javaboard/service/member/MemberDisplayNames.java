@@ -40,28 +40,35 @@ public class MemberDisplayNames {
      * public id) is {@code null} when there is no member to point at (gone, a visitor's name, an administrator without
      * a profile). {@code profile}: the member has a public, non-empty profile text ({@code MemberBioService}), read in
      * the same query, so pages offer "프로필 보기" without reading anything more; always false while profiles are off
-     * ({@link MemberBioSwitch}). {@code icon}: where the member's nickname icon is shown from, shown instead of the
+     * ({@link MemberBioSwitch}). {@code signature}: the member has a signature to show under their posts, read in the
+     * same query; always false while signatures are off. {@code icon}: where the member's nickname icon is shown from, shown instead of the
      * name, {@code null} for none or while icons are off ({@code MemberIconSettings}), read in the same query.
      * {@code gone}: the member has withdrawn (or been purged); {@code name} is then their nickname.
      */
-    public record Author(String name, Integer level, String key, boolean profile, String icon, boolean gone) {
+    public record Author(String name, Integer level, String key, boolean profile, boolean signature, String icon,
+                         boolean gone) {
 
-        public Author(String name, Integer level, String key, boolean profile, String icon) {
-            this(name, level, key, profile, icon, false);
+        public Author(String name, Integer level, String key, boolean profile, boolean signature, String icon) {
+            this(name, level, key, profile, signature, icon, false);
         }
 
         public Author(String name, Integer level, String key) {
-            this(name, level, key, false, null);
+            this(name, level, key, false, false, null);
         }
 
         /** A withdrawn (or purged) member, by the nickname they had. */
         static Author withdrawn(String nickname) {
-            return new Author(nickname, null, null, false, null, true);
+            return new Author(nickname, null, null, false, false, null, true);
         }
 
         /** Whether pages may offer this member's profile (a named member with a shown profile). */
         public boolean showsProfile() {
             return key != null && profile;
+        }
+
+        /** Whether this member's signature goes under their posts (a named member who wrote one). */
+        public boolean showsSignature() {
+            return key != null && signature;
         }
 
         static final Author NONE = new Author(GONE, null, null);
@@ -120,12 +127,14 @@ public class MemberDisplayNames {
         });
         if (!ids.isEmpty()) {
             boolean bios = bioSwitch.enabled();
+            boolean signatures = bioSwitch.signaturesEnabled();
             boolean icons = iconSettings.enabled();
             for (var row : profiles.findNicknames(ids)) {
                 boolean admin = ((Number) row[4]).longValue() > 0;
                 authors.put((Long) row[0], row[2] == MemberStatus.WITHDRAWN ? Author.withdrawn((String) row[1])
                         : new Author((String) row[1], admin ? levels.highest() : (Integer) row[3], (String) row[5],
-                                bios && Boolean.TRUE.equals(row[6]), icons ? iconFiles.urlOf((String) row[7]) : null));
+                                bios && Boolean.TRUE.equals(row[6]), signatures && Boolean.TRUE.equals(row[8]),
+                                icons ? iconFiles.urlOf((String) row[7]) : null));
             }
             var missing = ids.stream().filter(id -> !authors.containsKey(id)).toList();
             if (!missing.isEmpty()) {

@@ -36,7 +36,7 @@
                 <a th:if="${message.canAnswer()}" th:href="@{/messages/write(to=${message.counterpartNickname()},reply=${message.id()})}"
                    class="message-answer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
                 <form th:if="${message.received() and message.counterpartNickname() != null and !message.counterpartBlocked() and !message.toSelf()}"
-                      th:action="@{/messages/blocks(message=${message.id()})}" method="post"
+                      th:action="@{/my/blocks(message=${message.id()})}" method="post"
                       data-confirm="이 회원을 차단할까요? 서로 쪽지를 보낼 수 없게 됩니다.">
                     <input type="hidden" name="nickname" th:value="${message.counterpartNickname()}">
                     <button type="submit" class="message-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">차단</button>

@@ -20,7 +20,7 @@ import java.util.List;
  * @param extras   the values its board skin keeps (label and shown value), only those set
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
- * @param authorBio  the author's profile text shown under the post (addresses as links), {@code null} when none
+ * @param authorSignature the author's signature shown under the post (addresses as links), {@code null} when none
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
  * @param noticeScope   shown on other boards too (그룹·전체 공지), or {@code null}
@@ -31,13 +31,13 @@ public record ArticleView(Long id, String title, String content, String contentH
                           String writtenAt, String editedAt,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
                           Neighbour previous, Neighbour next, boolean secret, List<SkinFields.Shown> extras,
-                          String authorKey, boolean authorProfile, List<LinkedText.Part> authorBio,
+                          String authorKey, boolean authorProfile, List<LinkedText.Part> authorSignature,
                           String authorIcon, boolean authorGone, NoticeScope noticeScope,
                           String noticeStartsAt, String noticeEndsAt) {
 
     /**
      * This post for a viewer who blocked the author: named "차단한 회원", its text, skin values and the author's
-     * profile replaced or left out; the title stays (lists show it anyway) (BlockedMembers).
+     * signature replaced or left out; the title stays (lists show it anyway) (BlockedMembers).
      */
     public ArticleView blocked(String name, String text) {
         return new ArticleView(id, title, text, null, name, authorLevel, writtenAt, editedAt, views, depth, notice,

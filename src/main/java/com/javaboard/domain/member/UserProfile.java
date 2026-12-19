@@ -44,6 +44,10 @@ public class UserProfile {
     @Column(name = "bio_shown", nullable = false)
     private boolean bioShown = false;
 
+    /** The member's signature is not empty ({@code MemberBio}); written only by {@code MemberBioService}. */
+    @Column(name = "signature_shown", nullable = false)
+    private boolean signatureShown = false;
+
     /** The member's nickname icon ({@code MemberIconStore} file name), {@code null} for none; only {@code MemberIconService}. */
     @Column(name = "icon_file", length = 40)
     private String iconFile;
@@ -97,6 +101,7 @@ public class UserProfile {
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
     public String getPhone() { return phone; }
     public boolean isBioShown() { return bioShown; }
+    public boolean isSignatureShown() { return signatureShown; }
     public String getIconFile() { return iconFile; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }

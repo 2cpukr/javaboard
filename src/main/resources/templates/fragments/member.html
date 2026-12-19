@@ -24,7 +24,7 @@
                  data-member-message=${key != null and sends} ? @{/members/{key}/message(key=${key})} : null,
                  data-member-posts=${key != null and boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null,
                  data-member-profile=${key != null and shows} ? @{/members/{key}/profile(key=${key})} : null,
-                 data-member-block=${blocks} ? (${blocked} ? @{/messages/blocks} : @{/members/{key}/block(key=${key})}) : null,
+                 data-member-block=${blocks} ? (${blocked} ? @{/my/blocks} : @{/members/{key}/block(key=${key})}) : null,
                  data-member-blocked=${blocked} ? 'true' : null"><th:block
         th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span><span
         th:unless="${menu}" th:class="${nameClass}"><th:block

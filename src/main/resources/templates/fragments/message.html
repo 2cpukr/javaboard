@@ -15,9 +15,6 @@
     <a th:href="@{/messages/write}" th:aria-current="${current == 'write'} ? 'page' : null"
        class="message-tab shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium"
        th:classappend="${current == 'write'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">쪽지 보내기</a>
-    <a th:href="@{/messages/blocks}" th:aria-current="${current == 'blocks'} ? 'page' : null"
-       class="message-tab shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium"
-       th:classappend="${current == 'blocks'} ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-600 hover:text-slate-900'">차단 목록</a>
 </nav>
 
 <!--/* The unread count in a red badge, hidden at zero; site-ui/common.js keeps it up to date from the message window. */-->

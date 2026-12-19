@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberBio;
 import com.javaboard.dto.common.LinkedText;
 import com.javaboard.dto.member.BioForm;
+import com.javaboard.dto.member.SignatureForm;
 import com.javaboard.repository.member.MemberBioRepository;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.exception.BusinessException;
@@ -16,10 +17,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Members' own profile text (마이페이지 > 프로필): saved with the "프로필 공개" box, shown under their posts and in the
- * "프로필 보기" popup. {@code user_profiles.bio_shown} mirrors "public and not empty" and is read with the author's
- * name ({@link MemberDisplayNames.Author#profile()}), so pages read the text only for members who show one. Nothing
- * of this is used while an administrator has not switched profiles on ({@link MemberBioSwitch}).
+ * Members' own profile text (마이페이지 > 자기소개) and signature (서명). The profile is saved with the "공개" box and
+ * shown only in the "프로필 보기" popup of their name; the signature is shown under each of their posts. The
+ * profile's {@code user_profiles.bio_shown} mirrors "public and not empty" and is read with the author's
+ * name ({@link MemberDisplayNames.Author#profile()}), so pages read the text only for members who show one; the same
+ * for the signature ({@code signature_shown}). Neither is used while an administrator has not switched it on
+ * ({@link MemberBioSwitch}).
  */
 @Service
 public class MemberBioService {
@@ -60,7 +63,7 @@ public class MemberBioService {
     @Transactional
     public void save(Long userId, BioForm form) {
         if (!bioSwitch.enabled()) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "프로필을 사용하지 않습니다.");
+            throw new BusinessException(HttpStatus.NOT_FOUND, "자기소개를 사용하지 않습니다.");
         }
         var user = members.requireActive(userId);
         var bio = bios.findById(userId).orElseGet(() -> new MemberBio(userId));
@@ -70,14 +73,38 @@ public class MemberBioService {
         auditRecorder.recordMemberAction(AuditAction.MEMBER_BIO_UPDATE, user);
     }
 
-    /** The profile shown under a post by this author: read only when the author has one to show. */
+    /** Whether an administrator switched signatures on. */
+    public boolean signaturesEnabled() {
+        return bioSwitch.signaturesEnabled();
+    }
+
+    /** The member's own signature as the form shows it (empty when never written). */
     @Transactional(readOnly = true)
-    public List<LinkedText.Part> under(MemberDisplayNames.Author author, Long userId) {
-        if (!author.showsProfile() || userId == null) {
+    public SignatureForm signatureForm(Long userId) {
+        return new SignatureForm(bios.findSignature(userId).orElse(""));
+    }
+
+    /** Saves the member's signature (form already checked); audited as MEMBER_BIO_UPDATE. */
+    @Transactional
+    public void saveSignature(Long userId, SignatureForm form) {
+        if (!bioSwitch.signaturesEnabled()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "서명을 사용하지 않습니다.");
+        }
+        var user = members.requireActive(userId);
+        var bio = bios.findById(userId).orElseGet(() -> new MemberBio(userId));
+        bio.changeSignature(form.getSignature());
+        bios.save(bio);
+        profiles.markSignatureShown(userId, bio.signatureShown());
+        auditRecorder.recordMemberAction(AuditAction.MEMBER_BIO_UPDATE, user);
+    }
+
+    /** The signature shown under a post by this author: read only when the author has one to show. */
+    @Transactional(readOnly = true)
+    public List<LinkedText.Part> signatureUnder(MemberDisplayNames.Author author, Long userId) {
+        if (!author.showsSignature() || userId == null) {
             return null;
         }
-        var parts = text(userId);
-        return parts.isEmpty() ? null : parts;
+        return bios.findSignature(userId).filter(text -> !text.isBlank()).map(LinkedText::of).orElse(null);
     }
 
     /** The profile of the member with this public id for the popup; nothing for an unknown or withdrawn member or

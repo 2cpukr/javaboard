@@ -18,14 +18,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * The member's block list ({@code templates/messages/blocks.html}): block by nickname (also from a received
- * message, which {@code message} brings back to), and unblock.
+ * 차단 관리 on the member page ({@code /my/blocks}, {@code templates/my/blocks.html}): the members the viewer blocked
+ * (no messages either way, their posts and comments covered), block by nickname (also from a received message, which
+ * {@code message} brings back to), and unblock. It started with messages only, so it lives with them in code.
  */
 @SitePage
-@RequestMapping("/messages/blocks")
+@RequestMapping("/my/blocks")
 public class MessageBlockController {
 
-    private static final String VIEW = "messages/blocks";
+    private static final String VIEW = "my/blocks";
 
     private final MessageBlockService blocks;
 
@@ -50,7 +51,7 @@ public class MessageBlockController {
         if (!result.hasErrors()) {
             try {
                 blocks.block(principal.getUserId(), form.getNickname());
-                return message != null ? "redirect:/messages/" + message + "?blocked" : "redirect:/messages/blocks?blocked";
+                return message != null ? "redirect:/messages/" + message + "?blocked" : "redirect:/my/blocks?blocked";
             } catch (BusinessException e) {
                 FormErrors.reject(result, e);
             }
@@ -63,7 +64,7 @@ public class MessageBlockController {
     public String unblock(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable String member,
                           @RequestParam(required = false) Long message) {
         blocks.unblock(principal.getUserId(), member);
-        return message != null ? "redirect:/messages/" + message + "?unblocked" : "redirect:/messages/blocks?unblocked";
+        return message != null ? "redirect:/messages/" + message + "?unblocked" : "redirect:/my/blocks?unblocked";
     }
 
     private String show(DatabaseUserPrincipal principal, Model model) {

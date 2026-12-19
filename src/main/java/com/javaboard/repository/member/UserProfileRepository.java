@@ -30,10 +30,10 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     /**
      * Nickname, account status, member level, whether the account is an administrator's, public id and whether it has
-     * a public profile text and the nickname icon file, per user id.
+     * a public profile text, the nickname icon file and whether it has a signature, per user id.
      */
     @Query("select p.userId, p.nickname, u.status, u.memberLevel, "
-            + "(select count(a.id) from AdminUser a where a.user = u), u.publicId, p.bioShown, p.iconFile "
+            + "(select count(a.id) from AdminUser a where a.user = u), u.publicId, p.bioShown, p.iconFile, p.signatureShown "
             + "from UserProfile p join p.user u "
             + "where p.userId in :userIds")
     List<Object[]> findNicknames(Collection<Long> userIds);
@@ -42,6 +42,11 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Modifying
     @Query("update UserProfile p set p.bioShown = :shown where p.userId = :userId")
     int markBioShown(Long userId, boolean shown);
+
+    /** Marks whether the member has a signature to show under their posts (only {@code MemberBioService}). */
+    @Modifying
+    @Query("update UserProfile p set p.signatureShown = :shown where p.userId = :userId")
+    int markSignatureShown(Long userId, boolean shown);
 
     /** The member's nickname icon file, if any (only this column). */
     @Query("select p.iconFile from UserProfile p where p.userId = :userId and p.iconFile is not null")

@@ -41,9 +41,43 @@ class AppBioTest extends BoardWebTest {
         bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
     }
 
+    private void switchSignatures(boolean on) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on),
+                MemberBioSwitch.SIGNATURE_KEY);
+        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.SIGNATURE_KEY));
+    }
+
     @AfterEach
     void off() {
         switchProfiles(false);
+        switchSignatures(false);
+    }
+
+    @Test
+    void aMemberWritesASignatureShownUnderTheirPosts() throws Exception {
+        var writer = appToken("appbio-writer", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/me/signature", writer, null).statusCode()).as("off").isEqualTo(404);
+        switchSignatures(true);
+        var mine = appCall("GET", "/api/v1/me/signature", writer, null);
+        assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(mine.body(), "$.signature")).isEmpty();
+        assertThat((Integer) JsonPath.read(mine.body(), "$.maxLength")).isEqualTo(200);
+
+        var saved = appCall("PUT", "/api/v1/me/signature", writer, "{\"signature\":\"앱 서명 https://example.com/s\"}");
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(saved.body(), "$.signature")).isEqualTo("앱 서명 https://example.com/s");
+
+        var created = appCall("POST", "/api/v1/boards/appbio_board/articles", writer, "{\"title\":\"서명 글\",\"content\":\"본문\"}");
+        long id = ((Number) JsonPath.read(created.body(), "$.id")).longValue();
+        var view = appCall("GET", "/api/v1/boards/appbio_board/articles/" + id, appToken("appbio-reader", PASSWORD), null);
+        List<String> hrefs = JsonPath.read(view.body(), "$.article.authorSignature[*].href");
+        assertThat(hrefs).contains("https://example.com/s");
+
+        assertThat(appCall("PUT", "/api/v1/me/signature", writer, "{\"signature\":\"" + "가".repeat(201) + "\"}")
+                .statusCode()).isEqualTo(400);
+        assertThat(appCall("PUT", "/api/v1/me/signature", writer, "{\"signature\":\"\"}").statusCode()).isEqualTo(200);
+        var cleared = appCall("GET", "/api/v1/boards/appbio_board/articles/" + id, appToken("appbio-reader", PASSWORD), null);
+        assertThat((Object) JsonPath.read(cleared.body(), "$.article.authorSignature")).isNull();
     }
 
     @Test
