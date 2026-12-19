@@ -517,6 +517,12 @@ sudo mkdir -p /opt/javaboard/data
 sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar
 ```
 
+jar를 켜는 스크립트도 옮깁니다(8.3).
+
+```bash
+sudo install -m 755 /home/javaboard/javaboard/deploy/javaboard-start.sh /opt/javaboard/javaboard-start.sh
+```
+
 ```bash
 sudo cp /home/javaboard/javaboard/.env /opt/javaboard/.env
 ```
@@ -560,8 +566,9 @@ After=network.target postgresql.service
 User=javaboard
 WorkingDirectory=/opt/javaboard
 EnvironmentFile=/opt/javaboard/.env
-ExecStart=/usr/bin/java -Xms2g -Xmx2g -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError -jar /opt/javaboard/javaboard.jar
+ExecStart=/opt/javaboard/javaboard-start.sh /opt/javaboard/javaboard.jar -Xms2g -Xmx2g -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError
 SuccessExitStatus=143
+TimeoutStopSec=120
 Restart=on-failure
 
 [Install]
@@ -573,7 +580,9 @@ WantedBy=multi-user.target
 - `-XX:+UseCompactObjectHeaders`(Java 25)는 객체마다 붙는 머리 정보를 줄여 같은 일에 메모리를 덜 쓰고(보통 10~20%) 가비지 정리도 덜 합니다. 문제가 생기면 이 옵션만 빼면 됩니다.
 - `-XX:+ExitOnOutOfMemoryError`는 메모리가 모자라면 앱을 바로 끝내, 반쯤 멈춘 채로 남지 않고 `Restart=on-failure`로 다시 켜지게 합니다.
 - 가비지 정리 방식은 기본(G1)이 이 앱에 맞습니다. 다른 방식이나 스레드 수 옵션은 부하 테스트([scripts/loadtest/README.md](scripts/loadtest/README.md))로 차이를 잰 뒤에만 바꿉니다.
-- 재시작이 잦아 켜지는 시간이 중요하면 Spring Boot의 AOT 캐시(Java 25)로 기동을 줄일 수 있습니다([Spring Boot 문서](https://docs.spring.io/spring-boot/4.0.0/reference/packaging/aot-cache.html)). 버전을 올릴 때마다 캐시를 다시 만들어야 해서 기본 절차에는 넣지 않았습니다.
+- `javaboard-start.sh`는 jar를 Java 25의 AOT 캐시와 함께 켜서, 재시작할 때 켜지는 시간을 40% 정도 줄입니다(시험한 2cpu jar: 약 14초 → 8초). 앱이 하는 일은 같고 java 옵션도 그대로 넘깁니다.
+  - jar를 옆의 `/opt/javaboard/app/`에 풀어 두고, 새 jar(또는 Java·옵션이 바뀜) 뒤 첫 기동은 평소처럼 켜면서 쓰는 클래스를 기록합니다. 캐시는 앱을 **멈출 때** 만들어지므로(10~20초 더 걸림) `TimeoutStopSec=120`으로 기다리게 합니다. 그다음 기동부터 빨라집니다.
+  - 맞지 않는 캐시는 Java가 무시하고 그냥 켜므로 기동이 막히지 않습니다. 이상하면 `/opt/javaboard/app/`을 지우면 처음부터 다시 만듭니다. 캐시 없이 켜려면 `ExecStart`를 `/usr/bin/java ... -jar /opt/javaboard/javaboard.jar`로 바꿉니다.
 - `EnvironmentFile`은 4.1의 systemd 규칙으로 읽습니다.
 - 비밀값(DB 비밀번호, OTP 키, SNS·메일 비밀번호)은 `/opt/javaboard/.env`에만 둡니다. 다음 곳에는 넣지 않습니다.
   - 서비스 파일의 `Environment=`: 서비스 파일은 누구나 읽을 수 있고, `systemctl show`로 일반 계정도 값을 봅니다.
@@ -984,7 +993,8 @@ sudo cp /opt/javaboard/javaboard.jar /opt/javaboard/javaboard.jar.prev
 sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
 ```
 
-- 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4).
+- 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4). `deploy/javaboard-start.sh`가 바뀌었으면 `/opt/javaboard/`에도 다시 복사합니다(8.2).
+- 새 jar의 첫 기동은 캐시를 다시 기록하느라 평소 속도이고, 그다음 재시작부터 빨라집니다(8.3).
 - 기동할 때 새 마이그레이션이 자동으로 적용됩니다. `journalctl -u javaboard -f`로 `Started JavaboardApplication`까지 확인합니다.
 - 이미 적용된 마이그레이션 파일은 고치지 않습니다. 고치면 기동이 실패합니다.
 - [javaboard] 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.

@@ -261,7 +261,9 @@ class BoardCommentTest extends BoardWebTest {
 
         long article = write(writer, shown, "관리 글", "본문");
         long comment = comment(writer, shown, article, "관리될 댓글");
-        assertThat(page(member("cmt-other"), post(shown, article))).doesNotContain("comment-delete-button");
+        assertThat(page(member("cmt-other"), post(shown, article))).doesNotContain("comment-delete-button", "admin-only-mark");
+        assertThat(page(writer, post(shown, article))).as("the writer's own 삭제 has no 관리자 전용 mark")
+                .contains("delete-button").doesNotContain("admin-only-mark");
         assertThat(send(member("cmt-other"), shown, article, "/comments/" + comment + "/delete", Map.of()).statusCode())
                 .isEqualTo(403);
         // A comment id under another post is not found.
@@ -269,7 +271,7 @@ class BoardCommentTest extends BoardWebTest {
                 .statusCode()).isEqualTo(404);
 
         var manager = member("cmt-manager");
-        assertThat(page(manager, post(shown, article))).contains("comment-delete-button");
+        assertThat(page(manager, post(shown, article))).contains("comment-delete-button", "class=\"admin-only-mark", "title=\"관리자 전용\"");
         send(manager, shown, article, "/comments/" + comment + "/delete", Map.of());
         assertThat(rows(comment)).isZero();
         assertThat(lastAudit("COMMENT_DELETE").get("detail").toString()).contains("username=cmt-manager", "moderated=true");

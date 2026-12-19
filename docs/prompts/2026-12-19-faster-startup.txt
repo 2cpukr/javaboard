@@ -1,0 +1,37 @@
+--- 요청
+켜는 시간을 단계별로 재서 줄일 곳을 찾아 고쳐 드릴까요? 실서버 켜는 시간도 같이 줄어요. --> 이거 해줘
+(javaboard + 2cpu-custom을 합쳐 bootRun할 때. 사용자는 집 WSL에서 2cpu-custom으로 bootRun. 운영 동작·보안은 그대로.)
+그거도 고쳐줘 (main에서도 원래 실패하던 코어 테스트 4개)
+bootRun의 최적화에 대한 내용은 FAQ에 넣어줘.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+잰 것(클라우드 4코어, PostgreSQL 16, 빈 DB, 2cpu-custom bootRun):
+- Gradle: 바뀐 것 없는 bootRun 준비 약 2초. Tailwind CSS는 Gradle에서 만들지 않음(스크립트로 만들어 커밋한 파일), Flyway 검사 0.05초(88개, 마이그레이션 없음).
+- 앱(약 13~16초): Hibernate 준비·스키마 검사 2.3초, 클래스 스캔(790개) 1.7초, JPA 리포지토리 78개 쿼리 준비 2.2초, 나머지는 빈 500여 개. 대부분 Spring·Hibernate 고정 비용.
+- 켜진 뒤 시작 작업: 사이트 설정 202개·관리자 메뉴 48개를 하나씩 있는지 묻는 쿼리 250개, 게시판마다 파티션 표 목록을 다시 읽음. Hibernate 경고 줄 약 150개.
+- 시도했지만 안 넣은 것: 리포지토리 지연 준비(deferred, EntityManager 생성자 주입 30여 곳과 맞지 않아 기동 실패), lazy-initialization(효과 없음), Spring AOT(조건이 빌드 때 굳어 운영 동작이 바뀔 수 있음).
+
+고친 것:
+- 시작 때 사이트 설정·관리자 메뉴 확인: 키 목록을 한 번씩만 읽음(쿼리 250개 → 2개). SiteSettingRepository·AdminMenuPositionRepository.findAllKeys.
+- BoardPartitions: 시작 때 파티션 표 목록을 게시판마다가 아니라 한 번만 읽음.
+- application.yml: org.hibernate.orm.incubating 경고 끔(StorageTimeZone이 일부러 쓰는 설정, Instant 칸마다 한 줄씩 약 150줄).
+- 실서버: deploy/javaboard-start.sh(새 파일). jar를 app/에 풀고 Java 25 AOT 캐시로 켬. 새 jar·Java·옵션 뒤 첫 기동이 기록하고 멈출 때 캐시를 만듦, 다음부터 사용. 맞지 않는 캐시는 Java가 무시(기동 안 막힘). INSTALL 8.2(스크립트 복사)·8.3(ExecStart, TimeoutStopSec=120)·10(업데이트) 맞춤, README 요약 한 줄.
+- FAQ "bootRun이 켜지는 데 오래 걸려요": WSL 리눅스 쪽 폴더(~/, /mnt/c는 느림), ~/.gradle/gradle.properties의 daemon·caching·configuration-cache, --offline, 실서버 AOT 스크립트. README FAQ 요약 두 곳 맞춤.
+- javaboard build.gradle: bootRun·bootRunFakeSns의 .env도 실행할 때 읽게(configuration cache를 켜도 값이 캐시에 안 남고 .env 변경이 바로 반영). --configuration-cache로 두 번 bootRun해 캐시 재사용과 .env 값 전달 확인.
+- 2cpu-custom: gradle.properties에 configuration cache, bootRun의 .env를 실행할 때 읽음(값이 캐시에 남지 않음).
+- 원래 실패하던 테스트 4개:
+  - RequiredFieldMarkTest: 관리자 긴급 알림(스로틀링 급증 조건)·미니 게임 화면에 필수 표시(*)와 안내 줄이 빠져 있었음 → 넣음(미니 게임은 main에 같은 수정이 먼저 들어와 그쪽을 씀).
+  - JobLabelTest: RateLimitBurstAlert.scheduledCheck에 @JobLabel("스로틀링 급증 알림 확인").
+  - BoardWriteTextTest 2개: 글 보기 머리의 공유 버튼(data-share-text)에 본문 첫 줄이 들어가 "본문입니다" 위치 비교가 틀림 → 본문(article-content) 뒤에서 찾게 테스트만 고침. 한 테스트가 중간에 실패해 안내 위치가 TOP으로 남아 다른 테스트도 실패했던 것.
+
+전후(같은 기계, 3번씩):
+- 실서버 jar(2cpu-javaboard.jar): 약 14.4초 → 캐시 있을 때 약 8초(-43%).
+- bootRun(2cpu-custom): Started까지 평균 약 17.9초 → 16.9초(약 1초, Gradle 설정 캐시와 시작 쿼리·로그 줄). 로그 239줄 → 84줄.
+
+테스트:
+- 바꾸기 전 전체 ./gradlew test(테스트 힙 4g): 1016개 중 실패 4(위 4개, 이번 변경 전부터).
+- 고친 뒤: RequiredFieldMarkTest, BoardWriteTextTest, JobLabelTest, EmergencyAlertsTest, MiniGameAdminTest, AdminMenuLayoutTest, SiteSettingInitializerTest, SiteSettingLayoutTest, SiteSettingAdminControllerTest, AdminMenuPermissionTest, V5SeedAdminMenuPermissionsTest, PartitionAdminTest, FlywayMigrationTest, ServerTimeZoneUsageTest, TemplateContentSecurityPolicyTest 79 PASS.
+- 실제 PostgreSQL 16에서 bootRun·jar·javaboard-start.sh(첫 기동 기록 → 캐시 사용, 같은 jar 재사용, 바뀐 jar는 캐시 무시) 확인.
+- 클라우드에 Java 25가 없어 openjdk-25 apt로 깔고 돌림.
+
+남은 일: 사용자 서버(NUC, WSL)에서 실제 시간 확인. AOT 캐시가 실서버 메모리에 주는 영향(캐시 파일 약 175MB를 메모리에 매핑) 지켜보기.
