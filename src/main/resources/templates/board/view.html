@@ -96,13 +96,13 @@
                     비추천 <span class="vote-down-count tabular-nums" th:text="${votes.disrecommends()}">0</span>
                 </button>
             </form>
-            <p th:if="${voteMessage}" role="status" class="vote-message text-sm text-emerald-700" th:text="${voteMessage}">추천했습니다.</p>
+            <p th:if="${voteMessage}" role="status" data-toast class="vote-message text-sm text-emerald-700" th:text="${voteMessage}">추천했습니다.</p>
             <p th:if="${voteError}" role="alert" class="vote-error text-sm text-rose-700" th:text="${voteError}">오류</p>
         </section>
 
         <p th:if="${scrapError}" role="alert" class="scrap-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-6"
            th:text="${scrapError}">오류</p>
-        <p th:if="${reportMessage != null and reportedComment == null}" role="status"
+        <p th:if="${reportMessage != null and reportedComment == null}" role="status" data-toast
            class="report-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6" th:text="${reportMessage}">신고했습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
             <div class="flex flex-wrap items-center gap-2">
@@ -236,7 +236,7 @@
                     </div>
                     <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                     <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
-                    <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status"
+                    <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast
                        class="report-message mt-1 text-sm text-emerald-700" th:text="${reportMessage}">신고했습니다.</p>
                     <th:block th:if="${comment.mine}"><form th:replace="~{fragments/board :: commentForm('edit-form-' + ${comment.id},
                             ${postUrl + '/comments/' + comment.id + '/edit'}, null,

@@ -1,7 +1,7 @@
 "use strict";
 
 // Copying text for the site pages: window.javaboardCopy(text) copies it (a promise; it fails when the browser will not).
-// Buttons with data-copy="<text>" copy that text and show the outcome in the element named by data-copy-status.
+// Buttons with data-copy="<text>" copy that text and show the outcome as a toast (site-ui/toast.js).
 (() => {
     async function copy(text) {
         if (navigator.clipboard && window.isSecureContext) {
@@ -27,16 +27,11 @@
     function start() {
         for (const button of document.querySelectorAll("button[data-copy]")) {
             button.addEventListener("click", async () => {
-                const status = document.getElementById(button.dataset.copyStatus);
                 try {
                     await copy(button.dataset.copy);
-                    if (status) {
-                        status.textContent = "복사했습니다.";
-                    }
+                    window.javaboardToast("복사했습니다.");
                 } catch (error) {
-                    if (status) {
-                        status.textContent = "복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.";
-                    }
+                    window.javaboardToast("복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.");
                 }
             });
         }

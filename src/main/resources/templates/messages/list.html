@@ -9,9 +9,9 @@
 <!--/* A box, newest first: the other member, title, when sent, and whether the receiver read it. Rows can be checked
        and removed from this box (the other side keeps their copy). */-->
 <main id="content" th:with="inbox=${box.box().name() == 'INBOX'}">
-    <p th:if="${param.sent}" role="status" class="mb-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+    <p th:if="${param.sent}" role="status" data-toast class="mb-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
        th:text="|쪽지 ${param.sent[0]}통을 보냈습니다.|">쪽지를 보냈습니다.</p>
-    <p th:if="${param.deleted}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
+    <p th:if="${param.deleted}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|쪽지 ${param.deleted[0]}통을 삭제했습니다.|">삭제했습니다.</p>
     <form th:action="@{/messages/delete}" method="post" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
           data-confirm="선택한 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
