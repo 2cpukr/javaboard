@@ -40,10 +40,12 @@ public class CommentQueryService {
     private final DisplayTime displayTime;
     private final EditedMark editedMark;
     private final CommentOrder order;
+    private final VisitorCache visitorCache;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
-                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order) {
+                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorCache visitorCache) {
         this.order = order;
+        this.visitorCache = visitorCache;
         this.pageSize = pageSize;
         this.editedMark = editedMark;
         this.comments = comments;
@@ -54,11 +56,20 @@ public class CommentQueryService {
     /**
      * Page {@code page} of the post's comments (clamped to the pages there are): {@link CommentPageSize} comments that
      * are not replies, in {@link CommentOrder} (oldest first by default), each followed by its replies (oldest first).
-     * Only that page's rows are read.
+     * Only that page's rows are read. What visitors see is the same for all of them and kept a few seconds
+     * ({@link VisitorCache}).
      */
     @Transactional(readOnly = true)
     public ArticleComments of(Board board, Long articleId, Long viewerId, boolean moderator, BoardPermissions permissions,
                               int page) {
+        if (viewerId == null && !moderator) {
+            return visitorCache.get("comments", () -> read(board, articleId, null, false, permissions, page), articleId, page);
+        }
+        return read(board, articleId, viewerId, moderator, permissions, page);
+    }
+
+    private ArticleComments read(Board board, Long articleId, Long viewerId, boolean moderator, BoardPermissions permissions,
+                                 int page) {
         int size = pageSize.get();
         var sort = order.threads();
         // The first page is read first: when it is not full it holds every thread, so they need no count.
