@@ -16,7 +16,8 @@ import java.util.List;
 public interface MarketingCampaignRepository extends JpaRepository<MarketingCampaign, Long> {
 
     String ROW = "select new com.javaboard.repository.marketing.MarketingCampaignRow(c.id, c.channel, c.audience, "
-            + "c.minLevel, c.groupId, c.title, c.status, c.sendAt, c.sentCount, c.failedCount, c.finishedAt) "
+            + "c.minLevel, c.groupId, c.title, c.status, c.sendAt, c.sentCount, c.failedCount, c.finishedAt, "
+            + "c.recallRequestedAt, c.recalledAt, c.recalledCount) "
             + "from MarketingCampaign c";
 
     @Query(value = ROW + " order by c.id desc", countQuery = "select count(c) from MarketingCampaign c")
@@ -39,10 +40,14 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
             + "(c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING and c.claimedAt < :staleBefore))")
     int claim(@Param("id") Long id, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore);
 
-    /** Moves past one member (in the same transaction as what was sent to them) and keeps the claim fresh. */
+    /**
+     * Moves past one member (in the same transaction as what was sent to them) and keeps the claim fresh; 0 once an
+     * administrator stopped it, so the caller rolls back what it sent and stops.
+     */
     @Modifying
     @Query("update MarketingCampaign c set c.lastUserId = :userId, c.sentCount = c.sentCount + :sent, "
-            + "c.failedCount = c.failedCount + :failed, c.claimedAt = :now where c.id = :id")
+            + "c.failedCount = c.failedCount + :failed, c.claimedAt = :now where c.id = :id "
+            + "and c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING")
     int advance(@Param("id") Long id, @Param("userId") Long userId, @Param("sent") int sent, @Param("failed") int failed,
                 @Param("now") Instant now);
 
@@ -50,6 +55,34 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
     @Query("update MarketingCampaign c set c.status = :status, c.finishedAt = :now, c.claimedAt = null where c.id = :id "
             + "and c.status = com.javaboard.domain.marketing.MarketingStatus.SENDING")
     int finish(@Param("id") Long id, @Param("status") MarketingStatus status, @Param("now") Instant now);
+
+    /** Stops a mailing being sent (an administrator's 중지); 0 when it is not being sent. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.status = com.javaboard.domain.marketing.MarketingStatus.STOPPED, "
+            + "c.finishedAt = :now, c.claimedAt = null where c.id = :id and c.status = "
+            + "com.javaboard.domain.marketing.MarketingStatus.SENDING")
+    int stop(@Param("id") Long id, @Param("now") Instant now);
+
+    /** Mailings asked back (회수) that no server is taking back now (or one that stopped, claimed before {@code staleBefore}). */
+    @Query("select c.id from MarketingCampaign c where c.recallRequestedAt is not null and c.recalledAt is null "
+            + "and (c.claimedAt is null or c.claimedAt < :staleBefore) order by c.recallRequestedAt, c.id")
+    List<Long> findRecallDue(@Param("staleBefore") Instant staleBefore, Limit limit);
+
+    /** Takes a mailing asked back for this server; 0 when another server has it or it is done. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.claimedAt = :now where c.id = :id and c.recallRequestedAt is not null "
+            + "and c.recalledAt is null and (c.claimedAt is null or c.claimedAt < :staleBefore)")
+    int claimRecall(@Param("id") Long id, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore);
+
+    /** Counts what one batch took back (in the same transaction) and keeps the claim fresh. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.recalledCount = c.recalledCount + :count, c.claimedAt = :now "
+            + "where c.id = :id")
+    int recalled(@Param("id") Long id, @Param("count") int count, @Param("now") Instant now);
+
+    @Modifying
+    @Query("update MarketingCampaign c set c.recalledAt = :now, c.claimedAt = null where c.id = :id")
+    int finishRecall(@Param("id") Long id, @Param("now") Instant now);
 
     /** Mailings, members reached and failures, over all mailings. */
     @Query("select count(c), coalesce(sum(c.sentCount), 0), coalesce(sum(c.failedCount), 0) from MarketingCampaign c")

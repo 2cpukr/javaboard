@@ -1,31 +1,29 @@
 "use strict";
 
-// The marketing mailings (admin/marketing.html): canceling one that has not started, deleting one that ended, and
-// saving the common footer.
+// The marketing mailings (admin/marketing.html): canceling one that has not started, stopping one being sent, taking
+// back what one sent (the queue removes it), deleting one that ended, and saving the common footer.
 (() => {
     const request = window.adminApi.client(document.querySelector("#content").dataset.api);
 
-    window.adminDialogs.confirmEach({
-        buttons: ".cancel-campaign",
-        dialog: document.querySelector("#cancel-dialog"),
-        name: document.querySelector("#cancel-name"),
+    // Each row button opens its dialog (#<kind>-dialog, -name, -errors, -confirm) and calls the API on confirm.
+    const confirmEach = (kind, action, doneMessage) => window.adminDialogs.confirmEach({
+        buttons: `.${kind}-campaign`,
+        dialog: document.querySelector(`#${kind}-dialog`),
+        name: document.querySelector(`#${kind}-name`),
         nameKey: "name",
-        errors: document.querySelector("#cancel-errors"),
-        confirm: document.querySelector("#cancel-confirm"),
-        action: id => request(encodeURIComponent(id) + "/cancel", { method: "POST" }),
-        doneMessage: name => `'${name}' 발송을 취소했습니다.`
+        errors: document.querySelector(`#${kind}-errors`),
+        confirm: document.querySelector(`#${kind}-confirm`),
+        action,
+        doneMessage
     });
-
-    window.adminDialogs.confirmEach({
-        buttons: ".delete-campaign",
-        dialog: document.querySelector("#delete-dialog"),
-        name: document.querySelector("#delete-name"),
-        nameKey: "name",
-        errors: document.querySelector("#delete-errors"),
-        confirm: document.querySelector("#delete-confirm"),
-        action: id => request(encodeURIComponent(id), { method: "DELETE" }),
-        doneMessage: name => `'${name}' 발송을 삭제했습니다.`
-    });
+    confirmEach("cancel", id => request(encodeURIComponent(id) + "/cancel", { method: "POST" }),
+        name => `'${name}' 발송을 취소했습니다.`);
+    confirmEach("stop", id => request(encodeURIComponent(id) + "/stop", { method: "POST" }),
+        name => `'${name}' 발송을 중지했습니다.`);
+    confirmEach("recall", id => request(encodeURIComponent(id) + "/recall", { method: "POST" }),
+        name => `'${name}' 발송 회수를 시작했습니다. 큐가 곧 지웁니다.`);
+    confirmEach("delete", id => request(encodeURIComponent(id), { method: "DELETE" }),
+        name => `'${name}' 발송을 삭제했습니다.`);
 
     const form = document.querySelector("#footer-form");
     const errors = document.querySelector("#footer-errors");

@@ -9,5 +9,6 @@ import java.time.Instant;
 /** A marketing mailing in the admin list: everything but its body. */
 public record MarketingCampaignRow(Long id, MarketingChannel channel, MarketingAudience audience, Integer minLevel,
                                    Long groupId, String title, MarketingStatus status, Instant sendAt, Integer sentCount,
-                                   Integer failedCount, Instant finishedAt) {
+                                   Integer failedCount, Instant finishedAt, Instant recallRequestedAt,
+                                   Instant recalledAt, Integer recalledCount) {
 }

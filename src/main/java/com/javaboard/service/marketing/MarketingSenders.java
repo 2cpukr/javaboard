@@ -30,6 +30,11 @@ public class MarketingSenders {
         return senders.containsKey(channel);
     }
 
+    /** Whether what this way sent can be taken back (회수). */
+    public boolean recallable(MarketingChannel channel) {
+        return of(channel).map(MarketingSender::recallable).orElse(false);
+    }
+
     /** Whether the marketing consent is switched on (약관 관리); off, nothing is sent. */
     public boolean consentAsked() {
         return policies.enabledOptional().stream().map(PolicyDocumentView::id).anyMatch(MarketingChannel.MARKETING::equals);

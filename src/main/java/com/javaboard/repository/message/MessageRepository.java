@@ -1,8 +1,10 @@
 package com.javaboard.repository.message;
 
 import com.javaboard.domain.message.Message;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
@@ -21,4 +23,21 @@ public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpec
     /** The member's messages among {@code ids}, sent or received (for removing several at once). */
     @Query("select m from Message m where m.id in :ids and (m.receiver.id = :userId or m.sender.id = :userId)")
     List<Message> findOwnedBy(Long userId, Collection<Long> ids);
+
+    /**
+     * Messages of a site mailing, by the address prefix of its page ({@code /marketing/<id>/}), as id, receiver, read
+     * time, whether the receiver removed it; from the member account that sent it (index {@code idx_messages_sender}).
+     */
+    @Query("select m.id, m.receiver.id, m.readAt, m.receiverDeleted from Message m where m.sender.id = :senderId "
+            + "and m.mailingUrl like :prefix order by m.id")
+    List<Object[]> findMailing(Long senderId, String prefix, Limit limit);
+
+    /** Like {@link #findMailing} for a mailing whose sending account was removed. */
+    @Query("select m.id, m.receiver.id, m.readAt, m.receiverDeleted from Message m where m.sender is null "
+            + "and m.mailingUrl like :prefix order by m.id")
+    List<Object[]> findMailingWithoutSender(String prefix, Limit limit);
+
+    @Modifying
+    @Query("delete from Message m where m.id in :ids")
+    int deleteByIds(Collection<Long> ids);
 }

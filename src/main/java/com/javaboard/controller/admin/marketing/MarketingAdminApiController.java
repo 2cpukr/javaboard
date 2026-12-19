@@ -47,6 +47,22 @@ public class MarketingAdminApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/stop")
+    @Operation(summary = "발송 중지", description = "보내는 중인 발송을 큐가 다음 회원에서 멈추게 합니다. "
+            + "MARKETING_STOP으로 감사 기록됩니다.")
+    public ResponseEntity<Void> stop(@PathVariable Long id) {
+        marketing.stop(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/recall")
+    @Operation(summary = "발송 회수", description = "끝났거나 중지한 알림·쪽지 발송이 보낸 것을 큐가 지웁니다(받은 회원의 "
+            + "알림·쪽지에서 사라짐). MARKETING_RECALL로 감사 기록됩니다.")
+    public ResponseEntity<Void> recall(@PathVariable Long id) {
+        marketing.recall(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "발송 삭제", description = "끝난 발송과 그 실패 기록을 지웁니다. MARKETING_DELETE로 감사 기록됩니다.")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

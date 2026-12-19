@@ -117,6 +117,8 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.MARKETING_CREATE, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.MARKETING_CANCEL, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.MARKETING_DELETE, "bg-orange-50 text-orange-700 ring-orange-200");
+        CLASSES.put(AuditAction.MARKETING_STOP, "bg-orange-50 text-orange-700 ring-orange-200");
+        CLASSES.put(AuditAction.MARKETING_RECALL, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.ARTICLE_CREATE, "bg-green-50 text-green-700 ring-green-200");
         CLASSES.put(AuditAction.ARTICLE_REPLY, "bg-green-50 text-green-700 ring-green-200");
         CLASSES.put(AuditAction.ARTICLE_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");

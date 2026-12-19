@@ -54,6 +54,7 @@
                         <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600" th:text="${item.sendAt()}">2026-12-24 10:00</td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span th:replace="~{admin/marketing :: status(${item})}"></span>
+                            <span class="campaign-recall block text-xs text-slate-500" th:if="${item.recall()}" th:text="${item.recall()}">회수 중</span>
                         </td>
                         <td class="campaign-sent px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.sent()}">0</td>
                         <td class="campaign-failed px-4 py-3 text-right tabular-nums text-slate-700" th:text="${item.failed()}">0</td>
@@ -61,6 +62,12 @@
                             <button th:if="${item.cancelable()}" data-manage type="button"
                                     class="cancel-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">취소</button>
+                            <button th:if="${item.stoppable()}" data-manage type="button"
+                                    class="stop-campaign inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${item.id()},data-name=${item.title()}">중지</button>
+                            <button th:if="${item.recallable()}" data-manage type="button"
+                                    class="recall-campaign inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${item.id()},data-name=${item.title()}">회수</button>
                             <button th:if="${item.deletable()}" data-manage type="button"
                                     class="delete-campaign inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     th:attr="data-id=${item.id()},data-name=${item.title()}">삭제</button>
@@ -97,6 +104,24 @@
             <p class="mt-2 text-sm text-slate-600"><strong id="cancel-name" class="font-semibold text-slate-900"></strong> 발송을 취소할까요?</p>
             <div th:replace="~{admin/dialogs :: errors('cancel-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('cancel-confirm', '발송 취소')}"></div>
+        </div>
+    </dialog>
+    <dialog id="stop-dialog" aria-labelledby="stop-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="stop-title" class="text-lg font-semibold text-slate-900">발송 중지</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="stop-name" class="font-semibold text-slate-900"></strong> 발송을 지금 멈출까요? 이미 받은 회원은 그대로이고, 남은 회원에게는 보내지 않습니다. 다시 이어 보낼 수 없습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('stop-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('stop-confirm', '중지')}"></div>
+        </div>
+    </dialog>
+    <dialog id="recall-dialog" aria-labelledby="recall-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="recall-title" class="text-lg font-semibold text-slate-900">발송 회수</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="recall-name" class="font-semibold text-slate-900"></strong> 발송이 보낸 알림·쪽지를 받은 회원에게서 모두 지울까요? 큐가 나눠서 지우므로 몇 분 걸릴 수 있고, 되돌릴 수 없습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('recall-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('recall-confirm', '회수')}"></div>
         </div>
     </dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-title"

@@ -2,6 +2,7 @@ package com.javaboard.repository.notification;
 
 import com.javaboard.domain.notification.Notification;
 import com.javaboard.domain.notification.NotificationType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
@@ -45,4 +47,14 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from Notification n where n.userId = :userId")
     int deleteAllOf(@Param("userId") Long userId);
+
+    /** Notifications of this type about these targets, as id, member, read time (index {@code idx_notifications_target}). */
+    @Query("select n.id, n.userId, n.readAt from Notification n where n.type = :type and n.targetId in :targetIds "
+            + "order by n.id")
+    List<Object[]> findByTargets(@Param("type") NotificationType type, @Param("targetIds") Collection<Long> targetIds,
+                                 Limit limit);
+
+    @Modifying
+    @Query("delete from Notification n where n.id in :ids")
+    int deleteByIds(@Param("ids") Collection<Long> ids);
 }

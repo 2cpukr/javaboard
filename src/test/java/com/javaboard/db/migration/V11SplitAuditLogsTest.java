@@ -45,6 +45,7 @@ class V11SplitAuditLogsTest {
             AuditAction.MCP_CONNECTION_DELETE, AuditAction.ARTICLE_GLOBAL_NOTICE,
             AuditAction.ADMIN_USER_APPOINT, AuditAction.ADMIN_USER_DISMISS, AuditAction.MARKETING_LINK_REFUSED,
             AuditAction.MARKETING_CREATE, AuditAction.MARKETING_CANCEL, AuditAction.MARKETING_DELETE,
+            AuditAction.MARKETING_STOP, AuditAction.MARKETING_RECALL,
             AuditAction.REPORT_FALSE_MARK);
 
     private static List<AuditAction> v11Actions() {

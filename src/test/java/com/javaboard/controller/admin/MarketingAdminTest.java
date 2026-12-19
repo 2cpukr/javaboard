@@ -7,6 +7,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.marketing.MarketingFooter;
+import com.javaboard.service.marketing.MarketingRecaller;
 import com.javaboard.service.marketing.MarketingWorker;
 import com.javaboard.service.message.MessageBlockService;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,11 +39,13 @@ class MarketingAdminTest extends BoardWebTest {
     private MarketingWorker worker;
     @Autowired
     private MessageBlockService blocks;
+    @Autowired
+    private MarketingRecaller recaller;
 
     @BeforeAll
     void seed() throws Exception {
         members(Map.of("mkt-sender", "운영자mkt", "mkt-one", "마케팅하나", "mkt-two", "마케팅둘",
-                "mkt-three", "마케팅셋", "mkt-none", "마케팅없음"));
+                "mkt-three", "마케팅셋", "mkt-none", "마케팅없음", "mkt-four", "마케팅넷"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN)));
         transactionTemplate.executeWithoutResult(status -> {
@@ -54,6 +57,17 @@ class MarketingAdminTest extends BoardWebTest {
             }
         });
         jdbcTemplate.update("UPDATE users SET member_level = 5 WHERE username = 'mkt-one'");
+        // mkt-four takes marketing by message only, in a group of their own (the recall test's audience).
+        transactionTemplate.executeWithoutResult(status -> {
+            var user = userRepository.findByUsername("mkt-four").orElseThrow();
+            entityManager.persist(new UserConsent(user, "marketing", true));
+            entityManager.persist(new UserConsent(user, "marketing.message", true));
+        });
+        transactionTemplate.executeWithoutResult(status ->
+                entityManager.persist(new com.javaboard.domain.member.UserGroup("mkt-group", "mkt-group", null)));
+        jdbcTemplate.update("INSERT INTO user_group_members (group_id, user_id, assigned_at) SELECT g.id, u.id, ? "
+                + "FROM user_groups g, users u WHERE g.name = 'mkt-group' AND u.username = 'mkt-four'",
+                java.sql.Timestamp.from(java.time.Instant.now()));
         // mkt-two has blocked the account messages come from.
         blocks.block(Long.valueOf(userId("mkt-two")), "운영자mkt");
         assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":true}")
@@ -78,7 +92,7 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(messagesTo("mkt-none")).isZero();
         var id = campaignId("(광고) 쪽지 이벤트");
         assertThat(jdbcTemplate.queryForMap("SELECT status, sent_count, failed_count FROM marketing_campaigns WHERE id = ?", id))
-                .containsEntry("STATUS", "DONE").containsEntry("SENT_COUNT", 1).containsEntry("FAILED_COUNT", 1);
+                .containsEntry("STATUS", "DONE").containsEntry("SENT_COUNT", 2).containsEntry("FAILED_COUNT", 1);
         var content = jdbcTemplate.queryForObject("SELECT m.content FROM messages m JOIN users u ON u.id = m.receiver_id "
                 + "WHERE u.username = 'mkt-one'", String.class);
         assertThat(content).startsWith("쪽지 본문입니다").endsWith(MarketingFooter.DEFAULT.strip());
@@ -157,6 +171,88 @@ class MarketingAdminTest extends BoardWebTest {
     }
 
     @Test
+    void aMailingBeingSentIsStoppedAndNotResumed() throws Exception {
+        var created = create("""
+                {"channel":"NOTIFICATION","audience":"ALL","title":"멈출 소식","contentDoc":%s}""".formatted(doc("멈춤")));
+        assertThat(created.statusCode()).isEqualTo(201);
+        var id = campaignId("멈출 소식");
+        // Only a mailing being sent can be stopped; one waiting is canceled instead.
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/stop", ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
+        // As if a server had taken it and was going through the members.
+        jdbcTemplate.update("UPDATE marketing_campaigns SET status = 'SENDING', claimed_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now()), id);
+        assertThat(html("/admin/marketing").body()).contains("stop-campaign", "발송 중지");
+
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/stop", ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(lastAudit("MARKETING_STOP")).containsEntry("TARGET_ID", String.valueOf(id));
+        // Even when its claim goes stale, the queue does not take it up again.
+        jdbcTemplate.update("UPDATE marketing_campaigns SET claimed_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(3600)), id);
+        worker.work();
+        assertThat(jdbcTemplate.queryForMap("SELECT status, sent_count FROM marketing_campaigns WHERE id = ?", id))
+                .containsEntry("STATUS", "STOPPED").containsEntry("SENT_COUNT", 0);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'MARKETING' "
+                + "AND target_id = ?", Integer.class, id)).isZero();
+    }
+
+    @Test
+    void aSentMessageMailingIsRecalledFromTheQueueWithItsNotifications() throws Exception {
+        var group = jdbcTemplate.queryForObject("SELECT id FROM user_groups WHERE name = 'mkt-group'", Long.class);
+        var created = create("""
+                {"channel":"MESSAGE","audience":"GROUP","groupId":%d,"senderNickname":"운영자mkt","title":"회수할 쪽지",
+                 "contentDoc":%s}""".formatted(group, doc("회수 본문")));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        var id = campaignId("회수할 쪽지");
+        // Not before it is sent.
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/recall", ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
+        var before = unread("mkt-four");
+        worker.work();
+        assertThat(mailingMessages(id)).isEqualTo(1);
+        var messageId = jdbcTemplate.queryForObject("SELECT id FROM messages WHERE mailing_url LIKE ?", Long.class,
+                "/marketing/" + id + "/%");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'MESSAGE' "
+                + "AND target_id = ?", Integer.class, messageId)).isEqualTo(1);
+        assertThat(unread("mkt-four").get("UNREAD_MESSAGES")).isEqualTo((Integer) before.get("UNREAD_MESSAGES") + 1);
+        assertThat(html("/admin/marketing").body()).contains("recall-campaign", "발송 회수");
+
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/recall", ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        assertThat(lastAudit("MARKETING_RECALL")).containsEntry("TARGET_ID", String.valueOf(id));
+        // Once, and not deleted while the queue has not taken it back yet.
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/recall", ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
+        assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(409);
+        assertThat(html("/admin/marketing").body()).contains("회수 중");
+        assertThat(mailingMessages(id)).isEqualTo(1);
+
+        recaller.work();
+
+        assertThat(mailingMessages(id)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'MESSAGE' "
+                + "AND target_id = ?", Integer.class, messageId)).isZero();
+        assertThat(unread("mkt-four")).isEqualTo(before);
+        assertThat(jdbcTemplate.queryForMap("SELECT recalled_count, recalled_at FROM marketing_campaigns WHERE id = ?", id))
+                .containsEntry("RECALLED_COUNT", 1).extractingByKey("RECALLED_AT").isNotNull();
+        assertThat(html("/admin/marketing").body()).contains("회수함 · 1건");
+        assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void aNotificationMailingIsRecalled() throws Exception {
+        var created = create("""
+                {"channel":"NOTIFICATION","audience":"ALL","title":"회수할 알림","contentDoc":%s}""".formatted(doc("알림")));
+        assertThat(created.statusCode()).isEqualTo(201);
+        var id = campaignId("회수할 알림");
+        var before = unread("mkt-three");
+        worker.work();
+        assertThat(campaignNotifications(id)).isEqualTo(3);
+        assertThat(sendJson("POST", "/api/admin/marketing/" + id + "/recall", ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
+        recaller.work();
+        assertThat(campaignNotifications(id)).isZero();
+        assertThat(unread("mkt-three")).isEqualTo(before);
+        assertThat(jdbcTemplate.queryForObject("SELECT recalled_count FROM marketing_campaigns WHERE id = ?", Integer.class, id))
+                .isEqualTo(3);
+    }
+
+    @Test
     void theCommonFooterIsSavedFromTheMailingScreen() throws Exception {
         var saved = sendJson("PUT", "/api/admin/marketing/footer", ADMIN, PASSWORD, "{\"footer\":\"새 공통 문구\"}");
         assertThat(saved.statusCode()).isEqualTo(204);
@@ -185,6 +281,21 @@ class MarketingAdminTest extends BoardWebTest {
     private int messagesTo(String username) {
         return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM messages m JOIN users u ON u.id = m.receiver_id "
                 + "WHERE u.username = ?", Integer.class, username);
+    }
+
+    private int mailingMessages(Long id) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM messages WHERE mailing_url LIKE ?", Integer.class,
+                "/marketing/" + id + "/%");
+    }
+
+    private int campaignNotifications(Long id) {
+        return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'MARKETING' "
+                + "AND target_id = ?", Integer.class, id);
+    }
+
+    private Map<String, Object> unread(String username) {
+        return jdbcTemplate.queryForMap("SELECT unread_notifications, unread_messages FROM users WHERE username = ?",
+                username);
     }
 
     private int notifications(String username) {

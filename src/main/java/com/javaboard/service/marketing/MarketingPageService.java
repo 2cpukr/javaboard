@@ -4,7 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.marketing.MarketingCampaign;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.marketing.MarketingCampaignRepository;
-import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.service.editor.RenderContext;
 import com.javaboard.service.editor.RichDocuments;
 import com.javaboard.service.member.MemberConsentService;
@@ -32,10 +32,10 @@ public class MarketingPageService {
     private final RichDocuments documents;
     private final MarketingFooter footer;
     private final MemberConsentService consents;
-    private final AuditRecorder audit;
+    private final SecurityFailureAuditor audit;
 
     public MarketingPageService(MarketingCampaignRepository campaigns, RichDocuments documents, MarketingFooter footer,
-                                MemberConsentService consents, AuditRecorder audit) {
+                                MemberConsentService consents, SecurityFailureAuditor audit) {
         this.campaigns = campaigns;
         this.documents = documents;
         this.footer = footer;
@@ -65,7 +65,7 @@ public class MarketingPageService {
         var campaign = campaigns.findById(id).orElse(null);
         var userId = campaign == null ? null : MarketingLinks.member(campaign, token).orElse(null);
         if (userId == null) {
-            audit.recordSecurityFailure(AuditAction.MARKETING_LINK_REFUSED, MarketingLinks.PREFIX + id,
+            audit.recordFailure(AuditAction.MARKETING_LINK_REFUSED, MarketingLinks.PREFIX + id,
                     campaign == null ? "mailing=none" : "token=invalid", ip, userAgent);
             throw new BusinessException(HttpStatus.NOT_FOUND, "없는 주소이거나 지워진 발송입니다.");
         }

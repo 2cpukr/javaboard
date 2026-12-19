@@ -1,6 +1,7 @@
 package com.javaboard.service.marketing;
 
 import com.javaboard.domain.marketing.MarketingAudience;
+import com.javaboard.domain.marketing.MarketingCampaign;
 import com.javaboard.domain.marketing.MarketingStatus;
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.dto.common.PageNavigation;
@@ -145,9 +146,15 @@ public class MarketingQueryService {
             case LEVEL -> "레벨 " + row.minLevel() + " 이상";
             case GROUP -> "그룹: " + (row.groupId() == null ? "(지운 그룹)" : groupNames.getOrDefault(row.groupId(), "(지운 그룹)"));
         };
+        boolean recalling = row.recallRequestedAt() != null && row.recalledAt() == null;
         return new MarketingViews.Campaign(row.id(), row.channel().label(), audience, row.title(), row.status().name(),
                 row.status().label(), displayTime.formatMinutes(row.sendAt()), row.sentCount(), row.failedCount(),
-                displayTime.format(row.finishedAt()), row.status() == MarketingStatus.SCHEDULED, row.status().finished());
+                displayTime.format(row.finishedAt()), row.status() == MarketingStatus.SCHEDULED,
+                row.status().finished() && !recalling, row.status() == MarketingStatus.SENDING,
+                senders.recallable(row.channel())
+                        && MarketingCampaign.recallable(row.status(), row.sentCount(), row.recallRequestedAt()),
+                row.recallRequestedAt() == null ? null
+                        : recalling ? "회수 중 · " + row.recalledCount() + "건" : "회수함 · " + row.recalledCount() + "건");
     }
 
     private static PageNavigation navigation(Page<?> page) {

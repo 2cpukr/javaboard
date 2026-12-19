@@ -10,7 +10,9 @@ import java.time.Instant;
  * ({@link MarketingChannel}) to the members of an audience who receive marketing that way. It is sent member by member
  * in id order: {@code lastUserId} is the last member done, so a stopped server carries on where it was. Only counts
  * are kept for those reached; failures are rows of their own ({@link MarketingFailure}). {@code unsubscribeKey} keys
- * the links of this mailing ({@code MarketingLinks}).
+ * the links of this mailing ({@code MarketingLinks}). An administrator may take back what a finished mailing sent
+ * (V81 회수: {@code recallRequestedAt}, then the queue removes it and sets {@code recalledAt}, counting
+ * {@code recalledCount}).
  */
 @Entity
 @Table(name = "marketing_campaigns")
@@ -74,6 +76,15 @@ public class MarketingCampaign {
     @Column(name = "finished_at")
     private Instant finishedAt;
 
+    @Column(name = "recall_requested_at")
+    private Instant recallRequestedAt;
+
+    @Column(name = "recalled_at")
+    private Instant recalledAt;
+
+    @Column(name = "recalled_count", nullable = false)
+    private Integer recalledCount = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -120,6 +131,31 @@ public class MarketingCampaign {
         return true;
     }
 
+    /** Whether what it sent can be asked back: it ended after sending to someone and was not asked back before. */
+    public boolean recallable() {
+        return recallable(status, sentCount, recallRequestedAt);
+    }
+
+    /** {@link #recallable()} from a list row's values. */
+    public static boolean recallable(MarketingStatus status, int sentCount, Instant recallRequestedAt) {
+        return (status == MarketingStatus.DONE || status == MarketingStatus.STOPPED) && sentCount > 0
+                && recallRequestedAt == null;
+    }
+
+    /** Asks the queue to take back what it sent; false when {@link #recallable()} is not. */
+    public boolean requestRecall() {
+        if (!recallable()) {
+            return false;
+        }
+        recallRequestedAt = Instant.now();
+        return true;
+    }
+
+    /** Asked back and the queue has not finished taking it back yet. */
+    public boolean recalling() {
+        return recallRequestedAt != null && recalledAt == null;
+    }
+
     public Long getId() { return id; }
     public MarketingChannel getChannel() { return channel; }
     public MarketingAudience getAudience() { return audience; }
@@ -138,5 +174,8 @@ public class MarketingCampaign {
     public String getUnsubscribeKey() { return unsubscribeKey; }
     public Instant getStartedAt() { return startedAt; }
     public Instant getFinishedAt() { return finishedAt; }
+    public Instant getRecallRequestedAt() { return recallRequestedAt; }
+    public Instant getRecalledAt() { return recalledAt; }
+    public Integer getRecalledCount() { return recalledCount; }
     public Instant getCreatedAt() { return createdAt; }
 }

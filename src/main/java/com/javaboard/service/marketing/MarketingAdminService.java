@@ -24,7 +24,8 @@ import java.util.List;
 
 /**
  * Marketing mailings on the admin menu {@value #MENU}: saving one (sent later from the queue by {@link MarketingWorker},
- * at its time or at once), canceling one that has not started and deleting one that ended (its failures go with it).
+ * at its time or at once), canceling one that has not started, stopping one being sent (중지), asking the queue to take
+ * back what a finished one sent (회수, {@link MarketingRecaller}) and deleting one that ended (its failures go with it).
  * Each change is audited in the same transaction.
  */
 @Service
@@ -121,12 +122,42 @@ public class MarketingAdminService {
         audit.recordAdminAction(AuditAction.MARKETING_CANCEL, String.valueOf(id));
     }
 
+    /** Stops a mailing being sent: the queue stops at the next member (409 when it is not being sent). */
+    @Transactional
+    public void stop(Long id) {
+        find(id);
+        if (campaigns.stop(id, Instant.now()) == 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "보내는 중인 발송만 중지할 수 있습니다. 시작 전이면 취소하세요.");
+        }
+        audit.recordAdminAction(AuditAction.MARKETING_STOP, String.valueOf(id));
+    }
+
+    /**
+     * Asks the queue to take back the notifications or messages a finished (or stopped) mailing sent (409 for another
+     * way, while it is sent, or when it was asked back already).
+     */
+    @Transactional
+    public void recall(Long id) {
+        var campaign = find(id);
+        if (!senders.recallable(campaign.getChannel())) {
+            throw new BusinessException(HttpStatus.CONFLICT, campaign.getChannel().label() + " 발송은 회수할 수 없습니다.");
+        }
+        if (!campaign.requestRecall()) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "끝났거나 중지한 발송만, 한 번 회수할 수 있습니다. 보내는 중이면 먼저 중지하세요.");
+        }
+        audit.recordAdminAction(AuditAction.MARKETING_RECALL, String.valueOf(id));
+    }
+
     /** Deletes a mailing that ended, with its failures; its links stop working (409 while it waits or is sent). */
     @Transactional
     public void delete(Long id) {
         var campaign = find(id);
         if (!campaign.getStatus().finished()) {
             throw new BusinessException(HttpStatus.CONFLICT, "예약 중이거나 보내는 중인 발송은 지울 수 없습니다. 먼저 취소하세요.");
+        }
+        if (campaign.recalling()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "회수가 끝난 뒤에 지울 수 있습니다.");
         }
         failures.deleteByCampaign(id);
         campaigns.delete(campaign);
