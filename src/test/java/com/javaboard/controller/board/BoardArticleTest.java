@@ -334,6 +334,25 @@ class BoardArticleTest extends BoardWebTest {
     }
 
     @Test
+    void anArrangedMenuWithNothingTheVisitorMaySeeShowsNoMenuAtAll() throws Exception {
+        // Only a board visitors may not read: no empty menu and no 메뉴 button (design review 02, R08), and no fallback
+        // to every board either, since the administrator arranged the menu.
+        var before = jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
+                com.javaboard.service.board.SiteMenu.KEY);
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'art_secret' WHERE setting_key = ?",
+                com.javaboard.service.board.SiteMenu.KEY);
+        try {
+            var home = page(browser(), "/");
+            assertThat(home).doesNotContain("id=\"board-menu-toggle\"", "id=\"board-menu\"", "href=\"/boards/art_secret\"");
+            assertThat(page(member("art-manager"), "/")).as("those who may read it get it")
+                    .contains("id=\"board-menu-toggle\"", "href=\"/boards/art_secret\"");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", before,
+                    com.javaboard.service.board.SiteMenu.KEY);
+        }
+    }
+
+    @Test
     void theHomePageListsTheNewestPostsOfReadableBoards() throws Exception {
         long id = write(member("art-writer"), free, "홈에 보일 글", "홈");
         var home = page(browser(), "/");

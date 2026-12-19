@@ -44,6 +44,8 @@ public class HomeCache implements SiteSettingDefinitions {
     private final CachedSetting<Integer> minutes;
     private final RecentCache<WidgetKey, WidgetContent> widgets = new RecentCache<>(MAX_ENTRIES, RecentCache.FOREVER);
     private final RecentCache<List<Long>, List<RecentArticle>> recent = new RecentCache<>(MAX_ENTRIES, RecentCache.FOREVER);
+    /** Counts the boards forgotten so far ({@link #generation()}). */
+    private long generation;
 
     public HomeCache(SiteSettingRepository settings,
                      @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
@@ -64,12 +66,23 @@ public class HomeCache implements SiteSettingDefinitions {
                 "홈 화면 캐시 시간은 0~1440 사이의 정수(분)로 입력하세요."));
     }
 
+    /**
+     * Taken before reading posts and handed back to the puts: when a post or comment changed (and its board was
+     * forgotten) after it was taken, what was read may be from before the change and is not kept, so a deleted or
+     * newly secret post does not come back for the whole time (design review 02, R06).
+     */
+    synchronized long generation() {
+        return generation;
+    }
+
     Optional<WidgetContent> widget(WidgetKey key) {
         return widgets.get(key);
     }
 
-    void putWidget(WidgetKey key, WidgetContent content) {
-        widgets.put(key, content, ttl());
+    synchronized void putWidget(WidgetKey key, WidgetContent content, long readAt) {
+        if (readAt == generation) {
+            widgets.put(key, content, ttl());
+        }
     }
 
     /** The newest posts over these boards (ids sorted). */
@@ -77,8 +90,10 @@ public class HomeCache implements SiteSettingDefinitions {
         return recent.get(boardIds);
     }
 
-    void putRecent(List<Long> boardIds, List<RecentArticle> rows) {
-        recent.put(boardIds, rows, ttl());
+    synchronized void putRecent(List<Long> boardIds, List<RecentArticle> rows, long readAt) {
+        if (readAt == generation) {
+            recent.put(boardIds, rows, ttl());
+        }
     }
 
     private Duration ttl() {
@@ -86,7 +101,8 @@ public class HomeCache implements SiteSettingDefinitions {
     }
 
     /** Forgets what was kept of the board (its widget and the newest-post lists it is part of). */
-    public void evict(Long boardId) {
+    public synchronized void evict(Long boardId) {
+        generation++;
         widgets.removeIf(key -> key.boardId().equals(boardId));
         recent.removeIf(key -> key.contains(boardId));
     }

@@ -5,9 +5,10 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
 
+- [설계 검토 02](../review/2026-12-19-deployment-test-safety.md)(데이터 보호와 배포 안정성)는 결정과 구현까지 끝났습니다(2026-12-19-review-02-fixes.txt). 리뷰 처리 순서는 `docs/DOCS_GUIDE.md` "설계 검토".
 - [설계 검토](../review/README.md) 첫 주제(코어와 2cpu-custom의 책임 분리)는 구현까지 끝났습니다(2026-12-19-core-site-parts.txt).
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V68, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
-- Total Quality Gate (2026-12-18, 사이트 저장소 합친 빌드): 885개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
+- Total Quality Gate (2026-12-19, 설계 검토 02 개선): 921개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
 - 개발 환경: 작업 프롬프트는 Gemini에서 작성, 구현은 Claude Code (Claude Opus 5.5)
 
 ## 2. 다음 진행 작업 (Next Step Prompt)

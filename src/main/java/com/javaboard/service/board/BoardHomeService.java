@@ -64,6 +64,8 @@ public class BoardHomeService {
 
     @Transactional(readOnly = true)
     public Home home(Authentication authentication) {
+        // Before any post is read: what is read is kept only if no board changed meanwhile (HomeCache.generation).
+        var generation = cache.generation();
         var menu = access.menu(authentication);
         var boardIds = menu.stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).toList();
         var shown = boardIds.subList(0, Math.min(WIDGETS, boardIds.size()));
@@ -77,7 +79,7 @@ public class BoardHomeService {
                 keys.put(id, new HomeCache.WidgetKey(id, readable.contains(id), skins.of(board.getLatestSkin()).posts()));
             }
         }
-        var contents = contents(keys, entities);
+        var contents = contents(keys, entities, generation);
         var groups = new ArrayList<GroupWidgets>();
         for (var group : menu) {
             var widgets = group.boards().stream().filter(board -> contents.containsKey(board.id()))
@@ -91,14 +93,15 @@ public class BoardHomeService {
         var recentKey = boardIds.stream().sorted().toList();
         var recent = cache.recent(recentKey).orElseGet(() -> {
             var rows = articles.recent(boardIds, RECENT);
-            cache.putRecent(recentKey, rows);
+            cache.putRecent(recentKey, rows, generation);
             return rows;
         });
         return new Home(recent, groups);
     }
 
     /** Each widget's content: kept ones as they are, the others read together and kept. */
-    private Map<Long, HomeCache.WidgetContent> contents(Map<Long, HomeCache.WidgetKey> keys, Map<Long, Board> entities) {
+    private Map<Long, HomeCache.WidgetContent> contents(Map<Long, HomeCache.WidgetKey> keys, Map<Long, Board> entities,
+                                                        long generation) {
         var contents = new HashMap<Long, HomeCache.WidgetContent>();
         var missing = new LinkedHashMap<Long, Integer>();
         keys.forEach((id, key) -> cache.widget(key).ifPresentOrElse(content -> contents.put(id, content),
@@ -108,7 +111,7 @@ public class BoardHomeService {
                 var key = keys.get(id);
                 var content = new HomeCache.WidgetContent(rows,
                         skins.of(entities.get(id).getLatestSkin()).widgetExtras(entities.get(id), rows, key.canRead()));
-                cache.putWidget(key, content);
+                cache.putWidget(key, content, generation);
                 contents.put(id, content);
             });
         }

@@ -52,6 +52,9 @@ class CustomFilesTest extends WebIntegrationTest {
                     <body><p id="custom-home">CUSTOM-HOME</p></body>
                     </html>
                     """);
+            // A page that fails after more than a response buffer of output (a bad expression near the end).
+            write(root.resolve("templates/register.html"), "<!doctype html><html lang=\"ko\" xmlns:th=\"http://www.thymeleaf.org\"><body>"
+                    + "<p>BEFORE-THE-ERROR</p>".repeat(2000) + "<p th:text=\"${#strings.substring('abc', 10)}\"></p></body></html>");
             write(root.resolve("templates/admin/login.html"), "<p>CUSTOM-ADMIN</p>");
             write(root.resolve("templates/admin/folder-new.html"), "<p>CUSTOM-NEW-ADMIN</p>");
             write(root.resolve("templates/fragments/form.html"), "<div th:fragment=\"field(name, label, type, autocomplete, required, hint)\">CUSTOM-FORM</div>");
@@ -151,5 +154,14 @@ class CustomFilesTest extends WebIntegrationTest {
         assertThat(files.hasStyle()).isTrue();
         assertThat(files.hasScript()).as("custom.js packaged in the jar").isTrue();
         assertThat(new CustomFiles(CUSTOM.toString(), "no-such-folder").hasScript()).isFalse();
+    }
+
+    @Test
+    void aPageThatFailsHalfwayIsAnErrorNotACutOffPage() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            var page = get(client, "/register");
+            assertThat(page.statusCode()).as("drawn whole before it is sent (produce-partial-output-while-processing)").isEqualTo(500);
+            assertThat(page.body()).doesNotContain("BEFORE-THE-ERROR");
+        }
     }
 }
