@@ -36,8 +36,8 @@
     </ul>
     <a th:replace="~{fragments/point :: link('mt-3 w-full justify-center rounded-lg border border-slate-300 px-3 py-2 text-sm')}"></a>
     <div th:if="${unreadMessages != null}" class="mt-4 grid gap-2" th:classappend="${unreadNotifications != null} ? 'grid-cols-2'">
-        <a th:replace="~{fragments/message :: link('w-full justify-center rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
-        <a th:replace="~{fragments/notification :: link('w-full justify-center rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
+        <a th:replace="~{fragments/message :: link('w-full justify-center whitespace-nowrap rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
+        <a th:replace="~{fragments/notification :: link('w-full justify-center whitespace-nowrap rounded-lg border border-slate-300 px-3 py-3 text-sm font-medium')}"></a>
     </div>
     <div th:replace="~{fragments/member-actions :: buttons}"></div>
 </section>

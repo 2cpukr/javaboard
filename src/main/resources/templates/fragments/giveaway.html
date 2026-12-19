@@ -36,7 +36,7 @@
         <p th:if="${giveaway.ladder.myLane() != null}" class="ladder-mine mt-2 text-sm font-semibold text-emerald-700"
            th:text="|내 결과: ${giveaway.ladder.results[giveaway.ladder.myLane().result()]}|">내 결과: 커피</p>
         <ul th:if="${!giveaway.ladder.lanes.isEmpty()}" class="ladder-list mt-2 flex flex-wrap gap-2">
-            <li th:each="lane : ${giveaway.ladder.lanes}" class="ladder-entry rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
+            <li th:each="lane : ${giveaway.ladder.lanes}" class="break-all ladder-entry rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
                 th:classappend="${lane.mine()} ? 'font-semibold ring-2 ring-indigo-300'"
                 th:attr="data-lane=${lane.lane()},data-name=${lane.name()}"
                 th:text="|${lane.name()} → ${giveaway.ladder.results[lane.result()]}|">닉네임 → 커피</li>
@@ -46,7 +46,7 @@
     <div th:if="${giveaway.drawn() and giveaway.ladder == null}" class="giveaway-winners mt-3">
         <p class="text-sm font-medium text-slate-800">당첨자</p>
         <ul th:if="${!giveaway.winnerList.isEmpty()}" class="mt-1 flex flex-wrap gap-2">
-            <li th:each="winner : ${giveaway.winnerList}" class="giveaway-winner rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
+            <li th:each="winner : ${giveaway.winnerList}" th:title="${winner.name}" class="giveaway-winner max-w-[12rem] truncate rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
                 th:text="${winner.name}">닉네임</li>
         </ul>
         <p th:if="${giveaway.winnerList.isEmpty()}" class="text-sm text-slate-600">신청한 회원이 없습니다.</p>

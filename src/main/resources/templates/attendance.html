@@ -32,7 +32,7 @@
                     <p class="break-all text-sm text-slate-800" th:text="${row.greeting()}">덕담</p>
                     <p class="mt-0.5 text-xs text-slate-500">
                         <span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
-                        <span class="greeting-author font-medium text-slate-700" th:text="${row.nickname()}">닉네임</span>
+                        <span class="greeting-author inline-block max-w-[12rem] truncate align-bottom font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span>
                         <span th:if="${row.result() == null}" class="tabular-nums" th:text="| · ${row.time()} · ${row.streakDays()}일 연속|"> · 12-07 09:00</span>
                         <span th:if="${row.result() != null}" class="greeting-rps tabular-nums" th:text="| · ${row.time()} · ${row.hand().symbol()} : ${row.server().symbol()} ${row.result().label()} · ${row.streakDays()}${row.result().streakLabel()}|"> · 12-07 09:00</span>
                     </p>
