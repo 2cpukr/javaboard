@@ -177,7 +177,7 @@
 - 홈 `GET /`, `GET/POST /register`, 게시판 읽기 `GET /boards/**`는 누구나. `/my/**`는 로그인한 회원만(관리자 아님, `MemberAuthorizationManager`).
 - 사이트 화면 컨트롤러에는 `@SitePage`를 붙입니다(`SiteLayoutAdvice`가 로그인 카드 `siteMember`, 서비스 시간대, 저작권 연도를 넣음). 레이아웃은 `layouts/default.html`(헤더·본문·오른쪽 사이드바·푸터) 또는 `layouts/narrow.html`(폼, 사이드바 없음), 조각은 `templates/fragments/`(`head`, `header`, `sidebar`, `footer`, `form`). 레이아웃 격자는 고정 id `#site-columns`·`#site-main-column`·`#site-sidebar-column`(사이트 CSS가 열 폭을 정할 때 씀). 사이드바는 배치(`sidebar.html`)와 부품(`sidebar-parts.html`: `loginCard`·`profileCard`·`menu`·`stats`)이 따로이고, 프로필 이름 줄은 `profile-name.html`, 바닥글 링크 목록은 `footer-links.html`(`list(links)`)이라 사이트 저장소가 배치·이름 줄만 바꿔도 나머지는 코어 것을 씁니다(DEVELOPMENT "4" 호환 약속).
 - 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음. 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본). 메뉴바를 쓰면 출석체크 아이콘은 숨김(항목으로 넣음). 넓은 화면은 메뉴가 늘 보이고, 휴대폰은 처음부터 접혀 있다가(화면 흔들림 없음) `lg:hidden` "메뉴" 버튼(`#board-menu-toggle`, `aria-controls="board-menu"`·`aria-expanded`)으로 엶 — `site-ui/common.js`가 버튼을 보이고 `hidden` 클래스만 바꾸므로 휴대폰에서 닫은 뒤 넓혀도 보임. 스크립트가 돌지 않으면 휴대폰은 예전처럼 메뉴 없음(사용자 결정 2026-12-19, docs/review 01 R05). 메뉴바를 정했는데 이 방문자가 볼 항목이 없으면 버튼과 메뉴를 모두 숨김(기본 게시판 목록으로 돌아가지 않음, docs/review 02 R08). `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
-- 사이드바(모바일은 맨 위): 비로그인이면 로그인 카드(로그인·회원가입; 헤더에는 로그인·가입 링크 없음), 로그인하면 사이드바에 프로필 카드(헤더에는 계정 링크 없음 — 카드와 겹쳐 2026-12-16에 뺌; 사이드바가 없는 좁은 화면에서는 로고로 홈에 가서 카드를 씀)(닉네임·아이디·활성 회원그룹, 마이페이지 또는 관리자 포털, 로그아웃). 프로필이 없는 계정은 닉네임 대신 아이디.
+- 사이드바(모바일은 맨 위): 비로그인이면 로그인 카드(로그인·회원가입; 헤더에는 로그인·가입 링크 없음), 로그인하면 사이드바에 프로필 카드(헤더에는 계정 링크 없음 — 카드와 겹쳐 2026-12-16에 뺌; 사이드바가 없는 좁은 화면에서는 로고로 홈에 가서 카드를 씀)(닉네임·아이디·활성 회원그룹, 쪽지·알림 버튼 — 관리자 계정은 쪽지만, 마이페이지 또는 관리자 포털, 로그아웃). 프로필이 없는 계정은 닉네임 대신 아이디.
 - 서버 폼은 폼 DTO와 Bean Validation, `BusinessException`의 칸 오류는 `FormErrors`로 보여 줍니다. 입력 글(제목·본문·댓글)에는 `@PlainText`(`dto/common`: NUL 같은 제어 문자 거부 — PostgreSQL이 저장하지 못함; `multiline`은 줄바꿈·탭 허용).
 
 ### 내 정보와 탈퇴
@@ -191,7 +191,7 @@
 - V52 `users.public_id`(VARCHAR(22), 유일 `uk_users_public_id`): 16바이트 무작위 값의 URL-safe Base64(`domain/member/MemberPublicId`). 새 계정은 저장할 때(`User.@PrePersist`), 그 전 계정은 기동 때 500개씩(`MemberPublicIdInitializer`) 채웁니다.
 - 사이트 화면과 앱 API는 다른 회원을 공개 ID로만 가리킵니다. 로그인 아이디와 숫자 id(`users.id`)는 화면·링크·`data-*`에 넣지 않습니다(자기 아이디는 내 정보·사이드바에만). 값을 바꿔 넣어 회원을 훑을 수 없습니다.
 - 찾기: `MemberDisplayNames.byPublicId`(형식이 틀리거나 없거나 탈퇴한 회원은 없음 → 404). 글쓴이 이름(`MemberDisplayNames.Author.key`)에 함께 실려 `ArticleView`·`ArticleRow`·`CommentView`의 `authorKey`가 됩니다(방문자 이름·탈퇴 회원·프로필 없는 관리자는 `null`).
-- 회원 메뉴: 글 보기의 글쓴이, 댓글 글쓴이, 목록(기본·갤러리 스킨)의 글쓴이 이름(`fragments/member :: name(name, key, messaging, boardCode, nameClass, profile, icon)`, `role="button"` span)을 누르면 `site-ui/common.js`가 메뉴 하나를 띄웁니다: "쪽지 보내기"(로그인한 회원이 남의 이름을 볼 때, 쪽지 창으로), "작성글 보기"(그 게시판), "프로필 보기"(공개 프로필이 있을 때, 아래 "회원 프로필"). 링크는 `MemberMenuController`의 `GET /members/{publicId}/message`(→ `/messages/write?to=<닉네임>`)와 `GET /members/{publicId}/posts?board=<code>`(→ 게시판 글쓴이 검색 `field=AUTHOR&q=<닉네임>`). 닉네임은 화면에 이미 보이는 값입니다.
+- 회원 메뉴: 글 보기의 글쓴이, 댓글 글쓴이, 목록(기본·갤러리 스킨)의 글쓴이 이름(`fragments/member :: name(name, key, messaging, boardCode, nameClass, profile, icon)`, `role="button"` span)을 누르면 `site-ui/common.js`가 메뉴 하나를 띄웁니다: "쪽지 보내기"(자기 이름이 아닐 때 누구에게나, 관리자 계정 포함, 비로그인은 쪽지 창이 로그인부터), "작성글 보기"(그 게시판), "프로필 보기"(공개 프로필이 있을 때, 아래 "회원 프로필"). 링크는 `MemberMenuController`의 `GET /members/{publicId}/message`(→ `/messages/write?to=<닉네임>`)와 `GET /members/{publicId}/posts?board=<code>`(→ 게시판 글쓴이 검색 `field=AUTHOR&q=<닉네임>`). 닉네임은 화면에 이미 보이는 값입니다.
 - 앱 API: 글·목록·댓글 응답의 `authorKey`가 공개 ID입니다. 작성글 보기는 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`(그 게시판 글쓴이 검색, `field`·`q` 대신), 쪽지 보내기는 `GET /api/v1/messages/compose?toKey=<공개 ID>`(받는 사람 닉네임을 채움), 쪽지 차단 풀기는 `DELETE /api/v1/messages/blocks/{공개 ID}`. 없거나 탈퇴했거나 형식이 틀린 값(숫자 id, 아이디 포함)은 404(`MemberDisplayNames.nicknameByPublicId`). 앱 응답에 다른 회원의 아이디·숫자 id는 없습니다(`AppMemberKeyTest`).
 
 ### 회원 프로필 (Member bio)
@@ -301,10 +301,10 @@
 - 구성: 팝업 공지(`domain/popup`, `repository/popup`, `service/popup`, `controller/admin/popup`, 공개 `controller/popup`): 관리는 `PopupAdminService`(본문 검사·HTML은 `PopupBody`가 `RichDocuments`로), 편집기 이미지는 `PopupImageService`(`popup_images`), 이미지 파일은 `PopupImageStore`(배너 이미지 폴더 공유), 화면 표시·보고는 `SitePopups`(빈 이름 `sitePopups`, 템플릿 `fragments/popup :: popups`를 두 사이트 레이아웃이 넣음, 여닫기·위치·다시 보지 않기는 `site-ui/popup.js`), 집계 `PopupCounter`(공용 `service/common/DailyCounter`), 통계 조회 `PopupStatsQueryService`
 
 ### 쪽지 (Messages)
-- V13 `messages`/`message_blocks`, `domain|repository|dto|service|controller/message`. 로그인한 회원만(`/messages/**`, 비로그인은 로그인 화면, 관리자 세션은 403), 모든 POST는 CSRF 토큰.
-- 회원끼리 1대1. 여러 명(최대 10명, `MessageForm.MAX_RECIPIENTS`)에게 보내면 받는 사람마다 한 행이고 서로 보이지 않습니다. 답장은 보낸 사람 한 명에게.
+- V13 `messages`/`message_blocks`, `domain|repository|dto|service|controller/message`. 로그인한 계정만(`/messages/**`, 비로그인은 로그인 화면), 관리자 계정도 회원처럼 보내고 받습니다(사용자 결정 2026-12-19, `SecurityConfig`의 `messagePages`). 모든 POST는 CSRF 토큰.
+- 1대1. 여러 명(최대 10명, `MessageForm.MAX_RECIPIENTS`)에게 보내면 받는 사람마다 한 행이고 서로 보이지 않습니다. 답장은 보낸 사람 한 명에게.
 - 받는 사람은 정확한 닉네임으로만(`MemberLookup.activeByNickname`, `site-ui/messages.js`가 `GET /messages/recipients/check`로 하나씩 확인해 이름표로). 글쓴이 이름의 회원 메뉴 "쪽지 보내기"(위 "회원 공개 ID와 회원 메뉴")는 받는 사람을 채워 엽니다.
-- 받을 수 없음: 없는 닉네임, `ACTIVE`가 아닌 회원, 관리자, 어느 한쪽이 차단한 사이. 모두 같은 "쪽지를 받을 수 없는 회원입니다: 닉네임"(차단·상태를 알 수 없게)이고, 하나라도 안 되면 아무에게도 보내지 않습니다.
+- 받을 수 없음: 없는 닉네임, `ACTIVE`가 아닌 계정, 어느 한쪽이 차단한 사이. 관리자는 프로필 닉네임이 있으면 받습니다(없으면 이름이 "관리자"라 가리킬 수 없음). 모두 같은 "쪽지를 받을 수 없는 회원입니다: 닉네임"(차단·상태를 알 수 없게)이고, 하나라도 안 되면 아무에게도 보내지 않습니다.
 - 나에게 쪽지: 자기 닉네임으로 보내 메모처럼 씁니다. 입력 검사·금지어·하루 한도·감사가 같고, 두 쪽지함에 모두 보이며, 차단 버튼이 없고, 어느 쪽에서 지워도 함께 지워지며, 알림은 없습니다.
 - 차단(`MessageBlockService`, `/messages/blocks`, 받은 쪽지의 "차단"): 닉네임으로, 상대에게 알리지 않고 양쪽 모두 보낼 수 없습니다. 차단 목록과 풀기(`POST /messages/blocks/{공개ID}/delete`, 앱 `DELETE /api/v1/messages/blocks/{공개ID}`, 목록의 `key`)는 회원 공개 ID로만 가리킵니다. 풀면 다시 주고받고, 이미 받은 쪽지는 그대로.
 - 하루 한도 `message.daily_send_limit`(`MessageSettings`, 기본 100, 1~10000, 최근 24시간, 받는 사람마다 1통). 쪽지함 목록 수 `message.page_size`(`MessageSettings.pageSize`, 기본 10, 5~50, 일반 설정 화면).
@@ -433,7 +433,7 @@
 - LIST와 READ가 따로여서 비회원에게 목록만 보이고 글은 로그인해야 읽게 할 수 있습니다(403 화면이 로그인을 안내; 로그인 뒤 그 글로 돌아오기는 아직 없음).
 - 게시판에 규칙이 없으면 그룹을 따릅니다. 새 그룹은 레벨 1 LIST/READ/DOWNLOAD, 레벨 2 WRITE/REPLY/COMMENT로 시작합니다(`BoardAcl.NEW_GROUP_GRANTS`, `AclRuleService.replace`라 `ACL_UPDATE`도 남음). 레벨은 관리자만 권한 표에서 권한마다 "레벨 n 이상"으로 고릅니다(`acl.js`; 게시판 관리자는 못 바꿈). V32가 EVERYONE을 LEVEL 1, MEMBERS를 LEVEL 2로 바꾸고 READ 규칙마다 LIST를 더했습니다.
 - `BoardAccess`가 게시판을 엽니다(게시판과 그룹이 활성이 아니면 404). 보는 사람의 `BoardPermissions`(`MemberAclService.permissionsOn` 한 번)와 읽을 수 있는 게시판 메뉴(요청마다 기억, 홈 위젯은 `BoardHomeService`)를 줍니다.
-- 관리자 계정의 게시판 이용: `/admin/login`으로 로그인한 관리자는 열린 모든 게시판에서 규칙과 관계없이 모든 권한을 가집니다(`BoardAccess.permissions`/`menu`). 쓰고, 답하고, 댓글을 달고, 편집기 이미지를 올리고, 자기 글을 고치고, 관리합니다(`BoardPages.userId`). 게시판 쓰기는 로그인한 계정이면 되고(`SecurityConfig`), 마이페이지·쪽지·알림·스크랩·신고는 회원만입니다. 이름은 프로필 닉네임(관리자 계정으로 만든 계정은 아이디), 프로필이 없으면 "관리자"(`MemberDisplayNames.ADMINISTRATOR`), 레벨은 최고.
+- 관리자 계정의 게시판 이용: `/admin/login`으로 로그인한 관리자는 열린 모든 게시판에서 규칙과 관계없이 모든 권한을 가집니다(`BoardAccess.permissions`/`menu`). 쓰고, 답하고, 댓글을 달고, 편집기 이미지를 올리고, 자기 글을 고치고, 관리합니다(`BoardPages.userId`). 게시판 쓰기는 로그인한 계정이면 되고(`SecurityConfig`), 쪽지는 회원처럼 쓰고, 마이페이지·알림·스크랩·신고는 회원만입니다. 이름은 프로필 닉네임(관리자 계정으로 만든 계정은 아이디), 프로필이 없으면 "관리자"(`MemberDisplayNames.ADMINISTRATOR`), 레벨은 최고.
 
 ### 목록 검색과 사이트 검색 (List searches, Search)
 - 목록 검색(게시판, 쪽지함) 공통: `dto/common/TextSearch` 레코드(`field`, 50자로 자른 `q`, 페이지 링크에 유지하는 `link(page)`, 칸은 이름이 있는 `SearchField` enum), 조건은 `repository/common/TextMatch`(검색어를 `dto/common/SearchWords`로 단어 최대 5개로 나누고 모든 단어가 어느 한 곳에 있어야 함 `everyWord(words, places)`; `lower(...)` `LIKE`, `%`·`_`는 글자로 찾음, 모든 DB의 표준 SQL), 폼과 "검색 결과 N건 · 전체 목록"은 `fragments/search :: form(action, search, classes)` / `result(search, total, all)`. 새 검색 목록은 폼을 더 만들지 않고 `TextSearch` 레코드를 더합니다. 검색어는 SQL 파라미터로만 넘깁니다.

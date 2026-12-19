@@ -1,0 +1,28 @@
+게시판 스레드 작업
+
+회원 아이디를 누르면, 쪽지 보내기도 나오게 해줘.
+그 회원에게 쪽지를 보내는 기능
+그리고 쪽지버튼이 없어. 로그인 box에
+
+(확인: 일반 회원에게는 이름 메뉴 "쪽지 보내기"와 로그인 상자의 쪽지 버튼이 이미 있었고, 안 보인 것은 관리자 계정으로 로그인했기 때문. 관리자 계정에는 쪽지가 없었음.)
+
+사용자 결정:
+- 관리자 계정으로 로그인해도 쪽지를 쓰게(결정 카드 "관리자도 쪽지 사용").
+- 관리자도 쪽지를 받고, 보낼 수 있어야 해.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 보안: /messages/**를 회원 전용(MemberAuthorizationManager) 묶음에서 빼고 로그인한 계정 모두(SecurityConfig messagePages). 비로그인은 그대로 로그인 화면으로.
+- 받는 사람: 닉네임 조회(UserProfileRepository.findActiveByNickname, MemberLookup.activeByNickname)가 관리자 계정도 찾음. 프로필 닉네임이 없는 관리자는 이름이 "관리자"라 가리킬 수 없음(받을 수 없음). 차단도 같은 조회.
+- 안 읽은 쪽지 수(MessageBadgeAdvice.unreadMessages)를 관리자 계정에도 줘서 사이드바 카드에 쪽지 버튼이 보임. 알림은 그대로 회원만이라, 관리자 카드에서는 쪽지 버튼이 한 칸 전체를 씀(알림이 있을 때만 grid-cols-2).
+- 이름 메뉴 "쪽지 보내기": 자기 이름이 아니면 누구에게나(방문자는 쪽지 창이 로그인부터, 관리자 계정 포함).
+- 글 보기의 신고 링크는 unreadMessages로 회원을 가리던 것을 siteMember로 바꿈(관리자 계정은 신고 없음, 그대로).
+- 하루 한도·새 회원 대기는 원래 관리자 계정에 적용하지 않음(PostingLimits), 포인트는 회원처럼.
+- 문서: FEATURES 쪽지·회원 메뉴·사이드바·관리자 계정의 게시판 이용, manual/admins.md, README 기능 요약.
+
+테스트
+- MessageWebTest(관리자 보내기·받기·답장, 운영자 닉네임 받을 수 있음), BoardArticleTest(방문자·관리자에게 "쪽지 보내기", 관리자 신고 링크 없음), MemberMenuTest, NotificationTest, AppMessageTest, TemplateContentSecurityPolicyTest, PageQueriesTest.
+- 보안 설정을 바꿔서 전체 테스트(./gradlew test) 921개 통과(건너뜀 79, 브라우저·실제 DB 테스트).
+- 브라우저: MessageScreensBrowserTest 3, BoardScreensBrowserTest 11 통과(Chromium 경로만 임시로 바꿔 돌림).
+- 2cpu-custom은 코어 sidebar-parts :: profileCard를 그대로 써서 고칠 것 없음, ./gradlew build 통과.

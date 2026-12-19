@@ -155,9 +155,9 @@ class MessageWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void receiversAreExactNicknamesOfActiveMembersAndTheRefusalSaysNoMore() throws Exception {
+    void receiversAreExactNicknamesOfActiveAccountsAndTheRefusalSaysNoMore() throws Exception {
         var alice = member("msg-alice");
-        for (var refused : List.of("앨리", "떠난이", "운영자")) {
+        for (var refused : List.of("앨리", "떠난이")) {
             var response = send(alice, List.of("밥", refused), "거절");
             assertThat(response.statusCode()).as(refused).isEqualTo(200);
             assertThat(response.body()).as(refused).contains("쪽지를 받을 수 없는 회원입니다: " + refused);
@@ -171,7 +171,8 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(count("1 = 1")).isZero();
 
         assertThat(available(alice, "밥")).isTrue();
-        for (var nickname : List.of("떠난이", "운영자", "없는이")) {
+        assertThat(available(alice, "운영자")).as("administrators with a nickname receive messages").isTrue();
+        for (var nickname : List.of("떠난이", "없는이")) {
             assertThat(available(alice, nickname)).as(nickname).isFalse();
         }
     }
@@ -385,22 +386,28 @@ class MessageWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void messagesAreForSignedInMembersOnly() throws Exception {
+    void messagesAreForSignedInAccountsAdministratorsIncluded() throws Exception {
         var visitor = browser();
         assertThat(location(get(visitor, "/messages/inbox"))).isEqualTo("/login");
         assertThat(location(get(visitor, WRITE))).isEqualTo("/login");
         assertThat(page(visitor, "/")).doesNotContain("data-unread-badge");
 
+        // Administrator accounts send and receive messages like members, and see the ✉ link in the sidebar card.
         jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE username = 'msg-admin'", passwordEncoder.encode(PASSWORD));
         var admin = browser();
         login(admin, "msg-admin", PASSWORD);
-        assertThat(get(admin, "/messages/inbox").statusCode()).isEqualTo(403);
+        assertThat(page(admin, "/")).contains("message-link", "data-unread-badge");
+        assertThat(location(send(admin, List.of("밥"), "운영자 쪽지"))).isEqualTo("/messages/sent?sent=1");
+        var bob = member("msg-bob");
+        assertThat(page(bob, "/messages/" + messageTo("msg-bob", "운영자 쪽지"))).contains("운영자", "운영자 쪽지");
+        assertThat(location(send(bob, List.of("운영자"), "답장"))).isEqualTo("/messages/sent?sent=1");
+        assertThat(page(admin, "/messages/inbox")).contains("답장", "밥");
 
         // A form without the CSRF token changes nothing.
         var alice = member("msg-alice");
         var forged = postForm(alice, WRITE, message(List.of("밥"), "위조", "위조"));
         assertThat(forged.statusCode()).isEqualTo(403);
-        assertThat(count("1 = 1")).isZero();
+        assertThat(count("title = ?", "위조")).isZero();
     }
 
     @Test

@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
  * Sending and removing messages. A message to several members is one message per receiver, so each pair sees an
- * ordinary one-to-one message. Receivers are ACTIVE members (not administrators) picked by exact nickname, the sender
+ * ordinary one-to-one message. Receivers are ACTIVE accounts (members, and administrators with a profile nickname) picked by exact nickname, the sender
  * included (a message to oneself, used as a memo, goes through the same checks and counts toward the same limit), and
  * nobody on either side of a block ({@link MessageBlockService}); all of them are refused with the same
  * words, so a member cannot tell whether someone blocked them. A member may send {@link MessageSettings#dailyLimit()}
