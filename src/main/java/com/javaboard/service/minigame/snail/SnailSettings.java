@@ -1,5 +1,6 @@
 package com.javaboard.service.minigame.snail;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -60,7 +61,7 @@ public class SnailSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "미니 게임";
+        return SettingGroups.FUN;
     }
 
     @Override

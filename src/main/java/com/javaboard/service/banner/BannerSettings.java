@@ -1,5 +1,6 @@
 package com.javaboard.service.banner;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
@@ -43,7 +44,7 @@ public class BannerSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "배너";
+        return SettingGroups.LAYOUT;
     }
 
     @Override

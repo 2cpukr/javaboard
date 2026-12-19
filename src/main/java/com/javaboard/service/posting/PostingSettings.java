@@ -1,5 +1,6 @@
 package com.javaboard.service.posting;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.DurationText;
@@ -95,7 +96,7 @@ public class PostingSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "작성 제한";
+        return SettingGroups.POSTING;
     }
 
     @Override

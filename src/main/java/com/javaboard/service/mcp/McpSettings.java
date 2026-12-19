@@ -1,5 +1,6 @@
 package com.javaboard.service.mcp;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.HostList;
@@ -23,7 +24,7 @@ import java.util.Optional;
 @Component
 public class McpSettings implements SiteSettingDefinitions {
 
-    public static final String GROUP = "MCP";
+    public static final String GROUP = SettingGroups.MCP;
     public static final String GUEST_KEY = "mcp.guest_enabled";
     public static final String MEMBER_KEY = "mcp.member_enabled";
     public static final String CONTENT_KEY = "mcp.content_max_chars";
@@ -52,7 +53,7 @@ public class McpSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return GROUP;
+        return SettingGroups.MCP;
     }
 
     @Override

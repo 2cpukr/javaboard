@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.posting.RateRule;
@@ -55,7 +56,7 @@ public class SignupLimit implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.MEMBER;
     }
 
     @Override

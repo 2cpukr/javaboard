@@ -1,5 +1,6 @@
 package com.javaboard.service.policy;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
@@ -62,7 +63,7 @@ public class PolicyDocuments implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "약관·방침";
+        return SettingGroups.POLICY;
     }
 
     @Override

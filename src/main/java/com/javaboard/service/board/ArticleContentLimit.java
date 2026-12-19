@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.TextLengthLimit;
@@ -32,7 +33,7 @@ public class ArticleContentLimit extends TextLengthLimit {
 
     public ArticleContentLimit(SiteSettingRepository settings,
                                @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        super(settings, settingsCacheTtl, KEY, DEFAULT, MIN, MAX, "게시판", "게시글 본문 최대 글자 수");
+        super(settings, settingsCacheTtl, KEY, DEFAULT, MIN, MAX, SettingGroups.BOARD, "게시글 본문 최대 글자 수");
     }
 
     @Override

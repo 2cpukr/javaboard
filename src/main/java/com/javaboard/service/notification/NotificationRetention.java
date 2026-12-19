@@ -1,5 +1,6 @@
 package com.javaboard.service.notification;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.notification.NotificationRepository;
@@ -50,7 +51,7 @@ public class NotificationRetention implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.MESSAGE;
     }
 
     @Override

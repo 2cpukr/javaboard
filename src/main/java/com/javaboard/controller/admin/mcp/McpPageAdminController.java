@@ -43,6 +43,7 @@ public class McpPageAdminController {
         model.addAttribute("guestPath", McpAddresses.GUEST_PATH);
         model.addAttribute("memberPath", McpAddresses.MEMBER_PATH);
         model.addAttribute("settingGroup", McpSettings.GROUP);
+        model.addAttribute("rateLimitGroup", com.javaboard.service.settings.SettingGroups.RATE_LIMIT);
         model.addAttribute("mcpActive", active.now());
         model.addAttribute("activeMinutes", visitors.window().toMinutes());
         model.addAttribute("boards", mcp.boards());

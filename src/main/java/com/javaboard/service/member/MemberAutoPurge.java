@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -52,7 +53,7 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.MEMBER;
     }
 
     @Override

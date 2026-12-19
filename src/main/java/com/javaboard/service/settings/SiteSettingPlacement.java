@@ -54,12 +54,16 @@ public class SiteSettingPlacement {
         return groups.count() == 0 && !settings.existsByGroupIdIsNotNull();
     }
 
-    /** Groups every system setting by its starting group, groups and settings in name order. */
+    /**
+     * Groups every system setting by its starting group: the groups in {@link SettingGroups#ORDER} (a site's own after
+     * them, by name), the settings in key order.
+     */
     public void groupSystemSettings() {
         var system = settings.findAll().stream().filter(setting -> registry.isSystem(setting.getSettingKey()))
                 .sorted(Comparator.comparing(SiteSetting::getSettingKey)).toList();
         system.stream().map(setting -> registry.startingGroup(setting.getSettingKey()).orElseThrow()).distinct()
-                .sorted().forEach(this::group);
+                .sorted(Comparator.comparingInt(SettingGroups::rank).thenComparing(Comparator.naturalOrder()))
+                .forEach(this::group);
         for (var setting : system) {
             placeAtEnd(setting, group(registry.startingGroup(setting.getSettingKey()).orElseThrow()).getId());
         }

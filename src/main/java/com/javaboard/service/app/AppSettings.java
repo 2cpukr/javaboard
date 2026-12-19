@@ -1,5 +1,6 @@
 package com.javaboard.service.app;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppSocialProviderView;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -76,7 +77,7 @@ public class AppSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "앱";
+        return SettingGroups.APP;
     }
 
     @Override

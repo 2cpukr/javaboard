@@ -1,5 +1,6 @@
 package com.javaboard.service.analytics;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
@@ -95,7 +96,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     @Override
     public String settingGroup() {
-        return "봇 차단";
+        return SettingGroups.LOG;
     }
 
     @Override

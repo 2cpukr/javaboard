@@ -1,5 +1,6 @@
 package com.javaboard.service.report;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -79,7 +80,7 @@ public class ReportRules implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "신고";
+        return SettingGroups.REPORT;
     }
 
     @Override

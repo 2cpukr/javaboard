@@ -1,5 +1,6 @@
 package com.javaboard.security.mcp;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
@@ -54,7 +55,7 @@ public class McpRateLimit implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return McpSettings.GROUP;
+        return SettingGroups.RATE_LIMIT;
     }
 
     @Override

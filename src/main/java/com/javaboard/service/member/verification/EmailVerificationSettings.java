@@ -1,5 +1,6 @@
 package com.javaboard.service.member.verification;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -74,7 +75,7 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "메일";
+        return SettingGroups.MAIL;
     }
 
     @Override

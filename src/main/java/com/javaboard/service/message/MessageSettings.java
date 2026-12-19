@@ -1,5 +1,6 @@
 package com.javaboard.service.message;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -46,7 +47,7 @@ public class MessageSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "쪽지";
+        return SettingGroups.MESSAGE;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.javaboard.service.member.unread;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -32,7 +33,7 @@ public class UnreadSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.MESSAGE;
     }
 
     @Override

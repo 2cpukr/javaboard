@@ -1,5 +1,6 @@
 package com.javaboard.service.marketing;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -31,7 +32,7 @@ public class MarketingFooter implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "회원";
+        return SettingGroups.POLICY;
     }
 
     @Override

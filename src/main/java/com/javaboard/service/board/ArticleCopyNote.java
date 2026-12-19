@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
@@ -39,7 +40,7 @@ public class ArticleCopyNote implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.BOARD;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.javaboard.service.analytics;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
@@ -95,7 +96,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     @Override
     public String settingGroup() {
-        return "방문자·검색";
+        return SettingGroups.LAYOUT;
     }
 
     @Override

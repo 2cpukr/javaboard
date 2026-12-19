@@ -1,5 +1,6 @@
 package com.javaboard.service.wordfilter;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.CachedSetting;
@@ -48,7 +49,7 @@ public class WordFilter implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "금지어";
+        return SettingGroups.POSTING;
     }
 
     @Override

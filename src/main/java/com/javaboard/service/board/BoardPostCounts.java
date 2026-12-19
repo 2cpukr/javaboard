@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -45,7 +46,7 @@ public class BoardPostCounts implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return "게시판";
+        return SettingGroups.BOARD;
     }
 
     @Override
