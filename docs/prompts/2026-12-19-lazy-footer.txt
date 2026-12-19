@@ -1,0 +1,21 @@
+2cpu 화면 균형 잡기(Fable) 스레드 작업
+
+모바일에서는 푸터가 항상 나오면 보기 시름. 평소에는 접어두고 누르면 그때 data를 서버에서 가져와서 펴지게 만들어줘. 그렇게 해야 트래픽도 줄어들어
+누를때 서버에서 받도록 수정해줘. 용량은 작지만 그거이 몇십만번이면 엄청난거야
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+사용자 결정
+- 휴대폰 바닥글은 접어 두고, 누를 때 서버에서 받아 펼침(쪽마다 줄어드는 양은 작아도 요청 수가 많으면 큼).
+
+변경 내용(기본 바닥글은 그대로, 사이트 저장소가 쓰는 확장 지점)
+1. GET /site-footer(SiteFooterController, 누구나): fragments/footer :: content만 보냄. @SitePage가 아니라 회원 카드·게시판 메뉴를 읽지 않고 방문으로 세지 않음(접속자 수는 읽기만). Cache-Control private, max-age=60.
+2. PhoneRequest(빈 phoneRequest): 휴대폰 요청인지(Sec-CH-UA-Mobile ?1, 없으면 User-Agent의 "Mobi"). 저장·기록 없음.
+3. common.js: data-fold-toggle 버튼에 data-fold-src가 있으면 처음 펼칠 때 그 주소에서 받아 넣음. 버튼이 안 보이는 넓은 화면(휴대폰 브라우저의 넓은 창)은 바로 받음.
+4. fragments/footer.html 안쪽에 content 조각 이름(모양·동작 그대로).
+5. 문서: DEVELOPMENT.md "4", FEATURES.
+
+확인
+- SiteFooterTest(새), HomePageWebTest 통과. 2cpu-custom 합친 빌드 통과.
+- 전체 테스트 1,020개 중 실패 4개는 main에서도 실패(이 작업과 무관): RequiredFieldMarkTest(admin/emergency-alerts, admin/minigames), JobLabelTest(RateLimitBurstAlert), BoardWriteTextTest 2개.
+- 합친 빌드를 띄워 확인: 휴대폰 쪽에 바닥글 내용 없음(게시판 목록 압축 뒤 4,388 → 3,897바이트), 눌렀을 때 요청 1번, 다시 여닫아도 추가 요청 없음, 넓은 화면은 요청 없이 늘 보임. 콘솔 오류 없음.
