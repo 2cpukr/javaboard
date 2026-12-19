@@ -30,11 +30,15 @@
 <!--/* A lock after the title of a secret post or comment. */-->
 <span th:fragment="secretMark" class="secret-mark shrink-0 text-xs" role="img" aria-label="비밀글" title="비밀글">🔒</span>
 
+<!--/* A post's comment count after its title, when it has any: in marks below and on the home page's newest posts and
+       basic widgets (there it may be home.cache_minutes late). */-->
+<span th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
+      th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span>
+
 <!--/* After a post's title in a list or gallery card: a lock for a secret post, its comment count and "N" for a fresh post. */-->
 <th:block th:fragment="marks(row)">
     <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
-    <span th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
-          th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span>
+    <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
     <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
 </th:block>
 

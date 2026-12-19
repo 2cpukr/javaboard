@@ -38,9 +38,10 @@
             <li th:each="recent : ${home.recent}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
                    class="flex items-center gap-2 py-2.5 hover:text-indigo-700">
-                    <!--/* The title first, then "N", then the board's name, faint, so the titles line up. */-->
+                    <!--/* The title first, then its comment count and "N", then the board's name, faint, so the titles line up. */-->
                     <span class="flex min-w-0 flex-1 items-center gap-1">
                         <span class="truncate text-slate-800" th:text="${recent.article.title}">제목</span>
+                        <th:block th:replace="~{fragments/board :: commentMark(${recent.article})}"></th:block>
                         <th:block th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
                         <span class="recent-board ml-1 shrink-0 text-xs text-slate-400" th:text="${recent.boardName}">게시판</span>
                     </span>
