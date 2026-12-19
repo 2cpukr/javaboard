@@ -13,8 +13,10 @@ for (const form of document.querySelectorAll("form[data-confirm]")) {
 
 // The sidebar menu (fragments/sidebar-parts :: menu) starts folded on phones (hidden, lg:block on wide screens); its
 // 메뉴 button, hidden until this script runs, opens and closes it. Only the "hidden" class changes, so a menu closed
-// on a phone still shows once the window is wide.
-for (const toggle of document.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle")) {
+// on a phone still shows once the window is wide. A site's own folded part works the same way with a button marked
+// data-fold-toggle (for example a footer folded on phones): <button data-fold-toggle aria-controls="id"
+// aria-expanded="false" hidden> and the part with class "hidden lg:block".
+for (const toggle of document.querySelectorAll("button[aria-controls][aria-expanded]#board-menu-toggle, button[aria-controls][aria-expanded][data-fold-toggle]")) {
     const menu = document.getElementById(toggle.getAttribute("aria-controls"));
     if (!menu) {
         continue;

@@ -52,7 +52,15 @@
 <th:block th:if="${arranged != null ? !#lists.isEmpty(arranged) : !#lists.isEmpty(siteBoards)}">
 <button type="button" id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden
         class="w-full rounded-2xl bg-white px-5 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 lg:hidden">메뉴</button>
-<nav th:if="${arranged != null}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
+<th:block th:replace="~{fragments/sidebar-parts :: menuNav}"></th:block>
+</th:block>
+</th:block>
+
+<!--/* The menu without its 메뉴 button, for a site that puts its own button elsewhere (for example an icon in its
+       header): any <button id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden> on the
+       page opens and closes it (site-ui/common.js). Use this in place of "menu", not with it. */-->
+<th:block th:fragment="menuNav" th:with="arranged=${@siteMenu.groups(siteBoards)}">
+<nav th:if="${arranged != null and !#lists.isEmpty(arranged)}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <div th:each="group, state : ${arranged}" th:classappend="${!state.first} ? 'mt-4'">
         <p th:if="${group.name() != null}" class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.name()}">그룹</p>
         <ul class="space-y-0.5" th:classappend="${group.name() != null} ? 'mt-1.5'">
@@ -63,7 +71,7 @@
         </ul>
     </div>
 </nav>
-<nav th:if="${arranged == null}" id="board-menu" aria-label="게시판"
+<nav th:if="${arranged == null and !#lists.isEmpty(siteBoards)}" id="board-menu" aria-label="게시판"
      class="hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">
     <div th:each="group, state : ${siteBoards}" th:classappend="${!state.first} ? 'mt-4'">
         <p class="text-xs font-semibold uppercase tracking-wide text-slate-400" th:text="${group.groupName}">그룹</p>
@@ -75,7 +83,6 @@
         </ul>
     </div>
 </nav>
-</th:block>
 </th:block>
 
 <!--/* Current visitors, and today's and this month's visitors when administrators show them (visit.show_in_sidebar). */-->
