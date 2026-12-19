@@ -16,7 +16,7 @@
         <nav th:replace="~{fragments/my :: tabs('blocks')}"></nav>
     </section>
     <p th:if="${param.blocked}" role="status" class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단했습니다. 서로 쪽지를 보낼 수 없고, 그 회원의 글·댓글은 가려집니다.</p>
-    <p th:if="${param.unblocked}" role="status" class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
+    <p th:if="${param.unblocked}" role="status" data-toast class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <form th:action="@{/my/blocks}" th:object="${blockForm}" method="post" novalidate
           class="space-y-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
         <h2 class="text-base font-bold text-slate-900">회원 차단하기</h2>

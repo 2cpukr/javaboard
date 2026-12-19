@@ -1,0 +1,9 @@
+--- 요청
+관리자에서 테마를 바꿨어. 잘 나오고 이쁨. 그런데, url 복사를 누르면 화면에 그냥 글을 쓰는데, toast로 잠깐 보여주고 없애줘야지 그게 정석이 아냐? 이런거는 toast로 바꾸줘
+로그인 박스에서 닉네임 뒤의 님은 업애줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 공통 토스트 site-ui/toast.js(window.javaboardToast, 모든 사이트 화면, 모양 .site-toast: 화면 아래 가운데, 2.5초 뒤 흐려지며 사라짐, role=status). 서버가 그린 짧은 확인 문구는 data-toast를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로).
+- 토스트로 바꾼 곳: URL 복사(share.js), 복사 버튼(copy-text.js, 마이페이지 AI 주소), 저장·끊기(마이페이지 AI), 회원정보 저장(profile-notice), 차단 풀기, 알림 삭제·모두 읽음·저장, 쪽지 보냄·삭제·신고·차단 풀기, 추천, 글·댓글 신고, 글 삭제(목록). 설명이 긴 안내(차단했습니다. 서로 쪽지를…)와 오류, 투표·나눔 안내는 화면에 남김.
+- 로그인(프로필) 상자 닉네임 뒤 "님" 없앰(코어 profile-name, 2cpu-custom profile-name).
+- COMMON_CODE·FEATURES 맞춤. Playwright로 토스트가 뜨고 원래 문구가 숨고 3초 안에 사라지는 것 확인.

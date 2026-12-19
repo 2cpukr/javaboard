@@ -10,8 +10,8 @@
        may do: answer and block the sender (received), or remove it from their box. */-->
 <main id="content">
     <p th:if="${param.blocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">이 회원을 차단했습니다. 서로 쪽지를 보낼 수 없습니다.</p>
-    <p th:if="${param.reported}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
-    <p th:if="${param.unblocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
+    <p th:if="${param.reported}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
+    <p th:if="${param.unblocked}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <header class="border-b border-slate-200 px-4 py-4">
             <h1 class="message-subject break-words text-lg font-bold text-slate-900" th:text="${message.title()}">제목</h1>
