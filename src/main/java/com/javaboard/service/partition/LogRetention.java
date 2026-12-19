@@ -1,0 +1,148 @@
+package com.javaboard.service.partition;
+
+import com.javaboard.config.StorageTimeZone;
+import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.repository.common.NewTransaction;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SiteSettingDefinition;
+import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.system.JobLabel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * How long the logs (audit logs, searches, downloads) are kept, in months, set by the administrator, and the monthly job that removes the older ones:
+ * on the 15th (storage time zone) the month partitions (V26) of each log table whose whole month is older than its
+ * period are dropped at once (DETACH, then DROP), never deleted row by row, so the tables are not left to be vacuumed.
+ * Databases without partitions (H2, MariaDB) keep every row. A {@link PartitionDropGuard} refusal keeps a month.
+ */
+@Component
+public class LogRetention implements SiteSettingDefinitions {
+
+    /** Administrator changes ({@code admin_audit_logs}); one year at least, as the law asks for access records. */
+    public static final String ADMIN_KEY = "log.admin_retention_months";
+    /** Sign-ins and refused requests ({@code security_audit_logs}). */
+    public static final String ACCESS_KEY = "log.access_retention_months";
+    /** Members' own account changes and posts ({@code member_audit_logs}, {@code board_audit_logs}). */
+    public static final String AUDIT_KEY = "log.audit_retention_months";
+    /** Board searches ({@code search_logs}); the daily keyword counts stay. */
+    public static final String SEARCH_KEY = "log.search_retention_months";
+    /** Attachment downloads ({@code attachment_downloads}). */
+    public static final String DOWNLOAD_KEY = "log.download_retention_months";
+    static final int MAX_MONTHS = 120;
+
+    private static final Logger log = LoggerFactory.getLogger(LogRetention.class);
+
+    /** A kept log: its setting, the tables it covers, its default and least number of months. */
+    record Period(String key, List<String> tables, int defaultMonths, int minMonths, String description) {
+    }
+
+    static final List<Period> PERIODS = List.of(
+            new Period(ADMIN_KEY, List.of("admin_audit_logs"), 36, 12,
+                    "관리자 접속·작업 기록(관리자 감사 로그)을 보관할 개월 수 (12~120, 법정 하한 1년)"),
+            new Period(ACCESS_KEY, List.of("security_audit_logs"), 12, 3,
+                    "접속 로그(로그인 성공·실패, 거부된 요청; 보안 로그)를 보관할 개월 수 (3~120)"),
+            new Period(AUDIT_KEY, List.of("member_audit_logs", "board_audit_logs"), 12, 1,
+                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 개월 수 (1~120)"),
+            new Period(SEARCH_KEY, List.of("search_logs"), 12, 1,
+                    "게시판 검색 기록을 보관할 개월 수 (1~120, 날짜별 검색어 집계는 계속 보관)"),
+            new Period(DOWNLOAD_KEY, List.of("attachment_downloads"), 12, 1,
+                    "첨부 파일 다운로드 기록을 보관할 개월 수 (1~120)"));
+
+    private final PartitionedTables tables;
+    private final MonthlyPartitions monthly;
+    private final List<PartitionDropGuard> guards;
+    private final SiteSettingRepository settings;
+    private final NewTransaction transaction;
+
+    public LogRetention(PartitionedTables tables, MonthlyPartitions monthly, List<PartitionDropGuard> guards,
+                        SiteSettingRepository settings, NewTransaction transaction) {
+        this.tables = tables;
+        this.monthly = monthly;
+        this.guards = guards;
+        this.settings = settings;
+        this.transaction = transaction;
+    }
+
+    @Override
+    public String settingGroup() {
+        return "로그 보관";
+    }
+
+    @Override
+    public List<SiteSettingDefinition> siteSettings() {
+        return PERIODS.stream().map(period -> SiteSettingDefinition.number(period.key(), period.defaultMonths(),
+                period.minMonths(), MAX_MONTHS, period.description() + ". 매월 15일에 기간이 지난 달을 통째로 지움",
+                "보관 기간은 " + period.minMonths() + "~" + MAX_MONTHS + " 사이의 개월 수로 입력하세요.")).toList();
+    }
+
+    /** The months kept for a setting ({@link #ADMIN_KEY} and so on). */
+    public int months(String key) {
+        var period = PERIODS.stream().filter(candidate -> candidate.key().equals(key)).findFirst().orElseThrow();
+        return settings.findById(key).map(SiteSetting::getSettingValue)
+                .map(value -> SiteSettingDefinition.clampedNumber(value, period.minMonths(), MAX_MONTHS,
+                        period.defaultMonths()))
+                .orElse(period.defaultMonths());
+    }
+
+    /** Drops the expired month partitions of every kept log; returns the partitions dropped. */
+    @JobLabel("보관 기간 지난 로그 파티션 지우기")
+    @Scheduled(cron = "${javaboard.log.retention-cron:0 30 4 15 * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
+    public List<String> removeExpired() {
+        var byName = new HashMap<String, PartitionedTable>();
+        tables.byMonth().forEach(table -> byName.put(table.name(), table));
+        var current = monthly.currentMonth();
+        var dropped = new ArrayList<String>();
+        for (var period : PERIODS) {
+            var months = months(period.key());
+            for (var name : period.tables()) {
+                var table = byName.get(name);
+                if (table != null) {
+                    dropped.addAll(drop(table, current, months));
+                }
+            }
+        }
+        return dropped;
+    }
+
+    private List<String> drop(PartitionedTable table, YearMonth current, int months) {
+        var dropped = new ArrayList<String>();
+        for (var partition : tables.partitions(table)) {
+            var month = MonthlyPartitions.month(table, partition.name());
+            if (month.isEmpty() || !expired(month.get(), current, months) || refused(table, partition.name())) {
+                continue;
+            }
+            try {
+                transaction.run(() -> monthly.drop(table, month.get()));
+                dropped.add(partition.name());
+                log.info("Log partition {} dropped: kept {} months (about {} rows, {} bytes)", partition.name(),
+                        months, Math.max(partition.rowEstimate(), 0), partition.bytes());
+            } catch (RuntimeException e) {
+                log.warn("Log partition {} not dropped: {}", partition.name(), e.getMessage());
+            }
+        }
+        return dropped;
+    }
+
+    /**
+     * Whether every row of {@code month} is older than {@code months} months: on 2026-12-15 with 12 months, 2025-11 and
+     * before go and 2025-12 stays, so at least the whole period is always kept.
+     */
+    static boolean expired(YearMonth month, YearMonth current, int months) {
+        return month.isBefore(current.minusMonths(months));
+    }
+
+    private boolean refused(PartitionedTable table, String partition) {
+        var refusal = guards.stream().map(guard -> guard.refusal(table, partition)).flatMap(Optional::stream).findFirst();
+        refusal.ifPresent(reason -> log.info("Log partition {} kept: {}", partition, reason));
+        return refusal.isPresent();
+    }
+}

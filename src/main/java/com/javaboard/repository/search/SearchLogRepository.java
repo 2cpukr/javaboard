@@ -3,7 +3,6 @@ package com.javaboard.repository.search;
 import com.javaboard.domain.search.SearchLog;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
@@ -25,8 +24,4 @@ public interface SearchLogRepository extends JpaRepository<SearchLog, Long> {
             + "and s.createdAt < :to and (:boardId is null or s.boardId = :boardId) "
             + "group by lower(s.keyword) order by count(s) desc, lower(s.keyword)")
     List<Object[]> withoutResults(Instant from, Instant to, Long boardId, Pageable pageable);
-
-    @Modifying
-    @Query("delete from SearchLog s where s.createdAt < :before")
-    int deleteBefore(Instant before);
 }
