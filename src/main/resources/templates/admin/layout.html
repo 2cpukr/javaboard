@@ -72,14 +72,14 @@
 </div>
 
 <div class="md:flex">
-    <aside class="sidebar admin-ink border-b border-slate-800 bg-slate-900 [scrollbar-color:#334155_transparent] [scrollbar-width:thin] md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-b-0">
+    <aside class="sidebar border-b border-slate-200 bg-white [scrollbar-width:thin] md:border-r md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-b-0">
         <nav aria-label="관리자 메뉴" class="p-2 md:p-3">
             <!--/* The sidebar as super administrators arranged it (메뉴 관리): menus above the groups, then each group
                    with a heading; only the menus this administrator may open (AdminSidebar.visible). */-->
             <ul class="flex gap-1 overflow-x-auto md:flex-col">
                 <th:block th:each="section : ${@adminSidebar.visible()}">
                     <li th:if="${section.name() != null}" role="presentation"
-                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-400 md:block" th:text="${section.name()}">사이트</li>
+                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block" th:text="${section.name()}">사이트</li>
                     <th:block th:each="menu : ${section.menus()}">
                         <li th:replace="~{admin/nav :: item(${menu}, ${active})}"></li>
                     </th:block>
