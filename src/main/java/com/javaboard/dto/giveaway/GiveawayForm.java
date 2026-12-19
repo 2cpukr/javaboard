@@ -7,7 +7,8 @@ import jakarta.validation.constraints.NotNull;
 
 /**
  * The giveaway form (web and app). Times are {@code yyyy-MM-ddTHH:mm} in the service time zone; an empty start means
- * now. The {@code min*} conditions are optional each, but at least one is required; empty means none.
+ * now. The {@code min*} conditions are optional each, but at least one is required; empty means none. A ladder
+ * (사다리 타기) takes its results, one per line, and its lane count from them ({@code winners} is not used).
  */
 public class GiveawayForm {
 
@@ -29,6 +30,9 @@ public class GiveawayForm {
     @Min(value = 0, message = "차감 포인트는 0 이상이어야 합니다.")
     @Max(value = MAX_POINTS, message = "차감 포인트가 너무 큽니다.")
     private Long costPoints = 0L;
+
+    @com.javaboard.service.wordfilter.NoBannedWords
+    private String ladderResults;
 
     @Min(value = 1, message = "가입 일수는 1 이상으로 입력하세요.")
     @Max(value = 3650, message = "가입 일수는 3650 이하로 입력하세요.")
@@ -61,6 +65,8 @@ public class GiveawayForm {
     public void setEndsAt(String endsAt) { this.endsAt = endsAt; }
     public Long getCostPoints() { return costPoints; }
     public void setCostPoints(Long costPoints) { this.costPoints = costPoints; }
+    public String getLadderResults() { return ladderResults; }
+    public void setLadderResults(String ladderResults) { this.ladderResults = ladderResults; }
     public Integer getMinJoinDays() { return minJoinDays; }
     public void setMinJoinDays(Integer minJoinDays) { this.minJoinDays = minJoinDays; }
     public Long getMinPoints() { return minPoints; }

@@ -1,0 +1,29 @@
+미니 게임 스레드 작업 (사다리 타기)
+
+사다리 타기도 만들어줘
+사다리 타기는 조건을 글쓴이가 만들수도 있게 해줘. 나눔처럼.
+
+(Claude가 방식을 물음: 글 안 사다리만 / 글 안 사다리 + 포인트 미니 게임 / 포인트 미니 게임만 → "글 안 사다리만")
+
+사용자 결정:
+- 사다리 타기는 글 안에서, 글쓴이가 결과 칸·인원·마감·조건을 정하고 회원이 참가. 포인트는 걸지 않음. 서버가 결과를 정함.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+설계
+- 나눔 신청(PR 159)의 신청·조건·기간·잠금·취소·옮기기·삭제·앱 API를 그대로 쓰려고, 사다리를 나눔의 세 번째 방법 LADDER로 넣음(따로 기능을 만들면 같은 코드를 두 번 쓰게 됨). 게시판 설정도 같은 "나눔 신청 사용".
+- 나눔과 다른 점: 결과를 한 줄에 하나씩 2~10개 쓰고 그 수가 인원, 포인트 없음(차감 포인트 넣으면 거부), 자리가 다 차면 바로 아니면 끝난 뒤 사다리를 그림, 참가자 모두에게 알림 LADDER, 추첨 뒤에는 참가자 닉네임과 결과가 글에 보임(사다리라서).
+
+변경 내용
+- V79: giveaways.ladder_results·ladder_rungs, 방법 제약에 LADDER, giveaway_entries.ladder_lane·ladder_result, 알림 유형 LADDER.
+- domain/giveaway/Ladder(그리기·따라가기·저장 글자), GiveawayMethod.LADDER·drawnWhenFull, GiveawayRules·Giveaway·GiveawayEntry 칸, GiveawayService(결과 검사), GiveawayEntryService(가득 차면 추첨), GiveawayDraw(drawLadder, 알림 공통 notifyAll로 분리), GiveawayQueryService·GiveawayView.LadderPanel, GiveawayMover(칸·결과도 옮김).
+- 화면: 만들기 화면에 "사다리 타기"와 결과 칸, 글의 나눔 칸에 결과·사다리(site-ui/ladder.js가 SVG로 그리고 길을 차례로 보여 줌)·이름 → 결과 목록. 글 버튼 이름 "나눔·사다리 만들기".
+- 문서: FEATURES 나눔 신청 절, DB_DESIGN V79, README, manual/boards.md.
+
+테스트(Java 25)
+- GiveawayTest 7 PASS(사다리 2개 추가: 자리가 차면 바로 사다리·모두 다른 결과·포인트 그대로·알림, 결과 수·포인트 거부). firstCome 테스트의 알림 수를 앞선 수 기준으로 고침(테스트 순서가 바뀌면 추첨 테스트의 알림이 섞임).
+- LadderTest 2 PASS, FlywayMigrationTest, TemplateContentSecurityPolicyTest, MemberDataCleanerCoverageTest, Notification 테스트 통과.
+- 브라우저 BoardFeaturesBrowserTest(사다리 만들기 → 폰에서 참가 → 끝난 뒤 추첨 → SVG 사다리와 내 결과) PASS. BrowserTestSupport에 임시로 컨테이너 Chromium 경로를 넣었다 되돌림.
+
+남은 일
+- 실제 PostgreSQL로 V79 확인 안 함. 앱 화면에서 사다리 그리기(API는 ladder 칸으로 줌).

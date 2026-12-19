@@ -2,18 +2,19 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="'나눔 만들기 - ' + ${board.name} + ' | Javaboard'">나눔 만들기 | Javaboard</title>
+    <title th:text="'나눔·사다리 만들기 - ' + ${board.name} + ' | Javaboard'">나눔·사다리 만들기 | Javaboard</title>
 </head>
 <body>
 <!--/* The giveaway form of a post, for its author: how winners are picked, how many, the period (service time zone; an
-       empty start means now), what a winner pays and the conditions for applying (at least one). Nothing changes once
-       it is made; the author may only call it off before the draw. */-->
+       empty start means now), what a winner pays and the conditions for applying (at least one). A ladder (사다리 타기)
+       takes its results instead of the number and points. Nothing changes once it is made; the author may only call it
+       off before the draw. */-->
 <main id="content" th:with="postUrl=@{/boards/{code}/{id}(code=${board.code},id=${articleId})},
         action=@{/boards/{code}/{id}/giveaway/new(code=${board.code},id=${articleId})}">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
             <a th:href="${postUrl}" class="text-xs font-medium text-indigo-600 hover:underline">글로 돌아가기</a>
-            <h1 id="form-title" class="mt-1 text-xl font-bold text-slate-900">나눔 만들기</h1>
+            <h1 id="form-title" class="mt-1 text-xl font-bold text-slate-900">나눔·사다리 만들기</h1>
             <p class="mt-2 text-sm text-slate-600">회원이 글에서 "나눔 신청"을 누르면, 아래 방법대로 받을 사람을 정합니다. 만든 뒤에는 고칠 수 없고, 당첨자가 정해지기 전까지 취소만 할 수 있습니다.</p>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" novalidate class="space-y-5 px-4 py-5 sm:px-6">
@@ -32,9 +33,22 @@
                     <span><span class="font-medium">추첨</span>
                         <span class="block text-xs text-slate-500">끝나는 일시에 서버가 신청한 사람 중에서 무작위로 뽑습니다. 다시 뽑을 수 없습니다.</span></span>
                 </label>
+                <label class="flex items-start gap-3 text-sm text-slate-700">
+                    <input type="radio" th:field="*{method}" value="LADDER" class="mt-0.5 h-5 w-5 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span><span class="font-medium">사다리 타기</span>
+                        <span class="block text-xs text-slate-500">아래 결과 칸 수만큼 참가를 받고, 자리가 다 차거나 끝나는 일시가 되면 서버가 사다리를 그려 참가한 사람마다 결과를 정합니다. 참가한 사람의 닉네임과 결과가 글에 보입니다. 포인트는 쓰지 않습니다.</span></span>
+                </label>
             </fieldset>
 
-            <div th:replace="~{fragments/form :: field('winners', '나눔 인원', 'number', 'off', true, '1~' + ${maxWinners} + '명')}"></div>
+            <div th:replace="~{fragments/form :: field('winners', '나눔 인원', 'number', 'off', true, '1~' + ${maxWinners} + '명 (사다리 타기는 결과 칸 수)')}"></div>
+            <div class="space-y-1.5">
+                <label for="ladderResults" class="block text-sm font-medium text-slate-700">사다리 결과 (사다리 타기만)</label>
+                <textarea id="ladderResults" th:field="*{ladderResults}" rows="4" placeholder="커피&#10;꽝&#10;꽝"
+                          th:attr="aria-invalid=${#fields.hasErrors('ladderResults')}"
+                          class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                <p class="text-xs text-slate-500">한 줄에 하나씩 2~10개(한 줄에 20자까지). 결과 수가 참가 인원입니다.</p>
+                <p th:if="${#fields.hasErrors('ladderResults')}" th:errors="*{ladderResults}" class="text-sm text-rose-700" role="alert">오류</p>
+            </div>
             <div th:replace="~{fragments/form :: field('startsAt', '시작 일시', 'datetime-local', 'off', false, '비우면 지금부터 신청을 받습니다.')}"></div>
             <div th:replace="~{fragments/form :: field('endsAt', '끝나는 일시', 'datetime-local', 'off', true, '나눔 기간은 최대 1년입니다.')}"></div>
             <div th:if="${pointsOn}" th:replace="~{fragments/form :: field('costPoints', '차감 포인트', 'number', 'off', false, '당첨된 사람에게서 빠지는 포인트(사라짐). 당첨되지 않은 신청자는 이것의 ' + ${feePercent} + '%를 내고, 그 포인트는 글쓴이에게 갑니다. 포인트가 모자라면 신청할 수 없습니다.')}"></div>

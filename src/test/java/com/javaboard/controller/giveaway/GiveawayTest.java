@@ -110,6 +110,7 @@ class GiveawayTest extends BoardWebTest {
         var a = member("ga-a");
         long before = points("ga-a");
         long beforeB = points("ga-b");
+        int noticesBefore = giveawayNotices("ga-a");
         assertThat(page(a, post(giving, article))).contains("id=\"giveaway\"", "선착순 2명", "가입 30일 이상", "giveaway-apply");
 
         act(a, article, "apply");
@@ -126,7 +127,7 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(late, post(giving, article))).contains("신청이 끝난 나눔입니다.");
         assertThat(points("ga-a")).isEqualTo(before - 100);
         assertThat(points("ga-b")).isEqualTo(beforeB - 100);
-        assertThat(giveawayNotices("ga-a")).isEqualTo(1);
+        assertThat(giveawayNotices("ga-a")).isEqualTo(noticesBefore + 1);
         assertThat(page(a, post(giving, article))).contains("당첨되었습니다!");
     }
 
@@ -241,5 +242,50 @@ class GiveawayTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(applied.body(), "$.state.won")).isTrue();
         var article2 = appCall("GET", "/api/v1/boards/" + giving.getCode() + "/articles/" + article, token, null);
         assertThat((String) JsonPath.read(article2.body(), "$.giveaway.winnerList[0].name")).isEqualTo("신청나");
+    }
+
+    @Test
+    void aLadderTakesAsManyAsItsResultsThenShowsWhoReachedWhat() throws Exception {
+        var writer = member("ga-writer");
+        long article = write(writer, giving, "사다리 타기", "본문");
+        var path = post(giving, article) + "/giveaway/new";
+        var fields = form("LADDER", 1, 0);
+        fields.put("ladderResults", "커피\n꽝\n꽝");
+        assertThat(location(submitForm(writer, path, path, fields))).endsWith(post(giving, article) + "#giveaway");
+        long before = points("ga-a");
+        var a = member("ga-a");
+        assertThat(page(a, post(giving, article))).contains("사다리 타기 3명", "커피 · 꽝 · 꽝", "사다리 참가")
+                .doesNotContain("giveaway-ladder\"");
+
+        act(a, article, "apply");
+        act(member("ga-b"), article, "apply");
+        assertThat(page(a, post(giving, article))).contains("사다리 타기에 참가했습니다.", "2명");
+        assertThat(location(act(member("ga-c"), article, "apply"))).contains("#giveaway");
+
+        var html = page(a, post(giving, article));
+        assertThat(html).contains("giveaway-ladder", "data-rungs=", "/site-ui/ladder", "내 결과: ", "신청가 → ",
+                "신청나 → ", "신청다 → ");
+        assertThat(html.split("→ 커피", -1)).hasSize(2);
+        assertThat(html.split("→ 꽝", -1)).hasSize(3);
+        var lanes = jdbcTemplate.queryForList("SELECT e.ladder_lane, e.ladder_result FROM giveaway_entries e "
+                + "JOIN giveaways g ON g.id = e.giveaway_id WHERE g.article_id = ?", article);
+        assertThat(lanes).extracting(row -> row.get("LADDER_RESULT")).containsExactlyInAnyOrder(0, 1, 2);
+        assertThat(lanes).extracting(row -> row.get("LADDER_LANE")).doesNotHaveDuplicates();
+        assertThat(points("ga-a")).isEqualTo(before);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id "
+                + "WHERE u.username = 'ga-c' AND n.notification_type = 'LADDER'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void aLadderNeedsTwoToTenResultsAndTakesNoPoints() throws Exception {
+        var writer = member("ga-writer");
+        long article = write(writer, giving, "사다리 실패", "본문");
+        var path = post(giving, article) + "/giveaway/new";
+        var one = form("LADDER", 1, 0);
+        one.put("ladderResults", "커피");
+        assertThat(submitForm(writer, path, path, one).body()).contains("사다리 결과를 한 줄에 하나씩 2~10개 쓰세요.");
+        var paid = form("LADDER", 1, 100);
+        paid.put("ladderResults", "커피\n꽝");
+        assertThat(submitForm(writer, path, path, paid).body()).contains("사다리 타기는 포인트를 쓰지 않습니다.");
     }
 }

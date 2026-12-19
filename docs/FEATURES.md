@@ -551,6 +551,7 @@
 - 취소: 글쓴이가 추첨 전에만(`/giveaway/cancel`). 신청자가 없으면 나눔을 지움(다시 만들 수 있음), 있으면 CANCELED로 두고 신청을 지움. 추첨 뒤 취소 없음. 글을 지우면 나눔과 신청도 지우고 돌려주지 않음. 글을 옮기면 나눔과 신청·당첨이 따라감(`GiveawayMover`), 복사에는 안 따라감(두 번 추첨 방지).
 - 앱 `/api/v1/boards/{code}/articles/{id}/giveaway`(GET 보기, POST 만들기 JSON, `/apply`, `/withdraw`, `/cancel` → `{message, state}`), 글 보기 JSON의 `giveaway`(`GiveawayView`, 게시판이 안 쓰면 null).
 - 회원 완전 삭제: 그 회원의 신청을 지움(`GiveawayMemberCleaner`), 그 회원의 나눔은 글과 함께 남음.
+- 사다리 타기(사용자 결정 2026-12-19, "글쓴이가 조건을 만드는 사다리, 나눔처럼"): 나눔의 세 번째 방법 `LADDER`(같은 게시판 설정·만들기 화면·신청 조건·기간·신청/취소·옮기기·삭제·앱 API). 글쓴이가 결과를 한 줄에 하나씩 2~10개(한 줄 20자, 금지어 검사; `ladderResults`, V79 `giveaways.ladder_results`) 쓰면 결과 수가 인원(`winners`)이고 포인트는 쓰지 않음(차감 포인트를 넣으면 거부). 자리가 다 찬 참가에서 바로, 아니면 끝난 뒤 추첨 작업이 사다리를 한 번 그림(`domain/giveaway/Ladder`: 10줄, 이웃 사이마다 반반으로 가로대, 붙은 가로대 없음 → 칸마다 다른 결과; `SecureRandom`). 참가자는 무작위 칸을 받고(`giveaway_entries.ladder_lane`·`ladder_result`), 가로대는 `ladder_rungs`("줄:칸;…"). 참가자 모두에게 알림 `LADDER`(V79 제약). 추첨 뒤에는 참가자 닉네임과 결과가 글에 보임(나눔과 달리, 사다리라서). 글 화면은 `GiveawayView.ladder`(`LadderPanel`: 결과, 줄 수, 가로대, 칸별 이름·결과)로 그리고 `site-ui/ladder.js`가 SVG로 사다리를 그려 참가자마다 내려가는 길을 차례로 보여 줌(이름을 누르면 다시, 움직임 줄이기면 바로). 결과는 서버가 정한 목록이 기준.
 - 구성: `domain/giveaway`, `repository/giveaway`, `service/giveaway`(`GiveawayService` 만들기·취소, `GiveawayEntryService` 신청, `GiveawayDraw`, `GiveawayQueryService` 화면, `GiveawaySettings`), `controller/board/GiveawayController`, `controller/app/AppGiveawayController`, `fragments/giveaway.html`.
 
 ### 첨부 파일 (Attachments)

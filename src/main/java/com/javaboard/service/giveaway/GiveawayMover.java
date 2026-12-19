@@ -34,6 +34,7 @@ public class GiveawayMover {
                 if (entry.isWinner()) {
                     copy.win();
                 }
+                copy.ladder(entry.getLadderLane(), entry.getLadderResult());
                 entries.save(copy);
             }
         });

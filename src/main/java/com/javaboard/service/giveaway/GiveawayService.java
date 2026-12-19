@@ -2,6 +2,7 @@ package com.javaboard.service.giveaway;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.giveaway.Giveaway;
+import com.javaboard.domain.giveaway.GiveawayMethod;
 import com.javaboard.domain.giveaway.GiveawayRules;
 import com.javaboard.domain.giveaway.GiveawayStatus;
 import com.javaboard.dto.giveaway.GiveawayForm;
@@ -32,6 +33,10 @@ import java.time.Instant;
 public class GiveawayService {
 
     public static final Duration MAX_LENGTH = Duration.ofDays(366);
+    /** A ladder's lanes (results): enough to read on a phone. */
+    public static final int MIN_LANES = 2;
+    public static final int MAX_LANES = 10;
+    public static final int MAX_RESULT_LENGTH = 20;
 
     private final GiveawayRepository giveaways;
     private final GiveawayEntryRepository entries;
@@ -125,7 +130,31 @@ public class GiveawayService {
         if (form.getMinPoints() != null && !points.enabled()) {
             throw new BusinessException(HttpStatus.CONFLICT, "minPoints", "포인트를 쓰지 않는 사이트라 포인트 조건을 넣을 수 없습니다.");
         }
+        if (form.getMethod() == GiveawayMethod.LADDER) {
+            if (cost > 0) {
+                throw new BusinessException(HttpStatus.CONFLICT, "costPoints", "사다리 타기는 포인트를 쓰지 않습니다. 차감 포인트를 비우세요.");
+            }
+            var results = ladderResults(form.getLadderResults());
+            return new GiveawayRules(GiveawayMethod.LADDER, results.size(), start, end, 0, 0, form.getMinJoinDays(),
+                    form.getMinPoints(), form.getMinArticles(), form.getMinComments(), String.join("\n", results));
+        }
         return new GiveawayRules(form.getMethod(), form.getWinners(), start, end, cost, settings.loserFee(cost),
-                form.getMinJoinDays(), form.getMinPoints(), form.getMinArticles(), form.getMinComments());
+                form.getMinJoinDays(), form.getMinPoints(), form.getMinArticles(), form.getMinComments(), null);
+    }
+
+    /** A ladder's results: one per line, {@value #MIN_LANES}..{@value #MAX_LANES} lines of plain text. */
+    static java.util.List<String> ladderResults(String text) {
+        var results = text == null ? java.util.List.<String>of()
+                : text.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
+        if (results.size() < MIN_LANES || results.size() > MAX_LANES) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ladderResults",
+                    "사다리 결과를 한 줄에 하나씩 " + MIN_LANES + "~" + MAX_LANES + "개 쓰세요. 결과 수가 참가 인원입니다.");
+        }
+        if (results.stream().anyMatch(result -> result.codePointCount(0, result.length()) > MAX_RESULT_LENGTH
+                || result.chars().anyMatch(Character::isISOControl))) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ladderResults",
+                    "사다리 결과는 한 줄에 " + MAX_RESULT_LENGTH + "자까지 쓰세요.");
+        }
+        return results;
     }
 }

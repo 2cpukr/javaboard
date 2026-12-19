@@ -17,7 +17,9 @@ public enum NotificationType {
     /** A site mailing the member chose to receive as a notification (target: the mailing; summary: its title). */
     MARKETING("소식", "사이트", "에서 소식을 보냈습니다."),
     /** The member won a giveaway (V77; target: the post, summary: its title, actor: its author). */
-    GIVEAWAY("나눔", "님의 나눔에 당첨되었습니다.");
+    GIVEAWAY("나눔", "님의 나눔에 당첨되었습니다."),
+    /** The ladder the member joined was drawn (V79; target: the post, summary: its title, actor: its author). */
+    LADDER("사다리", "님의 사다리 타기 결과가 나왔습니다.");
 
     private final String label;
     private final String actorLabel;

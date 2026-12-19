@@ -5,6 +5,7 @@
     <title th:text="${article.title} + ' - ' + ${board.name} + ' | Javaboard'">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}"></script>
+        <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
 </head>
@@ -134,7 +135,7 @@
                 <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}"
                    class="poll-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">투표 만들기</a>
                 <a th:if="${board.giveaways and article.mine and giveaway == null}" th:href="${postUrl + '/giveaway/new'}"
-                   class="giveaway-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">나눔 만들기</a>
+                   class="giveaway-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">나눔·사다리 만들기</a>
                 <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                 <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
