@@ -1,0 +1,15 @@
+불필요한 주석·안 쓰는 기능 정리 스레드 작업(이어서)
+
+전화번호는 나중에 쇼핑몰이나 전화 인증시 쓰일 수 있어. 굳이 지울거는 아닌거 같아
+옛날 자기소개는 지워줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- V84__Drop_old_profile_text: user_profiles.profile 칸 삭제(V1부터 있던 옛 자기소개 칸, V60부터 자기소개는 member_bios.content라 아무 곳에서도 쓰지 않음).
+- UserProfile의 profile 필드·getter·setter, MemberAccountDataCleaner의 p.profile = null 제거. DB_DESIGN.md 갱신.
+- user_profiles.phone은 사용자 결정으로 유지(쇼핑몰·전화 인증에 쓸 수 있음).
+
+테스트
+- FlywayMigrationTest, MemberPurge·MemberDataCleaner·Bio·Withdraw·MemberSelf 관련 테스트 통과.
+- 실제 PostgreSQL 16에서 PostgresFlywayMigrationTest 13개 통과.
