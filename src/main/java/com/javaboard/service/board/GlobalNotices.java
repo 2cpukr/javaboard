@@ -30,14 +30,14 @@ public class GlobalNotices {
 
     private final ArticleQueryService query;
     private final BoardAccess access;
-    private final WideNoticeReach reach;
+    private final ManagedBoards reach;
     /** The notices and until when they are kept; {@code null}: read them again. */
     private record Kept(List<WideNotice> notices, Instant until) {
     }
 
     private volatile Kept kept;
 
-    public GlobalNotices(ArticleQueryService query, BoardAccess access, WideNoticeReach reach) {
+    public GlobalNotices(ArticleQueryService query, BoardAccess access, ManagedBoards reach) {
         this.query = query;
         this.access = access;
         this.reach = reach;
