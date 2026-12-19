@@ -38,6 +38,13 @@ class SiteMenuTest {
     }
 
     @Test
+    void aPageWithoutTheLayoutModelShowsOnlyTheMenusOwnLinks() {
+        set(SiteMenu.KEY, "free\n출석체크 | /attendance\n");
+        assertThat(new SiteMenu(settings, Duration.ZERO).groups(null)).containsExactly(
+                new SiteMenu.Group(null, List.of(new SiteMenu.Link("출석체크", "/attendance", null))));
+    }
+
+    @Test
     void anEmptyMenuBarMeansTheDefaultMenu() {
         set(SiteMenu.KEY, null);
         assertThat(new SiteMenu(settings, Duration.ZERO).groups(READABLE)).isNull();

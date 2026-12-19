@@ -60,7 +60,8 @@ public class SiteMenu implements SiteSettingDefinitions {
 
     /**
      * The menu bar for a viewer who may read {@code readable}, by group (groups left empty are dropped); null when it
-     * is not arranged (the default menu shows).
+     * is not arranged (the default menu shows). A page drawn without the layout's model (an error page) passes null
+     * for {@code readable}: no boards, only the menu's own links.
      */
     public List<Group> groups(List<BoardMenu> readable) {
         var entries = lines.get();
@@ -68,7 +69,7 @@ public class SiteMenu implements SiteSettingDefinitions {
             return null;
         }
         var boards = new LinkedHashMap<String, BoardMenu.Item>();
-        readable.forEach(group -> group.boards().forEach(board -> boards.put(board.code(), board)));
+        (readable == null ? List.<BoardMenu>of() : readable).forEach(group -> group.boards().forEach(board -> boards.put(board.code(), board)));
         var groups = new ArrayList<Group>();
         var current = new Group(null, new ArrayList<>());
         for (var entry : entries) {
