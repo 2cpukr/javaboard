@@ -61,10 +61,10 @@ public class OtpAccounts {
     /** Turns the signed-in administrator's OTP off with a current code (or a recovery code). */
     @Transactional
     public void disable(String typed) {
-        if (policy.adminRequired()) {
+        var admin = currentAdmin.require();
+        if (policy.requiredFor(admin)) {
             throw new BusinessException(HttpStatus.CONFLICT, REQUIRED);
         }
-        var admin = currentAdmin.require();
         if (credentials.verify(admin.getUser().getId(), typed) == OtpCredentials.Result.WRONG) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "code", WRONG_CODE);
         }

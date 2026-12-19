@@ -304,7 +304,8 @@ class SocialLoginWebTest extends SocialWebTest {
     @Test
     void anAdministratorsEmailIsNeverLinkedOrSignedIntoThroughSns() throws Exception {
         var admin = memberWithPassword("sns-admin");
-        adminUserRepository.save(new AdminUser(admin, AdminRole.ADMIN));
+        // The super administrator is an administrator only (other administrators are members too and link as members).
+        adminUserRepository.save(new AdminUser(admin, AdminRole.SUPER_ADMIN));
         var browser = browser();
         assertThat(signInWith(browser, "google", user("google-sub-admin", "sns-admin@example.com", "관리자"))).isEqualTo("/login/social/link");
         var page = get(browser, "/login/social/link").body();

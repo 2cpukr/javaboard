@@ -9,7 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 import java.util.ArrayList;
 
 /**
- * Which accounts an admin member list shows: not administrators (no {@code admin_users} row), with {@code status}
+ * Which accounts an admin member list shows: not administrators (no {@code admin_users} row, or a dismissed appointee), with {@code status}
  * ({@code withStatus}) or without it, at {@code level} when given; for reading a page from where the last one ended
  * (keyset paging by id, see {@code MemberQueryService}).
  */
@@ -20,7 +20,9 @@ public record MemberListFilter(MemberStatus status, boolean withStatus, Integer 
         return (root, query, cb) -> {
             var admins = query.subquery(Integer.class);
             var admin = admins.from(AdminUser.class);
-            admins.select(cb.literal(1)).where(cb.equal(admin.get("user"), root));
+            // As AdminUser.managedAsMember: only a dismissed appointee's row leaves the account in the list.
+            admins.select(cb.literal(1)).where(cb.equal(admin.get("user"), root),
+                    cb.or(cb.isTrue(admin.get("isActive")), cb.isFalse(admin.get("appointed"))));
             var conditions = new ArrayList<Predicate>();
             conditions.add(withStatus ? cb.equal(root.get("status"), status) : cb.notEqual(root.get("status"), status));
             if (withStatus) {

@@ -1,0 +1,30 @@
+관리자 화면 수정 모음 스레드 작업
+
+그리고 일반 회원도 관리자 지정할 수 있게 해줘. 해당 회원의 OTP 사용여부는 관리자가 지정할 수 있게 해주고
+신고만 처리하는 관리자를 두고나 하고 싶어서 그래
+그런 관리자를 회원에서 임명하고, 신고처리에 필요한 메뉴만 열어준다면 OTP가 필요 없쟎아
+(결정 카드) 회원·관리자 겸용
+최고관리자가 등록한 관리자 회원도 회원으로 활동할 수도 있게 해줘.
+그리고 관리자가 등록한 회원도 OTP 사용 여부를 관리자가 지정할 수 있게 해주고
+그러면 최고 관리자, 관리자가 등록한 관리자, 관리자가 지정한 관리자. 이렇게 3가지 유형이 있겠지
+그리고 일반 회원을 관리자로 지정하고 해지하는 메뉴도 만들어주고
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결정
+- 관리자 종류 셋: 최고 관리자(SUPER_ADMIN, 관리자 전용), 등록 관리자(관리자 관리에서 만든 ADMIN), 지정 관리자(회원에서 지정한 ADMIN, admin_users.appointed).
+- 등록·지정 관리자는 회원이기도 함(AdminRole.alsoMember). 같은 아이디·비밀번호로 /login·SNS·앱은 회원으로(DatabaseUserPrincipal.forMemberSide, 관리자 권한 없음), /admin/login은 관리자로 따로 로그인. 최고 관리자는 예전처럼 회원 쪽 로그인 거부.
+- 관리자별 "OTP 없이 로그인"(admin_users.otp_exempt): security.admin_otp_required가 켜져 있어도 묻지 않음(OtpPolicy.requiredFor). 슈퍼 관리자는 안 됨(400). 신고 처리처럼 맡긴 메뉴가 적을 때용.
+
+변경 내용
+- V69: admin_users.otp_exempt, admin_users.appointed (BOOLEAN NOT NULL DEFAULT FALSE).
+- 지정 POST /api/admin/users/appoint(슈퍼 관리자, ACTIVE 회원만, 이미 관리자면 409, 해제된 행은 다시 씀, 감사 ADMIN_USER_APPOINT). 지정 관리자의 DELETE는 "해제"(관리자 행 끄고 메뉴 권한 지움, 회원 유지, ADMIN_USER_DISMISS). 등록 관리자 삭제는 예전대로 탈퇴 처리.
+- 관리자 관리 화면: "회원을 관리자로 지정" 버튼·창, 추가·수정·지정 창의 "OTP 없이 로그인" 체크, 목록 배지(지정·등록·OTP 제외), 지정 관리자는 "해제" 버튼.
+- 활성 관리자는 회원 목록·회원 화면 API에서 빠짐(UserRepository, MemberListFilter, MemberLookup), 해제되면 다시 회원으로 보임. 메일 링크 비밀번호 재설정은 활성 관리자에게 안 됨(AccountRecoveryService).
+- RecentAuthenticationCache: 회원 쪽으로 바꾸기 전 계정을 기억하고, 관리자 행이 바뀌면(지정·해제) 캐시를 쓰지 않음(해제 직후 관리자 로그인이 캐시로 통과하던 문제).
+- 문서: AGENTS.md 4, FEATURES(로그인 화면·관리자 OTP·회원 관리), DB_DESIGN V69, manual/admins.md, README(OTP·관리자 화면).
+
+테스트
+- 새 AdminAppointTest(지정·해제, 회원·관리자 따로 로그인, 회원 화면에서 차단 불가, 409·404·403, 앱 로그인, 슈퍼 관리자 OTP 면제 400), AdminOtpTest(면제 관리자는 필수여도 OTP 없이), AdminScreensBrowserTest(지정·OTP 체크·해제 화면).
+- 바뀐 동작에 맞춘 테스트: SeparateLoginPagesTest·LoginThrottleTest·AppApiTest·SocialLoginWebTest(다른 쪽 거부는 최고 관리자로), PointTest(최고 관리자는 포인트 대상 아님), MemberManagementTest(목록 기준), RequiredFieldMarkTest.
+- 보안 설정을 바꿔 전체 테스트 921개를 돌림: 실패 7개를 고친 뒤 그 테스트만 다시 돌려 통과. 브라우저 테스트(AdminScreensBrowserTest 36개) 통과. 2cpu-custom 함께 컴파일 확인.

@@ -33,7 +33,8 @@ createForm.addEventListener("submit", async event => {
     try {
         await request("", {
             method: "POST",
-            json: { username: fields.username.value, email: fields.email.value, password: fields.password.value }
+            json: { username: fields.username.value, email: fields.email.value, password: fields.password.value,
+                otpExempt: fields.otpExempt.checked }
         });
         fields.password.value = "";
         reloadWith(`관리자 '${fields.username.value.trim().toLowerCase()}' 계정을 추가했습니다.`);
@@ -53,6 +54,9 @@ for (const button of document.querySelectorAll(".edit-user")) {
         editForm.reset();
         editForm.elements.username.value = button.dataset.username;
         editForm.elements.email.value = button.dataset.email ?? "";
+        // A super administrator always uses OTP when it is required, so the box is hidden for one.
+        editForm.querySelector(".otp-exempt-box").hidden = button.dataset.protected === "true";
+        editForm.elements.otpExempt.checked = button.dataset.otpExempt === "true";
         editErrors.hidden = true;
         editDialog.showModal();
         editForm.elements.email.focus();
@@ -73,7 +77,8 @@ editForm.addEventListener("submit", async event => {
     try {
         await request(encodeURIComponent(editTargetId), {
             method: "PUT",
-            json: { email: fields.email.value, password: fields.password.value || null }
+            json: { email: fields.email.value, password: fields.password.value || null,
+                otpExempt: editForm.querySelector(".otp-exempt-box").hidden ? null : fields.otpExempt.checked }
         });
         fields.password.value = "";
         fields.passwordConfirm.value = "";
@@ -94,6 +99,45 @@ window.adminDialogs.confirmEach({
     confirm: document.querySelector("#delete-confirm"),
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: username => `관리자 '${username}' 계정을 삭제했습니다.`
+});
+
+const appointDialog = document.querySelector("#appoint-dialog");
+const appointForm = document.querySelector("#appoint-form");
+const appointErrors = document.querySelector("#appoint-errors");
+const appointSubmit = document.querySelector("#appoint-submit");
+
+document.querySelector("#open-appoint").addEventListener("click", () => {
+    appointForm.reset();
+    appointErrors.hidden = true;
+    appointDialog.showModal();
+});
+
+appointForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const fields = appointForm.elements;
+    appointSubmit.disabled = true;
+    try {
+        await request("appoint", {
+            method: "POST",
+            json: { username: fields.username.value, otpExempt: fields.otpExempt.checked }
+        });
+        reloadWith(`회원 '${fields.username.value.trim().toLowerCase()}'을(를) 관리자로 지정했습니다. "메뉴 권한"에서 맡길 메뉴를 주세요.`);
+    } catch (error) {
+        showErrors(appointErrors, error);
+    } finally {
+        appointSubmit.disabled = false;
+    }
+});
+
+window.adminDialogs.confirmEach({
+    buttons: ".dismiss-user",
+    dialog: document.querySelector("#dismiss-dialog"),
+    name: document.querySelector("#dismiss-username"),
+    nameKey: "username",
+    errors: document.querySelector("#dismiss-errors"),
+    confirm: document.querySelector("#dismiss-confirm"),
+    action: id => request(encodeURIComponent(id), { method: "DELETE" }),
+    doneMessage: username => `'${username}' 계정의 관리자를 해제했습니다. 회원으로는 그대로 활동합니다.`
 });
 
 window.adminDialogs.confirmEach({

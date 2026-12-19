@@ -90,7 +90,8 @@ public class SocialLinkConfirmService {
     }
 
     private boolean isAdmin(User user) {
-        return adminUserRepository.findByUser_Id(user.getId()).isPresent();
+        // An administrator that is also a member links SNS for its member side (SNS never signs in to the admin area).
+        return adminUserRepository.findByUser_Id(user.getId()).map(admin -> !admin.memberSide()).orElse(false);
     }
 
     /** Shows the first few characters only: enough to recognize one's own account, not to learn someone else's. */

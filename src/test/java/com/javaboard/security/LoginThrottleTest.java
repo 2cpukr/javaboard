@@ -151,9 +151,9 @@ class LoginThrottleTest extends WebIntegrationTest {
 
     @Test
     void theRightPasswordOnTheOtherKindsPageCountsAsAFailure() throws Exception {
-        saveAdmin("kind-admin");
+        saveAdmin("kind-admin", AdminRole.SUPER_ADMIN);
         try (var browser = browser()) {
-            // An administrator's right password on the members' page is refused like a wrong one and counted, so
+            // The super administrator's right password on the members' page is refused like a wrong one and counted, so
             // the lock does not reveal that it was right.
             for (int i = 0; i < 3; i++) {
                 assertThat(loginRedirect(browser, "kind-admin", PASSWORD)).isEqualTo("/login?error=true");
@@ -338,7 +338,11 @@ class LoginThrottleTest extends WebIntegrationTest {
     }
 
     private void saveAdmin(String username) {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(new User(username, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        saveAdmin(username, AdminRole.ADMIN);
+    }
+
+    private void saveAdmin(String username, AdminRole role) {
+        grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(new User(username, passwordEncoder.encode(PASSWORD))), role)));
     }
 
 }

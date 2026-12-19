@@ -708,6 +708,38 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aSuperAdminAppointsAMemberWithoutOtpAndDismissesThem() {
+        if (userRepository.findByUsername("browser-appointee").isEmpty()) {
+            userRepository.save(new User("browser-appointee", passwordEncoder.encode(PASSWORD)));
+        }
+        page.navigate("/admin/users");
+
+        page.locator("#open-appoint").click();
+        var appoint = page.locator("#appoint-dialog");
+        appoint.locator("input[name=username]").fill("browser-appointee");
+        appoint.locator("input[name=otpExempt]").check();
+        page.locator("#appoint-submit").click();
+        expectNotice("회원 'browser-appointee'을(를) 관리자로 지정했습니다. \"메뉴 권한\"에서 맡길 메뉴를 주세요.");
+        assertThat(adminRow("browser-appointee").locator(".kind-badge")).hasText("지정");
+        assertThat(adminRow("browser-appointee").locator(".otp-exempt-badge")).isVisible();
+
+        // The edit dialog shows the choice and turns it off.
+        adminRow("browser-appointee").locator(".edit-user").click();
+        var edit = page.locator("#edit-dialog");
+        assertThat(edit.locator("input[name=otpExempt]")).isChecked();
+        edit.locator("input[name=email]").fill("browser-appointee@example.com");
+        edit.locator("input[name=otpExempt]").uncheck();
+        page.locator("#edit-submit").click();
+        expectNotice("관리자 'browser-appointee' 계정 정보를 수정했습니다.");
+        assertThat(adminRow("browser-appointee").locator(".otp-exempt-badge")).hasCount(0);
+
+        adminRow("browser-appointee").locator(".dismiss-user").click();
+        page.locator("#dismiss-confirm").click();
+        expectNotice("'browser-appointee' 계정의 관리자를 해제했습니다. 회원으로는 그대로 활동합니다.");
+        assertThat(page.locator("tr.admin-user-row:has(.username:text-is('browser-appointee'))")).hasCount(0);
+    }
+
+    @Test
     void anAdministratorSetsUpOtpFromTheHeaderAndASuperAdminResetsIt() {
         try {
             page.locator("a.otp-link").click();

@@ -1,5 +1,7 @@
 package com.javaboard.security;
 
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+
 import com.javaboard.security.otp.OtpPolicy;
 
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -16,7 +18,8 @@ import org.springframework.security.web.authentication.WebAuthenticationDetails;
  * <p>
  * A sign-in page accepts only its own {@link AccountKind} ({@link SignInDetails}): an account of the other kind fails
  * exactly like a wrong password, counted as a failure and with the same message, so neither the answer nor the
- * attempt limit shows that the password was right or which kind the account is. An account that must use OTP is
+ * attempt limit shows that the password was right or which kind the account is. An administrator that is also a member
+ * ({@code AdminRole.alsoMember}) signs in on the member page as a member ({@link DatabaseUserPrincipal#forMemberSide}). An account that must use OTP is
  * refused the same way over HTTP Basic, which has no OTP step.
  */
 public class ThrottledAuthenticationProvider implements AuthenticationProvider {
@@ -56,6 +59,14 @@ public class ThrottledAuthenticationProvider implements AuthenticationProvider {
         if (result == null) {
             return null;
         }
+        // Remembered as the account signed in (before the member-side swap below), so the other sign-in page still
+        // sees the administrator.
+        var signedIn = result;
+        if (authentication.getDetails() instanceof SignInDetails details && details.accountKind() == AccountKind.MEMBER
+                && result.getPrincipal() instanceof DatabaseUserPrincipal principal && principal.isMemberToo()) {
+            var member = principal.forMemberSide();
+            result = UsernamePasswordAuthenticationToken.authenticated(member, null, member.getAuthorities());
+        }
         if (authentication.getDetails() instanceof SignInDetails details && !details.accountKind().matches(result)) {
             limiter.recordFailure(username, ipAddress);
             throw new BadCredentialsException("Bad credentials");
@@ -68,7 +79,7 @@ public class ThrottledAuthenticationProvider implements AuthenticationProvider {
         }
         if (fresh) {
             limiter.recordSuccess(username, ipAddress);
-            recent.remember(authentication, result);
+            recent.remember(authentication, signedIn);
         }
         return result;
     }

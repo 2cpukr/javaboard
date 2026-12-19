@@ -92,8 +92,12 @@ public class AccountRecoveryService {
                         + mailService.link(RESET_PATH + "?token=" + token) + IGNORE + " 비밀번호는 바뀌지 않습니다."));
     }
 
-    /** An account whose recovery mails are sent and links work: an active member, not an administrator. */
+    /**
+     * An account whose recovery mails are sent and links work: an active member, not an administrator (an administrator
+     * that is also a member too: a mailed link must not reset an administrator password; a dismissed appointee may).
+     */
     public boolean recoverable(User user) {
-        return user.getStatus() == MemberStatus.ACTIVE && adminUserRepository.findByUser_Id(user.getId()).isEmpty();
+        return user.getStatus() == MemberStatus.ACTIVE && adminUserRepository.findByUser_Id(user.getId())
+                .map(admin -> admin.managedAsMember()).orElse(true);
     }
 }

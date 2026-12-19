@@ -94,9 +94,9 @@ public class AppSignIn {
         return issue(member(userId), deviceName, request);
     }
 
-    /** The account while it may still sign in to the app: an enabled member, never an administrator. */
+    /** The account while it may still sign in to the app: an enabled member (an administrator that is also a member signs in as a member), never an administrator only. */
     private DatabaseUserPrincipal member(Long userId) {
-        return accounts.principal(userId)
+        return accounts.principal(userId).map(DatabaseUserPrincipal::forMemberSide)
                 .filter(principal -> principal.isEnabled() && principal.getAdminUserId() == null)
                 .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "이 계정으로는 로그인할 수 없습니다."));
     }

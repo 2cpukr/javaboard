@@ -25,6 +25,14 @@ public class AdminUser {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    /** Signs in without OTP even while every administrator must use it ({@code security.admin_otp_required}). */
+    @Column(name = "otp_exempt", nullable = false)
+    private Boolean otpExempt = false;
+
+    /** A member made an administrator (removing the role leaves the member), not an account registered as one. */
+    @Column(name = "appointed", nullable = false)
+    private Boolean appointed = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -64,4 +72,22 @@ public class AdminUser {
 
     public void setAdminRole(AdminRole adminRole) { this.adminRole = adminRole; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
+    public boolean isOtpExempt() { return Boolean.TRUE.equals(otpExempt); }
+    public void setOtpExempt(boolean otpExempt) { this.otpExempt = otpExempt; }
+    public boolean isAppointed() { return Boolean.TRUE.equals(appointed); }
+
+    /** Whether the account acts as a member on the site: an active role that is also a member, or a dismissed appointee. */
+    public boolean memberSide() {
+        return Boolean.TRUE.equals(isActive) ? adminRole.alsoMember() : isAppointed();
+    }
+
+    /**
+     * Whether the member admin screens manage the account like any member: only a dismissed appointee. Active
+     * administrators are managed on the administrator screen (so an administrator with the member menu cannot block
+     * another), and a removed registered administrator stays out of the member lists.
+     */
+    public boolean managedAsMember() {
+        return !Boolean.TRUE.equals(isActive) && isAppointed();
+    }
+    public void setAppointed(boolean appointed) { this.appointed = appointed; }
 }

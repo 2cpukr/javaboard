@@ -134,7 +134,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
      * browser stays signed out and goes to the app's address with a one-time code.
      */
     public String signIn(HttpServletRequest request, HttpServletResponse response, Long userId, SocialProfile profile) {
-        var principal = sessionSignIn.principal(userId).orElse(null);
+        var principal = sessionSignIn.memberPrincipal(userId).orElse(null);
         if (principal == null || !principal.isEnabled() || principal.getAdminUserId() != null) {
             return appHandoff.route(request, UNAVAILABLE);
         }
@@ -187,7 +187,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
 
     /** Signs the browser back in as the member (the provider's sign-in replaced it for this request). */
     private boolean backToMember(HttpServletRequest request, HttpServletResponse response, Long userId) {
-        var principal = sessionSignIn.principal(userId).filter(DatabaseUserPrincipal::isEnabled);
+        var principal = sessionSignIn.memberPrincipal(userId).filter(DatabaseUserPrincipal::isEnabled);
         principal.ifPresent(found -> sessionSignIn.signIn(request, response, found));
         return principal.isPresent();
     }
