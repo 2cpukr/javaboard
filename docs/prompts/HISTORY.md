@@ -318,3 +318,4 @@
 - [x] 사이드바 바로가기 아이콘 줄(출석체크 아이콘) (2026-12-18-sidebar-quick-icons.txt)
 - [x] 정해진 값 중 고르는 사이트 설정은 라디오 버튼(출석 방식부터) (2026-12-18-setting-choice-radio.txt)
 - [x] 사이드바 프로필 카드의 관리자 포털·마이페이지·로그아웃을 아이콘 버튼으로 (2026-12-18-profile-icon-buttons.txt)
+- [x] 약관에 이메일무단수집거부, 바닥글 약관 링크를 footer.links로(굵게·줄 나눔) (2026-12-19-footer-policy-links.txt)

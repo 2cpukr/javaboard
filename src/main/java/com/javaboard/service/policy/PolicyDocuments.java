@@ -1,7 +1,5 @@
 package com.javaboard.service.policy;
 
-import com.javaboard.service.footer.FooterLink;
-import com.javaboard.service.footer.FooterLinkSource;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
@@ -12,15 +10,16 @@ import java.util.Optional;
 
 /**
  * The site's policy documents, in the order shown. Each keeps its current text as plain text in {@code site_settings}
- * (seeded empty); administrators edit it on {@code /admin/policies}. Sign-up asks for the REQUIRED agreements (the terms
+ * (seeded empty, or with the document's initial text); administrators edit it on {@code /admin/policies}. Sign-up asks for the REQUIRED agreements (the terms
  * of service and the consent to collecting personal data; the privacy policy is only linked, it discloses and is not
  * agreed to) and offers the OPTIONAL ones administrators switch on ({@code policy.<id>.enabled}, off at first), which
- * members change on their page. Add a document by adding it to {@link #DOCUMENTS}: its setting, public page, footer
- * link, admin form and, for an optional one, its sign-up and member page checkbox follow (a new required one also needs
+ * members change on their page. The footer links them through the administrator's {@code footer.links} (seeded with the
+ * terms, privacy policy and e-mail harvesting refusal). Add a document by adding it to {@link #DOCUMENTS}: its setting,
+ * public page, admin form and, for an optional one, its sign-up and member page checkbox follow (a new required one also needs
  * its field in {@code PolicyConsentForm}).
  */
 @Component("policyDocuments")
-public class PolicyDocuments implements SiteSettingDefinitions, FooterLinkSource {
+public class PolicyDocuments implements SiteSettingDefinitions {
 
     /** The longest text a document may have, in characters. */
     public static final int MAX_LENGTH = 30_000;
@@ -32,32 +31,24 @@ public class PolicyDocuments implements SiteSettingDefinitions, FooterLinkSource
     public static final String COLLECTION = "collection";
     /** The consent a 상담 문의 board's form asks for (name and contact, also from visitors). */
     public static final String INQUIRY = "inquiry";
+    /** The refusal of e-mail address harvesting (이메일무단수집거부), published like the privacy policy. */
+    public static final String EMAIL_REFUSAL = "email_refusal";
+    /** The notice Korean sites customarily post (정보통신망법 제50조의2); a new site starts with it. */
+    static final String EMAIL_REFUSAL_TEXT = """
+            본 웹사이트에 게시된 이메일 주소가 전자우편 수집 프로그램이나 그 밖의 기술적 장치를 이용하여 무단으로 수집되는 것을 거부하며, \
+            이를 위반할 경우 정보통신망 이용촉진 및 정보보호 등에 관한 법률에 따라 형사 처벌될 수 있음을 유념하시기 바랍니다.""";
 
     private static final List<PolicyDocument> DOCUMENTS = List.of(
-            new PolicyDocument(TERMS, "이용약관", "policy.terms", true, false, PolicyConsent.REQUIRED),
-            new PolicyDocument(PRIVACY, "개인정보처리방침", "policy.privacy", true, true, PolicyConsent.NONE),
-            new PolicyDocument(COLLECTION, "개인정보 수집·이용 동의", "policy.collection", false, false, PolicyConsent.REQUIRED),
-            new PolicyDocument("marketing", "마케팅 정보 수신 동의", "policy.marketing", false, false, PolicyConsent.OPTIONAL),
-            new PolicyDocument("third_party", "개인정보 제3자 제공 동의", "policy.third_party", false, false,
-                    PolicyConsent.OPTIONAL),
-            new PolicyDocument(INQUIRY, "상담 문의 개인정보 수집·이용 동의", "policy.inquiry", false, false, PolicyConsent.FORM));
+            new PolicyDocument(TERMS, "이용약관", "policy.terms", PolicyConsent.REQUIRED),
+            new PolicyDocument(PRIVACY, "개인정보처리방침", "policy.privacy", PolicyConsent.NONE),
+            new PolicyDocument(EMAIL_REFUSAL, "이메일무단수집거부", "policy.email_refusal", PolicyConsent.NONE, EMAIL_REFUSAL_TEXT),
+            new PolicyDocument(COLLECTION, "개인정보 수집·이용 동의", "policy.collection", PolicyConsent.REQUIRED),
+            new PolicyDocument("marketing", "마케팅 정보 수신 동의", "policy.marketing", PolicyConsent.OPTIONAL),
+            new PolicyDocument("third_party", "개인정보 제3자 제공 동의", "policy.third_party", PolicyConsent.OPTIONAL),
+            new PolicyDocument(INQUIRY, "상담 문의 개인정보 수집·이용 동의", "policy.inquiry", PolicyConsent.FORM));
 
     public List<PolicyDocument> all() {
         return DOCUMENTS;
-    }
-
-    /** The documents linked in the site footer. */
-    public List<PolicyDocument> footer() {
-        return DOCUMENTS.stream().filter(PolicyDocument::inFooter).toList();
-    }
-
-    /** The footer documents as site footer links, first and in their order. */
-    @Override
-    public List<FooterLink> footerLinks() {
-        var documents = footer();
-        return java.util.stream.IntStream.range(0, documents.size()).mapToObj(index -> new FooterLink(
-                documents.get(index).title(), "/policies/" + documents.get(index).id(), documents.get(index).emphasized(),
-                index)).toList();
     }
 
     /** The optional agreements, whether switched on or not. */
@@ -83,7 +74,7 @@ public class PolicyDocuments implements SiteSettingDefinitions, FooterLinkSource
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
         for (var document : DOCUMENTS) {
-            definitions.add(SiteSettingDefinition.text(document.settingKey(), "",
+            definitions.add(SiteSettingDefinition.text(document.settingKey(), document.initialText(),
                     document.title() + " 본문 (관리자 > 약관·방침 화면에서 수정)"));
             if (document.optional()) {
                 definitions.add(SiteSettingDefinition.bool(document.enabledKey(), false,

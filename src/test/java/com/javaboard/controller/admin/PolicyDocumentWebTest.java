@@ -28,7 +28,7 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
     @AfterEach
     void clearTexts() {
         for (var document : documents.all()) {
-            restoreSetting(document.settingKey(), "");
+            restoreSetting(document.settingKey(), document.initialText());
         }
     }
 
@@ -62,13 +62,16 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
         for (var path : new String[] {"/", "/login", "/register"}) {
             var html = page(path);
             var footer = html.substring(html.indexOf("id=\"site-footer\""));
-            assertThat(footer).as(path).contains("href=\"/policies/terms\"", ">이용약관<", "href=\"/policies/privacy\"",
-                    ">개인정보처리방침<").doesNotContain("준비 중");
+            assertThat(footer).as(path).containsSubsequence("href=\"/policies/terms\"", ">이용약관<",
+                    "href=\"/policies/privacy\"", ">개인정보처리방침<", "href=\"/policies/email_refusal\"", ">이메일무단수집거부<")
+                    .doesNotContain("준비 중");
         }
         var terms = send(htmlRequest("/policies/terms").GET());
         assertThat(terms.statusCode()).as("open to everyone").isEqualTo(200);
         assertThat(terms.body()).contains("<h1", "이용약관", "아직 등록되지 않았습니다.").doesNotContain("policy-updated");
         assertThat(send(htmlRequest("/policies/unknown").GET()).statusCode()).isEqualTo(404);
+        assertThat(page("/policies/email_refusal")).as("a new site starts with the customary notice")
+                .contains("<h1", "이메일무단수집거부", "전자우편 수집 프로그램").doesNotContain("아직 등록되지 않았습니다.");
     }
 
     @Test
