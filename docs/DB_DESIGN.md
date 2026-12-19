@@ -121,7 +121,7 @@
 - 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`)
   - 달마다 `<테이블>_pYYYYMM`. 서버가 시작할 때와 매일 03시(저장 시간대)에 이번 달부터 12개월 뒤까지 없는 달만 만듦(`service/partition/MonthlyPartitions`). 기록하는 코드는 파티션을 모름
   - 기본 파티션은 두지 않음(기본 파티션에 그달 행이 들어가면 그달 파티션을 만들 수 없음)
-  - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달)
+  - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블은 매월 15일에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)
 - 파티션 대상은 코드 목록이 아니라 DB 카탈로그(`pg_partitioned_table`)에서 읽음(`service/partition/PartitionedTables`): 새 테이블을 마이그레이션에서 파티션으로 만들면 서버가 그대로 관리
 - 키 규칙: 파티션 테이블의 기본 키·유일 키에는 파티션 기준 칸이 들어감(`(id, board_id)`, `(id, created_at)`, 첨부 `(stored_name, board_id)`), 글·댓글을 가리키는 테이블은 `board_id`를 함께 가짐(V25). 엔티티의 `@Id`·IDENTITY는 그대로
 - 앱 DB 계정은 파티션을 만들고 지울 권한(테이블 소유자)이 있어야 함

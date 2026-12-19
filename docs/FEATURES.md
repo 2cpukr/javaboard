@@ -79,6 +79,7 @@
 - 로그인 실패(`LOGIN_FAILURE`)는 시도한 아이디의 계정이 있으면 그 계정(`user_id`)을 함께 남깁니다(폼은 입력한 아이디를 `UserRepository.findIdByUsername`으로 찾음 — 저장할 때만 조회, 앱·본인 확인·SNS 연결 확인·OTP는 아는 계정). 없는 아이디와 다른 실패는 계정 없음. 회원은 마이페이지 "최근 로그인 기록"에서 봅니다.
 - 보안 실패(`LOGIN_FAILURE`, `ACCESS_DENIED`)는 IP마다 1분에 30건까지만 저장하고, 넘으면 애플리케이션 로그에 한 번 경고합니다(`javaboard.security.audit.max-failures-per-ip-per-minute`).
 - 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
+- 보관 기간(`service/partition/LogRetention`, 그룹 "로그 보관", 개월): 설정 `log.admin_retention_months`(`admin_audit_logs`, 기본 36, 12~120 — 접속기록 법정 하한 1년), `log.access_retention_months`(`security_audit_logs`, 기본 12, 3~120 — 마이페이지 최근 로그인 90일보다 짧지 않게), `log.audit_retention_months`(`member_audit_logs`·`board_audit_logs`, 기본 12, 1~120). 매월 15일 04:30(저장 시간대, `javaboard.log.retention-cron`)에 달 전체가 기간보다 오래된 월 파티션만(`month < 이번 달 - N개월`) 파티션마다 별도 트랜잭션으로 `MonthlyPartitions.drop`(DETACH 뒤 DROP). 행 단위 DELETE는 하지 않습니다(성능, 사용자 결정). `PartitionDropGuard` 거부는 남기고, 지운 파티션·실패는 애플리케이션 로그에 남깁니다(관리자 행위가 아니라 감사 로그에는 없음). 파티션이 없는 DB(H2·MariaDB)는 지우지 않습니다.
 - 구성: 감사 로그(`domain/audit`, `repository/audit`, `service/audit`, `controller/admin/audit`): 목적별 4개 테이블(관리자·회원·게시판·보안, `AuditLogKind`)마다 엔티티(공통 `AuditLogEntry`)·리포지토리(공통 `AuditLogRepository`)·조회(`AuditLogReader` 하위 클래스)·관리자 화면 컨트롤러(`@AdminMenu` 메뉴별, 공통 `AuditLogScreen` + `admin/audit-logs.html`). 기록은 `AuditRecorder` 하나가 작업 상수의 `kind()`를 확인하고 해당 테이블에 씀
 
 ### 오류 기록 (Error records)
@@ -671,7 +672,7 @@
 
 ## 8. DB 파티션 (Database partitions)
 - 글 테이블(`articles`, `article_comments`, `article_votes`, `article_attachments`)은 게시판별, 기록(감사 네 테이블, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`, `error_logs`, `not_found_logs`, MCP 호출 통계 `mcp_usage`)은 월별입니다(V26, V30, V48, V64, `db/vendor/postgresql`; 생성 규칙은 `docs/DB_DESIGN.md` "DB 생성 규칙: 파티셔닝"). H2(테스트)에는 파티션이 없어 화면이 비어 있습니다.
-- `service/partition`: `PartitionedTables`가 카탈로그에서 파티션 테이블을 읽고, `BoardPartitions`가 `BoardCreatedEvent`/`BoardDeletingEvent`에 게시판 파티션을 만들고 지우며, `MonthlyPartitions`가 이번 달과 앞으로 12개월을 만들어 둡니다(기동 때와 매일). 글에 딸린 새 행은 글의 `board_id`를 씁니다(V25). 새 파티션 테이블은 마이그레이션만 있으면 됩니다.
+- `service/partition`: `PartitionedTables`가 카탈로그에서 파티션 테이블을 읽고, `BoardPartitions`가 `BoardCreatedEvent`/`BoardDeletingEvent`에 게시판 파티션을 만들고 지우며, `MonthlyPartitions`가 이번 달과 앞으로 12개월을 만들어 둡니다(기동 때와 매일). 감사 로그 네 테이블은 `LogRetention`이 매월 15일에 보관 기간이 지난 달을 지웁니다("감사 로그" 절). 글에 딸린 새 행은 글의 `board_id`를 씁니다(V25). 새 파티션 테이블은 마이그레이션만 있으면 됩니다.
 - 관리자 "DB 파티션"(`/admin/partitions`, 메뉴 `partitions`, 슈퍼 관리자만, 그룹 관리자; `controller/admin/partition`, `PartitionAdminService`, `DELETE /api/admin/partitions/{table}/{yyyyMM}`): 테이블마다 파티션 수와 파티션별 범위·행 수(DB 추정 `reltuples`)·크기(`pg_total_relation_size`)·상태(지난 달·이번 달·예정·게시판).
 - 삭제: 월별 테이블의 지난 달(저장 시간대) 파티션만, 확인 창에서 골라 지웁니다(`MonthlyPartitions.drop`: 요청 트랜잭션에서 DETACH 뒤 DROP; 그 달 기록이 모두 영구 삭제). `PartitionDropGuard` 빈이 거부하면 409와 이유(목록에도 표시): `PointHistoryPartitionGuard`는 `remaining_points > 0`인 달을 지킵니다. 이번 달·앞으로의 달·게시판 파티션은 지울 수 없습니다. 감사 `PARTITION_DROP`(대상 파티션 이름, `rows=`, `bytes=`).
 - 자동 삭제는 하지 않습니다(협의). 행 보관 기간 정리는 그대로 돕니다.

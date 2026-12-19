@@ -1,0 +1,28 @@
+2번은 매월 지우면 DB 정렬 때문에 성능 이슈가 나오니, 관리자가 log의 보관 기간을 설정하게 해주고 (디폴트로 관리자 접속 3년 접속로그 1년, 감사로그 1년) 매월 15일에 기간이 지난 로그의 파티션을 지우게 해줘. 그러면 성능 이슈는 없을거야
+
+(개인정보 점검 결과 "감사 로그 4종이 보관 기간 없음"에 대한 답. 1·3번 탈퇴 회원 정리는 개인정보 작업에서 따로.)
+
+사용자 결정:
+- 로그 보관 기간은 관리자 설정. 기본 관리자 접속 3년, 접속 로그 1년, 감사 로그 1년.
+- 매월 15일에 기간이 지난 월 파티션을 통째로 지움(행 단위 DELETE 안 함, 성능).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 사이트 설정 그룹 "로그 보관"(개월):
+  - log.admin_retention_months: 관리자 감사 로그(admin_audit_logs, 관리자 접속·작업), 기본 36, 12~120(접속기록 법정 하한 1년).
+  - log.access_retention_months: 보안 로그(security_audit_logs, 로그인 성공·실패와 거부된 요청), 기본 12, 3~120(마이페이지 최근 로그인 90일보다 짧지 않게).
+  - log.audit_retention_months: 회원·게시판 감사 로그(member_audit_logs, board_audit_logs), 기본 12, 1~120.
+- service/partition/LogRetention: 매월 15일 04:30(저장 시간대, javaboard.log.retention-cron)에 달 전체가 기간보다 오래된 월 파티션만(이번 달 - N개월보다 앞선 달) 파티션마다 별도 트랜잭션으로 MonthlyPartitions.drop(DETACH 뒤 DROP). 기간 전체는 늘 남음(12개월이면 2026-12-15에 2025-11까지 지우고 2025-12부터 둠). PartitionDropGuard 거부는 남김. 지운 파티션·실패는 애플리케이션 로그에(관리자 행위가 아니라 감사 로그에는 남기지 않음). 파티션이 없는 DB(H2·MariaDB)는 지우지 않음.
+- 해석: "관리자 접속"은 관리자 감사 로그, "접속 로그"는 보안 로그(로그인 기록). visit_logs(방문 기록)는 IP가 없고 이미 31일 뒤 지우므로 그대로.
+- 문서: docs/FEATURES.md 감사 로그·DB 파티션 절, docs/DB_DESIGN.md 파티셔닝, docs/COMMON_CODE.md, manual/audit.md "보관 기간", manual/admins.md DB 파티션, manual/site.md 설정 표, README 감사 로그 줄.
+
+재사용한 공통 코드: PartitionedTables, MonthlyPartitions.drop·month, PartitionDropGuard, NewTransaction, SiteSettingDefinition.number·clampedNumber.
+
+테스트
+- LogRetentionTest 5(새: 기간 경계, 기본값으로 지울 달 고르기, 설정과 하한, 가드가 막으면 남김, 파티션 없으면 아무것도 안 함), SiteSettingAdminControllerTest 23, JobLabelTest PASS. (클라우드 세션: apt openjdk-25로 실행)
+
+남은 일
+- 실제 PostgreSQL에서 15일 작업이 도는지는 운영에서 확인(DROP 자체는 기존 DB 파티션 화면과 같은 코드).
+- 검색 기록·다운로드 기록은 아직 행 단위 DELETE(6시간마다)로 지움. 같은 방식(월 파티션 삭제)으로 바꿀지는 사용자 결정 필요.
+- 관리자 매뉴얼 사이트 설정 사진에 "로그 보관" 그룹이 아직 없음(사진 다시 찍기).
