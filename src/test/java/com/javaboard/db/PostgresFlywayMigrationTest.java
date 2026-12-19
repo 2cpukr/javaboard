@@ -166,8 +166,8 @@ class PostgresFlywayMigrationTest {
                 + "and tablename = 'admin_menu_positions'", String.class, SCHEMA)).as("V28")
                 .contains("idx_admin_menu_positions_group");
         assertThat(jdbcTemplate.queryForList("select indexname from pg_indexes where schemaname = ? and tablename = 'articles'",
-                String.class, SCHEMA)).as("V9").contains("idx_articles_list", "idx_articles_notice", "idx_articles_author",
-                "idx_articles_recent");
+                String.class, SCHEMA)).as("V9, V70").contains("idx_articles_list", "idx_articles_plain_list", "idx_articles_author",
+                "idx_articles_recent").doesNotContain("idx_articles_notice");
         assertThat(jdbcTemplate.queryForList("select indexname from pg_indexes where schemaname = ? "
                 + "and tablename = 'article_comments'", String.class, SCHEMA)).as("V10")
                 .contains("idx_article_comments_article", "idx_article_comments_parent", "idx_article_comments_author");

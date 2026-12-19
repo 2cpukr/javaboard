@@ -34,6 +34,17 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     List<ArticleSummary> findByBoardAndNoticeFalse(Board board, Pageable page);
 
     /**
+     * The ids of a page of the board's plain list, in list order: read from the index alone
+     * ({@code idx_articles_plain_list}), so a deep page does not read the posts it skips (BoardListPages).
+     */
+    @Query("select a.id from ArticleSummary a where a.board = :board and a.notice = false order by a.threadNo, a.replyPath")
+    List<Long> findPlainListIds(Board board, Pageable page);
+
+    /** The posts with these ids, in no particular order. */
+    @Query("select a from ArticleSummary a where a.id in :ids")
+    List<ArticleSummary> findByIds(Collection<Long> ids);
+
+    /**
      * The newest posts of one board, with their board; none on a board that lists only one's own posts. One board at a
      * time, so PostgreSQL reads its partition's newest index entries; for several boards at once it sorted all their
      * posts (load test: 0.1~0.5 s for 300,000 posts on every home page after a new post).

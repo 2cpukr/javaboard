@@ -1,0 +1,12 @@
+--- 질문
+성능 개선을 위해서 필요한 개선사항을 3개만 추천해줘
+(추천: 1 로그인 세션 Redis, 2 깊은 쪽 목록 OFFSET 비용 없애기, 3 비로그인 화면 몇 초 캐시)
+1번은 라이브 들어가면 하면 되는거고, 2와 3을 해줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 깊은 쪽 목록: V70 인덱스 idx_articles_plain_list (board_id, is_notice, thread_no, reply_path, id)를 더하고 같은 앞부분인 idx_articles_notice를 지움. 200번째 글 뒤 쪽은 글 번호만 먼저 읽고(인덱스만 읽음) 번호로 글을 가져옴(service/board/BoardListPages, 글 수 계산도 ArticleQueryService에서 옮김).
+- 실제 PostgreSQL 16, 글 20만 개, 15만 번째 쪽: 예전 약 40,000 블록 142ms → 약 1,100 블록 28ms(Index Only Scan). 캐시에 다 올라온 뒤에는 둘 다 약 12ms라, 효과는 글이 많고 메모리에 다 못 올라올 때 큼.
+- 비로그인 캐시: service/board/VisitorCache(RecentCache, 최대 2,000개, javaboard.board.visitor-cache 기본 5s, 0s면 끔). 비로그인의 검색 없는 목록, 글 화면 데이터, 댓글 목록. 회원·검색·게시판 관리자는 늘 새로 읽음. 비회원에게 변경·조회수가 최대 5초 늦게 보임. 테스트 설정은 0s(방금 쓴 글을 바로 읽으므로).
+- ArticleViewQuery 의존성 수를 그대로 두려고 글쓴이 이름·소개를 PostAuthors로 묶음.
+- 테스트: VisitorCacheTest, BoardListPagesTest, BoardListIndexTest(번호 순서가 예전 목록과 같음), PostgresFlywayMigrationTest(실제 PG 16), 전체 테스트.
+- 문서: FEATURES 게시판 목록, DB_DESIGN V70, COMMON_CODE, INSTALL(서버 여러 대), README.
