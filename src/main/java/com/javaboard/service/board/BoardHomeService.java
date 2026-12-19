@@ -6,25 +6,30 @@ import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
+import com.javaboard.service.board.ArticleQueryService.RecentPost;
 import com.javaboard.service.board.skin.LatestSkins;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * The home page's board content: the newest posts of every board the visitor may list, then each group with a
- * widget per board drawn by the board's latest-post skin ({@link LatestSkins}). Widgets are limited to the first
- * {@value #WIDGETS} boards in menu order. What every visitor sees alike is kept a while ({@link HomeCache}); boards
- * not kept are read together (their newest posts, then the authors and comment counts of all of them at once).
+ * widget per board drawn by the board's latest-post skin ({@link LatestSkins}). Only what shows is built (design
+ * review 03, R01): the widgets of the first {@value #WIDGETS} boards in menu order on the default home page, or of the
+ * boards the administrator placed ({@link HomeLayout}, anywhere in the menu), and the newest posts only when they show.
+ * Each board's newest posts are kept once for both ({@link HomeCache}, R02), so a changed board is read again alone;
+ * the newest-post list is those of the visitor's boards merged in memory. Boards not kept are read together (their
+ * newest posts, then the authors of all of them at once; comment counts are kept on the posts).
  */
 @Service
 public class BoardHomeService {
@@ -37,14 +42,16 @@ public class BoardHomeService {
     private final BoardRepository boards;
     private final LatestSkins skins;
     private final HomeCache cache;
+    private final HomeLayout layout;
 
     public BoardHomeService(BoardAccess access, ArticleQueryService articles, BoardRepository boards, LatestSkins skins,
-                            HomeCache cache) {
+                            HomeCache cache, HomeLayout layout) {
         this.cache = cache;
         this.access = access;
         this.articles = articles;
         this.boards = boards;
         this.skins = skins;
+        this.layout = layout;
     }
 
     /** One group of widgets on the home page. */
@@ -67,59 +74,122 @@ public class BoardHomeService {
         // Before any post is read: what is read is kept only if no board changed meanwhile (HomeCache.generation).
         var generation = cache.generation();
         var menu = access.menu(authentication);
-        var boardIds = menu.stream().flatMap(group -> group.boards().stream()).map(BoardMenu.Item::id).toList();
-        var shown = boardIds.subList(0, Math.min(WIDGETS, boardIds.size()));
-        var entities = boards.findAllById(shown).stream().collect(Collectors.toMap(Board::getId, Function.identity()));
-        var readable = readableIds(authentication);
-        // Boards that list only one's own posts (1:1 문의) have no widget: nothing of them is shared.
-        var keys = new LinkedHashMap<Long, HomeCache.WidgetKey>();
-        for (var id : shown) {
-            var board = entities.get(id);
-            if (board != null && board.getListScope() == ListScope.ALL) {
-                keys.put(id, new HomeCache.WidgetKey(id, readable.contains(id), skins.of(board.getLatestSkin()).posts()));
-            }
+        var listed = menu.stream().flatMap(group -> group.boards().stream()).toList();
+        var placement = layout.placement();
+        var widgetIds = (placement == null ? listed.stream().limit(WIDGETS)
+                : listed.stream().filter(board -> placement.boards().contains(board.code())))
+                .map(BoardMenu.Item::id).collect(Collectors.toCollection(LinkedHashSet::new));
+        boolean showsRecent = placement == null || placement.recent();
+        var needed = new LinkedHashSet<>(widgetIds);
+        if (showsRecent) {
+            listed.forEach(board -> needed.add(board.id()));
         }
-        var contents = contents(keys, entities, generation);
+        var entities = new Entities();
+        var posts = posts(needed, entities, generation);
+        var widgets = widgets(widgetIds, posts, entities, authentication, generation);
         var groups = new ArrayList<GroupWidgets>();
         for (var group : menu) {
-            var widgets = group.boards().stream().filter(board -> contents.containsKey(board.id()))
-                    .map(board -> new Widget(board, contents.get(board.id()).rows(),
-                            skins.of(entities.get(board.id()).getLatestSkin()).widgetFragment(),
-                            contents.get(board.id()).extras())).toList();
-            if (!widgets.isEmpty()) {
-                groups.add(new GroupWidgets(group.groupName(), widgets));
+            var shown = group.boards().stream().filter(board -> widgets.containsKey(board.id()))
+                    .map(board -> {
+                        var built = widgets.get(board.id());
+                        return new Widget(board, built.rows(), built.fragment(), built.extras());
+                    }).toList();
+            if (!shown.isEmpty()) {
+                groups.add(new GroupWidgets(group.groupName(), shown));
             }
         }
-        var recentKey = boardIds.stream().sorted().toList();
-        var recent = cache.recent(recentKey).orElseGet(() -> {
-            var rows = articles.recent(boardIds, RECENT);
-            cache.putRecent(recentKey, rows, generation);
-            return rows;
-        });
+        List<RecentArticle> recent = !showsRecent ? List.of() : listed.stream()
+                .map(board -> posts.get(board.id())).filter(java.util.Objects::nonNull)
+                .flatMap(kept -> kept.posts().stream()).sorted(RecentPost.NEWEST_FIRST).limit(RECENT)
+                .map(RecentPost::post).toList();
         return new Home(recent, groups);
     }
 
-    /** Each widget's content: kept ones as they are, the others read together and kept. */
-    private Map<Long, HomeCache.WidgetContent> contents(Map<Long, HomeCache.WidgetKey> keys, Map<Long, Board> entities,
-                                                        long generation) {
-        var contents = new HashMap<Long, HomeCache.WidgetContent>();
-        var missing = new LinkedHashMap<Long, Integer>();
-        keys.forEach((id, key) -> cache.widget(key).ifPresentOrElse(content -> contents.put(id, content),
-                () -> missing.put(id, key.posts())));
-        if (!missing.isEmpty()) {
-            articles.recentPerBoard(missing).forEach((id, rows) -> {
-                var key = keys.get(id);
-                var content = new HomeCache.WidgetContent(rows,
-                        skins.of(entities.get(id).getLatestSkin()).widgetExtras(entities.get(id), rows, key.canRead()));
-                cache.putWidget(key, content, generation);
-                contents.put(id, content);
-            });
+    /** Each board's newest posts: kept ones as they are, the others read together and kept. */
+    private Map<Long, HomeCache.BoardPosts> posts(Collection<Long> ids, Entities entities, long generation) {
+        var posts = new HashMap<Long, HomeCache.BoardPosts>();
+        var missing = new ArrayList<Long>();
+        ids.forEach(id -> cache.posts(id).ifPresentOrElse(kept -> posts.put(id, kept), () -> missing.add(id)));
+        if (missing.isEmpty()) {
+            return posts;
         }
-        return contents;
+        var limits = new LinkedHashMap<Long, Integer>();
+        for (var board : entities.of(missing).values()) {
+            // Boards that list only one's own posts (1:1 문의) share nothing: no newest posts and no widget.
+            if (board.getListScope() == ListScope.ALL) {
+                // Enough for both the newest-post list and the widget, whichever asks first.
+                limits.put(board.getId(), Math.max(RECENT, skins.of(board.getLatestSkin()).posts()));
+            }
+        }
+        var read = articles.newestPerBoard(limits);
+        for (var id : missing) {
+            var board = entities.get(id);
+            if (board != null) {
+                var kept = new HomeCache.BoardPosts(board.getListScope() == ListScope.ALL, board.getLatestSkin(),
+                        read.getOrDefault(id, List.of()));
+                cache.putPosts(id, kept, generation);
+                posts.put(id, kept);
+            }
+        }
+        return posts;
+    }
+
+    /** The widgets of these boards, with what their skins add (kept per board and whether the visitor may read it). */
+    private Map<Long, Built> widgets(Set<Long> ids, Map<Long, HomeCache.BoardPosts> posts, Entities entities,
+                                      Authentication authentication, long generation) {
+        var widgets = new HashMap<Long, Built>();
+        var shown = ids.stream().filter(id -> posts.containsKey(id) && posts.get(id).everyone()).toList();
+        if (shown.isEmpty()) {
+            return widgets;
+        }
+        var readable = readableIds(authentication);
+        for (var id : shown) {
+            var kept = posts.get(id);
+            var skin = skins.of(kept.latestSkin());
+            var rows = kept.posts().stream().limit(skin.posts()).map(post -> post.post().article()).toList();
+            var key = new HomeCache.ExtrasKey(id, readable.contains(id));
+            var extras = cache.extras(key).orElse(null);
+            if (extras == null) {
+                var board = entities.of(shown).get(id);
+                if (board == null) {
+                    continue;
+                }
+                extras = skin.widgetExtras(board, rows, key.canRead());
+                cache.putExtras(key, extras, generation);
+            }
+            widgets.put(id, new Built(rows, skin.widgetFragment(), extras));
+        }
+        return widgets;
+    }
+
+    /** A widget before it is given its menu entry. */
+    private record Built(List<ArticleRow> rows, String fragment, Map<String, Object> extras) {
     }
 
     private Set<Long> readableIds(Authentication authentication) {
         return access.readable(authentication).stream().flatMap(group -> group.boards().stream())
                 .map(BoardMenu.Item::id).collect(Collectors.toSet());
+    }
+
+    /**
+     * The boards read in this request, only when something is not kept (what to read of a board, or a skin's
+     * extras): one query for all the boards asked for at once, none when everything is kept.
+     */
+    private final class Entities {
+        private final Map<Long, Board> read = new HashMap<>();
+        private final Set<Long> asked = new java.util.HashSet<>();
+
+        Map<Long, Board> of(Collection<Long> ids) {
+            var missing = ids.stream().filter(id -> !asked.contains(id)).toList();
+            if (!missing.isEmpty()) {
+                boards.findAllById(missing).forEach(board -> read.put(board.getId(), board));
+                asked.addAll(missing);
+            }
+            return read;
+        }
+
+        Board get(Long id) {
+            return read.get(id);
+        }
     }
 }

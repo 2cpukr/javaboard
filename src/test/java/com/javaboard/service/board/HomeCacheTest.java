@@ -27,31 +27,36 @@ class HomeCacheTest {
         return new HomeCache(settings, Duration.ZERO);
     }
 
-    private static final HomeCache.WidgetKey KEY = new HomeCache.WidgetKey(1L, true, 5);
-    private static final HomeCache.WidgetContent CONTENT = new HomeCache.WidgetContent(List.of(), Map.of());
+    private static final HomeCache.ExtrasKey KEY = new HomeCache.ExtrasKey(1L, true);
+    private static final Map<String, Object> EXTRAS = Map.of("thumbnails", Map.of());
+    private static final HomeCache.BoardPosts POSTS = new HomeCache.BoardPosts(true, "basic", List.of());
 
     @Test
     void whatWasReadBeforeABoardChangedIsNotKept() {
         var readAt = cache.generation();
         // Another request deletes a post (or makes it secret) and commits while this one is still reading.
         cache.evict(2L);
-        cache.putWidget(KEY, CONTENT, readAt);
-        cache.putRecent(List.of(1L, 2L), List.of(), readAt);
+        cache.putExtras(KEY, EXTRAS, readAt);
+        cache.putPosts(1L, POSTS, readAt);
 
-        assertThat(cache.widget(KEY)).isEmpty();
-        assertThat(cache.recent(List.of(1L, 2L))).isEmpty();
+        assertThat(cache.extras(KEY)).isEmpty();
+        assertThat(cache.posts(1L)).isEmpty();
     }
 
     @Test
     void whatWasReadWithNoChangeMeanwhileIsKept() {
         var readAt = cache.generation();
-        cache.putWidget(KEY, CONTENT, readAt);
-        cache.putRecent(List.of(1L), List.of(), readAt);
+        cache.putExtras(KEY, EXTRAS, readAt);
+        cache.putPosts(1L, POSTS, readAt);
+        cache.putPosts(2L, POSTS, readAt);
 
-        assertThat(cache.widget(KEY)).contains(CONTENT);
-        assertThat(cache.recent(List.of(1L))).isPresent();
+        assertThat(cache.extras(KEY)).contains(EXTRAS);
+        assertThat(cache.posts(1L)).contains(POSTS);
 
+        // Only the changed board goes: the others stay kept (design review 03, R02).
         cache.evict(1L);
-        assertThat(cache.widget(KEY)).isEmpty();
+        assertThat(cache.extras(KEY)).isEmpty();
+        assertThat(cache.posts(1L)).isEmpty();
+        assertThat(cache.posts(2L)).contains(POSTS);
     }
 }

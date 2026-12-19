@@ -10,8 +10,9 @@ import java.util.function.Supplier;
 
 /**
  * What visitors (not signed in) see of the boards, kept for a few seconds ({@code javaboard.board.visitor-cache},
- * 5 s; 0: off): a board's list page, a post and a page of its comments are the same for every visitor, so when many
- * visitors or robots open the same page at once the database answers once. Signed-in members, searches and
+ * 5 s; 0: off): a board's list page, a post and a page of its comments are the same for every visitor, so within
+ * those seconds the database answers once however many visitors or robots open the page. Requests that arrive together
+ * while nothing is kept each read for themselves (design review 03, R03: measured before adding a wait). Signed-in members, searches and
  * moderators always read afresh; a change shows to visitors within those seconds. Nothing of a person is kept.
  */
 @Component

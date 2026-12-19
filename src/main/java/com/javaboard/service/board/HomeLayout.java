@@ -11,14 +11,17 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Where the home page widgets go, when the administrator places them (site settings {@value #LEFT}, {@value #RIGHT}):
  * two columns, one entry per line, top to bottom, {@value #RECENT} (the newest posts of every board) or a board code
- * (its home widget, so the board must be on the home page). Both empty: the default home page (newest posts, then
- * every widget by board group). Uses the widgets {@link BoardHomeService} already built, so it needs no query.
+ * (its home widget, wherever the board is in the menu). Both empty: the default home page (newest posts, then the
+ * widgets of the first boards by board group). {@link BoardHomeService} builds only what is placed
+ * ({@link #placement()}); {@link #columns} lays it out with no query.
  */
 @Component
 public class HomeLayout implements SiteSettingDefinitions {
@@ -42,7 +45,7 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(column(LEFT, "첫 화면 왼쪽 칸(한 줄에 하나, 위에서부터): recent(전체 최근 글) 또는 게시판 코드. 왼쪽·오른쪽 모두 비우면 기본 첫 화면"),
+        return List.of(column(LEFT, "첫 화면 왼쪽 칸(한 줄에 하나, 위에서부터): recent(전체 최근 글) 또는 게시판 코드(메뉴 순서와 상관없음). 왼쪽·오른쪽 모두 비우면 기본 첫 화면(메뉴 앞 12개 게시판)"),
                 column(RIGHT, "첫 화면 오른쪽 칸(한 줄에 하나, 위에서부터): recent(전체 최근 글) 또는 게시판 코드"));
     }
 
@@ -55,6 +58,21 @@ public class HomeLayout implements SiteSettingDefinitions {
 
     /** One place of a column: the newest posts ({@code recent}) or a board's widget. */
     public record Cell(boolean recent, BoardHomeService.Widget widget) {
+    }
+
+    /** What the administrator placed: the boards (codes) whose widgets show and whether the newest posts do. */
+    public record Placement(Set<String> boards, boolean recent) {
+    }
+
+    /** What is placed on the home page; null when nothing is (the default home page). */
+    public Placement placement() {
+        var lines = new LinkedHashSet<String>(left.get());
+        lines.addAll(right.get());
+        if (lines.isEmpty()) {
+            return null;
+        }
+        boolean recent = lines.remove(RECENT);
+        return new Placement(Set.copyOf(lines), recent);
     }
 
     /** The two columns (left, right) for this home page; null when nothing is placed (the default home page). */
