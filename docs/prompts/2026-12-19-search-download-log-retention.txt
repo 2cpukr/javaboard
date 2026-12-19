@@ -1,0 +1,20 @@
+검색기록과 다운로드 기록도 관리자가 환경 설정에서 기간을 정할 수 있게 하고, 로그와 같이 매월 15일에 파티션을 drop 하게 해줘. 둘 다 월별로 파티션 되어 있지? 디폴트는 둘 다 1년 후 삭제
+
+사용자 결정:
+- 검색 기록·다운로드 기록도 관리자 설정 보관 기간(기본 1년), 매월 15일 월 파티션 삭제.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+확인: search_logs·attachment_downloads는 V26부터 PostgreSQL에서 created_at 월별 파티션이라 파티션 변경은 필요 없음.
+
+변경 내용
+- LogRetention.PERIODS에 log.search_retention_months(search_logs, 기본 12, 1~120)와 log.download_retention_months(attachment_downloads, 기본 12, 1~120)를 더함. 매월 15일 감사 로그와 같이 지난 달 파티션을 DROP.
+- 예전 일 단위 설정 search.log_retention_days(기본 90일)·attachment.download_log_retention_days(기본 365일)와 6시간마다 돌던 행 단위 DELETE(BoardSearchLogs.removeOldLogs, AttachmentDownloadLog.removeOld, 리포지토리 deleteBefore)를 없앰. DB에 남은 예전 설정 행은 쓰이지 않음(사이트 설정 화면에서 지워도 됨, 매뉴얼에 안내).
+- 관리자 검색어 통계·다운로드 기록 화면의 보관 기간 문구를 새 설정(개월)으로.
+- 문서: FEATURES, DB_DESIGN, COMMON_CODE, manual(audit·admins·site·stats·boards), README.
+
+테스트
+- LogRetentionTest 5, SiteSettingAdminControllerTest 23, SearchStatsTest 4, AttachmentTest 9, ListColumnsTest 4, JobLabelTest 1 PASS. (SearchStatsTest의 예전 일 단위 삭제 테스트는 기능과 함께 지움)
+
+남은 일
+- 오류 기록·MCP 통계도 같은 방식으로 할지는 결정 대기. 파티션이 없는 DB(MariaDB)는 검색·다운로드 기록도 이제 지우지 않음.

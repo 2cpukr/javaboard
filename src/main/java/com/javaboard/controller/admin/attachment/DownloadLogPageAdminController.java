@@ -28,7 +28,7 @@ public class DownloadLogPageAdminController {
         AdminListPage.show(model, "downloads", page, number -> downloads.page(board, number));
         model.addAttribute("boards", downloads.boards());
         model.addAttribute("boardId", board);
-        model.addAttribute("retentionDays", downloads.retentionDays());
+        model.addAttribute("retentionMonths", downloads.retentionMonths());
         return "admin/attachment-downloads";
     }
 }
