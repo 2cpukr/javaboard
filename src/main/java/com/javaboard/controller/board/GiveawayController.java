@@ -146,6 +146,7 @@ public class GiveawayController {
         model.addAttribute("maxWinners", GiveawayForm.MAX_WINNERS);
         model.addAttribute("pointsOn", points.enabled());
         model.addAttribute("feePercent", settings.feePercent());
+        model.addAttribute("maxCost", settings.maxCost());
         return FORM;
     }
 

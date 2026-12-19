@@ -17,6 +17,11 @@ public interface PointHistoryRepository extends JpaRepository<PointHistory, Long
             + "ORDER BY CASE WHEN h.expiresAt IS NULL THEN 1 ELSE 0 END, h.expiresAt, h.id")
     List<PointHistory> findSpendable(@Param("userId") Long userId);
 
+    /** {@link #findSpendable} for several members at once, member by member. */
+    @Query("SELECT h FROM PointHistory h WHERE h.user.id IN :userIds AND h.remainingPoints > 0 "
+            + "ORDER BY h.user.id, CASE WHEN h.expiresAt IS NULL THEN 1 ELSE 0 END, h.expiresAt, h.id")
+    List<PointHistory> findSpendableOf(@Param("userIds") java.util.Collection<Long> userIds);
+
     /** What the member still holds from one reason and target (its grants less what was taken back). */
     @Query("SELECT COALESCE(SUM(h.deltaPoints), 0) FROM PointHistory h WHERE h.user.id = :userId "
             + "AND h.refType = :refType AND h.refId = :refId AND h.refAction = :refAction")

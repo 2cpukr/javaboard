@@ -127,6 +127,10 @@ public class GiveawayService {
         if (cost > 0 && !points.enabled()) {
             throw new BusinessException(HttpStatus.CONFLICT, "costPoints", "포인트를 쓰지 않는 사이트라 차감 포인트를 넣을 수 없습니다.");
         }
+        if (cost > settings.maxCost()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "costPoints",
+                    "차감 포인트는 " + settings.maxCost() + "점 이하로 입력하세요.");
+        }
         if (form.getMinPoints() != null && !points.enabled()) {
             throw new BusinessException(HttpStatus.CONFLICT, "minPoints", "포인트를 쓰지 않는 사이트라 포인트 조건을 넣을 수 없습니다.");
         }
