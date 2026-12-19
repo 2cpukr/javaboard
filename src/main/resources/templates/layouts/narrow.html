@@ -3,7 +3,7 @@
       th:fragment="layout(title, assets, content)">
 <!--/* A single narrow column for forms (sign-up, member page): header, the page's <main>, footer; no sidebar. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
-    <title>Javaboard</title>
+    <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
 <header th:replace="~{fragments/header :: header}"></header>

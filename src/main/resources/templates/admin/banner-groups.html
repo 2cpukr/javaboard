@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'banner-groups')}">
 <head>
-    <title>배너 그룹 | Javaboard</title>
+    <title th:text="'배너 그룹 | ' + ${@generalSiteSettings.title()}">배너 그룹 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/banner-groups-ui/banner-groups.js}"></script>
     </th:block>

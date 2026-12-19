@@ -48,6 +48,6 @@ public class EditorImageController {
         var board = access.open(code);
         var permissions = access.permissions(authentication, board);
         return FileResponses.shown(images.send(board, imageId, AttachmentController.SMALL.equals(size),
-                BoardPages.userId(principal), permissions.manage(), permissions));
+                BoardPages.userId(principal), BoardPages.isAdministrator(principal), permissions));
     }
 }

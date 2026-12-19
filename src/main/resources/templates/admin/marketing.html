@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing')}">
 <head>
-    <title>마케팅 이벤트 발송 | Javaboard</title>
+    <title th:text="'마케팅 이벤트 발송 | ' + ${@generalSiteSettings.title()}">마케팅 이벤트 발송 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/marketing-ui/marketing.js}"></script>
     </th:block>

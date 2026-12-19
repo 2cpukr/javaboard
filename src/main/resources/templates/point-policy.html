@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${pageTitle} + ' | Javaboard'">포인트 정책 | Javaboard</title>
+    <title th:text="${pageTitle} + ' | ' + ${@generalSiteSettings.title()}">포인트 정책 | Javaboard</title>
 </head>
 <body>
 <!--/* The point policy (PointPolicyPage): one part per PointPolicySection, made from the current settings. */-->

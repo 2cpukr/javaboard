@@ -4,7 +4,7 @@
 <head>
     <!--/* Shared by the four audit log screens (AuditLogScreen): admin changes, member account actions, board
            writing and security events. The outcome column is shown only where rows have one. */-->
-    <title th:text="${screen.title()} + ' | Javaboard'">관리자 감사 로그 | Javaboard</title>
+    <title th:text="${screen.title()} + ' | ' + ${@generalSiteSettings.title()}">관리자 감사 로그 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/audit-logs-ui/audit-logs.js}"></script>
     </th:block>

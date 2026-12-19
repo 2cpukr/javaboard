@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'member-blocks')}">
 <head>
-    <title>차단 내역 | Javaboard</title>
+    <title th:text="'차단 내역 | ' + ${@generalSiteSettings.title()}">차단 내역 | Javaboard</title>
 </head>
 <body>
 <!--/* Members by how many members blocked them (MemberBlockAdminService), most first; who blocked them is not shown. */-->

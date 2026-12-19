@@ -108,6 +108,7 @@
 - V82: 스로틀링 기록 `rate_limit_logs`(area·IP·user_id·created_at, 색인 created_at, (ip_address, created_at)), PostgreSQL은 vendor V83에서 created_at 월 파티션(보관 `log.rate_limit_retention_months`)
 - V84: 쓰지 않던 옛 자기소개 칸 `user_profiles.profile` 삭제(자기소개는 `member_bios.content`)
 - V85: 설정 그룹 다시 나누기. `site_setting_groups`를 비우고 `site_settings.group_id`·`sort_order`를 지워, 다음 기동 때 `SiteSettingPlacement`가 기능·관심별 새 그룹(`SettingGroups`)으로 다시 묶음(값은 그대로)
+- V87: `rate_limit_logs.area` 확인 제약에 `WEB`(사이트 요청 한도)·`WEB_NOT_FOUND`(없는 주소 요청 한도) 추가
 - V86: 쓰이지 않던 예전 일 단위 보관 설정 행 `search.log_retention_days`·`attachment.download_log_retention_days` 삭제
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)

@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'agent-stats')}">
 <head>
-    <title>User-Agent 통계 | Javaboard</title>
+    <title th:text="'User-Agent 통계 | ' + ${@generalSiteSettings.title()}">User-Agent 통계 | Javaboard</title>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"

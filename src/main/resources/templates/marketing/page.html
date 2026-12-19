@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${mailing.title()} + ' | Javaboard'">소식 | Javaboard</title>
+    <title th:text="${mailing.title()} + ' | ' + ${@generalSiteSettings.title()}">소식 | Javaboard</title>
 </head>
 <body>
 <!--/* A marketing mailing's own page for one member (MarketingPageService), opened without signing in from its message

@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'mail')}">
 <head>
-    <title>메일 설정 | Javaboard</title>
+    <title th:text="'메일 설정 | ' + ${@generalSiteSettings.title()}">메일 설정 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/mail-ui/mail.js}"></script>
     </th:block>

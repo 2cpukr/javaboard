@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="'나눔·사다리 만들기 - ' + ${board.name} + ' | Javaboard'">나눔·사다리 만들기 | Javaboard</title>
+    <title th:text="'나눔·사다리 만들기 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">나눔·사다리 만들기 | Javaboard</title>
 </head>
 <body>
 <!--/* The giveaway form of a post, for its author: how winners are picked, how many, the period (service time zone; an

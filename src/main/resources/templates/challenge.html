@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>접속 확인 | Javaboard</title>
+    <title th:text="'접속 확인 | ' + ${@generalSiteSettings.title()}">접속 확인 | Javaboard</title>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <link rel="stylesheet" th:href="@{/site-ui/site.css}">
     <script defer th:src="@{/site-ui/challenge.js}"></script>

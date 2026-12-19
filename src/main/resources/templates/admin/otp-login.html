@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/sign-in :: page(~{::title}, ~{::section})}">
 <head>
-    <title>OTP 확인 | Javaboard</title>
+    <title th:text="'OTP 확인 | ' + ${@generalSiteSettings.title()}">OTP 확인 | Javaboard</title>
 </head>
 <!--/* The OTP step after the password (AdminOtpSignInController): a code from the app or a recovery code. */-->
 <body>

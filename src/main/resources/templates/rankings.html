@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>회원 순위 | Javaboard</title>
+    <title th:text="'회원 순위 | ' + ${@generalSiteSettings.title()}">회원 순위 | Javaboard</title>
 </head>
 <body>
 <!--/* 회원 순위 (RankingController, RankingQueryService): the last finished week (from Monday) or month in the site's

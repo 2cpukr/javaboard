@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${target.type().label()} + ' 신고 - ' + ${placeName} + ' | Javaboard'">신고 | Javaboard</title>
+    <title th:text="${target.type().label()} + ' 신고 - ' + ${placeName} + ' | ' + ${@generalSiteSettings.title()}">신고 | Javaboard</title>
 </head>
 <body>
 <!--/* Reporting a post, a comment or a received message: one of the administrators' reasons or "기타", and what is

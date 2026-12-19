@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'marketing')}">
 <head>
-    <title>발송 실패 모아 보기 | Javaboard</title>
+    <title th:text="'발송 실패 모아 보기 | ' + ${@generalSiteSettings.title()}">발송 실패 모아 보기 | Javaboard</title>
 </head>
 <body>
 <!--/* Every member a marketing mailing could not reach, newest first (MarketingQueryService.failures). */-->

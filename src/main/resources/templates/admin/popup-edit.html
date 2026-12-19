@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'popups')}">
 <head>
-    <title th:text="${popup.id} ? '팝업 수정 | Javaboard' : '팝업 등록 | Javaboard'">팝업 등록 | Javaboard</title>
+    <title th:text="(${popup.id} ? '팝업 수정' : '팝업 등록') + ' | ' + ${@generalSiteSettings.title()}">팝업 등록 | Javaboard</title>
     <th:block th:fragment="assets">
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
         <!--/* The editor first: its submit handler fills the document before popup-edit.js sends the form. */-->

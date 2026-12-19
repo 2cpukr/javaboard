@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'policies')}">
 <head>
-    <title>약관·방침 관리 | Javaboard</title>
+    <title th:text="'약관·방침 관리 | ' + ${@generalSiteSettings.title()}">약관·방침 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/policies-ui/policies.js}"></script>
     </th:block>

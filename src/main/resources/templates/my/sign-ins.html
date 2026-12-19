@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>로그인 기록 | Javaboard</title>
+    <title th:text="'로그인 기록 | ' + ${@generalSiteSettings.title()}">로그인 기록 | Javaboard</title>
 </head>
 <body>
 <!--/* 로그인 기록 전체 보기 (MySignInsController): the last 90 days of sign-ins and failed attempts on the account,

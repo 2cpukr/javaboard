@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="${mode.title()} + ' - ' + ${board.name} + ' | Javaboard'">글쓰기 | Javaboard</title>
+    <title th:text="${mode.title()} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글쓰기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/attachments.js}"></script>
         <script th:if="${editor.enabled()}" defer th:src="@{/site-ui/editor.js}"></script>

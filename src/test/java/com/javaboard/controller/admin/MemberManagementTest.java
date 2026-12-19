@@ -600,10 +600,11 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(signedIn.getLastLoginAt()).isNotNull();
         assertThat(signedIn.getLastLoginIp()).isEqualTo("127.0.0.1");
 
-        // HTTP Basic (site pages only) authenticates every request, so it does not count as a sign-in.
+        // A password sent with a request (HTTP Basic) signs nobody in: the site takes the sign-in form only.
         Long plainId = userRepository.findByUsername("members-plain").orElseThrow().getId();
         jdbcTemplate.update("update users set last_login_at = null, last_login_ip = null where id = ?", plainId);
-        assertThat(send(request("/my/points", "members-plain", PASSWORD)).statusCode()).isNotEqualTo(401);
+        assertThat(send(request("/my/points").header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder()
+                .encodeToString(("members-plain:" + PASSWORD).getBytes(StandardCharsets.UTF_8)))).statusCode()).isEqualTo(401);
         assertThat(userRepository.findById(plainId).orElseThrow().getLastLoginAt()).isNull();
 
         Long id = createMember("last-login-member");

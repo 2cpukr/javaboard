@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/sign-in :: page(~{::title}, ~{::section})}">
 <head>
-    <title>OTP 등록 | Javaboard</title>
+    <title th:text="'OTP 등록 | ' + ${@generalSiteSettings.title()}">OTP 등록 | Javaboard</title>
 </head>
 <!--/* OTP is required and this administrator has none: scan, then type the app's code to finish signing in. */-->
 <body>

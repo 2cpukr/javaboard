@@ -46,7 +46,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                 "site.language", "site.menu", "site.time_zone", "site.title", "social.apple.enabled", "social.google.enabled",
                 "social.kakao.enabled", "social.naver.enabled", "turnstile.enabled", "turnstile.exempt_agents", "turnstile.fail_open_minutes",
                 "turnstile.fail_open_places",
-                "turnstile.pass_hours", "turnstile.places", "turnstile.secret_key", "turnstile.site_key", "visit.show_in_sidebar", "word_filter.allowed", "word_filter.content", "word_filter.nickname", "word_filter.search");
+                "turnstile.pass_hours", "turnstile.places", "turnstile.secret_key", "turnstile.site_key", "visit.show_in_sidebar", "web.not_found_limits", "web.rate_block_minutes", "web.rate_limits", "web.write_rate_limits", "word_filter.allowed", "word_filter.content", "word_filter.nickname", "word_filter.search");
         // A setting with fixed values carries them for the settings screen's radio buttons.
         assertThat(json.read("$[" + keys.indexOf("attendance.mode") + "].choices[*].value", java.util.List.class))
                 .containsExactly("greeting", "rps");

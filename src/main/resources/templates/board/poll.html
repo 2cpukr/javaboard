@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="(${editing} ? '투표 수정' : '투표 만들기') + ' - ' + ${board.name} + ' | Javaboard'">투표 만들기 | Javaboard</title>
+    <title th:text="(${editing} ? '투표 수정' : '투표 만들기') + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">투표 만들기 | Javaboard</title>
 </head>
 <body>
 <!--/* The poll form of a post, for its author: title, period (service time zone; an empty start means now), options

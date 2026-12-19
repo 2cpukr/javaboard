@@ -63,7 +63,8 @@ public class IpBlockFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private static void refuse(HttpServletResponse response, int status, String page) throws IOException {
+    /** A short page that is never kept by a browser or proxy. */
+    static void refuse(HttpServletResponse response, int status, String page) throws IOException {
         response.setStatus(status);
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         response.setContentType("text/html;charset=UTF-8");

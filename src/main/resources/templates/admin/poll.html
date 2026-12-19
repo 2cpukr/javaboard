@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'polls')}">
 <head>
-    <title th:text="${results.poll().title()} + ' | 투표 모아 보기 | Javaboard'">투표 | Javaboard</title>
+    <title th:text="${results.poll().title()} + ' | 투표 모아 보기 | ' + ${@generalSiteSettings.title()}">투표 | Javaboard</title>
 </head>
 <body>
 <!--/* One poll's results (PollAdminService.results): votes and share per choice, never who chose what. */-->

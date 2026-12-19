@@ -5,6 +5,7 @@ import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.context.SecurityContextHolder;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -57,6 +58,19 @@ public final class RateLimiter {
                 }
             }
             return wait == null ? Optional.empty() : Optional.of(new Refusal(wait, started));
+        }
+
+        /** How long the client is over a rule of this limit, without counting. */
+        private Optional<Duration> over(String client) {
+            Duration wait = null;
+            for (var rule : rules.get()) {
+                var counter = counters.get(rule.window());
+                if (counter != null && counter.count(client) > rule.max()) {
+                    var remaining = counter.remaining(client);
+                    wait = wait == null || remaining.compareTo(wait) > 0 ? remaining : wait;
+                }
+            }
+            return Optional.ofNullable(wait);
         }
     }
 
@@ -143,12 +157,52 @@ public final class RateLimiter {
         return Optional.of(new Refusal(block, true));
     }
 
+    /**
+     * Counts something the client did that is not refused by itself (e.g. a request that ended in 404); true when this
+     * one took the client over the limit, so it is recorded once. From then on {@link #struckOut} refuses the client:
+     * for the block minutes, or until the window that went over ends when those are 0.
+     */
+    public boolean strike(String client, Limit limit) {
+        var over = limit.count(client);
+        if (over.isEmpty()) {
+            return false;
+        }
+        int minutes = blockMinutes.get();
+        if (minutes > 0) {
+            var now = clock.instant();
+            if (blocked.size() >= MAX_TRACKED) {
+                blocked.values().removeIf(time -> !now.isBefore(time));
+            }
+            blocked.put(client, now.plus(Duration.ofMinutes(minutes)));
+        }
+        return minutes > 0 || over.get().started();
+    }
+
+    /** How long the client must still wait after going over a {@link #strike} limit, without counting anything. */
+    public Optional<Duration> struckOut(String client, Limit limit) {
+        return limit.over(client);
+    }
+
     /** 429 with {@code Retry-After} and {@code retryAfterSeconds}. */
     public static void refuse(HttpServletRequest request, HttpServletResponse response, SecurityProblemWriter problems,
                               Duration wait) throws IOException {
-        long seconds = Math.max(1, (wait.toMillis() + 999) / 1000);
+        long seconds = seconds(wait);
         response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(seconds));
         problems.write(request, response, HttpStatus.TOO_MANY_REQUESTS, TOO_MANY, Map.of("retryAfterSeconds", seconds));
+    }
+
+    /** The wait as whole seconds for {@code Retry-After}, at least 1. */
+    public static long seconds(Duration wait) {
+        return Math.max(1, (wait.toMillis() + 999) / 1000);
+    }
+
+    /** The signed-in account's id (counted by account), otherwise null (counted by address). */
+    public static Long signedInMember() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal) {
+            return principal.getUserId();
+        }
+        return null;
     }
 
     /** Drops the kept copy of a changed setting of this limiter. */

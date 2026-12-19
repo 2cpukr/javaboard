@@ -7,7 +7,7 @@
        #site-sidebar-column stay the same, so a site's CSS can size the columns without relying on the tags inside
        (for example a fixed sidebar width, DEVELOPMENT.md "4"). */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
-    <title>Javaboard</title>
+    <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
 <header th:replace="~{fragments/header :: header}"></header>

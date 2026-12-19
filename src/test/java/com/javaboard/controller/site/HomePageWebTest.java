@@ -102,8 +102,9 @@ class HomePageWebTest extends WebIntegrationTest {
     @Test
     void visitorsSeeTheLoginCardWithSignUp() throws Exception {
         var html = get(browser(), "/").body();
-        assertThat(html).contains("id=\"login-card\"", "href=\"/login\"", "href=\"/register\"",
-                "아이디·비밀번호 찾기").doesNotContain("id=\"profile-card\"", "action=\"/logout\"", "javaboard 로그인");
+        assertThat(html).contains("id=\"login-card\"", "href=\"/login\"", "href=\"/register\"")
+                // Recovery needs mail, which this test has none of: it is left out rather than shown as "준비 중".
+                .doesNotContain("아이디·비밀번호 찾기", "(준비 중)").doesNotContain("id=\"profile-card\"", "action=\"/logout\"", "javaboard 로그인");
         var card = html.substring(html.indexOf("id=\"login-card\""), html.indexOf("</section>", html.indexOf("id=\"login-card\"")));
         assertThat(card).containsPattern(">\\s*로그인\\s*</a>");
     }
@@ -125,7 +126,7 @@ class HomePageWebTest extends WebIntegrationTest {
         var header = html.substring(html.indexOf("id=\"site-header\""), html.indexOf("</header>"));
         assertThat(header).doesNotContain("href=\"/login\"", "href=\"/register\"", "로그인", "회원가입");
         // Only the logo, which leads home: no menu items and no hamburger for visitors.
-        assertThat(header).containsOnlyOnce("href=\"/\"").contains("javaboard")
+        assertThat(header).containsOnlyOnce("href=\"/\"").contains("Javaboard")
                 .doesNotContain(">홈<", "게시판", "id=\"menu-toggle\"", "id=\"mobile-menu\"");
         assertThat(html).containsOnlyOnce("href=\"/register\"").doesNotContain("더 안전하고 편리하게");
     }

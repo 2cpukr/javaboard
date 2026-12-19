@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>본인 확인 | Javaboard</title>
+    <title th:text="'본인 확인 | ' + ${@generalSiteSettings.title()}">본인 확인 | Javaboard</title>
     <th:block th:fragment="assets"></th:block>
 </head>
 <body>

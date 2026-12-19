@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${policy.title()} + ' | Javaboard'">이용약관 | Javaboard</title>
+    <title th:text="${policy.title()} + ' | ' + ${@generalSiteSettings.title()}">이용약관 | Javaboard</title>
 </head>
 <body>
 <!--/* A policy document (PolicyDocuments) on its own page; the body is fragments/policy :: document. */-->

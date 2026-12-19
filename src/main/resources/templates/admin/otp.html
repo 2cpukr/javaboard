@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'otp')}">
 <head>
-    <title>OTP | Javaboard</title>
+    <title th:text="'OTP | ' + ${@generalSiteSettings.title()}">OTP | Javaboard</title>
     <th:block th:fragment="assets"></th:block>
 </head>
 <body>

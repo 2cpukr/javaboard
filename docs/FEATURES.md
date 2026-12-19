@@ -24,6 +24,16 @@
 
 규칙 자체는 `AGENTS.md`에 있고, 여기는 그 뒤의 자세한 내용입니다.
 
+### 사이트 요청 한도 (Web request limits)
+- `security/WebRateLimit`(사용자 결정 2026-12-19: 기능별 한도가 아니라 사이트 공통 하나, 앱 한도와 같은 구조): 사이트 체인(`securityFilterChain`)과 `/api/**` 체인에서 세션 확인 뒤 `AuthorizationFilter` 앞. 설정 그룹 "요청 한도"의 `web.rate_limits`(모든 요청, 기본 `1분 120`·`1시간 3000`), `web.write_rate_limits`(POST·PUT·PATCH·DELETE, 기본 `1분 20`·`1시간 300`), `web.rate_block_minutes`(넘으면 막는 시간, 기본 5분, 0은 넘은 기간이 끝날 때까지). 비우면 제한 없음. 로그인한 계정은 계정마다, 아니면 IP마다 셉니다(서버 메모리, 서버마다 따로).
+- 없는 주소(404) 한도(사용자 결정 2026-12-19: 404는 거의 봇·공격 도구, 횟수는 관리자 설정): `web.not_found_limits`(기본 `1분 20`). 세는 요청 가운데 404로 끝난 것만 세고(`RateLimiter.strike`), 넘으면 그 뒤 요청을 `web.rate_block_minutes` 동안(0이면 그 기간이 끝날 때까지) 429로 거절합니다(`struckOut`). 기록은 `RateLimitArea.WEB_NOT_FOUND`("없는 주소 요청") 한 번. 파일 주소(없는 사진 등)와 관리자 화면은 세지 않습니다.
+- 세지 않는 것(`WebRateLimit.counts`): 파일(`/site-ui/**`, 배너·팝업·레벨·사이트 아이콘 이미지, 글 사진 `/boards/*/images/*`·`/boards/*/*/files/*/image`), 브라우저가 스스로 보내는 팝업 보고(`/popups/*/seen|hidden`), 관리자 영역(`/admin/**`, `/api/admin/**` — 한도로 관리자가 잠기지 않게). 앱(`/api/v1/**`)과 MCP는 자기 체인의 한도를 씁니다.
+- 넘으면 429와 `Retry-After`: 화면 요청(`Accept: text/html`)은 짧은 화면, 그 밖은 문제 본문(`retryAfterSeconds`). 넘은 때 한 번 스로틀링 기록(`rate_limit_logs.area = 'WEB'`, V87)과 관리자 알림(`RateLimitRecorder`).
+- 테스트는 한도 없이 시작합니다(`javaboard.web.default-rate-limits=false`, `settings-cache-ttl=0s`). nginx 앞단 제한 예시는 `INSTALL.md` 8.4 "요청 제한".
+
+### 예약 작업 스레드 (Scheduler threads)
+- `@Scheduled` 작업은 스레드 4개를 나눠 씁니다(`spring.task.scheduling.pool.size: 4`). 기본값 1이면 응답 없는 메일 서버나 큰 자동 삭제처럼 긴 작업 하나가 조회수 쓰기(1초)·큐 처리 같은 다른 작업을 모두 붙잡습니다. 같은 작업이 자기 자신과 겹쳐 돌지는 않습니다.
+
 ### 로그인 화면 (Sign-in pages)
 - 회원과 관리자는 로그인 화면과 보안 체인이 따로입니다(`SecurityConfig`: `/admin/**`는 `adminSecurityFilterChain`, 사이트는 `securityFilterChain`, 둘 다 `SignInForms`가 `AccountKind`로 만듦).
   - 회원: `/login`(사이트 화면, `LoginPageController`, `templates/login.html`, 좁은 레이아웃, SNS 버튼·회원가입 링크) → 홈 `/`, 로그아웃 `POST /logout` → `/login?logout`
@@ -40,7 +50,7 @@
 - `security/admin`. 서버 설정(환경변수, 기동 때 한 번 읽음, 틀린 값이면 기동 실패)이라 관리자 화면에서 바꿀 수 없습니다(`AdminAccess`).
   - `JAVABOARD_ADMIN_PATH`(`javaboard.security.admin.path`, 영문·숫자·`-`·`_` 8~64자, `admin`·`api` 불가): 관리자 영역이 `/<값>/admin/**`, `/<값>/api/admin/**`에서만 열리고, 원래 `/admin/**`·`/api/admin/**`는 404.
   - `JAVABOARD_ADMIN_ALLOWED_IPS`(`...allowed-ips`, IPv4 주소·대역 쉼표 구분, `IpRange` 재사용): 목록 밖 `getRemoteAddr()`는 관리자 영역에서 404. 비우면 모든 주소.
-- 관리자 API는 공개하지 않습니다(사용자 결정 2026-12-15): `/api/admin/**`는 관리자 화면 스크립트 전용으로 폼 로그인(+OTP) 세션과 CSRF 토큰만 받고, `/admin/**`·`/api/**` 체인에 HTTP Basic이 없으며 401에 `WWW-Authenticate`도 보내지 않습니다. Swagger·OpenAPI 문서(springdoc)도 없습니다(애너테이션 `swagger-annotations`만 설명으로 남김). 테스트는 `WebIntegrationTest.request(path, 아이디, 비밀번호)`가 그 경로들에서 로그인 폼으로 세션을 얻어 붙입니다(사이트 화면은 Basic 그대로).
+- 관리자 API는 공개하지 않습니다(사용자 결정 2026-12-15): `/api/admin/**`는 관리자 화면 스크립트 전용으로 폼 로그인(+OTP) 세션과 CSRF 토큰만 받고, `/admin/**`·`/api/**` 체인에 HTTP Basic이 없으며 401에 `WWW-Authenticate`도 보내지 않습니다. Swagger·OpenAPI 문서(springdoc)도 없습니다(애너테이션 `swagger-annotations`만 설명으로 남김). 테스트는 `WebIntegrationTest.request(path, 아이디, 비밀번호)`가 그 경로들에서 로그인 폼으로 세션을 얻어 붙입니다(사이트 화면도 2026-12-19부터 같음: 어느 체인에도 HTTP Basic이 없고, 화면이 아닌 요청의 401에 `WWW-Authenticate`를 보내지 않음).
 - `AdminGateFilter`(Spring Security와 `IpBlockFilter`보다 앞, `DEFAULT_FILTER_ORDER - 20`): 디코딩·정규화된 경로(`getServletPath`+`getPathInfo`)로 판단해 `/%61dmin`, `/x/../admin`으로 돌아가지 못합니다. 비밀 경로로 온 요청은 `AdminPathRequest`가 `/admin/...`으로 보이게 해서 보안 체인·컨트롤러·로그인 후 되돌아가기가 원래 주소 그대로 동작합니다. 404는 `sendError`(사이트 오류 화면, 관리자 영역이 있다는 표시 없음).
 - 주소 쓰기: 템플릿 링크 `@{/admin/...}`는 `AdminLinkBuilder`(Thymeleaf 링크 빌더; Spring Security가 `encodeURL`을 끄고 내용 해시 주소 변환이 그 뒤를 부르지 않기 때문), 리다이렉트·`Location` 헤더는 `AdminLinks`(응답 래퍼)가 비밀 경로를 붙입니다. 관리자 스크립트의 상대 주소 `../api/admin/...`은 그대로 비밀 경로 아래로 갑니다. 사이트 헤더의 "관리자 포털" 링크도 비밀 경로(관리자에게만 보임). 감사 로그·보안 체인은 원래 주소(`/admin/...`)를 봅니다.
 
@@ -155,14 +165,14 @@
 - 내 정보에 "이메일 인증 전입니다."와 "인증 메일 다시 보내기"(`POST /my/email-verification`, 1분에 한 번, 회원마다 하루 5통 — 새 이메일의 메일은 바로 가지만 셈). 인증하지 않은 회원을 지우지 않습니다.
 
 ### 로그인 시도 제한과 세션 (Sign-in attempt limits)
-- 폼 로그인, HTTP Basic, SNS 연동 비밀번호 확인에 똑같이 적용합니다(`LoginAttemptLimiter`). 설정 `login.*`(`LoginLimitSettings`, 일반 설정 화면, 바로 적용, `SITE_SETTING_UPDATE`; 새 DB는 `javaboard.security.login.default-*`에서 시작, 테스트는 높임). "실패를 세는 시간" `login.failure_window_minutes`(기본 15분) 안에서 세 가지로 셉니다.
+- 폼 로그인과 SNS 연동 비밀번호 확인에 똑같이 적용합니다(`LoginAttemptLimiter`). 설정 `login.*`(`LoginLimitSettings`, 일반 설정 화면, 바로 적용, `SITE_SETTING_UPDATE`; 새 DB는 `javaboard.security.login.default-*`에서 시작, 테스트는 높임). "실패를 세는 시간" `login.failure_window_minutes`(기본 15분) 안에서 세 가지로 셉니다.
   - IP+아이디(`login.max_failures_per_account_ip`, 기본 5회): 그 IP에서 그 아이디만 막음 — 공격자가 남의 계정을 잠가도 본인은 다른 곳에서 로그인 가능(메모리)
   - IP(`login.max_failures_per_ip`, 기본 20회): 그 IP의 모든 로그인(메모리)
   - 계정(`login.max_failures_per_account`, 기본 30회, 여러 IP의 분산 공격): `users.failed_login_count`/`login_failed_since`(V19)/`locked_until`(`AccountLockService`, DB라 재시작·여러 서버에서도 유지)
 - 차단 시간 `login.lock_minutes`(기본 15분), 24시간 안에 같은 대상이 다시 막히면 두 배씩 최대 24시간(`LoginLimits`). 막힌 동안은 맞는 비밀번호도 `SignInLockedException`으로 거부하고 `LOGIN_FAILURE`(`ACCOUNT_LOCKED`). 화면은 "로그인 오류가 과도하게 발생하여 N분 동안 로그인이 차단되었습니다. 잠시 후 다시 시도하세요."(`?error=locked&minutes=N`, `LockPeriod`, `fragments/form :: loginLocked`). 성공하면 그 IP+아이디와 계정의 실패 수를 지웁니다.
-- 성공한 로그인(주로 HTTP Basic)은 5분 동안 기억해 같은 아이디·비밀번호면 BCrypt를 건너뜁니다. 비밀번호는 저장하지 않고(HMAC 키), 쓸 때마다 계정이 `ACTIVE`이고 비밀번호가 그대로인지 확인합니다(`javaboard.security.login.success-cache-ttl`).
+- 성공한 로그인은 5분 동안 기억해 같은 아이디·비밀번호면 BCrypt를 건너뜁니다. 비밀번호는 저장하지 않고(HMAC 키), 쓸 때마다 계정이 `ACTIVE`이고 비밀번호가 그대로인지 확인합니다(`javaboard.security.login.success-cache-ttl`).
 - 세션: 로그인 때 비밀번호 해시의 SHA-256 지문을 세션에 두고 요청마다 DB와 비교해, 비밀번호가 바뀌면 그 계정의 다른 세션은 다음 요청에서 끊깁니다(본인이 바꾼 화면의 세션만 유지). 지문을 저장하지 못하면 로그인 실패로, 지문 없는 세션은 끊습니다. 계정이 `ACTIVE`가 아니게 되어도(차단·탈퇴) 다음 요청에서 끊깁니다(관리자·회원 공통).
-- 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(HTTP Basic은 아님, 기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
+- 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
 - 구성: 로그인 실패 차단(`security/LoginAttemptLimiter`): 비밀번호 확인 앞의 `ThrottledAuthenticationProvider`와 SNS 연동 비밀번호 확인(`SocialLinkConfirmService`)이 같이 씀. 기준은 사이트 설정 `login.*`(`LoginLimitSettings` → `LoginLimits`, 차단 시간 두 배 계산 포함), IP·아이디별과 IP별은 메모리(`FailureLock`, `WindowedCounter`), 계정별은 DB(`service/member/AccountLockService`, V19 `users.login_failed_since`). 차단되면 `SignInLockedException` → 로그인 화면 `?error=locked&minutes=N` → `LockPeriod.message`
 
 ### 관리자 OTP (Administrator OTP)
@@ -573,8 +583,11 @@
 - multipart 한도를 넘는 요청은 CSRF를 읽기 전에 실패하므로(403) `attachments.js`가 먼저 막습니다. 감사 없음(기록 테이블이 기록).
 - 구성: 첨부 파일(`domain/attachment`, `repository/attachment`, `dto/attachment`, `service/attachment`, `service/storage/LocalFiles`, 공개 `controller/board/AttachmentController`, 관리자 `controller/admin/attachment`): 게시판별 규칙은 `domain/board/BoardAttachments`(게시판 설정의 일부). 글 모듈은 저장 때 `ArticleSavedEvent`, 삭제 때 `ArticleDeletingEvent`만 발행하고 첨부 모듈이 같은 트랜잭션에서 파일 검사·저장·삭제(`AttachmentService`, 실패하면 글 저장도 롤백, 롤백된 파일은 지움). 보관 `AttachmentStore`(웹 폴더 밖, 무작위 이름, 작은 사본), 보내기·다운로드 기록 `AttachmentFileService`·`AttachmentDownloadLog`(보관 기간 설정·주기 삭제), 화면 `AttachmentQueryService`, 관리자 다운로드 기록 `DownloadLogQueryService`, 회원 완전 삭제 `AttachmentDownloadMemberCleaner`. 이미지 형식 판단 `domain/common/ImageType`은 배너 업로드와 공용
 
+- 파일 요청(사진·내려받기·원본)은 글을 요약으로 한 번만 읽습니다(`ArticleReading.openFile`: READ, 비밀글, 읽기 포인트 — 글 본문은 읽지 않음). 사진 20장인 글도 본문을 다시 읽지 않습니다.
+
 ### 웹편집기 (Web editor)
 - V23 `boards.content_editor`/`editor_image_max_kb`, `articles.content_format`/`content_doc`, `editor_images`; `service/editor`, `EditorImageController`, `fragments/editor :: box`, 관리자 `/admin/editor`(메뉴 `editor` "웹편집기").
+- 글에 넣은 편집기 사진(`/boards/{code}/images/{id}`)은 첨부 사진과 같은 규칙으로 엽니다(`ArticleReading.openFile`: READ, 비밀글, 읽기 포인트 — 포인트를 내고 읽는 게시판의 사진을 번호만으로 열 수 없음). 글에 아직 붙지 않은 사진은 올린 사람만 봅니다.
 - 게시판마다 본문을 TEXT(일반 텍스트, 기본) 또는 RICH(Tiptap, `BoardEditor`)로 받고, 편집기 이미지 하나의 최대 크기를 정합니다(1~100MB, 첨부 서버 한도 이하). 번들 `static/site-ui/editor.js`는 `src/main/editor`에서 만듭니다(Tiptap 3, npm 버전 고정, esbuild; `scripts/build-editor.sh`, 번들도 커밋; 다시 만들 때만 Node 필요).
 - 기능(`EditorFeatures`, 설정 `editor.features`, 기본 모두 허용, `SITE_SETTING_UPDATE`): 굵게·기울임·밑줄·취소선·코드·제목·목록·인용·코드 블록·구분선·정렬·글자색 6가지·링크·이미지·유튜브. 문단·줄바꿈·목록 항목은 늘 허용, 스크립트·스타일·`on*`·`style` 속성·모르는 태그·`javascript:`/`data:` 링크·외부 이미지 주소·유튜브 밖 iframe·이미지가 아닌 업로드는 늘 금지.
 - 저장: 편집기 JSON(`content_doc`)과 거기서 서버가 뽑은 글자(`content`: 검색·요약·`@NoBannedWords`/`@PlainText`/`@Size`를 `Validator.validateValue`로). 브라우저가 보낸 HTML은 쓰지 않습니다. `RichDocuments.check`가 아는 요소와 지금 허용된 기능, 검사한 속성만 남기고(한도: 글 폼에서 JSON은 본문 한도의 15배 — 기본 300,000자, `RichDocuments.MAX_JSON` 3,000,000자는 모든 문서의 상한; 노드 5,000개, 깊이 20, 이미지 50개), `render`가 볼 때마다 그때 허용된 기능으로 `Html`(이스케이프)을 거쳐 HTML을 만듭니다(끈 기능은 이미 쓴 글에서도 사라짐).
@@ -761,6 +774,10 @@
 - 템플릿: 폴더 `custom/templates/`의 `FileTemplateResolver`(순서 0)와 jar `custom/templates/`의 `ClassLoaderTemplateResolver`(순서 1, 둘 다 `checkExistence`, 캐시는 `spring.thymeleaf.cache`)가 기본 classpath 리졸버(`spring.thymeleaf.template-resolver-order: 2`)보다 먼저 물어, 같은 이름의 화면·조각이 기본 것을 대신하고 나머지는 기본으로 돌아갑니다. 거기서 찾지 않는 것(`CustomFiles.isProtected`): `admin/`으로 시작하는 이름, `..`이 든 이름, 관리자 템플릿이 직접 또는 다른 조각을 거쳐 쓰는 사이트 조각(기동 때 기본 템플릿의 `~{name` 참조에서 찾음: `fragments/form`, `fragments/editor`, `fragments/policy`). 예외로 jar의 리졸버만 기본에 없는 새 `admin/` 이름(`CustomFiles.isNewAdmin`, 사이트 저장소의 `@AdminMenu` 메뉴 화면)을 찾습니다(기본 관리자 화면은 여전히 바꿀 수 없고, 폴더 리졸버는 `admin/`을 찾지 않음). 관리자 화면 로고(사용자 요청 2026-12-19): `admin/layout`·`admin/sign-in`은 jar에 `admin/site-brand`(조각 `brand(dark)`)가 있으면(`AdminBrand.custom`, 기동 때 한 번 확인) "javaboard Admin" 대신 그것을 넣습니다(`th:insert`는 `th:if`보다 먼저 처리되므로 `th:block`을 겹쳐 씀).
 - 정적 파일: `/site-ui/**`는 폴더 `custom/static/site-ui/`, jar `classpath:/custom/static/site-ui/`, `classpath:/static/site-ui/` 순서로 보내며 `/**`와 같은 내용 해시 주소(`VersionResourceResolver`)와 1년 public 캐시를 씁니다. 관리자 템플릿이 불러오는 `/site-ui/` 파일(`editor.js`, `rich.css`, `CustomFiles.isProtectedAsset`)은 늘 기본 파일, `/admin/**` 파일은 폴더·jar의 custom에서 가져오지 않습니다.
 - `custom/static/site-ui/custom.css`·`custom.js`가 기동 때 폴더나 jar에 있으면 모든 사이트 화면 머리 끝에 붙습니다(`fragments/custom :: assets`, `fragments/head.html`·`challenge.html`·`popup/window.html`에서).
+- 사이트 이름: 설정 `site.title`(`GeneralSiteSettings.title()`·`initial()`, 비면 "Javaboard")이 모든 화면의 탭 제목(`<title th:text="'화면 이름 | ' + ${@generalSiteSettings.title()}">`), 기본 머리글 로고 글자와 이름, 바닥글 저작권 줄, 쪽지 창에 쓰입니다. 관리자 화면 왼쪽 위 로고는 `AdminBrand` 그대로입니다.
+- 대표 색: 사이트 화면의 `indigo-*` 클래스는 CSS 변수 `--brand-50`~`--brand-950`("R G B", `tailwind.site.config.js`, 기본값은 `src/main/tailwind/site.css`의 `:root`)을 읽습니다. 사이트는 `custom.css`의 `:root`에서 이 변수만 바꾸면 버튼·링크·표시 색이 한 번에 바뀝니다(`rich.css`도 같은 변수, 관리자 화면에서는 기본색). 관리자 화면 CSS는 따로라 바뀌지 않습니다.
+- 휴대폰(1024px 미만)에서는 사이드바가 본문보다 먼저 나오므로 카드를 짧게 둡니다(`site.css`, `#login-card`·`#profile-card`·`#site-stats` id 기준): 로그인 카드는 한 줄, 프로필 카드는 이름 옆에 계정 버튼·그 아래 포인트·쪽지·알림 한 줄, 회원그룹·접속 통계·사이드바 배너는 넓은 화면에서만.
+- 머리글 배너 자리: 기본 머리글(`fragments/header.html`)이 검색 줄 아래에 `HEADER_SMALL`(234px)·`HEADER_LARGE`(468px, 1024px 이상) 자리를 둡니다(768px 이상, 배너가 없으면 자리도 없음).
 - 기동 로그: jar의 custom(있을 때)과 폴더, 템플릿·파일마다 "기본 파일을 대신함"/"추가됨", 보호되어 무시한 것마다 경고.
 - `scripts/custom-changes.sh <commit>`이 그 커밋 뒤 기본 원본이 바뀐 사용자 파일과 diff를 보여 줍니다(업데이트 절차 `INSTALL.md` "10.1").
 - 사용자 템플릿도 같은 CSP 규칙을 지켜야 합니다(`TemplateContentSecurityPolicyTest`는 기본 템플릿만 검사). `site.css`에 없는 Tailwind 클래스는 스타일이 없으니 사이트 클래스는 `custom.css`에 둡니다.

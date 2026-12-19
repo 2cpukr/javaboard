@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'error-logs')}">
 <head>
-    <title>오류 기록 | Javaboard</title>
+    <title th:text="'오류 기록 | ' + ${@generalSiteSettings.title()}">오류 기록 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/error-logs-ui/error-logs.js}"></script>
     </th:block>

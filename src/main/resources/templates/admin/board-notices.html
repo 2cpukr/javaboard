@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'boards')}">
 <head>
-    <title th:text="${board.name} + ' 공지 | Javaboard'">공지 | Javaboard</title>
+    <title th:text="${board.name} + ' 공지 | ' + ${@generalSiteSettings.title()}">공지 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/boards-ui/board-notices.js}"></script>
     </th:block>

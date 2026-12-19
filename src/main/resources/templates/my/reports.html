@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>신고 내역 | Javaboard</title>
+    <title th:text="'신고 내역 | ' + ${@generalSiteSettings.title()}">신고 내역 | Javaboard</title>
 </head>
 <body>
 <!--/* 신고 내역 (MyReportsController, MyReports): the posts and comments the member reported, newest first, with where

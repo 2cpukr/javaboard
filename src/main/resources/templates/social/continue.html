@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>SNS로 이동 | Javaboard</title>
+    <title th:text="'SNS로 이동 | ' + ${@generalSiteSettings.title()}">SNS로 이동 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/follow-link.js}"></script>
     </th:block>

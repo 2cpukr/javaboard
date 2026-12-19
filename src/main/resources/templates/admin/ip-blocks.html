@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'ip-blocks')}">
 <head>
-    <title>IP 차단 | Javaboard</title>
+    <title th:text="'IP 차단 | ' + ${@generalSiteSettings.title()}">IP 차단 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/ip-blocks-ui/ip-blocks.js}"></script>
     </th:block>

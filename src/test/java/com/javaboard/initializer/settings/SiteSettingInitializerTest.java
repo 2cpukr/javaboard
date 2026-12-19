@@ -26,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 // The initializer seeds what the setting owners define, so they come along.
 @Import({SiteSettingInitializer.class, SiteSettingRegistry.class, GeneralSiteSettings.class, AdminListSettings.class,
-        ServiceTimeZone.class, SiteLanguage.class, SiteSettingPlacement.class, PointSettings.class})
+        ServiceTimeZone.class, SiteLanguage.class, SiteSettingPlacement.class, PointSettings.class,
+        com.javaboard.service.analytics.SiteAnalytics.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SiteSettingInitializerTest {
 

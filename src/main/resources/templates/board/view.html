@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="${article.title} + ' - ' + ${board.name} + ' | Javaboard'">글 | Javaboard</title>
+    <title th:text="${article.title} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}"></script>
         <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>

@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>달팽이 경주 | Javaboard</title>
+    <title th:text="'달팽이 경주 | ' + ${@generalSiteSettings.title()}">달팽이 경주 | Javaboard</title>
     <th:block th:fragment="assets"><script defer th:src="@{/site-ui/snail.js}"></script></th:block>
 </head>
 <body>

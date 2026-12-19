@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${result.search.active()} ? ${result.search.query()} + ' 검색 | Javaboard' : '검색 | Javaboard'">검색 | Javaboard</title>
+    <title th:text="(${result.search.active()} ? ${result.search.query()} + ' 검색' : '검색') + ' | ' + ${@generalSiteSettings.title()}">검색 | Javaboard</title>
 </head>
 <body>
 <!--/* Site search results (SiteSearchView): one list from every readable board, tabs per board with their counts, the

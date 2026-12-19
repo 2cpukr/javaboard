@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'board-groups')}">
 <head>
-    <title>게시판 그룹 | Javaboard</title>
+    <title th:text="'게시판 그룹 | ' + ${@generalSiteSettings.title()}">게시판 그룹 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/acl.js}"></script>
         <script defer th:src="@{/admin/board-groups-ui/board-groups.js}"></script>

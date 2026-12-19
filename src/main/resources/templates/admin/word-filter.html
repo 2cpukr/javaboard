@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'word-filter')}">
 <head>
-    <title>금지어 관리 | Javaboard</title>
+    <title th:text="'금지어 관리 | ' + ${@generalSiteSettings.title()}">금지어 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/word-filter-ui/word-filter.js}"></script>
     </th:block>

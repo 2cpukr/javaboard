@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'partitions')}">
 <head>
-    <title>DB 파티션 | Javaboard</title>
+    <title th:text="'DB 파티션 | ' + ${@generalSiteSettings.title()}">DB 파티션 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/partitions-ui/partitions.js}"></script>
     </th:block>

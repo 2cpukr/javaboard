@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>미니 게임 | Javaboard</title>
+    <title th:text="'미니 게임 | ' + ${@generalSiteSettings.title()}">미니 게임 | Javaboard</title>
 </head>
 <body>
 <!--/* The games page (MiniGamesController): every mini game the administrator turned on, with a link to its page. */-->
