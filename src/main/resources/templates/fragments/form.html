@@ -23,6 +23,12 @@
 
 <!--/* The small red * after the label of a required field; screen readers hear "(필수)" instead. Shared by the site
        forms (through field) and the admin dialogs. */-->
+<!--/* One choice of a fixed set on an admin form (a radio, not a select or a text box): the group is the inputs sharing name. */-->
+<label th:fragment="adminRadio(name, value, label, checked)" class="inline-flex items-center gap-2 text-sm text-slate-700">
+    <input type="radio" th:name="${name}" th:value="${value}" th:checked="${checked}"
+           class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+    <span th:text="${label}">값</span>
+</label>
 <span th:fragment="requiredMark"><span class="required-mark ml-0.5 text-xs text-rose-600" aria-hidden="true">*</span><span class="sr-only">(필수)</span></span>
 
 <!--/* Explains the red * of required fields; put it at the top of a form that has them. */-->

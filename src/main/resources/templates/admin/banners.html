@@ -206,13 +206,12 @@
                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                     <span class="mt-1 block text-xs text-slate-500">이 시각부터 보이지 않습니다. 비우면 계속.</span>
                 </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">보일 기기<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <select name="device" required
-                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option th:each="device : ${devices}" th:value="${device.name()}" th:text="${device.label()}">모두</option>
-                    </select>
-                </label>
+                <fieldset class="block">
+                    <legend class="text-sm font-medium text-slate-700">보일 기기</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <th:block th:each="device : ${devices}"><label th:replace="~{fragments/form :: adminRadio('device', ${device.name()}, ${device.label()}, ${device.name() == 'ALL'})}"></label></th:block>
+                    </div>
+                </fieldset>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="sortOrder" type="number" required min="0" max="9999" value="0"
