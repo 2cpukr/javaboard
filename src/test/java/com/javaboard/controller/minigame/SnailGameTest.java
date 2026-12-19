@@ -63,15 +63,17 @@ class SnailGameTest extends BoardWebTest {
 
     @Test
     void offByDefaultHidesThePagesAndTheIcon() throws Exception {
+        // A member's pages: visitors' pages may be cached for a few seconds.
+        var member = member("snail-range");
         set(SnailSettings.ENABLED_KEY, "false");
         try {
             assertThat(get(browser(), "/games/snail").statusCode()).isEqualTo(404);
             assertThat(get(browser(), "/games").statusCode()).isEqualTo(404);
-            assertThat(page(browser(), "/")).doesNotContain("games-link");
+            assertThat(page(member, "/attendance")).doesNotContain("games-link");
         } finally {
             set(SnailSettings.ENABLED_KEY, "true");
         }
-        assertThat(page(browser(), "/")).contains("games-link", "미니 게임");
+        assertThat(page(member, "/attendance")).contains("games-link", "미니 게임");
         assertThat(page(browser(), "/games")).contains("달팽이 경주", "/games/snail");
         assertThat(page(browser(), "/games/snail")).contains("게임 방법", "1등이면 건 포인트의 3배", "snail-login")
                 .doesNotContain("snail-form");
