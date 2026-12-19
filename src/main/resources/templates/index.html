@@ -33,7 +33,7 @@
     <!--/* The newest posts and a board widget, used above (not drawn here). */-->
     <th:block th:if="false">
     <section th:fragment="recentPosts" id="recent-posts" aria-labelledby="recent-posts-title" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
-        <h2 id="recent-posts-title" class="text-sm font-semibold text-slate-500">최근 게시글</h2>
+        <h2 id="recent-posts-title" class="text-sm font-normal text-slate-400">최근 게시글</h2>
         <ul th:unless="${#lists.isEmpty(home.recent)}" class="recent-list mt-3 divide-y divide-slate-100">
             <li th:each="recent : ${home.recent}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
@@ -57,7 +57,7 @@
 
             <article th:fragment="boardWidget" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 class="text-sm font-semibold text-slate-500">
+                    <h3 class="text-sm font-normal text-slate-400">
                         <a th:href="@{/boards/{code}(code=${widget.board.code})}" class="hover:text-indigo-700" th:text="${widget.board.name}">게시판</a>
                     </h3>
                     <a th:href="@{/boards/{code}(code=${widget.board.code})}" class="text-xs text-slate-500 hover:text-indigo-700"
