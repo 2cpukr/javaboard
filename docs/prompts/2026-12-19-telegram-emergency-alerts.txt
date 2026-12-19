@@ -1,0 +1,22 @@
+관리자 화면 수정 모음 스레드 작업
+
+최고관리자가 입력한 텔레그램 id로 알림을 주는 것을 만들 수 있어?
+최고 관리자 긴급 알림 텔레그램 리스트를 만들고, 긴급 알림 리스트를 만들고, 리스트의 누구에게 어떤 긴급알림을 선택해서 보낼지 체크하고 싶어. 1. 알림의 종류는 정기작업 실패, 2. 관리자가 지정한 시간동안 몇번의 스로틀링 알림 발생 (1건에 대해서 알림 보내면 폭탄이고, 지정된 시간동안 몇번의 알림이 나오면, 그때 통보, 1분 5회, 10분 20회 이런 식으로 설정) 이후에 더 생각나면 추가하고
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 관리자 메뉴 "긴급 알림"(최고 관리자만): 텔레그램 받는 사람 목록(이름, chat id), 알림 종류 목록, 사람마다 받을 종류를 체크, 시험 발송, 최근 보낸 알림 30건.
+- 종류 1 "정기 작업 실패": 정기 작업 실패·정한 날 안 돎(관리자 알림 JOB_FAILED·JOB_MISSED)이 새로 열릴 때. 시스템 상태에서 확인하기 전 반복은 다시 보내지 않음.
+- 종류 2 "스로틀링 급증": 조건 "기간 횟수" 여러 줄(기본 1분 5, 10분 20). 1분마다 스로틀링 기록(rate_limit_logs, 모든 서버)을 세어 조건 이상이면 보냄. 한 건마다 보내지 않음. 같은 조건은 다시 보내기까지 30분(설정). 스로틀링 코드는 고치지 않고 기록 표만 셈(다른 스레드의 스로틀링 작업과 충돌 피함).
+- 봇 토큰은 비밀값 규칙대로 .env의 JAVABOARD_TELEGRAM_BOT_TOKEN에만(DB·화면에 없음). 없으면 화면에 안내, 아무것도 안 보냄.
+- 같은 일은 서버가 여러 대여도 한 번만(emergency_alert_sends.dedupe_key UNIQUE). 보내기는 일을 낸 스레드 밖에서.
+- 종류 추가: EmergencyAlertKind 빈을 하나 더하면 화면·체크에 붙음.
+
+변경 내용
+- V87 telegram_recipients·emergency_alert_sends, domain/emergency, repository/emergency, service/emergency(EmergencyAlertKind·Kinds, EmergencyAlerts, TelegramSender, JobFailureAlert, RateLimitBurstAlert, EmergencyAlertAdminService), AdminAlertRaised 이벤트(AdminAlerts.raise), controller/admin/emergency, admin/emergency-alerts.html·emergency-alerts.js, 감사 TELEGRAM_*, 설정 그룹 "긴급 알림"(alert.rate_limit_rules·alert.rate_limit_repeat_minutes), GeneralSiteSettings.title.
+- 문서: FEATURES, COMMON_CODE, DB_DESIGN, manual/admins.md·site.md·index.md, INSTALL 환경변수, README, .env.bak.
+
+테스트
+- EmergencyAlertsTest 4(가짜 텔레그램 서버: 등록·검증·중복 409·시험 발송·실패 이유·감사에 chat id 없음, 일반 관리자 403, 작업 실패는 고른 사람에게 한 번, 스로틀링 조건 충족 때 한 번), AdminAlertsTest, AdminMenuLayoutTest, AdminMenuPermissionTest, SiteSettingAdminControllerTest, SiteSettingLayoutTest, V11SplitAuditLogsTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest, StaticAssetLinksTest, PageQueriesTest, ListColumnsTest, ServerTimeZoneUsageTest, EnvSampleTest, RateLimitRecordsTest, FlywayMigrationTest 통과, 실제 PostgreSQL 16 PostgresFlywayMigrationTest 13 통과, 브라우저 AdminScreensBrowserTest 긴급 알림(추가·체크·수정·조건 저장·삭제, 콘솔 오류 없음) 통과(클라우드에서는 /opt/pw-browsers/chromium으로 임시 실행).
+- 실제 텔레그램 발송은 클라우드에서 못 봄(서버에 토큰 넣고 시험 발송으로 확인). 매뉴얼 사진은 다시 찍지 않음.

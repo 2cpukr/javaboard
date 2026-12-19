@@ -365,4 +365,5 @@
 - [x] 사이드바: 회원 순위 바로가기 </a> 빠져 생긴 빈 상자 고침, 머리글자 둥근 사각형, "관리자" 라벨 레벨 옆(adminBadge) (2026-12-19-sidebar-fixes.txt)
 - [x] 쓰이지 않던 예전 일 단위 보관 설정 search.log_retention_days·attachment.download_log_retention_days 행 삭제(V86), 보관은 로그 보관 그룹의 월 단위 설정 (2026-12-19-drop-old-log-retention-settings.txt)
 - [x] 사이트 설명을 모든 사이트 화면 meta description에, 구글 애널리틱스(analytics.script, 측정 ID만 저장)를 사이트 화면 머리에 넣고 CSP에 GA 주소만 허용 (2026-12-19-site-description-analytics.txt)
-- [x] 코드 전체 리뷰 수정: 사이트 공통 요청 한도(web.rate_limits 등, V87)와 없는 주소(404) 요청 한도(web.not_found_limits)·nginx limit_req 안내, 예약 작업 스레드 4개, 첨부·편집기 사진은 글 요약만 읽고 같은 읽기 규칙, 사이트 제목을 탭 제목·로고·바닥글에, 대표 색 CSS 변수(--brand-*), 휴대폰 사이드바 줄임, 머리글 배너 자리, 회원 쪽 HTTP Basic 제거 (2026-12-19-full-review-fixes.txt)
+- [x] 텔레그램 긴급 알림(최고 관리자 "긴급 알림"): 받는 사람마다 받을 종류 체크, 정기 작업 실패·스로틀링 급증(기간 횟수 조건, 같은 조건 30분에 한 번), 봇 토큰은 .env, 시험 발송 (2026-12-19-telegram-emergency-alerts.txt)
+- [x] 코드 전체 리뷰 수정: 사이트 공통 요청 한도(web.rate_limits 등, V88)와 없는 주소(404) 요청 한도(web.not_found_limits)·nginx limit_req 안내, 예약 작업 스레드 4개, 첨부·편집기 사진은 글 요약만 읽고 같은 읽기 규칙, 사이트 제목을 탭 제목·로고·바닥글에, 대표 색 CSS 변수(--brand-*), 휴대폰 사이드바 줄임, 머리글 배너 자리, 회원 쪽 HTTP Basic 제거 (2026-12-19-full-review-fixes.txt)

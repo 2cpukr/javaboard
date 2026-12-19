@@ -1,6 +1,6 @@
 package com.javaboard.domain.ratelimit;
 
-/** Which request limit a client went over (V82 {@code rate_limit_logs.area}). */
+/** Which request limit a client went over (V82 {@code rate_limit_logs.area}, V88). */
 public enum RateLimitArea {
     /** The site's request limits ({@code web.rate_limits}, {@code web.write_rate_limits}). */
     WEB("웹 요청"),

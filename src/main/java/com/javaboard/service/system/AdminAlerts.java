@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +24,8 @@ import java.util.List;
  * Administrators who may read the system status menu see how many are open on every admin page (layout banner, the
  * count cached {@value #COUNT_CACHE_SECONDS} seconds) and the alerts on the system status screen until one confirms
  * them ({@code ADMIN_ALERT_CONFIRM} in the admin audit log). Scheduled jobs raise {@link #JOB_MISSED} and
- * {@link #JOB_FAILED} ({@link ScheduledJobWatch} watches every {@code @Scheduled} method).
+ * {@link #JOB_FAILED} ({@link ScheduledJobWatch} watches every {@code @Scheduled} method). Each raise is published as
+ * {@link AdminAlertRaised} (긴급 알림 send some kinds on Telegram).
  */
 @Service
 public class AdminAlerts {
@@ -39,11 +41,14 @@ public class AdminAlerts {
     private final AdminAlertRepository alerts;
     private final NewTransaction transaction;
     private final AuditRecorder auditRecorder;
+    private final ApplicationEventPublisher events;
     private volatile long openCount = -1;
     private volatile Instant countedAt = Instant.EPOCH;
 
-    public AdminAlerts(AdminAlertRepository alerts, NewTransaction transaction, AuditRecorder auditRecorder) {
+    public AdminAlerts(AdminAlertRepository alerts, NewTransaction transaction, AuditRecorder auditRecorder,
+                       ApplicationEventPublisher events) {
         this.alerts = alerts;
+        this.events = events;
         this.transaction = transaction;
         this.auditRecorder = auditRecorder;
     }
@@ -58,9 +63,14 @@ public class AdminAlerts {
             var now = Instant.now();
             var cutKind = AdminAlert.cut(kind, AdminAlert.MAX_KIND);
             var cutKey = AdminAlert.cut(key, AdminAlert.MAX_KEY);
-            transaction.run(() -> alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(cutKind, cutKey).ifPresentOrElse(
-                    open -> open.repeat(message, now),
-                    () -> alerts.save(new AdminAlert(kind, key, title, message, now))));
+            var raised = transaction.get(() -> alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(cutKind, cutKey)
+                    .map(open -> {
+                        open.repeat(message, now);
+                        return new AdminAlertRaised(open.getId(), kind, key, title, message, false);
+                    })
+                    .orElseGet(() -> new AdminAlertRaised(alerts.save(new AdminAlert(kind, key, title, message, now)).getId(),
+                            kind, key, title, message, true)));
+            events.publishEvent(raised);
         } catch (RuntimeException e) {
             log.error("Admin alert {} {} not recorded: {}", kind, key, e.getMessage());
         } finally {

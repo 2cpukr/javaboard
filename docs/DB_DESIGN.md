@@ -108,8 +108,9 @@
 - V82: 스로틀링 기록 `rate_limit_logs`(area·IP·user_id·created_at, 색인 created_at, (ip_address, created_at)), PostgreSQL은 vendor V83에서 created_at 월 파티션(보관 `log.rate_limit_retention_months`)
 - V84: 쓰지 않던 옛 자기소개 칸 `user_profiles.profile` 삭제(자기소개는 `member_bios.content`)
 - V85: 설정 그룹 다시 나누기. `site_setting_groups`를 비우고 `site_settings.group_id`·`sort_order`를 지워, 다음 기동 때 `SiteSettingPlacement`가 기능·관심별 새 그룹(`SettingGroups`)으로 다시 묶음(값은 그대로)
-- V87: `rate_limit_logs.area` 확인 제약에 `WEB`(사이트 요청 한도)·`WEB_NOT_FOUND`(없는 주소 요청 한도) 추가
 - V86: 쓰이지 않던 예전 일 단위 보관 설정 행 `search.log_retention_days`·`attachment.download_log_retention_days` 삭제
+- V87: 긴급 알림. `telegram_recipients`(id, `name` 50, `chat_id` 32 UNIQUE `uk_telegram_recipients_chat`, `alert_kinds` 500(종류 id 쉼표), `created_at`·`updated_at`), `emergency_alert_sends`(id, `kind` 40, `dedupe_key` 200 UNIQUE `uk_emergency_alert_sends_dedupe` — 같은 일은 서버 여러 대에서도 한 번, `title`, `recipients`, `failures`, `created_at` 색인; 90일 뒤 삭제). 봇 토큰은 DB에 없음(환경변수)
+- V88: `rate_limit_logs.area` 확인 제약에 `WEB`(사이트 요청 한도)·`WEB_NOT_FOUND`(없는 주소 요청 한도) 추가
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
 - V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움

@@ -15,7 +15,7 @@
 - 없는 주소(404)를 많이 요청하는 IP도 막음. 횟수는 관리자 설정(기본 1분 20).
 
 변경 내용
-1. 사이트 요청 한도(security/WebRateLimit): 사이트 화면과 /api/** 요청을 로그인 회원은 회원 번호, 아니면 IP로 셈. 설정 web.rate_limits, web.write_rate_limits, web.rate_block_minutes(스로틀링 그룹). 정적 파일·사진·팝업 닫기·관리자 화면은 세지 않음. 넘으면 429(화면은 안내 페이지, 그 밖은 JSON), 스로틀링 기록에 "웹 요청"(RateLimitArea.WEB, V87)으로 남고 관리자 알림. RateLimiter.signedInMember()·seconds()를 앱 한도와 함께 씀. INSTALL 8.4·FAQ nginx 표·README에 nginx limit_req 예시.
+1. 사이트 요청 한도(security/WebRateLimit): 사이트 화면과 /api/** 요청을 로그인 회원은 회원 번호, 아니면 IP로 셈. 설정 web.rate_limits, web.write_rate_limits, web.rate_block_minutes(스로틀링 그룹). 정적 파일·사진·팝업 닫기·관리자 화면은 세지 않음. 넘으면 429(화면은 안내 페이지, 그 밖은 JSON), 스로틀링 기록에 "웹 요청"(RateLimitArea.WEB, V88)으로 남고 관리자 알림. RateLimiter.signedInMember()·seconds()를 앱 한도와 함께 씀. INSTALL 8.4·FAQ nginx 표·README에 nginx limit_req 예시.
 1-2. 404 한도: web.not_found_limits(기본 1분 20). 404로 끝난 사이트 요청만 세고(RateLimiter.strike), 넘으면 web.rate_block_minutes 동안 그 IP(회원)의 요청을 429로 거절, 스로틀링 기록 "없는 주소 요청"(WEB_NOT_FOUND)과 관리자 알림. 없는 사진·CSS 파일은 세지 않음(글 속 지워진 사진 때문에 막히지 않게).
 2. 예약 작업 스레드: spring.task.scheduling.pool.size 4(전에는 1개라 오래 걸리는 작업 뒤에 나머지가 밀림).
 3. 첨부 사진·파일: 글 전체(본문)를 두 번 읽던 것을 요약(ArticleSummary) 한 번으로(ArticleReading.openFile).
@@ -44,5 +44,5 @@
 - 전체 테스트(./gradlew test): 1001개 중 실패 2개(SiteSettingInitializerTest, 앞선 작업에서 analytics.script 설정이 생긴 뒤 테스트가 맞춰지지 않은 것)를 고친 뒤 그 클래스만 다시 돌려 통과. 이 작업 환경에서는 테스트 힙 1g로 전체가 끝까지 돌지 않아(main도 같은 곳에서 메모리 부족) 힙만 4g로 올려 돌림(build.gradle은 그대로).
 - 도중에 실패해 고친 것: 방문자가 회원 화면(/rankings 등)을 열면 로그인 화면으로 가야 하는데 401이 나던 것(Basic을 빼면서 생김, RankingTest), "(준비 중)" 글자·머리글 사이트 이름을 보던 테스트(AccountRecoveryOffTest, HomePageWebTest).
 - 새 테스트: WebRateLimitTest(설정 그룹, 세는 주소, 방문자 429 화면·JSON, 회원 쓰기 한도, 막는 시간, 404 한도), McpClientDocumentsTest(DNS 캐시 꺼짐).
-- PostgresFlywayMigrationTest: 실제 PostgreSQL 16에 V87까지 적용 통과.
+- PostgresFlywayMigrationTest: 실제 PostgreSQL 16에 V88까지 적용 통과.
 - 브라우저 테스트와 실제 앱 실행 확인은 하지 않음.
