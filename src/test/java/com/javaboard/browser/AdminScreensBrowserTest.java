@@ -895,7 +895,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
 
             page.locator("section[data-group-name='브라우저 메뉴'] .move-group[data-direction=UP]").click();
             page.waitForLoadState();
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).hasAttribute("href", "/admin/error-logs");
+            // Moved up, the group is no longer last: the sidebar ends with a menu of another group (whichever is last
+            // there, so adding a menu does not break this).
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).not().hasAttribute("href", "/admin/search-stats");
 
             // 관리자 관리: the menus of the administrator, set a whole group at once.
             page.navigate("/admin/users");

@@ -19,5 +19,6 @@ ux 변경시 시안을 보여주라고, 지침에 넣어줘
 - 넣지 않은 것(2cpu 배치): 사이드바 폭, 로그인 상자 없애기, 게시판 탭 숨김, 휴대폰 머리글 아이콘, 바닥글 접기, 회원 레벨 숨김.
 
 확인
-- 브라우저 테스트 77개(임시로 컨테이너의 Chromium 경로를 넣어 돌리고 되돌림): 1개 실패. AdminScreensBrowserTest의 메뉴 그룹 검사가 마지막 메뉴 주소를 /admin/error-logs로 기대하는데 /admin/rate-limits가 나옴(메뉴 순서, 이 변경과 무관해 보이며 고치지 않음).
-- 2cpu-custom 합친 빌드 통과. 전체 테스트는 돌리지 않음(CSS와 브라우저 테스트만 바뀜).
+- 브라우저 테스트 77개 통과(임시로 컨테이너의 Chromium 경로를 넣어 돌리고 되돌림). AdminScreensBrowserTest의 메뉴 그룹 검사는 마지막 메뉴 주소를 /admin/error-logs로 고정해 두어 뒤에 메뉴(rate-limits)가 더해지며 실패하던 것이라, "옮긴 그룹이 더는 마지막이 아님"으로 고침.
+- 전체 테스트(브라우저 테스트 없이) 통과. 브라우저 테스트와 함께 한 번에 돌리면 AdminDashboardAndAuditLogTest, AttendanceTest, MessageWebTest가 실패했는데 따로 돌리면 통과(같은 DB를 나눠 쓰는 순서 문제로 보임, 고치지 않음).
+- 2cpu-custom 합친 빌드 통과.
