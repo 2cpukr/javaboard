@@ -21,7 +21,7 @@
             <a th:each="tab : ${ {{'week','지난주'}, {'month','지난달'}} }" th:id="|ranking-${tab[0]}|"
                th:href="@{/rankings(period=${tab[0]})}" th:text="${tab[1]}" th:aria-current="${ranking.period() == tab[0]} ? 'page'"
                class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
-               th:classappend="${ranking.period() == tab[0]} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">지난주</a>
+               th:classappend="${ranking.period() == tab[0]} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">지난주</a>
         </nav>
     </section>
     <div class="grid gap-4 md:grid-cols-3">

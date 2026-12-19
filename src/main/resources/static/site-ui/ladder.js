@@ -39,14 +39,14 @@
     const names = new Map(entries.map(entry => [Number(entry.dataset.lane), entry.dataset.name]));
     const resultNames = [...box.querySelectorAll(".ladder-result-names li")].map(item => item.textContent);
     for (let lane = 0; lane < lanes; lane++) {
-        svg.append(node("line", {x1: x(lane), y1: TOP, x2: x(lane), y2: bottom, stroke: "#cbd5e1", "stroke-width": 3}));
-        svg.append(node("text", {x: x(lane), y: TOP - 10, "text-anchor": "middle", "font-size": 12, fill: "#334155"},
+        svg.append(node("line", {x1: x(lane), y1: TOP, x2: x(lane), y2: bottom, stroke: "currentColor", "stroke-opacity": 0.25, "stroke-width": 3}));
+        svg.append(node("text", {x: x(lane), y: TOP - 10, "text-anchor": "middle", "font-size": 12, fill: "currentColor", "fill-opacity": 0.8},
             short(names.get(lane) ?? "—")));
         svg.append(node("text", {x: x(lane), y: bottom + 20, "text-anchor": "middle", "font-size": 12, "font-weight": 600,
-            fill: "#0f172a"}, short(resultNames[lane] ?? "")));
+            fill: "currentColor"}, short(resultNames[lane] ?? "")));
     }
     for (const [row, lane] of rungs) {
-        svg.append(node("line", {x1: x(lane), y1: y(row), x2: x(lane + 1), y2: y(row), stroke: "#cbd5e1", "stroke-width": 3}));
+        svg.append(node("line", {x1: x(lane), y1: y(row), x2: x(lane + 1), y2: y(row), stroke: "currentColor", "stroke-opacity": 0.25, "stroke-width": 3}));
     }
     board.append(svg);
 
