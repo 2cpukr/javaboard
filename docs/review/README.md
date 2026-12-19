@@ -5,6 +5,6 @@
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
 | 2026-12-20 | [홈페이지와 게시판 성능](2026-12-20-home-board-performance.md) | 구현 중(개선 PR) |
-| 2026-12-20 | [보안과 개인정보 보호, 침해 사고 피해 최소화](2026-12-20-privacy-data-minimization.md) | 교차 검토 대기 |
+| 2026-12-20 | [보안과 개인정보 보호, 침해 사고 피해 최소화](2026-12-20-privacy-data-minimization.md) | [#207](https://github.com/2cpukr/javaboard/pull/207) 교차 검토 완료, 일부 결정·추가 협의 중 |
 | 2026-12-19 | [데이터 보호와 배포 안정성](2026-12-19-deployment-test-safety.md) | 구현 완료(javaboard·2cpu-custom 개선 PR, 리뷰 PR #139는 닫음) |
 | 2026-12-18 | [javaboard와 2cpu-custom의 책임 분리](2026-12-18-core-site-separation.md) | 구현 완료(#138, 2cpu-custom #10, R03 출석 카드 분리 추가) |

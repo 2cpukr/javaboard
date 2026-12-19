@@ -1,6 +1,6 @@
 # 설계 검토 04 · 보안과 개인정보 보호, 침해 사고 피해 최소화
 
-**Claude Code 교차 검토 대기 · 메인테이너 결정 전**
+**[PR #207](https://github.com/2cpukr/javaboard/pull/207) · 교차 검토 완료 · 일부 결정, 추가 협의 중**
 
 검토 기준은 [javaboard 83ff854e](https://github.com/2cpukr/javaboard/commit/83ff854e)와 [2cpu-custom c063047](https://github.com/2cpukr/2cpu-custom/commit/c063047)이다. [설계 검토 02](2026-12-19-deployment-test-safety.md)의 자동 파기와 백업 검토에 이어, 회원 계정 외에 로그·발송 대기열·첨부·백업에 남는 정보까지 살폈다. 성능 검토 #205와 별도로 진행한다.
 
@@ -63,7 +63,38 @@ Claude Code는 S01~S11과 회원 파기 공통 기준별로 동의 여부, 근�
 
 ## 최종 결정
 
-교차 검토 후 메인테이너의 항목별 결정과 근거를 기록한다. 현재 정책·스키마 변경은 미정이다.
+[메인테이너의 1차 결정](https://github.com/2cpukr/javaboard/pull/207#issuecomment-7876778291)과 [쪽지 후속 결정](https://github.com/2cpukr/javaboard/pull/207#issuecomment-7876808074)에 따라 다음 범위만 확정했다.
+
+- **S01** 운영·법적 판단에 따라 오류 원문과 수동 파티션 삭제를 유지한다. 자동 보관 기간은 추가하지 않는다.
+- **S02** 이메일 필드 암호화는 도입하지 않는다. 백업 보호와 키 관리 비용을 고려했다. SNS 이메일 사본 처리는 미정이다.
+- **S08** 앱 서버 침해 시 보호 한계와 키 분실 시 복구 불가능성을 고려해 쪽지를 암호화하지 않는다. 작성 화면에 “쪽지 내용은 암호화되어 저장되지 않습니다. 주민등록번호·계좌·비밀번호 같은 민감한 정보는 쓰지 마세요.”라는 안내를 둔다. 안내 설정과 보관 기간은 미정이다.
+
+## Codex 재검토
+
+[Claude의 요약](https://github.com/2cpukr/javaboard/pull/207#issuecomment-7876735578)과 후속 결정을 코어 [7562f67a](https://github.com/2cpukr/javaboard/commit/7562f67a) 기준으로 대조했다. 아래는 Codex의 제안이며, 메인테이너가 확정한 범위는 별도로 구분한다.
+
+### PR을 닫기 전에 합의할 세 가지
+
+1. **S11 복원 후 재파기.** 백업 이후 탈퇴하고 관리자가 완전 삭제한 회원은 과거 백업에서 정상 회원으로 돌아온다. [findPurgeDue](https://github.com/2cpukr/javaboard/blob/7562f67a/src/main/java/com/javaboard/repository/member/UserRepository.java#L135-L140)는 탈퇴 회원만 찾으므로 기동 시 실행해도 이 경우를 놓친다. 복원 가능한 사본이 남는 기간에 한해 최소한의 탈퇴·파기 이력을 복원 대상과 분리해 보관하는 방안을 제안한다. 복원 중에는 접속과 발송을 막고, 탈퇴·파기 내역 재반영, 기존 세션과 일회용 링크·코드 무효화, 대기 작업 정리를 마친 뒤 공개한다. 탈퇴 전 백업을 복원해도 삭제된 계정이 활성화되지 않는지 검증한다.
+2. **S08 쪽지 제목.** [알림 생성](https://github.com/2cpukr/javaboard/blob/7562f67a/src/main/java/com/javaboard/service/notification/NotificationEventListener.java#L32-L33) 때 복사한 제목이 [푸시 문구](https://github.com/2cpukr/javaboard/blob/7562f67a/src/main/java/com/javaboard/service/notification/NotificationQueryService.java#L77-L85)에도 들어간다. 새 알림에 제목을 복사하지 않고, 기존 알림을 발송할 때도 제목을 제외하자. 푸시에는 “○○님이 쪽지를 보냈습니다.”만 표시하고 제목은 쪽지함에서 확인한다.
+3. **S09 사진 원본.** [PhotoLocation](https://github.com/2cpukr/javaboard/blob/7562f67a/src/main/java/com/javaboard/service/storage/PhotoLocation.java#L70-L155)은 예외 외에도 형식이 잘못된 경우 입력을 그대로 돌려준다. 회전 등 표시에 필요한 정보만 남기고, 제거 여부를 확인할 수 없으면 원본 공개를 막자. 첨부와 편집기 모두 정상·손상 파일을 검증하고 기존 사진의 재처리 범위도 정해야 한다.
+
+### 항목별 권고와 이견
+
+| 항목 | 권고 |
+|---|---|
+| S10 외부 분석 | 최우선. 공개 화면만 명시적으로 허용한다. 계정·인증·검색·비공개 화면을 제외하고 실제 전송값에 쿼리나 민감한 제목이 없는지 확인한다. |
+| S11 백업 | 최우선. DB·첨부 백업 암호화와 복호화 키 분리, 외부 사본까지 기본 14일 보관을 권한다. 운영 DB 자체가 유출되면 평문 이메일·쪽지는 그대로 노출될 수 있다. |
+| S03 대기 메일 | [QueuedMail](https://github.com/2cpukr/javaboard/blob/7562f67a/src/main/java/com/javaboard/service/mail/MailService.java#L33-L41)에 인증용 만료 시각을 선택적으로 전달해 발송 직전에 확인한다. 복원 시 공유 대기열의 인증 메일·일반 메일·앱 푸시별 폐기 기준을 정한다. 일괄 삭제하면 일반 작업도 사라진다. |
+| S04 인증 기록 | 만료 후 하루가 지난 행을 매일 정리하고 발급 한도 계산이 유지되는지 확인한다. |
+| S01 오류 기록 | 현행 결정을 유지하되 예외를 만들 때부터 개인정보와 인증값이 들어가지 않도록 점검한다. |
+| S02 SNS 이메일 | 연결 화면에 꼭 필요한 경우에만 가려서 저장한다. |
+| S05 다운로드 | 브라우저 정보 수집을 중단하고 기본 6개월 보관을 권한다. |
+| S06 검색어 | 일별 통계에도 검색 기록과 같은 기본 12개월을 적용한다. 별도 24개월 설정은 장기 통계 수요가 확인되면 재검토한다. |
+| S07 로그 | 파티션이 없는 DB도 행 단위로 기간을 지킨다. 웹 서버 접근 로그와 시스템 로그의 수집 범위·보관 기준도 설치 문서에 명시한다. |
+| S08 쪽지 정책 | 안내 문구는 기본 표시하고 관리자가 변경할 수 있게 한다. 보관 기간은 관리자 선택, 기본 무기한을 제안한다. 화면 변경 전 웹·앱 시안을 확인한다. |
+
+우선 S10·S11을 진행하고 S09·S08 푸시·S04·S03을 이어서 처리하자. 보관 기간과 설정 변경은 합의 후 진행한다.
 
 ## 구현과 검증 결과
 
