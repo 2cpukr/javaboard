@@ -1,0 +1,16 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자 환경 설정에서 이거 2개는 로그기록 보관 그룹에 넣어줘
+(사진: 미분류의 attachment.download_log_retention_days 365, search.log_retention_days 90)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 두 설정은 PR 134에서 월 단위 log.download_retention_months·log.search_retention_months("로그 보관" 그룹에 이미 있음)로 바뀌어 코드에서 쓰이지 않는 옛 행이라, 그룹으로 옮기지 않고 지움.
+- V86이 기존 사이트의 남은 두 행을 지움(다음 기동 때). 보관 기간은 "로그 보관" 그룹의 월 단위 설정으로 정함.
+
+변경 내용
+- V86__Drop_old_log_retention_settings.sql, 문서 manual/audit.md·FEATURES·DB_DESIGN.
+
+테스트
+- FlywayMigrationTest 5, 실제 PostgreSQL 16 PostgresFlywayMigrationTest 13 통과.

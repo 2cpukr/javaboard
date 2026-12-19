@@ -10,7 +10,8 @@ import org.springframework.security.web.header.HeaderWriter;
  * {@link #allowAds} because it may show a Google AdSense unit. Google's ad script loads further scripts, frames and
  * images from its ad domains and sets inline styles, so those pages allow exactly that, still no inline scripts and no
  * other hosts. Admin pages never allow ads. The Cloudflare Turnstile check page ({@link #allowTurnstile}) may load
- * Cloudflare's script and frame and nothing else.
+ * Cloudflare's script and frame and nothing else. A site page with Google Analytics ({@link #allowAnalytics}) also
+ * allows Google's analytics script, beacons and pixels ({@link #withAnalytics}); the Turnstile page never does.
  */
 public final class PageContentSecurityPolicy implements HeaderWriter {
 
@@ -34,6 +35,24 @@ public final class PageContentSecurityPolicy implements HeaderWriter {
             + "connect-src 'self' " + AD_HOSTS + "; frame-src " + AD_HOSTS + " " + SecurityConfig.VIDEO_FRAMES + "; object-src 'none'; base-uri 'self'; "
             + "form-action 'self'; frame-ancestors 'none'";
 
+    /** Google Analytics (GA4) hosts, as Google lists them for a Content-Security-Policy. */
+    static final String ANALYTICS_SCRIPT_HOSTS = "https://*.googletagmanager.com";
+    static final String ANALYTICS_HOSTS = "https://*.google-analytics.com https://*.analytics.google.com "
+            + ANALYTICS_SCRIPT_HOSTS;
+    private static final String ANALYTICS_PAGE = PageContentSecurityPolicy.class.getName() + ".analytics";
+
+    /** Marks the current page as one that loads Google Analytics; call before the page is rendered. */
+    public static void allowAnalytics(HttpServletRequest request) {
+        request.setAttribute(ANALYTICS_PAGE, Boolean.TRUE);
+    }
+
+    /** A page policy that also lets Google Analytics load its script and send its beacons and pixels. */
+    static String withAnalytics(String policy) {
+        return policy.replace("script-src 'self'", "script-src 'self' " + ANALYTICS_SCRIPT_HOSTS)
+                .replace("connect-src 'self'", "connect-src 'self' " + ANALYTICS_HOSTS)
+                .replace("img-src 'self' data:", "img-src 'self' data: " + ANALYTICS_HOSTS);
+    }
+
     /** Marks the current page as one that may show AdSense units; call before the page is rendered. */
     public static void allowAds(HttpServletRequest request) {
         request.setAttribute(AD_PAGE, Boolean.TRUE);
@@ -47,8 +66,13 @@ public final class PageContentSecurityPolicy implements HeaderWriter {
     @Override
     public void writeHeaders(HttpServletRequest request, HttpServletResponse response) {
         if (!response.containsHeader("Content-Security-Policy")) {
-            response.setHeader("Content-Security-Policy", request.getAttribute(TURNSTILE_PAGE) != null ? TURNSTILE_PAGE_POLICY
-                    : request.getAttribute(AD_PAGE) != null ? AD_PAGE_POLICY : SecurityConfig.CONTENT_SECURITY_POLICY);
+            if (request.getAttribute(TURNSTILE_PAGE) != null) {
+                response.setHeader("Content-Security-Policy", TURNSTILE_PAGE_POLICY);
+                return;
+            }
+            var policy = request.getAttribute(AD_PAGE) != null ? AD_PAGE_POLICY : SecurityConfig.CONTENT_SECURITY_POLICY;
+            response.setHeader("Content-Security-Policy",
+                    request.getAttribute(ANALYTICS_PAGE) != null ? withAnalytics(policy) : policy);
         }
     }
 }
