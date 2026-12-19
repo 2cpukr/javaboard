@@ -1,0 +1,22 @@
+결정한 것을 pr에 반영하고, pr을 닫고 결정대로 개발해줘
+
+(설계 검토 03, 리뷰 PR #205의 사용자 결정)
+- 첫 화면 배치(home.left·home.right)에 적은 게시판은 메뉴 앞 12개 제한을 푼다.
+- 첫 화면에 댓글 수를 보이고, 댓글 때 홈 캐시를 비우지 않는다. 캐시 시간은 관리자 설정(기본 10분).
+- 배너 노출: 304도 센다. 안 보이는 배너를 세는 것은 사기이므로 화면 폭 때문에 숨긴 배너는 세지 않는다.
+- 숨은 배너를 빼는 방법은 "보일 때만 세기"(카드 선택).
+
+사용자 결정:
+- 리뷰 PR #205는 결정을 댓글로 남기고 병합하지 않고 닫는다. 결정은 docs/review 문서에 반영한다.
+- 캐시 시간은 기존 설정 home.cache_minutes(기본 10분)를 쓴다(새 설정 없음).
+- "보임"은 화면에 자리를 차지함(뷰포트 기준 아님, 권장안으로 진행).
+- 첫 화면 댓글 수는 시안을 먼저 보고 승인.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 홈: BoardHomeService가 보이는 것만 준비(HomeLayout.placement, 배치한 게시판은 메뉴 어디든), HomeCache는 게시판별 최신 글(RecentPost)과 위젯 스킨 값만 두고 최근 글은 메모리 병합, 댓글 리스너 제거, 게시판 엔티티는 캐시에 없을 때만 읽음. ArticleQueryService.recent·recentPerBoard → newestPerBoard.
+- 댓글 수: fragments/board :: commentMark(marks에서 분리), 최근 글·기본 위젯에 사용.
+- 배너: SiteBanners.show는 세지 않고 POST /go/seen(SiteBanners.seen, CSRF 없음, WebRateLimit 제외)으로 보인 배너만 셈. site-ui/slots.js가 자리를 차지한 배너만 보고하고 숨은 애드센스 칸은 보일 때 채움.
+- VisitorCache 주석 정정(R03). 문서: FEATURES, COMMON_CODE, manual/banners.md, 배너 통계 화면 설명, docs/review.
+- 사이트 템플릿을 복사해 쓰는 사람이 옮길 것: fragments/banner의 .site-slot에 data-seen(@{/go/seen})과 .slot-item[data-item]이 있어야 노출이 셈.
+- 테스트: HomeQueriesTest(새), RecentPostOrderTest(새), SiteMenuTest, HomeCacheTest, PageQueriesTest, NewMarkTest, GallerySkinTest, BannerSiteTest, WebRateLimitTest, PopupTest, TemplateContentSecurityPolicyTest, SiteFeaturesBrowserTest(브라우저: 클라우드 Chromium 경로로 임시 실행 후 되돌림)를 돌림. PostgreSQL은 마이그레이션 변경이 없어 돌리지 않음.
