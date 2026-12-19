@@ -32,7 +32,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -116,26 +115,16 @@ public abstract class WebIntegrationTest {
     }
 
     /**
-     * A JSON request signed in as {@code username}, or anonymous when it is null. The admin area and the API take no
-     * password on the request (the admin screens use their sign-in session), so there the account signs in on its
-     * sign-in form first and the request carries that session ({@link #sessionCookie}); a wrong password leaves it
-     * anonymous. Site pages still take HTTP Basic.
+     * A JSON request signed in as {@code username}, or anonymous when it is null. No page takes a password on the
+     * request (no HTTP Basic): the account signs in on its sign-in form first and the request carries that session
+     * ({@link #sessionCookie}); a wrong password leaves it anonymous.
      */
     protected HttpRequest.Builder request(String path, String username, String password) {
         var request = request(path);
         if (username != null) {
-            if (signsInWithSession(path)) {
-                sessionCookie(path, username, password).ifPresent(cookie -> request.header(HttpHeaders.COOKIE, cookie));
-            } else {
-                var token = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
-                request.header(HttpHeaders.AUTHORIZATION, "Basic " + token);
-            }
+            sessionCookie(path, username, password).ifPresent(cookie -> request.header(HttpHeaders.COOKIE, cookie));
         }
         return request;
-    }
-
-    private static boolean signsInWithSession(String path) {
-        return path.startsWith("/api/") || adminPrefix(path) != null;
     }
 
     /** What stands before {@code /admin} or {@code /api/admin} (a secret path, or empty), or null for other paths. */

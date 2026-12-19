@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="'복사·이동 - ' + ${board.name} + ' | Javaboard'">복사·이동 | Javaboard</title>
+    <title th:text="'복사·이동 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">복사·이동 | Javaboard</title>
 </head>
 <body>
 <!--/* A board manager copying or moving a post to a board they manage (ArticleCopyController). */-->

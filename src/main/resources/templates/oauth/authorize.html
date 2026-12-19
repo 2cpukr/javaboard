@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>AI 앱 연결 | Javaboard</title>
+    <title th:text="'AI 앱 연결 | ' + ${@generalSiteSettings.title()}">AI 앱 연결 | Javaboard</title>
     <th:block th:fragment="assets"></th:block>
 </head>
 <body>

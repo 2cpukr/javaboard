@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>차단 관리 | Javaboard</title>
+    <title th:text="'차단 관리 | ' + ${@generalSiteSettings.title()}">차단 관리 | Javaboard</title>
 </head>
 <body>
 <!--/* 차단 관리 (MessageBlockController, linked from the member page): the members the viewer blocked: neither side can send the other a message, and their posts and comments are

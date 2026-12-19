@@ -177,7 +177,9 @@ class LoginThrottleTest extends WebIntegrationTest {
         assertThat(userRepository.findByUsername("ip-target").orElseThrow().getLockedUntil()).isNull();
 
         limiter.clear();
-        assertThat(basic("ip-target", PASSWORD).statusCode()).isEqualTo(200);
+        try (var browser = browser()) {
+            assertThat(adminLoginRedirect(browser, "ip-target", PASSWORD)).isEqualTo("/admin/dashboard");
+        }
     }
 
     @Test
@@ -298,20 +300,14 @@ class LoginThrottleTest extends WebIntegrationTest {
     }
 
     @Test
-    void basicAuthSignInsAreRememberedUntilThePasswordChanges() throws Exception {
+    void aPasswordSentWithARequestSignsNobodyIn() throws Exception {
         saveAdmin("basic-admin");
-        for (int i = 0; i < 2; i++) {
-            assertThat(basic("basic-admin", PASSWORD).statusCode()).isEqualTo(200);
-        }
-        jdbcTemplate.update("update users set password_hash = ? where username = 'basic-admin'", passwordEncoder.encode("N3w!password"));
-        assertThat(basic("basic-admin", PASSWORD).statusCode()).isEqualTo(401);
-        assertThat(basic("basic-admin", "N3w!password").statusCode()).isEqualTo(200);
-
-        jdbcTemplate.update("update users set status = 'BLOCKED' where username = 'basic-admin'");
-        assertThat(basic("basic-admin", "N3w!password").statusCode()).isEqualTo(401);
+        var answer = basic("basic-admin", PASSWORD);
+        assertThat(answer.statusCode()).isEqualTo(401);
+        assertThat(answer.headers().firstValue(HttpHeaders.WWW_AUTHENTICATE)).isEmpty();
     }
 
-    /** HTTP Basic on a site page (the admin area never takes it); administrator accounts have their points there too. */
+    /** A password on the request (HTTP Basic) for a signed-in page: no page takes it, so this is always 401. */
     private HttpResponse<String> basic(String username, String password) throws Exception {
         return HttpClient.newHttpClient().send(request("/my/points")
                 .header(HttpHeaders.AUTHORIZATION, "Basic " + Base64.getEncoder()

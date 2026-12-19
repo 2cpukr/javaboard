@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>마이페이지 | Javaboard</title>
+    <title th:text="'마이페이지 | ' + ${@generalSiteSettings.title()}">마이페이지 | Javaboard</title>
     <th:block th:fragment="assets">
         <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
     </th:block>

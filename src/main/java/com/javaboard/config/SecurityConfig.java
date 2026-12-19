@@ -11,6 +11,7 @@ import com.javaboard.security.turnstile.TurnstilePlace;
 import com.javaboard.service.acl.AclPermissionEvaluator;
 import com.javaboard.security.AccountKind;
 import com.javaboard.security.UnknownAddresses;
+import com.javaboard.security.WebRateLimit;
 import com.javaboard.security.SessionAccountGuard;
 import com.javaboard.security.SignInForms;
 import com.javaboard.security.DatabaseAdminAuthorizationManager;
@@ -72,7 +73,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
-import org.springframework.security.web.authentication.www.BasicAuthenticationEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter;
@@ -114,7 +114,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    /** Password check behind the sign-in attempt limit, shared by form login and HTTP Basic. */
+    /** Password check behind the sign-in attempt limit. */
     @Bean
     AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder,
                                                   LoginAttemptLimiter limiter, RecentAuthenticationCache recent,
@@ -192,12 +192,14 @@ public class SecurityConfig {
                                               ProblemAccessDeniedHandler deniedHandler,
                                               DatabaseAdminAuthorizationManager adminAuthorization,
                                               SecurityFailureAuditor auditor, SessionAccountGuard sessionAccountGuard,
-                                              UnknownAddresses unknownAddresses)
+                                              UnknownAddresses unknownAddresses, WebRateLimit webRateLimit)
             throws Exception {
         var auditedEntryPoint = auditor.entryPoint(entryPoint);
         return http
                 .securityMatcher("/api/**")
                 .addFilterAfter(sessionAccountGuard.filter(), SecurityContextHolderFilter.class)
+                // The site's request limit, by account once signed in (the admin API is not counted).
+                .addFilterBefore(webRateLimit.filter(), AuthorizationFilter.class)
                 // A visitor not signed in asking for an address no page has gets 404, counted per address.
                 .addFilterBefore(unknownAddresses.filter(), AuthorizationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
@@ -274,7 +276,8 @@ public class SecurityConfig {
                                             MemberAuthorizationManager memberAuthorization,
                                             MessageAuthorizationManager messageAuthorization, SocialProviders socialProviders,
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
-                                            TurnstileGate turnstile, UnknownAddresses unknownAddresses) throws Exception {
+                                            TurnstileGate turnstile, UnknownAddresses unknownAddresses,
+                                            WebRateLimit webRateLimit) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         // The member's own page and notifications: signed-in members only.
         RequestMatcher memberPages = new OrRequestMatcher(paths.matcher("/my/**"), paths.matcher("/notifications/**"));
@@ -302,10 +305,14 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/boards/*/reports"),
                 paths.matcher(HttpMethod.POST, "/boards/**"));
         RequestMatcher signInFirst = new OrRequestMatcher(memberPages, messagePages, boardWriting);
-        var auditedBasic = auditor.entryPoint(basicEntryPoint());
+        // Requests that are not pages get 401. The site takes no password on a request (HTTP Basic): members sign in
+        // on the form, where the bot check and the member-side rules apply.
+        var auditedUnauthorized = auditor.entryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
         return http
                 // Sessions end once the account's password changes (see SessionAccountGuard).
                 .addFilterAfter(sessionAccountGuard.filter(), SecurityContextHolderFilter.class)
+                // The site's request limit, by account once signed in (files are not counted).
+                .addFilterBefore(webRateLimit.filter(), AuthorizationFilter.class)
                 // A visitor not signed in asking for an address no page has gets 404, counted per address.
                 .addFilterBefore(unknownAddresses.filter(), AuthorizationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
@@ -358,6 +365,8 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .defaultAuthenticationEntryPointFor(signInForms.loginPage(AccountKind.MEMBER),
                                 new AndRequestMatcher(signInFirst, htmlRequests()))
+                        // Other pages go to the login form too (formLogin's own entry point, registered after these).
+                        .defaultAuthenticationEntryPointFor(auditedUnauthorized, new NegatedRequestMatcher(htmlRequests()))
                         .accessDeniedHandler(auditor.accessDenied(new ExpiredSignInFormHandler(
                                 AccountKind.MEMBER.loginPage(), htmlRequests(), new AccessDeniedHandlerImpl()))))
                 // Cloudflare Turnstile on the member sign-in form, when administrators chose it.
@@ -377,7 +386,7 @@ public class SecurityConfig {
                         .successHandler(socialLoginHandler)
                         .failureHandler(auditor.formLogin(AccountKind.MEMBER.loginPage(), socialLoginHandler)))
                 .addFilterBefore(new FormPostCallbackBridge(socialProviders), CsrfFilter.class)
-                .httpBasic(spec -> spec.authenticationEntryPoint(auditedBasic))
+                .httpBasic(AbstractHttpConfigurer::disable)
                 .build();
     }
 
@@ -396,17 +405,11 @@ public class SecurityConfig {
                         new CacheControlHeadersWriter()));
     }
 
-    /** Requests from a browser asking for a page, which are sent to a login page rather than an HTTP Basic prompt. */
+    /** Requests from a browser asking for a page, which are sent to a login page rather than answered 401. */
     private static RequestMatcher htmlRequests() {
         var html = new MediaTypeRequestMatcher(MediaType.TEXT_HTML);
         html.setIgnoredMediaTypes(Set.of(MediaType.ALL));
         return html;
-    }
-
-    private static BasicAuthenticationEntryPoint basicEntryPoint() {
-        var basic = new BasicAuthenticationEntryPoint();
-        basic.setRealmName("Realm");
-        return basic;
     }
 
     /**

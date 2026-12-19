@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing')}">
 <head>
-    <title>새 발송 | Javaboard</title>
+    <title th:text="'새 발송 | ' + ${@generalSiteSettings.title()}">새 발송 | Javaboard</title>
     <th:block th:fragment="assets">
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
         <!--/* The editor first: its submit handler fills the document before marketing-edit.js sends the form. */-->

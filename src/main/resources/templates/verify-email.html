@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>이메일 인증 | Javaboard</title>
+    <title th:text="'이메일 인증 | ' + ${@generalSiteSettings.title()}">이메일 인증 | Javaboard</title>
     <th:block th:fragment="assets"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"></th:block>
 </head>
 <body>

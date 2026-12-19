@@ -637,6 +637,18 @@ server {
 ```
 
 - SNS 로그인을 쓰면 각 SNS 콘솔에 `https://<도메인>/login/oauth2/code/<SNS>` 콜백을 등록합니다.
+- 요청 제한(선택): 앱에는 사이트 요청 한도가 있습니다(사이트 설정 "요청 한도" 그룹의 `web.rate_limits` 등, 회원은 계정마다·아니면 IP마다, 기본 1분 120번·1시간 3,000번, 없는 주소(404)를 1분에 20번 넘게 요청하면 5분 막음). 그와 별도로 한 IP가 몰아치는 요청을 앱에 닿기 전에 nginx에서 거절하려면 아래를 더합니다. nginx는 CSS·사진 같은 파일 요청도 함께 세므로 앱 한도보다 넉넉하게 둡니다(사진이 많은 화면 하나가 수십 번입니다).
+
+  ```nginx
+  # http { } 안 (예: /etc/nginx/conf.d/javaboard-limit.conf): IP마다 1초 20번
+  limit_req_zone $binary_remote_addr zone=javaboard:10m rate=20r/s;
+  limit_req_status 429;
+
+  # 위 server의 location / 안: 잠깐 몰리는 100번까지는 바로 통과, 그 뒤는 429
+  limit_req zone=javaboard burst=100 nodelay;
+  ```
+
+  Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 방문자 IP마다 셉니다(부록 B). 큰 DDoS는 서버 앞단(Cloudflare 등)에서 막습니다.
 - 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달, 로그인하지 않은 방문자 화면 포함) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
 
   ```nginx

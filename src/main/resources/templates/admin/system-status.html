@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'system-status')}">
 <head>
-    <title>시스템 상태 | Javaboard</title>
+    <title th:text="'시스템 상태 | ' + ${@generalSiteSettings.title()}">시스템 상태 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/system-status-ui/alerts.js}"></script>
     </th:block>

@@ -33,4 +33,16 @@ class McpClientDocumentsTest {
             assertThat(McpClientDocuments.publicAddress(InetAddress.getByName(allowed))).as(allowed).isTrue();
         }
     }
+
+    @Test
+    void readsNothingWhenJavaDoesNotKeepLookedUpAddresses() {
+        assertThat(McpClientDocuments.keepsCheckedAddresses()).isTrue();
+        System.setProperty("sun.net.inetaddr.ttl", "0");
+        try {
+            assertThat(McpClientDocuments.keepsCheckedAddresses()).isFalse();
+            assertThat(new McpClientDocuments().read(java.net.URI.create("https://app.example.com/client.json"))).isEmpty();
+        } finally {
+            System.clearProperty("sun.net.inetaddr.ttl");
+        }
+    }
 }

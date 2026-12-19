@@ -74,6 +74,10 @@ javaboard:
   app:
     settings-cache-ttl: 0s
     default-rate-limits: false
+  # Web tests make many requests from one address: no site request limits unless a test sets them.
+  web:
+    settings-cache-ttl: 0s
+    default-rate-limits: false
   # MCP tests switch the connector on and off and call it many times from one address.
   mcp:
     settings-cache-ttl: 0s

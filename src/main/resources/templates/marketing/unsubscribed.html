@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>수신거부 | Javaboard</title>
+    <title th:text="'수신거부 | ' + ${@generalSiteSettings.title()}">수신거부 | Javaboard</title>
 </head>
 <body>
 <!--/* After the 수신거부 button of a marketing mailing's page: only the way that was refused, nothing about the member. */-->

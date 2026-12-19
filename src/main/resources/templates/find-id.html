@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>아이디 찾기 | Javaboard</title>
+    <title th:text="'아이디 찾기 | ' + ${@generalSiteSettings.title()}">아이디 찾기 | Javaboard</title>
 </head>
 <body>
 <!--/* Username recovery (AccountRecoveryController): the username goes to the member's email. "Sent" whatever was

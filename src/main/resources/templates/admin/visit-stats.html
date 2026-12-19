@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'visit-stats')}">
 <head>
-    <title>방문자 통계 | Javaboard</title>
+    <title th:text="'방문자 통계 | ' + ${@generalSiteSettings.title()}">방문자 통계 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/visit-stats-ui/visit-stats.js}"></script>
     </th:block>

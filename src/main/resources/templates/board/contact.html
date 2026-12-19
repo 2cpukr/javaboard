@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title th:text="${board.name} + ' | Javaboard'">상담 문의 | Javaboard</title>
+    <title th:text="${board.name} + ' | ' + ${@generalSiteSettings.title()}">상담 문의 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/consent.js}"></script>
     </th:block>

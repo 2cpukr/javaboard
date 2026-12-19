@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/popup :: layout(~{::title}, ~{}, 'none', ~{::main})}">
 <head>
-    <title>안내 - 쪽지 | Javaboard</title>
+    <title th:text="'안내 - 쪽지 | ' + ${@generalSiteSettings.title()}">안내 - 쪽지 | Javaboard</title>
 </head>
 <body>
 <!--/* Why a message page cannot be used (MessageErrorAdvice): someone else's message, one already removed. */-->

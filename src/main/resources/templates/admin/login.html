@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/sign-in :: page(~{::title}, ~{::section})}">
 <head>
-    <title>관리자 로그인 | Javaboard</title>
+    <title th:text="'관리자 로그인 | ' + ${@generalSiteSettings.title()}">관리자 로그인 | Javaboard</title>
 </head>
 <!--/* Administrators sign in here, apart from the members' /login: the username form only (no SNS, no sign-up).
        Member accounts are refused like a wrong password. */-->

@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'withdrawn-members')}">
 <head>
-    <title>탈퇴 회원 | Javaboard</title>
+    <title th:text="'탈퇴 회원 | ' + ${@generalSiteSettings.title()}">탈퇴 회원 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/withdrawn-members-ui/withdrawn-members.js}"></script>
     </th:block>

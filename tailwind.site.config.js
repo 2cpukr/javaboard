@@ -8,7 +8,14 @@ module.exports = {
         '!./src/main/resources/static/site-ui/editor.js',
     ],
     theme: {
-        extend: {},
+        extend: {
+            // The site's main colour: every indigo-* class reads --brand-<shade> (src/main/tailwind/site.css, indigo
+            // unless a site's custom.css sets its own), so a site changes its colour in one place.
+            colors: {
+                indigo: Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
+                    .map(shade => [shade, `rgb(var(--brand-${shade}) / <alpha-value>)`])),
+            },
+        },
     },
     plugins: [],
 };

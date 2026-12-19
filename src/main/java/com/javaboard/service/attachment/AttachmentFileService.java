@@ -7,7 +7,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.ArticleAttachmentRepository;
-import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.BoardAccess;
 import org.springframework.http.HttpStatus;
@@ -33,18 +32,16 @@ public class AttachmentFileService {
 
     private final ArticleAttachmentRepository attachments;
     private final DownloadQuota quota;
-    private final ArticleQueryService articles;
     private final AttachmentStore store;
     private final AttachmentDownloadLog downloadLog;
     private final ArticleReading reading;
 
-    public AttachmentFileService(ArticleAttachmentRepository attachments, ArticleQueryService articles,
+    public AttachmentFileService(ArticleAttachmentRepository attachments,
                                  AttachmentStore store, AttachmentDownloadLog downloadLog, ArticleReading reading,
                                  DownloadQuota quota) {
         this.quota = quota;
         this.reading = reading;
         this.attachments = attachments;
-        this.articles = articles;
         this.store = store;
         this.downloadLog = downloadLog;
     }
@@ -90,7 +87,7 @@ public class AttachmentFileService {
     }
 
     private void open(Board board, Long articleId, BoardPermissions permissions, Requester requester) {
-        reading.open(board, articleId, requester.userId(), requester.staff(), permissions);
+        reading.openFile(board, articleId, requester.userId(), requester.staff(), permissions);
     }
 
     /** Records a download or original, within the day's limits ({@link DownloadQuota}). */
@@ -106,7 +103,6 @@ public class AttachmentFileService {
     }
 
     private ArticleAttachment attachment(Board board, Long articleId, Long fileId) {
-        articles.find(board, articleId);
         return attachments.findByBoardIdAndArticleIdAndId(board.getId(), articleId, fileId).orElseThrow(AttachmentFileService::missing);
     }
 

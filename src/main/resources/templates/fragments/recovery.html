@@ -14,10 +14,9 @@
     </div>
 </nav>
 
-<!--/* "아이디·비밀번호 찾기": a link while mail is set up (@accountRecovery), otherwise marked as not ready. */-->
+<!--/* "아이디·비밀번호 찾기": a link while mail is set up (@accountRecovery), otherwise nothing (a visitor cannot use it). */-->
 <th:block th:fragment="link(classes)">
     <a th:if="${@accountRecovery.available()}" th:href="@{/find-id}" th:class="${classes}">아이디·비밀번호 찾기</a>
-    <span th:unless="${@accountRecovery.available()}" class="text-slate-400" aria-disabled="true">아이디·비밀번호 찾기 <span class="text-xs">(준비 중)</span></span>
 </th:block>
 </body>
 </html>

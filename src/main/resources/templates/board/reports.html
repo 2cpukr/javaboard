@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="'신고 관리 - ' + ${board.name} + ' | Javaboard'">신고 관리 | Javaboard</title>
+    <title th:text="'신고 관리 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">신고 관리 | Javaboard</title>
 </head>
 <body>
 <!--/* A board's reports for its managers (ReportHandlingController): status tabs (미처리 first, then 전체), each report

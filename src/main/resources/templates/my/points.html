@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>포인트 | Javaboard</title>
+    <title th:text="'포인트 | ' + ${@generalSiteSettings.title()}">포인트 | Javaboard</title>
 </head>
 <body>
 <!--/* The member's points, newest first; what is left of earned points expires on the date shown. */-->

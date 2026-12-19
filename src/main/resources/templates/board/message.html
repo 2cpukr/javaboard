@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>안내 | Javaboard</title>
+    <title th:text="'안내 | ' + ${@generalSiteSettings.title()}">안내 | Javaboard</title>
 </head>
 <body>
 <!--/* Why a board page cannot be used (BoardErrorAdvice), with a way on: sign in (visitors refused for lack of

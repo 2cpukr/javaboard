@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'attendance')}">
 <head>
-    <title>출석체크 | Javaboard</title>
+    <title th:text="'출석체크 | ' + ${@generalSiteSettings.title()}">출석체크 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/attendance-ui/attendance.js}"></script>
     </th:block>

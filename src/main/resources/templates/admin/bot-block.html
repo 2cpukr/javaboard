@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'bot-block')}">
 <head>
-    <title>봇 차단 | Javaboard</title>
+    <title th:text="'봇 차단 | ' + ${@generalSiteSettings.title()}">봇 차단 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/bot-block-ui/bot-block.js}"></script>
         <script defer th:src="@{/admin/bot-block-ui/turnstile.js}"></script>

@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>AI 앱으로 돌아가기 | Javaboard</title>
+    <title th:text="'AI 앱으로 돌아가기 | ' + ${@generalSiteSettings.title()}">AI 앱으로 돌아가기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/follow-link.js}"></script>
     </th:block>

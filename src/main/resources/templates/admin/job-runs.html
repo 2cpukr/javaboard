@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'job-runs')}">
 <head>
-    <title>정기 작업 결과 | Javaboard</title>
+    <title th:text="'정기 작업 결과 | ' + ${@generalSiteSettings.title()}">정기 작업 결과 | Javaboard</title>
     <th:block th:fragment="assets"></th:block>
 </head>
 <body>

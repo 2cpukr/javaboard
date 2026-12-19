@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, ${menu})}">
 <head>
-    <title th:text="${author.name} + ' 글·댓글 | Javaboard'">회원 글·댓글 | Javaboard</title>
+    <title th:text="${author.name} + ' 글·댓글 | ' + ${@generalSiteSettings.title()}">회원 글·댓글 | Javaboard</title>
     <th:block th:fragment="assets"></th:block>
 </head>
 <body>

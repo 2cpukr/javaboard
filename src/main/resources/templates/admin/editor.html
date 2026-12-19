@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'editor')}">
 <head>
-    <title>웹편집기 | Javaboard</title>
+    <title th:text="'웹편집기 | ' + ${@generalSiteSettings.title()}">웹편집기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/editor-ui/editor.js}"></script>
     </th:block>

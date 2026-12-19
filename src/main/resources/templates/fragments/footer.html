@@ -21,7 +21,7 @@
             <p th:each="line : ${@footerExtras.text()}" th:text="${line}" class="footer-text">회사 정보</p>
         </div>
         <p id="site-time">서비스 시간대 <span th:text="${serviceTimeZone}">Asia/Seoul</span><span class="site-now" hidden> · 현재 <span th:attr="data-zone=${serviceTimeZone}"></span></span></p>
-        <p>&copy; <span th:text="${copyrightYear}">2026</span> javaboard. All rights reserved.</p>
+        <p>&copy; <span th:text="${copyrightYear}">2026</span> <span th:text="${@generalSiteSettings.title()}">javaboard</span>. All rights reserved.</p>
     </div>
 </footer>
 </body>

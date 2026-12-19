@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'reports')}">
 <head>
-    <title>신고 관리 | Javaboard</title>
+    <title th:text="'신고 관리 | ' + ${@generalSiteSettings.title()}">신고 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/reports-ui/reports.js}"></script>
     </th:block>

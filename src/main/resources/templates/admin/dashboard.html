@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'dashboard')}">
 <head>
-    <title>대시보드 | Javaboard</title>
+    <title th:text="'대시보드 | ' + ${@generalSiteSettings.title()}">대시보드 | Javaboard</title>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">

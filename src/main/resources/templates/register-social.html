@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
-    <title>SNS 회원가입 | Javaboard</title>
+    <title th:text="'SNS 회원가입 | ' + ${@generalSiteSettings.title()}">SNS 회원가입 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/consent.js}"></script>
     </th:block>

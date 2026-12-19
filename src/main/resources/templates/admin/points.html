@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'points')}">
 <head>
-    <title>포인트 | Javaboard</title>
+    <title th:text="'포인트 | ' + ${@generalSiteSettings.title()}">포인트 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/points-ui/points.js}"></script>
     </th:block>

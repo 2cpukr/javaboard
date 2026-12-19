@@ -49,6 +49,13 @@ spring:
   sql:
     init:
       mode: never
+  task:
+    scheduling:
+      # Scheduled jobs (view counts, queues, clean-ups: 시스템 상태 lists them) share these threads. One thread (the
+      # default) would hold every other job while a long one runs (a mail server that does not answer, a big purge).
+      # A job never overlaps itself whatever the number.
+      pool:
+        size: 4
   data:
     redis:
       # Only used with javaboard.presence.store=redis. Nothing connects to Redis otherwise.

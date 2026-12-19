@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>출석체크 | Javaboard</title>
+    <title th:text="'출석체크 | ' + ${@generalSiteSettings.title()}">출석체크 | Javaboard</title>
 </head>
 <body>
 <!--/* Attendance (AttendanceController): the month's calendar with the member's days (a day picks the list below) and

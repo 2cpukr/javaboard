@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'polls')}">
 <head>
-    <title>투표 모아 보기 | Javaboard</title>
+    <title th:text="'투표 모아 보기 | ' + ${@generalSiteSettings.title()}">투표 모아 보기 | Javaboard</title>
 </head>
 <body>
 <!--/* Polls on posts (PollAdminService): every board's for a top administrator, the managed boards' for other

@@ -13,6 +13,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.Security;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
@@ -22,7 +23,10 @@ import java.util.regex.Pattern;
  * Reads an AI app's client ID metadata document (CIMD, draft-ietf-oauth-client-id-metadata-document): the JSON at
  * the https address the app uses as its {@code client_id}. The address is checked first: https, a host name (not an IP
  * literal), the default port, a path, no query, fragment or user part; and every address its host resolves to must
- * be on the public internet, so the server is never made to call its own network (SSRF). No redirects are followed,
+ * be on the public internet, so the server is never made to call its own network (SSRF). The connection that follows
+ * goes to the addresses just checked: Java keeps a looked-up name for a while (30 seconds by default), so the host
+ * cannot answer the check with one address and the connection with another; with that keeping switched off
+ * ({@code networkaddress.cache.ttl=0}) no document is read at all. No redirects are followed,
  * the read gives up after {@value #TIMEOUT_SECONDS} seconds and the document may be at most {@value #MAX_BYTES} bytes.
  * Tests replace this bean.
  */
@@ -85,8 +89,21 @@ public class McpClientDocuments {
         return (bytes[0] & 0xfe) != 0xfc; // fc00::/7 unique local
     }
 
+    /** Whether Java keeps looked-up addresses, so the connection uses the ones {@link #read} checked. */
+    static boolean keepsCheckedAddresses() {
+        return !"0".equals(strip(Security.getProperty("networkaddress.cache.ttl")))
+                && !"0".equals(strip(System.getProperty("sun.net.inetaddr.ttl")));
+    }
+
+    private static String strip(String value) {
+        return value == null ? null : value.strip();
+    }
+
     /** The document at a checked address; empty when it cannot be read (refused address, error, too big, not 200). */
     public Optional<Document> read(URI address) {
+        if (!keepsCheckedAddresses()) {
+            return Optional.empty();
+        }
         try {
             for (var resolved : InetAddress.getAllByName(address.getHost())) {
                 if (!publicAddress(resolved)) {

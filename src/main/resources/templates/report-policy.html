@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${pageTitle} + ' | Javaboard'">신고 정책 | Javaboard</title>
+    <title th:text="${pageTitle} + ' | ' + ${@generalSiteSettings.title()}">신고 정책 | Javaboard</title>
 </head>
 <body>
 <!--/* The report policy (ReportPolicyPage), made from the current report settings. */-->

@@ -7,10 +7,16 @@
 <header th:fragment="header" id="site-header" class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <a th:href="@{/}" class="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white">J</span>
-            <span class="hidden sm:inline">javaboard</span>
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white" aria-hidden="true" th:text="${@generalSiteSettings.initial()}">J</span>
+            <span class="hidden sm:inline" th:text="${@generalSiteSettings.title()}">javaboard</span>
         </a>
         <form th:replace="~{fragments/site-search :: form('header-search-query', '', 'ml-auto flex min-w-0 max-w-sm flex-1 gap-1.5')}"></form>
+    </div>
+    <!--/* The header's banner slots (관리자 > 배너 그룹의 "머리글 작은 배너"·"머리글 큰 배너"), on wider screens; nothing
+           is drawn, and no room kept, while they are empty. */-->
+    <div class="header-slots mx-auto hidden w-full max-w-6xl items-center gap-4 px-4 sm:px-6 md:flex">
+        <div class="header-slot-small"><th:block th:replace="~{fragments/banner :: slot('HEADER_SMALL')}"></th:block></div>
+        <div class="header-slot-large ml-auto hidden lg:block"><th:block th:replace="~{fragments/banner :: slot('HEADER_LARGE')}"></th:block></div>
     </div>
 </header>
 

@@ -2,7 +2,6 @@ package com.javaboard.security.app;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.repository.settings.SiteSettingRepository;
-import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
@@ -16,7 +15,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -102,7 +100,7 @@ public class AppRateLimit implements SiteSettingDefinitions {
             @Override
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                     throws ServletException, IOException {
-                var member = member();
+                var member = RateLimiter.signedInMember();
                 var client = member == null ? "ip:" + request.getRemoteAddr() : "member:" + member;
                 var refused = limiter.refusal(client, limits(!READS.contains(request.getMethod())));
                 if (refused.isPresent()) {
@@ -124,15 +122,6 @@ public class AppRateLimit implements SiteSettingDefinitions {
 
     private List<RateLimiter.Limit> limits(boolean changes) {
         return changes ? List.of(all, write) : List.of(all);
-    }
-
-    /** The signed-in member's id (counted by account), otherwise null (counted by address). */
-    private static Long member() {
-        var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal) {
-            return principal.getUserId();
-        }
-        return null;
     }
 
     @TransactionalEventListener

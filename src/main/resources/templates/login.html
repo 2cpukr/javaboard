@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>로그인 | Javaboard</title>
+    <title th:text="'로그인 | ' + ${@generalSiteSettings.title()}">로그인 | Javaboard</title>
 </head>
 <body>
 <!--/* Members sign in here (administrators have their own page, /admin/login, and are refused here like a wrong

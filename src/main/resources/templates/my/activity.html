@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title th:text="${(kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')) + ' | Javaboard'}">내 글 | Javaboard</title>
+    <title th:text="${(kind == 'articles' ? '내 글' : (kind == 'comments' ? '내 댓글' : '스크랩')) + ' | ' + @generalSiteSettings.title()}">내 글 | Javaboard</title>
 </head>
 <body>
 <!--/* The member's own posts or comments or their scraps (MyBoardActivity), newest first, with tabs per board. kind:

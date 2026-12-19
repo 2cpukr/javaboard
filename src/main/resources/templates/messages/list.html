@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, ${box.box().path()}, ~{::main})}">
 <head>
-    <title th:text="${box.box().label()} + ' | Javaboard'">받은 쪽지함 | Javaboard</title>
+    <title th:text="${box.box().label()} + ' | ' + ${@generalSiteSettings.title()}">받은 쪽지함 | Javaboard</title>
     <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script></th:block>
 </head>
 <body>

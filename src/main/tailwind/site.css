@@ -7,6 +7,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The site's main colour (buttons, links, marks): the indigo-* classes of the site pages read these shades
+   (tailwind.site.config.js), light to dark, as "R G B". A site sets its own colour by giving these in its custom.css
+   (:root { --brand-600: 51 102 153; ... }, DEVELOPMENT.md "4"); 600 is the main shade (buttons), 500 its hover,
+   700 dark text, 50~200 light backgrounds and rings. */
+:root {
+    --brand-50: 238 242 255;
+    --brand-100: 224 231 255;
+    --brand-200: 199 210 254;
+    --brand-300: 165 180 252;
+    --brand-400: 129 140 248;
+    --brand-500: 99 102 241;
+    --brand-600: 79 70 229;
+    --brand-700: 67 56 202;
+    --brand-800: 55 48 163;
+    --brand-900: 49 46 129;
+    --brand-950: 30 27 75;
+}
+
 /* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
    post) does not widen the page and shift the centered frame sideways. */
 html {
@@ -17,6 +35,34 @@ html {
    scripts show): without this a class such as inline-flex would win over the browser's [hidden] rule. */
 [hidden]:where(:not([hidden="until-found"])) {
     display: none !important;
+}
+
+/* The header's banner slots (fragments/header): a small one beside a large one, at most 60px high. */
+.header-slot-small { width: 234px; }
+.header-slot-large { width: 468px; }
+.header-slots .site-slot { max-height: 60px; overflow: hidden; margin-bottom: 0.75rem; }
+.header-slots .site-slot img { max-height: 60px; width: auto; }
+
+/* Phones: the sidebar comes before the page (layouts/default), so its cards are kept short and the page starts
+   near the top. The sign-in card is one row; the profile card is the name with the account buttons beside it, then
+   points, messages and notifications in one row; member groups, the visitor counts and the sidebar banner are for
+   wide screens. Sized by the cards' fixed ids, so a site's own name lines (fragments/profile-name) fit as well. */
+@media (max-width: 1023px) {
+    #site-sidebar > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    #login-card, #profile-card { padding: 0.75rem; }
+    #login-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+    #login-card > a { flex: 1 1 auto; padding-top: 0.5rem; padding-bottom: 0.5rem; white-space: nowrap; }
+    #login-card > div { margin-top: 0; gap: 0.75rem; flex: 0 0 auto; }
+    #profile-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+    #profile-card > * { margin-top: 0; }
+    #profile-card > :first-child { order: 1; flex: 1 1 calc(100% - 7rem); min-width: 0; }
+    #profile-card > .member-actions { order: 2; flex: 0 0 auto; }
+    #profile-card > .member-actions > * { flex: 0 0 2.75rem; }
+    #profile-card > ul { display: none; }
+    #profile-card > a { order: 3; flex: 1 1 30%; width: auto; }
+    #profile-card > div.grid { order: 4; flex: 2 1 60%; }
+    #profile-card > div.grid > a { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    #site-stats, #site-sidebar > .site-slot { display: none; }
 }
 
 /* SNS sign-in buttons (templates/fragments/social.html): one .social-<id> per provider with its brand colors. */

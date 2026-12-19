@@ -7,8 +7,8 @@
 
 - [설계 검토 02](../review/2026-12-19-deployment-test-safety.md)(데이터 보호와 배포 안정성)는 결정과 구현까지 끝났습니다(2026-12-19-review-02-fixes.txt). 리뷰 처리 순서는 `docs/DOCS_GUIDE.md` "설계 검토".
 - [설계 검토](../review/README.md) 첫 주제(코어와 2cpu-custom의 책임 분리)는 구현까지 끝났습니다(2026-12-19-core-site-parts.txt).
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V84, PostgreSQL 전용 `db/vendor/postgresql` V83까지.
-- Total Quality Gate (2026-12-19, 설계 검토 02 개선): 921개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V88, PostgreSQL 전용 `db/vendor/postgresql` V83까지.
+- Total Quality Gate (2026-12-19, 코드 전체 리뷰 수정): 1001개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, 테스트 힙 4g로 돌림)
 - 개발 환경: 작업 프롬프트는 Gemini에서 작성, 구현은 Claude Code (Claude Opus 5.5)
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
@@ -29,7 +29,9 @@
 - [ ] 회원 메뉴 이어서: 앱 API의 글·댓글 글쓴이에 공개 ID(`authorKey`) 싣기와 공개 ID로 쪽지·작성글(API 스레드), 브라우저 테스트로 메뉴 열기·닫기·키보드 확인, 다른 스킨(한줄·문의)과 통합 검색 결과의 글쓴이에도 메뉴를 넣을지, 사이트 전체 "작성글 보기"(지금은 그 게시판만)
 - [ ] Turnstile 장애 규칙 이어서: Java 25로 `TurnstileTest`·`TurnstilePassTest` 다시 확인, 봇 차단 화면 브라우저 테스트, 관리자 매뉴얼 봇 차단 사진 다시 찍기. 앱 API 가입에는 Turnstile이 없음(필요하면 방식 결정)
 - [ ] 회원 앱 API 이어서: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인(브라우저 테스트를 비밀 경로로도), 실제 Firebase로 푸시 확인, 앱 글 보기 본문(`contentHtml`)의 편집기 이미지 주소를 앱 주소로, 앱에서 로그인 알림 설정(지금은 웹만), 관리자 매뉴얼 "앱" 설정 사진에 요청 한도 칸, 서버 여러 대일 때 요청 한도를 공유 저장소(Redis)로. 관리자 매뉴얼 설정 사진("앱" 그룹) 다시 찍기, 실제 PostgreSQL로 V49~V51 마이그레이션 확인(`PostgresFlywayMigrationTest`), 실제 SNS(카카오 등)에서 앱 주소로 돌아가기 확인(개발 앱 필요)
-- [ ] DDoS 대응 문서: INSTALL 8.4에 nginx `limit_req`·`limit_conn` 예시, Cloudflare 프록시 뒤에서 실제 방문자 IP(`CF-Connecting-IP`) 넘기기(IP 차단·로그인 제한·감사 로그가 맞게), FAQ 질문 추가(앱 API 요청 한도는 있음, 웹 화면에는 IP별 요청 수 제한이 없음)
+- [ ] DDoS 대응 문서 나머지: nginx `limit_conn` 예시, Cloudflare 프록시 뒤에서 실제 방문자 IP(`CF-Connecting-IP`) 넘기기(IP 차단·로그인 제한·요청 한도·감사 로그가 맞게). 사이트 요청 한도(`web.rate_limits`)와 nginx `limit_req` 안내는 끝남(2026-12-19-full-review-fixes.txt)
+- [ ] HTTP Basic 흔적 정리: 회원 사이트 체인에서 Basic을 뺀 뒤에도 `security` 패키지 주석과 `RecentAuthenticationCache`가 Basic을 말함(동작 영향 없음)
+- [ ] 매뉴얼 사진: 사이트 설정의 요청 한도 설정 3개(`web.*`)가 사진에 없음
 - [ ] 검사 테스트 추가: 게시판 목록·홈 화면 쿼리 수 고정(`AclQueryCountTest`처럼), 템플릿이 참조하는 정적 파일(`th:src`·`th:href`)이 실제로 있는지, 관리자 화면의 변경 버튼(`edit-`·`delete-`·`open-` 등)에 `data-manage`가 빠지지 않았는지
 - [ ] 배너 대화상자에서 올리고 저장하지 않은 이미지 파일을 주기적으로 지우기
 - [ ] `@PlainText`를 다른 입력 폼(닉네임, 관리자 약관·설정 등)에도 적용 검토

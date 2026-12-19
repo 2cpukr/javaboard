@@ -13,7 +13,7 @@ class AccountRecoveryOffTest extends WebIntegrationTest {
         for (var path : new String[]{"/find-id", "/find-password", "/reset-password?token=x"}) {
             assertThat(get(browser(), path).statusCode()).as(path).isEqualTo(404);
         }
-        assertThat(get(browser(), "/").body()).contains("(준비 중)").doesNotContain("href=\"/find-id\"");
+        assertThat(get(browser(), "/").body()).doesNotContain("(준비 중)").doesNotContain("href=\"/find-id\"");
         assertThat(get(browser(), "/login").body()).doesNotContain("href=\"/find-id\"");
     }
 }

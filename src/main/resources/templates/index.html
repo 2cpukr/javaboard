@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
-    <title>Javaboard</title>
+    <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body>
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the

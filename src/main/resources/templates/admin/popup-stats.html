@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'popup-stats')}">
 <head>
-    <title>팝업 통계 | Javaboard</title>
+    <title th:text="'팝업 통계 | ' + ${@generalSiteSettings.title()}">팝업 통계 | Javaboard</title>
 </head>
 <body>
 <!--/* Daily popup counts (PopupStatsQueryService): impressions are reported by the browser when a popup actually opened

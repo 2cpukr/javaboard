@@ -5,7 +5,6 @@ import com.javaboard.domain.editor.EditorImage;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.attachment.AttachmentNames;
@@ -13,7 +12,7 @@ import com.javaboard.service.attachment.AttachmentStore;
 import com.javaboard.service.attachment.ThumbnailQueue;
 import com.javaboard.service.attachment.UploadQuota;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.SecretReaders;
+import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.storage.FileToSend;
 import com.javaboard.service.storage.LocalFiles;
 import org.springframework.http.HttpStatus;
@@ -46,18 +45,16 @@ public class EditorImageService {
     private final AttachmentStore store;
     private final AttachmentLimits limits;
     private final EditorFeatures features;
-    private final ArticleSummaryRepository articles;
-    private final SecretReaders secretReaders;
+    private final ArticleReading reading;
     private final UploadQuota quota;
     private final ThumbnailQueue thumbnails;
 
     public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
-                              EditorFeatures features, ArticleSummaryRepository articles, SecretReaders secretReaders,
+                              EditorFeatures features, ArticleReading reading,
                               UploadQuota quota, ThumbnailQueue thumbnails) {
         this.quota = quota;
         this.thumbnails = thumbnails;
-        this.articles = articles;
-        this.secretReaders = secretReaders;
+        this.reading = reading;
         this.images = images;
         this.store = store;
         this.limits = limits;
@@ -107,11 +104,11 @@ public class EditorImageService {
     }
 
     /**
-     * The image to show: an image in a post to readers of its board who may see the post ({@code moderator}: an
-     * administrator or a board manager), a loose one only to its uploader.
+     * The image to show: an image in a post to those who may open the post ({@link ArticleReading#openFile}: readers
+     * of its board, secret posts, reading points — like an attached picture), a loose one only to its uploader.
      */
-    @Transactional(readOnly = true)
-    public FileToSend send(Board board, Long imageId, boolean small, Long viewerId, boolean moderator,
+    @Transactional
+    public FileToSend send(Board board, Long imageId, boolean small, Long viewerId, boolean staff,
                            BoardPermissions permissions) {
         var image = images.findById(imageId).filter(found -> found.getBoardId().equals(board.getId()))
                 .orElseThrow(EditorImageService::missing);
@@ -120,10 +117,7 @@ public class EditorImageService {
                 throw missing();
             }
         } else {
-            BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
-            // Who may see the post, from its summary: an image request never reads the post's text.
-            var article = articles.findOnBoard(board.getId(), image.getArticleId()).orElseThrow(EditorImageService::missing);
-            secretReaders.require(board, article, viewerId, moderator);
+            reading.openFile(board, image.getArticleId(), viewerId, staff, permissions);
         }
         var path = (small ? store.findSmall(image.getStoredName(), image.getThumbnailName())
                 : store.findShown(image.getStoredName(), image.getThumbnailName())).orElseThrow(EditorImageService::missing);

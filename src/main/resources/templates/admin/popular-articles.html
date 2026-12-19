@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'popular-articles')}">
 <head>
-    <title>인기글 | Javaboard</title>
+    <title th:text="'인기글 | ' + ${@generalSiteSettings.title()}">인기글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/popular-articles-ui/popular-articles.js}"></script>
     </th:block>

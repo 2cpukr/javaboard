@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'mcp')}">
 <head>
-    <title>AI 연결 (MCP) | Javaboard</title>
+    <title th:text="'AI 연결 (MCP) | ' + ${@generalSiteSettings.title()}">AI 연결 (MCP) | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/mcp-ui/mcp.js}"></script>
     </th:block>
