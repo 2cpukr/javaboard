@@ -37,6 +37,8 @@ class BoardArticleTest extends BoardWebTest {
         members(Map.of("art-writer", "글쓴이", "art-other", "다른회원", "art-manager", "게시판지기", "art-leaver", "떠날회원"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("art-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        adminUserRepository.save(new AdminUser(
+                userRepository.save(new User("art-top", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
 
         var group = openGroup("art_group", "글 그룹");
         free = board(group, "art_free", "글 자유", true);
@@ -144,6 +146,10 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(page(admin, path)).as("administrator accounts send messages too")
                 .contains("data-member-message=\"/members/" + key + "/message\"", "data-member-posts")
                 .as("but report nothing (reports are members' and visitors')").doesNotContain("class=\"report-link");
+        var top = browser();
+        login(top, "art-top", PASSWORD);
+        assertThat(page(top, path)).as("the top administrator has no messages").doesNotContain("data-member-message")
+                .contains("data-member-posts");
     }
 
     @Test

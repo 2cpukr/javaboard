@@ -76,7 +76,7 @@
                   th:text="${badge.text()}">채택 완료</span></th:block>
         </span>
         <span class="truncate text-sm text-slate-500 md:text-center"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
-            th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${!row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block>
+            th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block>
             <span class="md:hidden"> · <span th:text="${row.date}">날짜</span> · 조회 <span th:text="${row.views}">0</span><th:block
                 th:if="${voting.listed()}"> · <span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></th:block></span></span>
         <span class="hidden text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>

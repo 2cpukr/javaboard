@@ -1,0 +1,19 @@
+게시판 스레드 작업
+
+최고 관리자의 경우 쪽지를 못 보내고, 못 받는게 맞는거 같아. 잘못 생각했어
+최고 관리자가 생성한 관리자도 프로필이 없쟎아. 그러면 쪽지 수발신이 안될거 같은데?
+일반 회원을 최고 관리자가 관리자로 지정하는게 가능할까?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 관리자 관리에서 만든 관리자는 아이디를 닉네임으로 한 프로필이 함께 생김(AdminUserService.create). 그래서 일반 관리자는 쪽지를 주고받음. 프로필이 없는 계정(설치 때 만든 첫 최고 관리자 등)만 받을 수 없음.
+- 회원을 관리자로 바꾸는 기능은 지금 없음(관리자는 새 계정 만들기만, 로그인 화면도 따로). 만든다면 관리자 관리의 "회원을 관리자로"(이후 /admin/login+OTP로 로그인, 글·포인트 유지). 게시판 하나만 맡기려면 지금도 게시판 권한 "관리". 사용자 결정 전이라 만들지 않음.
+
+변경 내용(PR 141 뒤)
+- 최고 관리자(SUPER_ADMIN)는 쪽지 없음: MessageAuthorizationManager(/messages/** 403, usesMessages), MessageBadgeAdvice(unreadMessages null, messageMenu false → 이름 메뉴에 "쪽지 보내기" 없음), 받는 사람 조회(UserProfileRepository.findActiveByNickname)에서 최고 관리자 뺌.
+- 일반 관리자는 PR 141 그대로 보내고 받음.
+- 문서: FEATURES 쪽지, manual/admins.md, README.
+
+테스트
+- MessageWebTest(최고 관리자 403·✉ 없음·받는 사람 거절), BoardArticleTest(최고 관리자 이름 메뉴에 쪽지 없음), MemberMenuTest, AppMessageTest, TemplateContentSecurityPolicyTest, PageQueriesTest, AdminMenuPermissionTest 통과. 보안 설정을 바꿔 전체 테스트 921개도 통과.

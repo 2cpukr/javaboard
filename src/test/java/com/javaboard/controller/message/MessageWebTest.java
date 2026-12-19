@@ -74,10 +74,12 @@ class MessageWebTest extends WebIntegrationTest {
         nicknames.put("msg-erin", "에린");
         nicknames.put("msg-gone", "떠난이");
         nicknames.put("msg-admin", "운영자");
+        nicknames.put("msg-top", "최고운영자");
         transactionTemplate.executeWithoutResult(status -> nicknames.forEach((username, nickname) ->
                 entityManager.persist(new UserProfile(userRepository.save(new User(username, hash)), nickname))));
         jdbcTemplate.update("UPDATE users SET status = 'WITHDRAWN' WHERE username = 'msg-gone'");
         adminUserRepository.save(new AdminUser(userRepository.findByUsername("msg-admin").orElseThrow(), AdminRole.ADMIN));
+        adminUserRepository.save(new AdminUser(userRepository.findByUsername("msg-top").orElseThrow(), AdminRole.SUPER_ADMIN));
     }
 
     // Before as well as after: other classes sharing the context (the message browser test) leave messages behind.
@@ -157,7 +159,7 @@ class MessageWebTest extends WebIntegrationTest {
     @Test
     void receiversAreExactNicknamesOfActiveAccountsAndTheRefusalSaysNoMore() throws Exception {
         var alice = member("msg-alice");
-        for (var refused : List.of("앨리", "떠난이")) {
+        for (var refused : List.of("앨리", "떠난이", "최고운영자")) {
             var response = send(alice, List.of("밥", refused), "거절");
             assertThat(response.statusCode()).as(refused).isEqualTo(200);
             assertThat(response.body()).as(refused).contains("쪽지를 받을 수 없는 회원입니다: " + refused);
@@ -172,7 +174,7 @@ class MessageWebTest extends WebIntegrationTest {
 
         assertThat(available(alice, "밥")).isTrue();
         assertThat(available(alice, "운영자")).as("administrators with a nickname receive messages").isTrue();
-        for (var nickname : List.of("떠난이", "없는이")) {
+        for (var nickname : List.of("떠난이", "최고운영자", "없는이")) {
             assertThat(available(alice, nickname)).as(nickname).isFalse();
         }
     }
@@ -386,13 +388,13 @@ class MessageWebTest extends WebIntegrationTest {
     }
 
     @Test
-    void messagesAreForSignedInAccountsAdministratorsIncluded() throws Exception {
+    void messagesAreForMembersAndAdministratorsButNotTheTopAdministrator() throws Exception {
         var visitor = browser();
         assertThat(location(get(visitor, "/messages/inbox"))).isEqualTo("/login");
         assertThat(location(get(visitor, WRITE))).isEqualTo("/login");
         assertThat(page(visitor, "/")).doesNotContain("data-unread-badge");
 
-        // Administrator accounts send and receive messages like members, and see the ✉ link in the sidebar card.
+        // Administrator accounts (not the top one) send and receive messages like members, and see the ✉ link in the sidebar card.
         jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE username = 'msg-admin'", passwordEncoder.encode(PASSWORD));
         var admin = browser();
         login(admin, "msg-admin", PASSWORD);
@@ -402,6 +404,13 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(page(bob, "/messages/" + messageTo("msg-bob", "운영자 쪽지"))).contains("운영자", "운영자 쪽지");
         assertThat(location(send(bob, List.of("운영자"), "답장"))).isEqualTo("/messages/sent?sent=1");
         assertThat(page(admin, "/messages/inbox")).contains("답장", "밥");
+
+        // The top administrator has no messages (user decision): no ✉ link, no message window, cannot be reached.
+        jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE username = 'msg-top'", passwordEncoder.encode(PASSWORD));
+        var top = browser();
+        login(top, "msg-top", PASSWORD);
+        assertThat(page(top, "/")).doesNotContain("message-link", "data-unread-badge");
+        assertThat(get(top, "/messages/inbox").statusCode()).isEqualTo(403);
 
         // A form without the CSRF token changes nothing.
         var alice = member("msg-alice");

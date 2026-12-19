@@ -16,6 +16,7 @@ import com.javaboard.security.SignInForms;
 import com.javaboard.security.DatabaseAdminAuthorizationManager;
 import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.MemberAuthorizationManager;
+import com.javaboard.security.MessageAuthorizationManager;
 import com.javaboard.security.ExpiredSignInFormHandler;
 import com.javaboard.security.ProblemAccessDeniedHandler;
 import com.javaboard.security.ProblemAuthenticationEntryPoint;
@@ -270,13 +271,14 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityFailureAuditor auditor,
                                             SessionAccountGuard sessionAccountGuard,
-                                            MemberAuthorizationManager memberAuthorization, SocialProviders socialProviders,
+                                            MemberAuthorizationManager memberAuthorization,
+                                            MessageAuthorizationManager messageAuthorization, SocialProviders socialProviders,
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
                                             TurnstileGate turnstile, UnknownAddresses unknownAddresses) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         // The member's own page and notifications: signed-in members only.
         RequestMatcher memberPages = new OrRequestMatcher(paths.matcher("/my/**"), paths.matcher("/notifications/**"));
-        // Messages (opened in a popup window): every signed-in account, administrators included.
+        // Messages (opened in a popup window): members and administrators, not the top administrator.
         RequestMatcher messagePages = paths.matcher("/messages/**");
         // Styles and scripts of the public pages (login, sign-up, member pages); they hold no data.
         RequestMatcher siteAssets = paths.matcher(HttpMethod.GET, "/site-ui/**");
@@ -335,7 +337,7 @@ public class SecurityConfig {
                         // One's own points: administrator accounts earn and spend them like members.
                         .requestMatchers(HttpMethod.GET, "/my/points").authenticated()
                         .requestMatchers(memberPages).access(memberAuthorization)
-                        .requestMatchers(messagePages).authenticated()
+                        .requestMatchers(messagePages).access(messageAuthorization)
                         // A 상담 문의 board's form: visitors write there too (GuestInquiryController checks the skin
                         // and the board's WRITE permission).
                         .requestMatchers("/boards/*/" + GuestInquiryBoardSkin.FORM).permitAll()

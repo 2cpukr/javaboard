@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 
 /**
  * Finds members ({@code users} rows without an {@code admin_users} row): for the member admin screens, and the
- * accounts members can reach by nickname (messages, administrators included).
+ * accounts members can reach by nickname (messages; administrators too, not the top administrator).
  */
 @Component
 public class MemberLookup {
@@ -35,8 +35,8 @@ public class MemberLookup {
 
     /**
      * The ACTIVE accounts with these exact nicknames, by nickname, in one query: members, and administrators with a
-     * profile nickname (they send and receive messages too). Nicknames that are unknown, withdrawn or blocked are
-     * missing from the answer.
+     * profile nickname (they send and receive messages too) except the top administrator. Nicknames that are
+     * unknown, withdrawn, blocked or the top administrator's are missing from the answer.
      */
     @Transactional(readOnly = true)
     public Map<String, User> activeByNickname(Collection<String> nicknames) {
