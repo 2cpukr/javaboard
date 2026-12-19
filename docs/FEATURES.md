@@ -509,6 +509,7 @@
 - 목록 거르기 `?status=open|done|no_action|on_hold|all`(`dto/report/ReportStatusFilter`, 없거나 모르는 값은 open — 기본 미처리), 상태별 건수 탭(`statusCounts`).
 - 관리자(메뉴 `reports`): `/admin/reports`에서 행마다 상태 선택 → `PUT /api/admin/reports/{id}/status {status}`(`ReportStatusAdminController`, 응답 status·statusLabel·reports 바뀐 수), 감사 `REPORT_STATUS_UPDATE`(관리자 로그). 처리자 이름은 프로필 없으면 "관리자".
 - 게시판 관리자(그 게시판 MANAGE, 사이트 관리자 계정 포함): 목록 머리의 "신고 관리 n"(미처리 수, 신고 사용 게시판만) → `/boards/{code}/reports`(`ReportHandlingController`, `board/reports.html`, 로그인 필요 `SecurityConfig`), `POST /boards/{code}/reports/{id}/status`(status, 돌아갈 list·page). 그 게시판 신고만 보이고 다른 게시판 신고 id는 404, MANAGE 없으면 403. 감사 `REPORT_HANDLE`(게시판 로그). 완전 삭제된 처리자는 `handled_by` NULL(`BoardReportMemberCleaner`). 앱 API에는 처리 기능 없음(신고 접수만).
+- 회원 글·댓글 모아 보기(사용자 요청 2026-12-19, 신고 처리용): 신고 목록의 글쓴이 이름 → `/admin/reports/authors/{userId}`(메뉴 `reports`, `ReportAuthorActivityPageController`), 회원 관리 행의 "글·댓글" → `/admin/members/{id}/activity`(메뉴 `members`, `MemberActivityPageController`). 둘 다 `AuthorActivityPage`가 `admin/member-activity.html`을 채우고, `AuthorActivityService`가 마이페이지 내 글·내 댓글과 같은 `MyBoardActivityService`를 관리자 인증과 대상 회원 id로 부름(`?type=articles|comments&board=&page=`, 게시판 탭·건수, 지운 글·댓글 빠짐). 관리자·탈퇴 회원의 글도 볼 수 있음(없는 id는 404). 읽기만, `BoardReportView.authorId`.
 
 ### 투표 (Polls)
 - V20 `polls`/`poll_options`/`poll_votes`/`poll_vote_options`, `boards.use_poll`(`Board.allowsPolls`, 기본 끔, 끄면 새 투표만 막음); `domain|repository|dto|service/poll`, `PollController`, `board/poll.html` + `fragments/poll :: panel`.
