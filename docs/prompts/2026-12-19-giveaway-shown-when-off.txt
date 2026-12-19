@@ -1,0 +1,9 @@
+--- 요청
+게시판에서 나눔을 꺼도, 이미 만든 나눔은 보여줘야 하는거 아닌가?
+(코디네이터: 끄면 새로 못 만들기만. 쿼리 부담은 나눔이 있는 곳에서만 조회하는 식으로 피할 것. 머지 후 작은 후속 PR로.)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 게시판 설정 "나눔 신청 사용"을 끄면 새 나눔만 막습니다. 이미 만든 나눔은 글에 그대로 보이고 신청·신청 취소·추첨·나눔 취소가 됩니다(웹·앱).
+- 쿼리: 새 `service/giveaway/GiveawayBoards`가 나눔이 있는 게시판 번호를 메모리에 둡니다(`javaboard.board.settings-cache-ttl`, 나눔 저장·삭제 시 EntityChanges로 잊음). 글 화면(웹 BoardReadController, 앱 AppArticleViewer)은 나눔을 켰거나 나눔이 있는 게시판의 글에서만 나눔을 읽어, 다른 글은 쿼리가 없습니다. 스키마 변경 없음.
+- GiveawayEntryService는 게시판 설정과 관계없이 신청을 받고, 앱 GET .../giveaway도 설정과 관계없이 보여 줍니다. 새 나눔(GiveawayService.requireNew)은 계속 거부합니다.
+- 관리자 게시판 화면 문구, FEATURES "나눔 신청", manual/boards.md 맞춤. 테스트 GiveawayTest.turningTheBoardOffKeepsTheGiveawaysItHas.

@@ -542,7 +542,7 @@
 - 구성: 게시글 투표(`domain/poll`, `repository/poll`, `dto/poll`, `service/poll`, `controller/board/PollController`): 만들기·수정·마감·삭제 `PollService`, 투표 `PollVoteService`, 글 화면 패널·수정 폼 값 `PollQueryService`, 회원 완전 삭제 `PollMemberCleaner`. 게시판 모듈은 투표를 모르고 글 삭제 직전에 `ArticleDeletingEvent`만 발행(투표 모듈이 거부하거나 정리)
 
 ### 나눔 신청 (Giveaways)
-- 사용자 결정(2026-12-19): 나눔을 댓글 대신 글 안의 신청으로. 게시판 설정 `use_giveaway`(V77, 기본 끔, 관리자 게시판 화면 "나눔 신청 사용"). 끄면 새 나눔도 못 만들고 글에도 안 보임(그 게시판 글만 나눔을 읽으므로 다른 글은 쿼리 없음), 추첨은 그대로.
+- 사용자 결정(2026-12-19): 나눔을 댓글 대신 글 안의 신청으로. 게시판 설정 `use_giveaway`(V77, 기본 끔, 관리자 게시판 화면 "나눔 신청 사용"). 끄면 새 나눔만 막고 이미 만든 나눔은 그대로 보이고 신청·추첨도 됩니다(사용자 결정 2026-12-19). 글 화면은 나눔을 켰거나 나눔이 있는 게시판의 글에서만 나눔을 읽습니다(`GiveawayBoards`: 나눔이 있는 게시판 번호를 메모리에 `javaboard.board.settings-cache-ttl` 동안 두고 나눔이 저장·삭제되면 잊음), 그래서 다른 글은 쿼리가 없습니다.
 - 글쓴이가 자기 글에 하나(`/boards/{code}/{id}/giveaway/new`, `board/giveaway.html`): 방법(선착순 FIRST_COME — 인원이 차면 그 신청이 바로 추첨; 추첨 RANDOM — 끝나는 일시에 `SecureRandom`으로), 인원 1~100, 기간(시작 비우면 지금, 최대 1년), 차감 포인트(당첨자, 포인트 꺼진 사이트는 0만), 신청 조건 하나 이상(가입 n일·포인트 n점·글 n개·댓글 n개 이상, `GiveawayEligibility`). 만든 뒤 바꿀 수 없음.
 - 포인트(사용자 결정): 당첨자는 차감 포인트를 냄(사라짐, `GIVEAWAY_WIN`). 떨어진 신청자는 만들 때 정해진 수수료(차감 포인트 × 사이트 설정 `giveaway.loser_fee_percent`, "포인트" 그룹, 기본 20%, 내림, 가진 만큼만)를 내고(`GIVEAWAY_FEE`), 그 합이 글쓴이에게(`GIVEAWAY_INCOME`). 신청자가 한 명이면 글쓴이가 받는 것이 없어 판매가 되지 않음. 포인트는 추첨 때만 움직임.
 - 신청(`/giveaway/apply`, 로그인·읽기 권한·회원 등급): 한 사람 한 번(유일 제약), 글쓴이 본인·글쓴이가 차단한 회원(`MessageBlockService.hasBlocked`) 안 됨, 조건 미달·차감 포인트보다 적게 가지면 안 됨(이유를 그대로 보여 줌). 신청 중에는 취소(`/withdraw`). 나눔 행을 잠그고(`lockByArticleId`) 처리해 선착순이 넘치지 않음.

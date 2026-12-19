@@ -201,6 +201,34 @@ class GiveawayTest extends BoardWebTest {
     }
 
     @Test
+    void turningTheBoardOffKeepsTheGiveawaysItHas() throws Exception {
+        var group = openGroup("ga_group2", "나눔 그룹 2");
+        var board = new Board(group, "ga_later",
+                new BoardSettings("나중에 끈 게시판", null, 5, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false));
+        board.changeGiveaways(true);
+        var later = boardRepository.save(board);
+        var writer = member("ga-writer");
+        long article = write(writer, later, "끄기 전 나눔", "본문");
+        var path = post(later, article) + "/giveaway/new";
+        submitForm(writer, path, path, form("RANDOM", 1, 0));
+        long other = write(writer, later, "끈 뒤 글", "본문");
+
+        later = boardRepository.findById(later.getId()).orElseThrow();
+        later.changeGiveaways(false);
+        boardRepository.save(later);
+
+        var a = member("ga-a");
+        assertThat(page(a, post(later, article))).as("made before: still shown").contains("id=\"giveaway\"", "giveaway-apply");
+        submitForm(a, post(later, article), post(later, article) + "/giveaway/apply", Map.of());
+        assertThat(page(a, post(later, article))).contains("나눔을 신청했습니다.", "1명");
+        var token = appToken("ga-c", PASSWORD);
+        var api = "/api/v1/boards/" + later.getCode() + "/articles/" + article + "/giveaway";
+        assertThat(appCall("GET", api, token, null).statusCode()).isEqualTo(200);
+        assertThat(page(writer, post(later, other))).as("no new ones").doesNotContain("giveaway-new-link", "id=\"giveaway\"");
+        assertThat(get(writer, post(later, other) + "/giveaway/new").statusCode()).isEqualTo(400);
+    }
+
+    @Test
     void theAppSeesAndAppliesLikeTheWeb() throws Exception {
         long article = postWithGiveaway("FIRST_COME", 1, 0);
         var token = appToken("ga-b", PASSWORD);
