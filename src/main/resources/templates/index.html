@@ -43,7 +43,7 @@
                         <span class="truncate text-slate-800" th:text="${recent.article.title}">제목</span>
                         <th:block th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
                     </span>
-                    <span class="hidden shrink-0 items-center gap-1 text-sm text-slate-500 sm:inline-flex"><span th:replace="~{fragments/level :: mark(${recent.article.authorLevel})}"></span><span th:text="${recent.article.author}">글쓴이</span></span>
+                    <span class="hidden shrink-0 items-center gap-1 text-sm text-slate-500 sm:inline-flex"><span th:replace="~{fragments/level :: mark(${recent.article.authorLevel})}"></span><span><th:block th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block></span></span>
                     <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${recent.article.date}">날짜</span>
                 </a>
             </li>

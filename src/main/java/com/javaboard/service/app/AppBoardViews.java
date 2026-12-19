@@ -1,0 +1,79 @@
+package com.javaboard.service.app;
+
+import com.javaboard.dto.app.AppArticlePage;
+import com.javaboard.dto.app.AppArticleView;
+import com.javaboard.dto.attachment.PostAttachments;
+import com.javaboard.dto.board.ArticleComments;
+import com.javaboard.dto.board.ArticleListView;
+import com.javaboard.dto.board.ArticleRow;
+import com.javaboard.domain.board.Board;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.service.message.BlockedMembers;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The app's board answers (list, post, comments) as the viewer sees them. For a member who blocked someone, by the same rule as the web pages ({@link BlockedMembers}):
+ * the blocked member is named "차단한 회원" in lists, and their posts' text, attachments and poll and their comments'
+ * text are replaced. The answers keep their shape; nothing changes for visitors or members who blocked nobody.
+ */
+@Component
+public class AppBoardViews {
+
+    private final AppArticleViewer viewer;
+    private final BlockedMembers blockedMembers;
+
+    public AppBoardViews(AppArticleViewer viewer, BlockedMembers blockedMembers) {
+        this.viewer = viewer;
+        this.blockedMembers = blockedMembers;
+    }
+
+    /** One page of a board's list as the viewer ({@code null} for a visitor) sees it. */
+    public AppArticlePage page(ArticleListView list, Long viewerId) {
+        var page = AppArticlePage.of(list);
+        var blocked = blockedMembers.keysOf(viewerId);
+        if (blocked.isEmpty()) {
+            return page;
+        }
+        return new AppArticlePage(rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.page(),
+                page.totalPages());
+    }
+
+    /** One post as the viewer sees it ({@link AppArticleViewer#view}). */
+    public AppArticleView view(Board board, Long id, Long viewerId, BoardPermissions permissions, String readerKey) {
+        var view = viewer.view(board, id, viewerId, permissions, readerKey);
+        var blocked = blockedMembers.keysOf(viewerId);
+        if (blocked.isEmpty()) {
+            return view;
+        }
+        var comments = comments(view.comments(), blocked);
+        if (!BlockedMembers.hides(blocked, view.article().authorKey())) {
+            return new AppArticleView(view.article(), view.permissions(), comments, view.attachments(), view.votes(),
+                    view.scrapped(), view.poll());
+        }
+        return new AppArticleView(view.article().blocked(BlockedMembers.NAME, BlockedMembers.POST), view.permissions(),
+                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null);
+    }
+
+    /** A page of a post's comments as the viewer sees it. */
+    public ArticleComments comments(ArticleComments comments, Long viewerId) {
+        var blocked = blockedMembers.keysOf(viewerId);
+        return blocked.isEmpty() ? comments : comments(comments, blocked);
+    }
+
+    private static ArticleComments comments(ArticleComments comments, Set<String> blocked) {
+        if (comments == null) {
+            return null;
+        }
+        return new ArticleComments(comments.items().stream().map(comment -> BlockedMembers.hides(blocked, comment.authorKey())
+                ? comment.blocked(BlockedMembers.NAME, BlockedMembers.COMMENT) : comment).toList(),
+                comments.count(), comments.pages());
+    }
+
+    private static List<ArticleRow> rows(List<ArticleRow> rows, Set<String> blocked) {
+        return rows.stream().map(row -> BlockedMembers.hides(blocked, row.authorKey()) ? row.blocked(BlockedMembers.NAME) : row)
+                .toList();
+    }
+}

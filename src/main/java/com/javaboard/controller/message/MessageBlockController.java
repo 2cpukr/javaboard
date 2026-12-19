@@ -34,8 +34,12 @@ public class MessageBlockController {
     }
 
     @GetMapping
-    public String list(@AuthenticationPrincipal DatabaseUserPrincipal principal, Model model) {
-        model.addAttribute("blockForm", new BlockForm());
+    public String list(@AuthenticationPrincipal DatabaseUserPrincipal principal,
+                       @RequestParam(required = false) String nickname, Model model) {
+        var form = new BlockForm();
+        // From a name's member menu ("차단하기"): the nickname filled in, blocked only when the form is sent.
+        form.setNickname(nickname);
+        model.addAttribute("blockForm", form);
         return show(principal, model);
     }
 

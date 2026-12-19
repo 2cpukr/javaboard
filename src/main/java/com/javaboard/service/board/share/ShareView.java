@@ -9,6 +9,11 @@ import java.util.List;
 public record ShareView(String url, String title, String description, String image, String siteName,
                         List<Button> buttons, List<String> scripts) {
 
+    /** The same without the description, for a viewer who blocked the author (the page covers the text). */
+    public ShareView withoutDescription() {
+        return new ShareView(url, title, "", image, siteName, buttons, scripts);
+    }
+
     /** One share button. */
     public record Button(String key, String label) {
     }

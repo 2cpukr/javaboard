@@ -8,19 +8,30 @@
        username or numeric id. gone: the member has withdrawn (name is the nickname they had, no key); the menu then
        says only "탈퇴한 회원입니다". Without a key (a visitor's name) or any menu item, and not gone, it is plain text.
        icon: the member's nickname icon shown instead of the name (null for none).
+       A member the viewer blocked (blockedKeys, BlockedMembersAdvice) is named "차단한 회원", without icon, profile or
+       "쪽지 보내기"; signed-in accounts with messages get "차단하기" (GET /members/{key}/block, the block form in the
+       message window) or, for one they blocked, "차단 풀기" (the block list).
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,
        because list rows wrap it in their link; the script keeps a click from following that link. */-->
-<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)"><span
-        th:if="${gone or (key != null and (messaging or boardCode != null or profile))}" role="button" tabindex="0" aria-haspopup="menu"
+<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
+        shownName=${blocked} ? '차단한 회원' : ${name}, shownIcon=${blocked} ? null : ${icon},
+        sends=${messaging and !blocked}, shows=${profile and !blocked}, blocks=${key != null and messaging and unreadMessages != null},
+        menu=${gone or (key != null and (sends or boardCode != null or shows or blocks))}"><span
+        th:if="${menu}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
-        th:attr="data-member-name=${name},
+        th:attr="data-member-name=${shownName},
                  data-member-gone=${gone} ? 'true' : null,
-                 data-member-message=${key != null and messaging} ? @{/members/{key}/message(key=${key})} : null,
+                 data-member-message=${key != null and sends} ? @{/members/{key}/message(key=${key})} : null,
                  data-member-posts=${key != null and boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null,
-                 data-member-profile=${key != null and profile} ? @{/members/{key}/profile(key=${key})} : null"><th:block
-        th:replace="~{:: label(${name}, ${icon})}"></th:block></span><span
-        th:unless="${gone or (key != null and (messaging or boardCode != null or profile))}" th:class="${nameClass}"><th:block
-        th:replace="~{:: label(${name}, ${icon})}"></th:block></span></th:block>
+                 data-member-profile=${key != null and shows} ? @{/members/{key}/profile(key=${key})} : null,
+                 data-member-block=${blocks} ? (${blocked} ? @{/messages/blocks} : @{/members/{key}/block(key=${key})}) : null,
+                 data-member-blocked=${blocked} ? 'true' : null"><th:block
+        th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span><span
+        th:unless="${menu}" th:class="${nameClass}"><th:block
+        th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span></th:block>
+
+<!--/* A plain author name (no menu), "차단한 회원" when the viewer blocked them (blockedKeys, BlockedMembersAdvice). */-->
+<th:block th:fragment="plain(name, key)" th:text="${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}">글쓴이</th:block>
 
 <!--/* The name itself: the member's nickname icon instead of the nickname when they have one (MemberIconService; the
        file is twice the shown size, and given only as a "2x" srcset the browser shows it at half its pixels, so no

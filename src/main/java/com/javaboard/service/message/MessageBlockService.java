@@ -12,6 +12,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.settings.DisplayTime;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +23,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Message blocks: a member blocks another by nickname, and from then on neither may send the other a message
- * ({@link #blockedEitherWay}). The blocked member is not told; to them the blocker simply cannot receive messages.
+ * Member blocks (kept as message blocks): a member blocks another by nickname, and from then on neither may send the
+ * other a message ({@link #blockedEitherWay}), and the blocker no longer sees what the other writes ({@link BlockedMembers}).
+ * The blocked member is not told; to them the blocker simply cannot receive messages.
  */
 @Service
 public class MessageBlockService {
@@ -34,9 +36,12 @@ public class MessageBlockService {
     private final MemberDisplayNames displayNames;
     private final DisplayTime displayTime;
     private final AuditRecorder auditRecorder;
+    private final ApplicationEventPublisher events;
 
     public MessageBlockService(MessageBlockRepository blocks, UserRepository users, MemberLookup memberLookup,
-                               MemberDisplayNames displayNames, DisplayTime displayTime, AuditRecorder auditRecorder) {
+                               MemberDisplayNames displayNames, DisplayTime displayTime, AuditRecorder auditRecorder,
+                               ApplicationEventPublisher events) {
+        this.events = events;
         this.blocks = blocks;
         this.users = users;
         this.memberLookup = memberLookup;
@@ -72,6 +77,7 @@ public class MessageBlockService {
         var blocker = users.getReferenceById(userId);
         blocks.save(new MessageBlock(blocker, target));
         auditRecorder.recordMemberAction(AuditAction.MESSAGE_BLOCK, blocker, "blocked=" + target.getId());
+        events.publishEvent(new MemberBlocksChangedEvent(userId));
     }
 
     /** Lifts the block of the member with this public id; lifting one that does not exist changes nothing. */
@@ -89,6 +95,7 @@ public class MessageBlockService {
             blocks.deleteById(id);
             auditRecorder.recordMemberAction(AuditAction.MESSAGE_UNBLOCK, users.getReferenceById(userId),
                     "blocked=" + blockedId);
+            events.publishEvent(new MemberBlocksChangedEvent(userId));
         }
     }
 
