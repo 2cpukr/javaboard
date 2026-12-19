@@ -126,6 +126,7 @@ public enum AuditAction {
      * {@code board=<code or id>, target=ARTICLE|COMMENT:<id>, status=<status>, reports=<n>}).
      */
     REPORT_STATUS_UPDATE("PUT", "/api/admin/reports/{id}/status", "REPORT"),
+    REPORT_FALSE_MARK("PUT", "/api/admin/reports/{id}/false", "REPORT"),
 
     /** An administrator gives a member points (negative: takes them); detail {@code points=<n>}, never the reason. */
     POINT_GRANT("POST", "/api/admin/points/grants", "MEMBER"),

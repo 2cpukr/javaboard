@@ -31,7 +31,7 @@ import java.util.stream.Stream;
 
 /**
  * The reports list for administrators (and for a board's managers, their board only), newest first, of all boards or
- * one and of one status or all: each with a link to what was reported
+ * one (all boards include received messages' reports) and of one status or all: each with a link to what was reported
  * while it exists, its author and reporter, and how many reports the same post or comment has. A page costs a fixed
  * number of queries (boards, live posts, live comments, names, counts), never one per row.
  */
@@ -40,6 +40,7 @@ public class BoardReportQueryService {
 
     public static final String MENU = "reports";
     private static final String DELETED_BOARD = "(삭제된 게시판)";
+    private static final String MESSAGES = "쪽지";
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
     private final BoardReportRepository reports;
@@ -96,7 +97,8 @@ public class BoardReportQueryService {
             boolean live = report.getTargetType() == ReportTarget.ARTICLE
                     ? liveArticles.contains(report.getTargetId()) : liveComments.contains(report.getTargetId());
             return new BoardReportView(report.getId(), displayTime.format(report.getCreatedAt()),
-                    board == null ? DELETED_BOARD : board.name(), report.getTargetType().label(),
+                    report.getTargetType() == ReportTarget.MESSAGE ? MESSAGES : board == null ? DELETED_BOARD : board.name(),
+                    report.getTargetType().label(),
                     live && board != null ? link(board.code(), report) : null, report.getTargetSummary(),
                     MemberDisplayNames.nameOf(people, report.getTargetAuthorId()), report.getTargetAuthorId(),
                     MemberDisplayNames.nameOf(people, report.getReporterId()),
@@ -104,7 +106,8 @@ public class BoardReportQueryService {
                     counts.getOrDefault(report.getTargetType() + ":" + report.getTargetId(), 1L),
                     report.getStatus().name(), report.getStatus().label(),
                     report.getHandledBy() == null ? null : MemberDisplayNames.nameOf(people, report.getHandledBy()),
-                    report.getHandledAt() == null ? null : displayTime.format(report.getHandledAt()));
+                    report.getHandledAt() == null ? null : displayTime.format(report.getHandledAt()),
+                    report.isFalseReport());
         });
     }
 

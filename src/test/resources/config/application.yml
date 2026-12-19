@@ -41,6 +41,9 @@ javaboard:
     scheduled-flush: false
   report:
     reasons-cache-ttl: 0s
+    rules-cache-ttl: 0s
+    # Reporting tests report freely; ReportRulesTest turns the rules on (site settings report.*).
+    rules-on-by-default: false
   # User-Agent tests read the rules every time and write the statistics themselves (UserAgentCounter.flush).
   bot-block:
     cache-ttl: 0s

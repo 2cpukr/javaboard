@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Handling a report from the reports screen: its status (미처리, 처리 완료, 조치 불필요, 보류). */
+/** Handling a report from the reports screen: its status (미처리, 처리 완료, 조치 불필요, 보류) and 허위신고. */
 @AdminMenu(BoardReportQueryService.MENU)
 @RestController
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
@@ -45,5 +45,23 @@ public class ReportStatusAdminController {
     public ReportStatusRequest.Saved update(@PathVariable Long id, @Valid @RequestBody ReportStatusRequest request) {
         int changed = handling.setByAdministrator(id, request.status());
         return new ReportStatusRequest.Saved(request.status(), request.status().label(), changed);
+    }
+
+    /** Whether a report is false (허위신고), as the reports screen's button sends it. */
+    public record FalseRequest(boolean falseReport) {
+    }
+
+    @PutMapping(value = "/api/admin/reports/{id}/false", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "허위신고 표시",
+            description = "신고 하나를 허위신고로 표시하거나(falseReport true) 표시를 풉니다. 허위신고는 신고한 회원의 경고로 "
+                    + "세어 사이트 설정 기간 동안 일정 횟수가 되면 신고를 막습니다. 처리 상태는 바뀌지 않습니다.")
+    @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "없는 신고",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public FalseRequest markFalse(@PathVariable Long id, @RequestBody FalseRequest request) {
+        handling.markFalseByAdministrator(id, request.falseReport());
+        return request;
     }
 }

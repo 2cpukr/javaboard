@@ -43,7 +43,7 @@ class MyReportsTest extends BoardWebTest {
         long comment = Long.parseLong(matcher.group(1));
 
         var reporter = confirmedMember("myrpt-reporter");
-        assertThat(page(reporter, "/my/reports")).contains("신고한 글·댓글이 없습니다.");
+        assertThat(page(reporter, "/my/reports")).contains("신고한 글·댓글·쪽지가 없습니다.");
         submitForm(reporter, path, path + "/report", Map.of("reason", "스팸·광고"));
         submitForm(reporter, path, path + "/comments/" + comment + "/report", Map.of("reason", "욕설·비방"));
 
@@ -56,7 +56,7 @@ class MyReportsTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE board_reports SET status = 'DONE' WHERE target_type = 'ARTICLE' AND target_id = ?", article);
         assertThat(page(reporter, "/my/reports")).contains("처리 완료");
         assertThat(page(confirmedMember("myrpt-other"), "/my/reports")).as("only one's own")
-                .contains("신고한 글·댓글이 없습니다.").doesNotContain("신고될 글 제목");
+                .contains("신고한 글·댓글·쪽지가 없습니다.").doesNotContain("신고될 글 제목");
         assertThat(page(writer, "/my/reports")).as("the reported member is not told").doesNotContain("신고될 글 제목");
     }
 
@@ -64,12 +64,15 @@ class MyReportsTest extends BoardWebTest {
     void thereIsNoListWhileNoBoardTakesReports() throws Exception {
         var on = jdbcTemplate.queryForList("SELECT id FROM boards WHERE use_report = TRUE", Long.class);
         jdbcTemplate.update("UPDATE boards SET use_report = FALSE");
+        // Nor messages (report.messages).
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'report.messages'");
         try {
             var reporter = confirmedMember("myrpt-reporter");
             assertThat(page(reporter, "/my/profile")).doesNotContain("my-reports-link").contains("my-blocks-link");
             assertThat(get(reporter, "/my/reports").statusCode()).isEqualTo(404);
         } finally {
             on.forEach(id -> jdbcTemplate.update("UPDATE boards SET use_report = TRUE WHERE id = ?", id));
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'report.messages'");
         }
     }
 }

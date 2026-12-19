@@ -70,6 +70,23 @@ public class ReportReasons implements SiteSettingDefinitions {
         return reasons.get();
     }
 
+    /**
+     * The reason to keep for this form: one of the list, or {@code null} for "기타" (which needs text); 400 on the
+     * field otherwise.
+     */
+    public String checked(com.javaboard.dto.report.ReportForm form) {
+        boolean other = OTHER.equals(form.getReason());
+        if (!other && !list().contains(form.getReason())) {
+            throw new com.javaboard.exception.BusinessException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "reason", "신고 항목을 다시 선택하세요.");
+        }
+        if (other && form.getDetail() == null) {
+            throw new com.javaboard.exception.BusinessException(org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "detail", "'기타'를 고르면 신고 사유를 입력해야 합니다.");
+        }
+        return other ? null : form.getReason();
+    }
+
     @TransactionalEventListener
     public void onSaved(SiteSettingChangedEvent event) {
         if (KEY.equals(event.key())) {
