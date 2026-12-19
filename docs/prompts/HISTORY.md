@@ -346,3 +346,4 @@
 - [x] 관리자 대시보드 사이트 요약(회원·24시간 새 회원, 24시간 글·댓글, 7일 활동 회원; 5분 캐시, V74 인덱스) (2026-12-19-dashboard-site-summary.txt)
 - [x] 자기소개와 서명 나누기: 자기소개는 닉네임 "프로필 보기"에서만, 서명은 글 아래(V73, 설정 member.signature_*), 앱 API도, 마이페이지 차단 관리(/my/blocks)·신고 내역(/my/reports) (2026-12-19-member-signature.txt)
 - [x] 신고 남용 방지 규칙(설정)·허위신고 버튼·신고 정책 페이지, 받은 쪽지 신고, 차단 사유와 관리자 차단 내역(V75) (2026-12-19-report-rules-message-reports-blocks.txt)
+- [x] 방문자 화면 gzip(약한 ETag), 첫 사진 먼저 받기, nginx 장애·정비 화면(deploy/nginx, 점검 스위치·관리자 IP)·HTTP/2 문서, FAQ 사이트를 빠르게 하는 nginx 설정 (2026-12-19-nginx-pages-and-speed.txt)

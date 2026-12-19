@@ -83,7 +83,11 @@ public class ImageNode implements DocumentNode {
                         + image.url() + " " + width + "w", "sizes", "(max-width: " + width + "px) 100vw, " + width + "px"));
             }
             attributes.addAll(List.of("alt", alt == null ? "" : alt.stringValue(), "width", width,
-                    "height", String.valueOf(image.height()), "loading", "lazy", "decoding", "async"));
+                    "height", String.valueOf(image.height())));
+            // The first picture is usually the biggest thing at the top: fetched at once and first; the rest load as
+            // they come into view.
+            attributes.addAll(context.firstImage() ? List.of("fetchpriority", "high")
+                    : List.of("loading", "lazy", "decoding", "async"));
             html.open("img", attributes.toArray(String[]::new));
         });
     }

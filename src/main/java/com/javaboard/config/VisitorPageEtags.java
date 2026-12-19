@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * Pages a visitor who is not signed in reads again (home, board lists and posts, search, policies) are not sent again
- * when nothing on them changed: the page gets an ETag (MD5 of the page) and {@code Cache-Control: private, no-cache}
+ * when nothing on them changed: the page gets a weak ETag (MD5 of the page, weak so it can still be gzipped) and {@code Cache-Control: private, no-cache}
  * (the browser keeps it but asks every time), and a request whose {@code If-None-Match} matches gets 304 with no body.
  * The page is still made on every request (views are counted, permissions checked); only the transfer is saved.
  * Signed-in members' pages stay {@code no-store} (their pages show their own data). Runs inside the security chain, so
@@ -62,10 +62,12 @@ public class VisitorPageEtags {
                 var type = buffered.getContentType();
                 if (buffered.getStatus() == HttpServletResponse.SC_OK && type != null && type.startsWith("text/html")
                         && !buffered.containsHeader(HttpHeaders.CACHE_CONTROL)) {
-                    var etag = "\"" + DigestUtils.md5DigestAsHex(buffered.getContentInputStream()) + "\"";
+                    // Weak (W/"..."): Tomcat does not gzip a response that has a strong ETag (it would change the
+                    // bytes the tag names), so a strong one left these pages uncompressed (28KB instead of 7KB).
+                    var etag = "W/\"" + DigestUtils.md5DigestAsHex(buffered.getContentInputStream()) + "\"";
                     buffered.setHeader(HttpHeaders.ETAG, etag);
                     buffered.setHeader(HttpHeaders.CACHE_CONTROL, "private, no-cache");
-                    if (etag.equals(request.getHeader(HttpHeaders.IF_NONE_MATCH))) {
+                    if (matches(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
                         buffered.resetBuffer();
                         buffered.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
                     }
@@ -73,6 +75,21 @@ public class VisitorPageEtags {
             } finally {
                 buffered.copyBodyToResponse();
             }
+        }
+
+        /** Whether the browser's If-None-Match names this tag (weak comparison: with or without {@code W/}). */
+        static boolean matches(String ifNoneMatch, String etag) {
+            if (ifNoneMatch == null) {
+                return false;
+            }
+            var tag = etag.substring(2);
+            for (var sent : ifNoneMatch.split(",")) {
+                var value = sent.trim();
+                if (value.equals(etag) || value.equals(tag) || value.equals("*")) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }

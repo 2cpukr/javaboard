@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="30">
+<title>잠시 접속이 원활하지 않습니다</title>
+<!-- nginx가 앱에 닿지 못할 때(502·504) 보이는 화면입니다. 앱이 꺼져 있어도 보여야 하므로 CSS를 이 파일 안에 둡니다.
+     사이트에 맞게 바꾸려면 INSTALL.md 8.4 "장애·정비 화면"을 봅니다. -->
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         background: #f8fafc; color: #1e293b; font: 15px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  main { max-width: 28rem; margin: 1.5rem; padding: 2rem; background: #fff; border: 1px solid #e2e8f0; border-radius: .75rem; text-align: center; }
+  h1 { margin: 0 0 .75rem; font-size: 1.25rem; }
+  p { margin: .5rem 0; color: #475569; }
+  a { color: #4f46e5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>잠시 접속이 원활하지 않습니다</h1>
+  <p>서버가 응답하지 않습니다. 잠시 뒤 다시 시도해 주세요.</p>
+  <p>이 화면은 30초마다 다시 열립니다. <a href="/">첫 화면으로</a></p>
+</main>
+</body>
+</html>

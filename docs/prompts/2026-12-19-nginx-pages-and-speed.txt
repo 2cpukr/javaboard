@@ -1,0 +1,20 @@
+게시판 스레드 작업
+
+외부에서 링크를 공유했을때, 게시글이 빨리 뜨는 것이 중요해. 게시글이 보이는 속도를 높이는 방법이 더 있을지 찾아봐줘
+ㅎㅎ. 수정해줘 (추천 1 HTML 압축 버그, 3 첫 사진 먼저 받기. 4는 안 함)
+javaboard의 기본 정적파일을 만들어주고, nginx에 설정하는 방법을 적어줘. HTTP/2 켜는 것도
+FAQ에 사이트를 빠르게 하는 nginx 설정 항목 만들어서 넣어주고, 사이트 빠르게 하는 nginx 항목이 있을때마다 업데이트 해주고
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 방문자 화면 압축 버그: 비로그인 화면의 ETag가 강한 값이라 Tomcat이 gzip을 하지 않았음(실제 jar에서 Content-Encoding 없음 확인). VisitorPageEtags가 약한 ETag(W/"md5")를 붙이고, If-None-Match는 약한 비교(W/ 유무, 목록, *)로 304.
+- 첫 사진 먼저: 편집기 본문의 첫 그림(RenderContext.firstImage, ImageNode)과 글 위에 놓인 첨부의 첫 그림(fragments/attachment :: images(attachments, top))은 fetchpriority="high"·lazy 없음, 나머지는 loading="lazy". 글 아래 첨부는 모두 lazy.
+- 장애·정비 정적 화면: deploy/nginx/javaboard-error.html(502·504, 30초마다 다시 열기), javaboard-maintenance.html(503, 1분마다). CSS를 파일 안에 두어 앱이 꺼져도 뜸.
+- INSTALL 8.4: 화면 파일을 /var/www/javaboard-pages/에 복사, nginx 예에 http2 on, error_page, 점검 스위치(maintenance.on 파일, geo로 관리자 IP 통과), "장애·정비 화면" 절. 10.1 업데이트 때 점검 스위치 쓰는 법. 압축 문구에 방문자 화면 포함.
+- 사이트 저장소는 deploy/nginx/에 같은 이름 파일을 두어 바꿈(DEVELOPMENT 4, INSTALL 8.4).
+- FAQ "사이트를 빠르게 하는 nginx 설정"(HTTP/2, gzip, brotli, 브라우저 캐시, HTTP→HTTPS). DOCS_GUIDE에 속도 관련 nginx 설정이 생기면 이 표를 함께 고친다는 규칙(사용자 규칙). README 맞춤.
+
+확인
+- VisitorPageEtagsTest(gzip과 약한 ETag 304), RichDocumentsTest(첫 그림만 fetchpriority), AttachmentTest(글 위 첫 사진 high, 글 아래 lazy), TemplateContentSecurityPolicyTest, BoardArticleTest, PageQueriesTest 통과.
+- 컨테이너의 nginx 1.24로 INSTALL 예를 그대로 띄워 확인(1.24라 http2 on 대신 listen ... http2): HTTP/2 응답, 점검 파일이 있으면 503 정비 화면(Cache-Control no-store, Retry-After 600), 관리자 IP는 200, 앱이 꺼지면 502 장애 화면, 화면 파일 직접 주소는 404.
