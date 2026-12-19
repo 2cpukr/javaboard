@@ -39,8 +39,8 @@
     @apply w-full max-w-[900px];
 }
 
-/* Dark surfaces of the admin pages keep dark in every theme, light or dark (theme-variables.css --jb-ink): the menu
-   and stack traces use admin-ink, where the grey classes become light text on the dark surface; the sign-in pages use
+/* Dark surfaces of the admin pages keep dark in every theme, light or dark (theme-variables.css --jb-ink): stack
+   traces use admin-ink, where the grey classes become light text on the dark surface; the sign-in pages use
    admin-ink-bg behind their card. */
 .admin-ink {
     --jb-slate-900: var(--jb-ink);

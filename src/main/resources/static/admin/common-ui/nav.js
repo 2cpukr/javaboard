@@ -1,4 +1,4 @@
-// The admin menu (admin/layout.html) scrolls inside the dark sidebar on wide screens and sideways on phones; when the
+// The admin menu (admin/layout.html) scrolls inside the sidebar on wide screens and sideways on phones; when the
 // current page's item is out of sight there, bring it into view without moving the page itself.
 (function () {
     'use strict';

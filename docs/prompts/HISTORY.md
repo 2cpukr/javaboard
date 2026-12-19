@@ -394,3 +394,4 @@
 - [x] EmailVerificationTest가 자정 직후에 실패하던 것 고침(발송 기록을 어제로 옮기지 않게) (2026-12-20-email-verification-test-midnight.txt)
 - [x] 첫 화면 상자 제목·로그인 상자 닉네임 굵게 빼고 흐리게 (2026-12-19-no-bold-titles.txt)
 - [x] 상자 제목 공통 box-title(작고 흐리게), 토스트를 누른 요소 옆에, 게시판 목록 이름을 상자 밖으로, 프로필 레벨 배경 없앰, 출석 "오늘" 문구 (2026-12-19-box-titles.txt)
+- [x] 관리자 왼쪽 메뉴를 밝은 바탕으로(고른 메뉴는 옅은 대표 색) (2026-12-20-admin-light-menu.txt)
