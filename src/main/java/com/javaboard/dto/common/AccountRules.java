@@ -17,7 +17,7 @@ public final class AccountRules {
             "^(?=.*[A-Za-z])(?=.*[0-9])(?=.*[\\x21-\\x2F\\x3A-\\x40\\x5B-\\x60\\x7B-\\x7E])[\\x21-\\x7E]{8,72}$";
     public static final String PASSWORD_MESSAGE = "비밀번호는 공백 없이 8~72자로, 영문·숫자·특수문자를 각각 1자 이상 포함해야 합니다.";
 
-    public static final String NICKNAME_MESSAGE = "닉네임은 2~30자여야 합니다.";
+    public static final String NICKNAME_MESSAGE = "닉네임은 2자 이상, 정해진 글자 수 이하여야 합니다.";
     public static final String EMAIL_MESSAGE = "올바른 이메일 형식이 아닙니다.";
     public static final String PASSWORD_CONFIRM_MESSAGE = "비밀번호 확인이 일치하지 않습니다.";
 
