@@ -1,0 +1,8 @@
+--- 요청
+비회원이 닉네임을 누르면 아무런 액션도 없어야 하는데, 게시글 보기 액션이 일어남. 아무것도 안일어 나게 해줘
+(사진: 게시판 목록의 글쓴이. 목록 줄 전체가 글 링크라 이름을 눌러도 글로 감)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 방문자에게 보이는 이름(fragments/member :: name의 메뉴 없는 이름, :: plain)에 member-plain cursor-default. site-ui/common.js가 member-plain 클릭을 막아 줄 링크로 가지 않음(제목·다른 칸은 그대로 글로 감). 게시판 목록·갤러리, 홈 최신글, 한 줄·문의 스킨, 검색 결과 모두.
+- 회원에게는 그대로(이름 메뉴). :: plain은 th:block에서 span으로.
+- 테스트: BoardArticleTest(방문자 목록 member-plain, 회원엔 없음), MemberBlockTest 검색 결과 기대값. 브라우저(Playwright)로 저장한 목록 화면에서 이름 클릭은 그대로, 제목 클릭은 글로 가는 것 확인.

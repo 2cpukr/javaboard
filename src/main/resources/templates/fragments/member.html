@@ -7,7 +7,8 @@
        (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
        opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. gone: the member has withdrawn (name is the nickname they had, no key); the menu then
-       says only "탈퇴한 회원입니다". Without a key (a visitor's name) or any menu item, and not gone, it is plain text.
+       says only "탈퇴한 회원입니다". To a visitor a name is class member-plain: inside a list row's link, clicking it does
+       nothing (site-ui/common.js; user decision 2026-12-19). Without a key (a visitor's name) or any menu item, and not gone, it is plain text.
        icon: the member's nickname icon shown instead of the name (null for none).
        A member the viewer blocked (blockedKeys, BlockedMembersAdvice) is named "차단한 회원", without icon, profile or
        "쪽지 보내기"; signed-in accounts with messages get "차단하기" (GET /members/{key}/block, the block form in the
@@ -28,11 +29,12 @@
                  data-member-block=${blocks} ? (${blocked} ? @{/my/blocks} : @{/members/{key}/block(key=${key})}) : null,
                  data-member-blocked=${blocked} ? 'true' : null"><th:block
         th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span><span
-        th:unless="${menu}" th:class="${nameClass}"><th:block
+        th:unless="${menu}" th:class="${nameClass} + (${siteMember == null} ? ' member-plain cursor-default' : '')"><th:block
         th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span></th:block>
 
 <!--/* A plain author name (no menu), "차단한 회원" when the viewer blocked them (blockedKeys, BlockedMembersAdvice). */-->
-<th:block th:fragment="plain(name, key)" th:text="${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}">글쓴이</th:block>
+<span th:fragment="plain(name, key)" th:class="${siteMember == null} ? 'member-plain cursor-default'"
+      th:text="${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}">글쓴이</span>
 
 <!--/* The name itself: the member's nickname icon instead of the nickname when they have one (MemberIconService; the
        file is twice the shown size, and given only as a "2x" srcset the browser shows it at half its pixels, so no
