@@ -3,6 +3,7 @@ package com.javaboard.service.minigame.snail;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.minigame.MiniGameSettings;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.CachedSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,9 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * The snail race's settings (admin menu 미니 게임; group 출석·미니 게임 on the site settings screen): on/off (off by
@@ -45,17 +44,18 @@ public class SnailSettings implements MiniGameSettings {
     private final CachedSetting<Integer> secondTimes;
     private final CachedSetting<Integer> thirdPoints;
     private final CachedSetting<Integer> dailyPlays;
-    private final List<CachedSetting<?>> all = new ArrayList<>();
+    private final CachedSettings cache;
 
     public SnailSettings(SiteSettingRepository repository, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
-        this.enabled = keep(new CachedSetting<>(repository, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl));
-        this.snails = keep(number(repository, SNAILS_KEY, MIN_SNAILS, MAX_SNAILS, 5, ttl));
-        this.minBet = keep(number(repository, MIN_BET_KEY, 1, MAX_BET, 200, ttl));
-        this.maxBet = keep(number(repository, MAX_BET_KEY, 1, MAX_BET, 1000, ttl));
-        this.firstTimes = keep(number(repository, FIRST_TIMES_KEY, 1, MAX_TIMES, 3, ttl));
-        this.secondTimes = keep(number(repository, SECOND_TIMES_KEY, 0, MAX_TIMES, 1, ttl));
-        this.thirdPoints = keep(number(repository, THIRD_POINTS_KEY, 0, MAX_BET, 50, ttl));
-        this.dailyPlays = keep(number(repository, DAILY_PLAYS_KEY, 1, MAX_PLAYS, 20, ttl));
+        this.cache = new CachedSettings(repository, ttl);
+        this.enabled = cache.flag(ENABLED_KEY, false);
+        this.snails = cache.number(SNAILS_KEY, MIN_SNAILS, MAX_SNAILS, 5);
+        this.minBet = cache.number(MIN_BET_KEY, 1, MAX_BET, 200);
+        this.maxBet = cache.number(MAX_BET_KEY, 1, MAX_BET, 1000);
+        this.firstTimes = cache.number(FIRST_TIMES_KEY, 1, MAX_TIMES, 3);
+        this.secondTimes = cache.number(SECOND_TIMES_KEY, 0, MAX_TIMES, 1);
+        this.thirdPoints = cache.number(THIRD_POINTS_KEY, 0, MAX_BET, 50);
+        this.dailyPlays = cache.number(DAILY_PLAYS_KEY, 1, MAX_PLAYS, 20);
     }
 
     @Override
@@ -138,17 +138,6 @@ public class SnailSettings implements MiniGameSettings {
 
     @TransactionalEventListener
     public void onSaved(SiteSettingChangedEvent event) {
-        all.stream().filter(setting -> setting.key().equals(event.key())).forEach(CachedSetting::evict);
-    }
-
-    private <T> CachedSetting<T> keep(CachedSetting<T> setting) {
-        all.add(setting);
-        return setting;
-    }
-
-    private static CachedSetting<Integer> number(SiteSettingRepository repository, String key, int min, int max,
-                                                 int defaultValue, Duration ttl) {
-        return new CachedSetting<>(repository, key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue, ttl);
+        cache.evict(event.key());
     }
 }

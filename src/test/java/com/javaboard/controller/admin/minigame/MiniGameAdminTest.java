@@ -7,6 +7,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.minigame.commentbot.CommentBotSettings;
 import com.javaboard.service.minigame.snail.SnailSettings;
 import com.javaboard.service.settings.SiteSettingRegistry;
 import com.javaboard.support.WebIntegrationTest;
@@ -56,7 +57,8 @@ class MiniGameAdminTest extends WebIntegrationTest {
                 .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("data-game=\"snail\"", "달팽이 경주", SnailSettings.SNAILS_KEY,
-                SnailSettings.DAILY_PLAYS_KEY, "/games/snail", "사다리 타기");
+                SnailSettings.DAILY_PLAYS_KEY, "/games/snail", "사다리 타기", "data-game=\"comment-bot\"", "댓글 봇",
+                CommentBotSettings.MEMBER_KEY);
         assertThat(registry.page(SnailSettings.ENABLED_KEY)).hasValue("/admin/minigames");
     }
 
