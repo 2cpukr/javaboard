@@ -24,7 +24,7 @@
     <th:block th:replace="~{fragments/attendance :: rulesCard}"></th:block>
 
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="attendance-greetings">
-        <h2 id="attendance-greetings" class="border-b border-slate-200 px-4 py-3 text-lg font-bold text-slate-900 sm:px-5" th:text="|${attendance.listDay()} 출석 (출석 순서)|">12월 18일 출석</h2>
+        <h2 id="attendance-greetings" class="box-title border-b border-slate-200 px-4 py-3 sm:px-5" th:text="|${attendance.listDay()} 출석 (출석 순서)|">12월 18일 출석</h2>
         <ul class="divide-y divide-slate-100">
             <li th:each="row : ${attendance.greetings().content}" class="greeting-row flex items-start gap-3 px-4 py-3 sm:px-5">
                 <span class="greeting-rank w-10 shrink-0 text-sm font-bold tabular-nums text-slate-500" th:text="|${row.arrivalRank()}등|">1등</span>
@@ -46,7 +46,8 @@
                     </form>
                 </div>
             </li>
-            <li th:if="${attendance.greetings().content.isEmpty()}" class="px-5 py-10 text-center text-sm text-slate-500">이날 출석이 없습니다.</li>
+            <li th:if="${attendance.greetings().content.isEmpty()}" class="px-5 py-10 text-center text-sm text-slate-500"
+                th:text="${attendance.listIsToday()} ? '오늘 출석이 없습니다.' : '이 날짜에 출석이 없습니다.'">오늘 출석이 없습니다.</li>
         </ul>
         <div class="border-t border-slate-200 px-4 py-3">
             <nav th:replace="~{fragments/board :: pagination(${nav}, @{/attendance}, ${attendance})}"></nav>

@@ -16,7 +16,7 @@
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
             <div class="min-w-0">
-                <h1 class="text-xl font-bold text-slate-900">마이페이지</h1>
+                <h1 class="box-title">마이페이지</h1>
                 <p class="break-all text-sm text-slate-500">
                     <span th:text="${profile.username}">member01</span> · 가입 <span th:text="${profile.joinedAt}">2026-01-01 00:00:00</span>
                 </p>
@@ -46,7 +46,7 @@
     <div class="grid items-start gap-4 lg:grid-cols-2">
     <div class="space-y-2">
     <section id="account-summary" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="text-lg font-semibold text-slate-900">회원 정보</h2>
+        <h2 class="box-title">회원 정보</h2>
         <dl class="mt-4 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
             <dt class="text-slate-500">아이디</dt>
             <dd class="break-all text-slate-900" th:text="${profile.username}">member01</dd>
@@ -71,7 +71,7 @@
     </div>
 
     <section id="sign-in-history" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="text-lg font-semibold text-slate-900">최근 로그인 기록</h2>
+        <h2 class="box-title">최근 로그인 기록</h2>
         <p class="mt-1 text-xs text-slate-500">최근 90일 중 10개까지 보입니다. 내가 아닌 로그인이나 실패가 보이면 비밀번호를 바꾸세요.</p>
         <p th:if="${#lists.isEmpty(signIns)}" class="sign-in-empty mt-4 text-sm text-slate-500">기록이 없습니다.</p>
         <ul th:unless="${#lists.isEmpty(signIns)}" class="mt-4 divide-y divide-slate-100 text-sm">
@@ -84,7 +84,7 @@
     </div>
 
     <section th:if="${ai != null}" id="ai" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-        <h2 class="text-lg font-semibold text-slate-900">AI 앱(MCP)</h2>
+        <h2 class="box-title">AI 앱(MCP)</h2>
         <p th:if="${param.aiSaved != null}" id="ai-saved" role="status" data-toast
            class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">저장했습니다.</p>
         <p th:if="${param.aiDisconnected != null}" id="ai-disconnected" role="status" data-toast
@@ -100,7 +100,7 @@
                     class="mt-4 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button>
         </form>
         <div th:if="${ai.apps()}" id="ai-connect" class="mt-6">
-            <h3 class="text-sm font-semibold text-slate-900">AI 앱 연결하기</h3>
+            <h3 class="box-title">AI 앱 연결하기</h3>
             <p class="mt-1 text-xs text-slate-500">Claude, ChatGPT 같은 AI 앱의 커넥터(MCP 서버) 추가 화면에 아래 주소를 넣으면, 이 사이트 로그인과 허용을 거쳐 연결됩니다. 연결한 앱은 내가 읽을 수 있는 글만 읽습니다(읽기만).</p>
             <div class="mt-2 flex items-center gap-2">
                 <code id="ai-member-url" class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
@@ -109,7 +109,7 @@
             </div>
         </div>
         <div th:if="${ai.apps()}" class="mt-6">
-            <h3 class="text-sm font-semibold text-slate-900">연결된 AI 앱</h3>
+            <h3 class="box-title">연결된 AI 앱</h3>
             <p th:if="${#lists.isEmpty(ai.connected())}" class="ai-apps-empty mt-2 text-sm text-slate-500">연결한 AI 앱이 없습니다.</p>
             <ul th:unless="${#lists.isEmpty(ai.connected())}" class="mt-2 divide-y divide-slate-100 text-sm">
                 <li th:each="app : ${ai.connected()}" class="ai-app flex items-center justify-between gap-3 py-2">

@@ -29,9 +29,9 @@
             button.addEventListener("click", async () => {
                 try {
                     await copy(button.dataset.copy);
-                    window.javaboardToast("복사했습니다.");
+                    window.javaboardToast("복사했습니다.", button);
                 } catch (error) {
-                    window.javaboardToast("복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.");
+                    window.javaboardToast("복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.", button);
                 }
             });
         }

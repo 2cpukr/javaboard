@@ -18,7 +18,7 @@
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
     <!--/* The board's name above the post's card, faint, lined up with the title (the header's padding); a link back to its list. */-->
-    <a th:href="${base}" class="board-name-link ml-4 inline-block text-sm text-slate-400 hover:text-indigo-700 hover:underline sm:ml-6"
+    <a th:href="${base}" class="board-name-link box-title ml-4 inline-block hover:text-indigo-700 hover:underline sm:ml-6"
        th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
@@ -195,7 +195,7 @@
            or is left out (board setting); its replies stay. After a refused form the typed text comes back in it. */-->
     <section id="comments" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="comments-title"
              th:data-comment-pages="${comments.pages.total}">
-        <h2 id="comments-title" class="border-b border-slate-200 px-4 py-3 text-base font-bold text-slate-900 sm:px-6">
+        <h2 id="comments-title" class="box-title border-b border-slate-200 px-4 py-3 sm:px-6">
             댓글 <span class="comment-count text-indigo-600" th:text="${comments.count}">0</span></h2>
         <p th:if="${commentError}" role="alert" class="comment-error border-b border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-6"
            th:text="${commentError}">오류</p>

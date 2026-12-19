@@ -34,7 +34,7 @@
                         text: box.dataset.shareText,
                         button,
                         done(message) {
-                            window.javaboardToast(message);
+                            window.javaboardToast(message, button);
                         }
                     });
                 });

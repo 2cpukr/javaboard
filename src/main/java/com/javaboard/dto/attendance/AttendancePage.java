@@ -30,6 +30,12 @@ public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page
         return "?date=" + listDate + "&page=" + page;
     }
 
+    /** Whether the list shows today (the calendar's today cell is the listed day): "오늘" rather than "이 날짜에". */
+    public boolean listIsToday() {
+        return calendar != null && calendar.weeks().stream().flatMap(List::stream)
+                .anyMatch(day -> day.today() && listDate != null && listDate.equals(day.date()));
+    }
+
     /** Today's attendance count and, with rock-paper-scissors, how many won, drew and lost. */
     public record Today(long members, long wins, long draws, long losses) {
     }
