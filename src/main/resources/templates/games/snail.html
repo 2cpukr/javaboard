@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title>달팽이 경주 | Javaboard</title>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/snail.js}"></script></th:block>
+</head>
+<body>
+<!--/* The snail race (SnailController, SnailGame): the track, the bet form and the rules. The server draws the finishing
+       order when the member bets; after the bet the track carries it (data-order, winner first) and site-ui/snail.js
+       shows the snails running, then reveals the places (invisible, so the lanes keep their width) and the result
+       (hidden until then). */-->
+<main id="content" class="space-y-4">
+    <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-title">
+        <h1 id="snail-title" class="text-lg font-bold text-slate-900">달팽이 경주</h1>
+
+        <ol id="snail-track" class="mt-4 space-y-2" th:attr="data-order=${race != null ? race.orderText() : null}">
+            <li th:each="number : ${snail.numbers()}" class="snail-lane flex items-center gap-2" th:attr="data-snail=${number}">
+                <span class="w-8 shrink-0 text-right text-sm font-bold tabular-nums text-slate-600"
+                      th:classappend="${race != null and race.pick() == number} ? 'text-indigo-700'" th:text="|${number}번|">1번</span>
+                <div class="snail-path relative h-10 min-w-0 flex-1 overflow-hidden rounded-lg border-r-4 border-rose-400 bg-emerald-50"
+                     th:classappend="${race != null and race.pick() == number} ? 'ring-2 ring-indigo-400'">
+                    <span class="snail-runner absolute left-0 top-1 text-2xl" aria-hidden="true"><span class="inline-block -scale-x-100">🐌</span></span>
+                </div>
+                <span class="snail-place w-10 shrink-0 text-sm font-semibold tabular-nums text-slate-700"
+                      th:classappend="${race != null} ? 'invisible'"
+                      th:text="${race != null} ? |${race.order().indexOf(number) + 1}등|">&nbsp;</span>
+            </li>
+        </ol>
+
+        <div th:if="${race != null}" id="snail-result" class="mt-4 rounded-lg border px-3 py-3 text-sm" role="status" hidden
+             th:classappend="${race.net() >= 0} ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'">
+            <p class="font-semibold" th:text="|${race.pick()}번 달팽이가 ${race.place()}등을 했어요.|">3번 달팽이가 1등을 했어요.</p>
+            <p th:if="${race.payout() > 0}" th:text="|${race.bet()}점을 걸어 ${race.payout()}점을 받았어요.|">200점을 걸어 600점을 받았어요.</p>
+            <p th:if="${race.payout() == 0}" th:text="|건 ${race.bet()}점을 잃었어요.|">건 200점을 잃었어요.</p>
+            <p class="mt-1 text-xs" th:text="|남은 포인트 ${race.balance()}점 · 오늘 남은 판 ${race.left()}판|">남은 포인트</p>
+        </div>
+    </section>
+
+    <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-bet-title">
+        <h2 id="snail-bet-title" class="text-base font-bold text-slate-900">포인트 걸기</h2>
+
+        <div th:object="${form}" class="mt-3 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
+
+        <p th:unless="${snail.pointsOn()}" class="snail-points-off mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">포인트 설정이 되지 않아서 게임을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요</p>
+
+        <p th:if="${siteMember == null and snail.pointsOn()}" class="snail-login mt-3 text-sm text-slate-600">
+            <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>하면 게임을 할 수 있습니다.
+        </p>
+
+        <p th:if="${snail.pointsOn() and snail.left() != null and snail.left() == 0}" class="snail-done mt-3 text-sm text-slate-600">오늘 판을 모두 했어요. 내일 다시 해 주세요.</p>
+
+        <form th:if="${snail.canPlay()}" th:action="@{/games/snail}" th:object="${form}" method="post" novalidate class="snail-form mt-3 space-y-3">
+            <fieldset>
+                <legend class="text-sm font-medium text-slate-700">달팽이 고르기</legend>
+                <div class="mt-1.5 flex flex-wrap gap-2">
+                    <label th:each="number : ${snail.numbers()}"
+                           class="snail-pick flex h-12 w-14 cursor-pointer items-center justify-center rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+                        <input type="radio" name="snail" th:value="${number}" th:checked="${form.snail == number}" class="sr-only" required>
+                        <span th:text="|${number}번|">1번</span>
+                    </label>
+                </div>
+                <p th:if="${#fields.hasErrors('snail')}" th:errors="*{snail}" class="mt-1 text-sm text-rose-700" role="alert">오류</p>
+            </fieldset>
+            <div class="space-y-1.5">
+                <label for="bet" class="block text-sm font-medium text-slate-700" th:text="|걸 포인트 (${snail.minBet()}~${snail.maxBet()}점)|">걸 포인트</label>
+                <input id="bet" th:field="*{bet}" type="number" inputmode="numeric" required
+                       th:attr="min=${snail.minBet()},max=${snail.maxBet()},aria-invalid=${#fields.hasErrors('bet')}"
+                       class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+                <p th:if="${#fields.hasErrors('bet')}" th:errors="*{bet}" class="text-sm text-rose-700" role="alert">오류</p>
+            </div>
+            <p class="snail-left text-xs text-slate-500" th:text="|오늘 남은 판 ${snail.left()}판 (하루 ${snail.dailyPlays()}판)|">오늘 남은 판</p>
+            <button th:replace="~{fragments/form :: submit('걸고 출발')}"></button>
+        </form>
+    </section>
+
+    <section class="snail-rules rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="snail-rules-title">
+        <h2 id="snail-rules-title" class="text-base font-bold text-slate-900">게임 방법</h2>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+            <li th:text="|달팽이 ${snail.snails()}마리 중 한 마리를 골라 ${snail.minBet()}~${snail.maxBet()}점을 걸어요.|">달팽이 5마리</li>
+            <li th:text="|1등이면 건 포인트의 ${snail.firstTimes()}배를 받아요.|">1등이면 3배</li>
+            <li th:if="${snail.secondTimes() > 0}" th:text="${snail.secondTimes() == 1} ? '2등이면 건 포인트를 그대로 돌려받아요.' : |2등이면 건 포인트의 ${snail.secondTimes()}배를 받아요.|">2등이면 본전</li>
+            <li th:if="${snail.thirdPoints() > 0}" th:text="|3등이면 위로 포인트 ${snail.thirdPoints()}점을 받아요.|">3등이면 50점</li>
+            <li>그 밖의 등수면 건 포인트를 잃어요.</li>
+            <li th:text="|순위는 거는 순간 서버가 정하고, 하루 ${snail.dailyPlays()}판까지 할 수 있어요.|">하루 20판</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

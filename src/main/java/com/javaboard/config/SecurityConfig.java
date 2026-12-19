@@ -327,6 +327,8 @@ public class SecurityConfig {
                         // Site search: everyone, results only from boards the visitor may read (SiteSearchService).
                         .requestMatchers(HttpMethod.GET, "/search").permitAll()
                         .requestMatchers(HttpMethod.GET, "/attendance").permitAll()
+                        // Mini games: everyone sees the pages, members play (MiniGamesController, SnailController).
+                        .requestMatchers(HttpMethod.GET, "/games", "/games/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/policies/*").permitAll()
                         // A marketing mailing's page and its 수신거부 button: the sealed token is the proof.
                         .requestMatchers(com.javaboard.controller.marketing.MarketingPageController.PATHS).permitAll()

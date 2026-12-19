@@ -50,6 +50,9 @@ javaboard:
   # Attendance tests change its settings in the database and check the effect at once.
   attendance:
     cache-ttl: 0s
+  # Mini game tests change their settings in the database and check the effect at once.
+  minigame:
+    cache-ttl: 0s
   # Turnstile tests switch it on in the database and check the effect at once.
   turnstile:
     cache-ttl: 0s

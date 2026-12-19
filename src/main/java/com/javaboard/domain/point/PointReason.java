@@ -20,6 +20,8 @@ public enum PointReason {
     MARKET_REFUND("중고장터 거래 마감 환급", "ARTICLE"),
     /** A Q&A reward paid to the chosen answer's author (less the board's fee); target the question. */
     QNA_REWARD("Q&A 답변 채택", "ARTICLE"),
+    /** A mini game's bet (negative) and what it paid back; target "game:date:round" (e.g. snail:2026-12-19:3). */
+    MINIGAME("미니 게임", "MINIGAME"),
     EXPIRE("유효기간 만료", "POINT");
 
     private final String label;

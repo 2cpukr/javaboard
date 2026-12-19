@@ -4,7 +4,7 @@
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `user_recovery_codes`(V46), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
 - 그룹/권한/차단: `user_groups`, `user_group_members`, `admin_users`, `acl_policies`, `access_blocks`
-- 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
+- 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
 - 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
@@ -103,6 +103,7 @@
 - V73: 회원 서명. `member_bios.signature` TEXT NOT NULL DEFAULT ''(그 회원의 글 아래에 보임; 자기소개 `content`는 "프로필 보기"에서만), `user_profiles.signature_shown` BOOLEAN NOT NULL DEFAULT FALSE(글자가 있을 때 true; 글쓴이 이름 쿼리가 함께 읽음)
 - V72: 마케팅 이벤트 발송 `marketing_campaigns`(방법·대상·본문·예약 시각·상태·진행 `last_user_id`·성공/실패 수·링크 열쇠)와 `marketing_failures`(실패한 회원과 이유, 발송과 함께 지움), `messages.mailing_url`, `ck_notifications_type`에 MARKETING(FEATURES "Marketing mailings")
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
+- V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움
 - V71: 팝업 여는 방식 TOP_BAR(사이트 맨 위 띠). `ck_popups_type` 제약을 지우고 `WINDOW`·`LAYER`·`TOP_BAR`로 다시 만듦(FEATURES "Popup notices")
 - V70: 검색 없는 목록용 인덱스 `idx_articles_plain_list (board_id, is_notice, thread_no, reply_path, id)`(깊은 쪽은 이 인덱스만 읽어 글 번호를 찾음, FEATURES 게시판 목록), 같은 앞부분인 `idx_articles_notice`는 지움
 - V69: 관리자 종류·OTP 면제. `admin_users.otp_exempt` BOOLEAN NOT NULL DEFAULT FALSE(관리자 OTP 필수여도 OTP 없이 로그인), `admin_users.appointed` BOOLEAN NOT NULL DEFAULT FALSE(회원에서 지정한 관리자, 해제하면 행을 끄고 회원으로 남음; FEATURES "로그인 화면"·"회원 관리")
