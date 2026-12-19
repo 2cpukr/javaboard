@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * A member's report (신고) of a post or comment (V17 {@code board_reports}): the reason picked (as it read then, or
+ * A member's report (신고) of a post, a comment or a received message (V17, V75 {@code board_reports}): the reason picked (as it read then, or
  * {@code null} for "기타"), what they typed, and the start of what was reported. Kept after the post or comment is
  * deleted; a purged member's ids are set to {@code null}. Handled through its {@link ReportStatus} (V55), with who set it
  * last and when.
@@ -30,10 +30,11 @@ public class BoardReport {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "board_id", nullable = false)
+    /** {@code null} for a message's report (V75). */
+    @Column(name = "board_id")
     private Long boardId;
 
-    @Column(name = "article_id", nullable = false)
+    @Column(name = "article_id")
     private Long articleId;
 
     @Enumerated(EnumType.STRING)
@@ -72,6 +73,13 @@ public class BoardReport {
     @Column(name = "handled_at")
     private Instant handledAt;
 
+    /** When an administrator marked it false (허위신고, V75), a warning to the reporter; {@code null} otherwise. */
+    @Column(name = "false_at")
+    private Instant falseAt;
+
+    @Column(name = "false_by")
+    private Long falseBy;
+
     protected BoardReport() {
     }
 
@@ -88,6 +96,13 @@ public class BoardReport {
                 comment.getAuthorId(), comment.getContent(), reporterId, reason, detail);
     }
 
+    /** A report of a received message: its sender is the author, its title and text the summary. */
+    public static BoardReport ofMessage(Long messageId, Long senderId, String title, String content, Long reporterId,
+                                        String reason, String detail) {
+        return new BoardReport(null, null, ReportTarget.MESSAGE, messageId, senderId, title + " - " + content,
+                reporterId, reason, detail);
+    }
+
     private BoardReport(Long boardId, Long articleId, ReportTarget targetType, Long targetId, Long targetAuthorId,
                         String summary, Long reporterId, String reason, String detail) {
         this.boardId = boardId;
@@ -99,6 +114,12 @@ public class BoardReport {
         this.reporterId = reporterId;
         this.reason = reason;
         this.detail = detail;
+    }
+
+    /** Marks the report false by administrator {@code by}, or takes the mark away ({@code by} null). */
+    public void markFalse(Long by, Instant now) {
+        this.falseBy = by;
+        this.falseAt = by == null ? null : now;
     }
 
     @PrePersist
@@ -120,4 +141,6 @@ public class BoardReport {
     public String getReason() { return reason; }
     public String getDetail() { return detail; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getFalseAt() { return falseAt; }
+    public boolean isFalseReport() { return falseAt != null; }
 }

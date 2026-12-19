@@ -72,6 +72,8 @@ class SiteActivityTest extends BoardWebTest {
 
         assertThat(activity.now()).as("counted again only after a few minutes").isEqualTo(before);
         var after = fresh();
+        // Other tests count the day's visits.
+        jdbcTemplate.update("DELETE FROM visit_logs WHERE visitor_key LIKE 'sitesum-%'");
         assertThat(after.members() - before.members()).isEqualTo(2);
         assertThat(after.newMembers() - before.newMembers()).as("joined in the last day").isEqualTo(1);
         assertThat(after.articles() - before.articles()).isEqualTo(1);

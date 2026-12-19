@@ -129,6 +129,17 @@ public class MessageQueryService {
                 box == MessageBox.INBOX ? message.getMailingUrl() : null);
     }
 
+    /** A message {@code userId} received and keeps (for reporting it); 404 otherwise, without marking it read. */
+    @Transactional(readOnly = true)
+    public com.javaboard.dto.message.ReceivedMessage received(Long userId, Long messageId) {
+        var message = messages.findById(messageId)
+                .filter(found -> found.isReceivedBy(userId) && !found.isReceiverDeleted())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
+        var sender = message.getSender();
+        return new com.javaboard.dto.message.ReceivedMessage(message.getId(), sender == null ? null : sender.getId(),
+                message.getTitle(), message.getContent());
+    }
+
     /**
      * The title of an answer to message {@code messageId}: "Re: " in front (once), cut to the title limit. Opens the
      * message like {@link #open}, so only its sender or receiver gets it.

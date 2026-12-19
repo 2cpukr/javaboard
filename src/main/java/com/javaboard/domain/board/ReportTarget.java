@@ -1,8 +1,8 @@
 package com.javaboard.domain.board;
 
-/** What a report is about ({@code board_reports.target_type}, CHECK constraint in V17). */
+/** What a report is about ({@code board_reports.target_type}, CHECK constraint in V17, MESSAGE since V75). */
 public enum ReportTarget {
-    ARTICLE("게시글"), COMMENT("댓글");
+    ARTICLE("게시글"), COMMENT("댓글"), MESSAGE("쪽지");
 
     private final String label;
 

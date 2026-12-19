@@ -23,4 +23,19 @@ public interface MessageBlockRepository extends JpaRepository<MessageBlock, Mess
             + "where (b.id.blockerId = :userId and b.id.blockedId in :others) "
             + "or (b.id.blockedId = :userId and b.id.blockerId in :others)")
     List<Long> blockedEitherWay(Long userId, Collection<Long> others);
+
+    /**
+     * {@code [blockedId, count, latest]}: members by how many members blocked them, most first (the admin list of
+     * blocks; {@code idx_message_blocks_blocked}).
+     */
+    @Query(value = "select b.id.blockedId, count(b), max(b.createdAt) from MessageBlock b group by b.id.blockedId "
+            + "order by count(b) desc, max(b.createdAt) desc",
+            countQuery = "select count(distinct b.id.blockedId) from MessageBlock b")
+    org.springframework.data.domain.Page<Object[]> mostBlocked(org.springframework.data.domain.Pageable pageable);
+
+    /** {@code [createdAt, reason]} of the blocks of one member, newest first (not who blocked them). */
+    @Query(value = "select b.createdAt, b.reason from MessageBlock b where b.id.blockedId = :blockedId order by b.createdAt desc",
+            countQuery = "select count(b) from MessageBlock b where b.id.blockedId = :blockedId")
+    org.springframework.data.domain.Page<Object[]> reasonsFor(@org.springframework.data.repository.query.Param("blockedId") Long blockedId,
+                                                              org.springframework.data.domain.Pageable pageable);
 }
