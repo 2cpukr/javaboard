@@ -8,7 +8,7 @@
   - 페이징: `dto/common/PageNavigation`
   - 글 복사: 다른 모듈의 글 데이터는 `ArticleCopiedEvent`를 받아 각 모듈이 복사(첨부·편집기 이미지·설문). 저장된 파일 복사는 `AttachmentStore.duplicate`(새 이름, 롤백 시 삭제), 편집기 문서의 이미지 번호 바꾸기는 `RichDocuments.renumberImages`, 관리하는 게시판 목록은 `BoardAccess.managed`, 글 삭제 공통 처리는 `ArticleService.remove`·`requireNoReplies`
   - 작성 제한·기간 설정: 관리자가 입력하는 기간("30분", "1일")은 `service/settings/DurationText`(검사·저장 형식·남은 시간 안내, 기간 설정 정의 `DurationText.setting`, "30일이"·"45초가" 같은 주어 형태 `subject`), "기간 개수" 규칙 목록은 `RateRule.parse`, 키마다 고정 기간 안 횟수 세기(메모리, 키 수 상한)는 `security/WindowedCounter`(`increment`, 남은 시간 `remaining`; 가입 제한·앱 요청 한도가 씀), 쓰기 전 검사는 `PostingLimits.check`. 화면 폼에 다시 보여 줄 업무 오류(409·429)는 `controller/FormErrors.shownOnForm`, 현재 요청의 IP·User-Agent는 `AuditRecorder.currentOrigin()`
-  - 포인트: 회원 포인트를 바꾸는 일은 모두 `service/point/PointLedger`(`apply(PointChange)`·`takeBack`·`expire`, 회원 행 잠금·한 번만·잔액 검사·사용 순서·유효기간). 새 적립 사유는 `PointReason` 상수와 이벤트 리스너만 추가
+  - 포인트: 회원 포인트를 바꾸는 일은 모두 `service/point/PointLedger`(`apply(PointChange)`·여러 회원을 한 번에 `applyAll`(잠금·사용할 포인트를 묶어 읽음, 추첨처럼 많은 회원)·`takeBack`·`expire`, 회원 행 잠금·한 번만·잔액 검사·사용 순서·유효기간). 여러 회원 잔액은 `PointQueryService.balances`. 새 적립 사유는 `PointReason` 상수와 이벤트 리스너만 추가
   - 미니 게임: 새 게임은 `service/minigame/MiniGame` 빈(게임 목록 `/games`·사이드바 아이콘이 따라옴), 회원별 하루 판 수는 `MiniGamePlays.take`(업무 트랜잭션 안에서 잠가 셈)·`left`
   - 글 열기(글 화면·첨부 파일): `service/board/ArticleReading.open`(READ 확인 후 `ArticleOpeningEvent` 발행 — 읽기에 조건을 거는 모듈은 이 이벤트를 받음)
   - 비밀글: 글에 무엇이든 하기 전에 `ArticleQueryService.findVisible(board, id, viewerId, moderator)`(볼 수 없는 비밀글 403), 누가 보는지는 `service/board/SecretAccess.sees`(글·댓글), 검색 조건은 `repository/board/ArticleTextMatch.visibleTo(viewerId, moderator, 공유 게시판 id)`, 화면 표시는 `fragments/board :: secretMark`
