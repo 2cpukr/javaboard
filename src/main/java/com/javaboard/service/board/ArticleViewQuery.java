@@ -75,7 +75,7 @@ public class ArticleViewQuery {
         var author = authors.of(board, article);
         return new ArticleView(article.getId(), article.getTitle(), article.getContent(), bodyRenderer.html(board, article),
                 author.name(), author.level(),
-                displayTime.format(article.getCreatedAt()), edited ? displayTime.format(article.getUpdatedAt()) : null,
+                displayTime.formatShort(article.getCreatedAt()), edited ? displayTime.formatShort(article.getUpdatedAt()) : null,
                 (int) views.shown(article), article.getDepth(), article.isNotice(),
                 article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId),
                 ArticleQueryService.canReply(board, article, permissions),
