@@ -103,4 +103,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select r.id, p.title from Article r, Article p where r.id in :ids and p.threadNo = r.threadNo "
             + "and r.replyPath <> '' and p.replyPath = substring(r.replyPath, 1, length(r.replyPath) - 2)")
     List<Object[]> parentTitles(@Param("ids") Collection<Long> ids);
+
+    /** Posts written since {@code since} (the admin dashboard's summary; {@code idx_articles_created}). */
+    @Query("select count(a) from Article a where a.createdAt >= :since")
+    long countWrittenSince(@Param("since") Instant since);
 }

@@ -1,5 +1,7 @@
 package com.javaboard.repository.member;
 
+import org.springframework.data.repository.query.Param;
+import java.time.Instant;
 import com.javaboard.domain.member.UserProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -66,4 +68,13 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("update UserProfile p set p.mcpHidden = :hidden where p.userId = :userId")
     int updateMcpHidden(Long userId,
                         boolean hidden);
+
+    /** Active members (accounts with a profile), for the admin dashboard's summary. */
+    @Query("select count(p) from UserProfile p where p.user.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
+    long countActiveMembers();
+
+    /** Active members that joined since {@code since} ({@code idx_users_created}). */
+    @Query("select count(p) from UserProfile p where p.user.status = com.javaboard.domain.member.MemberStatus.ACTIVE "
+            + "and p.user.createdAt >= :since")
+    long countActiveMembersJoinedSince(@Param("since") Instant since);
 }
