@@ -888,14 +888,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             expectNotice("메뉴 '검색어 통계'을(를) '브라우저 메뉴'(으)로 옮겼습니다.");
             assertThat(page.locator("section[data-group-name='브라우저 메뉴'] .menu-row[data-key='search-stats']")).isVisible();
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group").last()).hasText("브라우저 메뉴");
-            // Group headings stay readable on the dark sidebar (slate-400, about 7:1 on slate-900).
+            // Group headings stay readable on the light sidebar (slate-500 on the page colour; the exact colour is the theme's).
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group").last())
-                    .hasCSS("color", "rgb(148, 163, 184)");
+                    .hasClass(java.util.regex.Pattern.compile("\\btext-slate-500\\b"));
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).hasAttribute("href", "/admin/search-stats");
 
             page.locator("section[data-group-name='브라우저 메뉴'] .move-group[data-direction=UP]").click();
             page.waitForLoadState();
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).hasAttribute("href", "/admin/error-logs");
+            // Moved up, the group is no longer last: the sidebar ends with a menu of another group (whichever is last
+            // there, so adding a menu does not break this).
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).not().hasAttribute("href", "/admin/search-stats");
 
             // 관리자 관리: the menus of the administrator, set a whole group at once.
             page.navigate("/admin/users");

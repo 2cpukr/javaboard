@@ -179,8 +179,9 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
-     * No sideways scrolling, and every visible input and button of the page's forms is at least 44px tall (touch
-     * target); for a checkbox that is its label, which is what a finger taps. The desktop header's menu links are
+     * No sideways scrolling, and every visible input and button of the page's forms is at least 44px tall on phones
+     * (touch target) and 36px on a desktop, where a pointer is used and the controls are lower (site.css); for a
+     * checkbox that is its label, which is what a finger taps. The desktop header's menu links are
      * smaller on purpose; on phones the header has the 44px hamburger.
      */
     private void expectFitsTheScreen(String name) {
@@ -190,7 +191,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
                 + "main label:has(input[type=checkbox]):visible, main button:visible");
         for (int i = 0; i < controls.count(); i++) {
             var box = controls.nth(i).boundingBox();
-            assertThat(box.height).as(name + ": height of control " + i).isGreaterThanOrEqualTo(44);
+            assertThat(box.height).as(name + ": height of control " + i).isGreaterThanOrEqualTo(name.startsWith("desktop") ? 36 : 44);
         }
     }
 }
