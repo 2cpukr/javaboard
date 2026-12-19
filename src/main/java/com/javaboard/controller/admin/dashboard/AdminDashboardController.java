@@ -4,6 +4,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.admin.dashboard.SiteActivity;
 import com.javaboard.service.audit.AdminAuditLogReader;
 import com.javaboard.service.audit.SecurityAuditLogReader;
 import com.javaboard.service.mcp.McpActiveCallers;
@@ -19,7 +20,8 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Admin landing page shown after login, open to every administrator: who is on the site now (current visitors and
+ * Admin landing page shown after login, open to every administrator: the site summary ({@link SiteActivity}), who is
+ * on the site now (current visitors and
  * the members among them, read in one query, and MCP callers for those who may open that menu), the settings card for those who may open the
  * settings menu, the admin audit card and most recent admin audit logs for those who may open that menu, and the
  * last day's sign-ins and refused requests for those who may open the security log.
@@ -39,10 +41,12 @@ public class AdminDashboardController {
     private final AdminMenuAccess menuAccess;
     private final CurrentVisitors visitors;
     private final McpActiveCallers mcpCallers;
+    private final SiteActivity activity;
 
     public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
                                     SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
-                                    CurrentVisitors visitors, McpActiveCallers mcpCallers) {
+                                    CurrentVisitors visitors, McpActiveCallers mcpCallers, SiteActivity activity) {
+        this.activity = activity;
         this.settingService = settingService;
         this.auditLogs = auditLogs;
         this.securityLogs = securityLogs;
@@ -69,6 +73,7 @@ public class AdminDashboardController {
         model.addAttribute("currentVisitors", visitors.current());
         model.addAttribute("currentMembers", visitors.currentMembers());
         model.addAttribute("visitorMinutes", visitors.window().toMinutes());
+        model.addAttribute("activity", activity.now());
         model.addAttribute("showMcp", mcp);
         if (mcp) {
             model.addAttribute("mcpActive", mcpCallers.now());

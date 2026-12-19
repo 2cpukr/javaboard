@@ -1,0 +1,20 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자 랜딩페이지에 이것을 넣어줘
+(그림: 회원: 203,006명 | 최근 24시간 +22명 / 최근 24시간 글: 28개 | 댓글 39개 / 최근 7일 활동 회원: 787명)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 대시보드 맨 위에 "사이트 요약" 세 줄을 넣음(모든 관리자에게).
+- 회원 = 프로필이 있는 활동(ACTIVE) 회원, 최근 24시간 +N = 그중 24시간 안에 가입. 글·댓글 = 24시간 안에 쓴 수(지운 댓글 포함). 7일 활동 회원 = 최근 7일(오늘 포함) 사이트를 방문한 회원(visit_logs, 31일 보관이라 새 기록 없음).
+- 부하: 서버마다 5분에 한 번만 셈. 24시간 수는 표 전체를 읽지 않게 created_at 인덱스 셋을 더함(V74; V73은 게시판 스레드가 씀).
+
+변경 내용
+- SiteActivity(5분 캐시), ArticleRepository/ArticleCommentRepository.countWrittenSince, UserProfileRepository.countActiveMembers·countActiveMembersJoinedSince, VisitLogRepository.countMembersSince.
+- V74__Recent_activity_indexes.sql: idx_articles_created, idx_article_comments_created, idx_users_created.
+- AdminDashboardController, admin/dashboard.html #site-summary.
+- 문서: FEATURES, DB_DESIGN, manual/start.md(대시보드 사진 다시 찍음), README.
+
+테스트
+- SiteActivityTest, AdminDashboardAndAuditLogTest, FlywayMigrationTest, PostgresFlywayMigrationTest(PostgreSQL 16, 13개), TemplateContentSecurityPolicyTest, ServerTimeZoneUsageTest, PageQueriesTest, AdminPageQueriesTest, ListColumnsTest 통과.

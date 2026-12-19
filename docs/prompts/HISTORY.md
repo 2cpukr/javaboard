@@ -343,3 +343,4 @@
 - [x] 마케팅 수신거부 링크용 MemberConsentService.refuseMarketing(방법 하나만 철회) (2026-12-19-marketing-refuse-link.txt)
 - [x] 관리자 "마케팅 이벤트 발송"(알림·쪽지 예약 발송 큐, 대상 전체·레벨·그룹, 통계·실패 모아 보기, 공통 문구, 로그인 없는 수신거부, V72) (2026-12-19-marketing-mailings.txt)
 - [x] 관리자 "투표 모아 보기"(최고 관리자는 모든 게시판, 다른 관리자는 관리하는 게시판만, 항목별 결과) (2026-12-19-admin-polls.txt)
+- [x] 관리자 대시보드 사이트 요약(회원·24시간 새 회원, 24시간 글·댓글, 7일 활동 회원; 5분 캐시, V74 인덱스) (2026-12-19-dashboard-site-summary.txt)
