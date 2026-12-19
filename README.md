@@ -388,7 +388,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법, 설계 검토(리뷰 PR) 처리 순서 |
-| [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
+| [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
 문서 고치는 규칙: 바뀐 것에 맞는 문서를 같은 작업에서 고칩니다(어느 문서인지는 [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md)의 표).
