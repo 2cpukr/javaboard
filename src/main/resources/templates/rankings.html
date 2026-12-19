@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+<head>
+    <title>회원 순위 | Javaboard</title>
+</head>
+<body>
+<!--/* 회원 순위 (RankingController, RankingQueryService): the last finished week (from Monday) or month in the site's
+       time zone, counted once it ended (RankingBuilder), so this week and this month are never shown. Three lists:
+       points earned, posts and comments; ties share a place. Signed-in accounts only. */-->
+<main id="content" class="space-y-4">
+    <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
+        <div>
+            <h1 class="text-xl font-bold text-slate-900">회원 순위</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                <span th:if="${ranking.from() != null}" id="ranking-dates" th:text="|${ranking.label()} ${ranking.from()} ~ ${ranking.to()}|">지난주 2026-12-07 ~ 2026-12-13</span>
+                <span th:if="${ranking.from() == null}" id="ranking-pending">아직 집계한 기간이 없습니다. 기간이 끝난 뒤 한 번 집계합니다.</span>
+            </p>
+        </div>
+        <nav class="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 text-sm" aria-label="기간">
+            <a th:each="tab : ${ {{'week','지난주'}, {'month','지난달'}} }" th:id="|ranking-${tab[0]}|"
+               th:href="@{/rankings(period=${tab[0]})}" th:text="${tab[1]}" th:aria-current="${ranking.period() == tab[0]} ? 'page'"
+               class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
+               th:classappend="${ranking.period() == tab[0]} ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'">지난주</a>
+        </nav>
+    </section>
+    <div class="grid gap-4 md:grid-cols-3">
+        <section th:each="board : ${ranking.boards()}" th:id="|ranking-${board.category()}|"
+                 class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" th:aria-label="|${board.label()} 순위|">
+            <h2 class="border-b border-slate-200 px-4 py-3 text-lg font-bold text-slate-900" th:text="|${board.label()} 순위|">포인트 순위</h2>
+            <ol class="divide-y divide-slate-100">
+                <li th:each="place : ${board.places()}" class="ranking-row flex items-center gap-3 px-4 py-2 text-sm">
+                    <span class="ranking-rank w-10 shrink-0 font-bold tabular-nums text-slate-500" th:text="|${place.rank()}위|">1위</span>
+                    <span class="ranking-name min-w-0 flex-1 truncate text-slate-900" th:text="${place.name()}">닉네임</span>
+                    <span class="ranking-score shrink-0 font-semibold tabular-nums text-slate-900"
+                          th:text="|${#numbers.formatInteger(place.score(), 1, 'COMMA')}${board.unit()}|">120점</span>
+                </li>
+                <li th:if="${board.places().isEmpty()}" class="px-4 py-8 text-center text-sm text-slate-500">순위가 없습니다.</li>
+            </ol>
+        </section>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+게시판 스레드 작업
+
+자바보드의 기본기능으로 회원 순위를 만들어볼까 생각중. 주별 월별로 1) 포인트 순위, 2) 게시글 순위, 3) 댓글 순위. 몇등까지 보여줄지는 관리자가 환경설정에서 선택할 수 있게 해주고, 디폴트는 30명
+어뷰징은 막아야지 하지만, 짧은 댓글은 그냥 둬도 되지 않을까? 포인트 순위는 해당 기간에 얻은 포인트로. 관리자 지급분 포함. 빠질사람은 관리자 탈퇴회원은 전체에서 제외하고, 차단된 회원은 상관 없슴. 시간은 월요일부터. 시간 기준은 관리자가 설정한 타임존. 지난주 지난달만 보여주면 되. 실시간 집계를 안해도 됨. 게시판은 비밀글은 빼고, 회원만 보는 게시판 모두 넣어야지.
+동점이면 같은 등수, 누가 보는지는 회원만. 글삭제 해도순위는 그냥 둠. 메뉴위치는 사이드바에. 앱 api에도 같이 넣음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- V76 member_ranking_periods(WEEK·MONTH, 시작일 유일)·member_rankings(종류·등수·회원·점수). 가장 최근 기간 하나만 남김.
+- RankingBuilder: 매시 10분(javaboard.ranking.cron) 끝난 지난주·지난달이 아직 없으면 한 번 셈(서비스 시간대, 주는 월요일부터). 서버 여러 대면 유일 제약으로 한 번만.
+- RankingScores: 포인트(EARN·ADJUST·CANCEL 합 > 0, 관리자 지급 포함, 사용은 안 셈), 글(비밀글 제외), 댓글(지운·비밀 댓글, 비밀글의 댓글 제외). 관리자 계정·탈퇴 회원 제외, 차단 회원 포함. 동점 같은 등수.
+- 설정 ranking.size(회원 그룹, 기본 30, 0~100, 0이면 끔).
+- /rankings(회원만, 지난주·지난달 탭), 사이드바 바로가기 아이콘(트로피), 앱 GET /api/v1/rankings?period=week|month.
+- 회원 완전 삭제 때 순위 행도 지움(RankingMemberCleaner).
+- 문서: FEATURES "Member rankings", DB_DESIGN V76, manual/site.md, README.
+
+확인
+- RankingTest(한 번만 셈, 동점·제외 규칙, 앱 JSON, 비회원 로그인·401, 0이면 404, 최근 기간만), SiteSettingAdminControllerTest, AttendanceTest, FlywayMigrationTest, MemberDataCleanerCoverageTest, ServerTimeZoneUsageTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest, AdminMenuPermissionTest, PageQueriesTest, ListColumnsTest 통과.
+- 실제 PostgreSQL 16: PostgresFlywayMigrationTest 13개 통과, 글 2만 개 DB에서 jar로 지난주·지난달 집계 확인.
