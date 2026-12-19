@@ -10,6 +10,7 @@ import com.javaboard.service.settings.ServiceTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import com.javaboard.service.system.JobLabel;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,6 +46,7 @@ public class RankingBuilder {
     }
 
     @Scheduled(cron = "${javaboard.ranking.cron:0 10 * * * *}")
+    @JobLabel("회원 순위 집계")
     public void countFinished() {
         var today = LocalDate.now(timeZone.zone());
         for (var period : RankingPeriod.values()) {
