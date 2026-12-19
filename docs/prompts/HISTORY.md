@@ -374,3 +374,4 @@
 - [x] 비로그인 방문자는 이름을 눌러도 메뉴 없음(웹·앱) (2026-12-19-guest-name-menu.txt)
 - [x] 글 보기 URL 복사를 글 정보 줄 오른쪽 링크 아이콘으로(ShareTarget.icon) (2026-12-19-share-icon.txt)
 - [x] 비로그인 방문자가 목록·홈의 이름을 눌러도 글로 가지 않음(member-plain) (2026-12-19-guest-name-click.txt)
+- [x] 게시판 목록 제목 위의 게시판 그룹 이름 뺌(사용자 화면) (2026-12-19-hide-group-name.txt)
