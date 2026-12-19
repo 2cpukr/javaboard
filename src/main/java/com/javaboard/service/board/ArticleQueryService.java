@@ -158,7 +158,7 @@ public class ArticleQueryService {
         for (int i = 0; i < found.size(); i++) {
             var article = found.get(i);
             notices.add(new WideNotice(rows.get(i), article.getNoticeScope(), article.getBoard().getGroup().getId(),
-                    article.getNoticeStartsAt(), article.getNoticeEndsAt()));
+                    article.getNoticeStartsAt(), article.getNoticeEndsAt(), article.getNoticeById(), null));
         }
         return List.copyOf(notices);
     }

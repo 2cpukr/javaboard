@@ -55,3 +55,20 @@
 
 테스트
 - GlobalNoticeTest 2(그룹 관리자 범위, 관리자 전체, 예약·끝, 끝<시작 409, 숨김·검색·목록 권한), BoardCommentTest 9(최근 쓴 댓글부터 포함), SiteSettingAdminControllerTest 23, SiteSettingInitializerTest 2, BoardArticleTest 13, AppContentTest 4, ListColumnsTest 4, PageQueriesTest 4, AdminPageQueriesTest 1, FlywayMigrationTest 5, V11SplitAuditLogsTest 1, TemplateContentSecurityPolicyTest 3, ServerTimeZoneUsageTest 2 PASS. scripts/build-admin-css.sh로 CSS 다시 만듦(바뀐 것 없음). 실제 PostgreSQL 16으로 PostgresFlywayMigrationTest 13, 브라우저 AdminScreensBrowserTest 35·BoardScreensBrowserTest 11·BoardFeaturesBrowserTest 5 PASS.
+
+
+(이어서)
+전체 공지는 일반 관리자도 가능하지만, 그 관리자가 관리하는 게시판들만 가능하게 해줘.
+먼저 쓴 댓글부터 보이는게 맞아. 내림차순의 단어를 내가 잘못 쓴거 같아
+
+사용자 결정:
+- 댓글 기본은 먼저 쓴 댓글부터(그대로).
+- 전체 공지: 최고 관리자(SUPER_ADMIN)는 모든 게시판, 일반 관리자는 그 관리자가 관리하는 게시판에만.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+- "관리하는 게시판"은 관리자 계정의 회원 쪽 ACL에 MANAGE(게시판 또는 그 그룹)를 준 게시판으로 봄(관리자 로그인은 원래 모든 게시판을 다룰 수 있어 따로 범위가 없음). articles.notice_by_id(V68, 아직 적용 전이라 고쳐 씀)에 정한 사람을 남기고 WideNoticeReach가 목록 캐시를 만들 때 닿는 게시판을 계산.
+- MemberAclService.permissionsOfMember·allowedKeysOfMember(회원 id 기준, 관리자 계정도 회원 규칙으로) 추가, 기존 permissionsOn·allowedKeys는 같은 내부 메서드를 씀.
+- 그룹 공지: 그 그룹의 MANAGE(회원 ACL)와 최고 관리자. 일반 관리자는 그 그룹을 관리할 때만.
+- 글 화면 범위 라디오: 일반 관리자에게는 "전체 공지(내가 관리하는 게시판)".
+- 테스트: GlobalNoticeTest 2(일반 관리자는 관리하는 게시판에만, 최고 관리자는 모든 게시판), MemberAclTest 12, BoardArticleTest 13, ListColumnsTest 4, PageQueriesTest 4, FlywayMigrationTest 5, TemplateContentSecurityPolicyTest 3, BoardCommentTest 9, 실제 PostgreSQL 16 PostgresFlywayMigrationTest 13 PASS.

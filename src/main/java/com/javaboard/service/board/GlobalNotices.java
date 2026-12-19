@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.NoticeScope;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -8,7 +9,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 import java.util.List;
 
 /**
@@ -26,15 +30,17 @@ public class GlobalNotices {
 
     private final ArticleQueryService query;
     private final BoardAccess access;
+    private final WideNoticeReach reach;
     /** The notices and until when they are kept; {@code null}: read them again. */
     private record Kept(List<WideNotice> notices, Instant until) {
     }
 
     private volatile Kept kept;
 
-    public GlobalNotices(ArticleQueryService query, BoardAccess access) {
+    public GlobalNotices(ArticleQueryService query, BoardAccess access, WideNoticeReach reach) {
         this.query = query;
         this.access = access;
+        this.reach = reach;
     }
 
     /** The notices to list on the board for this viewer now; none while searching or on a board that hides them. */
@@ -58,7 +64,10 @@ public class GlobalNotices {
         if (found != null && found.until().isAfter(now)) {
             return found.notices();
         }
-        var notices = query.wideNotices();
+        var reaches = new HashMap<Long, Optional<Set<Long>>>();
+        var notices = query.wideNotices().stream().map(notice -> notice.scope() != NoticeScope.SITE ? notice
+                : notice.limitedTo(reaches.computeIfAbsent(notice.byId(),
+                        id -> Optional.ofNullable(reach.of(id))).orElse(null))).toList();
         kept = new Kept(notices, now.plus(TTL));
         return notices;
     }

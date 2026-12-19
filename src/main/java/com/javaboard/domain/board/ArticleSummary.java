@@ -46,6 +46,9 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "notice_ends_at", insertable = false, updatable = false)
     private Instant noticeEndsAt;
 
+    @Column(name = "notice_by_id", insertable = false, updatable = false)
+    private Long noticeById;
+
     @Column(name = "is_secret", nullable = false, insertable = false, updatable = false)
     private Boolean secret;
 
@@ -83,6 +86,7 @@ public class ArticleSummary implements ArticleHead {
     public NoticeScope getNoticeScope() { return noticeScope; }
     public Instant getNoticeStartsAt() { return noticeStartsAt; }
     public Instant getNoticeEndsAt() { return noticeEndsAt; }
+    public Long getNoticeById() { return noticeById; }
     @Override public boolean isSecret() { return Boolean.TRUE.equals(secret); }
     @Override public String getTitle() { return title; }
     @Override public ArticleExtras getExtras() { return extras == null ? ArticleExtras.empty() : extras; }

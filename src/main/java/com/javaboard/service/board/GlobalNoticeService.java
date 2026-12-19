@@ -18,8 +18,9 @@ import java.util.Set;
 
 /**
  * Group and site-wide notices (그룹·전체 공지): a first post shown on the other boards of its group (by the group's
- * managers or administrators) or on every board (by administrators), from a start (blank: at once) until an end
- * (blank: no end), or no longer ({@code scope} null). Not an edit, so the post's change time stays.
+ * managers) or on every board (by administrators: a top administrator's on every board, another's on the boards they
+ * manage, {@link WideNoticeReach}), from a start (blank: at once) until an end (blank: no end), or no longer
+ * ({@code scope} null). Not an edit, so the post's change time stays.
  */
 @Service
 public class GlobalNoticeService {
@@ -58,7 +59,7 @@ public class GlobalNoticeService {
         if (start != null && end != null && !end.isAfter(start)) {
             throw new BusinessException(HttpStatus.CONFLICT, "endsAt", "끝 일시는 시작 일시 뒤여야 합니다.");
         }
-        articles.markWideNotice(id, scope, start, end);
+        articles.markWideNotice(id, scope, start, end, scope == null ? null : memberId);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         var who = users.findById(memberId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 공지를 정할 수 있습니다."));

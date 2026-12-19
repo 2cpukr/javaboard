@@ -45,6 +45,10 @@ public class Article implements ArticleHead {
     @Column(name = "notice_ends_at")
     private Instant noticeEndsAt;
 
+    /** Who made it a group or site-wide notice (a site-wide one reaches what they may reach). */
+    @Column(name = "notice_by_id")
+    private Long noticeById;
+
     /** Seen only by its author, administrators and board managers (V39). */
     @Column(name = "is_secret", nullable = false)
     private Boolean secret = false;

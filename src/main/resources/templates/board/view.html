@@ -152,10 +152,10 @@
                         <label th:each="choice : ${noticeScopes}" class="flex items-center gap-2">
                             <input type="radio" name="scope" th:value="${choice}" th:checked="${article.noticeScope == choice}"
                                    class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span th:text="${choice.label()}">그룹 공지</span>
+                            <span th:text="${choice.name() == 'SITE' and noticeSiteLimited} ? '전체 공지(내가 관리하는 게시판)' : ${choice.label()}">그룹 공지</span>
                         </label>
                     </div>
-                    <p class="mt-1 text-xs text-slate-500">그룹 공지는 이 게시판 그룹의 다른 게시판, 전체 공지는 모든 게시판 목록 맨 위에 보입니다.</p>
+                    <p class="mt-1 text-xs text-slate-500">그룹 공지는 이 게시판 그룹의 다른 게시판, 전체 공지는 모든 게시판(최고 관리자가 아니면 그 관리자가 "관리" 권한을 가진 게시판) 목록 맨 위에 보입니다.</p>
                 </fieldset>
                 <div class="flex flex-wrap gap-4">
                     <label class="block">
