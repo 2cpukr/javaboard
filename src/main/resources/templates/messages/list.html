@@ -34,7 +34,7 @@
                        class="message-check mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600">
                 <a th:href="@{/messages/{id}(id=${row.id()})}" class="min-w-0 flex-1">
                     <span class="flex items-center gap-2 text-xs text-slate-500">
-                        <span class="message-counterpart font-medium text-slate-700" th:text="${row.counterpart()}">닉네임</span>
+                        <span class="message-counterpart inline-block max-w-[12rem] truncate align-bottom font-medium text-slate-700" th:title="${row.counterpart()}" th:text="${row.counterpart()}">닉네임</span>
                         <span th:text="${row.sentAt()}">12-05</span>
                     </span>
                     <span class="mt-0.5 flex items-center gap-2">

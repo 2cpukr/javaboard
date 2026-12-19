@@ -54,7 +54,7 @@
             <dd class="break-all text-slate-900">
                 <img th:if="${profile.iconUrl() != null}" th:srcset="|${profile.iconUrl()} 2x|" th:alt="${profile.nickname}"
                      class="inline-block h-5 w-auto align-middle">
-                <span th:unless="${profile.iconUrl() != null}" th:text="${profile.nickname}">닉네임</span>
+                <span th:unless="${profile.iconUrl() != null}" class="break-all" th:text="${profile.nickname}">닉네임</span>
             </dd>
             <dt class="text-slate-500">이메일</dt>
             <dd class="break-all text-slate-900" th:text="${profile.email}">member@example.com</dd>

@@ -33,14 +33,17 @@
         th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span></th:block>
 
 <!--/* A plain author name (no menu), "차단한 회원" when the viewer blocked them (blockedKeys, BlockedMembersAdvice). */-->
-<span th:fragment="plain(name, key)" th:class="${siteMember == null} ? 'member-plain cursor-default'"
-      th:text="${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}">글쓴이</span>
+<span th:fragment="plain(name, key)" th:with="shown=${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}"
+      class="member-nick inline-block max-w-[12rem] truncate align-bottom" th:classappend="${siteMember == null} ? 'member-plain cursor-default'"
+      th:title="${shown}" th:text="${shown}">글쓴이</span>
 
 <!--/* The name itself: the member's nickname icon instead of the nickname when they have one (MemberIconService; the
        file is twice the shown size, and given only as a "2x" srcset the browser shows it at half its pixels, so no
-       size is written on the page; a src would count as 1x and show it twice as big), else the nickname. */-->
+       size is written on the page; a src would count as 1x and show it twice as big), else the nickname, cut with "…" past
+       12rem (a 30-character nickname; the whole name is the tooltip). */-->
 <th:block th:fragment="label(name, icon)"><img th:if="${icon != null}" th:srcset="|${icon} 2x|" th:alt="${name}"
         th:title="${name}" loading="lazy" decoding="async"
-        class="member-icon inline-block w-auto align-middle"><th:block th:unless="${icon != null}" th:text="${name}">글쓴이</th:block></th:block>
+        class="member-icon inline-block w-auto align-middle"><span th:unless="${icon != null}"
+        class="member-nick inline-block max-w-[12rem] truncate align-bottom" th:title="${name}" th:text="${name}">글쓴이</span></th:block>
 </body>
 </html>
