@@ -19,7 +19,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 5. [실행해 보기](#5-실행해-보기-개발확인용)
 6. [첫 관리자 만들기](#6-첫-관리자-만들기)
 7. [설치 후 첫 설정](#7-설치-후-첫-설정)
-8. [운영 서버 배포](#8-운영-서버-배포) (systemd, HTTPS, 방화벽, 로그, 백업·복원, 서버 여러 대)
+8. [운영 서버 배포](#8-운영-서버-배포) (systemd, HTTPS·HTTP/2, 장애·정비 화면, 방화벽, 로그, 백업·복원, 서버 여러 대)
 9. [운영 전환(Live) 절차](#9-운영-전환live-절차) (보안 점검표)
 10. [업데이트](#10-업데이트) (실패했을 때, 되돌리기)
 11. [문제 해결](#11-문제-해결)
@@ -591,15 +591,42 @@ sudo systemctl daemon-reload && sudo systemctl enable --now javaboard
 - 세션 쿠키는 Secure이므로 HTTP로 열면 로그인이 유지되지 않습니다.
 - 앱은 내부 주소(127.0.0.1, 10/8, 172.16/12, 192.168/16)에서 온 `X-Forwarded-*`만 믿습니다. 그래서 프록시는 같은 서버나 내부망에 둡니다.
 
+먼저 앱이 꺼졌을 때와 점검할 때 보일 화면을 nginx가 읽을 곳에 둡니다(**[관리자]** 계정. 화면 설명은 아래 "장애·정비 화면").
+
+```bash
+sudo install -d -m 755 /var/www/javaboard-pages
+sudo install -m 644 /home/javaboard/javaboard/deploy/nginx/*.html /var/www/javaboard-pages/
+```
+
 ```nginx
+# 점검 중에도 사이트를 열어 볼 관리자 IP (여러 줄, 192.168.0.0/16 같은 범위도 됨)
+geo $javaboard_admin_ip {
+    default 0;
+    203.0.113.10 1;
+}
+
 server {
     listen 443 ssl;
+    http2 on;                    # HTTP/2 (nginx 1.25.1부터. 그 전 버전은 이 줄 대신 listen 443 ssl http2;)
     server_name example.com;
     # ssl_certificate / ssl_certificate_key 설정 (Let's Encrypt 등)
 
     client_max_body_size 100m;   # JAVABOARD_UPLOAD_MAX_REQUEST_SIZE 이상
 
+    # 장애·정비 화면: 앱이 응답하지 않으면(502·504) 장애 화면, 점검 중(503)이면 정비 화면
+    root /var/www/javaboard-pages;
+    error_page 502 504 /javaboard-error.html;
+    error_page 503 /javaboard-maintenance.html;
+    location = /javaboard-error.html { internal; add_header Cache-Control "no-store" always; }
+    location = /javaboard-maintenance.html { internal; add_header Cache-Control "no-store" always; add_header Retry-After 600 always; }
+
     location / {
+        # 점검 스위치: /var/www/javaboard-pages/maintenance.on 파일이 있으면 관리자 IP 말고는 정비 화면
+        set $javaboard_maintenance "";
+        if (-f /var/www/javaboard-pages/maintenance.on) { set $javaboard_maintenance 1; }
+        if ($javaboard_admin_ip) { set $javaboard_maintenance ""; }
+        if ($javaboard_maintenance) { return 503; }
+
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -609,7 +636,7 @@ server {
 ```
 
 - SNS 로그인을 쓰면 각 SNS 콘솔에 `https://<도메인>/login/oauth2/code/<SNS>` 콜백을 등록합니다.
-- 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
+- 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달, 로그인하지 않은 방문자 화면 포함) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
 
   ```nginx
       proxy_set_header Accept-Encoding "";   # 앱은 압축하지 않고 보냄
@@ -630,6 +657,20 @@ server {
     return 301 https://$host$request_uri;
 }
 ```
+
+#### 장애·정비 화면
+
+nginx가 직접 보내는 정적 HTML 두 개가 `deploy/nginx/`에 있습니다. 앱이 꺼져 있어도 보여야 하므로 CSS까지 한 파일에 들어 있고, 다른 파일을 부르지 않습니다.
+
+| 파일 | 언제 보이나 |
+|---|---|
+| `javaboard-error.html` | 앱이 꺼졌거나 재시작 중이라 응답하지 않을 때(502), 너무 오래 걸릴 때(504). 30초마다 다시 엽니다 |
+| `javaboard-maintenance.html` | 점검 스위치를 켰을 때(503). 1분마다 다시 열어, 점검이 끝나면 저절로 사이트로 돌아갑니다 |
+
+- 점검 켜기·끄기(**[관리자]** 계정): `sudo touch /var/www/javaboard-pages/maintenance.on` / `sudo rm /var/www/javaboard-pages/maintenance.on`. nginx를 다시 읽힐 필요는 없습니다. 위 `geo`에 적은 관리자 IP는 점검 중에도 평소처럼 사이트를 씁니다(업데이트 뒤 확인용). Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 IP가 맞습니다(부록 B).
+- 앱이 직접 보내는 오류(회원 앱 API의 점검 503 등)는 그대로 전달되고, 이 화면으로 바뀌지 않습니다(nginx 기본값 `proxy_intercept_errors off`).
+- 문구·모양 바꾸기: 두 파일을 고쳐 `/var/www/javaboard-pages/`에 다시 복사하면 됩니다. 사이트 저장소(예: 2cpu-custom)를 쓰면 javaboard의 파일은 그대로 두고, 사이트 저장소의 `deploy/nginx/`에 같은 이름의 파일을 두어 그것을 복사합니다(`DEVELOPMENT.md` "4"). 업데이트로 기본 파일이 바뀌어도 내 화면은 덮어쓰이지 않습니다. 정적 파일이라 앱의 화면 규칙(CSP)과는 상관없지만, 외부 글꼴·CDN을 부르면 장애 때 함께 안 뜰 수 있으니 한 파일로 둡니다.
+- 사이트를 빠르게 하는 nginx 설정(HTTP/2, 압축 등)은 [FAQ](FAQ.md#사이트를-빠르게-하는-nginx-설정)에 모아 두었습니다.
 
 #### 시험 서버: SSL 없이 HTTP로 열기
 
@@ -914,6 +955,8 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 
 앱을 멈추고 **멈춘 상태에서** 백업합니다(백업 뒤에 쓰인 데이터가 없게). 이전 jar도 남겨 둡니다.
 
+방문자에게 점검 화면을 보이려면 멈추기 전에 점검 스위치를 켜고(`sudo touch /var/www/javaboard-pages/maintenance.on`), 기동을 확인한 뒤 끕니다(`sudo rm /var/www/javaboard-pages/maintenance.on`). 관리자 IP에서는 점검 중에도 사이트가 열립니다(8.4 "장애·정비 화면"). 켜지 않으면 멈춘 동안 장애 화면이 보입니다.
+
 > 실행 계정: **[관리자]** — `exit`로 관리자 계정에 돌아와서 합니다.
 
 ```bash
@@ -928,6 +971,7 @@ sudo cp /opt/javaboard/javaboard.jar /opt/javaboard/javaboard.jar.prev
 sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
 ```
 
+- 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4).
 - 기동할 때 새 마이그레이션이 자동으로 적용됩니다. `journalctl -u javaboard -f`로 `Started JavaboardApplication`까지 확인합니다.
 - 이미 적용된 마이그레이션 파일은 고치지 않습니다. 고치면 기동이 실패합니다.
 - [javaboard] 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.
