@@ -74,7 +74,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 5. **[javaboard]** 소스 받기: `sudo -iu javaboard`로 바꾼 뒤 홈 폴더(`/home/javaboard`)에 받습니다. ([INSTALL 2](INSTALL.md#2-소스-받기))
 
    ```bash
-   git clone https://github.com/javaboard/javaboard.git && cd javaboard
+   git clone https://github.com/2cpukr/javaboard.git && cd javaboard
    ```
 
 6. **[관리자]** 데이터베이스 준비(javaboard 계정이면 `exit`로 돌아와서): PostgreSQL에 이 프로그램이 쓸 계정과 빈 데이터베이스를 만듭니다. 테이블은 처음 실행할 때 만들어지므로 만들지 않습니다. 비밀번호는 SQL에 쓰지 말고 `\password`로 정합니다. ([INSTALL 3](INSTALL.md#3-데이터베이스-준비))
@@ -116,7 +116,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 자세한 설치와 운영 서버(배포: jar, systemd, HTTPS·HTTP/2 프록시, 장애·정비 화면, SSL 없는 내부망 시험 서버, 방화벽, 백업·복원, 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
 - 화면을 내 사이트에 맞게 바꾸기(기본 파일은 고치지 않고 `custom/` 폴더에 복사해 고침): [DEVELOPMENT.md](DEVELOPMENT.md)
 - 내 사이트 저장소: javaboard(코어)는 원본 그대로 두고(보안 패치를 그대로 받음) 내 사이트의 화면·설정·새 기능(쇼핑몰 등)·관리자 메뉴와 그 화면, 관리자 화면 로고를 별도 저장소에 두어 둘을 합쳐 빌드(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)). 사이트가 기대도 되는 조각·id·화면 값(사이드바 부품 `sidebar-parts`, 이름 줄 `profile-name`, 바닥글 링크 `footer-links`, 레이아웃 `#site-columns` 등)과 사이트 저장소의 합친 화면 테스트도 같은 곳에. 코어를 고치는 것은 javaboard와 결별(fork)하는 것: [DEVELOPMENT.md](DEVELOPMENT.md) "4"·"7"
-- 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://javaboard.github.io/javaboard/)
+- 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://2cpukr.github.io/javaboard/)
 - 자주 묻는 질문(설치 준비물, 윈도우 WSL에서 띄우기·포트 바꾸기, 탈퇴 회원·로그 보관 기간, 비밀값, 업로드 파일, 보안, 사이트를 빠르게 하는 nginx 설정, AI 도구로 고치기, 백업): [FAQ.md](FAQ.md)
 
 ## 환경변수
@@ -280,62 +280,14 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
 
 ## 관리자 OTP 설정
 
-관리자 로그인에 2단계 인증(TOTP, 휴대폰 인증 앱의 30초마다 바뀌는 6자리 코드)을 더합니다.
+관리자 로그인에 2단계 인증(TOTP, 휴대폰 인증 앱의 30초마다 바뀌는 6자리 코드)을 더합니다. **설치할 때는 꺼져 있습니다.** 키 만들기부터 휴대폰 분실, 키 교체, 비상 끄기까지 전체 절차는 [INSTALL.md](INSTALL.md) "부록 A. 관리자 OTP"에 있고, 여기에는 순서만 적습니다.
 
-- **설치할 때는 꺼져 있습니다.** 키를 넣고, 본인 OTP를 등록하고, 필요하면 모든 관리자에게 강제합니다.
-- 서버에 따로 설치할 프로그램은 없습니다. 휴대폰은 iPhone이면 기본 **암호** 앱으로 되고, 안드로이드는 Google Authenticator 같은 인증 앱이 필요합니다.
+1. `openssl rand -base64 32`로 만든 값을 `.env`의 `JAVABOARD_OTP_ENCRYPTION_KEY`에 넣고 재시작합니다(키 값은 문서·커밋·채팅에 적지 않음).
+2. 관리자 화면 위쪽 **OTP**(`/admin/otp`)에서 QR을 인증 앱으로 찍어 등록하고, 한 번만 보이는 복구 코드 10개를 따로 보관합니다.
+3. 필요하면 [사이트 설정](http://localhost:8080/admin/settings)의 `security.admin_otp_required`를 `true`로 해 모든 관리자에게 강제합니다. 슈퍼 관리자는 [관리자 관리](http://localhost:8080/admin/users)에서 관리자마다 **OTP 없이 로그인**을 고를 수 있습니다(맡긴 메뉴가 적은 관리자용, 슈퍼 관리자는 안 됨).
+
 - OTP 비밀값은 **암호화해서 DB에**, 암호화 키는 **`.env`에만** 둡니다. DB 백업만, 또는 `.env`만 새서는 코드를 만들 수 없습니다.
-- 게시판 관리자(회원)에게 적용하는 설정은 따로 만들 예정입니다(지금은 관리자 계정만).
-- 운영 절차 전체(휴대폰 분실, 키 교체, 비상 끄기, 서버 시계)는 [INSTALL.md](INSTALL.md) "부록 A. 관리자 OTP"에 있습니다.
-
-### 1. `.env`에 암호화 키 추가
-
-```bash
-openssl rand -base64 32
-```
-
-출력된 값을 `.env`에 넣고 서버를 재시작합니다.
-
-```sh
-JAVABOARD_OTP_ENCRYPTION_KEY=여기에_만든_값
-```
-
-- 키 값은 README, 문서, 코드, 커밋, 채팅 어디에도 적지 마세요. 샘플 `.env.bak`의 값은 가짜입니다.
-- 32바이트 Base64가 아니면 서버가 시작되지 않습니다. 키가 없으면 OTP를 켤 수 없습니다.
-- 서버가 여러 대면 모두 같은 키를 씁니다. 한 번 정하면 바꾸지 않고, DB 백업과 다른 곳에 백업합니다.
-
-### 2. 본인 OTP 등록
-
-1. 관리자 화면 위쪽 **OTP**(`/admin/otp`)를 엽니다.
-2. QR 코드를 인증 앱으로 찍습니다(찍을 수 없으면 아래 문자열을 앱에 직접 입력).
-3. 앱의 6자리 코드를 넣고 **등록**합니다.
-4. 한 번만 보이는 **복구 코드 10개**를 따로 보관합니다(휴대폰을 잃었을 때 하나씩, 한 번만 사용).
-
-등록한 관리자는 그다음부터 로그인할 때 비밀번호 다음에 **OTP 확인** 화면에서 코드(또는 복구 코드)를 넣습니다.
-
-### 3. 모든 관리자에게 강제
-
-[사이트 설정 관리](http://localhost:8080/admin/settings)의 **로그인** 그룹에서 설정합니다.
-
-| 설정 키 | 기본값 | 설명 |
-|---|---|---|
-| `security.admin_otp_required` | `false` | `true`면 모든 관리자 계정이 로그인 때 OTP 필수("OTP 없이 로그인"으로 정한 관리자는 빼고) |
-
-- 서버에 키가 있고, 저장하는 관리자 본인 OTP가 등록되어 있어야 켜집니다.
-- 켜면 OTP가 없는 관리자는 다음 로그인 때 비밀번호 다음에 등록 화면으로 가고, 등록해야 들어갑니다.
-- 켜져 있는 동안은 자기 OTP를 해제할 수 없습니다.
-- 슈퍼 관리자는 [관리자 관리](http://localhost:8080/admin/users)에서 관리자마다 **OTP 없이 로그인**을 고를 수 있습니다(신고 처리처럼 맡긴 메뉴가 적은 관리자용, 슈퍼 관리자는 안 됨).
-
-### 동작 요약
-
-| 항목 | 동작 |
-|---|---|
-| 코드 | 앞뒤 30초 오차 허용, 같은 코드는 한 번만 |
-| 틀린 코드 | 비밀번호 실패와 같이 세어 로그인 차단 한도(`login.*`) 적용, 5번 틀리면 비밀번호부터 다시 |
-| 대기 시간 | 비밀번호 다음 5분 안에 코드 입력, 그 전에는 관리자 화면이 열리지 않음 |
-| 휴대폰 분실 | 복구 코드로 로그인, 또는 슈퍼 관리자가 **관리자 관리**에서 **OTP 초기화** |
-| 비상 | `.env`에 `JAVABOARD_OTP_DISABLED=true` 후 재시작하면 OTP 확인을 건너뜀(해결 뒤 지우고 재시작) |
-| 기록 | 등록·해제·초기화는 관리자 감사 로그, OTP 로그인 성공·틀린 코드는 보안 로그 |
+- 휴대폰을 잃으면 복구 코드로 로그인하거나 슈퍼 관리자가 **OTP 초기화**합니다. 비상시 `.env`에 `JAVABOARD_OTP_DISABLED=true`를 넣고 재시작하면 OTP 확인을 건너뜁니다.
 
 ## 관리자 화면
 
@@ -427,7 +379,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치 준비물, WSL에서 개발용 실행·8080 포트 충돌, 약관·방침 견본(게시글 AI 활용 포함), 탈퇴 회원 정보·로그 보관 기간과 바꾸는 설정, 쪽지 창의 주소 줄, 이미지 핫링크 차단, 광고 차단기와 배너, 비밀값 두는 곳, 업로드 파일 위치와 파일이 많을 때, 보안(로그인 공격·XSS·웹편집기·SQL 인젝션·악성 파일·스팸), 사이트를 빠르게 하는 nginx 설정(HTTP/2·압축·캐시), 쓰지 않는 의존성 점검, AI 도구로 고치기(클라우드 작업을 내 PC로 받기, 클라우드·PC 차이와 토큰), 백업 |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 내 사이트 저장소와 합친 빌드, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
-| [관리자 매뉴얼](https://javaboard.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
+| [관리자 매뉴얼](https://2cpukr.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스) |
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |

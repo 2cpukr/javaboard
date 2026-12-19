@@ -184,7 +184,7 @@ cd /opt/javaboard/custom && git init && git add . && git commit -m "내 사이�
 - javaboard 자체(코어)의 동작을 바꿔야 할 때만 javaboard를 **fork**해서 내 저장소로 씁니다. 이것은 javaboard와 결별하는 것이라 이후 업데이트·보안 패치를 직접 합쳐야 합니다. 원본은 `upstream`으로 받아 합칩니다(7절). 필요한 확장 지점이 없으면 fork 대신 javaboard에 확장 지점을 제안해 주세요(10절).
 
 ```bash
-git remote add upstream https://github.com/javaboard/javaboard.git
+git remote add upstream https://github.com/2cpukr/javaboard.git
 ```
 
 ```bash

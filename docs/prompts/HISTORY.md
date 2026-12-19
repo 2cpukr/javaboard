@@ -360,3 +360,4 @@
 - [x] 안 쓰는 메서드·setter·import·아이콘 파일 정리, 없는 메서드를 가리키던 주석 고침 (2026-12-19-dead-code-cleanup.txt)
 - [x] 쓰지 않던 옛 자기소개 칸 user_profiles.profile 삭제(V84), 전화번호 칸은 유지 (2026-12-19-drop-old-profile-text.txt)
 - [x] 보안 실패 쿨링 타임: IP마다 1분 30건을 넘으면 security.failure_cooldown_minutes(기본 10분) 동안 관리자 화면 밖 전체 429, 저절로 풀림 (2026-12-19-security-failure-cooldown.txt)
+- [x] 문서 정리: 저장소·매뉴얼 주소를 2cpukr로, README OTP 절을 요약과 링크로, FAQ·FEATURES·다음 작업 목록의 옛 내용 고침 (2026-12-19-docs-cleanup.txt)

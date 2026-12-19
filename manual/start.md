@@ -15,7 +15,7 @@ nav_order: 2
 
 ![관리자 로그인]({{ '/assets/images/login.png' | relative_url }})
 
-- 첫 슈퍼 관리자는 화면에서 만들지 않고 설치할 때 DB에 넣습니다([INSTALL.md 6. 첫 관리자 만들기](https://github.com/javaboard/javaboard/blob/main/INSTALL.md#6-첫-관리자-만들기)).
+- 첫 슈퍼 관리자는 화면에서 만들지 않고 설치할 때 DB에 넣습니다([INSTALL.md 6. 첫 관리자 만들기](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#6-첫-관리자-만들기)).
 - 비밀번호를 여러 번 틀리면 잠시 로그인이 막힙니다. 횟수와 시간은 [사이트 설정](site.html#사이트-설정)의 로그인 그룹에서 정합니다.
 - 비밀번호가 바뀌거나 계정이 차단되면 그 계정의 다른 로그인은 다음 화면에서 끊깁니다.
 
@@ -25,7 +25,7 @@ OTP를 켜면 비밀번호 다음에 휴대폰 인증 앱(Google Authenticator, 
 
 ![OTP 등록]({{ '/assets/images/otp.png' | relative_url }})
 
-1. 서버에 OTP 암호화 키가 있어야 합니다([INSTALL.md 부록 A](https://github.com/javaboard/javaboard/blob/main/INSTALL.md#부록-a-관리자-otp-2단계-로그인)).
+1. 서버에 OTP 암호화 키가 있어야 합니다([INSTALL.md 부록 A](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#부록-a-관리자-otp-2단계-로그인)).
 2. 화면 위의 **OTP**를 눌러, 인증 앱으로 QR 코드를 찍고 앱의 6자리 코드를 넣어 등록합니다. 아직 등록하지 않았으면 위의 OTP 글자에 빨간 가운뎃줄과 **미설정**이 보이고, 등록하면 그냥 **OTP**로 바뀝니다.
 3. 등록하면 **복구 코드 10개**가 한 번만 보입니다. 휴대폰을 잃었을 때 쓰니 안전한 곳에 보관하세요. 복구 코드는 한 번 쓰면 없어집니다.
 4. 모든 관리자에게 OTP를 강제하려면 사이트 설정의 `security.admin_otp_required`를 켭니다. 켜는 관리자 본인이 먼저 OTP를 등록해야 켜집니다. 켜진 뒤 OTP가 없는 관리자는 다음 로그인 때 등록 화면으로 갑니다.
@@ -35,7 +35,7 @@ OTP를 켜면 비밀번호 다음에 휴대폰 인증 앱(Google Authenticator, 
 
 ## 관리자 주소 보호
 
-`/admin`은 누구나 짐작할 수 있는 주소라 비밀번호 대입 시도를 받기 쉽습니다. 서버 담당자가 서버 설정(환경변수)으로 관리자 문을 좁힐 수 있습니다. 관리자 화면에서는 바꿀 수 없으므로, 화면에서 잘못 눌러 모두 갇히는 일은 없습니다. 자세한 방법은 [INSTALL.md 부록 B](https://github.com/javaboard/javaboard/blob/main/INSTALL.md#부록-b-관리자-주소-숨기기와-허용-ip)에 있습니다.
+`/admin`은 누구나 짐작할 수 있는 주소라 비밀번호 대입 시도를 받기 쉽습니다. 서버 담당자가 서버 설정(환경변수)으로 관리자 문을 좁힐 수 있습니다. 관리자 화면에서는 바꿀 수 없으므로, 화면에서 잘못 눌러 모두 갇히는 일은 없습니다. 자세한 방법은 [INSTALL.md 부록 B](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md#부록-b-관리자-주소-숨기기와-허용-ip)에 있습니다.
 
 - **비밀 경로**: 관리자 화면이 `/<비밀 경로>/admin` 아래에서만 열리고(관리자 주소 `/<비밀 경로>/admin`, 로그인 화면 `/<비밀 경로>/admin/login`), 원래 `/admin` 주소는 없는 주소처럼 "페이지를 찾을 수 없음"(404)이 됩니다. 관리자 화면의 링크와 사이트 위쪽의 **관리자 포털** 링크는 자동으로 새 주소를 씁니다. 새 주소는 관리자끼리만 알리고 즐겨찾기를 바꾸세요.
 - **허용 IP**: 정해 둔 IP 주소·대역에서만 관리자 주소가 열립니다. 다른 곳(집, 출장지 등)에서는 404가 되므로, IP가 바뀌면 서버 담당자에게 알려 목록을 고칩니다.
