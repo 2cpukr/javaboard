@@ -156,7 +156,7 @@ timedatectl status
 > 실행 계정: **[javaboard]** — 관리자 계정이라면 먼저 `sudo -iu javaboard`로 바꿉니다. 홈 폴더(`/home/javaboard`)에 받습니다.
 
 ```bash
-git clone https://github.com/javaboard/javaboard.git
+git clone https://github.com/2cpukr/javaboard.git
 ```
 
 ```bash
@@ -1101,6 +1101,7 @@ sudo systemctl restart javaboard
 - 켜면 OTP가 없는 관리자는 다음 로그인 때 비밀번호 다음에 **OTP 등록 화면**으로 가서 등록을 마쳐야 들어갑니다(이미 로그인해 있던 세션은 그대로).
 - 켜져 있는 동안은 누구도 자기 OTP를 해제할 수 없습니다.
 - 끄면(`false`) 등록하지 않은 관리자는 다시 비밀번호만으로 들어오고, 등록한 관리자는 계속 OTP를 씁니다.
+- 슈퍼 관리자는 **관리자 관리**(`/admin/users`)에서 관리자마다 **OTP 없이 로그인**을 고를 수 있습니다(신고 처리처럼 맡긴 메뉴가 적은 관리자용). 슈퍼 관리자 계정은 고를 수 없습니다.
 
 ### 로그인할 때
 
