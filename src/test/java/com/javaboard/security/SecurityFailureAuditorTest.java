@@ -11,6 +11,7 @@ import org.springframework.security.authentication.InsufficientAuthenticationExc
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -21,7 +22,8 @@ class SecurityFailureAuditorTest {
 
     private final AuditRecorder auditService = mock(AuditRecorder.class);
     private final UserRepository users = mock(UserRepository.class);
-    private final SecurityFailureAuditor auditor = new SecurityFailureAuditor(auditService, users, org.mockito.Mockito.mock(com.javaboard.service.ratelimit.RateLimitRecorder.class), 2);
+    private final SecurityCooldown cooldown = mock(SecurityCooldown.class);
+    private final SecurityFailureAuditor auditor = new SecurityFailureAuditor(auditService, users, org.mockito.Mockito.mock(com.javaboard.service.ratelimit.RateLimitRecorder.class), cooldown, 2);
 
     @Test
     void floodsFromOneAddressAreAuditedOnlyUpToTheLimit() throws Exception {
@@ -35,6 +37,9 @@ class SecurityFailureAuditorTest {
 
         verify(auditService, times(2)).recordSecurityFailure(any(), any(), any(), eq("203.0.113.7"), any(), any());
         verify(auditService, times(1)).recordSecurityFailure(any(), any(), any(), eq("203.0.113.8"), any(), any());
+        // Going over the cap starts the address's cooling time, once.
+        verify(cooldown, times(1)).start("203.0.113.7");
+        verify(cooldown, never()).start("203.0.113.8");
     }
 
     /** A failed sign-in names the typed username's account, looked up only while failures are still recorded. */

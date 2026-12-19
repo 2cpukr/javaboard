@@ -40,6 +40,7 @@ public class SecurityFailureAuditor {
     private final UserRepository users;
     private final int maxRecordsPerIpPerMinute;
     private final RateLimitRecorder rateLimits;
+    private final SecurityCooldown cooldown;
     private final WindowedCounter recordsByIp;
 
     /**
@@ -47,8 +48,10 @@ public class SecurityFailureAuditor {
      *                                 counted in the application log, so anonymous floods cannot fill the audit table
      */
     public SecurityFailureAuditor(AuditRecorder auditRecorder, UserRepository users, RateLimitRecorder rateLimits,
+                                  SecurityCooldown cooldown,
                                   @Value("${javaboard.security.audit.max-failures-per-ip-per-minute:30}") int maxRecordsPerIpPerMinute) {
         this.rateLimits = rateLimits;
+        this.cooldown = cooldown;
         this.auditRecorder = auditRecorder;
         this.users = users;
         this.maxRecordsPerIpPerMinute = maxRecordsPerIpPerMinute;
@@ -131,6 +134,7 @@ public class SecurityFailureAuditor {
                 log.warn("Too many security failures from {}; not auditing more of them for the rest of the minute",
                         ipAddress);
                 rateLimits.wentOver(RateLimitArea.SECURITY_LOG, ipAddress, null);
+                cooldown.start(ipAddress);
             }
             return;
         }
