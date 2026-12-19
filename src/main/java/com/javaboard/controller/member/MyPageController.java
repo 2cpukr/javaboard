@@ -136,16 +136,20 @@ public class MyPageController {
         return "redirect:" + EDIT + "?bioSaved#bio";
     }
 
-    /** Keeps the checked optional agreements and withdraws the unchecked ones (no password: see the page). */
+    /**
+     * Keeps the checked optional agreements and withdraws the unchecked ones, with the ways to receive marketing
+     * information checked (no password: see the page; the page always sends the ways, none checked = none).
+     */
     @ReauthRequired
     @PostMapping("/consents")
     public String updateConsents(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                                  @Valid @ModelAttribute OptionalConsentForm form, BindingResult result, Model model,
                                  HttpServletRequest request) {
         if (result.hasErrors()) {
+            model.addAttribute("consentError", result.getAllErrors().getFirst().getDefaultMessage());
             return show(principal, model, request);
         }
-        consents.updateOptional(principal.getUserId(), form.getAgreed());
+        consents.updateOptional(principal.getUserId(), form.getAgreed(), form.getChannels());
         return "redirect:" + EDIT + "?consentsSaved#consents";
     }
 

@@ -1,6 +1,7 @@
 package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserConsent;
 import com.javaboard.dto.member.MemberConsentView;
@@ -29,6 +30,7 @@ import java.util.stream.Collectors;
  * checked ({@code user_consents}, one row per document id). Afterwards members keep or withdraw the optional ones
  * switched on now; a change is audited as {@code MEMBER_CONSENT_UPDATE} (detail e.g. {@code marketing=agreed,
  * third_party=withdrawn}). Agreements to an optional document switched off later stay stored but are not shown.
+ * With marketing information the member also chooses how to receive it ({@link MarketingChannels}).
  */
 @Service
 public class MemberConsentService {
@@ -38,9 +40,11 @@ public class MemberConsentService {
     private final MemberLookup members;
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
+    private final MarketingChannels channels;
 
     public MemberConsentService(UserConsentRepository consents, PolicyDocumentService policies, MemberLookup members,
-                                AuditRecorder auditRecorder, DisplayTime displayTime) {
+                                AuditRecorder auditRecorder, DisplayTime displayTime, MarketingChannels channels) {
+        this.channels = channels;
         this.consents = consents;
         this.policies = policies;
         this.members = members;
@@ -57,6 +61,9 @@ public class MemberConsentService {
         for (var document : policies.enabledOptional()) {
             if (form.getOptionalConsents().contains(document.id())) {
                 consents.save(new UserConsent(user, document.id(), true));
+                if (MarketingChannel.MARKETING.equals(document.id())) {
+                    channels.chooseAll(user);
+                }
             }
         }
     }
@@ -69,13 +76,17 @@ public class MemberConsentService {
             var consent = stored.get(document.id());
             boolean agreed = consent != null && Boolean.TRUE.equals(consent.getAgreed());
             return new MemberConsentView(document, agreed, agreed && consent.getAgreedAt() != null
-                    ? displayTime.format(consent.getAgreedAt()) : null);
+                    ? displayTime.format(consent.getAgreedAt()) : null,
+                    MarketingChannel.MARKETING.equals(document.id()) ? channels.views(stored) : List.of());
         }).toList();
     }
 
-    /** Keeps the checked optional agreements and withdraws the others (only those switched on now). */
+    /**
+     * Keeps the checked optional agreements and withdraws the others (only those switched on now), and sets how the
+     * member receives marketing information ({@code marketingChannels}: ids, or {@code null} to keep the choice).
+     */
     @Transactional
-    public void updateOptional(Long userId, Collection<String> agreed) {
+    public void updateOptional(Long userId, Collection<String> agreed, Collection<String> marketingChannels) {
         var user = members.requireActive(userId);
         var stored = stored(userId);
         var changes = new ArrayList<String>();
@@ -83,15 +94,17 @@ public class MemberConsentService {
             boolean wanted = agreed.contains(document.id());
             var consent = stored.get(document.id());
             boolean had = consent != null && Boolean.TRUE.equals(consent.getAgreed());
-            if (wanted == had) {
-                continue;
+            if (wanted != had) {
+                if (consent == null) {
+                    consents.save(new UserConsent(user, document.id(), true));
+                } else {
+                    consent.updateConsent(wanted);
+                }
+                changes.add(document.id() + "=" + (wanted ? "agreed" : "withdrawn"));
             }
-            if (consent == null) {
-                consents.save(new UserConsent(user, document.id(), true));
-            } else {
-                consent.updateConsent(wanted);
+            if (MarketingChannel.MARKETING.equals(document.id())) {
+                channels.update(user, stored, wanted, wanted && !had, marketingChannels, changes);
             }
-            changes.add(document.id() + "=" + (wanted ? "agreed" : "withdrawn"));
         }
         if (!changes.isEmpty()) {
             auditRecorder.recordMemberAction(AuditAction.MEMBER_CONSENT_UPDATE, user, String.join(", ", changes));

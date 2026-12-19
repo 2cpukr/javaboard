@@ -43,6 +43,8 @@ class AppMyPageTest extends BoardWebTest {
         assertThat(appCall("PUT", "/api/v1/me/username", token, "{\"username\":\"appmy-new\"}").statusCode())
                 .as("only a generated SNS username can change").isEqualTo(400);
         assertThat(appCall("PUT", "/api/v1/me/consents", token, "{\"agreed\":[]}").statusCode()).isEqualTo(200);
+        assertThat(appCall("PUT", "/api/v1/me/consents", token, "{\"agreed\":[\"marketing\"],\"channels\":[]}").statusCode())
+                .as("agreeing to marketing with the ways sent takes one").isEqualTo(400);
         assertThat(appCall("POST", "/api/v1/me/email-verification", token, null).statusCode())
                 .as("nothing is waiting for verification").isEqualTo(400);
     }
