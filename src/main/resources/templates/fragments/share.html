@@ -18,13 +18,27 @@
     <script th:each="script : ${share.scripts()}" defer th:src="@{${script}}"></script>
 </th:block>
 
-<!--/* The share buttons (ShareTarget beans, in order; the website has URL copy only). site-ui/share.js runs them. */-->
+<!--/* The share buttons (ShareTarget beans, in order; the website has URL copy only), at the right end of the post's
+       information line (board/view.html). A target with an icon is a small icon button named by its label (also the
+       tooltip); one without is a text button. The status ("주소를 복사했습니다.") shows before them. site-ui/share.js runs
+       them. */-->
 <div th:fragment="buttons(share)" class="post-share flex flex-wrap items-center gap-2"
      th:attr="data-share-url=${share.url()},data-share-title=${share.title()},data-share-text=${share.description()}">
-    <button th:each="button : ${share.buttons()}" type="button" th:attr="data-share=${button.key()}"
-            class="share-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            th:text="${button.label()}">URL 복사</button>
     <span class="share-status text-sm text-emerald-700" role="status" aria-live="polite"></span>
+    <th:block th:each="button : ${share.buttons()}">
+    <button th:if="${button.icon() != null}" type="button" th:attr="data-share=${button.key()},aria-label=${button.label()}"
+            th:title="${button.label()}"
+            class="share-button rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600"><th:block
+            th:replace="~{__${button.icon()}__}"></th:block></button>
+    <button th:unless="${button.icon() != null}" type="button" th:attr="data-share=${button.key()}"
+            class="share-button rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            th:text="${button.label()}">공유</button>
+    </th:block>
 </div>
+
+<!--/* Heroicons (MIT) link, outline: URL 복사 (UrlCopyShare). */-->
+<svg th:fragment="linkIcon" aria-hidden="true" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/>
+</svg>
 </body>
 </html>

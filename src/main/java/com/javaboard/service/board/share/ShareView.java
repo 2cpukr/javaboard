@@ -14,7 +14,7 @@ public record ShareView(String url, String title, String description, String ima
         return new ShareView(url, title, "", image, siteName, buttons, scripts);
     }
 
-    /** One share button. */
-    public record Button(String key, String label) {
+    /** One share button; {@code icon} is a fragment expression, or null for a text button (ShareTarget#icon). */
+    public record Button(String key, String label, String icon) {
     }
 }

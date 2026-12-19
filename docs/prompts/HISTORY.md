@@ -371,4 +371,5 @@
 - [x] 댓글 봇: 새 글에 관리자가 정한 확률로 봇 회원이 축하 댓글과 최소~최대 사이 무작위 포인트(minigame.comment_bot.*, 기본 꺼짐, 회원마다 하루 1번, 봇 댓글 있는 글은 못 지움) (2026-12-19-comment-bot.txt)
 - [x] 사이트 테마(site.theme): daisyUI 테마와 Flowbite·TailAdmin·HyperUI·Meraki UI 모양 예제, 색 클래스를 테마 변수로, 사이트 저장소 테마(javaboard.site.themes), --brand-* 값은 CSS 색 (2026-12-19-site-themes.txt)
 - [x] 비로그인 방문자는 이름을 눌러도 메뉴 없음(웹·앱) (2026-12-19-guest-name-menu.txt)
+- [x] 글 보기 URL 복사를 글 정보 줄 오른쪽 링크 아이콘으로(ShareTarget.icon) (2026-12-19-share-icon.txt)
 - [x] 비로그인 방문자가 목록·홈의 이름을 눌러도 글로 가지 않음(member-plain) (2026-12-19-guest-name-click.txt)

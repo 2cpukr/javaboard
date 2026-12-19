@@ -1,0 +1,9 @@
+--- 요청
+그리고, 게시글 보기에서 공유하는 기능인 url 복사가 왜 목록 옆에 있어? 그거 아이콘으로 해서 위치 바꿔줘. 그자리 있는거는 처음이네
+(사진: 글쓴이·날짜·조회 줄 오른쪽 끝으로)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- "URL 복사"를 글 아래 목록 옆 글자 버튼에서 글 정보 줄(글쓴이·날짜·조회) 오른쪽 끝의 링크 아이콘(Heroicons link)으로 옮김. 이름·툴팁은 "URL 복사", 복사 알림은 아이콘 왼쪽.
+- ShareTarget에 icon()(조각 표현식, 없으면 글자 버튼), ShareView.Button에 icon. UrlCopyShare는 fragments/share :: linkIcon.
+- 사이트 CSS 다시 만듦(새 Tailwind 클래스). 앱에는 공유 기능이 없어 바꿀 것 없음.
+- 테스트: PostShareTest(아이콘이 글 정보 줄에 있음). FEATURES 공유 맞춤.
