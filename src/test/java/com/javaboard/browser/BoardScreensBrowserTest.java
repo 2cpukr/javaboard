@@ -420,7 +420,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     void aWithdrawnMembersNameSaysTheyHaveWithdrawn() {
         transactionTemplate.executeWithoutResult(status -> {
             var user = userRepository.save(new User("browser-leaver", passwordEncoder.encode(PASSWORD)));
-            entityManager.persist(new UserProfile(user, "떠난이"));
+            entityManager.persist(new UserProfile(user, "떠난이-화면"));
         });
         signIn("desktop", "browser-leaver");
         page.navigate("/boards/brw_keep/write");
@@ -434,7 +434,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         signIn("desktop", "browser-board-desktop");
         page.navigate(postUrl);
         var name = page.locator("main dd .member-name");
-        assertThat(name).hasText("떠난이");
+        assertThat(name).hasText("떠난이-화면");
         name.click();
         var menu = page.locator(".member-menu");
         assertThat(menu).hasText("탈퇴한 회원입니다");

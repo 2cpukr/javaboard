@@ -88,6 +88,8 @@ class AttendanceTest extends BoardWebTest {
 
     @Test
     void membersAttendOnceADayWithBonuses() throws Exception {
+        // Other test classes share this database (a browser test checks in too): this test needs today's first arrival.
+        jdbcTemplate.update("DELETE FROM attendance_checks WHERE check_date = ?", today());
         var first = member("attend-first");
         assertThat(page(first, "/attendance")).contains("attendance-form", "출석체크 방법",
                 "출석하면 3점 중 무작위로", "덕담 글자수가 뽑힌 수와 같으면 기본 점수가 5배", "1등 100점, 2등 50점",
