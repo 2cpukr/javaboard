@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* A member's name that opens the member menu (site-ui/common.js builds it from the data-member-* links): "쪽지
-       보내기" when messaging (messageMenu: anyone but the top administrator, and not on their own name; visitors are asked to sign in first), "작성글 보기" on the board boardCode
+<!--/* A member's name that opens the member menu (site-ui/common.js builds it from the data-member-* links): Only for signed-in accounts (siteMember): to a
+       visitor every name is plain text (user decision 2026-12-19). "쪽지 보내기" when messaging (messageMenu: anyone but
+       the top administrator, and not on their own name), "작성글 보기" on the board boardCode
        (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
        opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. gone: the member has withdrawn (name is the nickname they had, no key); the menu then
@@ -16,7 +17,7 @@
 <th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
         shownName=${blocked} ? '차단한 회원' : ${name}, shownIcon=${blocked} ? null : ${icon},
         sends=${messaging and !blocked}, shows=${profile and !blocked}, blocks=${key != null and messaging and unreadMessages != null},
-        menu=${gone or (key != null and (sends or boardCode != null or shows or blocks))}"><span
+        menu=${siteMember != null and (gone or (key != null and (sends or boardCode != null or shows or blocks)))}"><span
         th:if="${menu}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
         th:attr="data-member-name=${shownName},

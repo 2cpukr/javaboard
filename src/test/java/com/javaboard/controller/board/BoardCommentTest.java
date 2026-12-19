@@ -309,6 +309,6 @@ class BoardCommentTest extends BoardWebTest {
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM article_comments WHERE id = ?", Long.class, comment))
                 .isEqualTo(leaver.getId());
-        assertThat(page(browser(), post(shown, article))).contains("떠나도 남는 댓글", "떠날댓글러", "data-member-gone=\"true\"");
+        assertThat(page(member("cmt-other"), post(shown, article))).contains("떠나도 남는 댓글", "떠날댓글러", "data-member-gone=\"true\"");
     }
 }
