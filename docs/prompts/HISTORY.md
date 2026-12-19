@@ -383,3 +383,4 @@
 - [x] 30자 닉네임: 모든 닉네임 자리에서 …로 줄이고 툴팁(웹·2cpu·앱), 닉네임 제한 2~30자 확인 (2026-12-19-long-nickname.txt)
 - [x] 닉네임 글자 수 한도를 관리자 설정으로(member.nickname_max_length, 기본 30, 2~80, 앱 maxNicknameLength) (2026-12-19-nickname-length-setting.txt)
 - [x] 켜는 시간 줄이기: 시작 쿼리 250→2개, 실서버 AOT 캐시 실행 스크립트(deploy/javaboard-start.sh), 원래 실패하던 테스트 4개 (2026-12-19-faster-startup.txt)
+- [x] FAQ 성능 항목(bootRun, 부하, JVM, nginx, 알림 수, 두 글자 검색)을 "성능" 절로 모음 (2026-12-19-faq-performance.txt)
