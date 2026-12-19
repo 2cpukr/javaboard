@@ -1,0 +1,151 @@
+package com.javaboard.domain.giveaway;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+
+/**
+ * A post's giveaway (V77 {@code giveaways}), at most one per post. Its rules never change once made; only its status
+ * moves on: OPEN, then DRAWN (winners picked) or CANCELED (by its author, before the draw).
+ */
+@Entity
+@Table(name = "giveaways")
+public class Giveaway {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "article_id", nullable = false, updatable = false)
+    private Long articleId;
+
+    /** The post's board, part of the reference to the post (articles are partitioned by board on PostgreSQL). */
+    @Column(name = "board_id", nullable = false, updatable = false)
+    private Long boardId;
+
+    @Column(name = "author_id", nullable = false, updatable = false)
+    private Long authorId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, updatable = false)
+    private GiveawayMethod method;
+
+    @Column(nullable = false, updatable = false)
+    private Integer winners;
+
+    @Column(name = "starts_at", nullable = false, updatable = false)
+    private Instant startsAt;
+
+    @Column(name = "ends_at", nullable = false, updatable = false)
+    private Instant endsAt;
+
+    @Column(name = "cost_points", nullable = false, updatable = false)
+    private Long costPoints;
+
+    @Column(name = "loser_fee", nullable = false, updatable = false)
+    private Long loserFee;
+
+    @Column(name = "min_join_days", updatable = false)
+    private Integer minJoinDays;
+
+    @Column(name = "min_points", updatable = false)
+    private Long minPoints;
+
+    @Column(name = "min_articles", updatable = false)
+    private Integer minArticles;
+
+    @Column(name = "min_comments", updatable = false)
+    private Integer minComments;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private GiveawayStatus status;
+
+    @Column(name = "drawn_at")
+    private Instant drawnAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected Giveaway() {
+    }
+
+    public Giveaway(Long boardId, Long articleId, Long authorId, GiveawayRules rules) {
+        this.boardId = boardId;
+        this.articleId = articleId;
+        this.authorId = authorId;
+        this.method = rules.method();
+        this.winners = rules.winners();
+        this.startsAt = rules.startsAt();
+        this.endsAt = rules.endsAt();
+        this.costPoints = rules.costPoints();
+        this.loserFee = rules.loserFee();
+        this.minJoinDays = rules.minJoinDays();
+        this.minPoints = rules.minPoints();
+        this.minArticles = rules.minArticles();
+        this.minComments = rules.minComments();
+        this.status = GiveawayStatus.OPEN;
+    }
+
+    /** The same giveaway on a post moved to another board: same rules, status and draw. */
+    public Giveaway movedTo(Long boardId, Long articleId) {
+        var moved = new Giveaway(boardId, articleId, authorId, new GiveawayRules(method, winners, startsAt, endsAt,
+                costPoints, loserFee, minJoinDays, minPoints, minArticles, minComments));
+        moved.status = status;
+        moved.drawnAt = drawnAt;
+        return moved;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = updatedAt = Instant.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    public void drawn(Instant now) {
+        status = GiveawayStatus.DRAWN;
+        drawnAt = now;
+    }
+
+    public void cancel() {
+        status = GiveawayStatus.CANCELED;
+    }
+
+    /** Taking applications: open, started and not ended. */
+    public boolean takesApplications(Instant now) {
+        return status == GiveawayStatus.OPEN && !now.isBefore(startsAt) && now.isBefore(endsAt);
+    }
+
+    public Long getId() { return id; }
+    public Long getArticleId() { return articleId; }
+    public Long getBoardId() { return boardId; }
+    public Long getAuthorId() { return authorId; }
+    public GiveawayMethod getMethod() { return method; }
+    public int getWinners() { return winners; }
+    public Instant getStartsAt() { return startsAt; }
+    public Instant getEndsAt() { return endsAt; }
+    public long getCostPoints() { return costPoints; }
+    public long getLoserFee() { return loserFee; }
+    public Integer getMinJoinDays() { return minJoinDays; }
+    public Long getMinPoints() { return minPoints; }
+    public Integer getMinArticles() { return minArticles; }
+    public Integer getMinComments() { return minComments; }
+    public GiveawayStatus getStatus() { return status; }
+    public Instant getDrawnAt() { return drawnAt; }
+}

@@ -55,6 +55,9 @@
         <th:block th:if="${poll != null}"><section th:replace="~{fragments/poll :: panel(${poll}, ${postUrl}, ${visitor})}"></section></th:block>
         <p th:if="${poll == null and pollMessage != null}" id="poll" role="status"
            class="poll-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-6" th:text="${pollMessage}">투표를 삭제했습니다.</p>
+        <th:block th:if="${giveaway != null}"><section th:replace="~{fragments/giveaway :: panel(${giveaway}, ${postUrl}, ${visitor})}"></section></th:block>
+        <p th:if="${giveaway == null and giveawayMessage != null}" id="giveaway" role="status"
+           class="giveaway-message mx-4 mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 sm:mx-6" th:text="${giveawayMessage}">나눔을 취소했습니다.</p>
 
         <!--/* The author's signature (MemberBioService, read only when they have one); addresses are links. Their
                profile text is not here: it opens from their name ("프로필 보기"). */-->
@@ -130,6 +133,8 @@
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
                 <a th:if="${board.polls and article.mine and poll == null}" th:href="${postUrl + '/poll/new'}"
                    class="poll-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">투표 만들기</a>
+                <a th:if="${board.giveaways and article.mine and giveaway == null}" th:href="${postUrl + '/giveaway/new'}"
+                   class="giveaway-new-link rounded-lg border border-indigo-300 px-4 py-2.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50">나눔 만들기</a>
                 <a th:if="${article.mine and postForm}" th:href="${postUrl + '/edit'}"
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                 <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"

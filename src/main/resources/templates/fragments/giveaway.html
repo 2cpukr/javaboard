@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A post's giveaway (GiveawayView) under its text: method, how many, period, what a winner pays, the conditions and
+       how many applied (never who); the apply or withdraw button while it takes applications; once drawn the winners'
+       names; the author's button to call it off before the draw. */-->
+<section th:fragment="panel(giveaway, postUrl, visitor)" id="giveaway" aria-labelledby="giveaway-title"
+         class="giveaway mx-4 mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:mx-6 sm:p-5">
+    <header class="flex flex-wrap items-start justify-between gap-2">
+        <div class="min-w-0">
+            <p class="text-xs font-semibold text-indigo-700">나눔</p>
+            <h2 id="giveaway-title" class="giveaway-title text-base font-bold text-slate-900"
+                th:text="|${giveaway.methodLabel} ${giveaway.winners}명|">선착순 1명</h2>
+        </div>
+        <span class="giveaway-state shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              th:classappend="${giveaway.state == 'OPEN'} ? 'bg-emerald-100 text-emerald-800' : (${giveaway.state == 'UPCOMING'} ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700')"
+              th:text="${giveaway.stateLabel}">신청 중</span>
+    </header>
+    <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        <div class="flex gap-1"><dt>기간</dt><dd class="giveaway-period" th:text="|${giveaway.startsAt} ~ ${giveaway.endsAt}|">기간</dd></div>
+        <div class="flex gap-1"><dt>신청</dt><dd class="giveaway-applicants tabular-nums" th:text="|${giveaway.applicants}명|">0명</dd></div>
+        <div th:if="${giveaway.costPoints > 0}" class="flex gap-1"><dt>포인트</dt>
+            <dd class="giveaway-points" th:text="|당첨 시 ${giveaway.costPoints}점 차감, 미당첨 시 ${giveaway.loserFee}점|">당첨 시 100점</dd></div>
+    </dl>
+    <p class="giveaway-conditions mt-2 text-sm text-slate-700">
+        <span class="font-medium">신청 조건:</span> <span th:text="${#strings.listJoin(giveaway.conditions, ', ')}">가입 30일 이상</span></p>
+
+    <div th:if="${giveaway.drawn()}" class="giveaway-winners mt-3">
+        <p class="text-sm font-medium text-slate-800">당첨자</p>
+        <ul th:if="${!giveaway.winnerList.isEmpty()}" class="mt-1 flex flex-wrap gap-2">
+            <li th:each="winner : ${giveaway.winnerList}" class="giveaway-winner rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800"
+                th:text="${winner.name}">닉네임</li>
+        </ul>
+        <p th:if="${giveaway.winnerList.isEmpty()}" class="text-sm text-slate-600">신청한 회원이 없습니다.</p>
+        <p th:if="${giveaway.won}" class="giveaway-won mt-2 text-sm font-semibold text-emerald-700">당첨되었습니다! 받을 방법은 글쓴이와 쪽지로 이야기하세요.</p>
+    </div>
+    <p th:if="${giveaway.state == 'DRAWING'}" class="mt-2 text-sm text-slate-600">신청이 끝났습니다. 곧 당첨자를 발표합니다.</p>
+    <p th:if="${giveaway.state == 'CANCELED'}" class="mt-2 text-sm text-slate-600">글쓴이가 나눔을 취소했습니다.</p>
+    <p th:if="${giveaway.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${giveaway.startsAt}부터 신청을 받습니다.|">시작 전</p>
+    <p th:if="${giveaway.applied and !giveaway.drawn()}" class="giveaway-applied mt-2 text-sm text-indigo-700">나눔을 신청했습니다.</p>
+    <p th:if="${visitor and giveaway.open()}" class="mt-2 text-sm text-slate-600">
+        <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하면 신청할 수 있습니다.</p>
+    <p th:if="${giveawayMessage}" role="status" class="giveaway-message mt-3 text-sm text-emerald-700" th:text="${giveawayMessage}">신청했습니다.</p>
+    <p th:if="${giveawayError}" role="alert" class="giveaway-error mt-3 text-sm text-rose-700" th:text="${giveawayError}">오류</p>
+
+    <div th:if="${giveaway.canApply or giveaway.canWithdraw or giveaway.canCancel}" class="mt-4 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
+        <form th:if="${giveaway.canApply}" th:action="${postUrl + '/giveaway/apply'}" method="post"
+              th:attr="data-confirm=${giveaway.costPoints > 0} ? |나눔을 신청할까요? 당첨되면 ${giveaway.costPoints}점, 안 되면 ${giveaway.loserFee}점이 빠집니다.| : null">
+            <button type="submit" class="giveaway-apply rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">나눔 신청</button>
+        </form>
+        <form th:if="${giveaway.canWithdraw}" th:action="${postUrl + '/giveaway/withdraw'}" method="post">
+            <button type="submit" class="giveaway-withdraw rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">신청 취소</button>
+        </form>
+        <form th:if="${giveaway.canCancel}" th:action="${postUrl + '/giveaway/cancel'}" method="post"
+              data-confirm="나눔을 취소할까요? 신청한 회원이 있으면 되돌릴 수 없습니다.">
+            <button type="submit" class="giveaway-cancel rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">나눔 취소</button>
+        </form>
+    </div>
+</section>
+
+</body>
+</html>

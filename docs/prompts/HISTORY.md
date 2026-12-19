@@ -348,4 +348,5 @@
 - [x] 신고 남용 방지 규칙(설정)·허위신고 버튼·신고 정책 페이지, 받은 쪽지 신고, 차단 사유와 관리자 차단 내역(V75) (2026-12-19-report-rules-message-reports-blocks.txt)
 - [x] 방문자 화면 gzip(약한 ETag), 첫 사진 먼저 받기, nginx 장애·정비 화면(deploy/nginx, 점검 스위치·관리자 IP)·HTTP/2 문서, FAQ 사이트를 빠르게 하는 nginx 설정 (2026-12-19-nginx-pages-and-speed.txt)
 - [x] 회원 순위: 지난주·지난달 얻은 포인트·글·댓글(V76, 설정 ranking.size 기본 30, /rankings 회원만, 사이드바 아이콘, 앱 /api/v1/rankings) (2026-12-19-member-rankings.txt)
+- [x] 나눔 신청: 게시판마다 켜는 글 안 신청(선착순·추첨, 조건, 당첨자만 공개, 당첨자 차감·미당첨 수수료는 글쓴이에게, V77, 앱 API) (2026-12-19-giveaways.txt)
 - [x] 미니 게임 틀(/games, MiniGame 빈, 하루 판 수 V78)과 달팽이 경주(서버가 순위, 포인트 걸기·지급, 기본 꺼짐) (2026-12-19-snail-minigame.txt)

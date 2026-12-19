@@ -15,7 +15,9 @@ public enum NotificationType {
     /** The member allowed an AI app (MCP connector; target: the app's registration, summary: its name). */
     AI_APP("AI 앱", "새 AI 앱", "이 내 계정에 연결되었습니다. 내가 한 일이 아니면 마이페이지에서 연결을 끊고 비밀번호를 바꾸세요."),
     /** A site mailing the member chose to receive as a notification (target: the mailing; summary: its title). */
-    MARKETING("소식", "사이트", "에서 소식을 보냈습니다.");
+    MARKETING("소식", "사이트", "에서 소식을 보냈습니다."),
+    /** The member won a giveaway (V77; target: the post, summary: its title, actor: its author). */
+    GIVEAWAY("나눔", "님의 나눔에 당첨되었습니다.");
 
     private final String label;
     private final String actorLabel;

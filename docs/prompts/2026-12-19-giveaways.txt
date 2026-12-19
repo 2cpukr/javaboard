@@ -1,0 +1,23 @@
+게시판 스레드 작업
+
+게시판에서 나눔을 하는 경우, 누구에게 줄지 신청을 받아서 정해야 하는데, 댓글을 받는게 지금까지 커뮤니티 방식이었어. 이것을 게시글의 투표처럼 만들고 싶어. 기본으로 게시판 설정에서 off를 해두고, 관리자가 on을 한 게시판에서 글쓴이가 나눔신청 버튼을 누르면 나눔의 방법에 따라서 누구에게 줄지 결정을 해주는거. 나눔 방법 -> 선착순, 랜덤, 몇명, 시작시간, 끝나는 시간, 차감포인트를 넣으면, 게시글에서 나눔신청을 누르는 사람을 대상으로 기준에 맞춰서 하는거.
+(이어진 결정) 당첨자는 게시글에 알려주고 당첨자에게 알림, 개인정보는 쪽지로, 연락 없으면 당첨자 몫(순번 넘기기 없음). 신청자격은 글쓴이가 가입 n일, 포인트 얼마 이상, 게시글 몇개 이상, 댓글 몇개 이상 중 1개 이상. 차단 회원은 신청 못함. 추첨은 클로드 방법대로. 포인트는 당첨자는 차감 포인트를 내고(사라짐), 떨어진 신청자는 차감 포인트의 0.2(관리자 설정)를 내서 글쓴이에게. 나눔 취소하면 모두 돌려줌. 나눔글 지워도 돌려줄 이유 없음, 당첨 뒤 취소 없음, 포인트 부족하면 신청 못함, 신청자 닉네임은 글쓴이도 못 봄, 앱에도.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- V77: boards.use_giveaway(기본 끔), giveaways(글당 하나, 방법·인원·기간·차감 포인트·미당첨 수수료·조건·상태), giveaway_entries(회원당 한 번, winner), 알림 GIVEAWAY.
+- 글쓴이가 글에 "나눔 만들기"(선착순/추첨, 인원 1~100, 기간 최대 1년, 차감 포인트, 조건 하나 이상). 만든 뒤 수정 없음, 추첨 전 취소만(신청자 없으면 지워져 다시 만들 수 있음).
+- 신청: 글쓴이 본인·차단한 회원·조건 미달·포인트 부족은 거절(이유 표시), 신청 중 취소 가능. 나눔 행을 잠가 선착순이 넘치지 않음.
+- 추첨: 선착순은 인원이 찬 신청에서 바로, 추첨은 끝난 뒤 매분 작업(SecureRandom). 당첨자가 포인트를 못 내면 다음 사람. 당첨자 -차감 포인트, 떨어진 사람 -수수료(설정 giveaway.loser_fee_percent 기본 20%, 만들 때 고정), 수수료 합은 글쓴이에게. 포인트는 추첨 때만 움직여서 추첨 전 취소·글 삭제는 돌려줄 것이 없음.
+- 공개: 신청자 수만, 추첨 뒤 당첨자 닉네임. 당첨자에게 알림.
+- 게시판이 나눔을 쓸 때만 글 화면이 나눔을 읽음(다른 글은 쿼리 없음). 끄면 나눔이 글에 안 보임.
+- 글 이동 때 나눔이 따라감, 복사는 안 따라감. 회원 완전 삭제 때 그 회원의 신청을 지움.
+- 앱 /api/v1/boards/{code}/articles/{id}/giveaway(보기·만들기·apply·withdraw·cancel), 글 보기 JSON에 giveaway.
+- 관리자 게시판 화면에 "나눔 신청 사용" 칸.
+- 회원 순위 PR의 RankingBuilder에 @JobLabel(JobLabelTest).
+- 문서: FEATURES "Giveaways", DB_DESIGN V77, manual boards·site, README.
+
+확인
+- GiveawayTest(선착순 마감과 포인트, 추첨과 수수료 → 글쓴이, 신청 거절 이유·취소·조건 필수·끈 게시판, 앱), JobLabelTest, SiteSettingAdminControllerTest, App*Test, Notification*Test, SystemStatusTest, BoardAdmin*Test, AdminMenuPermissionTest, ListColumnsTest, PollTest, PageQueriesTest, MemberDataCleanerCoverageTest, FlywayMigrationTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest 통과.
+- 실제 PostgreSQL 16: PostgresFlywayMigrationTest 13개 통과.
