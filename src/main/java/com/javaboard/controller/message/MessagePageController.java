@@ -26,8 +26,11 @@ public class MessagePageController {
 
     private final MessageQueryService queries;
     private final MessageService messages;
+    private final com.javaboard.service.report.MessageReportService reports;
 
-    public MessagePageController(MessageQueryService queries, MessageService messages) {
+    public MessagePageController(MessageQueryService queries, MessageService messages,
+                                 com.javaboard.service.report.MessageReportService reports) {
+        this.reports = reports;
         this.queries = queries;
         this.messages = messages;
     }
@@ -56,6 +59,7 @@ public class MessagePageController {
     @GetMapping("/{id}")
     public String view(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable Long id, Model model) {
         model.addAttribute("message", queries.open(principal.getUserId(), id));
+        model.addAttribute("messageReports", reports.enabled());
         // Read again: MessageBadgeAdvice read the count before opening marked this one read.
         model.addAttribute("unreadMessages", queries.unreadCount(principal.getUserId()));
         return "messages/view";

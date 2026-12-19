@@ -1,0 +1,30 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자에서 차단 내역을 볼 수 있게 해줘. 회원별로 누가 차단 많은지 보고, 사유도 볼 수 있게
+쪽지도 신고기능이 있어? → ㅇㅇ. ok (받은 쪽지 신고 버튼, 신고 관리에 함께)
+관리자 랜딩페이지 요약(PR 153에서 따로 머지)
+그누보드 신고 규칙 참고:
+관리자에 허위신고 버튼 넣어줘. 신고 언제부터 가능한지는 안알려줌. 답답 하라고.
+신고를 선빵 칠수도 있어. 그거는 인정. 그렇다고 n명 이상 신고를 받으면 제한도 이상해. 신고를 못하는 기간을 90일에서 7일로 바꿔주고 관리자가 설정을 바꿀 수 있게 해줘. 누군가를 1번만 신고 가능하니, 7일후에는 서로 보복이 가능함.
+(허위신고 90일 3회면 신고 못하게, 가입 n일·포인트 n 이상, 하루 3번, 같은 사람 90일에 1회 — 모두 관리자 설정)
+신고정책에 대해서 알려주는 페이지를 만들어서, 그것을 신고하는 버튼 화면에 넣어줘.
+(게시판 스레드 보고) 관리자 메뉴·홈 화면 테스트 2개가 main에서 실패
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 신고 규칙(ReportRules, 사이트 설정 그룹 "신고", 0이면 끔): 허위신고 report.false_limit 3회/report.false_days 90일, 가입 report.member_days 0일, 포인트 report.min_points 0(포인트 시스템을 쓸 때), 하루 report.daily_limit 3회, 같은 글쓴이 report.same_member_days 90일에 한 번, 신고받으면 report.reported_days 7일 신고 불가(인원 기준 없음, 허위신고로 표시된 신고는 뺌). 막히면 "지금은 신고할 수 없습니다."만(규칙·풀리는 때 안 알림). 웹·앱 신고 모두(ReportLimits).
+- 허위신고: 관리자 신고 관리 행의 "허위신고"/"허위신고 취소"(PUT /api/admin/reports/{id}/false, 감사 REPORT_FALSE_MARK). 경고는 표시된 신고 수를 기간 안에서 셈(따로 표 없음).
+- 받은 쪽지 신고: 쪽지 화면 "신고"(report.messages, 기본 켬) → 같은 신고 화면, board_reports MESSAGE(게시판·글 없음). 관리자 신고 관리에 게시판 "쪽지", 마이페이지 신고 내역에도(게시판 스레드 PR 154의 findByReporter를 left join으로).
+- 신고 정책 페이지 /report-policy(누구나, 지금 설정값으로), 신고 화면 아래 링크.
+- 차단 사유(선택, 200자, 관리자만)와 관리자 "차단 내역"(회원 메뉴, 많이 차단당한 순, 회원별 차단 때·사유). 누가 차단했는지는 보이지 않게 함(최소 정보).
+- main 테스트: MarketingPageController에 @SitePage(HomePageWebTest), AdminMenuLayoutTest 회원 그룹 목록에 marketing, SiteActivityTest(PR 153)가 넣은 방문 기록이 VisitStatsTest를 깨서 지우게 함.
+
+변경 내용
+- V75: board_reports board_id·article_id NULL 허용, CHECK에 MESSAGE, false_at·false_by; message_blocks.reason.
+- ReportRules, ReportLimits, MessageReportService, ReportPolicyPage(+컨트롤러·화면), ReportForms, MessageReportController, ReportReasons.checked, MessageQueryService.received, MemberBlockAdminService(+컨트롤러·화면 2개), SecurityConfig에 /report-policy 공개.
+- 문서: FEATURES 신고·쪽지, DB_DESIGN, manual/boards.md·members.md·index.md, README.
+
+테스트
+- ReportRulesTest, MemberBlockAdminTest, BoardReportTest, ReportHandlingTest, MyReportsTest, AppContentTest, MessageWebTest, AdminMenuLayoutTest, HomePageWebTest, V11SplitAuditLogsTest, AuditActionBadgesTest, SiteSettingAdminControllerTest, FlywayMigrationTest 통과.
+- 보안 설정(/report-policy 공개)을 바꿔 전체 테스트를 돌림: 컨테이너 메모리 부족(테스트 JVM OutOfMemoryError로 컨텍스트 로드 실패)으로 한 번에 다 못 돌아, 못 돈 50개 클래스를 따로 돌려 모두 통과(첫 묶음 821개 중 실패는 메모리 부족 컨텍스트뿐, 다시 돌려 통과). PostgresFlywayMigrationTest(PostgreSQL 16) 13개 통과.

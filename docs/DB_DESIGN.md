@@ -104,6 +104,7 @@
 - V76: 회원 순위 `member_ranking_periods`(종류 WEEK·MONTH, 시작일, 유일 `(period_type, period_start)`)와 `member_rankings`(기간 FK CASCADE, 종류 POINTS·ARTICLES·COMMENTS, 등수, 회원 FK CASCADE, 점수; `idx_member_rankings_place (period_id, category, rank_no)`·`idx_member_rankings_user`). 끝난 기간을 한 번 세어 두고 가장 최근 기간만 남김(FEATURES "Member rankings")
 - V73: 회원 서명. `member_bios.signature` TEXT NOT NULL DEFAULT ''(그 회원의 글 아래에 보임; 자기소개 `content`는 "프로필 보기"에서만), `user_profiles.signature_shown` BOOLEAN NOT NULL DEFAULT FALSE(글자가 있을 때 true; 글쓴이 이름 쿼리가 함께 읽음)
 - V72: 마케팅 이벤트 발송 `marketing_campaigns`(방법·대상·본문·예약 시각·상태·진행 `last_user_id`·성공/실패 수·링크 열쇠)와 `marketing_failures`(실패한 회원과 이유, 발송과 함께 지움), `messages.mailing_url`, `ck_notifications_type`에 MARKETING(FEATURES "Marketing mailings")
+- V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
 - V71: 팝업 여는 방식 TOP_BAR(사이트 맨 위 띠). `ck_popups_type` 제약을 지우고 `WINDOW`·`LAYER`·`TOP_BAR`로 다시 만듦(FEATURES "Popup notices")
 - V70: 검색 없는 목록용 인덱스 `idx_articles_plain_list (board_id, is_notice, thread_no, reply_path, id)`(깊은 쪽은 이 인덱스만 읽어 글 번호를 찾음, FEATURES 게시판 목록), 같은 앞부분인 `idx_articles_notice`는 지움

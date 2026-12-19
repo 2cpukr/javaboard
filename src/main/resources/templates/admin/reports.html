@@ -85,7 +85,7 @@
                                 <span class="report-target inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600" th:text="${report.target()}">게시글</span>
                                 <span th:if="${report.targetCount() > 1}" class="report-count inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200"
                                       th:text="|신고 ${report.targetCount()}건|">신고 2건</span>
-                                <span th:if="${report.link() == null}" class="report-gone text-xs text-slate-400">(삭제됨)</span>
+                                <span th:if="${report.link() == null and report.target() != '쪽지'}" class="report-gone text-xs text-slate-400">(삭제됨)</span>
                             </div>
                             <a th:if="${report.link()}" th:href="${report.link()}" target="_blank" rel="noopener"
                                class="report-summary mt-1 block break-words font-medium text-indigo-700 hover:underline" th:text="${report.summary()}">신고된 글</a>
@@ -98,7 +98,14 @@
                             <span class="report-reason font-medium text-slate-800" th:text="${report.reason()}">스팸·광고</span>
                             <p th:if="${report.detail()}" class="report-detail mt-0.5 whitespace-pre-wrap break-words text-xs text-slate-600" th:text="${report.detail()}">사유</p>
                         </td>
-                        <td class="report-reporter whitespace-nowrap px-4 py-3 text-slate-700" th:text="${report.reporter()}">회원</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700">
+                            <span class="report-reporter" th:text="${report.reporter()}">회원</span>
+                            <span th:if="${report.falseReport()}" class="report-false mt-0.5 block text-xs font-semibold text-amber-700">허위신고</span>
+                            <!--/* reports.js sends PUT /api/admin/reports/{id}/false: a warning to the reporter (ReportLimits). */-->
+                            <button type="button" class="report-false-toggle mt-1 block rounded-md border border-slate-300 px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                    th:attr="data-false=${!report.falseReport()}"
+                                    th:text="${report.falseReport()} ? '허위신고 취소' : '허위신고'">허위신고</button>
+                        </td>
                         <td class="whitespace-nowrap px-4 py-3">
                             <span class="report-status font-medium" th:text="${report.statusLabel()}"
                                   th:classappend="${report.status() == 'OPEN'} ? 'text-rose-700' : 'text-slate-700'">미처리</span>

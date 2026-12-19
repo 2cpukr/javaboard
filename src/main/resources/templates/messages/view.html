@@ -10,6 +10,7 @@
        may do: answer and block the sender (received), or remove it from their box. */-->
 <main id="content">
     <p th:if="${param.blocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">이 회원을 차단했습니다. 서로 쪽지를 보낼 수 없습니다.</p>
+    <p th:if="${param.reported}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
     <p th:if="${param.unblocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <header class="border-b border-slate-200 px-4 py-4">
@@ -41,6 +42,9 @@
                     <input type="hidden" name="nickname" th:value="${message.counterpartNickname()}">
                     <button type="submit" class="message-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">차단</button>
                 </form>
+                <a th:if="${messageReports and message.received() and message.counterpartNickname() != null and !message.toSelf()}"
+                   th:href="@{/messages/{id}/report(id=${message.id()})}"
+                   class="message-report rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">신고</a>
                 <form th:action="@{/messages/delete}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
                     <input type="hidden" name="ids" th:value="${message.id()}">
                     <input type="hidden" name="box" th:value="${message.box().path()}">

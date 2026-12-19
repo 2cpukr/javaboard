@@ -45,10 +45,27 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
             + "group by r.targetType, r.targetId")
     List<Object[]> countByTargets(@Param("ids") Collection<Long> ids);
 
-    /** The reports this member made, newest first, with their board's code (only the columns the list shows). */
+    /**
+     * The reports this member made, newest first, with their board's code ({@code null} for a message's, or once the
+     * board is gone; only the columns the list shows).
+     */
     @Query(value = "select new com.javaboard.dto.report.MyReportRow(r.targetType, r.targetSummary, r.reason, r.status, "
-            + "r.createdAt, b.code, r.articleId, r.targetId) from BoardReport r, Board b "
-            + "where b.id = r.boardId and r.reporterId = :userId order by r.id desc",
+            + "r.createdAt, b.code, r.articleId, r.targetId) from BoardReport r left join Board b on b.id = r.boardId "
+            + "where r.reporterId = :userId order by r.id desc",
             countQuery = "select count(r) from BoardReport r where r.reporterId = :userId")
     Page<MyReportRow> findByReporter(@Param("userId") Long userId, Pageable pageable);
+
+    /** Reports this member made since {@code since} (a day's reports). */
+    long countByReporterIdAndCreatedAtGreaterThanEqual(Long reporterId, Instant since);
+
+    /** This member's reports marked false (허위신고) since {@code since}: warnings still counted. */
+    long countByReporterIdAndFalseAtGreaterThanEqual(Long reporterId, Instant since);
+
+    /** Whether this member reported something of {@code authorId} since {@code since}. */
+    boolean existsByReporterIdAndTargetAuthorIdAndCreatedAtGreaterThanEqual(Long reporterId, Long authorId, Instant since);
+
+    /** Whether another member reported something of {@code authorId} since {@code since}, false reports left out. */
+    @Query("select count(r) > 0 from BoardReport r where r.targetAuthorId = :authorId and r.createdAt >= :since "
+            + "and r.falseAt is null and (r.reporterId is null or r.reporterId <> :authorId)")
+    boolean reportedSince(@Param("authorId") Long authorId, @Param("since") Instant since);
 }

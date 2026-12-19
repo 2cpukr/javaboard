@@ -50,7 +50,7 @@ public class MessageBlockController {
                         @RequestParam(required = false) Long message, Model model) {
         if (!result.hasErrors()) {
             try {
-                blocks.block(principal.getUserId(), form.getNickname());
+                blocks.block(principal.getUserId(), form.getNickname(), form.getReason());
                 return message != null ? "redirect:/messages/" + message + "?blocked" : "redirect:/my/blocks?blocked";
             } catch (BusinessException e) {
                 FormErrors.reject(result, e);

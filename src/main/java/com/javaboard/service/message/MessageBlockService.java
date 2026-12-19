@@ -64,6 +64,15 @@ public class MessageBlockService {
     /** Blocks the active member with this nickname; blocking someone already blocked changes nothing. */
     @Transactional
     public void block(Long userId, String nickname) {
+        block(userId, nickname, null);
+    }
+
+    /**
+     * Blocks the active member with this nickname, with the blocker's reason ({@code null} for none; administrators
+     * see it); blocking someone already blocked changes nothing.
+     */
+    @Transactional
+    public void block(Long userId, String nickname, String reason) {
         var target = memberLookup.activeByNickname(List.of(nickname)).get(nickname);
         if (target == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", "그 닉네임의 회원을 찾을 수 없습니다.");
@@ -75,7 +84,7 @@ public class MessageBlockService {
             return;
         }
         var blocker = users.getReferenceById(userId);
-        blocks.save(new MessageBlock(blocker, target));
+        blocks.save(new MessageBlock(blocker, target, reason));
         auditRecorder.recordMemberAction(AuditAction.MESSAGE_BLOCK, blocker, "blocked=" + target.getId());
         events.publishEvent(new MemberBlocksChangedEvent(userId));
     }
