@@ -17,11 +17,13 @@
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
+    <!--/* The board's name above the post's card, a link back to its list. */-->
+    <a th:href="${base}" class="board-name-chip inline-block rounded-md bg-slate-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800"
+       th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
         <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
-            <a th:href="${base}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
-            <h1 id="article-title" class="mt-1 break-words text-xl font-bold text-slate-900">
+            <h1 id="article-title" class="break-words text-xl font-bold text-slate-900">
                 <span th:if="${article.notice}" class="mr-1 rounded bg-amber-500 px-1.5 py-0.5 align-middle text-xs font-bold text-white">공지</span>
                 <span th:if="${article.depth > 0}" class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-500">답글</span>
                 <span th:text="${article.title}">제목</span>
@@ -112,16 +114,16 @@
             <div class="flex flex-wrap items-center gap-2">
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
                     <input type="hidden" name="notice" th:value="${!article.notice}">
-                    <button type="submit" class="notice-button rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"
-                            th:text="${article.notice} ? '공지 해제' : '공지로'">공지로</button>
+                    <button type="submit" class="notice-button inline-flex items-center gap-1 rounded-lg border border-amber-300 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
+                            th:text="${article.notice} ? '공지 해제' : '공지로'">공지로</span></button>
                 </form>
                 <form th:if="${canLock}" th:action="${postUrl + '/secret'}" method="post">
                     <input type="hidden" name="secret" th:value="${!article.secret}">
-                    <button type="submit" class="secret-button rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                            th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</button>
+                    <button type="submit" class="secret-button inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
+                            th:text="${article.secret} ? '비밀글 해제' : '비밀글로'">비밀글로</span></button>
                 </form>
                 <a th:if="${permissions.manage}" th:href="${postUrl + '/copy'}"
-                   class="copy-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">복사·이동</a>
+                   class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}"
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>
                 <form th:if="${scrapped != null}" id="scrap" th:action="${postUrl + (scrapped ? '/scrap/delete' : '/scrap') + back}" method="post">
@@ -142,7 +144,8 @@
                    class="edit-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">수정</a>
                 <form th:if="${article.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
                       data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
-                    <button type="submit" class="delete-button rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50">삭제</button>
+                    <button type="submit" class="delete-button inline-flex items-center gap-1 rounded-lg border border-rose-300 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"><th:block
+                            th:unless="${article.mine}"><th:block th:replace="~{fragments/board :: adminMark}"></th:block></th:block>삭제</button>
                 </form>
                 <a th:if="${permissions.write}" th:href="@{/boards/{code}/write(code=${board.code})}"
                    class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">글쓰기</a>
@@ -151,8 +154,8 @@
         <!--/* 그룹·전체 공지 (GlobalNoticeController): the scopes the visitor may give (noticeScopes) and the period. */-->
         <details th:if="${!noticeScopes.isEmpty() and article.firstPost}" id="wide-notice"
                  class="border-t border-slate-200 px-4 py-3 sm:px-6" th:open="${article.noticeScope != null}">
-            <summary class="cursor-pointer text-sm font-medium text-amber-800"
-                     th:text="${article.noticeScope == null} ? '그룹·전체 공지로 올리기' : |${article.noticeScope.label()} 중 (바꾸기·내리기)|">그룹·전체 공지로 올리기</summary>
+            <summary class="cursor-pointer text-sm font-medium text-amber-800"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>
+                <span th:text="${article.noticeScope == null} ? '그룹·전체 공지로 올리기' : |${article.noticeScope.label()} 중 (바꾸기·내리기)|">그룹·전체 공지로 올리기</span></summary>
             <form th:action="${postUrl + '/global-notice'}" method="post" class="mt-3 space-y-3 text-sm">
                 <fieldset>
                     <legend class="font-medium text-slate-700">범위</legend>
@@ -203,37 +206,23 @@
                 <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.mine and !comment.hidden and (visitor or (siteMember != null and !siteMember.admin))},
                          secretToggle=${comment.mine and board.secretMode.authorChooses() or canLock},
                          blockedComment=${comment.authorKey != null and blockedKeys != null and blockedKeys.contains(comment.authorKey)}">
-                    <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
-                        <span th:if="${comment.reply}" class="text-slate-400" aria-hidden="true">↳</span>
-                        <span th:if="${comment.reply}" class="sr-only">답글</span>
-                        <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
-                            th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone})}"></th:block></strong>
-                        <span class="text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
-                        <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
-                        <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>
-                        <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+                    <div class="flex items-start gap-2">
+                        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-sm">
+                            <span th:if="${comment.reply}" class="text-slate-400" aria-hidden="true">↳</span>
+                            <span th:if="${comment.reply}" class="sr-only">답글</span>
+                            <span th:replace="~{fragments/level :: mark(${comment.authorLevel})}"></span><strong class="comment-author font-semibold text-slate-800"><th:block
+                                th:replace="~{fragments/member :: name(${comment.author}, ${comment.authorKey}, ${messageMenu and !comment.mine}, ${board.code}, '', ${comment.authorProfile}, ${comment.authorIcon}, ${comment.authorGone})}"></th:block></strong>
+                            <span class="text-xs tabular-nums text-slate-400" th:text="${comment.writtenAt}">10:00</span>
+                            <th:block th:if="${comment.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
+                            <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>
+                            <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+                        </div>
+                        <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle})}"></div>
                     </div>
                     <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀 댓글입니다.</p>
                     <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
                     <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
                          th:text="${comment.content}">내용</div>
-                    <div th:if="${comment.canReply or comment.mine or comment.canDelete or reportable or secretToggle}" class="-ml-2 mt-1 flex flex-wrap items-center text-sm">
-                        <button th:if="${comment.canReply}" type="button" th:data-toggle="${'reply-form-' + comment.id}"
-                                class="comment-reply-button min-h-11 rounded-lg px-3 text-slate-500 hover:bg-slate-100">답글</button>
-                        <button th:if="${comment.mine}" type="button" th:data-toggle="${'edit-form-' + comment.id}"
-                                class="comment-edit-button min-h-11 rounded-lg px-3 text-slate-500 hover:bg-slate-100">수정</button>
-                        <form th:if="${comment.canDelete}" th:action="${postUrl + '/comments/' + comment.id + '/delete'}" method="post"
-                              data-confirm="이 댓글을 삭제할까요? 되돌릴 수 없습니다.">
-                            <button type="submit" class="comment-delete-button min-h-11 rounded-lg px-3 text-rose-600 hover:bg-rose-50">삭제</button>
-                        </form>
-                        <form th:if="${secretToggle}" th:action="${postUrl + '/comments/' + comment.id + '/secret'}" method="post">
-                            <input type="hidden" name="secret" th:value="${!comment.secret}">
-                            <button type="submit" class="comment-secret-button min-h-11 rounded-lg px-3 text-slate-500 hover:bg-slate-100"
-                                    th:text="${comment.secret} ? '비밀 해제' : '비밀로'">비밀로</button>
-                        </form>
-                        <a th:if="${reportable}" th:href="${postUrl + '/comments/' + comment.id + '/report'}"
-                           class="comment-report-link inline-flex min-h-11 items-center rounded-lg px-3 text-slate-400 hover:bg-slate-100">신고</a>
-                    </div>
                     <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                     <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                     <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast
