@@ -343,18 +343,21 @@ class BoardArticleTest extends BoardWebTest {
     }
 
     @Test
-    void postsOfAPurgedMemberStayWithoutTheirName() throws Exception {
+    void postsOfAWithdrawnOrPurgedMemberKeepTheirNickname() throws Exception {
         long id = write(member("art-leaver"), free, "떠난 사람의 글", "남는 글");
-        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠날회원");
+        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠날회원").doesNotContain("data-member-gone");
         var leaver = userRepository.findByUsername("art-leaver").orElseThrow();
         leaver.setStatus(MemberStatus.WITHDRAWN);
         userRepository.save(leaver);
-        assertThat(page(browser(), "/boards/art_free/" + id)).contains("탈퇴한 회원").doesNotContain("떠날회원");
+        // The nickname stays; its menu says only that the member has withdrawn (no public id to point at).
+        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠날회원", "data-member-gone=\"true\"")
+                .doesNotContain("탈퇴한 회원");
+        assertThat(page(browser(), "/boards/art_free")).contains("떠날회원", "data-member-gone=\"true\"");
 
         assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "art-admin", PASSWORD, "")
                 .statusCode()).isEqualTo(204);
-        assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM articles WHERE id = ?", Long.class, id)).isNull();
-        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠난 사람의 글", "탈퇴한 회원");
+        assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM articles WHERE id = ?", Long.class, id)).isEqualTo(leaver.getId());
+        assertThat(page(browser(), "/boards/art_free/" + id)).contains("떠난 사람의 글", "떠날회원", "data-member-gone=\"true\"");
 
         var refused = sendJson("DELETE", "/api/admin/boards/" + free.getId(), "art-admin", PASSWORD, "");
         assertProblem(refused, 409, "/api/admin/boards/" + free.getId(),

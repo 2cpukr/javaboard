@@ -289,7 +289,7 @@ class BoardCommentTest extends BoardWebTest {
     }
 
     @Test
-    void commentsOfAPurgedMemberStayWithoutTheirName() throws Exception {
+    void commentsOfAPurgedMemberKeepTheirNickname() throws Exception {
         long article = write(member("cmt-writer"), shown, "떠난 댓글러 글", "본문");
         long comment = comment(member("cmt-leaver"), shown, article, "떠나도 남는 댓글");
         assertThat(page(browser(), post(shown, article))).contains("떠날댓글러");
@@ -298,7 +298,8 @@ class BoardCommentTest extends BoardWebTest {
         userRepository.save(leaver);
         assertThat(sendJson("DELETE", "/api/admin/withdrawn-members/" + leaver.getId(), "cmt-admin", PASSWORD, "")
                 .statusCode()).isEqualTo(204);
-        assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM article_comments WHERE id = ?", Long.class, comment)).isNull();
-        assertThat(page(browser(), post(shown, article))).contains("떠나도 남는 댓글", "탈퇴한 회원").doesNotContain("떠날댓글러");
+        assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM article_comments WHERE id = ?", Long.class, comment))
+                .isEqualTo(leaver.getId());
+        assertThat(page(browser(), post(shown, article))).contains("떠나도 남는 댓글", "떠날댓글러", "data-member-gone=\"true\"");
     }
 }

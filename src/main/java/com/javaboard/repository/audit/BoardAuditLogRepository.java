@@ -22,7 +22,8 @@ public interface BoardAuditLogRepository extends AuditLogRepository<BoardAuditLo
 
     /**
      * When visitors from this IP did these actions since {@code since}, newest first. A visitor's row has no member and
-     * no "username=" detail (a purged member's rows lose the member but keep that detail).
+     * no "username=" detail (members purged before V67 lost the member but kept that detail; now a purged member's
+     * rows keep the empty former member).
      */
     @Query("select l.createdAt from BoardAuditLog l where l.user is null and " + VISITOR + " and l.ipAddress = :ip "
             + "and l.action in :actions and l.createdAt >= :since order by l.createdAt desc")

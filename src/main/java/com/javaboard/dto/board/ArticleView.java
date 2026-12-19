@@ -21,13 +21,14 @@ import java.util.List;
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
  * @param authorBio  the author's profile text shown under the post (addresses as links), {@code null} when none
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
+ * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
  */
 public record ArticleView(Long id, String title, String content, String contentHtml, String author, Integer authorLevel,
                           String writtenAt, String editedAt,
                           int views, int depth, boolean notice, boolean firstPost, boolean mine, boolean canReply,
                           Neighbour previous, Neighbour next, boolean secret, List<SkinFields.Shown> extras,
                           String authorKey, boolean authorProfile, List<LinkedText.Part> authorBio,
-                          String authorIcon) {
+                          String authorIcon, boolean authorGone) {
 
     public record Neighbour(Long id, String title) {
     }

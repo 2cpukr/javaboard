@@ -8,6 +8,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.repository.member.UserProfileRepository;
+import com.javaboard.service.member.MemberAutoPurge;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.member.UserGroupMemberRepository;
@@ -58,6 +59,9 @@ class MemberManagementTest extends WebIntegrationTest {
 
     @Autowired
     private UserProfileRepository profileRepository;
+
+    @Autowired
+    private MemberAutoPurge autoPurge;
 
     @Autowired
     private UserGroupRepository groupRepository;
@@ -361,14 +365,17 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
-    void purgingWithdrawnMemberDeletesItsDataButKeepsLogs() throws Exception {
+    void purgingWithdrawnMemberEmptiesTheAccountAndNamesItsTracesByOneAlias() throws Exception {
         Long id = createMember("purge-member");
         assertThat(patch(id, "groups", """
                 {"groupCodes":["COMPANY","SELLER"]}
                 """, true).statusCode()).isEqualTo(200);
-        // An audit row linked to the member must survive the purge with the link cleared.
+        // Audit rows of the member keep pointing at the former member; the username in their detail becomes the alias.
         Long linkedLogId = auditFor("MEMBER_GROUP_UPDATE", id).getId();
-        jdbcTemplate.update("update admin_audit_logs set user_id = ? where id = ?", id, linkedLogId);
+        jdbcTemplate.update("update admin_audit_logs set user_id = ?, detail = 'username=purge-member' where id = ?", id, linkedLogId);
+        jdbcTemplate.update("insert into member_audit_logs (user_id, action, ip_address, user_agent, detail, created_at) "
+                + "values (?, 'MEMBER_SOCIAL_LINK', '203.0.113.9', 'test', 'username=purge-member, provider=naver', ?)",
+                id, java.sql.Timestamp.from(java.time.Instant.now()));
 
         assertProblem(delete(WITHDRAWN_API + "/" + id, true), 409, WITHDRAWN_API + "/" + id,
                 "탈퇴 처리된 회원만 완전 삭제할 수 있습니다. 먼저 회원 관리에서 삭제하세요.");
@@ -378,23 +385,62 @@ class MemberManagementTest extends WebIntegrationTest {
         var response = delete(WITHDRAWN_API + "/" + id, true);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(204);
 
-        assertThat(userRepository.findById(id)).isEmpty();
-        assertThat(profileRepository.findById(id)).isEmpty();
+        var former = userRepository.findById(id).orElseThrow();
+        String alias = former.getUsername();
+        assertThat(alias).matches("삭제된 회원\\$[a-z0-9]{4,}");
+        assertThat(former.getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        assertThat(former.getPurgedAt()).isNotNull();
+        assertThat(former.getPasswordHash()).isNull();
+        assertThat(former.getLastLoginIp()).isNull();
+        var profile = profileRepository.findById(id).orElseThrow();
+        assertThat(profile.getNickname()).isEqualTo("purge-member");
+        assertThat(profile.getEmail()).isNull();
         assertThat(groupCodesInDb(id)).isEmpty();
-        assertThat(jdbcTemplate.queryForObject("select user_id from admin_audit_logs where id = ?", Long.class, linkedLogId)).isNull();
+        assertThat(jdbcTemplate.queryForObject("select user_id from admin_audit_logs where id = ?", Long.class, linkedLogId)).isEqualTo(id);
+        assertThat(jdbcTemplate.queryForObject("select detail from admin_audit_logs where id = ?", String.class, linkedLogId))
+                .isEqualTo("username=" + alias);
+        assertThat(jdbcTemplate.queryForObject("select detail from member_audit_logs where user_id = ? and action = 'MEMBER_SOCIAL_LINK'",
+                String.class, id)).isEqualTo("username=" + alias + ", provider=naver");
 
         var log = auditFor("MEMBER_PURGE", id);
         assertThat(log.getTargetType()).isEqualTo("MEMBER");
         assertThat(log.getPath()).isEqualTo("/api/admin/withdrawn-members/{id}");
         assertThat(log.getAdminUser().getId()).isEqualTo(admin.getId());
-        assertThat(page(WITHDRAWN_PAGE)).doesNotContain(">purge-member</span>");
+        assertThat(page(WITHDRAWN_PAGE)).doesNotContain(">purge-member</span>", alias);
 
-        // Once purged, the username, email and nickname are free again.
-        assertThat(createMember("purge-member")).isNotEqualTo(id);
-        assertThat(delete(WITHDRAWN_API + "/" + id, true).statusCode()).isEqualTo(404);
+        // Once purged, the username and email are free again; the nickname stays the former member's.
+        var taken = post("""
+                {"username":"purge-member","password":"S3cure!pass","email":"purge-member@example.com","nickname":"purge-member"}
+                """, true);
+        assertThat(taken.statusCode()).isEqualTo(409);
+        var again = post("""
+                {"username":"purge-member","password":"S3cure!pass","email":"purge-member@example.com","nickname":"purge-again"}
+                """, true);
+        assertThat(again.statusCode()).as(again.body()).isEqualTo(201);
+        assertThat(delete(WITHDRAWN_API + "/" + id, true).statusCode()).isEqualTo(409);
         Long adminUserId = admin.getUser().getId();
         assertThat(delete(WITHDRAWN_API + "/" + adminUserId, true).statusCode()).isEqualTo(404);
         assertThat(userRepository.findById(adminUserId)).isPresent();
+    }
+
+    @Test
+    void withdrawnMembersArePurgedAutomaticallyAfterTheWaitingDays() throws Exception {
+        Long due = createMember("auto-purge-due");
+        Long recent = createMember("auto-purge-recent");
+        assertThat(delete(API + "/" + due, true).statusCode()).isEqualTo(204);
+        assertThat(delete(API + "/" + recent, true).statusCode()).isEqualTo(204);
+        jdbcTemplate.update("update users set withdrawn_at = ? where id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31))), due);
+
+        assertThat(autoPurge.days()).isEqualTo(30);
+        assertThat(autoPurge.purgeDue()).isEqualTo(1);
+
+        assertThat(userRepository.findById(due).orElseThrow().getPurgedAt()).isNotNull();
+        assertThat(userRepository.findById(recent).orElseThrow().getPurgedAt()).isNull();
+        var log = auditFor("MEMBER_PURGE", due);
+        assertThat(log.getAdminUser()).isNull();
+        assertThat(log.getDetail()).isEqualTo("system=true, auto=true");
+        assertThat(autoPurge.purgeDue()).isZero();
     }
 
     @Test

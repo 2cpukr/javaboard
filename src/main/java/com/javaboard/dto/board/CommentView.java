@@ -17,8 +17,9 @@ package com.javaboard.dto.board;
  * @param authorKey the author's public id for the member menu, {@code null} when there is no member to point at
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
+ * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
  */
 public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
-                          String authorKey, boolean authorProfile, String authorIcon) {
+                          String authorKey, boolean authorProfile, String authorIcon, boolean authorGone) {
 }

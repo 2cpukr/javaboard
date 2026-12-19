@@ -22,7 +22,10 @@ import java.util.Optional;
 
 /**
  * How members are named next to what they wrote (board posts, comments): their nickname and level (administrators
- * count as the highest level, and one without a profile is named {@value #ADMINISTRATOR}), or {@value #GONE} without a level once they have withdrawn or been purged. Other
+ * count as the highest level, and one without a profile is named {@value #ADMINISTRATOR}). A member who has withdrawn
+ * (or been purged: the empty former member keeps the nickname, {@code MemberPurgeService}) is still named by their
+ * nickname next to their posts and comments, but {@link Author#gone() gone}: no level, no public id, and the member
+ * menu says only "탈퇴한 회원입니다". Plain names ({@link #of}) say {@value #GONE} for them. Other
  * modules use this instead of reading member profiles themselves. A named member also carries their public id
  * ({@link MemberPublicId}), the only way pages and the app API point at them (the member menu).
  */
@@ -39,11 +42,21 @@ public class MemberDisplayNames {
      * the same query, so pages offer "프로필 보기" without reading anything more; always false while profiles are off
      * ({@link MemberBioSwitch}). {@code icon}: where the member's nickname icon is shown from, shown instead of the
      * name, {@code null} for none or while icons are off ({@code MemberIconSettings}), read in the same query.
+     * {@code gone}: the member has withdrawn (or been purged); {@code name} is then their nickname.
      */
-    public record Author(String name, Integer level, String key, boolean profile, String icon) {
+    public record Author(String name, Integer level, String key, boolean profile, String icon, boolean gone) {
+
+        public Author(String name, Integer level, String key, boolean profile, String icon) {
+            this(name, level, key, profile, icon, false);
+        }
 
         public Author(String name, Integer level, String key) {
             this(name, level, key, false, null);
+        }
+
+        /** A withdrawn (or purged) member, by the nickname they had. */
+        static Author withdrawn(String nickname) {
+            return new Author(nickname, null, null, false, null, true);
         }
 
         /** Whether pages may offer this member's profile (a named member with a shown profile). */
@@ -81,11 +94,11 @@ public class MemberDisplayNames {
         this.levels = levels;
     }
 
-    /** The name of each id in one query; ids without an active profile (and {@code null}) map to {@value #GONE}. */
+    /** The name of each id in one query; withdrawn members (and ids without a profile) map to {@value #GONE}. */
     @Transactional(readOnly = true)
     public Map<Long, String> of(Collection<Long> userIds) {
         var names = new HashMap<Long, String>();
-        authors(userIds).forEach((id, author) -> names.put(id, author.name()));
+        authors(userIds).forEach((id, author) -> names.put(id, author.gone() ? GONE : author.name()));
         return names;
     }
 
@@ -110,7 +123,7 @@ public class MemberDisplayNames {
             boolean icons = iconSettings.enabled();
             for (var row : profiles.findNicknames(ids)) {
                 boolean admin = ((Number) row[4]).longValue() > 0;
-                authors.put((Long) row[0], row[2] == MemberStatus.WITHDRAWN ? Author.NONE
+                authors.put((Long) row[0], row[2] == MemberStatus.WITHDRAWN ? Author.withdrawn((String) row[1])
                         : new Author((String) row[1], admin ? levels.highest() : (Integer) row[3], (String) row[5],
                                 bios && Boolean.TRUE.equals(row[6]), icons ? iconFiles.urlOf((String) row[7]) : null));
             }

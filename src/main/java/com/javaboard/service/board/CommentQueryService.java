@@ -131,13 +131,13 @@ public class CommentQueryService {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null);
+                    false, false, null, false, null, false);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
         return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatShort(comment.getCreatedAt()),
                 fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && permissions.comment(),
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
-                author.showsProfile(), author.icon());
+                author.showsProfile(), author.icon(), author.gone());
     }
 }

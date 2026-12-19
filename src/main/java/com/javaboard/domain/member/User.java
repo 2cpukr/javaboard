@@ -41,6 +41,10 @@ public class User {
     @Column(name = "withdrawn_at")
     private Instant withdrawnAt;
 
+    /** When the withdrawn member was purged (only the empty former member stays, {@link #forget}); null before. */
+    @Column(name = "purged_at")
+    private Instant purgedAt;
+
     @Column(name = "totp_enabled", nullable = false)
     private Boolean totpEnabled = false;
 
@@ -129,6 +133,7 @@ public class User {
     public Long getPoints() { return points; }
     public MemberStatus getStatus() { return status; }
     public Instant getWithdrawnAt() { return withdrawnAt; }
+    public Instant getPurgedAt() { return purgedAt; }
     public Boolean getTotpEnabled() { return totpEnabled; }
     public String getTotpSecretEnc() { return totpSecretEnc; }
     public Long getTotpLastStep() { return totpLastStep; }
@@ -192,6 +197,28 @@ public class User {
     public void setPoints(Long points) { this.points = points; }
     public void setStatus(MemberStatus status) { this.status = status; }
     public void setWithdrawnAt(Instant withdrawnAt) { this.withdrawnAt = withdrawnAt; }
+
+    /**
+     * Empties a withdrawn account for good ({@code MemberPurgeService}): the username becomes {@code alias}, and the
+     * password, OTP, sign-in records, points and policy agreement times go. The row stays WITHDRAWN.
+     */
+    public void forget(String alias, Instant now) {
+        this.username = alias;
+        this.usernameGenerated = false;
+        this.passwordHash = null;
+        this.points = 0L;
+        this.totpEnabled = false;
+        this.totpSecretEnc = null;
+        this.totpLastStep = null;
+        this.failedLoginCount = 0;
+        this.lockedUntil = null;
+        this.loginFailedSince = null;
+        this.lastLoginAt = null;
+        this.lastLoginIp = null;
+        this.termsAgreedAt = null;
+        this.privacyAgreedAt = null;
+        this.purgedAt = now;
+    }
     public void setTotpEnabled(Boolean totpEnabled) { this.totpEnabled = totpEnabled; }
     public void setTotpSecretEnc(String totpSecretEnc) { this.totpSecretEnc = totpSecretEnc; }
     public void setFailedLoginCount(Integer failedLoginCount) { this.failedLoginCount = failedLoginCount; }

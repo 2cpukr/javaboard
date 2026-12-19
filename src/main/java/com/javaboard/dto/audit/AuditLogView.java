@@ -3,8 +3,8 @@ package com.javaboard.dto.audit;
 /**
  * One row of an audit log screen (any of the audit tables).
  *
- * @param username      acting account, or {@code null} for refused requests (which never record an account) and
- *                      purged members
+ * @param username      acting account (a purged member's alias, {@code 삭제된 회원$…}), or {@code null} for refused
+ *                      requests (which never record an account), the server's own actions and members purged before V67
  * @param target        what the action went to, shown under it (an endpoint, a post or comment), or {@code null}
  * @param success       outcome for sign-ins and refused requests, {@code null} where every row is a done change
  * @param failureReason reason code for a refused attempt (e.g. BAD_CREDENTIALS), otherwise {@code null}

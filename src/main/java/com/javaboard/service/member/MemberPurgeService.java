@@ -2,8 +2,8 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.member.User;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import jakarta.persistence.EntityManager;
@@ -11,47 +11,67 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
- * Permanently deletes withdrawn members. What happens to each module's rows that point at the member (deleted, or
- * kept with the link cleared) is up to that module's {@link MemberDataCleaner}. Cannot be undone; the username,
- * email and nickname become free again.
+ * Purges withdrawn members for good: an administrator on the withdrawn list, or {@link MemberAutoPurge} once
+ * {@code member.purge_after_days} have passed. Everything personal goes; what happens to each module's rows that point
+ * at the member (deleted, kept with the link cleared, or kept) is up to that module's {@link MemberDataCleaner}. The
+ * {@code users} row itself stays as an empty former member ({@link User#forget}): its id, public id and nickname, so
+ * their posts and comments keep the nickname (and nobody else can take it), and a unique alias
+ * ({@link FormerMemberAlias}) in place of the username, so their audit rows read as one unnamed person. Cannot be
+ * undone; the username and email become free again.
  */
 @Service
 public class MemberPurgeService {
 
     private final MemberLookup members;
-    private final UserRepository userRepository;
     private final List<MemberDataCleaner> cleaners;
+    private final FormerMemberAlias aliases;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final EntityManager entityManager;
 
-    public MemberPurgeService(MemberLookup members, UserRepository userRepository, List<MemberDataCleaner> cleaners,
+    public MemberPurgeService(MemberLookup members, List<MemberDataCleaner> cleaners, FormerMemberAlias aliases,
                               CurrentAdmin currentAdmin, AuditRecorder auditRecorder, EntityManager entityManager) {
         this.members = members;
-        this.userRepository = userRepository;
         this.cleaners = cleaners;
+        this.aliases = aliases;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
         this.entityManager = entityManager;
     }
 
+    /** Purged by the signed-in administrator (the withdrawn members list). */
     @Transactional
     public void purge(Long memberId) {
         currentAdmin.require();
         var user = members.require(memberId);
-        if (user.getStatus() != MemberStatus.WITHDRAWN) {
+        if (user.getStatus() != MemberStatus.WITHDRAWN || user.getPurgedAt() != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "탈퇴 처리된 회원만 완전 삭제할 수 있습니다. 먼저 회원 관리에서 삭제하세요.");
         }
+        forget(user);
+        auditRecorder.recordAdminAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()));
+    }
 
-        var id = user.getId();
-        // Bulk statements bypass the persistence context, so write pending changes first.
+    /** Purged by the server once the waiting days have passed; false when the member is not (or no longer) due. */
+    @Transactional
+    public boolean purgeWithdrawnBefore(Long memberId, Instant withdrawnBefore) {
+        var user = entityManager.find(User.class, memberId);
+        if (user == null || user.getStatus() != MemberStatus.WITHDRAWN || user.getPurgedAt() != null
+                || user.getWithdrawnAt() == null || !user.getWithdrawnAt().isBefore(withdrawnBefore)) {
+            return false;
+        }
+        forget(user);
+        auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "auto=true");
+        return true;
+    }
+
+    private void forget(User user) {
+        user.forget(aliases.next(), Instant.now());
+        // Bulk statements bypass the persistence context, so write pending changes (the alias first) before them.
         entityManager.flush();
-        cleaners.forEach(cleaner -> cleaner.clean(id));
-        userRepository.delete(user);
-
-        auditRecorder.recordAdminAction(AuditAction.MEMBER_PURGE, String.valueOf(id));
+        cleaners.forEach(cleaner -> cleaner.clean(user.getId()));
     }
 }

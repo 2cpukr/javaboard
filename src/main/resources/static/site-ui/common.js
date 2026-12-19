@@ -53,7 +53,8 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
 }
 
 // Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 보내기 (in the message
-// window) and 작성글 보기, from its data-member-* links, which name the member only by public id. One menu for the
+// window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
+// name, data-member-gone, says only "탈퇴한 회원입니다"). One menu for the
 // page, closed by clicking elsewhere, Escape or scrolling. The name sits in a list row's link, so a click on it never
 // follows that link.
 (() => {
@@ -139,6 +140,16 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         menu = document.createElement("div");
         menu.className = "member-menu fixed z-50 rounded-md bg-white py-1 shadow-lg ring-1 ring-slate-200";
         menu.setAttribute("role", "menu");
+        if (name.dataset.memberGone) {
+            // A withdrawn member's name (their posts keep the nickname they had): nothing to open, only this note.
+            const note = document.createElement("span");
+            note.textContent = "탈퇴한 회원입니다";
+            note.setAttribute("role", "menuitem");
+            note.setAttribute("aria-disabled", "true");
+            note.tabIndex = -1;
+            note.className = "member-menu-item block whitespace-nowrap px-4 py-2 text-sm text-slate-500";
+            menu.append(note);
+        }
         if (name.dataset.memberMessage) {
             menu.append(item("쪽지 보내기", name.dataset.memberMessage, true));
         }
@@ -162,7 +173,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         menu.style.left = `${Math.round(Math.min(box.left, window.innerWidth - menu.offsetWidth - 8))}px`;
         owner = name;
         owner.setAttribute("aria-expanded", "true");
-        menu.querySelector("a")?.focus();
+        menu.querySelector("[role=menuitem]")?.focus();
     };
     document.addEventListener("click", event => {
         const name = event.target.closest?.(".member-name");
