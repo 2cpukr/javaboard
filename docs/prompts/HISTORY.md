@@ -363,3 +363,4 @@
 - [x] 문서 정리: 저장소·매뉴얼 주소를 2cpukr로, README OTP 절을 요약과 링크로, FAQ·FEATURES·다음 작업 목록의 옛 내용 고침 (2026-12-19-docs-cleanup.txt)
 - [x] 관리자 사이트 설정을 기능·관심별 그룹 18개로 다시 분류(SettingGroups), 기존 DB는 V85로 다음 기동 때 다시 묶음 (2026-12-19-settings-regroup.txt)
 - [x] 쓰이지 않던 예전 일 단위 보관 설정 search.log_retention_days·attachment.download_log_retention_days 행 삭제(V86), 보관은 로그 보관 그룹의 월 단위 설정 (2026-12-19-drop-old-log-retention-settings.txt)
+- [x] 사이트 설명을 모든 사이트 화면 meta description에, 구글 애널리틱스(analytics.script, 측정 ID만 저장)를 사이트 화면 머리에 넣고 CSP에 GA 주소만 허용 (2026-12-19-site-description-analytics.txt)

@@ -1,0 +1,18 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자 환경설정에서 나오는 변수들중에 실제 안쓰이는게 있는지 찾아봐줘.
+site 설명을 meta.description에 넣어야지.. 설명을 지우면 어떻게 해? 그리고 analytics.script는 구글 애널리틱스 코드를 넣을건데, 페이징이 일어나는 모든 공간에 들어 있게 footer나 header에 넣어야 하는거 아냐?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 설정 187개를 확인. 읽는 곳이 없던 것은 예전 보관 설정 두 개(V86으로 삭제, 같은 PR)와 site.description, analytics.script. 나머지는 모두 쓰임.
+- site.description: 모든 사이트 화면의 <meta name="description">(글 화면은 글 미리보기 설명을 쓰므로 넣지 않음). 300자까지, 비우면 없음.
+- analytics.script: 구글 애널리틱스(GA4). 사이트는 CSP로 인라인 스크립트를 막으므로 구글 코드를 그대로 넣지 않고, 붙인 코드(또는 측정 ID)에서 G- 측정 ID만 저장. 머리(head)에 구글 gtag.js와 인라인 부분을 옮긴 site-ui/analytics.js를 넣고, 그 화면의 CSP에 구글 애널리틱스 주소만 더함. 관리자 화면·/challenge에는 안 넣음.
+
+변경 내용
+- GeneralSiteSettings(설명 읽기), service/analytics/SiteAnalytics, controller/site/SiteHeadAdvice, PageContentSecurityPolicy.allowAnalytics·withAnalytics, fragments/head.html, static/site-ui/analytics.js.
+- 문서: FEATURES, COMMON_CODE, manual/site.md.
+
+테스트
+- SiteHeadTest 3(설명 meta, GA 켜면 사이트 화면·로그인 화면에 스크립트와 CSP, 관리자 로그인 화면은 없음, 구글 코드에서 ID만), BannerSiteTest, PostShareTest, TemplateContentSecurityPolicyTest, StaticAssetLinksTest, SiteSettingAdminControllerTest, SiteSettingLayoutTest 통과. 브라우저 테스트는 클라우드에서 구글 주소에 못 나가 GA 켠 화면은 못 봄.

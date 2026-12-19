@@ -3,11 +3,16 @@
 <!--/* The head element of every site page (layouts/default.html, layouts/narrow.html): the page's title, the site stylesheet,
        the shared site script (confirm forms, the message window), keeping an unsent post
        (before the page's own assets, so the web editor starts from a restored post), the page's own assets and last the
-       custom folder's custom.css and custom.js (fragments/custom.html). */-->
+       custom folder's custom.css and custom.js (fragments/custom.html). The site description (meta description, unless
+       the page has its own, e.g. a post's share meta) and Google Analytics (SiteHeadAdvice, SiteAnalytics) come from
+       SitePage controllers only. */-->
 <head th:fragment="head(title, assets)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:replace="${title}">Javaboard</title>
+    <meta th:if="${share == null and !#strings.isEmpty(siteDescription)}" name="description" th:content="${siteDescription}">
+    <script async th:if="${analyticsScript != null}" th:src="${analyticsScript}"></script>
+    <script defer th:if="${analyticsId != null}" th:src="@{/site-ui/analytics.js}" th:data-id="${analyticsId}"></script>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <!-- Tailwind CSS for the public and member pages, built from src/main/tailwind/site.css
          (scripts/build-admin-css.sh); open to everyone, unlike the admin stylesheet. -->

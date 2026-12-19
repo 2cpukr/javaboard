@@ -42,7 +42,8 @@ nav_order: 3
 
 | 설정 | 뜻 |
 |---|---|
-| `site.title`, `site.description` | 사이트 제목과 설명 |
+| `site.title`, `site.description` | 사이트 제목과 설명. 설명은 모든 화면의 검색엔진 설명(meta description)으로 들어갑니다(글 화면은 글 내용). |
+| `analytics.script` | 구글 애널리틱스(GA4). 구글이 준 코드를 그대로 붙여 넣거나 측정 ID(`G-`로 시작)만 넣으면, 관리자 화면 밖 모든 화면에 들어갑니다. 측정 ID만 저장되고, 보안 정책(CSP) 때문에 붙인 코드를 그대로 쓰지 않고 같은 일을 하는 사이트 스크립트를 씁니다. 비우면 끕니다. |
 | `site.time_zone` | 화면에 보일 시각의 시간대(예: `Asia/Seoul`). 서버가 다른 나라에 있어도 이 시간대로 보입니다. |
 | `site.language` | 페이지 언어 |
 | `admin.page_size` | 관리자 목록 한 쪽의 건수 |

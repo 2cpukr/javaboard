@@ -66,7 +66,7 @@
   - 관리자 주소 보호: 비밀 경로·허용 IP는 `security/admin/AdminAccess`(`prefix()`, `allows(ip)`), 관리자 주소에 비밀 경로 붙이기는 `AdminAccess.secret(url, contextPath, serverName)`(템플릿 링크 `AdminLinkBuilder`, 리다이렉트 `AdminLinks`가 씀)
   - IP 차단: IPv4 주소·대역 해석·포함 여부는 `service/block/IpRange`, 요청 IP가 막혔는지는 `BlockedAddresses.isBlocked`(캐시, 바뀌면 `AccessBlocksChangedEvent`), 관리자 변경은 `IpBlockAdminService`, 차단 응답은 `security/IpBlockFilter`
   - `access_blocks` 차단 종류 추가: 등록·수정·삭제·감사·캐시 갱신·종료일 표시는 `service/block/AccessBlockStore`(종류마다 `AccessBlockStore.Kind`), 규칙 캐시(TTL, 바뀌면 비우기, 읽기 실패 시 이전 규칙)는 `CachedBlocks`. 이메일 도메인 해석·상위 도메인 순회는 `EmailDomain`, 막힌 도메인 검사는 `BlockedEmailDomains`, 회원이 직접 넣는 이메일 검사는 `MemberAccountRules.createOwn`·`changeOwn`·`requireOwnEmail`
-  - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책)
+  - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
   - 메일 보내기: `service/mail/MailService.send(받는 사람, 제목, 본문)`(일반 텍스트, 백그라운드 발송, 설정 전에는 아무것도 안 함), 기다려서 결과를 받는 `sendNow`, 사용 가능 여부 `available()`, 메일 안 링크는 `link(경로)`(메일 설정의 사이트 주소 기준, 요청 Host를 쓰지 않음). 실제 발송은 `MailTransport` 빈(`SmtpMailTransport`)
   - 메일 링크 토큰: `service/member/EmailTokens`(`email_verifications` 행 발급 `issue(회원, 용도, 이메일, 유효 시간, 재발송 대기)` — 대기·사이트 하루 한도 검사, 최신 링크만 유효, 토큰 SHA-256만 저장; `usable`·`use`·`issuedSince`). 아이디·비밀번호 찾기와 이메일 인증이 함께 씀
   - 회원 가입·이메일 변경 뒤 처리: `MemberRegisteredEvent`(폼·SNS 가입), `MemberEmailChangedEvent`를 `@EventListener`로 받음(가입 그룹 `SignupGroups`, 이메일 인증 `EmailVerificationService`)

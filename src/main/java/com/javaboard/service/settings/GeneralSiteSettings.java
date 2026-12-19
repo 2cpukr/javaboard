@@ -1,12 +1,34 @@
 package com.javaboard.service.settings;
 
+import com.javaboard.repository.settings.SiteSettingRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
-/** Settings that no feature reads yet; seeded so administrators find them on the settings screen. */
+/**
+ * The site's name and description. The description is every site page's {@code <meta name="description">} (search
+ * engines show it under the link; a post's page uses its own text instead). It is kept in memory for
+ * {@code javaboard.board.settings-cache-ttl} and dropped as soon as it is saved.
+ */
 @Component
 public class GeneralSiteSettings implements SiteSettingDefinitions {
+
+    public static final String TITLE_KEY = "site.title";
+    public static final String DESCRIPTION_KEY = "site.description";
+    static final int MAX_DESCRIPTION = 300;
+
+    private final CachedSetting<String> description;
+
+    public GeneralSiteSettings(SiteSettingRepository repository,
+                               @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
+        this.description = new CachedSetting<>(repository, DESCRIPTION_KEY, value -> Optional.of(value.strip()), "",
+                cacheTtl);
+    }
 
     @Override
     public String settingGroup() {
@@ -16,8 +38,24 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.text("site.title", "Javaboard", "사이트 제목"),
-                SiteSettingDefinition.text("site.description", "커뮤니티 게시판", "사이트 설명"),
-                SiteSettingDefinition.text("analytics.script", "", "방문자 분석 스크립트"));
+                SiteSettingDefinition.text(TITLE_KEY, "Javaboard", "사이트 제목"),
+                new SiteSettingDefinition(DESCRIPTION_KEY, "STRING", "커뮤니티 게시판",
+                        "사이트 설명: 모든 화면의 검색엔진 설명(meta description), 글 화면은 글 내용 (" + MAX_DESCRIPTION
+                                + "자까지, 비우면 넣지 않음)",
+                        value -> Optional.ofNullable(value).map(String::strip).filter(text -> text.length() <= MAX_DESCRIPTION),
+                        "사이트 설명은 " + MAX_DESCRIPTION + "자까지 쓸 수 있습니다."));
+    }
+
+    /** The description for the page head, or an empty string when there is none. */
+    @Transactional(readOnly = true)
+    public String description() {
+        return description.get();
+    }
+
+    @TransactionalEventListener
+    public void onSaved(SiteSettingChangedEvent event) {
+        if (DESCRIPTION_KEY.equals(event.key())) {
+            description.evict();
+        }
     }
 }
