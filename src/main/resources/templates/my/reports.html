@@ -12,19 +12,22 @@
     <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div>
             <h1 class="text-xl font-bold text-slate-900">신고 내역</h1>
-            <p class="mt-1 text-sm text-slate-500">내가 신고한 글·댓글과 처리 상태입니다. 나만 볼 수 있고, 신고당한 회원에게는 알리지 않습니다.</p>
+            <p class="mt-1 text-sm text-slate-500">내가 신고한 글·댓글·쪽지와 처리 상태입니다. 나만 볼 수 있고, 신고당한 회원에게는 알리지 않습니다.</p>
         </div>
         <nav th:replace="~{fragments/my :: tabs('reports')}"></nav>
     </section>
     <section id="report-list" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <p class="text-sm text-slate-500"><span id="report-total" th:text="${reports.totalElements}">0</span>건</p>
-        <p th:if="${reports.content.isEmpty()}" class="report-empty mt-4 text-sm text-slate-500">신고한 글·댓글이 없습니다.</p>
+        <p th:if="${reports.content.isEmpty()}" class="report-empty mt-4 text-sm text-slate-500">신고한 글·댓글·쪽지가 없습니다.</p>
         <ul th:unless="${reports.content.isEmpty()}" class="mt-2 divide-y divide-slate-100 text-sm">
             <li th:each="row : ${reports.content}" class="my-report py-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <a th:href="@{${row.href()}}" class="my-report-summary min-w-0 truncate font-medium text-slate-900 hover:underline">
+                    <a th:if="${row.href()}" th:href="@{${row.href()}}" class="my-report-summary min-w-0 truncate font-medium text-slate-900 hover:underline">
                         <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
                         <span th:text="${row.summary()}">신고한 글</span></a>
+                    <span th:unless="${row.href()}" class="my-report-summary min-w-0 truncate font-medium text-slate-900">
+                        <span class="text-xs text-slate-500" th:text="|[${row.kind()}]|">[게시글]</span>
+                        <span th:text="${row.summary()}">신고한 글</span></span>
                     <span class="my-report-status shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset"
                           th:classappend="${row.open()} ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'"
                           th:text="${row.status()}">미처리</span>

@@ -20,7 +20,8 @@ import java.time.Instant;
  * Handling reports (신고 처리): setting a report's {@link ReportStatus}, with who did it and when. One report stands for
  * its post or comment, so the status goes to every report of that target at once (people reporting the same thing are
  * handled together; a report that arrives afterwards starts {@link ReportStatus#OPEN} and asks to look again).
- * Administrators with the reports menu set any report (admin log {@code REPORT_STATUS_UPDATE}); a board's managers set
+ * Administrators with the reports menu set any report (admin log {@code REPORT_STATUS_UPDATE}) and mark a report false
+ * ({@code REPORT_FALSE_MARK}); a board's managers set
  * only their board's (board log {@code REPORT_HANDLE}). Both in the same transaction as the change.
  */
 @Service
@@ -57,7 +58,7 @@ public class ReportHandlingService {
     public int setOnBoard(Board board, Long reportId, ReportStatus status, Long memberId, boolean manage) {
         BoardAccess.require(manage, "게시판 관리자만 신고를 처리할 수 있습니다.");
         var report = find(reportId);
-        if (!report.getBoardId().equals(board.getId())) {
+        if (!board.getId().equals(report.getBoardId())) {
             throw missing();
         }
         var member = users.findById(memberId).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN,
@@ -66,6 +67,18 @@ public class ReportHandlingService {
         auditRecorder.recordBoardAction(AuditAction.REPORT_HANDLE, member, board.getId(), reportId,
                 detail("board=" + board.getCode(), report, status, changed));
         return changed;
+    }
+
+    /**
+     * An administrator (the reports menu, checked by the caller) marks one report false (허위신고), a warning to its
+     * reporter counted by {@link ReportLimits}, or takes the mark away; its status stays as it is.
+     */
+    @Transactional
+    public void markFalseByAdministrator(Long reportId, boolean falseReport) {
+        var report = find(reportId);
+        report.markFalse(falseReport ? currentAdmin.require().getUser().getId() : null, Instant.now());
+        auditRecorder.recordAdminAction(AuditAction.REPORT_FALSE_MARK, String.valueOf(reportId),
+                "target=" + report.getTargetType() + ":" + report.getTargetId() + ", false=" + falseReport);
     }
 
     private int set(BoardReport report, ReportStatus status, Long handlerId) {

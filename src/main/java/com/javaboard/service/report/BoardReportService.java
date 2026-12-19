@@ -23,7 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Members reporting (신고) posts and comments on boards that use it: a member who may read the board reports another
  * member's post or comment once, with one of {@link ReportReasons} or "기타" and what is wrong (required for "기타").
- * Reports are kept in {@code board_reports} for administrators; nothing happens to the post by itself.
+ * Reports are kept in {@code board_reports} for administrators; nothing happens to the post by itself. A member
+ * reports only as {@link ReportLimits} allows.
  */
 @Service
 public class BoardReportService {
@@ -34,10 +35,12 @@ public class BoardReportService {
     private final ReportReasons reasons;
 
     private final MemberLevelGuard levels;
+    private final ReportLimits limits;
 
     public BoardReportService(BoardReportRepository reports, ArticleQueryService articles, CommentQueryService comments,
-                              ReportReasons reasons, MemberLevelGuard levels) {
+                              ReportReasons reasons, MemberLevelGuard levels, ReportLimits limits) {
         this.levels = levels;
+        this.limits = limits;
         this.reports = reports;
         this.articles = articles;
         this.comments = comments;
@@ -48,8 +51,9 @@ public class BoardReportService {
     @Transactional(readOnly = true)
     public ReportTargetView target(Board board, Long articleId, Long commentId, Long memberId, BoardPermissions permissions) {
         var target = open(board, articleId, commentId, memberId, permissions);
+        boolean reported = reports.existsByTargetTypeAndTargetIdAndReporterId(target.type(), target.id(), memberId);
         return new ReportTargetView(target.type(), articleId, commentId, Summary.of(target.text(), BoardReport.SUMMARY_LENGTH),
-                reasons.list(), reports.existsByTargetTypeAndTargetIdAndReporterId(target.type(), target.id(), memberId));
+                reasons.list(), reported, !reported && !limits.allows(memberId, target.authorId()));
     }
 
     /** Records the report; 409 when the member reported it already, 400 for an unknown reason or "기타" without text. */
@@ -57,17 +61,11 @@ public class BoardReportService {
     public void report(Board board, Long articleId, Long commentId, Long memberId, ReportForm form,
                        BoardPermissions permissions) {
         var target = open(board, articleId, commentId, memberId, permissions);
-        boolean other = ReportReasons.OTHER.equals(form.getReason());
-        if (!other && !reasons.list().contains(form.getReason())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "reason", "신고 항목을 다시 선택하세요.");
-        }
-        if (other && form.getDetail() == null) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "detail", "'기타'를 고르면 신고 사유를 입력해야 합니다.");
-        }
+        var reason = reasons.checked(form);
         if (reports.existsByTargetTypeAndTargetIdAndReporterId(target.type(), target.id(), memberId)) {
             throw alreadyReported(target.type());
         }
-        var reason = other ? null : form.getReason();
+        limits.require(memberId, target.authorId());
         reports.saveAndFlush(target.comment() == null
                 ? BoardReport.of(target.article(), memberId, reason, form.getDetail())
                 : BoardReport.of(target.comment(), memberId, reason, form.getDetail()));
@@ -82,6 +80,7 @@ public class BoardReportService {
         ReportTarget type() { return comment == null ? ReportTarget.ARTICLE : ReportTarget.COMMENT; }
         Long id() { return comment == null ? article.getId() : comment.getId(); }
         String text() { return comment == null ? article.getTitle() : comment.getContent(); }
+        Long authorId() { return comment == null ? article.getAuthorId() : comment.getAuthorId(); }
     }
 
     /** The post or comment, when this member may report it. */

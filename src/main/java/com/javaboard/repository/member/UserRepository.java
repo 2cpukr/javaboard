@@ -73,6 +73,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select u.points from User u where u.id = :id")
     Optional<Long> findPointsById(@Param("id") Long id);
 
+    /** Only when the account was made (how long a member has been one, e.g. before reporting). */
+    @Query("select u.createdAt from User u where u.id = :id")
+    Optional<Instant> findCreatedAtById(@Param("id") Long id);
+
     /** Usernames by id ({@code [id, username]} rows), for lists that show who acted without the rest of the account. */
     @Query("select u.id, u.username from User u where u.id in :ids")
     List<Object[]> findUsernames(@Param("ids") Collection<Long> ids);
