@@ -3,6 +3,7 @@ package com.javaboard.controller.admin;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.service.member.MarketingRecipients;
+import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.policy.PolicyDocuments;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,9 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
 
     @Autowired
     private MarketingRecipients recipients;
+
+    @Autowired
+    private MemberConsentService memberConsents;
 
     @AfterEach
     void switchOptionalOff() {
@@ -195,6 +199,16 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         assertThat(recipients.receives(userId, MarketingChannel.EMAIL)).isFalse();
         assertThat(recipients.activeMemberIds(MarketingChannel.SMS, userId - 1, 10)).startsWith(userId);
         assertThat(recipients.activeMemberIds(MarketingChannel.SMS, userId, 10)).doesNotContain(userId);
+
+        // The 수신거부 link stops one way only, without signing in; the consent stays.
+        assertThat(memberConsents.refuseMarketing(userId, MarketingChannel.SMS)).isTrue();
+        assertThat(memberConsents.refuseMarketing(userId, MarketingChannel.SMS)).isFalse();
+        assertThat(consents("consent-channels")).containsEntry("marketing", true).containsEntry("marketing.sms", false);
+        assertThat(String.valueOf(lastAudit("MEMBER_CONSENT_UPDATE").get("DETAIL")))
+                .isEqualTo("username=consent-channels, marketing.sms=withdrawn");
+        assertThat(recipients.receives(userId, MarketingChannel.SMS)).isFalse();
+        submitForm(member, "/my/profile/edit", "/my/consents",
+                Map.of("agreed", List.of("marketing"), "channels", List.of("sms"), "_channels", "on"));
         submitForm(member, "/my/profile/edit", "/my/consents", Map.of("_channels", "on"));
         assertThat(consents("consent-channels")).containsEntry("marketing", false).containsEntry("marketing.sms", false);
         assertThat(recipients.receives(userId, MarketingChannel.SMS)).isFalse();
