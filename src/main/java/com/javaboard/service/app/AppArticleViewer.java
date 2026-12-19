@@ -8,6 +8,7 @@ import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
 import com.javaboard.service.board.ArticleViews;
+import com.javaboard.service.giveaway.GiveawayQueryService;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.service.board.CommentQueryService;
@@ -29,10 +30,12 @@ public class AppArticleViewer {
     private final ArticleVoteService votes;
     private final ArticleScrapService scraps;
     private final PollQueryService polls;
+    private final GiveawayQueryService giveaways;
 
     public AppArticleViewer(ArticleReading reading, ArticleViewQuery articles, CommentQueryService comments,
                             AttachmentQueryService attachments, ArticleViews views, ArticleVoteService votes,
-                            ArticleScrapService scraps, PollQueryService polls) {
+                            ArticleScrapService scraps, PollQueryService polls,
+                            GiveawayQueryService giveaways) {
         this.reading = reading;
         this.articles = articles;
         this.comments = comments;
@@ -41,6 +44,7 @@ public class AppArticleViewer {
         this.votes = votes;
         this.scraps = scraps;
         this.polls = polls;
+        this.giveaways = giveaways;
     }
 
     /** {@code readerKey} tells readers apart for the view count (the app sign-in, or the address). */
@@ -53,6 +57,7 @@ public class AppArticleViewer {
                 comments.of(board, id, viewerId, permissions.manage(), permissions, 1),
                 attachments.ofPost(board, id, "/api/v1/boards/" + board.getCode() + "/" + id, permissions),
                 board.getVoting().any() ? votes.panel(board, id, viewerId) : null,
-                scraps.state(board, id, viewerId, false), polls.panel(id, viewerId, article.mine(), permissions));
+                scraps.state(board, id, viewerId, false), polls.panel(id, viewerId, article.mine(), permissions),
+                board.allowsGiveaways() ? giveaways.panel(id, viewerId, article.mine(), permissions) : null);
     }
 }

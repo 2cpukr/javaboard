@@ -19,6 +19,7 @@ import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
+import com.javaboard.service.giveaway.GiveawayQueryService;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.GlobalNotices;
@@ -49,6 +50,7 @@ public class BoardReadController {
     private final SearchQueries searchQueries;
     private final ArticleVoteService votes;
     private final PollQueryService polls;
+    private final GiveawayQueryService giveaways;
     private final AttachmentQueryService attachments;
     private final ArticleReading reading;
     private final BoardSkins skins;
@@ -59,7 +61,8 @@ public class BoardReadController {
 
     public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleViews views,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
-                               PollQueryService polls, AttachmentQueryService attachments,
+                               PollQueryService polls, GiveawayQueryService giveaways,
+                               AttachmentQueryService attachments,
                                ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
                                PostShares shares, ArticleViewQuery viewer, GlobalNotices globalNotices) {
         this.globalNotices = globalNotices;
@@ -71,6 +74,7 @@ public class BoardReadController {
         this.attachments = attachments;
         this.votes = votes;
         this.polls = polls;
+        this.giveaways = giveaways;
         this.access = access;
         this.articles = articles;
         this.views = views;
@@ -145,6 +149,9 @@ public class BoardReadController {
         model.addAttribute("postNotice", PostNotice.of(board));
         model.addAllAttributes(skin.postExtras(board, opened, viewerId));
         model.addAttribute("poll", polls.panel(id, viewerId, article.mine(), permissions));
+        // Only on boards that allow giveaways: other posts pay no query for it.
+        model.addAttribute("giveaway", board.allowsGiveaways()
+                ? giveaways.panel(id, viewerId, article.mine(), permissions) : null);
         var files = attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions);
         model.addAttribute("attachments", files);
         model.addAttribute("share", shares.of(board, article, files));

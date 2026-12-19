@@ -10,15 +10,17 @@ import com.javaboard.domain.board.BoardVoting;
  *
  * @param reports members may report its posts and comments
  * @param polls   authors may add a poll to their posts
+ * @param giveaways authors may add a giveaway (나눔 신청) to their posts
  */
 public record BoardSummary(Long id, String code, String name, String description, Long groupId, String groupName,
                            BoardVoting voting, boolean reports, boolean polls, SecretMode secretMode,
-                           ListScope listScope) {
+                           ListScope listScope, boolean giveaways) {
 
     /** Needs the board's group loaded. */
     public static BoardSummary of(Board board) {
         return new BoardSummary(board.getId(), board.getCode(), board.getName(), board.getDescription(),
                 board.getGroup().getId(), board.getGroup().getName(), board.getVoting(),
-                board.isReportable(), board.allowsPolls(), board.getSecretMode(), board.getListScope());
+                board.isReportable(), board.allowsPolls(), board.getSecretMode(), board.getListScope(),
+                board.allowsGiveaways());
     }
 }

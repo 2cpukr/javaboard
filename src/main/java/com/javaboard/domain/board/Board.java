@@ -77,6 +77,11 @@ public class Board {
     @Column(name = "show_global_notices", nullable = false)
     private Boolean showGlobalNotices = true;
 
+    /** Authors may add a giveaway (나눔 신청) to their posts (V77); existing ones stay when switched off. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "use_giveaway", nullable = false)
+    private Boolean useGiveaway = false;
+
     @Column(name = "use_attachment", nullable = false)
     private Boolean useAttachment = false;
 
@@ -273,6 +278,8 @@ public class Board {
     public void changeMcpOpen(boolean open) { this.mcpOpen = open; }
     public boolean showsGlobalNotices() { return !Boolean.FALSE.equals(showGlobalNotices); }
     public void changeShowGlobalNotices(boolean show) { this.showGlobalNotices = show; }
+    public boolean allowsGiveaways() { return Boolean.TRUE.equals(useGiveaway); }
+    public void changeGiveaways(boolean allow) { this.useGiveaway = allow; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

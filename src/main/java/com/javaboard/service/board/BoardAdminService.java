@@ -75,6 +75,7 @@ public class BoardAdminService {
         skins.require(request.settings());
         var board = new Board(group(request), request.code(), request.settings());
         board.changeShowGlobalNotices(request.showGlobalNotices());
+        board.changeGiveaways(request.useGiveaway());
         board = boards.save(board);
         events.publishEvent(new BoardCreatedEvent(board.getId()));
         auditRecorder.recordAdminAction(AuditAction.BOARD_CREATE, String.valueOf(board.getId()));
@@ -87,6 +88,7 @@ public class BoardAdminService {
         skins.require(request.settings());
         board.change(group(request), request.settings());
         board.changeShowGlobalNotices(request.showGlobalNotices());
+        board.changeGiveaways(request.useGiveaway());
         events.publishEvent(new BoardUpdatedEvent(id));
         auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
         return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(id))));
@@ -128,6 +130,7 @@ public class BoardAdminService {
                 board.isActive(), board.getVoting().recommend(), board.getVoting().disrecommend(),
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
-                displayTime.format(board.getCreatedAt()), board.showsGlobalNotices());
+                displayTime.format(board.getCreatedAt()), board.showsGlobalNotices(),
+                board.allowsGiveaways());
     }
 }
