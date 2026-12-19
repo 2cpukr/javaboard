@@ -708,6 +708,44 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aSuperAdminChoosesWhoGetsWhichEmergencyAlertsAndTheThrottlingRules() {
+        page.navigate("/admin/emergency-alerts");
+        assertThat(page.locator("#token-missing")).isVisible();
+
+        page.locator("#open-create").click();
+        var dialog = page.locator("#recipient-dialog");
+        dialog.locator("input[name=name]").fill("브라우저 운영자");
+        dialog.locator("input[name=chatId]").fill("987654321");
+        dialog.locator("input[name=kinds][value=RATE_LIMIT_BURST]").check();
+        page.locator("#recipient-submit").click();
+        expectNotice("브라우저 운영자을(를) 추가했습니다.");
+        var row = page.locator("tr.recipient-row:has(.recipient-name:text-is('브라우저 운영자'))");
+        assertThat(row.locator(".recipient-kinds")).containsText("스로틀링 급증");
+        assertThat(row.locator(".recipient-kinds")).not().containsText("정기 작업 실패");
+
+        row.locator(".edit-recipient").click();
+        assertThat(dialog.locator("input[name=kinds][value=RATE_LIMIT_BURST]")).isChecked();
+        dialog.locator("input[name=kinds][value=JOB_FAILED]").check();
+        page.locator("#recipient-submit").click();
+        expectNotice("브라우저 운영자을(를) 수정했습니다.");
+        assertThat(row.locator(".recipient-kinds")).containsText("정기 작업 실패");
+
+        var rules = page.locator("#rules-form");
+        rules.locator("textarea[name=rules]").fill("1분 7");
+        rules.locator("button[type=submit]").click();
+        expectNotice("스로틀링 급증 조건을 저장했습니다.");
+        assertThat(page.locator("#rules-form textarea[name=rules]")).hasValue("1분 7");
+        page.locator("#rules-form textarea[name=rules]").fill("1분 5\n10분 20");
+        page.locator("#rules-form button[type=submit]").click();
+        expectNotice("스로틀링 급증 조건을 저장했습니다.");
+
+        row.locator(".delete-recipient").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("브라우저 운영자을(를) 삭제했습니다.");
+        assertThat(row).hasCount(0);
+    }
+
+    @Test
     void aSuperAdminAppointsAMemberWithoutOtpAndDismissesThem() {
         if (userRepository.findByUsername("browser-appointee").isEmpty()) {
             userRepository.save(new User("browser-appointee", passwordEncoder.encode(PASSWORD)));

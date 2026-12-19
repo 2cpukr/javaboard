@@ -393,6 +393,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_MAIL_USERNAME` | | SMTP 아이디(화면에서 비워 둘 때). 아이디가 있으면 SMTP 인증을 씁니다 |
 | `JAVABOARD_MAIL_FROM` | | 보내는 주소(화면에서 비워 둘 때, 예: `Javaboard <no-reply@example.com>`). SMTP 계정이 보낼 수 있는 주소여야 합니다 |
 | `JAVABOARD_MAIL_STARTTLS` / `_SSL` | `true` / `false` | 연결 보안(화면에서 비워 둘 때). 587 포트는 STARTTLS(기본), 465 포트는 `JAVABOARD_MAIL_SSL=true` |
+| `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_SITE_URL` | | 사이트 주소(화면에서 비워 둘 때, 예: `https://example.com`, 경로 없이). 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에 씁니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다. 관리자가 휴대폰과 복구 코드를 모두 잃어 들어가지 못할 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |

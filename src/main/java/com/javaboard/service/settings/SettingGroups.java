@@ -27,10 +27,11 @@ public final class SettingGroups {
     public static final String RATE_LIMIT = "요청 한도";
     public static final String APP = "앱";
     public static final String MCP = "MCP";
+    public static final String ALERT = "긴급 알림";
     public static final String LOG = "로그 보관";
 
     public static final List<String> ORDER = List.of(SITE, LAYOUT, BOARD, ATTACHMENT, POSTING, REPORT, MEMBER, MESSAGE,
-            POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, LOG);
+            POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG);
 
     private SettingGroups() {
     }

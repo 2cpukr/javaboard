@@ -1,0 +1,216 @@
+package com.javaboard.controller.admin.emergency;
+
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.emergency.TelegramRecipient;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.ratelimit.RateLimitArea;
+import com.javaboard.domain.ratelimit.RateLimitLog;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.emergency.EmergencyAlertSendRepository;
+import com.javaboard.repository.emergency.TelegramRecipientRepository;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.ratelimit.RateLimitLogRepository;
+import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.emergency.JobFailureAlert;
+import com.javaboard.service.emergency.RateLimitBurstAlert;
+import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.support.WebIntegrationTest;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * 긴급 알림: the super administrator keeps Telegram recipients and the kinds each gets (audited without the chat id),
+ * sends a test, and alerts go out once per event to the recipients of their kind: a failed scheduled job, and request
+ * limits gone over as often as a rule says. A stand-in Telegram server answers. Usernames start "emergency-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class EmergencyAlertsTest extends WebIntegrationTest {
+
+    private static final String PASSWORD = "Emergency!pass1";
+    private static final String API = "/api/admin/emergency-alerts";
+    private static final List<String> MESSAGES = new CopyOnWriteArrayList<>();
+    private static final HttpServer TELEGRAM = telegram();
+
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private TelegramRecipientRepository recipients;
+    @Autowired
+    private EmergencyAlertSendRepository sends;
+    @Autowired
+    private RateLimitLogRepository rateLimitLogs;
+    @Autowired
+    private AdminAlerts adminAlerts;
+    @Autowired
+    private RateLimitBurstAlert burst;
+
+    @DynamicPropertySource
+    static void telegramServer(DynamicPropertyRegistry registry) {
+        registry.add("javaboard.telegram.api-url", () -> "http://127.0.0.1:" + TELEGRAM.getAddress().getPort());
+        registry.add("javaboard.telegram.bot-token", () -> "test-only-token");
+    }
+
+    /** Answers sendMessage like Telegram: chat "999" does not exist. */
+    private static HttpServer telegram() {
+        try {
+            var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            server.createContext("/", exchange -> {
+                var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                var ok = !body.contains("\"999\"");
+                if (ok) {
+                    MESSAGES.add(exchange.getRequestURI().getPath() + " " + body);
+                }
+                var answer = (ok ? "{\"ok\":true}" : "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: chat not found\"}")
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(ok ? 200 : 400, answer.length);
+                exchange.getResponseBody().write(answer);
+                exchange.close();
+            });
+            server.start();
+            return server;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @BeforeAll
+    void seed() {
+        adminUserRepository.save(new AdminUser(
+                userRepository.save(new User("emergency-super", passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
+        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
+                userRepository.save(new User("emergency-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+    }
+
+    @AfterAll
+    void stop() {
+        TELEGRAM.stop(0);
+    }
+
+    @BeforeEach
+    void clean() {
+        recipients.deleteAll();
+        sends.deleteAll();
+        rateLimitLogs.deleteAll();
+        MESSAGES.clear();
+    }
+
+    @Test
+    void theSuperAdministratorKeepsRecipientsAndTestsThem() throws Exception {
+        var wrong = sendJson("POST", API + "/recipients", "emergency-super", PASSWORD,
+                "{\"name\":\"운영자\",\"chatId\":\"@operator\",\"kinds\":[]}");
+        assertThat(wrong.statusCode()).isEqualTo(400);
+        var unknown = sendJson("POST", API + "/recipients", "emergency-super", PASSWORD,
+                "{\"name\":\"운영자\",\"chatId\":\"123\",\"kinds\":[\"NOPE\"]}");
+        assertThat(unknown.statusCode()).isEqualTo(400);
+
+        var created = sendJson("POST", API + "/recipients", "emergency-super", PASSWORD,
+                "{\"name\":\"운영자\",\"chatId\":\" 123456789 \",\"kinds\":[\"" + RateLimitBurstAlert.ID + "\",\"" + JobFailureAlert.ID + "\"]}");
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        var recipient = recipients.findAllByOrderByIdAsc().getFirst();
+        assertThat(recipient.getChatId()).isEqualTo("123456789");
+        assertThat(recipient.kinds()).containsExactly(JobFailureAlert.ID, RateLimitBurstAlert.ID);
+        var audit = lastAudit(AuditAction.TELEGRAM_RECIPIENT_CREATE.name());
+        assertThat(audit).containsEntry("target_id", String.valueOf(recipient.getId()));
+        assertThat(audit.values().toString()).doesNotContain("123456789");
+
+        var twice = sendJson("POST", API + "/recipients", "emergency-super", PASSWORD,
+                "{\"name\":\"다른 사람\",\"chatId\":\"123456789\",\"kinds\":[]}");
+        assertThat(twice.statusCode()).isEqualTo(409);
+
+        var page = html("/admin/emergency-alerts", "emergency-super");
+        assertThat(page).contains("긴급 알림", "운영자", "123456789", "정기 작업 실패", "스로틀링 급증", "1분 5");
+        assertThat(page).doesNotContain("id=\"token-missing\"");
+
+        var test = sendJson("POST", API + "/recipients/" + recipient.getId() + "/test", "emergency-super", PASSWORD, "");
+        assertThat(test.statusCode()).as(test.body()).isEqualTo(200);
+        assertThat(test.body()).contains("\"sent\":true");
+        assertThat(MESSAGES).singleElement().asString()
+                .startsWith("/bottest-only-token/sendMessage").contains("\"chat_id\":\"123456789\"", "시험 발송");
+        assertThat(lastAudit(AuditAction.TELEGRAM_TEST.name()).get("detail").toString()).contains("sent=true");
+
+        var updated = sendJson("PUT", API + "/recipients/" + recipient.getId(), "emergency-super", PASSWORD,
+                "{\"name\":\"운영자\",\"chatId\":\"999\",\"kinds\":[\"" + JobFailureAlert.ID + "\"]}");
+        assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
+        Thread.sleep(Duration.ofSeconds(5));
+        var failed = sendJson("POST", API + "/recipients/" + recipient.getId() + "/test", "emergency-super", PASSWORD, "");
+        assertThat(failed.body()).contains("\"sent\":false", "chat not found");
+
+        assertThat(sendJson("DELETE", API + "/recipients/" + recipient.getId(), "emergency-super", PASSWORD, "").statusCode())
+                .isEqualTo(204);
+        assertThat(recipients.count()).isZero();
+    }
+
+    @Test
+    void otherAdministratorsCannotUseIt() throws Exception {
+        var refused = sendJson("POST", API + "/recipients", "emergency-admin", PASSWORD,
+                "{\"name\":\"운영자\",\"chatId\":\"123\",\"kinds\":[]}");
+        assertThat(refused.statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void aFailedJobIsSentOnceToTheRecipientsWhoChoseIt() {
+        recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));
+        recipients.save(new TelegramRecipient("보안 담당", "222", List.of(RateLimitBurstAlert.ID)));
+
+        adminAlerts.raise(AdminAlerts.JOB_FAILED, "Test.job", "예약 작업 실패: 시험 작업", "IllegalStateException: 디스크 가득");
+        adminAlerts.raise(AdminAlerts.JOB_FAILED, "Test.job", "예약 작업 실패: 시험 작업", "또 실패");
+        adminAlerts.raise("TEST", "test:other", "다른 알림", null);
+
+        assertThat(MESSAGES).singleElement().asString()
+                .contains("\"chat_id\":\"111\"", "긴급 알림: 예약 작업 실패: 시험 작업", "디스크 가득");
+        assertThat(sends.findAll()).singleElement().satisfies(send -> {
+            assertThat(send.getKind()).isEqualTo(JobFailureAlert.ID);
+            assertThat(send.getRecipients()).isEqualTo(1);
+            assertThat(send.getFailures()).isZero();
+        });
+    }
+
+    @Test
+    void throttlingIsSentWhenARuleIsMetOncePerRepeatWindow() {
+        recipients.save(new TelegramRecipient("보안 담당", "222", List.of(RateLimitBurstAlert.ID)));
+        var now = Instant.now();
+        for (int i = 0; i < 4; i++) {
+            rateLimitLogs.save(new RateLimitLog(RateLimitArea.APP, "203.0.113." + i, null));
+        }
+        burst.check(now.plusSeconds(1));
+        assertThat(MESSAGES).isEmpty();
+
+        rateLimitLogs.save(new RateLimitLog(RateLimitArea.MCP, "203.0.113.9", null));
+        burst.check(now.plusSeconds(2));
+        burst.check(now.plusSeconds(2));
+        assertThat(MESSAGES).singleElement().asString()
+                .contains("\"chat_id\":\"222\"", "스로틀링 급증 (1분 안에 5회 이상)", "요청 한도 초과가 5번");
+    }
+
+    private String html(String path, String username) throws Exception {
+        var response = send(request(path, username, PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
+        assertThat(response.statusCode()).isEqualTo(200);
+        return response.body();
+    }
+}

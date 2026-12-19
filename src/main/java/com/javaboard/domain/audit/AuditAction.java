@@ -158,6 +158,13 @@ public enum AuditAction {
     /** An administrator confirmed an admin alert (target: its id; detail {@code kind=}). */
     ADMIN_ALERT_CONFIRM("POST", "/api/admin/system-status/alerts/{id}/confirm", "ADMIN_ALERT"),
 
+    /** 긴급 알림 Telegram recipients (target: the recipient id; detail {@code kinds=}, never the chat id). */
+    TELEGRAM_RECIPIENT_CREATE("POST", "/api/admin/emergency-alerts/recipients", "TELEGRAM_RECIPIENT"),
+    TELEGRAM_RECIPIENT_UPDATE("PUT", "/api/admin/emergency-alerts/recipients/{id}", "TELEGRAM_RECIPIENT"),
+    TELEGRAM_RECIPIENT_DELETE("DELETE", "/api/admin/emergency-alerts/recipients/{id}", "TELEGRAM_RECIPIENT"),
+    /** A test message sent to one recipient (target: the recipient id; detail {@code sent=true|false}). */
+    TELEGRAM_TEST("POST", "/api/admin/emergency-alerts/recipients/{id}/test", "TELEGRAM_RECIPIENT"),
+
     BANNER_GROUP_CREATE("POST", "/api/admin/banner-groups", "BANNER_GROUP"),
     BANNER_GROUP_UPDATE("PUT", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),
     BANNER_GROUP_DELETE("DELETE", "/api/admin/banner-groups/{id}", "BANNER_GROUP"),
