@@ -743,7 +743,7 @@
 - 별도 IP 한도는 없고 사이트 공통 요청 한도를 씁니다. 감사 로그도 남기지 않습니다(포인트 내역이 기록).
 - 달팽이 경주(`/games/snail`, `service/minigame/snail`: `SnailGame`·`SnailRace`·`SnailSettings`, `SnailController`, `templates/games/snail.html`, `site-ui/snail.js`): 회원이 달팽이 하나(1..`minigame.snail.snails`, 기본 5, 3~8)를 골라 `min_bet`~`max_bet`(기본 200~1000)점을 걸면, 한 요청·한 트랜잭션에서 하루 판 수 확인 → 건 포인트 차감(`PointChange` `requireBalance`, 모자라면 "포인트가 부족합니다") → 서버가 순위를 뽑고(`SecureRandom` 섞기, 모두 같은 확률) → 1등은 건 포인트 × `first_times`(기본 3), 2등은 × `second_times`(기본 1 = 본전, 0 = 없음), 3등은 `third_points`(기본 50), 그 밖은 0을 같은 사유로 돌려줍니다(0이면 항목 없음). 하루 `daily_plays`판(기본 20). 기본값이면 기댓값은 건 포인트의 0.8배 + 10점이라 포인트가 늘지 않습니다.
 - 포인트가 꺼져 있으면 할 수 없습니다(409, 화면은 폼 대신 안내). 결과는 세션 플래시로 넘겨 PRG(새로 고침해도 다시 걸리지 않음), 화면은 받은 순위(`data-order`, 1등부터)대로 달팽이를 달리게 한 뒤(뒤 등수일수록 늦게, 움직임 줄이기 설정이면 바로) 등수와 결과를 보입니다. 브라우저는 결과를 정하지 않습니다(예전 그누보드판은 스크립트가 정해 조작할 수 있었음).
-- 설정은 사이트 설정 "출석·미니 게임" 그룹(`minigame.snail.*`, 따로 관리자 화면 없음).
+- 설정은 관리자 "미니 게임" 메뉴 하나에 모음(사용자 요청 2026-12-19; `/admin/minigames`, 메뉴 `minigames`, 그룹 회원, `MiniGamePageController`·`MiniGameApiController`·`MiniGameAdminService`): 게임마다 카드 하나, 설정은 `MiniGameSettings` 빈(`SiteSettingDefinitions` 확장, 게임 키·이름·설명·회원 화면·순서; 기본 그룹 "출석·미니 게임", 기본 `settingsPage()` `/admin/minigames`)이 선언하고 새 빈을 더하면 카드가 붙습니다(달팽이 경주 `SnailSettings`). 저장은 `PUT /api/admin/minigames/{게임}`(그 게임의 키만, 다른 키 400, 없는 게임 404), 바뀐 값만 `SettingChanges`로(정의대로 검사, `SITE_SETTING_UPDATE`). 사이트 설정 화면에도 그대로 보이고 "수정"은 이 화면으로 갑니다. 사다리 타기는 게시판 설정("나눔 신청 사용")이라 화면에 안내만.
 
 ---
 

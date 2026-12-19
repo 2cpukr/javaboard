@@ -708,6 +708,23 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void miniGameSettingsAreSavedFromTheirOwnMenu() {
+        page.navigate("/admin/minigames");
+        var snail = page.locator("form.game-form[data-game=snail]");
+        snail.locator("input[name='minigame.snail.snails']").fill("6");
+        snail.locator("button[type=submit]").click();
+        expectNotice("달팽이 경주 설정을 저장했습니다.");
+        assertThat(page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']")).hasValue("6");
+
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("30");
+        page.locator("form.game-form[data-game=snail] button[type=submit]").click();
+        assertThat(page.locator("#game-snail-errors")).containsText("달팽이 수는");
+        page.locator("form.game-form[data-game=snail] input[name='minigame.snail.snails']").fill("5");
+        page.locator("form.game-form[data-game=snail] button[type=submit]").click();
+        expectNotice("달팽이 경주 설정을 저장했습니다.");
+    }
+
+    @Test
     void aSuperAdminChoosesWhoGetsWhichEmergencyAlertsAndTheThrottlingRules() {
         page.navigate("/admin/emergency-alerts");
         assertThat(page.locator("#token-missing")).isVisible();
