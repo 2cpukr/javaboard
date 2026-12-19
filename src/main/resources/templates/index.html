@@ -37,11 +37,11 @@
             <li th:each="recent : ${home.recent}">
                 <a th:href="@{/boards/{code}/{id}(code=${recent.boardCode},id=${recent.article.id})}"
                    class="flex items-center gap-2 py-2.5 hover:text-indigo-700">
-                    <span class="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700" th:text="${recent.boardName}">게시판</span>
-                    <!--/* "N" right after the title, not before the author's name. */-->
+                    <!--/* The title first, then "N", then the board's name, faint, so the titles line up. */-->
                     <span class="flex min-w-0 flex-1 items-center gap-1">
                         <span class="truncate text-slate-800" th:text="${recent.article.title}">제목</span>
                         <th:block th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
+                        <span class="recent-board ml-1 shrink-0 text-xs text-slate-400" th:text="${recent.boardName}">게시판</span>
                     </span>
                     <span class="hidden shrink-0 items-center gap-1 text-sm text-slate-500 sm:inline-flex"><span th:replace="~{fragments/level :: mark(${recent.article.authorLevel})}"></span><span><th:block th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block></span></span>
                     <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${recent.article.date}">날짜</span>
