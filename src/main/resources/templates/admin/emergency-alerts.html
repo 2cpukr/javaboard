@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'emergency-alerts')}">
+<head>
+    <title>긴급 알림 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/emergency-alerts-ui/emergency-alerts.js}"></script>
+    </th:block>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
+      th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
+               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
+    <div class="admin-page space-y-6">
+        <header class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">긴급 알림</h1>
+                <p class="mt-1 text-sm text-slate-500">급한 일이 생기면 텔레그램으로 바로 알립니다. 받는 사람마다 받을 알림을 고릅니다.</p>
+            </div>
+            <button data-manage type="button" id="open-create"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                받는 사람 추가
+            </button>
+        </header>
+
+        <p id="token-missing" th:unless="${overview.configured()}"
+           class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">텔레그램 봇 토큰이 없어 보내지 않습니다.
+            BotFather에서 봇을 만들고 서버 환경변수 <code>JAVABOARD_TELEGRAM_BOT_TOKEN</code>(<code>.env</code>)에 토큰을 넣은 뒤 서버를 다시 시작하세요.</p>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="recipients-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="recipients-title" class="text-base font-semibold text-slate-900">받는 사람</h2>
+                <p class="mt-0.5 text-sm text-slate-500">chat id는 숫자입니다(@아이디로는 보낼 수 없음). 받는 사람이 먼저 사이트 봇에게 아무 말이나 한 번 보내야 하고,
+                    그 뒤 텔레그램 <code>@userinfobot</code> 등으로 자기 chat id를 알 수 있습니다. 그룹방은 봇을 초대하고 -로 시작하는 번호를 씁니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="받는 사람 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">이름</th>
+                        <th scope="col" class="px-4 py-3">chat id</th>
+                        <th scope="col" class="px-4 py-3">받는 알림</th>
+                        <th scope="col" class="px-4 py-3 text-right">관리</th>
+                    </tr>
+                    </thead>
+                    <tbody id="recipients" class="divide-y divide-slate-100">
+                    <tr th:each="recipient : ${overview.recipients()}" class="recipient-row" th:attr="data-id=${recipient.id()}">
+                        <td class="recipient-name px-4 py-3 font-medium text-slate-900" th:text="${recipient.name()}">운영자</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600" th:text="${recipient.chatId()}">123456789</td>
+                        <td class="recipient-kinds px-4 py-3">
+                            <span th:each="label : ${recipient.kindLabels()}"
+                                  class="mr-1 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200"
+                                  th:text="${label}">정기 작업 실패</span>
+                            <span th:if="${#lists.isEmpty(recipient.kinds())}" class="text-xs text-slate-500">받는 알림 없음</span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                            <button data-manage type="button"
+                                    class="test-recipient mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${recipient.id()},data-name=${recipient.name()}">시험 발송</button>
+                            <button data-manage type="button"
+                                    class="edit-recipient mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${recipient.id()},data-name=${recipient.name()},data-chat-id=${recipient.chatId()},data-kinds=${recipient.kindsText()}">수정</button>
+                            <button data-manage type="button"
+                                    class="delete-recipient inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${recipient.id()},data-name=${recipient.name()}">삭제</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(overview.recipients())}">
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">받는 사람이 없습니다. '받는 사람 추가'로 등록하세요.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="kinds-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="kinds-title" class="text-base font-semibold text-slate-900">알림 종류</h2>
+            </div>
+            <dl class="divide-y divide-slate-100 px-5">
+                <div th:each="kind : ${overview.kinds()}" class="kind-row py-3 text-sm">
+                    <dt class="font-medium text-slate-900" th:text="${kind.label()}">정기 작업 실패</dt>
+                    <dd class="mt-0.5 text-slate-500" th:text="${kind.description()}">설명</dd>
+                </div>
+            </dl>
+        </section>
+
+        <form id="rules-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="rules-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="rules-title" class="text-base font-semibold text-slate-900">스로틀링 급증 조건</h2>
+                <p class="mt-0.5 text-sm text-slate-500">요청 한도 초과(스로틀링 기록)가 정한 시간 안에 정한 횟수 이상 생기면 알립니다. 한 건마다 보내지 않습니다.</p>
+            </div>
+            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
+                <label class="block text-sm"><span class="font-medium text-slate-700">조건(한 줄에 '기간 횟수')</span>
+                    <textarea name="rules" rows="4" maxlength="400" th:text="${overview.rules()}" th:class="${input} + ' resize-y font-mono'"></textarea>
+                    <span class="mt-1 block text-xs text-slate-500">예: <code>1분 5</code>는 1분 안에 5번, <code>10분 20</code>은 10분 안에 20번. 기간은 초·분·시간·일. 비우면 보내지 않습니다.</span></label>
+                <label class="block text-sm"><span class="font-medium text-slate-700">같은 조건 다시 보내기까지(분)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="repeatMinutes" type="number" min="1" max="1440" required th:value="${overview.repeatMinutes()}" th:class="${input}">
+                    <span class="mt-1 block text-xs text-slate-500">공격이 길게 이어져도 이 간격마다 한 번만 보냅니다(조건의 기간이 더 길면 그 기간).</span></label>
+            </div>
+            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+                <div th:replace="~{admin/dialogs :: errors('rules-errors')}"></div>
+                <div class="flex justify-end"><button data-manage type="submit" th:class="${button}">저장</button></div>
+            </div>
+        </form>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="sends-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="sends-title" class="text-base font-semibold text-slate-900">최근 보낸 알림</h2>
+                <p class="mt-0.5 text-sm text-slate-500">최근 30건, 90일 동안 남습니다.</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="최근 보낸 알림 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">보낸 시각</th>
+                        <th scope="col" class="px-4 py-3">종류</th>
+                        <th scope="col" class="px-4 py-3">내용</th>
+                        <th scope="col" class="px-4 py-3">받는 사람</th>
+                        <th scope="col" class="px-4 py-3">실패</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="send : ${overview.sends()}" class="send-row">
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-500" th:text="${send.createdAt()}">2026-12-19 10:00:00</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${send.kind()}">스로틀링 급증</td>
+                        <td class="px-4 py-3 text-slate-900" th:text="${send.title()}">스로틀링 급증</td>
+                        <td class="px-4 py-3 tabular-nums text-slate-600" th:text="${send.recipients()}">1</td>
+                        <td class="px-4 py-3 tabular-nums" th:classappend="${send.failures() > 0} ? 'text-rose-700' : 'text-slate-600'" th:text="${send.failures()}">0</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(overview.sends())}">
+                        <td colspan="5" class="px-4 py-8 text-center text-slate-500">보낸 알림이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <noscript><p class="text-sm text-red-700">긴급 알림을 고치려면 JavaScript를 활성화하세요.</p></noscript>
+    </div>
+
+    <dialog id="recipient-dialog" aria-labelledby="recipient-title"
+            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <form id="recipient-form" method="dialog" novalidate class="p-6">
+            <h2 id="recipient-title" class="text-lg font-semibold text-slate-900">받는 사람 추가</h2>
+            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
+            <div th:replace="~{admin/dialogs :: errors('recipient-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="name" required autocomplete="off" maxlength="50" placeholder="운영자" th:class="${input}">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">chat id<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="chatId" required autocomplete="off" maxlength="21" inputmode="numeric" placeholder="123456789" th:class="${input} + ' font-mono'">
+                </label>
+                <fieldset>
+                    <legend class="text-sm font-medium text-slate-700">받을 알림</legend>
+                    <label th:each="kind : ${overview.kinds()}" class="mt-2 flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="kinds" th:value="${kind.id()}" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span><span class="font-medium text-slate-700" th:text="${kind.label()}">정기 작업 실패</span>
+                            <span class="block text-xs text-slate-500" th:text="${kind.description()}">설명</span></span>
+                    </label>
+                </fieldset>
+            </div>
+            <div th:replace="~{admin/dialogs :: formActions('recipient-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title"
+            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">받는 사람 삭제</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong>에게 더 이상 긴급 알림을 보내지 않습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

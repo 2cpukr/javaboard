@@ -22,10 +22,15 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
     public static final String DESCRIPTION_KEY = "site.description";
     static final int MAX_DESCRIPTION = 300;
 
+    static final String DEFAULT_TITLE = "Javaboard";
+
+    private final CachedSetting<String> title;
     private final CachedSetting<String> description;
 
     public GeneralSiteSettings(SiteSettingRepository repository,
                                @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
+        this.title = new CachedSetting<>(repository, TITLE_KEY,
+                value -> Optional.of(value.strip()).filter(text -> !text.isEmpty()), DEFAULT_TITLE, cacheTtl);
         this.description = new CachedSetting<>(repository, DESCRIPTION_KEY, value -> Optional.of(value.strip()), "",
                 cacheTtl);
     }
@@ -38,12 +43,18 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.text(TITLE_KEY, "Javaboard", "사이트 제목"),
+                SiteSettingDefinition.text(TITLE_KEY, DEFAULT_TITLE, "사이트 제목"),
                 new SiteSettingDefinition(DESCRIPTION_KEY, "STRING", "커뮤니티 게시판",
                         "사이트 설명: 모든 화면의 검색엔진 설명(meta description), 글 화면은 글 내용 (" + MAX_DESCRIPTION
                                 + "자까지, 비우면 넣지 않음)",
                         value -> Optional.ofNullable(value).map(String::strip).filter(text -> text.length() <= MAX_DESCRIPTION),
                         "사이트 설명은 " + MAX_DESCRIPTION + "자까지 쓸 수 있습니다."));
+    }
+
+    /** The site's name (긴급 알림 messages); the default when it is empty. */
+    @Transactional(readOnly = true)
+    public String title() {
+        return title.get();
     }
 
     /** The description for the page head, or an empty string when there is none. */
@@ -56,6 +67,9 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
     public void onSaved(SiteSettingChangedEvent event) {
         if (DESCRIPTION_KEY.equals(event.key())) {
             description.evict();
+        }
+        if (TITLE_KEY.equals(event.key())) {
+            title.evict();
         }
     }
 }

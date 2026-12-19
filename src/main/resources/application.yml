@@ -111,6 +111,10 @@ javaboard:
     ssl: ${JAVABOARD_MAIL_SSL:false}
     # The sender address of the site's mails, e.g. "Javaboard <no-reply@example.com>".
     from: ${JAVABOARD_MAIL_FROM:}
+  # 긴급 알림 (service/emergency): the site's Telegram bot token from BotFather. Only read from here (keep it in .env);
+  # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
+  telegram:
+    bot-token: ${JAVABOARD_TELEGRAM_BOT_TOKEN:}
   presence:
     # Where current visitors are kept: db (the current_visitors table, default) or redis (spring.data.redis.*, for
     # many servers or heavy traffic). The counting window is the site setting presence.window_minutes.

@@ -125,6 +125,11 @@ javaboard:
   # Marketing tests send the queued mailings themselves (MarketingWorker.work).
   marketing:
     scheduled: false
+  # Emergency alert tests check the rules themselves (RateLimitBurstAlert.check) and send at once.
+  emergency:
+    scheduled: false
+    async: false
+    settings-cache-ttl: 0s
 spring:
   # One in-memory database per Spring context (random name), built by Hibernate. Test classes with the same
   # configuration share a context; FlywayMigrationTest and PostgresFlywayMigrationTest set their own database.
