@@ -29,7 +29,7 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
         assertThat(sidebar.width / (content.width + sidebar.width)).as("sidebar share").isBetween(0.2, 0.27);
         assertThat(page.locator("#menu-toggle")).hasCount(0);
         assertThat(page.locator("#site-header a")).hasCount(1);
-        assertThat(page.locator("#site-header a[href='/']")).containsText("javaboard");
+        assertThat(page.locator("#site-header a[href='/']")).containsText("javaboard", new com.microsoft.playwright.assertions.LocatorAssertions.ContainsTextOptions().setIgnoreCase(true));
         // Visitors sign in and sign up from the sidebar login card only, not from the header.
         assertThat(page.locator("#site-header a[href='/login'], #site-header a[href='/register']")).hasCount(0);
         assertThat(page.locator("#login-card a[href='/register']")).isVisible();

@@ -17,6 +17,47 @@
    After the utilities, so it wins over Tailwind's own bg-white. */
 .bg-white { background-color: var(--jb-page); }
 
+/* The look every theme shares (user decisions, first tried on the 2cpu site): calm buttons, one heading scale, a
+   slightly smaller page on wide screens and Korean system fonts. Colours are the theme's variables, so dark themes
+   follow. */
+/* Fonts: no web font. system-ui mixes Segoe UI (Latin, digits) with Malgun Gothic (Korean) on Windows, so the Korean
+   system fonts come first and one font draws both. */
+body { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", sans-serif; }
+/* Main-colour buttons and links (write, comment, sign in, search: bg-indigo-600) look like the other buttons, a page
+   coloured surface with a grey edge and dark text, since a filled or coloured one glares. Only what is selected
+   (aria-current, aria-pressed) is told apart, by a light tint of the main colour. The edge is an inset shadow, so
+   sizes do not change. Bars and badges (not a or button) keep the main colour. */
+a.bg-indigo-600, button.bg-indigo-600 {
+    background-color: var(--jb-page);
+    color: var(--jb-slate-900);
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1px var(--jb-slate-300);
+}
+a.bg-indigo-600:hover, button.bg-indigo-600:hover { background-color: var(--jb-slate-100); color: var(--brand-700); }
+a.bg-indigo-600[aria-current], span.bg-indigo-600[aria-current], button.bg-indigo-600[aria-pressed="true"] {
+    background-color: var(--brand-50);
+    color: var(--brand-800);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--brand-300);
+}
+/* Headings: page titles 1.125rem, a post's title 1.25rem, section titles 1rem (box titles use .box-title). Headings
+   inside a post (no class) are not touched. */
+h1.text-2xl, h1.text-xl, h1.text-lg { font-size: 1.125rem; line-height: 1.5; letter-spacing: -0.01em; }
+#article-title { font-size: 1.25rem; line-height: 1.4; }
+h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-weight: 700; }
+/* Wide screens only: a 15px base (Tailwind sizes are rem, so text and spacing shrink together) and lower buttons,
+   fields and list rows (about 36px). Phones keep 16px and the taller controls: smaller text is hard to read there,
+   fields under 16px make iOS zoom, and tall controls are easier to tap. */
+@media (min-width: 1024px) {
+    html { font-size: 15px; }
+    #site-header + div { padding-top: 1.5rem; }
+    #content a.rounded-lg.py-2\.5, #content button.rounded-lg.py-2\.5,
+    #content input.rounded-lg.py-2\.5, #content select.rounded-lg.py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    main input.rounded-lg.py-3, main button.rounded-lg.py-3, main a.rounded-lg.py-3 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .article-row > a.grid { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    #content section[aria-labelledby="board-title"] > .md\:grid > span:nth-child(2) { text-align: left; }
+}
+
 /* Always keep room for the vertical scrollbar, so moving from a long page (the home page) to a short one (a short
    post) does not widen the page and shift the centered frame sideways. */
 html {
