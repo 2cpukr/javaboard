@@ -66,6 +66,10 @@ class AppRateLimitTest extends BoardWebTest {
         assertThat(post(writer, "하나").statusCode()).isEqualTo(201);
         assertThat(post(writer, "둘").statusCode()).isEqualTo(201);
         assertThat(retryAfter(post(writer, "셋"))).isBetween(1L, 60L);
+        // Going over is kept once in the throttling records (not the security log), not for every request refused after.
+        assertThat(retryAfter(post(writer, "넷"))).isBetween(1L, 60L);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM rate_limit_logs WHERE area = 'APP' AND user_id = ?",
+                Integer.class, Long.valueOf(userId("applimit-writer")))).isEqualTo(1);
         assertThat(appCall("GET", "/api/v1/boards/applimit_board/articles", writer, null).statusCode()).isEqualTo(200);
         assertThat(post(other, "다른 회원").statusCode())
                 .as("counted per member").isEqualTo(201);

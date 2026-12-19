@@ -2,7 +2,9 @@ package com.javaboard.security.app;
 
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -53,17 +55,19 @@ public class AppRateLimit implements SiteSettingDefinitions {
     private final RateLimiter.Limit all;
     private final RateLimiter.Limit write;
     private final SecurityProblemWriter problems;
+    private final RateLimitRecorder recorder;
 
     @Autowired
-    public AppRateLimit(SiteSettingRepository repository, SecurityProblemWriter problems,
+    public AppRateLimit(SiteSettingRepository repository, SecurityProblemWriter problems, RateLimitRecorder recorder,
                         @Value("${javaboard.app.default-rate-limits:true}") boolean defaultLimits,
                         @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
-        this(repository, problems, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "", cacheTtl,
-                Clock.systemUTC());
+        this(repository, problems, recorder, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
+                cacheTtl, Clock.systemUTC());
     }
 
-    AppRateLimit(SiteSettingRepository repository, SecurityProblemWriter problems, String defaultAll, String defaultWrite,
-                 Duration cacheTtl, Clock clock) {
+    AppRateLimit(SiteSettingRepository repository, SecurityProblemWriter problems, RateLimitRecorder recorder,
+                 String defaultAll, String defaultWrite, Duration cacheTtl, Clock clock) {
+        this.recorder = recorder;
         this.defaultAll = defaultAll;
         this.defaultWrite = defaultWrite;
         this.problems = problems;
@@ -97,9 +101,14 @@ public class AppRateLimit implements SiteSettingDefinitions {
             @Override
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                     throws ServletException, IOException {
-                var wait = check(client(request), !READS.contains(request.getMethod()));
-                if (wait.isPresent()) {
-                    RateLimiter.refuse(request, response, problems, wait.get());
+                var member = member();
+                var client = member == null ? "ip:" + request.getRemoteAddr() : "member:" + member;
+                var refused = limiter.refusal(client, limits(!READS.contains(request.getMethod())));
+                if (refused.isPresent()) {
+                    if (refused.get().started()) {
+                        recorder.wentOver(RateLimitArea.APP, request.getRemoteAddr(), member);
+                    }
+                    RateLimiter.refuse(request, response, problems, refused.get().retryAfter());
                     return;
                 }
                 chain.doFilter(request, response);
@@ -109,16 +118,20 @@ public class AppRateLimit implements SiteSettingDefinitions {
 
     /** Counts one request of the client; how long it must wait when refused. */
     Optional<Duration> check(String client, boolean changes) {
-        return limiter.check(client, changes ? List.of(all, write) : List.of(all));
+        return limiter.check(client, limits(changes));
     }
 
-    /** The signed-in member's account, otherwise the address. */
-    private static String client(HttpServletRequest request) {
+    private List<RateLimiter.Limit> limits(boolean changes) {
+        return changes ? List.of(all, write) : List.of(all);
+    }
+
+    /** The signed-in member's id (counted by account), otherwise null (counted by address). */
+    private static Long member() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal) {
-            return "member:" + principal.getUserId();
+            return principal.getUserId();
         }
-        return "ip:" + request.getRemoteAddr();
+        return null;
     }
 
     @TransactionalEventListener

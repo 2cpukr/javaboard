@@ -1,7 +1,9 @@
 package com.javaboard.security.mcp;
 
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
+import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.service.mcp.McpSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -37,9 +39,12 @@ public class McpRateLimit implements SiteSettingDefinitions {
     private final RateLimiter.Limit guest;
     private final RateLimiter.Limit member;
 
-    public McpRateLimit(SiteSettingRepository repository,
+    private final RateLimitRecorder recorder;
+
+    public McpRateLimit(SiteSettingRepository repository, RateLimitRecorder recorder,
                         @Value("${javaboard.mcp.default-rate-limits:true}") boolean defaultLimits,
                         @Value("${javaboard.mcp.settings-cache-ttl:30s}") Duration cacheTtl) {
+        this.recorder = recorder;
         this.defaultGuest = defaultLimits ? DEFAULT_GUEST : "";
         this.defaultMember = defaultLimits ? DEFAULT_MEMBER : "";
         this.limiter = new RateLimiter(repository, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, Clock.systemUTC());
@@ -65,12 +70,18 @@ public class McpRateLimit implements SiteSettingDefinitions {
 
     /** Counts one call of a visitor address; how long it must wait when refused. */
     public Optional<Duration> guest(String address) {
-        return limiter.check("ip:" + address, List.of(guest));
+        return counted(limiter.refusal("ip:" + address, List.of(guest)), address, null);
     }
 
-    /** Counts one call of a member; how long they must wait when refused. */
-    public Optional<Duration> member(Long userId) {
-        return limiter.check("member:" + userId, List.of(member));
+    /** Counts one call of a member (from {@code address}); how long they must wait when refused. */
+    public Optional<Duration> member(Long userId, String address) {
+        return counted(limiter.refusal("member:" + userId, List.of(member)), address, userId);
+    }
+
+    /** Records going over ({@link RateLimitRecorder}, once each time). */
+    private Optional<Duration> counted(Optional<RateLimiter.Refusal> refused, String address, Long userId) {
+        refused.filter(RateLimiter.Refusal::started).ifPresent(over -> recorder.wentOver(RateLimitArea.MCP, address, userId));
+        return refused.map(RateLimiter.Refusal::retryAfter);
     }
 
     @TransactionalEventListener

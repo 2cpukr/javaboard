@@ -70,7 +70,7 @@ public class McpController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body("{\"error\":\"unauthorized\",\"error_description\":\"로그인이 필요합니다.\"}");
         }
-        return handle(body, request, authentication, principal.getUserId(), rateLimit.member(principal.getUserId()));
+        return handle(body, request, authentication, principal.getUserId(), rateLimit.member(principal.getUserId(), request.getRemoteAddr()));
     }
 
     @RequestMapping(value = {McpAddresses.GUEST_PATH, McpAddresses.MEMBER_PATH},

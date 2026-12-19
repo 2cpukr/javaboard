@@ -1,0 +1,23 @@
+관리자 화면 수정 모음 스레드 작업 (리뷰 후속 10 이어서)
+
+스러틀링 제한 걸린 것도 관리자에게 알림을 줘?
+스러틀링을 하루에 1번 보내면 대쳐가 안되쟎아
+(제안: IP가 처음 한도에 걸리면 즉시 알림, 같은 IP는 10분(설정) 동안 다시 알리지 않고 횟수만 모아 다음 알림에, 기록은 매번) → ㅇㅇ 이렇게 넣어줘
+스러틀링 로그는 보안로그에서 분리해서 따로 넣어줘
+관리자 메뉴에도 넣어두고. 스러틀링, 정기작업 결과를
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답
+- 스로틀링 기록: 보안 로그와 따로 rate_limit_logs(V82, PostgreSQL 월 파티션 V83). 앱 요청 한도·MCP 호출 한도·보안 실패 기록 한도(IP마다 1분 30건)를 넘을 때마다 한 줄(한도·IP·로그인했으면 회원·시각만). 넘은 뒤 막혀 거절된 요청마다는 쓰지 않음(그래야 공격 중에 로그가 넘치지 않음). 보관은 로그 스레드가 만든 RetainedLogs로 log.rate_limit_retention_months(기본 12개월), 매월 15일 정리.
+- 관리자 알림: 로그 스레드의 AdminAlerts(V80)를 씀. IP가 처음 넘으면 바로 알림(kind RATE_LIMIT, key ip:<IP>), 같은 IP는 security.rate_limit_alert_minutes(기본 10분) 동안 다시 알리지 않고 횟수만 모아 다음 알림 내용에 "지난 알림 뒤 N번 더". 0이면 넘을 때마다.
+- 관리자 메뉴: "스로틀링 기록"(감사 기록 그룹, IP로 찾기), "정기 작업 결과"(관리자 그룹, 시스템 상태 아래; 전체·실패·안 돈 작업 탭, job_runs와 JOB_MISSED 알림을 읽음).
+
+변경 내용
+- V82 rate_limit_logs, vendor/postgresql V83 월 파티션.
+- domain/ratelimit(RateLimitLog, RateLimitArea), RateLimitLogRepository, service/ratelimit(RateLimitRecorder: 기록·알림·설정·RetainedLogs, RateLimitLogQueryService), RateLimiter.refusal(Refusal: 기다릴 시간, 새로 넘었는지), AppRateLimit·McpRateLimit(McpController가 회원 호출에 IP 넘김)·SecurityFailureAuditor가 넘을 때 기록.
+- JobRunQueryService, JobRunRepository·AdminAlertRepository 페이지 조회, JobRunPageController·RateLimitLogPageController, admin/job-runs.html·rate-limits.html.
+- 문서: FEATURES(보안 실패·스로틀링, 정기 작업 결과), DB_DESIGN, COMMON_CODE, manual/audit.md·admins.md·index.md, README. 새 화면 사진은 찍지 않음.
+
+테스트
+- RateLimitRecordsTest 3개(기록·보안 로그와 분리·10분 안 한 번 알림·0분이면 매번·정기 작업 결과 세 탭), AppRateLimitTest(넘을 때 한 번만 기록), SecurityFailureAuditorTest, AdminAlertsTest, LogRetentionTest, AdminMenuLayoutTest, AdminMenuPermissionTest, SiteSettingAdminControllerTest, TemplateContentSecurityPolicyTest, TemplateLanguageTest, FlywayMigrationTest, MemberDataCleanerCoverageTest, Turnstile·LoginThrottle·Marketing·MCP·로그인·OTP 테스트 통과(191개). PostgresFlywayMigrationTest(PostgreSQL 16) 13개 통과(파티션 목록에 rate_limit_logs).

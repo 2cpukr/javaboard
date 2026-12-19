@@ -403,7 +403,7 @@ class PostgresFlywayMigrationTest {
                 "articles:l", "article_comments:l", "article_votes:l", "article_attachments:l",
                 "admin_audit_logs:r", "member_audit_logs:r", "board_audit_logs:r", "security_audit_logs:r",
                 "visit_logs:r", "search_logs:r", "attachment_downloads:r", "point_histories:r",
-                "error_logs:r", "not_found_logs:r", "mcp_usage:r");
+                "error_logs:r", "not_found_logs:r", "mcp_usage:r", "rate_limit_logs:r");
         assertThat(constraint("mcp_usage_pkey")).isEqualTo("PRIMARY KEY (id, usage_month)");
         assertThat(constraint("articles_pkey")).isEqualTo("PRIMARY KEY (id, board_id)");
         assertThat(constraint("uk_article_attachments_stored")).isEqualTo("UNIQUE (stored_name, board_id)");

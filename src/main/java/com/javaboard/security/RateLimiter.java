@@ -42,18 +42,21 @@ public final class RateLimiter {
         }
 
         /** Counts the request; how long until the client may try again when it went over. */
-        private Optional<Duration> count(String client) {
+        private Optional<Refusal> count(String client) {
             var active = rules.get();
             counters.keySet().retainAll(active.stream().map(RateRule::window).collect(Collectors.toSet()));
             Duration wait = null;
+            boolean started = false;
             for (var rule : active) {
                 var counter = counters.computeIfAbsent(rule.window(), window -> new WindowedCounter(window, MAX_TRACKED, clock));
-                if (counter.increment(client) > rule.max()) {
+                long count = counter.increment(client);
+                if (count > rule.max()) {
+                    started |= count == rule.max() + 1;
                     var remaining = counter.remaining(client);
                     wait = wait == null || remaining.compareTo(wait) > 0 ? remaining : wait;
                 }
             }
-            return Optional.ofNullable(wait);
+            return wait == null ? Optional.empty() : Optional.of(new Refusal(wait, started));
         }
     }
 
@@ -94,36 +97,50 @@ public final class RateLimiter {
                 "막는 시간은 0~1440 사이의 정수여야 합니다.");
     }
 
+    /**
+     * A refused request: how long the client must wait, and whether this request is the one that went over a limit
+     * (the first over it in that window) rather than one refused after it, so going over is recorded once.
+     */
+    public record Refusal(Duration retryAfter, boolean started) {
+    }
+
     /** Counts one request of the client against these limits; how long it must wait when refused. */
     public Optional<Duration> check(String client, List<Limit> counted) {
+        return refusal(client, counted).map(Refusal::retryAfter);
+    }
+
+    /** Like {@link #check}, saying also whether this request went over ({@link Refusal#started()}). */
+    public Optional<Refusal> refusal(String client, List<Limit> counted) {
         var now = clock.instant();
         var until = blocked.get(client);
         if (until != null) {
             if (now.isBefore(until)) {
-                return Optional.of(Duration.between(now, until));
+                return Optional.of(new Refusal(Duration.between(now, until), false));
             }
             blocked.remove(client, until);
         }
-        Optional<Duration> over = Optional.empty();
+        Duration over = null;
+        boolean started = false;
         for (var limit : counted) {
-            var wait = limit.count(client);
-            if (wait.isPresent() && (over.isEmpty() || wait.get().compareTo(over.get()) > 0)) {
-                over = wait;
+            var refused = limit.count(client);
+            if (refused.isPresent()) {
+                started |= refused.get().started();
+                over = over == null || refused.get().retryAfter().compareTo(over) > 0 ? refused.get().retryAfter() : over;
             }
         }
-        if (over.isEmpty()) {
-            return over;
+        if (over == null) {
+            return Optional.empty();
         }
         int minutes = blockMinutes.get();
         if (minutes == 0) {
-            return over;
+            return Optional.of(new Refusal(over, started));
         }
         if (blocked.size() >= MAX_TRACKED) {
             blocked.values().removeIf(time -> !now.isBefore(time));
         }
         var block = Duration.ofMinutes(minutes);
         blocked.put(client, now.plus(block));
-        return Optional.of(block);
+        return Optional.of(new Refusal(block, true));
     }
 
     /** 429 with {@code Retry-After} and {@code retryAfterSeconds}. */
