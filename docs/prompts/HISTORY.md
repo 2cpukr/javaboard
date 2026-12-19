@@ -352,5 +352,6 @@
 - [x] 미니 게임 틀(/games, MiniGame 빈, 하루 판 수 V78)과 달팽이 경주(서버가 순위, 포인트 걸기·지급, 기본 꺼짐) (2026-12-19-snail-minigame.txt)
 - [x] 나눔 끄기: 게시판에서 꺼도 이미 만든 나눔은 보이고 신청·추첨 됨, 새 나눔만 막음(GiveawayBoards 메모리로 다른 글 쿼리 없음) (2026-12-19-giveaway-shown-when-off.txt)
 - [x] 사다리 타기: 나눔의 세 번째 방법(글쓴이가 결과 칸 2~10개, 자리 차거나 마감 때 서버가 사다리, 포인트 없음, 참가자 이름·결과 공개, V79) (2026-12-19-giveaway-ladder.txt)
+- [x] 나눔 리뷰 후속: 추첨 묶어 처리(PointLedger.applyAll, 잔액 한 번에), 차감 포인트 상한 설정 giveaway.max_cost_points (2026-12-19-giveaway-review-fixes.txt)
 - [x] 로그 보관 정리가 15일에 못 돌면 경고를 남기고 다음 날(또는 기동 때) 같은 달을 따라잡음 (2026-12-19-log-retention-catch-up.txt)
 - [x] 관리자 알림(admin_alerts, 머리글 빨간 줄·시스템 상태에서 확인)과 예약 작업 감시(실패·15일에 안 돎 알림, 달력 작업 성공·실패 job_runs 기록) (2026-12-19-admin-alerts-job-runs.txt)

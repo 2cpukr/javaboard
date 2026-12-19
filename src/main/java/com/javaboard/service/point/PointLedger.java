@@ -18,7 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * The one place that changes a member's points ({@code users.points}) and writes {@code point_histories}, in the
@@ -30,6 +34,8 @@ import java.util.Optional;
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 public class PointLedger {
+
+    private static final int MEMBERS_AT_ONCE = 500;
 
     private final EntityManager entityManager;
     private final PointHistoryRepository histories;
@@ -67,7 +73,44 @@ public class PointLedger {
         if (once != null) {
             onces.save(new PointOnce(once));
         }
-        return Optional.of(write(user, change));
+        return Optional.of(write(user, change, () -> histories.findSpendable(user.getId())));
+    }
+
+    /**
+     * Applies many changes at once (a giveaway's fees): the members' rows are locked and read in one query per
+     * {@value #MEMBERS_AT_ONCE} members, in id order, and what they can spend in one more, instead of a lock, a flush
+     * and a read for each member. Only plain changes (not once-only, no balance required). Members already loaded in
+     * this transaction are not re-read, so call it before reading them otherwise. Gone members and zero changes are
+     * skipped.
+     */
+    public void applyAll(List<PointChange> changes) {
+        var shown = changes.stream().filter(change -> change.delta() != 0).toList();
+        if (shown.stream().anyMatch(change -> change.once() || change.requireBalance())) {
+            throw new IllegalArgumentException("applyAll takes plain changes only");
+        }
+        var ids = shown.stream().map(PointChange::userId).distinct().sorted().toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        entityManager.flush();
+        var users = new HashMap<Long, User>();
+        var spendable = new HashMap<Long, List<PointHistory>>();
+        for (int from = 0; from < ids.size(); from += MEMBERS_AT_ONCE) {
+            var some = ids.subList(from, Math.min(ids.size(), from + MEMBERS_AT_ONCE));
+            entityManager.createQuery("select u from User u where u.id in :ids order by u.id", User.class)
+                    .setParameter("ids", some).setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                    .getResultList().forEach(user -> users.put(user.getId(), user));
+            if (shown.stream().anyMatch(change -> change.delta() < 0 && some.contains(change.userId()))) {
+                histories.findSpendableOf(some).forEach(entry ->
+                        spendable.computeIfAbsent(entry.getUser().getId(), id -> new ArrayList<>()).add(entry));
+            }
+        }
+        for (var change : shown) {
+            var user = users.get(change.userId());
+            if (user != null) {
+                write(user, change, () -> spendable.getOrDefault(user.getId(), List.of()));
+            }
+        }
     }
 
     /**
@@ -84,7 +127,7 @@ public class PointLedger {
             return Optional.empty();
         }
         return Optional.of(write(user, new PointChange(userId, PointEntryType.CANCEL, -held, reason, refId, boardId,
-                reason.label() + " 회수", false, false)));
+                reason.label() + " 회수", false, false), () -> histories.findSpendable(userId)));
     }
 
     /** What one reason and target add up to for the member (e.g. a Q&A reward still held, negative). */
@@ -115,7 +158,7 @@ public class PointLedger {
         return total;
     }
 
-    private PointHistory write(User user, PointChange change) {
+    private PointHistory write(User user, PointChange change, Supplier<List<PointHistory>> spendable) {
         long delta = change.delta();
         long after = user.getPoints() + delta;
         long remaining = 0;
@@ -126,7 +169,7 @@ public class PointLedger {
             expiresAt = days > 0 ? Instant.now().plus(Duration.ofDays(days)) : null;
         } else {
             long wanted = -delta;
-            for (var entry : histories.findSpendable(user.getId())) {
+            for (var entry : spendable.get()) {
                 wanted -= entry.spend(wanted);
                 if (wanted == 0) {
                     break;

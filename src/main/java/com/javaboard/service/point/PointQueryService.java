@@ -29,6 +29,7 @@ import java.util.function.Function;
 public class PointQueryService {
 
     public static final String MENU = "points";
+    private static final int IDS_AT_ONCE = 1000;
     static final int MEMBER_PAGE_SIZE = 20;
     static final int SOON_DAYS = 30;
 
@@ -88,6 +89,19 @@ public class PointQueryService {
     @Transactional(readOnly = true)
     public Optional<Long> balance(Long userId) {
         return users.findPointsById(userId);
+    }
+
+    /** Several members' points by id, in one query per {@value #IDS_AT_ONCE} members; gone members are left out. */
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, Long> balances(java.util.Collection<Long> userIds) {
+        var ids = List.copyOf(userIds);
+        var points = new java.util.HashMap<Long, Long>();
+        for (int from = 0; from < ids.size(); from += IDS_AT_ONCE) {
+            for (var row : users.findPointsByIds(ids.subList(from, Math.min(ids.size(), from + IDS_AT_ONCE)))) {
+                points.put((Long) row[0], (Long) row[1]);
+            }
+        }
+        return points;
     }
 
     /** The member's own points and history page (1-based). */
