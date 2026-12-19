@@ -21,7 +21,7 @@ class SecurityFailureAuditorTest {
 
     private final AuditRecorder auditService = mock(AuditRecorder.class);
     private final UserRepository users = mock(UserRepository.class);
-    private final SecurityFailureAuditor auditor = new SecurityFailureAuditor(auditService, users, 2);
+    private final SecurityFailureAuditor auditor = new SecurityFailureAuditor(auditService, users, org.mockito.Mockito.mock(com.javaboard.service.ratelimit.RateLimitRecorder.class), 2);
 
     @Test
     void floodsFromOneAddressAreAuditedOnlyUpToTheLimit() throws Exception {

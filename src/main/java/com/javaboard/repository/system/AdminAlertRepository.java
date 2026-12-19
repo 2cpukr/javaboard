@@ -1,6 +1,7 @@
 package com.javaboard.repository.system;
 
 import com.javaboard.domain.system.AdminAlert;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -19,4 +20,7 @@ public interface AdminAlertRepository extends JpaRepository<AdminAlert, Long> {
     List<AdminAlert> findByConfirmedAtIsNotNullOrderByConfirmedAtDesc(Pageable page);
 
     long countByConfirmedAtIsNull();
+
+    /** A page of one kind's alerts, the latest first (e.g. jobs that did not run, on 정기 작업 결과). */
+    Page<AdminAlert> findByKindOrderByLastAtDesc(String kind, Pageable page);
 }
