@@ -45,6 +45,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** The dashboard, the audit log pages (one per audit table), the shared admin layout and signing out. */
 class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
 
+    /** A board id no test class sharing this database creates, so the log shows "게시판 #id" instead of a board's name. */
+    private static final long NO_SUCH_BOARD = 990_003L;
+
     private AdminAuditLog adminLog(String targetId, String ip) {
         return auditRepository.save(new AdminAuditLog(admin.getUser(), admin, AuditAction.SITE_SETTING_UPDATE, targetId,
                 new AuditOrigin(ip, "test-agent"), "username=test-admin"));
@@ -153,7 +156,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
     void membersAccountActionsAndBoardWritingHaveTheirOwnPages() throws Exception {
         var origin = new AuditOrigin("10.0.5.1", null);
         var signup = memberLogRepository.save(new MemberAuditLog(admin.getUser(), AuditAction.MEMBER_REGISTER, origin, null));
-        var post = boardLogRepository.save(new BoardAuditLog(admin.getUser(), AuditAction.ARTICLE_CREATE, 3L, 41L, origin, null));
+        var post = boardLogRepository.save(new BoardAuditLog(admin.getUser(), AuditAction.ARTICLE_CREATE, NO_SUCH_BOARD, 41L, origin, null));
         var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
             login(client, "test-admin");
@@ -163,7 +166,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
                     .doesNotContain(">ARTICLE_CREATE</span>", "성공 여부");
             var boards = client.send(htmlRequest("/admin/board-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(boards).contains("<title>게시판 감사 로그 | Javaboard</title>")
-                    .containsSubsequence(">" + post.getId() + "</td>", ">ARTICLE_CREATE</span>", ">게시판 #3 · ARTICLE #41</div>")
+                    .containsSubsequence(">" + post.getId() + "</td>", ">ARTICLE_CREATE</span>", ">게시판 #" + NO_SUCH_BOARD + " · ARTICLE #41</div>")
                     .doesNotContain(">MEMBER_REGISTER</span>", "성공 여부");
         } finally {
             memberLogRepository.delete(signup);
