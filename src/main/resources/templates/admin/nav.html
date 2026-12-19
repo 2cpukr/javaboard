@@ -7,7 +7,7 @@
 <li th:fragment="item(menu, active)">
     <a th:href="@{'/admin/' + ${menu.key()}}"
        class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium"
-       th:classappend="${active == menu.key()} ? 'active bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+       th:classappend="${active == menu.key()} ? 'active bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'"
        th:aria-current="${active == menu.key()} ? 'page'">
         <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path th:each="d : ${#strings.arraySplit(menu.icon(), '|')}" stroke-linecap="round" stroke-linejoin="round" th:attr="d=${d}"/></svg>
         <th:block th:text="${menu.label()}">메뉴</th:block>
