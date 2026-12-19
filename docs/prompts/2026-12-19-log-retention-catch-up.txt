@@ -1,0 +1,20 @@
+9는 15일 안돌면 안돌았다고 기록 남기고, 다음날 돌려야지 다음달로 넘기면 안됨
+
+(코드 리뷰 지적 9: 로그 정리가 매월 15일 하루만 돌아서, 그날 서버가 꺼져 있으면 한 달 밀림.)
+
+사용자 결정:
+- 15일에 못 돌면 못 돌았다고 기록하고 다음 날 돌림. 다음 달로 넘기지 않음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- LogRetention.removeExpired: 매일 04:30과 기동 때 돎(cron 기본값 0 30 4 * * *, ApplicationReadyEvent). 한 달은 15일부터 차례(dueMonth: 15일부터 이번 달, 1~14일은 지난달)라 15일 작업이 지우고 다른 날은 지울 것이 없음(같은 일을 다시 해도 결과 같음).
+- 15일이 아닌 날 지운 것이 있으면 15일 작업이 못 돈 것이라 애플리케이션 로그에 경고("Log retention did not run on 2026-12-15; caught up on …"). 시스템 상태 화면의 작업 목록에도 마지막 실행이 보임.
+- 다음 달 1~14일에 따라잡아도 지난달 기준으로 지워 미리 지우지 않음.
+- 문서: docs/FEATURES.md 감사 로그 절, docs/DB_DESIGN.md, manual/audit.md 보관 기간.
+
+테스트
+- LogRetentionTest 6(새: 15일 차례 계산, 14일·16일·다음 달 2일 따라잡기), JobLabelTest 1, ServerTimeZoneUsageTest 2 PASS.
+
+남은 일
+- 경고는 애플리케이션 로그에만 남음(관리자 화면 알림 없음).

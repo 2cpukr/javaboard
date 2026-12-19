@@ -1,0 +1,24 @@
+15일 작업 같은 것이 돌지 않으면 중대한 사고야. 그거는 별도 테이블 만들어서 알림을 줘. 관리자에게
+(관리자 메뉴에도 넣어두고. 스러틀링, 정기작업 결과를 — 메뉴 화면은 관리자 화면 작업에서)
+정기작업 성공도 기록하면 깔끔할 듯
+
+사용자 결정:
+- 정기 작업이 안 돌거나 실패하면 별도 표에 남기고 관리자에게 알림.
+- 정기 작업 성공도 기록(알림은 실패·안 돎만).
+- 요청 한도(스로틀링) 알림도 같은 관리자 알림 구조를 씀(관리자 화면 작업에서).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- V80: admin_alerts(관리자 알림: kind 문자열, alert_key, title, message, occurrences, first_at, last_at, confirmed_at)와 job_runs(달력 예약 작업 실행 기록: 작업, 시작·끝, 성공, 오류).
+- service/system/AdminAlerts.raise(kind, key, title, message): 자기 트랜잭션, 예외를 던지지 않음, 같은 kind·key가 열려 있으면 횟수만 늘림. JOB_MISSED, JOB_FAILED. 확인 POST /api/admin/system-status/alerts/{id}/confirm(감사 ADMIN_ALERT_CONFIRM).
+- ScheduledJobWatch: 스케줄러에 ObservationRegistry를 달아 모든 @Scheduled 실행을 봄. 실패하면 JOB_FAILED 알림, cron 작업은 성공·실패를 job_runs(JobRuns)에.
+- LogRetention: 15일 뒤 따라잡으면 JOB_MISSED 알림, 파티션을 못 지우면 JOB_FAILED 알림. 다른 모듈은 RetainedLogs 빈으로 로그 표를 더함(요청 한도 기록 표를 위해).
+- 화면: 모든 관리자 화면 머리글 아래 빨간 줄(시스템 상태 메뉴 READ 관리자, 수 30초 캐시), 시스템 상태 맨 위 "관리자 알림" 표와 확인 대화상자(system-status-ui/alerts.js). 정기 작업 결과 메뉴 화면은 관리자 화면 작업에서 만듦.
+- 문서: FEATURES 시스템 상태·감사 로그, DB_DESIGN V80, COMMON_CODE, manual(admins·audit), README.
+
+테스트
+- AdminAlertsTest 4(새: 반복 횟수·머리글·확인·감사·404, 메뉴 없는 관리자, 실패 알림과 실행 기록, 성공 기록), LogRetentionTest 6, SystemStatusTest 2, FlywayMigrationTest 5, V11SplitAuditLogsTest 1, TemplateContentSecurityPolicyTest 3, AdminMenuPermissionTest 7, AdminMenuLayoutTest 4, AdminPageQueriesTest 1, JobLabelTest 1 PASS.
+
+남은 일
+- 실제 서버에서 스케줄러 관찰이 붙는지(예약 작업 실패 → 알림)는 운영에서 확인. 시스템 상태 사진 다시 찍기. job_runs·admin_alerts 보관 기간 없음(작음).

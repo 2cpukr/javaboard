@@ -1,0 +1,67 @@
+package com.javaboard.service.system;
+
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationHandler;
+import io.micrometer.observation.ObservationRegistry;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.SchedulingConfigurer;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
+import org.springframework.scheduling.support.ScheduledTaskObservationContext;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+
+/**
+ * Watches every {@code @Scheduled} method, so a new scheduled job is watched without code of its own: Spring observes
+ * each run of one ({@link ScheduledTaskObservationContext}). A run that ends in an exception raises a
+ * {@link AdminAlerts#JOB_FAILED} alert named by the method's {@link JobLabel}; every run of a job on a calendar
+ * ({@code cron}) is also written to {@link JobRuns} with how it ended. Runs started otherwise (startup events) are not
+ * observed.
+ */
+@Component
+public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandler<ScheduledTaskObservationContext> {
+
+    private static final String STARTED = ScheduledJobWatch.class.getName() + ".started";
+
+    private final AdminAlerts alerts;
+    private final JobRuns runs;
+
+    public ScheduledJobWatch(AdminAlerts alerts, JobRuns runs) {
+        this.alerts = alerts;
+        this.runs = runs;
+    }
+
+    @Override
+    public void configureTasks(ScheduledTaskRegistrar registrar) {
+        var registry = ObservationRegistry.create();
+        registry.observationConfig().observationHandler(this);
+        registrar.setObservationRegistry(registry);
+    }
+
+    @Override
+    public void onStart(ScheduledTaskObservationContext context) {
+        context.put(STARTED, Instant.now());
+    }
+
+    @Override
+    public void onStop(ScheduledTaskObservationContext context) {
+        var method = context.getMethod();
+        var key = context.getTargetClass().getSimpleName() + "." + method.getName();
+        var label = method.isAnnotationPresent(JobLabel.class) ? method.getAnnotation(JobLabel.class).value() : key;
+        var error = context.getError();
+        var message = error == null ? null : error.getClass().getSimpleName() + ": " + error.getMessage();
+        if (error != null) {
+            alerts.raise(AdminAlerts.JOB_FAILED, key, "예약 작업 실패: " + label, message);
+        }
+        var scheduled = method.getAnnotation(Scheduled.class);
+        if (scheduled != null && !scheduled.cron().isEmpty()) {
+            Instant started = context.getOrDefault(STARTED, Instant.now());
+            runs.record(key, label, started, Instant.now(), error == null, message);
+        }
+    }
+
+    @Override
+    public boolean supportsContext(Observation.Context context) {
+        return context instanceof ScheduledTaskObservationContext;
+    }
+}

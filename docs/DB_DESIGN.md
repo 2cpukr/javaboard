@@ -107,6 +107,7 @@
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
 - V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움
+- V80: 관리자 알림 `admin_alerts`(id, `kind` 30(문자열, CHECK 없음 — 종류를 더해도 마이그레이션 없음), `alert_key` 200, `title` 200, `message` 1000, `occurrences`, `first_at`, `last_at`, `confirmed_at` NULL; 인덱스 `idx_admin_alerts_open (confirmed_at, kind, alert_key)`; 같은 kind·key의 열린 행 하나에 횟수를 셈)와 예약 작업 실행 기록 `job_runs`(id, `job_key`, `job_label`, `started_at`, `finished_at`, `success`, `message` 1000; 인덱스 `idx_job_runs_started`, `idx_job_runs_job (job_key, started_at)`; 달력 작업만). 회원 정보 없음, 보관 기간 없음
 - V79: 사다리 타기(나눔의 방법 LADDER). `giveaways.ladder_results` TEXT NULL(결과, 한 줄에 하나)·`ladder_rungs` TEXT NULL(그린 가로대 "줄:칸;…"), `ck_giveaways_method`에 LADDER, `giveaway_entries.ladder_lane`·`ladder_result` INT NULL, 알림 `ck_notifications_type`에 LADDER
 - V71: 팝업 여는 방식 TOP_BAR(사이트 맨 위 띠). `ck_popups_type` 제약을 지우고 `WINDOW`·`LAYER`·`TOP_BAR`로 다시 만듦(FEATURES "Popup notices")
 - V70: 검색 없는 목록용 인덱스 `idx_articles_plain_list (board_id, is_notice, thread_no, reply_path, id)`(깊은 쪽은 이 인덱스만 읽어 글 번호를 찾음, FEATURES 게시판 목록), 같은 앞부분인 `idx_articles_notice`는 지움
@@ -134,7 +135,7 @@
 - 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`)
   - 달마다 `<테이블>_pYYYYMM`. 서버가 시작할 때와 매일 03시(저장 시간대)에 이번 달부터 12개월 뒤까지 없는 달만 만듦(`service/partition/MonthlyPartitions`). 기록하는 코드는 파티션을 모름
   - 기본 파티션은 두지 않음(기본 파티션에 그달 행이 들어가면 그달 파티션을 만들 수 없음)
-  - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블·`search_logs`·`attachment_downloads`는 매월 15일에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)
+  - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블·`search_logs`·`attachment_downloads`는 매월 15일(못 돌면 다음 날)에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)
 - 파티션 대상은 코드 목록이 아니라 DB 카탈로그(`pg_partitioned_table`)에서 읽음(`service/partition/PartitionedTables`): 새 테이블을 마이그레이션에서 파티션으로 만들면 서버가 그대로 관리
 - 키 규칙: 파티션 테이블의 기본 키·유일 키에는 파티션 기준 칸이 들어감(`(id, board_id)`, `(id, created_at)`, 첨부 `(stored_name, board_id)`), 글·댓글을 가리키는 테이블은 `board_id`를 함께 가짐(V25). 엔티티의 `@Id`·IDENTITY는 그대로
 - 앱 DB 계정은 파티션을 만들고 지울 권한(테이블 소유자)이 있어야 함
