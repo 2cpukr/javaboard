@@ -18,7 +18,7 @@
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
     <!--/* The board's name above the post's card, a link back to its list. */-->
-    <a th:href="${base}" class="board-name-chip inline-block rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500"
+    <a th:href="${base}" class="board-name-link inline-block px-1 text-base font-bold text-slate-700 hover:text-indigo-700 hover:underline"
        th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">

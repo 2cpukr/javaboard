@@ -348,7 +348,7 @@ class BoardArticleTest extends BoardWebTest {
         login(admin, "art-admin", PASSWORD);
         long byAdmin = write(admin, free, "관리자가 쓴 글", "관리자 본문");
         assertThat(page(admin, "/boards/art_free/" + byAdmin)).as("the board's name sits above the post's card")
-                .containsPattern("board-name-chip[^>]*>[^<]+</a>\\s*<article");
+                .containsPattern("board-name-link[^>]*>[^<]+</a>\\s*<article");
         assertThat(page(admin, "/boards/art_free/" + byAdmin)).as("administrators write and own their posts")
                 .contains("관리자 본문", "/boards/art_free/" + byAdmin + "/edit");
         assertThat(page(admin, "/boards/art_secret")).as("and manage every board").contains("글 비밀");
