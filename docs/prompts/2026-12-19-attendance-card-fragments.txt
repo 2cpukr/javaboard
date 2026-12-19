@@ -1,0 +1,20 @@
+출석체크 스레드 작업
+
+(설계 검토 01 R03 설명: 출석 화면 파일 안에 카드 조각이 같이 들어 있어서, 사이트가 출석 화면 모양을 바꾸려고 그 파일을 덮어쓰면 카드 조각도 함께 덮여 코어 카드를 다시 쓸 수 없음. 해결은 카드 조각을 별도 파일로 빼는 것.)
+분리해줘
+
+사용자 결정:
+- R03(보류)을 채택해 출석 카드 조각을 별도 파일로 분리.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- templates/attendance.html의 카드 조각 넷(calendarCard·todayCard·rankingCard·rulesCard)을 새 파일 templates/fragments/attendance.html로 옮김(내용 그대로). attendance.html은 배치와 날짜별 출석 목록만 두고 ~{fragments/attendance :: ...}로 카드를 넣음.
+- 사이트는 templates/attendance.html만 덮어써 배치를 바꾸고 카드는 코어 것을 그대로 씀(코어 카드가 고쳐지면 사이트에도 반영).
+- 문서: DEVELOPMENT 템플릿 구조 표와 "사이트가 기대도 되는 것" 조각 목록, COMMON_CODE 화면 조각, FEATURES 출석체크, docs/review 01 R03 결정·README 표.
+
+사이트가 옮길 것
+- 예전 attendance.html을 복사해 둔 사이트는 없음(2cpu-custom은 출석 화면을 덮어쓰지 않음). 복사해 둔 사이트라면 ~{attendance :: 카드}를 ~{fragments/attendance :: 카드}로 바꾸고, 복사본 안의 카드 정의는 지워도 됨.
+
+테스트
+- AttendanceTest 4, AttendanceRpsTest 2, TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1 PASS (Java 25).

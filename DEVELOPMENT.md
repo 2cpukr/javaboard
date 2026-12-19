@@ -110,6 +110,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
 | `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menu`(휴대폰은 접힘, "메뉴" 버튼으로 엶), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/profile-name.html` | 프로필 카드의 이름 줄(`name`). 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀 |
+| `fragments/attendance.html` | 출석 화면 카드: `calendarCard`(달력), `todayCard`(오늘 출석), `rankingCard`(명예의 전당), `rulesCard`(출석체크 방법). 배치를 바꿀 때는 `attendance.html`만 덮어쓰고 이 카드는 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/footer-links.html` | 바닥글 링크 목록 `list(links)`. 사이트 바닥글은 `${@siteFooter.links()}`나 그중 일부를 넘김 |
 | `index.html` | 첫 화면(게시판 최신글 위젯) |
 | `board/list.html`, `view.html`, `write.html` | 게시판 목록·글·쓰기의 틀. 목록 모양은 스킨(`board/skins/*.html`) |
@@ -167,7 +168,7 @@ java -jar build/libs/<사이트>.jar
 |---|---|
 | 레이아웃 id(`layouts/default.html`) | `#site-columns`(본문+사이드바 격자), `#site-main-column`, `#site-sidebar-column`. 사이드바 폭은 이 id로 정합니다(예: `@media (min-width:1024px){#site-columns{grid-template-columns:minmax(0,1fr) 170px}#site-columns>div{grid-column:auto}}`) |
 | 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), `#quick-icons`, `#site-stats` |
-| 조각 | `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`stats`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)` |
+| 조각 | `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`stats`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)`, `fragments/attendance :: calendarCard`·`todayCard`·`rankingCard`·`rulesCard`(값 `attendance`) |
 | 화면 값 | `siteMember`(로그인한 회원, `nickname`·`username`·`level`·`groups`·`admin`), `siteBoards`(읽을 수 있는 게시판, 그룹별), `unreadMessages`, `currentVisitors`, `siteVisits`, Spring 빈 `@siteMenu`·`@siteFooter`·`@footerExtras` |
 
 Java 확장이 필요 없고 화면만 바꾼다면, 사이트 저장소 대신 `custom/` 폴더만 별도 git 저장소로 두고 서버에서 `JAVABOARD_CUSTOM_DIR`로 가리켜도 됩니다(2절).

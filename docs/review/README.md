@@ -5,4 +5,4 @@
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
 | 2026-12-19 | [데이터 보호와 배포 안정성](2026-12-19-deployment-test-safety.md) | 구현 완료(javaboard·2cpu-custom 개선 PR, 리뷰 PR #139는 닫음) |
-| 2026-12-18 | [javaboard와 2cpu-custom의 책임 분리](2026-12-18-core-site-separation.md) | 구현 완료(#138, 2cpu-custom #10) |
+| 2026-12-18 | [javaboard와 2cpu-custom의 책임 분리](2026-12-18-core-site-separation.md) | 구현 완료(#138, 2cpu-custom #10, R03 출석 카드 분리 추가) |
