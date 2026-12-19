@@ -64,7 +64,7 @@ public class PostShares {
         var image = base + (open ? attachments.images().stream().map(view -> view.imageUrl()).filter(Objects::nonNull)
                 .findFirst().orElse(icon) : icon);
         var shown = enabled();
-        var buttons = shown.stream().map(target -> new ShareView.Button(target.key(), target.label()))
+        var buttons = shown.stream().map(target -> new ShareView.Button(target.key(), target.label(), target.icon()))
                 .toList();
         var scripts = shown.stream().map(ShareTarget::script).filter(Objects::nonNull).distinct().toList();
         return new ShareView(url, title, description, image, siteTitle.get(), buttons, scripts);

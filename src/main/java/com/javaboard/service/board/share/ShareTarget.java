@@ -15,6 +15,14 @@ public interface ShareTarget {
     /** The button's label. */
     String label();
 
+    /**
+     * The button's icon, a fragment expression such as {@code fragments/share :: linkIcon} drawn inside the button with
+     * the label as its accessible name and tooltip; null for a text button.
+     */
+    default String icon() {
+        return null;
+    }
+
     /** Smaller first. */
     int order();
 

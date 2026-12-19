@@ -27,13 +27,16 @@
                 <span th:text="${article.title}">제목</span>
                 <th:block th:if="${article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
             </h1>
-            <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+            <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <dl class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
                 <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
                     th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone})}"></th:block></dd></div>
                 <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00:00</dd></div>
                 <div class="flex gap-1"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
                 <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00:00</dd></div>
             </dl>
+            <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
+            </div>
         </header>
         <!--/* A post by a member the viewer blocked (blockedKeys, BlockedMembers): the title stays, the rest is covered. */-->
         <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-6">차단한 회원의 글입니다.</p>
@@ -105,7 +108,6 @@
             <div class="flex flex-wrap items-center gap-2">
                 <a th:href="${base + back}"
                    class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-                <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <form th:if="${permissions.manage and article.firstPost}" th:action="${postUrl + '/notice'}" method="post">
