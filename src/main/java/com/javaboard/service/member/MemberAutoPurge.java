@@ -23,8 +23,9 @@ import java.util.Optional;
 
 /**
  * Purges withdrawn members {@value #DAYS_KEY} days after they withdrew (개인정보처리방침: "탈퇴 후 30일 안에 파기"),
- * once a day, a hundred at a time, each in its own transaction ({@link MemberPurgeService#purgeWithdrawnBefore}), so
- * one failure does not hold back the rest. Until then the account cannot sign in and its username, email and
+ * once a day, a hundred at a time in the order they withdrew, each in its own transaction
+ * ({@link MemberPurgeService#purgeWithdrawnBefore}), so one failure does not hold back the rest: a member that fails is
+ * passed over until the next run, and the log names only the member id and the kind of failure. Until then the account cannot sign in and its username, email and
  * nickname stay taken. 0 turns it off (administrators purge by hand on the withdrawn members list).
  */
 @Component
@@ -74,23 +75,34 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
             return 0;
         }
         var before = Instant.now().minus(Duration.ofDays(wait));
+        var afterAt = Instant.EPOCH;
+        long afterId = 0;
         int purged = 0;
+        int failed = 0;
         while (true) {
-            var due = users.findPurgeDue(before, PageRequest.of(0, BATCH));
-            int done = 0;
-            for (var id : due) {
+            // Read on from the last member seen, so members that fail are tried once a run (again tomorrow) and never
+            // hold back the ones after them.
+            var due = users.findPurgeDue(before, afterAt, afterId, PageRequest.of(0, BATCH));
+            for (var member : due) {
                 try {
-                    if (purges.purgeWithdrawnBefore(id, before)) {
-                        done++;
+                    if (purges.purgeWithdrawnBefore(member.id(), before)) {
+                        purged++;
                     }
                 } catch (RuntimeException e) {
-                    log.warn("Purging withdrawn member {} failed: {}", id, e.toString());
+                    failed++;
+                    // Only the kind of failure: a database error's message can hold the member's email or nickname.
+                    log.warn("Purging withdrawn member {} failed: {}", member.id(), e.getClass().getName());
                 }
             }
-            purged += done;
-            if (due.size() < BATCH || done == 0) {
+            if (due.size() < BATCH) {
+                if (failed > 0) {
+                    log.warn("Purged {} withdrawn members, {} failed (tried again on the next run)", purged, failed);
+                }
                 return purged;
             }
+            var last = due.getLast();
+            afterAt = last.withdrawnAt();
+            afterId = last.id();
         }
     }
 

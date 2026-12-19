@@ -45,9 +45,9 @@
        Boards the visitor may not read are left out either way. Wide screens always show it; on phones it starts
        folded (no jump while the page loads) and the 메뉴 button opens it (site-ui/common.js shows the button and
        switches aria-expanded; without the script phones simply do not get the menu, as before). Nothing is shown when
-       there is nothing to list. */-->
+       there is nothing to list, also when the arranged menu has nothing this visitor may see (no fallback to the boards). */-->
 <th:block th:fragment="menu" th:with="arranged=${@siteMenu.groups(siteBoards)}">
-<th:block th:if="${arranged != null or !#lists.isEmpty(siteBoards)}">
+<th:block th:if="${arranged != null ? !#lists.isEmpty(arranged) : !#lists.isEmpty(siteBoards)}">
 <button type="button" id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden
         class="w-full rounded-2xl bg-white px-5 py-3 text-left text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 lg:hidden">메뉴</button>
 <nav th:if="${arranged != null}" id="board-menu" aria-label="메뉴" class="site-menu hidden rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:block">

@@ -17,5 +17,8 @@ class TestDatabaseGuardTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("must not use a real database");
         assertThatThrownBy(() -> TestDatabaseGuard.check("jdbc:mariadb://db/app_db"))
                 .isInstanceOf(IllegalStateException.class);
+        // A file database keeps tables that the tests would drop (design review 02, R01).
+        assertThatThrownBy(() -> TestDatabaseGuard.check("jdbc:h2:file:/var/lib/javaboard/data"))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

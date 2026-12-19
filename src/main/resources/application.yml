@@ -34,6 +34,10 @@ spring:
   # they are asked before the shipped templates.
   thymeleaf:
     template-resolver-order: 2
+    # A page is sent only once it is fully drawn, so an error halfway (a missing fragment, a bad model value) becomes
+    # the 500 error page instead of a cut-off page sent with 200 that monitoring and tests would take for success.
+    servlet:
+      produce-partial-output-while-processing: false
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/app_db}
     username: ${SPRING_DATASOURCE_USERNAME:app_user}

@@ -21,7 +21,7 @@ public class TestDatabaseGuard implements ApplicationContextInitializer<Configur
     }
 
     static void check(String url) {
-        if (url == null || url.startsWith("jdbc:h2:") || url.contains(THROWAWAY_SCHEMA)) {
+        if (url == null || url.startsWith("jdbc:h2:mem:") || url.contains(THROWAWAY_SCHEMA)) {
             return;
         }
         throw new IllegalStateException("Tests must not use a real database (they drop and create tables), but "

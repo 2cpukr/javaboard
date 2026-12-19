@@ -59,6 +59,7 @@
 
 ## 7. 작업 기록 (메인테이너)
 메인테이너의 작업은 `docs/prompts/YYYY-MM-DD-<작업-영문-케밥>.txt`로 남기고 코드와 함께 커밋합니다(형식은 `docs/DOCS_GUIDE.md` "작업 기록"). 외부 기여자의 Pull Request에는 필수가 아닙니다. 이미 있는 기록(`*.txt`, `HISTORY.md`의 지난 줄)은 고치지 않습니다.
+설계 검토(리뷰 PR)의 결정과 결과는 `docs/review/`의 리뷰 문서와 `docs/review/README.md` 목록에 반드시 반영합니다(처리 순서는 `docs/DOCS_GUIDE.md` "설계 검토").
 
 ## 참고 문서
 README.md(소개·기능), INSTALL.md(설치·운영), FAQ.md(자주 묻는 질문), DEVELOPMENT.md(화면 고치기·확장), manual/(관리자 매뉴얼), docs/FEATURES.md(기능별 정책·구현), docs/COMMON_CODE.md(공통 코드), docs/ARCHITECTURE.md(패키지 구조), docs/DB_DESIGN.md(테이블·DB 이관), docs/DOCS_GUIDE.md(문서·작업 기록 규칙)

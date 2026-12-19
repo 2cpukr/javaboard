@@ -120,11 +120,17 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "and not exists (select 1 from AdminUser a where a.user = u)")
     long countMembersWithStatus(@Param("status") MemberStatus status);
 
-    /** Withdrawn members (not administrators) not yet purged who withdrew before {@code before}, oldest first; ids only. */
-    @Query("select u.id from User u where u.status = com.javaboard.domain.member.MemberStatus.WITHDRAWN "
+    /**
+     * Withdrawn members (not administrators) not yet purged who withdrew before {@code before}, oldest first, after the
+     * member ({@code afterAt}, {@code afterId}) in that order, so one run moves past members it could not purge.
+     */
+    @Query("select new com.javaboard.repository.member.PurgeDue(u.id, u.withdrawnAt) from User u "
+            + "where u.status = com.javaboard.domain.member.MemberStatus.WITHDRAWN "
             + "and u.purgedAt is null and u.withdrawnAt < :before "
-            + "and not exists (select 1 from AdminUser a where a.user = u) order by u.withdrawnAt")
-    List<Long> findPurgeDue(@Param("before") Instant before, Pageable pageable);
+            + "and (u.withdrawnAt > :afterAt or (u.withdrawnAt = :afterAt and u.id > :afterId)) "
+            + "and not exists (select 1 from AdminUser a where a.user = u) order by u.withdrawnAt, u.id")
+    List<PurgeDue> findPurgeDue(@Param("before") Instant before, @Param("afterAt") Instant afterAt,
+                                @Param("afterId") Long afterId, Pageable pageable);
 
     /** Like {@link #findMembersWithStatusNot}, only members at this level. */
     @Query("select u from User u where u.status <> :status and u.memberLevel = :level "
