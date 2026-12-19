@@ -17,8 +17,8 @@
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
     <th:block th:replace="~{fragments/banner :: slot('BOARD_TOP')}"></th:block>
 
-    <!--/* The board's name above the post's card, a link back to its list. */-->
-    <a th:href="${base}" class="board-name-link inline-block px-1 text-base font-bold text-slate-700 hover:text-indigo-700 hover:underline"
+    <!--/* The board's name above the post's card, faint, lined up with the title (the header's padding); a link back to its list. */-->
+    <a th:href="${base}" class="board-name-link ml-4 inline-block text-sm text-slate-400 hover:text-indigo-700 hover:underline sm:ml-6"
        th:text="${board.name}">게시판</a>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title"
              th:with="blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">

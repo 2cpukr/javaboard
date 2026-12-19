@@ -387,3 +387,4 @@
 - [x] FAQ 성능 항목(bootRun, 부하, JVM, nginx, 알림 수, 두 글자 검색)을 "성능" 절로 모음 (2026-12-19-faq-performance.txt)
 - [x] 첫 화면 최근 게시글을 제목 먼저, 게시판 이름은 뒤에 흐리게 (2026-12-19-recent-title-first.txt)
 - [x] 글 보기 위 게시판 이름을 칩 대신 굵은 글자로 (2026-12-19-board-name-text.txt)
+- [x] 글 보기 위 게시판 이름을 흐리게, 제목 시작 위치에 맞춤 (2026-12-19-board-name-faint.txt)
