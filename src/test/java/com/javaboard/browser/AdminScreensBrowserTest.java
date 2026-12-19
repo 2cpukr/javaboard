@@ -824,17 +824,23 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     void settingsAreAddedMovedAndDeletedInGroupsAndSystemSettingsOnlyChangeTheirValue() {
         try {
             page.navigate("/admin/settings");
-            // Group tabs: the first group (사이트 기본, with the site icon) shows alone until another tab is chosen.
+            // Group tabs: the first group (사이트 기본) shows alone until another tab is chosen.
             var tabs = page.locator("#setting-tabs .setting-tab");
             assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
             assertThat(page.locator("section.setting-group:visible")).hasCount(1);
             // 미분류 gets a tab only when it holds settings.
             assertThat(tabs.filter(new Locator.FilterOptions().setHasText("미분류"))).hasCount(0);
+            // The site icon is a row of that group: it shows the picture, and 수정 opens the upload dialog.
+            var iconRow = page.locator("tr.setting-row[data-key='site.icon']");
+            assertThat(iconRow.locator(".setting-value img")).isVisible();
+            iconRow.locator(".setting-page").click();
             assertThat(page.locator("#site-icon")).isVisible();
+            assertThat(page.locator("#site-icon-preview")).isVisible();
+            page.locator("#site-icon [data-close]").click();
+            assertThat(page.locator("#site-icon")).isHidden();
             var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지·알림"));
             messageTab.click();
             assertThat(messageTab).hasAttribute("aria-pressed", "true");
-            assertThat(page.locator("#site-icon")).isHidden();
             assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "쪽지·알림");
             screenshot("admin-settings-tabs");
             page.reload();

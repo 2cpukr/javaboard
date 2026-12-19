@@ -2,7 +2,6 @@ package com.javaboard.controller.admin.settings;
 
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
-import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingLayoutService;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import org.springframework.http.MediaType;
@@ -26,8 +25,6 @@ public class SiteSettingPageController {
     public String settingsPage(Model model) {
         model.addAttribute("settingsPage", layout.page());
         model.addAttribute("siteIconUrl", siteIcon.url());
-        // The site icon box shows with this group's tab.
-        model.addAttribute("siteIconGroup", SettingGroups.SITE);
         return "admin/site-settings";
     }
 }

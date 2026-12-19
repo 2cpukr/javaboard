@@ -1,13 +1,12 @@
 "use strict";
 
-// The settings screen's group tabs (admin/site-settings.html #setting-tabs): only the chosen group shows, the site icon
-// with its own group. The choice is kept in the address (#tab-<group id>, #tab-none for 미분류) so the reload after a
-// save stays on it. Without JavaScript the tabs stay hidden and every group shows.
+// The settings screen's group tabs (admin/site-settings.html #setting-tabs): only the chosen group shows. The choice
+// is kept in the address (#tab-<group id>, #tab-none for 미분류) so the reload after a save stays on it.
+// Without JavaScript the tabs stay hidden and every group shows.
 window.settingTabs = (function () {
     const nav = document.querySelector("#setting-tabs");
     const tabs = [...nav.querySelectorAll(".setting-tab")];
     const sections = [...document.querySelectorAll(".setting-group")];
-    const icon = document.querySelector("#site-icon");
     let current = "";
 
     function hashOf(groupId) {
@@ -23,7 +22,6 @@ window.settingTabs = (function () {
         for (const section of sections) {
             section.hidden = section.dataset.groupId !== current;
         }
-        icon.hidden = icon.dataset.group !== tab.dataset.name;
     }
 
     // Keeps the given group's tab for the next load (after a save the page reloads).

@@ -52,8 +52,8 @@ public class SiteIcon implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "사이트 아이콘(파비콘) 파일: 위의 \"사이트 아이콘\"에서 올리고 지웁니다. 비우면 기본 아이콘",
-                this::check, "사이트 아이콘은 위의 \"사이트 아이콘\"에서 올리세요."));
+                "사이트 아이콘(파비콘): 브라우저 탭, 즐겨찾기, 휴대폰 홈 화면에 보이는 아이콘. \"수정\"에서 그림을 올림(192×192 PNG로 바꿔 씀). 비우면 기본 아이콘",
+                this::check, "사이트 아이콘은 \"수정\"을 눌러 그림을 올리세요."));
     }
 
     /** Where pages load the icon from; {@code null} for the bundled one. */
