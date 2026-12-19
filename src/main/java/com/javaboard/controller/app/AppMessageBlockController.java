@@ -47,7 +47,8 @@ public class AppMessageBlockController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "쪽지 차단", description = "{\"nickname\": \"...\"}; 이미 차단했으면 그대로. 없는 닉네임·자기 자신은 400")
     public List<BlockView> block(@RequestBody BlockForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        blocks.block(principal.getUserId(), forms.checked(form).getNickname());
+        var checked = forms.checked(form);
+        blocks.block(principal.getUserId(), checked.getNickname(), checked.getReason());
         return blocks.blocked(principal.getUserId());
     }
 

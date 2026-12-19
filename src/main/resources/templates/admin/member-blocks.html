@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'member-blocks')}">
+<head>
+    <title>차단 내역 | Javaboard</title>
+</head>
+<body>
+<!--/* Members by how many members blocked them (MemberBlockAdminService), most first; who blocked them is not shown. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">차단 내역</h1>
+            <p class="mt-1 text-sm text-slate-500">회원이 다른 회원을 차단한 내역입니다. 많이 차단당한 회원부터 보이고, 이름을 누르면 차단한 때와 사유를 봅니다. 누가 차단했는지는 보이지 않습니다.</p>
+        </header>
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="text-base font-semibold text-slate-900">차단당한 회원</h2>
+                <p class="mt-0.5 text-sm text-slate-500">총 <span class="block-total" th:text="${entries.totalElements}">0</span>명</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="차단당한 회원 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">회원</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">차단한 회원 수</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">마지막 차단</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">글·댓글</th>
+                    </tr>
+                    </thead>
+                    <tbody id="member-blocks" class="divide-y divide-slate-100">
+                    <tr th:each="entry : ${entries.content}" class="member-block-row hover:bg-slate-50/60">
+                        <td class="px-4 py-3">
+                            <a th:href="@{/admin/member-blocks/{id}(id=${entry.userId()})}" class="member-block-name font-medium text-indigo-700 hover:underline"
+                               th:text="${entry.name()}">회원</a>
+                        </td>
+                        <td class="member-block-count whitespace-nowrap px-4 py-3 text-right tabular-nums font-semibold text-slate-900" th:text="${entry.count()}">3</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${entry.latest()}">2026-12-19 10:00:00</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <a th:href="@{/admin/members/{id}/activity(id=${entry.userId()})}" class="text-xs font-medium text-indigo-700 hover:underline">모아 보기</a>
+                        </td>
+                    </tr>
+                    <tr th:if="${entries.content.isEmpty()}">
+                        <td colspan="4" class="px-4 py-8 text-center text-slate-500">차단 내역이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+    </div>
+</main>
+</body>
+</html>

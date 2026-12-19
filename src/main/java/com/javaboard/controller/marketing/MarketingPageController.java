@@ -1,5 +1,6 @@
 package com.javaboard.controller.marketing;
 
+import com.javaboard.controller.site.SitePage;
 import com.javaboard.service.marketing.MarketingPageService;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
  */
 @Controller
 @Hidden
+@SitePage
 public class MarketingPageController {
 
     /** The addresses, for the security rules (everyone may open them; the token is the proof). */

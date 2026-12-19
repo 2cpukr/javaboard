@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 마이페이지 "신고 내역": the posts and comments the member reported and where handling stands, seen only by them (the
+ * 마이페이지 "신고 내역": the posts, comments and received messages the member reported and where handling stands, seen only by them (the
  * reported member is never told). Offered only while some open board takes reports ({@link #open()}; templates use
  * {@code @myReports}).
  */
@@ -20,7 +20,7 @@ public class MyReports {
 
     public static final int PAGE_SIZE = 20;
 
-    /** One row: what was reported (게시글, 댓글), its summary as saved, the reason, the state, when, and where it is. */
+    /** One row: what was reported (게시글, 댓글, 쪽지), its summary as saved, the reason, the state, when, and where it is. */
     public record Row(String kind, String summary, String reason, String status, boolean open, String time,
                       String href) {
     }
@@ -28,17 +28,19 @@ public class MyReports {
     private final BoardReportRepository reports;
     private final BoardRepository boards;
     private final DisplayTime displayTime;
+    private final ReportRules rules;
 
-    public MyReports(BoardReportRepository reports, BoardRepository boards, DisplayTime displayTime) {
+    public MyReports(BoardReportRepository reports, BoardRepository boards, DisplayTime displayTime, ReportRules rules) {
+        this.rules = rules;
         this.reports = reports;
         this.boards = boards;
         this.displayTime = displayTime;
     }
 
-    /** Whether reporting is on anywhere (a board that is open and takes reports). */
+    /** Whether reporting is on anywhere (received messages, or a board that is open and takes reports). */
     @Transactional(readOnly = true)
     public boolean open() {
-        return boards.existsByUseReportTrueAndActiveTrue();
+        return rules.messages() || boards.existsByUseReportTrueAndActiveTrue();
     }
 
     /** The member's reports, newest first, a page (1-based) at a time. */
@@ -54,6 +56,12 @@ public class MyReports {
     }
 
     private static String href(ReportTarget target, String board, Long articleId, Long targetId) {
+        if (target == ReportTarget.MESSAGE) {
+            return "/messages/" + targetId;
+        }
+        if (board == null) {
+            return null;
+        }
         var post = "/boards/" + board + "/" + articleId;
         return target == ReportTarget.COMMENT ? post + "?comment=" + targetId + "#comment-" + targetId : post;
     }
