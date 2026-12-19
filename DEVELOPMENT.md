@@ -20,6 +20,7 @@ git으로 javaboard를 받아 **내 사이트에 맞게 화면을 바꾸거나 �
 | 내 사이트 설정 값(`application.yml`의 값) | 사이트 저장소의 `custom/application.yml`(4절, 비밀값 제외) | 충돌 없음 |
 | 새 게시판 스킨, 새 기능(쇼핑몰 등 내 사이트만의 기능) | 사이트 저장소의 Java 코드(4절·7절) — javaboard는 고치지 않음 | 충돌 없음, 확장 지점이 바뀌면 맞춰 고침 |
 | 내 사이트만의 관리자 메뉴와 그 화면 추가 | 사이트 저장소의 `@AdminMenu` 컨트롤러와 `custom/templates/admin/<사이트>/`(7절) | 충돌 없음 |
+| 관리자 화면 왼쪽 위 로고 | 사이트 저장소 jar의 `custom/templates/admin/site-brand.html`(7절) | 충돌 없음 |
 | javaboard 자체(코어)의 동작이나 기본 관리자 화면 바꾸기 | javaboard를 fork해서 고침 — javaboard와 **결별**하는 것(7절) | 충돌할 수 있음 |
 
 고치지 않는 것:
@@ -217,6 +218,7 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 화면이 아니라 동작을 바꾸려면 Java 코드가 필요합니다. 쇼핑몰처럼 내 사이트에만 있는 새 기능(엔티티·리포지토리·서비스·컨트롤러·마이그레이션)이나 javaboard가 열어 둔 확장 지점(아래 스킨·공유 방식·`FooterLinkSource` 같은 인터페이스 빈, 이벤트)에 새 클래스를 더하는 것은 모두 **사이트 저장소(4절)**에서 javaboard를 고치지 않고 합니다. javaboard의 클래스 자체를 고치는 것(fork)은 javaboard와 결별하는 것이니 피합니다. 어느 쪽이든 아래 규칙을 지키면 원본 업데이트를 받기 쉽습니다.
 
 - **관리자 메뉴 추가**: 사이트 저장소에 컨트롤러를 만들고 `@AdminMenu`(메뉴 키·이름·아이콘·그룹·순서)와 `@AdminPage`를 붙이면 관리자 사이드바와 관리자 권한 설정에 메뉴가 생기고, 로그인·OTP·메뉴 권한 검사도 기본 메뉴와 똑같이 걸립니다. 메뉴 키는 다른 메뉴와 겹치지 않게 사이트 이름으로 시작합니다(예: `twocpu-home`). 메뉴의 첫 화면 주소는 꼭 `/admin/<메뉴 키>`입니다(관리자 사이드바가 그 주소로 연결, 예: `/admin/twocpu-home`). API는 `/api/admin/<사이트>/...`.
+- **관리자 화면 로고**: 관리자 화면 왼쪽 위와 관리자 로그인 화면의 "javaboard Admin"은 사이트 저장소의 jar에 `custom/templates/admin/site-brand.html`(조각 `brand(dark)`, `dark`는 로그인 화면의 어두운 배경일 때 true)을 두면 그것으로 바뀝니다(`AdminBrand`). 다른 관리자 화면처럼 jar 안에서만 쓰이고 서버의 custom 폴더에 둔 것은 쓰이지 않습니다. 관리자 CSS 클래스와 사이트의 `/site-ui/` 그림을 씁니다. 예: 2cpu-custom의 `custom/templates/admin/site-brand.html`.
 - **그 메뉴의 화면**: `custom/templates/admin/<사이트>/<화면>.html`에 두고 컨트롤러가 `admin/<사이트>/<화면>`을 돌려줍니다. 사이트 저장소의 jar 안에서만, javaboard에 없는 새 이름만 쓰입니다(기본 관리자 화면은 바꿀 수 없고, 서버의 custom 폴더에 둔 관리자 화면은 쓰이지 않음). 틀은 `admin/layout :: layout(제목, 추가 파일, 본문, '<메뉴 키>')`. 관리자 화면 CSS에는 기본 관리자 화면에 쓰인 Tailwind 클래스만 있으니 그 클래스를 씁니다. 예: 2cpu-custom의 `TwoCpuAdminController`와 `custom/templates/admin/twocpu/home.html`.
 
 - **게시판 스킨**: 목록 모양만 다르면 `custom/templates/board/skins/<스킨>.html`을 덮어쓰면 됩니다. 새 스킨(관리자 화면 스킨 목록에 추가)은 `BoardSkin` 빈 클래스와 `templates/board/skins/<이름>.html`을 더합니다(사이트 저장소에서는 클래스는 `com.javaboard.sites.<사이트>`, 템플릿은 `custom/templates/board/skins/`). 글마다 값이 필요하면 `articles`의 여분 칸(`SkinField`), 게시판마다 값은 `SkinOption`을 씁니다(새 테이블 칸 대신). 자세한 내용은 [docs/FEATURES.md](docs/FEATURES.md) "Skins", "Skin fields", "Skin settings". 비회원 글쓴이 이름을 주는 `BoardSkin.guestName`은 글 전체(`Article`)가 아닌 `ArticleHead`를 받습니다(목록이 본문 없이 읽으므로, 2026-12-14 변경: 직접 만든 스킨이 이 메서드를 구현했다면 인자 형식만 바꾸면 됩니다).

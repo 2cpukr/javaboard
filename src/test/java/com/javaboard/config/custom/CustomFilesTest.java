@@ -57,6 +57,7 @@ class CustomFilesTest extends WebIntegrationTest {
                     + "<p>BEFORE-THE-ERROR</p>".repeat(2000) + "<p th:text=\"${#strings.substring('abc', 10)}\"></p></body></html>");
             write(root.resolve("templates/admin/login.html"), "<p>CUSTOM-ADMIN</p>");
             write(root.resolve("templates/admin/folder-new.html"), "<p>CUSTOM-NEW-ADMIN</p>");
+            write(root.resolve("templates/admin/site-brand.html"), "<span th:fragment=\"brand(dark)\">CUSTOM-BRAND</span>");
             write(root.resolve("templates/fragments/form.html"), "<div th:fragment=\"field(name, label, type, autocomplete, required, hint)\">CUSTOM-FORM</div>");
             write(root.resolve("static/site-ui/custom.css"), ".custom-marker{color:red}");
             write(root.resolve("static/site-ui/extra.txt"), "CUSTOM-EXTRA");
@@ -124,6 +125,18 @@ class CustomFilesTest extends WebIntegrationTest {
             assertThat(rich.statusCode()).isEqualTo(200);
             assertThat(rich.body()).doesNotContain("PACKAGED-RICH");
         }
+    }
+
+    @Test
+    void theJarsBrandReplacesJavaboardsOnTheAdminPagesButTheFoldersNever() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            var adminLogin = get(client, ADMIN_LOGIN).body();
+            assertThat(adminLogin).contains("PACKAGED-BRAND-DARK").doesNotContain("CUSTOM-BRAND")
+                    .doesNotContain("javaboard <span");
+        }
+        assertThat(new AdminBrand(new CustomFiles(CUSTOM.toString(), PACKAGED)).custom()).isTrue();
+        assertThat(new AdminBrand(new CustomFiles(CUSTOM.toString(), "custom-none")).custom())
+                .as("the folder's site-brand never counts").isFalse();
     }
 
     @Test
