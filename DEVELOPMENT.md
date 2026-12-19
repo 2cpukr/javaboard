@@ -107,7 +107,10 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `layouts/default.html` | 머리글 + 본문(좌 3/4) + 사이드바(우 1/4) + 바닥글. 대부분의 화면 |
 | `layouts/narrow.html` | 좁은 한 칸 화면(로그인, 회원가입, 약관 등) |
 | `fragments/head.html` | `<head>`: 제목, `site.css`, 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
-| `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바 |
+| `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
+| `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menu`(휴대폰은 접힘, "메뉴" 버튼으로 엶), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
+| `fragments/profile-name.html` | 프로필 카드의 이름 줄(`name`). 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀 |
+| `fragments/footer-links.html` | 바닥글 링크 목록 `list(links)`. 사이트 바닥글은 `${@siteFooter.links()}`나 그중 일부를 넘김 |
 | `index.html` | 첫 화면(게시판 최신글 위젯) |
 | `board/list.html`, `view.html`, `write.html` | 게시판 목록·글·쓰기의 틀. 목록 모양은 스킨(`board/skins/*.html`) |
 | `board/report.html`, `board/reports.html` | 글·댓글 신고 화면, 게시판 관리자의 신고 처리 화면(목록 머리의 "신고 관리" 버튼) |
@@ -154,6 +157,18 @@ java -jar build/libs/<사이트>.jar
 - Java 확장과 마이그레이션은 7절 규칙을 그대로 따릅니다. 코드는 `com.javaboard` 아래 패키지(`com.javaboard.sites.<사이트>`)에 두어야 javaboard의 빈·엔티티와 함께 찾아집니다.
 - 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`을 쓰는데, 이때는 **사이트 저장소 폴더의 `.env`**만 읽습니다. javaboard 폴더에 `.env`를 만들어 두었다면 사이트 저장소 폴더로 옮기고(`mv ../javaboard/.env .env && chmod 600 .env`) javaboard 폴더의 `.env`는 지웁니다(비밀번호 사본이 두 곳에 남지 않게). 사이트 저장소의 `.gitignore`에 `.env`가 있는지 확인합니다(예시 저장소에는 있음).
 - javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절).
+- 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). 실제 DB를 지우지 않게 테스트 전용 `META-INF/spring.factories`에 H2가 아니면 멈추는 `ApplicationContextInitializer`를 등록합니다. javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
+
+#### 사이트가 기대도 되는 것(호환 약속)
+
+사이트 저장소는 아래 이름에만 기대면 javaboard를 올려도 화면이 그대로 동작합니다. 바뀌면 javaboard 작업 기록(`docs/prompts`)에 사이트가 옮길 내용을 적습니다. 이 밖의 태그 구조(감싸는 `div`, 순서, 모양 클래스)는 바뀔 수 있습니다.
+
+| 종류 | 이름 |
+|---|---|
+| 레이아웃 id(`layouts/default.html`) | `#site-columns`(본문+사이드바 격자), `#site-main-column`, `#site-sidebar-column`. 사이드바 폭은 이 id로 정합니다(예: `@media (min-width:1024px){#site-columns{grid-template-columns:minmax(0,1fr) 170px}#site-columns>div{grid-column:auto}}`) |
+| 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), `#quick-icons`, `#site-stats` |
+| 조각 | `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`stats`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)` |
+| 화면 값 | `siteMember`(로그인한 회원, `nickname`·`username`·`level`·`groups`·`admin`), `siteBoards`(읽을 수 있는 게시판, 그룹별), `unreadMessages`, `currentVisitors`, `siteVisits`, Spring 빈 `@siteMenu`·`@siteFooter`·`@footerExtras` |
 
 Java 확장이 필요 없고 화면만 바꾼다면, 사이트 저장소 대신 `custom/` 폴더만 별도 git 저장소로 두고 서버에서 `JAVABOARD_CUSTOM_DIR`로 가리켜도 됩니다(2절).
 

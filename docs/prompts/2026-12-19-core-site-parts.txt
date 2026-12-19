@@ -1,0 +1,55 @@
+코덱스 리뷰의견에 따른 보완개발을 해줘. 리뷰수정 2026-12-19 스레드 만들어서
+(계획: docs/review/2026-12-18-core-site-separation.md "최종 결정"·"구현과 검증 계획", PR 130 댓글 7860072151·7860085142·7860093327)
+
+사용자 결정:
+- PR 130 최종 결정대로 A(2cpu-custom 테스트) → B(코어) → C(2cpu-custom 적용) 순서로 개발한다.
+- 휴대폰 메뉴는 기본 접힘, "메뉴" 버튼과 site-ui/common.js로 연다. 스크립트가 없으면 휴대폰은 예전과 같다.
+- R03 출석 화면은 보류(카드 조각 분리 안 함), R02 배너 위치는 안내만.
+- 2cpu-custom 머지는 A·B·C가 다 되면 함께(결정 카드).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- A · 2cpu-custom PR 10 첫 커밋: 합친 화면 테스트 TwoCpuScreensWebTest(메모리 H2, support/SiteWebTest)와 실제 DB 차단
+  support/TestDatabaseGuard(테스트 spring.factories의 ApplicationContextInitializer, H2가 아니면 Hibernate보다 먼저 멈춤).
+  옛 코어(main)와 새 코어(이 PR) 둘 다에서 통과 = 기존 사이트가 이 코어 변경으로 깨지지 않음.
+- B · javaboard PR 138(이 작업)
+  - 사이드바를 배치(fragments/sidebar.html)와 부품(fragments/sidebar-parts.html: loginCard, profileCard, menu, stats)으로 나눔.
+    프로필 이름 줄은 fragments/profile-name.html, 바닥글 링크 목록은 fragments/footer-links.html의 list(links).
+    사이트가 교체하는 파일과 재사용할 조각을 다른 파일에 둠(R01, 추가 1).
+  - layouts/default.html 격자에 고정 id #site-columns, #site-main-column, #site-sidebar-column(R04).
+  - 휴대폰 메뉴(R05): #board-menu는 hidden lg:block 그대로, lg:hidden 버튼 #board-menu-toggle(aria-controls·aria-expanded,
+    hidden 속성으로 시작)을 site-ui/common.js가 보이고 hidden 클래스만 바꿈. 표시할 항목이 없으면 버튼도 없음.
+    lg:hidden이 사이트 CSS에 없어 scripts/build-admin-css.sh로 site.css를 다시 만듦(admin.css는 그대로).
+  - 배너 그룹 등록 창에 머리글 작은·큰 배너는 기본 머리글에 안 나온다는 안내(#slot-header-note, R02).
+  - site.menu 설명에 "휴대폰은 메뉴 버튼으로 엶".
+  - DEVELOPMENT "4"에 사이트가 기대도 되는 조각·id·화면 값(호환 약속)과 사이트 저장소 테스트 안내(R07, R06).
+  - 함께 고침: GlobalNoticeController에 @SitePage가 빠져 HomePageWebTest.everySitePageControllerIsMarked...가 main에서 실패하던 것.
+  - 문서: DEVELOPMENT, COMMON_CODE, FEATURES, manual/site.md·banners.md(사진은 바뀐 부분이 안 보여 그대로), README,
+    docs/prompts/README.md "1. 현재 상태"의 글머리표 뒤에 붙은 문단 정리, docs/review 01 완료 처리.
+- C · 2cpu-custom PR 10 둘째 커밋: sidebar.html은 부품 배치만(stats 뺌), profile-name.html(레벨/닉네임, 아이디 없음),
+  footer.html은 footer-links에 포인트 정책을 뺀 목록, custom.css는 #site-columns로 170px·#login-card 상자 없앰
+  (.grid:has(> div > #site-sidebar) 제거), CUSTOM 관리에서 쓰지 않던 settings.findAll()·값 표시 제거.
+- 재사용한 공통 코드: fragments/recovery·point·message·notification·member-actions·quick-icons·level·banner, SiteMenu, SiteFooter.
+- 새로 분리한 공통 코드: fragments/sidebar-parts.html, profile-name.html, footer-links.html(COMMON_CODE에 추가).
+
+사이트가 옮길 것(복사해 쓰는 사이트)
+- fragments/sidebar.html을 복사해 둔 사이트: 부품(fragments/sidebar-parts :: ...)을 부르는 배치로 바꾸면 휴대폰 메뉴가 생김.
+  그대로 두어도 화면은 예전과 같음(휴대폰 메뉴만 없음).
+- 사이드바 폭을 .grid:has(...)로 정한 사이트: #site-columns·#site-main-column·#site-sidebar-column으로 바꿈.
+- 바닥글을 복사한 사이트: 링크 줄을 fragments/footer-links :: list(...)로 바꾸면 줄바꿈·굵게가 코어와 같이 바뀜.
+
+테스트(Java 25, openjdk-25 패키지)
+- javaboard: HomePageWebTest, BoardArticleTest, FooterExtrasTest, PointPolicyPageTest, PolicyDocumentWebTest, CustomFilesTest,
+  TemplateContentSecurityPolicyTest, TemplateLanguageTest, SiteSettingAdminControllerTest 등 71개 PASS(GlobalNotice 수정 전
+  HomePageWebTest 1건은 main에서도 실패하던 것).
+- 브라우저(Chromium /opt/pw-browsers, 실행 경로만 임시로 바꿔 돌리고 되돌림): SidebarMenuBrowserTest 2(새: 390px 접힘→열기→Enter로 닫기,
+  1023·1024·1280px 전환, 데스크톱 늘 보임), HomeScreensBrowserTest 2, MemberScreensBrowserTest 2 PASS. 콘솔 오류 없음.
+- 2cpu-custom: ./gradlew build, 테스트 9개 PASS(A 7개는 옛 코어·새 코어 모두 PASS).
+- 합친 jar(2cpu-javaboard.jar)를 임시 PostgreSQL 16으로 띄워 Playwright로 390·1023·1024·1280px 확인: site.menu 비움(버튼 없음,
+  출석 아이콘), 출석 링크 포함(휴대폰 접힘→버튼으로 열림, 닫고 1280px로 넓히면 보임, 넓은 화면은 버튼 없음), 사이드바 170px,
+  로그인 상자 그림자 없음, 가로 스크롤·#board-menu 중복·콘솔(CSP) 오류 없음.
+
+남은 일·확인하지 못한 것
+- R03 출석 카드 조각 분리: 보류(다른 배치가 필요해지면).
+- 테스트 기반 공용화(DB 가드·로그인 도우미를 코어와 사이트가 함께 쓰기): 사이트 테스트가 늘면 검토. 가드가 가장 먼저 옮길 대상.
+- 실제 2cpu 서버 배포는 B·C 머지 뒤 함께.

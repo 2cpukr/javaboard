@@ -3,8 +3,9 @@
 메인테이너의 작업 프롬프트와 결과 요약(`YYYY-MM-DD-<작업>.txt`)을 두는 곳입니다. 쓰는 법은 `docs/DOCS_GUIDE.md` "작업 기록", 끝난 작업 목록은 [HISTORY.md](HISTORY.md)에 있습니다. 이 파일에는 지금 상태와 다음 할 일만 둡니다.
 
 ## 1. 현재 상태 (Current Architecture State)
-- [설계 검토](../review/README.md) 첫 주제는 코어와 2cpu-custom의 책임 분리입니다.
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
+
+- [설계 검토](../review/README.md) 첫 주제(코어와 2cpu-custom의 책임 분리)는 구현까지 끝났습니다(2026-12-19-core-site-parts.txt).
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V68, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
 - Total Quality Gate (2026-12-18, 사이트 저장소 합친 빌드): 885개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
 - 개발 환경: 작업 프롬프트는 Gemini에서 작성, 구현은 Claude Code (Claude Opus 5.5)
@@ -13,7 +14,7 @@
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 2.1 바로 할 수 있는 것 (Claude가 이어서)
-- [ ] [코어와 사이트 책임 분리](../review/2026-12-18-core-site-separation.md) 승인안에 따라 2cpu 결합 테스트(A), 코어 변경(B), 사이트 적용(C) 순으로 진행하고 결과를 연결합니다.
+- [ ] 코어와 사이트 책임 분리 이어서: 사이트 테스트가 늘면 테스트 기반(DB 가드·로그인 도우미) 공용화 검토, 출석 화면을 다른 배치로 쓸 사이트가 생기면 카드 조각을 별도 파일로(R03 보류)
 - [ ] 전체 공지 이어서: 앱 API 게시판 목록에 전체 공지 싣기(API 스레드), 관리자 게시판 관리 → 공지 화면에 "전체 공지" 스위치, 관리자 매뉴얼 게시판 수정 사진 다시 찍기
 - [ ] 탈퇴 회원 완전 삭제 이어서: 앱 API에 탈퇴한 글쓴이 표시(authorGone), 관리자 매뉴얼 탈퇴 회원·사이트 설정 사진 다시 찍기
 - [ ] AI 연결(MCP) 이어서: 인터넷에 열린 사이트에서 실제 Claude·ChatGPT 연결 확인, 쓰기 도구(글·댓글)는 사용자가 정할 때, 서버 여러 대면 "지금 MCP 사용 중"·호출 한도를 공유 저장소로
@@ -29,7 +30,7 @@
 - [ ] 검사 테스트 추가: 게시판 목록·홈 화면 쿼리 수 고정(`AclQueryCountTest`처럼), 템플릿이 참조하는 정적 파일(`th:src`·`th:href`)이 실제로 있는지, 관리자 화면의 변경 버튼(`edit-`·`delete-`·`open-` 등)에 `data-manage`가 빠지지 않았는지
 - [ ] 배너 대화상자에서 올리고 저장하지 않은 이미지 파일을 주기적으로 지우기
 - [ ] `@PlainText`를 다른 입력 폼(닉네임, 관리자 약관·설정 등)에도 적용 검토
-- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 변경의 감사 로그 작업 종류(`AuditAction`이 코어 enum이라 사이트가 더할 수 없음, 확장 지점 검토), 사이트 관리자 화면 스크립트 자리, 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), 사이트 저장소용 기동 테스트(H2), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
+- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 변경의 감사 로그 작업 종류(`AuditAction`이 코어 enum이라 사이트가 더할 수 없음, 확장 지점 검토), 사이트 관리자 화면 스크립트 자리, 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
 - [ ] custom 폴더 도구: custom 템플릿의 CSP 위반을 미리 찾는 검사 명령, custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법
 - [ ] 문서: README와 INSTALL에 겹친 관리자 OTP 설명 정리(README는 링크만), 의존 라이브러리 라이선스 목록(배포 jar 포함분)
 

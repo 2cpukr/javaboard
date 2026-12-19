@@ -316,6 +316,9 @@ class BoardArticleTest extends BoardWebTest {
         var home = page(visitor, "/");
         assertThat(home).contains("id=\"board-menu\"", "href=\"/boards/art_free\"").doesNotContain("href=\"/boards/art_secret\"",
                 "href=\"/boards/art_closed\"");
+        // Phones get the menu folded, with the 메뉴 button that site-ui/common.js shows and switches.
+        assertThat(home).containsPattern("<button type=\"button\" id=\"board-menu-toggle\" aria-controls=\"board-menu\" "
+                + "aria-expanded=\"false\" hidden\\s").containsPattern("id=\"board-menu\"[^>]*class=\"[^\"]*\\bhidden\\b[^\"]*lg:block");
         assertThat(page(visitor, "/boards/art_free")).contains("class=\"board-tabs", "글 페이지");
 
         var admin = browser();
