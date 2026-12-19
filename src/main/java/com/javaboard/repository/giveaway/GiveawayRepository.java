@@ -29,6 +29,10 @@ public interface GiveawayRepository extends JpaRepository<Giveaway, Long> {
     @Query("select g from Giveaway g where g.id = :id")
     Optional<Giveaway> lock(@Param("id") Long id);
 
+    /** The boards that have any giveaway. */
+    @Query("select distinct g.boardId from Giveaway g")
+    List<Long> findBoardIds();
+
     /** Open giveaways whose period is over (the draw job), oldest end first. */
     @Query("select g.id from Giveaway g where g.status = :status and g.endsAt <= :now order by g.endsAt")
     List<Long> findDue(@Param("status") GiveawayStatus status, @Param("now") Instant now, Limit limit);

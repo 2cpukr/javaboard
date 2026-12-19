@@ -350,3 +350,4 @@
 - [x] 회원 순위: 지난주·지난달 얻은 포인트·글·댓글(V76, 설정 ranking.size 기본 30, /rankings 회원만, 사이드바 아이콘, 앱 /api/v1/rankings) (2026-12-19-member-rankings.txt)
 - [x] 나눔 신청: 게시판마다 켜는 글 안 신청(선착순·추첨, 조건, 당첨자만 공개, 당첨자 차감·미당첨 수수료는 글쓴이에게, V77, 앱 API) (2026-12-19-giveaways.txt)
 - [x] 미니 게임 틀(/games, MiniGame 빈, 하루 판 수 V78)과 달팽이 경주(서버가 순위, 포인트 걸기·지급, 기본 꺼짐) (2026-12-19-snail-minigame.txt)
+- [x] 나눔 끄기: 게시판에서 꺼도 이미 만든 나눔은 보이고 신청·추첨 됨, 새 나눔만 막음(GiveawayBoards 메모리로 다른 글 쿼리 없음) (2026-12-19-giveaway-shown-when-off.txt)
