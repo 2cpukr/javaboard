@@ -33,12 +33,11 @@
                     <input name="username" maxlength="200" autocomplete="off" spellcheck="false" th:value="${mail.username()}" th:placeholder="${env.username()}" th:class="${input}"></label>
                 <div class="block text-sm"><span class="font-medium text-slate-700">비밀번호</span>
                     <p id="password-state" class="mt-1 py-2 text-slate-600" th:text="${env.hasPassword()} ? '서버 환경설정에 있음' : '서버 환경설정에 없음'">서버 환경설정에 있음</p></div>
-                <label class="block text-sm"><span class="font-medium text-slate-700">연결 보안</span>
-                    <select name="security" th:class="${input}">
-                        <option value="" th:text="|서버 환경설정 (${env.security().label()})|">서버 환경설정</option>
-                        <option th:each="choice : ${mail.securities()}" th:value="${choice.name()}" th:text="${choice.label()}"
-                                th:selected="${choice.name() == mail.security()}">STARTTLS</option>
-                    </select></label>
+                <fieldset class="block text-sm"><legend class="font-medium text-slate-700">연결 보안</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <label th:replace="~{fragments/form :: adminRadio('security', '', |서버 환경설정 (${env.security().label()})|, ${#strings.isEmpty(mail.security())})}"></label>
+                        <th:block th:each="choice : ${mail.securities()}"><label th:replace="~{fragments/form :: adminRadio('security', ${choice.name()}, ${choice.label()}, ${choice.name() == mail.security()})}"></label></th:block>
+                    </div></fieldset>
                 <label class="block text-sm"><span class="font-medium text-slate-700">보내는 주소</span>
                     <input name="from" maxlength="320" autocomplete="off" th:value="${mail.from()}" th:placeholder="${env.from()}" th:class="${input}"></label>
                 <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">사이트 주소(메일 안 링크)</span>

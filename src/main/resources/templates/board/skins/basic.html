@@ -12,6 +12,7 @@
                   th:text="${board.voting.recommend() and board.voting.disrecommend()} ? '추천/비추천' : (${board.voting.recommend()} ? '추천' : '비추천')">추천</span>
         </div>
         <ul class="board-list divide-y divide-slate-100" aria-label="글 목록">
+            <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
             <th:block th:each="row : ${list.notices}">
                 <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})}, ${board.voting})}"></li>
             </th:block>

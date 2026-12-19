@@ -44,7 +44,7 @@ class SiteSettingInitializerTest {
     @Test
     void repeatedRunsInsertEachDefaultOnlyOnce() {
         runInitializer();
-        assertThat(repository.count()).isEqualTo(11);
+        assertThat(repository.count()).isEqualTo(12);
 
         runInitializer();
 
@@ -52,12 +52,13 @@ class SiteSettingInitializerTest {
                 .extracting(setting -> setting.getSettingKey())
                 .containsExactlyInAnyOrder("site.title", "site.description", "point.enabled", "analytics.script",
                         "admin.page_size", "site.time_zone", "site.language", "point.login", "point.message_send",
-                        "point.message_daily_limit", "point.expire_days");
+                        "point.message_daily_limit", "point.expire_days", "point.comment_article_days");
         assertThat(setting("site.title").getSettingValue()).isEqualTo("Javaboard");
         assertThat(setting("site.description").getSettingValue()).isNotBlank();
         assertThat(setting("point.enabled").getSettingValue()).isEqualTo("false");
         assertThat(setting("point.enabled").getValueType()).isEqualTo("BOOLEAN");
         assertThat(setting("point.expire_days").getSettingValue()).isEqualTo("0");
+        assertThat(setting("point.comment_article_days").getSettingValue()).isEqualTo("90");
         assertThat(setting("analytics.script").getSettingValue()).isEmpty();
         assertThat(setting("admin.page_size").getSettingValue()).isEqualTo("20");
         assertThat(setting("admin.page_size").getValueType()).isEqualTo("NUMBER");
@@ -79,7 +80,7 @@ class SiteSettingInitializerTest {
                 .extracting(setting -> setting.getSettingKey())
                 .containsExactlyInAnyOrder("site.title", "site.description", "point.enabled", "analytics.script",
                         "admin.page_size", "site.time_zone", "site.language", "point.login", "point.message_send",
-                        "point.message_daily_limit", "point.expire_days", "site.logo_url");
+                        "point.message_daily_limit", "point.expire_days", "point.comment_article_days", "site.logo_url");
         assertThat(originalTitle.getUpdatedAt()).isNotNull();
         assertThat(setting("site.title")).usingRecursiveComparison().isEqualTo(originalTitle);
         assertThat(setting("site.logo_url").getSettingValue()).isEqualTo("/images/custom-logo.png");

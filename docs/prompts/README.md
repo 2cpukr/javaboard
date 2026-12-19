@@ -5,7 +5,7 @@
 ## 1. 현재 상태 (Current Architecture State)
 - [설계 검토](../review/README.md) 첫 주제는 코어와 2cpu-custom의 책임 분리입니다.
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V63, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V68, PostgreSQL 전용 `db/vendor/postgresql` V64까지.
 - Total Quality Gate (2026-12-18, 사이트 저장소 합친 빌드): 885개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`)
 - 개발 환경: 작업 프롬프트는 Gemini에서 작성, 구현은 Claude Code (Claude Opus 5.5)
 
@@ -13,7 +13,9 @@
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 2.1 바로 할 수 있는 것 (Claude가 이어서)
-- [ ] [코어와 사이트 책임 분리](../review/2026-12-18-core-site-separation.md) R01~R07 교차 검토 의견을 리뷰 PR에 남기기. 구현 범위는 메인테이너가 결정합니다.
+- [ ] [코어와 사이트 책임 분리](../review/2026-12-18-core-site-separation.md) 승인안에 따라 2cpu 결합 테스트(A), 코어 변경(B), 사이트 적용(C) 순으로 진행하고 결과를 연결합니다.
+- [ ] 전체 공지 이어서: 앱 API 게시판 목록에 전체 공지 싣기(API 스레드), 관리자 게시판 관리 → 공지 화면에 "전체 공지" 스위치, 관리자 매뉴얼 게시판 수정 사진 다시 찍기
+- [ ] 탈퇴 회원 완전 삭제 이어서: 앱 API에 탈퇴한 글쓴이 표시(authorGone), 관리자 매뉴얼 탈퇴 회원·사이트 설정 사진 다시 찍기
 - [ ] AI 연결(MCP) 이어서: 인터넷에 열린 사이트에서 실제 Claude·ChatGPT 연결 확인, 쓰기 도구(글·댓글)는 사용자가 정할 때, 서버 여러 대면 "지금 MCP 사용 중"·호출 한도를 공유 저장소로
 - 실제 PostgreSQL + pg_bigm에서 BigramSearch 확인 쿼리(파티션 표 색인) 확인, 매뉴얼 시스템 상태 사진 다시 찍기
 - Ubuntu 26.04 + PostgreSQL 18에서 기동·마이그레이션·pg_bigm 빌드 확인(사용자 설치 테스트 결과 반영)
@@ -32,6 +34,7 @@
 - [ ] 문서: README와 INSTALL에 겹친 관리자 OTP 설명 정리(README는 링크만), 의존 라이브러리 라이선스 목록(배포 jar 포함분)
 
 ### 2.2 결정이 먼저 필요한 것 (Gemini 프롬프트에 방향을 적어 주면 진행)
+- [ ] 로그 보관 이어서: 오류 기록·MCP 통계도 매월 15일 월 파티션 삭제(`LogRetention.PERIODS`에 한 줄)로 바꿀지
 - [ ] 관리자 세션이 끝난 뒤 저장하면 지금은 CSRF 검사가 먼저 걸려 "요청에 대한 접근이 거부되었습니다."(403)가 나옴: "다시 로그인하세요"(401)로 바꿀지(보안 설정·보안 로그 기록이 바뀜)
 - [ ] 오류 기록 이어서: 없는 주소(404)를 많이 찌른 IP의 자동 차단 기준(지금은 화면에서 눌러 차단), 오류 기록 자동 삭제·보관 기간(지금은 PostgreSQL "DB 파티션"에서 달 단위로 지움; H2·MariaDB는 지울 방법 없음), 서버 오류가 날 때 관리자 알림
 - [ ] 새 알림 종류(모두 `ck_notifications_type`을 넓히는 마이그레이션): Q&A 채택된 답변 작성자, 상담 문의 새 문의(관리자), 중고장터 거래 마감(댓글 단 회원), 구인 마감일 전, 투표 마감(참여자·글쓴이), 새 신고(대시보드 카드 포함)

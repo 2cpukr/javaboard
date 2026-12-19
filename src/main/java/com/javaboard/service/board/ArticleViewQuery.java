@@ -75,7 +75,9 @@ public class ArticleViewQuery {
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
                 article.isSecret(), skinFields.shown(board, article.getExtras()), author.key(),
-                author.showsProfile(), bios.under(author, article.getAuthorId()), author.icon());
+                author.showsProfile(), bios.under(author, article.getAuthorId()), author.icon(), author.gone(),
+                article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
+                displayTime.toInput(article.getNoticeEndsAt()));
     }
 
     private static ArticleView.Neighbour neighbour(ArticleSummary article) {

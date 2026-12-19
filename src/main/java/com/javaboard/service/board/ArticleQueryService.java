@@ -129,11 +129,8 @@ public class ArticleQueryService {
         if (boardIds.isEmpty()) {
             return List.of();
         }
-        var found = boardIds.stream().flatMap(id -> summaries.findRecent(id, PageRequest.of(0, limit)).stream())
-                .sorted(NEWEST_FIRST).limit(limit).toList();
-        var shown = new Shown(found, null);
-        return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
-                article.getBoard().getName(), row(article, null, shown, article.getBoard().getNewMark()))).toList();
+        return withBoards(boardIds.stream().flatMap(id -> summaries.findRecent(id, PageRequest.of(0, limit)).stream())
+                .sorted(NEWEST_FIRST).limit(limit).toList());
     }
 
     /**
@@ -150,6 +147,27 @@ public class ArticleQueryService {
         perBoard.forEach((boardId, found) -> rows.put(boardId, found.stream()
                 .map(article -> row(article, null, shown, article.getBoard().getNewMark())).toList()));
         return rows;
+    }
+
+    /** The group and site-wide notices (any period), newest first, made without a viewer (for {@link GlobalNotices}). */
+    @Transactional(readOnly = true)
+    public List<WideNotice> wideNotices() {
+        var found = summaries.findWideNotices();
+        var rows = withBoards(found);
+        var notices = new ArrayList<WideNotice>();
+        for (int i = 0; i < found.size(); i++) {
+            var article = found.get(i);
+            notices.add(new WideNotice(rows.get(i), article.getNoticeScope(), article.getBoard().getGroup().getId(),
+                    article.getNoticeStartsAt(), article.getNoticeEndsAt(), article.getNoticeById(), null));
+        }
+        return List.copyOf(notices);
+    }
+
+    /** Rows with their boards, made without a viewer. */
+    private List<RecentArticle> withBoards(List<ArticleSummary> found) {
+        var shown = new Shown(found, null);
+        return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
+                article.getBoard().getName(), row(article, null, shown, article.getBoard().getNewMark()))).toList();
     }
 
     /** A post of {@link #recent} with its board. */
@@ -210,7 +228,8 @@ public class ArticleQueryService {
                 article.getViewCount(), article.getDepth(), article.isNotice(),
                 newMark.shows(article.getCreatedAt(), shown.now), article.getCommentCount(),
                 article.getRecommendCount(), article.getDisrecommendCount(), article.isSecret(),
-                shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key(), author.icon());
+                shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key(), author.icon(),
+                author.gone());
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */

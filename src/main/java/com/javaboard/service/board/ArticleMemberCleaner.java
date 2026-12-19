@@ -3,20 +3,16 @@ package com.javaboard.service.board;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.service.member.MemberDataCleaner;
-import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/** Posts and comments outlive a purged member: they stay with the author cleared and are shown as "탈퇴한 회원". */
+/**
+ * Posts and comments outlive a purged member and keep pointing at the empty former member, so they still show the
+ * nickname (as a withdrawn member's, {@code MemberDisplayNames}); nothing to change.
+ */
 @Component
 public class ArticleMemberCleaner implements MemberDataCleaner {
-
-    private final EntityManager entityManager;
-
-    public ArticleMemberCleaner(EntityManager entityManager) {
-        this.entityManager = entityManager;
-    }
 
     @Override
     public List<Class<?>> entities() {
@@ -25,7 +21,6 @@ public class ArticleMemberCleaner implements MemberDataCleaner {
 
     @Override
     public void clean(Long userId) {
-        MemberDataCleaner.execute(entityManager, userId, "update Article a set a.author = null where a.author.id = :id");
-        MemberDataCleaner.execute(entityManager, userId, "update ArticleComment c set c.author = null where c.author.id = :id");
+        // Kept as they are.
     }
 }

@@ -1,0 +1,22 @@
+오래된 글에 댓글 달면, 포인트 지급하지 않게 해주고, 얼마나 오래된 글부터 포인트 지급을 안할지는 관리자가 환경 설정에서 설정하게 해줘. 그리고, 그런 정책을 포인트 관련된 곳에 정책으로 넣어주고. 기본 디폴트는 90일.
+
+사용자 결정:
+- 오래된 글 기준은 관리자 사이트 설정(포인트 그룹), 기본 90일.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 사이트 설정 point.comment_article_days(포인트 그룹, 기본 90, 0이면 제한 없음, 0~3650). 기존 사이트는 기동할 때 기본값 90으로 들어감.
+- 쓴 지 그 일수가 지난 글(답글은 답글 자신의 작성 시각)에 단 댓글은 게시판의 댓글 포인트를 적립하지 않음. 댓글 포인트가 음수(사용료)인 게시판은 그대로 냄(무료로 댓글을 다는 길을 만들지 않기 위해).
+- CommentWrittenEvent에 글 작성 시각(articleCreatedAt)을 더해 BoardPointListener가 PointSettings.tooOldToEarnByComment로 판단(쿼리 추가 없음, 댓글 쓰기 때 이미 읽은 글).
+- 포인트 정책 페이지·앱 정책 API의 "게시판" 절: 댓글 적립이 있는 게시판이 보이고 기준이 0이 아니면 "쓴 지 90일이 지난 글에 댓글을 달면 댓글 포인트를 받지 않습니다." 한 줄.
+- 문서: docs/FEATURES.md 포인트 절, manual/members.md·boards.md 포인트, README 기능 요약.
+
+재사용한 공통 코드: CachedSetting, SiteSettingDefinition.number, PointPolicySection.
+
+테스트
+- PointTest 10, PointPolicyPageTest 3, SiteSettingInitializerTest 2, SiteSettingAdminControllerTest 23, 알림 테스트(*Notification*) 등 PASS(모두 48개, 실패 0).
+- 새 테스트: 91일 된 글 댓글은 적립 없음, 기준을 100일로 늘리면 적립, 0이면 적립, 사용료는 오래된 글에도 냄. 정책 페이지 문구와 0일 때 문구 없음.
+
+남은 일
+- 관리자 매뉴얼 사이트 설정 사진(포인트 그룹)에 새 칸이 아직 없음(사진 다시 찍기).

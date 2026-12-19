@@ -78,6 +78,16 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.notice = :notice where a.id = :id")
     void markNotice(Long id, boolean notice);
 
+    /**
+     * Makes a first post a group or site-wide notice for a period, or neither ({@code scope} null), without touching
+     * its change time.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Article a set a.noticeScope = :scope, a.noticeStartsAt = :startsAt, a.noticeEndsAt = :endsAt, "
+            + "a.noticeById = :byId where a.id = :id")
+    void markWideNotice(Long id, com.javaboard.domain.board.NoticeScope scope, java.time.Instant startsAt,
+                        java.time.Instant endsAt, Long byId);
+
     /** Adds to a post's recommend ({@code up}) and not-recommend ({@code down}) counts (negative to take away). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.recommendCount = a.recommendCount + :up, "

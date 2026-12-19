@@ -1,0 +1,19 @@
+관리자의 환경설정에서 2개 항목만 있거나, 선택의 갯수가 정해진 경우에는 text로 값을 입력하게 하지 말고, radio 버튼이나 체크 버튼으로 바꿔줘.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+확인
+- 사이트 설정 화면은 이미 BOOLEAN(true/false)과 SiteSettingDefinition.choice(출석 방식) 설정이 라디오. 정해진 값을 글자로 받는 시스템 설정은 남아 있지 않음(메일 보안·Turnstile 확인 위치·웹편집기 기능은 각자 화면에서 선택 상자·체크 상자).
+- 나머지 관리자 설정 폼에서 값이 몇 개로 정해진 선택 상자를 라디오로 바꿈.
+
+변경 내용
+- 공통 조각 fragments/form :: adminRadio(name, value, label, checked).
+- 게시판 설정: 비밀글(안 씀·작성자 선택·항상 비밀글), 목록 범위, 이미지 표시 위치, 본문 입력 방식. 글쓰기 양식 창의 안내문 위치(사용 안 함·글 위·글 아래·글 위·아래).
+- 팝업: 보일 곳, 보일 사람. 배너: 보일 기기. 메일 설정: 연결 보안(서버 환경설정·STARTTLS·SSL/TLS·없음).
+- 스크립트는 form.elements[name].value(RadioNodeList)로 읽고 쓰므로 그대로.
+- 게시판·그룹·레벨·스킨처럼 데이터에 따라 늘어나는 목록과 검색 필터는 선택 상자 그대로.
+- 문서: FEATURES 관리자 화면 절, COMMON_CODE. 관리자 매뉴얼 사진은 다시 찍지 않음.
+
+테스트
+- TemplateContentSecurityPolicyTest, BoardAdmin*, Popup*, Banner*Test, MailAdmin*, RequiredFieldMarkTest, AdminPageWidthTest 통과.
+- AdminScreensBrowserTest(35개, 선택 상자 대신 라디오로 고치게 바꿈) 통과(로컬 Chromium 경로로 임시 실행, 되돌림).

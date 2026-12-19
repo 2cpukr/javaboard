@@ -326,7 +326,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
         var writeTexts = page.locator("#write-texts-dialog");
         assertThat(writeTexts.locator("#write-texts-title")).hasText("브라우저 자유 양식·안내문");
-        writeTexts.locator("select[name=noticePosition]").selectOption("BOTTOM");
+        writeTexts.locator("input[name=noticePosition][value=BOTTOM]").check();
         page.locator("#write-texts-submit").click();
         assertThat(writeTexts.locator("#write-texts-errors")).containsText("안내문을 입력하세요.");
         writeTexts.locator("input[name=templateEnabled]").check();
@@ -337,7 +337,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("'브라우저 자유' 양식·안내문을 저장했습니다.");
         page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
         assertThat(writeTexts.locator("textarea[name=template]")).hasValue("■ 상품명:\n■ 가격:");
-        assertThat(writeTexts.locator("select[name=noticePosition]")).hasValue("BOTTOM");
+        assertThat(writeTexts.locator("input[name=noticePosition][value=BOTTOM]")).isChecked();
         writeTexts.locator("[data-close]").click();
         page.locator("tr.board-row:has-text('browser_free') .delete-board").click();
         page.locator("#delete-confirm").click();
@@ -428,8 +428,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var dialog = page.locator("#board-dialog");
         assertThat(dialog).isVisible();
         dialog.locator("select[name=skin]").selectOption("inquiry");
-        assertThat(dialog.locator("[name=secretMode]")).hasValue("ALWAYS");
-        assertThat(dialog.locator("[name=listScope]")).hasValue("OWN");
+        assertThat(dialog.locator("[name=secretMode]:checked")).hasValue("ALWAYS");
+        assertThat(dialog.locator("[name=listScope]:checked")).hasValue("OWN");
         assertThat(dialog.locator("[name=useRecommend]")).not().isChecked();
         assertThat(dialog.locator("[name=useScrap]")).not().isChecked();
         screenshot("admin-board-skin");
@@ -1140,7 +1140,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var server = page.locator("#server-form");
             server.locator("input[name=host]").fill("127.0.0.1");
             server.locator("input[name=port]").fill("1");
-            server.locator("select[name=security]").selectOption("NONE");
+            server.locator("input[name=security][value=NONE]").check();
             server.locator("input[name=from]").fill("Javaboard <no-reply@example.test>");
             server.locator("input[name=siteUrl]").fill("https://board.example.test");
             server.locator("button[type=submit]").click();

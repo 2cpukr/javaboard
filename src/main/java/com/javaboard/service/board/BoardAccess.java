@@ -2,7 +2,10 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
+import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
@@ -20,6 +23,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Which boards a visitor sees and what they may do there. Only active boards of active groups are open; what each
@@ -61,6 +65,34 @@ public class BoardAccess {
             return BoardPermissions.of(EnumSet.allOf(AclPermission.class));
         }
         return BoardPermissions.of(acl.permissionsOn(authentication, BoardAcl.BOARD, String.valueOf(board.getId())));
+    }
+
+    /**
+     * The notice scopes the visitor may give the board's posts: a group notice for a top administrator and for the
+     * managers (MANAGE, by the member ACL) of the board's group, a site-wide notice for administrator accounts (reaching
+     * every board for a top administrator, the boards they manage for others: {@link WideNoticeReach}).
+     */
+    @Transactional(readOnly = true)
+    public Set<NoticeScope> noticeScopes(Authentication authentication, Board board) {
+        var scopes = EnumSet.noneOf(NoticeScope.class);
+        if (authentication == null || !(authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
+            return scopes;
+        }
+        boolean administrator = AccountKind.ADMINISTRATOR.matches(authentication);
+        if ((administrator && topAdministrator(authentication)) || acl.permissionsOfMember(principal.getUserId(),
+                BoardAcl.GROUP, String.valueOf(board.getGroup().getId())).contains(AclPermission.MANAGE)) {
+            scopes.add(NoticeScope.GROUP);
+        }
+        if (administrator) {
+            scopes.add(NoticeScope.SITE);
+        }
+        return scopes;
+    }
+
+    /** Signed in as a top administrator ({@code SUPER_ADMIN}). */
+    public static boolean topAdministrator(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> AdminRole.SUPER_ADMIN.authority().equals(authority.getAuthority()));
     }
 
     /** Refuses (403) what the visitor may not do, with the reason shown on the page. */

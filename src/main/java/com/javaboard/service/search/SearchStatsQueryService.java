@@ -1,5 +1,7 @@
 package com.javaboard.service.search;
 
+import com.javaboard.service.partition.LogRetention;
+
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.DateRange;
@@ -34,16 +36,16 @@ public class SearchStatsQueryService {
     private final DailySearchStatRepository stats;
     private final SearchLogRepository logs;
     private final BoardDirectory boards;
-    private final BoardSearchLogs searchLogs;
+    private final LogRetention retention;
     private final StorageTimeZone storageTimeZone;
     private final DisplayTime displayTime;
 
     public SearchStatsQueryService(DailySearchStatRepository stats, SearchLogRepository logs, BoardDirectory boards,
-                                   BoardSearchLogs searchLogs, StorageTimeZone storageTimeZone, DisplayTime displayTime) {
+                                   LogRetention retention, StorageTimeZone storageTimeZone, DisplayTime displayTime) {
         this.stats = stats;
         this.logs = logs;
         this.boards = boards;
-        this.searchLogs = searchLogs;
+        this.retention = retention;
         this.storageTimeZone = storageTimeZone;
         this.displayTime = displayTime;
     }
@@ -81,6 +83,6 @@ public class SearchStatsQueryService {
         }
         return new SearchStatsView(range.from(), range.to(), boardId, choices, logs.countBetween(start, end, boardId),
                 popular, popular.stream().mapToLong(SearchStatsView.Keyword::people).max().orElse(0), withoutResults, recent,
-                searchLogs.retentionDays());
+                retention.months(LogRetention.SEARCH_KEY));
     }
 }

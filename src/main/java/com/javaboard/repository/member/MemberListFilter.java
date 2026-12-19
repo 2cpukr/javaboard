@@ -23,6 +23,9 @@ public record MemberListFilter(MemberStatus status, boolean withStatus, Integer 
             admins.select(cb.literal(1)).where(cb.equal(admin.get("user"), root));
             var conditions = new ArrayList<Predicate>();
             conditions.add(withStatus ? cb.equal(root.get("status"), status) : cb.notEqual(root.get("status"), status));
+            if (withStatus) {
+                conditions.add(cb.isNull(root.get("purgedAt")));
+            }
             conditions.add(cb.not(cb.exists(admins)));
             if (level != null) {
                 conditions.add(cb.equal(root.get("memberLevel"), level));

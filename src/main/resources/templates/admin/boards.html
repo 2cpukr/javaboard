@@ -102,7 +102,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     th:attr="data-id=${board.id},data-name=${board.name}">삭제</button>
@@ -202,6 +202,22 @@
                     </div>
                 </fieldset>
                 <fieldset class="sm:col-span-2">
+                    <legend class="text-sm font-medium text-slate-700">그룹·전체 공지</legend>
+                    <p class="mt-0.5 text-xs text-slate-500">글 화면에서 그룹 공지·전체 공지로 올린 글을 이 게시판 목록 맨 위(게시판 공지 위)에 보일지 정합니다.</p>
+                    <div class="mt-2 space-y-2 text-sm">
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="showGlobalNotices" value="true" checked
+                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="font-medium text-slate-700">허용(보임)</span>
+                        </label>
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="showGlobalNotices" value="false"
+                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="font-medium text-slate-700">허용 안 함(숨김)</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset class="sm:col-span-2">
                     <legend class="text-sm font-medium text-slate-700">추천·비추천</legend>
                     <p class="mt-0.5 text-xs text-slate-500">회원이 글보기에서 누릅니다. 같은 버튼을 다시 누르면 취소되고, 자기 글에는 누를 수 없습니다.</p>
                     <div class="mt-2 space-y-2 text-sm">
@@ -235,25 +251,23 @@
                     <span><span class="font-medium text-slate-700">스크랩 가능</span>
                         <span class="block text-xs text-slate-500">끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.</span></span>
                 </label>
-                <label class="block text-sm sm:col-span-2">
-                    <span class="font-medium text-slate-700">비밀글</span>
-                    <select name="secretMode"
-                            class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option value="OFF">안 씀</option>
-                        <option value="OPTIONAL">작성자 선택</option>
-                        <option value="ALWAYS">항상 비밀글</option>
-                    </select>
+                <fieldset class="text-sm sm:col-span-2">
+                    <legend class="font-medium text-slate-700">비밀글</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OFF', '안 씀', true)}"></label>
+                        <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OPTIONAL', '작성자 선택', false)}"></label>
+                        <label th:replace="~{fragments/form :: adminRadio('secretMode', 'ALWAYS', '항상 비밀글', false)}"></label>
+                    </div>
                     <span class="mt-1 block text-xs text-slate-500">비밀글·비밀 댓글은 쓴 사람, 관리자, 게시판 관리자만 봅니다. 게시판 관리자는 설정과 관계없이 비밀로 바꿀 수 있습니다.</span>
-                </label>
-                <label class="block text-sm sm:col-span-2">
-                    <span class="font-medium text-slate-700">목록 범위</span>
-                    <select name="listScope"
-                            class="mt-1 block w-48 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option value="ALL">전체</option>
-                        <option value="OWN">본인 글만</option>
-                    </select>
+                </fieldset>
+                <fieldset class="text-sm sm:col-span-2">
+                    <legend class="font-medium text-slate-700">목록 범위</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                        <label th:replace="~{fragments/form :: adminRadio('listScope', 'ALL', '전체', true)}"></label>
+                        <label th:replace="~{fragments/form :: adminRadio('listScope', 'OWN', '본인 글만', false)}"></label>
+                    </div>
                     <span class="mt-1 block text-xs text-slate-500">본인 글만이면 회원은 자기 글만 보고(1:1 문의), 관리자·게시판 관리자는 모두 봅니다.</span>
-                </label>
+                </fieldset>
                 <fieldset class="sm:col-span-2">
                     <legend class="text-sm font-medium text-slate-700">인기글</legend>
                     <p class="mt-0.5 text-xs text-slate-500">추천 수나 조회 수가 기준에 닿는 즉시 인기글로 등록합니다(0이면 그 기준은 안 씀). 비밀글·공지글·목록 범위가 본인 글만인 게시판의 글은 등록하지 않습니다.</p>
@@ -305,14 +319,13 @@
                             <span><span class="font-medium text-slate-700">이미지만 첨부</span>
                                 <span class="block text-xs text-slate-500">PNG·JPEG·GIF·WebP만 받습니다(파일 내용으로 확인). 다른 파일은 알림을 띄우고 첨부하지 않습니다.</span></span>
                         </label>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">이미지 표시 위치</span>
-                            <select name="attachmentImagePosition"
-                                    class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                                <option value="TOP">본문 위</option>
-                                <option value="BOTTOM">본문 아래</option>
-                            </select>
-                        </label>
+                        <fieldset class="block">
+                            <legend class="font-medium text-slate-700">이미지 표시 위치</legend>
+                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                <label th:replace="~{fragments/form :: adminRadio('attachmentImagePosition', 'TOP', '본문 위', true)}"></label>
+                                <label th:replace="~{fragments/form :: adminRadio('attachmentImagePosition', 'BOTTOM', '본문 아래', false)}"></label>
+                            </div>
+                        </fieldset>
                         <label class="block">
                             <span class="font-medium text-slate-700">이미지 최대 너비(px)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                             <input type="number" name="attachmentImageWidth" min="100" max="2000" value="800" required
@@ -331,14 +344,13 @@
                     <p class="mt-0.5 text-xs text-slate-500">웹편집기는 관리자 "웹편집기" 메뉴에서 허용한 서식·이미지·유튜브 동영상만 받고, 화면에 보이는 HTML은 서버가 다시 만듭니다.
                         텍스트로 바꾸면 이미 쓴 웹편집기 글은 그대로 보이고, 수정할 때 텍스트로 바뀝니다.</p>
                     <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
-                        <label class="block">
-                            <span class="font-medium text-slate-700">본문 입력 방식</span>
-                            <select name="contentEditor"
-                                    class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                                <option value="TEXT">텍스트만</option>
-                                <option value="RICH">웹편집기</option>
-                            </select>
-                        </label>
+                        <fieldset class="block">
+                            <legend class="font-medium text-slate-700">본문 입력 방식</legend>
+                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                <label th:replace="~{fragments/form :: adminRadio('contentEditor', 'TEXT', '텍스트만', true)}"></label>
+                                <label th:replace="~{fragments/form :: adminRadio('contentEditor', 'RICH', '웹편집기', false)}"></label>
+                            </div>
+                        </fieldset>
                         <label class="block">
                             <span class="font-medium text-slate-700">편집기 이미지 최대 크기(MB)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                             <input type="number" name="editorImageMaxMb" min="1" max="100" value="5" required
@@ -430,11 +442,9 @@
             </fieldset>
             <fieldset class="mt-5 space-y-2">
                 <legend class="text-sm font-semibold text-slate-800">안내문</legend>
-                <select id="post-notice-position" name="noticePosition" aria-label="안내문 위치"
-                        class="block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <option th:each="position : ${T(com.javaboard.domain.board.PostNoticePosition).values()}"
-                            th:value="${position.name()}" th:text="${position.label()}">사용 안 함</option>
-                </select>
+                <div id="post-notice-position" class="flex flex-wrap gap-x-4 gap-y-1">
+                    <th:block th:each="position : ${T(com.javaboard.domain.board.PostNoticePosition).values()}"><label th:replace="~{fragments/form :: adminRadio('noticePosition', ${position.name()}, ${position.label()}, ${position.name() == 'NONE'})}"></label></th:block>
+                </div>
                 <textarea id="post-notice" name="notice" rows="5" maxlength="3000" aria-label="안내문"
                           class="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
             </fieldset>

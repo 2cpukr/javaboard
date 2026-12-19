@@ -13,13 +13,15 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * One board in the board management list.
  *
  * @param ownRules whether the board has permissions of its own; otherwise it follows its group's
+ * @param showGlobalNotices lists the site-wide notices (전체 공지) above its own
  */
 @Schema(description = "게시판 관리 항목")
 public record BoardAdminView(Long id, Long groupId, String groupName, String code, String name, String description,
                              int pageRows, DeletedCommentDisplay deletedCommentDisplay, int sortOrder, boolean active,
                              boolean useRecommend, boolean useDisrecommend, boolean showVotesInList, boolean useReport,
                              boolean usePoll, boolean useScrap, SecretMode secretMode, ListScope listScope, BoardAttachments attachments, BoardEditor editor, NewMark newMark,
-                             String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt) {
+                             String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt,
+                             boolean showGlobalNotices) {
 
     /** The per-file limit in whole MB, as the dialog asks for it. */
     public int attachmentMaxMb() {

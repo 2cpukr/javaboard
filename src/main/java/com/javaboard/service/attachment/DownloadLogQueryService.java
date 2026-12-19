@@ -1,5 +1,7 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.service.partition.LogRetention;
+
 import com.javaboard.domain.attachment.AttachmentDownload;
 import com.javaboard.dto.attachment.DownloadLogView;
 import com.javaboard.repository.board.BoardEntry;
@@ -39,18 +41,18 @@ public class DownloadLogQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
-    private final AttachmentDownloadLog downloadLog;
+    private final LogRetention retention;
 
     public DownloadLogQueryService(AttachmentDownloadRepository downloads, ArticleRepository articles,
                                    BoardDirectory boards, MemberDisplayNames names, DisplayTime displayTime,
-                                   AdminListSettings listSettings, AttachmentDownloadLog downloadLog) {
+                                   AdminListSettings listSettings, LogRetention retention) {
         this.downloads = downloads;
         this.articles = articles;
         this.boards = boards;
         this.names = names;
         this.displayTime = displayTime;
         this.listSettings = listSettings;
-        this.downloadLog = downloadLog;
+        this.retention = retention;
     }
 
     @Transactional(readOnly = true)
@@ -59,8 +61,8 @@ public class DownloadLogQueryService {
     }
 
     @Transactional(readOnly = true)
-    public int retentionDays() {
-        return downloadLog.retentionDays();
+    public int retentionMonths() {
+        return retention.months(LogRetention.DOWNLOAD_KEY);
     }
 
     /** One page (1-based), of one board or all ({@code boardId} null). */

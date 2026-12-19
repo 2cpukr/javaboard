@@ -5,7 +5,8 @@
        first picture (thumbnails: post id -> image address, only for readers), title, author and date. Uses list,
        board and base from board/list.html. */-->
 <th:block th:fragment="list">
-    <ul th:unless="${#lists.isEmpty(list.notices)}" class="board-list divide-y divide-slate-100 border-b border-slate-200" aria-label="공지">
+    <ul th:unless="${#lists.isEmpty(list.notices) and #lists.isEmpty(globalNotices)}" class="board-list divide-y divide-slate-100 border-b border-slate-200" aria-label="공지">
+        <th:block th:replace="~{fragments/board :: globalNotices(${board.voting})}"></th:block>
         <th:block th:each="row : ${list.notices}">
             <li th:replace="~{fragments/board :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})}, ${board.voting})}"></li>
         </th:block>
@@ -20,7 +21,7 @@
                     <span class="truncate" th:text="${row.title}">제목</span>
                     <th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
                 </span>
-                <span class="block truncate px-1 pb-1 text-xs text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${unreadMessages != null and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon})}"></th:block> · <span th:text="${row.date}">날짜</span></span>
+                <span class="block truncate px-1 pb-1 text-xs text-slate-500"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${unreadMessages != null and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block> · <span th:text="${row.date}">날짜</span></span>
             </a>
         </li>
     </ul>

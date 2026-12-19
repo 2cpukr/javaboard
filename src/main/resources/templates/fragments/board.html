@@ -51,6 +51,13 @@
        then author · date · views). Notices are highlighted and marked "공지" instead of a number. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's listExtras) a
        mark after the title. */-->
+<!--/* Site-wide notices (전체 공지, GlobalNotices; model globalNotices) above a board's own notices: rows of the basic
+       list linked to each notice's own board. */-->
+<th:block th:fragment="globalNotices(voting)">
+    <th:block th:each="notice : ${globalNotices}">
+        <li th:replace="~{fragments/board :: row(${notice.article}, @{/boards/{code}/{id}(code=${notice.boardCode},id=${notice.article.id})}, ${voting})}"></li>
+    </th:block>
+</th:block>
 <li th:fragment="row(row, href, voting)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-amber-50/60'">
     <a th:href="${href}"
        class="grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2"
@@ -69,7 +76,7 @@
                   th:text="${badge.text()}">채택 완료</span></th:block>
         </span>
         <span class="truncate text-sm text-slate-500 md:text-center"><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block
-            th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${unreadMessages != null and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon})}"></th:block>
+            th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${unreadMessages != null and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block>
             <span class="md:hidden"> · <span th:text="${row.date}">날짜</span> · 조회 <span th:text="${row.views}">0</span><th:block
                 th:if="${voting.listed()}"> · <span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></th:block></span></span>
         <span class="hidden text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>

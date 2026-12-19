@@ -43,6 +43,6 @@ public class PointPolicyPage implements FooterLinkSource {
 
     @Override
     public List<FooterLink> footerLinks() {
-        return enabled() ? List.of(new FooterLink(TITLE, PATH, false, 100)) : List.of();
+        return enabled() ? List.of(new FooterLink(TITLE, PATH, false, 1_000)) : List.of();
     }
 }
