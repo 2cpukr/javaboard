@@ -152,7 +152,9 @@
         <button type="submit" th:text="${submit}"
                 class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">등록</button>
     </div>
-    <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${@commentContentLimit.maxLength()})}"></p>
+    <th:block th:with="commentMax=${@commentContentLimit.maxLength()}">
+        <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p>
+    </th:block>
     <label th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
            class="comment-secret-choice mt-1.5 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" name="secret" value="true" class="h-4 w-4 rounded border-slate-300">비밀 댓글
@@ -175,7 +177,9 @@
        th:text="${rich}
             ? |웹편집기로 서식·이미지·유튜브 동영상을 넣을 수 있습니다. 글자는 최대 ${max}(서식은 세지 않음).|
             : |일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 ${max}.|">일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 20,000자(약 200줄).</p>
-    <p th:replace="~{fragments/form :: charCount('article-body', ${@articleContentLimit.maxLength()})}"></p>
+    <th:block th:with="articleMax=${@articleContentLimit.maxLength()}">
+        <p th:replace="~{fragments/form :: charCount('article-body', ${articleMax})}"></p>
+    </th:block>
     <ul th:if="${hasError}" id="content-error" class="space-y-0.5 text-sm text-rose-700">
         <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
     </ul>

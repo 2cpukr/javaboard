@@ -13,7 +13,8 @@
     <meta th:if="${share == null and !#strings.isEmpty(siteDescription)}" name="description" th:content="${siteDescription}">
     <script async th:if="${analyticsScript != null}" th:src="${analyticsScript}"></script>
     <script defer th:if="${analyticsId != null}" th:src="@{/site-ui/analytics.js}" th:data-id="${analyticsId}"
-            th:data-title="${analyticsPost != null and !@siteAnalytics.sendsTitle(analyticsPost)} ? ${analyticsBoard} + ' | ' + ${@generalSiteSettings.title()} : null"></script>
+            th:with="analyticsTitle=${analyticsPost != null and !@siteAnalytics.sendsTitle(analyticsPost)} ? ${analyticsBoard} + ' | ' + ${@generalSiteSettings.title()} : null"
+            th:data-title="${analyticsTitle}"></script>
     <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
     <!-- Tailwind CSS for the public and member pages, built from src/main/tailwind/site.css
          (scripts/build-admin-css.sh); open to everyone, unlike the admin stylesheet. -->

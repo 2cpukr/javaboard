@@ -53,7 +53,7 @@ class SiteThemeTest {
                 if (!tag.find() || tag.group().contains("th:replace=") || !html.contains("<head>")) {
                     continue;
                 }
-                assertThat(tag.group()).as(file.toString()).contains("data-theme=${@siteTheme.current()}");
+                assertThat(tag.group()).as(file.toString()).contains("th:with=\"siteThemeName=${@siteTheme.current()}\" th:data-theme=\"${siteThemeName}\"");
                 pages++;
             }
         }
