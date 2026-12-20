@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.domain.common.Masked;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserOAuthAccount;
@@ -110,7 +111,8 @@ public class MemberSocialService {
         rules.requireOwnEmail(form.getEmail());
         var user = accountService.createWithGeneratedUsername(profile.provider(), form.getNickname(), form.getEmail()).user();
         consents.recordSignup(user, form);
-        links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(), profile.email()));
+        links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(),
+                Masked.email(profile.email())));
         auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_REGISTER, user, detail(profile.provider()));
         events.publishEvent(new MemberRegisteredEvent(user.getId()));
         return user;
@@ -124,7 +126,8 @@ public class MemberSocialService {
         if (links.findByUser_IdAndProvider(userId, profile.provider()).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, PROVIDER_LINKED);
         }
-        links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(), profile.email()));
+        links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(),
+                Masked.email(profile.email())));
         auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_LINK, user, detail(profile.provider()));
     }
 
@@ -147,7 +150,7 @@ public class MemberSocialService {
         links.findByProviderAndProviderUserId(profile.provider(), profile.providerUserId())
                 .ifPresent(link -> {
                     link.setLastLoginAt(Instant.now());
-                    link.setProviderEmail(profile.email());
+                    link.setProviderEmail(Masked.email(profile.email()));
                 });
     }
 

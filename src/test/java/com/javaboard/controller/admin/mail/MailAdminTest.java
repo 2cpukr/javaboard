@@ -170,6 +170,23 @@ class MailAdminTest extends BoardWebTest {
     }
 
     @Test
+    void aWaitingMailWhoseLinkExpiredIsDroppedInsteadOfSent() throws Exception {
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        mailService.send("expired@example.test", "만료될 링크", "본문", Instant.now().plusSeconds(60));
+        mailService.send("kept@example.test", "링크 없는 안내", "본문");
+        assertThat(RecordingMail.SENT).isEmpty();
+
+        // The server works again, but only after the link's time ran out.
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        jdbcTemplate.update("UPDATE outbox_jobs SET payload = REGEXP_REPLACE(payload, '\"expiresAt\":[0-9]+', '\"expiresAt\":1000') "
+                + "WHERE payload LIKE '%만료될 링크%'");
+        jdbcTemplate.update("UPDATE outbox_jobs SET next_try_at = next_try_at - INTERVAL '2' MINUTE");
+        outbox.work();
+        assertThat(RecordingMail.SENT).extracting(SimpleMailMessage::getSubject).containsExactly("링크 없는 안내");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs", Integer.class)).isZero();
+    }
+
+    @Test
     void verificationIsSavedWithATemplateThatKeepsTheLink() throws Exception {
         assertThat(sendJson("PUT", VERIFICATION, "mls-super", PASSWORD, verification(true, "{인증링크}"))
                 .statusCode()).isEqualTo(204);

@@ -30,7 +30,7 @@ import java.util.Optional;
 @Component
 public class EmailTokens {
 
-    /** Rows are kept this long after they expire (for counting sends), then dropped when the account gets a new one. */
+    /** Rows are kept this long after they expire (for counting sends), then dropped ({@link EmailTokenCleanup} every night). */
     static final Duration KEPT_AFTER_EXPIRY = Duration.ofDays(1);
     private static final int MAX_TOKEN_LENGTH = 100;
     private static final SecureRandom RANDOM = new SecureRandom();

@@ -1,5 +1,6 @@
 package com.javaboard.service.mail;
 
+import java.time.Instant;
 import com.javaboard.service.outbox.OutboxQueue;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Service;
@@ -32,13 +33,26 @@ public class MailService {
 
     /** Queues a plain-text mail; does nothing when mail is not set up. */
     public void send(String to, String subject, String text) {
+        send(to, subject, text, null);
+    }
+
+    /**
+     * Queues a mail carrying a one-time link or code that stops working at {@code expiresAt}: if it is still waiting
+     * then (mail server down, a restored backup), it is dropped rather than sent useless (review 04 S03).
+     */
+    public void send(String to, String subject, String text, Instant expiresAt) {
         if (settings.configured()) {
-            outbox.add(MailOutboxHandler.KIND, json.writeValueAsString(new QueuedMail(to, subject, text)));
+            outbox.add(MailOutboxHandler.KIND, json.writeValueAsString(new QueuedMail(to, subject, text,
+                    expiresAt == null ? null : expiresAt.toEpochMilli())));
         }
     }
 
-    /** A queued mail ({@code outbox_jobs.payload}). */
-    record QueuedMail(String to, String subject, String text) {
+    /** A queued mail ({@code outbox_jobs.payload}); {@code expiresAt} (epoch milliseconds) only for a link or code. */
+    record QueuedMail(String to, String subject, String text, Long expiresAt) {
+
+        boolean expired(Instant now) {
+            return expiresAt != null && now.toEpochMilli() >= expiresAt;
+        }
     }
 
     /**

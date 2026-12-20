@@ -37,6 +37,9 @@ class AccountRecoveryTest extends BoardWebTest {
     @Autowired
     private AdminUserRepository adminUserRepository;
 
+    @Autowired
+    private com.javaboard.service.member.EmailTokenCleanup cleanup;
+
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
@@ -54,6 +57,23 @@ class AccountRecoveryTest extends BoardWebTest {
         });
         jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE username = 'rcv-blocked'");
         verification("true");
+    }
+
+    @Test
+    void linksADayPastTheirExpiryAreDroppedEveryNightForEveryAccount() {
+        var now = java.time.Instant.now();
+        transactionTemplate.executeWithoutResult(status -> {
+            var user = userRepository.findByUsername("rcv-unverified").orElseThrow();
+            for (var hours : List.of(-30, -20, 5)) {
+                entityManager.persist(new com.javaboard.domain.member.EmailVerification(user, "rcv-unverified@example.test",
+                        "CLEANUP", "cleanup" + hours, now.plus(java.time.Duration.ofHours(hours))));
+            }
+        });
+        cleanup.run();
+        assertThat(jdbcTemplate.queryForList("SELECT token_hash FROM email_verifications WHERE purpose = 'CLEANUP'", String.class))
+                .as("expired more than a day ago: gone; expired today or still valid: kept for today's counts")
+                .containsExactlyInAnyOrder("cleanup-20", "cleanup5");
+        jdbcTemplate.update("DELETE FROM email_verifications WHERE purpose = 'CLEANUP'");
     }
 
     @AfterAll

@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.domain.common.Masked;
 import com.javaboard.domain.member.User;
 import com.javaboard.dto.member.SocialLinkCandidate;
 import com.javaboard.exception.BusinessException;
@@ -51,7 +52,7 @@ public class SocialLinkConfirmService {
 
     /** The account with the SNS account's email, or empty when there is none (any more). */
     public Optional<SocialLinkCandidate> candidate(SocialProfile profile) {
-        return account(profile).map(user -> new SocialLinkCandidate(mask(user.getUsername()),
+        return account(profile).map(user -> new SocialLinkCandidate(Masked.text(user.getUsername()),
                 providers.label(profile.provider()), user.hasPassword(), isAdmin(user)));
     }
 
@@ -94,9 +95,4 @@ public class SocialLinkConfirmService {
         return adminUserRepository.findByUser_Id(user.getId()).map(admin -> !admin.memberSide()).orElse(false);
     }
 
-    /** Shows the first few characters only: enough to recognize one's own account, not to learn someone else's. */
-    static String mask(String username) {
-        int shown = Math.min(3, Math.max(1, username.length() / 3));
-        return username.substring(0, shown) + "*".repeat(username.length() - shown);
-    }
 }
