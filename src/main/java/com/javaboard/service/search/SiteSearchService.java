@@ -148,7 +148,8 @@ public class SiteSearchService {
             results.add(new SiteSearchView.Result(article.getId(), item.code(), item.name(),
                     SearchHighlighter.parts(article.getTitle(), words), snippet,
                     author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
-                    article.getCommentCount(), !inText, author.key()));
+                    article.getCommentCount(), !inText, author.key(),
+                    viewerId != null && viewerId.equals(article.getAuthorId()), author.gone()));
         }
         return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(current, pages));
     }
