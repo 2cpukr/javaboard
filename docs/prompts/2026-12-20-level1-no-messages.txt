@@ -1,0 +1,14 @@
+레벨 1 회원 쪽지 접근 막기
+
+--- 요청
+레벨1은 쪽지 열람 못함. / 레벨1은 쪽지 접근 자체를 막아줘
+(시안 /mnt/project-files/level1-message/ 승인: "ㅇㅇ. ㄱㄱ", 별도 PR)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- MessageAuthorizationManager: 레벨 1 회원은 쪽지를 쓰는 사람으로 보지 않음(사이드바 쪽지 버튼, 안 읽은 수, 이름 메뉴 "쪽지 보내기" 숨김). 레벨은 요청마다 이미 읽는 CheckedAccount 값을 씀(쿼리 추가 없음).
+- MessageLevelInterceptor + MessageLevelWebConfig: /messages/**, /api/v1/messages/** 를 403 "이용이 제한된 회원입니다."로 막음. 앱 회원 차단 목록(/api/v1/messages/blocks)은 그대로 씀.
+- 쪽지 팝업(layouts/popup.html)·쪽지 화면은 unreadMessages가 없으면 탭과 받은 쪽지함 링크를 숨김.
+- 레벨 1에게 온 쪽지는 저장하되 알림·푸시를 보내지 않음(NotificationEventListener). 레벨이 오르면 보임.
+- MemberLevelGuard.restricted(memberId) 추가.
+- 테스트: MessageScreensBrowserTest.aLevelOneMemberHasNoMessages(사진 messages-level1-*), 관련 쪽지·알림 테스트.
+- 문서: FEATURES "회원 레벨".

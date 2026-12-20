@@ -10,7 +10,9 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.dto.message.MessageForm;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.message.MessageService;
+import com.javaboard.service.partition.PartitionedTable;
 import com.javaboard.service.point.PointExpiry;
+import com.javaboard.service.point.PointRetention;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -52,6 +54,9 @@ class PointTest extends BoardWebTest {
     @Autowired
     private PointExpiry expiry;
 
+    @Autowired
+    private PointRetention retention;
+
     private Board board;
 
     @BeforeAll
@@ -59,7 +64,7 @@ class PointTest extends BoardWebTest {
         members(Map.ofEntries(Map.entry("pt-writer", "포인트작가"), Map.entry("pt-reader", "포인트독자"),
                 Map.entry("pt-manager", "포인트지기"), Map.entry("pt-mod", "포인트글쓴이"), Map.entry("pt-login", "포인트로그인"),
                 Map.entry("pt-sender", "포인트발신"), Map.entry("pt-receiver", "포인트수신"), Map.entry("pt-gift", "포인트선물"),
-                Map.entry("pt-off", "포인트꺼짐")));
+                Map.entry("pt-off", "포인트꺼짐"), Map.entry("pt-retire", "포인트보관")));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         adminUserRepository.save(new AdminUser(userRepository.save(new User(SUPER, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
@@ -319,6 +324,24 @@ class PointTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM point_histories WHERE entry_type = 'EXPIRE' "
                 + "AND user_id = ?", Integer.class, Long.valueOf(userId("pt-gift")))).isPositive();
         assertThat(expiry.expireDue(Instant.now().plus(Duration.ofDays(2)))).as("nothing due twice").isZero();
+    }
+
+    @Test
+    void pointsLeftInAMonthPastItsRetentionGoBeforeTheMonthIsDropped() throws Exception {
+        assertThat(grant("pt-retire", 30, "보관 시험")).isEqualTo(201);
+        assertThat(points("pt-retire")).isPositive();
+        long userId = Long.parseLong(userId("pt-retire"));
+        // A stand-in for the month's partition (H2 has none): this member's rows only, so other tests' points stay.
+        jdbcTemplate.execute("CREATE TABLE \"pt_retire_part\" AS SELECT * FROM point_histories WHERE user_id = " + userId);
+        try {
+            retention.beforeDrop(new PartitionedTable("point_histories", "created_at", false), "pt_retire_part");
+        } finally {
+            jdbcTemplate.execute("DROP TABLE \"pt_retire_part\"");
+        }
+        assertThat(points("pt-retire")).isZero();
+        assertThat(jdbcTemplate.queryForList("SELECT description FROM point_histories WHERE user_id = ? "
+                + "AND entry_type = 'EXPIRE'", String.class, userId)).contains("보관 기간이 지나 소멸");
+        retention.beforeDrop(new PartitionedTable("audit_logs", "created_at", false), "no_such_table");
     }
 
     @Test
