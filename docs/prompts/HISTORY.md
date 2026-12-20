@@ -487,3 +487,4 @@
 - [x] 옮겨 온 비밀번호: 다른 게시판(그누보드 MySQL PASSWORD·OLD_PASSWORD)에서 옮긴 회원이 옛 비밀번호로 로그인, 첫 로그인에 bcrypt로 바뀜, 사이트가 종류를 더하는 확장 지점, 사이트 저장소가 방문자에게 여는 주소 SitePublicPages (2026-12-20-migrated-passwords.txt)
 - [x] 추천 동시 요청 잠금: 같은 회원이 한꺼번에 보낸 추천·비추천이 수를 꼬지 않게 내 표를 FOR UPDATE로 읽음, 409에 지금 버튼 상태 (2026-12-20-vote-burst-lock.txt)
 - [x] 댓글 쓰는 중 글 삭제가 겹칠 때 쉬운 안내 문구 (2026-12-20-comment-delete-race.txt)
+- [x] 글 이동 중 댓글이 복사 없이 지워지던 틈, 같은 댓글 동시 삭제의 댓글 수 어긋남 (2026-12-20-move-comment-race.txt)

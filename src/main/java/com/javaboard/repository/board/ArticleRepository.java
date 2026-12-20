@@ -63,6 +63,14 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a from Article a where a.board.id = :boardId and a.id = :id")
     Optional<Article> findOnBoard(Long boardId, Long id);
 
+    /**
+     * {@link #findOnBoard} locked until the transaction ends: a move copies the post's comments and then deletes it,
+     * so a comment being written meanwhile waits and then finds the post gone instead of being deleted uncopied.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Article a where a.board.id = :boardId and a.id = :id")
+    Optional<Article> lockOnBoard(Long boardId, Long id);
+
     /** Adds {@code delta} to the post's comment count (a comment written: 1, deleted: -1). */
     @Modifying(flushAutomatically = true)
     @Query("update Article a set a.commentCount = a.commentCount + :delta where a.board.id = :boardId and a.id = :id")
