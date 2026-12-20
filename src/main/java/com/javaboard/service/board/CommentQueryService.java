@@ -92,6 +92,7 @@ public class CommentQueryService {
         var authors = names.authors(all.stream().map(ArticleComment::getAuthorId).toList());
         boolean hideDeleted = board.getDeletedCommentDisplay() == DeletedCommentDisplay.HIDE;
         var full = fullThreads(all);
+        var names = threadNames(all, authors);
         var items = new ArrayList<CommentView>();
         var now = Instant.now();
         for (var comment : inDisplayOrder(all)) {
@@ -99,7 +100,7 @@ public class CommentQueryService {
                 items.add(view(comment, authors, viewerId, moderator, permissions,
                         board.getNewMark().shows(comment.getCreatedAt(), now),
                         editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
-                        full.contains(root(comment))));
+                        full.contains(root(comment)), names.getOrDefault(root(comment), java.util.Set.of())));
             }
         }
         return new ArticleComments(List.copyOf(items), count, PageNavigation.of(current, pages));
@@ -142,6 +143,25 @@ public class CommentQueryService {
         return comment.getParentId() == null ? comment.getId() : comment.getParentId();
     }
 
+    /** Each thread's authors' names (the comment's and its replies'), for a reply's leading "@닉네임". */
+    private static Map<Long, java.util.Set<String>> threadNames(List<ArticleComment> all, Map<Long, MemberDisplayNames.Author> authors) {
+        var names = new java.util.HashMap<Long, java.util.Set<String>>();
+        all.stream().filter(comment -> !comment.isDeleted()).forEach(comment -> names
+                .computeIfAbsent(root(comment), key -> new java.util.HashSet<>())
+                .add(MemberDisplayNames.Author.of(authors, comment.getAuthorId()).name()));
+        return names;
+    }
+
+    /** A reply's leading "@닉네임" when the name is someone's in its thread (the 답글 form fills it in), else null. */
+    static String mention(String content, java.util.Set<String> threadNames) {
+        if (content == null || !content.startsWith("@")) {
+            return null;
+        }
+        return threadNames.stream().map(name -> "@" + name)
+                .filter(at -> content.equals(at) || content.startsWith(at + " ") || content.startsWith(at + "\n"))
+                .max(java.util.Comparator.comparingInt(String::length)).orElse(null);
+    }
+
     /** The comments (ids) on this page whose replies are full ({@link CommentReplyLimit}), counted from the rows read. */
     private java.util.Set<Long> fullThreads(List<ArticleComment> all) {
         var live = new java.util.HashMap<Long, Integer>();
@@ -172,17 +192,19 @@ public class CommentQueryService {
     }
 
     private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long viewerId, boolean moderator,
-                             BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull) {
+                             BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull,
+                             java.util.Set<String> threadNames) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull);
+                    false, false, null, false, null, false, repliesFull, null);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
         return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatShort(comment.getCreatedAt()),
                 fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && !repliesFull && permissions.comment(),
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
-                author.showsProfile(), author.icon(), author.gone(), repliesFull);
+                author.showsProfile(), author.icon(), author.gone(), repliesFull,
+                hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames));
     }
 }

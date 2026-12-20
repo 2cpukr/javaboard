@@ -150,6 +150,30 @@ class BoardCommentTest extends BoardWebTest {
     }
 
     @Test
+    void aReplysReplyFormStartsWithTheNicknameWhichTheThreadShowsApart() throws Exception {
+        var writer = member("cmt-writer");
+        var other = member("cmt-other");
+        long article = write(writer, shown, "골뱅이 글", "본문");
+        long parent = comment(writer, shown, article, "골뱅이 댓글");
+        long reply = replyTo(other, shown, article, parent, "첫 답");
+        var page = page(writer, post(shown, article));
+        assertThat(page).as("a reply's 답글 form names whom it answers, a comment's does not")
+                .contains("id=\"reply-form-" + reply + "-content\"")
+                .containsSubsequence("id=\"reply-form-" + reply + "-content\"", ">@다른댓글러 </textarea>")
+                .containsSubsequence("id=\"reply-form-" + parent + "-content\"", "></textarea>", "comment-" + reply);
+
+        replyTo(writer, shown, article, reply, "@다른댓글러 고마워요");
+        replyTo(writer, shown, article, reply, "@없는사람 안녕");
+        var after = page(other, post(shown, article));
+        assertThat(after).contains("<span class=\"comment-mention mr-1 text-slate-400\">@다른댓글러</span> 고마워요")
+                .contains("@없는사람 안녕").doesNotContain("comment-mention mr-1 text-slate-400\">@없는사람");
+
+        var token = appToken("cmt-other", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
+                .contains("\"mention\":\"@다른댓글러\"", "\"mention\":null");
+    }
+
+    @Test
     void aCommentTakesOnlyAsManyRepliesAsTheSiteAllowsThenAsksForANewComment() throws Exception {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
         replyLimit.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));

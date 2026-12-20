@@ -221,8 +221,10 @@
                     </div>
                     <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀 댓글입니다.</p>
                     <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
+                    <!--/* A reply's leading "@닉네임" (CommentView.mention, filled in by the 답글 form on a reply) in the link color. */-->
                     <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
-                         th:text="${comment.content}">내용</div>
+                         ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
+                            th:text="${comment.afterMention()}">내용</th:block></div>
                     <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                     <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                     <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast
@@ -231,7 +233,8 @@
                             ${postUrl + '/comments/' + comment.id + '/edit'}, null,
                             ${commentEditing == comment.id} ? ${commentDraft} : ${comment.content}, '수정', ${commentEditing != comment.id})}"></form></th:block>
                     <th:block th:if="${comment.canReply and !@humanCheck.required('WRITE')}"><form th:replace="~{fragments/board :: commentForm('reply-form-' + ${comment.id},
-                            ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft} : '',
+                            ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft}
+                            : (${comment.reply and !blockedComment} ? ${'@' + comment.author + ' '} : ''),
                             '답글 등록', ${commentParent != comment.id})}"></form></th:block>
                 </th:block>
             </li>
