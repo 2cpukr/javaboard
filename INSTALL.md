@@ -43,7 +43,6 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 | git | 2.x | 소스 받기와 업데이트(`git pull`). 설치는 1.2 |
 | 리버스 프록시 (nginx 등) | | 운영 서버만. HTTPS를 맡습니다 |
 | Redis | | 선택. 서버 여러 대로 현재 접속자를 셀 때만 씁니다 |
-| `htpasswd` (apache2-utils) | | 첫 관리자 비밀번호 해시 만들 때 씁니다(다른 BCrypt 도구도 됩니다) |
 | 시간 동기화(NTP) | | 운영 서버는 필수. 관리자 OTP 코드와 기록 시각이 서버 시계를 씁니다 |
 
 - Node.js와 Tailwind CLI는 설치에 필요 없습니다. 빌드한 CSS와 편집기 스크립트가 저장소에 들어 있습니다. 화면 소스를 고치는 개발자만 필요합니다([DEVELOPMENT.md](DEVELOPMENT.md)).
@@ -132,12 +131,12 @@ Gradle은 설치하지 않습니다(계정 작업 없음). 저장소의 `./gradl
 
 ### 1.5 나머지 프로그램 설치
 
-PostgreSQL(Ubuntu 26.04는 18)과 비밀번호 해시 도구(`htpasswd`):
+PostgreSQL(Ubuntu 26.04는 18):
 
 > 실행 계정: **[관리자]**
 
 ```bash
-sudo apt install -y postgresql apache2-utils
+sudo apt install -y postgresql
 ```
 
 PostgreSQL 버전 확인(13 이상이면 됩니다):
@@ -232,7 +231,7 @@ rm -f ~/.psql_history
 셸 기록도 확인합니다. 비밀번호가 든 명령을 쳤다면 해당 줄을 지우거나 기록을 비웁니다.
 
 ```bash
-grep -niE "password|PGPASSWORD|htpasswd -nbB" ~/.bash_history | cut -d: -f1
+grep -niE "password|PGPASSWORD" ~/.bash_history | cut -d: -f1
 ```
 
 ```bash
@@ -441,39 +440,29 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 ## 6. 첫 관리자 만들기
 
-기본 관리자 계정은 자동으로 만들지 않습니다. 앱을 한 번 기동해 테이블을 만든 뒤, DB에 슈퍼 관리자를 직접 넣습니다.
+기본 관리자 계정은 자동으로 만들지 않습니다(누구나 아는 기본 비밀번호가 생기지 않게). 설치한 뒤 명령 한 줄로 첫 최고 관리자를 만듭니다.
 
-> 실행 계정: **[javaboard]** — 1·2 모두(`htpasswd`는 1.5에서 설치, psql은 3에서 만든 DB 계정 비밀번호로 접속).
+> 실행 계정: **[javaboard]** — 소스 폴더(`~/javaboard`)에서, `.env`를 채운 뒤(4).
 
-1. 비밀번호의 BCrypt 해시를 만듭니다. 비밀번호는 명령줄에 쓰지 말고 물어볼 때 입력합니다(셸 기록에 남지 않게).
-
-   ```bash
-   htpasswd -nBC 12 admin
-   ```
-
-   출력 `admin:$2y$12$...`에서 `admin:` 뒤의 `$2y$12$...` 전체가 해시입니다.
-
-2. psql로 넣습니다. `admin`은 원하는 관리자 아이디로, 해시 자리는 1번 값으로 바꿉니다.
+1. 명령을 실행합니다. 처음이면 테이블도 이때 만들어집니다. 사이트가 켜져 있어도 됩니다(이 명령은 포트를 열지 않음).
 
    ```bash
-   psql -h 127.0.0.1 -U app_user app_db
+   ./gradlew bootRun --args=--create-admin
    ```
 
-   ```sql
-   BEGIN;
-   INSERT INTO users (username, password_hash, status) VALUES ('admin', '여기에_해시', 'ACTIVE');
-   INSERT INTO admin_users (user_id, admin_role, is_active)
-       SELECT id, 'SUPER_ADMIN', TRUE FROM users WHERE username = 'admin';
-   COMMIT;
-   ```
+   jar로 운영 중이면(8) 서비스와 같은 환경변수로 `java -jar javaboard.jar --create-admin`을 실행해도 같습니다.
 
-3. [관리자 로그인 화면](http://localhost:8080/admin/login)에서 로그인하면 대시보드로 갑니다. `/admin`으로 열어도 로그인 전이면 로그인 화면, 로그인했으면 대시보드로 갑니다(`JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`).
+2. 묻는 대로 아이디, 비밀번호, 비밀번호 확인을 입력합니다. 아이디·비밀번호 규칙은 회원과 같습니다(비밀번호 8자 이상, 영문·숫자·특수문자 포함). 틀리면 다시 묻고, 3번 틀리면 만들지 않고 끝납니다. 값은 명령줄에 쓰지 않으므로 셸 기록에 남지 않습니다(`./gradlew`로 실행하면 입력하는 비밀번호가 화면에는 보이고, `java -jar`로 터미널에서 실행하면 보이지 않습니다).
+
+3. "최고 관리자 '아이디'을(를) 만들었습니다."가 나오면 [관리자 로그인 화면](http://localhost:8080/admin/login)에서 로그인합니다. `/admin`으로 열어도 로그인 전이면 로그인 화면, 로그인했으면 대시보드로 갑니다(`JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`).
+
+이 명령은 **최고 관리자가 하나도 없을 때만** 만듭니다. 이미 있으면 "최고 관리자가 이미 있어 만들지 않았습니다."로 끝나므로, 서버에 들어올 수 있는 다른 사람이 실행해도 기존 관리자를 바꾸거나 더하지 못합니다. 그 뒤의 관리자는 관리자 화면 "관리자 관리"에서 더합니다.
 
 참고:
 
 - 관리자는 `/admin/login`에서만 로그인합니다. 회원 로그인 화면(`/login`)은 관리자 계정을 받지 않습니다.
 - 슈퍼 관리자는 모든 메뉴를 쓸 수 있습니다. 다른 관리자는 관리자 화면 "관리자 관리"에서 추가하고 메뉴 권한을 줍니다.
-- 해시와 비밀번호는 문서, 채팅, 커밋 어디에도 남기지 마세요. psql을 `env PSQL_HISTORY=/dev/null psql …`로 열면 해시가 psql 기록에 남지 않고, 이미 남았으면 3.1로 지웁니다.
+- 비밀번호는 문서, 채팅, 커밋 어디에도 남기지 마세요.
 
 ## 7. 설치 후 첫 설정
 

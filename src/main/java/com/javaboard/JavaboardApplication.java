@@ -1,5 +1,6 @@
 package com.javaboard;
 
+import com.javaboard.initializer.admin.FirstAdminCommand;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -8,6 +9,14 @@ public class JavaboardApplication {
 
     public static void main(String[] args) {
         useIpv4Stack();
+        if (FirstAdminCommand.requested(args)) {
+            // --create-admin: migrate, ask for the first super administrator, and exit. server.port -1 keeps the
+            // web application (its beans need it) but opens no port, so it runs beside a running site.
+            var app = new SpringApplication(JavaboardApplication.class);
+            app.setDefaultProperties(java.util.Map.of("server.port", "-1"));
+            var context = app.run(args);
+            System.exit(SpringApplication.exit(context, context.getBean(FirstAdminCommand.class)));
+        }
         SpringApplication.run(JavaboardApplication.class, args);
     }
 

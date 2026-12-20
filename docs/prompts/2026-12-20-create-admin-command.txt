@@ -1,0 +1,25 @@
+첫 관리자를 명령으로 만들기
+
+--- 요청
+첫 관리자를 명령으로: 설치 후 첫 최고 관리자를 DB에 SQL로 넣는 대신 명령 한 줄로 만드는 것. -> 이거는 install.sh 이거 만들어 주는거야?
+db이름 root 비번 넣으면? / 아니면 프로그램 실행하고, 입력하게 하는 script?
+이거 괜찮은데, 누가 다른 사람이 쓰면 해킹 되는거 아냐? (답: 서버와 DB 접속 정보를 가진 사람만 쓸 수 있고, 최고 관리자가 없을 때만 동작)
+ㅇㅇ. 그렇게 만들어줘
+
+사용자 결정:
+- 실행하면 아이디·비밀번호를 물어보는 명령(--create-admin). 최고 관리자가 하나도 없을 때만 만들고, 있으면 거절.
+- install.sh는 만들지 않음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- `./gradlew bootRun --args=--create-admin` 또는 `java -jar javaboard.jar --create-admin`: 마이그레이션과 다른 초기화 뒤 아이디, 비밀번호, 비밀번호 확인을 묻고 최고 관리자를 만든 뒤 종료(0 만듦, 1 안 만듦).
+- JavaboardApplication.main이 server.port=-1로 켬(포트를 열지 않아 사이트가 켜져 있어도 됨). 웹 없이(NONE) 켜면 요청 범위 빈 때문에 기동 실패해서 이렇게 함.
+- 새 코드: initializer/admin/FirstAdminCommand(ApplicationRunner, 3번 틀리면 끝, 입력 끝나면 끝), AdminPrompt(터미널이면 비밀번호 안 보이게, 아니면 표준 입력 줄), service/admin/FirstAdminService(최고 관리자 있으면 거절, AccountRules 규칙, BCrypt). AdminUserRepository.existsByAdminRole.
+- bootRun에 standardInput = System.in(Gradle로 실행하면 입력하는 비밀번호가 화면에 보임, 기록에는 안 남음).
+- 회원 프로필 없이 users·admin_users만(예전 SQL과 같음). 감사 로그 없음(관리자 세션 없음). 값은 명령줄로 받지 않음.
+- 문서: INSTALL 6(SQL·htpasswd 절차를 명령으로 바꿈, 1.5에서 apache2-utils 뺌), README 설치 4·9, FAQ, manual/start.md, FEATURES 관리자.
+
+테스트
+- FirstAdminCommandTest 4 PASS
+- 실제 PostgreSQL 16 빈 DB에 jar로 실행: 테이블 생성 뒤 SUPER_ADMIN 생성(종료 0), 두 번째 실행은 거절(종료 1).

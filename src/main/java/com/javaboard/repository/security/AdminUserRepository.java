@@ -15,6 +15,8 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
 
     Optional<AdminUser> findByUser_Id(Long userId);
 
+    boolean existsByAdminRole(AdminRole adminRole);
+
     /** Admin accounts whose user is not in the given status (e.g. not WITHDRAWN), with the user loaded. */
     @EntityGraph(attributePaths = "user")
     List<AdminUser> findAllByUser_StatusNotOrderByIdAsc(MemberStatus userStatus);
