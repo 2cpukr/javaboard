@@ -1,0 +1,12 @@
+일별 최대 동시접속을 방문자 통계에
+
+--- 요청
+일별 최대 동시접속 -> 이거는 만들어줘. 통계에 넣어줘. 일반 접속자수 통계에
+(시안 /mnt/project-files/peak-online/peak-online-stats.png) -> ㄱㄱ. 1분 단위로 세는게 부담이 없을까?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 부담: 현재 접속자 수는 이미 메모리에 두고 몇 초마다 다시 셈(CurrentVisitors). 1분마다 그 수를 보고 그날 최대보다 많을 때만 DB 한 줄을 고침(하루 몇 번).
+- V103 daily_visit_stats.peak_online·peak_online_at. DailyPeakOnline(@Scheduled javaboard.presence.peak-interval 60s): 이 서버가 아는 그날 최대보다 클 때만 raisePeak(where peak_online < :n), 행이 없으면 UpdateOrInsert로 만듦.
+- 화면(시안대로): 일별 표 "최대 동시접속"(수와 HH:mm), 월별은 그 달 가장 많았던 날(MM-dd), 합계 줄은 표에서 가장 많았던 때, 오늘·어제 카드 아래 한 줄. 좁은 화면에서 머리글이 줄바꿈되지 않게 whitespace-nowrap.
+- 오늘·어제 방문자 수는 두 날의 행을 한 번에 읽음(합계 쿼리 2개 -> 1개).
+- 테스트: VisitStatsTest 2개 추가(현재 접속자로 최대 기록·낮은 수로 안 내려감·화면 표시, 일별·월별·합계 표시), FlywayMigrationTest, PostgresFlywayMigrationTest(PG16), AdminPageQueriesTest, PageQueriesTest, TemplateContentSecurityPolicyTest, ServerTimeZoneUsageTest, AdminDashboardAndAuditLogTest, AdminScreensBrowserTest 방문자 통계 통과. 매뉴얼 사진 visit-stats.png 다시 찍음.

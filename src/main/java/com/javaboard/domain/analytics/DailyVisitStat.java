@@ -18,6 +18,13 @@ public class DailyVisitStat {
     @Column(name = "logged_in_visitors", nullable = false)
     private Long loggedInVisitors = 0L;
 
+    /** The most current visitors at once that day ("최대 동시접속"), and when. */
+    @Column(name = "peak_online", nullable = false)
+    private Long peakOnline = 0L;
+
+    @Column(name = "peak_online_at")
+    private Instant peakOnlineAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -31,6 +38,14 @@ public class DailyVisitStat {
         this.statDate = statDate;
         this.uniqueVisitors = uniqueVisitors != null ? uniqueVisitors : 0L;
         this.loggedInVisitors = loggedInVisitors != null ? loggedInVisitors : 0L;
+    }
+
+    /** A day's row first written by its peak (no visitor counted yet). */
+    public static DailyVisitStat withPeak(LocalDate statDate, long peakOnline, Instant at) {
+        var stat = new DailyVisitStat(statDate, 0L, 0L);
+        stat.peakOnline = peakOnline;
+        stat.peakOnlineAt = at;
+        return stat;
     }
 
     @PrePersist
@@ -52,6 +67,8 @@ public class DailyVisitStat {
     public LocalDate getStatDate() { return statDate; }
     public Long getUniqueVisitors() { return uniqueVisitors; }
     public Long getLoggedInVisitors() { return loggedInVisitors; }
+    public Long getPeakOnline() { return peakOnline; }
+    public Instant getPeakOnlineAt() { return peakOnlineAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

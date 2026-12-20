@@ -13,17 +13,22 @@
         <header>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">방문자 통계</h1>
             <p class="mt-1 text-sm text-slate-500">하루에 처음 사이트 화면을 연 사람을 1명으로 셉니다(회원은 계정, 비회원은 IP·브라우저 기준, 검색 로봇 제외).
-                날짜는 저장 시간대 기준이며, 월 합계는 날마다의 방문자 수를 더한 값입니다.</p>
+                날짜는 저장 시간대 기준이며, 월 합계는 날마다의 방문자 수를 더한 값입니다.
+                최대 동시접속은 1분마다 본 현재 접속자 수 중 그날 가장 많았던 때이고, 월은 그 달에서 가장 많았던 날입니다.</p>
         </header>
 
         <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <dt class="text-sm text-slate-500">오늘</dt>
                 <dd id="visits-today" class="mt-1 text-2xl font-bold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(stats.today(), 1, 'COMMA')}">0</dd>
+                <p class="peak-today mt-1 text-xs text-slate-500" th:if="${stats.todayPeak().online() > 0}"
+                   th:text="|최대 동시접속 ${#numbers.formatInteger(stats.todayPeak().online(), 1, 'COMMA')}명 (${stats.todayPeak().at()})|">최대 동시접속</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <dt class="text-sm text-slate-500">어제</dt>
                 <dd id="visits-yesterday" class="mt-1 text-2xl font-bold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(stats.yesterday(), 1, 'COMMA')}">0</dd>
+                <p class="peak-yesterday mt-1 text-xs text-slate-500" th:if="${stats.yesterdayPeak().online() > 0}"
+                   th:text="|최대 동시접속 ${#numbers.formatInteger(stats.yesterdayPeak().online(), 1, 'COMMA')}명 (${stats.yesterdayPeak().at()})|">최대 동시접속</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <dt class="text-sm text-slate-500">이번 달</dt>
@@ -57,27 +62,29 @@
                         <a th:if="${stats.next() != null}" th:href="@{/admin/visit-stats(month=${stats.next()})}" class="month-next rounded-md border border-slate-300 px-2.5 py-1 text-slate-700 hover:bg-slate-50">다음 달</a>
                     </nav>
                 </div>
-                <div th:replace="~{admin/visit-stats :: table(${stats.days()}, ${stats.monthTotal()}, ${stats.monthMax()}, '날짜', 'day-row', '일별 방문자 표')}"></div>
+                <div th:replace="~{admin/visit-stats :: table(${stats.days()}, ${stats.monthTotal()}, ${stats.monthMax()}, ${stats.monthPeak()}, '날짜', 'day-row', '일별 방문자 표')}"></div>
             </section>
             <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="months-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="months-title" class="text-base font-semibold text-slate-900" th:text="|${stats.month().getYear()}년 월별|">월별</h2>
                 </div>
-                <div th:replace="~{admin/visit-stats :: table(${stats.months()}, ${stats.yearTotal()}, ${stats.yearMax()}, '월', 'month-row', '월별 방문자 표')}"></div>
+                <div th:replace="~{admin/visit-stats :: table(${stats.months()}, ${stats.yearTotal()}, ${stats.yearMax()}, ${stats.yearPeak()}, '월', 'month-row', '월별 방문자 표')}"></div>
             </section>
         </div>
     </div>
 </main>
 
-<!--/* One table of rows (days or months): label, visitors with a bar, members among them, and the total. */-->
-<div th:fragment="table(rows, total, max, labelTitle, rowClass, tableLabel)" class="overflow-x-auto" tabindex="0" role="region" th:aria-label="${tableLabel}">
+<!--/* One table of rows (days or months): label, visitors with a bar, members among them and the most current visitors
+       at once with when, then the total and the highest peak. */-->
+<div th:fragment="table(rows, total, max, peak, labelTitle, rowClass, tableLabel)" class="overflow-x-auto" tabindex="0" role="region" th:aria-label="${tableLabel}">
     <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
         <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
         <tr>
             <th scope="col" class="px-4 py-2" th:text="${labelTitle}">날짜</th>
-            <th scope="col" class="px-4 py-2 text-right">방문자</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">방문자</th>
             <th scope="col" class="w-1/3 px-4 py-2"><span class="sr-only">막대</span></th>
-            <th scope="col" class="px-4 py-2 text-right">회원</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">회원</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-2 text-right">최대 동시접속</th>
         </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -89,6 +96,7 @@
                        th:text="${row.visitors()}" aria-hidden="true">0</meter>
             </td>
             <td class="px-4 py-2 text-right tabular-nums text-slate-500" th:text="${#numbers.formatInteger(row.members(), 1, 'COMMA')}">0</td>
+            <td th:replace="~{admin/visit-stats :: peakCell(${row.peak()}, 'visit-peak px-4 py-2 text-right tabular-nums text-slate-700')}"></td>
         </tr>
         </tbody>
         <tfoot class="bg-slate-50">
@@ -97,9 +105,16 @@
             <td class="visit-total px-4 py-2 text-right font-semibold tabular-nums text-slate-900" th:text="${#numbers.formatInteger(total, 1, 'COMMA')}">0</td>
             <td></td>
             <td></td>
+            <td th:replace="~{admin/visit-stats :: peakCell(${peak}, 'visit-peak-total px-4 py-2 text-right font-semibold tabular-nums text-slate-900')}"></td>
         </tr>
         </tfoot>
     </table>
 </div>
+<!--/* The most current visitors at once and when, "-" when there were none. */-->
+<td th:fragment="peakCell(peak, cellClass)" th:class="|whitespace-nowrap ${cellClass}|">
+    <th:block th:if="${peak.online() > 0}"><span th:text="|${#numbers.formatInteger(peak.online(), 1, 'COMMA')}명|">0명</span>
+        <span class="text-xs font-normal text-slate-500" th:text="${peak.at()}">00:00</span></th:block>
+    <span th:unless="${peak.online() > 0}" class="text-slate-400">-</span>
+</td>
 </body>
 </html>
