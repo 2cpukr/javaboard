@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.MemberStatus;
@@ -37,6 +38,7 @@ class BoardCommentTest extends BoardWebTest {
     private Board shown;
     private Board hidden;
     private Board quiet;
+    private Board membersOnly;
 
     @BeforeAll
     void seed() {
@@ -53,6 +55,11 @@ class BoardCommentTest extends BoardWebTest {
         allow("BOARD", quiet.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "1");
         allow("BOARD", quiet.getId(), AclPermission.READ, AclSubjectType.LEVEL, "1");
         allow("BOARD", quiet.getId(), AclPermission.WRITE, AclSubjectType.LEVEL, "2");
+        // Members only: visitors may not list or read.
+        membersOnly = board(group, "cmt_members", "회원 게시판", true);
+        allow("BOARD", membersOnly.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "2");
+        allow("BOARD", membersOnly.getId(), AclPermission.READ, AclSubjectType.LEVEL, "2");
+        allow("BOARD", membersOnly.getId(), AclPermission.WRITE, AclSubjectType.LEVEL, "2");
     }
 
     private static String post(Board board, long id) {
@@ -95,6 +102,48 @@ class BoardCommentTest extends BoardWebTest {
         long kept = comment(writer, shown, article, "첫 줄\n둘째 줄");
         assertThat(jdbcTemplate.queryForObject("SELECT content FROM article_comments WHERE id = ?", String.class, kept))
                 .isEqualTo("첫 줄\n둘째 줄");
+    }
+
+    @Autowired
+    private SiteAnalytics analytics;
+
+    @Test
+    void googleAnalyticsGetsTheBoardsNameInsteadOfTheTitleOfAMembersOnlyPost() throws Exception {
+        var writer = member("cmt-writer");
+        long open = write(writer, shown, "공개 글 제목", "본문");
+        long closed = write(writer, membersOnly, "분석에 안 갈 제목", "본문");
+        setAnalytics("G-AB12CD34EF");
+        try {
+            // By default: public posts send their title, members-only posts their board's name.
+            assertThat(analyticsTag(page(writer, post(shown, open)))).doesNotContain("data-title");
+            assertThat(analyticsTag(page(writer, post(membersOnly, closed))))
+                    .contains("data-title=\"회원 게시판 | ").doesNotContain("분석에 안 갈 제목");
+            // The two settings turn each the other way.
+            setting(SiteAnalytics.PUBLIC_TITLES_KEY, "false");
+            setting(SiteAnalytics.MEMBER_TITLES_KEY, "true");
+            assertThat(analyticsTag(page(writer, post(shown, open)))).contains("data-title=\"댓글 표시 | ");
+            assertThat(analyticsTag(page(writer, post(membersOnly, closed)))).doesNotContain("data-title");
+        } finally {
+            setAnalytics("");
+            setting(SiteAnalytics.PUBLIC_TITLES_KEY, "true");
+            setting(SiteAnalytics.MEMBER_TITLES_KEY, "false");
+        }
+    }
+
+    /** The site's analytics script tag (fragments/head.html). */
+    private static String analyticsTag(String page) {
+        int at = page.indexOf("data-id=\"G-");
+        assertThat(at).as("analytics on the page").isPositive();
+        return page.substring(page.lastIndexOf("<script", at), page.indexOf("</script>", at));
+    }
+
+    private void setAnalytics(String id) {
+        setting(SiteAnalytics.KEY, id);
+    }
+
+    private void setting(String key, String value) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
+        analytics.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(key));
     }
 
     @Test
