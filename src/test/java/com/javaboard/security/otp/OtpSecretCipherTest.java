@@ -26,13 +26,6 @@ class OtpSecretCipherTest {
     }
 
     @Test
-    void recoveryCodesAreKeyedHashesPerUser() {
-        var cipher = new OtpSecretCipher(KEY);
-        assertThat(cipher.recoveryHash(1, "ABCDEFGH23")).hasSize(64).isEqualTo(cipher.recoveryHash(1, "ABCDEFGH23"))
-                .isNotEqualTo(cipher.recoveryHash(2, "ABCDEFGH23"));
-    }
-
-    @Test
     void withoutAKeyOtpIsUnavailableAndAMalformedKeyStopsStartup() {
         var none = new OtpSecretCipher("");
         assertThat(none.available()).isFalse();

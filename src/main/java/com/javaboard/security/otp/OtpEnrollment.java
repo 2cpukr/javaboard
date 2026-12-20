@@ -6,20 +6,16 @@ import org.springframework.stereotype.Component;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 /**
  * Setting OTP up in two requests: the first makes a secret and shows it as a QR code (and as text to type), keeping it
- * encrypted in the session; the second saves it once the app's code matches ({@link OtpAccounts#enable}). The new
- * recovery codes then wait in the session for the one page that shows them ({@link #takeNewCodes}).
+ * encrypted in the session; the second saves it once the app's code matches ({@link OtpAccounts#enable}).
  */
 @Component
 public class OtpEnrollment {
 
     static final String ENROLLING_ATTRIBUTE = "javaboard.otp.ENROLLING";
-    static final String NEW_CODES_ATTRIBUTE = "javaboard.otp.NEW_CODES";
     private static final String SITE_TITLE_KEY = "site.title";
 
     /** What the setup page shows: the QR code and the secret in groups of four letters. */
@@ -67,22 +63,9 @@ public class OtpEnrollment {
         return Optional.of(cipher.decrypt(userId, enrolling.sealed()));
     }
 
-    /** Ends the setup and keeps the new recovery codes for the page that shows them. */
-    public void finish(HttpServletRequest request, List<String> recoveryCodes) {
-        var session = request.getSession();
-        session.removeAttribute(ENROLLING_ATTRIBUTE);
-        session.setAttribute(NEW_CODES_ATTRIBUTE, new ArrayList<>(recoveryCodes));
-    }
-
-    /** The recovery codes just made, once: they are removed from the session as they are read. */
-    @SuppressWarnings("unchecked")
-    public Optional<List<String>> takeNewCodes(HttpServletRequest request) {
-        var session = request.getSession(false);
-        if (session == null || !(session.getAttribute(NEW_CODES_ATTRIBUTE) instanceof List<?> codes)) {
-            return Optional.empty();
-        }
-        session.removeAttribute(NEW_CODES_ATTRIBUTE);
-        return Optional.of((List<String>) codes);
+    /** Ends the setup: the secret is saved and no longer kept in the session. */
+    public void finish(HttpServletRequest request) {
+        request.getSession().removeAttribute(ENROLLING_ATTRIBUTE);
     }
 
     private String issuer() {

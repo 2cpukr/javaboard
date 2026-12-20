@@ -1,0 +1,32 @@
+관리자 OTP 복구 코드 없애기 (할 일 14번)
+
+(14번 시안: 복구 코드 다시 만들기, 지금 자동으로 막힌 IP·계정 목록과 해제, 그 밖의 세 가지는 안 하기를 권함)
+관리자가 그걸 저장할까? 저장하면 그거 해킹에 쓰이는거쟎아
+그정도면 다 잃어버린거쟎아. otp 초기화가 맞아
+.env로 푸는거 이상하쟎아. 그냥 otp를.다시 설정하는게 맞는거 아냐?
+잠시 otp를 끄고 들어가는 것이 맞지 / 서버에서
+만들지 말자. 그거는 스로틀링이쟎아
+ㅇㅇ. 그거도 안하는 것으로
+복구 코드 없애기는 왜 남겨? / ㅇㅇ. 없는게 맞는거 같아
+
+사용자 결정:
+- OTP 복구 코드를 없앰(저장하면 해킹에 쓰임). 휴대폰을 잃으면 슈퍼 관리자가 OTP 초기화(이미 있음),
+  혼자인 슈퍼 관리자는 서버에서 JAVABOARD_OTP_DISABLED로 잠시 끄고 들어가 다시 등록(이미 있음).
+- 한 계정만 초기화하는 서버 설정, 자동으로 막힌 IP·계정 목록(스로틀링이라), 메일 코드 예비 수단,
+  /login 관리자 안내, 차단 직전 CAPTCHA는 하지 않음. 19 스킨 변경 경고도 하지 않음(관리자가 결과를 알고 바꿈).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 복구 코드 삭제: RecoveryCodes, UserRecoveryCode·리포지토리, OtpSecretCipher.recoveryHash, admin/otp-codes.html,
+   sign-in-parts의 recoveryCodes 조각. OtpCredentials는 6자리 앱 코드만(Result CODE/WRONG), OtpAccounts.enable은
+   boolean, OtpEnrollment.finish는 세션 정리만. 등록 뒤 본인 화면은 /admin/otp로, 로그인 중 등록은 바로 로그인.
+2. V96__Drop_recovery_codes.sql: user_recovery_codes 표 삭제. MemberAccountDataCleaner에서도 뺌.
+3. 화면: OTP 화면의 "복구 코드 N개 남음" 대신 "휴대폰을 잃으면 최고 관리자에게 OTP 초기화" 안내,
+   OTP 확인 칸 이름 "OTP 코드", 초기화 창 "OTP를 지울까요?".
+4. 문서: FEATURES, COMMON_CODE, DB_DESIGN, README, INSTALL 부록 A, manual(start, admins),
+   docs/prompts/README.md 2.1에서 14 지우고 2.4에 하지 않기로 한 것(14 다섯 가지, 19) 기록. 버전 0.1.33-beta.
+
+테스트
+- AdminOtpTest 6, OtpSecretCipherTest 2, TotpCodesTest 5, FlywayMigrationTest 5, MemberDataCleanerCoverageTest 1,
+  TemplateContentSecurityPolicyTest 3, AdminScreensBrowserTest(OTP 등록·초기화) 1 PASS

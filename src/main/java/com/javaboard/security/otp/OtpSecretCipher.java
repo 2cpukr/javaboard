@@ -12,14 +12,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HexFormat;
 
 /**
  * Keeps OTP secrets apart from the database: they are stored encrypted (AES-256-GCM) with a key that exists only in
  * the environment ({@code JAVABOARD_OTP_ENCRYPTION_KEY}, 32 random bytes in Base64), so neither a copy of the database
  * nor the key alone gives the codes. Each secret is bound to its user id (associated data), so a stored value copied
- * onto another account does not decrypt. Recovery codes are stored as HMAC-SHA-256 under a second key derived from the
- * same one. Without the key OTP cannot be set up or checked ({@link #available()}); a malformed key stops startup.
+ * onto another account does not decrypt. Without the key OTP cannot be set up or checked ({@link #available()}); a malformed key stops startup.
  */
 @Component
 public class OtpSecretCipher {
@@ -30,13 +28,11 @@ public class OtpSecretCipher {
     private static final int TAG_BITS = 128;
 
     private final SecretKeySpec secretKey;
-    private final SecretKeySpec recoveryKey;
     private final SecureRandom random = new SecureRandom();
 
     public OtpSecretCipher(@Value("${javaboard.otp.encryption-key:}") String encodedKey) {
         if (encodedKey == null || encodedKey.isBlank()) {
             this.secretKey = null;
-            this.recoveryKey = null;
             return;
         }
         byte[] master;
@@ -49,7 +45,6 @@ public class OtpSecretCipher {
             throw new IllegalStateException(invalidKey());
         }
         this.secretKey = new SecretKeySpec(derive(master, "javaboard-otp-secret"), "AES");
-        this.recoveryKey = new SecretKeySpec(derive(master, "javaboard-otp-recovery"), "HmacSHA256");
     }
 
     private static String invalidKey() {
@@ -85,18 +80,6 @@ public class OtpSecretCipher {
             return new String(cipher.doFinal(bytes, IV_BYTES, bytes.length - IV_BYTES), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             throw new IllegalStateException("The OTP secret does not decrypt with this key", e);
-        }
-    }
-
-    /** The stored form of a recovery code: hex HMAC of the user id and the code. */
-    public String recoveryHash(long userId, String code) {
-        requireKey();
-        try {
-            var mac = Mac.getInstance("HmacSHA256");
-            mac.init(recoveryKey);
-            return HexFormat.of().formatHex(mac.doFinal((userId + ":" + code).getBytes(StandardCharsets.UTF_8)));
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Could not hash the recovery code", e);
         }
     }
 

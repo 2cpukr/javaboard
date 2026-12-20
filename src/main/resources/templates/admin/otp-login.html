@@ -3,7 +3,7 @@
 <head>
     <title th:text="'OTP 확인 | ' + ${@generalSiteSettings.title()}">OTP 확인 | Javaboard</title>
 </head>
-<!--/* The OTP step after the password (AdminOtpSignInController): a code from the app or a recovery code. */-->
+<!--/* The OTP step after the password (AdminOtpSignInController): a code from the app. */-->
 <body>
 <section>
     <h1 class="text-xl font-bold text-slate-900">OTP 확인</h1>
@@ -12,7 +12,7 @@
         <p th:replace="~{admin/sign-in-parts :: wrongCode}"></p>
     </div>
     <form th:action="@{/admin/login/otp}" method="post" class="mt-6 space-y-5">
-        <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드 또는 복구 코드', 'off')}"></div>
+        <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드', 'one-time-code')}"></div>
         <button th:replace="~{fragments/form :: submit('확인')}"></button>
     </form>
     <a th:replace="~{admin/sign-in-parts :: backToLogin}"></a>
