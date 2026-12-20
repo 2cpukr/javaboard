@@ -32,7 +32,8 @@
         </ul>
 </th:block>
 
-<!--/* One line: its text, then author and date, and the buttons of its author (수정, 삭제) or a board manager (삭제); the
+<!--/* One line: its text, then author and date, and the buttons of its author (수정, 삭제) or a board manager (공지로 or
+       공지 해제, 삭제; a notice stays at the top of every page); the
        edit form under it stays closed unless it came back refused. page keeps the list page after a change. */-->
 <li th:fragment="line(row, page)" th:id="'line-' + ${row.id}" class="line-row px-4 py-3 sm:px-5"
     th:classappend="${row.notice} ? 'notice-row bg-amber-50/60'"
@@ -50,8 +51,14 @@
             <span th:text="${row.date}">날짜</span>
             <button th:if="${row.mine}" type="button" th:attr="data-toggle='line-edit-' + ${row.id}"
                     class="line-edit-button rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-100">수정</button>
+            <form th:if="${permissions.manage}" th:action="${postUrl + '/notice'}" method="post">
+                <input type="hidden" name="notice" th:value="${!row.notice}">
+                <button type="submit" class="line-notice-button inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-amber-800 hover:bg-amber-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block><span
+                        th:text="${row.notice} ? '공지 해제' : '공지로'">공지로</span></button>
+            </form>
             <form th:if="${row.mine or permissions.manage}" th:action="${postUrl + '/delete'}" method="post"
                   data-confirm="이 글을 삭제할까요? 되돌릴 수 없습니다.">
+                <input type="hidden" name="page" th:value="${page}">
                 <button type="submit" class="line-delete-button rounded px-1.5 py-0.5 font-medium text-rose-700 hover:bg-rose-50">삭제</button>
             </form>
         </span>

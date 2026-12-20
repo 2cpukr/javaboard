@@ -103,6 +103,20 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                     AclSubjectType.LEVEL, "2"));
         }
+        // The voter of each screen manages that screen's 한줄 board (공지로 / 공지 해제 in a line). A board's own rules
+        // replace its group's, so the board repeats them.
+        for (var screen : new String[]{"mobile", "desktop"}) {
+            var line = String.valueOf(boardRepository.findByCode("brw_line_" + screen).orElseThrow().getId());
+            var voter = userRepository.findByUsername("browser-voter-" + screen).orElseThrow();
+            for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
+                aclPolicyRepository.save(AclPolicy.allow("BOARD", line, permission, AclSubjectType.LEVEL, "1"));
+            }
+            for (var permission : new AclPermission[]{AclPermission.WRITE, AclPermission.REPLY, AclPermission.COMMENT}) {
+                aclPolicyRepository.save(AclPolicy.allow("BOARD", line, permission, AclSubjectType.LEVEL, "2"));
+            }
+            aclPolicyRepository.save(AclPolicy.allow("BOARD", line, AclPermission.MANAGE, AclSubjectType.USER,
+                    String.valueOf(voter.getId())));
+        }
     }
 
     /** A fresh browser on the screen size, signed in as the member and on the home page. */
@@ -537,6 +551,33 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".line-row").first().locator(".line-delete-button").click();
         page.waitForURL("**" + list + "?deleted");
         assertThat(page.locator(".line-row")).hasCount(0);
+    }
+
+    /** 한줄 게시판: a board manager makes a line a notice from its row (it moves to the top), then takes it back. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aBoardManagerMakesALineANoticeFromItsRow(String screen) {
+        signIn(screen, "browser-voter-" + screen);
+        var list = "/boards/brw_line_" + screen;
+        page.navigate(list);
+        for (var text : new String[]{"공지로 올릴 한 줄", "보통 한 줄"}) {
+            page.locator("#line-form input[name=text]").fill(text);
+            page.locator("#line-form button[type=submit]").click();
+            page.waitForURL(url -> url.contains("#line-"));
+        }
+        var older = page.locator(".line-row", new Page.LocatorOptions().setHasText("공지로 올릴 한 줄"));
+        assertThat(older.locator(".line-notice-button")).containsText("공지로");
+        older.locator(".line-notice-button").click();
+        page.waitForURL(url -> url.contains("#line-"));
+        var first = page.locator(".line-row").first();
+        assertThat(first).hasClass(java.util.regex.Pattern.compile("notice-row"));
+        assertThat(first.locator(".line-words")).hasText("공지로 올릴 한 줄");
+        assertThat(first.locator(".line-notice-button")).containsText("공지 해제");
+        screenshot(screen + "-oneline-notice");
+        expectNoSidewaysScroll(screen + "-oneline-notice");
+        first.locator(".line-notice-button").click();
+        page.waitForURL(url -> url.contains("#line-"));
+        assertThat(page.locator(".line-row.notice-row")).hasCount(0);
     }
 
     /**

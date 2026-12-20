@@ -482,3 +482,4 @@
 - [x] SNS 가입 대기 시간 관리자 설정(social.signup_wait_minutes, 기본 30분), 23 정리 (2026-12-20-social-signup-wait.txt)
 - [x] 게시판별 추천 받기 포인트 (2026-12-20-recommend-points.txt)
 - [x] 상담 문의: 비회원이 연락처·비밀번호로 보낸 문의 수정(답변 전)·삭제(언제나) (2026-12-20-guest-inquiry-edit.txt)
+- [x] 한줄 게시판: 글 주소로 열면 그 줄의 페이지, 지운 뒤 페이지 유지, 관리자 "공지로" 버튼 (2026-12-20-oneline-fixes.txt)

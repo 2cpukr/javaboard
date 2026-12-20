@@ -15,6 +15,7 @@ import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleViewQuery;
+import com.javaboard.service.board.ArticleListPage;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
@@ -59,14 +60,17 @@ public class BoardReadController {
     private final PostShares shares;
     private final ArticleViewQuery viewer;
     private final BoardListModel lists;
+    private final ArticleListPage listPage;
 
     public BoardReadController(BoardAccess access, ArticleViews views,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
                                PollQueryService polls, GiveawayQueryService giveaways, GiveawayBoards giveawayBoards,
                                AttachmentQueryService attachments,
                                ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
-                               PostShares shares, ArticleViewQuery viewer, BoardListModel lists) {
+                               PostShares shares, ArticleViewQuery viewer, BoardListModel lists,
+                               ArticleListPage listPage) {
         this.lists = lists;
+        this.listPage = listPage;
         this.viewer = viewer;
         this.shares = shares;
         this.scraps = scraps;
@@ -119,8 +123,9 @@ public class BoardReadController {
         model.addAttribute("analyticsPost", access.permissions(null, board).read()
                 ? SiteAnalytics.PostKind.PUBLIC : SiteAnalytics.PostKind.MEMBERS_ONLY);
         if (!skins.of(board.getSkin()).postPages()) {
-            // 한줄 게시판: a link to a post (search, notifications) opens the list at it.
-            return "redirect:/boards/" + board.getCode() + "#line-" + id;
+            // 한줄 게시판: a link to a post (search, notifications) opens the list page that holds it, at it.
+            int at = listPage.of(board, id);
+            return "redirect:/boards/" + board.getCode() + (at > 1 ? "?page=" + at : "") + "#line-" + id;
         }
         var permissions = access.permissions(authentication, board);
         var viewerId = BoardPages.userId(principal);
