@@ -626,6 +626,13 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 'browser-member'을(를) 등록했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasText("브라우저기본");
 
+        // "포인트" opens that member's point history (by id; the list keeps the username masked).
+        screenshot("admin-member-points-link");
+        memberRow("browser-member").locator(".member-points").click();
+        assertThat(page.locator("#point-member")).hasValue("browser-member");
+        screenshot("admin-member-points-page");
+        page.navigate("/admin/members");
+
         memberRow("browser-member").locator(".edit-groups").click();
         var groups = page.locator("#groups-dialog");
         assertThat(groups.locator("input[name=groupCodes][value=BROWSER_BASE]")).isChecked();
