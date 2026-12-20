@@ -426,3 +426,4 @@
 - [x] 설계 검토 05 오래된 의존성과 대체 후보 정리 (2026-12-20-dependency-modernization.txt)
 - [x] 설계 검토 05 결정 반영: webmvc 스타터, 가짜 SNS Jackson 3, 검색 집계 Tuple, 관리자 OTP otp-java·QR ZXing core, 테마 빌드 npm 잠금 (2026-12-20-dependency-review-05-fixes.txt)
 - [x] 설계 검토 06 의존성 개선 후 호환성 검토 기준 기록 (2026-12-20-dependency-followup.txt)
+- [x] 설계 검토 06 결정 반영: 관리자 OTP 숫자를 서버 언어와 상관없이 ASCII로, 테마 빌드는 늘 npm ci (2026-12-20-dependency-review-06-fixes.txt)
