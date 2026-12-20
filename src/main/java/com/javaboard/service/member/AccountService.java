@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.dto.common.NicknameLook;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
@@ -150,7 +151,10 @@ public class AccountService {
         if (nickname.equals(profile.getNickname())) {
             return false;
         }
-        requireNicknameFree(nickname, NICKNAME_TAKEN);
+        // The member's own nickname written another way (its case, spacing) is theirs to take.
+        if (!NicknameLook.key(nickname).equals(profile.getNicknameKey())) {
+            requireNicknameFree(nickname, NICKNAME_TAKEN);
+        }
         profile.setNickname(nickname);
         profile.setNicknameChangedAt(Instant.now());
         return true;
@@ -176,7 +180,8 @@ public class AccountService {
     }
 
     private void requireNicknameFree(String nickname, String message) {
-        if (profileRepository.existsByNickname(nickname)) {
+        // Taken too when it only reads the same as another's (case, width, spaces, hidden characters).
+        if (profileRepository.existsByNickname(nickname) || profileRepository.existsByNicknameKey(NicknameLook.key(nickname))) {
             throw new BusinessException(HttpStatus.CONFLICT, "nickname", message);
         }
     }

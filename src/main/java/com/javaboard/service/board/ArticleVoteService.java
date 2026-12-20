@@ -1,5 +1,7 @@
 package com.javaboard.service.board;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import com.javaboard.service.member.level.MemberLevelGuard;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleVote;
@@ -58,6 +60,15 @@ public class ArticleVoteService {
      */
     @Transactional
     public String vote(Board board, Long articleId, Long memberId, VoteType type, BoardPermissions permissions) {
+        try {
+            return change(board, articleId, memberId, type, permissions);
+        } catch (DataIntegrityViolationException | OptimisticLockingFailureException doubleClick) {
+            // The same member's other request (a double click) wrote or took back the vote first; that one counts.
+            throw new BusinessException(HttpStatus.CONFLICT, "이미 처리된 " + type.label() + "입니다. 화면을 새로 고쳐 확인하세요.");
+        }
+    }
+
+    private String change(Board board, Long articleId, Long memberId, VoteType type, BoardPermissions permissions) {
         if (!board.getVoting().allows(type)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "이 게시판은 " + type.label() + "을 쓰지 않습니다.");
         }
