@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 
 /**
  * The text served at {@code /robots.txt} (site setting {@value #KEY}, edited on /admin/bot-block): asks well-behaved
- * crawlers to stay out of private areas. Crawlers that ignore it are blocked by their User-Agent ({@link UserAgentRules}).
+ * crawlers to stay out of private areas and search results. Crawlers that ignore it are blocked by their User-Agent ({@link UserAgentRules}).
  */
 @Component
 public class RobotsTxt implements SiteSettingDefinitions {
@@ -25,7 +25,9 @@ public class RobotsTxt implements SiteSettingDefinitions {
     public static final String KEY = "seo.robots_txt";
     public static final int MAX_LENGTH = 10_000;
     static final String DEFAULT = String.join("\n", "User-agent: *", "Disallow: /admin/", "Disallow: /api/",
-            "Disallow: /my/", "Disallow: /messages/", "Disallow: /notifications/");
+            "Disallow: /my/", "Disallow: /messages/", "Disallow: /notifications/",
+            // Search results (site search, a board's ?q=): endless addresses that only cost the server.
+            "Disallow: /search", "Disallow: /boards/*q=");
     public static final String INVALID = "robots.txt는 %,d자까지 입력할 수 있습니다.".formatted(MAX_LENGTH);
 
     private final CachedSetting<String> text;

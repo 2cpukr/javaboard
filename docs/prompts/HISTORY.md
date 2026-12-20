@@ -490,3 +490,4 @@
 - [x] 글 이동 중 댓글이 복사 없이 지워지던 틈, 같은 댓글 동시 삭제의 댓글 수 어긋남 (2026-12-20-move-comment-race.txt)
 - [x] 디스크에만 남은 첨부 파일 매주 정리, 출석·포인트 동시 요청 테스트 (2026-12-20-attachment-folder-cleanup.txt)
 - [x] 서버 두 대에서 예약 작업 중복 막기: 마케팅 동의 안내·투표 마감 알림 행 잠금, 로그 정리 가짜 실패 알림 없앰 (2026-12-20-two-server-jobs.txt)
+- [x] 검색 결과를 검색엔진에서 빼기: noindex와 robots.txt 기본값 (2026-12-20-search-results-noindex.txt)
