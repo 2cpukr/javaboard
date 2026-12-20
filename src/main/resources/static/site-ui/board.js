@@ -36,3 +36,76 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         location.replace(url.toString());
     }
 })();
+
+// A post's 추천/비추천 buttons (board/view.html #votes, form marked data-in-place for members): the vote is sent asking
+// for JSON, then each button's pressed look (data-on / data-off classes), aria-pressed and count are set from the
+// answer, the outcome shows as a toast and a refusal under the buttons. Anything unexpected falls back to posting the form.
+(() => {
+    const form = document.querySelector("#votes form[data-in-place]");
+    if (!form) {
+        return;
+    }
+    const section = form.closest("#votes");
+    const error = section.querySelector(".vote-error");
+    const buttons = {UP: form.querySelector(".vote-up"), DOWN: form.querySelector(".vote-down")};
+    const counts = {UP: form.querySelector(".vote-up-count"), DOWN: form.querySelector(".vote-down-count")};
+    let busy = false;
+
+    // The plain way: the form posted with the pressed button's type, loading the page again.
+    function post(button) {
+        const type = document.createElement("input");
+        type.type = "hidden";
+        type.name = "type";
+        type.value = button.value;
+        form.append(type);
+        form.submit();
+    }
+
+    function show(votes) {
+        for (const type of ["UP", "DOWN"]) {
+            const button = buttons[type];
+            if (!button) {
+                continue;
+            }
+            const pressed = votes.mine === type;
+            button.classList.remove(...button.dataset.on.split(" "), ...button.dataset.off.split(" "));
+            button.classList.add(...(pressed ? button.dataset.on : button.dataset.off).split(" "));
+            button.setAttribute("aria-pressed", String(pressed));
+            counts[type].textContent = String(type === "UP" ? votes.recommends : votes.disrecommends);
+        }
+    }
+
+    form.addEventListener("submit", async (event) => {
+        const button = event.submitter;
+        if (!button || !button.value) {
+            return;
+        }
+        event.preventDefault();
+        if (busy) {
+            return;
+        }
+        busy = true;
+        const body = new FormData(form);
+        body.set("type", button.value);
+        try {
+            const response = await fetch(form.action, {
+                method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
+            });
+            const result = response.headers.get("Content-Type")?.includes("json") ? await response.json() : null;
+            if (!result || (!result.votes && !result.error)) {
+                post(button);
+                return;
+            }
+            error.hidden = !result.error;
+            error.textContent = result.error || "";
+            if (result.votes) {
+                show(result.votes);
+                window.javaboardToast?.(result.message, button);
+            }
+        } catch {
+            post(button);
+        } finally {
+            busy = false;
+        }
+    });
+})();

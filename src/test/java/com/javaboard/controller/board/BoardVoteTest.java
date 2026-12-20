@@ -91,6 +91,37 @@ class BoardVoteTest extends BoardWebTest {
         assertThat(votes(article)).isEqualTo(1);
     }
 
+    /** The post page's script: the same form asking for JSON gets the outcome and the buttons as they are now. */
+    private HttpResponse<String> voteInPlace(HttpClient client, Board board, long article, String type) throws Exception {
+        var token = java.util.regex.Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"").matcher(page(client, post(board, article)));
+        assertThat(token.find()).isTrue();
+        var body = "type=" + type + "&_csrf=" + java.net.URLEncoder.encode(token.group(1), java.nio.charset.StandardCharsets.UTF_8);
+        return client.send(htmlRequest(post(board, article) + "/vote")
+                .setHeader("Accept", "application/json")
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void aVoteSentInPlaceAnswersWithTheButtonsWithoutAPageLoad() throws Exception {
+        var writer = member("vote-writer");
+        long article = write(writer, both, "제자리 추천 글", "본문");
+        var fan = member("vote-fan");
+
+        var response = voteInPlace(fan, both, article, "UP");
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"message\":\"추천했습니다.\"", "\"recommends\":1", "\"mine\":\"UP\"");
+        assertThat(counts(article)).containsEntry("UP", 1);
+
+        response = voteInPlace(fan, both, article, "UP");
+        assertThat(response.body()).contains("\"recommends\":0", "\"mine\":null");
+
+        var own = voteInPlace(writer, both, article, "UP");
+        assertThat(own.statusCode()).isEqualTo(409);
+        assertThat(own.body()).contains("\"error\":\"내 글에는 추천할 수 없습니다.\"");
+        assertThat(votes(article)).isZero();
+    }
+
     @Test
     void theAuthorAndBoardsWithoutTheVoteAreRefused() throws Exception {
         var writer = member("vote-writer");
