@@ -474,3 +474,4 @@
 - [x] 출석 화면 쿼리 줄이기(9→7)와 주간 순위 덮는 색인(V102) (2026-12-20-attendance-queries-index.txt)
 - [x] 관리자 회원 정보 수정 창에 이메일 인증 변경·연동 SNS 보기와 해제·로그인 기록 링크 (2026-12-20-admin-member-account.txt)
 - [x] 일별 최대 동시접속을 방문자 통계에(V103 peak_online, 1분마다 더 많을 때만 기록) (2026-12-20-daily-peak-online.txt)
+- [x] README에 오늘 기능 반영(최대 동시접속, 관리자 역할·활성, 회원 정보 수정 창) (2026-12-20-readme-today.txt)
