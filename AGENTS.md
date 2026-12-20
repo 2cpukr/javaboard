@@ -46,6 +46,7 @@
 ## 5. 명령과 테스트
 - 실행: `./gradlew bootRun`(PostgreSQL과 `.env` 필요). `./gradlew bootRunFakeSns`는 가짜 네이버·카카오·구글·애플(127.0.0.1:8089)로 SNS 로그인을 시험합니다(개발 전용, jar에 들어가지 않음).
 - 웹편집기 번들: `src/main/editor`를 바꾸면 `scripts/build-editor.sh`(Node 필요)로 `static/site-ui/editor.js`를 만들어 함께 커밋합니다.
+- 버전: `build.gradle`의 `version`은 베타 `0.1.NN-beta`입니다. pull request마다 마지막 자리를 하나 올립니다(`0.1.01-beta` → `0.1.02-beta`). 여러 PR이 함께 열려 번호가 겹치지 않게, 머지 직전에 main의 번호에서 하나 올립니다(충돌하면 main 번호 + 1로 다시). README "현재 상태"의 번호도 함께 바꿉니다.
 - 완료 기준: 컴파일과 관련 테스트가 통과하고, 새 동작에는 테스트를 더하며, 기존 테스트가 계속 통과하고, `ddl-auto=validate`로 기동이 유지됩니다(`FlywayMigrationTest`).
 - 테스트 범위: 바뀐 부분만 `./gradlew test --tests ...`로 돌립니다 — 바뀐 클래스와 바뀐 템플릿의 웹 테스트, 걸릴 수 있는 규칙 검사(위에 적은 `*Test`들, 새 설정이면 `SiteSettingAdminControllerTest`, 환경변수면 `EnvSampleTest`), 바뀐 화면의 브라우저 테스트. 전체 테스트(`./gradlew test`)는 보안 설정, 마이그레이션, 공통 기반처럼 영향이 넓을 때만 돌립니다.
 - 테스트 환경: H2 메모리 DB(대부분 Hibernate가 만든 스키마, 컨텍스트마다 무작위 DB). HTTP 테스트는 `support/WebIntegrationTest`를 상속하고, 같은 설정의 테스트 클래스는 컨텍스트를 공유하므로 **클래스마다 다른 사용자 이름**을 씁니다. `FlywayMigrationTest`만 실제 마이그레이션을 H2 PostgreSQL 모드에 적용해 엔티티와 대조합니다.

@@ -1,6 +1,7 @@
 작업 목록 남은 일 처리하기 스레드 작업 (1)
 
 바로 할수 있는 것은 지금 다 해줘. 결정이 필요한 것은 물어봐줘. 결정해줄게
+그리고 자바보드 버젼을 베타 0.1.01로 하고, PR을 하거나 할때마다 0.1.02처럼 마지막을 하나씩 올려줘
 
 --- 답변, Claude Opus 5.5 (Claude Code)
 
@@ -28,6 +29,19 @@ docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 
 6. 라이선스 목록: docs/LICENSES.md(배포 jar의 Java 라이브러리 146개와 화면 파일에 들어간 Tiptap·ProseMirror·Tailwind·daisyUI),
    다시 만드는 scripts/list-licenses.sh(+license-rows.py, Gradle 캐시의 POM에서 읽음). README "라이선스"에서 링크.
 
+7. 사이트 저장소 CSP 검사: javaboard 테스트에만 있던 규칙을 main 코드 config/TemplatePolicy로 옮김(템플릿·스크립트 규칙,
+   templateViolations·scriptViolations). javaboard의 TemplateContentSecurityPolicyTest와 사이트 저장소 테스트가 같은 규칙을 씀
+   (2cpu-custom CustomTemplatePolicyTest가 custom/templates·custom/static/site-ui 검사, ./gradlew build 때 걸림). DEVELOPMENT 3·4절.
+8. 버전(사용자 요청): build.gradle version 0.1.01-beta, PR마다 머지 직전에 main 기준 마지막 자리 +1(AGENTS.md "5", README
+   "현재 상태"도). jar 이름은 버전과 상관없이 build/libs/javaboard.jar(INSTALL 명령이 바뀌지 않게).
+9. 사이트 저장소의 javaboard 버전 고정(사용자 결정): 고정하지 않고 main을 씀, pull 여부는 운영자 판단, 배포 때 두 저장소 커밋을
+   적어 둠(DEVELOPMENT 4절, 2cpu-custom AGENTS.md).
+
+추가 질문과 사용자 답(2026-12-20)
+- 사이트 저장소에서 javaboard 버전 고정? → 같이 업데이트하므로 고정 안 함. pull은 운영자가 알아서.
+- 버전 → 베타 0.1.01로 하고 PR마다 마지막 자리를 하나씩 올림.
+
 테스트(Java 25, 이 환경에서는 힙 4g로)
 - TemplateStaticAssetsTest, AdminManageButtonsTest, PlainTextFieldsTest(새), BannerAdminTest, PageQueriesTest,
-  LoginThrottleTest, JobLabelTest, AdminOtpTest, AppApiTest, PolicyDocumentWebTest, SiteSettingAdminControllerTest 통과.
+  LoginThrottleTest, JobLabelTest, AdminOtpTest, AppApiTest, PolicyDocumentWebTest, SiteSettingAdminControllerTest, TemplateContentSecurityPolicyTest, EnvSampleTest,
+  Banner*·Popup*·SystemStatusTest 통과. 2cpu-custom ./gradlew build(17개) 통과.

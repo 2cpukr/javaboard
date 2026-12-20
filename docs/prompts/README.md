@@ -34,8 +34,8 @@
 - [ ] Turnstile 장애 규칙 이어서: Java 25로 `TurnstileTest`·`TurnstilePassTest` 다시 확인, 봇 차단 화면 브라우저 테스트, 관리자 매뉴얼 봇 차단 사진 다시 찍기. 앱 API 가입에는 Turnstile이 없음(필요하면 방식 결정)
 - [ ] 회원 앱 API 이어서: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인(브라우저 테스트를 비밀 경로로도), 실제 Firebase로 푸시 확인, 앱 글 보기 본문(`contentHtml`)의 편집기 이미지 주소를 앱 주소로, 앱에서 로그인 알림 설정(지금은 웹만), 관리자 매뉴얼 "앱" 설정 사진에 요청 한도 칸, 서버 여러 대일 때 요청 한도를 공유 저장소(Redis)로. 관리자 매뉴얼 설정 사진("앱" 그룹) 다시 찍기, 실제 PostgreSQL로 V49~V51 마이그레이션 확인(`PostgresFlywayMigrationTest`), 실제 SNS(카카오 등)에서 앱 주소로 돌아가기 확인(개발 앱 필요)
 - [ ] 매뉴얼 사진: 사이트 설정의 요청 한도 설정 3개(`web.*`)가 사진에 없음
-- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 변경의 감사 로그 작업 종류(`AuditAction`이 코어 enum이라 사이트가 더할 수 없음, 확장 지점 검토), 사이트 관리자 화면 스크립트 자리, 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
-- [ ] custom 폴더 도구: custom 템플릿의 CSP 위반을 미리 찾는 검사 명령, custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법
+- [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 화면 스크립트 자리 (감사 로그 작업 종류 확장 지점은 "로그" 스레드, CSP 검사는 `TemplatePolicy`로 끝남, javaboard 버전은 고정하지 않기로 함)
+- [ ] custom 폴더 도구: custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법 (사이트 저장소의 CSP 검사는 `TemplatePolicy`로 끝남)
 - [ ] 켜는 시간 이어서: 사용자 서버에서 `deploy/javaboard-start.sh`(AOT 캐시) 실제 시간·메모리 확인(2026-12-19-faster-startup.txt)
 
 ### 2.2 결정이 먼저 필요한 것 (Gemini 프롬프트에 방향을 적어 주면 진행)

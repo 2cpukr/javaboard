@@ -499,7 +499,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 ./gradlew bootJar
 ```
 
-- 결과물은 `build/libs/javaboard-0.0.1-SNAPSHOT.jar`입니다.
+- 결과물은 `build/libs/javaboard.jar`입니다(버전은 `build.gradle`의 `version`, 파일 이름에는 넣지 않음).
 - `-plain.jar`는 쓰지 않습니다.
 - 내 사이트 저장소(화면·설정·확장, [DEVELOPMENT.md](DEVELOPMENT.md) "4")를 쓰면 javaboard 옆에 받아 두고 **사이트 저장소 폴더에서** `./gradlew bootJar`를 실행합니다. 두 저장소를 합친 jar가 그 폴더의 `build/libs/`에 생기고, 아래의 jar 대신 이것을 씁니다.
 - jar로 실행할 때는 `.env`를 자동으로 읽지 않습니다. 환경변수는 아래 systemd 설정으로 넣습니다.
@@ -516,7 +516,7 @@ sudo mkdir -p /opt/javaboard/data
 ```
 
 ```bash
-sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar
+sudo cp /home/javaboard/javaboard/build/libs/javaboard.jar /opt/javaboard/javaboard.jar
 ```
 
 jar를 켜는 스크립트도 옮깁니다(8.3).
@@ -1008,7 +1008,7 @@ sudo cp /opt/javaboard/javaboard.jar /opt/javaboard/javaboard.jar.prev
 ```
 
 ```bash
-sudo cp /home/javaboard/javaboard/build/libs/javaboard-0.0.1-SNAPSHOT.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
+sudo cp /home/javaboard/javaboard/build/libs/javaboard.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
 ```
 
 - 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4). `deploy/javaboard-start.sh`가 바뀌었으면 `/opt/javaboard/`에도 다시 복사합니다(8.2).
