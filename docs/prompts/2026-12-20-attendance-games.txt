@@ -1,0 +1,18 @@
+출석 카드 조각 분리(R03 보류) … 출석체크의 기능 모듈화로 다양한 출석게임 만드는 것을 할 수 있게
+(설계를 먼저 보여 드림: 게임 하나 = 클래스 하나 + 화면 조각 하나, 하루 한 번·순번·IP·시간·포인트·지우기·감사 로그는 코어, 관리자 "출석 방식" 목록은 등록된 게임에서 자동, 덕담·가위바위보를 옮김, 화면은 그대로, DB에 "게임 이름"·"결과" 두 칸)
+
+사용자 결정:
+- "이대로 진행": 게임 칸 2개(game, game_result)를 더하고 가위바위보 전용 칸(rps_hand·rps_server·rps_result)은 옮긴 뒤 없앰. 화면은 그대로라 시안 없음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 확장 지점 `service/attendance/AttendanceGame`(빈): key·label·order·template, read(글·고른 것 검사), play(서버에서 한 판 → AttendancePoints와 남길 결과), resultView·rowNote·rowBadge, ruleLines(포인트 정책), 선택 summarizesResults/summary(오늘 결과 집계), ranksByRuns/runLabel/rankingNote(명예의 전당).
+- `AttendanceGames`: 게임 빈 모음과 설정 `attendance.mode`(라디오 목록이 찾은 게임으로 채워짐, 키 형식·중복 검사, 없어진 게임이면 덕담). MODE_KEY는 AttendanceRpsSettings에서 옮김.
+- `GreetingGame`(덕담 글자수 맞히기), `RpsGame`(가위바위보, 결과 "ROCK:SCISSORS", 승·무·패는 두 손으로 셈, 어제 가위바위보와 같은 결과면 연속).
+- AttendanceService는 지금 게임으로 read → play만 부르고, 하루 한 번·순번·IP·시간·포인트·지우기는 그대로 코어. 포인트 꺼짐 검사는 AttendanceRules → AttendanceLimits로.
+- 화면: fragments/attendance.html의 폼·결과·방법은 게임 템플릿 조각 `form(view)`·`result(view)`·`rules(view)`(fragments/attendance-games/greeting.html·rps.html). 목록 줄은 행의 게임이 만든 한 줄(.greeting-note, .greeting-<게임>)과 배지(.greeting-badge). 폼의 고른 값 이름은 hand → choice. 모양은 그대로(같은 클래스).
+- V95: attendance_checks.game(NOT NULL DEFAULT 'greeting')·game_result, 가위바위보 칸을 옮기고 지움(CONCAT, 방언 문법 없음).
+- 문서: FEATURES "Attendance", DB_DESIGN V95, DEVELOPMENT "7" 출석 게임 더하는 법, COMMON_CODE, manual/members.md, README.
+- 사이트 저장소(2cpu-custom)는 바꿀 것 없음(custom.css의 .rps-hand 그대로 맞음).
+- 테스트(Java 25): 새 AttendanceGameExtensionTest 1(사이트처럼 동전 게임 빈+템플릿만 더해 목록에 나오고, 출석·하루 한 번·포인트·결과 저장·화면·포인트 정책 확인), AttendanceRpsRulesTest 5(RpsGame 연속·결과 읽기·집계 포함), AttendanceTest 4, AttendanceRpsTest 2, AttendanceRulesTest 4, AttendancePage* 3, PointPolicyPageTest 3, SiteSettingAdminControllerTest 23, FlywayMigrationTest 5, PostgresFlywayMigrationTest 13(실제 PostgreSQL 16), 템플릿 규칙 검사(CSP·정적 파일·언어·테마 색), SiteMenuTest·AdminMenuLayoutTest·WordFilterWebTest·SnailGameTest, 브라우저 SiteFeaturesBrowserTest 6(출석 포함). V95를 PostgreSQL에서 가위바위보 행이 있는 표에 적용해 옮겨지는 것도 확인.
+- 남은 일: 2cpu 전용 새 출석 게임은 원하시면 2cpu-custom에서.

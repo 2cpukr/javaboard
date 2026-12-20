@@ -2,7 +2,9 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The attendance page's cards (attendance.html places them). They live apart from the page so that a site can
-       override attendance.html to change the arrangement and still use these cards (and their updates) from the core. */-->
+       override attendance.html to change the arrangement and still use these cards (and their updates) from the core.
+       The game's own parts (form, today's result, rules) come from its template (AttendanceGame.template()):
+       fragments form(view), result(view) and rules(view), e.g. fragments/attendance-games/rps.html. */-->
 <th:block th:fragment="calendarCard">
         <section class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-month">
             <header class="flex items-center justify-between gap-2">
@@ -30,7 +32,7 @@
             </table>
             <p class="attendance-stats mt-3 rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800" th:with="today=${attendance.today()}">
                 <span th:text="|오늘의 출석 회원 ${today.members()}명|">오늘의 출석 회원 3명</span>
-                <span th:if="${attendance.rps() != null}" class="block" th:text="|승 ${today.wins()}명 / 무 ${today.draws()}명 / 패 ${today.losses()}명|">승 1명</span>
+                <span th:if="${today.summary() != null}" class="attendance-summary block" th:text="${today.summary()}">승 1명 / 무 0명 / 패 0명</span>
             </p>
         </section>
 </th:block>
@@ -40,71 +42,23 @@
 
             <div th:object="${form}" class="mt-4 empty:hidden"><div th:replace="~{fragments/form :: globalErrors}"></div></div>
 
-            <p th:unless="${attendance.rules().pointsOn()}" class="attendance-points-off mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요</p>
+            <p th:unless="${attendance.pointsOn()}" class="attendance-points-off mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요</p>
 
-            <p th:if="${!attendance.open() and attendance.rules().pointsOn()}" class="attendance-closed mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">지금은 출석할 수 있는 시간이 아닙니다.</p>
+            <p th:if="${!attendance.open() and attendance.pointsOn()}" class="attendance-closed mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800" role="status">지금은 출석할 수 있는 시간이 아닙니다.</p>
 
-            <p th:if="${siteMember == null and attendance.rules().pointsOn()}" class="attendance-login mt-4 text-sm text-slate-600">
+            <p th:if="${siteMember == null and attendance.pointsOn()}" class="attendance-login mt-4 text-sm text-slate-600">
                 <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>하면 출석할 수 있습니다.
             </p>
 
-            <form th:if="${attendance.rps() != null and attendance.open() and attendance.rules().pointsOn() and attendance.attend() != null and attendance.attend().canAttend()}"
-                  th:action="@{/attendance}" th:object="${form}" method="post" novalidate class="attendance-form attendance-rps-form mt-4 space-y-3">
-                <fieldset>
-                    <legend class="text-sm font-medium text-slate-700">가위바위보</legend>
-                    <div class="mt-1.5 flex gap-2">
-                        <label th:each="hand : ${attendance.rps().hands()}"
-                               class="rps-hand flex h-14 flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
-                            <input type="radio" name="hand" th:value="${hand.name()}" th:checked="${form.hand == hand.name()}" class="sr-only" required>
-                            <span class="text-2xl" aria-hidden="true" th:text="${hand.symbol()}">✊</span><span th:text="${hand.label()}">바위</span>
-                        </label>
-                    </div>
-                </fieldset>
-                <div class="space-y-1.5">
-                    <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|한마디 (${attendance.rps().minLength()}~${attendance.rps().maxLength()}자)|">한마디</label>
-                    <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required list="rps-phrases"
-                           placeholder="보기에서 고르거나 직접 입력"
-                           th:attr="maxlength=${attendance.rps().maxLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"
-                           class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                    <datalist id="rps-phrases"><option th:each="phrase : ${attendance.rps().phrases()}" th:value="${phrase}"></option></datalist>
-                    <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" class="text-sm text-rose-700" role="alert">오류</p>
-                </div>
-                <button th:replace="~{fragments/form :: submit('출석체크')}"></button>
-            </form>
-
-            <form th:if="${attendance.rps() == null and attendance.open() and attendance.rules().pointsOn() and attendance.attend() != null and attendance.attend().canAttend()}" th:action="@{/attendance}" th:object="${form}"
-                  method="post" novalidate class="attendance-form mt-4 space-y-3">
-                <div class="space-y-1.5">
-                    <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${attendance.rules().greetingLength()}자 이내)|">덕담</label>
-                    <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required
-                           th:attr="maxlength=${attendance.rules().greetingLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"
-                           class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                    <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" class="text-sm text-rose-700" role="alert">오류</p>
-                </div>
-                <button th:replace="~{fragments/form :: submit('출석하기')}"></button>
-            </form>
+            <th:block th:if="${attendance.open() and attendance.pointsOn() and attendance.attend() != null and attendance.attend().canAttend()}"><th:block
+                      th:replace="~{${attendance.game().template()} :: form(${attendance.game().view()})}"></th:block></th:block>
 
             <div th:if="${attendance.attend() != null and attendance.attend().result() != null}" th:with="result=${attendance.attend().result()}"
                  class="attendance-result mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
                 <p th:if="${result.deleted()}" class="text-slate-500">오늘 덕담은 지웠습니다.</p>
                 <th:block th:unless="${result.deleted()}">
                     <p class="text-2xl font-bold tabular-nums text-indigo-700"><span class="attendance-points" th:text="${result.points()}">10</span>점</p>
-                    <dl th:if="${result.result() != null}" class="attendance-rps-result mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
-                        <dt class="text-slate-500">가위바위보</dt>
-                        <dd th:text="|${result.hand().symbol()} ${result.hand().label()} : ${result.server().symbol()} ${result.server().label()} → ${result.result().label()}|">✊ 바위 : ✌️ 가위 → 승</dd>
-                        <dt class="text-slate-500">연속</dt>
-                        <dd class="tabular-nums" th:text="|${result.streakDays()}${result.result().streakLabel()}${result.streakBonus() > 0 ? ' +' + result.streakBonus() + '점' : ''}|">1연승</dd>
-                    </dl>
-                    <dl th:if="${result.result() == null}" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
-                        <dt class="text-slate-500">글자수</dt>
-                        <dd class="attendance-lengths tabular-nums" th:text="|입력 ${result.typedLength()} / 예상 ${result.drawnLength()}${result.matched() ? ' 맞춤!' : ''}|">입력 7 / 예상 7</dd>
-                        <dt class="text-slate-500">랜덤</dt>
-                        <dd class="tabular-nums" th:text="${result.multiplier() > 1} ? |${result.randomPoints()}점 × ${result.multiplier()}| : |${result.randomPoints()}점|">2점</dd>
-                        <dt class="text-slate-500">선착순</dt>
-                        <dd class="tabular-nums" th:text="|${result.arrivalRank()}등${result.arrivalBonus() > 0 ? ' +' + result.arrivalBonus() + '점' : ''}|">1등</dd>
-                        <dt class="text-slate-500">연속 출석</dt>
-                        <dd class="tabular-nums" th:text="|${result.streakDays()}일${result.streakBonus() > 0 ? ' +' + result.streakBonus() + '점' : ''}|">1일</dd>
-                    </dl>
+                    <th:block th:if="${result.view() != null}"><th:block th:replace="~{${result.template()} :: result(${result.view()})}"></th:block></th:block>
                 </th:block>
             </div>
         </section>
@@ -127,37 +81,13 @@
             </li>
         </ol>
         <p class="border-t border-slate-200 px-4 py-2.5 text-xs text-slate-500 sm:px-5"
-           th:text="${attendance.rps() != null} ? '이번 주 같은 결과(승·무·패)가 가장 길게 이어진 순서입니다.' : '이번 주 출석 포인트 합계 순서입니다.'">이번 주</p>
+           th:text="${attendance.ranking().note()}">이번 주 출석 포인트 합계 순서입니다.</p>
     </section>
 </th:block>
 <th:block th:fragment="rulesCard">
-        <section th:if="${attendance.rules().pointsOn()}" th:with="rules=${attendance.rules()}" class="attendance-rules-card rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-rules-title">
+        <section th:if="${attendance.pointsOn()}" class="attendance-rules-card rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-5" aria-labelledby="attendance-rules-title">
             <h2 id="attendance-rules-title" class="box-title">출석체크 방법</h2>
-                <dl th:if="${attendance.rps() == null}" class="attendance-rules mt-2 space-y-2.5 text-sm text-slate-700">
-                    <div class="rule-random">
-                        <dt class="font-medium text-slate-900">기본</dt>
-                        <dd class="mt-0.5 text-slate-600" th:text="|출석하면 ${rules.randomText()} 중 무작위로 받습니다.|">출석하면 1~10점 중 무작위로 받습니다.</dd>
-                    </div>
-                    <div th:if="${rules.multiplier() > 1}" class="rule-length">
-                        <dt class="font-medium text-slate-900">글자수 맞히기</dt>
-                        <dd class="mt-0.5 text-slate-600" th:text="|출석할 때 1~${rules.greetingLength()}자 중 하나를 뽑습니다. 덕담 글자수가 뽑힌 수와 같으면 기본 점수가 ${rules.multiplier()}배가 됩니다. 띄어쓰기도 한 글자로 셉니다.|">글자수 맞히기</dd>
-                    </div>
-                    <div th:unless="${rules.arrivalText().isEmpty()}" class="rule-arrival">
-                        <dt class="font-medium text-slate-900">선착순</dt>
-                        <dd class="mt-0.5 text-slate-600" th:text="|그날 먼저 출석한 순서대로 더 받습니다. ${rules.arrivalText()}|">1등 100점</dd>
-                    </div>
-                    <div th:if="${rules.streakDays() > 0 and rules.streakBonus() > 0}" class="rule-streak">
-                        <dt class="font-medium text-slate-900">연속 출석</dt>
-                        <dd class="mt-0.5 text-slate-600" th:text="|${rules.streakDays()}일 연속으로 출석할 때마다 ${rules.streakBonus()}점을 더 받습니다. 하루라도 빠지면 다시 1일부터 셉니다.|">연속 출석</dd>
-                    </div>
-                    <div class="rule-note border-t border-slate-200 pt-2.5 text-xs text-slate-500">
-                        <p>받는 포인트는 이 점수를 모두 더한 값입니다. 명예의 전당은 이번 주 출석 포인트 합계 순입니다.</p>
-                        <p class="mt-1">덕담을 지우면 받은 포인트를 회수하고, 그날은 다시 출석할 수 없습니다.</p>
-                    </div>
-                </dl>
-            <ul th:if="${attendance.rps() != null and attendance.rules().pointsOn()}" class="attendance-rps-rules mt-2 list-disc space-y-1 rounded-xl bg-slate-50 py-3 pl-8 pr-2 text-sm text-slate-700">
-                <li th:each="line : ${attendance.rps().rules()}" th:text="${line}">이기면 1~2점</li>
-            </ul>
+            <th:block th:replace="~{${attendance.game().template()} :: rules(${attendance.game().view()})}"></th:block>
         </section>
 </th:block>
 </body>

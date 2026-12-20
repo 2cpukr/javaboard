@@ -19,24 +19,21 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Which attendance the site uses and the rock-paper-scissors attendance's settings (group 출석체크, edited on the site
- * settings screen): the kind ({@value #MODE_KEY}: greeting or rps), the points range of each result, the bonuses of N
- * days in a row with the same result, the suggested phrases (at most {@value #MAX_PHRASES}), the phrase's length, one
- * attendance per address a day and the hours members may attend. The last two apply to both kinds.
+ * The rock-paper-scissors attendance's settings ({@link RpsGame}, group 출석·미니 게임, edited on the site settings
+ * screen): the points range of each result, the bonuses of N days in a row with the same result, the suggested
+ * phrases (at most {@value #MAX_PHRASES}) and the phrase's length; and two limits every game shares
+ * ({@link AttendanceLimits}): one attendance per address a day and the hours members may attend. Which game the site
+ * uses is {@link AttendanceGames#MODE_KEY}.
  */
 @Component
 public class AttendanceRpsSettings implements SiteSettingDefinitions {
 
-    public static final String MODE_KEY = "attendance.mode";
-    public static final String GREETING = "greeting";
-    public static final String RPS = "rps";
     public static final String WIN_POINTS_KEY = "attendance.rps.win_points";
     public static final String DRAW_POINTS_KEY = "attendance.rps.draw_points";
     public static final String LOSE_POINTS_KEY = "attendance.rps.lose_points";
@@ -75,7 +72,6 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
         }
     }
 
-    private final CachedSetting<String> mode;
     private final Map<RpsResult, CachedSetting<Range>> points = new EnumMap<>(RpsResult.class);
     private final Map<RpsResult, CachedSetting<Map<Integer, Integer>>> bonuses = new EnumMap<>(RpsResult.class);
     private final CachedSetting<List<String>> phrases;
@@ -87,7 +83,6 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
 
     public AttendanceRpsSettings(SiteSettingRepository repository,
                                  @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
-        this.mode = keep(new CachedSetting<>(repository, MODE_KEY, AttendanceRpsSettings::parseMode, GREETING, ttl));
         for (var result : RpsResult.values()) {
             points.put(result, keep(new CachedSetting<>(repository, pointsKey(result), AttendanceRpsSettings::parseRange,
                     parseRange(DEFAULT_POINTS).orElseThrow(), ttl)));
@@ -112,9 +107,6 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var definitions = new ArrayList<SiteSettingDefinition>();
-        definitions.add(SiteSettingDefinition.choice(MODE_KEY, GREETING, "출석체크 방식", List.of(
-                new SiteSettingDefinition.Choice(GREETING, "덕담 글자수 맞히기"),
-                new SiteSettingDefinition.Choice(RPS, "가위바위보"))));
         for (var result : RpsResult.values()) {
             definitions.add(new SiteSettingDefinition(pointsKey(result), "STRING", DEFAULT_POINTS,
                     "가위바위보 " + result.label() + " 포인트 (예: 1-2, 최소-최대)",
@@ -143,10 +135,6 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
                         : parseHours(value).map(found -> found.from() + "-" + found.to()),
                 "\"시:분-시:분\"(예: 06:00-23:59)으로 쓰세요."));
         return definitions;
-    }
-
-    public boolean rps() {
-        return RPS.equals(mode.get());
     }
 
     public Range points(RpsResult result) {
@@ -209,11 +197,6 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
             case DRAW -> DRAW_BONUS_KEY;
             case LOSE -> LOSE_BONUS_KEY;
         };
-    }
-
-    static Optional<String> parseMode(String value) {
-        var mode = value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
-        return GREETING.equals(mode) || RPS.equals(mode) ? Optional.of(mode) : Optional.empty();
     }
 
     static Optional<Range> parseRange(String value) {

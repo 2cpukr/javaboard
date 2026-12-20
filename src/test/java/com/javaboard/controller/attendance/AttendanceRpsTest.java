@@ -3,6 +3,7 @@ package com.javaboard.controller.attendance;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.attendance.AttendanceIpPurge;
 import com.javaboard.service.attendance.AttendanceLimits;
+import com.javaboard.service.attendance.AttendanceGames;
 import com.javaboard.service.attendance.AttendanceRpsRules;
 import com.javaboard.service.attendance.AttendanceRpsSettings;
 import org.junit.jupiter.api.AfterAll;
@@ -37,7 +38,7 @@ class AttendanceRpsTest extends BoardWebTest {
                 "rps-closed", "가위바위보시간"));
         set("point.enabled", "true");
         set("point.login", "0");
-        set(AttendanceRpsSettings.MODE_KEY, "rps");
+        set(AttendanceGames.MODE_KEY, "rps");
         set(AttendanceRpsSettings.WIN_POINTS_KEY, "5-5");
         set(AttendanceRpsSettings.DRAW_POINTS_KEY, "3-3");
         set(AttendanceRpsSettings.LOSE_POINTS_KEY, "1-1");
@@ -54,7 +55,7 @@ class AttendanceRpsTest extends BoardWebTest {
     /** Back to greetings, and today's rows gone: AttendanceTest counts arrival ranks from 1 in the same context. */
     @AfterAll
     void greetings() {
-        set(AttendanceRpsSettings.MODE_KEY, "greeting");
+        set(AttendanceGames.MODE_KEY, "greeting");
         jdbcTemplate.update("DELETE FROM attendance_checks WHERE user_id IN (SELECT id FROM users WHERE username LIKE 'rps-%')");
     }
 
@@ -71,14 +72,14 @@ class AttendanceRpsTest extends BoardWebTest {
         var fields = new HashMap<String, String>();
         fields.put("greeting", phrase);
         if (hand != null) {
-            fields.put("hand", hand);
+            fields.put("choice", hand);
         }
         var answer = submitForm(client, "/attendance", "/attendance", fields);
         return answer.statusCode() == 302 ? location(answer) : answer.body();
     }
 
     private Map<String, Object> row(String username) {
-        return jdbcTemplate.queryForMap("SELECT c.rps_hand, c.rps_server, c.rps_result, c.points, c.ip_hash "
+        return jdbcTemplate.queryForMap("SELECT c.game, c.game_result, c.points, c.ip_hash "
                 + "FROM attendance_checks c JOIN users u ON u.id = c.user_id WHERE u.username = ? AND c.check_date = ?",
                 username, today());
     }
@@ -93,11 +94,13 @@ class AttendanceRpsTest extends BoardWebTest {
         assertThat(attend(first, "ROCK", "짧아")).contains(AttendanceRpsRules.lengthText(5, 100));
         assertThat(attend(first, "ROCK", "오늘도 힘내서 출석합니다")).isEqualTo("/attendance?attended");
         var played = row("rps-first");
-        assertThat(played.get("rps_hand")).isEqualTo("ROCK");
+        assertThat(played.get("game")).isEqualTo("rps");
+        var hands = ((String) played.get("game_result")).split(":");
+        assertThat(hands[0]).as("the member's hand, then the server's").isEqualTo("ROCK");
         assertThat(played.get("ip_hash")).as("one attendance per address is off").isNull();
-        int expected = switch ((String) played.get("rps_result")) {
-            case "WIN" -> 5;
-            case "DRAW" -> 3;
+        int expected = switch (hands[1]) {
+            case "SCISSORS" -> 5;
+            case "ROCK" -> 3;
             default -> 1;
         };
         assertThat(((Number) played.get("points")).intValue()).isEqualTo(expected);

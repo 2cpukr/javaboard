@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A sample attendance game for AttendanceGameExtensionTest (what a site repository would add). */-->
+<form th:fragment="form(view)" th:action="@{/attendance}" th:object="${form}" method="post" class="attendance-form coin-form">
+    <label><input type="radio" name="choice" value="HEADS"> 앞</label>
+    <label><input type="radio" name="choice" value="TAILS"> 뒤</label>
+    <input th:field="*{greeting}" type="text">
+    <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" role="alert">오류</p>
+    <button type="submit">던지기</button>
+</form>
+<p th:fragment="result(view)" class="coin-result" th:text="${view}">앞 : 뒤</p>
+<p th:fragment="rules(view)" class="coin-rules" th:text="${view}">동전</p>
+</body>
+</html>

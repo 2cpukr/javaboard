@@ -1,6 +1,5 @@
 package com.javaboard.service.attendance;
 
-import com.javaboard.domain.attendance.AttendanceCheck;
 import com.javaboard.domain.attendance.AttendancePoints;
 import com.javaboard.domain.attendance.RpsHand;
 import com.javaboard.exception.BusinessException;
@@ -46,11 +45,6 @@ public class AttendanceRpsRules {
         this.settings = settings;
         this.pointSettings = pointSettings;
         this.random = random;
-    }
-
-    /** Whether the site uses the rock-paper-scissors attendance. */
-    public boolean on() {
-        return settings.rps();
     }
 
     /** The rules as sentences for the attendance page and the point policy. */
@@ -106,12 +100,15 @@ public class AttendanceRpsRules {
         return "한마디는 " + min + "~" + max + "자로 입력하세요.";
     }
 
-    /** Plays the member's {@code hand} as the {@code rank}-th of the day after {@code yesterday} (null if none). */
-    public Play play(RpsHand hand, String phrase, int rank, AttendanceCheck yesterday) {
+    /**
+     * Plays the member's {@code hand} as the {@code rank}-th of the day; yesterday's result and days in a row
+     * ({@code yesterdayResult} null when yesterday has no rock-paper-scissors attendance) continue a run of the same
+     * result.
+     */
+    public Play play(RpsHand hand, String phrase, int rank, RpsResult yesterdayResult, int yesterdayDays) {
         var server = RpsHand.values()[random.nextInt(RpsHand.values().length)];
         var result = hand.against(server);
-        int days = yesterday != null && !yesterday.isDeleted() && yesterday.getRpsResult() == result
-                ? yesterday.getStreakDays() + 1 : 1;
+        int days = yesterdayResult == result ? yesterdayDays + 1 : 1;
         int typed = AttendanceRules.length(phrase);
         if (!pointSettings.enabled()) {
             return new Play(server, new AttendancePoints(typed, 0, 0, 1, rank, 0, days, 0));

@@ -3,8 +3,6 @@ package com.javaboard.domain.attendance;
 import com.javaboard.domain.member.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,7 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * A member's attendance of one day ({@code attendance_checks}, V37) with the greeting typed and how its points were
+ * A member's attendance of one day ({@code attendance_checks}, V37, game columns V95) with the game played, the greeting typed and how its points were
  * made. A deleted greeting keeps the row (the day stays used) with {@link #getDeletedAt()} set.
  */
 @Entity
@@ -72,17 +70,13 @@ public class AttendanceCheck {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "rps_hand", length = 10)
-    private RpsHand rpsHand;
+    /** The attendance game played ({@code AttendanceGame.key()}). */
+    @Column(nullable = false, length = 40)
+    private String game;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "rps_server", length = 10)
-    private RpsHand rpsServer;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "rps_result", length = 10)
-    private RpsResult rpsResult;
+    /** The game's own short result (e.g. the hands of rock-paper-scissors), or null. */
+    @Column(name = "game_result", length = 100)
+    private String gameResult;
 
     @Column(name = "ip_hash", length = 64)
     private String ipHash;
@@ -90,8 +84,9 @@ public class AttendanceCheck {
     protected AttendanceCheck() {
     }
 
-    public AttendanceCheck(User user, LocalDate checkDate, String greeting, AttendancePoints points) {
+    public AttendanceCheck(User user, LocalDate checkDate, String game, String greeting, AttendancePoints points) {
         this.user = user;
+        this.game = game;
         this.checkDate = checkDate;
         this.greeting = greeting;
         this.typedLength = points.typedLength();
@@ -105,11 +100,9 @@ public class AttendanceCheck {
         this.points = points.total();
     }
 
-    /** Records the rock-paper-scissors round of this attendance (before it is saved). */
-    public void played(RpsHand hand, RpsHand server) {
-        this.rpsHand = hand;
-        this.rpsServer = server;
-        this.rpsResult = hand.against(server);
+    /** Keeps the game's result of this attendance (before it is saved). */
+    public void result(String gameResult) {
+        this.gameResult = gameResult;
     }
 
     /** Keeps the day's address hash for one attendance per address a day (cleared the next day). */
@@ -139,9 +132,8 @@ public class AttendanceCheck {
     public int getPoints() { return points; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getDeletedAt() { return deletedAt; }
-    public RpsHand getRpsHand() { return rpsHand; }
-    public RpsHand getRpsServer() { return rpsServer; }
-    public RpsResult getRpsResult() { return rpsResult; }
+    public String getGame() { return game; }
+    public String getGameResult() { return gameResult; }
 
     public boolean isDeleted() {
         return deletedAt != null;

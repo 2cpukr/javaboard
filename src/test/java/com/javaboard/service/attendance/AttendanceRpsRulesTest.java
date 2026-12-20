@@ -1,6 +1,5 @@
 package com.javaboard.service.attendance;
 
-import com.javaboard.domain.attendance.AttendanceCheck;
 import com.javaboard.domain.attendance.RpsHand;
 import com.javaboard.domain.attendance.RpsResult;
 import com.javaboard.exception.BusinessException;
@@ -48,13 +47,6 @@ class AttendanceRpsRulesTest {
         return new AttendanceRpsRules(settings, points, drawing(values));
     }
 
-    private static AttendanceCheck yesterday(RpsHand hand, RpsHand server, int days) {
-        var check = new AttendanceCheck(null, null, "어제",
-                new com.javaboard.domain.attendance.AttendancePoints(2, 0, 1, 1, 1, 0, days, 0));
-        check.played(hand, server);
-        return check;
-    }
-
     @Test
     void handsBeatEachOtherInACircle() {
         assertThat(RpsHand.ROCK.against(RpsHand.SCISSORS)).isEqualTo(RpsResult.WIN);
@@ -66,17 +58,17 @@ class AttendanceRpsRulesTest {
 
     @Test
     void theResultGivesItsPointsAndARunOfTheSameResultItsBonus() {
-        var win = rules(1, 1).play(RpsHand.ROCK, "안녕하세요", 4, null);
+        var win = rules(1, 1).play(RpsHand.ROCK, "안녕하세요", 4, null, 0);
         assertThat(win.server()).isEqualTo(RpsHand.SCISSORS);
         assertThat(win.points().total()).as("5 + 1").isEqualTo(6);
         assertThat(win.points().streakDays()).isEqualTo(1);
         assertThat(win.points().arrivalRank()).isEqualTo(4);
 
-        var third = rules(1, 0).play(RpsHand.ROCK, "안녕", 1, yesterday(RpsHand.PAPER, RpsHand.ROCK, 2));
+        var third = rules(1, 0).play(RpsHand.ROCK, "안녕", 1, RpsResult.WIN, 2);
         assertThat(third.points().streakDays()).as("won yesterday after a day before").isEqualTo(3);
         assertThat(third.points().total()).as("5 + 100 for 3 wins in a row").isEqualTo(105);
 
-        var draw = rules(0, 0).play(RpsHand.ROCK, "안녕", 1, yesterday(RpsHand.PAPER, RpsHand.ROCK, 2));
+        var draw = rules(0, 0).play(RpsHand.ROCK, "안녕", 1, RpsResult.WIN, 2);
         assertThat(draw.points().streakDays()).as("another result starts again").isEqualTo(1);
         assertThat(draw.points().total()).isEqualTo(3);
     }
@@ -101,11 +93,38 @@ class AttendanceRpsRulesTest {
         assertThat(AttendanceRpsSettings.parseBonus("10:10, 15:20")).contains(Map.of(10, 10, 15, 20));
         assertThat(AttendanceRpsSettings.parseBonus("")).contains(Map.of());
         assertThat(AttendanceRpsSettings.parseBonus("10")).isEmpty();
-        assertThat(AttendanceRpsSettings.parseMode(" RPS ")).contains("rps");
-        assertThat(AttendanceRpsSettings.parseMode("dice")).isEmpty();
         var hours = AttendanceRpsSettings.parseHours("6:00-23:59").orElseThrow();
         assertThat(hours.contains(LocalTime.of(23, 59, 30))).isTrue();
         assertThat(hours.contains(LocalTime.of(5, 59))).isFalse();
         assertThat(AttendanceRpsSettings.parseHours("23:00-01:00")).isEmpty();
+    }
+
+    private static com.javaboard.domain.attendance.AttendanceCheck yesterday(String game, String result, int days) {
+        var check = new com.javaboard.domain.attendance.AttendanceCheck(null, null, game, "어제",
+                new com.javaboard.domain.attendance.AttendancePoints(2, 0, 1, 1, 1, 0, days, 0));
+        check.result(result);
+        return check;
+    }
+
+    @Test
+    void theGameKeepsBothHandsAndGoesOnFromYesterdaysRound() {
+        var game = new RpsGame(rules(1, 0), settings);
+        var move = game.read("안녕", "rock");
+        assertThat(move.choice()).isEqualTo("ROCK");
+        var won = game.play(move, new AttendanceGame.Turn(1, yesterday(RpsGame.KEY, "PAPER:ROCK", 2), true));
+        assertThat(won.result()).isEqualTo("ROCK:SCISSORS");
+        assertThat(won.points().streakDays()).as("won yesterday too").isEqualTo(3);
+
+        var afterGreeting = new RpsGame(rules(1, 0), settings)
+                .play(move, new AttendanceGame.Turn(1, yesterday(GreetingGame.KEY, null, 4), true));
+        assertThat(afterGreeting.points().streakDays()).as("yesterday was no round").isEqualTo(1);
+
+        var check = yesterday(RpsGame.KEY, "ROCK:SCISSORS", 3);
+        assertThat(game.rowNote(check)).isEqualTo("✊ : ✌️ 승 · 3연승");
+        assertThat(game.resultView(check).result()).isEqualTo(RpsResult.WIN);
+        assertThat(game.runLabel(3, "PAPER:PAPER")).isEqualTo("3연 무");
+        assertThat(game.summary(Map.of("ROCK:SCISSORS", 2L, "PAPER:ROCK", 1L, "ROCK:PAPER", 4L)))
+                .isEqualTo("승 3명 / 무 0명 / 패 4명");
+        assertThat(game.resultView(yesterday(RpsGame.KEY, "broken", 1))).as("an unreadable result").isNull();
     }
 }

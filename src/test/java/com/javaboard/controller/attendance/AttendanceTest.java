@@ -80,8 +80,8 @@ class AttendanceTest extends BoardWebTest {
 
     private void yesterday(String username, boolean deleted) {
         jdbcTemplate.update("INSERT INTO attendance_checks (user_id, check_date, greeting, typed_length, drawn_length, "
-                        + "random_points, multiplier, arrival_rank, arrival_bonus, streak_days, streak_bonus, points, "
-                        + "created_at, deleted_at) VALUES (?, ?, '어제', 2, 1, 0, 1, ?, 0, 1, 0, 0, CURRENT_TIMESTAMP, ?)",
+                        + "game, random_points, multiplier, arrival_rank, arrival_bonus, streak_days, streak_bonus, points, "
+                        + "created_at, deleted_at) VALUES (?, ?, '어제', 2, 1, 'greeting', 0, 1, ?, 0, 1, 0, 0, CURRENT_TIMESTAMP, ?)",
                 Long.valueOf(userId(username)), today().minusDays(1), 900 + (int) (Long.parseLong(userId(username)) % 50),
                 deleted ? java.sql.Timestamp.valueOf("2026-01-01 00:00:00") : null);
     }

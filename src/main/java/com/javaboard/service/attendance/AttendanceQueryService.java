@@ -1,11 +1,9 @@
 package com.javaboard.service.attendance;
 
 import com.javaboard.domain.attendance.AttendanceCheck;
-import com.javaboard.domain.attendance.RpsResult;
 import com.javaboard.dto.attendance.AttendancePage;
 import com.javaboard.repository.attendance.AttendanceCheckRepository;
 import com.javaboard.service.member.MemberDisplayNames;
-import com.javaboard.service.point.PointSettings;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -38,25 +36,20 @@ public class AttendanceQueryService {
     private final AttendanceCheckRepository checks;
     private final AttendanceSettings settings;
     private final AttendanceService attendance;
-    private final PointSettings pointSettings;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
-    private final AttendanceRpsRules rps;
-    private final AttendanceRpsSettings rpsSettings;
+    private final AttendanceGames games;
     private final AttendanceLimits limits;
 
     public AttendanceQueryService(AttendanceCheckRepository checks, AttendanceSettings settings,
-                                  AttendanceService attendance, PointSettings pointSettings, MemberDisplayNames names,
-                                  DisplayTime displayTime, AttendanceRpsRules rps, AttendanceRpsSettings rpsSettings,
-                                  AttendanceLimits limits) {
+                                  AttendanceService attendance, MemberDisplayNames names, DisplayTime displayTime,
+                                  AttendanceGames games, AttendanceLimits limits) {
         this.checks = checks;
         this.settings = settings;
         this.attendance = attendance;
-        this.pointSettings = pointSettings;
         this.names = names;
         this.displayTime = displayTime;
-        this.rps = rps;
-        this.rpsSettings = rpsSettings;
+        this.games = games;
         this.limits = limits;
     }
 
@@ -75,11 +68,10 @@ public class AttendanceQueryService {
         var listed = day(date).filter(day -> !day.isAfter(today)).orElse(today);
         var mine = userId == null ? null : checks.findByUser_IdAndCheckDate(userId, today).orElse(null);
         var attend = userId == null ? null : new AttendancePage.Attend(mine == null, result(mine));
-        boolean playing = rps.on();
-        var game = playing ? new AttendancePage.Rps(rps.ruleLines(), rpsSettings.phrases(), rpsSettings.minLength(),
-                rpsSettings.maxLength()) : null;
-        return new AttendancePage(calendar(userId, shown, today), attend, rules(), greetings(userId, listed, page),
-                playing ? runs(today) : ranking(today), game, today(today, playing),
+        var game = games.current();
+        return new AttendancePage(calendar(userId, shown, today), attend, limits.pointsOn(),
+                new AttendancePage.Game(game.key(), game.template(), game.view()), greetings(userId, listed, page),
+                game.ranksByRuns() ? runs(today, game) : ranking(today, game), today(today, game),
                 listed.getMonthValue() + "월 " + listed.getDayOfMonth() + "일", listed.toString(), limits.open());
     }
 
@@ -105,22 +97,16 @@ public class AttendanceQueryService {
         }
     }
 
-    private AttendancePage.Today today(LocalDate today, boolean playing) {
+    private AttendancePage.Today today(LocalDate today, AttendanceGame game) {
         long members = checks.countByCheckDateAndDeletedAtIsNull(today);
-        long wins = 0;
-        long draws = 0;
-        long losses = 0;
-        if (playing) {
-            for (var row : checks.rpsResults(today)) {
-                long count = ((Number) row[1]).longValue();
-                switch ((RpsResult) row[0]) {
-                    case WIN -> wins = count;
-                    case DRAW -> draws = count;
-                    case LOSE -> losses = count;
-                }
-            }
+        if (!game.summarizesResults()) {
+            return new AttendancePage.Today(members, null);
         }
-        return new AttendancePage.Today(members, wins, draws, losses);
+        var results = new java.util.LinkedHashMap<String, Long>();
+        for (var row : checks.gameResults(today, game.key())) {
+            results.put((String) row[0], ((Number) row[1]).longValue());
+        }
+        return new AttendancePage.Today(members, game.summary(results));
     }
 
     private AttendancePage.Calendar calendar(Long userId, YearMonth month, LocalDate today) {
@@ -153,17 +139,12 @@ public class AttendanceQueryService {
                 weeks);
     }
 
-    private static AttendancePage.Result result(AttendanceCheck check) {
-        return check == null ? null : new AttendancePage.Result(check.getTypedLength(), check.getDrawnLength(),
-                check.getTypedLength() == check.getDrawnLength(), check.getRandomPoints(), check.getMultiplier(),
-                check.getArrivalRank(), check.getArrivalBonus(), check.getStreakDays(), check.getStreakBonus(),
-                check.getPoints(), check.isDeleted(), check.getRpsHand(), check.getRpsServer(), check.getRpsResult());
-    }
-
-    private AttendancePage.Rules rules() {
-        return new AttendancePage.Rules(settings.greetingLength(), settings.minPoints(), settings.maxPoints(),
-                settings.multiplier(), settings.arrivalBonuses(), settings.streakDays(), settings.streakBonus(),
-                pointSettings.enabled());
+    private AttendancePage.Result result(AttendanceCheck check) {
+        if (check == null) {
+            return null;
+        }
+        var game = games.of(check.getGame());
+        return new AttendancePage.Result(check.getPoints(), check.isDeleted(), game.template(), game.resultView(check));
     }
 
     private org.springframework.data.domain.Page<AttendancePage.Greeting> greetings(Long userId, LocalDate day, int page) {
@@ -172,19 +153,19 @@ public class AttendanceQueryService {
         var authors = names.authors(rows.map(check -> check.getUser().getId()).toSet());
         return rows.map(check -> {
             var author = MemberDisplayNames.Author.of(authors, check.getUser().getId());
+            var game = games.of(check.getGame());
             return new AttendancePage.Greeting(check.getId(), author.name(), author.level(), check.getGreeting(),
-                    check.getPoints(), check.getTypedLength() == check.getDrawnLength(), check.getMultiplier(),
-                    check.getArrivalRank(), check.getStreakDays(), displayTime.formatShort(check.getCreatedAt()),
-                    check.getUser().getId().equals(userId), check.getRpsHand(), check.getRpsServer(), check.getRpsResult());
+                    check.getPoints(), game.key(), game.rowNote(check), game.rowBadge(check), check.getArrivalRank(),
+                    displayTime.formatShort(check.getCreatedAt()), check.getUser().getId().equals(userId));
         });
     }
 
-    /** The week's hall of fame with rock-paper-scissors: each member's longest run of one result, longest first. */
-    private AttendancePage.Ranking runs(LocalDate today) {
+    /** The week's hall of fame of a game ranking runs: each member's longest run of one result, longest first. */
+    private AttendancePage.Ranking runs(LocalDate today, AttendanceGame game) {
         var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         var sunday = monday.plusDays(6);
         var best = new java.util.LinkedHashMap<Long, Object[]>();
-        for (var row : checks.rpsRuns(monday, sunday, PageRequest.of(0, RUN_ROWS))) {
+        for (var row : checks.runs(monday, sunday, game.key(), PageRequest.of(0, RUN_ROWS))) {
             if (best.size() < RANKING_SIZE) {
                 best.putIfAbsent((Long) row[0], row);
             }
@@ -195,12 +176,12 @@ public class AttendanceQueryService {
             var author = MemberDisplayNames.Author.of(authors, (Long) row[0]);
             int days = ((Number) row[1]).intValue();
             ranks.add(new AttendancePage.Rank(ranks.size() + 1, author.name(), author.level(), 0, days,
-                    days + "연 " + ((RpsResult) row[2]).label()));
+                    game.runLabel(days, (String) row[2])));
         }
-        return new AttendancePage.Ranking(monday.format(DAY) + " ~ " + sunday.format(DAY), ranks);
+        return new AttendancePage.Ranking(monday.format(DAY) + " ~ " + sunday.format(DAY), ranks, game.rankingNote());
     }
 
-    private AttendancePage.Ranking ranking(LocalDate today) {
+    private AttendancePage.Ranking ranking(LocalDate today, AttendanceGame game) {
         var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         var sunday = monday.plusDays(6);
         var rows = checks.ranking(monday, sunday, PageRequest.of(0, RANKING_SIZE));
@@ -211,6 +192,6 @@ public class AttendanceQueryService {
             ranks.add(new AttendancePage.Rank(ranks.size() + 1, author.name(), author.level(),
                     ((Number) row[1]).longValue(), ((Number) row[2]).longValue(), null));
         }
-        return new AttendancePage.Ranking(monday.format(DAY) + " ~ " + sunday.format(DAY), ranks);
+        return new AttendancePage.Ranking(monday.format(DAY) + " ~ " + sunday.format(DAY), ranks, game.rankingNote());
     }
 }

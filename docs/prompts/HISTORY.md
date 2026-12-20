@@ -445,3 +445,4 @@
 - [x] 작업 목록 "하지 않기로 한 것"을 한 줄에 하나씩 (2026-12-20-todo-list-one-per-line.txt)
 - [x] 편집기 형광펜·체크 목록·접기, 표와 함께 기본으로 켜기(V94) (2026-12-20-editor-highlight-tasks-details.txt)
 - [x] 작업 목록에서 끝난 마케팅 줄 지우기(발송·앱 API channels는 이미 있음) (2026-12-20-todo-list-marketing-done.txt)
+- [x] 출석 게임 모듈화: AttendanceGame 빈으로 새 출석 게임 추가, 덕담·가위바위보 옮김(V95) (2026-12-20-attendance-games.txt)
