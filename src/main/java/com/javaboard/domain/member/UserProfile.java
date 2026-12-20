@@ -1,5 +1,6 @@
 package com.javaboard.domain.member;
 
+import com.javaboard.dto.common.NicknameLook;
 import jakarta.persistence.*;
 import java.time.Instant;
 
@@ -21,6 +22,10 @@ public class UserProfile {
 
     @Column(nullable = false, unique = true, length = 80)
     private String nickname;
+
+    /** What the nickname is compared by ({@link NicknameLook#key}), so look-alikes are taken too; follows the nickname. */
+    @Column(name = "nickname_key", unique = true, length = NicknameLook.MAX_KEY_LENGTH)
+    private String nicknameKey;
 
     @Column(name = "nickname_changed_at")
     private Instant nicknameChangedAt;
@@ -65,7 +70,7 @@ public class UserProfile {
     public UserProfile(User user, String nickname) {
         this.user = user;
         this.userId = user.getId();
-        this.nickname = nickname;
+        setNickname(nickname);
     }
 
     @PrePersist
@@ -91,6 +96,7 @@ public class UserProfile {
     public User getUser() { return user; }
     public String getName() { return name; }
     public String getNickname() { return nickname; }
+    public String getNicknameKey() { return nicknameKey; }
     public Instant getNicknameChangedAt() { return nicknameChangedAt; }
     public String getEmail() { return email; }
     public Boolean getEmailVerified() { return emailVerified; }
@@ -103,7 +109,11 @@ public class UserProfile {
     public Instant getUpdatedAt() { return updatedAt; }
 
     public void setName(String name) { this.name = name; }
-    public void setNickname(String nickname) { this.nickname = nickname; }
+    public void setNickname(String nickname) {
+        this.nickname = nickname;
+        var key = NicknameLook.key(nickname);
+        this.nicknameKey = key.isEmpty() ? null : key;
+    }
     public void setNicknameChangedAt(Instant nicknameChangedAt) { this.nicknameChangedAt = nicknameChangedAt; }
     public void setEmail(String email) { this.email = email; }
     public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }

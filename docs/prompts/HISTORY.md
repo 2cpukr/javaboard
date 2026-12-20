@@ -427,4 +427,5 @@
 - [x] 설계 검토 05 결정 반영: webmvc 스타터, 가짜 SNS Jackson 3, 검색 집계 Tuple, 관리자 OTP otp-java·QR ZXing core, 테마 빌드 npm 잠금 (2026-12-20-dependency-review-05-fixes.txt)
 - [x] 설계 검토 06 의존성 개선 후 호환성 검토 기준 기록 (2026-12-20-dependency-followup.txt)
 - [x] 설계 검토 06 결정 반영: 관리자 OTP 숫자를 서버 언어와 상관없이 ASCII로, 테마 빌드는 늘 npm ci (2026-12-20-dependency-review-06-fixes.txt)
+- [x] 보안 점검: 닉네임 흉내 막기(숨은 글자 거부, 비슷한 닉네임 중복 V91), 요청 탓 서버 오류 3가지를 400·409·리다이렉트로 (2026-12-20-security-review-nickname-request-faults.txt)
 - [x] 애드센스는 공개 화면에서만, nginx 접속 로그 안내, 방침 견본에 구글 애널리틱스 (2026-12-20-privacy-exposure-ads.txt)

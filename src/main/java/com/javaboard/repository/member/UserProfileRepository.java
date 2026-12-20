@@ -21,6 +21,17 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     Optional<UserProfile> findByNickname(String nickname);
 
+    /** Whether a profile's nickname reads the same ({@code NicknameLook.key}). */
+    boolean existsByNicknameKey(String nicknameKey);
+
+    /** Profiles made before nickname keys (V91), a batch after {@code afterId}: user id and nickname. */
+    @Query("select p.userId, p.nickname from UserProfile p where p.nicknameKey is null and p.userId > :afterId order by p.userId")
+    List<Object[]> findWithoutNicknameKey(Long afterId, org.springframework.data.domain.Pageable page);
+
+    @Modifying
+    @Query("update UserProfile p set p.nicknameKey = :key where p.userId = :userId")
+    int assignNicknameKey(Long userId, String key);
+
     /** Profiles with these exact nicknames whose accounts are ACTIVE members or administrators, not the top administrator. */
     @Query("select p from UserProfile p join fetch p.user u where p.nickname in :nicknames "
             + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE "

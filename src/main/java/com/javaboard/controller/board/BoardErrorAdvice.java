@@ -44,6 +44,8 @@ class BoardErrorAdvice {
                 var redirect = new RedirectView(moved + (request.getQueryString() == null ? "" : "?" + request.getQueryString()), true);
                 redirect.setStatusCode(HttpStatus.MOVED_PERMANENTLY);
                 redirect.setExposeModelAttributes(false);
+                // The visitor's query goes on as typed; braces in it are not variables to fill in.
+                redirect.setExpandUriTemplateVariables(false);
                 return new ModelAndView(redirect);
             }
         }

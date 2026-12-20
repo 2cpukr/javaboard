@@ -19,7 +19,7 @@
   - INSTALL 8.4: nginx 접속 로그 형식(map + log_format, ? 뒤·수신거부 토큰·referer 빼기)과 logrotate 보관 기간 안내.
   - docs/policies/privacy.md: 국외 이전에 Google(애널리틱스·애드센스) 줄, 쿠키 절에 구글 애널리틱스 줄.
   - FEATURES "사이트 머리"·"배너" CSP 설명, COMMON_CODE @AnalyticsPage 줄, AnalyticsPage javadoc.
-  - 버전 0.1.07-beta.
+  - 버전 0.1.08-beta.
 - 재사용한 공통 코드: @AnalyticsPage(설계 검토 04 S10), PageContentSecurityPolicy.
 - 새로 분리한 공통 코드: PublicPages.isPublic(SiteHeadAdvice에 있던 판단을 옮김).
 - 테스트: BannerSiteTest 5 PASS(머리글 위치 애드센스가 첫 화면에는 보이고 /login·/find-password·/search에서는 CSP 엄격·칸 없음 검사 추가), SiteHeadTest 3 PASS, TemplateContentSecurityPolicyTest 3 PASS.
