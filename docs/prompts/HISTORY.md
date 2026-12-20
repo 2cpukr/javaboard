@@ -461,3 +461,4 @@
 - [x] 작업 목록 2.1 점검: 이미 끝났거나 안 하기로 한 항목 정리 (2026-12-20-todo-list-check.txt)
 - [x] AI 연결(MCP) 호출 통계도 보관 기간 설정(log.mcp_usage_retention_months, 기본 12개월)과 매월 15일 파티션 삭제 (2026-12-20-mcp-usage-retention.txt)
 - [x] 관리자 "배너 위치" 목록(배너가 나올 위치 6곳과 그룹·게시 중 배너 수) (2026-12-20-admin-banner-positions.txt)
+- [x] 레벨 1 회원은 쪽지 접근 자체를 막음(웹·앱, 쪽지 버튼·알림 없음) (2026-12-20-level1-no-messages.txt)

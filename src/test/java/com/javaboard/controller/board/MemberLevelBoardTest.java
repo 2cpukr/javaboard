@@ -74,8 +74,8 @@ class MemberLevelBoardTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_votes WHERE article_id = ?", Integer.class,
                 votable)).isZero();
 
-        var message = submitForm(low, "/messages/write", "/messages/write",
-                Map.of("recipients", "레벨독자", "title", "안녕", "content", "보낼 수 없음"));
+        var message = get(low, "/messages/write");
+        assertThat(message.statusCode()).as("no messages at all for level 1").isEqualTo(403);
         assertThat(message.body()).contains(MemberLevelGuard.RESTRICTED);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM messages m JOIN users u ON u.id = m.sender_id "
                 + "WHERE u.username = 'lvb-low'", Integer.class)).isZero();
