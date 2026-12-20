@@ -122,6 +122,7 @@ class AccountRecoveryTest extends BoardWebTest {
         assertThat(findId("RCV-member@Example.test ")).isEqualTo("/find-id?sent");
         assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
             assertThat(mail.getTo()).containsExactly("rcv-member@example.test");
+            assertThat(mail.getSubject()).as("the default subject (메일 설정)").isEqualTo("아이디 안내");
             assertThat(mail.getFrom()).isEqualTo("Javaboard <no-reply@example.test>");
             assertThat(mail.getText()).contains("아이디: rcv-member", "https://board.example.test/login");
         });

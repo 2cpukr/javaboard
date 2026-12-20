@@ -4,10 +4,13 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.dto.mail.EmailVerificationRequest;
 import com.javaboard.dto.mail.MailServerRequest;
 import com.javaboard.dto.mail.MailSettingsView;
+import com.javaboard.dto.mail.MailTemplateRequest;
+import com.javaboard.dto.mail.MailTemplateView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
+import com.javaboard.service.member.verification.MailTemplates;
 import com.javaboard.service.settings.SettingChanges;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
@@ -41,14 +44,17 @@ public class MailAdminService {
 
     private final MailSettings settings;
     private final EmailVerificationSettings verification;
+    private final MailTemplates templates;
     private final SettingChanges changes;
     private final MailService mailService;
     private final EmailTokens tokens;
     private final AuditRecorder auditRecorder;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
-    public MailAdminService(MailSettings settings, EmailVerificationSettings verification, SettingChanges changes,
-                            MailService mailService, EmailTokens tokens, AuditRecorder auditRecorder) {
+    public MailAdminService(MailSettings settings, EmailVerificationSettings verification, MailTemplates templates,
+                            SettingChanges changes, MailService mailService, EmailTokens tokens,
+                            AuditRecorder auditRecorder) {
+        this.templates = templates;
         this.settings = settings;
         this.verification = verification;
         this.changes = changes;
@@ -63,7 +69,9 @@ public class MailAdminService {
                 settings.savedSecurity().map(Enum::name).orElse(""), settings.savedFrom(), settings.savedSiteUrl(),
                 settings.environment(), settings.configured(), Arrays.asList(MailSecurity.values()),
                 verification.enabled(), verification.hours(), verification.dailyLimit(), verification.subject(),
-                verification.body(), tokens.issuedToday());
+                verification.body(), tokens.issuedToday(), Arrays.stream(MailTemplates.Kind.values())
+                .map(kind -> new MailTemplateView(kind.id(), kind.label(), templates.subject(kind), templates.body(kind),
+                        kind.placeholders(), kind.required())).toList());
     }
 
     @Transactional
@@ -118,6 +126,23 @@ public class MailAdminService {
         changes.saveIfChanged(EmailVerificationSettings.BODY_KEY, verification.body(), body, "STRING");
         changes.saveIfChanged(EmailVerificationSettings.ENABLED_KEY, String.valueOf(verification.enabled()),
                 String.valueOf(request.enabled()), "BOOLEAN");
+    }
+
+    /**
+     * The subject and text of one of the members' other mails; 404 for an unknown mail, 400 on the field of a subject
+     * that is not one line of 150 characters at most or a text without the mail's required placeholder.
+     */
+    @Transactional
+    public void updateTemplate(String id, MailTemplateRequest request) {
+        var kind = MailTemplates.Kind.byId(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "없는 메일입니다."));
+        var subject = EmailVerificationSettings.subject(request.subject())
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "subject",
+                        EmailVerificationSettings.INVALID_SUBJECT));
+        var body = kind.body(request.body())
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "body", kind.invalidBody()));
+        changes.saveIfChanged(kind.subjectKey(), templates.subject(kind), subject, "STRING");
+        changes.saveIfChanged(kind.bodyKey(), templates.body(kind), body, "STRING");
     }
 
     /** Sends a test mail and waits for the server; 400 with what went wrong (never the password). */

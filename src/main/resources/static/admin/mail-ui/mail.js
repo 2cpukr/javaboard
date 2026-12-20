@@ -1,7 +1,8 @@
 "use strict";
 
-// 메일 설정: the SMTP server (PUT server), a test mail (POST test, waits for the server) and email verification with
-// its template (PUT verification). Each form sends its fields as JSON and shows errors inside itself.
+// 메일 설정: the SMTP server (PUT server), a test mail (POST test, waits for the server), email verification with
+// its template (PUT verification) and the members' other mails (PUT templates/{id}). Each form sends its fields as
+// JSON and shows errors inside itself.
 (() => {
     const request = window.adminApi.client("../api/admin/mail");
     const labels = {
@@ -42,4 +43,10 @@
         enabled: fields.enabled.checked, hours: fields.hours.value, dailyLimit: fields.dailyLimit.value,
         subject: fields.subject.value, body: fields.body.value
     }), () => window.adminNotice.reloadWith("가입 이메일 인증 설정을 저장했습니다."));
+
+    for (const form of document.querySelectorAll(".template-form")) {
+        wire(`#${form.id}`, `templates/${form.dataset.template}`, "PUT", fields => ({
+            subject: fields.subject.value, body: fields.body.value
+        }), () => window.adminNotice.reloadWith("메일 제목과 본문을 저장했습니다."));
+    }
 })();
