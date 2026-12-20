@@ -1,0 +1,33 @@
+작업 목록 남은 일 처리하기 스레드 작업 (1)
+
+바로 할수 있는 것은 지금 다 해줘. 결정이 필요한 것은 물어봐줘. 결정해줄게
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 것을 묶어 처리함(1차).
+
+변경 내용
+1. HTTP Basic 흔적 정리: 회원 사이트 체인에서 Basic을 뺀 뒤 쓸모가 없어진 최근 로그인 캐시(RecentAuthenticationCache,
+   javaboard.security.login.success-cache-ttl)를 지움. 로그인 화면은 세션마다 한 번만 비밀번호를 확인하므로 캐시가 줄이던
+   BCrypt는 거의 없었음. security 패키지 주석의 Basic 이야기를 지금 동작(로그인 화면 두 곳과 앱 로그인)으로 고침.
+2. 검사 테스트 추가
+   - TemplateStaticAssetsTest: 템플릿이 th:src·th:href로 가리키는 정적 파일(css·js·사진 등)이 static/에 실제로 있는지
+     (컨트롤러가 보내는 admin-theme.css·robots.txt·custom.css·custom.js는 뺌).
+   - AdminManageButtonsTest: 관리자 화면에서 변경을 시작하는 버튼·링크(id·class가 open-·edit-·delete-·new-·block- 등)에
+     data-manage가 빠지지 않았는지(대화상자 안, 권한 표 보기·팝업 수정 화면은 보기만 하는 메뉴에서도 보여 줌).
+   - PageQueriesTest: 게시판 목록과 홈 화면의 쿼리 수가 글·글쓴이가 늘어도 같은지(운영에서 메모리에 두는 설정·레벨 표는 뺌).
+3. 배너 대화상자에서 올리고 저장하지 않은 이미지: 매일 04:40(BannerImageCleanup, javaboard.banner.image-cleanup-cron)
+   아무도 쓰지 않고 하루가 지난 파일을 지움. 이 폴더는 팝업 배경·편집기 이미지도 함께 쓰므로, 쓰는 이름은 모듈마다
+   BannerFolderUse 빈(BannerImagesInUse, PopupImagesInUse)이 알려 줌. PublicImageStore.namesWrittenBefore·delete 추가.
+4. @PlainText 확대: 닉네임(NicknameField에 포함, 가입·SNS 가입·마이페이지·관리자 회원 등록·수정), 게시판·게시판 그룹·
+   회원 그룹·메뉴 그룹 이름과 설명, 회원 레벨 이름, 차단(닉네임·사유), 포인트 지급 사유, 마케팅 보내는 닉네임, 약관 본문,
+   신고 항목, 사이트 설정 값·설명. 제어 문자(NUL 등)를 넣으면 저장 전에 거절(줄바꿈은 여러 줄 칸만).
+5. DDoS 문서 나머지: INSTALL 8.4에 nginx limit_conn(한 IP 동시 연결 수) 예, 부록 D "Cloudflare 뒤에서 방문자 IP 받기"
+   (set_real_ip_from Cloudflare 목록, real_ip_header CF-Connecting-IP, 앱에 X-Forwarded-For $remote_addr, 방화벽을
+   Cloudflare IP에만 열기). FAQ nginx 표·README 운영 서버 줄도 맞춤.
+6. 라이선스 목록: docs/LICENSES.md(배포 jar의 Java 라이브러리 146개와 화면 파일에 들어간 Tiptap·ProseMirror·Tailwind·daisyUI),
+   다시 만드는 scripts/list-licenses.sh(+license-rows.py, Gradle 캐시의 POM에서 읽음). README "라이선스"에서 링크.
+
+테스트(Java 25, 이 환경에서는 힙 4g로)
+- TemplateStaticAssetsTest, AdminManageButtonsTest, PlainTextFieldsTest(새), BannerAdminTest, PageQueriesTest,
+  LoginThrottleTest, JobLabelTest, AdminOtpTest, AppApiTest, PolicyDocumentWebTest, SiteSettingAdminControllerTest 통과.

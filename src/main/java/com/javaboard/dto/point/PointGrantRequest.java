@@ -1,5 +1,6 @@
 package com.javaboard.dto.point;
 
+import com.javaboard.dto.common.PlainText;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -14,6 +15,7 @@ public record PointGrantRequest(
         @Schema(description = "포인트(음수는 차감)", example = "100")
         @NotNull(message = "포인트를 입력하세요.") @Min(value = -LIMIT, message = "포인트는 -1000000~1000000 사이여야 합니다.")
         @Max(value = LIMIT, message = "포인트는 -1000000~1000000 사이여야 합니다.") Long points,
+        @PlainText(message = "사유에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @Schema(description = "사유(회원에게 보입니다)", example = "가입 1주년 축하")
         @NotBlank(message = "사유를 입력하세요.") @Size(max = 100, message = "사유는 100자 이하로 입력하세요.") String reason) {
 

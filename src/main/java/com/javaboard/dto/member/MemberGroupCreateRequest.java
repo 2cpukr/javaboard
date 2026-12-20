@@ -1,5 +1,6 @@
 package com.javaboard.dto.member;
 
+import com.javaboard.dto.common.PlainText;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -14,9 +15,11 @@ public record MemberGroupCreateRequest(
                 message = "그룹 코드는 영문 대문자로 시작하고, 영문 대문자·숫자·밑줄로 2~50자여야 합니다.")
         @Schema(description = "그룹 코드. 앞뒤 공백을 제거하고 대문자로 변환합니다.", example = "COMPANY")
         String code,
+        @PlainText(message = "그룹 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @NotBlank @Size(max = 100, message = "그룹 이름은 100자 이하여야 합니다.")
         @Schema(example = "기업회원")
         String name,
+        @PlainText(message = "설명에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @Size(max = 255, message = "설명은 255자 이하여야 합니다.")
         @Schema(example = "사업자 회원")
         String description

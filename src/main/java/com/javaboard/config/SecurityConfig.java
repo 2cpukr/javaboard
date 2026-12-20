@@ -22,7 +22,6 @@ import com.javaboard.security.MessageAuthorizationManager;
 import com.javaboard.security.ExpiredSignInFormHandler;
 import com.javaboard.security.ProblemAccessDeniedHandler;
 import com.javaboard.security.ProblemAuthenticationEntryPoint;
-import com.javaboard.security.RecentAuthenticationCache;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.ThrottledAuthenticationProvider;
 import com.javaboard.security.otp.OtpPolicy;
@@ -119,11 +118,10 @@ public class SecurityConfig {
     /** Password check behind the sign-in attempt limit. */
     @Bean
     AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder,
-                                                  LoginAttemptLimiter limiter, RecentAuthenticationCache recent,
-                                                  OtpPolicy otpPolicy) {
+                                                  LoginAttemptLimiter limiter, OtpPolicy otpPolicy) {
         var passwordCheck = new DaoAuthenticationProvider(userDetailsService);
         passwordCheck.setPasswordEncoder(passwordEncoder);
-        return new ThrottledAuthenticationProvider(passwordCheck, limiter, recent, otpPolicy);
+        return new ThrottledAuthenticationProvider(passwordCheck, limiter, otpPolicy);
     }
 
     /**

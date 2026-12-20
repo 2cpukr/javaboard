@@ -186,7 +186,7 @@ public class SessionAccountGuard {
         try {
             var remembered = session.getAttribute(FINGERPRINT_ATTRIBUTE);
             if (remembered == null && session.getAttribute(SESSION_CONTEXT_ATTRIBUTE) == null) {
-                // Signed in by this request alone (HTTP Basic checks the password itself), not by the session.
+                // Signed in by this request alone, not by the session: nothing to compare.
                 return;
             }
             // A signed-in session without a fingerprint never matches below, so it is ended rather than trusted.
@@ -210,7 +210,7 @@ public class SessionAccountGuard {
 
     /**
      * Whether this request's session check found the user to be an active administrator; empty when the check did not
-     * run (no session, HTTP Basic, static files), so the caller must ask the database itself.
+     * run (no session, static files), so the caller must ask the database itself.
      */
     static Optional<Boolean> checkedAdminAccess(HttpServletRequest request) {
         return request.getAttribute(ADMIN_ACCESS_ATTRIBUTE) instanceof Boolean checked ? Optional.of(checked) : Optional.empty();

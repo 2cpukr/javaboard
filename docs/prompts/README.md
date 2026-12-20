@@ -33,15 +33,9 @@
 - [ ] 회원 메뉴 이어서: 앱 API의 글·댓글 글쓴이에 공개 ID(`authorKey`) 싣기와 공개 ID로 쪽지·작성글(API 스레드), 브라우저 테스트로 메뉴 열기·닫기·키보드 확인, 다른 스킨(한줄·문의)과 통합 검색 결과의 글쓴이에도 메뉴를 넣을지, 사이트 전체 "작성글 보기"(지금은 그 게시판만)
 - [ ] Turnstile 장애 규칙 이어서: Java 25로 `TurnstileTest`·`TurnstilePassTest` 다시 확인, 봇 차단 화면 브라우저 테스트, 관리자 매뉴얼 봇 차단 사진 다시 찍기. 앱 API 가입에는 Turnstile이 없음(필요하면 방식 결정)
 - [ ] 회원 앱 API 이어서: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인(브라우저 테스트를 비밀 경로로도), 실제 Firebase로 푸시 확인, 앱 글 보기 본문(`contentHtml`)의 편집기 이미지 주소를 앱 주소로, 앱에서 로그인 알림 설정(지금은 웹만), 관리자 매뉴얼 "앱" 설정 사진에 요청 한도 칸, 서버 여러 대일 때 요청 한도를 공유 저장소(Redis)로. 관리자 매뉴얼 설정 사진("앱" 그룹) 다시 찍기, 실제 PostgreSQL로 V49~V51 마이그레이션 확인(`PostgresFlywayMigrationTest`), 실제 SNS(카카오 등)에서 앱 주소로 돌아가기 확인(개발 앱 필요)
-- [ ] DDoS 대응 문서 나머지: nginx `limit_conn` 예시, Cloudflare 프록시 뒤에서 실제 방문자 IP(`CF-Connecting-IP`) 넘기기(IP 차단·로그인 제한·요청 한도·감사 로그가 맞게). 사이트 요청 한도(`web.rate_limits`)와 nginx `limit_req` 안내는 끝남(2026-12-19-full-review-fixes.txt)
-- [ ] HTTP Basic 흔적 정리: 회원 사이트 체인에서 Basic을 뺀 뒤에도 `security` 패키지 주석과 `RecentAuthenticationCache`가 Basic을 말함(동작 영향 없음)
 - [ ] 매뉴얼 사진: 사이트 설정의 요청 한도 설정 3개(`web.*`)가 사진에 없음
-- [ ] 검사 테스트 추가: 게시판 목록·홈 화면 쿼리 수 고정(`AclQueryCountTest`처럼), 템플릿이 참조하는 정적 파일(`th:src`·`th:href`)이 실제로 있는지, 관리자 화면의 변경 버튼(`edit-`·`delete-`·`open-` 등)에 `data-manage`가 빠지지 않았는지
-- [ ] 배너 대화상자에서 올리고 저장하지 않은 이미지 파일을 주기적으로 지우기
-- [ ] `@PlainText`를 다른 입력 폼(닉네임, 관리자 약관·설정 등)에도 적용 검토
 - [ ] 사이트 저장소(2cpu-custom 등) 이어서: 사이트 관리자 변경의 감사 로그 작업 종류(`AuditAction`이 코어 enum이라 사이트가 더할 수 없음, 확장 지점 검토), 사이트 관리자 화면 스크립트 자리, 사이트 저장소에서 `custom/` 템플릿의 CSP 위반을 빌드 때 검사(javaboard의 `TemplateContentSecurityPolicyTest` 규칙을 공개 검사 도구로), javaboard 버전 고정 방법(태그·서브모듈) 필요한지
 - [ ] custom 폴더 도구: custom 템플릿의 CSP 위반을 미리 찾는 검사 명령, custom 템플릿용 Tailwind 빌드(지금은 `custom.css`에 직접), Windows에서 `scripts/custom-changes.sh` 대체 방법
-- [ ] 문서: 의존 라이브러리 라이선스 목록(배포 jar 포함분)
 - [ ] 켜는 시간 이어서: 사용자 서버에서 `deploy/javaboard-start.sh`(AOT 캐시) 실제 시간·메모리 확인(2026-12-19-faster-startup.txt)
 
 ### 2.2 결정이 먼저 필요한 것 (Gemini 프롬프트에 방향을 적어 주면 진행)

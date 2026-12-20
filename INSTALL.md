@@ -26,6 +26,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 - [부록 A. 관리자 OTP](#부록-a-관리자-otp-2단계-로그인)
 - [부록 B. 관리자 주소 숨기기와 허용 IP](#부록-b-관리자-주소-숨기기와-허용-ip)
 - [부록 C. 두 글자 검색 (pg_bigm, 선택)](#부록-c-두-글자-검색-pg_bigm-선택)
+- [부록 D. Cloudflare 뒤에서 방문자 IP 받기](#부록-d-cloudflare-뒤에서-방문자-ip-받기)
 
 ### 빠른 순서
 
@@ -659,7 +660,18 @@ server {
   limit_req zone=javaboard burst=100 nodelay;
   ```
 
-  Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 방문자 IP마다 셉니다(부록 B). 큰 DDoS는 서버 앞단(Cloudflare 등)에서 막습니다.
+  한 IP가 연결을 많이 열어 두는 공격(느린 요청으로 연결을 붙잡기 등)도 막으려면 동시 연결 수를 함께 제한합니다. HTTP/2는 연결 하나로 여러 요청을 보내므로 보통 방문자는 연결 몇 개면 충분합니다. 회사·학교처럼 한 IP를 여럿이 쓰는 곳이 있으면 값을 넉넉하게 둡니다.
+
+  ```nginx
+  # http { } 안 (같은 파일): IP마다 동시 연결 수
+  limit_conn_zone $binary_remote_addr zone=javaboard_conn:10m;
+  limit_conn_status 429;
+
+  # 위 server 안: 한 IP가 동시에 30개까지
+  limit_conn javaboard_conn 30;
+  ```
+
+  Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 방문자 IP마다 셉니다(부록 D). 큰 DDoS는 서버 앞단(Cloudflare 등)에서 막습니다.
 - 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달, 로그인하지 않은 방문자 화면 포함) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
 
   ```nginx
@@ -691,7 +703,7 @@ nginx가 직접 보내는 정적 HTML 두 개가 `deploy/nginx/`에 있습니다
 | `javaboard-error.html` | 앱이 꺼졌거나 재시작 중이라 응답하지 않을 때(502), 너무 오래 걸릴 때(504). 30초마다 다시 엽니다 |
 | `javaboard-maintenance.html` | 점검 스위치를 켰을 때(503). 1분마다 다시 열어, 점검이 끝나면 저절로 사이트로 돌아갑니다 |
 
-- 점검 켜기·끄기(**[관리자]** 계정): `sudo touch /var/www/javaboard-pages/maintenance.on` / `sudo rm /var/www/javaboard-pages/maintenance.on`. nginx를 다시 읽힐 필요는 없습니다. 위 `geo`에 적은 관리자 IP는 점검 중에도 평소처럼 사이트를 씁니다(업데이트 뒤 확인용). Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 IP가 맞습니다(부록 B).
+- 점검 켜기·끄기(**[관리자]** 계정): `sudo touch /var/www/javaboard-pages/maintenance.on` / `sudo rm /var/www/javaboard-pages/maintenance.on`. nginx를 다시 읽힐 필요는 없습니다. 위 `geo`에 적은 관리자 IP는 점검 중에도 평소처럼 사이트를 씁니다(업데이트 뒤 확인용). Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 IP가 맞습니다(부록 D).
 - 앱이 직접 보내는 오류(회원 앱 API의 점검 503 등)는 그대로 전달되고, 이 화면으로 바뀌지 않습니다(nginx 기본값 `proxy_intercept_errors off`).
 - 문구·모양 바꾸기: 두 파일을 고쳐 `/var/www/javaboard-pages/`에 다시 복사하면 됩니다. 사이트 저장소(예: 2cpu-custom)를 쓰면 javaboard의 파일은 그대로 두고, 사이트 저장소의 `deploy/nginx/`에 같은 이름의 파일을 두어 그것을 복사합니다(`DEVELOPMENT.md` "4"). 업데이트로 기본 파일이 바뀌어도 내 화면은 덮어쓰이지 않습니다. 정적 파일이라 앱의 화면 규칙(CSP)과는 상관없지만, 외부 글꼴·CDN을 부르면 장애 때 함께 안 뜰 수 있으니 한 파일로 둡니다.
 - 사이트를 빠르게 하는 nginx 설정(HTTP/2, 압축 등)은 [FAQ](FAQ.md#사이트를-빠르게-하는-nginx-설정)에 모아 두었습니다.
@@ -1206,7 +1218,7 @@ timedatectl status
 
 - 관리자가 접속하는 IPv4 주소나 대역을 쉼표로 적습니다. 예: `JAVABOARD_ADMIN_ALLOWED_IPS=203.0.113.7, 198.51.100.0/24`(대역은 `/8`~`/32`).
 - 목록에 없는 주소는 관리자 주소에서 404를 받습니다. 사이트와 회원 앱은 그대로 쓸 수 있습니다.
-- nginx 같은 프록시 뒤에서는 반드시 `prod` 프로필로 실행합니다(8.4, 시험 서버는 `SERVER_FORWARD_HEADERS_STRATEGY=native`). 그래야 서버가 프록시가 아니라 방문자의 IP를 봅니다. Cloudflare처럼 프록시 앞에 또 다른 프록시가 있으면 nginx의 `real_ip` 설정으로 실제 방문자 IP를 넘겨야 합니다.
+- nginx 같은 프록시 뒤에서는 반드시 `prod` 프로필로 실행합니다(8.4, 시험 서버는 `SERVER_FORWARD_HEADERS_STRATEGY=native`). 그래야 서버가 프록시가 아니라 방문자의 IP를 봅니다. Cloudflare처럼 프록시 앞에 또 다른 프록시가 있으면 nginx의 `real_ip` 설정으로 실제 방문자 IP를 넘겨야 합니다(부록 D).
 - 집이나 사무실 IP가 바뀌면 들어가지 못합니다. 그럴 때는 서버에서 값을 고치고 재시작합니다.
 
 ### 관리자 API는 공개하지 않음
@@ -1243,3 +1255,35 @@ timedatectl status
 5. 관리자 화면 **시스템 상태**의 "두 글자 검색 (pg_bigm)" 줄이 "설치됨(확장과 색인 있음), 두 글자 검색 사용 중"이면 됩니다. 서버가 DB에 확장과 색인 세 개가 있는지 10분마다(설정을 저장하면 바로) 확인하고, 없으면 설정을 켜 두어도 검색어는 3글자 이상이어야 합니다.
 
 pg_bigm이 없으면 V56은 아무것도 바꾸지 않고, 검색은 지금처럼(`pg_trgm`, 3글자 이상) 동작합니다.
+
+## 부록 D. Cloudflare 뒤에서 방문자 IP 받기
+
+> 실행 계정: **[관리자]**
+
+Cloudflare 프록시(주황 구름)를 켜면 nginx에 들어오는 연결은 모두 Cloudflare의 IP에서 옵니다. 그대로 두면 앱은 모든 방문자를 Cloudflare IP 몇 개로 보아 IP 차단, 로그인 차단, 요청 한도, 감사 로그, 현재 접속자 수가 맞지 않습니다(한 사람 때문에 모두가 막힐 수도 있습니다). Cloudflare는 실제 방문자 IP를 `CF-Connecting-IP` 헤더에 넣어 보내므로, nginx가 Cloudflare에서 온 연결일 때만 이 헤더를 믿게 합니다.
+
+1. Cloudflare IP 목록(https://www.cloudflare.com/ips-v4/)을 받아 nginx 설정으로 만듭니다. 서버는 IPv4만 씁니다.
+
+   ```bash
+   curl -fsS https://www.cloudflare.com/ips-v4/ | sed 's/.*/set_real_ip_from &;/' | sudo tee /etc/nginx/conf.d/cloudflare-ips.inc
+   ```
+
+2. `http { }` 안(예: `/etc/nginx/conf.d/cloudflare-real-ip.conf`)에 아래를 둡니다. 이제 nginx의 `$remote_addr`가 방문자 IP가 되어 `limit_req`·`limit_conn`도 방문자마다 셉니다.
+
+   ```nginx
+   include /etc/nginx/conf.d/cloudflare-ips.inc;
+   real_ip_header CF-Connecting-IP;
+   ```
+
+   (`conf.d/*.conf`만 자동으로 읽으므로 목록 파일은 `.inc`로 두고 이 파일에서 읽습니다.)
+3. 8.4의 `location /`에서 앱에 넘기는 IP를 nginx가 확인한 값 하나로 바꿉니다. 방문자가 보낸 `X-Forwarded-For`를 그대로 붙여 넘기지 않게 합니다.
+
+   ```nginx
+   proxy_set_header X-Forwarded-For $remote_addr;
+   ```
+
+4. `sudo nginx -t && sudo systemctl reload nginx`로 적용하고, 다른 회선(휴대폰 데이터 등)으로 로그인한 뒤 관리자 화면 **보안 로그**나 **회원 감사 로그**에 그 회선의 IP가 찍히는지 봅니다.
+5. Cloudflare를 거치지 않고 서버 IP로 바로 들어오는 요청은 `CF-Connecting-IP`를 믿지 않으므로 IP는 맞게 남지만, 공격을 Cloudflare가 막아 주지 못합니다. 방화벽(8.5)에서 80·443 포트를 Cloudflare IP 목록에만 열면 서버 IP가 알려져도 바로 들어올 수 없습니다.
+
+- Cloudflare IP 목록은 가끔 바뀝니다. 몇 달에 한 번 1번을 다시 하거나, 위 명령을 `cron`에 넣고 끝에 `&& sudo systemctl reload nginx`를 붙입니다.
+- 앱 쪽은 할 일이 없습니다. `prod` 프로필이면 앱이 nginx가 넘긴 `X-Forwarded-For`를 방문자 IP로 씁니다(8.4).

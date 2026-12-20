@@ -9,7 +9,8 @@ import java.util.Objects;
 
 /**
  * The details of a sign-in form's attempt: the client address, as usual, and which {@link AccountKind} the page
- * accepts. HTTP Basic attempts carry plain {@link WebAuthenticationDetails} and accept either kind.
+ * accepts. Every sign-in (the two pages, the app) carries these; an attempt with plain {@link WebAuthenticationDetails}
+ * would accept either kind and is refused for an account that must use OTP.
  */
 public final class SignInDetails extends WebAuthenticationDetails {
 

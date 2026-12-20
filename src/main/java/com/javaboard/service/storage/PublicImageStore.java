@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -92,6 +94,36 @@ public class PublicImageStore {
         return Files.isRegularFile(path)
                 ? ImageType.byExtension(imageFile).map(kind -> new StoredImage(path, kind.mediaType()))
                 : Optional.empty();
+    }
+
+    /**
+     * The names of the stored images last written before {@code before}, for clearing the ones nothing uses (an image
+     * uploaded in a dialog that was then closed without saving). Empty when the folder is not there yet.
+     */
+    public List<String> namesWrittenBefore(Instant before) {
+        if (!Files.isDirectory(directory)) {
+            return List.of();
+        }
+        try (var files = Files.list(directory)) {
+            return files.filter(path -> path.getFileName().toString().matches(FILE_NAME))
+                    .filter(path -> writtenBefore(path, before))
+                    .map(path -> path.getFileName().toString()).toList();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not list " + directory, exception);
+        }
+    }
+
+    private static boolean writtenBefore(Path path, Instant before) {
+        try {
+            return Files.getLastModifiedTime(path).toInstant().isBefore(before);
+        } catch (IOException gone) {
+            return false;
+        }
+    }
+
+    /** Removes a stored image now; a missing file or a name the store does not give is fine. */
+    public void delete(String imageFile) {
+        find(imageFile).ifPresent(image -> LocalFiles.delete(image.path()));
     }
 
     /** Removes the file once the current transaction commits (at once outside one); a missing file is fine. */
