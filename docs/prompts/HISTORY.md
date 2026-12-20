@@ -517,3 +517,4 @@
 - [x] 제목·본문·댓글 최소 글자 수 관리자 설정(기본 5) (2026-12-20-minimum-lengths.txt)
 - [x] 동시 회원 가입 경쟁에서 아이디·이메일 거절도 같은 문구(SIGNUP_TAKEN), 가끔 실패하던 MemberSelfServiceWebTest 고침 (2026-12-21-signup-race-refusal.txt)
 - [x] 할 일 목록 정리: 끝난 2cpu-custom 테스트 개선(2cpu-custom #47) 지움, 예약 작업 수 고침, 버전 0.1.99 다음은 0.2.00(사용자 결정, AGENTS "5")
+- [x] 서비스 패키지 서로 참조 8쌍 풀기(감사 로그 조회 `service/auditlog` 분리 등), `ModuleBoundaryTest`는 서로 참조 0 (2026-12-21-service-cycles.txt)

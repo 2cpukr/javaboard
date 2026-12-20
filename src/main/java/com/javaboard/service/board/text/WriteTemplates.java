@@ -4,7 +4,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.service.board.ArticleSavedEvent;
-import com.javaboard.service.editor.EditorContentService;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -31,7 +30,7 @@ public class WriteTemplates {
 
     /** Runs after the editor has set the post's text from its document. */
     @EventListener
-    @Order(EditorContentService.ORDER + 1)
+    @Order(ArticleSavedEvent.TEXT_ORDER + 1)
     public void onArticleSaved(ArticleSavedEvent event) {
         var template = startingContent(event.board());
         if (!event.created() || template.isEmpty()) {
