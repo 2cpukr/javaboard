@@ -1,0 +1,17 @@
+배너 자리만 보는 목록을 하나 만들어줘
+관리자에서
+(시안 /mnt/project-files/banner-slots/banner-slots.png → "고쳐서 다시")
+배너 자리-> 메뉴이름을 배너 위치로 바꿔서 해줘
+
+사용자 결정:
+- 관리자 배너 메뉴 맨 위에 "배너 위치"(보기 전용). 이름은 "배너 자리"가 아니라 "배너 위치".
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 메뉴 "배너 위치"(`/admin/banner-slots`, 메뉴 키 banner-slots, 그룹 배너, 순서 59): BannerSlot 6곳 모두(빈 위치도), 위치마다 보이는 곳, 머리글 위치 안내, 놓인 그룹(비활성 표시), 게시 중/전체 배너 수.
+- 새 코드: BannerSlotPageController, BannerSlotOverview(기존 BannerGroupAdminService·BannerAdminService 목록 재사용), BannerSlotView, admin/banner-slots.html. BannerSlot에 where()·siteHeaderOnly() 더함.
+- 문서: FEATURES 배너, manual/banners.md·index.md, 매뉴얼 사진 banner-slots.png.
+
+테스트
+- BannerSlotsTest 1, BannerAdminTest 8, BannerSiteTest 5, AdminMenuPermissionTest 7, TemplateContentSecurityPolicyTest 3, AdminPageWidthTest 1, TemplateLanguageTest 1, AdminPageQueriesTest 1 PASS

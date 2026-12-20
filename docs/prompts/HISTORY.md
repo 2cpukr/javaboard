@@ -456,3 +456,4 @@
 - [x] 관리자 OTP 복구 코드 없애기(휴대폰을 잃으면 OTP 초기화) (2026-12-20-otp-no-recovery-codes.txt)
 - [x] 관리자 2단계 인증에 GitHub 계정(2안) 더하기 (2026-12-20-admin-github-second-factor.txt)
 - [x] main 테스트 실패 3개 고치기(로그인 next 기대값, 금지어 화면 폭) (2026-12-20-main-test-fixes.txt)
+- [x] 관리자 "배너 위치" 목록(배너가 나올 위치 6곳과 그룹·게시 중 배너 수) (2026-12-20-admin-banner-positions.txt)

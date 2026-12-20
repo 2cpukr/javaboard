@@ -70,6 +70,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
             new String[]{"popups", "/admin/popups"},
             new String[]{"popup-new", "/admin/popups/new"},
             new String[]{"popup-stats", "/admin/popup-stats"},
+            new String[]{"banner-slots", "/admin/banner-slots"},
             new String[]{"banner-groups", "/admin/banner-groups"},
             new String[]{"banners", "/admin/banners"},
             new String[]{"banner-stats", "/admin/banner-stats"},
