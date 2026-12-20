@@ -1,5 +1,5 @@
 # Runs the whole test suite (H2, ./gradlew test) on every pull request and on main, so a change that breaks a test of
-# another feature is seen before the merge: locally only the tests of the changed area are run (./gradlew testChanged,
+# another feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
 # AGENTS.md "5"). The browser tests run in browser-tests.yml, the real PostgreSQL check in postgres-migrations.yml.
 name: Tests
 
