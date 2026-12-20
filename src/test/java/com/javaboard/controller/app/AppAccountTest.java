@@ -1,8 +1,13 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -12,6 +17,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class AppAccountTest extends WebIntegrationTest {
 
+    @Autowired
+    private SiteSettingRepository settings;
+
     private static final String PASSWORD = "Member!pass1";
 
     private static String signUp(String username, String over14) {
@@ -19,6 +27,29 @@ class AppAccountTest extends WebIntegrationTest {
                 {"username":"%s","password":"%s","passwordConfirm":"%s","nickname":"%s닉","email":"%s@example.com",
                  "agreeTerms":true,"agreeCollection":true%s,"deviceName":"가입폰"}"""
                 .formatted(username, PASSWORD, PASSWORD, username, username, over14 == null ? "" : ",\"over14\":" + over14);
+    }
+
+    @Test
+    void theSignUpScreenReadsTheWebsAgreementsWithoutSigningIn() throws Exception {
+        assertThat((List<String>) JsonPath.read(appCall("GET", "/api/v1/auth/register", null, null).body(),
+                "$.consents[*].id")).as("optional agreements only when switched on").containsExactly("terms", "collection");
+        var marketing = settings.save(new SiteSetting("policy.marketing.enabled", "true", "BOOLEAN", null));
+        try {
+            signUpScreenWithMarketing();
+        } finally {
+            settings.delete(marketing);
+        }
+    }
+
+    private void signUpScreenWithMarketing() throws Exception {
+        var form = appCall("GET", "/api/v1/auth/register", null, null);
+        assertThat(form.statusCode()).as(form.body()).isEqualTo(200);
+        assertThat((List<String>) JsonPath.read(form.body(), "$.consents[?(@.required == true)].id"))
+                .containsExactly("terms", "collection");
+        assertThat((List<String>) JsonPath.read(form.body(), "$.consents[?(@.id == 'marketing')].url"))
+                .containsExactly("/policies/marketing");
+        assertThat((List<String>) JsonPath.read(form.body(), "$.channels[*].id")).isNotEmpty();
+        assertThat((String) JsonPath.read(form.body(), "$.privacyUrl")).isEqualTo("/policies/privacy");
     }
 
     @Test
