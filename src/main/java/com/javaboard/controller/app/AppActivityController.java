@@ -2,12 +2,15 @@ package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppActivityPage;
 import com.javaboard.dto.app.AppPointPage;
+import com.javaboard.dto.app.AppReportPage;
 import com.javaboard.dto.app.AppSignInPage;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.MyBoardActivityService;
 import com.javaboard.service.member.signin.SignInHistory;
 import com.javaboard.service.point.PointQueryService;
+import com.javaboard.service.report.MyReports;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -28,16 +31,18 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping(value = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
-@Tag(name = "App - My activity", description = "회원 앱: 포인트, 내 글·댓글, 스크랩, 로그인 기록")
+@Tag(name = "App - My activity", description = "회원 앱: 포인트, 내 글·댓글, 스크랩, 로그인 기록, 신고 내역")
 public class AppActivityController {
 
     private final PointQueryService points;
     private final MyBoardActivityService activity;
     private final ArticleScrapService scraps;
     private final SignInHistory signIns;
+    private final MyReports reports;
 
     public AppActivityController(PointQueryService points, MyBoardActivityService activity, ArticleScrapService scraps,
-                                 SignInHistory signIns) {
+                                 SignInHistory signIns, MyReports reports) {
+        this.reports = reports;
         this.points = points;
         this.activity = activity;
         this.scraps = scraps;
@@ -50,6 +55,17 @@ public class AppActivityController {
     public AppSignInPage signIns(@RequestParam(defaultValue = "1") int page,
                                  @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         return AppSignInPage.of(signIns.page(principal.getUserId(), page));
+    }
+
+    @GetMapping("/reports")
+    @Operation(summary = "내 신고 내역", description = "내가 신고한 글·댓글·쪽지와 처리 상태, 새것부터 한 쪽 " + MyReports.PAGE_SIZE
+            + "개(웹 /my/reports와 같음). 신고를 쓰는 곳이 없으면 404")
+    public AppReportPage reports(@RequestParam(defaultValue = "1") int page,
+                                 @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        if (!reports.open()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "신고를 사용하지 않습니다.");
+        }
+        return AppReportPage.of(reports.page(principal.getUserId(), page));
     }
 
     @GetMapping("/points")

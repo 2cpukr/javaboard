@@ -32,7 +32,9 @@ import com.javaboard.security.otp.OtpPolicy;
 import com.javaboard.security.password.MigratedPasswordEncoder;
 import com.javaboard.security.password.MigratedPasswordHash;
 import com.javaboard.security.password.MigratedPasswordUpgrade;
+import com.javaboard.controller.app.AppAttendanceController;
 import com.javaboard.controller.app.AppBioController;
+import com.javaboard.controller.app.AppHomeController;
 import com.javaboard.controller.app.AppMiniGameController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
@@ -176,7 +178,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
-                                AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH).permitAll()
+                                AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
+                                AppHomeController.PATH, AppAttendanceController.PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, AppMiniGameController.READ_PATHS).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

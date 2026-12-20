@@ -517,3 +517,4 @@
 - [x] 제목·본문·댓글 최소 글자 수 관리자 설정(기본 5) (2026-12-20-minimum-lengths.txt)
 - [x] 동시 회원 가입 경쟁에서 아이디·이메일 거절도 같은 문구(SIGNUP_TAKEN), 가끔 실패하던 MemberSelfServiceWebTest 고침 (2026-12-21-signup-race-refusal.txt)
 - [x] 할 일 목록 정리: 끝난 2cpu-custom 테스트 개선(2cpu-custom #47) 지움, 예약 작업 수 고침, 버전 0.1.99 다음은 0.2.00(사용자 결정, AGENTS "5")
+- [x] 앱 API: 첫 화면(/api/v1/home), 통합 검색(/api/v1/search), 출석체크(/api/v1/attendance), 내 신고 내역(/api/v1/me/reports) (2026-12-21-app-home-search-attendance-api.txt)
