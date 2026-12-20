@@ -68,8 +68,8 @@ class SiteMenuTest {
         var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", List.of(free, qna))));
 
         var columns = new HomeLayout(settings, Duration.ZERO).columns(home);
-        assertThat(columns.get(0)).containsExactly(new HomeLayout.Cell(false, free), new HomeLayout.Cell(true, null));
-        assertThat(columns.get(1)).containsExactly(new HomeLayout.Cell(false, qna));
+        assertThat(columns.get(0)).containsExactly(new HomeLayout.Cell(false, false, free), new HomeLayout.Cell(true, false, null));
+        assertThat(columns.get(1)).containsExactly(new HomeLayout.Cell(false, false, qna));
 
         set(HomeLayout.LEFT, "");
         set(HomeLayout.RIGHT, null);
@@ -81,7 +81,7 @@ class SiteMenuTest {
         set(HomeLayout.LEFT, "free\nqna");
         set(HomeLayout.RIGHT, "free");
         assertThat(new HomeLayout(settings, Duration.ZERO).placement())
-                .isEqualTo(new HomeLayout.Placement(java.util.Set.of("free", "qna"), false));
+                .isEqualTo(new HomeLayout.Placement(java.util.Set.of("free", "qna"), false, false));
 
         set(HomeLayout.RIGHT, "recent");
         assertThat(new HomeLayout(settings, Duration.ZERO).placement().recent()).isTrue();
