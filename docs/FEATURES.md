@@ -255,7 +255,7 @@
 - V38 `article_scraps`, `boards.use_scrap`(게시판 대화상자 "스크랩 가능", 기본 끔). 켜진 게시판의 글에 "스크랩"/"스크랩 취소"(`#scrap`, `aria-pressed`)가 비회원(먼저 로그인)과 회원에게 보이고 관리자 계정에는 보이지 않습니다.
 - `POST /boards/{code}/{id}/scrap`(READ 필요, 회원·글마다 한 번, 두 번 눌러도 무시), `POST /boards/{code}/{id}/scrap/delete`(`ArticleScrapController`, `ArticleScrapService`).
 - `/my/scraps`(내 활동 탭): 내 글과 같은 목록(`MyBoardActivityService.list`, 최근 스크랩 순, 게시판 탭, 읽을 수 있는 열린 게시판만)과 삭제(`POST /my/scraps/{id}/delete`, 본인 것만, 같은 탭·검색·쪽으로 돌아감). 제목 검색 `?q=`(띄어 쓴 낱말이 모두 든 제목, 대소문자 무시, `%`·`_`는 글자, 50자까지; `MyBoardActivity.Filter`가 게시판 탭·쪽 링크·삭제 뒤에도 검색어 유지, 탭의 수도 검색 결과 기준). 조회는 `repository/board/ArticleScrapSearch`: 그 회원의 스크랩 행만(`idx_article_scraps_user`) 글과 id·게시판(파티션 키)으로 이어 제목을 비교하고, 검색어가 없으면 탭 수는 스크랩 행만 셉니다. 앱 `GET /api/v1/me/scraps?q=`(응답 `q`).
-- 게시판에서 끄면 새 스크랩만 막고 있던 것은 남아 지울 수 있습니다. 글이 지워지거나 이동하면 스크랩도 지우고(`ArticleDeletingEvent`), 완전 삭제된 회원의 것도 지웁니다(`ArticleScrapMemberCleaner`). 감사 없음.
+- 게시판에서 끄면 새 스크랩만 막고 있던 것은 남아 지울 수 있습니다. 글을 이동하면 스크랩이 새 글을 가리키고(`ArticleCopiedEvent.move`, `ArticleScrapRepository.moveToPost`), 글이 지워지면 스크랩도 지우고(`ArticleDeletingEvent`), 완전 삭제된 회원의 것도 지웁니다(`ArticleScrapMemberCleaner`). 감사 없음.
 
 ---
 
@@ -522,7 +522,7 @@
 ### 복사·이동 (Copy and move)
 - 그누보드식(스팸·잘못 올린 글 처리). 글 행이 게시판으로 키·파티션되어 있어 복사 뒤 삭제입니다(스키마 변경 없음). `ArticleCopyController`, `GET/POST /boards/{code}/{id}/copy`, `board/copy.html`, 글의 "복사·이동"은 MANAGE에게만, 대상은 자기가 관리하는 게시판만(`BoardAccess.managed`). 같은 게시판으로 복사도 됩니다.
 - `ArticleCopyService`가 `Article.copyOf`를 저장합니다(같은 작성자·제목·본문·형식·문서, 작성·수정 시각(복사를 마치는 동안 임시 `keepTimes`로 유지), 조회수, 추천 수; 새 스레드, 공지 아님). 추천 기록과 댓글을 복사하고(`ArticleRowsCopier`, 답글 구조 유지, 삭제된 댓글 포함) 트랜잭션 안에서 `ArticleCopiedEvent`를 냅니다: `AttachmentService`와 `EditorContentService`가 파일을 새 이름으로 복사(`AttachmentStore.duplicate`, 롤백하면 지움; 문서의 편집기 이미지 번호는 `RichDocuments.renumberImages`), `PollCopier`가 투표를 항목·참여와 함께 복사.
-- 이동은 그다음 원글을 `ArticleService.remove`(`byAuthor=false`, 포인트 회수 없음)로 지웁니다. 답글이 있으면 거부(`requireNoReplies`; 복사는 그 글만 새 원글로), 같은 게시판으로는 안 됩니다. 원글 주소·알림·신고 링크는 없어집니다.
+- 이동은 그다음 원글을 `ArticleService.remove`(`byAuthor=false`, 포인트 회수 없음)로 지웁니다. 답글이 있으면 거부(`requireNoReplies`; 복사는 그 글만 새 원글로), 같은 게시판으로는 안 됩니다. 원글 주소(`/boards/{code}/{id}`, GET)는 새 글로 301 이동합니다(V90 `article_moves` 옛 글→새 글·게시판, `ArticleMoves`; 다시 이동하면 예전 줄도 새 곳을 가리키고, 새 글이 지워지면 그 줄도 지워 404; `BoardErrorAdvice`가 글이 없을 때만 찾음). 알림·신고 링크도 이렇게 새 글로 갑니다. 원글의 댓글은 복사한 뒤 영속성 컨텍스트에서 떼어 원글 삭제와 겹치지 않게 합니다(`ArticleRowsCopier`).
 - 설정 `board.copy_move_comment`(그룹 게시판, 기본 켬, 캐시 `javaboard.board.settings-cache-ttl`)가 켜져 있으면 `ArticleCopyNote`가 관리자 이름으로 "이 게시물은 … 게시판에서 복사/이동되었습니다." 댓글을 남깁니다.
 - 감사 `ARTICLE_COPY`/`ARTICLE_MOVE`(대상 게시판, `from=<code>/<id>`).
 
@@ -610,7 +610,7 @@
 - V10 `article_comments`, `CommentController`(`/boards/{code}/{id}/comments[/{commentId}/edit|delete]`), `CommentService`/`CommentQueryService`.
 - 페이지: 글 화면은 답글이 아닌 댓글을 사이트 설정 `comment.page_size`(기본 50, 5~500, `CommentPageSize`)개씩, 사이트 설정 `comment.order`(그룹 게시판, 라디오: `oldest` 먼저 쓴 댓글부터(기본)·`newest` 최근 쓴 댓글부터, `CommentOrder`; 모든 게시판·앱 공통) 순서로, 각 댓글의 답글(늘 오래된 것부터)과 함께 보입니다(`CommentQueryService.of(…, page)`: 그 페이지 댓글 `findThreads` + 그 댓글들의 답글 `findReplies`만 읽음; 페이지가 여럿이면 댓글 수는 `countLiveOf`로 따로). 아래에 페이지 번호(`fragments/board :: pagination`, 링크는 `CommentPageLinks` — 글 목록의 `page`·`field`·`q`를 지키고 `cpage=N#comments`).
   - 댓글 하나를 가리키는 주소는 `?comment=<id>#comment-<id>`(`dto/board/PostLinks.comment`): 그 댓글(답글이면 부모)이 있는 페이지를 엽니다(`pageOf`). 댓글 쓰기·수정·비밀 전환 뒤, 알림, 내 댓글, 신고, 질문 채택이 이 주소를 씁니다. 예전 알림처럼 `#comment-<id>`만 있는 주소는 그 댓글이 이 페이지에 없으면 `site-ui/board.js`가 `?comment=`로 다시 엽니다(`data-comment-pages`).
-- 2단계(`parent_id`; 답글에 단 답글도 같은 댓글 아래, `ArticleComment.replyTo`). 읽기 READ, 쓰기·답글 COMMENT(로그인), 수정은 작성자, 삭제는 작성자나 MANAGE. 일반 텍스트, 사이트 설정 `comment.max_length`(기본 2,000자, 100~20,000, 그룹 게시판, `CommentContentLimit`, 웹·앱 `CommentForm`의 `@WithinContentLimit`, 입력창 아래 글자 수). 삭제된 댓글에는 답글을 달 수 없습니다.
+- 2단계(`parent_id`; 답글에 단 답글도 같은 댓글 아래, `ArticleComment.replyTo`). 댓글 하나에 달 수 있는 답글 수는 사이트 설정 `comment.max_replies`(기본 30, 1~1000, 모든 게시판 공통, `CommentReplyLimit`; 지우지 않은 답글을 셈). 다 차면 웹·앱 모두 409 "이 댓글에는 답글이 가득 찼습니다(최대 N개). 새 댓글로 써 주세요.", 화면은 그 댓글과 답글의 답글 버튼 자리에 경고 아이콘(`.comment-replies-full`, 누르면 토스트, `toast.js`의 `data-toast-note`), 앱 응답은 `repliesFull`(`CommentView`). 답글은 이 수로 묶이므로 페이지를 나누지 않습니다. 읽기 READ, 쓰기·답글 COMMENT(로그인), 수정은 작성자, 삭제는 작성자나 MANAGE. 일반 텍스트, 사이트 설정 `comment.max_length`(기본 2,000자, 100~20,000, 그룹 게시판, `CommentContentLimit`, 웹·앱 `CommentForm`의 `@WithinContentLimit`, 입력창 아래 글자 수). 삭제된 댓글에는 답글을 달 수 없습니다.
 - 답글이 있는 댓글을 지우면 `is_deleted`로 남기고 내용을 비워 "삭제된 댓글입니다."(SHOW_TEXT) 또는 흔적 없이 숨기고 답글은 보이게(HIDE) — 게시판 설정 `boards.deleted_comment_display`. 답글이 없으면 행을 지우고, 삭제된 댓글의 마지막 답글이 지워지면 그 댓글도 지웁니다.
 - 목록은 삭제되지 않은 댓글 수 "[N]". 수는 글에 저장합니다(V57 `articles.comment_count`): 댓글을 쓰면 +1, 지우면 -1(답글 때문에 "삭제된 댓글입니다."로 남아도 빠짐), 복사·이동한 글은 옮긴 댓글을 한 번 셉니다(`ArticleRepository.addComments`·`recountComments`; 엔티티 저장으로는 바뀌지 않게 `updatable = false`). 그래서 목록·홈·마이페이지·사이트 검색은 댓글을 세지 않습니다(`CommentCountTest`). 거부된 폼은 플래시(`commentError`, `commentDraft`, `commentParent`, `commentEditing`)로 글로 돌아갑니다. 댓글 폼은 `fragments/board :: commentForm`, `site-ui/board.js`의 `button[data-toggle]`로 엽니다.
 - 감사 `COMMENT_CREATE`/`UPDATE`/`DELETE`(대상 댓글 id, `article=`, `parent=`, 행이 남으면 `kept=replies`, 관리자 삭제 `moderated=true`). 내용은 기록하지 않습니다.
