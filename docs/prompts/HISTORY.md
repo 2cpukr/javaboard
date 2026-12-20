@@ -408,3 +408,4 @@
 - [x] 검색 결과 숨김어·인기 검색어(검색 화면, 7일·3명 이상)·인기 검색어 숨김어 (2026-12-20-search-hide.txt)
 - [x] 구글 애널리틱스에 글 제목 보낼지 설정(공개 게시판 기본 보냄, 회원 전용 기본 안 보냄, 비밀글은 늘 안 보냄) (2026-12-20-analytics-post-titles.txt)
 - [x] 앱 API 인기 검색어(GET /api/v1/search/popular)와 관리자 매뉴얼 금지어 사진 (2026-12-20-popular-search-api.txt)
+- [x] 한줄·문의 게시판과 사이트 검색 결과에도 회원 이름 메뉴 (2026-12-20-member-menu-more.txt)
