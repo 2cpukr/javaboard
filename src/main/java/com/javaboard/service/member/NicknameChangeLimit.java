@@ -3,17 +3,15 @@ package com.javaboard.service.member;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.DurationText;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -32,9 +30,9 @@ public class NicknameChangeLimit implements SiteSettingDefinitions {
     private final CachedSetting<Duration> wait;
     private final DisplayTime displayTime;
 
-    public NicknameChangeLimit(SiteSettingRepository repository, DisplayTime displayTime,
+    public NicknameChangeLimit(SettingCache cache, DisplayTime displayTime,
                                @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.wait = new CachedSetting<>(repository, KEY, DurationText::parse, Duration.ZERO, cacheTtl);
+        this.wait = cache.of(KEY, DurationText::parse, Duration.ZERO, cacheTtl);
         this.displayTime = displayTime;
     }
 
@@ -74,12 +72,5 @@ public class NicknameChangeLimit implements SiteSettingDefinitions {
             return java.util.Optional.empty();
         }
         return java.util.Optional.of(displayTime.formatMinutes(changedAt.plus(period)));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            wait.evict();
-        }
     }
 }

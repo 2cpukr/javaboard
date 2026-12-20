@@ -8,7 +8,7 @@ import com.javaboard.dto.acl.AclOverview.Cell;
 import com.javaboard.dto.acl.AclOverview.Choice;
 import com.javaboard.dto.acl.AclOverview.Row;
 import com.javaboard.dto.acl.AclOverview.Subject;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.security.acl.AclDecision;
 import com.javaboard.security.acl.AclSubject;
@@ -51,10 +51,10 @@ public class AclOverviewService {
     private final AclSubjectSources subjects;
     private final AdminMenuAccess menus;
     private final MemberAclService memberAcl;
-    private final UserRepository users;
+    private final MemberRecords users;
 
     public AclOverviewService(AclPolicyRepository rules, AclResourceTypes types, AclSubjectSources subjects,
-                              AdminMenuAccess menus, MemberAclService memberAcl, UserRepository users) {
+                              AdminMenuAccess menus, MemberAclService memberAcl, MemberRecords users) {
         this.rules = rules;
         this.types = types;
         this.subjects = subjects;

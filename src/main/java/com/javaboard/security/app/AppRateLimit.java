@@ -1,12 +1,11 @@
 package com.javaboard.security.app;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.security.SecurityProblemWriter;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import jakarta.servlet.FilterChain;
@@ -16,7 +15,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -57,20 +55,20 @@ public class AppRateLimit implements SiteSettingDefinitions {
     private final RateLimitRecorder recorder;
 
     @Autowired
-    public AppRateLimit(SiteSettingRepository repository, SecurityProblemWriter problems, RateLimitRecorder recorder,
+    public AppRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
                         @Value("${javaboard.app.default-rate-limits:true}") boolean defaultLimits,
                         @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
-        this(repository, problems, recorder, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
+        this(cache, problems, recorder, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
                 cacheTtl, Clock.systemUTC());
     }
 
-    AppRateLimit(SiteSettingRepository repository, SecurityProblemWriter problems, RateLimitRecorder recorder,
+    AppRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
                  String defaultAll, String defaultWrite, Duration cacheTtl, Clock clock) {
         this.recorder = recorder;
         this.defaultAll = defaultAll;
         this.defaultWrite = defaultWrite;
         this.problems = problems;
-        this.limiter = new RateLimiter(repository, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, clock);
+        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, clock);
         this.all = limiter.limit(ALL_KEY, defaultAll);
         this.write = limiter.limit(WRITE_KEY, defaultWrite);
     }
@@ -122,10 +120,5 @@ public class AppRateLimit implements SiteSettingDefinitions {
 
     private List<RateLimiter.Limit> limits(boolean changes) {
         return changes ? List.of(all, write) : List.of(all);
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        limiter.onSaved(event.key());
     }
 }

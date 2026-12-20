@@ -1,16 +1,14 @@
 package com.javaboard.service.posting;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.DurationText;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -67,22 +65,22 @@ public class PostingSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> newMemberDays;
     private final CachedSetting<Integer> newMemberMessages;
 
-    public PostingSettings(SiteSettingRepository repository,
+    public PostingSettings(SettingCache cache,
                            @Value("${javaboard.posting.default-limits:true}") boolean defaultLimits,
                            @Value("${javaboard.posting.settings-cache-ttl:60s}") Duration cacheTtl) {
         defaultNewMemberDays = defaultLimits ? 3 : 0;
         for (var entry : SEEDED_RULES.entrySet()) {
             defaultRules.put(entry.getKey(), defaultLimits ? entry.getValue() : "");
-            rules.put(entry.getKey(), new CachedSetting<>(repository, entry.getKey(), RateRule::parse,
+            rules.put(entry.getKey(), cache.of(entry.getKey(), RateRule::parse,
                     RateRule.parse(defaultRules.get(entry.getKey())).orElseThrow(), cacheTtl));
         }
         for (var kind : PostingKind.values()) {
-            waits.put(waitKey(kind), new CachedSetting<>(repository, waitKey(kind), DurationText::parse, Duration.ZERO, cacheTtl));
+            waits.put(waitKey(kind), cache.of(waitKey(kind), DurationText::parse, Duration.ZERO, cacheTtl));
         }
-        newMemberDays = new CachedSetting<>(repository, NEW_MEMBER_DAYS_KEY,
+        newMemberDays = cache.of(NEW_MEMBER_DAYS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_NEW_MEMBER_DAYS, defaultNewMemberDays)),
                 defaultNewMemberDays, cacheTtl);
-        newMemberMessages = new CachedSetting<>(repository, NEW_MEMBER_MESSAGES_KEY,
+        newMemberMessages = cache.of(NEW_MEMBER_MESSAGES_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, MAX_MESSAGES, 5)), 5, cacheTtl);
     }
 
@@ -142,17 +140,5 @@ public class PostingSettings implements SiteSettingDefinitions {
     @Transactional(readOnly = true)
     public int newMemberMessages() {
         return newMemberMessages.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        Optional.ofNullable(rules.get(event.key())).ifPresent(CachedSetting::evict);
-        Optional.ofNullable(waits.get(event.key())).ifPresent(CachedSetting::evict);
-        if (NEW_MEMBER_DAYS_KEY.equals(event.key())) {
-            newMemberDays.evict();
-        }
-        if (NEW_MEMBER_MESSAGES_KEY.equals(event.key())) {
-            newMemberMessages.evict();
-        }
     }
 }

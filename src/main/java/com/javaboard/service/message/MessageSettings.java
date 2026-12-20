@@ -1,15 +1,13 @@
 package com.javaboard.service.message;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -41,16 +39,16 @@ public class MessageSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> pageSize;
     private final CachedSetting<String> notice;
 
-    public MessageSettings(SiteSettingRepository repository,
+    public MessageSettings(SettingCache cache,
                            @Value("${javaboard.message.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.dailyLimit = new CachedSetting<>(repository, DAILY_LIMIT_KEY,
+        this.dailyLimit = cache.of(DAILY_LIMIT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_DAILY_LIMIT, MAX_DAILY_LIMIT,
                         DEFAULT_DAILY_LIMIT)), DEFAULT_DAILY_LIMIT, cacheTtl);
-        this.pageSize = new CachedSetting<>(repository, PAGE_SIZE_KEY,
+        this.pageSize = cache.of(PAGE_SIZE_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_PAGE_SIZE, MAX_PAGE_SIZE,
                         DEFAULT_PAGE_SIZE)), DEFAULT_PAGE_SIZE, cacheTtl);
         // Unlike most texts, a saved blank value is kept: it is how an administrator hides the notice.
-        this.notice = new CachedSetting<>(repository, NOTICE_KEY,
+        this.notice = cache.of(NOTICE_KEY,
                 value -> Optional.of(value == null ? "" : value.strip()), DEFAULT_NOTICE, cacheTtl);
     }
 
@@ -85,18 +83,5 @@ public class MessageSettings implements SiteSettingDefinitions {
     @Transactional(readOnly = true)
     public String composeNotice() {
         return notice.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (DAILY_LIMIT_KEY.equals(event.key())) {
-            dailyLimit.evict();
-        }
-        if (PAGE_SIZE_KEY.equals(event.key())) {
-            pageSize.evict();
-        }
-        if (NOTICE_KEY.equals(event.key())) {
-            notice.evict();
-        }
     }
 }

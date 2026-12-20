@@ -6,14 +6,14 @@
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~06(모두 구현 끝남) `docs/review/README.md`.
 
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V105, PostgreSQL 전용 `db/vendor/postgresql` V100까지.
-- Total Quality Gate (2026-12-19, 코드 전체 리뷰 수정): 1001개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, 테스트 힙 4g로 돌림)
+- Total Quality Gate (2026-12-20, 코드 구조 리뷰 수정, PR 316 합친 뒤): 1210개 테스트(opt-in SKIP 89 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 1(`UnverifiedSignupTest`, main에서도 같은 실패, 2.1) (`./gradlew test`, 테스트 힙 4g로 돌림)
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
 누가·언제 하는지에 따라 나눕니다. 새 항목은 맞는 갈래의 맨 위에 더하고, 끝난 항목은 지우고(기록은 [HISTORY.md](HISTORY.md)), 하지 않기로 한 것만 2.4에 남깁니다.
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
-- MarketBoardTest 1개 실패: V104(`board_point_settings.recommended_points`) 뒤 테스트의 INSERT에 그 칸이 없음(2026-12-20 전체 테스트에서 발견)
+- UnverifiedSignupTest 1개 실패(시각에 따라): 기대 날짜는 서울 날짜로 계산하는데 화면 날짜는 다른 시간대로 그려져, UTC 15시~24시에 돌리면 하루 차이(2026-12-20 전체 테스트에서 발견, main에서도 같음)
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)

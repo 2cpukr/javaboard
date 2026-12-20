@@ -1,7 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -28,9 +28,9 @@ public class EditedMark implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> days;
 
-    public EditedMark(SiteSettingRepository settings,
+    public EditedMark(SettingCache settings,
                       @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        this.days = new CachedSetting<>(settings, KEY,
+        this.days = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
     }

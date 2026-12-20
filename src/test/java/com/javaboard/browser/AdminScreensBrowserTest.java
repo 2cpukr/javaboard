@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.wordfilter.WordFilter;
 import com.javaboard.service.report.ReportReasons;
@@ -43,6 +44,11 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     private static final String SUPER_ADMIN = "browser-super";
     private static final byte[] ONE_PIXEL_PNG = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    @Autowired
+
+    private SettingCache settingCache;
+
 
     @Autowired
     private ReportReasons reportReasons;
@@ -1076,7 +1082,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var content = settingRepository.findById(WordFilterList.CONTENT.settingKey()).orElseThrow();
             content.setSettingValue("");
             settingRepository.save(content);
-            wordFilter.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
+            settingCache.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
         }
     }
 
@@ -1212,7 +1218,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var reasons = settingRepository.findById(ReportReasons.KEY).orElseThrow();
             reasons.setSettingValue(String.join("\n", "스팸·광고", "욕설·비방", "음란·선정적인 내용", "개인정보 노출", "불법 정보", "도배"));
             settingRepository.save(reasons);
-            reportReasons.onSaved(new SiteSettingChangedEvent(ReportReasons.KEY));
+            settingCache.onSaved(new SiteSettingChangedEvent(ReportReasons.KEY));
         }
     }
 

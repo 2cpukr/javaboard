@@ -1,5 +1,6 @@
 package com.javaboard.service.footer;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ import static org.mockito.Mockito.when;
 class FooterExtrasTest {
 
     private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
-    private final FooterExtras extras = new FooterExtras(settings, Duration.ZERO);
+    private final FooterExtras extras = new FooterExtras(new SettingCache(settings), Duration.ZERO);
 
     private void set(String key, String value) {
         when(settings.findById(key)).thenReturn(Optional.of(new SiteSetting(key, value, "STRING", "")));

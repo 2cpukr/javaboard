@@ -8,16 +8,14 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.UploadUsageRepository;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.common.UpdateOrInsert;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -53,16 +51,16 @@ public class UploadQuota implements SiteSettingDefinitions {
     private final CachedSetting<Integer> maxMegabytes;
 
     public UploadQuota(UploadUsageRepository usage, UpdateOrInsert updateOrInsert, NewTransaction transaction,
-                       StorageTimeZone storageTimeZone, SiteSettingRepository settings,
+                       StorageTimeZone storageTimeZone, SettingCache settings,
                        @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         this.usage = usage;
         this.updateOrInsert = updateOrInsert;
         this.transaction = transaction;
         this.storageTimeZone = storageTimeZone;
-        this.maxCount = new CachedSetting<>(settings, COUNT_KEY,
+        this.maxCount = settings.of(COUNT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, DEFAULT_COUNT)),
                 DEFAULT_COUNT, settingsCacheTtl);
-        this.maxMegabytes = new CachedSetting<>(settings, MEGABYTES_KEY,
+        this.maxMegabytes = settings.of(MEGABYTES_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, DEFAULT_MEGABYTES)),
                 DEFAULT_MEGABYTES, settingsCacheTtl);
     }
@@ -150,14 +148,5 @@ public class UploadQuota implements SiteSettingDefinitions {
         var before = today().minusDays(KEEP_DAYS);
         Integer removed = transaction.get(() -> usage.deleteBefore(before));
         return removed == null ? 0 : removed;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (COUNT_KEY.equals(event.key())) {
-            maxCount.evict();
-        } else if (MEGABYTES_KEY.equals(event.key())) {
-            maxMegabytes.evict();
-        }
     }
 }

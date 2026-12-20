@@ -1,10 +1,8 @@
 package com.javaboard.service.settings;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.DateTimeException;
 import java.time.Duration;
@@ -26,9 +24,9 @@ public class ServiceTimeZone implements SiteSettingDefinitions {
 
     private final CachedSetting<ZoneId> setting;
 
-    public ServiceTimeZone(SiteSettingRepository repository,
+    public ServiceTimeZone(SettingCache cache,
                            @Value("${javaboard.site.time-zone-cache-ttl:60s}") Duration cacheTtl) {
-        this.setting = new CachedSetting<>(repository, KEY, ServiceTimeZone::parse, DEFAULT, cacheTtl);
+        this.setting = cache.of(KEY, ServiceTimeZone::parse, DEFAULT, cacheTtl);
     }
 
     @Override
@@ -52,13 +50,6 @@ public class ServiceTimeZone implements SiteSettingDefinitions {
     /** Drops the remembered value, so the next call reads the database again. */
     public void evict() {
         setting.evict();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            evict();
-        }
     }
 
     /**

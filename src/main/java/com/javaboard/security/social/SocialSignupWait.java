@@ -1,14 +1,12 @@
 package com.javaboard.security.social;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -30,9 +28,9 @@ public class SocialSignupWait implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> minutes;
 
-    public SocialSignupWait(SiteSettingRepository settings,
+    public SocialSignupWait(SettingCache settings,
                             @Value("${javaboard.social.settings-cache-ttl:60s}") Duration ttl) {
-        this.minutes = new CachedSetting<>(settings, KEY, value -> Optional.of(SiteSettingDefinition
+        this.minutes = settings.of(KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_MINUTES, MAX_MINUTES, DEFAULT_MINUTES)), DEFAULT_MINUTES, ttl);
     }
 
@@ -51,12 +49,5 @@ public class SocialSignupWait implements SiteSettingDefinitions {
 
     public Duration duration() {
         return Duration.ofMinutes(minutes.get());
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            minutes.evict();
-        }
     }
 }

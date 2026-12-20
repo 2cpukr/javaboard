@@ -3,29 +3,24 @@ package com.javaboard.service.app;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppSocialProviderView;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.security.PasswordRevealSetting;
 import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.minigame.MiniGames;
 import com.javaboard.service.policy.PolicyDocuments;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The member app's settings ({@code app.*}), one group "앱" on the settings screen: how long a sign-in lasts, the
@@ -56,26 +51,48 @@ public class AppSettings implements SiteSettingDefinitions {
 
     static final String DEFAULT_MAINTENANCE_MESSAGE = "서비스 점검 중입니다. 잠시 후 다시 이용해 주세요.";
 
+    private static final NumberSetting KEEP_DAYS = new NumberSetting(KEEP_DAYS_KEY, 30, 1, 365);
+    private static final NumberSetting ACCESS_MINUTES = new NumberSetting(ACCESS_MINUTES_KEY, 30, 5, 1440);
+    private static final SiteSettingDefinition MAINTENANCE = SiteSettingDefinition.bool(MAINTENANCE_KEY, false,
+            "앱 점검 중: 켜면 앱에 점검 안내를 보여 주고 다른 기능은 쓰지 못합니다");
+    private static final SiteSettingDefinition MAINTENANCE_MESSAGE =
+            SiteSettingDefinition.text(MAINTENANCE_MESSAGE_KEY, DEFAULT_MAINTENANCE_MESSAGE, "앱 점검 안내문");
+
     /** What the app reads at start and when a request is refused. */
     public record Current(Duration accessTokenLifetime, Duration loginKeep, Optional<AppVersion> minVersion,
                           Optional<AppVersion> latestVersion, boolean maintenance, String maintenanceMessage,
                           String androidStoreUrl, String iosStoreUrl, String signInCallback) {
     }
 
-    private final Map<String, CachedSetting<String>> values;
+    private final CachedSetting<Integer> keepDays;
+    private final CachedSetting<Integer> accessMinutes;
+    private final CachedSetting<Boolean> maintenance;
+    private final CachedSetting<String> maintenanceMessage;
+    private final CachedSetting<Optional<AppVersion>> minVersion;
+    private final CachedSetting<Optional<AppVersion>> latestVersion;
+    private final CachedSetting<String> androidStore;
+    private final CachedSetting<String> iosStore;
+    private final CachedSetting<String> signInCallback;
     private final PasswordRevealSetting passwordReveal;
     private final MailSettings mail;
     private final MiniGames miniGames;
 
-    public AppSettings(SiteSettingRepository repository, MailSettings mail, PasswordRevealSetting passwordReveal,
+    public AppSettings(SettingCache cache, MailSettings mail, PasswordRevealSetting passwordReveal,
                        MiniGames miniGames, @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
         this.mail = mail;
         this.passwordReveal = passwordReveal;
         this.miniGames = miniGames;
-        this.values = Stream.of(ACCESS_MINUTES_KEY, KEEP_DAYS_KEY, MIN_VERSION_KEY, LATEST_VERSION_KEY, MAINTENANCE_KEY,
-                        MAINTENANCE_MESSAGE_KEY, ANDROID_STORE_KEY, IOS_STORE_KEY, SIGN_IN_CALLBACK_KEY)
-                .collect(Collectors.toMap(Function.identity(),
-                        key -> new CachedSetting<>(repository, key, Optional::ofNullable, "", cacheTtl)));
+        this.keepDays = cache.number(KEEP_DAYS, cacheTtl);
+        this.accessMinutes = cache.number(ACCESS_MINUTES, cacheTtl);
+        this.maintenance = cache.flag(MAINTENANCE, cacheTtl);
+        this.maintenanceMessage = cache.text(MAINTENANCE_MESSAGE, cacheTtl);
+        this.minVersion = cache.of(MIN_VERSION_KEY, value -> Optional.of(AppVersion.parse(value)), Optional.empty(), cacheTtl);
+        this.latestVersion = cache.of(LATEST_VERSION_KEY, value -> Optional.of(AppVersion.parse(value)), Optional.empty(),
+                cacheTtl);
+        this.androidStore = cache.of(ANDROID_STORE_KEY, value -> Optional.of(value.strip()), "", cacheTtl);
+        this.iosStore = cache.of(IOS_STORE_KEY, value -> Optional.of(value.strip()), "", cacheTtl);
+        this.signInCallback = cache.of(SIGN_IN_CALLBACK_KEY,
+                value -> normalizeCallback(value).filter(callback -> !callback.isEmpty()), DEFAULT_SIGN_IN_CALLBACK, cacheTtl);
     }
 
     @Override
@@ -86,16 +103,16 @@ public class AppSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.number(KEEP_DAYS_KEY, 30, 1, 365,
+                KEEP_DAYS.definition(
                         "앱 로그인 유지 기간(일, 1~365): 이 기간 동안 앱을 쓰지 않으면 다시 로그인합니다. 앱을 쓸 때마다 다시 이 기간만큼 늘어납니다",
                         "앱 로그인 유지 기간은 1~365 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(ACCESS_MINUTES_KEY, 30, 5, 1440,
+                ACCESS_MINUTES.definition(
                         "앱 접근 토큰 유효 시간(분, 5~1440): 지나면 앱이 로그인 유지 토큰으로 자동으로 새로 받습니다",
                         "앱 접근 토큰 유효 시간은 5~1440 사이의 정수여야 합니다."),
                 version(MIN_VERSION_KEY, "앱 최소 버전(예: 1.2.0): 이보다 낮은 버전은 업데이트해야 쓸 수 있습니다. 비우면 제한 없음"),
                 version(LATEST_VERSION_KEY, "앱 최신 버전(예: 1.3.0): 이보다 낮으면 앱이 업데이트를 권합니다. 비우면 안내 없음"),
-                SiteSettingDefinition.bool(MAINTENANCE_KEY, false, "앱 점검 중: 켜면 앱에 점검 안내를 보여 주고 다른 기능은 쓰지 못합니다"),
-                SiteSettingDefinition.text(MAINTENANCE_MESSAGE_KEY, DEFAULT_MAINTENANCE_MESSAGE, "앱 점검 안내문"),
+                MAINTENANCE,
+                MAINTENANCE_MESSAGE,
                 SiteSettingDefinition.text(ANDROID_STORE_KEY, "", "안드로이드 앱 업데이트 주소(Play 스토어)"),
                 SiteSettingDefinition.text(IOS_STORE_KEY, "", "iOS 앱 업데이트 주소(App Store)"),
                 new SiteSettingDefinition(SIGN_IN_CALLBACK_KEY, "STRING", DEFAULT_SIGN_IN_CALLBACK,
@@ -110,15 +127,9 @@ public class AppSettings implements SiteSettingDefinitions {
 
     @Transactional(readOnly = true)
     public Current current() {
-        var message = text(MAINTENANCE_MESSAGE_KEY);
-        return new Current(Duration.ofMinutes(number(ACCESS_MINUTES_KEY, 5, 1440, 30)),
-                Duration.ofDays(number(KEEP_DAYS_KEY, 1, 365, 30)),
-                AppVersion.parse(text(MIN_VERSION_KEY)), AppVersion.parse(text(LATEST_VERSION_KEY)),
-                "true".equalsIgnoreCase(text(MAINTENANCE_KEY).strip()),
-                message.isBlank() ? DEFAULT_MAINTENANCE_MESSAGE : message,
-                text(ANDROID_STORE_KEY).strip(), text(IOS_STORE_KEY).strip(),
-                normalizeCallback(text(SIGN_IN_CALLBACK_KEY)).filter(callback -> !callback.isEmpty())
-                        .orElse(DEFAULT_SIGN_IN_CALLBACK));
+        return new Current(Duration.ofMinutes(accessMinutes.get()), Duration.ofDays(keepDays.get()),
+                minVersion.get(), latestVersion.get(), maintenance.get(), maintenanceMessage.get(),
+                androidStore.get(), iosStore.get(), signInCallback.get());
     }
 
     /**
@@ -151,21 +162,5 @@ public class AppSettings implements SiteSettingDefinitions {
         var scheme = stripped.substring(0, Math.max(stripped.indexOf(':'), 0));
         return CALLBACK.matcher(stripped).matches() && !UNSAFE_SCHEMES.contains(scheme)
                 ? Optional.of(stripped) : Optional.empty();
-    }
-
-    private String text(String key) {
-        return values.get(key).get();
-    }
-
-    private int number(String key, int min, int max, int fallback) {
-        return SiteSettingDefinition.clampedNumber(text(key), min, max, fallback);
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var value = values.get(event.key());
-        if (value != null) {
-            value.evict();
-        }
     }
 }

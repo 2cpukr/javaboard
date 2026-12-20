@@ -6,7 +6,7 @@ import com.javaboard.domain.message.MessageBlock;
 import com.javaboard.domain.message.MessageBlockId;
 import com.javaboard.dto.message.BlockView;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.repository.message.MessageBlockRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -31,14 +31,14 @@ import java.util.Set;
 public class MessageBlockService {
 
     private final MessageBlockRepository blocks;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final MemberLookup memberLookup;
     private final MemberDisplayNames displayNames;
     private final DisplayTime displayTime;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
 
-    public MessageBlockService(MessageBlockRepository blocks, UserRepository users, MemberLookup memberLookup,
+    public MessageBlockService(MessageBlockRepository blocks, MemberRecords users, MemberLookup memberLookup,
                                MemberDisplayNames displayNames, DisplayTime displayTime, AuditRecorder auditRecorder,
                                ApplicationEventPublisher events) {
         this.events = events;
@@ -83,7 +83,7 @@ public class MessageBlockService {
         if (blocks.existsById(new MessageBlockId(userId, target.getId()))) {
             return;
         }
-        var blocker = users.getReferenceById(userId);
+        var blocker = users.reference(userId);
         blocks.save(new MessageBlock(blocker, target, reason));
         auditRecorder.recordMemberAction(AuditAction.MESSAGE_BLOCK, blocker, "blocked=" + target.getId());
         events.publishEvent(new MemberBlocksChangedEvent(userId));
@@ -95,14 +95,14 @@ public class MessageBlockService {
         if (!MemberPublicId.wellFormed(blockedKey)) {
             return;
         }
-        users.findIdByPublicId(blockedKey).ifPresent(blockedId -> unblock(userId, blockedId));
+        users.idOfPublicId(blockedKey).ifPresent(blockedId -> unblock(userId, blockedId));
     }
 
     private void unblock(Long userId, Long blockedId) {
         var id = new MessageBlockId(userId, blockedId);
         if (blocks.existsById(id)) {
             blocks.deleteById(id);
-            auditRecorder.recordMemberAction(AuditAction.MESSAGE_UNBLOCK, users.getReferenceById(userId),
+            auditRecorder.recordMemberAction(AuditAction.MESSAGE_UNBLOCK, users.reference(userId),
                     "blocked=" + blockedId);
             events.publishEvent(new MemberBlocksChangedEvent(userId));
         }

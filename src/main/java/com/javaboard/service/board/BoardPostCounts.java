@@ -1,7 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -37,9 +37,9 @@ public class BoardPostCounts implements SiteSettingDefinitions {
     private final CachedSetting<Integer> minutes;
     private final RecentCache<Long, AtomicLong> counts = new RecentCache<>(MAX_BOARDS, RecentCache.FOREVER);
 
-    public BoardPostCounts(SiteSettingRepository settings,
+    public BoardPostCounts(SettingCache settings,
                            @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        this.minutes = new CachedSetting<>(settings, KEY,
+        this.minutes = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
     }

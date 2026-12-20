@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
@@ -47,6 +48,10 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 class BoardScreensBrowserTest extends BrowserTestSupport {
 
     private static final String PASSWORD = "Br0wser!board";
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private UserRepository userRepository;
@@ -333,14 +338,14 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         // Profiles are off until an administrator switches them on.
         for (var key : List.of(MemberBioSwitch.KEY, MemberBioSwitch.SIGNATURE_KEY)) {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", key);
-            bioSwitch.onSaved(new SiteSettingChangedEvent(key));
+            settingCache.onSaved(new SiteSettingChangedEvent(key));
         }
         try {
             profileJourney();
         } finally {
             for (var key : List.of(MemberBioSwitch.KEY, MemberBioSwitch.SIGNATURE_KEY)) {
                 jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", key);
-                bioSwitch.onSaved(new SiteSettingChangedEvent(key));
+                settingCache.onSaved(new SiteSettingChangedEvent(key));
             }
         }
     }
@@ -397,7 +402,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     @Test
     void aNicknameIconIsShownInsteadOfTheNickname() throws Exception {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
-        iconSettings.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
         try {
             signIn("desktop", "browser-voter-desktop");
             openProfileEdit();
@@ -428,7 +433,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator(".member-menu")).isVisible();
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", MemberIconSettings.ENABLED_KEY);
-            iconSettings.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
+            settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
         }
     }
 

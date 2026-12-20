@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,7 @@ class HomeCacheTest {
     private static HomeCache cache() {
         var settings = mock(SiteSettingRepository.class);
         when(settings.findById(any())).thenReturn(Optional.empty());
-        return new HomeCache(settings, Duration.ZERO);
+        return new HomeCache(new SettingCache(settings), Duration.ZERO);
     }
 
     private static final HomeCache.ExtrasKey KEY = new HomeCache.ExtrasKey(1L, true);

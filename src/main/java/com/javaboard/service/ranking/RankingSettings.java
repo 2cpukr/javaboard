@@ -1,14 +1,12 @@
 package com.javaboard.service.ranking;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -28,9 +26,9 @@ public class RankingSettings implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> size;
 
-    public RankingSettings(SiteSettingRepository settings,
+    public RankingSettings(SettingCache settings,
                            @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.size = new CachedSetting<>(settings, SIZE_KEY,
+        this.size = settings.of(SIZE_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_SIZE, DEFAULT_SIZE)),
                 DEFAULT_SIZE, cacheTtl);
     }
@@ -56,12 +54,5 @@ public class RankingSettings implements SiteSettingDefinitions {
     /** Whether the rankings are on. */
     public boolean enabled() {
         return size() > 0;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (SIZE_KEY.equals(event.key())) {
-            size.evict();
-        }
     }
 }

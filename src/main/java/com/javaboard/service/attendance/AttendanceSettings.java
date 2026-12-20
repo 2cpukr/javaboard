@@ -1,20 +1,16 @@
 package com.javaboard.service.attendance;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -62,20 +58,19 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> streakDays;
     private final CachedSetting<Integer> streakBonus;
     private final CachedSetting<Integer> pageSize;
-    private final Map<String, CachedSetting<?>> byKey = new HashMap<>();
 
-    public AttendanceSettings(SiteSettingRepository repository,
+    public AttendanceSettings(SettingCache cache,
                               @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
-        this.enabled = keep(new CachedSetting<>(repository, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), true, ttl));
-        this.minPoints = keep(number(repository, MIN_POINTS_KEY, 0, MAX_POINTS, 1, ttl));
-        this.maxPoints = keep(number(repository, MAX_POINTS_KEY, 0, MAX_POINTS, 10, ttl));
-        this.greetingLength = keep(number(repository, GREETING_LENGTH_KEY, 1, MAX_GREETING_LENGTH, 20, ttl));
-        this.multiplier = keep(number(repository, MULTIPLIER_KEY, 1, MAX_MULTIPLIER, 5, ttl));
-        this.arrivalBonuses = keep(new CachedSetting<>(repository, ARRIVAL_BONUSES_KEY, AttendanceSettings::parseBonuses,
-                parseBonuses(DEFAULT_ARRIVAL_BONUSES).orElseThrow(), ttl));
-        this.streakDays = keep(number(repository, STREAK_DAYS_KEY, 0, MAX_STREAK_DAYS, 7, ttl));
-        this.streakBonus = keep(number(repository, STREAK_BONUS_KEY, 0, MAX_POINTS, 50, ttl));
-        this.pageSize = keep(number(repository, PAGE_SIZE_KEY, 1, MAX_PAGE_SIZE, 20, ttl));
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), true, ttl);
+        this.minPoints = number(cache, MIN_POINTS_KEY, 0, MAX_POINTS, 1, ttl);
+        this.maxPoints = number(cache, MAX_POINTS_KEY, 0, MAX_POINTS, 10, ttl);
+        this.greetingLength = number(cache, GREETING_LENGTH_KEY, 1, MAX_GREETING_LENGTH, 20, ttl);
+        this.multiplier = number(cache, MULTIPLIER_KEY, 1, MAX_MULTIPLIER, 5, ttl);
+        this.arrivalBonuses = cache.of(ARRIVAL_BONUSES_KEY, AttendanceSettings::parseBonuses,
+                parseBonuses(DEFAULT_ARRIVAL_BONUSES).orElseThrow(), ttl);
+        this.streakDays = number(cache, STREAK_DAYS_KEY, 0, MAX_STREAK_DAYS, 7, ttl);
+        this.streakBonus = number(cache, STREAK_BONUS_KEY, 0, MAX_POINTS, 50, ttl);
+        this.pageSize = number(cache, PAGE_SIZE_KEY, 1, MAX_PAGE_SIZE, 20, ttl);
     }
 
     @Override
@@ -180,22 +175,9 @@ public class AttendanceSettings implements SiteSettingDefinitions {
         return bonuses.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var setting = byKey.get(event.key());
-        if (setting != null) {
-            setting.evict();
-        }
-    }
-
-    private <T> CachedSetting<T> keep(CachedSetting<T> setting) {
-        byKey.put(setting.key(), setting);
-        return setting;
-    }
-
-    private static CachedSetting<Integer> number(SiteSettingRepository repository, String key, int min, int max,
+    private static CachedSetting<Integer> number(SettingCache cache, String key, int min, int max,
                                                  int defaultValue, Duration ttl) {
-        return new CachedSetting<>(repository, key,
+        return cache.of(key,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue, ttl);
     }
 }
