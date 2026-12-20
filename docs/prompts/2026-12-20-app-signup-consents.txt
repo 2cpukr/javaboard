@@ -19,6 +19,6 @@
 - 재사용한 공통 코드: PolicyDocumentService.signupConsents, MemberConsentService.signupChannels(웹 가입 화면과 같은 목록).
 - 새로 분리한 공통 코드: 없음.
 - 변경 파일: controller/app/AppSignupFormController.java, dto/app/AppSignupFormView.java, config/SecurityConfig.java,
-  AppAccountTest, docs/FEATURES.md, docs/prompts/README.md, build.gradle·README.md(버전 0.1.24-beta).
+  AppAccountTest, docs/FEATURES.md, build.gradle·README.md(버전 0.1.25-beta).
 - 테스트: AppAccountTest 5 PASS(새 테스트: 로그인 없이 약관 목록, 선택 동의는 켰을 때만), controller.app 패키지 48 PASS.
 - 남은 일: 실제 폰에서 가입 확인, 앱 SNS 가입 화면.
