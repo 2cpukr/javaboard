@@ -172,11 +172,13 @@ class EditorTest extends BoardWebTest {
 
     @Test
     void aFileOverTheServersLimitIsRefusedInPlainWords() throws Exception {
-        // Over javaboard.attachment.max-file-size (20MB): refused before any page, without an error record.
+        // Over javaboard.attachment.max-file-size (20MB): refused before any page, without an error record (other
+        // classes of this context may have left theirs, so only a new one counts).
+        var errorsBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class);
         var big = upload(member("ed-writer"), rich, new Part("file", "큰.png", "image/png", new byte[21 * 1024 * 1024]));
         assertThat(big.statusCode()).isEqualTo(413);
         assertThat(big.body()).contains("파일이 너무 큽니다. 파일 1개는 20MB까지 올릴 수 있습니다.");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class)).isEqualTo(errorsBefore);
     }
 
     @Test

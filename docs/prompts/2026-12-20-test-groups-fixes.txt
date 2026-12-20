@@ -11,4 +11,5 @@
 - 데이터: 엔티티 표 raw INSERT 3곳을 엔티티로(마이그레이션 테스트·로그 표는 그대로). 가짜 서버 컨텍스트 묶기는 서버 상태를 나눠 써야 해서 하지 않음(약 4초).
 - 문서: AGENTS "5"(테스트 범위·작성), CLAUDE.md, README(테스트, Pull Request 보안 검사), DEVELOPMENT, COMMON_CODE, 리뷰 07 문서와 표, prompts README, HISTORY. 버전 0.1.79-beta.
 - 테스트(4코어, 기본 힙 1g): 전체 1,197개 실패 0(JVM 하나 241초, 둘 200초; 개선 전 416초에 실패 1), 브라우저 88개 실패 0(141초), -Pgroups=quick 8초. 실제 PostgreSQL 테스트는 이번 변경과 무관해 돌리지 않음.
+- CI와 main 합치기에서 드러난 것도 고침: AppMemberKeyTest(무작위 공개 키가 작은 회원 번호 숫자를 품으면 실패), EditorTest(같은 컨텍스트의 다른 테스트가 남긴 오류 기록까지 셈 → 전후 비교), UnverifiedSignupTest(한국 자정을 넘기면 날짜가 하루 어긋남, main에서도 실패 → 같은 시각으로 계산), AttendanceTest 동시 출석(테스트 DB에 마이그레이션의 유일 키가 없어 두 줄이 들어감 → AttendanceCheck 엔티티에 V37·V65 유일 키를 같은 이름으로 적음, 운영 DB는 이미 있음).
 - 남은 것: 2cpu-custom도 CheapPasswordHashing 등록·TextOrder로(이 PR 머지 뒤), 2cpu-custom CI.
