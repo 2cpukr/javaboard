@@ -1,0 +1,17 @@
+큰 글 본문 다시 읽기: 보류 -> 이거는 뭐지?
+모양을 안바꾸고 해결할 방법은 없어? 왜 본문까지 읽게 하는데? 읽는 SQL을 바꾸면 안되?
+본문을 쓰지 않는 곳에서는 본문을 읽지 않게 수정해줘. 그러면 깔끔한거쟎아?
+앱 API 쪽지 보관함: 공개 API가 바뀌는 일이라 나중에 -> 이것도 미루지 말고 해줘. 일단 만들고 나중에 수정하는게 좋지 않아?
+나중에 하지말고, 지금 그냥 넣어줘. 실제 문제 되면 그때 다시 리뷰하고 (설계 검토 03 R03 동시 요청 묶기)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 본문 읽기(설계 검토 03 R05): 화면 모양과 스킨 확장(postExtras) 시그니처는 그대로, 읽는 쿼리만 바꿈.
+  - 글 화면(웹·앱): ArticleReading.openPage. 비로그인 방문자는 요약(ArticleSummary)으로 READ·비밀글·열람 이벤트·조회수를 처리하고, 방문자 캐시에 화면이 있으면 본문을 읽지 않음. 캐시가 없을 때만 본문까지 한 번(SingletonSupplier). 회원·관리자는 화면에 본문이 늘 있으므로 예전처럼 글을 한 번 읽음(쿼리 수 그대로).
+  - 스킨 값은 postExtras를 구현한 스킨만(BoardSkin.hasPostExtras: 구현 클래스가 메서드를 덮었는지). 문의·구인·장터 스킨만 해당.
+  - 본문이 필요 없는 확인은 ArticleQueryService.head(요약, 없으면 404): 추천 칸(ArticleVoteService.panel, 추천 있는 게시판의 글 화면마다), 투표(PollQueryService·PollService), 나눔(GiveawayService), 공지·전체 공지·비밀글 지정(ArticleService, ArticleNoticeAdminService, GlobalNoticeService), 댓글 수정·삭제의 글 확인(CommentService), 답글 화면 제목·수정 저장의 첫 글 확인(ArticleWriteController), 글 복사 화면(ArticleCopyController). 사진·첨부 열기는 openFile → openHead로 이름만 바꿈.
+  - 그대로 둔 곳: 글 수정·삭제(엔티티를 고치거나 지움), 글 저장 이벤트 리스너(EditorContentService·JobPostings·MarketTrades — 같은 트랜잭션에서 이미 고치는 글), 수정 화면(본문 필요), 사이트 댓글(writeBySite)·문의 답변(잠금·엔티티 필요), MCP 글 읽기(본문 필요).
+- 동시 요청 묶기(R03): VisitorCache.get이 같은 키의 읽기를 하나만 돌리고 나머지는 최대 5초 기다림(키마다 CompletableFuture, 전체 잠금 없음). 읽기가 실패하거나 늦으면 기다리던 요청이 각자 읽어 둠. 캐시는 시간으로만 비워 무효화 직전 값 재저장 문제 없음.
+- 앱 API 쪽지 보관함: GET /api/v1/messages?box=kept(MessageBox.ofPath), POST /api/v1/messages/keep {ids, keep}(MessageKeeping, 한도 넘으면 409, 내 쪽지만, 바뀐 수 count), 쪽지 읽기 응답에 kept. 기존 응답 모양은 그대로(칸 추가만).
+- 문서: docs/review 03 R03·R05 결정과 결과, docs/review/README.md 03 상태 "구현 완료", FEATURES(글 화면·방문자 캐시·앱 쪽지), COMMON_CODE(openPage·openHead·head·hasPostExtras·VisitorCache), README 앱 API 쪽지 줄, prompts README 다음 작업에서 두 줄 뺌.
+- 테스트: PostTextQueriesTest(새로: 두 번째 방문자 화면 본문 읽기 0번, 회원 화면 1번; 예전 코드에서는 실패함을 확인), VisitorCacheTest(동시 9개 요청에 읽기 1번·다른 키는 안 기다림, 실패 뒤 대체 읽기), AppMessageTest(보관함), ListColumnsTest, PageQueriesTest, BoardCommentTest, BoardVoteTest, PollTest, PollAdminTest, GiveawayTest, GlobalNoticeTest, AdminNoticeTest, ArticleCopyTest, BoardWriteTextTest, SecretArticleTest, EditorTest, AttachmentTest, QnaBoardTest, JobBoardTest, JobLabelTest, MarketBoardTest, AppBoardActionsTest, AppContentTest, McpQueriesTest, MessageWebTest 통과. 2cpu-custom ./gradlew build 확인.

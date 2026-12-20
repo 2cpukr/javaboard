@@ -117,7 +117,7 @@ public class EditorImageService {
                 throw missing();
             }
         } else {
-            reading.openFile(board, image.getArticleId(), viewerId, staff, permissions);
+            reading.openHead(board, image.getArticleId(), viewerId, staff, permissions);
         }
         var path = (small ? store.findSmall(image.getStoredName(), image.getThumbnailName())
                 : store.findShown(image.getStoredName(), image.getThumbnailName())).orElseThrow(EditorImageService::missing);

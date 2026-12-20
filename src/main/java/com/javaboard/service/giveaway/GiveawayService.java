@@ -67,7 +67,7 @@ public class GiveawayService {
         if (!board.allowsGiveaways()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "이 게시판은 나눔 신청을 쓰지 않습니다.");
         }
-        BoardAccess.require(articles.find(board, articleId).isWrittenBy(memberId), "직접 쓴 글에만 나눔을 만들 수 있습니다.");
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 쓴 글에만 나눔을 만들 수 있습니다.");
         if (giveaways.existsByArticleId(articleId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 나눔이 있습니다.");
         }
@@ -79,7 +79,7 @@ public class GiveawayService {
      */
     @Transactional
     public void cancel(Board board, Long articleId, Long memberId) {
-        BoardAccess.require(articles.find(board, articleId).isWrittenBy(memberId), "직접 만든 나눔만 취소할 수 있습니다.");
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 나눔만 취소할 수 있습니다.");
         var giveaway = giveaways.lockByArticleId(articleId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "나눔을 찾을 수 없습니다."));
         if (giveaway.getStatus() != GiveawayStatus.OPEN) {

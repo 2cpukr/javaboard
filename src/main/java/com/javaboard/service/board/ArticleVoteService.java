@@ -44,7 +44,7 @@ public class ArticleVoteService {
     /** The vote buttons of a post for the viewer ({@code null} when signed out). */
     @Transactional(readOnly = true)
     public ArticleVotes panel(Board board, Long articleId, Long viewerId) {
-        var article = query.find(board, articleId);
+        var article = query.head(board, articleId);
         var voting = board.getVoting();
         var mine = viewerId == null ? null
                 : votes.findOne(board.getId(), new ArticleVoteId(articleId, viewerId)).map(ArticleVote::getVoteType).orElse(null);
