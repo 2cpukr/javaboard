@@ -17,7 +17,7 @@ import java.util.ArrayList;
 
 /**
  * Marketing by message: the mailing's text (body and footer) from the site itself (no sender; mailings made before
- * V97 keep the member account the administrator chose). Taking
+ * V98 keep the member account the administrator chose). Taking
  * a mailing back (회수) deletes its messages from both boxes, with their message notifications
  * ({@link MessagesRecalledEvent}) and the receivers' unread counts.
  */

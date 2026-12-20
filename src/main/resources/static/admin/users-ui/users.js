@@ -148,7 +148,7 @@ window.adminDialogs.confirmEach({
     errors: document.querySelector("#reset-otp-errors"),
     confirm: document.querySelector("#reset-otp-confirm"),
     action: id => request(`${encodeURIComponent(id)}/otp`, { method: "DELETE" }),
-    doneMessage: username => `관리자 '${username}' 계정의 OTP를 초기화했습니다.`
+    doneMessage: username => `관리자 '${username}' 계정의 2단계 인증을 초기화했습니다.`
 });
 
 // Menu permissions (super administrators): the dialog lists the menus granted per administrator in the sidebar's

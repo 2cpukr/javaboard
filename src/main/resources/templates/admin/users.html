@@ -81,6 +81,7 @@
                                 <span th:if="${user.kind == 'REGISTERED'}" class="kind-badge inline-flex whitespace-nowrap rounded-full bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200" title="관리자 관리에서 등록한 관리자(회원으로도 활동)">등록</span>
                                 <span th:if="${user.otpExempt}" class="otp-exempt-badge inline-flex whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-200" title="관리자 OTP 필수여도 OTP 없이 로그인">OTP 제외</span>
                                 <span th:if="${user.otpEnabled}" class="otp-badge inline-flex whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">OTP</span>
+                                <span th:if="${user.githubLinked}" class="github-badge inline-flex whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">GitHub</span>
                             </div>
                             <div class="last-login mt-1 text-xs tabular-nums text-slate-600"
                                  th:title="${user.lastLoginAt} ? '마지막 로그인 ' + ${user.lastLoginAt} : '로그인 기록이 없습니다.'">
@@ -100,9 +101,9 @@
                             <button data-manage th:if="${canManage and user.role == 'ADMIN'}" type="button"
                                     class="menu-permissions mr-1 inline-flex items-center rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${user.id},data-username=${user.username}">메뉴 권한</button>
-                            <button data-manage th:if="${canManage and user.otpEnabled}" type="button"
+                            <button data-manage th:if="${canManage and (user.otpEnabled or user.githubLinked)}" type="button"
                                     class="reset-otp mr-1 inline-flex items-center rounded-md border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                                    th:attr="data-id=${user.id},data-username=${user.username}">OTP 초기화</button>
+                                    th:attr="data-id=${user.id},data-username=${user.username}">2단계 인증 초기화</button>
                             <button data-manage th:if="${user.kind == 'APPOINTED'}" type="button"
                                     class="dismiss-user inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                     th:attr="data-id=${user.id},data-username=${user.username}" th:disabled="${!canManage}"
@@ -261,9 +262,9 @@
     <dialog id="reset-otp-dialog" aria-labelledby="reset-otp-title"
             class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
         <div class="p-6">
-            <h2 id="reset-otp-title" class="text-lg font-semibold text-slate-900">OTP 초기화</h2>
+            <h2 id="reset-otp-title" class="text-lg font-semibold text-slate-900">2단계 인증 초기화</h2>
             <p class="mt-2 text-sm text-slate-600">
-                <strong id="reset-otp-username" class="font-semibold text-slate-900"></strong> 계정의 OTP를 지울까요?
+                <strong id="reset-otp-username" class="font-semibold text-slate-900"></strong> 계정의 2단계 인증(OTP나 GitHub 연결)을 지울까요?
             </p>
             <div th:replace="~{admin/dialogs :: errors('reset-otp-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('reset-otp-confirm', '초기화')}"></div>

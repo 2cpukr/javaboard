@@ -1,5 +1,7 @@
 package com.javaboard.security.menu;
 
+import com.javaboard.security.github.GithubFlows;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -20,6 +22,7 @@ public class AdminMenuWebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new AdminMenuInterceptor(access, menus))
                 .addPathPatterns("/admin/**", "/api/admin/**")
-                .excludePathPatterns("/admin/login", "/admin/login/otp", "/admin/login/otp-setup");
+                .excludePathPatterns("/admin/login", "/admin/login/otp", "/admin/login/otp-setup", GithubFlows.START,
+                        GithubFlows.CALLBACK);
     }
 }

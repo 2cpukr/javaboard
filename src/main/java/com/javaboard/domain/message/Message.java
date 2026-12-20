@@ -52,7 +52,7 @@ public class Message {
     @Column(name = "mailing_url", length = 200)
     private String mailingUrl;
 
-    /** Sent by the site itself (V97): no sender, shown with the site's name. */
+    /** Sent by the site itself (V98): no sender, shown with the site's name. */
     @Column(name = "from_site", nullable = false)
     private Boolean fromSite = false;
 

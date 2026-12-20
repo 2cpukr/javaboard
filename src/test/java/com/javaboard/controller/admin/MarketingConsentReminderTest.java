@@ -54,6 +54,12 @@ class MarketingConsentReminderTest extends BoardWebTest {
     @Test
     void theDueMembersAreRemindedOnceByNotificationOrMessageAndTheUnreachableWithdrawn() throws Exception {
         assertThat(reminders.remindDue(DAY.minusDays(1))).isEmpty();
+        // Only while the site asks for marketing consent (약관·방침): switched off, nobody is reminded.
+        assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":false}")
+                .statusCode()).isEqualTo(200);
+        assertThat(reminders.remindDue(DAY)).isEmpty();
+        assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":true}")
+                .statusCode()).isEqualTo(200);
 
         var first = reminders.remindDue(DAY);
 

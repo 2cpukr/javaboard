@@ -55,6 +55,14 @@ public class User {
     @Column(name = "totp_last_step")
     private Long totpLastStep;
 
+    /** The GitHub account (V97) an administrator signs in with instead of OTP: its number, which never changes. */
+    @Column(name = "github_id", unique = true)
+    private Long githubId;
+
+    /** That GitHub account's name when it was linked, only to show which account it is. */
+    @Column(name = "github_login", length = 39)
+    private String githubLogin;
+
     @Column(name = "failed_login_count", nullable = false)
     private Integer failedLoginCount = 0;
 
@@ -137,6 +145,9 @@ public class User {
     public Boolean getTotpEnabled() { return totpEnabled; }
     public String getTotpSecretEnc() { return totpSecretEnc; }
     public Long getTotpLastStep() { return totpLastStep; }
+    public Long getGithubId() { return githubId; }
+    public String getGithubLogin() { return githubLogin; }
+    public boolean githubLinked() { return githubId != null; }
     public Integer getFailedLoginCount() { return failedLoginCount; }
     public Instant getLockedUntil() { return lockedUntil; }
     public Instant getLoginFailedSince() { return loginFailedSince; }
@@ -151,6 +162,7 @@ public class User {
 
     /** Turns OTP on with an encrypted secret ({@code OtpSecretCipher}); {@code step} is the code just checked. */
     public void enableTotp(String encryptedSecret, long step) {
+        unlinkGithub();
         this.totpEnabled = true;
         this.totpSecretEnc = encryptedSecret;
         this.totpLastStep = step;
@@ -161,6 +173,18 @@ public class User {
         this.totpEnabled = false;
         this.totpSecretEnc = null;
         this.totpLastStep = null;
+    }
+
+    /** Makes a GitHub account this administrator's second sign-in step instead of OTP (one or the other). */
+    public void linkGithub(long id, String login) {
+        disableTotp();
+        this.githubId = id;
+        this.githubLogin = login;
+    }
+
+    public void unlinkGithub() {
+        this.githubId = null;
+        this.githubLogin = null;
     }
 
     /** Remembers the step of an accepted code; the caller checked it is later than {@link #getTotpLastStep()}. */
@@ -209,6 +233,7 @@ public class User {
         this.totpEnabled = false;
         this.totpSecretEnc = null;
         this.totpLastStep = null;
+        unlinkGithub();
         this.failedLoginCount = 0;
         this.lockedUntil = null;
         this.loginFailedSince = null;

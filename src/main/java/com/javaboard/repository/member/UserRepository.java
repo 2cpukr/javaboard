@@ -67,6 +67,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select u from User u where u.id = :id")
     Optional<User> findForOtp(@Param("id") Long id);
 
+    /** The administrator who linked this GitHub account (V97), if any. */
+    Optional<User> findByGithubId(Long githubId);
+
     boolean existsByUsername(String username);
 
     /** Only the member's points (shown on every site page while the point system is on). */
@@ -99,7 +102,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     /** See {@link #findActiveSessionAccount}: the user in {@code status}, with an active admin row in {@code adminRoles}. */
     @Query("select new com.javaboard.repository.member.SessionAccount(coalesce(u.passwordHash, ''), a.id, u.memberLevel, "
-            + "u.username, p.nickname, coalesce(u.totpEnabled, false)) from User u "
+            + "u.username, p.nickname, case when u.totpEnabled = true or u.githubId is not null then true else false end) from User u "
             + "left join AdminUser a on a.user = u and a.isActive = true and a.adminRole in :adminRoles "
             + "left join UserProfile p on p.userId = u.id "
             + "where u.id = :id and u.status = :status")

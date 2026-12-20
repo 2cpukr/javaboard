@@ -21,7 +21,7 @@ public class UserConsent {
     @Column(name = "agreed_at")
     private Instant agreedAt;
 
-    /** When the two-yearly reminder of the marketing consent was last sent (V97; the marketing row only). */
+    /** When the two-yearly reminder of the marketing consent was last sent (V98; the marketing row only). */
     @Column(name = "noticed_at")
     private Instant noticedAt;
 

@@ -29,9 +29,9 @@ public enum NotificationType {
     REPORT("신고", "새 신고", "가 들어왔습니다."),
     /** A poll the member made reached its end (V93; target: the post). */
     POLL_CLOSED("투표", "투표", "가 마감되었습니다. 결과를 확인하세요."),
-    /** The site sent the member a message (V97; target: the message; actor: the site, shown with its name). */
+    /** The site sent the member a message (V98; target: the message; actor: the site, shown with its name). */
     SITE_MESSAGE("쪽지", Site.LABEL, "에서 쪽지를 보냈습니다."),
-    /** The two-yearly reminder of the marketing consent (V97; target: the member; summary: its title). */
+    /** The two-yearly reminder of the marketing consent (V98; target: the member; summary: its title). */
     MARKETING_CONSENT("안내", Site.LABEL, "에서 보낸 안내입니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */

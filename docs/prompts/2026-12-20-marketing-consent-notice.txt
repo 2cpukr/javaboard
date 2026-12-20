@@ -19,7 +19,7 @@ B로 해줘. 마케팅 쪽지도 같은 방식으로 보내게 / 알림도 같�
 --- 답변, Claude Opus 5.5 (Claude Code)
 
 변경 내용
-1. 사이트가 보내는 쪽지: V97 messages.from_site, Message.fromSite, MessageService.sendFromSite(차단·한도와 무관),
+1. 사이트가 보내는 쪽지: V98 messages.from_site, Message.fromSite, MessageService.sendFromSite(차단·한도와 무관),
    목록·보기에 사이트 이름 + "사이트" 표시, 답장·차단·신고 없음과 안내 문장, 알림 SITE_MESSAGE, 쪽지 포인트 없음,
    앱 쪽지 API fromSite. 마케팅 이벤트 발송 쪽지도 이것으로(보내는 회원 닉네임 칸 없앰). 사이트가 보낸 알림 종류는
    이름 자리에 사이트 이름(NotificationType.fromSite).
@@ -29,7 +29,7 @@ B로 해줘. 마케팅 쪽지도 같은 방식으로 보내게 / 알림도 같�
 3. 문구: MarketingConsentNotice(설정 marketing.consent_notice_subject/_body), 저장 MarketingConsentNoticeAdmin,
    PUT /api/admin/marketing/consent-notice, 관리자 마케팅 화면 맨 아래 상자. 치환 공통 코드 service/common/Placeholders
    (MailTemplates도 사용).
-4. 문서: FEATURES(쪽지·알림·마케팅), DB_DESIGN V97, COMMON_CODE, manual/members.md, 작업 목록에서 17 미결 줄 삭제. 버전 0.1.35-beta.
+4. 문서: FEATURES(쪽지·알림·마케팅), DB_DESIGN V98, COMMON_CODE, manual/members.md, 작업 목록에서 17 미결 줄 삭제. 버전 0.1.37-beta(머지 때 main 0.1.36 다음).
 
 테스트
 MarketingConsentReminderTest(새로 2개), MarketingAdminTest, SiteSettingAdminControllerTest, FlywayMigrationTest,

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param lastLoginAt last form sign-in in the same format, or {@code null} if the account never signed in
  * @param lastLoginIp address of that sign-in
  * @param otpEnabled whether the account has OTP set up (a super administrator may reset it)
+ * @param githubLinked whether the account signs in with a GitHub account instead of OTP (reset the same way)
  * @param otpExempt  signs in without OTP even while every administrator must use it
  * @param kind       SUPER (the super administrator), REGISTERED (an account registered as an administrator) or
  *                   APPOINTED (a member made an administrator); the last two are members too
@@ -18,5 +19,5 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "관리자 계정")
 public record AdminUserView(Long id, String username, String email, String role, boolean active,
                             boolean protectedAccount, String createdAt, String lastLoginAt, String lastLoginIp,
-                            boolean otpEnabled, boolean otpExempt, String kind) {
+                            boolean otpEnabled, boolean githubLinked, boolean otpExempt, String kind) {
 }

@@ -76,7 +76,7 @@ public class OtpAccounts {
         currentAdmin.requireSuperAdmin();
         var target = admins.findById(adminUserId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "관리자 계정을 찾을 수 없습니다."));
-        credentials.clear(target.getUser().getId());
+        credentials.clearAll(target.getUser().getId());
         auditRecorder.recordAdminAction(AuditAction.ADMIN_OTP_RESET, String.valueOf(adminUserId));
     }
 }

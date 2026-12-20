@@ -836,15 +836,15 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var secret = page.locator(".otp-secret").textContent().replace(" ", "");
             page.locator("#code").fill(totp.code(secret, com.javaboard.security.otp.TotpCodes.step(java.time.Instant.now())));
             page.locator("#otp-enable button[type=submit]").click();
-            assertThat(page.locator("#otp-state")).hasText("사용 중");
-            assertThat(page.locator("#otp-lost")).containsText("OTP 초기화");
+            assertThat(page.locator("#otp-state")).hasText("OTP 사용 중");
+            assertThat(page.locator("#otp-lost")).containsText("2단계 인증 초기화");
             screenshot("admin-otp-on");
 
             page.navigate("/admin/users");
             adminRow(SUPER_ADMIN).locator(".reset-otp").click();
             assertThat(page.locator("#reset-otp-username")).hasText(SUPER_ADMIN);
             page.locator("#reset-otp-confirm").click();
-            expectNotice("관리자 '" + SUPER_ADMIN + "' 계정의 OTP를 초기화했습니다.");
+            expectNotice("관리자 '" + SUPER_ADMIN + "' 계정의 2단계 인증을 초기화했습니다.");
             assertThat(adminRow(SUPER_ADMIN).locator(".otp-badge")).hasCount(0);
         } finally {
             jdbc.update("UPDATE users SET totp_enabled = FALSE, totp_secret_enc = NULL, totp_last_step = NULL WHERE username = ?",
@@ -945,17 +945,17 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
                     .selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 메뉴"));
             expectNotice("메뉴 '검색어 통계'을(를) '브라우저 메뉴'(으)로 옮겼습니다.");
             assertThat(page.locator("section[data-group-name='브라우저 메뉴'] .menu-row[data-key='search-stats']")).isVisible();
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group").last()).hasText("브라우저 메뉴");
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:not(.help-group)").last()).hasText("브라우저 메뉴");
             // Group headings stay readable on the light sidebar (slate-500 on the page colour; the exact colour is the theme's).
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group").last())
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li.nav-group:not(.help-group)").last())
                     .hasClass(java.util.regex.Pattern.compile("\\btext-slate-500\\b"));
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).hasAttribute("href", "/admin/search-stats");
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li:not(.help-link) > a").last()).hasAttribute("href", "/admin/search-stats");
 
             page.locator("section[data-group-name='브라우저 메뉴'] .move-group[data-direction=UP]").click();
             page.waitForLoadState();
             // Moved up, the group is no longer last: the sidebar ends with a menu of another group (whichever is last
             // there, so adding a menu does not break this).
-            assertThat(page.locator("nav[aria-label='관리자 메뉴'] a").last()).not().hasAttribute("href", "/admin/search-stats");
+            assertThat(page.locator("nav[aria-label='관리자 메뉴'] li:not(.help-link) > a").last()).not().hasAttribute("href", "/admin/search-stats");
 
             // 관리자 관리: the menus of the administrator, set a whole group at once.
             page.navigate("/admin/users");

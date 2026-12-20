@@ -21,6 +21,7 @@ import com.javaboard.security.MemberAuthorizationManager;
 import com.javaboard.security.MessageAuthorizationManager;
 import com.javaboard.security.ExpiredSignInFormHandler;
 import com.javaboard.security.ExpiredAdminSessionHandler;
+import com.javaboard.security.github.GithubFlows;
 import com.javaboard.security.ProblemAccessDeniedHandler;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.security.ProblemAuthenticationEntryPoint;
@@ -251,6 +252,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, AccountKind.ADMINISTRATOR.loginPage()).permitAll()
                         // The OTP step after the password: the browser is not signed in yet (OtpSignIn).
                         .requestMatchers(AccountKind.ADMINISTRATOR.otpPage(), AccountKind.ADMINISTRATOR.otpSetupPage()).permitAll()
+                        // Its GitHub way (GithubFlows): leaving from that step, and coming back from GitHub.
+                        .requestMatchers(HttpMethod.POST, GithubFlows.START).permitAll()
+                        .requestMatchers(HttpMethod.GET, GithubFlows.CALLBACK).permitAll()
                         .requestMatchers(adminStyles).permitAll()
                         // Page scripts and styles hold no data: any signed-in user may load them, without the
                         // per-request administrator lookup below.
