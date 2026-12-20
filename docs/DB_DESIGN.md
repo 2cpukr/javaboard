@@ -124,6 +124,7 @@
 - V103: 일별 최대 동시접속. `daily_visit_stats.peak_online` BIGINT NOT NULL DEFAULT 0, `peak_online_at` TIMESTAMP NULL. 1분마다 현재 접속자 수가 그날 값보다 클 때만 고침(`where peak_online < :n`, 여러 서버도 안전; 사용자 결정 2026-12-20).
 - V104: 게시판 "추천 받기" 포인트 `board_point_settings.recommended_points` INT NOT NULL DEFAULT 0(다른 회원이 추천할 때마다 글쓴이에게, 취소하면 회수; 사용자 결정 2026-12-20).
 - V105: 상담 문의 비회원 비밀번호 `guest_inquiry_keys`(`article_id` BIGINT PK, `password_hash` VARCHAR(100) bcrypt, `created_at`). 글을 지우면 앱이 함께 지움(보관 기간 정리 포함). 비밀번호 원문은 저장하지 않음.
+- V106: `visit_logs`의 `ip_address`·`path`·`referer`·`user_agent` 칸을 지움(한 번도 쓰지 않던 칸, 방문 기록은 날짜·키·회원 연결만).
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V90: 옮긴 글 `article_moves`(id, `old_article_id` BIGINT 유일, `new_article_id`·`new_board_id` BIGINT, `created_at`, 인덱스 `idx_article_moves_new`): 다른 게시판으로 옮긴 글의 옛 주소가 새 글로 이어지게 함(다시 옮기면 앞 항목도 새 글로 바꾸고, 새 글이 지워지면 항목도 지움). 글 번호와 게시판만 있고 회원 정보는 없음
 - V92: 게시판 "글 아래 목록" `boards.list_under_post` BOOLEAN NOT NULL DEFAULT FALSE(기본 꺼짐)
@@ -146,7 +147,7 @@
 - V51: 앱 푸시. `app_sessions.push_token` VARCHAR(512) NULL(기기의 FCM 토큰, 인덱스 `idx_app_sessions_push_token`), `ck_notification_channel_settings_channel`을 지우고 `('LOGIN_ALERT', 'APP_PUSH')`로 다시 만듦
 - IP 차단은 V1의 `access_blocks`를 그대로 사용(새 마이그레이션 없음): `block_type` = `IP`, `block_value` = `a.b.c.d/대역`(대역의 첫 주소, 예 `192.168.1.0/24`), `reason`, `expires_at`(서비스 시간대 종료일의 다음 날 0시, NULL이면 계속), `uq_access_block`으로 같은 대역은 한 번만
 - 이메일 도메인 차단도 `access_blocks`를 그대로 사용(새 마이그레이션 없음): `block_type` = `EMAIL_DOMAIN`, `block_value` = 소문자 ASCII 도메인(한글 도메인은 퓨니코드, 최대 100자), `reason`, `expires_at`은 IP 차단과 같음
-- 일별 방문자는 V1의 `visit_logs`·`daily_visit_stats`를 그대로 사용(새 마이그레이션 없음). `visit_logs`에는 `visit_date`·`visitor_key`(회원 id 또는 비회원 IP+브라우저의 SHA-256 64자)·`user_id`만 넣고 `ip_address`·`path`·`referer`·`user_agent`는 비워 둠. `uq_visit_logs_date_visitor`로 하루 한 번만 세고, 31일 지난 행은 앱이 삭제. `daily_visit_stats`는 날짜별 `unique_visitors`·`logged_in_visitors`를 수정 후 없으면 추가(방언 upsert 없음, 앱이 메모리에 모아 10초마다 한 번). 최대 동시접속 칸은 V103
+- 일별 방문자는 V1의 `visit_logs`·`daily_visit_stats`를 그대로 사용(새 마이그레이션 없음). `visit_logs`에는 `visit_date`·`visitor_key`(회원 id 또는 비회원 IP+브라우저의 SHA-256 64자)·`user_id`만 둠(IP·주소·리퍼러·User-Agent 칸은 V106에서 지움). `uq_visit_logs_date_visitor`로 하루 한 번만 세고, 31일 지난 행은 앱이 삭제. `daily_visit_stats`는 날짜별 `unique_visitors`·`logged_in_visitors`를 수정 후 없으면 추가(방언 upsert 없음, 앱이 메모리에 모아 10초마다 한 번). 최대 동시접속 칸은 V103
 
 ## DB 생성 규칙: 파티셔닝 (PostgreSQL)
 처음 만드는 DB도 V1부터 차례로 적용되므로 V26(포인트 이력은 V30)까지 가면 이 구조가 됩니다. 테스트용 H2에는 파티션이 없습니다(실제 확인은 `PostgresFlywayMigrationTest`).
