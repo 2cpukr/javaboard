@@ -90,6 +90,27 @@
                 <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
             </div>
         </form>
+        <!--/* The members' other mails (MailTemplates): subject and text, each saved by mail.js through PUT templates/{id}. */-->
+        <form th:each="template : ${mail.templates()}" th:id="${'template-' + template.id()}" th:data-template="${template.id()}"
+              th:aria-labelledby="${'template-title-' + template.id()}"
+              class="template-form rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 th:id="${'template-title-' + template.id()}" class="text-base font-semibold text-slate-900" th:text="${template.label()}">본인 확인 코드 메일</h2>
+            </div>
+            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">메일 제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="subject" maxlength="150" required th:value="${template.subject()}" th:class="${input}"></label>
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">메일 본문(텍스트)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <textarea name="body" rows="7" maxlength="5000" required th:text="${template.body()}" th:class="${input} + ' resize-y leading-6'"></textarea>
+                    <span class="mt-1 block text-xs text-slate-500">치환어: <code th:each="placeholder, it : ${template.placeholders()}" th:text="${placeholder} + ${it.last ? '' : ' '}">{확인코드}</code>
+                        (<code th:text="${template.required()}">{확인코드}</code>는 꼭 넣어야 합니다)</span></label>
+            </div>
+            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div th:replace="~{admin/dialogs :: errors(${'template-errors-' + template.id()})}"></div>
+                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
+            </div>
+        </form>
         <noscript><p class="text-sm text-red-700">메일 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>

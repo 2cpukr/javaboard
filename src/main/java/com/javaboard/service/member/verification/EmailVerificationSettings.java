@@ -46,7 +46,7 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     public static final String INVALID_HOURS = "인증 링크 유효 시간은 " + MIN_HOURS + "~" + MAX_HOURS + "시간이어야 합니다.";
     public static final String INVALID_DAILY_LIMIT = "하루 발송 한도는 0~" + MAX_DAILY_LIMIT + "통이어야 합니다(0이면 제한 없음).";
     public static final String INVALID_SUBJECT = "제목은 " + MAX_SUBJECT_LENGTH + "자 이내 한 줄로 입력하세요.";
-    public static final String INVALID_BODY = "본문은 " + MAX_BODY_LENGTH + "자 이내로, " + LINK + "를 넣어 입력하세요.";
+    public static final String INVALID_BODY = invalidText(LINK);
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> hours;
@@ -112,7 +112,12 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     }
 
     private String fill(String template, String link) {
-        return template.replace(SITE_NAME, siteTitle.get()).replace(HOURS, String.valueOf(hours())).replace(LINK, link);
+        return withSiteName(template).replace(HOURS, String.valueOf(hours())).replace(LINK, link);
+    }
+
+    /** The text with {@value #SITE_NAME} replaced by the site's title. */
+    public String withSiteName(String template) {
+        return template.replace(SITE_NAME, siteTitle.get());
     }
 
     @TransactionalEventListener
@@ -132,7 +137,17 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
 
     /** Trimmed text with Unix line ends, at most {@value #MAX_BODY_LENGTH} characters, containing {@value #LINK}. */
     public static Optional<String> body(String value) {
+        return text(value, LINK);
+    }
+
+    /** A mail text trimmed with Unix line ends, at most {@value #MAX_BODY_LENGTH} characters, containing {@code required}. */
+    public static Optional<String> text(String value, String required) {
         var text = value == null ? "" : value.replace("\r\n", "\n").replace('\r', '\n').strip();
-        return text.length() <= MAX_BODY_LENGTH && text.contains(LINK) ? Optional.of(text) : Optional.empty();
+        return text.length() <= MAX_BODY_LENGTH && text.contains(required) ? Optional.of(text) : Optional.empty();
+    }
+
+    /** The message for a text {@link #text} refuses. */
+    public static String invalidText(String required) {
+        return "본문은 " + MAX_BODY_LENGTH + "자 이내로, " + required + "를 넣어 입력하세요.";
     }
 }

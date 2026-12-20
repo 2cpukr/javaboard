@@ -1,0 +1,28 @@
+본인 확인·아이디 찾기·비밀번호 재설정 메일 제목·본문을 관리자가 정하기 (할 일 23번 2)
+
+(메일 제목에 사이트 제목을 붙이자는 제안을 본 뒤)
+2번 메일제목은 관리자가 임의로 붙여도 되는거 아냐? 사이트가 강제로 안붙여도?
+그러면 관리자가 메일의 제목을 정할 수 있게 해줘. 임의로 하지 말고
+1.3은 그냥 진행해도 되고, 각각을 별도의 PR로 만들어줘
+메일의 내용도 관리자가 만들수 있을까?
+보내는 모든 메일의 내용을 관리자가 만들데 해줘. 같은 pr로 가자!
+
+사용자 결정:
+- 사이트가 제목 앞에 강제로 붙이지 않음. 메일마다 제목을 관리자가 정함.
+- 본문도 관리자가 정함, 제목과 같은 PR.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. service/member/verification/MailTemplates: 메일마다 제목·본문 설정(mail.reauth_subject/_body,
+   mail.find_username_subject/_body, mail.password_reset_subject/_body, 그룹 메일, 기본값은 예전 고정 문구).
+   치환어는 메일마다 정해 두고 필수 하나(확인코드·아이디·재설정링크)가 빠진 본문은 거부. 값은 마지막에 넣어
+   아이디·링크 안의 글자를 치환어로 읽지 않음. ReauthService·AccountRecoveryService가 이것으로 메일을 만듦.
+   EmailVerificationSettings.text(value, required)로 본문 검사를 함께 씀.
+2. 메일 설정 화면에 메일마다 상자(제목·본문·치환어 안내·저장), PUT /api/admin/mail/templates/{id}
+   (없는 메일 404, 잘못된 칸 400, 감사는 키만). 관리자 테스트 메일은 고정 문구 그대로.
+3. 문서: FEATURES 메일 설정, manual 메일 설정, README. 버전 0.1.31-beta.
+
+테스트
+- MailAdminTest 7(새 1), AccountRecoveryTest 6, AccountRecoveryOffTest 1, ReauthTest 3,
+  SiteSettingAdminControllerTest 23, TemplateContentSecurityPolicyTest 3, SiteSettingRegistryTest 4 PASS

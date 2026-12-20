@@ -1,5 +1,6 @@
 package com.javaboard.service.member.reauth;
 
+import com.javaboard.service.member.verification.MailTemplates;
 import com.javaboard.dto.member.ReauthOptions;
 import com.javaboard.dto.member.SocialLinkView;
 import com.javaboard.exception.BusinessException;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -45,9 +47,12 @@ public class ReauthService {
     private final EmailTokens tokens;
     private final MailService mail;
     private final AppSignInCodeService tickets;
+    private final MailTemplates templates;
 
     public ReauthService(MemberLookup members, UserProfileRepository profiles, SocialAccountQueryService socialAccounts,
-                         MemberSocialService social, EmailTokens tokens, MailService mail, AppSignInCodeService tickets) {
+                         MemberSocialService social, EmailTokens tokens, MailService mail, AppSignInCodeService tickets,
+                         MailTemplates templates) {
+        this.templates = templates;
         this.members = members;
         this.profiles = profiles;
         this.socialAccounts = socialAccounts;
@@ -74,10 +79,9 @@ public class ReauthService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NO_EMAIL));
         var code = tokens.issueCode(user, CODE_PURPOSE, email, LIFETIME, CODE_WAIT)
                 .orElseThrow(() -> new BusinessException(HttpStatus.TOO_MANY_REQUESTS, CODE_WAIT_MESSAGE));
-        mail.send(email, "본인 확인 코드", "회원 정보를 바꾸거나 탈퇴하려면 아래 코드를 입력하세요. 코드는 "
-                + LIFETIME.toMinutes() + "분 동안 한 번만 쓸 수 있습니다.\n\n확인 코드: " + code
-                + "\n\n직접 요청하지 않았다면 누군가 내 계정에 로그인했을 수 있습니다. 비밀번호를 정하거나 관리자에게 알리세요.",
-                java.time.Instant.now().plus(LIFETIME));
+        var text = templates.mail(MailTemplates.Kind.REAUTH, Map.of(MailTemplates.CODE, code,
+                MailTemplates.MINUTES, String.valueOf(LIFETIME.toMinutes())));
+        mail.send(email, text.subject(), text.text(), java.time.Instant.now().plus(LIFETIME));
     }
 
     /** Spends the member's mailed code (sent to the email they still have); 400 {@link #CODE_INVALID} otherwise. */
