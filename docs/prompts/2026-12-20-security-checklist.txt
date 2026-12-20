@@ -1,0 +1,11 @@
+GitHub 보안 설정 체크리스트
+
+설정을 이렇게 바꿨어. 리뷰해저ㅜ
+결국 손으로 하는게 가장 맞는거 같아. 디테일 설정은 꼬이네
+ㅇㅇ. 체크리스트에 남겨줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+사용자가 두 저장소 설정을 손으로 켠 그대로 README "Pull Request 보안 검사"를 새 저장소용 체크리스트로 바꿈(Private vulnerability
+reporting, Dependency graph, Automatic dependency submission, Dependabot alerts·Malware alerts, security updates·Grouped,
+Secret Protection·Push protection; 켜지 않음: CodeQL, AI Scan, 필수 검사 규칙). 버전 0.1.03-beta. 문서만 바꿔 테스트 안 돌림.
