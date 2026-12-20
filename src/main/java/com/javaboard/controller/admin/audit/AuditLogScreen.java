@@ -3,7 +3,7 @@ package com.javaboard.controller.admin.audit;
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.domain.audit.AuditLogKind;
 import com.javaboard.dto.audit.AuditLogFilter;
-import com.javaboard.service.audit.AuditLogReader;
+import com.javaboard.service.auditlog.AuditLogReader;
 import org.springframework.ui.Model;
 
 

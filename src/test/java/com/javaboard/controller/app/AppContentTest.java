@@ -111,6 +111,18 @@ class AppContentTest extends BoardWebTest {
         assertThat(appCall("POST", path, reader, "{\"reason\":\"" + reason + "\"}").statusCode()).isEqualTo(204);
         assertThat(appCall("POST", path, reader, "{\"reason\":\"" + reason + "\"}").statusCode()).isEqualTo(409);
         assertThat((Boolean) JsonPath.read(appCall("GET", path, reader, null).body(), "$.reported")).isTrue();
+
+        assertThat(appCall("GET", "/api/v1/me/reports", null, null).statusCode()).isEqualTo(401);
+        var mine = appCall("GET", "/api/v1/me/reports", reader, null);
+        assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(mine.body(), "$.total")).isEqualTo(1);
+        assertThat((String) JsonPath.read(mine.body(), "$.rows[0].kind")).isEqualTo("게시글");
+        assertThat((String) JsonPath.read(mine.body(), "$.rows[0].reason")).isEqualTo(reason);
+        assertThat((Boolean) JsonPath.read(mine.body(), "$.rows[0].open")).isTrue();
+        assertThat((String) JsonPath.read(mine.body(), "$.rows[0].target.kind")).isEqualTo("ARTICLE");
+        assertThat(((Number) JsonPath.read(mine.body(), "$.rows[0].target.articleId")).longValue()).isEqualTo(id);
+        assertThat((Integer) JsonPath.read(appCall("GET", "/api/v1/me/reports", writer, null).body(), "$.total"))
+                .as("the reported member sees nothing").isZero();
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.javaboard.service.audit;
+package com.javaboard.service.auditlog;
 
 import com.javaboard.domain.audit.SecurityAuditLog;
 import com.javaboard.dto.audit.AuditLogFilter;
