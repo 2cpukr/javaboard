@@ -472,3 +472,4 @@
 - [x] 회원 관리 목록에서 그 회원의 포인트 내역으로 가는 링크 (2026-12-20-member-points-link.txt)
 - [x] 작업 목록: 미결·할 일 정리(미결은 벡터 검색·MCP 쓰기 도구만) (2026-12-20-todo-pending-cleanup.txt)
 - [x] 출석 화면 쿼리 줄이기(9→7)와 주간 순위 덮는 색인(V102) (2026-12-20-attendance-queries-index.txt)
+- [x] 관리자 회원 정보 수정 창에 이메일 인증 변경·연동 SNS 보기와 해제·로그인 기록 링크 (2026-12-20-admin-member-account.txt)

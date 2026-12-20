@@ -78,6 +78,9 @@ class MemberManagementTest extends WebIntegrationTest {
     private AdminAuditLogRepository auditRepository;
 
     @Autowired
+    private com.javaboard.repository.member.UserOAuthAccountRepository oauthLinks;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -800,6 +803,67 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(moved.headers().firstValue("Location").orElseThrow()).endsWith("/admin/points?member=points-link");
         assertThat(send(request("/admin/points/members/999999", "members-admin", PASSWORD).header("Accept", "text/html"))
                 .statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void adminSetsTheEmailVerifiedStateAndUnlinksSns() throws Exception {
+        Long id = createMember("acct-verify");
+        oauthLinks.save(new com.javaboard.domain.member.UserOAuthAccount(userRepository.findById(id).orElseThrow(),
+                "naver", "acct-verify-naver", "ac***@naver.com"));
+        var account = JsonPath.parse(send(request(API + "/" + id + "/account", "members-admin", PASSWORD)).body());
+        assertThat(account.read("$.emailVerified", Boolean.class)).isFalse();
+        assertThat(account.read("$.hasPassword", Boolean.class)).isTrue();
+        assertThat(account.read("$.links[?(@.provider == 'naver')].linked", List.class)).containsExactly(true);
+
+        assertThat(verified(id, "true", false).statusCode()).isEqualTo(403);
+        var changed = verified(id, "true", true);
+        assertThat(changed.statusCode()).isEqualTo(200);
+        assertThat(JsonPath.parse(changed.body()).read("$.emailVerifiedAt", String.class)).isNotBlank();
+        assertThat(profileRepository.findById(id).orElseThrow().getEmailVerified()).isTrue();
+        assertThat(auditFor("MEMBER_EMAIL_VERIFIED_SET", id).getDetail()).endsWith("verified=true");
+        assertThat(verified(id, "true", true).statusCode()).isEqualTo(200);
+        assertThat(auditCount("MEMBER_EMAIL_VERIFIED_SET", id)).isEqualTo(1);
+        assertThat(verified(id, "false", true).statusCode()).isEqualTo(200);
+        assertThat(profileRepository.findById(id).orElseThrow().getEmailVerifiedAt()).isNull();
+
+        assertThat(delete(API + "/" + id + "/social/naver", false).statusCode()).isEqualTo(403);
+        var unlinked = delete(API + "/" + id + "/social/naver", true);
+        assertThat(unlinked.statusCode()).isEqualTo(200);
+        assertThat(oauthLinks.findByUser_IdAndProvider(id, "naver")).isEmpty();
+        assertThat(auditFor("MEMBER_SOCIAL_ADMIN_UNLINK", id).getDetail()).endsWith("provider=naver");
+        assertThat(delete(API + "/" + id + "/social/naver", true).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void thePasswordlessMembersLastSnsCannotBeUnlinked() throws Exception {
+        Long id = createMember("acct-sns-only");
+        var user = userRepository.findById(id).orElseThrow();
+        user.setPasswordHash(null);
+        userRepository.save(user);
+        oauthLinks.save(new com.javaboard.domain.member.UserOAuthAccount(user, "kakao", "acct-sns-only-kakao", null));
+        assertThat(delete(API + "/" + id + "/social/kakao", true).statusCode()).isEqualTo(400);
+        assertThat(oauthLinks.findByUser_IdAndProvider(id, "kakao")).isPresent();
+    }
+
+    @Test
+    void theEditDialogLinksToTheMembersSignInsById() throws Exception {
+        Long id = createMember("acct-signins");
+        assertThat(page()).contains("id=\"info-sign-ins\"").contains("data-base=\"/admin/security-logs/members/\"");
+        var moved = send(request("/admin/security-logs/members/" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
+        assertThat(moved.statusCode()).isEqualTo(302);
+        assertThat(moved.headers().firstValue("Location").orElseThrow()).endsWith("/admin/security-logs?q=acct-signins");
+    }
+
+    private HttpResponse<String> verified(Long id, String value, boolean csrf) throws Exception {
+        var request = request(API + "/" + id + "/email-verified", "members-admin", PASSWORD)
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .PUT(HttpRequest.BodyPublishers.ofString("{\"verified\":" + value + "}"));
+        return send(csrf ? withCsrf(request, "members-admin") : request);
+    }
+
+    private long auditCount(String action, Long memberId) {
+        return auditRepository.findAll().stream()
+                .filter(log -> action.equals(log.getAction()) && String.valueOf(memberId).equals(log.getTargetId())).count();
     }
 
     @Test

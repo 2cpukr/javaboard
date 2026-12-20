@@ -135,13 +135,29 @@ public class MemberSocialService {
     @Transactional
     public void unlink(Long userId, String provider) {
         var user = members.requireActive(userId);
-        var link = links.findByUser_IdAndProvider(userId, provider)
+        removeLink(user, provider);
+        auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_UNLINK, user, detail(provider));
+    }
+
+    /**
+     * An administrator unlinking a member's provider (admin member dialog), with the same rule as the member's own
+     * unlink: never their only way to sign in. 404 for no such member (or an administrator), 409 once withdrawn.
+     */
+    @Transactional
+    public void unlinkByAdmin(Long memberId, String provider) {
+        var user = members.requireChangeable(memberId);
+        removeLink(user, provider);
+        auditRecorder.recordAdminAction(AuditAction.MEMBER_SOCIAL_ADMIN_UNLINK, String.valueOf(user.getId()),
+                detail(provider));
+    }
+
+    private void removeLink(User user, String provider) {
+        var link = links.findByUser_IdAndProvider(user.getId(), provider)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_LINKED));
-        if (!user.hasPassword() && links.countByUser_Id(userId) <= 1) {
+        if (!user.hasPassword() && links.countByUser_Id(user.getId()) <= 1) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, LAST_SIGN_IN_METHOD);
         }
         links.delete(link);
-        auditRecorder.recordMemberAction(AuditAction.MEMBER_SOCIAL_UNLINK, user, detail(provider));
     }
 
     /** Remembers when the SNS account was last used to sign in. */

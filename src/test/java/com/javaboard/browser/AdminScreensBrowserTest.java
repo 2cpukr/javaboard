@@ -54,6 +54,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     private UserRepository userRepository;
 
     @Autowired
+    private com.javaboard.repository.member.UserOAuthAccountRepository oauthLinks;
+
+    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -649,9 +652,19 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(memberRow("browser-member").locator(".email")).hasText("browser-member@example.com");
         assertThat(memberRow("browser-member").locator(".reveal-info")).hasCount(0);
         screenshot("admin-member-info-shown");
+        oauthLinks.save(new com.javaboard.domain.member.UserOAuthAccount(
+                userRepository.findByUsername("browser-member").orElseThrow(), "naver", "browser-member-naver", "br***@naver.com"));
         memberRow("browser-member").locator(".edit-info").click();
         var info = page.locator("#info-dialog");
         assertThat(info.locator("input[name=nickname]")).hasValue("브라우저회원");
+        // The account part: email verified box, SNS links with "해제" (at once) and the sign-in log link.
+        assertThat(info.locator("input[name=emailVerified]")).not().isChecked();
+        assertThat(info.locator("#info-social-list")).containsText("br***@naver.com");
+        assertThat(info.locator("#info-sign-ins")).hasAttribute("href", java.util.regex.Pattern.compile("/admin/security-logs/members/\\d+$"));
+        screenshot("admin-member-account");
+        info.locator(".social-unlink[data-provider=naver]").click();
+        assertThat(info.locator(".social-unlink[data-provider=naver]")).hasCount(0);
+        info.locator("input[name=emailVerified]").check();
         assertThat(info.locator("input[name=email]")).hasValue("browser-member@example.com");
         info.locator("input[name=email]").fill("bad");
         page.locator("#info-submit").click();
