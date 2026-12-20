@@ -93,6 +93,8 @@ public class PollService {
             throw new BusinessException(HttpStatus.CONFLICT, "아직 시작하지 않은 투표입니다. 필요 없으면 삭제하세요.");
         }
         poll.moveEnd(now);
+        // The author closed it: nobody is told.
+        poll.markCloseNoticed();
     }
 
     @Transactional
