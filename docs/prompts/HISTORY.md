@@ -515,3 +515,4 @@
 - [x] 글 보기 화면 채우기 공통화: 웹 BoardReadController(의존성 16→8)와 앱 AppArticleViewer(10→2)가 service/post의 PostReader·PostPanels를 같이 씀 (2026-12-20-post-page-panels.txt)
 - [x] 보이지 않는 글자만 넣은 글·댓글·쪽지도 빈 것으로 막기 (2026-12-20-visible-text.txt)
 - [x] 제목·본문·댓글 최소 글자 수 관리자 설정(기본 5) (2026-12-20-minimum-lengths.txt)
+- [x] 동시 회원 가입 경쟁에서 아이디·이메일 거절도 같은 문구(SIGNUP_TAKEN), 가끔 실패하던 MemberSelfServiceWebTest 고침 (2026-12-21-signup-race-refusal.txt)
