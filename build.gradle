@@ -43,6 +43,8 @@ def applyEnv = { task ->
 
 tasks.named('bootRun') {
     applyEnv(it)
+    // ./gradlew bootRun --args=--create-admin asks for the first super administrator (FirstAdminCommand).
+    standardInput = System.in
 }
 
 java {
