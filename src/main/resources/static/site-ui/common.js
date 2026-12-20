@@ -315,3 +315,15 @@ if (siteNow) {
         // A zone this browser does not know: the zone name alone stays.
     }
 }
+
+// Login links (sidebar, "로그인하면 …" notes) bring the member back to this page once signed in: the address is added
+// as ?next= when the link is followed, so the page itself stays the same for every visitor. The server only takes a
+// page of this site (LoginPageController).
+document.addEventListener("click", event => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.origin !== location.origin || link.pathname !== "/login" || link.search
+            || ["/login", "/register", "/find-id", "/find-password"].includes(location.pathname)) {
+        return;
+    }
+    link.search = "?next=" + encodeURIComponent(location.pathname + location.search);
+});

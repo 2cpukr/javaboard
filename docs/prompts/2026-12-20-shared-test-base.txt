@@ -1,0 +1,16 @@
+사이트 저장소: 테스트 기반 공용화, 출석 카드 조각 분리 … 이거 2개는 각각의 PR로 작업 하고 다른 것은 할 필요 없어. 테스트 공용화는 꼭 필요한 것 같아.
+(추가 요청, 할 일 스레드) 변경잡기는 미결에서도 하지 않기로 한 것 (다시 제안하지 않음)으로 바꿔줘
+
+사용자 결정:
+- 테스트 기반 공용화는 PR 하나로 한다(출석 모듈화는 따로).
+- 25번 금지어 변형 잡기(숫자 섞기·초성·비슷한 글자)는 하지 않음: 규칙으로 다 잡을 수 없고, 변형은 그때그때 금지어 표에 넣음. 25번에는 저장된 글·댓글·닉네임에서 금지어 찾기 등이 남음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 코어 `support/WebIntegrationTest`와 `support/TestDatabaseGuard`를 `src/test`에서 `src/testFixtures`로 옮겼습니다(내용은 그대로). 코어 테스트는 예전처럼 상속합니다.
+- 테스트 라이브러리(spring-boot-starter-test, data-jpa)는 `testFixturesCompileOnly`로만 더해, 가짜 SNS 개발 서버 `bootRunFakeSns`(testFixtures 실행 classpath)에 테스트 라이브러리가 들어가지 않습니다(설계 검토 01 R06에서 미룬 까닭). 가드 등록(`META-INF/spring.factories`)도 testFixtures가 아니라 각 저장소의 `src/test/resources`에 둡니다.
+- 2cpu-custom(같은 이름의 브랜치, 별도 PR): `testImplementation(testFixtures('com.javaboard:javaboard'))`, 복사해 두었던 `support/SiteWebTest`·`TestDatabaseGuard`·`TestDatabaseGuardTest`를 지우고 테스트가 `WebIntegrationTest`를 상속(`loginAdmin` → `login`, `part`는 화면 테스트 안으로). spring.factories는 코어 가드를 등록하고, 등록이 빠지지 않았는지 `TestDatabaseGuardRegistrationTest`가 봅니다.
+- 문서: DEVELOPMENT "4"(사이트 저장소 테스트에서 쓰는 법), COMMON_CODE, docs/review 2026-12-18 R06 결과와 README 표, 2026-12-19 리뷰의 가드 링크. 작업 목록 25번 변형 잡기를 2.4 "하지 않기로 한 것"으로.
+- 2cpu-custom은 이 PR이 main에 들어간 뒤 머지해야 빌드됩니다.
+- 테스트(Java 25): javaboard compileTestJava, TestDatabaseGuardTest·AdminNoticeTest·FakeSocialServerInteractiveTest PASS. 2cpu-custom `./gradlew build`(이 코어와 함께) PASS: TwoCpuScreensWebTest 14, SiteAuditActionsWebTest 1, CustomTemplatePolicyTest 2, TestDatabaseGuardRegistrationTest 1.
+- 확인하지 못한 것: `bootRunFakeSns` 실제 기동(PostgreSQL·.env 필요). classpath 구성은 바뀌지 않았고 옮긴 두 클래스는 컴포넌트가 아니라 읽히지 않습니다.

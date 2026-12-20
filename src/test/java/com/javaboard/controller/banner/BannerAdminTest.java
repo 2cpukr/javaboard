@@ -3,6 +3,7 @@ package com.javaboard.controller.banner;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.service.banner.BannerImageCleanup;
 import com.javaboard.service.banner.BannerSettings;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 
 import java.net.http.HttpResponse;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +25,9 @@ class BannerAdminTest extends BannerTestSupport {
 
     @Autowired
     private BannerSettings settings;
+
+    @Autowired
+    private BannerImageCleanup imageCleanup;
 
     @Override
     protected String admin() {
@@ -162,6 +167,28 @@ class BannerAdminTest extends BannerTestSupport {
                 .isZero();
         assertThat(image("/site-images/" + third).statusCode()).isEqualTo(404);
         assertThat(call("DELETE", BANNERS + "/" + id, "").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void imagesUploadedButNeverSavedAreRemovedAfterADay() throws Exception {
+        long group = createGroup("admin_cleanup", "HOME_TOP");
+        String saved = uploadPng();
+        String unsaved = uploadPng();
+        // A popup editor image in the same folder, not yet linked to a popup: the popups' own cleanup decides.
+        String popupImage = uploadPng();
+        jdbcTemplate.update("INSERT INTO popup_images (stored_name, image_width, image_height, created_at) VALUES (?, 1, 1, ?)",
+                popupImage, java.sql.Timestamp.from(Instant.now()));
+        assertThat(call("POST", BANNERS, imageBanner(group, "정리 배너", saved, null, "")).statusCode()).isEqualTo(201);
+
+        // Not a day old yet: both stay.
+        imageCleanup.run();
+        assertThat(image("/site-images/" + unsaved).statusCode()).isEqualTo(200);
+
+        imageCleanup.removeUnusedWrittenBefore(Instant.now().plusSeconds(60));
+        assertThat(image("/site-images/" + unsaved).statusCode()).isEqualTo(404);
+        assertThat(image("/site-images/" + saved).statusCode()).isEqualTo(200);
+        assertThat(image("/site-images/" + popupImage).statusCode()).isEqualTo(200);
+        jdbcTemplate.update("DELETE FROM popup_images WHERE stored_name = ?", popupImage);
     }
 
     @Test

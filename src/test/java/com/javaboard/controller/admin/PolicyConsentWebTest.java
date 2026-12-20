@@ -5,7 +5,9 @@ import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.service.member.MarketingRecipients;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.policy.PolicyDocuments;
+import com.javaboard.service.member.MarketingChannelSettings;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -38,11 +40,26 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
     @Autowired
     private MemberConsentService memberConsents;
 
+    /** Most tests here offer every way to receive marketing information (at first only 알림·쪽지). */
+    @BeforeEach
+    void offerEveryWay() {
+        restoreSetting(MarketingChannelSettings.KEY, "email,sms,notification,message");
+    }
+
     @AfterEach
     void switchOptionalOff() {
         for (var document : documents.optional()) {
             restoreSetting(document.enabledKey(), "false");
         }
+        restoreSetting(MarketingChannelSettings.KEY, "notification,message");
+    }
+
+    private HttpResponse<String> offer(String json) throws IOException, InterruptedException {
+        var request = request("/api/admin/policies/marketing/channels", "test-admin")
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json));
+        addCsrf(request, "test-admin");
+        return send(request);
     }
 
     private HttpResponse<String> setEnabled(String id, boolean enabled) throws IOException, InterruptedException {
@@ -54,9 +71,14 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
     }
 
     private HttpResponse<String> register(String username, List<String> optional) throws Exception {
+        return register(username, optional, optional.contains("marketing") ? List.of("email", "notification") : List.of());
+    }
+
+    private HttpResponse<String> register(String username, List<String> optional, List<String> channels) throws Exception {
         var fields = new LinkedHashMap<String, Object>(signUpFields(username, PASSWORD, username + "-nick",
                 username + "@example.com"));
         fields.put("optionalConsents", optional);
+        fields.put("channels", channels);
         return submitForm(browser(), "/register", "/register", fields);
     }
 
@@ -80,14 +102,22 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
                 .satisfies(log -> assertThat(log.getAction()).isEqualTo(AuditAction.SITE_SETTING_UPDATE.name()));
         page = get(browser(), "/register").body();
         assertThat(page).contains("id=\"consent-marketing\"", "name=\"optionalConsents\"", "value=\"marketing\"",
-                "(선택)").doesNotContain("id=\"consent-third_party\"");
+                "(선택)", "id=\"marketing-channels\"", "id=\"channel-email\"", "id=\"channel-sms\"")
+                .doesNotContain("id=\"consent-third_party\"");
+        var ways = page.substring(page.indexOf("id=\"marketing-channels\""), page.indexOf("</fieldset>", page.indexOf("id=\"marketing-channels\"")));
+        assertThat(ways).as("no way is ticked for the member").doesNotContain("checked");
+
+        // Agreeing to marketing without choosing how is refused.
+        var refused = register("consent-noway", List.of("marketing"), List.of());
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("마케팅 정보를 받을 방법을 하나 이상 고르세요.", "id=\"channels-error\"");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = 'consent-noway'", Integer.class)).isZero();
 
         // A switched-off agreement sent anyway is not stored.
         assertThat(location(register("consent-signup", List.of("marketing", "third_party")))).isEqualTo("/login?registered");
-        // Agreeing at sign-up chooses every way to receive marketing information (changed on the member page).
+        // Agreeing at sign-up keeps the ways chosen there (changed later on the member page).
         assertThat(consents("consent-signup")).containsOnly(Map.entry("collection", true), Map.entry("marketing", true),
-                Map.entry("marketing.email", true), Map.entry("marketing.sms", true),
-                Map.entry("marketing.notification", true), Map.entry("marketing.message", true));
+                Map.entry("marketing.email", true), Map.entry("marketing.notification", true));
         assertThat(location(register("consent-none", List.of()))).isEqualTo("/login?registered");
         assertThat(consents("consent-none")).containsOnly(Map.entry("collection", true));
     }
@@ -138,9 +168,9 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
                 + "WHERE u.username = ? AND c.consent_type = 'marketing' AND c.agreed_at IS NULL", Integer.class,
                 "consent-member")).as("a withdrawn agreement has no time").isEqualTo(1);
         var audit = lastAudit("MEMBER_CONSENT_UPDATE");
+        // The ways chosen at sign-up (이메일·알림) go with the consent.
         assertThat(String.valueOf(audit.get("DETAIL"))).isEqualTo("username=consent-member, marketing=withdrawn, "
-                + "marketing.email=withdrawn, marketing.sms=withdrawn, marketing.notification=withdrawn, "
-                + "marketing.message=withdrawn, third_party=agreed");
+                + "marketing.email=withdrawn, marketing.notification=withdrawn, third_party=agreed");
         assertThat(get(member, "/my/profile/edit?consentsSaved").body()).contains("선택 동의를 저장했습니다.");
 
         // Saving the same answers again changes and audits nothing; switched-off agreements are left as they are.
@@ -212,5 +242,37 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         submitForm(member, "/my/profile/edit", "/my/consents", Map.of("_channels", "on"));
         assertThat(consents("consent-channels")).containsEntry("marketing", false).containsEntry("marketing.sms", false);
         assertThat(recipients.receives(userId, MarketingChannel.SMS)).isFalse();
+    }
+
+    @Test
+    void administratorsChooseTheWaysMembersMayPick() throws Exception {
+        restoreSetting(MarketingChannelSettings.KEY, "notification,message");
+        setEnabled("marketing", true);
+        var admin = send(request("/admin/policies", "test-admin").setHeader("Accept", "text/html")).body();
+        assertThat(admin).contains("id=\"marketing-channels\"", "회원이 고를 수 있는 받을 방법");
+        var boxes = admin.substring(admin.indexOf("id=\"marketing-channels\""), admin.indexOf("</fieldset>", admin.indexOf("id=\"marketing-channels\"")));
+        assertThat(boxes).containsPattern("value=\"notification\"\\s+checked").doesNotContainPattern("value=\"email\"\\s+checked");
+
+        // At first only 알림·쪽지 are offered at sign-up; a way not offered is ignored.
+        var page = get(browser(), "/register").body();
+        assertThat(page).contains("id=\"channel-notification\"", "id=\"channel-message\"")
+                .doesNotContain("id=\"channel-email\"", "id=\"channel-sms\"");
+        assertThat(location(register("consent-offered", List.of("marketing"), List.of("email", "message"))))
+                .isEqualTo("/login?registered");
+        assertThat(consents("consent-offered")).containsEntry("marketing.message", true).doesNotContainKey("marketing.email");
+
+        // None, or a way that does not exist, is refused; e-mail can be offered (sent from a list another way).
+        assertThat(offer("{\"channels\":[]}").statusCode()).isEqualTo(400);
+        assertThat(offer("{\"channels\":[\"fax\"]}").statusCode()).isEqualTo(400);
+        var saved = offer("{\"channels\":[\"message\",\"email\"]}");
+        assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+        assertThat(saved.body()).contains("{\"id\":\"email\",\"label\":\"이메일\",\"chosen\":true}",
+                "{\"id\":\"notification\",\"label\":\"알림\",\"chosen\":false}");
+        assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
+                MarketingChannelSettings.KEY)).isEqualTo("email,message");
+        assertThat(auditLogsFor(MarketingChannelSettings.KEY)).singleElement()
+                .satisfies(log -> assertThat(log.getAction()).isEqualTo(AuditAction.SITE_SETTING_UPDATE.name()));
+        page = get(browser(), "/register").body();
+        assertThat(page).contains("id=\"channel-email\"", "id=\"channel-message\"").doesNotContain("id=\"channel-notification\"");
     }
 }

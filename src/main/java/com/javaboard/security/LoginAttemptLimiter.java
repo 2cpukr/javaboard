@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
- * Stops password guessing for form login, HTTP Basic and the SNS link password alike, with three limits counted
+ * Stops password guessing for the sign-in pages, the app's sign-in and the SNS link password alike, with three limits counted
  * within the failure window that administrators set ({@link LoginLimitSettings}):
  * <ul>
  *   <li>per address and username: too many failures lock that username for that address only, so an attacker

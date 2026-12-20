@@ -7,8 +7,15 @@
 // Content-Security-Policy. Images are uploaded to this site and kept by number; videos by their YouTube id.
 import { Editor, Extension, Mark, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
+import { TableKit } from '@tiptap/extension-table';
+import Highlight from '@tiptap/extension-highlight';
+import { TaskList, TaskItem } from '@tiptap/extension-list';
+import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+/** The largest table the server keeps (TableParts). */
+const TABLE_MAX_ROWS = 30;
+const TABLE_MAX_COLUMNS = 10;
 const ALIGNMENTS = ['center', 'right', 'justify'];
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
@@ -175,6 +182,15 @@ function start(box) {
     if (has('textColor')) extensions.push(textColor(colorKeys));
     if (has('image')) extensions.push(editorImage(box.dataset.uploadUrl));
     if (has('youtube')) extensions.push(Youtube);
+    // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
+    if (has('table')) extensions.push(TableKit.configure({ table: { resizable: false } }));
+    if (has('highlight')) extensions.push(Highlight);
+    if (has('taskList')) extensions.push(TaskList, TaskItem.configure({ a11y: { checkboxLabel: (node, checked) => (checked ? '완료: ' : '할 일: ') + (node.textContent || '빈 줄') } }));
+    if (has('details')) {
+        extensions.push(Details.configure({
+            renderToggleButton: ({ element, isOpen }) => element.setAttribute('aria-label', isOpen ? '접기' : '펼치기'),
+        }), DetailsSummary, DetailsContent);
+    }
 
     let content = null;
     try {
@@ -205,7 +221,8 @@ function start(box) {
         }
         const result = await answer.json().catch(() => ({}));
         if (!answer.ok) {
-            tell(result.detail || '이미지를 올리지 못했습니다.');
+            // A 413 from the web server in front (nginx) has no JSON detail.
+            tell(result.detail || (answer.status === 413 ? file.name + ': 파일이 너무 큽니다.' : '이미지를 올리지 못했습니다.'));
             return;
         }
         editor.chain().focus().insertContent({ type: 'image', attrs: { id: result.id, alt: file.name.replace(/\.[^.]+$/, '') } }).run();
@@ -238,7 +255,7 @@ function start(box) {
     });
 
     const buttons = [];
-    function button(label, title, run, isActive) {
+    function button(label, title, run, isActive, parent = toolbar) {
         const element = document.createElement('button');
         element.type = 'button';
         element.className = 'rich-tool';
@@ -248,7 +265,7 @@ function start(box) {
         // A mouse click leaves the focus in the text, so the cursor and marks switched on or off stay as they are.
         element.addEventListener('mousedown', (event) => event.preventDefault());
         element.addEventListener('click', () => run());
-        toolbar.appendChild(element);
+        parent.appendChild(element);
         if (isActive) buttons.push([element, isActive]);
         return element;
     }
@@ -265,8 +282,24 @@ function start(box) {
     }
     if (has('bulletList')) button('• 목록', '글머리 목록', () => chain().toggleBulletList().run(), () => editor.isActive('bulletList'));
     if (has('orderedList')) button('1. 목록', '번호 목록', () => chain().toggleOrderedList().run(), () => editor.isActive('orderedList'));
+    if (has('taskList')) button('☑ 목록', '체크 목록', () => chain().toggleTaskList().run(), () => editor.isActive('taskList'));
     if (has('blockquote')) button('인용', '인용', () => chain().toggleBlockquote().run(), () => editor.isActive('blockquote'));
     if (has('codeBlock')) button('코드', '코드 블록', () => chain().toggleCodeBlock().run(), () => editor.isActive('codeBlock'));
+    if (has('details')) {
+        button('접기', '접기 칸 (누르면 펼쳐짐)', () => {
+            if (editor.isActive('details')) chain().unsetDetails().run();
+            else if (chain().setDetails().run()) {
+                // Open the new fold so its content can be written at once (folds start closed, as on the page).
+                const { $from } = editor.state.selection;
+                for (let depth = $from.depth; depth > 0; depth--) {
+                    if ($from.node(depth).type.name !== 'details') continue;
+                    const fold = editor.view.nodeDOM($from.before(depth));
+                    if (fold && !fold.classList.contains('is-open')) fold.querySelector(':scope > button').click();
+                    break;
+                }
+            }
+        }, () => editor.isActive('details'));
+    }
     if (has('horizontalRule')) button('―', '구분선', () => chain().setHorizontalRule().run());
     if (has('textAlign')) {
         button('왼쪽', '왼쪽 정렬', () => chain().setTextAlign(null).run());
@@ -275,6 +308,7 @@ function start(box) {
         button('오른쪽', '오른쪽 정렬', () => chain().setTextAlign('right').run(),
             () => editor.isActive({ textAlign: 'right' }));
     }
+    if (has('highlight')) button('형광펜', '형광펜', () => chain().toggleHighlight().run(), () => editor.isActive('highlight'));
     if (has('textColor')) {
         const select = document.createElement('select');
         select.className = 'rich-color';
@@ -300,6 +334,49 @@ function start(box) {
                 tell('링크는 http:// 또는 https:// 로 시작하는 주소만 넣을 수 있습니다.');
             }
         }, () => editor.isActive('link'));
+    }
+    let tableTools = null;
+    if (has('table')) {
+        // The rows and columns of the table the cursor is in (the server keeps at most MAX_ROWS x MAX_COLUMNS).
+        const tableSize = () => {
+            const { $from } = editor.state.selection;
+            for (let depth = $from.depth; depth > 0; depth--) {
+                const node = $from.node(depth);
+                if (node.type.name === 'table') return { rows: node.childCount, columns: node.firstChild ? node.firstChild.childCount : 0 };
+            }
+            return null;
+        };
+        const addRow = (command) => () => {
+            if ((tableSize() || { rows: 0 }).rows >= TABLE_MAX_ROWS) tell('표는 ' + TABLE_MAX_ROWS + '줄까지 만들 수 있습니다.');
+            else chain()[command]().run();
+        };
+        const addColumn = (command) => () => {
+            if ((tableSize() || { columns: 0 }).columns >= TABLE_MAX_COLUMNS) tell('표는 ' + TABLE_MAX_COLUMNS + '칸까지 만들 수 있습니다.');
+            else chain()[command]().run();
+        };
+        button('표', '표 넣기', () => {
+            if (editor.isActive('table')) tell('표 안에는 표를 넣을 수 없습니다.');
+            // After a selected picture or video, not in its place (inserting replaces the selection).
+            else chain().setTextSelection(editor.state.selection.to).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+        }, () => editor.isActive('table'));
+        tableTools = document.createElement('div');
+        tableTools.className = 'rich-table-tools';
+        tableTools.setAttribute('role', 'toolbar');
+        tableTools.setAttribute('aria-label', '표');
+        tableTools.hidden = true;
+        const name = document.createElement('span');
+        name.className = 'rich-table-tools-name';
+        name.textContent = '표';
+        tableTools.appendChild(name);
+        toolbar.after(tableTools);
+        button('위에 줄', '위에 줄 넣기', addRow('addRowBefore'), null, tableTools);
+        button('아래에 줄', '아래에 줄 넣기', addRow('addRowAfter'), null, tableTools);
+        button('줄 지우기', '이 줄 지우기', () => chain().deleteRow().run(), null, tableTools);
+        button('왼쪽에 칸', '왼쪽에 칸 넣기', addColumn('addColumnBefore'), null, tableTools);
+        button('오른쪽에 칸', '오른쪽에 칸 넣기', addColumn('addColumnAfter'), null, tableTools);
+        button('칸 지우기', '이 칸 지우기', () => chain().deleteColumn().run(), null, tableTools);
+        button('첫 줄 머리글', '첫 줄을 머리글로', () => chain().toggleHeaderRow().run(), null, tableTools);
+        button('표 지우기', '표 지우기', () => chain().deleteTable().run(), null, tableTools);
     }
     if (has('image')) {
         const picker = document.createElement('input');
@@ -331,6 +408,7 @@ function start(box) {
 
     function refresh() {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));
+        if (tableTools) tableTools.hidden = !editor.isActive('table');
     }
     editor.on('transaction', refresh);
     refresh();

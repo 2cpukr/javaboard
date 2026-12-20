@@ -16,7 +16,7 @@
 
 ## R01. 테스트 DB 보호 범위
 
-[코어 가드](../../src/test/java/com/javaboard/support/TestDatabaseGuard.java)와 [사이트 가드](https://github.com/2cpukr/2cpu-custom/blob/1b7eb02/src/test/java/com/javaboard/sites/twocpu/support/TestDatabaseGuard.java#L15-L26)는 빈 생성 전에 URL을 검사한다. 사이트에서 메모리 H2는 허용하고 PostgreSQL·MariaDB 예시는 거부했다. 추가 단위 검사에서는 파일 H2와 URL 누락도 통과했다. 파일 H2에 테스트의 `create-drop`이 적용되면 기존 테이블을 잃을 수 있다. URL 누락만으로 실제 DB 연결을 단정할 수 없다. 검사는 문자열만 전달했다.
+[코어 가드](../../src/testFixtures/java/com/javaboard/support/TestDatabaseGuard.java)와 [사이트 가드](https://github.com/2cpukr/2cpu-custom/blob/1b7eb02/src/test/java/com/javaboard/sites/twocpu/support/TestDatabaseGuard.java#L15-L26)는 빈 생성 전에 URL을 검사한다. 사이트에서 메모리 H2는 허용하고 PostgreSQL·MariaDB 예시는 거부했다. 추가 단위 검사에서는 파일 H2와 URL 누락도 통과했다. 파일 H2에 테스트의 `create-drop`이 적용되면 기존 테이블을 잃을 수 있다. URL 누락만으로 실제 DB 연결을 단정할 수 없다. 검사는 문자열만 전달했다.
 
 **제안** 일반 테스트는 메모리 H2만 허용하고 누락·파일·서버형 URL의 거부를 검증한다. 코어의 PostgreSQL 마이그레이션 검사는 전용 임시 스키마 예외가 필요하다. 이 예외와 DB를 사용하지 않는 컨텍스트를 어떻게 구분할지 검토해 달라. 운영 DB로 확인하지 않는다.
 

@@ -6,8 +6,8 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.support.FakeTurnstileServer;
 import com.jayway.jsonpath.JsonPath;
-import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,11 +17,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -40,43 +37,21 @@ class TurnstileTest extends BoardWebTest {
 
     private static final String ADMIN = "tsl-admin";
     private static final String SECRET = "test-secret-key";
-    private static final HttpServer CLOUDFLARE = cloudflare();
+    private static final FakeTurnstileServer CLOUDFLARE = new FakeTurnstileServer(SECRET);
 
     @Autowired
     private AdminUserRepository adminUserRepository;
 
     private Board board;
 
-    /** Answers like siteverify: token "good" passes, "down" is a server error, anything else is refused. */
-    private static HttpServer cloudflare() {
-        try {
-            var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-            server.createContext("/siteverify", exchange -> {
-                var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-                int status = body.contains("response=down") ? 500 : 200;
-                var answer = body.contains("secret=" + SECRET) && body.contains("response=good")
-                        ? "{\"success\":true}" : "{\"success\":false,\"error-codes\":[\"invalid-input-response\"]}";
-                var bytes = answer.getBytes(StandardCharsets.UTF_8);
-                exchange.sendResponseHeaders(status, bytes.length);
-                exchange.getResponseBody().write(bytes);
-                exchange.close();
-            });
-            server.start();
-            return server;
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     @DynamicPropertySource
     static void verifyUrl(DynamicPropertyRegistry registry) {
-        registry.add("javaboard.turnstile.verify-url",
-                () -> "http://127.0.0.1:" + CLOUDFLARE.getAddress().getPort() + "/siteverify");
+        registry.add("javaboard.turnstile.verify-url", CLOUDFLARE::verifyUrl);
     }
 
     @AfterAll
     void stopCloudflare() {
-        CLOUDFLARE.stop(0);
+        CLOUDFLARE.stop();
     }
 
     @BeforeAll
@@ -231,7 +206,7 @@ class TurnstileTest extends BoardWebTest {
             var admin = browser();
             assertThat(location(submitForm(admin, "/challenge?next=/admin/login", "/admin/login",
                     Map.of("username", ADMIN, "password", PASSWORD)))).isEqualTo("/challenge?next=/admin/login&strict=1");
-            assertThat(location(challenge(visitor, "/login", "good"))).isEqualTo("/login");
+            assertThat(location(challenge(visitor, "/login", "good"))).startsWith("/login");
             assertThat(location(submitLogin(visitor, "tsl-writer", PASSWORD))).isEqualTo("/");
 
             off();

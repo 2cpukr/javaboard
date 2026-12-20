@@ -1,0 +1,73 @@
+작업 목록 남은 일 처리하기 스레드 작업 (1)
+
+바로 할수 있는 것은 지금 다 해줘. 결정이 필요한 것은 물어봐줘. 결정해줄게
+그리고 자바보드 버젼을 베타 0.1.01로 하고, PR을 하거나 할때마다 0.1.02처럼 마지막을 하나씩 올려줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 것을 묶어 처리함(1차).
+
+변경 내용
+1. HTTP Basic 흔적 정리: 회원 사이트 체인에서 Basic을 뺀 뒤 쓸모가 없어진 최근 로그인 캐시(RecentAuthenticationCache,
+   javaboard.security.login.success-cache-ttl)를 지움. 로그인 화면은 세션마다 한 번만 비밀번호를 확인하므로 캐시가 줄이던
+   BCrypt는 거의 없었음. security 패키지 주석의 Basic 이야기를 지금 동작(로그인 화면 두 곳과 앱 로그인)으로 고침.
+2. 검사 테스트 추가
+   - TemplateStaticAssetsTest: 템플릿이 th:src·th:href로 가리키는 정적 파일(css·js·사진 등)이 static/에 실제로 있는지
+     (컨트롤러가 보내는 admin-theme.css·robots.txt·custom.css·custom.js는 뺌).
+   - AdminManageButtonsTest: 관리자 화면에서 변경을 시작하는 버튼·링크(id·class가 open-·edit-·delete-·new-·block- 등)에
+     data-manage가 빠지지 않았는지(대화상자 안, 권한 표 보기·팝업 수정 화면은 보기만 하는 메뉴에서도 보여 줌).
+   - PageQueriesTest: 게시판 목록과 홈 화면의 쿼리 수가 글·글쓴이가 늘어도 같은지(운영에서 메모리에 두는 설정·레벨 표는 뺌).
+3. 배너 대화상자에서 올리고 저장하지 않은 이미지: 매일 04:40(BannerImageCleanup, javaboard.banner.image-cleanup-cron)
+   아무도 쓰지 않고 하루가 지난 파일을 지움. 이 폴더는 팝업 배경·편집기 이미지도 함께 쓰므로, 쓰는 이름은 모듈마다
+   BannerFolderUse 빈(BannerImagesInUse, PopupImagesInUse)이 알려 줌. PublicImageStore.namesWrittenBefore·delete 추가.
+4. @PlainText 확대: 닉네임(NicknameField에 포함, 가입·SNS 가입·마이페이지·관리자 회원 등록·수정), 게시판·게시판 그룹·
+   회원 그룹·메뉴 그룹 이름과 설명, 회원 레벨 이름, 차단(닉네임·사유), 포인트 지급 사유, 마케팅 보내는 닉네임, 약관 본문,
+   신고 항목, 사이트 설정 값·설명. 제어 문자(NUL 등)를 넣으면 저장 전에 거절(줄바꿈은 여러 줄 칸만).
+5. DDoS 문서 나머지: INSTALL 8.4에 nginx limit_conn(한 IP 동시 연결 수) 예, 부록 D "Cloudflare 뒤에서 방문자 IP 받기"
+   (set_real_ip_from Cloudflare 목록, real_ip_header CF-Connecting-IP, 앱에 X-Forwarded-For $remote_addr, 방화벽을
+   Cloudflare IP에만 열기). FAQ nginx 표·README 운영 서버 줄도 맞춤.
+6. 라이선스 목록: docs/LICENSES.md(배포 jar의 Java 라이브러리 146개와 화면 파일에 들어간 Tiptap·ProseMirror·Tailwind·daisyUI),
+   다시 만드는 scripts/list-licenses.sh(+license-rows.py, Gradle 캐시의 POM에서 읽음). README "라이선스"에서 링크.
+
+7. 사이트 저장소 CSP 검사: javaboard 테스트에만 있던 규칙을 main 코드 config/TemplatePolicy로 옮김(템플릿·스크립트 규칙,
+   templateViolations·scriptViolations). javaboard의 TemplateContentSecurityPolicyTest와 사이트 저장소 테스트가 같은 규칙을 씀
+   (2cpu-custom CustomTemplatePolicyTest가 custom/templates·custom/static/site-ui 검사, ./gradlew build 때 걸림). DEVELOPMENT 3·4절.
+8. 버전(사용자 요청): build.gradle version 0.1.01-beta, PR마다 머지 직전에 main 기준 마지막 자리 +1(AGENTS.md "5", README
+   "현재 상태"도). jar 이름은 버전과 상관없이 build/libs/javaboard.jar(INSTALL 명령이 바뀌지 않게).
+9. 사이트 저장소의 javaboard 버전 고정(사용자 결정): 고정하지 않고 main을 씀, pull 여부는 운영자 판단, 배포 때 두 저장소 커밋을
+   적어 둠(DEVELOPMENT 4절, 2cpu-custom AGENTS.md).
+
+10. 앱 API: 글 목록에 그룹·전체 공지(globalNotices, 웹 목록과 같은 GlobalNotices.on, 차단한 회원은 이름 가림),
+    글 보기 contentHtml의 편집기 사진 주소를 앱 주소(/api/v1/boards/{code}/images/{id})로. 이미 있던 것(authorGone·authorKey·
+    프로필 읽기·쓰기)은 목록에서 지움.
+11. 포인트 정책 화면·앱 정책에 미니 게임 절(SnailPointPolicy, CommentBotPointPolicy, 켜졌을 때만).
+12. CI(사용자 승인): .github/workflows/postgres-migrations.yml — 스키마를 바꿀 수 있는 PR(db/·domain/·build.gradle)마다 PostgreSQL 18
+    서비스를 띄워 PostgresFlywayMigrationTest를 돌림. 이 환경에서는 PostgreSQL 16으로 같은 테스트 통과 확인.
+
+추가 질문과 사용자 답(2026-12-20)
+- 사이트 저장소에서 javaboard 버전 고정? → 같이 업데이트하므로 고정 안 함. pull은 운영자가 알아서.
+- 버전 → 베타 0.1.01로 하고 PR마다 마지막 자리를 하나씩 올림.
+- CI에서 실제 PostgreSQL 마이그레이션 테스트 → 넣어줘.
+- 벡터 검색 → 미결로 남겨 둠.
+
+테스트(Java 25, 이 환경에서는 힙 4g로)
+- TemplateStaticAssetsTest, AdminManageButtonsTest, PlainTextFieldsTest(새), BannerAdminTest, PageQueriesTest,
+  LoginThrottleTest, JobLabelTest, AdminOtpTest, AppApiTest, PolicyDocumentWebTest, SiteSettingAdminControllerTest, TemplateContentSecurityPolicyTest, EnvSampleTest,
+  Banner*·Popup*·SystemStatusTest, GlobalNoticeTest, AppBoardActionsTest, AppApiTest, PointPolicyPageTest, Snail*, CommentBot*,
+  PostgresFlywayMigrationTest(PostgreSQL 16) 통과. 2cpu-custom ./gradlew build(17개) 통과.
+
+13. 관리자 매뉴얼 사진 다시 찍기
+- `JAVABOARD_MANUAL_SCREENSHOTS=true ./gradlew test --tests com.javaboard.manual.AdminManualScreenshots`로 메뉴 화면과 게시판 대화 상자 사진 48장을 지금 화면으로 다시 찍음(게시판 수정의 전체 공지, 탈퇴 회원, 시스템 상태, 봇 차단 포함). 클라우드에서는 BrowserTestSupport에 Chromium 경로를 잠시 넣어 돌리고 되돌림.
+- 남은 것: 회원 정보 수정 대화 상자(마케팅), 사이트 설정의 다른 탭(앱, 요청 한도 `web.*`) 사진은 찍는 목록에 없어 그대로.
+
+14. 가입 화면에서 마케팅 받을 방법 고르기 + 관리자가 쓸 방법 고르기
+- 사용자: "구체적 마케팅 방법을 마이페이지에서 고르게 하는 것은 다크패턴이야. 가입시 고르게 하는게 맞아" → 가입 화면 마케팅 동의 아래에 받을 방법 체크(동의하면 하나 이상). 시안 보여 줌.
+- 사용자: "제안하는 것처럼 바꿔줘. 사용할 마케팅 방법을 체크하는거", "이메일이나 문자는 데이터를 excel로 받아서 보낼 수도 있거든" → 설정 marketing.channels(기본 알림·쪽지), 약관·방침 화면에서 체크. 고른 방법만 가입·마이페이지·앱에 보임. 이메일·SMS도 체크하면 보임. 시안 승인("넣어줘").
+- 테스트: PolicyConsentWebTest(관리자 설정·가입 화면 새 검사), SiteSettingAdminControllerTest, *Marketing*, *MemberConsent*, *AppAccount*, TemplateContentSecurityPolicyTest, AdminMenuPermissionTest.
+
+15. 회원 작은 개선(사용자 결정 22번 일부)
+- "로그인 뒤 보던 글로 … 개선해줘": 로그인 링크에 ?next=(common.js), 서버는 이 사이트 주소만 받아 로그인 뒤 그리로(LoginPageController, LandingPageSuccessHandler). 외부 주소·로그인 화면 주소는 무시. LoginReturnTest.
+- "마이페이지 비번 확인 실패 제한 … 이것도 제안처럼 개선해줘": 본인 확인 화면은 이미 로그인과 같은 잠금이었고, 회원 정보 수정의 현재 비밀번호·탈퇴 비밀번호에는 없었음. 공통 PasswordAttempts로 세 곳(본인 확인, SNS 연결 확인 포함)을 같은 규칙(LoginAttemptLimiter, 보안 로그 LOGIN_FAILURE)으로. MemberSelfServiceWebTest.wrongCurrentPasswordsAreLimitedLikeSignIns.
+- "닉네임 변경이 언제 가능한지 알려주게 개선해줘": 회원 정보 수정 닉네임 칸 아래 "닉네임은 … 부터 바꿀 수 있습니다." 시안 보여 줌.
+- 관리자 회원 검색·필터는 관리자 화면 수정 모음 스레드, 자동 레벨·같은 IP 찾기는 안 함.
+- 27번 현재 접속자 회원/비회원 구분: 안 함("나눌 이유는 없을 것 같아", "나누면 사람들에게 이상한 생각이나 오해를 줄 수 있어").

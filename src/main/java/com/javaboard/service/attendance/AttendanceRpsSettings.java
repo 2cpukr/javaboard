@@ -19,6 +19,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -211,7 +212,7 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     }
 
     static Optional<String> parseMode(String value) {
-        var mode = value == null ? "" : value.strip().toLowerCase();
+        var mode = value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
         return GREETING.equals(mode) || RPS.equals(mode) ? Optional.of(mode) : Optional.empty();
     }
 

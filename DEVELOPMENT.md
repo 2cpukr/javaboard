@@ -82,13 +82,14 @@ cp src/main/resources/templates/fragments/footer.html custom/templates/fragments
 
 ## 3. 화면 만들 때 지켜야 할 규칙
 
-javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기면 브라우저가 막고 콘솔에 오류가 납니다.
+javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기면 브라우저가 막고 콘솔에 오류가 납니다. 사이트 저장소(4절)는 테스트에서 `TemplatePolicy`로 미리 찾을 수 있습니다.
 
 - `<script>…</script>`, `<style>…</style>` 처럼 **HTML 안에 직접 쓴 스크립트·스타일 금지**. 파일(`custom.js`, `custom.css`, 또는 `/site-ui/` 아래 새 파일)로 빼세요.
 - `style="…"`, `onclick="…"` 같은 **속성 금지**. 클래스와 스크립트 파일의 `addEventListener`로 바꿉니다.
 - **외부 CDN(다른 도메인의 스크립트·CSS·폰트) 금지**. 필요한 파일은 `custom/static/site-ui/`에 받아 두고 씁니다. (영상은 youtube-nocookie만 허용)
 - 정적 파일은 꼭 `th:src="@{/site-ui/파일}"`, `th:href="@{/site-ui/파일}"`로 씁니다. 그래야 해시 주소가 붙습니다.
 - 전체 페이지 템플릿은 `<html lang="ko" th:lang="${@siteLanguage.tag()}">`로 사이트 언어를 따릅니다(레이아웃을 쓰면 자동).
+- 빈(`@이름`)을 `th:attr`, `th:data-*`, 조각 인자(`th:replace`·`th:insert`의 `~{… :: 조각(${@…})}`)에서 바로 읽지 않습니다. Thymeleaf 3.1.7부터 이 자리는 보안상 막혀 화면이 500 오류가 됩니다. 먼저 `th:with`로 받아 넘깁니다. 예: `<html th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}">`, 조각은 바깥 `<th:block th:with="links=${@siteFooter.links()}">` 안에서 `list(${links})`. `TemplatePolicy`(사이트 저장소의 정책 테스트도)가 이를 잡습니다.
 - 화면에 시각을 직접 찍지 말고 기본 템플릿이 쓰는 값(이미 서비스 시간대로 바뀐 값)을 그대로 씁니다.
 - 홈·게시판·글·검색처럼 방문자가 보는 공개 화면에는 **요청마다 바뀌는 값(지금 시각, 무작위 값 등)을 넣지 않습니다**. 화면이 같으면 서버가 "바뀌지 않음"(304)만 보내 전송량을 줄이는데, 이런 값이 있으면 매번 전체를 보냅니다. 지금 시각이 필요하면 바닥글처럼 스크립트로 채웁니다(`fragments/footer.html`의 `data-zone`, `site-ui/common.js`).
 
@@ -113,7 +114,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `hyperui` | HyperUI 모양: 남색, 얇은 테두리 카드, 작은 모서리, 표 머리 아래 굵은 줄 |
 | `merakiui` | Meraki UI 모양: 파랑, 그림자 있는 부드러운 카드, 옅은 파랑 테두리의 입력칸 |
 
-기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
+기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만; Tailwind 3·daisyUI 4와 그 아래 패키지는 `scripts/site-themes/package-lock.json`으로 고정하고 `npm ci`로 받음. Tailwind 4는 오래된 브라우저를 지원하지 않아 올리지 않음, 설계 검토 05 R06), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
 
 모든 테마가 함께 쓰는 모양(`src/main/tailwind/site.css`): 대표 색 버튼(`bg-indigo-600`인 버튼·링크: 글쓰기, 댓글 등록, 로그인 등)은 다른 버튼과 같은 모양(바탕색, 회색 테두리, 진한 글자)이고 고른 탭·눌린 버튼만 옅은 대표 색입니다. 화면 제목 1.125rem, 글 제목 1.25rem, 넓은 화면(1024px 이상)은 기준 글자 15px에 버튼·입력칸·목록 줄이 낮고, 휴대폰은 16px과 44px 높이 그대로입니다. 글꼴은 한글 시스템 글꼴 먼저(웹폰트 없음). 사이트가 다르게 하려면 `custom.css`에서 같은 선택자로 덮어씁니다.
 
@@ -165,7 +166,8 @@ javaboard:
 | `layouts/narrow.html` | 좁은 한 칸 화면(로그인, 회원가입, 약관 등) |
 | `fragments/head.html` | `<head>`: 제목, `site.css`, 공통 스크립트, 화면별 파일, 마지막에 `custom.css`·`custom.js`(`fragments/custom.html`) |
 | `fragments/header.html`, `footer.html`, `sidebar.html` | 머리글·바닥글·사이드바(배치만, 내용은 아래 조각) |
-| `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menu`(휴대폰은 접힘, "메뉴" 버튼으로 엶), `menuNav`(버튼 없는 메뉴: 사이트가 머리글 등에 자기 `#board-menu-toggle` 버튼을 둘 때 `menu` 대신), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
+| `fragments/header-actions.html` | 휴대폰 머리글 오른쪽 아이콘(`actions`): 로그인 또는 쪽지·알림, 메뉴 버튼(`#board-menu-toggle`). 사이트가 `header.html`을 바꿔도 이 조각을 그대로 씀(모양은 `custom.css`에서 `.header-icon`) |
+| `fragments/sidebar-parts.html` | 사이드바 부품: `loginCard`, `profileCard`, `menuNav`(메뉴: 휴대폰은 접힘, 머리글의 메뉴 버튼으로 엶), `menu`(자기 "메뉴" 버튼이 붙은 메뉴: 머리글에 버튼을 두지 않는 사이트용, `menuNav` 대신), `siteInfo`(휴대폰 메뉴 안 "사이트 정보": 누르면 바닥글 내용을 받아 펼침), `stats`. 사이트가 `sidebar.html`을 바꿔도 이 부품은 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/profile-name.html` | 프로필 카드의 이름 줄(`name`). 아이디를 빼는 등 이 줄만 바꿀 때 이 파일만 덮어씀. 레벨 옆 "관리자"는 `fragments/sidebar-parts :: adminBadge` |
 | `fragments/attendance.html` | 출석 화면 카드: `calendarCard`(달력), `todayCard`(오늘 출석), `rankingCard`(명예의 전당), `rulesCard`(출석체크 방법). 배치를 바꿀 때는 `attendance.html`만 덮어쓰고 이 카드는 그대로 씀(이 파일은 바꾸지 않음) |
 | `fragments/footer-links.html` | 바닥글 링크 목록 `list(links)`. 사이트 바닥글은 `${@siteFooter.links()}`나 그중 일부를 넘김 |
@@ -215,9 +217,10 @@ java -jar build/libs/<사이트>.jar
 - `custom/application.yml`의 값은 javaboard의 `application.yml` 위에 얹힙니다. 운영 프로필(`application-prod.yml`)과 환경변수(`.env`, 서버 환경)는 이보다 우선합니다. 비밀값은 여기 쓰지 말고 `.env`나 서버 환경변수에 둡니다. 사이트 이름·메뉴·게시판처럼 관리자 화면에서 정하는 값은 DB에 있으므로 관리자 화면에서 바꿉니다.
 - Java 확장과 마이그레이션은 7절 규칙을 그대로 따릅니다. 코드는 `com.javaboard` 아래 패키지(`com.javaboard.sites.<사이트>`)에 두어야 javaboard의 빈·엔티티와 함께 찾아집니다.
 - 실행은 `.env`와 PostgreSQL이 필요한 것이 javaboard와 같습니다. 개발 중에는 사이트 저장소에서 `./gradlew bootRun`을 쓰는데, 이때는 **사이트 저장소 폴더의 `.env`**만 읽습니다. javaboard 폴더에 `.env`를 만들어 두었다면 사이트 저장소 폴더로 옮기고(`mv ../javaboard/.env .env && chmod 600 .env`) javaboard 폴더의 `.env`는 지웁니다(비밀번호 사본이 두 곳에 남지 않게). 사이트 저장소의 `.gitignore`에 `.env`가 있는지 확인합니다(예시 저장소에는 있음).
-- javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절).
+- javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절). javaboard 버전은 태그 등으로 고정하지 않고 옆 폴더의 javaboard를 그대로 씁니다. `git pull`로 언제 올릴지는 운영자가 정하고, 배포할 때 두 저장소의 커밋(`git rev-parse HEAD`)을 적어 두면 문제가 생겼을 때 그 위치로 되돌려 다시 빌드할 수 있습니다.
 - nginx가 보이는 장애·정비 화면(`javaboard-error.html`, `javaboard-maintenance.html`)은 jar 밖의 정적 파일이라 `custom/`으로 바뀌지 않습니다. 바꾸려면 javaboard의 `deploy/nginx/`에서 복사해 사이트 저장소의 `deploy/nginx/`에 같은 이름으로 두고 고친 뒤, 서버의 `/var/www/javaboard-pages/`에는 그 파일을 복사합니다([INSTALL.md 8.4 "장애·정비 화면"](INSTALL.md#장애정비-화면)). 앱이 꺼져 있어도 떠야 하므로 CSS·그림은 파일 안에 넣고(그림은 `data:` 주소) 외부 파일을 부르지 않습니다.
-- 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). 실제 DB를 지우지 않게 테스트 전용 `META-INF/spring.factories`에 H2가 아니면 멈추는 `ApplicationContextInitializer`를 등록합니다. javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
+- 사이트 저장소의 테스트에서 `custom/`의 템플릿·스크립트가 3절의 CSP 규칙을 어기지 않는지 javaboard와 같은 규칙으로 검사합니다: `assertThat(TemplatePolicy.templateViolations(Path.of("custom/templates"))).isEmpty()`, 스크립트는 `TemplatePolicy.scriptViolations(Path.of("custom/static/site-ui"))`(`com.javaboard.config.TemplatePolicy`). `./gradlew build`가 테스트를 돌리므로 빌드할 때 걸립니다.
+- 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). javaboard의 테스트 기반을 함께 씁니다: `build.gradle`에 `testImplementation(testFixtures('com.javaboard:javaboard'))`를 더하면 HTTP 테스트 바탕 `com.javaboard.support.WebIntegrationTest`(브라우저처럼 쿠키를 기억하는 `browser()`, `get`, 회원·관리자 로그인 `loginMember`·`login`, 폼 제출 `submitForm` 등)와 `TestDatabaseGuard`를 쓸 수 있습니다. 실제 DB를 지우지 않게 테스트 전용 `src/test/resources/META-INF/spring.factories`에 `org.springframework.context.ApplicationContextInitializer=com.javaboard.support.TestDatabaseGuard`를 적습니다(H2 메모리 DB가 아니면 멈춤). javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
 
 #### 사이트가 기대도 되는 것(호환 약속)
 
@@ -227,8 +230,8 @@ java -jar build/libs/<사이트>.jar
 |---|---|
 | 레이아웃 id(`layouts/default.html`) | `#site-columns`(본문+사이드바 격자), `#site-main-column`, `#site-sidebar-column`. 사이드바 폭은 이 id로 정합니다(예: `@media (min-width:1024px){#site-columns{grid-template-columns:minmax(0,1fr) 170px}#site-columns>div{grid-column:auto}}`) |
 | 색 변수 | `--brand-50`~`--brand-950`(대표 색), `--jb-page`·`--jb-text`·`--jb-slate-50`~`950`(위 "사이트 테마"), 테마 선택자 `[data-theme="아이디"]` |
-| 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), 휴대폰에서 접어 둘 사이트 자기 부분은 `<button data-fold-toggle aria-controls="id" aria-expanded="false" hidden>`과 `class="hidden lg:block"`(같은 스크립트가 여닫음). 휴대폰 쪽에서 바닥글 내용을 빼고 누를 때 받게 하려면: 사이트 `footer.html`의 내용을 `th:fragment="content"`로 두고, `${@phoneRequest.phone()}`(휴대폰 요청: `Sec-CH-UA-Mobile: ?1` 또는 User-Agent의 "Mobi")일 때 내용 대신 버튼에 `data-fold-src="/site-footer"`를 줌(`GET /site-footer`가 `fragments/footer :: content`만 보냄, 방문 수에 안 셈, 브라우저 1분 보관), `#quick-icons`, `#site-stats` |
-| 조각 | `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`menuNav`·`stats`·`adminBadge`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)`, `fragments/attendance :: calendarCard`·`todayCard`·`rankingCard`·`rulesCard`(값 `attendance`) |
+| 화면 id | `#site-header`, `#site-sidebar`, `#site-footer`, `#login-card`, `#profile-card`, `#board-menu`·`#board-menu-toggle`(메뉴와 휴대폰 "메뉴" 버튼, `site-ui/common.js`가 엶), 휴대폰에서 접어 둘 사이트 자기 부분은 `<button data-fold-toggle aria-controls="id" aria-expanded="false" hidden>`과 `class="hidden lg:block"`(같은 스크립트가 여닫음). 휴대폰 구성(기본): 머리글 아이콘 `#site-header-actions`(`.header-icon`), 메뉴를 열기 전에는 `#login-card`·`#profile-card`·`#quick-icons`·`#site-info`가 접혀 있고 연 동안에는 본문(`#site-main-column`)이 숨음(`site.css`). 휴대폰 요청(`${@phoneRequest.phone()}`: `Sec-CH-UA-Mobile: ?1` 또는 User-Agent의 "Mobi")의 쪽에는 바닥글이 없고 `#site-info`의 버튼(`data-fold-src="/site-footer"`)이 누를 때 받음(`GET /site-footer`가 `fragments/footer :: content`만 보냄, 방문 수에 안 셈, 브라우저 1분 보관). `footer.html`을 바꾸는 사이트는 내용을 `th:fragment="content"`로 두고 바깥 `<footer>`에 `th:unless="${@phoneRequest.phone()}"`를 줌. `#quick-icons`, `#site-stats` |
+| 조각 | `fragments/header-actions :: actions`, `fragments/sidebar-parts :: loginCard`·`profileCard`·`menu`·`menuNav`·`siteInfo`·`stats`·`adminBadge`, `fragments/profile-name :: name`, `fragments/footer-links :: list(links)`, `fragments/quick-icons :: row`, `fragments/member-actions :: buttons`, `fragments/banner :: slot(위치)`, `fragments/level :: mark(level)`, `fragments/attendance :: calendarCard`·`todayCard`·`rankingCard`·`rulesCard`(값 `attendance`) |
 | 화면 값 | `siteMember`(로그인한 회원, `nickname`·`username`·`level`·`groups`·`admin`), `siteBoards`(읽을 수 있는 게시판, 그룹별), `unreadMessages`, `currentVisitors`, `siteVisits`, Spring 빈 `@siteMenu`·`@siteFooter`·`@footerExtras` |
 
 Java 확장이 필요 없고 화면만 바꾼다면, 사이트 저장소 대신 `custom/` 폴더만 별도 git 저장소로 두고 서버에서 `JAVABOARD_CUSTOM_DIR`로 가리켜도 됩니다(2절).

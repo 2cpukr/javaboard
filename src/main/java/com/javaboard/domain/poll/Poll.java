@@ -58,6 +58,10 @@ public class Poll {
     @OrderBy("position")
     private List<PollOption> options = new ArrayList<>();
 
+    /** Whether the close was notified (V93); moving the end sets it back. */
+    @Column(name = "close_noticed", nullable = false)
+    private Boolean closeNoticed = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -90,6 +94,7 @@ public class Poll {
         this.endsAt = settings.endsAt();
         this.maxChoices = settings.maxChoices();
         this.resultVisibility = settings.resultVisibility();
+        this.closeNoticed = false;
     }
 
     /** Drops every option; the caller flushes before {@link #addOptions}, so new positions do not clash. */
@@ -105,6 +110,12 @@ public class Poll {
 
     public void moveEnd(Instant endsAt) {
         this.endsAt = endsAt;
+        this.closeNoticed = false;
+    }
+
+    /** The close was notified (by the close job, or right away when the author closed it). */
+    public void markCloseNoticed() {
+        this.closeNoticed = true;
     }
 
     public boolean hasStarted(Instant now) {
@@ -128,4 +139,5 @@ public class Poll {
     public int getMaxChoices() { return maxChoices; }
     public PollResultVisibility getResultVisibility() { return resultVisibility; }
     public List<PollOption> getOptions() { return options; }
+    public boolean isCloseNoticed() { return Boolean.TRUE.equals(closeNoticed); }
 }

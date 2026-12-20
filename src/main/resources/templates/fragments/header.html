@@ -2,8 +2,9 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The site's global navigation bar (layouts/default.html, layouts/narrow.html): the logo, which leads home, and the
-       site search box. The account links (member page or admin portal, messages, notifications, sign out) are only on
-       the sidebar card (fragments/sidebar, first on phones), not repeated here. */-->
+       site search box. On wide screens the account links (member page or admin portal, messages, notifications, sign
+       out) are only on the sidebar card; on phones that card is folded into the menu, and the icons at the right end
+       (fragments/header-actions: sign in, or messages and notifications, and the menu button) stand in for it. */-->
 <header th:fragment="header" id="site-header" class="border-b border-slate-200 bg-white">
     <div class="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <a th:href="@{/}" class="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
@@ -11,6 +12,7 @@
             <span class="hidden sm:inline" th:text="${@generalSiteSettings.title()}">javaboard</span>
         </a>
         <form th:replace="~{fragments/site-search :: form('header-search-query', '', 'ml-auto flex min-w-0 max-w-sm flex-1 gap-1.5')}"></form>
+        <div th:replace="~{fragments/header-actions :: actions}"></div>
     </div>
     <!--/* The header's banner slots (관리자 > 배너 그룹의 "머리글 작은 배너"·"머리글 큰 배너"), on wider screens; nothing
            is drawn, and no room kept, while they are empty. */-->

@@ -24,7 +24,6 @@ import com.javaboard.security.ExpiredAdminSessionHandler;
 import com.javaboard.security.ProblemAccessDeniedHandler;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.security.ProblemAuthenticationEntryPoint;
-import com.javaboard.security.RecentAuthenticationCache;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.ThrottledAuthenticationProvider;
 import com.javaboard.security.otp.OtpPolicy;
@@ -32,6 +31,7 @@ import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
+import com.javaboard.controller.app.AppSignupFormController;
 import com.javaboard.controller.app.AppSearchController;
 import com.javaboard.security.app.AppGate;
 import com.javaboard.service.mcp.McpAddresses;
@@ -121,11 +121,10 @@ public class SecurityConfig {
     /** Password check behind the sign-in attempt limit. */
     @Bean
     AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder,
-                                                  LoginAttemptLimiter limiter, RecentAuthenticationCache recent,
-                                                  OtpPolicy otpPolicy) {
+                                                  LoginAttemptLimiter limiter, OtpPolicy otpPolicy) {
         var passwordCheck = new DaoAuthenticationProvider(userDetailsService);
         passwordCheck.setPasswordEncoder(passwordEncoder);
-        return new ThrottledAuthenticationProvider(passwordCheck, limiter, recent, otpPolicy);
+        return new ThrottledAuthenticationProvider(passwordCheck, limiter, otpPolicy);
     }
 
     /**
@@ -151,7 +150,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, AppGate.INFO).permitAll()
+                        .requestMatchers(HttpMethod.GET, AppGate.INFO, AppSignupFormController.PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register",
                                 "/api/v1/auth/social/exchange", "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
@@ -310,7 +309,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/boards/*/*/reply"), paths.matcher(HttpMethod.GET, "/boards/*/*/edit"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/report"), paths.matcher(HttpMethod.GET, "/boards/*/*/comments/*/report"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/*/giveaway/**"),
-                paths.matcher(HttpMethod.GET, "/boards/*/reports"),
+                paths.matcher(HttpMethod.GET, "/boards/*/reports"), paths.matcher(HttpMethod.GET, "/boards/*/waiting"),
                 paths.matcher(HttpMethod.POST, "/boards/**"));
         RequestMatcher signInFirst = new OrRequestMatcher(memberPages, messagePages, boardWriting);
         // Requests that are not pages get 401. The site takes no password on a request (HTTP Basic): members sign in

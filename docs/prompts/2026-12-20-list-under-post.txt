@@ -1,0 +1,12 @@
+--- 요청
+지금은 게시글 나오는 화면, 게시글 목록 나오는 화면, 2개가 있어. 그런데 게시판에 따라서, 게시글 보기 끝나면, 그 밑에 게시판 목록이 나오기를 원하는 경우도 있어. 게시판 설정에서 체크를 하면, 밑에 목록이 나올 수 있게 해줘
+(시안 A: 이전·다음 글 유지 / B: 목록만) B안: 목록만
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 게시판 설정 "글 아래 목록"(V92 boards.list_under_post, 기본 끔). 켜면 글 보기의 댓글 아래에 게시판 목록 상자.
+  목록을 볼 수 있는(LIST) 사람에게만, 글 주소의 page·field·q대로(목록에서 보던 쪽·검색 유지).
+- 사용자 선택(B안): 목록을 보이면 이전·다음 글 상자는 빼고, 그 쿼리(findBefore·findAfter)도 돌리지 않음.
+- 목록 상자를 조각 board/list-box :: box로 분리해 목록 화면과 같이 씀. 모델은 BoardListModel(목록 화면과 공통, 본문 없는 요약·방문자 캐시).
+  글 보기에서는 검색어 통계를 남기지 않음. BoardReadController의 의존성은 줄어듦.
+- 테스트: BoardListUnderPostTest(켜진 게시판·검색 유지·꺼진 게시판·LIST 없는 방문자).
+- 문서: docs/FEATURES.md, manual/boards.md, README.md.

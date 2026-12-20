@@ -4,8 +4,6 @@ import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.settings.GeneralSiteSettings;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -44,13 +42,6 @@ public class SiteHeadAdvice {
     @ModelAttribute("analyticsId")
     public String analyticsId(HttpServletRequest request) {
         var id = analytics.id();
-        return id.isEmpty() || !publicPage(request) ? null : id;
-    }
-
-    /** The page's handler is marked {@link AnalyticsPage} (itself or its controller). */
-    private static boolean publicPage(HttpServletRequest request) {
-        return request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE) instanceof HandlerMethod handler
-                && (handler.hasMethodAnnotation(AnalyticsPage.class)
-                || handler.getBeanType().isAnnotationPresent(AnalyticsPage.class));
+        return id.isEmpty() || !PublicPages.isPublic(request) ? null : id;
     }
 }

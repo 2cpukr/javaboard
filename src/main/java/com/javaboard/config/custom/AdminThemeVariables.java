@@ -2,6 +2,7 @@ package com.javaboard.config.custom;
 
 import org.springframework.stereotype.Component;
 
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -37,7 +38,7 @@ public class AdminThemeVariables {
             var declarations = new StringBuilder();
             var variable = VARIABLE.matcher(rule.group(2));
             while (variable.find()) {
-                if (!variable.group(2).toLowerCase().contains("url(")) {
+                if (!variable.group(2).toLowerCase(Locale.ROOT).contains("url(")) {
                     declarations.append(variable.group(1)).append(':').append(variable.group(2)).append(';');
                 }
             }

@@ -189,7 +189,7 @@ class PostingLimitTest extends BoardWebTest {
         assertThatThrownBy(() -> messages.send(sender, form("제한수신")))
                 .hasMessageContaining("새 회원이 24시간 동안 보낼 수 있는 쪽지(1통)를 넘습니다.");
         assertThat(limits.messageLimit(Long.valueOf(userId("lim-receiver")), 100)).as("not new").isEqualTo(100);
-        assertThat(limits.messageLimit(admin.getId(), 100)).as("administrator").isEqualTo(100);
+        assertThat(limits.messageLimit(admin.getId(), 100)).as("administrator: no limit").isEqualTo(PostingLimits.NO_MESSAGE_LIMIT);
     }
 
     @Test

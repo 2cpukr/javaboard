@@ -16,8 +16,7 @@ import java.io.IOException;
 /**
  * After a successful form login, records the last sign-in time and address on the account and an audit log
  * ({@code LOGIN_SUCCESS} on the member page, {@code ADMIN_LOGIN_SUCCESS} on the admin page: who signed in, from where), then hands over to the configured handler
- * (the redirect). Only form login counts: HTTP Basic authenticates every API request, which would turn
- * "last login" into "last API call". A failed write never blocks the sign-in.
+ * (the redirect). A failed write never blocks the sign-in.
  */
 public class LastLoginSuccessHandler implements AuthenticationSuccessHandler {
 

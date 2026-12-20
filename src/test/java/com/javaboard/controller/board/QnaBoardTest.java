@@ -8,6 +8,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.board.qna.QnaRefunds;
 import com.javaboard.service.board.skin.QnaBoardSkin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -59,6 +60,52 @@ class QnaBoardTest extends BoardWebTest {
             grantDefaults("BOARD", board.getId());
         }
         points(true);
+    }
+
+    @Autowired
+    private QnaRefunds refunds;
+
+    @Test
+    void aRewardComesBackOnlyWhenNobodyCommentedInThirtyDays() throws Exception {
+        var asker = member("qna-asker");
+        balance("qna-asker", 1000);
+        long untouched = ask(asker, qna, "아무도 안 본 질문", "100");
+        long answered = ask(asker, qna, "답만 달린 질문", "200");
+        long ownComment = ask(asker, qna, "내 댓글만 단 질문", "50");
+        long recent = ask(asker, qna, "새 질문", "40");
+        long gone = ask(asker, qna, "지워진 댓글 질문", "30");
+        answer(member("qna-helper"), answered, "답변 하나");
+        answer(asker, ownComment, "덧붙임");
+        long removed = answer(member("qna-helper"), gone, "지울 답변");
+        jdbcTemplate.update("UPDATE article_comments SET is_deleted = TRUE WHERE id = ?", removed);
+        assertThat(balance("qna-asker")).isEqualTo(580);
+        var old = java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31)));
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id IN (?, ?, ?, ?)", old, untouched, answered,
+                ownComment, gone);
+
+        assertThat(refunds.refundDue()).isEqualTo(2);
+        assertThat(balance("qna-asker")).as("100 + 30 back; any live comment keeps the reward").isEqualTo(710);
+        assertThat(stored(untouched)).containsEntry("EXTRA_NUM_1", null);
+        assertThat(stored(gone)).containsEntry("EXTRA_NUM_1", null);
+        assertThat(stored(answered)).containsEntry("EXTRA_NUM_1", 200L);
+        assertThat(stored(ownComment)).containsEntry("EXTRA_NUM_1", 50L);
+        assertThat(stored(recent)).containsEntry("EXTRA_NUM_1", 40L);
+        assertThat(refunds.refundDue()).as("once only").isZero();
+        assertThat(balance("qna-asker")).isEqualTo(710);
+
+        // The board's setting: more days keep it, 0 never gives back.
+        long longer = ask(asker, qna, "기다리는 질문", "20");
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?", old, longer);
+        jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "refundDays=60", qna.getId());
+        try {
+            assertThat(refunds.refundDue()).isZero();
+            jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "refundDays=0", qna.getId());
+            assertThat(refunds.refundDue()).isZero();
+            jdbcTemplate.update("UPDATE boards SET skin_options = ? WHERE id = ?", "refundDays=30", qna.getId());
+            assertThat(refunds.refundDue()).isEqualTo(1);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", qna.getId());
+        }
     }
 
     @AfterEach
@@ -122,17 +169,17 @@ class QnaBoardTest extends BoardWebTest {
         var found = skinOptions("GET", options, "");
         assertThat(found.statusCode()).isEqualTo(200);
         assertThat(found.body()).contains("\"skin\":\"qna\"", "\"name\":\"feePercent\"", "\"value\":10",
-                "\"name\":\"maxReward\"", "\"value\":10000");
-        var saved = skinOptions("PUT", options, "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000}}");
+                "\"name\":\"maxReward\"", "\"value\":10000", "\"name\":\"refundDays\"", "\"value\":30");
+        var saved = skinOptions("PUT", options, "{\"values\":{\"feePercent\":20,\"minReward\":100,\"maxReward\":5000,\"refundDays\":45}}");
         assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
         assertThat(jdbcTemplate.queryForObject("SELECT skin_options FROM boards WHERE id = ?", String.class, options.getId()))
-                .isEqualTo("feePercent=20\nminReward=100\nmaxReward=5000");
+                .isEqualTo("feePercent=20\nminReward=100\nmaxReward=5000\nrefundDays=45");
         assertThat(lastAudit("BOARD_SKIN_OPTIONS_UPDATE")).containsEntry("TARGET_ID", String.valueOf(options.getId()))
-                .extractingByKey("DETAIL").asString().endsWith("skin=qna, feePercent=20, minReward=100, maxReward=5000");
+                .extractingByKey("DETAIL").asString().endsWith("skin=qna, feePercent=20, minReward=100, maxReward=5000, refundDays=45");
 
-        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":101,\"minReward\":100,\"maxReward\":5000}}")
+        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":101,\"minReward\":100,\"maxReward\":5000,\"refundDays\":30}}")
                 .statusCode()).isEqualTo(400);
-        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":5,\"minReward\":100,\"maxReward\":5000,\"x\":1}}")
+        assertThat(skinOptions("PUT", options, "{\"values\":{\"feePercent\":5,\"minReward\":100,\"maxReward\":5000,\"refundDays\":30,\"x\":1}}")
                 .statusCode()).isEqualTo(400);
         assertThat(skinOptions("GET", boardRepository.findByCode("qna_plain").orElseThrow(), "").statusCode()).isEqualTo(409);
 
@@ -175,6 +222,12 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(stored(id)).containsEntry("EXTRA_NUM_2", helped);
         assertThat(lastAudit("QNA_ANSWER_CHOOSE")).containsEntry("TARGET_ID", String.valueOf(helped))
                 .extractingByKey("DETAIL").asString().endsWith("board=qna_board, article=" + id + ", reward=200, paid=180");
+        // The answer's author is told, by the asker's name, about the question.
+        var told = jdbcTemplate.queryForMap("SELECT * FROM notifications WHERE notification_type = 'ANSWER_CHOSEN' "
+                + "AND target_id = ?", helped);
+        assertThat(((Number) told.get("USER_ID")).longValue()).isEqualTo(Long.parseLong(userId("qna-helper")));
+        assertThat(told).containsEntry("SUMMARY", "+180점");
+        assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
         assertThat(view).contains("채택된 답변", " · 180P");
         assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge ", "채택 완료");

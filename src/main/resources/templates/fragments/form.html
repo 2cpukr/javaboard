@@ -56,6 +56,14 @@
         <!--/* th:replace runs before th:if on the same element, so the choice sits on its own block. */-->
         <th:block th:if="${policy.required()}"><div th:replace="~{fragments/form :: consentItem(${'agree' + #strings.capitalize(policy.id())}, ${policy})}"></div></th:block>
         <th:block th:if="${policy.optional()}"><div th:replace="~{fragments/form :: optionalConsent(${policy}, 'optionalConsents', ${#object.optionalConsents.contains(policy.id())})}"></div></th:block>
+        <!--/* With the marketing consent, how to receive it: chosen here, none ticked for the member (consent.js ties them
+               to the consent; at least one when agreeing, PolicyConsentForm.channelsChosen). */-->
+        <th:block th:if="${policy.id() == 'marketing'}">
+            <th:block th:with="signupChannels=${@memberConsentService.signupChannels(#object.channels)}">
+                <fieldset th:replace="~{fragments/form :: marketingChannels(${signupChannels})}"></fieldset>
+            </th:block>
+            <p th:if="${#fields.hasErrors('channelsChosen')}" id="channels-error" class="pl-8 text-sm text-rose-700" th:errors="*{channelsChosen}">오류</p>
+        </th:block>
     </th:block>
     <div class="flex items-center justify-between gap-3 border-t border-slate-200 pt-2 mt-2 text-sm text-slate-600"
          th:with="privacy=${@policyDocumentService.find('privacy').orElseThrow()}">
@@ -93,6 +101,22 @@
         <th:block th:replace="~{fragments/form :: policyView(${policy})}"></th:block>
     </div>
 </div>
+
+<!--/* How marketing information is received (MarketingChannelView: id, label, chosen), under the marketing consent:
+       checkboxes named "channels"; "_channels" makes none checked arrive as none. Sign-up and the member page. */-->
+<fieldset th:fragment="marketingChannels(channels)" id="marketing-channels" class="pl-8">
+    <legend class="text-xs text-slate-500">받을 방법 (동의할 때 하나 이상)</legend>
+    <input type="hidden" name="_channels" value="on">
+    <div class="flex flex-wrap gap-x-4">
+        <label th:each="channel : ${channels}" th:for="|channel-${channel.id()}|"
+               class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input type="checkbox" name="channels" th:id="|channel-${channel.id()}|" th:value="${channel.id()}"
+                   th:checked="${channel.chosen()}"
+                   class="marketing-channel h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            <span th:text="${channel.label()}">이메일</span>
+        </label>
+    </div>
+</fieldset>
 
 <!--/* "보기" for a policy document (PolicyDocumentView): opens it in a popup on the page (site-ui/consent.js); without
        the script it is a plain link to /policies/<id>. */-->

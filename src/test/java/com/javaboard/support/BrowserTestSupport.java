@@ -74,6 +74,17 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
         page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve(name + ".png")).setFullPage(true));
     }
 
+    /**
+     * Opens the menu on a phone, where the sidebar's sign-in or profile card, the shortcut icons and 사이트 정보 are
+     * folded into it (the 메뉴 button in the header); does nothing on a wide screen, where they are always shown.
+     */
+    protected void openPhoneMenu() {
+        var toggle = page.locator("#board-menu-toggle");
+        if (toggle.isVisible() && "false".equals(toggle.getAttribute("aria-expanded"))) {
+            toggle.click();
+        }
+    }
+
     /** The page fits the screen's width: nothing scrolls sideways. */
     protected void expectNoSidewaysScroll(String name) {
         assertThat((Boolean) page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"))

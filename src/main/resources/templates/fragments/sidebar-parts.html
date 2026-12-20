@@ -90,6 +90,19 @@
 </nav>
 </th:block>
 
+<!--/* 사이트 정보 at the bottom of the menu, for phones: their pages carry no footer (fragments/footer), and this button
+       fetches the footer's contents from /site-footer when pressed and unfolds them below it (site-ui/common.js,
+       data-fold-toggle and data-fold-src). Left out of other pages, where the footer is always shown. */-->
+<section th:fragment="siteInfo" th:if="${@phoneRequest.phone()}" id="site-info">
+    <button type="button" data-fold-toggle aria-controls="site-info-body" aria-expanded="false" hidden class="site-info-toggle"
+            th:data-fold-src="@{/site-footer}">
+        사이트 정보
+        <!--/* Heroicons (MIT) chevron-down, outline. */-->
+        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+    </button>
+    <div id="site-info-body" class="hidden"></div>
+</section>
+
 <!--/* Current visitors, and today's and this month's visitors when administrators show them (visit.show_in_sidebar). */-->
 <section th:fragment="stats" th:if="${currentVisitors != null}" id="site-stats" aria-label="접속 통계"
          class="space-y-1 rounded-2xl bg-white px-5 py-3 text-sm text-slate-600 shadow-sm ring-1 ring-slate-200">

@@ -226,6 +226,10 @@ class MessageWebTest extends WebIntegrationTest {
             assertThat(over.statusCode()).isEqualTo(200);
             assertThat(over.body()).contains("24시간에 3통");
             assertThat(location(send(dave, List.of("에린"), "한도3"))).isEqualTo("/messages/sent?sent=1");
+            // Administrator accounts that send messages (registered or appointed) have no daily limit.
+            var admin = member("msg-admin");
+            assertThat(location(send(admin, List.of("밥", "캐럴", "데이브"), "관리자1"))).isEqualTo("/messages/sent?sent=3");
+            assertThat(location(send(admin, List.of("밥", "캐럴", "데이브"), "관리자2"))).isEqualTo("/messages/sent?sent=3");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '100' WHERE setting_key = ?", MessageSettings.DAILY_LIMIT_KEY);
             messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
@@ -352,6 +356,33 @@ class MessageWebTest extends WebIntegrationTest {
     }
 
     @Test
+    void aBoxIsSearchedByTheOtherMembersWholeNickname() throws Exception {
+        var alice = member("msg-alice");
+        var bob = member("msg-bob");
+        send(alice, List.of("밥"), "앨리스가 밥에게");
+        send(alice, List.of("캐럴"), "앨리스가 캐럴에게");
+        send(bob, List.of("앨리스"), "밥이 앨리스에게");
+
+        var fromAlice = page(bob, "/messages/inbox?field=NICKNAME&q=" + q("앨리스"));
+        assertThat(rows(fromAlice)).isEqualTo(1);
+        assertThat(fromAlice).contains("앨리스가 밥에게", "<option value=\"NICKNAME\" selected=\"selected\">닉네임</option>");
+        var toBob = page(alice, "/messages/sent?field=NICKNAME&q=" + q("밥"));
+        assertThat(rows(toBob)).isEqualTo(1);
+        assertThat(toBob).contains("앨리스가 밥에게").doesNotContain("앨리스가 캐럴에게");
+        // The whole nickname, like a board's author search; an unknown one finds nothing.
+        assertThat(page(alice, "/messages/sent?field=NICKNAME&q=" + q("캐"))).contains("검색된 쪽지가 없습니다.");
+        assertThat(page(alice, "/messages/sent?field=NICKNAME&q=" + q("없는닉네임"))).contains("검색된 쪽지가 없습니다.");
+        // The kept box looks at the other side of each message.
+        submitForm(alice, "/messages/inbox", "/messages/keep",
+                Map.of("ids", String.valueOf(messageTo("msg-alice", "밥이 앨리스에게")), "box", "inbox"));
+        submitForm(alice, "/messages/sent", "/messages/keep",
+                Map.of("ids", String.valueOf(messageTo("msg-carol", "앨리스가 캐럴에게")), "box", "sent"));
+        assertThat(rows(page(alice, "/messages/kept?field=NICKNAME&q=" + q("밥")))).isEqualTo(1);
+        assertThat(rows(page(alice, "/messages/kept?field=NICKNAME&q=" + q("캐럴")))).isEqualTo(1);
+        assertThat(rows(page(alice, "/messages/kept?field=NICKNAME&q=" + q("앨리스")))).isZero();
+    }
+
+    @Test
     void aMessageLeavesTheDatabaseOnceBothSidesRemovedIt() throws Exception {
         var alice = member("msg-alice");
         var bob = member("msg-bob");
@@ -420,8 +451,8 @@ class MessageWebTest extends WebIntegrationTest {
     @Test
     void messagesAreForMembersAndAdministratorsButNotTheTopAdministrator() throws Exception {
         var visitor = browser();
-        assertThat(location(get(visitor, "/messages/inbox"))).isEqualTo("/login");
-        assertThat(location(get(visitor, WRITE))).isEqualTo("/login");
+        assertThat(location(get(visitor, "/messages/inbox"))).startsWith("/login");
+        assertThat(location(get(visitor, WRITE))).startsWith("/login");
         assertThat(page(visitor, "/")).doesNotContain("data-unread-badge");
 
         // Administrator accounts (not the top one) send and receive messages like members, and see the ✉ link in the sidebar card.

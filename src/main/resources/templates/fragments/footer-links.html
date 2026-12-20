@@ -4,7 +4,8 @@
 <!--/* The footer's link list (fragments/footer.html): each FooterLink in order, the emphasized ones (**name** in
        footer.links, the privacy policy) in bold, and an empty row before a link that starts a new line. The caller
        passes the links, so a site's own footer can reuse this list and leave some out, for example
-       ${@siteFooter.links().?[href() != '/policies/points']}. */-->
+       th:with="links=${@siteFooter.links().?[href() != '/policies/points']}" on an outer th:block (Thymeleaf does not
+       let a fragment parameter read a bean itself). */-->
 <ul th:fragment="list(links)" class="footer-links flex flex-wrap gap-x-4 gap-y-1">
     <th:block th:each="link : ${links}">
         <li th:if="${link.newRow()}" class="w-full" aria-hidden="true"></li>

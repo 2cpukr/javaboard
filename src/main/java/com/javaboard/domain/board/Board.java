@@ -82,6 +82,9 @@ public class Board {
     @Column(name = "use_giveaway", nullable = false)
     private Boolean useGiveaway = false;
 
+    @Column(name = "list_under_post", nullable = false)
+    private Boolean listUnderPost = false;
+
     @Column(name = "use_attachment", nullable = false)
     private Boolean useAttachment = false;
 
@@ -280,6 +283,9 @@ public class Board {
     public void changeShowGlobalNotices(boolean show) { this.showGlobalNotices = show; }
     public boolean allowsGiveaways() { return Boolean.TRUE.equals(useGiveaway); }
     public void changeGiveaways(boolean allow) { this.useGiveaway = allow; }
+    /** A post's page shows the board's list under it (게시판 설정 "글 아래 목록"). */
+    public boolean listsUnderPost() { return Boolean.TRUE.equals(listUnderPost); }
+    public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

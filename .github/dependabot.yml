@@ -1,0 +1,45 @@
+# Dependabot: once a week checks the Gradle libraries, the npm packages of the two build folders (the post editor's
+# bundle and the site themes' CSS) and the GitHub Actions used here, and opens a pull request
+# when a newer version (or a fix for a known vulnerability) exists. Small updates come together in one PR per kind,
+# so a week makes at most a few PRs. Security alerts for known vulnerabilities are turned on in the repository
+# settings (README "Pull Request 보안 검사").
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    groups:
+      gradle-minor-patch:
+        update-types: [minor, patch]
+  # npm: only minor and patch versions (and fixes for known vulnerabilities, which the ignore rule does not hold
+  # back). Major versions are not offered: Tailwind 3 and daisyUI 4 stay (design review 05, R06), and the editor's
+  # major versions are taken by hand. After such a PR the built file is made again and committed with it
+  # (scripts/build-editor.sh, scripts/build-site-themes.sh).
+  - package-ecosystem: npm
+    directories:
+      - /src/main/editor
+      - /scripts/site-themes
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    groups:
+      actions:
+        patterns: ['*']

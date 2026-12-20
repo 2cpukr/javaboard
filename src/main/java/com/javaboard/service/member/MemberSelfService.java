@@ -40,10 +40,12 @@ public class MemberSelfService {
     private final DisplayTime displayTime;
     private final MemberConsentService consents;
     private final NicknameChangeLimit nicknameLimit;
+    private final PasswordAttempts passwordAttempts;
 
     public MemberSelfService(AccountService accountService, MemberLookup members, MemberAccountRules rules,
                              ApplicationEventPublisher events, AuditRecorder auditRecorder, DisplayTime displayTime,
-                             MemberConsentService consents, NicknameChangeLimit nicknameLimit) {
+                             MemberConsentService consents, NicknameChangeLimit nicknameLimit,
+                             PasswordAttempts passwordAttempts) {
         this.accountService = accountService;
         this.members = members;
         this.rules = rules;
@@ -52,6 +54,7 @@ public class MemberSelfService {
         this.displayTime = displayTime;
         this.consents = consents;
         this.nicknameLimit = nicknameLimit;
+        this.passwordAttempts = passwordAttempts;
     }
 
     /**
@@ -76,7 +79,7 @@ public class MemberSelfService {
         var profile = rules.profile(user);
         return new MemberProfileView(user.getUsername(), profile.getNickname(), profile.getEmail(),
                 displayTime.format(user.getCreatedAt()), user.hasPassword(), Boolean.TRUE.equals(user.getUsernameGenerated()),
-                LevelIconStore.url(profile.getIconFile()));
+                LevelIconStore.url(profile.getIconFile()), nicknameLimit.nextChange(profile).orElse(null));
     }
 
     /**
@@ -91,7 +94,7 @@ public class MemberSelfService {
         var user = members.requireActive(userId);
         var profile = rules.profile(user);
         if (user.hasPassword()) {
-            requirePassword(user, form.getCurrentPassword(), "currentPassword");
+            requirePassword(user, form.getCurrentPassword(), "currentPassword", "/my/profile/edit");
         } else if (form.getNewPassword() != null || !form.getEmail().equals(profile.getEmail())) {
             requireReauth(user, reauth);
         }
@@ -115,7 +118,7 @@ public class MemberSelfService {
     public void withdraw(Long userId, WithdrawForm form, ReauthProof reauth) {
         var user = members.requireActive(userId);
         if (user.hasPassword()) {
-            requirePassword(user, form.getPassword(), "password");
+            requirePassword(user, form.getPassword(), "password", "/my/withdraw");
         } else {
             requireReauth(user, reauth);
         }
@@ -142,13 +145,12 @@ public class MemberSelfService {
         }
     }
 
-    /** Confirms a sensitive change with the account's password (errors go to {@code passwordField}). */
-    private void requirePassword(User user, String rawPassword, String passwordField) {
-        if (rawPassword == null || rawPassword.isEmpty()) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, passwordField, PASSWORD_REQUIRED);
-        }
-        if (!accountService.passwordMatches(user, rawPassword)) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, passwordField, WRONG_PASSWORD);
-        }
+    /**
+     * Confirms a sensitive change with the account's password (errors go to {@code passwordField}), under the sign-in
+     * limits ({@link PasswordAttempts}; {@code path} names the page in the security log).
+     */
+    private void requirePassword(User user, String rawPassword, String passwordField, String path) {
+        var origin = AuditRecorder.currentOrigin();
+        passwordAttempts.check(user, rawPassword, passwordField, path, origin.ipAddress(), origin.userAgent());
     }
 }

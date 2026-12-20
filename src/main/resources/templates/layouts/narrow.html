@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" th:attr="data-theme=${@siteTheme.current()}" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, content)">
 <!--/* A single narrow column for forms (sign-up, member page): header, the page's <main>, footer; no sidebar. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">

@@ -76,6 +76,7 @@ public class BoardAdminService {
         var board = new Board(group(request), request.code(), request.settings());
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
+        board.changeListUnderPost(request.listUnderPost());
         board = boards.save(board);
         events.publishEvent(new BoardCreatedEvent(board.getId()));
         auditRecorder.recordAdminAction(AuditAction.BOARD_CREATE, String.valueOf(board.getId()));
@@ -89,6 +90,7 @@ public class BoardAdminService {
         board.change(group(request), request.settings());
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
+        board.changeListUnderPost(request.listUnderPost());
         events.publishEvent(new BoardUpdatedEvent(id));
         auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
         return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(id))));
@@ -131,6 +133,6 @@ public class BoardAdminService {
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
                 displayTime.format(board.getCreatedAt()), board.showsGlobalNotices(),
-                board.allowsGiveaways());
+                board.allowsGiveaways(), board.listsUnderPost());
     }
 }

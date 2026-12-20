@@ -1,0 +1,45 @@
+(휴대폰 화면 위쪽 정리를 2cpu-custom에 먼저 만들고 머지한 뒤, 이 구성을 javaboard 기본으로 옮기자는 제안에 대한 답)
+ㅇㅇ. 그렇게 해줘. 다른 사이트에서도 유용한 공통구성이야
+
+(기본 테마 휴대폰 화면 시안을 본 뒤)
+그대로 진행해줘
+
+2cpu에서 정한 구성(사용자 결정, 같은 날):
+- 시안 A: 프로필·바로가기를 메뉴 안으로, 머리글에 쪽지·알림 아이콘.
+- 게시판 제목 줄은 지움(위 탭 줄에 무슨 게시판인지 있음).
+- "사이트 정보"는 메뉴 안으로. 약관·개인정보처리방침 같은 바닥글은 모든 화면에 보일 필요 없음(휴대폰·앱).
+- 메뉴를 연 동안에는 메뉴만("화면마다 필요한 것만").
+- 사이트 정보는 새 화면이 아니라 메뉴 안에서 아래로 펼침, 내용은 관리자 바닥글 설정을 그대로 읽음.
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+
+결과 요약
+- 변경(휴대폰, 1024px 미만. 넓은 화면은 그대로):
+  - 머리글 오른쪽 아이콘(새 조각 fragments/header-actions :: actions): 비회원은 로그인, 회원은 쪽지·알림(안 읽은 수 뱃지), 메뉴 버튼
+    (#board-menu-toggle, 열 메뉴가 없으면 없음). 넓은 화면에서는 숨김.
+  - 사이드바의 로그인·프로필 카드, 바로가기 아이콘, "사이트 정보"는 메뉴와 함께 접혀 있다가 메뉴 버튼으로 열림. 연 동안에는 본문을 숨김.
+    스크립트는 그대로(common.js가 #board-menu의 hidden만 바꿈), 나머지는 site.css의 :has(#board-menu.hidden).
+  - 메뉴 안 프로필 카드는 이름과 "마이페이지"·"로그아웃"(글자 보임)만. 포인트·쪽지·알림 줄과 회원그룹은 휴대폰에서 뺌.
+  - 휴대폰 요청(PhoneRequest)의 쪽에는 바닥글이 없음. "사이트 정보"(sidebar-parts :: siteInfo)를 누르면 /site-footer에서 받아 메뉴 안에서 펼침.
+  - 게시판 탭 줄이 있는 화면은 그 위 게시판 이름 줄을 감춤.
+  - 사이드바는 menu 대신 menuNav를 씀(버튼이 머리글로 감). menu 조각은 머리글에 버튼을 두지 않는 사이트용으로 남김.
+- 재사용한 공통 코드: fragments/message :: link, notification :: link, sidebar-parts :: menuNav, common.js의 #board-menu-toggle·data-fold-toggle·
+  data-fold-src, SiteFooterController(/site-footer), PhoneRequest.
+- 새로 분리한 공통 코드: fragments/header-actions.html(actions), sidebar-parts :: siteInfo, 브라우저 테스트의 BrowserTestSupport.openPhoneMenu
+  (COMMON_CODE·DEVELOPMENT에 추가).
+- 변경 파일: templates/fragments/header-actions.html(새 파일)·header.html·sidebar.html·sidebar-parts.html·footer.html, src/main/tailwind/site.css와
+  다시 만든 static/site-ui/site.css, docs/FEATURES.md·COMMON_CODE.md, DEVELOPMENT.md, README.md, manual/site.md, build.gradle(버전),
+  테스트 HomePageWebTest·SiteFooterTest·HomeScreensBrowserTest·SidebarMenuBrowserTest·MemberScreensBrowserTest·MessageScreensBrowserTest·
+  SocialScreensBrowserTest·SiteFeaturesBrowserTest·BrowserTestSupport.
+- 테스트: 웹 테스트(SiteFooterTest, HomePageWebTest, BoardArticleTest, PolicyConsentWebTest, PolicyDocumentWebTest, SocialLoginWebTest)와
+  템플릿 규칙 검사(TemplateContentSecurityPolicyTest, TemplateLanguageTest, TemplateThemeColorTest) 통과. 브라우저 테스트 전체 78개를 한 번 돌려
+  6개 실패, 고친 뒤 그 클래스만 다시 돌려 통과. 실패 가운데 셋은 이 작업과 무관하게 전부터 깨져 있던 것을 함께 고침: 로그인 화면 주소에
+  ?next=가 붙는 것(로그인 뒤 돌아오기, 0.1.11)을 기다리지 못하던 두 곳, SNS 연동 이메일이 가려져 보이는 것(Masked.email)을 원문으로 기대하던 한 곳.
+  전체 테스트는 돌리지 않음.
+- 화면 확인: 기본 테마(javaboard)로 서버를 띄워 휴대폰 폭에서 비회원·회원 글 보기, 메뉴 연 모습, 사이트 정보 펼친 모습을 찍어 사용자 승인.
+  브라우저 콘솔 오류 없음.
+- 남은 일·확인하지 못한 것:
+  - 2cpu-custom은 이 구성을 이미 자기 파일로 갖고 있어, 코어 조각을 쓰고 겹치는 CSS를 걷어내는 PR을 이어서 올림(두 저장소 함께 배포).
+  - 좁은 틀(로그인·가입 등)에는 메뉴가 없어 휴대폰에서 약관 링크가 보이지 않음(사용자: 모든 화면에 보일 필요 없음).
+  - 휴대폰 브라우저가 아닌 좁은 창(PC 창을 줄인 경우)은 바닥글이 쪽에 그대로 있고 메뉴 안 "사이트 정보"는 없음.
+  - 다른 테마(daisyUI·Flowbite 등)는 같은 site.css 규칙을 쓰지만 테마별 사진은 찍지 않음. 매뉴얼에는 휴대폰 회원 화면 사진이 없어 다시 찍지 않음.

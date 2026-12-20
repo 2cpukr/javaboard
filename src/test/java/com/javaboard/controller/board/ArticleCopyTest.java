@@ -170,7 +170,9 @@ class ArticleCopyTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", ArticleCopyNote.KEY);
         long moved = postId(copy(manager, article, target, true));
 
-        assertThat(get(manager, post(source, article)).statusCode()).isEqualTo(404);
+        var oldAddress = get(manager, post(source, article) + "?cpage=1");
+        assertThat(oldAddress.statusCode()).as("the old address leads to the moved post").isEqualTo(301);
+        assertThat(oldAddress.headers().firstValue("Location").orElseThrow()).endsWith(post(target, moved) + "?cpage=1");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_attachments WHERE article_id = ?", Integer.class,
                 article)).isZero();
         var file = jdbcTemplate.queryForMap("SELECT id, stored_name FROM article_attachments WHERE article_id = ?", moved);
@@ -184,6 +186,36 @@ class ArticleCopyTest extends BoardWebTest {
         long movedAgain = postId(copy(manager, back, target, true));
         assertThat(comments(movedAgain)).extracting(row -> row.get("CONTENT"))
                 .containsExactly("이 게시물은 복사 원본 게시판에서 이동되었습니다.");
+    }
+
+    @Test
+    void aMovedPostKeepsItsScrapsAndEveryOldAddressLeadsToWhereItIsNow() throws Exception {
+        jdbcTemplate.update("UPDATE boards SET use_scrap = true WHERE id IN (?, ?)", source.getId(), target.getId());
+        var manager = member("copy-manager");
+        var reader = member("copy-voter");
+        long article = write(member("copy-author"), source, "스크랩된 채 옮길 글", "본문");
+        var scrapPath = post(source, article);
+        assertThat(location(submitForm(reader, scrapPath, scrapPath + "/scrap", Map.of()))).startsWith(scrapPath);
+        long moved = postId(copy(manager, article, target, true));
+        assertThat(jdbcTemplate.queryForList("SELECT article_id, board_id FROM article_scraps WHERE user_id = ?",
+                Long.valueOf(userId("copy-voter")))).as("the scrap follows the post")
+                .containsExactly(Map.of("ARTICLE_ID", moved, "BOARD_ID", target.getId()));
+        assertThat(page(reader, "/my/scraps")).contains("스크랩된 채 옮길 글");
+
+        // Moved again (back): the first address leads to where it is now, the second too.
+        var path = post(target, moved) + "/copy";
+        long movedBack = postId(submitForm(manager, path, path, Map.of("target", source.getCode(), "move", "true")));
+        for (var old : new String[] {post(source, article), post(target, moved)}) {
+            var answer = get(manager, old);
+            assertThat(answer.statusCode()).isEqualTo(301);
+            assertThat(answer.headers().firstValue("Location").orElseThrow()).endsWith(post(source, movedBack));
+        }
+
+        // Deleting the post ends its old addresses.
+        jdbcTemplate.update("UPDATE boards SET use_scrap = false WHERE id IN (?, ?)", source.getId(), target.getId());
+        submitForm(manager, post(source, movedBack), post(source, movedBack) + "/delete", Map.of());
+        assertThat(get(manager, post(source, article)).statusCode()).isEqualTo(404);
+        assertThat(get(manager, post(source, 999_999_999L)).statusCode()).as("never a post").isEqualTo(404);
     }
 
     @Test

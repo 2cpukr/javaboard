@@ -213,6 +213,17 @@ class AdminManualScreenshots extends BrowserTestSupport {
         openDialog(".edit-acl", "board-acl");
         openDialog(".edit-points", "board-points");
         openDialog(".edit-write-texts", "board-write-texts");
+
+        go("/admin/members");
+        openDialog(".edit-info", "member-edit");
+
+        go("/admin/settings");
+        for (var tab : List.of(new String[]{"회원", "settings-member"}, new String[]{"요청 한도", "settings-rate-limits"},
+                new String[]{"앱", "settings-app"})) {
+            page.locator(".setting-tab[data-name='" + tab[0] + "']").click();
+            page.evaluate("window.scrollTo(0, 0)");
+            shoot(tab[1]);
+        }
     }
 
     @Test

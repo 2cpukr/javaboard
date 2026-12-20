@@ -93,7 +93,7 @@ class SignInHistoryWebTest extends WebIntegrationTest {
         assertThat((java.util.List<?>) com.jayway.jsonpath.JsonPath.read(app.body(), "$.rows")).hasSize(6);
         assertThat((String) com.jayway.jsonpath.JsonPath.read(app.body(), "$.rows[0].result")).isEqualTo("성공");
         assertThat(send(request("/api/v1/me/sign-ins")).statusCode()).as("signed-in members only").isEqualTo(401);
-        assertThat(location(get(browser(), "/my/sign-ins"))).endsWith("/login");
+        assertThat(location(get(browser(), "/my/sign-ins"))).contains("/login");
     }
 
     private void addSignIn(Long userId, java.time.Instant at, String ip) {

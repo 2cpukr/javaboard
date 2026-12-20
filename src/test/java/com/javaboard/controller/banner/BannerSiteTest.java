@@ -7,6 +7,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -234,8 +235,18 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(slot(home.body(), "HOME_TOP")).contains("class=\"slot-item adsbygoogle", "data-item=\"" + ads + "\"",
                 "data-ad-client=\"ca-pub-1234567890123456\"", "data-ad-slot=\"9876543210\"");
         assertThat(home.body()).contains("/site-ui/slots").doesNotContain("pagead2.googlesyndication.com/pagead/js");
-        assertThat(page("/login").headers().firstValue("Content-Security-Policy"))
-                .hasValue(PageContentSecurityPolicy.AD_PAGE_POLICY);
+        // Only public pages run Google's ad script: a sign-in, link, search or member page keeps the strict policy
+        // and draws no AdSense unit, even in a slot of the header that every page has (Google never gets its address).
+        long header = createGroup("site_ads_header", "HEADER_SMALL");
+        long headerAds = createBanner(adSenseBanner(header, "머리글 애드센스"));
+        assertThat(slot(page("/").body(), "HEADER_SMALL")).contains("data-item=\"" + headerAds + "\"");
+        for (var path : List.of("/login", "/find-password", "/search?q=banner")) {
+            var other = page(path);
+            assertThat(other.headers().firstValue("Content-Security-Policy")).as(path)
+                    .hasValue(SecurityConfig.CONTENT_SECURITY_POLICY);
+            assertThat(other.body()).as(path).doesNotContain("adsbygoogle", "data-slot=\"HEADER_SMALL\"");
+        }
+        call("DELETE", BANNERS + "/" + headerAds, "");
 
         try (var client = browser()) {
             login(client, admin(), PASSWORD);

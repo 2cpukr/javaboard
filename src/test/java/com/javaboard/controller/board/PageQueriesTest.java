@@ -27,7 +27,8 @@ class PageQueriesTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
-        members(Map.of("pageq-writer", "쿼리글쓴이"));
+        members(Map.of("pageq-writer", "쿼리글쓴이", "pageq-second", "쿼리둘째", "pageq-third", "쿼리셋째",
+                "pageq-reader", "쿼리독자"));
         var board = board(openGroup("pageq_group", "쿼리 그룹"), "pageq_board", "쿼리 게시판", true);
         var writer = member("pageq-writer");
         write(writer, board, "첫 글", "첫 본문");
@@ -44,6 +45,50 @@ class PageQueriesTest extends BoardWebTest {
             // At most the board itself (its settings) on its pages; never the whole list or the group lookup.
             assertThat(statements.stream().filter(sql -> sql.contains(" from boards ")).count()).as(path).isLessThanOrEqualTo(1);
             assertThat(statements).as(path).noneMatch(sql -> sql.contains(" order by g1_0.sort_order"));
+        }
+    }
+
+    /**
+     * The board list and the home page cost the same number of statements with more posts by more writers (no query
+     * per row for names, icons or comment counts). A signed-in member's pages, so the visitors' kept copy does not
+     * answer them.
+     */
+    @Test
+    void theListAndTheHomeCostTheSameWhateverHowManyPostsAndWriters() throws Exception {
+        var board = boardRepository.findByCode("pageq_board").orElseThrow();
+        var reader = member("pageq-reader");
+        var paths = List.of("/", "/boards/pageq_board");
+        var before = paths.stream().map(path -> statementCount(reader, path)).toList();
+        for (var writer : List.of("pageq-writer", "pageq-second", "pageq-third")) {
+            var client = member(writer);
+            for (int i = 0; i < 3; i++) {
+                var id = write(client, board, writer + " 더 쓴 글 " + i, "더 쓴 본문");
+                submitForm(client, "/boards/pageq_board/" + id, "/boards/pageq_board/" + id + "/comments",
+                        Map.of("content", "더 쓴 댓글"));
+            }
+        }
+        var after = paths.stream().map(path -> statementCount(reader, path)).toList();
+        assertThat(after).as(paths.toString()).isEqualTo(before);
+    }
+
+    /**
+     * Tables production keeps in memory ({@code settings-cache-ttl}), which the tests read every time: a lookup per
+     * row there is a memory lookup, not a statement.
+     */
+    private static final List<String> KEPT_IN_MEMORY = List.of(" from site_settings ", " from member_levels ");
+
+    /** The fewest statements a page ran over a few loads (after a first one), so a background job does not count. */
+    private long statementCount(java.net.http.HttpClient client, String path) {
+        try {
+            page(client, path);
+            long fewest = Long.MAX_VALUE;
+            for (int i = 0; i < 3; i++) {
+                fewest = Math.min(fewest, SqlLog.during(() -> page(client, path)).stream()
+                        .filter(sql -> KEPT_IN_MEMORY.stream().noneMatch(sql::contains)).count());
+            }
+            return fewest;
+        } catch (Exception e) {
+            throw new IllegalStateException(path, e);
         }
     }
 

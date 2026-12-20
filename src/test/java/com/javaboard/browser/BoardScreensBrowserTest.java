@@ -443,6 +443,60 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
+     * The member menu opens and closes by mouse and by keyboard: Enter or Space on the name opens it with the first
+     * item focused, Escape closes it and puts the focus back on the name; a second click on the name, a click
+     * elsewhere or following an item closes it.
+     */
+    @Test
+    void theMemberMenuOpensAndClosesByMouseAndKeyboard() {
+        signIn("desktop", "browser-voter-desktop");
+        page.navigate("/boards/brw_keep/write");
+        page.locator("#title").fill("메뉴를 열어 볼 글");
+        page.locator("#article-body").fill("본문");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/brw_keep/*");
+        var postUrl = page.url();
+
+        signIn("desktop", "browser-board-desktop");
+        page.navigate(postUrl);
+        var name = page.locator("main dd .member-name");
+        var menu = page.locator(".member-menu");
+        assertThat(name).hasAttribute("aria-expanded", "false");
+
+        name.click();
+        assertThat(menu).isVisible();
+        assertThat(name).hasAttribute("aria-expanded", "true");
+        assertThat(menu.locator("[role=menuitem]").first()).isFocused();
+        name.click();
+        assertThat(menu).hasCount(0);
+        assertThat(name).hasAttribute("aria-expanded", "false");
+
+        name.click();
+        page.locator("#article-title").click();
+        assertThat(menu).hasCount(0);
+
+        name.focus();
+        page.keyboard().press("Enter");
+        assertThat(menu).isVisible();
+        assertThat(menu.locator("[role=menuitem]").first()).isFocused();
+        screenshot("desktop-member-menu-keyboard");
+        page.keyboard().press("Escape");
+        assertThat(menu).hasCount(0);
+        assertThat(name).isFocused();
+        assertThat(name).hasAttribute("aria-expanded", "false");
+
+        page.keyboard().press(" ");
+        assertThat(menu).isVisible();
+        page.keyboard().press("Escape");
+        assertThat(menu).hasCount(0);
+
+        name.click();
+        page.locator(".member-menu a", new Page.LocatorOptions().setHasText("작성글 보기")).click();
+        page.waitForURL("**/boards/brw_keep?field=AUTHOR**");
+        assertThat(page.locator(".member-menu")).hasCount(0);
+    }
+
+    /**
      * 한줄 게시판: a line is written in the box above the list, "수정" opens its form in the line (focused), "취소" closes
      * it, a saved change shows in place, and deleting asks first. Nothing scrolls sideways.
      */

@@ -1,0 +1,28 @@
+1:1 문의 답변 대기 목록, 댓글 없는 Q&A 질문 포인트 돌려주기 (할 일 20번)
+
+20. 1:1 문의 답변 대기 목록 등 스킨 보강
+(할 일마다 PR 하나로 보내 달라고 함. 화면은 시안을 먼저 보여 주고 승인 뒤 PR.)
+(구인 공고 다시 열기: 이거는 아님. 다시 열면 밑에 게시글이 있어서 사람들이 안봐. 다시 써야 하는게 맞음)
+(Q&A 채택 없는 포인트 반환: 체택이 없다고 돌려주면 안되지. 그거는 좀 이사하쟎아?
+ 그대신 아무런 댓글이 안붇으면, 그때는 돌려줘도 되. 30일 이하는 것은 관리자가 바꿀 수 있게 해줘)
+
+사용자 결정:
+- 구인 공고 다시 열기는 하지 않음(다시 쓰는 것이 맞음).
+- Q&A 포인트는 채택이 없을 뿐 댓글이 있으면 돌려주지 않음. 댓글이 하나도 없으면 돌려줌, 기간은 게시판 설정(기본 30일).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 1:1 문의 답변 대기: 게시판 관리자(관리 권한)에게 목록 위 "답변 대기 N" 버튼(InquiryBoardSkin.listExtras waitingCount,
+   board/list-box.html). GET /boards/<code>/waiting(InquiryWaitingController, InquiryWaiting, board/inquiry-waiting.html):
+   글쓴이 말고 살아 있는 댓글이 없는 문의만 최신순, 로그인 필요(SecurityConfig), 관리 권한 아니면 403, inquiry 스킨이
+   아니면 404. 쿼리는 요약 엔티티(ArticleSummaryRepository.findUnanswered/countUnanswered). 목록 머리 줄은
+   board/skins/inquiry :: head로 두 화면이 함께 씀. ArticleQueryService.view(board, page, viewerId)로 목록 행을 만듦.
+2. Q&A 돌려주기: QnaBoardSkin 스킨 설정 refundDays(0~3650, 기본 30, 0이면 안 함). service/board/qna/QnaRefunds가 매일
+   (javaboard.qna.refund-cron 기본 "0 20 4 * * *", @JobLabel) 포인트가 걸린 채택 전 질문 중 기간 넘게 댓글이 하나도
+   없는 글을 잠그고 다시 확인한 뒤 PointLedger.takeBack(QNA_HOLD)으로 돌려주고 포인트 칸을 비움.
+3. 문서: FEATURES Q&A·1:1 문의 절. 버전 0.1.19-beta.
+
+테스트
+- QnaBoardTest 6, InquiryBoardTest 3, TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1, PageQueriesTest 5,
+  ListColumnsTest 4, AdminPageQueriesTest 1, JobLabelTest 1, BoardArticleTest PASS

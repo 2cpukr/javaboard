@@ -88,6 +88,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     void markWideNotice(Long id, com.javaboard.domain.board.NoticeScope scope, java.time.Instant startsAt,
                         java.time.Instant endsAt, Long byId);
 
+    /** The board's posts that are notices of {@code scope} (whatever their period): only their ids and periods. */
+    @Query("select new com.javaboard.dto.board.WideNoticePeriod(a.id, a.noticeStartsAt, a.noticeEndsAt) from Article a "
+            + "where a.board.id = :boardId and a.noticeScope = :scope")
+    java.util.List<com.javaboard.dto.board.WideNoticePeriod> wideNotices(Long boardId, com.javaboard.domain.board.NoticeScope scope);
+
     /** Adds to a post's recommend ({@code up}) and not-recommend ({@code down}) counts (negative to take away). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.recommendCount = a.recommendCount + :up, "
@@ -103,6 +108,10 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select r.id, p.title from Article r, Article p where r.id in :ids and p.threadNo = r.threadNo "
             + "and r.replyPath <> '' and p.replyPath = substring(r.replyPath, 1, length(r.replyPath) - 2)")
     List<Object[]> parentTitles(@Param("ids") Collection<Long> ids);
+
+    /** [id, title] of each of these posts that still exists. */
+    @Query("select a.id, a.title from Article a where a.id in :ids")
+    List<Object[]> titles(@Param("ids") Collection<Long> ids);
 
     /** Posts written since {@code since} (the admin dashboard's summary; {@code idx_articles_created}). */
     @Query("select count(a) from Article a where a.createdAt >= :since")

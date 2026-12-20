@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A board's list box: head (description, count, 신고 관리, 답변 대기, 글쓰기), the skin's list body, page links and search.
+       board/list.html shows it as the page; board/view.html shows it under a post when the board asks for it
+       (게시판 설정 "글 아래 목록", boards.list_under_post). Needs board, permissions, list, skinList, writePath,
+       searchRefusal and globalNotices (BoardListModel). titleId names the heading above the box. */-->
+<section th:fragment="box(titleId)" class="board-list-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+         th:attr="aria-labelledby=${titleId}" th:with="base=@{/boards/{code}(code=${board.code})}">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+        <div class="min-w-0 text-sm text-slate-500">
+            <p th:if="${board.description}" class="board-description" th:text="${board.description}">설명</p>
+            <span class="board-total">전체 <strong class="text-slate-800" th:text="${list.total}">0</strong>건</span>
+        </div>
+        <div class="flex items-center gap-3 text-sm text-slate-500">
+            <!--/* Board managers (MANAGE) handle this board's reports; the count is what nobody has handled yet. */-->
+            <a th:if="${permissions.manage and board.reports}" th:href="@{${base + '/reports'}}"
+               class="board-reports-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50">
+                신고 관리 <strong class="tabular-nums" th:text="${@boardReportQueryService.openCount(board.id)}">0</strong></a>
+            <!--/* 1:1 문의 boards: managers see how many questions wait for an answer (InquiryBoardSkin, waitingCount). */-->
+            <a th:if="${waitingCount != null}" th:href="@{${base + '/waiting'}}"
+               class="inquiry-waiting-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
+                답변 대기 <strong class="tabular-nums" th:text="${waitingCount}">0</strong></a>
+            <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}"
+               class="write-link inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500">글쓰기</a>
+        </div>
+    </header>
+
+    <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
+    <p th:replace="~{fragments/search :: result(${list.search}, ${list.total}, ${base})}"></p>
+    <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
+
+    <!--/* The skin's list body (BoardSkin.listFragment, a fragment name set in code only). */-->
+    <th:block th:replace="~{__${skinList}__}"></th:block>
+
+    <div class="space-y-4 border-t border-slate-200 px-4 py-4 sm:px-5">
+        <nav th:replace="~{fragments/board :: pagination(${list.navigation}, ${base}, ${list.search})}"></nav>
+        <form th:replace="~{fragments/search :: form(${base}, ${list.search}, 'board-search mx-auto max-w-lg')}"></form>
+    </div>
+</section>
+</body>
+</html>

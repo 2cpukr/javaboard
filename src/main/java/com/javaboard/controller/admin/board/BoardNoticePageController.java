@@ -29,6 +29,7 @@ public class BoardNoticePageController {
         var view = notices.page(id, page, new ArticleSearch(field, q));
         model.addAttribute("board", view.board());
         model.addAttribute("list", view.list());
+        model.addAttribute("siteNotices", view.siteNotices());
         model.addAttribute("base", "/admin/boards/" + id + "/notices");
         return "admin/board-notices";
     }

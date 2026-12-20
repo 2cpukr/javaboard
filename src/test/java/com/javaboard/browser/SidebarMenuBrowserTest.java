@@ -20,8 +20,8 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The sidebar menu (fragments/sidebar-parts :: menu) on a phone and a desktop: folded on phones until the 메뉴 button
- * opens it (site-ui/common.js), always shown on wide screens, also after closing it on a phone and widening the window.
+ * The menu (fragments/sidebar-parts :: menuNav) on a phone and a desktop: folded on phones, together with the sidebar's
+ * cards and 사이트 정보, until the 메뉴 button in the header (fragments/header-actions) opens it (site-ui/common.js), always shown on wide screens, also after closing it on a phone and widening the window.
  * Board codes start with "sbm_".
  */
 @BrowserTest
@@ -80,6 +80,42 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
                 assertThat(toggle).isHidden();
             }
         }
+    }
+
+    @Test
+    void onAPhoneThePageStartsUnderTheHeaderAndTheMenuHoldsTheLoginCardAndTheSiteInformation() {
+        // A phone's browser says so in its user agent (PhoneRequest): its pages come without the footer.
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                .setUserAgent("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"));
+        page.navigate("/");
+        screenshot("home-mobile");
+
+        // The header carries the sign-in icon and the 메뉴 button; the login card and 사이트 정보 are folded into the menu
+        // and a phone's page has no footer.
+        assertThat(page.locator("#site-header-actions a[href^='/login']")).isVisible();
+        assertThat(page.locator("#login-card")).isHidden();
+        assertThat(page.locator("#site-info")).isHidden();
+        assertThat(page.locator("#site-footer")).hasCount(0);
+        var header = page.locator("#site-header").boundingBox();
+        var content = page.locator("#content").boundingBox();
+        assertThat(content.y - (header.y + header.height)).as("content right under the header").isLessThan(40);
+        expectNoSidewaysScroll("home-mobile");
+        assertThat(page.locator("#menu-toggle, #mobile-menu")).hasCount(0);
+
+        // Open: the menu alone, with the login card above it and 사이트 정보 below, which unfolds the footer's contents in place.
+        page.locator("#board-menu-toggle").click();
+        assertThat(page.locator("#login-card")).isVisible();
+        assertThat(page.locator("#board-menu a[href='/boards/sbm_free']")).isVisible();
+        assertThat(page.locator("#content")).isHidden();
+        page.locator("#site-info button").click();
+        assertThat(page.locator("#site-info-body")).containsText("All rights reserved");
+        assertThat(page.locator("#board-menu")).isVisible();
+        screenshot("home-mobile-menu");
+        expectNoSidewaysScroll("home-mobile-menu");
+
+        page.locator("#login-card a[href='/register']").click();
+        page.waitForURL("**/register");
+        assertThat(page.locator("h1")).hasText("회원가입");
     }
 
     @Test

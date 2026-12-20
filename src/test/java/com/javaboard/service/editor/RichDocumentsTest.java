@@ -148,6 +148,72 @@ class RichDocumentsTest {
         assertThat(html).isEqualTo("<ul><li><p>떠돌이</p></li><li><p>항목</p></li></ul><pre><code>a &lt; b</code></pre>");
     }
 
+    private static String cell(String type, String content) {
+        return "{\"type\":\"" + type + "\",\"attrs\":{\"colspan\":2,\"colwidth\":[300]},\"content\":[" + content + "]}";
+    }
+
+    private static String row(String... cells) {
+        return "{\"type\":\"tableRow\",\"content\":[" + String.join(",", cells) + "]}";
+    }
+
+    @Test
+    void tablesKeepRowsOfCellsWithoutMergesOrWidthsAndPartsOutsideATableGiveUpTheirText() {
+        var html = html(doc("{\"type\":\"table\",\"content\":["
+                + row(cell("tableHeader", paragraph(text("부품"))), cell("tableCell", paragraph(text("가격")))) + ","
+                + paragraph(text("떠돌이")) + ","
+                + row(cell("tableCell", paragraph(text("<CPU>"))), cell("tableCell", "")) + "]},"
+                + row(cell("tableCell", paragraph(text("밖의 칸"))))));
+        assertThat(html).isEqualTo("<div class=\"rich-table\"><table><tbody>"
+                + "<tr><th><p>부품</p></th><td><p>가격</p></td></tr>"
+                + "<tr><td><p>떠돌이</p></td></tr>"
+                + "<tr><td><p>&lt;CPU&gt;</p></td><td><p></p></td></tr>"
+                + "</tbody></table></div><p>밖의 칸</p>");
+
+        // At most 30 rows of 10 cells.
+        var cells = new java.util.ArrayList<String>();
+        for (int i = 0; i < 12; i++) {
+            cells.add(cell("tableCell", paragraph(text("c" + i))));
+        }
+        var rows = new java.util.ArrayList<String>();
+        for (int i = 0; i < 35; i++) {
+            rows.add(row(cells.toArray(String[]::new)));
+        }
+        var big = html(doc("{\"type\":\"table\",\"content\":[" + String.join(",", rows) + "]}"));
+        assertThat(big.split("<tr>", -1)).hasSize(31);
+        assertThat(big.split("<td>", -1)).hasSize(301);
+
+        // Switched off, a stored table leaves its text.
+        var stored = documents.check(doc("{\"type\":\"table\",\"content\":["
+                + row(cell("tableCell", paragraph(text("가"))), cell("tableCell", paragraph(text("나")))) + "]}")).json();
+        allowed.remove("table");
+        assertThat(documents.render(stored, RenderContext.NONE)).isEqualTo("<p>가</p><p>나</p>");
+    }
+
+    @Test
+    void highlightsCheckListsAndFoldsKeepTheirShape() {
+        var html = html(doc(paragraph(marked("중요", "{\"type\":\"highlight\",\"attrs\":{\"color\":\"red\"}}")) + ","
+                + "{\"type\":\"taskList\",\"content\":["
+                + "{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[" + paragraph(text("메모리")) + "]},"
+                + "{\"type\":\"taskItem\",\"attrs\":{\"checked\":\"yes\"},\"content\":[" + paragraph(text("선 정리")) + "]}]},"
+                + "{\"type\":\"details\",\"attrs\":{\"open\":true},\"content\":["
+                + "{\"type\":\"detailsSummary\",\"content\":[" + text("사양") + "]},"
+                + "{\"type\":\"detailsContent\",\"content\":[" + paragraph(text("<CPU>")) + "]}]},"
+                + "{\"type\":\"detailsSummary\",\"content\":[" + text("떠돌이") + "]}"));
+        assertThat(html).isEqualTo("<p><mark>중요</mark></p>"
+                + "<ul class=\"rich-tasks\"><li class=\"rich-task done\"><span class=\"rich-check\" aria-hidden=\"true\"></span>"
+                + "<span class=\"sr-only\">완료: </span><div><p>메모리</p></div></li>"
+                + "<li class=\"rich-task\"><span class=\"rich-check\" aria-hidden=\"true\"></span>"
+                + "<span class=\"sr-only\">할 일: </span><div><p>선 정리</p></div></li></ul>"
+                + "<details class=\"rich-details\"><summary>사양</summary><div><p>&lt;CPU&gt;</p></div></details>"
+                + "<p>떠돌이</p>");
+
+        allowed.removeAll(Set.of("highlight", "taskList", "details"));
+        assertThat(html(doc(paragraph(marked("중요", "{\"type\":\"highlight\"}")) + ",{\"type\":\"details\",\"content\":["
+                + "{\"type\":\"detailsSummary\",\"content\":[" + text("사양") + "]},"
+                + "{\"type\":\"detailsContent\",\"content\":[" + paragraph(text("내용")) + "]}]}")))
+                .isEqualTo("<p>중요</p><p>사양</p><p>내용</p>");
+    }
+
     @Test
     void unreadableHugeOrTooDeepDocumentsAreRefused() {
         assertThatThrownBy(() -> documents.check("<p>html</p>")).isInstanceOf(BusinessException.class);

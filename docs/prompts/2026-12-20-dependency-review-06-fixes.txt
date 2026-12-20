@@ -1,0 +1,11 @@
+codex가 새로 review pr을 열어서 패키지 업데이트 관련해서 추가 의견을 냈어. 그것도 리뷰 해줘
+지금 고쳐줘. 그리고 리뷰에 대한 의견을.달아주고, docs/review 문서도 수정하고, pr은 닫아줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 리뷰 PR #229(Codex, 설계 검토 06): javaboard f8b3cdd·2cpu-custom f171851 기준으로 직접 돌려 항목별 댓글 7개, 결정 댓글 뒤 병합 없이 닫음. 리뷰 문서는 이 PR로 옮겨 교차 검토·결정·결과 기록.
+- R04: 서버 기본 FORMAT 지역이 아랍어·페르시아어·데바나가리·태국 숫자면 otp-java(옛 java-totp도)가 그 지역 숫자로 코드를 만들어 관리자 OTP 로그인이 늘 실패하던 것을 TotpCodes.code에서 Character.digit로 ASCII로 되돌려 고침(전역 Locale 변경 없음). 테스트 codesAreAsciiDigitsWhateverTheServersLanguage.
+- R06: build-site-themes.sh가 늘 npm ci(잠금 파일이 바뀌면 바로 반영). 다시 만든 CSS 같음.
+- docs/review/README.md 표의 구분 줄 위에 05 행이 들어가 있던 것(PR #228 문서 옮길 때) 바로잡고, 03 행에 #213, 05 행에 #231 연결.
+- 문서: FEATURES(관리자 OTP), docs/review 06, prompts README(다음 작업: 기본 지역 숫자 형식 훑기), HISTORY. 버전 0.1.06-beta.
+- 테스트: TotpCodesTest(6), AdminOtpTest(6) 통과.

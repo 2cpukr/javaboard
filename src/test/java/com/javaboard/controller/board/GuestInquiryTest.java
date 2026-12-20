@@ -123,7 +123,15 @@ class GuestInquiryTest extends BoardWebTest {
         assertThat(get(visitor, LIST + "/" + id).statusCode()).isNotEqualTo(200);
         assertThat(page(member("giq-member"), LIST)).doesNotContain("가입 상담");
 
+        // The board's manager is told, with the title but not who asked.
+        var told = jdbcTemplate.queryForMap("SELECT * FROM notifications WHERE notification_type = 'INQUIRY' "
+                + "AND target_id = ?", id);
+        assertThat(((Number) told.get("USER_ID")).longValue()).isEqualTo(Long.parseLong(userId("giq-manager")));
+        assertThat(told.get("ACTOR_ID")).isNull();
+        assertThat(told).containsEntry("LINK", LIST + "/" + id);
         var manager = member("giq-manager");
+        assertThat(page(manager, "/notifications")).contains("새 상담 문의", "가 들어왔습니다.", "가입 상담")
+                .doesNotContain("홍길동");
         assertThat(page(manager, LIST)).contains("가입 상담", "홍길동 (비회원)");
         assertThat(page(manager, LIST + "/" + id)).contains("홍길동", "010-1234-5678")
                 .doesNotContain("edit-link", "/reply\"");

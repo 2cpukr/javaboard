@@ -3,12 +3,13 @@ plugins {
     // The fake SNS server (FakeSocialServer) is shared by the tests and the dev-only bootRunFakeSns task; it is never
     // packaged into the application jar.
     id 'java-test-fixtures'
-    id 'org.springframework.boot' version '4.0.0'
+    id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.javaboard'
-version = '0.0.1-SNAPSHOT'
+// 베타 버전 0.1.NN: pull request마다 머지 직전에 main 기준으로 마지막 자리를 하나 올립니다(AGENTS.md "5").
+version = '0.1.26-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -55,9 +56,9 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     // Annotations only (descriptions on the admin API classes); no API document or Swagger UI is served.
-    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.47'
+    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.56'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     // Sign-up and sign-in with Naver, Kakao, Google and Apple (OAuth 2.0 / OpenID Connect).
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
@@ -72,8 +73,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-session-jdbc'
     // Current visitors may be kept in Redis instead of the database (javaboard.presence.store=redis); unused otherwise.
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
-    // Administrator OTP (TOTP codes and the setup QR code, security/otp/TotpCodes).
-    implementation 'dev.samstevens.totp:totp:1.7.1'
+    // Administrator OTP (security/otp/TotpCodes): TOTP codes and the setup address, and the setup QR code (ZXing core
+    // only; the picture is drawn with the JDK). Design review 05, R04·R05.
+    implementation 'com.github.bastiaanjansen:otp-java:3.0.0'
+    implementation 'com.google.zxing:core:3.6.0'
     // Reads WebP pictures (Java's image readers do not), so they get smaller copies like PNG and JPEG.
     implementation 'com.twelvemonkeys.imageio:imageio-webp:3.15.3'
     // Writes the shown copies of pictures as WebP (libwebp bundled for Linux, macOS and Windows; JPEG if it cannot load).
@@ -81,15 +84,25 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
-    testFixturesImplementation 'org.springframework.boot:spring-boot-starter-web'
+    testFixturesImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
     testFixturesImplementation 'org.springframework:spring-test'
-    testFixturesImplementation 'com.fasterxml.jackson.core:jackson-databind'
+    testFixturesImplementation 'tools.jackson.core:jackson-databind'
+    // WebIntegrationTest and TestDatabaseGuard are shared with site repositories (testFixtures('com.javaboard:javaboard')).
+    // The test libraries are compile-only here, so bootRunFakeSns (which runs on this classpath) does not get them;
+    // every test that uses the fixtures has spring-boot-starter-test itself.
+    testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-test'
+    testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     // Browser tests of the admin page scripts (opt-in, see AdminScreensBrowserTest).
-    testImplementation 'com.microsoft.playwright:playwright:1.65.2'
+    testImplementation 'com.microsoft.playwright:playwright:1.66.0'
     testRuntimeOnly 'com.h2database:h2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The jar's name stays the same whatever the version, so the install and update commands do not change.
+tasks.named('bootJar') {
+    archiveFileName = 'javaboard.jar'
 }
 
 tasks.named('test') {

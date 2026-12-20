@@ -7,6 +7,8 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
@@ -41,10 +43,12 @@ class BoardReportTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("rpt-writer", "신고당한이", "rpt-reporter", "신고한이", "rpt-other", "다른신고인", "rpt-leaver", "떠날신고인"));
+        members(Map.of("rpt-writer", "신고당한이", "rpt-reporter", "신고한이", "rpt-other", "다른신고인", "rpt-leaver", "떠날신고인",
+                "rpt-manager", "신고관리인"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("rpt-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("rpt_group", "신고 그룹");
+        allow("BOARD_GROUP", group.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("rpt-manager"));
         reporting = boardWithReports(group, "rpt_on");
         quiet = board(group, "rpt_off", "신고 없음", true);
     }
@@ -101,6 +105,16 @@ class BoardReportTest extends BoardWebTest {
                 .containsEntry("REPORTER_ID", Long.valueOf(userId("rpt-reporter")))
                 .containsEntry("TARGET_AUTHOR_ID", Long.valueOf(userId("rpt-writer")));
 
+        // The board's manager (by the group's rule) is told, without the reporter's name.
+        var report = reportRow("ARTICLE", article);
+        var told = jdbcTemplate.queryForMap("SELECT * FROM notifications WHERE notification_type = 'REPORT' "
+                + "AND target_id = ?", report.get("ID"));
+        assertThat(((Number) told.get("USER_ID")).longValue()).isEqualTo(Long.parseLong(userId("rpt-manager")));
+        assertThat(told.get("ACTOR_ID")).isNull();
+        assertThat(told).containsEntry("LINK", "/boards/rpt_on/reports");
+        assertThat(page(member("rpt-manager"), "/notifications")).contains("새 신고", "게시글 신고 · rpt_on")
+                .doesNotContain("신고한이");
+
         assertThat(page(reporter, post(reporting, article) + "/report")).contains("이미 신고한 게시글입니다.")
                 .doesNotContain("신고하기");
         var again = report(reporter, reporting, article, "욕설·비방", null);
@@ -137,7 +151,7 @@ class BoardReportTest extends BoardWebTest {
 
         var guest = browser();
         assertThat(page(guest, post(reporting, own))).contains("report-link");
-        assertThat(location(get(guest, post(reporting, own) + "/report"))).endsWith("/login");
+        assertThat(location(get(guest, post(reporting, own) + "/report"))).contains("/login");
         assertThat(postForm(guest, post(reporting, own) + "/report", Map.of("reason", "스팸·광고")).statusCode()).isIn(302, 403);
         assertThat(reports("ARTICLE", own)).isZero();
     }

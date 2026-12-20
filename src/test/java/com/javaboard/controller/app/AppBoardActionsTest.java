@@ -142,7 +142,10 @@ class AppBoardActionsTest extends BoardWebTest {
         var doc = "{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[{\\\"type\\\":\\\"image\\\",\\\"attrs\\\":{\\\"id\\\":" + image + "}}]}";
         long id = post(writer, "{\"title\":\"그림 글\",\"content\":\"그림\",\"contentDoc\":\"" + doc + "\"}");
         var view = appCall("GET", articles() + "/" + id, writer, null);
-        assertThat((String) JsonPath.read(view.body(), "$.article.contentHtml")).contains("/images/" + image);
+        // The picture's address is the app's (takes the token), not the web page's.
+        assertThat((String) JsonPath.read(view.body(), "$.article.contentHtml"))
+                .contains("src=\"/api/v1/boards/" + board.getCode() + "/images/" + image)
+                .doesNotContain("\"/boards/" + board.getCode() + "/images/");
 
         try (var client = java.net.http.HttpClient.newHttpClient()) {
             var picture = client.send(request("/api/v1/boards/" + board.getCode() + "/images/" + image)

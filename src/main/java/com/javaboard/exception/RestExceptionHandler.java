@@ -1,5 +1,8 @@
 package com.javaboard.exception;
 
+import com.javaboard.security.UncaughtErrorFilter;
+import com.javaboard.service.attachment.AttachmentLimits;
+import com.javaboard.service.attachment.AttachmentNames;
 import org.jspecify.annotations.Nullable;
 import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.service.errorlog.ServerErrorLog;
@@ -15,6 +18,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -23,6 +27,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.context.request.ServletWebRequest;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,10 +38,21 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
 
     private final ServerErrorLog serverErrors;
     private final NotFoundCounter notFound;
+    private final AttachmentLimits attachmentLimits;
 
-    public RestExceptionHandler(ServerErrorLog serverErrors, NotFoundCounter notFound) {
+    public RestExceptionHandler(ServerErrorLog serverErrors, NotFoundCounter notFound, AttachmentLimits attachmentLimits) {
         this.serverErrors = serverErrors;
         this.notFound = notFound;
+        this.attachmentLimits = attachmentLimits;
+    }
+
+    /** A file over the server's limit (spring.servlet.multipart): 413 with the limit in words, not Spring's English. */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var detail = "파일이 너무 큽니다. 파일 1개는 " + AttachmentNames.size(attachmentLimits.serverMaxBytes())
+                + "까지 올릴 수 있습니다.";
+        return handleExceptionInternal(exception, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
     }
 
     /** An address no page or file answers (crawlers probing for weak spots): counted per client address. */
@@ -98,6 +114,13 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         if (exception instanceof AuthenticationException || exception instanceof AccessDeniedException) {
             throw exception;
         }
+        // A request that cannot be decoded (?q=%ff) is the request's fault: 400, without an error record or an alert.
+        int fault = UncaughtErrorFilter.requestFault(exception);
+        if (fault != 0) {
+            var status = HttpStatus.valueOf(fault);
+            return handleExceptionInternal(exception, ProblemDetail.forStatusAndDetail(status, "요청을 읽을 수 없습니다."),
+                    HttpHeaders.EMPTY, status, request);
+        }
         return handleExceptionInternal(exception, null, HttpHeaders.EMPTY, HttpStatus.INTERNAL_SERVER_ERROR, request);
     }
 
@@ -116,7 +139,11 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> createResponseEntity(
             @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        if (body instanceof ProblemDetail) {
+        if (body instanceof ProblemDetail problem) {
+            // Since Spring Boot 4.2 "instance" is no longer filled in by itself; clients read the failed path from it.
+            if (problem.getInstance() == null && request instanceof ServletWebRequest servlet) {
+                problem.setInstance(URI.create(servlet.getRequest().getRequestURI()));
+            }
             HttpHeaders problemHeaders = new HttpHeaders();
             problemHeaders.putAll(headers);
             problemHeaders.setContentType(MediaType.APPLICATION_PROBLEM_JSON);

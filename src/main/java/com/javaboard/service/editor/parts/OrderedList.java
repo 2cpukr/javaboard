@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.List;
 import java.util.Optional;
 
 /** A numbered list ({@code <ol>}), starting at 1 unless the member began elsewhere (1–99999). */
@@ -32,7 +33,12 @@ public class OrderedList implements DocumentNode {
 
     @Override
     public Content content() {
-        return Content.LIST_ITEMS;
+        return Content.CHILDREN;
+    }
+
+    @Override
+    public List<String> childTypes() {
+        return List.of(ListItems.TYPE);
     }
 
     @Override

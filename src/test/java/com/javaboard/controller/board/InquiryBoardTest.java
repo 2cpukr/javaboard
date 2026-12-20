@@ -73,7 +73,7 @@ class InquiryBoardTest extends BoardWebTest {
         assertThat(page(other, list())).contains("zqinqtheirs").doesNotContain("zqinqmine");
         assertThat(page(member("inq-manager"), list())).contains("zqinqmine", "zqinqtheirs");
         assertThat(page(admin(), list())).contains("zqinqmine", "zqinqtheirs");
-        assertThat(location(get(browser(), list()))).as("visitors sign in first").isEqualTo("/login");
+        assertThat(location(get(browser(), list()))).as("visitors sign in first").startsWith("/login");
         assertThat(page(browser(), post(notice))).as("notices are for everyone").contains("안내");
 
         assertThat(get(asker, post(theirs)).statusCode()).isEqualTo(403);
@@ -96,6 +96,29 @@ class InquiryBoardTest extends BoardWebTest {
         assertThat(page(other, "/search?q=zqinqmine")).doesNotContain(post(mine) + "\"");
         assertThat(page(asker, "/search?q=zqinqmine")).contains(post(mine));
         assertThat(page(other, list() + "?field=ALL&q=zqinqmine")).doesNotContain(post(mine) + "\"");
+    }
+
+    @Test
+    void managersListTheQuestionsWaitingForAnAnswer() throws Exception {
+        var asker = member("inq-asker");
+        long waiting = write(asker, inquiry, "zqwait 답을 기다리는 문의", "기다려요");
+        long ownComment = write(asker, inquiry, "zqwaitown 내 댓글만 단 문의", "덧붙여요");
+        long answered = write(asker, inquiry, "zqwaitdone 답을 받은 문의", "답 주세요");
+        submitForm(asker, post(ownComment), post(ownComment) + "/comments", Map.of("content", "추가 내용"));
+        submitForm(member("inq-manager"), post(answered), post(answered) + "/comments", Map.of("content", "답변입니다"));
+
+        var manager = member("inq-manager");
+        assertThat(page(manager, list())).contains("inquiry-waiting-link", list() + "/waiting");
+        assertThat(page(asker, list())).doesNotContain("inquiry-waiting-link");
+        var waitingPage = page(manager, list() + "/waiting");
+        assertThat(waitingPage).contains("답변 대기", "zqwait 답을 기다리는 문의", "zqwaitown 내 댓글만 단 문의", post(waiting))
+                .doesNotContain("zqwaitdone");
+        assertThat(get(asker, list() + "/waiting").statusCode()).isEqualTo(403);
+        assertThat(location(get(browser(), list() + "/waiting"))).startsWith("/login");
+        assertThat(get(manager, "/boards/inq_none/waiting").statusCode()).isEqualTo(404);
+
+        submitForm(manager, post(waiting), post(waiting) + "/comments", Map.of("content", "답변 드려요"));
+        assertThat(page(manager, list() + "/waiting")).doesNotContain("zqwait 답을 기다리는 문의");
     }
 
     @Test

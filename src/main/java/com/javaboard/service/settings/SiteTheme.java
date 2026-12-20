@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -66,7 +67,7 @@ public class SiteTheme implements SiteSettingDefinitions {
                     + "' is not one of " + ids);
         }
         this.setting = new CachedSetting<>(repository, KEY,
-                value -> Optional.of(value.strip().toLowerCase()).filter(ids::contains), this.defaultTheme, cacheTtl);
+                value -> Optional.of(value.strip().toLowerCase(Locale.ROOT)).filter(ids::contains), this.defaultTheme, cacheTtl);
     }
 
     /**

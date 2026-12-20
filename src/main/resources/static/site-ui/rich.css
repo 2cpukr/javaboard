@@ -15,6 +15,10 @@
 .rich-tool[aria-pressed="true"] { background-color: var(--brand-100, #e0e7ff); color: var(--brand-800, #3730a3);
     border-color: var(--brand-200, #c7d2fe); }
 .rich-color { border-color: var(--jb-slate-200, #e2e8f0); }
+.rich-table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; padding: 0.25rem 0.375rem;
+    border-bottom: 1px solid var(--jb-slate-200, #e2e8f0); background-color: var(--brand-50, #eef2ff); }
+.rich-table-tools[hidden] { display: none; }
+.rich-table-tools-name { margin: 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--brand-700, #4338ca); }
 .rich-input { min-height: 18rem; padding: 0.75rem; outline: none; white-space: pre-wrap; word-wrap: break-word; }
 .rich-notice { margin: 0.5rem; border-radius: 0.375rem; background-color: var(--jb-error-50, #fef2f2); padding: 0.5rem 0.75rem;
     font-size: 0.875rem; color: var(--jb-error-800, #9f1239); }
@@ -45,6 +49,37 @@
 .rich-content .editor-youtube { position: relative; width: 100%; max-width: 560px; aspect-ratio: 16 / 9; }
 .rich-content .editor-youtube iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
     border-radius: 0.5rem; }
+.rich-content .rich-table, .rich-content .tableWrapper { overflow-x: auto; }
+.rich-content table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+.rich-content th, .rich-content td { border: 1px solid var(--jb-slate-300, #cbd5e1); padding: 0.45rem 0.7rem;
+    height: 2.375rem; text-align: left; vertical-align: top; }
+.rich-content th { background-color: var(--jb-slate-50, #f8fafc); font-weight: 600; }
+.rich-content th > * + *, .rich-content td > * + * { margin-top: 0.25rem; }
+.rich-content .selectedCell { background-color: var(--brand-50, #eef2ff); }
+.rich-content mark { background-color: #fef08a; color: #0f172a; border-radius: 2px; padding: 0 1px; }
+.rich-content .rich-tasks, .rich-content ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
+.rich-content .rich-task, .rich-content ul[data-type="taskList"] > li { display: flex; align-items: flex-start; gap: 0.5rem; }
+.rich-content .rich-task > div, .rich-content ul[data-type="taskList"] > li > div { flex: 1; min-width: 0; }
+.rich-content ul[data-type="taskList"] > li > label input { margin-top: 0.3rem; width: 1rem; height: 1rem;
+    accent-color: var(--brand-600, #4f46e5); }
+.rich-content .rich-check { flex: none; margin-top: 0.3rem; width: 1rem; height: 1rem; border: 1.5px solid var(--jb-slate-400, #94a3b8);
+    border-radius: 0.25rem; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7rem; color: #fff; }
+.rich-content .done > .rich-check { background-color: var(--brand-600, #4f46e5); border-color: var(--brand-600, #4f46e5); }
+.rich-content .done > .rich-check::after { content: "\2713"; }
+.rich-content .done > div, .rich-content ul[data-type="taskList"] > li[data-checked="true"] > div {
+    color: var(--jb-slate-500, #64748b); text-decoration: line-through; }
+.rich-content .rich-details, .rich-content [data-type="details"] { border: 1px solid var(--jb-slate-300, #cbd5e1);
+    border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.rich-content summary { cursor: pointer; font-weight: 600; color: var(--jb-slate-700, #334155); }
+.rich-content .rich-details[open] > summary { margin-bottom: 0.5rem; }
+.rich-content .rich-details > div > * + * { margin-top: 0.5rem; }
+.rich-content [data-type="details"] { display: flex; align-items: flex-start; gap: 0.25rem; }
+.rich-content [data-type="details"] > button { flex: none; width: 1.5rem; color: var(--jb-slate-600, #475569); }
+.rich-content [data-type="details"] > button::before { content: "\25B6"; font-size: 0.75rem; }
+.rich-content [data-type="details"].is-open > button::before { content: "\25BC"; }
+.rich-content [data-type="details"] > div { flex: 1; min-width: 0; }
+.rich-content [data-type="details"] summary { display: block; }
+.rich-content [data-type="detailsContent"] { margin-top: 0.5rem; }
 .rich-content .text-align-center { text-align: center; }
 .rich-content .text-align-right { text-align: right; }
 .rich-content .text-align-justify { text-align: justify; }

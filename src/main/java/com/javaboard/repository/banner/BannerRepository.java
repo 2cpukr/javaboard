@@ -19,6 +19,10 @@ public interface BannerRepository extends JpaRepository<Banner, Long> {
 
     boolean existsByGroup_Id(Long groupId);
 
+    /** The image files banners use ({@code BannerImagesInUse}). */
+    @Query("select b.imageFile from Banner b where b.imageFile is not null")
+    List<String> findImageFiles();
+
     /** Banner count per group id: {@code [groupId, count]}. */
     @Query("select b.group.id, count(b) from Banner b group by b.group.id")
     List<Object[]> countByGroup();

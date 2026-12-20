@@ -1,0 +1,35 @@
+큰 업로드 안내, 글에 넣지 않은 사진 하루 한도 없애기, 편집기 표 (할 일 26번)
+
+26. 큰 업로드를 "파일이 너무 큽니다"로, 사진 하루 한도 관리자 설정, 편집기 표 넣기
+(시안을 본 뒤)
+1. 큰 업로드 안내. 진행. 하나 -> 1개.
+2. 올려두고 게시글에 넣지 않은 사진 -> 불필요한 사진, 정리해야 함
+   (확인 결과: 하루 지난 사진은 매시간 이미 지움) 안 넣은 사진 하루 100장 -> 필요 없는 설정이네. 없애줘
+3. 편집기 표 -> tiptap의 기본기능? 표는 넣어줘. 기본 확장 기능이면.
+   (다른 확장) 형광펜·접기·체크 목록은 넣을 만함. 코드색칠, 윗첨자.아랫첨자, @닉네임 부르기는 빼고.
+   @닉네임 부르기는 저격으로 쓰일 수 있어서, 싸움의 원인이 될 수 있어
+
+사용자 결정:
+- 서버 한도를 넘는 업로드: "파일이 너무 큽니다. 파일 1개는 20MB까지 올릴 수 있습니다."(숫자는 서버 설정).
+- 글에 넣지 않은 편집기 사진 하루 100장 한도는 없앰(하루 업로드 수·용량 설정이 이미 있고, 하루 지난 사진은 정리 작업이 지움).
+- 편집기 표: Tiptap 공식 MIT 확장, 칸 합치기·색·너비 없음, 최대 30줄 10칸.
+- 형광펜·접기·체크 목록은 시안 뒤 따로 PR. 코드 색칠·이모지·수식·위/아래첨자는 안 함. @닉네임 부르기는 안 함(저격·싸움 원인).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. RestExceptionHandler.handleMaxUploadSizeExceededException: 413 문구를 한국어로(AttachmentLimits.serverMaxBytes).
+   오류 기록·관리자 알림은 남지 않음(테스트로 확인). editor.js: 앞의 nginx가 막은 413(JSON 없음)도 "파일이 너무 큽니다."
+2. EditorImageService.MAX_LOOSE_PER_DAY와 EditorImageRepository.countByUploaderIdAndArticleIdIsNullAndCreatedAtAfter 삭제.
+3. 표: service/editor/parts/TableParts(table·tableRow·tableCell·tableHeader, 기능 키 "table"). DocumentNode에
+   Content.CHILDREN(옛 LIST_ITEMS를 일반화: childTypes·maxChildren, 다른 것은 첫 자식 종류로 감쌈)과 standalone()
+   (목록 항목·표의 줄·칸은 부모 밖에서 글자만 남김), 빈 칸은 빈 문단으로 자리 유지. 글 화면은
+   <div class="rich-table"><table><tbody>, rich.css(표 선, 머리글 바탕, 넓으면 표만 옆으로). editor.js: TableKit
+   (resizable 끔), "표" 버튼(사진을 고른 채 눌러도 사진을 덮지 않음), 커서가 표 안에 있을 때만 표 도구 줄(위/아래에 줄,
+   줄 지우기, 왼/오른쪽에 칸, 칸 지우기, 첫 줄 머리글, 표 지우기, 30줄·10칸 넘으면 안내).
+   이미 저장된 editor.features 설정에는 table이 없어 관리자 > 웹편집기에서 켜야 함(manual/boards.md).
+4. 문서: FEATURES 웹편집기 절, COMMON_CODE 웹편집기, manual 웹편집기. 버전 0.1.21-beta.
+
+테스트
+- RichDocumentsTest 9(표 새 테스트), EditorTest 8(413 새 테스트), EditorBrowserTest 2(표 넣기·줄 추가·글 화면),
+  AttachmentTest 9, ArticleCopyTest 4, PopupTest 5, TemplateContentSecurityPolicyTest 3, SiteSettingAdminControllerTest 23 PASS

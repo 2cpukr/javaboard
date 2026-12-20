@@ -46,7 +46,7 @@ class V11SplitAuditLogsTest {
             AuditAction.ADMIN_USER_APPOINT, AuditAction.ADMIN_USER_DISMISS, AuditAction.MARKETING_LINK_REFUSED,
             AuditAction.MARKETING_CREATE, AuditAction.MARKETING_CANCEL, AuditAction.MARKETING_DELETE,
             AuditAction.MARKETING_STOP, AuditAction.MARKETING_RECALL,
-            AuditAction.REPORT_FALSE_MARK);
+            AuditAction.REPORT_FALSE_MARK, AuditAction.MEMBER_INFO_VIEW, AuditAction.WITHDRAWN_MEMBER_INFO_VIEW);
 
     private static List<AuditAction> v11Actions() {
         return Arrays.stream(AuditAction.values()).filter(action -> !AFTER_V11.contains(action)).toList();

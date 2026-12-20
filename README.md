@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 개발 중(`0.0.1-SNAPSHOT`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.1.26-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -27,7 +27,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 
 ## 기술 스택
 
-- Java 25, Spring Boot 4.0.0, Spring Security 7, Spring Data JPA (Hibernate 7.1.8)
+- Java 25, Spring Boot 4.2.0, Spring Security 7, Spring Data JPA (Hibernate 7.4)
 - Thymeleaf 3.1 (서버 렌더링 화면), Tailwind CSS 3.4 (빌드한 CSS를 저장소에 포함), 웹편집기 Tiptap 3 (빌드한 스크립트를 저장소에 포함)
 - PostgreSQL 13 이상(Ubuntu 26.04 기본 18), Flyway 11 마이그레이션, Spring Session JDBC (세션은 DB `SPRING_SESSION` 테이블)
 - Gradle (저장소의 `gradlew`), 테스트는 H2 메모리 DB·Playwright(브라우저 테스트, 선택)
@@ -109,7 +109,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 시험 서버: 개발·시험만 할 때는 nginx도 SSL도 없어도 됩니다. `prod` 프로필을 켜지 않으면 HTTP로도 로그인되므로, 다른 PC에서 `http://<서버 IP>:8080`으로 바로 엽니다(방화벽을 켰다면 **[관리자]** 계정으로 내부망에만 8080 허용). nginx로 `http://<서버 IP>`(80번)로 여는 예도 있습니다. 내부망에서만 쓰고, 공개할 때는 `prod`와 HTTPS로 바꾸고 8080은 닫습니다. ([INSTALL 8.4 "시험 서버"](INSTALL.md#시험-서버-ssl-없이-http로-열기))
 
-운영 서버: nginx가 HTTPS와 HTTP/2를 맡고, 앱이 응답하지 않을 때(502·504)의 장애 화면과 점검 스위치(`maintenance.on` 파일, 관리자 IP는 통과)로 켜는 정비 화면을 직접 보냅니다. 한 IP가 몰아치는 요청은 앱의 사이트 요청 한도(사이트 설정 "요청 한도")가 막고, nginx `limit_req`를 앞에 더할 수 있습니다(선택). **[관리자]** 계정으로 `deploy/nginx/`의 두 HTML을 `/var/www/javaboard-pages/`에 복사하고 INSTALL의 nginx 예를 씁니다. 사이트 저장소는 같은 이름의 파일로 바꿔 씁니다. ([INSTALL 8.4](INSTALL.md#84-https-리버스-프록시-nginx-예), 속도 설정 모음은 [FAQ](FAQ.md#사이트를-빠르게-하는-nginx-설정))
+운영 서버: nginx가 HTTPS와 HTTP/2를 맡고, 앱이 응답하지 않을 때(502·504)의 장애 화면과 점검 스위치(`maintenance.on` 파일, 관리자 IP는 통과)로 켜는 정비 화면을 직접 보냅니다. 한 IP가 몰아치는 요청은 앱의 사이트 요청 한도(사이트 설정 "요청 한도")가 막고, nginx `limit_req`·`limit_conn`을 앞에 더할 수 있습니다(선택). Cloudflare 뒤에서는 nginx가 `CF-Connecting-IP`로 방문자 IP를 받게 합니다([INSTALL 부록 D](INSTALL.md#부록-d-cloudflare-뒤에서-방문자-ip-받기)). **[관리자]** 계정으로 `deploy/nginx/`의 두 HTML을 `/var/www/javaboard-pages/`에 복사하고 INSTALL의 nginx 예를 씁니다. 사이트 저장소는 같은 이름의 파일로 바꿔 씁니다. ([INSTALL 8.4](INSTALL.md#84-https-리버스-프록시-nginx-예), 속도 설정 모음은 [FAQ](FAQ.md#사이트를-빠르게-하는-nginx-설정))
 
 더 볼 문서:
 
@@ -157,9 +157,9 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 ### 게시판
 
 - 게시판 그룹·게시판, 게시판마다 권한(목록·읽기·쓰기·댓글·다운로드 등, 레벨·그룹 기준), 공지, 그룹·전체 공지(그룹 관리자는 그룹, 관리자는 관리하는 게시판, 최고 관리자는 모든 게시판 맨 위, 시작·끝 일시 예약, 게시판마다 허용 선택), 댓글 정렬(사이트 설정), 비밀글
-- 게시판 스킨 8종: 기본, 갤러리, Q&A(포인트 걸고 답변 채택), 1:1 문의(본인 글만), 상담 문의(비회원 문의 폼), 중고장터(판매중·보류·완료), 구인(마감일), 한줄. 첫 화면 최신글 위젯 스킨(기본·갤러리)은 따로 고릅니다. 관리자가 메뉴바(게시판·이름+링크 항목, 그룹, 순서, 숨길 게시판; 휴대폰은 접혀 있고 "메뉴" 버튼으로 엶)와 첫 화면 두 칸 배치, 바닥글 항목(링크·글자 줄)을 정할 수 있음
+- 게시판 스킨 8종: 기본, 갤러리, Q&A(포인트 걸고 답변 채택), 1:1 문의(본인 글만), 상담 문의(비회원 문의 폼), 중고장터(판매중·보류·완료), 구인(마감일), 한줄. 첫 화면 최신글 위젯 스킨(기본·갤러리)은 따로 고릅니다. 관리자가 메뉴바(게시판·이름+링크 항목, 그룹, 순서, 숨길 게시판; 휴대폰은 머리글의 메뉴 버튼으로 열고, 로그인·프로필과 약관 같은 사이트 정보도 그 안에 있음)와 첫 화면 두 칸 배치, 바닥글 항목(링크·글자 줄)을 정할 수 있음
 - 글쓰기: 텍스트 또는 웹편집기(Tiptap, 허용 기능은 관리자가 정함), 첨부 파일(게시판별 개수·크기·확장자, 이미지 작은 사본), 글쓰기 서식·안내문, 등록하지 못한 글 되살리기
-- 댓글·대댓글(최상위 댓글 기준 페이지 나눔, 쪽당 수는 관리자 설정), 추천·비추천, 투표, 나눔 신청(선착순·추첨, 신청 조건, 당첨자만 공개, 게시판마다 켬)·사다리 타기(글쓴이가 결과 칸을 정하고 서버가 사다리를 그림, 포인트 없음), 신고, 스크랩, 인기글(추천·조회 기준), 글 복사·이동, 새 글 "N" 표시, "수정됨" 표시(고친 뒤 기간은 관리자 설정, 기본 3일), 글 주소 복사(공유 미리보기 Open Graph)
+- 댓글·대댓글(답글에 답하면 "@닉네임" 자동 입력, 최상위 댓글 기준 페이지 나눔, 쪽당 수는 관리자 설정, 댓글 하나의 답글 수 제한 기본 30), 추천·비추천, 투표, 나눔 신청(선착순·추첨, 신청 조건, 당첨자만 공개, 게시판마다 켬)·사다리 타기(글쓴이가 결과 칸을 정하고 서버가 사다리를 그림, 포인트 없음), 신고, 스크랩, 인기글(추천·조회 기준), 글 아래 목록(게시판마다 켬), 글 복사·이동(이동한 글의 스크랩은 따라가고 옛 주소는 새 글로 연결), 새 글 "N" 표시, "수정됨" 표시(고친 뒤 기간은 관리자 설정, 기본 3일), 글 주소 복사(공유 미리보기 Open Graph)
 - 글자 수 한도: 본문(기본 20,000자)·댓글(2,000자)·쪽지(5,000자), 입력창 아래에 남은 글자 표시
 - 첨부 칸 미리보기(사진·이름·크기, 파일 추가), 사진은 WebP 작은 사본을 만들어 목록·본문에 씀(업로드가 몰리면 줄을 세워 나중에), 사진의 위치 정보(GPS)는 지우고 저장
 - 신고 처리: 관리자·게시판 관리자가 신고마다 미처리·처리 완료·조치 불필요·보류로 기록, 관리자는 허위신고 표시(신고자 경고)
@@ -372,6 +372,19 @@ JAVABOARD_BROWSER_TESTS=true ./gradlew test --tests '*MemberScreensBrowserTest'
 JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSWORD=... ./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest
 ```
 
+### Pull Request 보안 검사
+
+- **Dependabot**(`.github/dependabot.yml`): 매주 월요일 Gradle 라이브러리, npm 패키지(웹편집기 `src/main/editor`, 테마 빌드 `scripts/site-themes`), GitHub Actions의 새 버전을 확인해, 있으면 PR을 엽니다(작은 업데이트는 종류마다 한 PR로 묶음). npm은 작은 버전(minor·patch)과 보안 패치만 받고 큰 버전(major)은 받지 않습니다. npm PR은 `scripts/build-editor.sh`·`scripts/build-site-themes.sh`로 만든 파일을 다시 만들어 함께 커밋한 뒤 머지합니다. 다른 PR처럼 테스트를 확인하고 머지합니다.
+- **저장소 설정 체크리스트**(새 저장소를 만들 때마다 손으로 한 번, javaboard와 사이트 저장소 모두. 사이트 저장소는 라이브러리 버전을 javaboard에서 받으므로 Dependabot 파일은 없습니다). Settings → Advanced Security에서 공개 저장소는 모두 무료입니다.
+  - [ ] Private vulnerability reporting: 취약점을 공개 이슈 대신 비공개로 알릴 수 있게
+  - [ ] Dependency graph
+  - [ ] Automatic dependency submission
+  - [ ] Dependabot alerts, Malware alerts
+  - [ ] Dependabot security updates, Grouped security updates(보안 업데이트 PR을 하나로 묶음)
+  - [ ] Secret Protection, Push protection(토큰·키가 섞인 push를 막음)
+  - 켜지 않음: CodeQL(쓰지 않기로 함), AI Scan(AI 크레딧을 씀), 아래 필수 검사 규칙
+- **검사를 통과해야 머지**: Settings → Rules → Rulesets에서 `main` 규칙을 만들고 "Require status checks to pass"에 검사를 더하면, 그 검사가 실패한 PR은 머지 버튼이 막힙니다. 다만 지금 있는 검사(PostgreSQL 마이그레이션 `migrations`)는 스키마를 바꾼 PR에서만 돌아서, 필수로 두면 돌지 않은 다른 PR이 "기다리는 중"으로 머지되지 않습니다. 모든 PR에서 도는 검사가 생기기 전까지는 필수로 두지 않습니다.
+
 ## 문서 안내
 
 | 문서 | 누구를 위한 것 | 내용 |
@@ -388,7 +401,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법, 설계 검토(리뷰 PR) 처리 순서 |
-| [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
+| [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [의존성 검토](docs/review/2026-12-20-dependency-modernization.md), [의존성 개선 후 호환성 검토](docs/review/2026-12-20-dependency-followup.md), [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
 문서 고치는 규칙: 바뀐 것에 맞는 문서를 같은 작업에서 고칩니다(어느 문서인지는 [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md)의 표).
@@ -417,4 +430,4 @@ javaboard는 [Apache License 2.0](LICENSE)으로 배포됩니다. javaboard가 �
 - 기여자의 특허 사용 허락이 포함되어 있습니다. 상표(javaboard 이름) 사용 허락은 포함되지 않습니다.
 - 소프트웨어는 "있는 그대로" 제공되며 보증하지 않습니다.
 - 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를 포함합니다.
-- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다.
+- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar에 들어가는 라이브러리와 라이선스 목록은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다(의존성을 바꾸면 `scripts/list-licenses.sh`로 다시 만듦).

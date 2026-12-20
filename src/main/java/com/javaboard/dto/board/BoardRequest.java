@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.dto.common.PlainText;
 import com.javaboard.dto.common.Codes;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
@@ -29,9 +30,11 @@ public record BoardRequest(
         @Pattern(regexp = Codes.PATTERN, message = Codes.MESSAGE)
         @Schema(description = "게시판 코드(등록 때 필수, 주소 /boards/<코드>). 앞뒤 공백을 지우고 소문자로 바꿉니다.", example = "free")
         String code,
+        @PlainText(message = "게시판 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @NotBlank(message = "게시판 이름을 입력하세요.") @Size(max = 100, message = "게시판 이름은 100자 이하여야 합니다.")
         @Schema(example = "자유게시판")
         String name,
+        @PlainText(message = "설명에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @Size(max = 255, message = "설명은 255자 이하여야 합니다.")
         @Schema(example = "자유롭게 이야기를 나눕니다.")
         String description,
@@ -111,7 +114,9 @@ public record BoardRequest(
         @Schema(description = "관리자가 정한 전체 공지를 이 게시판 목록 맨 위에 보임. 없으면 true.", example = "true")
         Boolean showGlobalNotices,
         @Schema(description = "글쓴이가 글에 나눔 신청을 붙일 수 있음. 없으면 false.", example = "false")
-        Boolean useGiveaway
+        Boolean useGiveaway,
+        @Schema(description = "글 보기 아래에 게시판 목록을 보임. 없으면 false.", example = "false")
+        Boolean listUnderPost
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 
@@ -149,6 +154,7 @@ public record BoardRequest(
         popularMinViews = popularMinViews == null ? 0 : popularMinViews;
         showGlobalNotices = showGlobalNotices == null || showGlobalNotices;
         useGiveaway = Boolean.TRUE.equals(useGiveaway);
+        listUnderPost = Boolean.TRUE.equals(listUnderPost);
     }
 
     /** Taking part in popular posts needs at least one criterion. */

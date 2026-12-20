@@ -483,7 +483,7 @@ class SocialLoginWebTest extends SocialWebTest {
 
         // Cancelling drops the waiting account.
         assertThat(signInWith(browser, "kakao", user("5005", null, "취소회원"))).isEqualTo("/register/social");
-        assertThat(location(submitForm(browser, "/register/social", "/login/social/cancel", Map.of()))).isEqualTo("/login");
+        assertThat(location(submitForm(browser, "/register/social", "/login/social/cancel", Map.of()))).startsWith("/login");
         assertThat(location(get(browser, "/register/social"))).isEqualTo("/login?error=social-expired");
     }
 }

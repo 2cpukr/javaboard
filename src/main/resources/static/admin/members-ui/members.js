@@ -70,15 +70,27 @@ createForm.addEventListener("submit", async event => {
 });
 
 for (const button of document.querySelectorAll(".edit-info")) {
-    button.addEventListener("click", () => {
+    // The list shows the member masked: their details come from "정보 조회" (window.memberInfo, audited), as the
+    // form needs them whole.
+    button.addEventListener("click", async () => {
         if (button.disabled) {
             return;
         }
+        button.disabled = true;
+        let info;
+        try {
+            info = await window.memberInfo.fetch(`${encodeURIComponent(button.dataset.id)}/info`);
+        } catch (error) {
+            window.alert(error.status ? error.message : window.adminApi.connectionError);
+            return;
+        } finally {
+            button.disabled = false;
+        }
         infoTargetId = button.dataset.id;
-        infoUsername.textContent = button.dataset.username;
+        infoUsername.textContent = info.username;
         infoForm.reset();
-        infoForm.elements.nickname.value = button.dataset.nickname ?? "";
-        infoForm.elements.email.value = button.dataset.email ?? "";
+        infoForm.elements.nickname.value = info.nickname ?? "";
+        infoForm.elements.email.value = info.email ?? "";
         infoForm.elements.level.value = button.dataset.level;
         infoLevel = button.dataset.level;
         infoErrors.hidden = true;

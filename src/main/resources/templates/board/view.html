@@ -221,8 +221,10 @@
                     </div>
                     <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀 댓글입니다.</p>
                     <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
+                    <!--/* A reply's leading "@닉네임" (CommentView.mention, filled in by the 답글 form on a reply) in the link color. */-->
                     <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
-                         th:text="${comment.content}">내용</div>
+                         ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
+                            th:text="${comment.afterMention()}">내용</th:block></div>
                     <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                     <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                     <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast
@@ -231,7 +233,8 @@
                             ${postUrl + '/comments/' + comment.id + '/edit'}, null,
                             ${commentEditing == comment.id} ? ${commentDraft} : ${comment.content}, '수정', ${commentEditing != comment.id})}"></form></th:block>
                     <th:block th:if="${comment.canReply and !@humanCheck.required('WRITE')}"><form th:replace="~{fragments/board :: commentForm('reply-form-' + ${comment.id},
-                            ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft} : '',
+                            ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft}
+                            : (${comment.reply and !blockedComment} ? ${'@' + comment.author + ' '} : ''),
                             '답글 등록', ${commentParent != comment.id})}"></form></th:block>
                 </th:block>
             </li>
@@ -255,7 +258,8 @@
 
     <th:block th:replace="~{fragments/banner :: slot('COMMENTS_BOTTOM')}"></th:block>
 
-    <nav class="divide-y divide-slate-100 rounded-2xl bg-white text-sm shadow-sm ring-1 ring-slate-200" aria-label="이전 글과 다음 글">
+    <!--/* With the board's list under the post (below) the list stands for the previous and next posts. */-->
+    <nav th:if="${list == null}" class="divide-y divide-slate-100 rounded-2xl bg-white text-sm shadow-sm ring-1 ring-slate-200" aria-label="이전 글과 다음 글">
         <a th:if="${article.previous}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.previous.id})}"
            class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-6">
             <span class="shrink-0 font-medium text-slate-500">이전 글</span><span class="truncate text-slate-800" th:text="${article.previous.title}">제목</span></a>
@@ -264,6 +268,13 @@
             <span class="shrink-0 font-medium text-slate-500">다음 글</span><span class="truncate text-slate-800" th:text="${article.next.title}">제목</span></a>
         <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-6">이 게시판의 다른 글이 없습니다.</p>
     </nav>
+
+    <!--/* The board's list under the post, on boards that ask for it (게시판 설정 "글 아래 목록"), at the page and search
+           the post was opened from. */-->
+    <th:block th:if="${list != null}">
+        <h2 id="board-list-title" class="box-title ml-4 sm:ml-5" th:text="${board.name}">게시판</h2>
+        <section th:replace="~{board/list-box :: box('board-list-title')}"></section>
+    </th:block>
 </main>
 </body>
 </html>

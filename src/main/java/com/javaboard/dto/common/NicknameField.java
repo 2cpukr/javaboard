@@ -16,6 +16,7 @@ import java.lang.annotation.Target;
  * site setting, checked by {@code NicknameLengthLimit} where the nickname is saved; 80 here is the column's size.
  */
 @NotBlank(message = "닉네임을 입력하세요.")
+@PlainText(message = "닉네임에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
 @Size(min = 2, max = 80, message = AccountRules.NICKNAME_MESSAGE)
 @Constraint(validatedBy = {})
 @Documented

@@ -22,8 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -37,8 +35,6 @@ import java.util.Optional;
 @Service
 public class EditorImageService {
 
-    /** Images a member may have uploaded within a day without putting them into a post. */
-    static final int MAX_LOOSE_PER_DAY = 100;
     private static final String IMAGE_FEATURE = "image";
 
     private final EditorImageRepository images;
@@ -82,11 +78,6 @@ public class EditorImageService {
         try {
             if (AttachmentStore.imageType(file).isEmpty()) {
                 throw refused("이미지 파일(PNG, JPEG, GIF, WebP)만 올릴 수 있습니다.");
-            }
-            if (images.countByUploaderIdAndArticleIdIsNullAndCreatedAtAfter(memberId,
-                    Instant.now().minus(Duration.ofDays(1))) >= MAX_LOOSE_PER_DAY) {
-                throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS,
-                        "글에 넣지 않은 이미지가 너무 많습니다. 글을 저장한 뒤 다시 올려 주세요.");
             }
             quota.use(memberId, 1, file.getSize());
             var stored = store.store(file, "image", board.getAttachments().imageWidth());

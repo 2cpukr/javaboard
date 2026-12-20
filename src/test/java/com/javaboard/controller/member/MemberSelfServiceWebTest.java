@@ -8,6 +8,8 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.LoginAttemptLimiter;
+import com.javaboard.security.LoginLimitSettings;
 import com.javaboard.security.SignupLimit;
 import com.javaboard.service.member.AccountService;
 import com.javaboard.service.member.MemberSelfService;
@@ -268,7 +270,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     @Test
     void theMemberPageNeedsASignedInMemberNotAnAdministrator() throws Exception {
         var anonymous = get(browser(), "/my/profile");
-        assertThat(location(anonymous)).isEqualTo("/login");
+        assertThat(location(anonymous)).startsWith("/login");
 
         var user = new User("self-admin", passwordEncoder.encode(PASSWORD));
         adminUserRepository.save(new AdminUser(userRepository.save(user), AdminRole.ADMIN));
@@ -291,6 +293,9 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         var refused = submitForm(client, "/my/profile/edit", "/my/profile", wrong);
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains(MemberSelfService.WRONG_PASSWORD, "id=\"currentPassword-error\"");
+        // A wrong password here counts like a failed sign-in (same limits) and is in the security log.
+        assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("USER_ID", user.getId())
+                .containsEntry("PATH", "/my/profile/edit");
         assertThat(jdbcTemplate.queryForObject("SELECT nickname FROM user_profiles WHERE user_id = ?", String.class,
                 user.getId())).isEqualTo("self-profile-nick");
 
@@ -303,6 +308,37 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(profile).containsEntry("NICKNAME", "self-profile-new").containsEntry("EMAIL", "self-profile-new@example.com");
         assertThat(profile.get("NICKNAME_CHANGED_AT")).isNotNull();
         assertThat(lastAudit("MEMBER_UPDATE")).containsEntry("USER_ID", user.getId()).containsEntry("IP_ADDRESS", "127.0.0.1");
+    }
+
+    @Autowired
+    private LoginAttemptLimiter loginLimiter;
+
+    @Test
+    void wrongCurrentPasswordsAreLimitedLikeSignIns() throws Exception {
+        registered("self-guess");
+        var client = signedIn("self-guess", PASSWORD);
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("nickname", "self-guess");
+        fields.put("email", "self-guess@example.com");
+        fields.put("newPassword", "");
+        fields.put("newPasswordConfirm", "");
+        var limit = jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
+                LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
+        try {
+            for (var guess : List.of("Guess!pass1", "Guess!pass2")) {
+                fields.put("currentPassword", guess);
+                assertThat(submitForm(client, "/my/profile/edit", "/my/profile", fields).body()).contains(MemberSelfService.WRONG_PASSWORD);
+            }
+            // Even the right password is refused for a while, as on the login page.
+            fields.put("currentPassword", PASSWORD);
+            var refused = submitForm(client, "/my/profile/edit", "/my/profile", fields);
+            assertThat(refused.statusCode()).isEqualTo(200);
+            assertThat(refused.body()).contains("id=\"currentPassword-error\"", "로그인").doesNotContain(MemberSelfService.WRONG_PASSWORD);
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", limit, LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
+            loginLimiter.clear();
+        }
     }
 
     @Test
@@ -329,9 +365,12 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
             fields.put("nickname", "self-nickwait-a");
             fields.put("email", "self-nickwait-new@example.com");
             assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
+            // The page says from when the nickname may be changed again.
+            assertThat(get(client, "/my/profile/edit").body()).containsPattern("id=\"nickname-hint\"[^>]*>[^<]*닉네임은 [0-9-]+ [0-9]+:[0-9]+부터 바꿀 수 있습니다.");
 
             jdbcTemplate.update("UPDATE user_profiles SET nickname_changed_at = ? WHERE user_id = ?",
                     java.sql.Timestamp.from(Instant.now().minus(31, ChronoUnit.DAYS)), user.getId());
+            assertThat(get(client, "/my/profile/edit").body()).doesNotContain("부터 바꿀 수 있습니다.");
             fields.put("nickname", "self-nickwait-b");
             assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
         } finally {
@@ -375,7 +414,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(location(submitForm(editor, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
 
         assertThat(get(editor, "/my/profile").statusCode()).isEqualTo(200);
-        assertThat(location(get(other, "/my/profile"))).isEqualTo("/login");
+        assertThat(location(get(other, "/my/profile"))).startsWith("/login");
         assertThat(loginRedirect(browser(), "self-password", PASSWORD)).isEqualTo("/login?error=true");
         assertThat(loginRedirect(browser(), "self-password", NEW_PASSWORD)).isEqualTo("/");
 
@@ -410,8 +449,8 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         // This session's row is gone; the other session ends on its next request.
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = 'self-withdraw'",
                 Integer.class)).isEqualTo(sessionsBefore - 1);
-        assertThat(location(get(client, "/my/profile"))).isEqualTo("/login");
-        assertThat(location(get(otherSession, "/my/profile"))).isEqualTo("/login");
+        assertThat(location(get(client, "/my/profile"))).startsWith("/login");
+        assertThat(location(get(otherSession, "/my/profile"))).startsWith("/login");
 
         assertThat(loginRedirect(browser(), "self-withdraw", PASSWORD)).isEqualTo("/login?error=true");
         var again = signUp("self-withdraw");
@@ -434,7 +473,9 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         }
         var admin = browser();
         login(admin, "self-list-admin", PASSWORD);
-        assertThat(get(admin, "/admin/members").body()).doesNotContain("self-listed");
-        assertThat(get(admin, "/admin/withdrawn-members").body()).contains("self-listed");
+        // The lists show members masked: the row is the member's id.
+        var row = "data-id=\"" + userRepository.findByUsername("self-listed").orElseThrow().getId() + "\"";
+        assertThat(get(admin, "/admin/members").body()).doesNotContain(row);
+        assertThat(get(admin, "/admin/withdrawn-members").body()).contains(row);
     }
 }

@@ -30,6 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BoardCommentTest extends BoardWebTest {
 
+    @Autowired
+    private com.javaboard.service.board.CommentReplyLimit replyLimit;
+
     private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
 
     @Autowired
@@ -144,6 +147,64 @@ class BoardCommentTest extends BoardWebTest {
     private void setting(String key, String value) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
         analytics.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(key));
+    }
+
+    @Test
+    void aReplysReplyFormStartsWithTheNicknameWhichTheThreadShowsApart() throws Exception {
+        var writer = member("cmt-writer");
+        var other = member("cmt-other");
+        long article = write(writer, shown, "골뱅이 글", "본문");
+        long parent = comment(writer, shown, article, "골뱅이 댓글");
+        long reply = replyTo(other, shown, article, parent, "첫 답");
+        var page = page(writer, post(shown, article));
+        assertThat(page).as("a reply's 답글 form names whom it answers, a comment's does not")
+                .contains("id=\"reply-form-" + reply + "-content\"")
+                .containsSubsequence("id=\"reply-form-" + reply + "-content\"", ">@다른댓글러 </textarea>")
+                .containsSubsequence("id=\"reply-form-" + parent + "-content\"", "></textarea>", "comment-" + reply);
+
+        replyTo(writer, shown, article, reply, "@다른댓글러 고마워요");
+        replyTo(writer, shown, article, reply, "@없는사람 안녕");
+        var after = page(other, post(shown, article));
+        assertThat(after).contains("<span class=\"comment-mention mr-1 text-slate-400\">@다른댓글러</span> 고마워요")
+                .contains("@없는사람 안녕").doesNotContain("comment-mention mr-1 text-slate-400\">@없는사람");
+
+        var token = appToken("cmt-other", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
+                .contains("\"mention\":\"@다른댓글러\"", "\"mention\":null");
+    }
+
+    @Test
+    void aCommentTakesOnlyAsManyRepliesAsTheSiteAllowsThenAsksForANewComment() throws Exception {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
+        replyLimit.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
+        try {
+            var writer = member("cmt-writer");
+            var other = member("cmt-other");
+            long article = write(writer, shown, "답글 제한 글", "본문");
+            long parent = comment(writer, shown, article, "답글 받을 댓글");
+            long first = replyTo(other, shown, article, parent, "첫 답글");
+            assertThat(page(other, post(shown, article))).as("room for one more")
+                    .contains("data-toggle=\"reply-form-" + parent + "\"");
+            replyTo(writer, shown, article, first, "둘째 답글(답글에 단 답글도 같은 댓글로 셈)");
+
+            var full = page(other, post(shown, article));
+            assertThat(full).doesNotContain("data-toggle=\"reply-form-" + parent + "\"", "data-toggle=\"reply-form-" + first + "\"")
+                    .containsSubsequence("comment-" + parent, "첫 답글", "둘째 답글").doesNotContain("답글이 가득 찼습니다");
+            var refused = send(other, shown, article, "/comments", Map.of("content", "셋째 답글", "parentId", String.valueOf(parent)));
+            assertThat(page(other, location(refused).replaceFirst("#.*$", ""))).contains("이 댓글에는 답글이 가득 찼습니다(최대 2개). 새 댓글로 써 주세요.");
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE parent_id = ?", Integer.class, parent))
+                    .isEqualTo(2);
+
+            var token = appToken("cmt-other", PASSWORD);
+            var app = appCall("POST", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token,
+                    "{\"content\":\"앱 답글\",\"parentId\":" + parent + "}");
+            assertThat(app.statusCode()).as("the app is held to the same limit").isEqualTo(409);
+            assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
+                    .contains("\"repliesFull\":true");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '30' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
+            replyLimit.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
+        }
     }
 
     @Test
@@ -308,7 +369,7 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(refused.body()).contains("이 게시판에 댓글을 쓸 권한이 없습니다.");
         // Visitors see no form on the post (so the token comes from the sign-in page) and are sent to sign in.
         var visitor = submitForm(browser(), "/login", post(quiet, silent) + "/comments", Map.of("content", "방문자"));
-        assertThat(location(visitor)).isEqualTo("/login");
+        assertThat(location(visitor)).startsWith("/login");
 
         long article = write(writer, shown, "관리 글", "본문");
         long comment = comment(writer, shown, article, "관리될 댓글");

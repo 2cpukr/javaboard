@@ -13,6 +13,7 @@ public interface PollVoteRepository extends JpaRepository<PollVote, Long> {
 
     boolean existsByPollId(Long pollId);
 
+
     List<PollVote> findByPollId(Long pollId);
 
     long countByPollId(Long pollId);

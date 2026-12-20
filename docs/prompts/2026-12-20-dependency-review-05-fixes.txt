@@ -1,0 +1,17 @@
+codex가 패키지에 대해서 검토를 하고, review pr을 열었어. 리뷰를 해줘
+R04 관리자 OTP 라이브러리: ... -> 직접 만드는 것은 고려할 사항이 많아. 다른 라이브러리 어떤게 있어?
+R06 Tailwind 4 업그레이드: ... -> 이것은 클로드의 판단이 맞는거 같아. 오래된 브라우져 지원이 빠지면 안되지
+OTP 라이브러리 후보를 비교해 봤어요. otp-java 3.0.0 ... -> 추천하는 것으로 바꿔줘
+리뷰 의견을 그렇게 달아주고, docs/review 문서도 그렇게 수정해주고, PR을 닫아줘. PR을 닫고 개선을 해주고. 모두
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 리뷰 PR #228(Codex): 항목별 댓글 8개, 결정 댓글 뒤 병합 없이 닫음. 리뷰 문서는 이 PR로 옮기고 교차 검토·결정·결과를 기록(docs/review/2026-12-20-dependency-modernization.md, README 표).
+- R01: spring-boot-starter-web → spring-boot-starter-webmvc(운영·testFixtures, 2cpu-custom 별도 PR). 같은 jar 묶음.
+- R02: testFixtures만 Jackson 3(tools.jackson), FakeSocialServer JsonMapper. PollForm의 com.fasterxml.jackson.annotation은 Jackson 3에서도 그 이름이라 그대로.
+- R03: ArticleSearchRepository.countByBoard를 Tuple 질의로.
+- R04·R05: TotpCodes가 otp-java 3.0.0(코드·비밀 키·등록 주소)과 ZXing core 3.6.0(QR, PNG는 ImageIO). 옛 java-totp와 6,000개 코드가 같음을 임시 테스트로 확인하고 12개를 TotpCodesTest에 고정, RFC 6238 SHA-1 값 6개, QR을 다시 읽어 주소 확인. otp-java가 SHA1에 사용 중단 표시를 했지만 인증 앱 호환·기존 등록 때문에 유지. 운영 jar에서 java-totp, ZXing javase, JCommander, jai-imageio-core가 빠짐(docs/LICENSES.md 다시 만듦; Boot 4.2 업데이트(#230)로 바뀐 버전도 함께 반영, Flyway 12는 Jackson 2 databind를 더 가져오지 않음).
+- R06: Tailwind 4·daisyUI 5로 올리지 않음(사용자 결정). scripts/site-themes에 package.json·package-lock.json, build-site-themes.sh는 npm ci. 다시 만든 테마 CSS는 그대로.
+- 문서: FEATURES(관리자 OTP), DEVELOPMENT(테마 빌드), LICENSES, docs/review, HISTORY.
+- 테스트: 전체 테스트 통과(1,096개), AdminScreensBrowserTest 관리자 OTP 등록 통과, 2cpu-custom ./gradlew build 통과.
+- Dependabot 업데이트(#230, Boot 4.2.0·Gradle 9.9) 뒤 main을 합쳐 다시 검증(전체 테스트, OTP 브라우저 테스트, 2cpu-custom 빌드). editor npm Dependabot은 정하지 않음.

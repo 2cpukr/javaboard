@@ -419,6 +419,30 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle")).hasText("비밀글 해제");
         page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
         expectNotice("비밀글을 해제했습니다.");
+
+        var notice = page.locator("tr.notice-article:has-text('알릴 글')");
+        assertThat(notice.locator(".site-notice-mark")).hasCount(0);
+        notice.locator(".notice-toggle").click();
+        expectNotice("공지로 정했습니다.");
+        assertThat(notice.locator(".notice-mark")).isVisible();
+        notice.locator(".site-notice-edit").click();
+        var dialog = page.locator("#site-notice-dialog");
+        assertThat(dialog).isVisible();
+        assertThat(dialog.locator("#site-notice-off")).isHidden();
+        dialog.locator("input[name=endsAt]").fill("2099-12-31T18:00");
+        screenshot("admin-site-notice-dialog");
+        dialog.locator("#site-notice-submit").click();
+        expectNotice("전체 공지를 저장했습니다.");
+        assertThat(notice.locator(".site-notice-mark")).isVisible();
+        assertThat(notice.locator(".site-notice-period")).containsText("지금부터 ~ ");
+        screenshot("admin-board-site-notice");
+        notice.locator(".site-notice-edit").click();
+        assertThat(dialog.locator("input[name=endsAt]")).hasValue("2099-12-31T18:00");
+        dialog.locator("#site-notice-off").click();
+        expectNotice("전체 공지를 해제했습니다.");
+        assertThat(notice.locator(".site-notice-edit")).hasText("전체 공지로");
+        notice.locator(".notice-toggle").click();
+        expectNotice("공지를 해제했습니다.");
     }
 
     @Test
@@ -597,9 +621,17 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(groups.locator("input[name=groupCodes][value=BROWSER_BASE]")).isChecked();
         groups.locator("input[name=groupCodes][value=BROWSER_BASE]").uncheck();
         page.locator("#groups-submit").click();
-        expectNotice("회원 'browser-member'의 회원그룹을 변경했습니다.");
+        // The list shows the member masked, so the notices name them that way too.
+        expectNotice("회원 'br************'의 회원그룹을 변경했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasCount(0);
 
+        // "정보 조회" shows the member whole in their row (audited); the edit dialog reads the details the same way.
+        assertThat(memberRow("browser-member").locator(".username")).hasText("br************");
+        memberRow("browser-member").locator(".reveal-info").click();
+        assertThat(memberRow("browser-member").locator(".username")).hasText("browser-member");
+        assertThat(memberRow("browser-member").locator(".email")).hasText("browser-member@example.com");
+        assertThat(memberRow("browser-member").locator(".reveal-info")).hasCount(0);
+        screenshot("admin-member-info-shown");
         memberRow("browser-member").locator(".edit-info").click();
         var info = page.locator("#info-dialog");
         assertThat(info.locator("input[name=nickname]")).hasValue("브라우저회원");
@@ -613,7 +645,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         info.locator("select[name=level]").selectOption("4");
         page.locator("#info-submit").click();
         expectNotice("회원 'browser-member'의 정보를 수정했습니다.");
-        assertThat(memberRow("browser-member").locator(".nickname")).hasText("브라우저회원2");
+        assertThat(memberRow("browser-member").locator(".nickname")).hasText("브******");
         assertThat(memberRow("browser-member").locator(".member-level")).hasAttribute("data-level", "4");
 
         // The level filter keeps only the members at that level; the bulk tool moves them back.
@@ -631,19 +663,19 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
 
         // Blocking asks for confirmation (accepted by the dialog handler).
         memberRow("browser-member").locator(".toggle-status").click();
-        expectNotice("회원 'browser-member'을(를) 차단했습니다.");
+        expectNotice("회원 'br************'을(를) 차단했습니다.");
         assertThat(memberRow("browser-member").locator(".member-status-badge")).hasText("차단");
 
         memberRow("browser-member").locator(".delete-member").click();
         page.locator("#delete-confirm").click();
-        expectNotice("회원 'browser-member'을(를) 삭제했습니다. 탈퇴 회원 메뉴에서 확인할 수 있습니다.");
-        assertThat(page.locator("tr.member-row:has(.username:text-is('browser-member'))")).hasCount(0);
+        expectNotice("회원 'br************'을(를) 삭제했습니다. 탈퇴 회원 메뉴에서 확인할 수 있습니다.");
+        assertThat(memberRow("browser-member")).hasCount(0);
 
         page.navigate("/admin/withdrawn-members");
-        page.locator("tr.member-row:has-text('browser-member') .purge-member").click();
-        assertThat(page.locator("#purge-username")).hasText("browser-member");
+        memberRow("browser-member").locator(".purge-member").click();
+        assertThat(page.locator("#purge-username")).hasText("br************");
         page.locator("#purge-confirm").click();
-        expectNotice("탈퇴 회원 'browser-member'을(를) 완전 삭제했습니다.");
+        expectNotice("탈퇴 회원 'br************'을(를) 완전 삭제했습니다.");
         assertThat(userRepository.findByUsername("browser-member")).isEmpty();
     }
 
@@ -1438,8 +1470,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         return page.locator("tr.group-row:has(.group-code:text-is('" + code + "'))");
     }
 
+    /** The member's row, by id: the lists show usernames masked. */
     private Locator memberRow(String username) {
-        return page.locator("tr.member-row:has(.username:text-is('" + username + "'))");
+        return page.locator("tr.member-row[data-id='" + userRepository.findByUsername(username).orElseThrow().getId() + "']");
     }
 
     private Locator adminRow(String username) {
