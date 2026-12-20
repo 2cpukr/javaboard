@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.MemberPublicId;
+import com.javaboard.service.board.skin.OneLineBoardSkin;
 import com.javaboard.initializer.member.MemberPublicIdInitializer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -75,5 +76,28 @@ class MemberMenuTest extends BoardWebTest {
         assertThat(get(reader, "/members/" + numeric + "/message").statusCode()).as("a numeric id").isEqualTo(404);
         assertThat(get(reader, "/members/" + MemberPublicId.generate() + "/message").statusCode()).as("an unknown id")
                 .isEqualTo(404);
+    }
+
+    @Test
+    void oneLineBoardsAndSiteSearchOpenTheSameMenu() throws Exception {
+        var lines = board(openGroup("mnu_lines_group", "메뉴 한줄 그룹"), "mnu_lines", "메뉴 한줄", true);
+        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", OneLineBoardSkin.ID, lines.getId());
+        grantDefaults("BOARD", lines.getId());
+        var writer = member("mnu-writer");
+        submitForm(writer, "/boards/mnu_lines", "/boards/mnu_lines/lines", Map.of("text", "메뉴한줄말 반가워요"));
+        write(writer, board, "메뉴검색글 제목", "본문");
+        var key = key("mnu-writer");
+
+        var reader = member("mnu-reader");
+        assertThat(page(reader, "/boards/mnu_lines")).contains("member-name",
+                "data-member-message=\"/members/" + key + "/message\"", "data-member-posts=\"/members/" + key + "/posts?board=mnu_lines\"");
+        assertThat(page(reader, "/search?q=" + java.net.URLEncoder.encode("메뉴검색글", java.nio.charset.StandardCharsets.UTF_8)))
+                .contains("member-name", "data-member-message=\"/members/" + key + "/message\"",
+                        "data-member-posts=\"/members/" + key + "/posts?board=mnu_board\"");
+        assertThat(page(writer, "/search?q=" + java.net.URLEncoder.encode("메뉴검색글", java.nio.charset.StandardCharsets.UTF_8)))
+                .as("no 쪽지 보내기 to oneself").contains("data-member-posts=\"/members/" + key + "/posts?board=mnu_board\"")
+                .doesNotContain("data-member-message=\"/members/" + key);
+        assertThat(page(browser(), "/search?q=" + java.net.URLEncoder.encode("메뉴검색글", java.nio.charset.StandardCharsets.UTF_8)))
+                .as("visitors get no menu").contains("메뉴글쓴이").doesNotContain("member-name");
     }
 }

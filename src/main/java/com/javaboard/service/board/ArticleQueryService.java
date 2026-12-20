@@ -117,6 +117,16 @@ public class ArticleQueryService {
     }
 
     /**
+     * The post's summary, without its text, for what needs only whether it is there, its author, title or counts
+     * (AGENTS "쿼리는 적게, 쓰는 칸만"); 404 like {@link #find}.
+     */
+    @Transactional(readOnly = true)
+    public ArticleSummary head(Board board, Long id) {
+        return summaries.findOnBoard(board.getId(), id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
+    }
+
+    /**
      * The post, when the viewer may see it: 403 for a secret post of someone else unless {@code moderator} (an
      * administrator or a board manager) or the board's skin shows it to them ({@link SecretReaders}) — for everything
      * done to a post, not only reading it.

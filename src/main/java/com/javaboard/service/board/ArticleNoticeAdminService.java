@@ -53,7 +53,7 @@ public class ArticleNoticeAdminService {
     @Transactional
     public boolean mark(Long boardId, Long articleId, boolean notice) {
         var board = find(boardId);
-        var article = query.find(board, articleId);
+        var article = query.head(board, articleId);
         if (!article.isFirstPost()) {
             throw new BusinessException(HttpStatus.CONFLICT, "답글은 공지로 정할 수 없습니다.");
         }
@@ -71,7 +71,7 @@ public class ArticleNoticeAdminService {
     @Transactional
     public boolean markSecret(Long boardId, Long articleId, boolean secret) {
         var board = find(boardId);
-        query.find(board, articleId);
+        query.head(board, articleId);
         articles.markSecret(articleId, secret);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
         auditRecorder.recordAdminAction(AuditAction.BOARD_SECRET_UPDATE, String.valueOf(articleId),

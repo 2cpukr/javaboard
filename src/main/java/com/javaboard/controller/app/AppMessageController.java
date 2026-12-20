@@ -9,6 +9,7 @@ import com.javaboard.dto.message.MessageSearch;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.message.MessageKeeping;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
@@ -44,10 +45,12 @@ public class AppMessageController {
     private final MessageSettings settings;
     private final AppForms forms;
     private final MemberDisplayNames names;
+    private final MessageKeeping keeping;
 
     public AppMessageController(MessageQueryService queries, MessageService messages, MessageSettings settings,
-                                AppForms forms, MemberDisplayNames names) {
+                                AppForms forms, MemberDisplayNames names, MessageKeeping keeping) {
         this.names = names;
+        this.keeping = keeping;
         this.queries = queries;
         this.messages = messages;
         this.settings = settings;
@@ -55,13 +58,14 @@ public class AppMessageController {
     }
 
     @GetMapping
-    @Operation(summary = "쪽지함", description = "box=inbox(받은 쪽지함, 기본) 또는 sent(보낸 쪽지함). 검색 field=TITLE_CONTENT·TITLE·CONTENT, q")
+    @Operation(summary = "쪽지함", description = "box=inbox(받은 쪽지함, 기본), sent(보낸 쪽지함) 또는 kept(보관함: 받은·보낸 쪽지 중 "
+            + "보관한 것, 보관 기간이 지나도 지우지 않음; 행의 received로 구분). 검색 field=TITLE_CONTENT·TITLE·CONTENT, q")
     public AppMessagePage list(@RequestParam(defaultValue = "inbox") String box,
                                @RequestParam(defaultValue = "1") int page,
                                @RequestParam(required = false) MessageSearch.Field field,
                                @RequestParam(required = false) String q,
                                @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        var which = MessageBox.SENT.path().equals(box) ? MessageBox.SENT : MessageBox.INBOX;
+        var which = MessageBox.ofPath(box);
         Long userId = principal.getUserId();
         long unread = queries.recountUnread(userId);
         return AppMessagePage.of(queries.page(userId, which, page, new MessageSearch(field, q)), unread);
@@ -112,6 +116,18 @@ public class AppMessageController {
     @Operation(summary = "쪽지 지우기", description = "내 쪽지함에서만 지웁니다(상대 쪽지함에는 남음)")
     public Map<String, Integer> delete(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         return Map.of("count", messages.remove(principal.getUserId(), List.of(id)));
+    }
+
+    @PostMapping(value = "/keep", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "쪽지 보관·보관 해제", description = "{\"ids\": [1, 2], \"keep\": true}(keep=false면 보관 해제, 기본 true). "
+            + "보관한 쪽지는 보관 기간이 지나도 지우지 않습니다. 내 쪽지만 바뀌고 그 수를 돌려줍니다. 보관 한도를 넘으면 409")
+    public Map<String, Integer> keep(@RequestBody KeepRequest body, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        return Map.of("count", keeping.keep(principal.getUserId(), body.ids() == null ? List.of() : body.ids(),
+                body.keep() == null || body.keep()));
+    }
+
+    /** The messages to keep, and whether to keep them ({@code null} means keep). */
+    public record KeepRequest(List<Long> ids, Boolean keep) {
     }
 
     @PostMapping(value = "/delete", consumes = MediaType.APPLICATION_JSON_VALUE)
