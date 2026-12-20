@@ -1,0 +1,9 @@
+--- 요청
+댓글 본문 제목의 최소 글자수를 관리자가 지정할 수 있게 해줘. 각각의 디폴트는 5, 5, 5. (보이지 않는 글자를 제외한 최소 글자수)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 사이트 설정 article.min_title_length, article.min_content_length, comment.min_length(게시판·검색 그룹, 0~100, 기본 5, 0이면 제한 없음).
+- 보이는 글자만 셉니다: 공백·줄바꿈·전각 공백·폭 없는 글자·한글 채움 문자는 빼고, 이모지 하나는 1자(MinimumLengths.visibleCount).
+- 글 폼(ArticleForm)·댓글 폼(CommentForm)의 @LongEnough라 웹·앱, 편집기 글(문서에서 뽑은 글자), 상담 문의·Q&A 등 모든 스킨, 수정에도 걸립니다. 한줄 게시판은 줄이 제목으로 저장되어 제목 최소를 따릅니다.
+- 테스트는 짧은 예시 글을 많이 쓰므로 javaboard.board.minimum-lengths-on-by-default: false로 0에서 시작하고 MinimumLengthTest가 5로 켭니다.
+- 테스트: MinimumLengthTest, SiteSettingAdminControllerTest, BoardArticleTest, BoardCommentTest, OneLineBoardTest, EditorTest, 앱 게시판·댓글, GuestInquiryTest, QnaBoardTest.

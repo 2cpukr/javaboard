@@ -112,6 +112,8 @@ javaboard:
     view-flush-seconds: 0
     # Tests read as visitors what they just wrote (VisitorCache).
     visitor-cache: 0s
+    # Tests write short sample titles and comments; MinimumLengthTest sets the minimums.
+    minimum-lengths-on-by-default: false
   # The nickname change wait and the sign-up limits are set and read at once; tests sign up many members from one address.
   member:
     settings-cache-ttl: 0s
