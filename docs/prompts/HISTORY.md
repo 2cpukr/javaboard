@@ -500,3 +500,4 @@
 - [x] 코드 구조 정리 1: 설정 캐시를 SettingCache 한 곳에서 비움·기본값 한 번만(NumberSetting), 다른 기능은 MemberRecords로 회원 읽기, 공개 주소를 기능 컨트롤러가 SitePublicPages로, 경계 검사 테스트 (2026-12-20-structure-cleanup-settings-members.txt)
 - [x] 관리자 "설정 추가" 지우기: 코드가 선언한 설정만 값 수정, 추가·삭제·유형·설명 입력 없앰 (2026-12-20-remove-admin-added-settings.txt)
 - [x] 방문 기록(visit_logs)의 쓰지 않던 IP·주소·리퍼러·User-Agent 칸 지움, V106 (2026-12-20-drop-visit-log-details.txt)
+- [x] 회원 표의 쓰지 않던 개인정보 동의 시각 칸(users.privacy_agreed_at) 지움, V107 (2026-12-20-drop-privacy-agreed-at.txt)

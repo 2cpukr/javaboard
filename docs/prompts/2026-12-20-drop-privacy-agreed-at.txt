@@ -1,0 +1,29 @@
+불필요한 기능·복잡성 리뷰 뒤: users.privacy_agreed_at 지우기
+
+불필요한 기능·복잡성 | 과잉 설계, 사용하지 않는 기능 | 관점에서 리뷰를 해줘
+(리뷰 보고: 고칠 후보 1 관리자 "설정 추가", 2 방문 기록의 IP·주소·리퍼러·브라우저 칸, 3 users.privacy_agreed_at, 4 popular_articles.blocked_by, 5 2cpu-custom "CUSTOM 관리" 메뉴)
+1. 삭제 2. 칸삭제, 3.칸삭제, 4. 칸삭제 5. 삭제
+모두 각각 pr로
+
+사용자 결정:
+- 1~5 모두 지움. 하나씩 따로 PR(1~4는 javaboard, 5는 2cpu-custom). 이 기록은 3번.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+까닭
+- 개인정보 수집·이용 동의는 user_consents 행으로 바뀌어 users.privacy_agreed_at은 쓰지도 읽지도 않았고(옛 계정 호환용),
+  개발 중이라 호환이 필요 없음(사용자 상시 규칙).
+
+변경 내용
+1. V107__Drop_privacy_agreed_at.sql: users.privacy_agreed_at DROP COLUMN.
+2. User 엔티티에서 칸·getter·완전 삭제(forget) 때 비우기 제거.
+3. scripts/loadtest/seed.sql의 INSERT에서 칸 제거.
+4. 문서: DB_DESIGN(V107), docs/prompts/README 마이그레이션 번호. 버전 0.1.83-beta.
+
+테스트
+- MemberSelfServiceWebTest 16, SocialLoginWebTest 15, PolicyConsentWebTest 5, WithdrawnMemberWritesTest 1, MemberLedgerTest 3,
+  MemberDataCleanerCoverageTest 1, ListColumnsTest 4, PageQueriesTest 5, AdminPageQueriesTest 1, FlywayMigrationTest 5 PASS.
+- PostgresFlywayMigrationTest 13 PASS(컨테이너의 PostgreSQL 16, 임시 DB).
+
+남은 일·확인하지 못한 것
+- V106(방문 기록 칸 삭제) 다음에 머지.

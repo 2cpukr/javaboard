@@ -9,10 +9,10 @@
 BEGIN;
 
 -- 이미 넣었으면(다시 실행) 회원은 건너뜁니다.
-INSERT INTO users (username, password_hash, member_level, status, public_id, terms_agreed_at, privacy_agreed_at,
+INSERT INTO users (username, password_hash, member_level, status, public_id, terms_agreed_at,
                    created_at, updated_at)
 SELECT 'lt_user_' || g, :'member_hash', 2, 'ACTIVE', substr(md5('lt' || g || random()), 1, 22),
-       now() AT TIME ZONE 'Asia/Seoul', now() AT TIME ZONE 'Asia/Seoul',
+       now() AT TIME ZONE 'Asia/Seoul',
        -- 가입 직후 글쓰기 제한(새 회원)에 걸리지 않게 한 달 전에 가입한 것으로 둡니다.
        (now() AT TIME ZONE 'Asia/Seoul') - interval '30 days', now() AT TIME ZONE 'Asia/Seoul'
 FROM generate_series(1, :members) g
