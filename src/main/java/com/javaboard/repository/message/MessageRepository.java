@@ -5,6 +5,8 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
@@ -20,9 +22,21 @@ public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpec
     @Query("select count(m) from Message m where m.sender.id = :userId and m.createdAt >= :since")
     long countSentSince(Long userId, Instant since);
 
-    /** The member's messages among {@code ids}, sent or received (for removing several at once). */
-    @Query("select m from Message m where m.id in :ids and (m.receiver.id = :userId or m.sender.id = :userId)")
-    List<Message> findOwnedBy(Long userId, Collection<Long> ids);
+    /**
+     * The message, locked until the transaction ends: opening it marks it read, and opening it in two tabs or removing
+     * it at the same moment must not count it twice in the unread count.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Message m where m.id = :id")
+    java.util.Optional<Message> lockById(Long id);
+
+    /**
+     * The member's messages among {@code ids}, sent or received (for removing or keeping several at once), locked until
+     * the transaction ends and in id order, so both sides removing one at the same moment see each other's change.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Message m where m.id in :ids and (m.receiver.id = :userId or m.sender.id = :userId) order by m.id")
+    List<Message> lockOwnedBy(Long userId, Collection<Long> ids);
 
     /**
      * Messages of a site mailing, by the address prefix of its page ({@code /marketing/<id>/}), as id, receiver, read

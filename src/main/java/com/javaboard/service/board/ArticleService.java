@@ -103,10 +103,13 @@ public class ArticleService {
         }
     }
 
-    /** Only the author edits a post; a board manager may also change whether a first post is a notice. */
+    /**
+     * Only the author edits a post; a board manager may also change whether a first post is a notice. The post is locked
+     * first ({@link ArticleQueryService#lock}), so a vote, an answer chosen or a trade closed meanwhile is kept.
+     */
     @Transactional
     public void edit(Board board, Long id, Long editorId, ArticleForm form, BoardPermissions permissions) {
-        var article = query.find(board, id);
+        var article = query.lock(board, id);
         requireEditable(board, article, editorId);
         article.edit(form.getTitle(), form.getContent());
         if (board.getSecretMode().authorChooses()) {
@@ -158,7 +161,7 @@ public class ArticleService {
     }
 
     private Article visitorPost(Board board, Long id) {
-        var article = query.find(board, id);
+        var article = query.lock(board, id);
         BoardAccess.require(article.getAuthor() == null, "직접 쓴 글만 고칠 수 있습니다.");
         return article;
     }

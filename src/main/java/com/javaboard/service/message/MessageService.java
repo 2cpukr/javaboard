@@ -125,7 +125,7 @@ public class MessageService {
         if (ids.isEmpty()) {
             return 0;
         }
-        var owned = messages.findOwnedBy(userId, ids);
+        var owned = messages.lockOwnedBy(userId, ids);
         counters.add(userId, UnreadKind.MESSAGE, -(int) owned.stream().filter(message -> message.unreadFor(userId)).count());
         for (var message : owned) {
             message.removeFor(userId);

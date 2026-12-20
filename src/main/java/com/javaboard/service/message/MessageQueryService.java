@@ -113,7 +113,7 @@ public class MessageQueryService {
      */
     @Transactional
     public MessageView open(Long userId, Long messageId) {
-        var message = messages.findById(messageId)
+        var message = messages.lockById(messageId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
         boolean received = message.isReceivedBy(userId) && !message.isReceiverDeleted();
         boolean sent = message.isSentBy(userId) && !message.isSenderDeleted();

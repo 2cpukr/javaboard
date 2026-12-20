@@ -70,7 +70,7 @@ public class MessageKeeping implements SiteSettingDefinitions {
         if (ids.isEmpty()) {
             return 0;
         }
-        var owned = messages.findOwnedBy(userId, ids);
+        var owned = messages.lockOwnedBy(userId, ids);
         if (keep) {
             long adding = owned.stream().filter(message -> !message.keptBy(userId)).count();
             int most = limit();
