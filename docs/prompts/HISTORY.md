@@ -504,3 +504,4 @@
 - [x] 인기글 표의 읽지 않던 막은 관리자 칸(popular_articles.blocked_by)과 외래 키 지움, V108 (2026-12-20-drop-popular-blocked-by.txt)
 - [x] 코드 구조 정리 2: 관리자 폼 부품 클래스(admin-input 등), 설정 저장 adminApi.saveForm, 삭제 확인 adminDialogs.confirmDelete (2026-12-20-structure-cleanup-admin-ui.txt)
 - [x] 코드 구조 정리 3: Q&A·중고장터 스킨을 service/qna·market으로(게시판↔포인트 끊음), 마케팅 동의 안내는 MarketingSender.remindConsent로, 신고 엔티티를 domain/report로, 서비스 패키지 서로 참조 검사 (2026-12-20-structure-cleanup-packages.txt)
+- [x] 안 쓰는 메서드 지우기: 테스트에서만 부르던 AdminListSettings.validPageSize, SkinOptionValues.asMap (2026-12-20-unused-test-only-methods.txt)

@@ -52,11 +52,6 @@ public final class SkinOptionValues {
         return value;
     }
 
-    /** Every declared option's value, in declaration order. */
-    public Map<String, Long> asMap() {
-        return java.util.Collections.unmodifiableMap(values);
-    }
-
     private static Optional<Long> parse(String text) {
         try {
             return text == null ? Optional.empty() : Optional.of(Long.parseLong(text));
