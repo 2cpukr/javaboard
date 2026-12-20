@@ -73,9 +73,13 @@ class SkinFieldDeclarationTest {
         assertThat(read.number("feePercent")).isEqualTo(10);
         assertThat(read.number("maxReward")).isEqualTo(800);
         assertThat(SkinOptionValues.read(options, "maxReward=5000").number("maxReward")).isEqualTo(500);
-        assertThat(SkinOptionValues.read(options, null).asMap()).containsExactly(
-                java.util.Map.entry("feePercent", 10L), java.util.Map.entry("maxReward", 500L));
-        assertThat(SkinOptionValues.text(read.asMap())).isEqualTo("feePercent=10\nmaxReward=800");
+        var defaults = SkinOptionValues.read(options, null);
+        assertThat(defaults.number("feePercent")).isEqualTo(10);
+        assertThat(defaults.number("maxReward")).isEqualTo(500);
+        var values = new java.util.LinkedHashMap<String, Long>();
+        values.put("feePercent", 10L);
+        values.put("maxReward", 800L);
+        assertThat(SkinOptionValues.text(values)).isEqualTo("feePercent=10\nmaxReward=800");
         assertThatThrownBy(() -> SkinOption.number("fee", "수수료", 0, 100, 101)).isInstanceOf(IllegalArgumentException.class);
 
         var twice = new BoardSkin() {

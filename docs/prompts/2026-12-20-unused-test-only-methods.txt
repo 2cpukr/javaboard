@@ -1,0 +1,27 @@
+안 쓰는 코드 지우기: 테스트에서만 부르던 메서드 2개 (큰 클래스·중복·안 쓰는 코드 리뷰 6)
+
+아래의 관점에서 코드를 리뷰해줘
+- 지나치게 커진 서비스와 컨트롤러
+- 비슷한 동작을 하는 중복 클래스
+- 공통화할 수 있는 코드
+- 사용하지 않는 클래스와 메서드
+(리뷰 결과 6개 후보를 보고하고 무엇을 고칠지 물음) 1.4.5.6만 해줘
+
+사용자 결정:
+- 리뷰 1(글 화면 조립 공통화), 4(기간 입력 읽기), 5(id별 개수 변환), 6(안 쓰는 메서드)만 고침. 항목마다 PR 하나.
+- 2(ArticleQueryService 나누기), 3(SecurityConfig 나누기)은 하지 않음.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+리뷰 결과(안 쓰는 코드)
+- 안 쓰는 클래스는 없음(빈으로만 연결되는 리스너·확장 지점 구현은 쓰는 것). 저장소 메서드도 모두 쓰임. 2cpu-custom도 없음.
+- 본 코드에서 부르지 않고 테스트에서만 부르던 메서드 2개를 지움.
+
+변경 내용
+1. AdminListSettings.validPageSize 지움: 설정 검사는 SiteSettingDefinition.number(...)가 하므로 쓰이지 않았음. 테스트
+   SiteSettingRegistryTest는 같은 범위(MIN_PAGE_SIZE~MAX_PAGE_SIZE)로 SiteSettingDefinition.wholeNumber를 검사.
+2. SkinOptionValues.asMap 지움: 테스트만 썼음. SkinFieldDeclarationTest는 number(...)로 기본값을, text(...)는 직접 만든 값으로 검사.
+3. 버전 0.1.90-beta.
+
+테스트
+- SiteSettingRegistryTest, SkinFieldDeclarationTest: 7개 통과.
