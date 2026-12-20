@@ -16,6 +16,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingKind;
 import com.javaboard.service.posting.PostingLimits;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -91,7 +92,12 @@ public class CommentService {
 
     private Long save(Board board, Article article, ArticleComment comment, ArticleComment to) {
         var author = comment.getAuthor();
-        comment = comments.save(comment);
+        try {
+            comment = comments.saveAndFlush(comment);
+        } catch (DataIntegrityViolationException deletedMeanwhile) {
+            // The post (or the comment answered) was deleted while this comment was being written.
+            throw new BusinessException(HttpStatus.CONFLICT, "글이 삭제되어 댓글을 달 수 없습니다.");
+        }
         posts.addComments(board.getId(), article.getId(), 1);
         auditRecorder.recordBoardAction(AuditAction.COMMENT_CREATE, author, board.getId(), comment.getId(), detail(board, article.getId())
                 + (comment.getParentId() == null ? "" : ", parent=" + comment.getParentId()));
