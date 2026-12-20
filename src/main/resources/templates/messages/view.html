@@ -36,7 +36,7 @@
         </p>
         <p th:if="${message.fromSite()}" class="message-site-note border-t border-slate-100 px-4 py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
-            <a th:href="@{/messages/{box}(box=${message.box().path()})}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+            <a th:href="@{/messages/{box}(box=${message.box().path()})} + ${listQuery}" class="message-list rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             <div class="flex flex-wrap gap-2">
                 <a th:if="${message.canAnswer()}" th:href="@{/messages/write(to=${message.counterpartNickname()},reply=${message.id()})}"
                    class="message-answer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
