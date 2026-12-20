@@ -138,9 +138,10 @@ public class BoardReadController {
         var permissions = access.permissions(authentication, board);
         var viewerId = BoardPages.userId(principal);
         boolean moderator = permissions.manage();
-        Article opened;
+        // A visitor's post is checked without its text: the page may come from the kept copy and never read it.
+        ArticleReading.OpenedPost opened;
         try {
-            opened = reading.open(board, id, viewerId, BoardPages.isAdministrator(principal), permissions);
+            opened = reading.openPage(board, id, viewerId, BoardPages.isAdministrator(principal), permissions);
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
             model.addAttribute("board", BoardSummary.of(board));
@@ -148,7 +149,7 @@ public class BoardReadController {
             model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
             return "board/closed";
         }
-        VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), opened, viewerId));
+        VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), opened.head(), viewerId));
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
         var article = viewer.view(board, opened, viewerId, permissions);
@@ -161,7 +162,9 @@ public class BoardReadController {
         model.addAttribute("skinPost", skin.postFragment());
         model.addAttribute("postForm", skin.usesPostForm());
         model.addAttribute("postNotice", PostNotice.of(board));
-        model.addAllAttributes(skin.postExtras(board, opened, viewerId));
+        if (skin.hasPostExtras()) {
+            model.addAllAttributes(skin.postExtras(board, opened.post().get(), viewerId));
+        }
         model.addAttribute("poll", polls.panel(id, viewerId, article.mine(), permissions));
         // Only on boards that allow giveaways or have some: other posts pay no query for it.
         model.addAttribute("giveaway", giveawayBoards.mayHave(board)

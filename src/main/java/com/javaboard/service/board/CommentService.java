@@ -118,7 +118,7 @@ public class CommentService {
 
     @Transactional
     public void edit(Board board, Long articleId, Long commentId, Long editorId, CommentForm form) {
-        articles.find(board, articleId);
+        articles.head(board, articleId);
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());
@@ -127,7 +127,7 @@ public class CommentService {
 
     @Transactional
     public void delete(Board board, Long articleId, Long commentId, Long memberId, BoardPermissions permissions) {
-        articles.find(board, articleId);
+        articles.head(board, articleId);
         var comment = live(board, articleId, commentId);
         boolean own = comment.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 댓글만 삭제할 수 있습니다.");

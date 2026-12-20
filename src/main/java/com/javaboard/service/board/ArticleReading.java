@@ -10,6 +10,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.function.SingletonSupplier;
+
+import java.util.function.Supplier;
 
 /**
  * Opening a post that the reader may READ: its page and its files go through here, so what other modules require
@@ -44,12 +47,32 @@ public class ArticleReading {
         return article;
     }
 
+    /** A post opened for its page: what was checked of it, and the whole post (read the first time it is asked for). */
+    public record OpenedPost(ArticleHead head, Supplier<Article> post) {
+    }
+
     /**
-     * Opening one of a post's files (a picture in it, an attachment): the same rules as {@link #open}, read from the
-     * post's summary, so a file request never reads the post's text.
+     * Opening a post's page. A visitor's page may come from the visitors' copy ({@link ArticleViewQuery}), so it is
+     * opened without its text and the text is read only when that copy is missing; anyone else's page always shows the
+     * text, so the whole post is read once.
      */
     @Transactional
-    public ArticleHead openFile(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
+    public OpenedPost openPage(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
+        if (ArticleViewQuery.keptForVisitors(readerId, permissions)) {
+            var head = openHead(board, id, readerId, staff, permissions);
+            return new OpenedPost(head, SingletonSupplier.of(() -> articles.find(board, id)));
+        }
+        var post = open(board, id, readerId, staff, permissions);
+        return new OpenedPost(post, () -> post);
+    }
+
+    /**
+     * Opening a post without reading its text: its page (the text comes from the visitors' copy or is read after,
+     * {@link ArticleViewQuery}) or one of its files (a picture in it, an attachment). The same rules as {@link #open},
+     * read from the post's summary.
+     */
+    @Transactional
+    public ArticleHead openHead(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         var article = summaries.findOnBoard(board.getId(), id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));

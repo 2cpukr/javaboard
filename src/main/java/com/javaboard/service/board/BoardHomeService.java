@@ -105,14 +105,17 @@ public class BoardHomeService {
         return new Home(recent, groups);
     }
 
-    /** Each board's newest posts: kept ones as they are, the others read together and kept. */
+    /**
+     * Each board's newest posts: kept ones as they are, the others read together and kept (a board another home page
+     * is reading at the same time is waited for, {@link HomeCache#posts(Collection, long, java.util.function.Function)}).
+     */
     private Map<Long, HomeCache.BoardPosts> posts(Collection<Long> ids, Entities entities, long generation) {
+        return cache.posts(ids, generation, missing -> read(missing, entities));
+    }
+
+    /** These boards' newest posts read together (a board that is gone has none). */
+    private Map<Long, HomeCache.BoardPosts> read(List<Long> missing, Entities entities) {
         var posts = new HashMap<Long, HomeCache.BoardPosts>();
-        var missing = new ArrayList<Long>();
-        ids.forEach(id -> cache.posts(id).ifPresentOrElse(kept -> posts.put(id, kept), () -> missing.add(id)));
-        if (missing.isEmpty()) {
-            return posts;
-        }
         var limits = new LinkedHashMap<Long, Integer>();
         for (var board : entities.of(missing).values()) {
             // Boards that list only one's own posts (1:1 문의) share nothing: no newest posts and no widget.
@@ -127,7 +130,6 @@ public class BoardHomeService {
             if (board != null) {
                 var kept = new HomeCache.BoardPosts(board.getListScope() == ListScope.ALL, board.getLatestSkin(),
                         read.getOrDefault(id, List.of()));
-                cache.putPosts(id, kept, generation);
                 posts.put(id, kept);
             }
         }

@@ -82,6 +82,31 @@ class AppMessageTest extends BoardWebTest {
     }
 
     @Test
+    void aKeptMessageIsListedInTheKeptBox() throws Exception {
+        var sender = appToken("appmsg-sender", PASSWORD);
+        var receiver = appToken("appmsg-receiver", PASSWORD);
+        appCall("POST", "/api/v1/messages", sender, message("앱쪽지받은이", "보관할 쪽지"));
+        long id = ((Number) JsonPath.read(appCall("GET", "/api/v1/messages", receiver, null).body(), "$.rows[0].id")).longValue();
+
+        var kept = appCall("POST", "/api/v1/messages/keep", receiver, "{\"ids\":[" + id + "]}");
+        assertThat(kept.body()).as(kept.body()).isEqualTo("{\"count\":1}");
+        var box = appCall("GET", "/api/v1/messages?box=kept", receiver, null);
+        assertThat((String) JsonPath.read(box.body(), "$.box")).isEqualTo("kept");
+        assertThat(((Number) JsonPath.read(box.body(), "$.rows[0].id")).longValue()).isEqualTo(id);
+        assertThat((Boolean) JsonPath.read(box.body(), "$.rows[0].received")).isTrue();
+        assertThat((Boolean) JsonPath.read(appCall("GET", "/api/v1/messages/" + id, receiver, null).body(), "$.kept")).isTrue();
+        // Keeping is the member's own: the sender's kept box stays empty, and another member's ids change nothing.
+        assertThat((Integer) JsonPath.read(appCall("GET", "/api/v1/messages?box=kept", sender, null).body(), "$.total"))
+                .isEqualTo(0);
+        assertThat(appCall("POST", "/api/v1/messages/keep", appToken("appmsg-other", PASSWORD), "{\"ids\":[" + id + "]}").body())
+                .isEqualTo("{\"count\":0}");
+
+        appCall("POST", "/api/v1/messages/keep", receiver, "{\"ids\":[" + id + "],\"keep\":false}");
+        assertThat((Integer) JsonPath.read(appCall("GET", "/api/v1/messages?box=kept", receiver, null).body(), "$.total"))
+                .isEqualTo(0);
+    }
+
+    @Test
     void theWebRulesRefuseTheSameMessages() throws Exception {
         var sender = appToken("appmsg-sender", PASSWORD);
         var empty = appCall("POST", "/api/v1/messages", sender, "{\"recipients\":[],\"title\":\"제목\",\"content\":\"내용\"}");

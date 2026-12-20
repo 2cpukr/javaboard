@@ -170,7 +170,7 @@ public class ArticleService {
     @Transactional
     public void markNotice(Board board, Long id, Long managerId, boolean notice, BoardPermissions permissions) {
         BoardAccess.require(permissions.manage(), "공지를 정할 권한이 없습니다.");
-        var article = query.find(board, id);
+        var article = query.head(board, id);
         BoardAccess.require(article.isFirstPost(), "답글은 공지로 정할 수 없습니다.");
         articles.markNotice(id, notice);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
@@ -185,7 +185,7 @@ public class ArticleService {
     @Transactional
     public void markSecret(Board board, Long id, Long moderatorId, boolean secret, boolean moderator) {
         BoardAccess.require(moderator, "게시판 관리자만 비밀글로 바꿀 수 있습니다.");
-        query.find(board, id);
+        query.head(board, id);
         articles.markSecret(id, secret);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_SECRET, member(moderatorId), board.getId(), id,
