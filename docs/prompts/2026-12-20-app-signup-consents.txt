@@ -1,0 +1,24 @@
+앱에는 가입 동의 화면을 만들어줘.
+
+(앞 대화: 마케팅 항목은 서버에서 끝났고, 앱 API도 가입·선택 동의 변경 때 받을 방법(channels)을 받지만 앱에는 가입·동의 화면이 없음.)
+
+사용자 결정:
+- 앱(javaboard-flutter) 가입·선택 동의 화면을 캡처 시안대로 만든다(시안 승인).
+- 앱이 로그인 전에 약관 목록과 받을 방법을 알 수 있게 서버에 읽기 API를 더한다(기존 칸은 그대로, 추가만).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 새 API `GET /api/v1/auth/register`(AppSignupFormController, 로그인 없이): 웹 가입 화면과 같은 약관
+  (필수 terms·collection, 관리자가 켠 선택 동의; id·title·required·url), 마케팅 받을 방법 channels(관리자가 쓰는 것만),
+  privacyUrl. 시안 때는 /api/v1/app에 칸을 더한다고 했으나, 앱이 켤 때마다 부르는 요청이라 약관 조회를 더하지 않고
+  가입 화면을 열 때만 부르는 주소로 나눔(성능).
+- SecurityConfig: 그 GET 하나만 permitAll(POST 가입과 같은 주소).
+- 앱(javaboard-flutter, 따로 PR): 로그인 아래 "회원가입", 가입 화면(아이디·비밀번호·닉네임·이메일, 전체 동의,
+  만 14세 이상, 약관 "보기", 마케팅 받을 방법), 내 정보 "선택 동의" 바꾸기(PUT /api/v1/me/consents).
+- 재사용한 공통 코드: PolicyDocumentService.signupConsents, MemberConsentService.signupChannels(웹 가입 화면과 같은 목록).
+- 새로 분리한 공통 코드: 없음.
+- 변경 파일: controller/app/AppSignupFormController.java, dto/app/AppSignupFormView.java, config/SecurityConfig.java,
+  AppAccountTest, docs/FEATURES.md, build.gradle·README.md(버전 0.1.25-beta).
+- 테스트: AppAccountTest 5 PASS(새 테스트: 로그인 없이 약관 목록, 선택 동의는 켰을 때만), controller.app 패키지 48 PASS.
+- 남은 일: 실제 폰에서 가입 확인, 앱 SNS 가입 화면.
