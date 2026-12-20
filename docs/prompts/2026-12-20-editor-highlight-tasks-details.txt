@@ -1,0 +1,26 @@
+편집기 형광펜·체크 목록·접기, 표와 함께 기본으로 켜기 (할 일 26번 이어서)
+
+(Tiptap 무료 확장 추천을 본 뒤)
+코드색칠, 윗첨자.아랫첨자. @닉네임 부르기 빼고 추가. @닉네임 부르기는 저격으로 쓰일 수 있어서, 싸움의 원인이 될 수 있어
+* 형광펜 * 접기 * 체크 목록 이거는 넣을만 한것 같아
+(시안을 본 뒤) 디폴트로 표,, 형광펜, 체크목록, 접기를 체크한거로 해줘.
+
+사용자 결정:
+- 더하는 확장은 형광펜·체크 목록·접기만. 코드 색칠·이모지·수식·위/아래첨자는 안 함, @닉네임 부르기는 안 함(저격·싸움 원인).
+- 표·형광펜·체크 목록·접기는 기본으로 켬. 이미 운영 중인 사이트도 배포 뒤 따로 켤 필요 없게.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. service/editor/parts/ExtraParts: highlight(<mark>, 색 속성은 버림), taskList(<ul class="rich-tasks">)·taskItem(checked만,
+   글 화면은 보기만: 네모 표시 + 화면 읽기용 "완료:/할 일:"), details(<details class="rich-details">, 처음엔 접힘)·
+   detailsSummary·detailsContent. 목록 항목·요약·내용은 부모 밖이면 글자만 남음(PR 248의 standalone).
+2. editor.js: Highlight, TaskList/TaskItem(체크 상자 이름 한국어), Details(새 접기 칸은 바로 펼쳐 씀). 버튼 "☑ 목록",
+   "접기", "형광펜". rich.css에 편집기·글 화면 모양.
+3. V94(자바 마이그레이션): 이미 저장된 editor.features에 table·highlight·taskList·details를 한 번 더함.
+4. 문서: FEATURES 웹편집기, DB_DESIGN V94, manual 웹편집기. 버전 0.1.23-beta.
+
+테스트
+- RichDocumentsTest 10, V94EditorTableAndExtrasTest 1, FlywayMigrationTest 5, EditorTest 8, EditorBrowserTest 3(형광펜·체크
+  목록·접기 새 테스트), PopupTest 5, ArticleCopyTest 4, TemplateContentSecurityPolicyTest 3, SiteSettingAdminControllerTest 23 PASS
+- PostgresFlywayMigrationTest는 이 환경에서 SKIP(V94는 SQL 함수 없이 SELECT/UPDATE만).

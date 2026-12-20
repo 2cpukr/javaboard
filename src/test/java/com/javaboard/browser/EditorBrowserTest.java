@@ -67,7 +67,7 @@ class EditorBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            for (var screen : new String[]{"mobile", "desktop"}) {
+            for (var screen : new String[]{"mobile", "desktop", "extras"}) {
                 var user = userRepository.save(new User("browser-editor-" + screen, passwordEncoder.encode(PASSWORD)));
                 entityManager.persist(new UserProfile(user, "편집기" + screen));
             }
@@ -195,5 +195,54 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => document.querySelector('.rich-content img').naturalWidth > 0");
         screenshot(screen + "-editor-view");
         expectNoSidewaysScroll(screen + "-editor-view");
+    }
+
+    @org.junit.jupiter.api.Test
+    void highlightsCheckListsAndFolds() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/login");
+        page.locator("#username").fill("browser-editor-extras");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+
+        page.navigate("/boards/bre_desktop/write");
+        var editor = page.locator(".rich-editor.rich-ready");
+        page.locator("#title").fill("체크 목록과 접기");
+        var surface = editor.locator(".ProseMirror");
+        surface.click();
+        page.keyboard().type("중요한 말");
+        page.keyboard().press("Shift+Home");
+        editor.locator("button[aria-label='형광펜']").click();
+        page.keyboard().press("End");
+        page.keyboard().press("Enter");
+        editor.locator("button[aria-label='형광펜']").click();
+
+        editor.locator("button[aria-label='체크 목록']").click();
+        page.keyboard().type("메모리");
+        page.keyboard().press("Enter");
+        page.keyboard().type("선 정리");
+        page.keyboard().press("Enter");
+        page.keyboard().press("Enter");
+        surface.locator("ul[data-type=taskList] input[type=checkbox]").first().check();
+
+        editor.locator("button[aria-label='접기 칸 (누르면 펼쳐짐)']").click();
+        page.keyboard().type("사양");
+        page.keyboard().press("Enter");
+        page.keyboard().type("CPU 8코어");
+        screenshot("desktop-editor-extras");
+
+        page.locator("main form[method=post] button[type=submit]").last().click();
+        page.waitForURL("**/boards/bre_desktop/*");
+        var content = page.locator(".rich-content").first();
+        assertThat(content.locator("mark")).hasText("중요한 말");
+        assertThat(content.locator(".rich-tasks li")).hasCount(2);
+        assertThat(content.locator(".rich-tasks li.done")).hasText("완료: 메모리");
+        var fold = content.locator("details.rich-details");
+        assertThat(fold.locator("summary")).hasText("사양");
+        assertThat(fold.locator("p", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("CPU 8코어"))).isHidden();
+        fold.locator("summary").click();
+        assertThat(fold.locator("p", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("CPU 8코어"))).isVisible();
+        screenshot("desktop-editor-extras-view");
     }
 }
