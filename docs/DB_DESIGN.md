@@ -118,6 +118,7 @@
 - V94(자바 마이그레이션 `db/migration/V94__Editor_table_and_extras`, 테이블 구조는 그대로): 이미 저장된 `editor.features`에 표·형광펜·체크 목록·접기(`table`, `highlight`, `taskList`, `details`)를 한 번 더해 켬(새 사이트는 원래 모두 허용).
 - V98: 사이트가 보내는 쪽지 `messages.from_site` BOOLEAN NOT NULL DEFAULT FALSE(보낸 회원 없이 사이트 이름으로, 답장·차단·신고 없음; `sender_id`가 NULL인 다른 쪽지는 보낸 회원이 완전 삭제된 것), 마케팅 동의 2년 안내 `user_consents.noticed_at` TIMESTAMP NULL(마지막으로 안내한 때, 같은 달 두 번 안 보냄), `ck_notifications_type`에 SITE_MESSAGE·MARKETING_CONSENT(FEATURES "Marketing mailings")
 - V99: 공지 발송 `marketing_campaigns.kind` VARCHAR(10) NOT NULL DEFAULT 'MARKETING'(MARKETING·NOTICE, `ck_marketing_campaigns_kind`), `expires_at` TIMESTAMP NULL(공지의 유효기간이 끝나는 때, 지나면 큐가 알림·쪽지를 지움), `ck_notifications_type`에 NOTICE.
+- V100(`db/vendor/postgresql`, PostgreSQL만): `attendance_checks`를 월별(RANGE `check_date`) 파티션으로. 가장 오래된 날의 달(없으면 지난달)부터 12개월 뒤까지 `attendance_checks_pYYYYMM`, 행·id 유지, 기본 키 `(id, check_date)`, 유일 키 `uq_attendance_checks_user_date`·`uq_attendance_checks_date_rank`·`uq_attendance_checks_date_ip`는 그대로(이미 `check_date` 포함). 보관은 `log.attendance_retention_months`(사용자 결정 2026-12-20).
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
@@ -176,5 +177,5 @@
 - 인덱스 구문: 최상위 `CREATE INDEX IF NOT EXISTS` 문법 차이 확인. 인덱스 삭제는 PostgreSQL `DROP INDEX 이름`(V6), MySQL/MariaDB `DROP INDEX 이름 ON 테이블`
 - CHECK 제약 바꾸기(V8 `DROP CONSTRAINT`): MySQL 8.0.19+는 같은 문법, MariaDB는 `DROP CONSTRAINT`(10.2.1+)
 - CHECK 제약(V7): MySQL 8.0.16+·MariaDB 10.2+에서 동작. V7의 `CAST(a.id AS VARCHAR(100))`은 MySQL에서 `CAST(a.id AS CHAR)`로 바꿔야 함
-- 파티셔닝(V26, V30, V48)과 검색용 `pg_trgm`·`pg_bigm` 확장·인덱스(V35, V56)는 PostgreSQL 전용(`db/vendor/postgresql`). MySQL/MariaDB용은 파티션 없이(또는 외래 키 없이) 따로 쓰고, 검색 인덱스는 그 DB의 방식(예: FULLTEXT)으로 대체해야 함
+- 파티셔닝(V26, V30, V48, V64, V83, V100)과 검색용 `pg_trgm`·`pg_bigm` 확장·인덱스(V35, V56)는 PostgreSQL 전용(`db/vendor/postgresql`). MySQL/MariaDB용은 파티션 없이(또는 외래 키 없이) 따로 쓰고, 검색 인덱스는 그 DB의 방식(예: FULLTEXT)으로 대체해야 함
 - DB 고유 문법(`ON CONFLICT`, 트리거 등) 사용 지양

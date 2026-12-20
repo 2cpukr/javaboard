@@ -13,4 +13,12 @@ public interface RetainedLogs {
     }
 
     List<Period> retainedLogs();
+
+    /**
+     * Called by {@link LogRetention}, outside a transaction (use your own), just before it drops {@code partition} of
+     * {@code table} (any kept table; act only on your own), e.g. to settle what the rows still hold. Throwing keeps the
+     * partition and raises an admin alert. Administrators dropping a partition by hand do not call it.
+     */
+    default void beforeDrop(PartitionedTable table, String partition) {
+    }
 }

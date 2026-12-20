@@ -160,10 +160,14 @@ public class LogRetention implements SiteSettingDefinitions {
         var dropped = new ArrayList<String>();
         for (var partition : tables.partitions(table)) {
             var month = MonthlyPartitions.month(table, partition.name());
-            if (month.isEmpty() || !expired(month.get(), current, months) || refused(table, partition.name())) {
+            if (month.isEmpty() || !expired(month.get(), current, months)) {
                 continue;
             }
             try {
+                others.forEach(module -> module.beforeDrop(table, partition.name()));
+                if (refused(table, partition.name())) {
+                    continue;
+                }
                 transaction.run(() -> monthly.drop(table, month.get()));
                 dropped.add(partition.name());
                 log.info("Log partition {} dropped: kept {} months (about {} rows, {} bytes)", partition.name(),
