@@ -64,9 +64,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
     }
 
-    /** Clicks the sidebar card's ✉ link and returns the message window it opens. */
+    /** Clicks the ✉ link (the sidebar card's, on a phone the header's) and returns the message window it opens. */
     private Page openMessages() {
-        var window = page.waitForPopup(() -> page.locator("#profile-card .message-link").click());
+        var window = page.waitForPopup(() -> page.locator(".message-link:visible").click());
         window.waitForLoadState();
         return window;
     }
@@ -135,8 +135,8 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         assertThat(alert).isVisible();
         alert.locator("button[type=submit]").click();
         assertThat(alert).isHidden();
-        assertThat(page.locator("#profile-card .notification-badge")).hasText("1");
-        var badge = page.locator("#profile-card [data-unread-badge]");
+        assertThat(page.locator(".notification-badge:visible")).hasText("1");
+        var badge = page.locator("[data-unread-badge]:visible");
         assertThat(badge).isVisible();
         assertThat(badge).hasText("1");
         var opener = page;
@@ -150,7 +150,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-message-view");
         expectNoSidewaysScroll(screen + "-message-view");
         // Reading it in the window clears the opener's badge.
-        assertThat(opener.locator("#profile-card [data-unread-badge]")).isHidden();
+        assertThat(opener.locator("[data-unread-badge]:visible")).hasCount(0);
         assertThat(window.locator("#popup-close")).isVisible();
 
         // Keeping it from its page; the kept box lists it. All four tabs fit a phone's width.

@@ -23,7 +23,18 @@ class SiteFooterTest extends WebIntegrationTest {
 
     @Test
     void theWholePageStillCarriesTheFooter() throws Exception {
-        assertThat(get(browser(), "/").body()).contains("id=\"site-footer\"", "All rights reserved");
+        assertThat(get(browser(), "/").body()).contains("id=\"site-footer\"", "All rights reserved")
+                .doesNotContain("id=\"site-info\"");
+    }
+
+    @Test
+    void aPhonesPageCarriesNoFooterButTheButtonInTheMenuThatFetchesIt() throws Exception {
+        var html = browser().send(htmlRequest("/").header("Sec-CH-UA-Mobile", "?1").GET().build(),
+                java.net.http.HttpResponse.BodyHandlers.ofString()).body();
+        assertThat(html).doesNotContain("id=\"site-footer\"", "All rights reserved")
+                .containsPattern("<section id=\"site-info\">\\s*<button type=\"button\" data-fold-toggle aria-controls=\"site-info-body\""
+                        + "[^>]*data-fold-src=\"/site-footer\"")
+                .contains("<div id=\"site-info-body\" class=\"hidden\">");
     }
 
     @Test

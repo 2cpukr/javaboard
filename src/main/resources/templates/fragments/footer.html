@@ -10,8 +10,9 @@
        administrator's top-line items and text lines (FooterExtras: footer.top, footer.text).
        The "content" fragment is the footer's inside alone: GET /site-footer (SiteFooterController) sends it to a site
        footer that is folded on phones and loads its contents when opened (DEVELOPMENT.md "4"); a site's own footer.html
-       names its inside "content" the same way. */-->
-<footer th:fragment="footer" id="site-footer" class="border-t border-slate-200 bg-white">
+       names its inside "content" the same way.  A phone's page (PhoneRequest) carries no footer: the menu's 사이트 정보
+       (fragments/sidebar-parts :: siteInfo) fetches the contents when pressed. */-->
+<footer th:fragment="footer" th:unless="${@phoneRequest.phone()}" id="site-footer" class="border-t border-slate-200 bg-white">
     <div th:fragment="content" class="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between">
         <th:block th:with="footerLinks=${@siteFooter.links()}">
             <ul th:replace="~{fragments/footer-links :: list(${footerLinks})}"></ul>

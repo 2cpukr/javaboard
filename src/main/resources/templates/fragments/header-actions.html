@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The icons at the right end of the header on phones (fragments/header.html; hidden on wide screens, where the
+       sidebar shows the same): 로그인 for visitors, 쪽지 and 알림 with their unread badges for members
+       (fragments/message, fragments/notification), and the 메뉴 button. On phones the sidebar's cards are folded into
+       the menu, so the page starts right under the header: the button opens the menu (#board-menu, site-ui/common.js
+       shows the button and switches aria-expanded) and with it the sign-in or profile card, the shortcut icons and
+       사이트 정보 (site.css). No button when there is no menu to open (the cards then stay on the page, as on wide
+       screens). This file is javaboard's; a site repository that replaces header.html keeps using it. Heroicons (MIT) outline. */-->
+<div th:fragment="actions" id="site-header-actions" class="header-actions">
+    <a th:if="${siteMember == null}" th:href="@{/login}" title="로그인" class="header-icon">
+        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+        <span class="sr-only">로그인</span>
+    </a>
+    <a th:replace="~{fragments/message :: link('header-icon')}"></a>
+    <a th:replace="~{fragments/notification :: link('header-icon')}"></a>
+    <th:block th:with="arranged=${@siteMenu.groups(siteBoards)}">
+    <button type="button" id="board-menu-toggle" aria-controls="board-menu" aria-expanded="false" hidden title="메뉴" class="header-icon"
+            th:if="${arranged != null ? !#lists.isEmpty(arranged) : !#lists.isEmpty(siteBoards)}">
+        <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+        <span class="sr-only">메뉴</span>
+    </button>
+    </th:block>
+</div>
+</body>
+</html>
