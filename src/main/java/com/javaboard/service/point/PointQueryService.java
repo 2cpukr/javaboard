@@ -13,6 +13,7 @@ import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -97,9 +98,7 @@ public class PointQueryService {
         var ids = List.copyOf(userIds);
         var points = new java.util.HashMap<Long, Long>();
         for (int from = 0; from < ids.size(); from += IDS_AT_ONCE) {
-            for (var row : users.findPointsByIds(ids.subList(from, Math.min(ids.size(), from + IDS_AT_ONCE)))) {
-                points.put((Long) row[0], (Long) row[1]);
-            }
+            points.putAll(IdCounts.of(users.findPointsByIds(ids.subList(from, Math.min(ids.size(), from + IDS_AT_ONCE)))));
         }
         return points;
     }

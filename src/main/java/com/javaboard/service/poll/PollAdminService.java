@@ -13,6 +13,7 @@ import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.board.ManagedBoards;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -20,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,10 +89,7 @@ public class PollAdminService {
         var rows = polls.findAdminRows(reach == null, reach == null || reach.isEmpty() ? Set.of(-1L) : reach, boardId,
                 state.name(), now, PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
         var ids = rows.getContent().stream().map(PollRow::id).toList();
-        var voters = new HashMap<Long, Long>();
-        if (!ids.isEmpty()) {
-            votes.countByPolls(ids).forEach(row -> voters.put((Long) row[0], (Long) row[1]));
-        }
+        var voters = ids.isEmpty() ? Map.<Long, Long>of() : IdCounts.of(votes.countByPolls(ids));
         var posts = posts(rows.getContent().stream().map(PollRow::articleId).toList());
         var boardsById = boards.all().stream().collect(Collectors.toMap(BoardEntry::id, Function.identity()));
         return rows.map(row -> view(row, posts, boardsById, voters.getOrDefault(row.id(), 0L), now));
@@ -107,8 +104,7 @@ public class PollAdminService {
             throw new BusinessException(HttpStatus.NOT_FOUND, "투표를 찾을 수 없습니다.");
         }
         long voters = votes.countByPollId(id);
-        var counts = new HashMap<Long, Long>();
-        votes.countByOption(id).forEach(row -> counts.put((Long) row[0], (Long) row[1]));
+        var counts = IdCounts.of(votes.countByOption(id));
         var options = poll.getOptions().stream().map(option -> {
             long count = counts.getOrDefault(option.getId(), 0L);
             return new PollAdminView.Option(option.getLabel(), count,
