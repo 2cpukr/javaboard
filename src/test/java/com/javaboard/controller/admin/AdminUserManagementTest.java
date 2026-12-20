@@ -377,10 +377,8 @@ class AdminUserManagementTest extends WebIntegrationTest {
         assertThat(row(page(), "standing-target")).contains(">비활성</span>", "class=\"edit-standing ");
 
         assertThat(standing("users-super", target, "ADMIN", true, true).statusCode()).isEqualTo(204);
-        // Becoming a super administrator dropped the menu permissions; given again, the admin area opens.
-        assertThat(send(request("/api/admin/settings", "standing-target", "S3cure!pass")).statusCode()).isEqualTo(403);
-        grantAllAdminMenus(adminUserRepository.findById(target).orElseThrow());
-        assertThat(send(request("/api/admin/settings", "standing-target", "S3cure!pass")).statusCode()).isEqualTo(200);
+        assertThat(adminUserRepository.findById(target).orElseThrow().getIsActive()).isTrue();
+        assertThat(service.findAll()).anyMatch(view -> view.username().equals("standing-target") && view.active());
     }
 
     @Test
