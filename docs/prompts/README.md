@@ -5,6 +5,7 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
 
+- [설계 검토 06](../review/2026-12-20-dependency-followup.md)의 결정을 반영했습니다: 관리자 OTP 숫자는 서버 언어와 상관없이 ASCII, 테마 빌드는 늘 `npm ci`.
 - [설계 검토 05](../review/2026-12-20-dependency-modernization.md)의 결정(webmvc 스타터, 관리자 OTP otp-java, Tailwind 3 유지)을 반영했습니다.
 - [설계 검토 03](../review/2026-12-20-home-board-performance.md)의 결정을 구현했습니다: 첫 화면은 보이는 것만·게시판별 캐시·댓글 수, 배너는 보일 때만 셈.
 - [설계 검토 04](../review/2026-12-20-privacy-data-minimization.md)에 개인정보 보호 교차 검토와 S01·S02·S08의 확정 범위를 기록했습니다.
@@ -18,6 +19,7 @@
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 2.1 바로 할 수 있는 것 (Claude가 이어서)
+- [ ] 서버 기본 지역(Locale)에 따라 숫자가 바뀌는 곳 훑기: `String.format`·`DecimalFormat`을 기본 지역으로 써서 기계가 읽을 값(코드·주소·헤더·파일 이름)을 만드는 곳이 있는지(설계 검토 06, 관리자 OTP는 고침)
 - [ ] 설계 검토 04 이어서: 운영에서 복원 연습으로 탈퇴·파기 기록 재반영 확인
 - [ ] 미니 게임 이어서: 앱 API(앱에서도 게임을 할지 결정 필요), 다음 게임(사용자가 정할 때). 포인트 정책 절·실제 PostgreSQL 확인은 끝남(2026-12-20)
 - [ ] 마케팅 수신 방법 이어서: 실제 마케팅 발송(관리자 화면 수정 모음 스레드에서 `MarketingRecipients`로), 앱 화면에서 받을 방법 고르기(API는 `PUT /api/v1/me/consents`의 `channels`), 앱 가입 화면에서 받을 방법 보내기(`channels`, 웹 가입은 끝남), 관리자 매뉴얼 회원 정보 수정 사진

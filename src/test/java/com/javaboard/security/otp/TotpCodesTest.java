@@ -10,6 +10,7 @@ import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +44,22 @@ class TotpCodesTest {
         for (int i = 0; i < times.length; i++) {
             assertThat(totp.code(SECRET, TotpCodes.step(Instant.ofEpochSecond(times[i])))).as("T=" + times[i])
                     .isEqualTo(codes[i]);
+        }
+    }
+
+    /** A server whose language writes other digits still makes the codes authenticator apps show (design review 06). */
+    @Test
+    void codesAreAsciiDigitsWhateverTheServersLanguage() {
+        var original = Locale.getDefault(Locale.Category.FORMAT);
+        var now = Instant.ofEpochSecond(59);
+        try {
+            for (var tag : new String[]{"ko-KR", "en-US", "ar-EG", "fa-IR", "hi-IN-u-nu-deva", "th-TH-u-nu-thai"}) {
+                Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag(tag));
+                assertThat(totp.code(SECRET, TotpCodes.step(now))).as(tag).isEqualTo("287082");
+                assertThat(totp.matchingStep(SECRET, "287082", now)).as(tag).hasValue(TotpCodes.step(now));
+            }
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, original);
         }
     }
 

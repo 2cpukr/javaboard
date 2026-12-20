@@ -69,9 +69,16 @@ public class TotpCodes {
         return OptionalLong.empty();
     }
 
-    /** The code of a step. */
+    /**
+     * The code of a step, in ASCII digits whatever the server's language: the library formats it with the JVM's default
+     * locale, which on some (Arabic, Persian, …) gives other digits that never match what the app shows (design
+     * review 06).
+     */
     public String code(String secret, long step) {
-        return hotp(secret).generate(step);
+        var digits = hotp(secret).generate(step);
+        var ascii = new StringBuilder(digits.length());
+        digits.codePoints().forEach(digit -> ascii.append((char) ('0' + Character.digit(digit, 10))));
+        return ascii.toString();
     }
 
     /**
