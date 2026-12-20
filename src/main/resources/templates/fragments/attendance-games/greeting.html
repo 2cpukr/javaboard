@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The greeting attendance game (GreetingGame): the form, today's result and the rules card's rules. `view` is
+       AttendancePage.Rules for form and rules, GreetingGame.Result for result. The page model has `form`. */-->
+<form th:fragment="form(view)" th:action="@{/attendance}" th:object="${form}"
+      method="post" novalidate class="attendance-form mt-4 space-y-3">
+    <div class="space-y-1.5">
+        <label for="greeting" class="block text-sm font-medium text-slate-700" th:text="|덕담 (${view.greetingLength()}자 이내)|">덕담</label>
+        <input id="greeting" th:field="*{greeting}" type="text" autocomplete="off" required
+               th:attr="maxlength=${view.greetingLength() * 2},aria-invalid=${#fields.hasErrors('greeting')}"
+               class="block w-full rounded-lg border border-slate-300 px-3 py-3 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+        <p th:if="${#fields.hasErrors('greeting')}" th:errors="*{greeting}" class="text-sm text-rose-700" role="alert">오류</p>
+    </div>
+    <button th:replace="~{fragments/form :: submit('출석하기')}"></button>
+</form>
+
+<dl th:fragment="result(view)" class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
+    <dt class="text-slate-500">글자수</dt>
+    <dd class="attendance-lengths tabular-nums" th:text="|입력 ${view.typedLength()} / 예상 ${view.drawnLength()}${view.matched() ? ' 맞춤!' : ''}|">입력 7 / 예상 7</dd>
+    <dt class="text-slate-500">랜덤</dt>
+    <dd class="tabular-nums" th:text="${view.multiplier() > 1} ? |${view.randomPoints()}점 × ${view.multiplier()}| : |${view.randomPoints()}점|">2점</dd>
+    <dt class="text-slate-500">선착순</dt>
+    <dd class="tabular-nums" th:text="|${view.arrivalRank()}등${view.arrivalBonus() > 0 ? ' +' + view.arrivalBonus() + '점' : ''}|">1등</dd>
+    <dt class="text-slate-500">연속 출석</dt>
+    <dd class="tabular-nums" th:text="|${view.streakDays()}일${view.streakBonus() > 0 ? ' +' + view.streakBonus() + '점' : ''}|">1일</dd>
+</dl>
+
+<dl th:fragment="rules(view)" class="attendance-rules mt-2 space-y-2.5 text-sm text-slate-700">
+    <div class="rule-random">
+        <dt class="font-medium text-slate-900">기본</dt>
+        <dd class="mt-0.5 text-slate-600" th:text="|출석하면 ${view.randomText()} 중 무작위로 받습니다.|">출석하면 1~10점 중 무작위로 받습니다.</dd>
+    </div>
+    <div th:if="${view.multiplier() > 1}" class="rule-length">
+        <dt class="font-medium text-slate-900">글자수 맞히기</dt>
+        <dd class="mt-0.5 text-slate-600" th:text="|출석할 때 1~${view.greetingLength()}자 중 하나를 뽑습니다. 덕담 글자수가 뽑힌 수와 같으면 기본 점수가 ${view.multiplier()}배가 됩니다. 띄어쓰기도 한 글자로 셉니다.|">글자수 맞히기</dd>
+    </div>
+    <div th:unless="${view.arrivalText().isEmpty()}" class="rule-arrival">
+        <dt class="font-medium text-slate-900">선착순</dt>
+        <dd class="mt-0.5 text-slate-600" th:text="|그날 먼저 출석한 순서대로 더 받습니다. ${view.arrivalText()}|">1등 100점</dd>
+    </div>
+    <div th:if="${view.streakDays() > 0 and view.streakBonus() > 0}" class="rule-streak">
+        <dt class="font-medium text-slate-900">연속 출석</dt>
+        <dd class="mt-0.5 text-slate-600" th:text="|${view.streakDays()}일 연속으로 출석할 때마다 ${view.streakBonus()}점을 더 받습니다. 하루라도 빠지면 다시 1일부터 셉니다.|">연속 출석</dd>
+    </div>
+    <div class="rule-note border-t border-slate-200 pt-2.5 text-xs text-slate-500">
+        <p>받는 포인트는 이 점수를 모두 더한 값입니다. 명예의 전당은 이번 주 출석 포인트 합계 순입니다.</p>
+        <p class="mt-1">덕담을 지우면 받은 포인트를 회수하고, 그날은 다시 출석할 수 없습니다.</p>
+    </div>
+</dl>
+</body>
+</html>

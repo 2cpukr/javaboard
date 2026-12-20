@@ -57,7 +57,7 @@ public class AttendanceController {
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, HttpServletRequest request, Model model) {
         if (!result.hasErrors()) {
             try {
-                attendance.attend(principal.getUserId(), form.getGreeting(), form.getHand(), request.getRemoteAddr());
+                attendance.attend(principal.getUserId(), form.getGreeting(), form.getChoice(), request.getRemoteAddr());
                 return "redirect:/attendance?attended";
             } catch (BusinessException e) {
                 if (e.getStatus() == HttpStatus.NOT_FOUND || e.getStatus() == HttpStatus.FORBIDDEN) {

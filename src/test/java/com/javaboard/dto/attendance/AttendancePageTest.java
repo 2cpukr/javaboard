@@ -13,7 +13,7 @@ class AttendancePageTest {
         var calendar = new AttendancePage.Calendar("2026년 12월", null, null, List.of(List.of(
                 new AttendancePage.Day(18, false, false, "2026-12-18"),
                 new AttendancePage.Day(19, false, true, "2026-12-19"))));
-        return new AttendancePage(calendar, null, null, null, null, null, null, "", listDate, true);
+        return new AttendancePage(calendar, null, true, null, null, null, null, "", listDate, true);
     }
 
     @Test

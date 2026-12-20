@@ -4,8 +4,8 @@ import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.wordfilter.NoBannedWords;
 
 /**
- * Today's attendance ({@code POST /attendance}): the greeting, or with rock-paper-scissors the phrase and the hand; the
- * length limits are settings, checked by {@code AttendanceRules} and {@code AttendanceRpsRules}.
+ * Today's attendance ({@code POST /attendance}): the text (a greeting or a phrase, kept as the greeting) and the game's
+ * choice (e.g. a rock-paper-scissors hand); the site's {@code AttendanceGame} checks both.
  */
 public class AttendanceForm {
 
@@ -13,14 +13,14 @@ public class AttendanceForm {
     @NoBannedWords
     private String greeting;
 
-    /** The rock-paper-scissors hand (ROCK, SCISSORS, PAPER) when the site uses that attendance. */
-    private String hand;
+    /** The game's choice, e.g. the rock-paper-scissors hand (ROCK, SCISSORS, PAPER); the game checks it. */
+    private String choice;
 
     public String getGreeting() { return greeting; }
 
     public void setGreeting(String greeting) { this.greeting = greeting; }
 
-    public String getHand() { return hand; }
+    public String getChoice() { return choice; }
 
-    public void setHand(String hand) { this.hand = hand; }
+    public void setChoice(String choice) { this.choice = choice; }
 }

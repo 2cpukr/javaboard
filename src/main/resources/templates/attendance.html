@@ -6,9 +6,8 @@
 </head>
 <body>
 <!--/* Attendance (AttendanceController): the month's calendar with the member's days (a day picks the list below) and
-       today's count, today's form (a greeting, or rock-paper-scissors with a phrase) or result, the week's hall of fame
-       and the listed day's attendance in arrival order. The drawn length and the server's hand are drawn on the server
-       when the member attends. */-->
+       today's count, today's form (the attendance game's, AttendanceGame) or result, the week's hall of fame
+       and the listed day's attendance in arrival order. Games draw on the server when the member attends. */-->
 <main id="content" class="space-y-4">
     <p th:if="${param.attended != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">출석했습니다.</p>
     <p th:if="${param.deleted != null}" class="attendance-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">덕담을 지웠습니다. 받은 포인트는 회수했습니다.</p>
@@ -33,13 +32,12 @@
                     <p class="mt-0.5 text-xs text-slate-500">
                         <span th:replace="~{fragments/level :: mark(${row.level()})}"></span>
                         <span class="greeting-author inline-block max-w-[12rem] truncate align-bottom font-medium text-slate-700" th:title="${row.nickname()}" th:text="${row.nickname()}">닉네임</span>
-                        <span th:if="${row.result() == null}" class="tabular-nums" th:text="| · ${row.time()} · ${row.streakDays()}일 연속|"> · 12-07 09:00</span>
-                        <span th:if="${row.result() != null}" class="greeting-rps tabular-nums" th:text="| · ${row.time()} · ${row.hand().symbol()} : ${row.server().symbol()} ${row.result().label()} · ${row.streakDays()}${row.result().streakLabel()}|"> · 12-07 09:00</span>
+                        <span class="greeting-note tabular-nums" th:classappend="${'greeting-' + row.game()}" th:text="| · ${row.time()} · ${row.note()}|"> · 12-07 09:00 · 1일 연속</span>
                     </p>
                 </div>
                 <div class="shrink-0 text-right">
                     <p class="text-sm font-semibold tabular-nums text-slate-900" th:text="|${row.points()}점|">10점</p>
-                    <p th:if="${row.matched()}" class="greeting-matched text-xs font-semibold text-amber-700" th:text="|${row.multiplier()}배|">5배</p>
+                    <p th:if="${row.badge() != null}" class="greeting-badge text-xs font-semibold text-amber-700" th:text="${row.badge()}">5배</p>
                     <form th:if="${row.mine()}" th:action="@{/attendance/{id}/delete(id=${row.id()})}" method="post"
                           data-confirm="이 덕담을 지울까요? 받은 포인트를 회수하고, 오늘은 다시 출석할 수 없습니다.">
                         <button type="submit" class="greeting-delete mt-1 rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">삭제</button>

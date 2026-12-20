@@ -48,18 +48,19 @@ public interface AttendanceCheckRepository extends JpaRepository<AttendanceCheck
     /** One day's attendance in arrival order (without accounts: the names are read apart, by id). */
     Page<AttendanceCheck> findByCheckDateAndDeletedAtIsNullOrderByArrivalRankAsc(LocalDate checkDate, Pageable pageable);
 
-    /** One day's rock-paper-scissors results: result and count. */
-    @Query("select c.rpsResult, count(c) from AttendanceCheck c where c.checkDate = :day and c.deletedAt is null "
-            + "and c.rpsResult is not null group by c.rpsResult")
-    List<Object[]> rpsResults(@Param("day") LocalDate day);
+    /** One day's results kept by the game {@code game}: result and count. */
+    @Query("select c.gameResult, count(c) from AttendanceCheck c where c.checkDate = :day and c.deletedAt is null "
+            + "and c.game = :game and c.gameResult is not null group by c.gameResult")
+    List<Object[]> gameResults(@Param("day") LocalDate day, @Param("game") String game);
 
     long countByCheckDateAndDeletedAtIsNull(LocalDate checkDate);
 
     /**
-     * The week's longest rock-paper-scissors runs: user id, days in a row, result, id; longest first, earlier first on
-     * a tie (the caller keeps each member's best).
+     * The week's longest runs in the game {@code game}: user id, days in a row, result, id; longest first, earlier first
+     * on a tie (the caller keeps each member's best).
      */
-    @Query("select c.user.id, c.streakDays, c.rpsResult, c.id from AttendanceCheck c where c.deletedAt is null "
-            + "and c.rpsResult is not null and c.checkDate between :from and :to order by c.streakDays desc, c.id asc")
-    List<Object[]> rpsRuns(@Param("from") LocalDate from, @Param("to") LocalDate to, Pageable pageable);
+    @Query("select c.user.id, c.streakDays, c.gameResult, c.id from AttendanceCheck c where c.deletedAt is null "
+            + "and c.game = :game and c.checkDate between :from and :to order by c.streakDays desc, c.id asc")
+    List<Object[]> runs(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("game") String game,
+                        Pageable pageable);
 }

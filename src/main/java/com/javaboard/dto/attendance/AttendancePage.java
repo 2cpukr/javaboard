@@ -1,7 +1,5 @@
 package com.javaboard.dto.attendance;
 
-import com.javaboard.domain.attendance.RpsHand;
-import com.javaboard.domain.attendance.RpsResult;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -13,16 +11,17 @@ import java.util.List;
  * @param attend       null for visitors and administrators (they do not attend)
  * @param listDay      the day whose attendance the list shows, in arrival order ("12월 18일")
  * @param listDate     that day as yyyy-MM-dd (for the list's page links)
+ * @param pointsOn     whether the point system is on (members cannot attend while it is off)
  * @param open         whether members may attend now (attendance hours)
  */
-public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page<Greeting> greetings,
-                             Ranking ranking, Rps rps, Today today, String listDay, String listDate, boolean open) {
+public record AttendancePage(Calendar calendar, Attend attend, boolean pointsOn, Game game, Page<Greeting> greetings,
+                             Ranking ranking, Today today, String listDay, String listDate, boolean open) {
 
-    /** The rock-paper-scissors attendance (null when the site uses greetings). */
-    public record Rps(List<String> rules, List<String> phrases, int minLength, int maxLength) {
-        public List<RpsHand> hands() {
-            return List.of(RpsHand.values());
-        }
+    /**
+     * The site's attendance game ({@code AttendanceGame}): its key, the template with its fragments
+     * ({@code form(view)}, {@code result(view)}, {@code rules(view)}) and what they get.
+     */
+    public record Game(String key, String template, Object view) {
     }
 
     /** The list's page links: the listed day and the page ({@code fragments/board :: pagination}). */
@@ -36,8 +35,8 @@ public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page
                 .anyMatch(day -> day.today() && listDate != null && listDate.equals(day.date()));
     }
 
-    /** Today's attendance count and, with rock-paper-scissors, how many won, drew and lost. */
-    public record Today(long members, long wins, long draws, long losses) {
+    /** Today's attendance count and the game's results counted in one line (null when the game has none). */
+    public record Today(long members, String summary) {
     }
 
     public record Calendar(String title, String previous, String next, List<List<Day>> weeks) {
@@ -51,11 +50,11 @@ public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page
     public record Attend(boolean canAttend, Result result) {
     }
 
-    public record Result(int typedLength, int drawnLength, boolean matched, int randomPoints, int multiplier,
-                         int arrivalRank, int arrivalBonus, int streakDays, int streakBonus, int points,
-                         boolean deleted, RpsHand hand, RpsHand server, RpsResult result) {
+    /** Today's attendance: its points and the game's own part ({@code result(view)} of {@code template}). */
+    public record Result(int points, boolean deleted, String template, Object view) {
     }
 
+    /** The greeting game's rules ({@code GreetingGame}). */
     public record Rules(int greetingLength, int minPoints, int maxPoints, int multiplier, List<Integer> arrivalBonuses,
                         int streakDays, int streakBonus, boolean pointsOn) {
 
@@ -83,15 +82,18 @@ public record AttendancePage(Calendar calendar, Attend attend, Rules rules, Page
         }
     }
 
-    public record Greeting(Long id, String nickname, Integer level, String greeting, int points, boolean matched,
-                           int multiplier, int arrivalRank, int streakDays, String time, boolean mine,
-                           RpsHand hand, RpsHand server, RpsResult result) {
+    /**
+     * One attendance in the day's list: {@code note} is the game's line after the time (e.g. "3일 연속"), {@code badge}
+     * a short mark beside the points or null.
+     */
+    public record Greeting(Long id, String nickname, Integer level, String greeting, int points, String game,
+                           String note, String badge, int arrivalRank, String time, boolean mine) {
     }
 
-    public record Ranking(String title, List<Rank> rows) {
+    public record Ranking(String title, List<Rank> rows, String note) {
     }
 
-    /** A ranked member: the week's points and days, or with rock-paper-scissors their longest run ({@code run}). */
+    /** A ranked member: the week's points and days, or with a game ranking runs their longest run ({@code run}). */
     public record Rank(int rank, String nickname, Integer level, long points, long days, String run) {
     }
 }

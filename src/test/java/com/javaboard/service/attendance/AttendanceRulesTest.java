@@ -66,12 +66,9 @@ class AttendanceRulesTest {
     }
 
     @Test
-    void withPointsOffMembersCannotAttendAndNothingIsGiven() {
+    void withPointsOffNothingIsGiven() {
         var rules = rules(0);
-        rules.requirePointsOn();
         when(points.enabled()).thenReturn(false);
-        assertThatThrownBy(rules::requirePointsOn).isInstanceOf(BusinessException.class)
-                .hasMessage(AttendanceRules.POINTS_OFF);
         assertThat(rules.draw("가", 1, 7).total()).as("a draw while the setting changed").isZero();
     }
 

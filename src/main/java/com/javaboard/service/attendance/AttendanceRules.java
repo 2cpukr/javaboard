@@ -14,14 +14,13 @@ import java.util.random.RandomGenerator;
  * How a greeting is checked and an attendance's points are drawn. The greeting's length counts characters as people
  * see them (code points: a Korean syllable, a letter, an emoji is one each; spaces inside count, the ends are
  * trimmed). The drawn length (1 to the greeting limit) and the random points are drawn on the server when the member
- * attends, never sent ahead. With the point system off members cannot attend ({@link #requirePointsOn()}); a draw
+ * attends, never sent ahead. With the point system off members cannot attend ({@link AttendanceLimits#requirePointsOn()}); a draw
  * that still happens then (the setting changed meanwhile) gives nothing.
  */
 @Component
 public class AttendanceRules {
 
     public static final String GREETING_REQUIRED = "덕담을 입력하세요.";
-    public static final String POINTS_OFF = "포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요";
 
     private final AttendanceSettings settings;
     private final PointSettings pointSettings;
@@ -40,13 +39,6 @@ public class AttendanceRules {
 
     public static int length(String greeting) {
         return greeting.codePointCount(0, greeting.length());
-    }
-
-    /** 409 while the point system is off: attendance is all about points, so members cannot attend then. */
-    public void requirePointsOn() {
-        if (!pointSettings.enabled()) {
-            throw new BusinessException(HttpStatus.CONFLICT, POINTS_OFF);
-        }
     }
 
     /** The greeting trimmed; 400 when it is empty or longer than the limit. */
