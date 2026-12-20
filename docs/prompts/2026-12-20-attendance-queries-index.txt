@@ -1,0 +1,12 @@
+출석 화면 쿼리 줄이기와 주간 순위 색인
+
+--- 요청
+출석 순위 미리 계산 -> ㅇㅇ. 느려지면 그때 고민. 단지 코드를 효율화 할 수 있는지는 체크해봐. DB 쿼리 같은거 성능 개선이 가능한지
+출석 화면 쿼리 ... 이거는 개선해줘
+색인 추가는 해줘. 미리 계산은 안해도
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- AttendanceQueryService.page: 고른 날 목록과 주간 순위 행을 먼저 읽고 닉네임은 MemberDisplayNames.authors 한 번에. 오늘이면 오늘 출석 수는 목록의 전체 수를 그대로 씀. 출석 화면 쿼리 9 -> 7.
+- V102: idx_attendance_checks_date를 (check_date, deleted_at, user_id, points, id)로 다시 만듦. PostgreSQL 16에서 2000명 x 365일 가짜 표로 EXPLAIN: 예전은 비트맵 힙 스캔(힙 블록 242개), 새 색인은 Index Only Scan(Heap Fetches 0). 시간은 비슷(4~5ms), 표가 커질수록 차이.
+- 미리 계산(집계 표)은 안 함(사용자 결정).
+- 테스트: 출석 테스트 전부, FlywayMigrationTest, PostgresFlywayMigrationTest(실제 PG16, V100 파티션 표에서 V102 적용), PageQueriesTest, AdminPageQueriesTest 통과.
