@@ -1,0 +1,33 @@
+추천 버튼 연타 점검과 수정
+
+추천 버튼을 연속으로 누름 -> 이럴때 어떻게 되?
+누가 F5를 연타한다면?
+(점검 결과를 본 뒤) 앱에도 추천 버튼을 달아야 해. 그러니 앱까지 고민해줘. 추천을 회원만 가능하니, 추천의 중복은 안생기겠지?
+그런데, 추천 취소를 계속 반복하면 부하는 크게 걸릴 수 있을거 같아. db 테이블의 개선은 필요 없나? 꼬임수정을 for update로 바꾸면 되나?
+앱추천 버튼을 pr로 1개, 서버수정의 pr도 1개. 그러면 될까?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+점검(코드 + 임시 테스트, H2)
+- 한 화면 연타: board.js가 답을 받기 전 클릭을 무시. 추천·취소가 번갈아 처리되고 수·기록이 맞음, 500 없음.
+- 포인트: 추천 받기 포인트는 회원·글마다 한 번(point_once), 취소하면 회수, 다시 추천해도 더 주지 않음 -> 연타로 불릴 수 없음.
+- 같은 회원의 동시 요청(두 탭·스크립트): 추천된 글에 비추천 20번을 한꺼번에 보내면 추천 수 -1, 비추천 1, 기록 0.
+  각 요청이 잠그지 않고 읽은 옛 표로 수를 바꿔 같은 변경이 여러 번 적용됨.
+- F5: 조회수는 읽는 사람마다 하루 한 번(메모리, 10초마다 씀). 부하는 사이트 공통 요청 한도(기본 1분 120회).
+- 테이블(article_votes PK 글+회원, 파티션, 글의 수 칸)은 바꿀 필요 없음. 추천만의 한도는 두지 않음(공통 스로틀링만).
+
+변경 내용
+1. ArticleVoteRepository.findOneForUpdate(@Lock PESSIMISTIC_WRITE): ArticleVoteService가 내 표를 잠가 읽음.
+   같은 회원의 동시 요청은 차례로 처리되고 뒤 요청은 바뀐 표를 봄. 표가 없던 경우는 전처럼 PK 중복 -> 409.
+2. ArticleVoteController.voteInPlace: 같은 회원의 다른 요청이 먼저 처리된 409에 지금 버튼 상태(votes)를 담음.
+   board.js는 votes가 있으면 버튼을 다시 그리고, 토스트는 message가 있을 때만.
+3. 앱 API(/api/v1 .../vote)는 같은 서비스라 함께 고쳐짐(응답 형식은 그대로).
+4. 문서: FEATURES 추천 절·요청 오류 절. 버전 0.1.70-beta.
+
+테스트
+- BoardVoteTest 7(새 테스트: 추천된 글에 비추천 20개를 동시에 5번 -> 수가 기록과 같음, 409에 votes).
+  새 테스트는 고치기 전 코드에서 실패, 고친 뒤 4번 연속 통과.
+- PointTest, 앱 추천 테스트 통과.
+- 브라우저 BoardScreensBrowserTest 14 통과, BoardFeaturesBrowserTest는 상담 문의 1건(aVisitorAsksThroughTheContactFormOnAPhone)이
+  main에서도 같이 실패(이 변경과 무관).
+- Java 25(apt openjdk-25), 브라우저 테스트는 BrowserTestSupport에 /opt/pw-browsers/chromium을 임시로 넣고 돌린 뒤 되돌림.

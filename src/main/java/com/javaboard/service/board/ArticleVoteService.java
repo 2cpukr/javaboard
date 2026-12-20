@@ -63,7 +63,8 @@ public class ArticleVoteService {
         try {
             return change(board, articleId, memberId, type, permissions);
         } catch (DataIntegrityViolationException | OptimisticLockingFailureException doubleClick) {
-            // The same member's other request (a double click) wrote or took back the vote first; that one counts.
+            // The same member's other request (a double click) first wrote the vote that was not there yet; that one
+            // counts. A vote already there is locked instead (findOneForUpdate), so those requests simply wait.
             throw new BusinessException(HttpStatus.CONFLICT, "이미 처리된 " + type.label() + "입니다. 화면을 새로 고쳐 확인하세요.");
         }
     }
@@ -79,7 +80,8 @@ public class ArticleVoteService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "내 글에는 " + type.label() + "할 수 없습니다.");
         }
         var id = new ArticleVoteId(articleId, memberId);
-        var existing = votes.findOne(board.getId(), id);
+        // Locked: requests of the same member run one after another, each seeing the vote the last one left.
+        var existing = votes.findOneForUpdate(board.getId(), id);
         if (existing.isEmpty()) {
             votes.saveAndFlush(new ArticleVote(board.getId(), articleId, memberId, type));
             count(articleId, type, 1);

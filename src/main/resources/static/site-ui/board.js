@@ -100,6 +100,8 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
             error.textContent = result.error || "";
             if (result.votes) {
                 show(result.votes);
+            }
+            if (result.message) {
                 window.javaboardToast?.(result.message, button);
             }
         } catch {

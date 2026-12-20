@@ -49,7 +49,10 @@ public class ArticleVoteController {
         return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q).link(page) + "#votes";
     }
 
-    /** What the vote did ({@code message}) and the buttons as they are now ({@code votes}), or why it was refused ({@code error}). */
+    /**
+     * What the vote did ({@code message}) and the buttons as they are now ({@code votes}), or why it was refused
+     * ({@code error}; with {@code votes} too when another request of the member's was handled first).
+     */
     public record VoteResult(String message, ArticleVotes votes, String error) {
     }
 
@@ -73,10 +76,13 @@ public class ArticleVoteController {
             if (e.getStatus() == HttpStatus.NOT_FOUND) {
                 throw e;
             }
-            return new VoteResult(null, null, e.getMessage());
+            // A double click lost to its own first request: the buttons as that one left them, so the page shows the truth.
+            var now = withPanel && e.getStatus() == HttpStatus.CONFLICT ? votes.panel(board, id, principal.getUserId()) : null;
+            return new VoteResult(null, now, e.getMessage());
         } catch (DataIntegrityViolationException e) {
             // A double click raced its own first vote; the first one counted.
-            return new VoteResult(null, null, "이미 처리 중입니다. 잠시 후 다시 확인해 주세요.");
+            return new VoteResult(null, withPanel ? votes.panel(board, id, principal.getUserId()) : null,
+                    "이미 처리 중입니다. 잠시 후 다시 확인해 주세요.");
         }
     }
 }
