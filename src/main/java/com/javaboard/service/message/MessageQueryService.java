@@ -70,7 +70,9 @@ public class MessageQueryService {
         int requested = Math.max(page, 1) - 1;
         Specification<MessageSummary> where = inBox(userId, box);
         if (search.active()) {
-            where = where.and(MatchingIds.of(Message.class, matching(search)));
+            where = where.and(search.field() == MessageSearch.Field.NICKNAME
+                    ? withMember(userId, box, displayNames.idOf(search.query()).orElse(null))
+                    : MatchingIds.of(Message.class, matching(search)));
         }
         var result = load(where, requested);
         if (requested > 0 && requested >= result.getTotalPages() && result.getTotalPages() > 0) {
@@ -186,8 +188,29 @@ public class MessageQueryService {
         };
     }
 
+    /**
+     * The box's messages exchanged with one member (the other side of each row; nobody by that nickname, nothing).
+     * Read on the summary rows, so the text is never looked at.
+     */
+    private static Specification<MessageSummary> withMember(Long userId, MessageBox box, Long otherId) {
+        return (root, query, cb) -> {
+            if (otherId == null) {
+                return cb.disjunction();
+            }
+            var from = cb.equal(root.get("sender").get("id"), otherId);
+            var to = cb.equal(root.get("receiver").get("id"), otherId);
+            return switch (box) {
+                case INBOX -> from;
+                case SENT -> to;
+                case KEPT -> cb.or(cb.and(from, cb.equal(root.get("receiver").get("id"), userId)),
+                        cb.and(to, cb.equal(root.get("sender").get("id"), userId)));
+            };
+        };
+    }
+
     private static Specification<Message> matching(MessageSearch search) {
         return switch (search.field()) {
+            case NICKNAME -> throw new IllegalArgumentException("Nickname searches look up the member");
             case TITLE -> TextMatch.contains("title", search);
             case CONTENT -> TextMatch.contains("content", search);
             case TITLE_CONTENT -> TextMatch.eitherContains("title", "content", search);
