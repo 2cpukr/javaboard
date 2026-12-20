@@ -173,6 +173,11 @@ public class LogRetention implements SiteSettingDefinitions {
                 log.info("Log partition {} dropped: kept {} months (about {} rows, {} bytes)", partition.name(),
                         months, Math.max(partition.rowEstimate(), 0), partition.bytes());
             } catch (RuntimeException e) {
+                if (!tables.exists(partition.name())) {
+                    // Another server (same job, same time) dropped it first: nothing failed.
+                    log.info("Log partition {} already dropped by another server", partition.name());
+                    continue;
+                }
                 alerts.raise(AdminAlerts.JOB_FAILED, JOB_KEY, "예약 작업 실패: " + JOB_LABEL, partition.name() + " 파티션을 지우지 못했습니다: " + e.getMessage());
             }
         }

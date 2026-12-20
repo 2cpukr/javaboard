@@ -1,11 +1,13 @@
 package com.javaboard.repository.member;
 
 import com.javaboard.domain.member.UserConsent;
+import jakarta.persistence.LockModeType;
 import com.javaboard.domain.member.UserConsentId;
 import com.javaboard.domain.member.MemberStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,6 +18,11 @@ public interface UserConsentRepository extends JpaRepository<UserConsent, UserCo
 
     @Query("SELECT c FROM UserConsent c WHERE c.user.id = :userId")
     List<UserConsent> findByUserId(@Param("userId") Long userId);
+
+    /** The same, locked until the transaction ends: a job on two servers handles the member once. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM UserConsent c WHERE c.user.id = :userId")
+    List<UserConsent> findLockedByUserId(@Param("userId") Long userId);
 
     /**
      * Ids of members in {@code status} who agreed to {@code consentType} and to the marketing consent itself, after

@@ -7,6 +7,7 @@ import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.system.JobLabel;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -16,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 /**
  * Tells a poll's author that it reached its end ({@link NotificationType#POLL_CLOSED}, leading to the post), once per
@@ -51,7 +53,9 @@ public class PollCloseNotices {
         var now = Instant.now();
         for (var id : polls.findCloseUnnoticed(now.minus(Duration.ofDays(CATCH_UP_DAYS)), now, PageRequest.of(0, BATCH))) {
             try {
-                transactions.executeWithoutResult(status -> polls.findById(id)
+                // Locked: when two servers run the job at once, the second waits and finds the poll noticed.
+                transactions.executeWithoutResult(status -> Optional.ofNullable(
+                                entityManager.find(Poll.class, id, LockModeType.PESSIMISTIC_WRITE))
                         .filter(poll -> !poll.isCloseNoticed() && poll.isClosed(Instant.now()))
                         .ifPresent(this::notice));
             } catch (RuntimeException e) {

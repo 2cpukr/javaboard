@@ -54,6 +54,19 @@ class LogRetentionTest {
         verify(alerts).raise(eq(AdminAlerts.JOB_FAILED), any(), any(), contains("test_logs_p202604"));
     }
 
+    @Test
+    void aPartitionAnotherServerDroppedFirstIsNoFailure() {
+        when(tables.byMonth()).thenReturn(List.of(SECURITY));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202510", "202511"));
+        doAnswer(invocation -> {
+            throw new IllegalStateException("not a partition");
+        }).when(monthly).drop(SECURITY, YearMonth.of(2025, 10));
+        when(tables.exists("security_audit_logs_p202510")).thenReturn(false);
+
+        assertThat(retention.removeExpired(DUE)).containsExactly("security_audit_logs_p202511");
+        verify(alerts, never()).raise(any(), any(), any(), any());
+    }
+
     private static final YearMonth NOW = YearMonth.of(2026, 12);
     private static final LocalDate DUE = LocalDate.of(2026, 12, 15);
     private static final PartitionedTable ADMIN = new PartitionedTable("admin_audit_logs", "created_at", false);
@@ -73,6 +86,7 @@ class LogRetentionTest {
     LogRetentionTest() {
         when(settings.findById(anyString())).thenReturn(Optional.empty());
         when(guard.refusal(any(), anyString())).thenReturn(Optional.empty());
+        when(tables.exists(anyString())).thenReturn(true);
         doAnswer(invocation -> {
             invocation.<Runnable>getArgument(0).run();
             return null;
