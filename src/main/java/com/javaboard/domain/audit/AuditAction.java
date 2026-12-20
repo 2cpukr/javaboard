@@ -50,6 +50,7 @@ public enum AuditAction implements AuditActionType {
 
     MEMBER_CREATE("POST", "/api/admin/members", "MEMBER"),
     MEMBER_INFO_UPDATE("PUT", "/api/admin/members/{id}", "MEMBER"),
+    MEMBER_PROFILE_EDIT("PUT", "/api/admin/members/{id}/profile", "MEMBER"),
     MEMBER_GROUP_UPDATE("PATCH", "/api/admin/members/{id}/groups", "MEMBER"),
     MEMBER_STATUS_UPDATE("PATCH", "/api/admin/members/{id}/status", "MEMBER"),
     MEMBER_DELETE("DELETE", "/api/admin/members/{id}", "MEMBER"),

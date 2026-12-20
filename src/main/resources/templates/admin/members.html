@@ -4,6 +4,7 @@
 <head>
     <title th:text="'회원 관리 | ' + ${@generalSiteSettings.title()}">회원 관리 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/members-ui/member-profile.js}"></script>
         <script defer th:src="@{/admin/members-ui/members.js}"></script>
     </th:block>
 </head>
@@ -213,6 +214,35 @@
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
                 </label>
+                <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
+                       parts of the profile text or signature, or the whole nickname icon. A part the member has none of
+                       stays hidden. */-->
+                <div id="info-profile" hidden>
+                    <div class="space-y-4">
+                        <div id="info-bio" hidden>
+                            <label class="block">
+                                <span class="text-sm font-medium text-slate-700">자기소개</span>
+                                <textarea name="bio" rows="3"
+                                          class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+                            </label>
+                        </div>
+                        <div id="info-signature" hidden>
+                            <label class="block">
+                                <span class="text-sm font-medium text-slate-700">서명 (글 아래에 보임)</span>
+                                <textarea name="signature" rows="2"
+                                          class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+                            </label>
+                        </div>
+                        <p id="info-profile-hint" class="text-xs text-slate-500">부적절한 부분만 지우거나 고친 뒤 저장하세요. 회원에게 알림은 가지 않습니다.</p>
+                        <div id="info-icon" hidden>
+                            <label class="flex items-center gap-2 text-sm text-slate-700">
+                                <input type="checkbox" name="removeIcon" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>닉네임 아이콘 지우기</span>
+                                <img id="info-icon-image" alt="지금 닉네임 아이콘" class="h-5 w-auto rounded border border-slate-200">
+                            </label>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('info-submit', '저장')}"></div>
         </form>
