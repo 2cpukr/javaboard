@@ -267,6 +267,23 @@ class QnaBoardTest extends BoardWebTest {
     }
 
     @Test
+    void aReplyHasNoRewardFieldAndHoldsNothing() throws Exception {
+        var asker = member("qna-asker");
+        balance("qna-asker", 500);
+        long question = ask(asker, qna, "답글 받을 질문", "100");
+        assertThat(balance("qna-asker")).isEqualTo(400);
+        var helper = member("qna-helper");
+        balance("qna-helper", 300);
+        var reply = "/boards/qna_board/" + question + "/reply";
+        assertThat(page(helper, reply)).doesNotContain("extra-reward");
+        long answer = postId(submitForm(helper, reply, reply, question("Re: 답글 받을 질문", "200")));
+        assertThat(stored(answer)).containsEntry("EXTRA_NUM_1", null);
+        assertThat(balance("qna-helper")).isEqualTo(300);
+        var edit = "/boards/qna_board/" + answer + "/edit";
+        assertThat(page(helper, edit)).doesNotContain("extra-reward");
+    }
+
+    @Test
     void withoutPointsTheQuestionHasNoRewardAndAnAnswerIsStillChosen() throws Exception {
         points(false);
         var asker = member("qna-asker");

@@ -87,6 +87,12 @@ public class QnaBoardSkin implements BoardSkin {
         return List.of(REWARD_FIELD.range(min, Math.max(min, values.number(MAX_REWARD))));
     }
 
+    /** Only a question carries a reward; a reply (an answer post) has no reward field. */
+    @Override
+    public List<SkinField> fields(Board board, boolean firstPost) {
+        return firstPost ? fields(board) : List.of();
+    }
+
     @Override
     public List<SkinOption> options() {
         return List.of(
