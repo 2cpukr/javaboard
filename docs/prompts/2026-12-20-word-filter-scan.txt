@@ -1,0 +1,32 @@
+이미 저장된 글·댓글·닉네임에서 금지어 찾기 (할 일 25번)
+
+(금지어 변형 잡기와 저장된 글 찾기 시안을 본 뒤)
+1. 변형잡기 규칙을 만드는 것은 불가능해. 그냥 변형을 그때그때 테이블에 넣는 것으로 하는게 나을 것 같아. 만들 필요 없슴
+2. 금지어 찾기는 아주 좋음. 댓글도 같이 검색해주고, 뭐를 검색할지 체크로 선택하게 해줘
+변경잡기는 미결에서도 하지 않기로 한 것 (다시 제안하지 않음)으로 바꿔줘
+(PR을 본 뒤) 닉네임은 최근 가입한 10만 명까지 살펴요 -> 이거는 전체를 다 체크하는게 맞아. 글과 댓글도 전체를 다 찾는게 맞고.
+부하가 걸려도 할거는 해야지
+
+사용자 결정:
+- 금지어 변형(병1신 등) 잡는 규칙은 만들지 않음. 변형은 그때그때 금지어 목록에 넣음. 다시 제안하지 않음.
+- 저장된 글·댓글·닉네임에서 금지어 찾기는 만듦. 무엇에서 찾을지 체크로 고름.
+- 범위를 줄이지 않고 글·댓글·닉네임 전체를 찾음(부하가 있어도). 부담은 나눠 읽기·뒤에서 돌리기로 줄임.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. service/wordfilter: WordScanService(고른 종류 전체, 뒤(가상 스레드)에서 돌고 진행을 물어봄, 결과 200건까지,
+   한 번에 한 찾기, 고치거나 저장하지 않음, 결과는 다음 찾기까지 메모리에만), WordScanSource(모듈마다 읽을 거리 빈),
+   WordScanPages(id 역순 500개씩, OFFSET 없음, 쪽 사이 20ms 쉼), WordMatcher.locate + WordExcerpt(걸린 곳 앞뒤 30자).
+2. 읽을 거리: 게시판 PostWordScans(글 제목+본문, 지우지 않은 댓글, 글·댓글 금지어),
+   회원 NicknameWordScan(완전 삭제 안 된 회원, 닉네임 금지어). 쿼리는 필요한 칸만(PostText, NicknameText).
+3. POST /api/admin/word-filter/scan {"kinds":[...]}로 시작(202), GET으로 진행·결과(메뉴 word-filter 권한).
+4. 관리자 금지어 화면 아래 "이미 저장된 글·댓글·닉네임에서 찾기": 체크 3개, 찾기("찾는 중…"과 살핀 수),
+   결과 표(종류·게시판·내용·걸린 금지어·날짜). 화면을 다시 열면 마지막 결과. 값은 모두 textContent.
+   새 Tailwind 클래스 없음(관리자 CSS 그대로).
+5. 문서: FEATURES 금지어, COMMON_CODE, manual 금지어, README. 버전 0.1.27-beta.
+
+테스트
+- WordFilterWebTest 7(새 테스트: 글·댓글·닉네임 찾기, 허용어 예외, 앞뒤 글자, 종류 고르기, 400·403, 화면), WordScanPagesTest 2(쪽 나눠 읽기),
+  ListColumnsTest 4, PageQueriesTest 5, AdminPageQueriesTest 1, TemplateContentSecurityPolicyTest 3, AdminMenuPermissionTest 7 PASS
+- 결과 화면은 브라우저로 찍어 확인(콘솔 CSP 오류 없음).

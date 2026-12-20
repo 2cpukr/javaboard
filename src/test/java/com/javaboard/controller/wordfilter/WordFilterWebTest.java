@@ -258,4 +258,68 @@ class WordFilterWebTest extends BoardWebTest {
         assertThat(location(submitForm(legacy, "/my/profile/edit", "/my/profile", profile("옛관리자", "new-legacy@example.com"))))
                 .isEqualTo("/my/profile/edit?updated");
     }
+
+    @Test
+    void administratorsFindBannedWordsInWhatIsAlreadySavedWithoutChangingIt() throws Exception {
+        var scanBoard = board(openGroup("wf_scan_group", "찾기 그룹"), "wf_scan", "금지어 찾기", true);
+        var writer = confirmedMember("wf-writer");
+        long clean = write(writer, scanBoard, "깨끗한 글", "아무 문제 없는 본문");
+        long dirty = write(writer, scanBoard, "평범한 제목", "앞쪽 이야기가 아주 길게 길게 계속해서 끝없이 이어지다가 멍 청.이씨 라는 말이 나오고 뒤쪽 이야기도 아주 길게 길게 계속해서 끝없이 이어집니다");
+        long allowedOnly = write(writer, scanBoard, "허용 글", "멍청이씨앗을 심었습니다");
+        var postPath = "/boards/wf_scan/" + clean;
+        var reader = confirmedMember("wf-reader");
+        submitForm(reader, postPath, postPath + "/comments", Map.of("content", "댓글에도 멍청이씨"));
+        var commentId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?",
+                Long.class, clean);
+        lists("멍청이씨", "멍청이씨앗");
+
+        var found = scan("[\"article\",\"comment\",\"nickname\"]");
+        var json = JsonPath.parse(found);
+        assertThat(json.read("$.looked[*].label", List.class)).containsExactly("글", "댓글", "닉네임");
+        assertThat(json.read("$.full", Boolean.class)).isFalse();
+        assertThat(json.read("$.failure", String.class)).isNull();
+        assertThat(json.read("$.hits[?(@.kind=='글')].link", List.class)).containsExactly("/boards/wf_scan/" + dirty);
+        assertThat(json.read("$.hits[?(@.kind=='글')].title", List.class)).containsExactly("평범한 제목");
+        assertThat(json.read("$.hits[?(@.kind=='글')].found", List.class)).containsExactly("멍 청.이씨");
+        assertThat(json.read("$.hits[?(@.kind=='글')].before", List.class).getFirst().toString()).startsWith("…").endsWith(" ");
+        assertThat(json.read("$.hits[?(@.kind=='글')].after", List.class).getFirst().toString()).endsWith("…");
+        assertThat(json.read("$.hits[?(@.kind=='댓글')].link", List.class))
+                .containsExactly("/boards/wf_scan/" + clean + "#comment-" + commentId);
+        assertThat(json.read("$.hits[?(@.kind=='댓글')].place", List.class)).containsExactly("금지어 찾기");
+        assertThat(json.read("$.hits[?(@.kind=='닉네임')].title", List.class)).contains("옛관리자");
+        assertThat(json.read("$.hits[?(@.kind=='닉네임')].word", List.class)).contains("관리자");
+        assertThat(found).doesNotContain("/boards/wf_scan/" + allowedOnly + "\"");
+
+        var onlyNicknames = JsonPath.parse(scan("[\"nickname\"]"));
+        assertThat(onlyNicknames.read("$.looked[*].label", List.class)).containsExactly("닉네임");
+        assertThat(onlyNicknames.read("$.hits[*].kind", List.class)).containsOnly("닉네임");
+        assertThat(jdbcTemplate.queryForObject("SELECT content FROM articles WHERE id = ?", String.class, dirty))
+                .contains("멍 청.이씨");
+
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"kinds\":[]}"), 400, API + "/scan");
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"kinds\":[\"message\"]}"), 400,
+                API + "/scan");
+        assertThat(sendJson("POST", API + "/scan", "wf-no-menu", PASSWORD, "{\"kinds\":[\"article\"]}").statusCode())
+                .isEqualTo(403);
+        assertThat(send(request(API + "/scan", "wf-no-menu", PASSWORD).GET()).statusCode()).isEqualTo(403);
+        var admin = browser();
+        login(admin, "wf-admin", PASSWORD);
+        assertThat(page(admin, "/admin/word-filter")).contains("이미 저장된 글·댓글·닉네임에서 찾기", "value=\"article\"",
+                "value=\"comment\"", "value=\"nickname\"");
+    }
+
+    /** Starts a banned-word search of the given kinds (a JSON array) and waits until it is done; its last state. */
+    private String scan(String kinds) throws Exception {
+        var started = sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"kinds\":" + kinds + "}");
+        assertThat(started.statusCode()).as(started.body()).isEqualTo(202);
+        for (var tries = 0; tries < 100; tries++) {
+            var status = send(request(API + "/scan", "wf-admin", PASSWORD).GET());
+            assertThat(status.statusCode()).as(status.body()).isEqualTo(200);
+            if (!JsonPath.parse(status.body()).read("$.running", Boolean.class)) {
+                return status.body();
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("The word scan did not finish");
+    }
 }

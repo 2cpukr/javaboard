@@ -39,6 +39,47 @@
                 </div>
             </div>
         </form>
+
+        <!--/* Search of everything already saved (WordScanService): word-filter.js starts it (POST /api/admin/word-filter/scan), then asks how it stands (GET) and fills the table. */-->
+        <section id="word-scan" class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="word-scan-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="word-scan-title" class="text-base font-semibold text-slate-900">이미 저장된 글·댓글·닉네임에서 찾기</h2>
+                <p class="mt-1 text-xs leading-5 text-slate-500">지금 저장된 금지어 목록으로 이미 올라온 글·댓글·닉네임 전체를 찾아봅니다.
+                    글이 많으면 몇 분 걸릴 수 있고, 다른 화면으로 가도 서버에서 계속 찾습니다. 찾기만 하고 고치거나 지우지 않습니다. 결과는 <span th:text="${maxScanHits}">200</span>건까지 보입니다.</p>
+            </div>
+            <form id="word-scan-form" class="px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <fieldset class="flex flex-wrap items-center gap-4">
+                        <legend class="sr-only">찾을 곳</legend>
+                        <label th:each="kind : ${scanKinds}" class="inline-flex items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" name="kinds" th:value="${kind.kind()}" checked
+                                   class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span><span th:text="${kind.label()}">글</span> <span class="text-xs text-slate-500" th:text="|(${kind.listTitle()})|">(금지어)</span></span>
+                        </label>
+                    </fieldset>
+                    <button type="submit"
+                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">찾기</button>
+                </div>
+                <div th:replace="~{admin/dialogs :: errors('word-scan-errors')}"></div>
+            </form>
+            <div id="word-scan-result" hidden>
+                <p id="word-scan-summary" class="border-t border-slate-200 px-5 py-3 text-sm text-slate-700" aria-live="polite"></p>
+                <div id="word-scan-table" class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">종류</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">게시판</th>
+                            <th scope="col" class="px-4 py-3">내용</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">걸린 금지어</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-3">날짜</th>
+                        </tr>
+                        </thead>
+                        <tbody id="word-scan-rows" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
         <noscript><p class="mt-6 text-sm text-red-700">금지어를 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>
