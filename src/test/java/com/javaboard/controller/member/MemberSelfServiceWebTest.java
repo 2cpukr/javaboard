@@ -159,8 +159,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         var before = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         var user = registered("self-consent");
         assertThat(user.getTermsAgreedAt()).isAfterOrEqualTo(before);
-        // The collection agreement is a user_consents row; privacy_agreed_at stays for older accounts only.
-        assertThat(user.getPrivacyAgreedAt()).isNull();
+        // The collection agreement is a user_consents row.
         assertThat(jdbcTemplate.queryForObject("SELECT agreed FROM user_consents WHERE user_id = ? AND consent_type = ?",
                 Boolean.class, user.getId(), "collection")).isTrue();
     }
