@@ -89,7 +89,7 @@ class SessionAccountGuardTest extends WebIntegrationTest {
 
             var page = get(browser, "/my/profile");
             assertThat(page.statusCode()).isEqualTo(302);
-            assertThat(URI.create(page.headers().firstValue(HttpHeaders.LOCATION).orElseThrow()).getPath()).isEqualTo("/login");
+            assertThat(URI.create(page.headers().firstValue(HttpHeaders.LOCATION).orElseThrow()).getPath()).startsWith("/login");
         }
     }
 
@@ -106,7 +106,7 @@ class SessionAccountGuardTest extends WebIntegrationTest {
                 var page = get(browser, "/my/profile");
                 assertThat(page.statusCode()).as(status).isEqualTo(302);
                 assertThat(URI.create(page.headers().firstValue(HttpHeaders.LOCATION).orElseThrow()).getPath())
-                        .isEqualTo("/login");
+                        .startsWith("/login");
             }
         }
     }

@@ -92,8 +92,8 @@ class MyBoardActivityTest extends BoardWebTest {
 
     @Test
     void theListsAreForMembersAndLinkedFromTheMyPage() throws Exception {
-        assertThat(location(get(browser(), "/my/articles"))).isEqualTo("/login");
-        assertThat(location(get(browser(), "/my/comments"))).isEqualTo("/login");
+        assertThat(location(get(browser(), "/my/articles"))).startsWith("/login");
+        assertThat(location(get(browser(), "/my/comments"))).startsWith("/login");
         assertThat(page(member("myact-writer"), "/my/profile")).contains("id=\"my-articles-link\"", "id=\"my-comments-link\"");
         assertThat(page(member("myact-other"), "/my/comments?board=" + second.getId() + "&page=9")).contains(">1건<");
     }

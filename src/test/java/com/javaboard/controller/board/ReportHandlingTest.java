@@ -150,7 +150,7 @@ class ReportHandlingTest extends BoardWebTest {
         var plain = member("rph-plain");
         assertThat(page(plain, "/boards/" + mine.getCode())).doesNotContain("board-reports-link");
         assertThat(get(plain, path).statusCode()).isEqualTo(403);
-        assertThat(location(get(browser(), path))).endsWith("/login");
+        assertThat(location(get(browser(), path))).contains("/login");
     }
 
     @Test

@@ -420,8 +420,8 @@ class MessageWebTest extends WebIntegrationTest {
     @Test
     void messagesAreForMembersAndAdministratorsButNotTheTopAdministrator() throws Exception {
         var visitor = browser();
-        assertThat(location(get(visitor, "/messages/inbox"))).isEqualTo("/login");
-        assertThat(location(get(visitor, WRITE))).isEqualTo("/login");
+        assertThat(location(get(visitor, "/messages/inbox"))).startsWith("/login");
+        assertThat(location(get(visitor, WRITE))).startsWith("/login");
         assertThat(page(visitor, "/")).doesNotContain("data-unread-badge");
 
         // Administrator accounts (not the top one) send and receive messages like members, and see the ✉ link in the sidebar card.

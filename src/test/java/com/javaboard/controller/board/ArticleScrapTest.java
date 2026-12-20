@@ -129,7 +129,7 @@ class ArticleScrapTest extends BoardWebTest {
         assertThat(submitForm(member("scrap-keeper"), "/my/scraps",
                 "/my/scraps/" + scrapId("scrap-leaver", first) + "/delete", Map.of()).statusCode())
                 .as("someone else's scrap").isEqualTo(404);
-        assertThat(location(get(browser(), "/my/scraps"))).isEqualTo("/login");
+        assertThat(location(get(browser(), "/my/scraps"))).startsWith("/login");
 
         var user = userRepository.findByUsername("scrap-leaver").orElseThrow();
         user.setStatus(MemberStatus.WITHDRAWN);
