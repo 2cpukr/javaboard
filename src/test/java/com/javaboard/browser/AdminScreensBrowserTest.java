@@ -25,6 +25,8 @@ import com.microsoft.playwright.options.SelectOption;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.repository.board.BoardGroupRepository;
 
 
 
@@ -43,6 +45,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     private static final String SUPER_ADMIN = "browser-super";
     private static final byte[] ONE_PIXEL_PNG = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    @Autowired
+    private BoardGroupRepository boardGroups;
 
     @Autowired
     private ReportReasons reportReasons;
@@ -1155,8 +1160,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     @Test
     void popularPostsAreChosenOnTheBoardAndRemovedAndPutBackOnTheirScreen() {
         var now = java.sql.Timestamp.from(java.time.Instant.now());
-        jdbc.update("INSERT INTO board_groups (code, name, sort_order, is_active, created_at, updated_at) "
-                + "VALUES ('popular_group', '인기 브라우저 그룹', 0, true, ?, ?)", now, now);
+        boardGroups.save(new BoardGroup("popular_group", "인기 브라우저 그룹", 0, true));
         page.navigate("/admin/boards");
         page.locator("#open-create").click();
         var board = page.locator("#board-dialog");
