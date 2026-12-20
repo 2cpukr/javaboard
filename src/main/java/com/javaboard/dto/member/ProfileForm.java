@@ -1,10 +1,10 @@
 package com.javaboard.dto.member;
 
 import com.javaboard.dto.common.AccountRules;
-import com.javaboard.dto.common.FieldsMatch;
 import com.javaboard.dto.common.EmailField;
+import com.javaboard.dto.common.FieldsMatch;
+import com.javaboard.dto.common.NewPasswordField;
 import com.javaboard.dto.common.NicknameField;
-import jakarta.validation.constraints.Pattern;
 
 /**
  * The profile form on the member's page ({@code POST /my/profile}) and in the app. Every change needs the current
@@ -21,7 +21,7 @@ public class ProfileForm {
     @EmailField
     private String email;
 
-    @Pattern(regexp = AccountRules.PASSWORD_PATTERN, message = AccountRules.PASSWORD_MESSAGE)
+    @NewPasswordField
     private String newPassword;
 
     private String newPasswordConfirm;
