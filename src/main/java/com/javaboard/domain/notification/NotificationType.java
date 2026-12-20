@@ -27,7 +27,7 @@ public enum NotificationType {
     INQUIRY("상담 문의", "새 상담 문의", "가 들어왔습니다."),
     /** A post or comment was reported on a board the member manages (V93; target: the report; the reporter is not named). */
     REPORT("신고", "새 신고", "가 들어왔습니다."),
-    /** A poll the member made or voted in closed (V93; target: the post). */
+    /** A poll the member made reached its end (V93; target: the post). */
     POLL_CLOSED("투표", "투표", "가 마감되었습니다. 결과를 확인하세요.");
 
     private final String label;

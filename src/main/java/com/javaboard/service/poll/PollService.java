@@ -38,11 +38,9 @@ public class PollService {
     private final PollVoteRepository votes;
     private final ArticleQueryService articles;
     private final DisplayTime displayTime;
-    private final PollCloseNotices closeNotices;
 
     public PollService(PollRepository polls, PollVoteRepository votes, ArticleQueryService articles,
-                       DisplayTime displayTime, PollCloseNotices closeNotices) {
-        this.closeNotices = closeNotices;
+                       DisplayTime displayTime) {
         this.polls = polls;
         this.votes = votes;
         this.articles = articles;
@@ -95,7 +93,8 @@ public class PollService {
             throw new BusinessException(HttpStatus.CONFLICT, "아직 시작하지 않은 투표입니다. 필요 없으면 삭제하세요.");
         }
         poll.moveEnd(now);
-        closeNotices.notice(poll, memberId);
+        // The author closed it: nobody is told.
+        poll.markCloseNoticed();
     }
 
     @Transactional

@@ -2,16 +2,17 @@
 
 11. 새 알림 종류: Q&A 답변 채택, 새 상담 문의·새 신고(관리자), 투표 마감 4개만
 (할 일마다 PR 하나로 보내 달라고 함.)
+(PR을 본 뒤: 투표 마감 알림은 투표한 회원에게도 가요. --> 이것은 안해도 됨. 굳이??? 무머치)
 
 사용자 결정:
 - 새 알림 종류는 이 4개만(중고장터 거래 마감, 구인 마감일 전은 안 함).
+- 투표 마감 알림은 글쓴이에게만(투표한 회원에게는 보내지 않음).
 
 --- 답변, Claude Opus 5.5 (Claude Code)
 
 정한 범위 안에서 Claude가 고른 것(PR에서 확인 요청)
 - "관리자"는 그 게시판의 관리자(권한 표에서 회원 한 명에게 "관리"를 준 회원)로 봄. 알림은 회원 화면에 있으므로
   최고 관리자(관리자 화면만 씀)와 회원 그룹·레벨로 준 관리자는 찾지 않음. 쪽지 신고는 게시판이 없어 알림 없음.
-- 투표 마감은 글쓴이와 투표한 회원 모두에게. 글쓴이가 "지금 마감"을 누르면 본인은 빼고 바로 알림.
 
 변경 내용
 1. NotificationType: ANSWER_CHOSEN("채택", "님이 내 답변을 채택했습니다."), INQUIRY("새 상담 문의가 들어왔습니다."),
@@ -24,14 +25,14 @@
    묻는 사람 이름 없음), BoardReportService.report(REPORT, 링크 /boards/<code>/reports, 요약 "게시글 신고 · 게시판 이름",
    신고자 이름 없음).
 4. 투표: service/poll/PollCloseNotices. 매분(javaboard.poll.close-notice-cron, @JobLabel "투표 마감 알림") 마감됐고 아직
-   안 알린 투표 50개씩 각자 트랜잭션에서 글쓴이와 투표한 회원에게. PollService.close("지금 마감")는 그 자리에서 알리고
-   누른 사람은 뺌. 마감 일시를 늦추면 다시 알릴 수 있게 close_noticed=false. 3일 넘게 지난 마감은 알리지 않음(서버가
+   안 알린 투표 50개씩 각자 트랜잭션에서 글쓴이에게만. PollService.close("지금 마감")는 직접 닫은 것이라 알리지 않고
+   close_noticed=true. 마감 일시를 늦추면 다시 알릴 수 있게 close_noticed=false. 3일 넘게 지난 마감은 알리지 않음(서버가
    오래 꺼졌다 켜질 때 한꺼번에 가지 않게).
 5. 글 제목: PostNotificationPosts(INQUIRY, POLL_CLOSED, ArticleRepository.titles).
 6. 문서: FEATURES 알림·Q&A·상담 문의 절, DB_DESIGN V93. 버전 0.1.17-beta(PR 243 다음).
 
 테스트
-- QnaBoardTest 5, GuestInquiryTest 6, BoardReportTest 6, PollTest 7(마감 알림 테스트 추가), NotificationTest 7,
+- QnaBoardTest 5, GuestInquiryTest 6, BoardReportTest 6, PollTest 7(글쓴이 마감 알림 테스트 추가), NotificationTest 7,
   ReportHandlingTest 3, FlywayMigrationTest 5, JobLabelTest 1, SystemStatusTest 2 PASS
 
 남은 일

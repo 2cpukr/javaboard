@@ -181,33 +181,29 @@ class PollTest extends BoardWebTest {
     }
 
     @Test
-    void theAuthorAndVotersAreToldOnceWhenAPollCloses() throws Exception {
+    void theAuthorIsToldOnceWhenAPollReachesItsEnd() throws Exception {
         long writer = Long.parseLong(userId("poll-writer"));
-        long voter = Long.parseLong(userId("poll-voter"));
-        long other = Long.parseLong(userId("poll-other"));
-        // Ended by its time: the author and every voter, once.
+        // Ended by its time: the author once, not the voters.
         long timed = postWithPoll("시간 마감 투표", List.of("가", "나"), 1, "ALWAYS");
         vote(member("poll-voter"), timed, List.of(optionIds(timed).get(0)));
-        vote(member("poll-other"), timed, List.of(optionIds(timed).get(1)));
         closeNotices.noticeClosed();
         assertThat(closeNoticed(timed)).as("still open").isEmpty();
         endPoll(timed);
         closeNotices.noticeClosed();
         closeNotices.noticeClosed();
-        assertThat(closeNoticed(timed)).containsExactlyInAnyOrder(writer, voter, other);
+        assertThat(closeNoticed(timed)).containsExactly(writer);
         assertThat(jdbcTemplate.queryForObject("SELECT link FROM notifications WHERE notification_type = 'POLL_CLOSED' "
-                + "AND target_id = ? AND user_id = ?", String.class, timed, voter)).isEqualTo(post(polls, timed) + "#poll");
-        assertThat(page(member("poll-voter"), "/notifications")).contains("투표", "가 마감되었습니다. 결과를 확인하세요.",
+                + "AND target_id = ?", String.class, timed)).isEqualTo(post(polls, timed) + "#poll");
+        assertThat(page(member("poll-writer"), "/notifications")).contains("가 마감되었습니다. 결과를 확인하세요.",
                 "시간 마감 투표");
 
-        // Closed by hand: the voters at once, not the author who closed it, and not again by the job.
+        // Closed by hand: nobody is told, then or later.
         long byHand = postWithPoll("손 마감 투표", List.of("가", "나"), 1, "ALWAYS");
         vote(member("poll-voter"), byHand, List.of(optionIds(byHand).get(0)));
         var writerClient = member("poll-writer");
         submitForm(writerClient, post(polls, byHand), post(polls, byHand) + "/poll/close", Map.of());
-        assertThat(closeNoticed(byHand)).containsExactly(voter);
         closeNotices.noticeClosed();
-        assertThat(closeNoticed(byHand)).containsExactly(voter);
+        assertThat(closeNoticed(byHand)).isEmpty();
 
         // A poll that closed long ago (the server was off) is not told.
         long old = postWithPoll("오래된 투표", List.of("가", "나"), 1, "ALWAYS");
