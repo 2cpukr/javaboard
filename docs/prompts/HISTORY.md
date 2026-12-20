@@ -507,3 +507,5 @@
 - [x] 설계 검토 07 테스트 영역별 실행과 공통화 검토 (2026-12-20-test-groups.txt)
 - [x] 설계 검토 07 개선: PR마다 전체 테스트 CI·화면 PR 브라우저 테스트, main에서 깨진 테스트 2개와 순서 의존 고침, 테스트 bcrypt 비용 4, 순서 검사 TextOrder, -Pgroups 그룹 실행, scripts/test-changed.py·test-report.py, 테스트 JVM 2개(416초 → 200초) (2026-12-20-test-groups-fixes.txt)
 - [x] 안 쓰는 메서드 지우기: 테스트에서만 부르던 AdminListSettings.validPageSize, SkinOptionValues.asMap (2026-12-20-unused-test-only-methods.txt)
+- [x] 영역별 테스트 시나리오와 리뷰 순서 문서화 (2026-12-21-test-scenarios.txt)
+- [x] 테스트 시나리오 교차 검토 반영: 자동 테스트 열·구체 기준, 08~25를 베타/출시 뒤로 다시 짬, 끝난 검토 표, quick에 ModuleBoundaryTest (2026-12-21-test-scenarios-review.txt)

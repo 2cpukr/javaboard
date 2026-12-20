@@ -4,6 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
+| 2026-12-21 | [테스트 시나리오와 리뷰 순서](2026-12-21-test-scenarios.md) | 결정 완료, [시나리오 문서](../TEST_SCENARIOS.md)에 반영(리뷰 PR #326은 닫음) |
 | 2026-12-20 | [테스트 영역별 실행과 공통화](2026-12-20-test-groups.md) | 구현 완료(개선 PR, 리뷰 PR #302는 닫음) |
 | 2026-12-20 | [의존성 개선 후 호환성 재검토](2026-12-20-dependency-followup.md) | 구현 완료(개선 PR, 리뷰 PR #229는 닫음) |
 | 2026-12-20 | [오래된 의존성과 대체 후보](2026-12-20-dependency-modernization.md) | 구현 완료([#231](https://github.com/2cpukr/javaboard/pull/231), 2cpu-custom #38) |
