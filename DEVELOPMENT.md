@@ -127,6 +127,19 @@ javaboard:
     default-theme: mysite
 ```
 
+**관리자 "도움말" 링크 바꾸기**: 관리자 사이드바 맨 아래 "도움말"(새 탭으로 열림)은 `javaboard.admin.help-links`(`"이름|주소"`, 여럿이면 쉼표, http·https 주소만)입니다. 기본은 javaboard 매뉴얼·설치·업데이트(INSTALL.md)·FAQ이고, 사이트 저장소에서 자기 매뉴얼을 더하려면 목록 전체를 다시 씁니다(비우면 숨김).
+
+```yaml
+# custom/application.yml
+javaboard:
+  admin:
+    help-links: >-
+      매뉴얼|https://2cpukr.github.io/javaboard/,
+      우리 사이트 매뉴얼|https://github.com/me/my-site/blob/main/MANUAL.md,
+      설치·업데이트|https://github.com/2cpukr/javaboard/blob/main/INSTALL.md,
+      FAQ|https://github.com/2cpukr/javaboard/blob/main/FAQ.md
+```
+
 테마에서 바꿀 수 있는 변수(값은 아무 CSS 색):
 - `--brand-50`~`--brand-950`: 대표 색(버튼·링크·표시). 600이 버튼 기본색, 500은 마우스를 올렸을 때, 700은 진한 글자, 50~200은 옅은 바탕과 테두리. 비우면 테마의 primary 색에서 만듭니다.
 - `--jb-page`(카드·머리글 바탕), `--jb-text`(글자). 회색 단계 `--jb-slate-50`~`--jb-slate-950`은 이 둘을 섞어 만들므로 둘만 바꿔도 되고, 단계마다 따로 줄 수도 있습니다(`--jb-slate-100`이 페이지 바탕, 200이 테두리).

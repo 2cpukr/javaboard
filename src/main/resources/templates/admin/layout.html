@@ -84,6 +84,20 @@
                         <li th:replace="~{admin/nav :: item(${menu}, ${active})}"></li>
                     </th:block>
                 </th:block>
+                <!--/* Help for every administrator (javaboard.admin.help-links: the manual, installing, FAQ), in a new tab. */-->
+                <th:block th:unless="${#lists.isEmpty(adminHelpLinks)}">
+                    <li role="presentation"
+                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block">도움말</li>
+                    <li th:each="link : ${adminHelpLinks}" class="help-link">
+                        <a th:href="${link.url()}" target="_blank" rel="noopener"
+                           class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                            <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
+                            <th:block th:text="${link.name()}">매뉴얼</th:block>
+                            <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
+                            <span class="sr-only">(새 탭)</span>
+                        </a>
+                    </li>
+                </th:block>
             </ul>
         </nav>
     </aside>

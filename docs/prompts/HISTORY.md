@@ -416,3 +416,4 @@
 - [x] 배너 자리: 글 보기 댓글 아래(COMMENTS_BOTTOM) (2026-12-20-banner-comments-bottom.txt)
 - [x] 첫 화면 인기글 위젯(home.left/right의 popular, 회원 레벨 없이) (2026-12-20-popular-home-widget.txt)
 - [x] 관리자 회원 목록 검색(닉네임·아이디·이메일)·상태 필터, 관리 버튼 두 줄 (2026-12-20-admin-member-search.txt)
+- [x] 관리자 사이드바 "도움말"(매뉴얼·설치·업데이트·FAQ 새 탭 링크, javaboard.admin.help-links) (2026-12-20-admin-help-links.txt)
