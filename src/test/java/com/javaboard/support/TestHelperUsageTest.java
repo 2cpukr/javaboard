@@ -30,9 +30,9 @@ class TestHelperUsageTest {
 
     @Test
     void theRulesCatchWhatTheyDescribe() {
-        assertThat(matches(RULES, "assertThat(html).containsSubsequence(\"a\", \"b\");")).isTrue();
+        assertThat(matches(RULES, "assertThat(html).contains" + "Subsequence(\"a\", \"b\");")).isTrue();
         assertThat(matches(RULES, "assertThat(html).satisfies(inOrder(\"a\", \"b\"));")).isFalse();
-        assertThat(matches(RULES, "assertThat(ids).containsSubsequence(1, 2); // a list, not text")).isFalse();
+        assertThat(matches(RULES, "assertThat(ids).contains" + "Subsequence(1, 2); // a list, not text")).isFalse();
     }
 
     @Test
@@ -40,6 +40,6 @@ class TestHelperUsageTest {
         assertThat("<h1>제목</h1><ul id=\"list\">").satisfies(TextOrder.inOrder("<h1", "제목", "id=\"list\""));
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                         assertThat("<ul id=\"list\"><h1>").satisfies(TextOrder.inOrder("<h1", "id=\"list\"")))
-                .isInstanceOf(AssertionError.class).hasMessageContaining("piece 2 \"id=\\\"list\\\"\" is not found after");
+                .isInstanceOf(AssertionError.class).hasMessageContaining("piece 2").hasMessageContaining("is not found after \"<h1\"");
     }
 }

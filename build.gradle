@@ -116,6 +116,27 @@ tasks.named('test') {
     inputs.property('browserTests', System.getenv('JAVABOARD_BROWSER_TESTS') ?: '')
     inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')
     inputs.property('manualScreenshots', System.getenv('JAVABOARD_MANUAL_SCREENSHOTS') ?: '')
+    // -Pgroups=board,security,performance: the tests of those groups in one run (gradle/test-groups.properties);
+    // a package name is a group too. Without it every test runs.
+    def groups = findProperty('groups')
+    if (groups) {
+        def kinds = new Properties()
+        file('gradle/test-groups.properties').withInputStream { kinds.load(it) }
+        filter {
+            groups.toString().split(',').collect { it.trim() }.findAll { it }.each { group ->
+                if (kinds.containsKey(group)) {
+                    kinds.getProperty(group).split(',').collect { it.trim() }.findAll { it }.each { includeTestsMatching(it) }
+                } else if (group ==~ /[a-z0-9]+/ && fileTree('src/test/java').matching { include "**/javaboard/**/${group}/**" }.files) {
+                    includeTestsMatching("com.javaboard.${group}.*")
+                    includeTestsMatching("com.javaboard.*.${group}.*")
+                } else {
+                    throw new GradleException("Unknown test group '${group}': a package name under com.javaboard or one of ${kinds.keySet().sort()} (gradle/test-groups.properties)")
+                }
+            }
+        }
+    }
+    // -PtestForks=2 runs the test classes in two JVMs side by side (faster, twice the memory); one by default.
+    maxParallelForks = (findProperty('testForks') ?: '1').toString().toInteger()
 }
 
 // Downloads the headless Chromium the browser tests use into ~/.cache/ms-playwright (once per machine):
