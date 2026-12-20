@@ -6,7 +6,9 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.message.MessageKeeping;
 import com.javaboard.service.message.MessageMemberCleaner;
+import com.javaboard.service.message.MessageRetention;
 import com.javaboard.service.message.MessageSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.WebIntegrationTest;
@@ -25,6 +27,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +65,12 @@ class MessageWebTest extends WebIntegrationTest {
 
     @Autowired
     private MessageMemberCleaner cleaner;
+
+    @Autowired
+    private MessageKeeping keeping;
+
+    @Autowired
+    private MessageRetention retention;
 
     @BeforeAll
     void seed() {
@@ -458,5 +467,88 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(page(bob, "/messages/inbox")).contains("남는 쪽지", "탈퇴한 회원");
         var view = page(bob, "/messages/" + messageTo("msg-bob", "남는 쪽지"));
         assertThat(view).contains("탈퇴한 회원").doesNotContain("class=\"message-answer", "class=\"message-block");
+    }
+
+    @Test
+    void theTabsStartWithWritingAndTheBoxesShowHowLongMessagesStay() throws Exception {
+        var inbox = page(member("msg-dave"), "/messages/inbox");
+        assertThat(inbox.indexOf("href=\"/messages/write\"")).as("first tab").isLessThan(inbox.indexOf("href=\"/messages/inbox\""));
+        assertThat(inbox).contains(">보낸 쪽지</a>", ">보관함</a>", "선택 보관",
+                "쪽지는 2년이 지나면 자동으로 지워집니다. 남겨 둘 쪽지는 보관하세요.");
+        assertThat(page(member("msg-dave"), "/messages/kept"))
+                .contains("선택 보관 해제", "보관은 200통까지입니다.", "보관한 쪽지가 없습니다.");
+    }
+
+    @Test
+    void aKeptMessageIsListedInTheKeptBoxOfThatSideOnly() throws Exception {
+        var alice = member("msg-alice");
+        var bob = member("msg-bob");
+        send(alice, List.of("밥"), "보관할 쪽지");
+        long messageId = messageTo("msg-bob", "보관할 쪽지");
+
+        // Someone else's id is ignored.
+        submitForm(member("msg-carol"), "/messages/inbox", "/messages/keep", Map.of("ids", String.valueOf(messageId)));
+        assertThat(count("id = ? AND receiver_kept = FALSE AND sender_kept = FALSE", messageId)).isEqualTo(1);
+
+        var kept = submitForm(bob, "/messages/inbox", "/messages/keep?keep=true",
+                Map.of("ids", String.valueOf(messageId), "box", "inbox"));
+        assertThat(location(kept)).isEqualTo("/messages/inbox?kept=1");
+        assertThat(page(bob, "/messages/inbox")).contains("class=\"message-kept");
+        assertThat(page(bob, "/messages/kept")).contains("보관할 쪽지", "받은 쪽지");
+        assertThat(page(alice, "/messages/kept")).doesNotContain("보관할 쪽지");
+
+        // From the message's own page, back to it.
+        var fromView = submitForm(bob, "/messages/" + messageId, "/messages/keep",
+                Map.of("ids", String.valueOf(messageId), "keep", "false", "back", String.valueOf(messageId)));
+        assertThat(location(fromView)).isEqualTo("/messages/" + messageId + "?unkept=1");
+        assertThat(page(bob, "/messages/" + messageId)).contains(">보관</button>");
+        assertThat(page(bob, "/messages/kept")).doesNotContain("보관할 쪽지");
+    }
+
+    @Test
+    void keepingStopsAtTheSiteLimit() throws Exception {
+        var erin = member("msg-erin");
+        for (int i = 1; i <= 11; i++) {
+            send(erin, List.of("데이브"), "한도" + i);
+        }
+        var ids = jdbcTemplate.queryForList("SELECT id FROM messages WHERE title LIKE '한도%' ORDER BY id", Long.class);
+        limit(10);
+        try {
+            transactionTemplate.executeWithoutResult(status -> keeping.keep(id("msg-dave"), ids.subList(0, 10), true));
+            var refused = submitForm(member("msg-dave"), "/messages/inbox", "/messages/keep",
+                    Map.of("ids", String.valueOf(ids.get(10)), "box", "inbox"));
+            assertThat(location(refused)).isEqualTo("/messages/inbox");
+            assertThat(count("id = ? AND receiver_kept = TRUE", ids.get(10))).isZero();
+            assertThat(count("receiver_kept = TRUE")).isEqualTo(10);
+        } finally {
+            limit(200);
+        }
+    }
+
+    private void limit(int most) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(most),
+                MessageKeeping.LIMIT_KEY);
+        keeping.onSaved(new SiteSettingChangedEvent(MessageKeeping.LIMIT_KEY));
+    }
+
+    @Test
+    void theRetentionPeriodTakesOldMessagesOutOfTheBoxesThatDidNotKeepThem() throws Exception {
+        var alice = member("msg-alice");
+        send(alice, List.of("밥"), "오래된 쪽지");
+        send(alice, List.of("밥"), "밥이 보관한 쪽지");
+        send(alice, List.of("밥"), "새 쪽지");
+        long kept = messageTo("msg-bob", "밥이 보관한 쪽지");
+        transactionTemplate.executeWithoutResult(status -> keeping.keep(id("msg-bob"), List.of(kept), true));
+        jdbcTemplate.update("UPDATE messages SET created_at = ? WHERE title <> '새 쪽지'",
+                java.sql.Timestamp.from(Instant.parse("2020-01-01T00:00:00Z")));
+
+        assertThat(retention.removeBefore(Instant.parse("2021-01-01T00:00:00Z"))).isEqualTo(2);
+        assertThat(count("title = ?", "오래된 쪽지")).as("neither side kept it").isZero();
+        assertThat(count("title = ? AND sender_deleted = TRUE AND receiver_deleted = FALSE", "밥이 보관한 쪽지")).isEqualTo(1);
+        assertThat(count("title = ? AND sender_deleted = FALSE", "새 쪽지")).isEqualTo(1);
+        var bob = member("msg-bob");
+        assertThat(page(bob, "/messages/kept")).contains("밥이 보관한 쪽지");
+        assertThat(page(alice, "/messages/sent")).doesNotContain("밥이 보관한 쪽지").contains("새 쪽지");
+        assertThat(retention.removeBefore(Instant.parse("2021-01-01T00:00:00Z"))).as("nothing left to take").isZero();
     }
 }

@@ -152,5 +152,23 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         // Reading it in the window clears the opener's badge.
         assertThat(opener.locator("#profile-card [data-unread-badge]")).isHidden();
         assertThat(window.locator("#popup-close")).isVisible();
+
+        // Keeping it from its page; the kept box lists it. All four tabs fit a phone's width.
+        window.locator("main button.message-keep").click();
+        window.waitForURL(url -> url.matches(".*/messages/\\d+\\?kept=1$"));
+        assertThat(window.locator("main button.message-keep")).hasText("보관 해제");
+        window.locator(".message-tab[href='/messages/kept']").click();
+        window.waitForURL("**/messages/kept");
+        assertThat(window.locator(".message-row")).hasCount(1);
+        assertThat(window.locator(".message-kept")).hasCount(1);
+        Boolean tabsFit = (Boolean) window.locator("nav[aria-label='쪽지 메뉴']").evaluate("nav => nav.scrollWidth <= nav.clientWidth");
+        org.assertj.core.api.Assertions.assertThat(tabsFit).as("tabs fit").isTrue();
+        screenshot(screen + "-message-kept");
+        expectNoSidewaysScroll(screen + "-message-kept");
+        // Taking it out of the kept box asks nothing (only removing does).
+        window.locator(".message-check").first().check();
+        window.locator("main button.message-keep").click();
+        window.waitForURL("**/messages/kept?unkept=1");
+        assertThat(window.locator(".message-row")).hasCount(0);
     }
 }
