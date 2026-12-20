@@ -29,7 +29,7 @@ import java.util.Map;
  * administrator with a profile nickname) picked by exact nickname, the sender included (a message to oneself, used as a memo, goes through the same checks and counts toward the same limit), and
  * nobody on either side of a block ({@link MessageBlockService}); all of them are refused with the same
  * words, so a member cannot tell whether someone blocked them. A member may send {@link MessageSettings#dailyLimit()}
- * messages in 24 hours. Each side removes a message from their own box; the row goes once neither keeps it.
+ * messages in 24 hours (administrator accounts: no limit). Each side removes a message from their own box; the row goes once neither keeps it.
  */
 @Service
 public class MessageService {
@@ -67,7 +67,7 @@ public class MessageService {
         var receivers = reachable(senderId, form.getRecipients());
         var since = Instant.now().minus(Duration.ofDays(1));
         int limit = limits.messageLimit(senderId, settings.dailyLimit());
-        if (messages.countSentSince(senderId, since) + receivers.size() > limit) {
+        if (limit != PostingLimits.NO_MESSAGE_LIMIT && messages.countSentSince(senderId, since) + receivers.size() > limit) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, (limit < settings.dailyLimit() ? "새 회원이 " : "")
                     + "24시간 동안 보낼 수 있는 쪽지(" + limit + "통)를 넘습니다. 나중에 다시 보내 주세요.");
         }

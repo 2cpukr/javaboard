@@ -93,10 +93,19 @@ public class PostingLimits {
         }
     }
 
-    /** How many messages the member may send in 24 hours: {@code limit}, or less while new. */
+    /** {@link #messageLimit}'s answer for an active administrator account: no daily message limit. */
+    public static final int NO_MESSAGE_LIMIT = Integer.MAX_VALUE;
+
+    /**
+     * How many messages the member may send in 24 hours: {@code limit}, or less while new; an active administrator
+     * account (registered or appointed; the top administrator sends none) has no limit ({@link #NO_MESSAGE_LIMIT}).
+     */
     @Transactional(readOnly = true)
     public int messageLimit(Long memberId, int limit) {
-        if (admins.findByUser_Id(memberId).isPresent() || !isNew(joinedAt(memberId))) {
+        if (admins.findByUser_Id(memberId).filter(admin -> Boolean.TRUE.equals(admin.getIsActive())).isPresent()) {
+            return NO_MESSAGE_LIMIT;
+        }
+        if (!isNew(joinedAt(memberId))) {
             return limit;
         }
         return Math.min(limit, settings.newMemberMessages());

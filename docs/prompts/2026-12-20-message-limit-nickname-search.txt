@@ -1,0 +1,28 @@
+쪽지함 닉네임 검색, 관리자 쪽지 한도 없음 (할 일 24번)
+
+24. 하루 쪽지 한도 100→30통, 쪽지함 닉네임 검색, 휴대폰 머리글 알림 아이콘(시안 먼저)
+(휴대폰 머리글 알림 아이콘은 앞서 휴대폰 화면 정리 때 끝남. 할 일마다 PR 하나로 보내 달라고 함.)
+(PR을 본 뒤: 하루 한도 기본값을 낮출 필요 없어. 100통 그대로 유지.)
+(그리고 최고 관리지, 관리자는 쪽지 한도 적용을 받지 않아.)
+
+사용자 결정:
+- 하루 쪽지 한도는 기본 100통 그대로 둠(관리자 설정으로 바꿀 수 있음).
+- 쪽지함 닉네임 검색 추가.
+- 관리자 계정은 하루 쪽지 한도를 받지 않음(최고 관리자는 쪽지를 쓰지 않음).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 쪽지함 검색 칸에 "닉네임"(MessageSearch.Field.NICKNAME). 게시판 글쓴이 검색처럼 닉네임 전체가 같아야 찾음
+   (MemberDisplayNames.idOf 재사용). 받은 쪽지함은 보낸 사람, 보낸 쪽지함은 받는 사람, 보관함은 쪽지마다 상대 쪽으로 봄.
+   본문을 읽지 않고 MessageSummary의 sender·receiver id로만 거름(MessageQueryService.withMember).
+   웹 검색 폼(fragments/search)과 앱 API(field=NICKNAME)가 같은 enum을 쓰므로 둘 다 됨.
+2. 관리자 계정(활성, 등록·지정 관리자)은 하루 한도 없음: PostingLimits.messageLimit이 NO_MESSAGE_LIMIT를
+   돌려주고 MessageService.send가 보낸 수를 세지 않음. 전에는 새 회원 한도만 빼고 하루 한도는 받았음.
+3. 문서: FEATURES 쪽지 절(닉네임 검색, 관리자 한도 없음). 버전 0.1.16-beta.
+
+테스트
+- MessageWebTest 18 PASS(닉네임 검색 테스트 추가, 관리자는 한도 3에서 6통 보냄), PostingLimitTest 7 PASS
+
+남은 일
+- 없음.
