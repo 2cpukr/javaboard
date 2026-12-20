@@ -446,3 +446,4 @@
 - [x] 편집기 형광펜·체크 목록·접기, 표와 함께 기본으로 켜기(V94) (2026-12-20-editor-highlight-tasks-details.txt)
 - [x] 작업 목록에서 끝난 마케팅 줄 지우기(발송·앱 API channels는 이미 있음) (2026-12-20-todo-list-marketing-done.txt)
 - [x] 앱 가입 화면 약관 API GET /api/v1/auth/register (2026-12-20-app-signup-consents.txt)
+- [x] 테스트 기반 공용화: WebIntegrationTest·TestDatabaseGuard를 testFixtures로, 2cpu-custom이 함께 씀 (2026-12-20-shared-test-base.txt)
