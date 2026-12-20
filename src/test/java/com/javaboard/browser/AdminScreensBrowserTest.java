@@ -1431,6 +1431,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(form.locator("input[name=channel][value=EMAIL]")).isDisabled();
         assertThat(form.locator("input[name=channel][value=SMS]")).isDisabled();
         assertThat(page.locator("#sender-field")).isVisible();
+        assertThat(page.locator("#sender-field")).containsText("사이트 이름");
         form.locator("input[name=channel][value=NOTIFICATION]").check();
         assertThat(page.locator("#sender-field")).isHidden();
         assertThat(page.locator("#level-field")).isHidden();
@@ -1451,6 +1452,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("공통 아래 문구를 저장했습니다.");
         assertThat(page.locator("#footer-form textarea[name=footer]")).hasValue("브라우저 공통 문구");
         screenshot("admin-marketing");
+
+        var notice = page.locator("#notice-form");
+        notice.locator("textarea[name=body]").fill("날짜 없는 안내");
+        page.locator("#notice-submit").click();
+        assertThat(page.locator("#notice-errors")).isVisible();
+        notice.locator("textarea[name=body]").fill(com.javaboard.service.marketing.MarketingConsentNotice.DEFAULT_BODY);
+        page.locator("#notice-submit").click();
+        expectNotice("마케팅 동의 2년 안내를 저장했습니다.");
+        notice.scrollIntoViewIfNeeded();
+        screenshot("admin-marketing-consent-notice");
 
         row.locator(".cancel-campaign").click();
         page.locator("#cancel-confirm").click();

@@ -75,7 +75,7 @@ public class MessageService {
         for (var receiver : receivers) {
             var message = messages.save(new Message(sender, receiver, form.getTitle(), form.getContent()));
             counters.add(receiver.getId(), UnreadKind.MESSAGE, 1);
-            events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiver.getId()));
+            events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiver.getId(), false));
         }
         auditRecorder.recordMemberAction(AuditAction.MESSAGE_SEND, sender, "count=" + receivers.size());
         return receivers.size();
@@ -93,8 +93,19 @@ public class MessageService {
         var message = messages.save(Message.mailing(users.getReferenceById(senderId), users.getReferenceById(receiverId),
                 title, content, mailingUrl));
         counters.add(receiverId, UnreadKind.MESSAGE, 1);
-        events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiverId));
+        events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiverId, false));
         return true;
+    }
+
+    /**
+     * Sends one message from the site itself (no sender, shown with the site's name; a marketing mailing or a notice) to
+     * a member, outside any limit and block. Not audited per message: the mailing or the notice is.
+     */
+    @Transactional
+    public void sendFromSite(Long receiverId, String title, String content, String mailingUrl) {
+        var message = messages.save(Message.fromSite(users.getReferenceById(receiverId), title, content, mailingUrl));
+        counters.add(receiverId, UnreadKind.MESSAGE, 1);
+        events.publishEvent(new MessageSentEvent(message.getId(), null, receiverId, true));
     }
 
     /** Whether {@code senderId} may send a message to the member with this nickname (the form's receiver check). */

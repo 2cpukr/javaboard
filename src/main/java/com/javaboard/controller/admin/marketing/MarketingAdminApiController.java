@@ -3,6 +3,7 @@ package com.javaboard.controller.admin.marketing;
 import com.javaboard.dto.marketing.MarketingRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.marketing.MarketingAdminService;
+import com.javaboard.service.marketing.MarketingConsentNoticeAdmin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -27,9 +28,11 @@ import java.util.Map;
 public class MarketingAdminApiController {
 
     private final MarketingAdminService marketing;
+    private final MarketingConsentNoticeAdmin consentNotice;
 
-    public MarketingAdminApiController(MarketingAdminService marketing) {
+    public MarketingAdminApiController(MarketingAdminService marketing, MarketingConsentNoticeAdmin consentNotice) {
         this.marketing = marketing;
+        this.consentNotice = consentNotice;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -78,6 +81,17 @@ public class MarketingAdminApiController {
     @Operation(summary = "공통 아래 문구 저장", description = "SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다.")
     public ResponseEntity<Void> footer(@RequestBody FooterRequest request) {
         marketing.saveFooter(request.footer());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The two-yearly reminder of the marketing consent. */
+    public record ConsentNoticeRequest(String subject, String body) {
+    }
+
+    @PutMapping(value = "/consent-notice", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "마케팅 동의 2년 안내 문구 저장", description = "SITE_SETTING_UPDATE로(키 이름만) 감사 기록됩니다.")
+    public ResponseEntity<Void> consentNotice(@RequestBody ConsentNoticeRequest request) {
+        consentNotice.save(request.subject(), request.body());
         return ResponseEntity.noContent().build();
     }
 }

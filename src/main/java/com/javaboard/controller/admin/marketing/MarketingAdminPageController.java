@@ -5,6 +5,7 @@ import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.marketing.MarketingAdminService;
+import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingFooter;
 import com.javaboard.service.marketing.MarketingQueryService;
 import org.springframework.http.MediaType;
@@ -25,9 +26,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class MarketingAdminPageController {
 
     private final MarketingQueryService marketing;
+    private final MarketingConsentNotice consentNotice;
     private final MarketingFooter footer;
 
-    public MarketingAdminPageController(MarketingQueryService marketing, MarketingFooter footer) {
+    public MarketingAdminPageController(MarketingQueryService marketing, MarketingFooter footer,
+                                        MarketingConsentNotice consentNotice) {
+        this.consentNotice = consentNotice;
         this.marketing = marketing;
         this.footer = footer;
     }
@@ -38,6 +42,9 @@ public class MarketingAdminPageController {
         model.addAttribute("footer", footer.text());
         model.addAttribute("footerMax", MarketingFooter.MAX_LENGTH);
         model.addAttribute("consentAsked", marketing.consentAsked());
+        model.addAttribute("noticeSubject", consentNotice.subject());
+        model.addAttribute("noticeBody", consentNotice.body());
+        model.addAttribute("noticePlaceholders", MarketingConsentNotice.PLACEHOLDERS);
         return "admin/marketing";
     }
 

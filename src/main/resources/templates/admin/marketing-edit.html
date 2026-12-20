@@ -43,11 +43,9 @@
                 <p class="mt-1 text-xs text-slate-500">쪽지·알림은 바로 보내지 않고 보낼 시각에 서버가 차례로 보냅니다. 마케팅 수신에 동의하고 그 방법을 고른 회원에게만 갑니다.</p>
             </fieldset>
 
-            <div id="sender-field"><label class="block">
-                <span th:class="${label}">보내는 회원 닉네임(쪽지)</span>
-                <input name="senderNickname" autocomplete="off" maxlength="50" th:class="${field}">
-                <span class="mt-1 block text-xs text-slate-500">쪽지를 보낼 계정(활동 중인 회원이나 회원을 겸하는 관리자)의 닉네임입니다.</span>
-            </label></div>
+            <div id="sender-field">
+                <p class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">쪽지는 사이트 이름(<strong th:text="${@generalSiteSettings.title()}">Javaboard</strong>)으로 보냅니다. 받는 회원은 답장·차단·신고를 할 수 없습니다.</p>
+            </div>
 
             <fieldset>
                 <legend th:class="${label}">받을 사람</legend>

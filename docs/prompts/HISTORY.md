@@ -454,3 +454,4 @@
 - [x] 본인 확인·아이디 찾기·비밀번호 재설정 메일 제목·본문을 관리자가 정하기 (2026-12-20-mail-templates.txt)
 - [x] SNS 로그인을 끌 때 그 SNS로만 로그인하는 회원 수 경고 (2026-12-20-sns-off-warning.txt)
 - [x] 관리자 OTP 복구 코드 없애기(휴대폰을 잃으면 OTP 초기화) (2026-12-20-otp-no-recovery-codes.txt)
+- [x] 마케팅 동의 2년 안내(매월 15일, 알림→쪽지, 안 되면 동의 끄기)와 사이트 이름으로 보내는 쪽지 (2026-12-20-marketing-consent-notice.txt)

@@ -1,6 +1,5 @@
 package com.javaboard.dto.marketing;
 
-import com.javaboard.dto.common.PlainText;
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.member.MarketingChannel;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,10 +21,6 @@ public record MarketingRequest(
         Integer minLevel,
         @Schema(description = "GROUP일 때 회원 그룹 번호", example = "1")
         Long groupId,
-        @PlainText(message = "닉네임에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
-        @Size(max = 50, message = "보내는 회원 닉네임은 50자 이하여야 합니다.")
-        @Schema(description = "MESSAGE일 때 쪽지를 보내는 회원 계정의 닉네임", example = "운영자")
-        String senderNickname,
         @NotBlank(message = "제목을 입력하세요.") @Size(max = 100, message = "제목은 100자 이하여야 합니다.")
         @Schema(description = "제목(광고면 관리자가 직접 \"(광고)\"를 붙임)", example = "(광고) 연말 이벤트")
         String title,

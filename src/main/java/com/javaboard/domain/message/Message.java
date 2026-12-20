@@ -7,7 +7,8 @@ import java.time.Instant;
 /**
  * A message between two members ({@code messages}): one sender, one receiver. Sending to several members makes one
  * message per receiver. Each side removes it from their own box; once neither keeps it the row is deleted
- * ({@link #keptByNobody()}). The sender is {@code null} once that member is purged. Each side may also keep it
+ * ({@link #keptByNobody()}). The sender is {@code null} once that member is purged, and for a message the site sent
+ * ({@link #isFromSite()}: shown with the site's name, nobody to answer, block or report). Each side may also keep it
  * ({@link #keepFor}): the retention period ({@code MessageRetention}) then leaves it in their box.
  */
 @Entity
@@ -51,6 +52,10 @@ public class Message {
     @Column(name = "mailing_url", length = 200)
     private String mailingUrl;
 
+    /** Sent by the site itself (V97): no sender, shown with the site's name. */
+    @Column(name = "from_site", nullable = false)
+    private Boolean fromSite = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -68,6 +73,13 @@ public class Message {
     public static Message mailing(User sender, User receiver, String title, String content, String mailingUrl) {
         var message = new Message(sender, receiver, title, content);
         message.mailingUrl = mailingUrl;
+        return message;
+    }
+
+    /** A message the site sends to a member (a marketing mailing, a notice), with no sender. */
+    public static Message fromSite(User receiver, String title, String content, String mailingUrl) {
+        var message = mailing(null, receiver, title, content, mailingUrl);
+        message.fromSite = true;
         return message;
     }
 
@@ -148,6 +160,7 @@ public class Message {
 
     public Long getId() { return id; }
     public User getSender() { return sender; }
+    public boolean isFromSite() { return Boolean.TRUE.equals(fromSite); }
     public User getReceiver() { return receiver; }
     public String getTitle() { return title; }
     public String getContent() { return content; }
