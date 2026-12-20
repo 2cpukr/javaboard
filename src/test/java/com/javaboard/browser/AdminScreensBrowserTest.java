@@ -307,11 +307,13 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         points.locator("input[name=enabled]").check();
         points.locator("input[name=write]").fill("10");
         points.locator("input[name=read]").fill("-5");
+        points.locator("input[name=recommended]").fill("3");
         screenshot("admin-board-points");
         page.locator("#points-submit").click();
         expectNotice("'브라우저 자유' 포인트를 저장했습니다.");
         page.locator("tr.board-row:has-text('browser_free') .edit-points").click();
         assertThat(points.locator("input[name=read]")).hasValue("-5");
+        assertThat(points.locator("input[name=recommended]")).hasValue("3");
         points.locator("[data-close]").click();
         // Picking the Q&A skin brings its 스킨 설정 button; the board's fee and reward limits are saved and read back.
         assertThat(page.locator("tr.board-row:has-text('browser_free') .edit-skin-options")).hasCount(0);

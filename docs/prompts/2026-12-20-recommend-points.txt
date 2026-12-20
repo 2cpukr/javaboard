@@ -1,0 +1,10 @@
+--- 요청
+25 추천 포인트: 게시판에 추천 기능이 체크되면, 추천 받을 때 지급할 포인트를 게시판 관리자가 정하게 해 줘. (시안: 게시판 포인트 창에 "추천 받기" 칸, 승인)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 게시판 관리의 "포인트" 창에 "추천 받기"(0 이상)를 더했습니다. 추천을 쓰는 게시판에서 다른 회원이 글을 추천할 때마다 글쓴이에게 줍니다. 그 회원이 추천을 취소하거나 비추천으로 바꾸면 도로 가져가고, 같은 회원의 추천으로는 한 번만 줍니다(눌렀다 껐다 반복해도 더 받지 않음). 비추천과 비회원 글은 포인트가 없습니다.
+- DB: V104 `board_point_settings.recommended_points`. 포인트 사유 `RECOMMENDED`("추천 받기").
+- 방법: 추천 서비스가 `ArticleVotedEvent`(전·후 투표)를 내고 포인트 모듈의 `RecommendPointListener`가 같은 트랜잭션에서 장부에 적습니다(`point_once`, 대상 `<글 id>:<추천한 회원 id>`).
+- 포인트 정책 페이지에 "추천 받기 +N점"과 설명 한 줄. 관리자 매뉴얼 사진(board-points.png)과 글을 고침.
+- 관리자 API `PUT /api/admin/boards/{id}/points`의 JSON에 `recommended`가 꼭 있어야 합니다(관리자 화면이 보냄).
+- 테스트: `PointTest`(주기·취소 회수·한 번만·음수 400), `PointPolicyPageTest`, `AdminScreensBrowserTest`(포인트 창).

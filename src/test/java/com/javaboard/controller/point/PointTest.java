@@ -100,7 +100,7 @@ class PointTest extends BoardWebTest {
 
     private String rules(boolean enabled, int write, int read, int comment, int articleDelete, int commentDelete) {
         return """
-                {"enabled":%s,"write":%d,"read":%d,"comment":%d,"articleDelete":%d,"commentDelete":%d}
+                {"enabled":%s,"write":%d,"read":%d,"comment":%d,"articleDelete":%d,"commentDelete":%d,"recommended":0}
                 """.formatted(enabled, write, read, comment, articleDelete, commentDelete);
     }
 
@@ -122,6 +122,37 @@ class PointTest extends BoardWebTest {
         return sendJson("POST", "/api/admin/points/grants", ADMIN, PASSWORD, """
                 {"username":"%s","points":%d,"reason":"%s"}
                 """.formatted(username, points, reason)).statusCode();
+    }
+
+    @Test
+    void aRecommendGivesTheAuthorPointsOncePerMemberAndTakingItBackReturnsThem() throws Exception {
+        jdbcTemplate.update("UPDATE boards SET use_recommend = TRUE, use_disrecommend = TRUE WHERE id = ?", board.getId());
+        try {
+            boardRules("""
+                    {"enabled":true,"write":0,"read":0,"comment":0,"articleDelete":0,"commentDelete":0,"recommended":7}
+                    """);
+            assertThat(sendJson("GET", "/api/admin/boards/" + board.getId() + "/points", ADMIN, PASSWORD, "").body())
+                    .contains("\"recommended\":7");
+            long article = write(member("pt-mod"), board, "추천 포인트 글", "본문");
+            long before = points("pt-mod");
+            var reader = member("pt-reader");
+            var vote = Map.of("type", "UP");
+            submitForm(reader, post(article), post(article) + "/vote", vote);
+            assertThat(points("pt-mod")).isEqualTo(before + 7);
+            submitForm(reader, post(article), post(article) + "/vote", Map.of("type", "DOWN"));
+            assertThat(points("pt-mod")).isEqualTo(before);
+            submitForm(reader, post(article), post(article) + "/vote", vote);
+            assertThat(points("pt-mod")).as("once per member and post").isEqualTo(before);
+            submitForm(member("pt-manager"), post(article), post(article) + "/vote", vote);
+            assertThat(points("pt-mod")).isEqualTo(before + 7);
+
+            assertThat(sendJson("PUT", "/api/admin/boards/" + board.getId() + "/points", ADMIN, PASSWORD, """
+                    {"enabled":true,"write":0,"read":0,"comment":0,"articleDelete":0,"commentDelete":0,"recommended":-1}
+                    """).statusCode()).isEqualTo(400);
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET use_recommend = FALSE, use_disrecommend = FALSE WHERE id = ?", board.getId());
+            boardRules(rules(false, 0, 0, 0, 0, 0));
+        }
     }
 
     @Test

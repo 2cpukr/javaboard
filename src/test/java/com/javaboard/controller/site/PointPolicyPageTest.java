@@ -48,8 +48,8 @@ class PointPolicyPageTest extends BoardWebTest {
         var closed = groupRepository.save(new BoardGroup("ppol_staff", "운영 그룹", 0, true));
         allow("BOARD_GROUP", closed.getId(), AclPermission.LIST, AclSubjectType.LEVEL, "9");
         hidden = board(closed, "ppol_staff", "운영진 비밀 게시판", true);
-        rules(open, "{\"enabled\":true,\"write\":10,\"read\":-2,\"comment\":1,\"articleDelete\":-10,\"commentDelete\":0}");
-        rules(hidden, "{\"enabled\":true,\"write\":5,\"read\":0,\"comment\":0,\"articleDelete\":0,\"commentDelete\":0}");
+        rules(open, "{\"enabled\":true,\"write\":10,\"read\":-2,\"comment\":1,\"articleDelete\":-10,\"commentDelete\":0,\"recommended\":3}");
+        rules(hidden, "{\"enabled\":true,\"write\":5,\"read\":0,\"comment\":0,\"articleDelete\":0,\"commentDelete\":0,\"recommended\":0}");
     }
 
     private void rules(Board board, String body) {
@@ -95,7 +95,8 @@ class PointPolicyPageTest extends BoardWebTest {
                 "쪽지를 보낼 때 받는 사람마다 3점을 씁니다.",
                 "받은 포인트는 365일이 지나면 사라집니다.",
                 "포인트 내역은 24개월 동안 보관합니다. 받은 달에서 24개월이 지난 다음 달 15일에 그때 남은 포인트도 함께 사라집니다.",
-                "정책 자유", "글쓰기 +10점, 글 읽기 -2점, 댓글 쓰기 +1점, 글 삭제 -10점",
+                "정책 자유", "글쓰기 +10점, 글 읽기 -2점, 댓글 쓰기 +1점, 글 삭제 -10점, 추천 받기 +3점",
+                "추천 받기 포인트는 다른 회원이 내 글을 추천할 때마다 받고",
                 "쓴 지 90일이 지난 글에 댓글을 달면 댓글 포인트를 받지 않습니다.",
                 "포인트가 모자라면 글·댓글을 쓰거나 글을 읽을 수 없습니다.");
         assertThat(html).as("a board the viewer may not see stays hidden").doesNotContain("운영진 비밀 게시판");

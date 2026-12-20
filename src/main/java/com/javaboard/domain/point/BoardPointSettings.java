@@ -40,6 +40,9 @@ public class BoardPointSettings {
     @Column(name = "comment_delete_points", nullable = false)
     private Integer commentDeletePoints = 0;
 
+    @Column(name = "recommended_points", nullable = false)
+    private Integer recommendedPoints = 0;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -56,13 +59,15 @@ public class BoardPointSettings {
         updatedAt = Instant.now();
     }
 
-    public void change(boolean enabled, int write, int read, int comment, int articleDelete, int commentDelete) {
+    public void change(boolean enabled, int write, int read, int comment, int articleDelete, int commentDelete,
+                       int recommended) {
         this.enabled = enabled;
         this.writePoints = write;
         this.readPoints = read;
         this.commentPoints = comment;
         this.articleDeletePoints = articleDelete;
         this.commentDeletePoints = commentDelete;
+        this.recommendedPoints = recommended;
     }
 
     public Long getBoardId() { return boardId; }
@@ -72,4 +77,5 @@ public class BoardPointSettings {
     public int getCommentPoints() { return commentPoints; }
     public int getArticleDeletePoints() { return articleDeletePoints; }
     public int getCommentDeletePoints() { return commentDeletePoints; }
+    public int getRecommendedPoints() { return recommendedPoints; }
 }
