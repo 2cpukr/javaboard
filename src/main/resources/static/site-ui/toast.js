@@ -4,8 +4,7 @@
 // way, not left as text on the page). window.javaboardToast(message, near) shows one; a newer one replaces it. Given the
 // element that was pressed (near), it shows right below that element (above it when there is no room below), otherwise
 // at the bottom of the screen. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
-// loads and is hidden; without scripts it simply stays on the page. Errors stay on the page, never as toasts. A button
-// with data-toast-note="<text>" shows that text as a toast below it when pressed (e.g. a comment whose replies are full).
+// loads and is hidden; without scripts it simply stays on the page. Errors stay on the page, never as toasts.
 (() => {
     const SHOWN_MS = 2500;
     const FADE_MS = 300;
@@ -59,12 +58,6 @@
     window.javaboardToast = toast;
 
     function start() {
-        document.addEventListener("click", event => {
-            const button = event.target.closest ? event.target.closest("button[data-toast-note]") : null;
-            if (button) {
-                toast(button.dataset.toastNote, button);
-            }
-        });
         const notes = [...document.querySelectorAll("[data-toast]")];
         const text = notes.map(note => note.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join(" ");
         notes.forEach(note => {

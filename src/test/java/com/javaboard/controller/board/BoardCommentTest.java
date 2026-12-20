@@ -160,14 +160,12 @@ class BoardCommentTest extends BoardWebTest {
             long parent = comment(writer, shown, article, "답글 받을 댓글");
             long first = replyTo(other, shown, article, parent, "첫 답글");
             assertThat(page(other, post(shown, article))).as("room for one more")
-                    .contains("data-toggle=\"reply-form-" + parent + "\"").doesNotContain("comment-replies-full");
+                    .contains("data-toggle=\"reply-form-" + parent + "\"");
             replyTo(writer, shown, article, first, "둘째 답글(답글에 단 답글도 같은 댓글로 셈)");
 
             var full = page(other, post(shown, article));
             assertThat(full).doesNotContain("data-toggle=\"reply-form-" + parent + "\"", "data-toggle=\"reply-form-" + first + "\"")
-                    .containsSubsequence("comment-" + parent, "첫 답글",
-                            "data-toast-note=\"답글이 가득 찼습니다. 새 댓글로 써 주세요.\"", "둘째 답글");
-            assertThat(full.split("data-toast-note=", -1)).as("the warning on the thread's last row only").hasSize(2);
+                    .containsSubsequence("comment-" + parent, "첫 답글", "둘째 답글").doesNotContain("답글이 가득 찼습니다");
             var refused = send(other, shown, article, "/comments", Map.of("content", "셋째 답글", "parentId", String.valueOf(parent)));
             assertThat(page(other, location(refused).replaceFirst("#.*$", ""))).contains("이 댓글에는 답글이 가득 찼습니다(최대 2개). 새 댓글로 써 주세요.");
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE parent_id = ?", Integer.class, parent))
