@@ -31,7 +31,7 @@
                 <select name="action" id="log-action"
                         class="mt-1 block max-w-xs rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                     <option value="">전체</option>
-                    <option th:each="name : ${screen.actions()}" th:value="${name}" th:text="${name}"
+                    <option th:each="name : ${@auditActions.names(screen.kind())}" th:value="${name}" th:text="${name}"
                             th:selected="${filter.action() == name}">LOGIN_FAILURE</option>
                 </select>
             </label>
