@@ -370,13 +370,13 @@
 - 구성: 알림(`domain/notification`, `repository/notification`, `dto/notification`, `service/notification`, `controller/notification`): 게시판·쪽지 모듈은 이벤트(`MessageSentEvent`, `MessageOpenedEvent`, `CommentWrittenEvent`, `ArticleRepliedEvent`)만 발행하며, `NotificationEventListener`가 같은 트랜잭션에서 알림을 만듦. 알림이 가리키는 글 제목은 그 모듈이 `NotificationPosts` 빈으로 알려 줌(게시판: `CommentNotificationPosts`, `ReplyNotificationPosts`; 종류마다 한 페이지 한 쿼리, `List<NotificationPosts>` 주입이라 새 종류는 빈만 더함). 목록 `NotificationQueryService`, 변경 `NotificationService`, 알려 주는 방법 `NotificationChannelService`(새 방법은 `NotificationChannel` 상수 + 마이그레이션, 푸시 발송은 `NotificationCreatedEvent`를 받는 빈으로 추가), 화면 값 `NotificationAdvice`, 조각 `fragments/notification.html`
 
 ### 금지어 (Banned words)
-- `service/wordfilter`, 관리자 `/admin/word-filter`(메뉴 `word-filter`, `GET/PUT /api/admin/word-filter`), 테이블 없이 사이트 설정의 목록 4개(`WordFilterList`; 한 줄 하나 또는 쉼표, 단어 50자·목록 1,000개, 같은 단어는 합침):
+- `service/wordfilter`, 관리자 `/admin/word-filter`(메뉴 `word-filter`, `GET/PUT /api/admin/word-filter`), 테이블 없이 사이트 설정의 목록 6개(`WordFilterList`; 한 줄 하나 또는 쉼표, 단어 50자·목록 1,000개, 같은 단어는 합침):
   - `word_filter.content`: 글 제목·본문, 댓글, 쪽지 제목·본문, 출석 덕담(`@NoBannedWords`). 닉네임에는 적용하지 않음
   - `word_filter.nickname`: 닉네임에만(기본 admin, administrator, webmaster, sysop, 관리자, 운영자, 운영진, 운영팀). 글·쪽지에서는 쓸 수 있음
   - `word_filter.search`: 게시판·사이트 검색어에만. 글쓰기에는 적용하지 않고, 다른 두 목록은 검색어에 적용하지 않음
   - `word_filter.search_hidden`(검색 결과 숨김어): 막지 않고 감춤. 제목·본문에 이 단어가 든 글(소문자, 글자 그대로 포함)은 게시판 검색·사이트 검색(웹·앱) 결과와 결과 수에서 빠짐(`ArticleTextMatch.noneOf`, 게시판은 `BoardListPages.matching`, 사이트는 `SiteSearchService`). 글은 그대로이고 목록·링크로 보임. 사이트 검색 결과 캐시(2분) 동안은 바뀐 목록이 늦게 반영될 수 있음
   - `word_filter.popular_hidden`(인기 검색어 숨김어): 이 단어가 든 검색어는 검색 화면 인기 검색어에서 빠짐(검색 금지어도 빠짐, `WordFilter.shownAsPopular`)
-- 인기 검색어(`service/search/PopularSearches`): 검색 화면(`/search`) 검색창 아래. 최근 7일 사이트 전체 검색 통계(`daily_search_stats`, 모든 게시판)에서 3명 이상이 찾은 검색어만(드문 검색어로 개인정보가 드러나지 않게), 숨김어·검색 금지어 제외, 설정 `search.popular_size`(기본 0 = 꺼짐, 관리자가 수를 넣어야 보임, 최대 30). 10분 캐시(`javaboard.search.popular-cache`), 관련 설정을 저장하면 비움
+- 인기 검색어(`service/search/PopularSearches`): 검색 화면(`/search`) 검색창 아래. 최근 7일 사이트 전체 검색 통계(`daily_search_stats`, 모든 게시판)에서 3명 이상이 찾은 검색어만(드문 검색어로 개인정보가 드러나지 않게), 숨김어·검색 금지어 제외, 설정 `search.popular_size`(기본 0 = 꺼짐, 관리자가 수를 넣어야 보임, 최대 30). 10분 캐시(`javaboard.search.popular-cache`), 관련 설정을 저장하면 비움. 화면에는 순위 숫자 없이 검색어만. 앱 API `GET /api/v1/search/popular`(`AppSearchController`, 로그인 없이): `{keywords:[...]}` 같은 목록, 꺼져 있으면 빈 목록
   - `word_filter.allowed`: 예외(예: "시발점", "badminton"), 모든 목록에 적용
 - 판정: 단어가 들어 있기만 하면 걸립니다("병신" → "개병신"). 문자·숫자만 소문자 NFKC로 비교해 띄어쓰기·특수문자·대소문자·전각을 무시하고("병 신", "병.신", "ＡＤＭＩＮ"; `WordFilterText.normalize`), 허용어 부분은 먼저 지웁니다(`WordMatcher`).
 - 걸리면 저장하지 않고 칸 옆에 어느 단어인지 알리며 폼에 글이 남습니다. 이미 저장된 글은 고치지 않습니다(수정 때 다시 검사).
