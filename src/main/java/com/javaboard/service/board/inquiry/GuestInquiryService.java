@@ -40,10 +40,12 @@ public class GuestInquiryService {
     private final UserProfileRepository profiles;
     private final EntityManager entityManager;
     private final BoardManagers managers;
+    private final GuestInquiryMine mine;
 
     public GuestInquiryService(ArticleService articles, PolicyDocumentService policies, UserProfileRepository profiles,
-                               EntityManager entityManager, BoardManagers managers) {
+                               EntityManager entityManager, BoardManagers managers, GuestInquiryMine mine) {
         this.managers = managers;
+        this.mine = mine;
         this.articles = articles;
         this.policies = policies;
         this.profiles = profiles;
@@ -81,6 +83,7 @@ public class GuestInquiryService {
         if (form.getWebsite() != null && !form.getWebsite().isBlank()) {
             return;
         }
+        var password = memberId == null ? GuestInquiryMine.checked(form.getPassword()) : null;
         var post = new ArticleForm(form.getTitle(), form.getContent(), false);
         var extras = new LinkedHashMap<String, String>();
         extras.put("name", form.getExtras().get("name"));
@@ -91,6 +94,9 @@ public class GuestInquiryService {
         article.markSecret(true);
         article.useExtras(article.getExtras().with(Map.of(GuestInquiryBoardSkin.CONSENT,
                 "agreed=" + Instant.now() + ", policy=" + consent.updatedAt())));
+        if (password != null) {
+            mine.keep(id, password);
+        }
         managers.tell(board.getId(), NotificationType.INQUIRY, memberId, id, "/boards/" + board.getCode() + "/" + id, null);
     }
 }

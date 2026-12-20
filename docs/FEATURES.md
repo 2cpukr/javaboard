@@ -674,13 +674,15 @@
 - 답변은 관리자·게시판 관리자의 댓글이고 거기서는 비밀이 되지 않아(`CommentService.write`) 문의한 회원이 보고 댓글 알림을 받습니다. 목록에 "답변 대기"/"답변 완료"(작성자가 아닌 사람의 살아 있는 댓글, `CommentQueryService.answered`). 게시판 관리자(관리 권한)에게는 목록 위에 "답변 대기 N" 버튼(`InquiryBoardSkin.listExtras` `waitingCount`, `board/list-box.html`)이 보이고, `/boards/<code>/waiting`(`InquiryWaitingController`, `board/inquiry-waiting.html`, 로그인 필요·관리 권한 아니면 403, 다른 스킨 404)은 답변 대기 문의만 최신순으로 보입니다(`ArticleSummaryRepository.findUnanswered`). 답변이 달리면 작성자는 고칠 수 없습니다(409 "답변이 달린 문의는 수정할 수 없습니다.", `ArticleService.requireEditable`; 지우기는 원래 불가).
 
 ### 상담 문의 게시판 (상담 문의 boards)
-- 스킨 `guest_inquiry`, `GuestInquiryBoardSkin`, `service/board/inquiry/{GuestInquiryService, GuestInquiryRetention}`, `GuestInquiryController`, `board/contact.html`(목록은 1:1 문의와 같음).
-- 비회원(게시판에 WRITE가 있는 레벨 1)과 회원이 게시판 전용 폼 `/boards/<code>/contact`(로그인 없이 열림, Turnstile WRITE)로 문의합니다: 제목, 이름(`extra_1`, 30자), 연락처(`extra_2`, 010-1234-5678 같은 전화번호나 이메일, 100자, `SkinField.matching`), 내용(`fragments/board :: contentBox`, 일반 텍스트), 약관 `inquiry` "상담 문의 개인정보 수집·이용 동의"(`PolicyConsent.FORM`, `/admin/policies`에서 씀; 본문이 없으면 "지금은 문의를 받을 수 없습니다"와 409). 숨긴 `website` 칸에 값이 오면 로봇으로 보고 조용히 버립니다.
+- 스킨 `guest_inquiry`, `GuestInquiryBoardSkin`, `service/board/inquiry/{GuestInquiryService, GuestInquiryRetention, GuestInquiryMine}`, `GuestInquiryController`, `GuestInquiryMineController`, `board/{contact, contact-mine, contact-edit}.html`(목록은 1:1 문의와 같음).
+- 비회원(게시판에 WRITE가 있는 레벨 1)과 회원이 게시판 전용 폼 `/boards/<code>/contact`(로그인 없이 열림, Turnstile WRITE)로 문의합니다: 제목, 이름(`extra_1`, 30자), 연락처(`extra_2`, 010-1234-5678 같은 전화번호나 이메일, 100자, `SkinField.matching`), 내용(`fragments/board :: contentBox`, 일반 텍스트), 약관 `inquiry` "상담 문의 개인정보 수집·이용 동의"(`PolicyConsent.FORM`, `/admin/policies`에서 씀; 본문이 없으면 "지금은 문의를 받을 수 없습니다"와 409). 비회원은 비밀번호(4~64자, 고치거나 지울 때 씀)도 넣습니다(회원은 칸 없음). 숨긴 `website` 칸에 값이 오면 로봇으로 보고 조용히 버립니다.
 - `ArticleService.write`로 저장합니다(비회원·회원 작성 제한, 금지어, 감사 `ARTICLE_CREATE` `visitor=true` — 이름·연락처 없음). 늘 비밀글이고 동의는 `extra_3`(`agreed=<instant>, policy=<본문 바뀐 날>`).
-- 보낸 뒤에는 "문의가 접수되었습니다…"만 보입니다. 비회원은 목록을 열면 폼으로 가고 문의를 다시 볼 수 없고, 회원은 이름이 닉네임으로 시작하며 자기 문의를 봅니다. 게시판 관리자는 목록과 글을 읽고(작성자는 `이름 (비회원)`, `BoardSkin.guestName`) 댓글로 답합니다.
+- 보낸 뒤에는 "문의가 접수되었습니다…"만 보입니다. 비회원은 목록을 열면 폼으로 가고, 보낸 문의는 아래 "보낸 문의 고치기·지우기"에서만 봅니다(답변 내용은 보이지 않음, 답은 남긴 연락처로). 회원은 이름이 닉네임으로 시작하며 자기 문의를 봅니다. 게시판 관리자는 목록과 글을 읽고(작성자는 `이름 (비회원)`, `BoardSkin.guestName`) 댓글로 답합니다.
 - 일반 쓰기·답글·수정 화면은 404(`BoardSkin.writeForm`, `usesPostForm`). 이 스킨은 목록 범위 본인 글만·비밀글 항상일 때만 저장됩니다(400).
 - 스킨 설정 보관 일수 `retentionDays`(30~3650, 기본 365): 지난 문의는 댓글과 함께 `javaboard.inquiry.cleanup-interval`(기본 6시간)마다 지웁니다(`ArticleService.purge`, 감사 없음).
-- 새 문의는 게시판 관리자에게 알림 `INQUIRY`(V93, `BoardManagers`). 아직 없음: 보낸 문의 고치기.
+- 새 문의는 게시판 관리자에게 알림 `INQUIRY`(V93, `BoardManagers`).
+- 보낸 문의 고치기·지우기(비회원, 사용자 결정 2026-12-20): 비밀번호는 bcrypt 해시로 따로 둡니다(`guest_inquiry_keys`, V105; 글을 지우면 `ArticleDeletingEvent`로 함께 지움). `/boards/<code>/contact/mine`(폼 아래와 접수 화면의 "보낸 문의 고치기·지우기")에서 연락처와 비밀번호를 넣으면 그 연락처의 최근 문의 50개 중 비밀번호가 맞는 것만 보이고, 이 브라우저 세션이 그 게시판의 문의 번호를 기억합니다. 틀리면 "연락처나 비밀번호가 맞지 않습니다."만. 줄마다 제목·날짜·답변 대기/완료. 수정(제목·내용, 이름·연락처는 그대로)은 답변(게시판 관리자 등의 댓글) 전에만, 뒤에는 409 "답변이 달린 문의는 고칠 수 없습니다…"; 삭제는 언제나(확인 창). 감사 `ARTICLE_UPDATE`·`ARTICLE_DELETE`는 회원 없이. 세션에 없는 번호는 404.
+- 답변 판단(`ArticleCommentRepository.findAnswered`, 1:1 문의의 답변 대기도): 글쓴이 아닌 사람의 댓글, 비회원 글은 어떤 댓글이든 답변입니다.
 
 ### 중고장터 게시판 (중고장터 boards)
 - 스킨 `market`, `MarketBoardSkin`, `service/board/market/{MarketStatus, MarketTrades}`, `MarketController`, `board/skins/market.html`(글 머리 아래 `BoardSkin.postFragment`, 목록은 기본).

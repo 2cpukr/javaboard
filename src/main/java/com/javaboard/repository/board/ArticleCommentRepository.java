@@ -77,10 +77,10 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.author.id = :authorId")
     boolean hasCommented(Long boardId, Long articleId, Long authorId);
 
-    /** Of these posts, those with a comment (not deleted) by someone other than the post's author: answered. */
+    /** Of these posts, those with a comment (not deleted) by someone other than the post's author (any, on a visitor's): answered. */
     @Query("select distinct c.article.id from ArticleComment c where c.boardId = :boardId "
             + "and c.article.id in :articleIds and c.deleted = false "
-            + "and (c.author is null or c.author.id <> c.article.author.id)")
+            + "and (c.author is null or c.article.author is null or c.author.id <> c.article.author.id)")
     List<Long> findAnswered(Long boardId, Collection<Long> articleIds);
 
     /** Comments on the post that are not deleted and not written by this member (purged authors count as others). */

@@ -371,6 +371,9 @@ public class SecurityConfig {
                         // A 상담 문의 board's form: visitors write there too (GuestInquiryController checks the skin
                         // and the board's WRITE permission).
                         .requestMatchers("/boards/*/" + GuestInquiryBoardSkin.FORM).permitAll()
+                        // ...and find, change or delete their own questions with the contact and password they gave.
+                        .requestMatchers("/boards/*/" + GuestInquiryBoardSkin.FORM + "/mine",
+                                "/boards/*/" + GuestInquiryBoardSkin.FORM + "/mine/**").permitAll()
                         .requestMatchers(boardWriting).authenticated()
                         .requestMatchers(HttpMethod.GET, "/boards/**").permitAll()
                         .anyRequest().authenticated())
