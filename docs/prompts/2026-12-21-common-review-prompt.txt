@@ -1,0 +1,8 @@
+2번의 모든 리뷰에 공통으로 사용할 명령을 문서로 만들어서 github에 올려줘
+
+사용자 결정:
+- 모든 리뷰에 공통으로 쓰는 명령을 별도 문서로 등록한다.
+
+--- 답변, Codex
+docs/REVIEW_PROMPT.md에 복사할 수 있는 공통 명령과 요청 예시를 정리했다. README.md와 docs/review/README.md에 연결하고 docs/prompts/README.md와 HISTORY.md에 기록했다. 구현 변경이나 공통 코드 분리는 없다.
+상대 링크와 검토 기준 12개, git diff --check를 확인했다. 변경 파일 선택기로 quick 그룹 24개가 통과했다. 추가 구현 과제는 없다.

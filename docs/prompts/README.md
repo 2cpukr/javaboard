@@ -3,6 +3,8 @@
 메인테이너의 작업 프롬프트와 결과 요약(`YYYY-MM-DD-<작업>.txt`)을 두는 곳입니다. 쓰는 법은 `docs/DOCS_GUIDE.md` "작업 기록", 끝난 작업 목록은 [HISTORY.md](HISTORY.md)에 있습니다. 이 파일에는 지금 상태와 다음 할 일만 둡니다.
 
 ## 1. 현재 상태 (Current Architecture State)
+- [Codex 리뷰 공통 명령](../REVIEW_PROMPT.md)에 설계·코드 검토 기준과 요청 예시를 정리했습니다.
+
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~07(모두 구현 끝남) `docs/review/README.md`.
 
 - 테스트: PR마다 전체 테스트 CI(`.github/workflows/tests.yml`), 작업 중에는 `scripts/test-changed.py`([설계 검토 07](../review/2026-12-20-test-groups.md)).

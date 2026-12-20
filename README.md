@@ -272,6 +272,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 �
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
+| [Codex 리뷰 공통 명령](docs/REVIEW_PROMPT.md) | 설계·코드 리뷰를 요청하는 사람 | 주제별로 복사해 쓰는 검토 기준 12개와 요청 예시 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법, 설계 검토(리뷰 PR) 처리 순서 |
 | [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [테스트 영역별 실행과 공통화](docs/review/2026-12-20-test-groups.md), [의존성 검토](docs/review/2026-12-20-dependency-modernization.md), [의존성 개선 후 호환성 검토](docs/review/2026-12-20-dependency-followup.md), [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |

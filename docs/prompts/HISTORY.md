@@ -507,3 +507,4 @@
 - [x] 설계 검토 07 테스트 영역별 실행과 공통화 검토 (2026-12-20-test-groups.txt)
 - [x] 설계 검토 07 개선: PR마다 전체 테스트 CI·화면 PR 브라우저 테스트, main에서 깨진 테스트 2개와 순서 의존 고침, 테스트 bcrypt 비용 4, 순서 검사 TextOrder, -Pgroups 그룹 실행, scripts/test-changed.py·test-report.py, 테스트 JVM 2개(416초 → 200초) (2026-12-20-test-groups-fixes.txt)
 - [x] 안 쓰는 메서드 지우기: 테스트에서만 부르던 AdminListSettings.validPageSize, SkinOptionValues.asMap (2026-12-20-unused-test-only-methods.txt)
+- [x] Codex 리뷰 공통 명령 문서 등록 (2026-12-21-common-review-prompt.txt)
