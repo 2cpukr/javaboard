@@ -223,7 +223,7 @@
                     <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
                     <!--/* A reply's leading "@닉네임" (CommentView.mention, filled in by the 답글 form on a reply) in the link color. */-->
                     <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
-                         ><span th:if="${comment.mention != null}" class="comment-mention font-medium text-indigo-600" th:text="${comment.mention}">@닉네임</span><th:block
+                         ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
                             th:text="${comment.afterMention()}">내용</th:block></div>
                     <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                     <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>

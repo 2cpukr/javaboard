@@ -165,8 +165,8 @@ class BoardCommentTest extends BoardWebTest {
         replyTo(writer, shown, article, reply, "@다른댓글러 고마워요");
         replyTo(writer, shown, article, reply, "@없는사람 안녕");
         var after = page(other, post(shown, article));
-        assertThat(after).contains("<span class=\"comment-mention font-medium text-indigo-600\">@다른댓글러</span> 고마워요")
-                .contains("@없는사람 안녕").doesNotContain("comment-mention font-medium text-indigo-600\">@없는사람");
+        assertThat(after).contains("<span class=\"comment-mention mr-1 text-slate-400\">@다른댓글러</span> 고마워요")
+                .contains("@없는사람 안녕").doesNotContain("comment-mention mr-1 text-slate-400\">@없는사람");
 
         var token = appToken("cmt-other", PASSWORD);
         assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
