@@ -1,0 +1,27 @@
+불필요한 기능·복잡성 리뷰 뒤: 방문 기록의 빈 칸 지우기
+
+불필요한 기능·복잡성 | 과잉 설계, 사용하지 않는 기능 | 관점에서 리뷰를 해줘
+(리뷰 보고: 고칠 후보 1 관리자 "설정 추가", 2 방문 기록의 IP·주소·리퍼러·브라우저 칸, 3 users.privacy_agreed_at, 4 popular_articles.blocked_by, 5 2cpu-custom "CUSTOM 관리" 메뉴)
+1. 삭제 2. 칸삭제, 3.칸삭제, 4. 칸삭제 5. 삭제
+모두 각각 pr로
+
+사용자 결정:
+- 1~5 모두 지움. 하나씩 따로 PR(1~4는 javaboard, 5는 2cpu-custom). 이 기록은 2번.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+까닭
+- visit_logs의 ip_address·path·referer·user_agent는 개인정보 결정 뒤로 늘 빈 값(VisitRecorder가 null만 씀)이고 읽는 곳도 없었음.
+
+변경 내용
+1. V106__Drop_visit_log_details.sql: 네 칸 DROP COLUMN(PostgreSQL에서는 월 파티션 부모에서 지우면 파티션도 함께).
+2. VisitLog 엔티티에서 네 칸·생성자 인자·getter 제거, VisitRecorder는 (날짜, 키, 회원)만 넘김.
+3. 문서: DB_DESIGN(V106, 일별 방문자 설명), docs/prompts/README 마이그레이션 번호. 버전 0.1.82-beta.
+
+테스트
+- VisitStatsTest 9(표에 IP·주소·리퍼러·브라우저 칸이 없는지 보도록 바꿈), SiteActivityTest 1, CurrentVisitorsTest 4, FlywayMigrationTest 5 PASS.
+- PostgresFlywayMigrationTest 13 PASS(컨테이너의 PostgreSQL 16, 임시 DB).
+- UnverifiedSignupTest 1 실패는 이 변경과 관계없음(가입 취소 날짜 표시, 다른 가지에서도 같음).
+
+남은 일·확인하지 못한 것
+- 다른 칸 삭제 PR(V107·V108)과 번호가 이어지므로 V106부터 차례로 머지.
