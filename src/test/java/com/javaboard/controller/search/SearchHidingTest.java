@@ -1,5 +1,6 @@
 package com.javaboard.controller.search;
 
+import com.javaboard.controller.app.AppSearchController;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.search.BoardSearchLogs;
 import com.javaboard.service.search.PopularSearches;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Hiding without refusing (admin 금지어): posts with a search-hidden word stay on their board but leave board and site
  * search results; the search page's popular keywords (off by default) show only keywords searched by 3 or more people in the last 7
- * days, without popular-hidden or search banned words. Usernames start with "shid-".
+ * days, without popular-hidden or search banned words, on the web and in the app API. Usernames start with "shid-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SearchHidingTest extends BoardWebTest {
@@ -81,6 +82,7 @@ class SearchHidingTest extends BoardWebTest {
                     today, BoardSearchLogs.SITE_BOARD_ID, row.getKey(), row.getValue());
         }
         assertThat(page(browser(), "/search")).as("off until an administrator turns it on").doesNotContain("id=\"popular-searches\"");
+        assertThat(appCall("GET", AppSearchController.POPULAR_PATH, null, null).body()).isEqualTo("{\"keywords\":[]}");
         setPopularSize("10");
         setList(WordFilterList.POPULAR_HIDDEN, "숨길");
         setList(WordFilterList.SEARCH, "금지검색");
@@ -88,6 +90,9 @@ class SearchHidingTest extends BoardWebTest {
             var search = page(browser(), "/search");
             assertThat(search).contains("id=\"popular-searches\"", ">망고빙수</a>", "href=\"/search?q=")
                     .as("fewer than 3 people, hidden or banned").doesNotContain("옆집주소", "숨길키워드", "금지검색");
+            var app = appCall("GET", AppSearchController.POPULAR_PATH, null, null);
+            assertThat(app.statusCode()).as("open without signing in").isEqualTo(200);
+            assertThat(app.body()).contains("\"망고빙수\"").doesNotContain("옆집주소", "숨길키워드", "금지검색");
         } finally {
             setList(WordFilterList.POPULAR_HIDDEN, "");
             setList(WordFilterList.SEARCH, "");

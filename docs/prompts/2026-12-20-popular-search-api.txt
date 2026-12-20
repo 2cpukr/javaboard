@@ -1,0 +1,11 @@
+--- 요청
+앱 API의 인기 검색어와 관리자 매뉴얼 사진이에요. -> 다 진행해줘
+(검색 숨김·인기 검색어 작업에서 남겨 둔 두 가지: 앱 API 인기 검색어, 관리자 매뉴얼 금지어 사진)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 앱 API GET /api/v1/search/popular(AppSearchController, AppPopularSearchesView): 웹 검색 화면과 같은 목록(PopularSearches.keywords)을
+  {keywords:[...]}로. 웹 검색 화면처럼 로그인 없이(SecurityConfig permitAll), 꺼져 있으면(기본) 빈 목록, 순위 숫자 없음.
+- 관리자 매뉴얼 금지어 사진(manual/assets/images/word-filter.png)을 다시 찍음(검색 결과 숨김어·인기 검색어 숨김어 칸이 보임).
+  scripts/manual-screenshots.sh의 테스트로 찍고 금지어 사진만 남김.
+- 테스트: SearchHidingTest에 앱 API 검사(꺼짐이면 빈 목록, 켜면 3명 이상·숨김어 제외 목록, 로그인 없이 200).
+- 문서: docs/FEATURES.md(앱 API, 목록 6개), README.md, manual/site.md, docs/prompts/README.md 남은 일에서 뺌.
