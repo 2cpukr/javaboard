@@ -8,8 +8,8 @@ public enum BannerSlot {
     HOME_TOP("홈 상단"),
     SIDEBAR_BOTTOM("사이드바 하단"),
     BOARD_TOP("게시판 상단"),
-    /** Under the post on its page, before the comments (one place only, so the page stays clean). */
-    ARTICLE_BOTTOM("글 본문 아래"),
+    /** On a post's page under its comments, before the previous/next links (out of the reader's way; one place only). */
+    COMMENTS_BOTTOM("글 보기 댓글 아래"),
     /** Header banners beside the logo; the shipped header does not place them, a site's own header.html does. */
     HEADER_SMALL("머리글 작은 배너"),
     HEADER_LARGE("머리글 큰 배너");

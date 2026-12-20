@@ -127,7 +127,7 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(list.statusCode()).isEqualTo(200);
         assertThat(slot(list.body(), "BOARD_TOP")).contains("data-item=\"" + banner + "\"");
         assertThat(slot(page("/").body(), "BOARD_TOP")).isEmpty();
-        assertThat(slot(list.body(), "ARTICLE_BOTTOM")).as("no banner placed there yet").isEmpty();
+        assertThat(slot(list.body(), "COMMENTS_BOTTOM")).as("no banner placed there yet").isEmpty();
 
         long post = transactionTemplate.execute(status -> {
             var author = userRepository.save(new User("banner-post-writer", passwordEncoder.encode(PASSWORD)));
@@ -138,12 +138,12 @@ class BannerSiteTest extends BannerTestSupport {
         });
         var view = page("/boards/banner_free/" + post);
         assertThat(view.statusCode()).isEqualTo(200);
-        assertThat(view.body()).as("an empty slot draws nothing").doesNotContain("data-slot=\"ARTICLE_BOTTOM\"");
-        long below = createBanner(imageBanner(createGroup("site_article", "ARTICLE_BOTTOM"), "본문 아래 배너", uploadPng(), null, ""));
+        assertThat(view.body()).as("an empty slot draws nothing").doesNotContain("data-slot=\"COMMENTS_BOTTOM\"");
+        long below = createBanner(imageBanner(createGroup("site_comments", "COMMENTS_BOTTOM"), "댓글 아래 배너", uploadPng(), null, ""));
         view = page("/boards/banner_free/" + post);
-        assertThat(view.body()).as("under the post, before the comments")
-                .containsSubsequence("배너 아래 글", "data-slot=\"ARTICLE_BOTTOM\"", "data-item=\"" + below + "\"", "id=\"comments\"");
-        assertThat(slot(page("/boards/banner_free").body(), "ARTICLE_BOTTOM")).as("not on the list").isEmpty();
+        assertThat(view.body()).as("under the comments, before the previous/next links")
+                .containsSubsequence("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "이전 글과 다음 글");
+        assertThat(slot(page("/boards/banner_free").body(), "COMMENTS_BOTTOM")).as("not on the list").isEmpty();
     }
 
     @Test
