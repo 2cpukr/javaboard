@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing')}">
 <head>
-    <title th:text="${campaign.title()} + ' | 마케팅 이벤트 발송 | ' + ${@generalSiteSettings.title()}">발송 | Javaboard</title>
+    <title th:text="${campaign.title()} + ' | 마케팅·공지 발송 | ' + ${@generalSiteSettings.title()}">발송 | Javaboard</title>
     <th:block th:fragment="assets">
         <link rel="stylesheet" th:href="@{/site-ui/rich.css}">
     </th:block>
@@ -13,7 +13,8 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="campaign-title break-words text-2xl font-bold tracking-tight text-slate-900" th:text="${campaign.title()}">연말 이벤트</h1>
+            <h1 class="break-words text-2xl font-bold tracking-tight text-slate-900"><span th:replace="~{admin/marketing :: kind(${campaign})}"></span>
+                <span class="campaign-title" th:text="${campaign.title()}">연말 이벤트</span></h1>
             <a th:href="@{/admin/marketing}"
                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">발송 목록</a>
         </header>
@@ -22,7 +23,8 @@
                 <div><dt class="text-xs font-medium text-slate-500">방법·대상</dt>
                     <dd class="mt-1 text-sm text-slate-900" th:text="|${campaign.channel()} · ${campaign.audience()}|">쪽지 · 전체</dd></div>
                 <div><dt class="text-xs font-medium text-slate-500">보낼 시각</dt>
-                    <dd class="mt-1 text-sm text-slate-900" th:text="${campaign.sendAt()}">2026-12-24 10:00</dd></div>
+                    <dd class="mt-1 text-sm text-slate-900"><span th:text="${campaign.sendAt()}">2026-12-24 10:00</span>
+                        <span th:if="${campaign.expiresOn()}" class="campaign-expires block text-xs text-slate-500" th:text="|~ ${campaign.expiresOn()}까지|">~ 2027-01-30까지</span></dd></div>
                 <div><dt class="text-xs font-medium text-slate-500">상태</dt>
                     <dd class="mt-1"><span th:replace="~{admin/marketing :: status(${campaign})}"></span>
                         <span class="block text-xs text-slate-500" th:if="${campaign.finishedAt()}" th:text="|끝난 시각 ${campaign.finishedAt()}|"></span>

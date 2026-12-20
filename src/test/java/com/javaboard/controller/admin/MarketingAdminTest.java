@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 마케팅 이벤트 발송: mailings wait in the queue and are sent by {@link MarketingWorker} (called here) to the members who
+ * 마케팅·공지 발송 (marketing; notices are in {@link NoticeMailingTest}): mailings wait in the queue and are sent by {@link MarketingWorker} (called here) to the members who
  * agreed to marketing and chose the way, narrowed to the audience; failures are kept, the rest counted; the mailing's
  * page opens without signing in and its button refuses that way. Usernames start with "mkt-".
  */
@@ -68,7 +68,7 @@ class MarketingAdminTest extends BoardWebTest {
         jdbcTemplate.update("INSERT INTO user_group_members (group_id, user_id, assigned_at) SELECT g.id, u.id, ? "
                 + "FROM user_groups g, users u WHERE g.name = 'mkt-group' AND u.username = 'mkt-four'",
                 java.sql.Timestamp.from(java.time.Instant.now()));
-        // mkt-two has blocked the account messages come from.
+        // mkt-two has blocked a member account; mailings come from the site, so they still reach mkt-two.
         blocks.block(Long.valueOf(userId("mkt-two")), "운영자mkt");
         assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":true}")
                 .statusCode()).isEqualTo(200);
@@ -77,22 +77,26 @@ class MarketingAdminTest extends BoardWebTest {
     @Test
     void aMessageMailingReachesWhoChoseMessagesAndKeepsTheFailures() throws Exception {
         var created = create("""
-                {"channel":"MESSAGE","audience":"ALL","senderNickname":"운영자mkt","title":"(광고) 쪽지 이벤트",
+                {"channel":"MESSAGE","audience":"ALL","title":"(광고) 쪽지 이벤트",
                  "contentDoc":%s}""".formatted(doc("쪽지 본문입니다")));
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        assertThat(lastAudit("MARKETING_CREATE")).containsEntry("DETAIL", "username=mkt-super, channel=MESSAGE, audience=ALL");
+        assertThat(lastAudit("MARKETING_CREATE")).containsEntry("DETAIL", "username=mkt-super, kind=MARKETING, channel=MESSAGE, audience=ALL");
         // Not sent while saving: the queue sends it.
         assertThat(messagesTo("mkt-one")).isZero();
 
         worker.work();
 
         assertThat(messagesTo("mkt-one")).isEqualTo(1);
-        assertThat(messagesTo("mkt-two")).isZero();
+        // From the site itself, so a member who blocked some account still gets it.
+        assertThat(messagesTo("mkt-two")).isEqualTo(1);
         assertThat(messagesTo("mkt-three")).isZero();
         assertThat(messagesTo("mkt-none")).isZero();
         var id = campaignId("(광고) 쪽지 이벤트");
         assertThat(jdbcTemplate.queryForMap("SELECT status, sent_count, failed_count FROM marketing_campaigns WHERE id = ?", id))
-                .containsEntry("STATUS", "DONE").containsEntry("SENT_COUNT", 2).containsEntry("FAILED_COUNT", 1);
+                .containsEntry("STATUS", "DONE").containsEntry("SENT_COUNT", 3).containsEntry("FAILED_COUNT", 0);
+        assertThat(jdbcTemplate.queryForList("SELECT sender_id, from_site FROM messages m JOIN users u ON u.id = m.receiver_id "
+                + "WHERE u.username = 'mkt-one'")).singleElement()
+                .satisfies(row -> assertThat(row).containsEntry("SENDER_ID", null).containsEntry("FROM_SITE", true));
         var content = jdbcTemplate.queryForObject("SELECT m.content FROM messages m JOIN users u ON u.id = m.receiver_id "
                 + "WHERE u.username = 'mkt-one'", String.class);
         assertThat(content).startsWith("쪽지 본문입니다").endsWith(MarketingFooter.DEFAULT.strip());
@@ -100,14 +104,16 @@ class MarketingAdminTest extends BoardWebTest {
         var list = html("/admin/marketing");
         assertThat(list.body()).contains("(광고) 쪽지 이벤트", "완료", "id=\"marketing-totals\"", "공통 아래 문구");
         var failures = html("/admin/marketing/failures");
-        assertThat(failures.body()).contains("마케팅둘", "보내는 회원과 차단 관계").doesNotContain("마케팅하나");
-        assertThat(html("/admin/marketing/" + id).body()).contains("쪽지 본문입니다", "마케팅둘");
+        assertThat(failures.body()).doesNotContain("마케팅둘", "마케팅하나");
+        assertThat(html("/admin/marketing/" + id).body()).contains("쪽지 본문입니다");
 
         // The member's message links to the mailing's page, which opens without signing in and shows nobody.
         var messageId = jdbcTemplate.queryForObject("SELECT m.id FROM messages m JOIN users u ON u.id = m.receiver_id "
                 + "WHERE u.username = 'mkt-one'", Long.class);
         var mailingUrl = jdbcTemplate.queryForObject("SELECT mailing_url FROM messages WHERE id = ?", String.class, messageId);
-        assertThat(page(member("mkt-one"), "/messages/" + messageId)).contains("웹에서 보기 · 수신거부", mailingUrl);
+        assertThat(page(member("mkt-one"), "/messages/" + messageId)).contains("웹에서 보기 · 수신거부", mailingUrl,
+                "message-site", "사이트에서 보낸 쪽지라 답장할 수 없습니다.").doesNotContain("message-answer", "message-block", "message-report");
+        assertThat(page(member("mkt-one"), "/messages/inbox")).contains("message-site");
         var visitor = browser();
         var mailing = get(visitor, mailingUrl);
         assertThat(mailing.statusCode()).isEqualTo(200);
@@ -199,7 +205,7 @@ class MarketingAdminTest extends BoardWebTest {
     void aSentMessageMailingIsRecalledFromTheQueueWithItsNotifications() throws Exception {
         var group = jdbcTemplate.queryForObject("SELECT id FROM user_groups WHERE name = 'mkt-group'", Long.class);
         var created = create("""
-                {"channel":"MESSAGE","audience":"GROUP","groupId":%d,"senderNickname":"운영자mkt","title":"회수할 쪽지",
+                {"channel":"MESSAGE","audience":"GROUP","groupId":%d,"title":"회수할 쪽지",
                  "contentDoc":%s}""".formatted(group, doc("회수 본문")));
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         var id = campaignId("회수할 쪽지");
@@ -210,7 +216,7 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(mailingMessages(id)).isEqualTo(1);
         var messageId = jdbcTemplate.queryForObject("SELECT id FROM messages WHERE mailing_url LIKE ?", Long.class,
                 "/marketing/" + id + "/%");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'MESSAGE' "
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'SITE_MESSAGE' "
                 + "AND target_id = ?", Integer.class, messageId)).isEqualTo(1);
         assertThat(unread("mkt-four").get("UNREAD_MESSAGES")).isEqualTo((Integer) before.get("UNREAD_MESSAGES") + 1);
         assertThat(html("/admin/marketing").body()).contains("recall-campaign", "발송 회수");
@@ -226,7 +232,7 @@ class MarketingAdminTest extends BoardWebTest {
         recaller.work();
 
         assertThat(mailingMessages(id)).isZero();
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'MESSAGE' "
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE notification_type = 'SITE_MESSAGE' "
                 + "AND target_id = ?", Integer.class, messageId)).isZero();
         assertThat(unread("mkt-four")).isEqualTo(before);
         assertThat(jdbcTemplate.queryForMap("SELECT recalled_count, recalled_at FROM marketing_campaigns WHERE id = ?", id))

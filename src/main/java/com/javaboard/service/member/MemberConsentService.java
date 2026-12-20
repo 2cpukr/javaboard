@@ -136,6 +136,33 @@ public class MemberConsentService {
         return true;
     }
 
+    /**
+     * Withdraws the marketing consent and every way of receiving it, for a member the two-yearly reminder cannot reach
+     * (only email or SMS chosen; javaboard sends the reminder by notification or message). Audited as
+     * {@code MEMBER_CONSENT_UPDATE} with the reason ({@code marketing=withdrawn, reason=consent_notice}); nothing when the
+     * member had not agreed.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void withdrawMarketingUnreachable(Long userId) {
+        var stored = stored(userId);
+        var marketing = stored.get(MarketingChannel.MARKETING);
+        if (marketing == null || !Boolean.TRUE.equals(marketing.getAgreed())) {
+            return;
+        }
+        var changes = new ArrayList<String>();
+        changes.add(MarketingChannel.MARKETING + "=withdrawn");
+        marketing.updateConsent(false);
+        for (var channel : MarketingChannel.values()) {
+            var consent = stored.get(channel.consentType());
+            if (consent != null && Boolean.TRUE.equals(consent.getAgreed())) {
+                consent.updateConsent(false);
+                changes.add(channel.consentType() + "=withdrawn");
+            }
+        }
+        changes.add("reason=consent_notice");
+        auditRecorder.recordMemberAction(AuditAction.MEMBER_CONSENT_UPDATE, marketing.getUser(), String.join(", ", changes));
+    }
+
     private Map<String, UserConsent> stored(Long userId) {
         return consents.findByUserId(userId).stream()
                 .collect(Collectors.toMap(consent -> consent.getId().getConsentType(), Function.identity()));

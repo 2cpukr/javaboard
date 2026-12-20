@@ -42,7 +42,7 @@ public class MarketingFooter implements SiteSettingDefinitions {
 
     @Override
     public List<SiteSettingDefinition> siteSettings() {
-        return List.of(SiteSettingDefinition.text(KEY, DEFAULT, "마케팅 이벤트 발송 아래에 붙는 공통 문구(텍스트)"));
+        return List.of(SiteSettingDefinition.text(KEY, DEFAULT, "마케팅 발송 아래에 붙는 공통 문구(텍스트)"));
     }
 
     @Transactional(readOnly = true)

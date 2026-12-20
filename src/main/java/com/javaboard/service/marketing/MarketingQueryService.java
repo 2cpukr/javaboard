@@ -2,6 +2,7 @@ package com.javaboard.service.marketing;
 
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
+import com.javaboard.domain.marketing.MarketingKind;
 import com.javaboard.domain.marketing.MarketingStatus;
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.dto.common.PageNavigation;
@@ -107,6 +108,10 @@ public class MarketingQueryService {
         return new MarketingViews.FailurePage(items, navigation(result), result.getTotalElements());
     }
 
+    public List<MarketingViews.Choice> kinds() {
+        return Arrays.stream(MarketingKind.values()).map(kind -> new MarketingViews.Choice(kind.name(), kind.label())).toList();
+    }
+
     public List<MarketingViews.Channel> channels() {
         return Arrays.stream(MarketingChannel.values())
                 .map(channel -> new MarketingViews.Channel(channel.name(), channel.label(), senders.ready(channel))).toList();
@@ -147,14 +152,17 @@ public class MarketingQueryService {
             case GROUP -> "그룹: " + (row.groupId() == null ? "(지운 그룹)" : groupNames.getOrDefault(row.groupId(), "(지운 그룹)"));
         };
         boolean recalling = row.recallRequestedAt() != null && row.recalledAt() == null;
-        return new MarketingViews.Campaign(row.id(), row.channel().label(), audience, row.title(), row.status().name(),
+        String recalled = row.expiredNotice() ? "기간 끝나 " + (recalling ? "지우는 중" : "지움") : recalling ? "회수 중" : "회수함";
+        return new MarketingViews.Campaign(row.id(), row.kind().name(), row.kind().label(),
+                row.expiresAt() == null ? null : displayTime.formatDate(row.expiresAt().minusSeconds(1)),
+                row.channel().label(), audience, row.title(), row.status().name(),
                 row.status().label(), displayTime.formatMinutes(row.sendAt()), row.sentCount(), row.failedCount(),
                 displayTime.format(row.finishedAt()), row.status() == MarketingStatus.SCHEDULED,
                 row.status().finished() && !recalling, row.status() == MarketingStatus.SENDING,
                 senders.recallable(row.channel())
                         && MarketingCampaign.recallable(row.status(), row.sentCount(), row.recallRequestedAt()),
                 row.recallRequestedAt() == null ? null
-                        : recalling ? "회수 중 · " + row.recalledCount() + "건" : "회수함 · " + row.recalledCount() + "건");
+                        : recalled + " · " + row.recalledCount() + "건");
     }
 
     private static PageNavigation navigation(Page<?> page) {

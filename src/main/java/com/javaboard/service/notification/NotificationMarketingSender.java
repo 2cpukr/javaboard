@@ -8,8 +8,9 @@ import com.javaboard.service.marketing.MarketingSender;
 import org.springframework.stereotype.Component;
 
 /**
- * Marketing by notification: the title, leading to the mailing's own page (formatted body, unsubscribe button). Taking
- * it back (회수) deletes those notifications ({@link NotificationRemoval}).
+ * A site mailing by notification: the title, leading to the mailing's own page (formatted body, and for marketing the
+ * unsubscribe button), as a notice ({@link NotificationType#NOTICE}) or marketing. Taking it back (회수, or a notice's
+ * period ending) deletes those notifications ({@link NotificationRemoval}).
  */
 @Component
 class NotificationMarketingSender implements MarketingSender {
@@ -29,7 +30,7 @@ class NotificationMarketingSender implements MarketingSender {
 
     @Override
     public void send(MarketingDelivery delivery) {
-        notifications.notify(delivery.userId(), NotificationType.MARKETING, null, delivery.campaignId(),
+        notifications.notify(delivery.userId(), NotificationType.ofMailing(delivery.notice()), null, delivery.campaignId(),
                 delivery.pageUrl(), delivery.title());
     }
 
@@ -40,6 +41,6 @@ class NotificationMarketingSender implements MarketingSender {
 
     @Override
     public int recall(MarketingRecall recall, int limit) {
-        return removal.removeMarketing(recall.campaignId(), limit);
+        return removal.removeMailing(recall.campaignId(), recall.notice(), limit);
     }
 }

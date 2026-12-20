@@ -1,7 +1,7 @@
 "use strict";
 
 // The marketing mailings (admin/marketing.html): canceling one that has not started, stopping one being sent, taking
-// back what one sent (the queue removes it), deleting one that ended, and saving the common footer.
+// back what one sent (the queue removes it), deleting one that ended, and saving the common footer and the two-yearly consent reminder.
 (() => {
     const request = window.adminApi.client(document.querySelector("#content").dataset.api);
 
@@ -25,18 +25,25 @@
     confirmEach("delete", id => request(encodeURIComponent(id), { method: "DELETE" }),
         name => `'${name}' 발송을 삭제했습니다.`);
 
-    const form = document.querySelector("#footer-form");
-    const errors = document.querySelector("#footer-errors");
-    const save = document.querySelector("#footer-submit");
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        save.disabled = true;
-        try {
-            await request("footer", { method: "PUT", json: { footer: form.elements.footer.value } });
-            window.adminNotice.reloadWith("공통 아래 문구를 저장했습니다.");
-        } catch (error) {
-            window.adminApi.showErrors(errors, error, { footer: "공통 아래 문구" });
-            save.disabled = false;
-        }
-    });
+    // A settings form (#<kind>-form, -errors, -submit) saved with PUT <path>.
+    function saveForm(kind, path, json, labels, doneMessage) {
+        const form = document.querySelector(`#${kind}-form`);
+        const errors = document.querySelector(`#${kind}-errors`);
+        const save = document.querySelector(`#${kind}-submit`);
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            save.disabled = true;
+            try {
+                await request(path, { method: "PUT", json: json(form) });
+                window.adminNotice.reloadWith(doneMessage);
+            } catch (error) {
+                window.adminApi.showErrors(errors, error, labels);
+                save.disabled = false;
+            }
+        });
+    }
+    saveForm("footer", "footer", form => ({ footer: form.elements.footer.value }), { footer: "공통 아래 문구" },
+        "공통 아래 문구를 저장했습니다.");
+    saveForm("notice", "consent-notice", form => ({ subject: form.elements.subject.value, body: form.elements.body.value }),
+        { subject: "제목", body: "본문" }, "마케팅 동의 2년 안내를 저장했습니다.");
 })();

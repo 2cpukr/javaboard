@@ -58,7 +58,7 @@ public class ActivityPointListener {
     @EventListener
     public void onMessageSent(MessageSentEvent event) {
         int points = settings.enabled() ? settings.messageSend() : 0;
-        if (points == 0) {
+        if (points == 0 || event.senderId() == null) {
             return;
         }
         if (points > 0) {

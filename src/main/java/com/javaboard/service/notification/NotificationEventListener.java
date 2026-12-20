@@ -29,13 +29,13 @@ public class NotificationEventListener {
 
     @EventListener
     public void onMessageSent(MessageSentEvent event) {
-        notifications.notify(event.receiverId(), NotificationType.MESSAGE, event.senderId(), event.messageId(),
+        notifications.notify(event.receiverId(), NotificationType.ofMessage(event.fromSite()), event.senderId(), event.messageId(),
                 "/messages/" + event.messageId(), null);
     }
 
     @EventListener
     public void onMessageOpened(MessageOpenedEvent event) {
-        notifications.markRead(event.receiverId(), NotificationType.MESSAGE, event.messageId());
+        notifications.markRead(event.receiverId(), NotificationType.ofMessage(event.fromSite()), event.messageId());
     }
 
     @EventListener

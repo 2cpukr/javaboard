@@ -155,6 +155,15 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "and not exists (select 1 from AdminUser a where a.user = u) order by u.id")
     List<Long> findUnverifiedSince(@Param("before") Instant before, @Param("afterId") Long afterId, Pageable pageable);
 
+    /**
+     * Ids of ACTIVE members after {@code afterId}, by id (keyset paging, ids only): everyone a site notice reaches.
+     * Super administrators are not members; other administrators are.
+     */
+    @Query("select u.id from User u where u.status = com.javaboard.domain.member.MemberStatus.ACTIVE "
+            + "and u.purgedAt is null and u.id > :afterId and not exists (select 1 from AdminUser a where a.user = u "
+            + "and a.adminRole = com.javaboard.domain.security.AdminRole.SUPER_ADMIN) order by u.id")
+    List<Long> findActiveMemberIdsAfter(@Param("afterId") Long afterId, Pageable pageable);
+
     /** Like {@link #findMembersWithStatusNot}, only members at this level. */
     @Query("select u from User u where u.status <> :status and u.memberLevel = :level "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")

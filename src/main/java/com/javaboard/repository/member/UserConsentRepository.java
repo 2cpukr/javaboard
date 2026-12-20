@@ -5,12 +5,14 @@ import com.javaboard.domain.member.UserConsentId;
 import com.javaboard.domain.member.MemberStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface UserConsentRepository extends JpaRepository<UserConsent, UserConsentId> {
+public interface UserConsentRepository extends JpaRepository<UserConsent, UserConsentId>,
+        JpaSpecificationExecutor<UserConsent> {
 
     @Query("SELECT c FROM UserConsent c WHERE c.user.id = :userId")
     List<UserConsent> findByUserId(@Param("userId") Long userId);

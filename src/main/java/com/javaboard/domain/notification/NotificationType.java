@@ -16,7 +16,7 @@ public enum NotificationType {
     /** The member allowed an AI app (MCP connector; target: the app's registration, summary: its name). */
     AI_APP("AI 앱", "새 AI 앱", "이 내 계정에 연결되었습니다. 내가 한 일이 아니면 마이페이지에서 연결을 끊고 비밀번호를 바꾸세요."),
     /** A site mailing the member chose to receive as a notification (target: the mailing; summary: its title). */
-    MARKETING("소식", "사이트", "에서 소식을 보냈습니다."),
+    MARKETING("소식", Site.LABEL, "에서 소식을 보냈습니다."),
     /** The member won a giveaway (V77; target: the post, summary: its title, actor: its author). */
     GIVEAWAY("나눔", "님의 나눔에 당첨되었습니다."),
     /** The ladder the member joined was drawn (V79; target: the post, summary: its title, actor: its author). */
@@ -28,7 +28,18 @@ public enum NotificationType {
     /** A post or comment was reported on a board the member manages (V93; target: the report; the reporter is not named). */
     REPORT("신고", "새 신고", "가 들어왔습니다."),
     /** A poll the member made reached its end (V93; target: the post). */
-    POLL_CLOSED("투표", "투표", "가 마감되었습니다. 결과를 확인하세요.");
+    POLL_CLOSED("투표", "투표", "가 마감되었습니다. 결과를 확인하세요."),
+    /** The site sent the member a message (V98; target: the message; actor: the site, shown with its name). */
+    SITE_MESSAGE("쪽지", Site.LABEL, "에서 쪽지를 보냈습니다."),
+    /** The two-yearly reminder of the marketing consent (V98; target: the member; summary: its title). */
+    MARKETING_CONSENT("안내", Site.LABEL, "에서 보낸 안내입니다."),
+    /** A notice (공지) the site sent to every member of its audience (V99; target: the mailing; summary: its title). */
+    NOTICE("공지", Site.LABEL, "에서 공지를 보냈습니다.");
+
+    /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
+    private static final class Site {
+        static final String LABEL = "사이트";
+    }
 
     private final String label;
     private final String actorLabel;
@@ -61,6 +72,21 @@ public enum NotificationType {
 
     /** Opens in the message window rather than the page. */
     public boolean opensInMessageWindow() {
-        return this == MESSAGE;
+        return this == MESSAGE || this == SITE_MESSAGE;
+    }
+
+    /** Sent by the site, so its actor is shown as the site's name. */
+    public boolean fromSite() {
+        return Site.LABEL.equals(actorLabel);
+    }
+
+    /** The kind for a site mailing: a notice or marketing. */
+    public static NotificationType ofMailing(boolean notice) {
+        return notice ? NOTICE : MARKETING;
+    }
+
+    /** The kind for a new message: from a member or from the site. */
+    public static NotificationType ofMessage(boolean fromSite) {
+        return fromSite ? SITE_MESSAGE : MESSAGE;
     }
 }

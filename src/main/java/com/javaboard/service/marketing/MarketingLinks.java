@@ -12,8 +12,9 @@ import java.util.Base64;
 import java.util.Optional;
 
 /**
- * The address of a mailing's own page for one member ({@code /marketing/<mailing>/<token>}), opened without signing in:
- * the formatted body and a button that refuses that way of receiving marketing. The token is the member id sealed with
+ * The address of a mailing's own page for one member ({@code /marketing/<mailing>/<token>}, a notice
+ * {@code /notice/<mailing>/<token>}), opened without signing in: the formatted body and, for marketing, a button that
+ * refuses that way of receiving marketing. The token is the member id sealed with
  * the mailing's own random key (AES-GCM): it shows nothing about the member, cannot be made for another member or
  * mailing, and a changed token fails its check. Nothing else is needed on the server, and deleting the mailing ends its
  * links.
@@ -21,6 +22,7 @@ import java.util.Optional;
 public final class MarketingLinks {
 
     public static final String PREFIX = "/marketing/";
+    public static final String NOTICE_PREFIX = com.javaboard.dto.message.MessageView.NOTICE_PAGE;
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final int IV = 12;
     private static final int TAG_BITS = 128;
@@ -43,10 +45,15 @@ public final class MarketingLinks {
             var cipher = cipher(Cipher.ENCRYPT_MODE, campaign, iv);
             var sealed = cipher.doFinal(ByteBuffer.allocate(Long.BYTES).putLong(userId).array());
             var token = ByteBuffer.allocate(IV + sealed.length).put(iv).put(sealed).array();
-            return PREFIX + campaign.getId() + "/" + Base64.getUrlEncoder().withoutPadding().encodeToString(token);
+            return prefix(campaign.isNotice()) + campaign.getId() + "/" + Base64.getUrlEncoder().withoutPadding().encodeToString(token);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Where the pages of a notice or of marketing are. */
+    public static String prefix(boolean notice) {
+        return notice ? NOTICE_PREFIX : PREFIX;
     }
 
     /** The member a token of {@code campaign} was made for; empty when it was not made with this mailing's key. */

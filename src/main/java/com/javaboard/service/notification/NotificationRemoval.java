@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Removes notifications about things taken back (마케팅 발송 회수): a notification mailing's own notifications, and
+ * Removes notifications about things taken back (마케팅 발송 회수, a notice's period ending): a notification mailing's own notifications, and
  * the message notifications of messages a mailing sent. Members' kept unread counts go down by the unread ones removed,
  * in the caller's transaction.
  */
@@ -28,15 +28,17 @@ public class NotificationRemoval {
         this.counters = counters;
     }
 
-    /** Removes up to {@code limit} notifications of a notification mailing; returns how many. */
-    public int removeMarketing(Long campaignId, int limit) {
-        return remove(notifications.findByTargets(NotificationType.MARKETING, List.of(campaignId), Limit.of(limit)));
+    /** Removes up to {@code limit} notifications of a notification mailing (a notice or marketing); returns how many. */
+    public int removeMailing(Long campaignId, boolean notice, int limit) {
+        return remove(notifications.findByTargets(NotificationType.ofMailing(notice), List.of(campaignId),
+                Limit.of(limit)));
     }
 
     @EventListener
     public void onMessagesRecalled(MessagesRecalledEvent event) {
         if (!event.messageIds().isEmpty()) {
             remove(notifications.findByTargets(NotificationType.MESSAGE, event.messageIds(), Limit.unlimited()));
+            remove(notifications.findByTargets(NotificationType.SITE_MESSAGE, event.messageIds(), Limit.unlimited()));
         }
     }
 

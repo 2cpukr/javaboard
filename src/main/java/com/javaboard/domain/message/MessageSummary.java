@@ -45,6 +45,9 @@ public class MessageSummary {
     @Column(name = "receiver_kept", nullable = false, insertable = false, updatable = false)
     private Boolean receiverKept;
 
+    @Column(name = "from_site", nullable = false, insertable = false, updatable = false)
+    private Boolean fromSite;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -53,6 +56,7 @@ public class MessageSummary {
 
     public Long getId() { return id; }
     public User getSender() { return sender; }
+    public boolean isFromSite() { return Boolean.TRUE.equals(fromSite); }
     public User getReceiver() { return receiver; }
     public String getTitle() { return title; }
     public Instant getReadAt() { return readAt; }

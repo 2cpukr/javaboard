@@ -18,6 +18,7 @@ import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.settings.GeneralSiteSettings;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -47,10 +48,12 @@ public class MessageQueryService {
     private final DisplayTime displayTime;
     private final ApplicationEventPublisher events;
     private final MessageSettings settings;
+    private final GeneralSiteSettings site;
 
     public MessageQueryService(MessageRepository messages, MessageSummaryRepository summaries, MemberDisplayNames displayNames, MessageBlockService blocks,
                                DisplayTime displayTime, ApplicationEventPublisher events, MessageSettings settings,
-                               UnreadCounters counters) {
+                               UnreadCounters counters, GeneralSiteSettings site) {
+        this.site = site;
         this.counters = counters;
         this.settings = settings;
         this.messages = messages;
@@ -83,10 +86,12 @@ public class MessageQueryService {
         var names = displayNames.of(counterparts);
         var rows = result.getContent().stream().map(message -> {
             boolean received = received(message, box, userId);
-            return new MessageRow(message.getId(), MemberDisplayNames.nameOf(names, idOf(counterpart(message, received))),
+            boolean fromSite = received && message.isFromSite();
+            return new MessageRow(message.getId(), fromSite ? site.title()
+                    : MemberDisplayNames.nameOf(names, idOf(counterpart(message, received))),
                     message.getTitle(), displayTime.formatShort(message.getCreatedAt()),
                     displayTime.format(message.getReadAt()), received,
-                    received ? message.isReceiverKept() : message.isSenderKept());
+                    received ? message.isReceiverKept() : message.isSenderKept(), fromSite);
         }).toList();
         return new MessagePage(box, rows, result.getTotalElements(),
                 PageNavigation.of(result.getNumber() + 1, Math.max(result.getTotalPages(), 1)), search);
@@ -123,18 +128,19 @@ public class MessageQueryService {
             if (message.markRead(Instant.now())) {
                 counters.add(userId, UnreadKind.MESSAGE, -1);
             }
-            events.publishEvent(new MessageOpenedEvent(message.getId(), userId));
+            events.publishEvent(new MessageOpenedEvent(message.getId(), userId, message.isFromSite()));
         }
         var other = counterpart(message, box);
         Long otherId = idOf(other);
-        String name = MemberDisplayNames.nameOf(displayNames.of(otherId == null ? List.of()
+        boolean fromSite = received && message.isFromSite();
+        String name = fromSite ? site.title() : MemberDisplayNames.nameOf(displayNames.of(otherId == null ? List.of()
                 : List.of(otherId)), otherId);
-        String nickname = MemberDisplayNames.GONE.equals(name) ? null : name;
+        String nickname = fromSite || MemberDisplayNames.GONE.equals(name) ? null : name;
         return new MessageView(message.getId(), box, name, nickname, message.getTitle(), message.getContent(),
                 displayTime.format(message.getCreatedAt()), displayTime.format(message.getReadAt()),
                 otherId != null && blocks.hasBlocked(userId, otherId), userId.equals(otherId),
                 box == MessageBox.INBOX ? message.getMailingUrl() : null,
-                received ? message.isReceiverKept() : message.isSenderKept());
+                received ? message.isReceiverKept() : message.isSenderKept(), fromSite);
     }
 
     /** A message {@code userId} received and keeps (for reporting it); 404 otherwise, without marking it read. */

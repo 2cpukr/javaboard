@@ -2,19 +2,19 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'marketing')}">
 <head>
-    <title th:text="'마케팅 이벤트 발송 | ' + ${@generalSiteSettings.title()}">마케팅 이벤트 발송 | Javaboard</title>
+    <title th:text="'마케팅·공지 발송 | ' + ${@generalSiteSettings.title()}">마케팅·공지 발송 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/marketing-ui/marketing.js}"></script>
     </th:block>
 </head>
 <body>
-<!--/* Marketing mailings (MarketingQueryService): totals over every mailing, the common footer (MarketingFooter, plain
+<!--/* Site mailings, marketing and notices (MarketingQueryService): totals over every mailing, the common footer (MarketingFooter, plain
        text added under every mailing) and the mailings, newest first. A mailing waits in the queue until its time and is
        sent by the server's scheduled task (MarketingWorker); only failures are kept per member. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:attr="data-api=@{/api/admin/marketing}">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">마케팅 이벤트 발송</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">마케팅·공지 발송</h1>
             <div class="flex flex-wrap gap-2">
                 <a th:href="@{/admin/marketing/failures}"
                    class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">실패 모아 보기</a>
@@ -25,7 +25,7 @@
 
         <p th:unless="${consentAsked}" role="alert" id="consent-off"
            class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            약관·방침에서 마케팅 정보 수신 동의가 꺼져 있어 보낼 수 없습니다. 꺼진 동안 시각이 된 발송은 "중단"됩니다.</p>
+            약관·방침에서 마케팅 정보 수신 동의가 꺼져 있어 마케팅은 보낼 수 없습니다(공지는 보낼 수 있습니다). 꺼진 동안 시각이 된 마케팅 발송은 "중단"됩니다.</p>
 
         <section th:replace="~{admin/marketing :: totals(${list.totals})}"></section>
 
@@ -36,7 +36,7 @@
                     <tr>
                         <th scope="col" class="px-4 py-3">제목</th>
                         <th scope="col" class="px-4 py-3">방법·대상</th>
-                        <th scope="col" class="px-4 py-3">보낼 시각</th>
+                        <th scope="col" class="px-4 py-3">보낼 시각·유효기간</th>
                         <th scope="col" class="px-4 py-3">상태</th>
                         <th scope="col" class="px-4 py-3 text-right">성공</th>
                         <th scope="col" class="px-4 py-3 text-right">실패</th>
@@ -46,12 +46,14 @@
                     <tbody id="campaigns" class="divide-y divide-slate-100">
                     <tr th:each="item : ${list.items}" class="campaign-row" th:attr="data-id=${item.id()}">
                         <td class="px-4 py-3">
+                            <span th:replace="~{admin/marketing :: kind(${item})}"></span>
                             <a th:href="@{/admin/marketing/{id}(id=${item.id()})}" class="font-medium text-indigo-700 hover:underline"
                                th:text="${item.title()}">(광고) 연말 이벤트</a>
                         </td>
                         <td class="px-4 py-3 text-slate-700"><span th:text="${item.channel()}">쪽지</span>
                             <span class="block text-xs text-slate-500" th:text="${item.audience()}">전체</span></td>
-                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600" th:text="${item.sendAt()}">2026-12-24 10:00</td>
+                        <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600"><span th:text="${item.sendAt()}">2026-12-24 10:00</span>
+                            <span th:if="${item.expiresOn()}" class="campaign-expires block text-slate-500" th:text="|~ ${item.expiresOn()}까지|">~ 2027-01-30까지</span></td>
                         <td class="px-4 py-3 whitespace-nowrap">
                             <span th:replace="~{admin/marketing :: status(${item})}"></span>
                             <span class="campaign-recall block text-xs text-slate-500" th:if="${item.recall()}" th:text="${item.recall()}">회수 중</span>
@@ -91,6 +93,28 @@
                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
                 <div class="flex justify-end">
                     <button data-manage type="submit" id="footer-submit"
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
+                </div>
+            </form>
+        </section>
+
+        <!--/* The two-yearly reminder of the marketing consent (MarketingConsentNotice, MarketingConsentReminders). */-->
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="notice-title">
+            <form id="notice-form" novalidate class="space-y-3">
+                <h2 id="notice-title" class="text-base font-semibold text-slate-900">마케팅 동의 2년 안내</h2>
+                <p class="text-sm text-slate-500">매월 15일, 그 달에 동의한 지 2년(4년, 6년…)이 되는 회원에게 고른 방법 중 알림 → 쪽지 순으로 하나만 사이트 이름으로 보냅니다. 알림·쪽지를 모두 끈 회원은 마케팅 동의를 끕니다. 알림에는 제목만 보이고, 누르면 본문을 보여 줍니다.</p>
+                <div th:replace="~{admin/dialogs :: errors('notice-errors')}"></div>
+                <label class="block text-sm"><span class="font-medium text-slate-700">제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="subject" maxlength="150" required th:value="${noticeSubject}"
+                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></label>
+                <label class="block text-sm"><span class="font-medium text-slate-700">본문(텍스트)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <textarea name="body" rows="7" maxlength="5000" required th:text="${noticeBody}"
+                              class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-y leading-6"></textarea>
+                    <span class="mt-1 block text-xs text-slate-500">치환어: <code th:each="placeholder, it : ${noticePlaceholders}" th:text="${placeholder} + ${it.last ? '' : ' '}">{동의날짜}</code>
+                        ({동의날짜}와 {그만받는곳}은 꼭 넣어야 합니다)</span></label>
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div class="flex justify-end">
+                    <button data-manage type="submit" id="notice-submit"
                             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
                 </div>
             </form>
@@ -149,6 +173,11 @@
             <dd class="total-rate mt-1 text-xl font-semibold tabular-nums text-slate-900" th:text="${totals.successRate()}">-</dd></div>
     </dl>
 </section>
+
+<!--/* A mailing's kind: 공지 or 마케팅. */-->
+<span th:fragment="kind(item)" class="campaign-kind mr-1 inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium"
+      th:classappend="${item.kind() == 'NOTICE'} ? 'bg-amber-100 text-amber-800' : 'bg-indigo-50 text-indigo-700'"
+      th:text="${item.kindLabel()}">마케팅</span>
 
 <!--/* A mailing's status badge. */-->
 <span th:fragment="status(item)"

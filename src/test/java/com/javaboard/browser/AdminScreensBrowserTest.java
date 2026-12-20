@@ -1431,6 +1431,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(form.locator("input[name=channel][value=EMAIL]")).isDisabled();
         assertThat(form.locator("input[name=channel][value=SMS]")).isDisabled();
         assertThat(page.locator("#sender-field")).isVisible();
+        assertThat(page.locator("#sender-field")).containsText("사이트 이름");
         form.locator("input[name=channel][value=NOTIFICATION]").check();
         assertThat(page.locator("#sender-field")).isHidden();
         assertThat(page.locator("#level-field")).isHidden();
@@ -1452,6 +1453,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#footer-form textarea[name=footer]")).hasValue("브라우저 공통 문구");
         screenshot("admin-marketing");
 
+        var notice = page.locator("#notice-form");
+        notice.locator("textarea[name=body]").fill("날짜 없는 안내");
+        page.locator("#notice-submit").click();
+        assertThat(page.locator("#notice-errors")).isVisible();
+        notice.locator("textarea[name=body]").fill(com.javaboard.service.marketing.MarketingConsentNotice.DEFAULT_BODY);
+        page.locator("#notice-submit").click();
+        expectNotice("마케팅 동의 2년 안내를 저장했습니다.");
+        notice.scrollIntoViewIfNeeded();
+        screenshot("admin-marketing-consent-notice");
+
         row.locator(".cancel-campaign").click();
         page.locator("#cancel-confirm").click();
         expectNotice("'브라우저 소식' 발송을 취소했습니다.");
@@ -1459,6 +1470,37 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#footer-form textarea[name=footer]").fill(com.javaboard.service.marketing.MarketingFooter.DEFAULT);
         page.locator("#footer-submit").click();
         expectNotice("공통 아래 문구를 저장했습니다.");
+    }
+
+    @Test
+    void aNoticeShowsOnlyItsWaysAndALastDay() {
+        page.navigate("/admin/marketing/new");
+        var form = page.locator("#marketing-form");
+        assertThat(page.locator("#expires-field")).isHidden();
+        assertThat(page.locator("#notice-hint")).isHidden();
+        assertThat(page.locator("#footer-note")).isVisible();
+        form.locator("input[name=kind][value=NOTICE]").check();
+        assertThat(page.locator("#expires-field")).isVisible();
+        assertThat(page.locator("#notice-hint")).isVisible();
+        assertThat(page.locator("#footer-note")).isHidden();
+        assertThat(form.locator("input[name=channel][value=EMAIL]")).isHidden();
+        assertThat(form.locator("input[name=channel][value=MESSAGE]")).isVisible();
+        assertThat(form.locator("input[name=channel][value=NOTIFICATION]")).isVisible();
+        form.locator("input[name=title]").fill("[공지] 1월 5일 새벽 2시~4시 서버 점검 안내");
+        page.locator("#marketing-form .ProseMirror").click();
+        page.keyboard().type("서버 점검으로 1월 5일 새벽 2시부터 4시까지 사이트를 쓸 수 없습니다.");
+        form.locator("input[name=sendAt]").fill("2099-01-01T09:00");
+        form.locator("input[name=expiresOn]").fill("2099-01-30");
+        screenshot("admin-notice-create");
+        page.locator("#marketing-submit").click();
+        expectNotice("'[공지] 1월 5일 새벽 2시~4시 서버 점검 안내' 발송을 예약했습니다.");
+        var row = page.locator("tr.campaign-row:has-text('서버 점검 안내')");
+        assertThat(row.locator(".campaign-kind")).hasText("공지");
+        assertThat(row.locator(".campaign-expires")).hasText("~ 2099-01-30까지");
+        screenshot("admin-notice-list");
+        row.locator(".cancel-campaign").click();
+        page.locator("#cancel-confirm").click();
+        assertThat(row.locator(".campaign-status")).hasText("취소");
     }
 
     private void expectNotice(String message) {
