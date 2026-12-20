@@ -55,3 +55,7 @@ docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 
   LoginThrottleTest, JobLabelTest, AdminOtpTest, AppApiTest, PolicyDocumentWebTest, SiteSettingAdminControllerTest, TemplateContentSecurityPolicyTest, EnvSampleTest,
   Banner*·Popup*·SystemStatusTest, GlobalNoticeTest, AppBoardActionsTest, AppApiTest, PointPolicyPageTest, Snail*, CommentBot*,
   PostgresFlywayMigrationTest(PostgreSQL 16) 통과. 2cpu-custom ./gradlew build(17개) 통과.
+
+13. 관리자 매뉴얼 사진 다시 찍기
+- `JAVABOARD_MANUAL_SCREENSHOTS=true ./gradlew test --tests com.javaboard.manual.AdminManualScreenshots`로 메뉴 화면과 게시판 대화 상자 사진 48장을 지금 화면으로 다시 찍음(게시판 수정의 전체 공지, 탈퇴 회원, 시스템 상태, 봇 차단 포함). 클라우드에서는 BrowserTestSupport에 Chromium 경로를 잠시 넣어 돌리고 되돌림.
+- 남은 것: 회원 정보 수정 대화 상자(마케팅), 사이트 설정의 다른 탭(앱, 요청 한도 `web.*`) 사진은 찍는 목록에 없어 그대로.
