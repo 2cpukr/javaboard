@@ -9,6 +9,7 @@ import org.junit.jupiter.api.TestInstance;
 import java.net.http.HttpClient;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -66,9 +67,9 @@ class MyBoardActivityTest extends BoardWebTest {
         var writer = member("myact-writer");
         var all = page(writer, "/my/articles");
         assertThat(all).contains(">3건<")
-                .containsSubsequence("/boards/myact_second/" + onSecond + "\"", "/boards/myact_first/" + newer + "\"",
-                        "/boards/myact_first/" + older + "\"")
-                .containsSubsequence("search-tab", "첫 게시판", "2", "search-tab", "둘째 게시판", "1")
+                .satisfies(inOrder("/boards/myact_second/" + onSecond + "\"", "/boards/myact_first/" + newer + "\"",
+                        "/boards/myact_first/" + older + "\""))
+                .satisfies(inOrder("search-tab", "첫 게시판", "2", "search-tab", "둘째 게시판", "1"))
                 .doesNotContain("/boards/myact_first/" + othersPost + "\"", "/boards/myact_closed/" + onClosed + "\"", "닫힐 게시판");
 
         var onFirst = page(writer, "/my/articles?board=" + first.getId());

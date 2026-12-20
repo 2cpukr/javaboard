@@ -56,11 +56,6 @@ public class AdminListSettings implements SiteSettingDefinitions {
         setting.evict();
     }
 
-    /** A whole number from {@value #MIN_PAGE_SIZE} to {@value #MAX_PAGE_SIZE}, as stored; empty otherwise. */
-    static Optional<String> validPageSize(String value) {
-        return SiteSettingDefinition.wholeNumber(value, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
-    }
-
     static int parsePageSize(String value) {
         return SiteSettingDefinition.clampedNumber(value, MIN_PAGE_SIZE, MAX_PAGE_SIZE, DEFAULT_PAGE_SIZE);
     }

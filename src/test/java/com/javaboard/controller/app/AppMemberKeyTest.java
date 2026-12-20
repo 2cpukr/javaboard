@@ -36,7 +36,8 @@ class AppMemberKeyTest extends BoardWebTest {
 
         var view = appCall("GET", "/api/v1/boards/appkey_board/articles/" + id, reader, null);
         String key = JsonPath.read(view.body(), "$.article.authorKey");
-        assertThat(key).hasSize(22).doesNotContain(userId("appkey-writer"));
+        // A random public key, not the member number (which, in a small test database, a random key may well contain).
+        assertThat(key).hasSize(22).isNotEqualTo(userId("appkey-writer")).doesNotMatch("\\d+");
         assertThat((String) JsonPath.read(view.body(), "$.comments.items[0].authorKey")).isEqualTo(key);
         assertThat(view.body()).doesNotContain("appkey-writer").doesNotContain("\"authorId\"");
 

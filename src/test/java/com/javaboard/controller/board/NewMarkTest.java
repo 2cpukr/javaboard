@@ -9,6 +9,7 @@ import org.junit.jupiter.api.TestInstance;
 
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -48,8 +49,8 @@ class NewMarkTest extends BoardWebTest {
                 .as("default").isEqualTo(24);
 
         assertThat(marks(page(browser(), "/boards/nm_board"))).as("list").isEqualTo(1);
-        assertThat(page(browser(), post)).as("the comment, after its time").containsSubsequence("새글쓴이", "class=\"fresh-mark", "새 댓글");
-        assertThat(page(browser(), "/")).containsSubsequence("새 글 표시 글", "class=\"fresh-mark");
+        assertThat(page(browser(), post)).as("the comment, after its time").satisfies(inOrder("새글쓴이", "class=\"fresh-mark", "새 댓글"));
+        assertThat(page(browser(), "/")).satisfies(inOrder("새 글 표시 글", "class=\"fresh-mark"));
 
         // Older than the board's hours: no mark.
         jdbcTemplate.update("UPDATE articles SET created_at = DATEADD('HOUR', -3, created_at) WHERE id = ?", id);

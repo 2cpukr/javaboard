@@ -12,14 +12,13 @@ import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Member group definitions ({@code user_groups}), managed by any administrator. The code is fixed once created;
@@ -52,10 +51,7 @@ public class MemberGroupAdminService {
     /** All groups, active or not, oldest first, with their member counts. */
     @Transactional(readOnly = true)
     public List<MemberGroupAdminView> findAll() {
-        Map<Long, Long> counts = new HashMap<>();
-        for (Object[] row : membershipRepository.countMembersByGroup()) {
-            counts.put((Long) row[0], (Long) row[1]);
-        }
+        var counts = IdCounts.of(membershipRepository.countMembersByGroup());
         return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream()
                 .map(group -> toView(group, counts.getOrDefault(group.getId(), 0L))).toList();
     }

@@ -9,8 +9,7 @@ import java.util.List;
 /**
  * Records the SQL Hibernate runs, on any thread (the test server answers on its own threads), while {@link #during}
  * runs; background jobs that run meanwhile are recorded too, so check for statements a page runs, not exact totals.
- * Turn it on for a test class with
- * {@code @TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog")}.
+ * Turn it on for a test class with {@link WithSqlCounts} (or the same statement_inspector property among its own).
  */
 public class SqlLog implements StatementInspector {
 

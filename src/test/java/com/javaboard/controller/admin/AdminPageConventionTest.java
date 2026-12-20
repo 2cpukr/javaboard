@@ -14,6 +14,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -59,8 +60,8 @@ class AdminPageConventionTest extends AdminWebTestSupport {
                 var html = client.send(htmlRequest(page).build(), HttpResponse.BodyHandlers.ofString());
 
                 assertThat(html.statusCode()).as(page).isEqualTo(200);
-                assertThat(unversioned(html.body())).as(page).containsSubsequence(
-                        "/admin/common-ui/notice.js", "/admin/common-ui/api.js", "/admin/common-ui/dialogs.js");
+                assertThat(unversioned(html.body())).as(page).satisfies(inOrder(
+                        "/admin/common-ui/notice.js", "/admin/common-ui/api.js", "/admin/common-ui/dialogs.js"));
                 assertThat(html.headers().allValues(HttpHeaders.SET_COOKIE)).as(page)
                         .anySatisfy(cookie -> assertThat(cookie).startsWith("XSRF-TOKEN="));
             }

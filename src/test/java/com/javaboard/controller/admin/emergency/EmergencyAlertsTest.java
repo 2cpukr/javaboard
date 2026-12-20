@@ -12,6 +12,7 @@ import com.javaboard.repository.emergency.TelegramRecipientRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.emergency.EmergencyAlertAdminService;
 import com.javaboard.service.emergency.JobFailureAlert;
 import com.javaboard.service.emergency.OperationsAlert;
 import com.javaboard.service.system.DiskSpaceCheck;
@@ -32,14 +33,15 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -74,6 +76,9 @@ class EmergencyAlertsTest extends WebIntegrationTest {
     private RateLimitBurstAlert burst;
     @Autowired
     private ServerErrorAlerts serverErrors;
+
+    @Autowired
+    private EmergencyAlertAdminService alertAdmin;
 
     @DynamicPropertySource
     static void telegramServer(DynamicPropertyRegistry registry) {
@@ -163,7 +168,13 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         var updated = sendJson("PUT", API + "/recipients/" + recipient.getId(), "emergency-super", PASSWORD,
                 "{\"name\":\"운영자\",\"chatId\":\"999\",\"kinds\":[\"" + JobFailureAlert.ID + "\"]}");
         assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
-        Thread.sleep(Duration.ofSeconds(5));
+        // One test every 5 seconds: at once it is refused; then the gap is moved back 5 seconds instead of waiting.
+        var tooSoon = sendJson("POST", API + "/recipients/" + recipient.getId() + "/test", "emergency-super", PASSWORD, "");
+        assertThat(tooSoon.statusCode()).isEqualTo(429);
+        assertThat(tooSoon.body()).contains("시험 발송은 5초에 한 번 할 수 있습니다.");
+        @SuppressWarnings("unchecked")
+        var lastTest = (AtomicReference<Instant>) ReflectionTestUtils.getField(alertAdmin, "lastTest");
+        lastTest.set(lastTest.get().minusSeconds(5));
         var failed = sendJson("POST", API + "/recipients/" + recipient.getId() + "/test", "emergency-super", PASSWORD, "");
         assertThat(failed.body()).contains("\"sent\":false", "chat not found");
 

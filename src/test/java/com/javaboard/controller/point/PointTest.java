@@ -192,7 +192,7 @@ class PointTest extends BoardWebTest {
         assertThat(points("pt-writer")).isEqualTo(before - 4);
         assertThat(jdbcTemplate.queryForList("SELECT entry_type FROM point_histories h JOIN users u ON u.id = h.user_id "
                 + "WHERE u.username = 'pt-writer' ORDER BY h.id", String.class))
-                .containsSubsequence("EARN", "EARN", "CANCEL", "USE", "EARN", "CANCEL", "CANCEL", "USE");
+                .containsSubsequence("EARN", "EARN", "CANCEL", "USE", "EARN", "CANCEL", "CANCEL", "USE"); // a list, not text
     }
 
     @Test
