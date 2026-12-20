@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * One member's posts or comments on the whole site, for the admin screens (회원 관리, 신고 관리): the same lists as the
@@ -34,7 +35,7 @@ public class AuthorActivityService {
         }
 
         public String param() {
-            return name().toLowerCase();
+            return name().toLowerCase(Locale.ROOT);
         }
 
         /** {@code articles} or {@code comments}; anything else shows the posts. */

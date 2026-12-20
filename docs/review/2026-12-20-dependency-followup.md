@@ -70,3 +70,4 @@ Claude Code 교차 검토(PR #229 댓글, 2026-12-20, 대상 javaboard `f8b3cdd`
 - R04: `TotpCodes.code`가 라이브러리 결과의 각 숫자를 `Character.digit`로 ASCII로 되돌림. `TotpCodesTest.codesAreAsciiDigitsWhateverTheServersLanguage`: ko-KR·en-US·ar-EG·fa-IR·hi-IN(데바나가리)·th-TH(태국 숫자)에서 `code()`가 `287082`이고 앱 코드로 맞음(지역은 테스트 뒤 되돌림). `TotpCodesTest`(6), `AdminOtpTest`(6) 통과.
 - R06: `build-site-themes.sh`가 `node_modules` 유무와 상관없이 늘 `npm ci`. 다시 만든 `daisyui-themes.css`가 커밋된 파일과 같음.
 - 남은 것: 다른 곳에서 기본 지역 `String.format`·`DecimalFormat`으로 기계가 읽을 값을 만드는지 훑기(낮음, `docs/prompts/README.md` 다음 작업).
+- 후속 훑기(2026-12-20, [작업 기록](../prompts/2026-12-20-todo-cleanup-2.txt)): 기본 지역 `String.format`·`formatted`는 모두 사람이 읽는 문구(`%,d점` 등)였고 기계용 값은 없음. `DateTimeFormatter.ofPattern`은 숫자를 늘 ASCII로 씀. 대신 지역을 따르는 `toLowerCase()` 4곳(게시판 활동 주소 `articles`, 출석 모드, 사이트 테마 이름, 관리자 테마 변수)이 터키어 서버에서 `ı`로 바뀔 수 있어 `Locale.ROOT`로 고침. `ServerLocaleUsageTest`가 지역 없는 대소문자 바꾸기·0 채운 숫자·16진수·`DecimalFormat`을 막음.
