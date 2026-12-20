@@ -75,12 +75,24 @@ public class MemberIconService {
     public void remove(Long userId) {
         requireEnabled();
         var user = members.requireActive(userId);
-        var old = profiles.findIconFile(userId);
-        if (old.isPresent()) {
-            profiles.changeIconFile(userId, null);
-            store.deleteAfterCommit(old.get());
+        if (clear(userId)) {
             auditRecorder.recordMemberAction(AuditAction.MEMBER_ICON_UPDATE, user, "removed");
         }
+    }
+
+    /**
+     * Takes the member's icon away whether or not icons are switched on, without auditing (the caller does): an
+     * administrator clearing an unsuitable icon. Whether there was one.
+     */
+    @Transactional
+    public boolean clear(Long userId) {
+        var old = profiles.findIconFile(userId);
+        if (old.isEmpty()) {
+            return false;
+        }
+        profiles.changeIconFile(userId, null);
+        store.deleteAfterCommit(old.get());
+        return true;
     }
 
     /** The member's icon file goes once their purge commits ({@code MemberAccountDataCleaner}, before the row goes). */

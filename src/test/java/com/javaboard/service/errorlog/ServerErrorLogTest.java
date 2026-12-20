@@ -12,6 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 /** The server error records: once per request, a per-minute cap, browsers that went away are not errors. */
 class ServerErrorLogTest {
@@ -23,10 +30,11 @@ class ServerErrorLogTest {
             saved.add(error);
         }
     };
+    private final ServerErrorAlerts alerts = mock(ServerErrorAlerts.class);
 
     @Test
     void aRequestIsRecordedOnceAndPastTheCapOnlyTheApplicationLogGetsIt() {
-        var log = new ServerErrorLog(writer, 2, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
+        var log = new ServerErrorLog(writer, alerts, 2, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
         var first = request();
         log.record(first, new IllegalStateException("one"), 500);
         log.record(first, new IllegalStateException("again"), 500);
@@ -35,13 +43,15 @@ class ServerErrorLogTest {
 
         assertThat(saved).extracting(ServerError::getMessage).containsExactly("one", "two");
         assertThat(saved.getFirst().getPath()).isEqualTo("/boards/free");
+        verify(alerts, times(3)).raise(any(IllegalStateException.class), eq(500), eq("GET"), eq("/boards/free"));
     }
 
     @Test
     void aBrowserThatWentAwayIsNotAnError() {
-        var log = new ServerErrorLog(writer, 10, Clock.systemUTC());
+        var log = new ServerErrorLog(writer, alerts, 10, Clock.systemUTC());
         log.record(request(), new IOException("Broken pipe"), 500);
         assertThat(saved).isEmpty();
+        verify(alerts, never()).raise(any(), anyInt(), any(), any());
     }
 
     private static MockHttpServletRequest request() {

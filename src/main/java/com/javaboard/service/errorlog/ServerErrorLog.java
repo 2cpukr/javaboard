@@ -20,7 +20,8 @@ import java.time.Instant;
  * the stack trace, and in {@code error_logs} for the admin screen "오류 기록". A request is recorded once however many
  * places see the error; past {@code javaboard.error-log.max-per-minute} records a minute (a broken page hit by every
  * visitor) only the application log gets them. A browser that went away mid-answer is not an error. Recording never
- * fails the request.
+ * fails the request. A 5xx error also raises the admin alert {@link ServerErrorAlerts#KIND} (the same error at most once
+ * per ten minutes).
  */
 @Component
 public class ServerErrorLog {
@@ -29,18 +30,21 @@ public class ServerErrorLog {
     private static final String RECORDED = ServerErrorLog.class.getName() + ".RECORDED";
 
     private final ServerErrorWriter writer;
+    private final ServerErrorAlerts alerts;
     private final int maxPerMinute;
     private final Clock clock;
     private Instant windowStart = Instant.MIN;
     private int inWindow;
 
     @Autowired
-    public ServerErrorLog(ServerErrorWriter writer, @Value("${javaboard.error-log.max-per-minute:60}") int maxPerMinute) {
-        this(writer, maxPerMinute, Clock.systemUTC());
+    public ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts,
+                          @Value("${javaboard.error-log.max-per-minute:60}") int maxPerMinute) {
+        this(writer, alerts, maxPerMinute, Clock.systemUTC());
     }
 
-    ServerErrorLog(ServerErrorWriter writer, int maxPerMinute, Clock clock) {
+    ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts, int maxPerMinute, Clock clock) {
         this.writer = writer;
+        this.alerts = alerts;
         this.maxPerMinute = maxPerMinute;
         this.clock = clock;
     }
@@ -53,6 +57,9 @@ public class ServerErrorLog {
         var origin = RequestOrigin.of(request, ServerError.MAX_PATH, ServerError.MAX_USER_AGENT);
         log.error("서버 오류 {}: {} {} user={} ip={}", status, origin.method(), origin.path(), origin.userId(),
                 origin.ipAddress(), error);
+        if (status >= 500) {
+            alerts.raise(error, status, origin.method(), origin.path());
+        }
         if (!withinLimit()) {
             return;
         }
