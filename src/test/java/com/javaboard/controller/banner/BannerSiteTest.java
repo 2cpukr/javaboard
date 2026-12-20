@@ -2,8 +2,14 @@ package com.javaboard.controller.banner;
 
 import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.config.SecurityConfig;
+import com.javaboard.domain.board.Article;
+import com.javaboard.domain.member.User;
+import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.BoardRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.http.HttpHeaders;
 
 import java.net.http.HttpRequest;
@@ -17,6 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * into the daily statistics, and the page policy that lets Google's ad script run only while AdSense is showing.
  */
 class BannerSiteTest extends BannerTestSupport {
+
+    @Autowired
+    private ArticleRepository articleRepository;
+    @Autowired
+    private BoardRepository boardRepository;
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     private static final String PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148";
     private static final String ROBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
@@ -114,6 +127,23 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(list.statusCode()).isEqualTo(200);
         assertThat(slot(list.body(), "BOARD_TOP")).contains("data-item=\"" + banner + "\"");
         assertThat(slot(page("/").body(), "BOARD_TOP")).isEmpty();
+        assertThat(slot(list.body(), "COMMENTS_BOTTOM")).as("no banner placed there yet").isEmpty();
+
+        long post = transactionTemplate.execute(status -> {
+            var author = userRepository.save(new User("banner-post-writer", passwordEncoder.encode(PASSWORD)));
+            var saved = articleRepository.saveAndFlush(Article.post(boardRepository.findByCode("banner_free").orElseThrow(),
+                    author, "배너 아래 글", "본문", false));
+            saved.startThread();
+            return saved.getId();
+        });
+        var view = page("/boards/banner_free/" + post);
+        assertThat(view.statusCode()).isEqualTo(200);
+        assertThat(view.body()).as("an empty slot draws nothing").doesNotContain("data-slot=\"COMMENTS_BOTTOM\"");
+        long below = createBanner(imageBanner(createGroup("site_comments", "COMMENTS_BOTTOM"), "댓글 아래 배너", uploadPng(), null, ""));
+        view = page("/boards/banner_free/" + post);
+        assertThat(view.body()).as("under the comments, before the previous/next links")
+                .containsSubsequence("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "이전 글과 다음 글");
+        assertThat(slot(page("/boards/banner_free").body(), "COMMENTS_BOTTOM")).as("not on the list").isEmpty();
     }
 
     @Test
