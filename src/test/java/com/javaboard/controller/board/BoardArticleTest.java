@@ -16,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -212,7 +213,7 @@ class BoardArticleTest extends BoardWebTest {
         long secondReply = reply(other, free, first, "둘째 답글");
         assertThat(lastAudit("ARTICLE_REPLY").get("detail").toString()).contains("parent=" + first);
 
-        assertThat(page(other, "/boards/art_free")).containsSubsequence("나중 글", "스레드 원글", "첫 답글", "답글의 답글", "둘째 답글");
+        assertThat(page(other, "/boards/art_free")).satisfies(inOrder("나중 글", "스레드 원글", "첫 답글", "답글의 답글", "둘째 답글"));
         assertThat(jdbcTemplate.queryForList("SELECT reply_path FROM articles WHERE thread_no = ? ORDER BY reply_path",
                 String.class, -first)).containsExactly("", "00", "0000", "01");
         assertThat(page(other, "/boards/art_free/" + nested)).contains("답글의 답글", "class=\"previous-link", "class=\"next-link");
@@ -242,7 +243,7 @@ class BoardArticleTest extends BoardWebTest {
         long ignored = write(writer, free, "공지인 척", "회원 글", true);
         assertThat(jdbcTemplate.queryForObject("SELECT is_notice FROM articles WHERE id = ?", Boolean.class, ignored)).isFalse();
         var list = page(writer, "/boards/art_free");
-        assertThat(list).containsSubsequence("notice-row", "필독 공지", "공지인 척");
+        assertThat(list).satisfies(inOrder("notice-row", "필독 공지", "공지인 척"));
         assertThat(list.split("필독 공지", -1)).as("listed once, above the posts").hasSize(2);
 
         var view = "/boards/art_free/" + ignored;
@@ -388,8 +389,8 @@ class BoardArticleTest extends BoardWebTest {
         var recent = home.substring(home.indexOf("class=\"recent-list"));
         recent = recent.substring(recent.indexOf("홈에 보일 글"));
         // Then the board's name, faint.
-        assertThat(recent).containsSubsequence("홈에 보일 글</span>", "class=\"fresh-mark", ">N</span>",
-                "class=\"recent-board", ">글 자유</span>", ">글쓴이</span>");
+        assertThat(recent).satisfies(inOrder("홈에 보일 글</span>", "class=\"fresh-mark", ">N</span>",
+                "class=\"recent-board", ">글 자유</span>", ">글쓴이</span>"));
     }
 
     @Test

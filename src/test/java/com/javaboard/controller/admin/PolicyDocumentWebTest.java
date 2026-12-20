@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -62,8 +63,8 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
         for (var path : new String[] {"/", "/login", "/register"}) {
             var html = page(path);
             var footer = html.substring(html.indexOf("id=\"site-footer\""));
-            assertThat(footer).as(path).containsSubsequence("href=\"/policies/terms\"", ">이용약관<",
-                    "href=\"/policies/privacy\"", ">개인정보처리방침<", "href=\"/policies/email_refusal\"", ">이메일무단수집거부<")
+            assertThat(footer).as(path).satisfies(inOrder("href=\"/policies/terms\"", ">이용약관<",
+                    "href=\"/policies/privacy\"", ">개인정보처리방침<", "href=\"/policies/email_refusal\"", ">이메일무단수집거부<"))
                     .doesNotContain("준비 중");
         }
         var terms = send(htmlRequest("/policies/terms").GET());
@@ -88,7 +89,7 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
                 .satisfies(log -> assertThat(log.getAction()).isEqualTo(AuditAction.SITE_SETTING_UPDATE.name()));
 
         var html = page("/policies/terms");
-        assertThat(html).as("the last-saved day comes after the text").containsSubsequence("<h1", "policy-content", "policy-updated");
+        assertThat(html).as("the last-saved day comes after the text").satisfies(inOrder("<h1", "policy-content", "policy-updated"));
         assertThat(html).containsPattern("최종 수정 <span>\\d{4}-\\d{2}-\\d{2}</span>").contains("whitespace-pre-wrap", "policy-updated",
                 "제1조 (목적)\n이 약관은 &lt;b&gt;서비스&lt;/b&gt; 이용 조건을 정합니다.\n\n제2조 &amp; 정의")
                 .doesNotContain("<b>서비스</b>", "아직 등록되지 않았습니다.");

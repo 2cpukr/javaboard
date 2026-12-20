@@ -15,6 +15,7 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -68,18 +69,18 @@ class SiteSearchTest extends BoardWebTest {
     void everyWordIsFoundAndTitleMatchesComeFirst() throws Exception {
         var visitor = search(browser(), "스프링 자바빈");
         assertThat(visitor).contains("search-total", ">2건<")
-                .containsSubsequence("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\"")
+                .satisfies(inOrder("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\""))
                 .doesNotContain("/boards/srch_open/" + single + "\"", "/boards/srch_members/" + secret + "\"")
                 .contains("<mark class=\"search-mark", ">스프링</mark>", "&lt;b&gt;굵게&lt;/b&gt;")
                 .doesNotContain("<b>굵게</b>");
 
         var member = search(member("srch-reader"), "스프링 자바빈");
         assertThat(member).contains(">3건<", "/boards/srch_members/" + secret + "\"")
-                .containsSubsequence("search-tab", "검색 공개", "2", "search-tab", "검색 회원", "1");
+                .satisfies(inOrder("search-tab", "검색 공개", "2", "search-tab", "검색 회원", "1"));
         var onlyMembers = page(member("srch-reader"), "/search?q=" + q("스프링 자바빈") + "&board=" + members.getId());
         assertThat(onlyMembers).contains("/boards/srch_members/" + secret + "\"").doesNotContain("/boards/srch_open/" + both + "\"");
         var newest = page(browser(), "/search?q=" + q("스프링 자바빈") + "&sort=RECENT");
-        assertThat(newest).containsSubsequence("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\"");
+        assertThat(newest).satisfies(inOrder("/boards/srch_open/" + both + "\"", "/boards/srch_open/" + split + "\""));
         var visitorOnMembers = page(browser(), "/search?q=" + q("스프링 자바빈") + "&board=" + members.getId());
         assertThat(visitorOnMembers).as("a board the visitor cannot read is ignored")
                 .doesNotContain("/boards/srch_members/" + secret + "\"").contains(">2건<");
@@ -125,7 +126,7 @@ class SiteSearchTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = 'search.count_limit'");
         try {
             var capped = search(browser(), "스프링");
-            assertThat(capped).contains(">2+건<").containsSubsequence("search-tab", "검색 공개", "2+")
+            assertThat(capped).contains(">2+건<").satisfies(inOrder("search-tab", "검색 공개", "2+"))
                     .as("both pages of two are still listed").contains("/boards/srch_open/");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '1000' WHERE setting_key = 'search.count_limit'");

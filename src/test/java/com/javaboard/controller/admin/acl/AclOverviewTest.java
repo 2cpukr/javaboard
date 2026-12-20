@@ -26,6 +26,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -91,8 +92,8 @@ class AclOverviewTest extends BoardWebTest {
     void everyResourceShowsWhoMayDoWhat() throws Exception {
         var page = overview("");
         assertThat(page).contains("권한 관리", "acl-ui/acl-overview-", "id=\"acl-dialog\"")
-                .containsSubsequence("data-key=\"" + group.getId() + "\"", "data-key=\"" + open.getId() + "\"",
-                        "data-key=\"" + vip.getId() + "\"");
+                .satisfies(inOrder("data-key=\"" + group.getId() + "\"", "data-key=\"" + open.getId() + "\"",
+                        "data-key=\"" + vip.getId() + "\""));
         assertThat(row(page, "BOARD_GROUP", group.getId())).contains("자체", ">1 ", " 이상<", ">2 ");
         assertThat(row(page, "BOARD", open.getId())).contains("권한 그룹 따름", "text-slate-400", " 이상<",
                 "data-parent-type=\"BOARD_GROUP\"", "data-parent-key=\"" + group.getId() + "\"");
@@ -103,16 +104,16 @@ class AclOverviewTest extends BoardWebTest {
     @Test
     void aChosenSubjectShowsWhetherItMayAndWhy() throws Exception {
         var level = row(overview("?subject=LEVEL:2"), "BOARD", vip.getId());
-        assertThat(level).containsSubsequence("acl-allow", "1 ", " 이상", "acl-deny", "규칙 없음", "acl-deny", "규칙 없음");
+        assertThat(level).satisfies(inOrder("acl-allow", "1 ", " 이상", "acl-deny", "규칙 없음", "acl-deny", "규칙 없음"));
 
         var group = row(overview("?subject=GROUP:AOV_VIP"), "BOARD", vip.getId());
-        assertThat(group).containsSubsequence("acl-allow", "acl-allow", "권한VIP");
+        assertThat(group).satisfies(inOrder("acl-allow", "acl-allow", "권한VIP"));
         assertThat(row(overview("?subject=GROUP:AOV_VIP"), "BOARD", open.getId())).as("the group's rules")
-                .containsSubsequence("acl-allow", "acl-allow", "acl-allow");
+                .satisfies(inOrder("acl-allow", "acl-allow", "acl-allow"));
 
         var member = overview("?member=aov-vip");
         assertThat(member).contains(">aov-vip<");
-        assertThat(row(member, "BOARD", vip.getId())).containsSubsequence("acl-allow", "acl-allow", "권한VIP");
+        assertThat(row(member, "BOARD", vip.getId())).satisfies(inOrder("acl-allow", "acl-allow", "권한VIP"));
         assertThat(row(overview("?member=aov-blocked"), "BOARD", vip.getId())).contains("acl-deny", "거부: aov-blocked");
 
         assertThat(overview("?member=" + URLEncoder.encode("없는회원", StandardCharsets.UTF_8))).contains("회원을 찾을 수 없습니다.");

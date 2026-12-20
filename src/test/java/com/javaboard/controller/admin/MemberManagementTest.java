@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -147,7 +148,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(groupCodesInDb(id)).containsExactly("COMPANY", "SELLER");
 
         String row = row(page(), "multi-group");
-        assertThat(row).containsSubsequence("data-code=\"COMPANY\"", "기업회원", "data-code=\"SELLER\"", "판매회원");
+        assertThat(row).satisfies(inOrder("data-code=\"COMPANY\"", "기업회원", "data-code=\"SELLER\"", "판매회원"));
         assertThat(row).doesNotContain("광고회원");
         assertThat(row).contains("data-groups=\"COMPANY,SELLER\"", ">정상<");
     }
@@ -462,7 +463,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(delete(API + "/" + newer, true).statusCode()).isEqualTo(204);
         assertThat(delete(API + "/" + older, true).statusCode()).isEqualTo(204);
 
-        assertThat(page(WITHDRAWN_PAGE)).containsSubsequence("data-id=\"" + newer + "\"", "data-id=\"" + older + "\"");
+        assertThat(page(WITHDRAWN_PAGE)).satisfies(inOrder("data-id=\"" + newer + "\"", "data-id=\"" + older + "\""));
     }
 
     @Test
@@ -508,9 +509,9 @@ class MemberManagementTest extends WebIntegrationTest {
 
         assertThat(html).contains("<title>탈퇴 회원 | Javaboard</title>", "withdrawn-members-ui/withdrawn-members.js",
                 "id=\"purge-dialog\"", "되돌릴 수 없습니다.");
-        assertThat(html).containsSubsequence(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">탈퇴 · 로그인 · 가입일</th>", ">관리</th>");
-        assertThat(html).containsSubsequence("href=\"/admin/members\"", "href=\"/admin/member-groups\"",
-                "href=\"/admin/withdrawn-members\"", "탈퇴 회원", "href=\"/admin/users\"", "href=\"/admin/audit-logs\"");
+        assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">탈퇴 · 로그인 · 가입일</th>", ">관리</th>"));
+        assertThat(html).satisfies(inOrder("href=\"/admin/members\"", "href=\"/admin/member-groups\"",
+                "href=\"/admin/withdrawn-members\"", "탈퇴 회원", "href=\"/admin/users\"", "href=\"/admin/audit-logs\""));
         assertThat(html).containsPattern("<a href=\"/admin/withdrawn-members\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
         assertThat(page()).contains("id=\"delete-dialog\"", "class=\"delete-member ");
 
@@ -554,19 +555,19 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).contains("<title>회원 관리 | Javaboard</title>", "members-ui/members.js", "신규 회원 등록",
                 "id=\"create-dialog\"", "id=\"groups-dialog\"");
         // Two-line rows in five columns: identity (nickname + username / email) and status / join date are stacked.
-        assertThat(html).containsSubsequence(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">회원그룹</th>",
-                ">로그인 IP</th>", ">상태 · 로그인 · 가입일</th>", ">관리</th>");
+        assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">회원그룹</th>",
+                ">로그인 IP</th>", ">상태 · 로그인 · 가입일</th>", ">관리</th>"));
         // Nickname, username and email are masked, with "정보 조회" beside them and a line under the table.
-        assertThat(row(html, "listed-member")).containsSubsequence("<span class=\"nickname ", "<span class=\"username ",
+        assertThat(row(html, "listed-member")).satisfies(inOrder("<span class=\"nickname ", "<span class=\"username ",
                 ">li***********</span>", "class=\"reveal-info ", "data-info-url=\"/api/admin/members/",
-                "<div class=\"email ", ">li****@example.com</div>").doesNotContain("listed-member");
+                "<div class=\"email ", ">li****@example.com</div>")).doesNotContain("listed-member");
         assertThat(html).contains("members-ui/member-info.js", "class=\"member-info-note ");
         assertThat(html).containsPattern("<div class=\"joined-at [^\"]*\"\\s+title=\"가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
         assertThat(html).doesNotContain("colspan=\"8\"");
         // Member menus are grouped together, then the admin menus (admin accounts, audit log).
-        assertThat(html).containsSubsequence("href=\"/admin/dashboard\"", "href=\"/admin/settings\"",
+        assertThat(html).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/settings\"",
                 "href=\"/admin/members\"", "회원 관리", "href=\"/admin/member-groups\"", "회원그룹 관리",
-                "href=\"/admin/users\"", "관리자 관리", "href=\"/admin/audit-logs\"", "관리자 감사 로그");
+                "href=\"/admin/users\"", "관리자 관리", "href=\"/admin/audit-logs\"", "관리자 감사 로그"));
         assertThat(html).containsPattern("<a href=\"/admin/members\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
         // The forms offer active groups only, none preselected.
         assertThat(html).contains("name=\"groupCodes\" value=\"COMPANY\"").doesNotContain("value=\"RETIRED\"");
@@ -589,8 +590,8 @@ class MemberManagementTest extends WebIntegrationTest {
         String html = page();
 
         // The layout puts the notice slot between the brand and the account area, ahead of the page content.
-        assertThat(html).containsSubsequence("<header ", "class=\"brand ", "id=\"admin-notice\"", "id=\"admin-notice-text\"",
-                "class=\"admin-name ", "</header>", "id=\"content\"");
+        assertThat(html).satisfies(inOrder("<header ", "class=\"brand ", "id=\"admin-notice\"", "id=\"admin-notice-text\"",
+                "class=\"admin-name ", "</header>", "id=\"content\""));
         assertThat(html).contains("/admin/common-ui/notice.js").doesNotContain("id=\"page-status\"");
         // Empty until a notice arrives: the slot starts hidden and the hidden attribute beats Tailwind's display class.
         assertThat(html).containsPattern("<div id=\"admin-notice\" hidden").contains("/admin/common-ui/admin.css");
@@ -628,9 +629,9 @@ class MemberManagementTest extends WebIntegrationTest {
         jdbcTemplate.update("update users set last_login_at = timestamp '2026-11-30 09:15:42', last_login_ip = '203.0.113.7' where id = ?", id);
         String after = row(page(), "last-login-member");
         // The IP has its own column, ahead of the status / login time / join date column.
-        assertThat(after).containsSubsequence("<span class=\"last-login-ip ", ">203.0.113.*</span>", "</td>",
+        assertThat(after).satisfies(inOrder("<span class=\"last-login-ip ", ">203.0.113.*</span>", "</td>",
                 "member-status-badge", "<div class=\"last-login ", "로그인 <span>2026-11-30 09:15</span>",
-                "<div class=\"joined-at ", "가입 ");
+                "<div class=\"joined-at ", "가입 "));
         assertThat(after).contains("title=\"마지막 로그인 2026-11-30 09:15:42\"")
                 .doesNotContain("로그인 기록 없음", "class=\"no-login-ip ");
     }
@@ -914,15 +915,15 @@ class MemberManagementTest extends WebIntegrationTest {
     void adminMovesGroupsUpAndDown() throws Exception {
         var first = createGroup("ORDER_A", "순서 가");
         var second = createGroup("ORDER_B", "순서 나");
-        assertThat(order()).containsSubsequence(first, second);
+        assertThat(order()).containsSubsequence(first, second); // a list, not text
 
         assertThat(moveGroup(second, "UP", true).statusCode()).isEqualTo(204);
-        assertThat(order()).containsSubsequence(second, first);
-        assertThat(groupsPage()).containsSubsequence("순서 나", "순서 가");
+        assertThat(order()).containsSubsequence(second, first); // a list, not text
+        assertThat(groupsPage()).satisfies(inOrder("순서 나", "순서 가"));
         assertThat(auditFor("GROUP_PLACE", second).getPath()).isEqualTo(GROUPS_API + "/{id}/place");
 
         assertThat(moveGroup(second, "DOWN", false).statusCode()).isEqualTo(403);
-        assertThat(order()).containsSubsequence(second, first);
+        assertThat(order()).containsSubsequence(second, first); // a list, not text
         assertThat(assertProblemAt(moveGroup(second, null, true), 400, GROUPS_API + "/" + second + "/place")
                 .read("$.errors", Map.class)).containsKeys("direction");
         assertThat(moveGroup(999_999L, "UP", true).statusCode()).isEqualTo(404);

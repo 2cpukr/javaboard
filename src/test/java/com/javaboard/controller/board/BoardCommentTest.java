@@ -20,6 +20,7 @@ import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -159,8 +160,8 @@ class BoardCommentTest extends BoardWebTest {
         var page = page(writer, post(shown, article));
         assertThat(page).as("a reply's 답글 form names whom it answers, a comment's does not")
                 .contains("id=\"reply-form-" + reply + "-content\"")
-                .containsSubsequence("id=\"reply-form-" + reply + "-content\"", ">@다른댓글러 </textarea>")
-                .containsSubsequence("id=\"reply-form-" + parent + "-content\"", "></textarea>", "comment-" + reply);
+                .satisfies(inOrder("id=\"reply-form-" + reply + "-content\"", ">@다른댓글러 </textarea>"))
+                .satisfies(inOrder("id=\"reply-form-" + parent + "-content\"", "></textarea>", "comment-" + reply));
 
         replyTo(writer, shown, article, reply, "@다른댓글러 고마워요");
         replyTo(writer, shown, article, reply, "@없는사람 안녕");
@@ -189,7 +190,7 @@ class BoardCommentTest extends BoardWebTest {
 
             var full = page(other, post(shown, article));
             assertThat(full).doesNotContain("data-toggle=\"reply-form-" + parent + "\"", "data-toggle=\"reply-form-" + first + "\"")
-                    .containsSubsequence("comment-" + parent, "첫 답글", "둘째 답글").doesNotContain("답글이 가득 찼습니다");
+                    .satisfies(inOrder("comment-" + parent, "첫 답글", "둘째 답글")).doesNotContain("답글이 가득 찼습니다");
             var refused = send(other, shown, article, "/comments", Map.of("content", "셋째 답글", "parentId", String.valueOf(parent)));
             assertThat(page(other, location(refused).replaceFirst("#.*$", ""))).contains("이 댓글에는 답글이 가득 찼습니다(최대 2개). 새 댓글로 써 주세요.");
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE parent_id = ?", Integer.class, parent))
@@ -238,7 +239,7 @@ class BoardCommentTest extends BoardWebTest {
                 .isEqualTo(1);
         try {
             var first = page(writer, post(shown, article));
-            assertThat(first).containsSubsequence("페이지댓글1끝", "첫 댓글의 답글", "페이지댓글5끝")
+            assertThat(first).satisfies(inOrder("페이지댓글1끝", "첫 댓글의 답글", "페이지댓글5끝"))
                     .doesNotContain("페이지댓글6끝").contains("comment-count text-indigo-600\">9<", "class=\"comment-pages",
                             "?cpage=2#comments", "data-comment-pages=\"2\"");
             var second = page(writer, post(shown, article) + "?cpage=2");
@@ -253,10 +254,10 @@ class BoardCommentTest extends BoardWebTest {
             // Site setting comment.order: latest comments first; replies stay under their comment, oldest first.
             assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = 'newest' WHERE setting_key = 'comment.order'"))
                     .isEqualTo(1);
-            assertThat(page(writer, post(shown, article))).containsSubsequence("페이지댓글8끝", "페이지댓글7끝", "페이지댓글4끝")
+            assertThat(page(writer, post(shown, article))).satisfies(inOrder("페이지댓글8끝", "페이지댓글7끝", "페이지댓글4끝"))
                     .doesNotContain("페이지댓글3끝", "첫 댓글의 답글");
             assertThat(page(writer, post(shown, article) + "?comment=" + reply))
-                    .containsSubsequence("페이지댓글3끝", "페이지댓글1끝", "첫 댓글의 답글");
+                    .satisfies(inOrder("페이지댓글3끝", "페이지댓글1끝", "첫 댓글의 답글"));
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '50' WHERE setting_key = 'comment.page_size'");
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'oldest' WHERE setting_key = 'comment.order'");
@@ -288,7 +289,7 @@ class BoardCommentTest extends BoardWebTest {
                 .isEqualTo(first);
 
         var view = page(writer, post(shown, article));
-        assertThat(view).containsSubsequence("&lt;b&gt;첫&lt;/b&gt; 댓글\n둘째 줄", "답글 하나", "답글에 단 답글", "둘째 댓글")
+        assertThat(view).satisfies(inOrder("&lt;b&gt;첫&lt;/b&gt; 댓글\n둘째 줄", "답글 하나", "답글에 단 답글", "둘째 댓글"))
                 .contains("댓글 <span class=\"comment-count text-indigo-600\">4</span>", "id=\"comment-form\"")
                 .doesNotContain("<b>첫</b>");
         assertThat(view.split("comment-reply ", -1)).as("two replies, indented").hasSize(3);
@@ -330,7 +331,7 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForMap("SELECT is_deleted, content FROM article_comments WHERE id = ?", parent))
                 .containsEntry("is_deleted", true).containsEntry("content", "");
         var view = page(browser(), post(shown, article));
-        assertThat(view).containsSubsequence("삭제된 댓글입니다.", "남는 답글").doesNotContain("지워질 댓글")
+        assertThat(view).satisfies(inOrder("삭제된 댓글입니다.", "남는 답글")).doesNotContain("지워질 댓글")
                 .contains("댓글 <span class=\"comment-count text-indigo-600\">1</span>");
         // A deleted comment takes no replies and cannot be deleted again.
         var refused = send(writer, shown, article, "/comments", Map.of("content", "늦은 답글", "parentId", String.valueOf(parent)));
