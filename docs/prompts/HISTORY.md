@@ -411,3 +411,4 @@
 - [x] 본문을 쓰지 않는 곳은 본문을 읽지 않기(방문자 글 화면 캐시, 글 확인은 요약), 방문자 캐시 동시 요청 묶기(R03), 앱 API 쪽지 보관함 (2026-12-20-post-text-reads.txt)
 - [x] 한줄·문의 게시판과 사이트 검색 결과에도 회원 이름 메뉴 (2026-12-20-member-menu-more.txt)
 - [x] 사이트 저장소가 감사 로그 작업 종류를 더하는 확장 지점(AuditActionType, AuditActionSource 빈, AuditActions) (2026-12-20-site-audit-actions.txt)
+- [x] 배너 자리: 글 보기 댓글 아래(COMMENTS_BOTTOM) (2026-12-20-banner-comments-bottom.txt)
