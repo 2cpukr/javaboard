@@ -13,7 +13,7 @@ window.adminDialogs.editor({
     labels: {
         groupId: "게시판 그룹", code: "코드", name: "이름", description: "설명", pageRows: "목록 글 수",
         deletedCommentDisplay: "삭제된 댓글 표시", sortOrder: "정렬 순서", active: "활성",
-        useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", useScrap: "스크랩 가능", secretMode: "비밀글", listScope: "목록 범위",
+        useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", listUnderPost: "글 아래 목록", useScrap: "스크랩 가능", secretMode: "비밀글", listScope: "목록 범위",
         useAttachment: "첨부 사용", attachmentMaxCount: "글당 파일 수", attachmentMaxMb: "파일당 최대 크기",
         attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
         attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
@@ -37,6 +37,7 @@ window.adminDialogs.editor({
             fields.useReport.checked = data.useReport === "true";
             fields.usePoll.checked = data.usePoll === "true";
             fields.useGiveaway.checked = data.useGiveaway === "true";
+            fields.listUnderPost.checked = data.listUnderPost === "true";
             fields.useScrap.checked = data.useScrap === "true";
             fields.secretMode.value = data.secretMode;
             fields.listScope.value = data.listScope;
@@ -79,7 +80,8 @@ window.adminDialogs.editor({
             latestSkin: fields.latestSkin.value, popularEnabled: fields.popularEnabled.checked,
             popularMinRecommends: fields.popularMinRecommends.value || 0, popularMinViews: fields.popularMinViews.value || 0,
             showGlobalNotices: fields.showGlobalNotices.value !== "false",
-            useGiveaway: fields.useGiveaway.checked
+            useGiveaway: fields.useGiveaway.checked,
+            listUnderPost: fields.listUnderPost.checked
         }
     }),
     doneMessage: (fields, adding) => `게시판 '${fields.name.value.trim()}'을(를) ${adding ? "만들었" : "수정했"}습니다.`

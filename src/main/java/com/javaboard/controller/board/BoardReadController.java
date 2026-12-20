@@ -14,7 +14,6 @@ import com.javaboard.dto.board.CommentPageLinks;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleViewQuery;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ClosedPostException;
@@ -25,7 +24,6 @@ import com.javaboard.service.giveaway.GiveawayBoards;
 import com.javaboard.service.giveaway.GiveawayQueryService;
 import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.GlobalNotices;
 import com.javaboard.service.board.CommentQueryService;
 import com.javaboard.service.search.SearchQueries;
 import com.javaboard.service.visitor.VisitorIdentity;
@@ -47,7 +45,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class BoardReadController {
 
     private final BoardAccess access;
-    private final ArticleQueryService articles;
     private final ArticleViews views;
     private final CommentQueryService comments;
     private final SearchQueries searchQueries;
@@ -61,15 +58,15 @@ public class BoardReadController {
     private final ArticleScrapService scraps;
     private final PostShares shares;
     private final ArticleViewQuery viewer;
-    private final GlobalNotices globalNotices;
+    private final BoardListModel lists;
 
-    public BoardReadController(BoardAccess access, ArticleQueryService articles, ArticleViews views,
+    public BoardReadController(BoardAccess access, ArticleViews views,
                                CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
                                PollQueryService polls, GiveawayQueryService giveaways, GiveawayBoards giveawayBoards,
                                AttachmentQueryService attachments,
                                ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
-                               PostShares shares, ArticleViewQuery viewer, GlobalNotices globalNotices) {
-        this.globalNotices = globalNotices;
+                               PostShares shares, ArticleViewQuery viewer, BoardListModel lists) {
+        this.lists = lists;
         this.viewer = viewer;
         this.shares = shares;
         this.scraps = scraps;
@@ -81,7 +78,6 @@ public class BoardReadController {
         this.giveaways = giveaways;
         this.giveawayBoards = giveawayBoards;
         this.access = access;
-        this.articles = articles;
         this.views = views;
         this.comments = comments;
         this.searchQueries = searchQueries;
@@ -102,19 +98,10 @@ public class BoardReadController {
             // A 1:1 문의 board lists only one's own questions: sign in first, or ask in a 상담 문의 board's own form.
             return "redirect:" + (skin.writeForm() == null ? "/login" : base + "/" + skin.writeForm());
         }
-        var checked = searchQueries.board(field, q);
-        var search = checked.search();
-        model.addAttribute("searchRefusal", checked.refusal());
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var list = articles.list(board, page, search, BoardPages.userId(principal),
-                permissions.manage());
-        model.addAttribute("list", list);
-        model.addAttribute("globalNotices", globalNotices.on(board, authentication, search.active()));
-        model.addAttribute("skinList", skin.listFragment());
-        model.addAttribute("writePath", skin.writePath(base));
-        model.addAllAttributes(skin.listExtras(board, list, permissions));
-        searchQueries.recordBoard(board.getId(), search, page, list.total(), request, authentication);
+        var list = lists.add(model, board, permissions, page, field, q, BoardPages.userId(principal), authentication);
+        searchQueries.recordBoard(board.getId(), list.search(), page, list.total(), request, authentication);
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/list";
     }
@@ -184,6 +171,9 @@ public class BoardReadController {
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));
         model.addAttribute("search", new ArticleSearch(field, q));
         model.addAttribute("page", Math.max(page, 1));
+        if (board.listsUnderPost() && permissions.list()) {
+            lists.add(model, board, permissions, page, field, q, viewerId, authentication);
+        }
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/view";
     }

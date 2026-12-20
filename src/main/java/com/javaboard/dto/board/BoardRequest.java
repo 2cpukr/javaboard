@@ -114,7 +114,9 @@ public record BoardRequest(
         @Schema(description = "관리자가 정한 전체 공지를 이 게시판 목록 맨 위에 보임. 없으면 true.", example = "true")
         Boolean showGlobalNotices,
         @Schema(description = "글쓴이가 글에 나눔 신청을 붙일 수 있음. 없으면 false.", example = "false")
-        Boolean useGiveaway
+        Boolean useGiveaway,
+        @Schema(description = "글 보기 아래에 게시판 목록을 보임. 없으면 false.", example = "false")
+        Boolean listUnderPost
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 
@@ -152,6 +154,7 @@ public record BoardRequest(
         popularMinViews = popularMinViews == null ? 0 : popularMinViews;
         showGlobalNotices = showGlobalNotices == null || showGlobalNotices;
         useGiveaway = Boolean.TRUE.equals(useGiveaway);
+        listUnderPost = Boolean.TRUE.equals(listUnderPost);
     }
 
     /** Taking part in popular posts needs at least one criterion. */
