@@ -150,6 +150,12 @@ javaboard:
     # done again on start-up after a database restore (MemberLedger). Keep it out of the backed-up and restored
     # folders, so a restore does not take it back too.
     ledger-file: ${JAVABOARD_MEMBER_LEDGER_FILE:./member-ledger.tsv}
+  db:
+    # The longest the database works on one statement and waits for one lock (config/DatabaseTimeouts, PostgreSQL;
+    # 0 = no limit). Past it the database cancels that statement, so a slow search or a lock that is not released
+    # fails alone instead of holding a connection until every page waits. Migrations are not limited.
+    statement-timeout: ${JAVABOARD_DB_STATEMENT_TIMEOUT:30s}
+    lock-timeout: ${JAVABOARD_DB_LOCK_TIMEOUT:10s}
   attachment:
     # Where post attachments are kept: outside the deployed files and the web folders (no URL reaches them; the
     # application sends them after checking permissions). Back it up with the database.

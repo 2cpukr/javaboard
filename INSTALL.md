@@ -386,6 +386,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_ATTACHMENT_MAX_FILE_SIZE` | `20MB` | 첨부 파일 하나의 서버 한도 |
 | `JAVABOARD_UPLOAD_MAX_REQUEST_SIZE` | `100MB` | 한 번에 올리는 전체 크기 한도 |
 | `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 모두 쓰이면 다음 요청은 빈 연결을 기다립니다(최대 30초 뒤 오류). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
+| `JAVABOARD_DB_STATEMENT_TIMEOUT` / `JAVABOARD_DB_LOCK_TIMEOUT` | `30s` / `10s` | 쿼리 하나가 도는 시간과 잠금 하나를 기다리는 시간의 한도(PostgreSQL). PostgreSQL은 기본으로 둘 다 제한이 없어서, 느린 검색이나 풀리지 않는 잠금이 DB 연결을 끝없이 잡으면 연결이 모자라 사이트 전체가 멈춥니다. 한도를 넘으면 DB가 그 쿼리만 취소하고(그 요청은 오류, 관리자 "오류 기록"에 남음) 연결은 다시 쓰입니다. `0`이면 제한 없음. 업데이트 때의 DB 마이그레이션에는 걸리지 않습니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
 | `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(부록 E) |
@@ -1002,7 +1003,7 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 
 - 이 문서의 변경 내역(`git log -p "$(cat ../javaboard-before-update.txt)"..HEAD -- INSTALL.md`)에서 새 환경변수나 설치 변경을 확인합니다.
 - 새 마이그레이션이 있으면 사용자가 적은 시간에 점검 시간을 잡습니다.
-  - 오래 걸리는 마이그레이션: V57(글마다 댓글 수를 한 번 세어 저장)은 글 30만 개·댓글 180만 개에서 약 1~1.5분 걸렸습니다(PostgreSQL 16). 그동안 기동이 멈춘 것처럼 보이니 로그를 보며 기다립니다.
+  - 오래 걸리는 마이그레이션: V57(글마다 댓글 수를 한 번 세어 저장)은 글 30만 개·댓글 180만 개에서 약 1~1.5분 걸렸습니다(PostgreSQL 16). 그동안 기동이 멈춘 것처럼 보이니 로그를 보며 기다립니다. 마이그레이션에는 쿼리 시간 제한(4.2 `JAVABOARD_DB_STATEMENT_TIMEOUT`)이 걸리지 않습니다.
 - 권장(리허설): 최근 백업을 다른 DB에 복원하고(8.7) 새 jar를 그 DB에 붙여 먼저 기동해 봅니다.
 
 ```bash
@@ -1093,6 +1094,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 아이디·비밀번호 찾기가 "준비 중" | 메일 설정 화면 위의 "발송 안 됨": 서버 주소·보내는 주소·사이트 주소가 모두 있는지(화면 또는 `.env`), 그리고 **가입 이메일 인증 사용**이 켜져 있는지 |
 | 찾기·인증 메일이 오지 않음 | 메일 설정의 "테스트 메일" 결과, 서버 로그의 "Sending a mail failed", SMTP 아이디·`JAVABOARD_MAIL_PASSWORD`(앱 비밀번호), 포트·연결 보안, 스팸함, 하루 발송 한도(로그의 "daily mail limit"). 같은 계정에는 종류별로 1분에 한 번만 보냅니다 |
 | 접속이 많을 때 화면이 수십 초 걸리거나 로그에 `Connection is not available, request timed out` | DB 연결이 모두 쓰이는 중입니다. 느린 쿼리가 연결을 잡고 있는지(PostgreSQL `log_min_duration_statement`, `pg_stat_activity`) 먼저 보고, DB CPU가 남으면 `JAVABOARD_DB_POOL_SIZE`를 늘립니다(4.2). 부하 테스트로 확인하는 법은 [scripts/loadtest](scripts/loadtest/README.md) |
+| 오류 기록이나 로그에 `canceling statement due to statement timeout` 또는 `due to lock timeout` | 쿼리 하나가 `JAVABOARD_DB_STATEMENT_TIMEOUT`(기본 30초)보다 오래 돌았거나 잠금을 `JAVABOARD_DB_LOCK_TIMEOUT`(기본 10초)보다 오래 기다려 DB가 취소했습니다(4.2). 같은 주소에서 되풀이되면 느린 쿼리(PostgreSQL `log_min_duration_statement`)와 두 글자 검색 색인(부록 C)을 확인합니다. 한도를 늘리는 것은 마지막 방법입니다 |
 | SNS 버튼이 안 보임 | `.env`에 그 SNS 키가 있는지, 재시작했는지, 사이트 설정 `social.<SNS>.enabled` |
 
 ## 부록 A. 관리자 OTP (2단계 로그인)
