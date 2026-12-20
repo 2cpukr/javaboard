@@ -3,9 +3,15 @@ package com.javaboard.domain.member;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
+/**
+ * A member or administrator account. Saved with only the changed columns ({@link DynamicUpdate}): points and unread
+ * counts change by direct, locked updates, and saving another column must never write back an older copy of them.
+ */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 public class User {
 

@@ -9,6 +9,8 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,9 +30,11 @@ public class MemberLookup {
     private final UserRepository userRepository;
     private final AdminUserRepository adminUserRepository;
     private final UserProfileRepository profileRepository;
+    private final EntityManager entityManager;
 
     public MemberLookup(UserRepository userRepository, AdminUserRepository adminUserRepository,
-                        UserProfileRepository profileRepository) {
+                        UserProfileRepository profileRepository, EntityManager entityManager) {
+        this.entityManager = entityManager;
         this.userRepository = userRepository;
         this.adminUserRepository = adminUserRepository;
         this.profileRepository = profileRepository;
@@ -79,6 +83,19 @@ public class MemberLookup {
     /** A member an administrator may change: 404 for none or an administrator, 409 once withdrawn. */
     public User requireChangeable(Long memberId) {
         var user = require(memberId);
+        if (user.getStatus() == MemberStatus.WITHDRAWN) {
+            throw new BusinessException(HttpStatus.CONFLICT, "탈퇴한 회원은 변경할 수 없습니다.");
+        }
+        return user;
+    }
+
+    /**
+     * {@link #requireChangeable}, with the member's row re-read and locked until the transaction ends: an edit that
+     * merges what two administrators changed ({@link AdminEditMerge}) must not interleave with another one.
+     */
+    public User lockChangeable(Long memberId) {
+        var user = require(memberId);
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
         if (user.getStatus() == MemberStatus.WITHDRAWN) {
             throw new BusinessException(HttpStatus.CONFLICT, "탈퇴한 회원은 변경할 수 없습니다.");
         }

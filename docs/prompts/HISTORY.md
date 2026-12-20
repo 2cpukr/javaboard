@@ -491,3 +491,4 @@
 - [x] 디스크에만 남은 첨부 파일 매주 정리, 출석·포인트 동시 요청 테스트 (2026-12-20-attachment-folder-cleanup.txt)
 - [x] 탈퇴·삭제 회원 앞으로 알림·포인트·AI 사용 통계가 새로 쌓이지 않게(삭제와 겹쳐도) (2026-12-20-withdrawn-member-writes.txt)
 - [x] 서버 두 대에서 예약 작업 중복 막기: 마케팅 동의 안내·투표 마감 알림 행 잠금, 로그 정리 가짜 실패 알림 없앰 (2026-12-20-two-server-jobs.txt)
+- [x] 관리자 두 명이 같은 회원을 동시에 고칠 때 덮어쓰기 막기(@DynamicUpdate, AdminEditMerge) (2026-12-20-admin-concurrent-edit.txt)

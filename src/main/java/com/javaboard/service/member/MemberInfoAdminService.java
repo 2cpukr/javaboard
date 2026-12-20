@@ -34,8 +34,11 @@ public class MemberInfoAdminService {
     @Transactional
     public MemberView update(Long memberId, MemberUpdateRequest request) {
         currentAdmin.require();
-        var user = members.requireChangeable(memberId);
-        var changed = rules.change(user, rules.profile(user), request.nickname(), request.email(), request.password());
+        var user = members.lockChangeable(memberId);
+        var profile = rules.profile(user);
+        var changed = rules.change(user, profile,
+                AdminEditMerge.field(request.nickname(), request.nicknameBefore(), profile.getNickname()),
+                AdminEditMerge.field(request.email(), request.emailBefore(), profile.getEmail()), request.password());
         if (!changed.isEmpty()) {
             auditRecorder.recordAdminAction(AuditAction.MEMBER_INFO_UPDATE, String.valueOf(user.getId()),
                     "changed=" + String.join(",", changed));

@@ -26,6 +26,8 @@ const fieldLabels = {
 let infoLevel = null;
 let groupsTargetId = null;
 let infoTargetId = null;
+let infoBefore = null;
+let groupsBefore = null;
 
 function showErrors(box, error) {
     window.adminApi.showErrors(box, error, fieldLabels);
@@ -91,6 +93,9 @@ for (const button of document.querySelectorAll(".edit-info")) {
         infoForm.reset();
         infoForm.elements.nickname.value = info.nickname ?? "";
         infoForm.elements.email.value = info.email ?? "";
+        // What the dialog opened with: the server saves only the fields changed here (another administrator's
+        // change to the others stays) and refuses a field someone else changed meanwhile.
+        infoBefore = { nickname: info.nickname ?? "", email: info.email ?? "" };
         infoForm.elements.level.value = button.dataset.level;
         infoLevel = button.dataset.level;
         infoErrors.hidden = true;
@@ -110,7 +115,10 @@ infoForm.addEventListener("submit", async event => {
     try {
         await request(encodeURIComponent(infoTargetId), {
             method: "PUT",
-            json: { nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value }
+            json: {
+                nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value,
+                nicknameBefore: infoBefore.nickname, emailBefore: infoBefore.email
+            }
         });
         fields.password.value = "";
         await window.memberProfile.save(infoTargetId);
@@ -137,6 +145,7 @@ for (const button of document.querySelectorAll(".edit-groups")) {
         for (const input of groupsForm.querySelectorAll("input[name=groupCodes]")) {
             input.checked = current.includes(input.value);
         }
+        groupsBefore = current;
         groupsErrors.hidden = true;
         groupsDialog.showModal();
     });
@@ -150,7 +159,7 @@ groupsForm.addEventListener("submit", async event => {
     const groupCodes = checkedGroups(groupsForm);
     groupsSubmit.disabled = true;
     try {
-        await request(`${encodeURIComponent(groupsTargetId)}/groups`, { method: "PATCH", json: { groupCodes } });
+        await request(`${encodeURIComponent(groupsTargetId)}/groups`, { method: "PATCH", json: { groupCodes, groupCodesBefore: groupsBefore } });
         reloadWith(`회원 '${groupsUsername.textContent}'의 회원그룹을 변경했습니다.`);
     } catch (error) {
         showErrors(groupsErrors, error);

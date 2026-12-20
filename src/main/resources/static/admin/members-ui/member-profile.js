@@ -50,7 +50,10 @@ window.memberProfile = (() => {
         const json = {
             bio: fields.bio.value !== loaded.profile.bio ? fields.bio.value : null,
             signature: fields.signature.value !== loaded.profile.signature ? fields.signature.value : null,
-            removeIcon: fields.removeIcon.checked
+            removeIcon: fields.removeIcon.checked,
+            // As the dialog opened: refused (409) when another administrator changed a text this one changes too.
+            bioBefore: loaded.profile.bio,
+            signatureBefore: loaded.profile.signature
         };
         if (json.bio !== null || json.signature !== null || json.removeIcon) {
             await request(`${encodeURIComponent(memberId)}/profile`, { method: "PUT", json });
