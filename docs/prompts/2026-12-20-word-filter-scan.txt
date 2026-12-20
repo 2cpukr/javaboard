@@ -24,7 +24,7 @@
 4. 관리자 금지어 화면 아래 "이미 저장된 글·댓글·닉네임에서 찾기": 체크 3개, 찾기("찾는 중…"과 살핀 수),
    결과 표(종류·게시판·내용·걸린 금지어·날짜). 화면을 다시 열면 마지막 결과. 값은 모두 textContent.
    새 Tailwind 클래스 없음(관리자 CSS 그대로).
-5. 문서: FEATURES 금지어, COMMON_CODE, manual 금지어, README. 버전 0.1.26-beta.
+5. 문서: FEATURES 금지어, COMMON_CODE, manual 금지어, README. 버전 0.1.27-beta.
 
 테스트
 - WordFilterWebTest 7(새 테스트: 글·댓글·닉네임 찾기, 허용어 예외, 앞뒤 글자, 종류 고르기, 400·403, 화면), WordScanPagesTest 2(쪽 나눠 읽기),
