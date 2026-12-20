@@ -10,13 +10,12 @@ import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.acl.AclRuleService;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Board groups ({@code board_groups}), on the admin menu {@value #MENU}. The code is fixed once created. A new group
@@ -46,10 +45,7 @@ public class BoardGroupAdminService {
     /** Every group in display order, with its number of boards. */
     @Transactional(readOnly = true)
     public List<BoardGroupAdminView> findAll() {
-        Map<Long, Long> counts = new HashMap<>();
-        for (var row : boards.countByGroup()) {
-            counts.put((Long) row[0], (Long) row[1]);
-        }
+        var counts = IdCounts.of(boards.countByGroup());
         return groups.findAllByOrderBySortOrderAscIdAsc().stream()
                 .map(group -> toView(group, counts.getOrDefault(group.getId(), 0L))).toList();
     }

@@ -13,12 +13,12 @@ import com.javaboard.repository.poll.PollVoteRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
@@ -106,11 +106,7 @@ public class PollQueryService {
     }
 
     private Map<Long, Long> counts(Poll poll) {
-        var counts = new HashMap<Long, Long>();
-        for (var row : votes.countByOption(poll.getId())) {
-            counts.put((Long) row[0], (Long) row[1]);
-        }
-        return counts;
+        return IdCounts.of(votes.countByOption(poll.getId()));
     }
 
     private static PollView.Option option(PollOption option, boolean shown, Map<Long, Long> counts, long voters,
