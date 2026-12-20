@@ -41,6 +41,8 @@ public enum AuditAction implements AuditActionType {
     ADMIN_USER_DELETE("DELETE", "/api/admin/users/{id}", "ADMIN_USER"),
     ADMIN_USER_APPOINT("POST", "/api/admin/users/appoint", "ADMIN_USER"),
     ADMIN_USER_DISMISS("DELETE", "/api/admin/users/{id}", "ADMIN_USER"),
+    /** Detail {@code role=<ADMIN|SUPER_ADMIN>, active=<true|false>}. */
+    ADMIN_USER_STANDING("PUT", "/api/admin/users/{id}/standing", "ADMIN_USER"),
 
     ACL_UPDATE("PUT", "/api/admin/acl/{resourceType}/{resourceKey}", "ACL"),
     ADMIN_PERMISSION_UPDATE("PUT", "/api/admin/users/{id}/menu-permissions", "ADMIN_USER"),
