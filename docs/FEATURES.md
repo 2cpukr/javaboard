@@ -842,6 +842,20 @@
 
 ## 11. 회원 앱 API (Member app API)
 - 회원용 모바일 앱(저장소 javaboard-flutter)이 쓰는 JSON API `/api/v1/**`. 패키지: 컨트롤러 `controller/app`(`AppAuthController`, `AppAccountController`, `AppSocialStartController`, `AppBoardController`, `AppCommentController`, `AppReportController`, `AppNotificationController`, `AppPushController`, `AppMessageController`, `AppArticleActionController`, `AppPollController`, `AppEditorImageController`, `AppProfileController`, `AppSocialLinkController`, `AppActivityController`, 폼 검사 `AppForms`), 보안 `security/app`(`AppTokenAuthentication`, `AppGate`, `AppSignIn`, `AppHandoff`), 서비스 `service/app`(`AppSessionService`, `AppSignInCodeService`, `AppSettings`, `AppVersion`, 글 보기 `AppArticleViewer`, 비밀 값 `AppSecrets`, 푸시 `service/app/push`), 엔티티 `domain/app/AppSession`(V49 `app_sessions`)·`AppSignInCode`(V50 `app_sign_in_codes`), DTO `dto/app`.
+- 주소 한눈에 보기(자세한 규칙은 아래 항목):
+  - 게시판: `GET /api/v1/boards`, `GET /api/v1/boards/{code}/articles`, `GET·POST·PUT·DELETE /api/v1/boards/{code}/articles[/{id}]`, 댓글 `/api/v1/boards/{code}/articles/{id}/comments[/{commentId}]`
+  - 회원가입: `POST /api/v1/auth/register`(웹 가입과 같은 칸·약관 동의 + 만 14세 이상 확인, 가입하면 바로 로그인). 아이디·비밀번호 찾기 `POST /api/v1/auth/find-username`·`find-password`(메일 설정 시, 웹과 같은 메일), 탈퇴 `DELETE /api/v1/me`
+  - SNS 로그인·가입: 앱이 브라우저로 `/app/social/{sns}?challenge=...`를 열면 웹과 같은 단계(약관 동의·이메일 입력, 같은 이메일 계정 연동)를 거친 뒤 브라우저가 앱 주소(`app.sign_in_callback`, 기본 `javaboard://auth`)로 1회용 코드를 넘기고, 앱은 `POST /api/v1/auth/social/exchange`로 코드를 토큰으로 바꿉니다(PKCE)
+  - 첨부: 글쓰기·답글·수정을 multipart(`article` JSON + `files`)로 보내면 웹과 같은 첨부 규칙으로 저장합니다. 사진의 위치 정보(GPS)는 웹·앱 모두 지우고 저장합니다
+  - 신고 `/api/v1/boards/{code}/articles/{id}/report`(댓글은 `.../comments/{commentId}/report`), 알림 `/api/v1/notifications`(열면 앱 화면으로 갈 곳을 줌)
+  - 추천 `POST .../articles/{id}/vote`, 스크랩 `PUT·DELETE .../articles/{id}/scrap`, 투표 `.../articles/{id}/poll`(보기·만들기·고치기·마감·삭제·투표하기), 나눔 신청·사다리 타기 `.../articles/{id}/giveaway`(보기·만들기·신청·신청 취소·나눔 취소, 사다리는 `method` LADDER와 `ladderResults`), 편집기 이미지 `POST /api/v1/boards/{code}/images`와 글의 `contentDoc`
+  - 내 정보 `/api/v1/me/profile`(별명·이메일·비밀번호, 비밀번호를 바꾸면 이 기기만 새 토큰), 아이디 바꾸기·선택 동의·인증 메일, SNS 연동·해제(`/api/v1/me/social`), 포인트·내 글·내 댓글·스크랩(`/api/v1/me/points` 등)
+  - 회원 프로필: 내 프로필 글 `GET·PUT /api/v1/me/bio`, 다른 회원 프로필 `GET /api/v1/members/{공개 ID}/profile`(비공개면 빈 목록). 관리자가 프로필을 켜야 쓸 수 있고, 꺼져 있으면 404. 서명 `GET·PUT /api/v1/me/signature`, 글 보기의 `authorSignature`
+  - 닉네임 아이콘: `GET·POST(multipart file)·DELETE /api/v1/me/icon`(웹과 같은 규칙, 관리자가 켜야 쓸 수 있고 꺼져 있으면 404). 글·댓글의 `authorIcon`은 높이 2배 PNG
+  - 포인트 정책 `GET /api/v1/points/policy`(웹 포인트 정책 페이지와 같은 내용, 포인트를 쓰지 않으면 404)
+  - 다른 회원은 공개 ID(글·댓글의 `authorKey`)로만 가리킵니다: 작성글 보기 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`, 쪽지 쓰기 `GET /api/v1/messages/compose?toKey=<공개 ID>`. 아이디·회원 번호는 응답에 나오지 않습니다
+  - 쪽지 `/api/v1/messages`(받은·보낸 쪽지함·보관함, 읽기, 보내기, 지우기, 보관·보관 해제, 안 읽은 수), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
+  - 푸시 알림: 앱이 기기 토큰을 `PUT /api/v1/me/push/token`으로 등록하면 새 알림을 Firebase Cloud Messaging으로 보냅니다(`JAVABOARD_FCM_CREDENTIALS_FILE`, INSTALL 4.2). 회원은 `PUT /api/v1/me/push`나 웹 알림 설정에서 끌 수 있습니다
 - 보안 체인 `appSecurityFilterChain`(`@Order(0)`, `/api/v1/**`): 세션·쿠키 없음(STATELESS, 요청 캐시 끔), 그래서 CSRF 토큰 없음, HTTP Basic 없음. 읽기(`GET /api/v1/boards/**`), 앱 정보, 로그인·갱신·가입·SNS 코드 교환·아이디/비밀번호 찾기는 누구나, 나머지는 로그인한 회원. 거부는 problem JSON(401은 `WWW-Authenticate: Bearer`, 실패 감사는 다른 API와 같이 `SecurityFailureAuditor`). IP 차단은 사이트와 같이 적용됩니다.
 - 로그인 `POST /api/v1/auth/login`(`username`, `password`, 선택 `deviceName`): 회원 로그인 화면과 같은 확인(`ThrottledAuthenticationProvider`, `SignInDetails` MEMBER) — 시도 제한(차단 중 429, `LockPeriod` 문구), 관리자 계정은 비밀번호가 틀린 것과 같은 401, 실패 `LOGIN_FAILURE`(경로 `/api/v1/auth/login`), 성공 `LOGIN_SUCCESS`(상세 `client=app`), 마지막 로그인과 로그인 포인트. 응답은 토큰과 회원 카드(`MemberCardView`).
 - 토큰(`AppSessionService`): 접근 토큰과 로그인 유지(refresh) 토큰, 각각 무작위 256비트(Base64URL)이고 DB에는 SHA-256만. 요청마다 `Authorization: Bearer <접근 토큰>`. `POST /api/v1/auth/refresh`(`refreshToken`)는 두 토큰을 모두 바꾸고(쓴 토큰은 다시 못 씀, 행 잠금으로 동시 갱신 하나만) 유지 기간을 다시 늘리며 마지막 로그인을 갱신합니다. `POST /api/v1/auth/logout`은 그 기기의 행을 지웁니다. 끝난 행은 6시간마다 지웁니다(`javaboard.app.cleanup-interval`).

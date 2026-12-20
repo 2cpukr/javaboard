@@ -46,7 +46,7 @@ DB, 파일, 로그, 백업 중 하나를 권한 없는 사람이 읽게 됐을 �
 | S05 다운로드 | [다운로드 기록](../../src/main/java/com/javaboard/domain/attachment/AttachmentDownload.java)의 파일명·회원·접속 정보를 함께 보관하는 목적은 무엇인가? 하루 한도와 장기 통계에 필요한 항목을 구분하고, 탈퇴 후 남는 기록도 비교한다. |
 | S06 검색어 | [검색 기록](../../src/main/java/com/javaboard/service/search/BoardSearchLogs.java)에 회원 ID와 IP를 남기지 않는 방식은 유지한다. 검색어 자체에 개인정보가 들어갈 수 있으므로 원문과 날짜별 집계의 보관 기간, 드문 검색어의 장기 보관 필요성을 따로 정한다. |
 | S07 IP와 브라우저 정보 | [로그 보관 정책](../../src/main/java/com/javaboard/service/partition/LogRetention.java)과 오류·앱·다운로드 기록을 함께 검토한다. 사고 대응에 꼭 필요한 기간, 열람 주체와 자동 삭제 여부를 목적별로 비교한다. 파티션이 없는 DB도 구분한다. |
-| S09 사진 | [사진 위치정보 처리](../../src/main/java/com/javaboard/service/storage/PhotoLocation.java)에서 메타데이터 해석 실패 시 사용자에게 어떤 보호를 보장할지 결정한다. 지원 형식별 원본, 편집기 이미지, 썸네일과 삭제 후 잔존 파일을 확인한다. |
+| S09 사진 | [사진 위치정보 처리](../../src/main/java/com/javaboard/service/storage/PhotoMetadata.java)에서 메타데이터 해석 실패 시 사용자에게 어떤 보호를 보장할지 결정한다. 지원 형식별 원본, 편집기 이미지, 썸네일과 삭제 후 잔존 파일을 확인한다. |
 
 **회원 파기 공통 기준** [회원 계정 정리](../../src/main/java/com/javaboard/service/member/MemberAccountDataCleaner.java) 후에도 기존 정책상 닉네임·글과 [수신자가 보관한 쪽지](../../src/main/java/com/javaboard/service/message/MessageMemberCleaner.java) 등이 남는다. 회원 연결을 끊어도 자유 입력 내용이나 다른 기록으로 개인을 알아볼 수 있는지 확인한다. 기존에 합의한 닉네임 유지 정책을 포함해 유지·가명 처리·삭제 항목을 나누고 사용자 안내와 대조한다.
 

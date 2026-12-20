@@ -27,6 +27,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 - [부록 B. 관리자 주소 숨기기와 허용 IP](#부록-b-관리자-주소-숨기기와-허용-ip)
 - [부록 C. 두 글자 검색 (pg_bigm, 선택)](#부록-c-두-글자-검색-pg_bigm-선택)
 - [부록 D. Cloudflare 뒤에서 방문자 IP 받기](#부록-d-cloudflare-뒤에서-방문자-ip-받기)
+- [부록 E. SNS 로그인](#부록-e-sns-로그인-네이버카카오구글애플)
 
 ### 빠른 순서
 
@@ -387,7 +388,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 모두 쓰이면 다음 요청은 빈 연결을 기다립니다(최대 30초 뒤 오류). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
-| `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(README "SNS 로그인 설정") |
+| `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(부록 E) |
 | `JAVABOARD_FCM_CREDENTIALS_FILE` | | 회원 앱 푸시 알림. Firebase 콘솔(프로젝트 설정 → 서비스 계정 → 새 비공개 키)에서 받은 JSON 키 파일의 경로. 비우면 푸시는 없고 알림은 앱 목록에만 쌓입니다. 경로가 틀리면 서버가 시작하지 않습니다. 키 파일은 `.p8`처럼 서버에만 두고 따로 백업합니다 |
 | `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다 |
 | `JAVABOARD_MAIL_HOST` / `_PORT` | / `587` | 메일(SMTP) 서버. 관리자 **메일 설정** 화면에서 넣는 것이 기본이고, 화면에서 비워 둔 값만 이 값을 씁니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기는 가입 이메일 인증까지 켜야 열림) |
@@ -918,7 +919,7 @@ sudo systemctl start javaboard
 
 - [ ] 도메인 DNS 연결, HTTPS 인증서 발급(8.4)
 - [ ] 저장 시간대 `JAVABOARD_STORAGE_TIME_ZONE` 확정. **데이터가 생긴 뒤에는 바꿀 수 없습니다**
-- [ ] SNS 로그인 **실제 키** 발급, 각 SNS 콘솔에 운영 도메인 콜백 등록(README "SNS 로그인 설정"). 앱 검수나 비즈 앱 전환이 필요한 SNS는 미리 신청
+- [ ] SNS 로그인 **실제 키** 발급, 각 SNS 콘솔에 운영 도메인 콜백 등록(부록 E). 앱 검수나 비즈 앱 전환이 필요한 SNS는 미리 신청
 - [ ] Turnstile을 쓰면 Cloudflare에 운영 도메인을 등록하고 키를 받음
 - [ ] 메일: 보내는 도메인에 SPF·DKIM·DMARC, 메일 설정 화면의 사이트 주소(또는 `JAVABOARD_SITE_URL`)를 운영 주소로
 - [ ] 운영 DB를 새로 시작할지, 시험하던 DB를 그대로 쓸지 결정. 그대로 쓰면 시험 글·회원·관리자 계정·배너·팝업을 무엇을 지울지 목록을 만듦
@@ -1082,7 +1083,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 
 ## 부록 A. 관리자 OTP (2단계 로그인)
 
-관리자가 로그인할 때 비밀번호 다음에 휴대폰 인증 앱의 6자리 코드(TOTP, 30초마다 바뀜)를 한 번 더 입력하게 합니다. 관리자마다 OTP 앱 대신 GitHub 계정으로 확인하게 할 수도 있습니다(아래 "GitHub 계정으로 확인"). 설치할 때는 꺼져 있고, 아래 순서대로 켭니다. 게시판 관리자(회원)에게 적용하는 설정은 따로 있으며 아직 만들어지지 않았습니다.
+관리자가 로그인할 때 비밀번호 다음에 휴대폰 인증 앱의 6자리 코드(TOTP, 30초마다 바뀜)를 한 번 더 입력하게 합니다. 관리자마다 OTP 앱 대신 GitHub 계정으로 확인하게 할 수도 있습니다(아래 "GitHub 계정으로 확인"). 설치할 때는 꺼져 있고, 아래 순서대로 켭니다.
 
 **어떻게 보관하나요**
 
@@ -1304,3 +1305,87 @@ Cloudflare 프록시(주황 구름)를 켜면 nginx에 들어오는 연결은 �
 
 - Cloudflare IP 목록은 가끔 바뀝니다. 몇 달에 한 번 1번을 다시 하거나, 위 명령을 `cron`에 넣고 끝에 `&& sudo systemctl reload nginx`를 붙입니다.
 - 앱 쪽은 할 일이 없습니다. `prod` 프로필이면 앱이 nginx가 넘긴 `X-Forwarded-For`를 방문자 IP로 씁니다(8.4).
+
+## 부록 E. SNS 로그인 (네이버·카카오·구글·애플)
+
+- 네이버·카카오·구글·애플 로그인은 **키를 넣고 관리자가 사용으로 둔 SNS만** 켜집니다.
+  로그인·회원가입 화면에 그 SNS 버튼만 나옵니다(사이드바 로그인 카드에는 없음).
+- 키는 관리자 화면이나 DB가 아니라 **`.env`에만** 넣습니다.
+  DB 백업이나 관리자 계정이 유출돼도 키가 새지 않게 하기 위해서입니다.
+- 키 값은 README, 문서, 코드, 커밋, 채팅 어디에도 적지 마세요.
+  `.env`는 git 추적에서 제외되어 있습니다.
+
+### 1단계: `.env`에 키 넣기
+
+프로젝트 루트의 `.env`에 쓰는 SNS의 줄만 추가합니다.
+
+```sh
+# 네이버
+JAVABOARD_OAUTH_NAVER_CLIENT_ID=네이버_Client_ID
+JAVABOARD_OAUTH_NAVER_CLIENT_SECRET=네이버_Client_Secret
+
+# 카카오 (Client ID 자리에 "REST API 키")
+JAVABOARD_OAUTH_KAKAO_CLIENT_ID=카카오_REST_API_키
+JAVABOARD_OAUTH_KAKAO_CLIENT_SECRET=카카오_Client_Secret
+
+# 구글
+JAVABOARD_OAUTH_GOOGLE_CLIENT_ID=구글_Client_ID
+JAVABOARD_OAUTH_GOOGLE_CLIENT_SECRET=구글_Client_Secret
+
+# 애플 (Secret 대신 키 파일 경로)
+JAVABOARD_OAUTH_APPLE_CLIENT_ID=애플_Services_ID
+JAVABOARD_OAUTH_APPLE_TEAM_ID=애플_Team_ID
+JAVABOARD_OAUTH_APPLE_KEY_ID=애플_Key_ID
+JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXXXXX.p8
+```
+
+- 작성 규칙(따옴표·`export` 없이, 특수문자 주의)은 "4.1 값 작성 규칙"을 따릅니다.
+- 애플 `.p8` 파일은 저장소 밖에 두고 권한을 좁힙니다(`chmod 600 <파일>`). 운영 서버는 실행 계정(`javaboard`)이 읽을 수 있어야 합니다.
+
+### 2단계: 각 SNS 개발자 콘솔에 콜백 주소 등록
+
+콜백 주소 형식은 `<사이트 주소>/login/oauth2/code/<SNS>`입니다.
+
+| SNS | 콜백 주소 (개발 서버 기준) | 참고 |
+|---|---|---|
+| 네이버 | `http://localhost:8080/login/oauth2/code/naver` | 이메일·별명 제공 항목 선택 |
+| 카카오 | `http://localhost:8080/login/oauth2/code/kakao` | 이메일을 받으려면 비즈 앱의 `account_email` 동의 항목이 필요. 없으면 가입할 때 회원이 직접 입력 |
+| 구글 | `http://localhost:8080/login/oauth2/code/google` | OAuth 동의 화면에 email·profile 범위 |
+| 애플 | `https://<도메인>/login/oauth2/code/apple` | https만 허용해 localhost로는 확인 불가. 실제 도메인이나 https 터널 필요 |
+
+운영 서버에서는 `<사이트 주소>`를 실제 도메인(https)으로 등록합니다(예: `https://example.com/login/oauth2/code/naver`). 개발용과 운영용 주소를 둘 다 등록해 두어도 됩니다. 실제 키 발급과 콘솔 검수는 운영 전환 전에 미리 합니다("9. 운영 전환(Live) 절차").
+
+### 3단계: 재시작해 적용
+
+1. `.env`는 기동할 때만 읽으므로, 저장한 뒤 서버를 재시작합니다(개발 `./gradlew bootRun`, 운영 `sudo systemctl restart javaboard`).
+2. [로그인 화면](http://localhost:8080/login)에 키를 넣은 SNS 버튼이 나오면 적용된 것입니다.
+
+### 4단계: 관리자 화면에서 사용할 SNS 선택
+
+[사이트 설정 관리](http://localhost:8080/admin/settings)에서 SNS별 설정을 `true`(사용) / `false`(사용 안 함)로 바꿉니다.
+
+| 설정 키 | 기본값 |
+|---|---|
+| `social.naver.enabled` | `true` |
+| `social.kakao.enabled` | `true` |
+| `social.google.enabled` | `true` |
+| `social.apple.enabled` | `true` |
+
+- 키가 있어도 `false`면 버튼이 사라지고, 그 SNS로는 로그인·가입·연동을 시작할 수 없습니다.
+- 서버 재시작 없이 저장 즉시 적용됩니다(다른 서버 인스턴스는 최대 1분 뒤).
+- 그 SNS로만 가입해 비밀번호가 없는 회원은 끄는 동안 로그인할 수 없으니 주의하세요. 끌 때 설정 화면이 그런 회원 수를 경고합니다(저장은 막지 않음).
+- 키가 없는 SNS는 `true`여도 나오지 않습니다.
+
+### 키 없이 개발 서버에서 확인하기
+
+실제 키가 없을 때는 가짜 SNS로 개발 서버를 띄웁니다.
+
+```sh
+./gradlew bootRunFakeSns
+```
+
+- `bootRun`과 같은 DB와 `.env`를 쓰고, 네이버·카카오·구글·애플 버튼이 모두 나옵니다.
+- 버튼을 누르면 가짜 SNS 화면(`http://127.0.0.1:8089`)에서 SNS 사용자 ID·이메일·닉네임을 입력해 가입·로그인·연동을 해 볼 수 있습니다.
+- 가짜로 가입한 회원도 개발 DB에 실제로 저장됩니다.
+- 포트는 `JAVABOARD_FAKE_SNS_PORT`(기본 8089)로 바꿀 수 있습니다.
+- 개발 전용입니다. 누구든 입력한 사람으로 로그인되므로 운영(`prod` 프로필)에서는 시작을 거부하고, 운영용 jar에는 들어가지 않습니다.
