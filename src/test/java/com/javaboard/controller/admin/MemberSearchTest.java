@@ -28,34 +28,39 @@ class MemberSearchTest extends WebIntegrationTest {
     @Autowired private UserRepository users;
     @Autowired private AdminUserRepository admins;
     @Autowired private PasswordEncoder encoder;
+    // The list shows members masked, so a result is told by its row (the member's id).
+    private String alpha;
+    private String beta;
+    private String gamma;
 
     @BeforeAll
     void seed() throws Exception {
         grantAllAdminMenus(admins.save(new AdminUser(users.save(new User(ADMIN, encoder.encode(PASSWORD))), AdminRole.ADMIN)));
-        create("srch-alpha", "검색알파", "alpha-mail@example.com");
-        create("srch-beta", "검색베타", "beta-mail@example.com");
+        alpha = row(create("srch-alpha", "검색알파", "alpha-mail@example.com"));
+        beta = row(create("srch-beta", "검색베타", "beta-mail@example.com"));
         long blocked = create("srch-gamma", "검색감마_100%", "gamma-mail@example.com");
+        gamma = row(blocked);
         assertThat(sendJson("PATCH", "/api/admin/members/" + blocked + "/status", ADMIN, PASSWORD,
                 "{\"status\":\"BLOCKED\"}").statusCode()).isEqualTo(200);
     }
 
     @Test
     void searchesNicknamesUsernamesAndEmailsInAnyCase() throws Exception {
-        assertThat(list("q=" + encode("알파"))).contains("srch-alpha").doesNotContain("srch-beta");
-        assertThat(list("q=SRCH-BETA")).contains("srch-beta").doesNotContain("srch-alpha");
-        assertThat(list("q=gamma-MAIL")).contains("srch-gamma").doesNotContain("srch-beta");
+        assertThat(list("q=" + encode("알파"))).contains(alpha).doesNotContain(beta);
+        assertThat(list("q=SRCH-BETA")).contains(beta).doesNotContain(alpha);
+        assertThat(list("q=gamma-MAIL")).contains(gamma).doesNotContain(beta);
         // Wildcards are plain letters.
-        assertThat(list("q=" + encode("_100%"))).contains("srch-gamma").doesNotContain("srch-alpha");
-        assertThat(list("q=" + encode("%"))).contains("srch-gamma").doesNotContain("srch-beta");
+        assertThat(list("q=" + encode("_100%"))).contains(gamma).doesNotContain(alpha);
+        assertThat(list("q=" + encode("%"))).contains(gamma).doesNotContain(beta);
     }
 
     @Test
     void filtersByStatusAndKeepsTheSearchInThePageLinks() throws Exception {
-        assertThat(list("q=srch-&status=BLOCKED")).contains("srch-gamma").doesNotContain("srch-alpha");
-        assertThat(list("q=srch-&status=ACTIVE")).contains("srch-alpha", "srch-beta").doesNotContain("srch-gamma");
+        assertThat(list("q=srch-&status=BLOCKED")).contains(gamma).doesNotContain(alpha);
+        assertThat(list("q=srch-&status=ACTIVE")).contains(alpha, beta).doesNotContain(gamma);
         // Withdrawn members have their own menu; an unknown status is ignored.
-        assertThat(list("q=srch-&status=WITHDRAWN")).contains("srch-alpha", "srch-gamma");
-        assertThat(list("q=srch-&status=nope")).contains("srch-alpha", "srch-gamma");
+        assertThat(list("q=srch-&status=WITHDRAWN")).contains(alpha, gamma);
+        assertThat(list("q=srch-&status=nope")).contains(alpha, gamma);
         assertThat(list("q=" + encode("없는회원zz"))).contains("조건에 맞는 회원이 없습니다.");
         var page = list("q=srch-&status=BLOCKED");
         assertThat(page).contains("name=\"q\"").contains("value=\"srch-\"").contains("<option value=\"BLOCKED\" selected=\"selected\">");
@@ -72,6 +77,10 @@ class MemberSearchTest extends WebIntegrationTest {
                 {"username":"%s","password":"Mem!pass12","email":"%s","nickname":"%s"}""".formatted(username, email, nickname));
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         return JsonPath.parse(created.body()).read("$.id", Long.class);
+    }
+
+    private static String row(long id) {
+        return "<tr class=\"member-row align-middle hover:bg-slate-50/60\" data-id=\"" + id + "\">";
     }
 
     private static String encode(String text) {

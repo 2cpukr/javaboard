@@ -473,7 +473,9 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         }
         var admin = browser();
         login(admin, "self-list-admin", PASSWORD);
-        assertThat(get(admin, "/admin/members").body()).doesNotContain("self-listed");
-        assertThat(get(admin, "/admin/withdrawn-members").body()).contains("self-listed");
+        // The lists show members masked: the row is the member's id.
+        var row = "data-id=\"" + userRepository.findByUsername("self-listed").orElseThrow().getId() + "\"";
+        assertThat(get(admin, "/admin/members").body()).doesNotContain(row);
+        assertThat(get(admin, "/admin/withdrawn-members").body()).contains(row);
     }
 }

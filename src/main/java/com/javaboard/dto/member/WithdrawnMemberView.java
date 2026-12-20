@@ -3,7 +3,7 @@ package com.javaboard.dto.member;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
- * One withdrawn member in the admin withdrawn-member list.
+ * One withdrawn member in the admin withdrawn-member list, masked like {@link MemberView}.
  *
  * @param id          {@code users.id}
  * @param createdAt   join time formatted as {@code yyyy-MM-dd HH:mm:ss} in the service time zone
