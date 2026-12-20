@@ -470,3 +470,4 @@
 - [x] 작업 목록: "설정·화면" 묶음 결정 정리 (2026-12-20-todo-settings-decisions.txt)
 - [x] 관리자 계정 역할(관리자↔최고 관리자)·활성 바꾸기(최고 관리자만, 역할 바뀌면 로그인 끝남) (2026-12-20-admin-role-active.txt)
 - [x] 회원 관리 목록에서 그 회원의 포인트 내역으로 가는 링크 (2026-12-20-member-points-link.txt)
+- [x] 작업 목록: 미결·할 일 정리(미결은 벡터 검색·MCP 쓰기 도구만) (2026-12-20-todo-pending-cleanup.txt)
