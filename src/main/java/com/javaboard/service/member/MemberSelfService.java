@@ -65,12 +65,26 @@ public class MemberSelfService {
     @Transactional
     public User register(RegisterForm form) {
         accountService.requireNewSignup(form.getUsername(), form.getEmail(), form.getPassword());
-        var account = rules.createOwn(form.getUsername(), form.getPassword(), form.getNickname(), form.getEmail());
-        var user = account.user();
+        var user = createOwn(form).user();
         consents.recordSignup(user, form);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_REGISTER, user);
         events.publishEvent(new MemberRegisteredEvent(user.getId()));
         return user;
+    }
+
+    /**
+     * The same sign-up sent at once can pass {@link AccountService#requireNewSignup} before the first one commits and
+     * then meet the taken username or email in the account checks: that refusal too does not say which.
+     */
+    private AccountService.NewAccount createOwn(RegisterForm form) {
+        try {
+            return rules.createOwn(form.getUsername(), form.getPassword(), form.getNickname(), form.getEmail());
+        } catch (BusinessException taken) {
+            if (taken.getStatus() == HttpStatus.CONFLICT && ("username".equals(taken.getField()) || "email".equals(taken.getField()))) {
+                throw new BusinessException(HttpStatus.CONFLICT, AccountService.SIGNUP_TAKEN);
+            }
+            throw taken;
+        }
     }
 
     @Transactional(readOnly = true)

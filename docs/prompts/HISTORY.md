@@ -513,3 +513,4 @@
 - [x] 문서만 바뀐 PR은 전체 테스트 CI 건너뛰기(작업 단위 if, build.gradle version 줄 예외, 2cpu-custom도) (2026-12-21-ci-skip-docs.txt)
 - [x] 기간 입력 읽기 공통화: 공지(NoticePeriods)·투표·나눔의 시작·끝 일시 읽기를 service/settings/InputPeriods 하나로 (2026-12-20-input-periods.txt)
 - [x] 글 보기 화면 채우기 공통화: 웹 BoardReadController(의존성 16→8)와 앱 AppArticleViewer(10→2)가 service/post의 PostReader·PostPanels를 같이 씀 (2026-12-20-post-page-panels.txt)
+- [x] 동시 회원 가입 경쟁에서 아이디·이메일 거절도 같은 문구(SIGNUP_TAKEN), 가끔 실패하던 MemberSelfServiceWebTest 고침 (2026-12-21-signup-race-refusal.txt)
