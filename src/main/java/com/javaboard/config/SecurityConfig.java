@@ -31,6 +31,7 @@ import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
+import com.javaboard.controller.app.AppSignupFormController;
 import com.javaboard.controller.app.AppSearchController;
 import com.javaboard.security.app.AppGate;
 import com.javaboard.service.mcp.McpAddresses;
@@ -149,7 +150,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.GET, AppGate.INFO).permitAll()
+                        .requestMatchers(HttpMethod.GET, AppGate.INFO, AppSignupFormController.PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register",
                                 "/api/v1/auth/social/exchange", "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
