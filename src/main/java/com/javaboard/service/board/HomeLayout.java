@@ -19,7 +19,7 @@ import java.util.Set;
 /**
  * Where the home page widgets go, when the administrator places them (site settings {@value #LEFT}, {@value #RIGHT}):
  * two columns, one entry per line, top to bottom, {@value #RECENT} (the newest posts of every board), {@value #POPULAR}
- * (the popular posts of every board, {@link com.javaboard.service.popular.PopularHomeArticles}) or a board code
+ * (the popular posts of every board, {@link HomePopularPosts}) or a board code
  * (its home widget, wherever the board is in the menu). Both empty: the default home page (newest posts, then the
  * widgets of the first boards by board group). {@link BoardHomeService} builds only what is placed
  * ({@link #placement()}); {@link #columns} lays it out with no query.

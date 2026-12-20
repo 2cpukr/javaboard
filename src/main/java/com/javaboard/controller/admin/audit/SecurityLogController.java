@@ -5,7 +5,7 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
 import com.javaboard.security.menu.AdminMenu;
-import com.javaboard.service.audit.SecurityAuditLogReader;
+import com.javaboard.service.auditlog.SecurityAuditLogReader;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;

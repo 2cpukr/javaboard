@@ -1,6 +1,5 @@
 package com.javaboard.service.board;
 
-import com.javaboard.service.popular.PopularHomeArticles;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ArticleRow;
@@ -44,10 +43,10 @@ public class BoardHomeService {
     private final LatestSkins skins;
     private final HomeCache cache;
     private final HomeLayout layout;
-    private final PopularHomeArticles popular;
+    private final HomePopularPosts popular;
 
     public BoardHomeService(BoardAccess access, ArticleQueryService articles, BoardRepository boards, LatestSkins skins,
-                            HomeCache cache, HomeLayout layout, PopularHomeArticles popular) {
+                            HomeCache cache, HomeLayout layout, HomePopularPosts popular) {
         this.cache = cache;
         this.access = access;
         this.articles = articles;

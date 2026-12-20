@@ -4,6 +4,7 @@ import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.mail.MailAdminService;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
+import com.javaboard.service.member.verification.MemberMailAdminService;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +17,9 @@ import java.util.List;
 @AdminPage
 public class MailPageController {
 
-    private final MailAdminService service;
+    private final MemberMailAdminService service;
 
-    public MailPageController(MailAdminService service) {
+    public MailPageController(MemberMailAdminService service) {
         this.service = service;
     }
 

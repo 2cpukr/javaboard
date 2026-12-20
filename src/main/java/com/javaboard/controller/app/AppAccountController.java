@@ -10,10 +10,10 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.SignupLimit;
 import com.javaboard.security.app.AppSignIn;
 import com.javaboard.security.app.AppTokenAuthentication;
+import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberSelfService;
-import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,11 +43,11 @@ public class AppAccountController {
     private final AppSignIn signIn;
     private final AppSessionService sessions;
     private final AppForms forms;
-    private final ReauthService reauth;
+    private final AppReauthTickets reauth;
 
     public AppAccountController(MemberSelfService members, SignupLimit signupLimit,
                                 EmailVerificationService emailVerification, AccountRecoveryService recovery,
-                                AppSignIn signIn, AppSessionService sessions, AppForms forms, ReauthService reauth) {
+                                AppSignIn signIn, AppSessionService sessions, AppForms forms, AppReauthTickets reauth) {
         this.reauth = reauth;
         this.members = members;
         this.signupLimit = signupLimit;
@@ -97,7 +97,7 @@ public class AppAccountController {
             + "티켓(reauthTicket, /api/v1/me/reauth, 10분·한 번)으로 확인합니다. 탈퇴하면 이 기기를 포함한 모든 로그인이 끝납니다.")
     public void withdraw(@RequestBody WithdrawForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                          HttpServletRequest request) {
-        members.withdraw(principal.getUserId(), form, id -> reauth.takeTicket(id, form.getReauthTicket()));
+        members.withdraw(principal.getUserId(), form, id -> reauth.take(id, form.getReauthTicket()));
         AppTokenAuthentication.sessionId(request).ifPresent(sessions::signOut);
     }
 

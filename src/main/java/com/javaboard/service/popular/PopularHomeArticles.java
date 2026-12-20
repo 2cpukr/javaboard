@@ -3,6 +3,7 @@ package com.javaboard.service.popular;
 import com.javaboard.repository.popular.PopularArticleRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
+import com.javaboard.service.board.HomePopularPosts;
 import com.javaboard.service.common.RecentCache;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -20,7 +21,7 @@ import java.util.List;
  * {@code javaboard.popular.home-cache} (default 5 minutes), so a block or a change shows that late.
  */
 @Component
-public class PopularHomeArticles {
+public class PopularHomeArticles implements HomePopularPosts {
 
     /** How many are shown. */
     public static final int SHOWN = 10;
@@ -39,6 +40,7 @@ public class PopularHomeArticles {
     }
 
     /** The newest popular posts on the given boards (those the viewer may see), at most {@value #SHOWN}. */
+    @Override
     @Transactional(readOnly = true)
     public List<RecentArticle> on(Collection<Long> boardIds) {
         return kept().stream().filter(post -> boardIds.contains(post.boardId())).limit(SHOWN).toList();

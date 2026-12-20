@@ -6,6 +6,7 @@ import com.javaboard.dto.app.AppSocialExchangeRequest;
 import com.javaboard.dto.member.ReauthOptions;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.service.member.reauth.ReauthService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,8 +35,10 @@ public class AppReauthController {
 
     private final ReauthService reauth;
     private final AppSignInCodeService codes;
+    private final AppReauthTickets tickets;
 
-    public AppReauthController(ReauthService reauth, AppSignInCodeService codes) {
+    public AppReauthController(ReauthService reauth, AppSignInCodeService codes, AppReauthTickets tickets) {
+        this.tickets = tickets;
         this.reauth = reauth;
         this.codes = codes;
     }
@@ -77,6 +80,6 @@ public class AppReauthController {
     }
 
     private AppReauthTicket ticket(Long userId) {
-        return new AppReauthTicket(reauth.ticket(userId), ReauthService.LIFETIME.toSeconds());
+        return new AppReauthTicket(tickets.issue(userId), ReauthService.LIFETIME.toSeconds());
     }
 }
