@@ -200,7 +200,7 @@
         <p th:if="${commentError}" role="alert" class="comment-error border-b border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-6"
            th:text="${commentError}">오류</p>
         <ol th:unless="${#lists.isEmpty(comments.items)}" class="comment-list divide-y divide-slate-100">
-            <li th:each="comment, iter : ${comments.items}" th:id="${'comment-' + comment.id}" class="comment px-4 py-3 sm:px-6"
+            <li th:each="comment : ${comments.items}" th:id="${'comment-' + comment.id}" class="comment px-4 py-3 sm:px-6"
                 th:classappend="${comment.reply} ? 'comment-reply bg-slate-50 pl-8 sm:pl-12'">
                 <p th:if="${comment.deleted}" class="comment-deleted py-1 text-sm text-slate-400">삭제된 댓글입니다.</p>
                 <th:block th:unless="${comment.deleted}" th:with="reportable=${board.reports and !comment.mine and !comment.hidden and (visitor or (siteMember != null and !siteMember.admin))},
@@ -234,10 +234,6 @@
                             ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft} : '',
                             '답글 등록', ${commentParent != comment.id})}"></form></th:block>
                 </th:block>
-                <!--/* Under the last of a comment's replies once they are full (site setting comment.max_replies), at the right end
-                     so it does not read as part of that reply (user decision 2026-12-20). */-->
-                <p th:if="${comment.repliesFull and (iter.last or !comments.items[iter.index + 1].reply)}"
-                   class="replies-full mt-2 text-right text-xs text-slate-400">답글이 가득 찼습니다. 새 댓글로 써 주세요.</p>
             </li>
         </ol>
         <p th:if="${#lists.isEmpty(comments.items)}" class="px-4 py-6 text-center text-sm text-slate-400 sm:px-6">아직 댓글이 없습니다.</p>
