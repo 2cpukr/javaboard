@@ -234,9 +234,10 @@
                             ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft} : '',
                             '답글 등록', ${commentParent != comment.id})}"></form></th:block>
                 </th:block>
-                <!--/* Under the last of a comment's replies once they are full (site setting comment.max_replies). */-->
+                <!--/* Under the last of a comment's replies once they are full (site setting comment.max_replies), at the right end
+                     so it does not read as part of that reply (user decision 2026-12-20). */-->
                 <p th:if="${comment.repliesFull and (iter.last or !comments.items[iter.index + 1].reply)}"
-                   class="replies-full mt-2 text-xs text-slate-400">답글이 가득 찼습니다. 이어서 쓰려면 새 댓글로 써 주세요.</p>
+                   class="replies-full mt-2 text-right text-xs text-slate-400">답글이 가득 찼습니다. 새 댓글로 써 주세요.</p>
             </li>
         </ol>
         <p th:if="${#lists.isEmpty(comments.items)}" class="px-4 py-6 text-center text-sm text-slate-400 sm:px-6">아직 댓글이 없습니다.</p>

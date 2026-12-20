@@ -165,7 +165,7 @@ class BoardCommentTest extends BoardWebTest {
 
             var full = page(other, post(shown, article));
             assertThat(full).doesNotContain("data-toggle=\"reply-form-" + parent + "\"", "data-toggle=\"reply-form-" + first + "\"")
-                    .containsSubsequence("첫 답글", "둘째 답글", "답글이 가득 찼습니다. 이어서 쓰려면 새 댓글로 써 주세요.");
+                    .containsSubsequence("첫 답글", "둘째 답글", "답글이 가득 찼습니다. 새 댓글로 써 주세요.");
             var refused = send(other, shown, article, "/comments", Map.of("content", "셋째 답글", "parentId", String.valueOf(parent)));
             assertThat(page(other, location(refused).replaceFirst("#.*$", ""))).contains("이 댓글에는 답글이 가득 찼습니다(최대 2개). 새 댓글로 써 주세요.");
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE parent_id = ?", Integer.class, parent))
