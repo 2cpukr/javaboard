@@ -6,13 +6,20 @@ import java.time.Instant;
 import com.javaboard.domain.member.UserProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import jakarta.persistence.LockModeType;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface UserProfileRepository extends JpaRepository<UserProfile, Long> {
+
+    /** Locks the member's profile row until the transaction ends ({@code MemberWriteGate}); empty without a profile. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p.userId from UserProfile p where p.userId = :userId")
+    Optional<Long> lockRow(@Param("userId") Long userId);
 
     boolean existsByEmail(String email);
 

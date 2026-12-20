@@ -63,7 +63,7 @@ class PostingLimitTest extends BoardWebTest {
     void seed() {
         members(Map.of("lim-writer", "제한작가", "lim-deleter", "제한삭제", "lim-manager", "제한지기", "lim-commenter", "제한댓글",
                 "lim-new", "제한새회원", "lim-old", "제한옛회원", "lim-waiter", "제한대기", "lim-sender", "제한발신",
-                "lim-receiver", "제한수신"));
+                "lim-receiver", "제한수신", "lim-rush", "제한동시"));
         admin = userRepository.save(new User("lim-admin", passwordEncoder.encode(PASSWORD)));
         adminUserRepository.save(new AdminUser(admin, AdminRole.ADMIN));
         board = board(openGroup("lim_group", "제한 그룹"), "lim_board", "제한 게시판", true);
@@ -75,6 +75,7 @@ class PostingLimitTest extends BoardWebTest {
         joinedDaysAgo("lim-commenter", 30);
         joinedDaysAgo("lim-old", 30);
         joinedDaysAgo("lim-receiver", 30);
+        joinedDaysAgo("lim-rush", 30);
     }
 
     @AfterEach
@@ -144,6 +145,62 @@ class PostingLimitTest extends BoardWebTest {
         assertThat(page(commenter, post(article))).contains("1분에 1개까지 쓸 수 있습니다.", "제한 둘째 댓글");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE content = '제한 둘째 댓글'",
                 Integer.class)).isZero();
+    }
+
+    /** Requests sent at the same moment (many tabs, a script) count one another: a member's writes wait their turn. */
+    @Test
+    void writesSentAtTheSameMomentStillKeepTheLimits() throws Exception {
+        setting("posting.comment_limits", "1분 2");
+        var rusher = member("lim-rush");
+        long article = write(rusher, board, "동시 댓글 받을 글", "본문");
+        var token = csrfOf(rusher, post(article));
+        all(8, n -> postForm(rusher, post(article) + "/comments", Map.of("_csrf", token, "content", "동시 댓글 " + n)));
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE content LIKE '동시 댓글 %'",
+                Integer.class)).isEqualTo(2);
+
+        String daily = jdbcTemplate.queryForObject(
+                "SELECT setting_value FROM site_settings WHERE setting_key = 'message.daily_send_limit'", String.class);
+        setting("message.daily_send_limit", "3");
+        try {
+            var form = csrfOf(rusher, "/messages/write");
+            all(10, n -> postForm(rusher, "/messages/write", Map.of("_csrf", form, "recipients", "제한수신",
+                    "title", "동시 쪽지 " + n, "content", "내용")));
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM messages WHERE title LIKE '동시 쪽지 %'",
+                    Integer.class)).isEqualTo(3);
+        } finally {
+            setting("message.daily_send_limit", daily);
+        }
+    }
+
+    private String csrfOf(java.net.http.HttpClient client, String path) throws Exception {
+        var matcher = java.util.regex.Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"").matcher(page(client, path));
+        assertThat(matcher.find()).as("CSRF field on " + path).isTrue();
+        return matcher.group(1);
+    }
+
+    /** Sends {@code count} requests at once and waits for them all. */
+    private static void all(int count, Sending sending) throws Exception {
+        var start = new java.util.concurrent.CyclicBarrier(count);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(count);
+        try {
+            var sent = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < count; i++) {
+                int n = i;
+                sent.add(pool.submit(() -> {
+                    start.await();
+                    return sending.send(n).statusCode();
+                }));
+            }
+            for (var each : sent) {
+                assertThat((Integer) each.get(30, java.util.concurrent.TimeUnit.SECONDS)).as("answered, or 409 when the requests wrote the same session at once").isIn(200, 302, 409);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private interface Sending {
+        java.net.http.HttpResponse<String> send(int n) throws Exception;
     }
 
     @Test

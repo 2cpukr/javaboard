@@ -13,8 +13,6 @@
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
-- UnverifiedSignupTest 1개 실패(시각에 따라): 기대 날짜는 서울 날짜로 계산하는데 화면 날짜는 다른 시간대로 그려져, UTC 15시~24시에 돌리면 하루 차이(2026-12-20 전체 테스트에서 발견, main에서도 같음)
-- MarketBoardTest 1개 실패: V104(`board_point_settings.recommended_points`) 뒤 테스트의 INSERT에 그 칸이 없음(2026-12-20 전체 테스트에서 발견)
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)

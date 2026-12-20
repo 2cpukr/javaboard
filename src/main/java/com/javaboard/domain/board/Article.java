@@ -2,14 +2,18 @@ package com.javaboard.domain.board;
 
 import com.javaboard.domain.member.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
  * A post on a {@link Board} ({@code articles}), or a reply to one. Posts of one thread share {@code thread_no} (the
  * negated id of its first post) and are ordered by {@code reply_path} ({@link ReplyPath}); a board's list is ordered
- * by both, ascending. The author is {@code null} once the member is purged.
+ * by both, ascending. The author is {@code null} once the member is purged. Saved with only the changed columns
+ * ({@link DynamicUpdate}), like {@link User}: votes, views and comments are counted by direct updates, and saving the
+ * post must never write back an older copy of them.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "articles")
 public class Article implements ArticleHead {
 

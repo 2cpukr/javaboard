@@ -1,5 +1,6 @@
 package com.javaboard.service.report;
 
+import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardReportRepository;
@@ -29,9 +30,12 @@ public class ReportLimits {
     private final PointSettings pointSettings;
     private final PointQueryService points;
     private final StorageTimeZone storageTimeZone;
+    private final MemberWriteGate gate;
 
     public ReportLimits(ReportRules rules, BoardReportRepository reports, MemberRecords users,
-                        PointSettings pointSettings, PointQueryService points, StorageTimeZone storageTimeZone) {
+                        PointSettings pointSettings, PointQueryService points, StorageTimeZone storageTimeZone,
+                        MemberWriteGate gate) {
+        this.gate = gate;
         this.rules = rules;
         this.reports = reports;
         this.users = users;
@@ -67,8 +71,12 @@ public class ReportLimits {
         return rules.reportedDays() == 0 || !reports.reportedSince(memberId, daysBefore(now, rules.reportedDays()));
     }
 
-    /** 403 {@link #REFUSED} unless {@link #allows}. */
+    /**
+     * 403 {@link #REFUSED} unless {@link #allows}; in the transaction that saves the report, with the member's
+     * {@link MemberWriteGate} held, so reports sent at the same moment count one another.
+     */
     public void require(Long memberId, Long authorId) {
+        gate.hold(memberId);
         if (!allows(memberId, authorId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, REFUSED);
         }
