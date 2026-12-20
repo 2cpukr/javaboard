@@ -6,6 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/members-ui/member-info.js}"></script>
         <script defer th:src="@{/admin/members-ui/member-profile.js}"></script>
+        <script defer th:src="@{/admin/members-ui/member-account.js}"></script>
         <script defer th:src="@{/admin/members-ui/members.js}"></script>
     </th:block>
 </head>
@@ -222,6 +223,14 @@
                     <input name="email" type="email" required autocomplete="off" maxlength="120"
                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 </label>
+                <!--/* Email verified (member-account.js fills it on opening and sends it on saving when changed). A changed
+                       email is saved first and becomes unverified, so the box is sent only when the administrator
+                       changed it. */-->
+                <div id="info-email-verified" hidden><label class="flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="emailVerified" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span><span class="font-medium">이메일 인증됨</span> <span id="info-email-verified-at" class="text-xs text-slate-500"></span>
+                        <span class="block text-xs text-slate-500">끄면 회원이 다시 인증해야 비밀번호 찾기를 쓸 수 있습니다. 이메일을 바꾸면 인증 안 됨이 됩니다.</span></span>
+                </label></div>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">새 비밀번호</span>
                     <input name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="바꿀 때만 입력"
@@ -234,6 +243,15 @@
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
                 </label>
+                <!--/* SNS links (member-account.js): each linked provider with "해제" (saved at once, audited); a member
+                       without a password keeps their last link. */-->
+                <div id="info-social" hidden>
+                    <span class="text-sm font-medium text-slate-700">연동 SNS</span>
+                    <ul id="info-social-list" class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200 text-sm"></ul>
+                    <p class="mt-1 text-xs text-slate-500">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다.</p>
+                </div>
+                <a id="info-sign-ins" th:if="${@adminMenuAccess.canRead('security-logs')}" th:attr="data-base=@{/admin/security-logs/members/}"
+                   href="#" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:underline">로그인 기록 보기 (보안 로그)</a>
                 <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
                        parts of the profile text or signature, or the whole nickname icon. A part the member has none of
                        stays hidden. */-->

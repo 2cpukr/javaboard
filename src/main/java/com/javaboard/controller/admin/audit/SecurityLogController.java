@@ -10,6 +10,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
+import com.javaboard.controller.admin.MemberUsernameLinks;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,9 +27,17 @@ import java.util.List;
 public class SecurityLogController {
 
     private final SecurityAuditLogReader logs;
+    private final MemberUsernameLinks memberLinks;
 
-    public SecurityLogController(SecurityAuditLogReader logs) {
+    public SecurityLogController(SecurityAuditLogReader logs, MemberUsernameLinks memberLinks) {
         this.logs = logs;
+        this.memberLinks = memberLinks;
+    }
+
+    /** "로그인 기록 보기" of the member edit dialog: this screen searched by the member's username (link by id). */
+    @GetMapping("/admin/security-logs/members/{id}")
+    public String member(@PathVariable Long id) {
+        return memberLinks.redirect(id, "/admin/security-logs", "q");
     }
 
     @GetMapping(value = "/admin/security-logs", produces = MediaType.TEXT_HTML_VALUE)

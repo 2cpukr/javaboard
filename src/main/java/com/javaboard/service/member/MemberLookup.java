@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.Optional;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -47,6 +48,12 @@ public class MemberLookup {
         }
         return profileRepository.findActiveByNickname(nicknames).stream()
                 .collect(Collectors.toMap(profile -> profile.getNickname(), profile -> profile.getUser()));
+    }
+
+    /** The username of an account by id (username only), for admin links that carry the id rather than the username. */
+    @Transactional(readOnly = true)
+    public Optional<String> usernameOf(Long userId) {
+        return userRepository.findUsernameById(userId);
     }
 
     /**

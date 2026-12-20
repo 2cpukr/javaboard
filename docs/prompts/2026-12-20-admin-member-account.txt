@@ -1,0 +1,15 @@
+관리자 회원 상세: 이메일 인증 변경·연동 SNS 보기와 해제·로그인 기록 링크
+
+--- 요청
+관리자 회원 상세(로그인 기록·연동 SNS·이메일 인증 변경·SNS 해제) -> 만들어줘. 로그인 기록은 로그 화면으로 가면 되고, 다른거는 만들면 될거 같아
+(시안 /mnt/project-files/member-detail/member-detail-dialog.png) -> ㄱㄱ
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 새 화면 없이 회원 관리 "정보 수정" 창에 더함(admin/members-ui/member-account.js).
+- GET /api/admin/members/{id}/account(MemberAccountAdminService): 이메일 인증 여부·시각, 비밀번호 유무, 연동 SNS(SocialAccountQueryService, SNS 이메일은 저장 때부터 가린 값).
+- "이메일 인증됨": 저장 때 바뀐 경우만 PUT .../email-verified, 감사 MEMBER_EMAIL_VERIFIED_SET(verified=만).
+- SNS "해제": 바로 DELETE .../social/{provider}(MemberSocialService.unlinkByAdmin, 회원 본인 해제와 같은 규칙: 비밀번호 없는 회원의 마지막 SNS는 400), 감사 MEMBER_SOCIAL_ADMIN_UNLINK.
+- 로그인 기록은 만들지 않고 "로그인 기록 보기" -> GET /admin/security-logs/members/{id} -> 보안 로그 ?q=아이디(보안 로그 메뉴 권한이 있을 때만 보임). 포인트 링크와 같은 방식이라 공통 controller/admin/MemberUsernameLinks로 묶고 PointQueryService.usernameOf는 MemberLookup.usernameOf로 옮김.
+- 회원에게 알림은 없음.
+- 테스트: MemberManagementTest 3개 추가(인증 변경·감사·같은 값 기록 없음, SNS 해제·404, 비밀번호 없는 회원 마지막 SNS 400, 로그인 기록 링크), AdminScreensBrowserTest 회원 흐름(사진 admin-member-account), AdminMenuPermissionTest, V11SplitAuditLogsTest, TemplateContentSecurityPolicyTest, SocialLoginOffWarningTest 통과. 매뉴얼 사진 member-edit.png 다시 찍음.
+- 문서: FEATURES, COMMON_CODE, manual/members.md, 작업 목록 2.1 회원 줄 지움.

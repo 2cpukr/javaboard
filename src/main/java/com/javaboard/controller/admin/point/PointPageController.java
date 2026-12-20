@@ -2,12 +2,11 @@ package com.javaboard.controller.admin.point;
 
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.controller.admin.AdminListPage;
+import com.javaboard.controller.admin.MemberUsernameLinks;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.point.PointQueryService;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
-import com.javaboard.exception.BusinessException;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,9 +19,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class PointPageController {
 
     private final PointQueryService points;
+    private final MemberUsernameLinks memberLinks;
 
-    public PointPageController(PointQueryService points) {
+    public PointPageController(PointQueryService points, MemberUsernameLinks memberLinks) {
         this.points = points;
+        this.memberLinks = memberLinks;
     }
 
     /**
@@ -31,10 +32,7 @@ public class PointPageController {
      */
     @GetMapping("/admin/points/members/{id}")
     public String memberPoints(@PathVariable Long id) {
-        var username = points.usernameOf(id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
-        return "redirect:" + UriComponentsBuilder.fromPath("/admin/points").queryParam("member", username)
-                .encode().build().toUriString();
+        return memberLinks.redirect(id, "/admin/points", "member");
     }
 
     /** {@code member} (username, exact) and {@code board} filter; {@code page} is 1-based. */

@@ -95,6 +95,7 @@ for (const button of document.querySelectorAll(".edit-info")) {
         infoLevel = button.dataset.level;
         infoErrors.hidden = true;
         window.memberProfile.load(infoTargetId);
+        window.memberAccount.load(infoTargetId);
         infoDialog.showModal();
     });
 }
@@ -113,6 +114,7 @@ infoForm.addEventListener("submit", async event => {
         });
         fields.password.value = "";
         await window.memberProfile.save(infoTargetId);
+        await window.memberAccount.save(infoTargetId);
         if (fields.level.value !== infoLevel) {
             await request(`${encodeURIComponent(infoTargetId)}/level`, { method: "PATCH", json: { level: Number(fields.level.value) } });
         }
