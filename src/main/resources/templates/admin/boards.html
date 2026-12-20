@@ -36,7 +36,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">그룹</th>
                         <th scope="col" class="px-4 py-3 text-right">순서</th>
@@ -130,7 +130,7 @@
                 <label class="block sm:col-span-2">
                     <span class="text-sm font-medium text-slate-700">게시판 그룹<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <select name="groupId" required
-                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            class="admin-input">
                         <option th:each="group : ${groups}" th:value="${group.id}"
                                 th:text="${group.active} ? ${group.name} : ${group.name} + ' (비활성)'">커뮤니티</option>
                     </select>
@@ -144,12 +144,12 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="name" required autocomplete="off" maxlength="100"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <label class="block sm:col-span-2">
                     <span class="text-sm font-medium text-slate-700">설명</span>
                     <input name="description" autocomplete="off" maxlength="255"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">게시판 목록 위에 보입니다.</span>
                 </label>
                 <label class="block">
@@ -224,42 +224,42 @@
                     <p class="mt-0.5 text-xs text-slate-500">회원이 글보기에서 누릅니다. 같은 버튼을 다시 누르면 취소되고, 자기 글에는 누를 수 없습니다.</p>
                     <div class="mt-2 space-y-2 text-sm">
                         <label class="flex items-start gap-2">
-                            <input type="checkbox" name="useRecommend" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="useRecommend" class="admin-checkbox mt-0.5">
                             <span class="font-medium text-slate-700">추천 사용</span>
                         </label>
                         <label class="flex items-start gap-2">
-                            <input type="checkbox" name="useDisrecommend" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="useDisrecommend" class="admin-checkbox mt-0.5">
                             <span class="font-medium text-slate-700">비추천 사용</span>
                         </label>
                         <label class="flex items-start gap-2">
-                            <input type="checkbox" name="showVotesInList" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="showVotesInList" class="admin-checkbox mt-0.5">
                             <span><span class="font-medium text-slate-700">글 목록에 추천 수 표시</span>
                                 <span class="block text-xs text-slate-500">추천이나 비추천을 쓸 때만 목록에 칸이 생깁니다.</span></span>
                         </label>
                     </div>
                 </fieldset>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="useReport" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="useReport" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">신고 사용</span>
                         <span class="block text-xs text-slate-500">회원이 글·댓글을 신고할 수 있습니다. 신고 항목과 내역은 "신고 관리"에서 봅니다.</span></span>
                 </label>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="usePoll" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="usePoll" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">투표 사용</span>
                         <span class="block text-xs text-slate-500">글쓴이가 자기 글에 투표를 하나 만들 수 있습니다. 끄면 새 투표만 막고 이미 만든 투표는 그대로입니다.</span></span>
                 </label>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="useGiveaway" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="useGiveaway" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">나눔 신청 사용</span>
                         <span class="block text-xs text-slate-500">글쓴이가 자기 글에 나눔 신청(선착순·추첨, 인원, 기간, 차감 포인트, 신청 조건)을 붙일 수 있습니다. 끄면 새 나눔만 막고 이미 만든 나눔은 그대로(신청·추첨 포함)입니다.</span></span>
                 </label>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="listUnderPost" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="listUnderPost" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">글 아래 목록</span>
                         <span class="block text-xs text-slate-500">글 보기 화면의 댓글 아래에 이전 글·다음 글 대신 이 게시판의 글 목록을 보입니다. 목록에서 보던 쪽과 검색이 그대로 이어집니다.</span></span>
                 </label>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="useScrap" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="useScrap" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">스크랩 가능</span>
                         <span class="block text-xs text-slate-500">끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.</span></span>
                 </label>
@@ -285,7 +285,7 @@
                     <p class="mt-0.5 text-xs text-slate-500">추천 수나 조회 수가 기준에 닿는 즉시 인기글로 등록합니다(0이면 그 기준은 안 씀). 비밀글·공지글·목록 범위가 본인 글만인 게시판의 글은 등록하지 않습니다.</p>
                     <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
                         <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="popularEnabled" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="popularEnabled" class="admin-checkbox mt-0.5">
                             <span class="font-medium text-slate-700">인기글 선정</span>
                         </label>
                         <label class="block">
@@ -306,7 +306,7 @@
                         끄면 새 첨부만 막고 이미 올린 파일은 그대로입니다.</p>
                     <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
                         <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="useAttachment" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="useAttachment" class="admin-checkbox mt-0.5">
                             <span class="font-medium text-slate-700">첨부 사용</span>
                         </label>
                         <label class="block">
@@ -327,7 +327,7 @@
                             <span class="mt-0.5 block text-xs text-slate-500">쉼표로 구분합니다. 비우면 모든 파일을 받습니다(받은 파일은 언제나 다운로드로만 내려주고 브라우저에서 실행되지 않습니다).</span>
                         </label>
                         <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="attachmentImagesOnly" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="attachmentImagesOnly" class="admin-checkbox mt-0.5">
                             <span><span class="font-medium text-slate-700">이미지만 첨부</span>
                                 <span class="block text-xs text-slate-500">PNG·JPEG·GIF·WebP만 받습니다(파일 내용으로 확인). 다른 파일은 알림을 띄우고 첨부하지 않습니다.</span></span>
                         </label>
@@ -345,7 +345,7 @@
                             <span class="mt-0.5 block text-xs text-slate-500">더 넓은 이미지는 올릴 때 이 너비로 줄인 사본을 만들어 보여 줍니다.</span>
                         </label>
                         <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="attachmentOriginalView" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <input type="checkbox" name="attachmentOriginalView" class="admin-checkbox mt-0.5">
                             <span><span class="font-medium text-slate-700">원본 보기 허용</span>
                                 <span class="block text-xs text-slate-500">글의 이미지와 첨부 목록에 "원본 보기"가 생깁니다(다운로드 권한이 있는 사람만, 다운로드 기록에 남음).</span></span>
                         </label>
@@ -372,7 +372,7 @@
                     </div>
                 </fieldset>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="active" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">활성</span>
                         <span class="block text-xs text-slate-500">해제하면 게시판이 화면에 보이지 않습니다(글은 그대로).</span></span>
                 </label>
@@ -401,7 +401,7 @@
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('points-errors')}"></div>
             <label class="mt-4 flex items-center gap-2 text-sm">
-                <input type="checkbox" name="enabled" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                <input type="checkbox" name="enabled" class="admin-checkbox">
                 <span class="font-medium text-slate-700">포인트 사용</span>
             </label>
             <div class="mt-4 grid grid-cols-2 gap-4">
@@ -448,7 +448,7 @@
                 <legend class="text-sm font-semibold text-slate-800">글쓰기 양식</legend>
                 <label class="flex items-center gap-2 text-sm text-slate-700">
                     <input type="checkbox" id="write-template-enabled" name="templateEnabled"
-                           class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">사용
+                           class="admin-checkbox">사용
                 </label>
                 <textarea id="write-template" name="template" rows="8" maxlength="5000" aria-label="글쓰기 양식"
                           class="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>

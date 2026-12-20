@@ -32,7 +32,7 @@
         <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="발송 목록">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="발송 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">제목</th>
                         <th scope="col" class="px-4 py-3">방법·대상</th>
@@ -90,7 +90,7 @@
                 <p class="text-sm text-slate-500">모든 발송의 본문 아래에 붙는 텍스트입니다(쪽지는 본문 뒤, 알림은 소식 화면의 본문 아래). 그 아래에 수신거부 버튼이 붙습니다.</p>
                 <div th:replace="~{admin/dialogs :: errors('footer-errors')}"></div>
                 <textarea name="footer" rows="4" th:maxlength="${footerMax}" aria-label="공통 아래 문구" th:text="${footer}"
-                          class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+                          class="admin-input"></textarea>
                 <div class="flex justify-end">
                     <button data-manage type="submit" id="footer-submit"
                             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
@@ -106,7 +106,7 @@
                 <div th:replace="~{admin/dialogs :: errors('notice-errors')}"></div>
                 <label class="block text-sm"><span class="font-medium text-slate-700">제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="subject" maxlength="150" required th:value="${noticeSubject}"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></label>
+                           class="admin-input"></label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">본문(텍스트)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <textarea name="body" rows="7" maxlength="5000" required th:text="${noticeBody}"
                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 resize-y leading-6"></textarea>

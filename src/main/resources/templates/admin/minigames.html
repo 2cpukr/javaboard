@@ -30,7 +30,7 @@
             <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
                 <th:block th:each="field : ${game.fields()}">
                     <label th:if="${field.type() == 'BOOLEAN'}" class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" th:name="${field.key()}" th:checked="${field.checked()}" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <input type="checkbox" th:name="${field.key()}" th:checked="${field.checked()}" class="admin-checkbox mt-0.5">
                         <span><span class="font-medium text-slate-700" th:text="${field.description()}">사용</span>
                             <code class="block text-xs text-slate-500" th:text="${field.key()}">minigame.snail.enabled</code></span>
                     </label>

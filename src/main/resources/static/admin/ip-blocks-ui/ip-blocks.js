@@ -25,13 +25,8 @@ window.adminDialogs.editor({
     doneMessage: (fields, adding, saved) => `IP ${saved?.address ?? fields.address.value.trim()} 차단을 ${adding ? "등록" : "수정"}했습니다.`
 });
 
-window.adminDialogs.confirmEach({
+window.adminDialogs.confirmDelete({
     buttons: ".delete-block",
-    dialog: document.querySelector("#delete-dialog"),
-    name: document.querySelector("#delete-name"),
-    nameKey: "name",
-    errors: document.querySelector("#delete-errors"),
-    confirm: document.querySelector("#delete-confirm"),
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: name => `IP ${name} 차단을 풀었습니다.`
 });

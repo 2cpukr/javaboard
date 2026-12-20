@@ -498,3 +498,4 @@
 - [x] 데이터 정합성·동시성: 글 수정 잠금·바뀐 칸만 저장, 같은 회원 동시 요청 한도(MemberWriteGate), 쪽지 삭제·읽음 잠금 (2026-12-20-concurrency-fixes.txt)
 - [x] 동시성 2차: 동시 가입은 폼 안내(SIGNUP_TAKEN), 서버 여러 대 메모리 한도 문서, 앱 토큰 갱신 묶기 (2026-12-20-concurrency-fixes-2.txt)
 - [x] 코드 구조 정리 1: 설정 캐시를 SettingCache 한 곳에서 비움·기본값 한 번만(NumberSetting), 다른 기능은 MemberRecords로 회원 읽기, 공개 주소를 기능 컨트롤러가 SitePublicPages로, 경계 검사 테스트 (2026-12-20-structure-cleanup-settings-members.txt)
+- [x] 코드 구조 정리 2: 관리자 폼 부품 클래스(admin-input 등), 설정 저장 adminApi.saveForm, 삭제 확인 adminDialogs.confirmDelete (2026-12-20-structure-cleanup-admin-ui.txt)

@@ -59,7 +59,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="w-16 whitespace-nowrap px-4 py-3">ID</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">닉네임 · 아이디 · 이메일</th>
@@ -169,23 +169,23 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">아이디<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="username" required autocomplete="off" maxlength="50"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">영문 소문자·숫자로 시작, 4~50자 (소문자, 숫자, . _ -)</span>
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이메일<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="email" type="email" required autocomplete="off" maxlength="120"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">비밀번호<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="password" type="password" required autocomplete="new-password" maxlength="72"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상</span>
                 </label>
                 <fieldset>
@@ -193,7 +193,7 @@
                     <div class="mt-2 grid grid-cols-2 gap-2">
                         <label th:each="group : ${groups}" class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
                             <input type="checkbox" name="groupCodes" th:value="${group.code}"
-                                   class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                   class="admin-checkbox">
                             <span th:text="${group.name}">기업회원</span>
                         </label>
                     </div>
@@ -216,30 +216,30 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이메일<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="email" type="email" required autocomplete="off" maxlength="120"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <!--/* Email verified (member-account.js fills it on opening and sends it on saving when changed). A changed
                        email is saved first and becomes unverified, so the box is sent only when the administrator
                        changed it. */-->
                 <div id="info-email-verified" hidden><label class="flex items-start gap-2 text-sm text-slate-700">
-                    <input type="checkbox" name="emailVerified" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="emailVerified" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium">이메일 인증됨</span> <span id="info-email-verified-at" class="text-xs text-slate-500"></span>
                         <span class="block text-xs text-slate-500">끄면 회원이 다시 인증해야 비밀번호 찾기를 쓸 수 있습니다. 이메일을 바꾸면 인증 안 됨이 됩니다.</span></span>
                 </label></div>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">새 비밀번호</span>
                     <input name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="바꿀 때만 입력"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">레벨</span>
                     <select name="level"
-                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            class="admin-input">
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
                 </label>
@@ -274,7 +274,7 @@
                         <p id="info-profile-hint" class="text-xs text-slate-500">부적절한 부분만 지우거나 고친 뒤 저장하세요. 회원에게 알림은 가지 않습니다.</p>
                         <div id="info-icon" hidden>
                             <label class="flex items-center gap-2 text-sm text-slate-700">
-                                <input type="checkbox" name="removeIcon" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <input type="checkbox" name="removeIcon" class="admin-checkbox">
                                 <span>닉네임 아이콘 지우기</span>
                                 <img id="info-icon-image" alt="지금 닉네임 아이콘" class="h-5 w-auto rounded border border-slate-200">
                             </label>
@@ -295,7 +295,7 @@
             <div class="mt-4 grid grid-cols-2 gap-2">
                 <label th:each="group : ${groups}" class="flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm">
                     <input type="checkbox" name="groupCodes" th:value="${group.code}"
-                           class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                           class="admin-checkbox">
                     <span th:text="${group.name}">기업회원</span>
                 </label>
             </div>

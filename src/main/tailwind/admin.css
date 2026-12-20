@@ -7,6 +7,30 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Repeated admin form parts, one class each instead of the same utility list on every page. In the components layer,
+   so a utility on the same element (e.g. mt-0.5) still wins. */
+@layer components {
+    /* A text box or select on an admin form, full width below its label. */
+    .admin-input {
+        @apply mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
+    }
+
+    /* The header row group of an admin table. */
+    .admin-table-head {
+        @apply bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;
+    }
+
+    /* A checkbox or radio button on an admin form. */
+    .admin-checkbox {
+        @apply h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500;
+    }
+
+    /* The main button of an admin form (저장 and the like). */
+    .admin-button {
+        @apply rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+}
+
 /* White surfaces (cards, the header) are the theme's page colour; text-white stays white, on the main colour.
    After the utilities, so it wins over Tailwind's own bg-white. */
 .bg-white { background-color: var(--jb-page); }

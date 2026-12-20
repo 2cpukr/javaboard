@@ -34,13 +34,8 @@
         doneMessage: (fields, adding) => `${fields.name.value.trim()}을(를) ${adding ? "추가" : "수정"}했습니다.`
     });
 
-    window.adminDialogs.confirmEach({
+    window.adminDialogs.confirmDelete({
         buttons: ".delete-recipient",
-        dialog: document.querySelector("#delete-dialog"),
-        name: document.querySelector("#delete-name"),
-        nameKey: "name",
-        errors: document.querySelector("#delete-errors"),
-        confirm: document.querySelector("#delete-confirm"),
         action: id => request(`recipients/${encodeURIComponent(id)}`, { method: "DELETE" }),
         doneMessage: name => `${name}을(를) 삭제했습니다.`
     });
@@ -62,21 +57,13 @@
 
     const form = document.querySelector("#rules-form");
     const errors = document.querySelector("#rules-errors");
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        const button = form.querySelector("button[type=submit]");
-        button.disabled = true;
-        errors.hidden = true;
-        try {
-            await request("rules", {
-                method: "PUT",
-                json: { rules: form.elements.rules.value, repeatMinutes: form.elements.repeatMinutes.value || 0 }
-            });
-            window.adminNotice.reloadWith("스로틀링 급증 조건을 저장했습니다.");
-        } catch (error) {
-            window.adminApi.showErrors(errors, error, labels);
-        } finally {
-            button.disabled = false;
-        }
+    window.adminApi.saveForm(form, {
+        errors,
+        labels,
+        send: () => request("rules", {
+            method: "PUT",
+            json: { rules: form.elements.rules.value, repeatMinutes: form.elements.repeatMinutes.value || 0 }
+        }),
+        done: "스로틀링 급증 조건을 저장했습니다."
     });
 })();
