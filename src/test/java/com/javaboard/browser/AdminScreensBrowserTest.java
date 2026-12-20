@@ -836,9 +836,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var secret = page.locator(".otp-secret").textContent().replace(" ", "");
             page.locator("#code").fill(totp.code(secret, com.javaboard.security.otp.TotpCodes.step(java.time.Instant.now())));
             page.locator("#otp-enable button[type=submit]").click();
-            page.waitForURL("**/admin/otp/codes");
-            assertThat(page.locator(".recovery-codes li")).hasCount(com.javaboard.security.otp.RecoveryCodes.COUNT);
-            screenshot("admin-otp-codes");
+            assertThat(page.locator("#otp-state")).hasText("사용 중");
+            assertThat(page.locator("#otp-lost")).containsText("OTP 초기화");
+            screenshot("admin-otp-on");
 
             page.navigate("/admin/users");
             adminRow(SUPER_ADMIN).locator(".reset-otp").click();

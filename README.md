@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.1.32-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.1.33-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -187,7 +187,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 ### 보안
 
 - 회원과 관리자는 로그인 화면이 따로입니다(`/login`, `/admin/login`). 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다
-- 관리자 OTP(TOTP, 복구 코드, 모든 관리자에게 강제 가능, 아래 "관리자 OTP 설정")
+- 관리자 OTP(TOTP, 모든 관리자에게 강제 가능, 아래 "관리자 OTP 설정")
 - 비밀번호 보기: 비밀번호 칸의 눈 아이콘으로 입력한 비밀번호를 확인(웹·앱, [사이트 설정](http://localhost:8080/admin/settings) `login.password_reveal`로 끌 수 있음, 기본 켬)
 - 로그인 실패 차단: [사이트 설정](http://localhost:8080/admin/settings)의 `login.*`로 "실패를 세는 시간"(기본 15분) 안에 한 IP·한 아이디 5회, 한 IP·여러 아이디 20회, 여러 IP·한 아이디 30회 실패하면 "차단 시간"(기본 15분) 동안 막습니다. 24시간 안에 다시 차단되면 차단 시간이 두 배씩 늘고(최대 24시간), 차단 중에는 맞는 비밀번호도 거부합니다
 - [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, "추천 목록 넣기" 버튼, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택), 외부 사이트 이미지 차단(핫링크, 사이트 설정 `image.hotlink_block` 기본 켬)
@@ -285,11 +285,11 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
 관리자 로그인에 2단계 인증(TOTP, 휴대폰 인증 앱의 30초마다 바뀌는 6자리 코드)을 더합니다. **설치할 때는 꺼져 있습니다.** 키 만들기부터 휴대폰 분실, 키 교체, 비상 끄기까지 전체 절차는 [INSTALL.md](INSTALL.md) "부록 A. 관리자 OTP"에 있고, 여기에는 순서만 적습니다.
 
 1. `openssl rand -base64 32`로 만든 값을 `.env`의 `JAVABOARD_OTP_ENCRYPTION_KEY`에 넣고 재시작합니다(키 값은 문서·커밋·채팅에 적지 않음).
-2. 관리자 화면 위쪽 **OTP**(`/admin/otp`)에서 QR을 인증 앱으로 찍어 등록하고, 한 번만 보이는 복구 코드 10개를 따로 보관합니다.
+2. 관리자 화면 위쪽 **OTP**(`/admin/otp`)에서 QR을 인증 앱으로 찍어 등록합니다.
 3. 필요하면 [사이트 설정](http://localhost:8080/admin/settings)의 `security.admin_otp_required`를 `true`로 해 모든 관리자에게 강제합니다. 슈퍼 관리자는 [관리자 관리](http://localhost:8080/admin/users)에서 관리자마다 **OTP 없이 로그인**을 고를 수 있습니다(맡긴 메뉴가 적은 관리자용, 슈퍼 관리자는 안 됨).
 
 - OTP 비밀값은 **암호화해서 DB에**, 암호화 키는 **`.env`에만** 둡니다. DB 백업만, 또는 `.env`만 새서는 코드를 만들 수 없습니다.
-- 휴대폰을 잃으면 복구 코드로 로그인하거나 슈퍼 관리자가 **OTP 초기화**합니다. 비상시 `.env`에 `JAVABOARD_OTP_DISABLED=true`를 넣고 재시작하면 OTP 확인을 건너뜁니다.
+- 휴대폰을 잃으면 슈퍼 관리자가 **OTP 초기화**합니다(복구 코드는 없음). 비상시 `.env`에 `JAVABOARD_OTP_DISABLED=true`를 넣고 재시작하면 OTP 확인을 건너뜁니다.
 
 ## 관리자 화면
 

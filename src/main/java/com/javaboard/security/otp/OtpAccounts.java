@@ -10,12 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Sets an administrator's OTP up, turns it off and resets it: setting up checks a code from the new secret before
- * saving it with a new set of recovery codes; turning off needs a current code and is refused while OTP is required; a
+ * saving it; turning off needs a current code and is refused while OTP is required; a
  * super administrator may reset anyone's (a lost phone), after which OTP is set up again at sign-in when required.
  * Each is audited in the same transaction.
  */
@@ -44,21 +42,21 @@ public class OtpAccounts {
 
     /**
      * Saves {@code secret} as the signed-in administrator's OTP when {@code typed} is its current code, replacing any
-     * earlier one; the new recovery codes (shown once), or empty for a wrong code.
+     * earlier one; false for a wrong code.
      */
     @Transactional
-    public Optional<List<String>> enable(String secret, String typed) {
+    public boolean enable(String secret, String typed) {
         var admin = currentAdmin.require();
         var step = totp.matchingStep(secret, typed, Instant.now());
         if (step.isEmpty()) {
-            return Optional.empty();
+            return false;
         }
-        var codes = credentials.save(admin.getUser().getId(), secret, step.getAsLong());
+        credentials.save(admin.getUser().getId(), secret, step.getAsLong());
         auditRecorder.recordAdminAction(AuditAction.ADMIN_OTP_ENABLE, String.valueOf(admin.getId()));
-        return Optional.of(codes);
+        return true;
     }
 
-    /** Turns the signed-in administrator's OTP off with a current code (or a recovery code). */
+    /** Turns the signed-in administrator's OTP off with a current code. */
     @Transactional
     public void disable(String typed) {
         var admin = currentAdmin.require();
@@ -72,7 +70,7 @@ public class OtpAccounts {
         auditRecorder.recordAdminAction(AuditAction.ADMIN_OTP_DISABLE, String.valueOf(admin.getId()));
     }
 
-    /** A super administrator clears an administrator's OTP and recovery codes. */
+    /** A super administrator clears an administrator's OTP (a lost phone). */
     @Transactional
     public void reset(Long adminUserId) {
         currentAdmin.requireSuperAdmin();

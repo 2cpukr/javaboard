@@ -25,10 +25,5 @@
 
 <a th:fragment="backToLogin" th:href="@{/admin/login}"
    class="mt-5 block text-center text-sm text-slate-500 hover:text-slate-700">로그인으로</a>
-
-<!--/* New recovery codes, shown once. */-->
-<ol th:fragment="recoveryCodes(codes)" class="recovery-codes grid grid-cols-2 gap-2 font-mono text-sm text-slate-800">
-    <li th:each="code : ${codes}" th:text="${code}" class="rounded bg-slate-100 px-2 py-1 text-center">ABCDE-FGH23</li>
-</ol>
 </body>
 </html>

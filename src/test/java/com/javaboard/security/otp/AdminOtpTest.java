@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Administrator OTP: setting it up on the own page, the OTP step at sign-in (codes once, recovery codes, wrong codes),
+ * Administrator OTP: setting it up on the own page, the OTP step at sign-in (codes once, wrong codes; no recovery codes),
  * the site setting that requires it, HTTP Basic refused, turning off and a super administrator's reset. Usernames start
  * with "otp-" (contexts are shared); the setting is switched off again after each test.
  */
@@ -32,7 +32,6 @@ class AdminOtpTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Otp!pass12";
     private static final Pattern SECRET = Pattern.compile("class=\"otp-secret[^\"]*\"[^>]*>([A-Z2-7 ]+)<");
-    private static final Pattern RECOVERY = Pattern.compile(">([A-Z2-9]{5}-[A-Z2-9]{5})<");
 
     @Autowired
     private UserRepository userRepository;
@@ -73,7 +72,7 @@ class AdminOtpTest extends WebIntegrationTest {
         return userRepository.findByUsername(username).orElseThrow().getTotpEnabled();
     }
 
-    /** Sets OTP up on {@code page} (the own page or the sign-in setup page) and returns the secret and the recovery codes. */
+    /** Sets OTP up on {@code page} (the own page or the sign-in setup page) and returns the secret. */
     private Enrolled enroll(HttpClient browser, String page) throws Exception {
         var shown = get(browser, page);
         var secret = SECRET.matcher(shown.body());
@@ -81,17 +80,13 @@ class AdminOtpTest extends WebIntegrationTest {
         var plain = secret.group(1).replace(" ", "");
         var saved = submitForm(browser, page, page.equals("/admin/otp") ? page : "/admin/login/otp-setup",
                 Map.of("code", code(plain, 0)));
-        assertThat(location(saved)).isEqualTo("/admin/otp/codes");
-        var codesPage = get(browser, "/admin/otp/codes");
-        assertThat(codesPage.statusCode()).isEqualTo(200);
-        var codes = RECOVERY.matcher(codesPage.body()).results().map(match -> match.group(1)).toList();
-        assertThat(codes).hasSize(RecoveryCodes.COUNT);
-        // Shown once.
-        assertThat(location(get(browser, "/admin/otp/codes"))).isEqualTo("/admin/otp");
-        return new Enrolled(plain, codes.getFirst());
+        // No recovery codes: the own page shows OTP on, the sign-in goes on to the dashboard.
+        assertThat(location(saved)).isEqualTo(page.equals("/admin/otp") ? "/admin/otp" : "/admin/dashboard");
+        assertThat(get(browser, "/admin/otp/codes").statusCode()).isEqualTo(404);
+        return new Enrolled(plain);
     }
 
-    private record Enrolled(String secret, String recoveryCode) {
+    private record Enrolled(String secret) {
     }
 
     private HttpResponse<String> sessionJson(HttpClient browser, String method, String path, String body) throws Exception {
@@ -121,7 +116,8 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(lastAudit("ADMIN_OTP_ENABLE").get("DETAIL").toString()).startsWith("username=otp-admin");
         var stored = userRepository.findByUsername("otp-admin").orElseThrow().getTotpSecretEnc();
         assertThat(stored).startsWith("v1:").doesNotContain(enrolled.secret());
-        assertThat(get(first, "/admin/otp").body()).contains("사용 중", ">10<");
+        assertThat(get(first, "/admin/otp").body()).contains("사용 중", "OTP 초기화</strong>를 부탁하세요")
+                .doesNotContain("복구 코드");
 
         // The password alone no longer signs in: the browser stays a visitor until the code.
         var second = browser();
@@ -137,18 +133,14 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(get(second, "/admin/dashboard").statusCode()).isEqualTo(200);
         assertThat(lastAudit("ADMIN_LOGIN_SUCCESS")).containsEntry("DETAIL", "otp=code");
 
-        // The same code is not accepted twice, a recovery code once.
+        // The same code is not accepted twice, and nothing but a six-digit code is (no recovery codes).
         var third = browser();
         assertThat(adminLoginRedirect(third, "otp-admin", PASSWORD)).isEqualTo("/admin/login/otp");
+        var shown = get(third, "/admin/login/otp").body();
+        assertThat(shown).contains("OTP 코드").doesNotContain("복구 코드");
         assertThat(submitForm(third, "/admin/login/otp", "/admin/login/otp", Map.of("code", next)).body())
                 .contains(OtpAccounts.WRONG_CODE);
-        assertThat(location(submitForm(third, "/admin/login/otp", "/admin/login/otp",
-                Map.of("code", enrolled.recoveryCode().toLowerCase())))).isEqualTo("/admin/dashboard");
-        assertThat(lastAudit("ADMIN_LOGIN_SUCCESS")).containsEntry("DETAIL", "otp=recovery");
-        assertThat(get(third, "/admin/otp").body()).contains(">9<");
-        var fourth = browser();
-        assertThat(adminLoginRedirect(fourth, "otp-admin", PASSWORD)).isEqualTo("/admin/login/otp");
-        assertThat(submitForm(fourth, "/admin/login/otp", "/admin/login/otp", Map.of("code", enrolled.recoveryCode())).body())
+        assertThat(submitForm(third, "/admin/login/otp", "/admin/login/otp", Map.of("code", "ABCDE-FGH23")).body())
                 .contains(OtpAccounts.WRONG_CODE);
 
         // A secret saved under another key never matches (the key was replaced): refused, not an error page.
@@ -262,8 +254,6 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(get(boss, "/admin/users").body()).contains("otp-badge", "reset-otp");
         assertThat(sessionJson(boss, "DELETE", "/api/admin/users/" + lost.getId() + "/otp", null).statusCode()).isEqualTo(204);
         assertThat(otpEnabled("otp-lost")).isFalse();
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_recovery_codes WHERE user_id = ?", Long.class,
-                lost.getUser().getId())).isZero();
         assertThat(lastAudit("ADMIN_OTP_RESET")).containsEntry("TARGET_ID", String.valueOf(lost.getId()));
         login(browser(), "otp-lost", PASSWORD);
     }

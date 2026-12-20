@@ -74,17 +74,6 @@ class TotpCodesTest {
     }
 
     @Test
-    void recoveryCodesIgnoreCaseSpacesAndDashes() {
-        var codes = RecoveryCodes.generate();
-        assertThat(codes).hasSize(RecoveryCodes.COUNT).doesNotHaveDuplicates();
-        var shown = RecoveryCodes.format(codes.getFirst());
-        assertThat(shown).matches("[A-Z2-9]{5}-[A-Z2-9]{5}");
-        assertThat(RecoveryCodes.normalize(" " + shown.toLowerCase() + " ")).hasValue(codes.getFirst());
-        assertThat(RecoveryCodes.normalize("123456")).isEmpty();
-        assertThat(RecoveryCodes.normalize("ABCDE-FGHI0")).isEmpty();
-    }
-
-    @Test
     void theQrCodeIsAPngDataImageOfTheSetupAddress() throws Exception {
         var secret = totp.newSecret();
         assertThat(secret).matches("[A-Z2-7]{32}");

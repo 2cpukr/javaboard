@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * Every administrator's own OTP ({@code /admin/otp}, linked from the header): set it up (scan, type the code), see how
- * many recovery codes are left, and turn it off with a current code while it is not required. New recovery codes are
- * shown once on {@code /admin/otp/codes}.
+ * whether it is on, and turn it off with a current code while it is not required. A lost phone is an OTP reset by a
+ * super administrator (no recovery codes).
  */
 @AdminMenu("dashboard")
 @AdminPage
@@ -49,13 +49,12 @@ public class AdminOtpController {
         if (secret.isEmpty() || credentials.enrolled(principal.getUserId())) {
             return "redirect:/admin/otp";
         }
-        var codes = accounts.enable(secret.get(), code);
-        if (codes.isEmpty()) {
+        if (!accounts.enable(secret.get(), code)) {
             model.addAttribute("wrong", true);
             return view(principal, request, model);
         }
-        enrollment.finish(request, codes.get());
-        return "redirect:/admin/otp/codes";
+        enrollment.finish(request);
+        return "redirect:/admin/otp";
     }
 
     @PostMapping("/admin/otp/disable")
@@ -70,24 +69,12 @@ public class AdminOtpController {
         return "redirect:/admin/otp";
     }
 
-    @GetMapping(value = "/admin/otp/codes", produces = MediaType.TEXT_HTML_VALUE)
-    public String newCodes(HttpServletRequest request, Model model) {
-        var codes = enrollment.takeNewCodes(request);
-        if (codes.isEmpty()) {
-            return "redirect:/admin/otp";
-        }
-        model.addAttribute("codes", codes.get());
-        return "admin/otp-codes";
-    }
-
     private String view(DatabaseUserPrincipal principal, HttpServletRequest request, Model model) {
         boolean enabled = credentials.enrolled(principal.getUserId());
         model.addAttribute("enabled", enabled);
         model.addAttribute("required", policy.requiredFor(principal.getAdminUserId()));
         model.addAttribute("available", enrollment.available());
-        if (enabled) {
-            model.addAttribute("remainingCodes", credentials.remainingRecoveryCodes(principal.getUserId()));
-        } else if (enrollment.available()) {
+        if (!enabled && enrollment.available()) {
             model.addAttribute("enrollment", enrollment.start(request, principal.getUserId(), principal.getUsername()));
         }
         return "admin/otp";

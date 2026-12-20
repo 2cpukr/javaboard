@@ -398,7 +398,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_SITE_URL` | | 사이트 주소(화면에서 비워 둘 때, 예: `https://example.com`, 경로 없이). 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에 씁니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
-| `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다. 관리자가 휴대폰과 복구 코드를 모두 잃어 들어가지 못할 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
+| `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다. 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 슈퍼 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
 | `JAVABOARD_ADMIN_PATH` | | 관리자 주소를 숨기는 비밀 경로(영문·숫자·`-`·`_` 8~64자). 넣으면 관리자 화면(과 화면이 쓰는 `/api/admin` 요청)이 `/<값>/` 아래에서만 열리고 원래 `/admin`은 404입니다. 관리자 주소는 `/<값>/admin`(로그인 전이면 `/<값>/admin/login`으로 감)입니다(부록 B) |
 | `JAVABOARD_ADMIN_ALLOWED_IPS` | | 관리자 주소에 들어올 수 있는 IPv4 주소·대역, 쉼표로 구분(예: `203.0.113.7, 198.51.100.0/24`). 그 밖의 주소는 404. 비우면 모든 주소(부록 B) |
 | `JAVABOARD_TURNSTILE_DISABLED` | `false` | `true`면 Cloudflare Turnstile 확인을 서버에서 끕니다. 잘못된 키로 관리자도 들어가지 못할 때 비상용입니다 |
@@ -953,7 +953,7 @@ sudo systemctl start javaboard
 - [ ] `/opt/javaboard/.env` 권한 600, 소유자 `javaboard`
 - [ ] psql·셸 기록에 비밀번호·해시가 없음(3.1)
 - [ ] `.env`·OTP 키·`.p8` 키가 DB 백업과 다른 곳에 보관됨
-- [ ] 관리자 OTP 강제 켜짐, 슈퍼 관리자 복구 코드 보관
+- [ ] 관리자 OTP 강제 켜짐
 - [ ] 관리자 주소 숨김(`JAVABOARD_ADMIN_PATH`), 가능하면 허용 IP(`JAVABOARD_ADMIN_ALLOWED_IPS`); `https://<도메인>/admin/login`이 404(부록 B)
 - [ ] 서버 시계 동기화 켜짐(1절)
 - [ ] 백업이 매일 돌고 다른 곳에 복사됨
@@ -1076,7 +1076,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | `extension "pg_trgm" is not available` | contrib 패키지 설치(`postgresql-contrib`), PostgreSQL 13 이상인지, 계정이 DB 소유자인지 |
 | OTP 키 오류로 기동 실패 | `JAVABOARD_OTP_ENCRYPTION_KEY`가 `openssl rand -base64 32`로 만든 32바이트 Base64 값인지 |
 | 관리자 로그인 화면이 404 | `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`(또는 `/<값>/admin/login`)으로 엽니다. 값을 바꿨다면 앱을 다시 시작해야 반영됩니다. 허용 IP를 넣었다면 지금 내 IP가 목록에 있는지, 프록시 뒤라면 `prod` 프로필인지 확인합니다(부록 B) |
-| 관리자가 OTP로 들어가지 못함 | 서버 시계가 맞는지(NTP), 복구 코드, 다른 슈퍼 관리자의 "OTP 초기화", 최후에는 `JAVABOARD_OTP_DISABLED=true`로 재시작(부록 A) |
+| 관리자가 OTP로 들어가지 못함 | 서버 시계가 맞는지(NTP), 다른 슈퍼 관리자의 "OTP 초기화", 최후에는 `JAVABOARD_OTP_DISABLED=true`로 재시작(부록 A) |
 | 시간대 오류로 기동 실패 | `JAVABOARD_STORAGE_TIME_ZONE`이 올바른 ID(예: `Asia/Seoul`)인지 |
 | 관리자 로그인이 안 됨 | `/admin/login`으로 들어갔는지, `users.status='ACTIVE'`, `admin_users.is_active=TRUE`, 해시를 그대로 넣었는지. 여러 번 틀리면 잠시 차단됩니다(기본 15분) |
 | 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지 |
@@ -1099,7 +1099,6 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 - 관리자마다 다른 OTP 비밀값은 AES-256-GCM으로 **암호화해서 DB에만** 저장합니다(`users.totp_secret_enc`). 평문은 어디에도 남지 않습니다.
 - 암호화 키는 **`.env`의 `JAVABOARD_OTP_ENCRYPTION_KEY`에만** 둡니다. DB나 관리자 화면에는 없습니다.
 - 그래서 DB 백업만 새거나 `.env`만 새서는 OTP 코드를 만들 수 없습니다. **DB 백업과 `.env`는 서로 다른 곳에 보관하세요.**
-- 복구 코드는 같은 키에서 만든 별도 키로 해시한 값만 저장합니다.
 
 ### 1단계: 암호화 키 만들기
 
@@ -1139,10 +1138,9 @@ sudo systemctl restart javaboard
    - 그 밖에 1Password, Bitwarden 같은 비밀번호 관리자도 됩니다
 2. 관리자 화면 **OTP**(`/admin/otp`)의 QR 코드를 앱으로 찍습니다. QR을 찍을 수 없으면 QR 아래의 문자열(4자씩 띄어 쓴 키)을 앱에 직접 입력합니다(종류: 시간 기반).
 3. 앱에 나온 6자리 코드를 입력하고 **등록**을 누릅니다.
-4. **복구 코드 10개**가 한 번만 나옵니다(`ABCDE-FGH23` 형식). 인쇄하거나 비밀번호 관리자에 저장해 두세요. 휴대폰을 잃었을 때 코드 하나로 한 번 로그인할 수 있고, 쓴 코드는 다시 쓸 수 없습니다.
-5. 이제 이 계정은 강제 설정과 관계없이 로그인할 때마다 OTP를 묻습니다.
+4. 이제 이 계정은 강제 설정과 관계없이 로그인할 때마다 OTP를 묻습니다.
 
-남은 복구 코드 수는 같은 **OTP** 화면에서 볼 수 있습니다.
+복구 코드는 없습니다. 저장해 둔 코드가 새면 OTP를 건너뛸 수 있어서입니다. 휴대폰을 잃으면 아래처럼 OTP를 초기화합니다.
 
 ### 4단계: 모든 관리자에게 강제 (선택)
 
@@ -1158,7 +1156,7 @@ sudo systemctl restart javaboard
 ### 로그인할 때
 
 1. `/admin/login`에서 아이디·비밀번호
-2. **OTP 확인** 화면에서 앱의 6자리 코드 또는 복구 코드 입력(복구 코드는 대소문자·`-` 구분 없음)
+2. **OTP 확인** 화면에서 앱의 6자리 코드 입력
 
 - 비밀번호 다음 단계는 5분 안에 마쳐야 합니다. 그 사이에는 관리자 화면이 열리지 않습니다.
 - 같은 코드는 한 번만 받습니다. 방금 쓴 코드가 거부되면 다음 코드(30초 뒤)를 넣으세요.
@@ -1171,11 +1169,10 @@ sudo systemctl restart javaboard
 |---|---|
 | 새 휴대폰으로 옮김(강제 설정 꺼짐) | **OTP** 화면에서 현재 코드로 **해제** → 다시 등록 |
 | 새 휴대폰으로 옮김(강제 설정 켜짐) | 슈퍼 관리자에게 초기화를 부탁 → 다음 로그인 때 새 휴대폰으로 등록 |
-| 휴대폰을 잃음, 복구 코드 있음 | 로그인 때 OTP 대신 복구 코드 입력 → 들어가서 해제 후 다시 등록(강제 중이면 슈퍼 관리자 초기화) |
-| 휴대폰도 복구 코드도 없음 | 슈퍼 관리자가 **관리자 관리**(`/admin/users`)에서 그 관리자의 **OTP 초기화** |
+| 휴대폰을 잃음 | 슈퍼 관리자가 **관리자 관리**(`/admin/users`)에서 그 관리자의 **OTP 초기화** |
 
-- 관리자 목록에서 OTP를 등록한 계정에는 **OTP** 표시가 있고, 슈퍼 관리자에게만 **OTP 초기화** 버튼이 보입니다. 초기화하면 OTP와 복구 코드가 모두 지워집니다.
-- 슈퍼 관리자가 혼자이고 휴대폰과 복구 코드를 모두 잃었다면 아래 비상 끄기를 씁니다.
+- 관리자 목록에서 OTP를 등록한 계정에는 **OTP** 표시가 있고, 슈퍼 관리자에게만 **OTP 초기화** 버튼이 보입니다. 초기화하면 OTP가 지워집니다.
+- 슈퍼 관리자가 혼자이고 휴대폰을 잃었다면 아래 비상 끄기로 서버에서 잠시 OTP를 끄고 들어가, OTP를 다시 등록한 뒤 다시 켭니다.
 
 ### 비상: OTP 확인 끄기
 
@@ -1193,7 +1190,7 @@ sudo systemctl restart javaboard
 1. 새 키를 만들어 `JAVABOARD_OTP_ENCRYPTION_KEY`를 바꾸고, 같은 `.env`에 `JAVABOARD_OTP_DISABLED=true`를 넣고 재시작합니다.
 2. 슈퍼 관리자로 로그인해 **관리자 관리**에서 OTP 표시가 있는 모든 계정을 **OTP 초기화**합니다(본인 포함).
 3. `JAVABOARD_OTP_DISABLED` 줄을 지우고 재시작합니다.
-4. 각 관리자가 OTP와 복구 코드를 새로 등록합니다(강제 설정이 켜져 있으면 로그인 때 자동으로 등록 화면).
+4. 각 관리자가 OTP를 새로 등록합니다(강제 설정이 켜져 있으면 로그인 때 자동으로 등록 화면).
 
 ### 서버 시계
 
@@ -1208,7 +1205,7 @@ timedatectl status
 ### 기록
 
 - 등록·해제·초기화: **관리자 감사 로그**(`ADMIN_OTP_ENABLE`, `ADMIN_OTP_DISABLE`, `ADMIN_OTP_RESET`)
-- OTP로 마친 로그인: **보안 로그**의 `ADMIN_LOGIN_SUCCESS`(세부 `otp=code`, 복구 코드면 `otp=recovery`, 로그인 중 등록이면 `otp=setup`)
+- OTP로 마친 로그인: **보안 로그**의 `ADMIN_LOGIN_SUCCESS`(세부 `otp=code`, 로그인 중 등록이면 `otp=setup`)
 - 틀린 코드: **보안 로그**의 `LOGIN_FAILURE`(사유 `OTP_INVALID`)
 
 ## 부록 B. 관리자 주소 숨기기와 허용 IP

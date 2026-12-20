@@ -21,14 +21,12 @@ import java.util.Optional;
 
 /**
  * The OTP step of the administrators' sign-in ({@link OtpSignIn}): {@code /admin/login/otp} takes the code from the
- * app or a recovery code; {@code /admin/login/otp-setup} sets OTP up first when it is required and the account has
- * none, then shows the recovery codes. Without a waiting sign-in both go back to the login page.
+ * app; {@code /admin/login/otp-setup} sets OTP up first when it is required and the account has none. Without a waiting sign-in both go back to the login page.
  */
 @AdminPage
 public class AdminOtpSignInController {
 
     private static final AccountKind KIND = AccountKind.ADMINISTRATOR;
-    static final String CODES_PAGE = "/admin/otp/codes";
 
     private final OtpSignIn signIn;
     private final OtpSignInAttempts attempts;
@@ -78,8 +76,7 @@ public class AdminOtpSignInController {
             model.addAttribute("wrong", true);
             return "admin/otp-login";
         }
-        signIn.complete(request, response, pending.get(),
-                result == OtpCredentials.Result.RECOVERY_CODE ? "otp=recovery" : "otp=code", Optional.empty());
+        signIn.complete(request, response, pending.get(), "otp=code", Optional.empty());
         return null;
     }
 
@@ -112,8 +109,7 @@ public class AdminOtpSignInController {
         }
         // Audited as the administrator setting it up, who is signed in only once it is saved.
         signIn.actAs(pending.get());
-        var codes = accounts.enable(secret.get(), code);
-        if (codes.isEmpty()) {
+        if (!accounts.enable(secret.get(), code)) {
             signIn.stopActing();
             if (!attempts.wrongCode(request, pending.get())) {
                 return "redirect:" + KIND.failureUrl();
@@ -121,8 +117,8 @@ public class AdminOtpSignInController {
             model.addAttribute("wrong", true);
             return setupView(request, signIn.pending(request).orElseThrow(), model);
         }
-        enrollment.finish(request, codes.get());
-        signIn.complete(request, response, pending.get(), "otp=setup", Optional.of(CODES_PAGE));
+        enrollment.finish(request);
+        signIn.complete(request, response, pending.get(), "otp=setup", Optional.empty());
         return null;
     }
 
