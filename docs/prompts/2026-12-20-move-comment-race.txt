@@ -1,0 +1,7 @@
+--- 요청
+게시글 이동과 댓글 작성이 동시 발생할 때 게시판·댓글 관계가 유지되는지 점검해 줘. (점검 뒤) 고쳐줘. / 동시에 댓글을 작성할 때 댓글 수가 정확한지 점검해 줘.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 이동: 새 글로 댓글을 복사한 뒤 원래 글을 지우는 사이에 등록이 끝난 댓글은 복사되지 않고 지워졌습니다(회원에게는 등록됨, 포인트·알림은 남음). 이동할 때만 원래 글 행을 잠가(ArticleRepository.lockOnBoard), 그 사이 댓글은 이동이 끝날 때까지 기다렸다가 "글이 지워지거나 다른 게시판으로 옮겨져 댓글을 달 수 없습니다."(409)로 끝나고, 먼저 쓴 댓글은 복사에 들어갑니다. 평소 댓글 쓰기에는 잠금이 없습니다.
+- 댓글 수: 쓰기·지우기가 DB에서 바로 +1/-1(update ... = comment_count + 1)이라 동시에 써도 맞습니다. 다만 같은 댓글을 동시에 두 번 지우면 두 번 빼서 1 적어질 수 있었습니다. 지울 때 댓글 행을 잠가(ArticleCommentRepository.lockOne) 두 번째는 404로 끝납니다. 첫 화면 목록의 댓글 수는 원래대로 홈 캐시 시간만큼 늦을 수 있습니다.
+- 테스트: ArticleCopyTest, BoardCommentTest, CommentCountTest, PointTest, QnaBoardTest, InquiryBoardTest 등. 실제 PostgreSQL 동시 요청 시험은 하지 않았습니다.

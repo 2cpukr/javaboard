@@ -96,7 +96,7 @@ public class CommentService {
             comment = comments.saveAndFlush(comment);
         } catch (DataIntegrityViolationException deletedMeanwhile) {
             // The post (or the comment answered) was deleted while this comment was being written.
-            throw new BusinessException(HttpStatus.CONFLICT, "글이 삭제되어 댓글을 달 수 없습니다.");
+            throw new BusinessException(HttpStatus.CONFLICT, "글이 지워지거나 다른 게시판으로 옮겨져 댓글을 달 수 없습니다.");
         }
         posts.addComments(board.getId(), article.getId(), 1);
         auditRecorder.recordBoardAction(AuditAction.COMMENT_CREATE, author, board.getId(), comment.getId(), detail(board, article.getId())
@@ -135,7 +135,11 @@ public class CommentService {
     @Transactional
     public void delete(Board board, Long articleId, Long commentId, Long memberId, BoardPermissions permissions) {
         articles.head(board, articleId);
-        var comment = live(board, articleId, commentId);
+        // Locked: a second delete of the same comment (double click, author and manager at once) waits, then finds it
+        // gone (404) instead of taking one more off the post's comment count.
+        var comment = comments.lockOne(board.getId(), articleId, commentId)
+                .filter(found -> !found.isDeleted())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."));
         boolean own = comment.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 댓글만 삭제할 수 있습니다.");
         events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(), own));

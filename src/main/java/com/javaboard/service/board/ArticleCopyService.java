@@ -54,7 +54,10 @@ public class ArticleCopyService {
         BoardAccess.require(targetPermissions.manage(), "관리하는 게시판으로만 복사·이동할 수 있습니다.");
         var manager = users.findById(managerId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 글을 복사·이동할 수 있습니다."));
-        var article = query.find(source, id);
+        // A move locks the post first (only here, not on comment writes), so no comment lands between copy and delete.
+        var article = move ? articles.lockOnBoard(source.getId(), id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."))
+                : query.find(source, id);
         if (move) {
             if (source.getId().equals(target.getId())) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "target", "같은 게시판으로는 이동할 수 없습니다.");
