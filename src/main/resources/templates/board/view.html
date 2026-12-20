@@ -264,6 +264,13 @@
             <span class="shrink-0 font-medium text-slate-500">다음 글</span><span class="truncate text-slate-800" th:text="${article.next.title}">제목</span></a>
         <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-6">이 게시판의 다른 글이 없습니다.</p>
     </nav>
+
+    <!--/* The board's list under the post, on boards that ask for it (게시판 설정 "글 아래 목록"), at the page and search
+           the post was opened from. */-->
+    <th:block th:if="${list != null}">
+        <h2 id="board-list-title" class="box-title ml-4 sm:ml-5" th:text="${board.name}">게시판</h2>
+        <section th:replace="~{board/list-box :: box('board-list-title')}"></section>
+    </th:block>
 </main>
 </body>
 </html>
