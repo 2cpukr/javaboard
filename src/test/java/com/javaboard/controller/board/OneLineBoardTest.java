@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OneLineBoardTest extends BoardWebTest {
 
     private static final String LIST = "/boards/oln_lines";
-    private static final Pattern LINE_ID = Pattern.compile("^/boards/oln_lines(\\?page=\\d+)?#line-(\\d+)$");
+    private static final Pattern LINE_ID = Pattern.compile("^/boards/oln_\\w+(\\?page=\\d+)?#line-(\\d+)$");
 
     private Board lines;
 
@@ -34,8 +34,10 @@ class OneLineBoardTest extends BoardWebTest {
         BoardGroup group = openGroup("oln_group", "한줄 그룹");
         lines = board(group, "oln_lines", "한줄", true);
         Board plain = board(group, "oln_plain", "일반", true);
-        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", OneLineBoardSkin.ID, lines.getId());
-        for (var board : new Board[] {lines, plain}) {
+        paged = board(group, "oln_paged", "한줄 두 줄씩", true);
+        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id IN (?, ?)", OneLineBoardSkin.ID, lines.getId(), paged.getId());
+        jdbcTemplate.update("UPDATE boards SET page_rows = 2 WHERE id = ?", paged.getId());
+        for (var board : new Board[] {lines, plain, paged}) {
             allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("oln-manager"));
             grantDefaults("BOARD", board.getId());
         }
@@ -73,6 +75,29 @@ class OneLineBoardTest extends BoardWebTest {
         var path = LIST + "/" + id + "/delete";
         assertThat(location(submitForm(writer, LIST, path, Map.of()))).isEqualTo(LIST + "?deleted");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id = ?", Long.class, id)).isZero();
+    }
+
+    private Board paged;
+
+    @Test
+    void aLinkToALineOpensItsPageAndDeletingStaysThere() throws Exception {
+        var writer = member("oln-writer");
+        var list = "/boards/oln_paged";
+        var ids = new java.util.ArrayList<Long>();
+        for (var text : new String[] {"첫 줄", "둘째 줄", "셋째 줄", "넷째 줄", "다섯째 줄"}) {
+            var matcher = LINE_ID.matcher(location(submitForm(writer, list, list + "/lines", Map.of("text", text))));
+            assertThat(matcher.find()).isTrue();
+            ids.add(Long.parseLong(matcher.group(2)));
+        }
+        // Newest first, two a page: 다섯째·넷째 on 1, 셋째·둘째 on 2, 첫 on 3.
+        assertThat(location(get(writer, list + "/" + ids.get(4)))).isEqualTo(list + "#line-" + ids.get(4));
+        assertThat(location(get(writer, list + "/" + ids.get(1)))).isEqualTo(list + "?page=2#line-" + ids.get(1));
+        assertThat(location(get(writer, list + "/" + ids.get(0)))).isEqualTo(list + "?page=3#line-" + ids.get(0));
+        assertThat(page(writer, list + "?page=2")).contains("name=\"page\" value=\"2\"");
+
+        var path = list + "/" + ids.get(2) + "/delete";
+        assertThat(location(submitForm(writer, list + "?page=2", path, Map.of("page", "2"))))
+                .isEqualTo(list + "?deleted&page=2");
     }
 
     @Test

@@ -127,11 +127,12 @@ public class ArticleWriteController {
     }
 
     @PostMapping("/boards/{code}/{id}/delete")
-    public String delete(@PathVariable String code, @PathVariable Long id,
+    public String delete(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = readable(code, authentication);
         service.delete(board, id, principal.getUserId(), access.permissions(authentication, board));
-        return "redirect:/boards/" + board.getCode() + "?deleted";
+        // A 한줄 line's delete sends the list page it was on, to stay there.
+        return "redirect:/boards/" + board.getCode() + "?deleted" + (page > 1 ? "&page=" + page : "");
     }
 
     @PostMapping("/boards/{code}/{id}/notice")

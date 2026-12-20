@@ -20,6 +20,12 @@ import java.util.Optional;
  */
 public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, Long>, JpaSpecificationExecutor<ArticleSummary> {
 
+    /** How many of the board's list posts (not notices) come up to this place in the list order, itself included. */
+    @Query("select count(a) from ArticleSummary a where a.board.id = :boardId and a.notice = false and "
+            + "(a.threadNo < :threadNo or (a.threadNo = :threadNo and a.replyPath <= :replyPath))")
+    long countListedUpTo(@Param("boardId") Long boardId, @Param("threadNo") Long threadNo,
+                         @Param("replyPath") String replyPath);
+
     /** The post's summary on its board (partition), e.g. to check who may see it without reading its text. */
     @Query("select a from ArticleSummary a where a.board.id = :boardId and a.id = :id")
     Optional<ArticleSummary> findOnBoard(@Param("boardId") Long boardId, @Param("id") Long id);
