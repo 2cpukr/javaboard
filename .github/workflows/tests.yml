@@ -1,6 +1,8 @@
 # Runs the whole test suite (H2, ./gradlew test) on every pull request and on main, so a change that breaks a test of
 # another feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
 # AGENTS.md "5"). The browser tests run in browser-tests.yml, the real PostgreSQL check in postgres-migrations.yml.
+# A change of documents only (*.md outside src/, docs/, manual/, and the version line of build.gradle) skips the tests:
+# no test reads them, and a skipped job counts as passed, so a required "tests" check does not hold the merge.
 name: Tests
 
 on:
@@ -11,13 +13,47 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          # The changed files with their patches: of the pull request, or of the push to main.
+          case "$EVENT" in
+            pull_request) gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[]' > files.json ;;
+            push) gh api "repos/$REPO/compare/$BEFORE...$AFTER" --jq '.files[]' > files.json || : > files.json ;;
+            *) : > files.json ;;
+          esac
+          jq -r '.filename' files.json > files.txt
+          # Documents only: every file is under docs/ or manual/ or a *.md outside src/, except that build.gradle may
+          # change its version line (every pull request raises it, AGENTS.md "5").
+          version_only=$(jq -r 'select(.filename == "build.gradle") | .patch // ""' files.json \
+            | grep -E '^[+-]' | grep -vE '^[+-]version = ' | wc -l)
+          code=false
+          if [ ! -s files.txt ]; then code=true; fi
+          if grep -vxF build.gradle files.txt | awk '!(/^(docs|manual)\// || (/\.md$/ && !/^src\//)) {code=1} END {exit !code}'; then code=true; fi
+          if grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; then code=true; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Changed files: $(wc -l < files.txt). Tests needed: $code" >> "$GITHUB_STEP_SUMMARY"
   tests:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
