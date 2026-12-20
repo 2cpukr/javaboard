@@ -34,7 +34,8 @@
     <!--/* The newest posts and a board widget, used above (not drawn here). */-->
     <th:block th:if="false">
     <section th:fragment="recentPosts" th:replace="~{index :: postList('recent-posts', '최근 게시글', ${home.recent}, '아직 게시글이 없습니다.', '새 글이 올라오면 여기에 표시됩니다.')}"></section>
-    <!--/* A list of posts over several boards (최근 게시글, 인기글): title, comment count, "N", the board's name faint, author, date. */-->
+    <!--/* A list of posts over several boards (최근 게시글, 인기글): title, comment count, "N", the board's name faint, author
+         (no member level, user decision 2026-12-20), date. */-->
     <section th:fragment="postList(listId, title, posts, emptyTitle, emptyText)" th:id="${listId}" th:aria-labelledby="${listId + '-title'}"
              class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <h2 th:id="${listId + '-title'}" class="box-title" th:text="${title}">최근 게시글</h2>
@@ -49,7 +50,7 @@
                         <th:block th:if="${recent.article.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
                         <span class="recent-board ml-1 shrink-0 text-xs text-slate-400" th:text="${recent.boardName}">게시판</span>
                     </span>
-                    <span class="hidden shrink-0 items-center gap-1 text-sm text-slate-500 sm:inline-flex"><span th:replace="~{fragments/level :: mark(${recent.article.authorLevel})}"></span><span><th:block th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block></span></span>
+                    <span class="hidden shrink-0 items-center gap-1 text-sm text-slate-500 sm:inline-flex"><span><th:block th:replace="~{fragments/member :: plain(${recent.article.author}, ${recent.article.authorKey})}"></th:block></span></span>
                     <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${recent.article.date}">날짜</span>
                 </a>
             </li>
