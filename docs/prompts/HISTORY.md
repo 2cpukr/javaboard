@@ -480,3 +480,4 @@
 - [x] 관리자 API 요청의 입력 규칙을 공통 애너테이션으로(@NewPasswordField), 탈퇴 SNS 연동은 30일 뒤 그대로 (2026-12-20-account-field-annotations.txt)
 - [x] Q&A 답글에는 포인트 칸 없음 (2026-12-20-qna-reply-reward.txt)
 - [x] SNS 가입 대기 시간 관리자 설정(social.signup_wait_minutes, 기본 30분), 23 정리 (2026-12-20-social-signup-wait.txt)
+- [x] 게시판별 추천 받기 포인트 (2026-12-20-recommend-points.txt)

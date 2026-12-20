@@ -54,12 +54,12 @@ public class BoardPointSettingsService {
         boards.requireExists(boardId);
         var settings = repository.findById(boardId).orElseGet(() -> new BoardPointSettings(boardId));
         settings.change(rules.enabled(), rules.write(), rules.read(), rules.comment(), rules.articleDelete(),
-                rules.commentDelete());
+                rules.commentDelete(), rules.recommended());
         repository.save(settings);
         auditRecorder.recordAdminAction(AuditAction.BOARD_POINT_UPDATE, String.valueOf(boardId),
                 "enabled=" + rules.enabled() + ", write=" + rules.write() + ", read=" + rules.read() + ", comment="
                         + rules.comment() + ", articleDelete=" + rules.articleDelete() + ", commentDelete="
-                        + rules.commentDelete());
+                        + rules.commentDelete() + ", recommended=" + rules.recommended());
         return toRules(settings);
     }
 
@@ -70,6 +70,7 @@ public class BoardPointSettingsService {
 
     private static BoardPointRules toRules(BoardPointSettings settings) {
         return new BoardPointRules(settings.isEnabled(), settings.getWritePoints(), settings.getReadPoints(),
-                settings.getCommentPoints(), settings.getArticleDeletePoints(), settings.getCommentDeletePoints());
+                settings.getCommentPoints(), settings.getArticleDeletePoints(), settings.getCommentDeletePoints(),
+                settings.getRecommendedPoints());
     }
 }

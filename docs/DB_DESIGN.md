@@ -122,6 +122,7 @@
 - V101: 회원그룹 순서 `user_groups.sort_order` INT NOT NULL DEFAULT 0(기존 그룹은 id 순으로 채움). 관리자가 ▲▼로 바꿈(사용자 결정 2026-12-20).
 - V102: 출석 주간 순위용 덮는 색인. `idx_attendance_checks_date`를 `(check_date, deleted_at, user_id, points, id)`로 다시 만듦(주간 순위·최장 연속이 표를 읽지 않고 색인만 읽음, PostgreSQL에서 Index Only Scan 확인). 미리 계산(집계 표)은 안 함(사용자 결정 2026-12-20, 느려지면 그때).
 - V103: 일별 최대 동시접속. `daily_visit_stats.peak_online` BIGINT NOT NULL DEFAULT 0, `peak_online_at` TIMESTAMP NULL. 1분마다 현재 접속자 수가 그날 값보다 클 때만 고침(`where peak_online < :n`, 여러 서버도 안전; 사용자 결정 2026-12-20).
+- V104: 게시판 "추천 받기" 포인트 `board_point_settings.recommended_points` INT NOT NULL DEFAULT 0(다른 회원이 추천할 때마다 글쓴이에게, 취소하면 회수; 사용자 결정 2026-12-20).
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
