@@ -18,7 +18,7 @@
 - PointLedger: apply·takeBack은 lockMember(잠근 뒤 WITHDRAWN이면 null), applyAll은 WITHDRAWN 제외. expire·retire는 그대로(소멸 작업이 같은 회원을 계속 찾지 않게).
 - McpUsageCounter: 새 행을 만들 때 lockMember 확인.
 - 차단(BLOCKED) 회원은 그대로 받음.
-- 문서: FEATURES 회원 삭제 절. 버전 0.1.75-beta.
+- 문서: FEATURES 회원 삭제 절. 버전 0.1.76-beta.
 
 테스트
 - WithdrawnMemberWritesTest(탈퇴·삭제 회원은 알림·포인트·AI 사용 0, 차단·정상 회원은 그대로) 추가.
