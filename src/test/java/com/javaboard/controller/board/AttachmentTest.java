@@ -30,6 +30,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -411,5 +412,48 @@ class AttachmentTest extends BoardWebTest {
                 .statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM attachment_downloads WHERE attachment_id = ? "
                 + "AND user_id IS NULL", Integer.class, fileId)).isEqualTo(1);
+    }
+
+    /**
+     * Files no row has, left by a server stopped between writing a file and saving its post, go with the weekly
+     * cleanup; files in use, their copies, new files and files the site did not name stay.
+     */
+    @Test
+    void theFolderCleanupRemovesFilesNoPostHas(@Autowired com.javaboard.service.attachment.AttachmentFolderCleanup cleanup)
+            throws Exception {
+        long article = postWith(files, "정리 남는 글", List.of(text("keep.txt", "남는 파일")));
+        var used = jdbcTemplate.queryForObject("SELECT stored_name FROM article_attachments WHERE article_id = ?",
+                String.class, article);
+        var orphan = "0123456789abcdef0123456789abcdef";
+        var fresh = "fedcba9876543210fedcba9876543210";
+        var folder = Files.createDirectories(uploadDir.resolve("01"));
+        var usedFile = uploadDir.resolve(used.substring(0, 2)).resolve(used);
+        var usedSmall = usedFile.resolveSibling(used + "-s");
+        var orphanFile = folder.resolve(orphan);
+        var orphanCopy = folder.resolve(orphan + "-t");
+        var halfWritten = folder.resolve("upload-123.part");
+        var foreign = folder.resolve("readme.txt");
+        var freshFile = Files.createDirectories(uploadDir.resolve("fe")).resolve(fresh);
+        for (var file : List.of(usedSmall, orphanFile, orphanCopy, halfWritten, foreign, freshFile)) {
+            Files.writeString(file, "x");
+        }
+        var old = java.nio.file.attribute.FileTime.from(Instant.now().minus(java.time.Duration.ofDays(2)));
+        for (var file : List.of(usedFile, usedSmall, orphanFile, orphanCopy, halfWritten, foreign)) {
+            Files.setLastModifiedTime(file, old);
+        }
+        try {
+            assertThat(cleanup.removeUnusedChangedBefore(Instant.now().minus(java.time.Duration.ofDays(1)))).isEqualTo(3);
+            assertThat(orphanFile).doesNotExist();
+            assertThat(orphanCopy).doesNotExist();
+            assertThat(halfWritten).doesNotExist();
+            assertThat(usedFile).exists();
+            assertThat(usedSmall).exists();
+            assertThat(foreign).exists();
+            assertThat(freshFile).exists();
+        } finally {
+            Files.deleteIfExists(usedSmall);
+            Files.deleteIfExists(foreign);
+            Files.deleteIfExists(freshFile);
+        }
     }
 }

@@ -66,6 +66,15 @@ class SiteSearchTest extends BoardWebTest {
     }
 
     @Test
+    void searchResultsAreNotForSearchEngines() throws Exception {
+        var noindex = "<meta name=\"robots\" content=\"noindex\">";
+        assertThat(search(browser(), "스프링")).contains(noindex);
+        assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링"))).contains(noindex);
+        assertThat(page(browser(), "/boards/srch_open")).doesNotContain(noindex);
+        assertThat(page(browser(), "/boards/srch_open/" + single)).doesNotContain(noindex);
+    }
+
+    @Test
     void everyWordIsFoundAndTitleMatchesComeFirst() throws Exception {
         var visitor = search(browser(), "스프링 자바빈");
         assertThat(visitor).contains("search-total", ">2건<")

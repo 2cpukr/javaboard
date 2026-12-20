@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -56,7 +57,8 @@ public class MarketingConsentReminder {
     /** Reminds the member unless they withdrew or were already reminded since {@code monthStart}; in the caller's transaction. */
     @Transactional(propagation = Propagation.MANDATORY)
     public Outcome remind(Long userId, Instant monthStart) {
-        var stored = stored(userId);
+        // Locked: when two servers run the job at once, the second waits and finds the member reminded.
+        var stored = byType(consents.findLockedByUserId(userId));
         var marketing = stored.get(MarketingChannel.MARKETING);
         if (!agreed(marketing) || (marketing.getNoticedAt() != null && !marketing.getNoticedAt().isBefore(monthStart))) {
             return Outcome.SKIPPED;
@@ -93,7 +95,11 @@ public class MarketingConsentReminder {
     }
 
     private Map<String, UserConsent> stored(Long userId) {
-        return consents.findByUserId(userId).stream()
+        return byType(consents.findByUserId(userId));
+    }
+
+    private static Map<String, UserConsent> byType(List<UserConsent> consents) {
+        return consents.stream()
                 .collect(Collectors.toMap(consent -> consent.getId().getConsentType(), Function.identity()));
     }
 

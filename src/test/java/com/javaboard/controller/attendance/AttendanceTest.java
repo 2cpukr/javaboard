@@ -38,6 +38,7 @@ class AttendanceTest extends BoardWebTest {
     void seed() {
         members(Map.of("attend-first", "출석일등", "attend-second", "출석이등", "attend-third", "출석삼등", "attend-streak", "출석연속",
                 "attend-broken", "출석끊김", "attend-delete", "출석삭제", "attend-other", "출석다른", "attend-admin-deleted", "출석관리삭제"));
+        members(Map.of("attend-race", "출석동시"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
                 new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         set("point.enabled", "true");
@@ -211,5 +212,36 @@ class AttendanceTest extends BoardWebTest {
         set(AttendanceSettings.ENABLED_KEY, "false");
         assertThat(get(browser(), "/attendance").statusCode()).isEqualTo(404);
         assertThat(page(browser(), "/")).doesNotContain("id=\"attendance-link\"");
+    }
+
+    /** Two browsers of one member pressing at the same moment: one attendance, one grant (the unique day key). */
+    @Test
+    void twoBrowsersAtOnceAttendOnceAndEarnOnce() throws Exception {
+        var browsers = java.util.List.of(member("attend-race"), member("attend-race"), member("attend-race"),
+                member("attend-race"));
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(browsers.size());
+        try {
+            var answers = new java.util.ArrayList<java.util.concurrent.Future<String>>();
+            for (var browser : browsers) {
+                answers.add(pool.submit(() -> {
+                    start.await();
+                    return attend(browser, "안");
+                }));
+            }
+            start.countDown();
+            for (var answer : answers) {
+                answer.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM attendance_checks c JOIN users u ON u.id = c.user_id "
+                + "WHERE u.username = 'attend-race' AND c.check_date = ?", Long.class, today())).isOne();
+        long earned = jdbcTemplate.queryForObject("SELECT points FROM attendance_checks WHERE id = ?", Long.class,
+                checkId("attend-race"));
+        assertThat(points("attend-race")).isEqualTo(earned);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM point_once o JOIN users u ON u.id = o.user_id "
+                + "WHERE u.username = 'attend-race'", Long.class)).isOne();
     }
 }

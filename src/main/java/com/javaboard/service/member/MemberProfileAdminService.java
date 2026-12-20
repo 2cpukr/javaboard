@@ -50,10 +50,13 @@ public class MemberProfileAdminService {
     @Transactional
     public AdminMemberProfileView edit(Long memberId, AdminMemberProfileRequest request) {
         currentAdmin.require();
-        var userId = members.requireChangeable(memberId).getId();
+        var userId = members.lockChangeable(memberId).getId();
         requireFits(bioLimit, request.bio(), "bio");
         requireFits(signatureLimit, request.signature(), "signature");
-        var changed = new ArrayList<>(bios.editByAdmin(userId, request.bio(), request.signature()));
+        var now = bios.adminTexts(userId);
+        var changed = new ArrayList<>(bios.editByAdmin(userId,
+                AdminEditMerge.field(request.bio(), request.bioBefore(), now.bio()),
+                AdminEditMerge.field(request.signature(), request.signatureBefore(), now.signature())));
         if (request.removeIcon() && icons.clear(userId)) {
             changed.add("icon");
         }

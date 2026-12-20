@@ -12,6 +12,10 @@ import java.util.List;
 
 public interface EditorImageRepository extends JpaRepository<EditorImage, Long> {
 
+    /** Of these stored names, those an editor image has (the folder cleanup's check, by the unique stored name). */
+    @Query("select i.storedName from EditorImage i where i.storedName in :names")
+    List<String> findStoredNames(Collection<String> names);
+
     List<EditorImage> findByArticleId(Long articleId);
 
     /** The images of these posts of one board, oldest first (for picture lists). */

@@ -2,9 +2,12 @@ package com.javaboard.domain.member;
 
 import com.javaboard.dto.common.NicknameLook;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
+/** A member's name, nickname and email. Saved with only the changed columns ({@link DynamicUpdate}), like {@link User}. */
 @Entity
+@DynamicUpdate
 @Table(name = "user_profiles")
 public class UserProfile {
 

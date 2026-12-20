@@ -9,6 +9,6 @@
 - 속도: 테스트에서만 bcrypt 비용 4(CheapPasswordHashing, 운영 10은 MigratedPasswordEncoder.STRENGTH와 테스트로 고정), 페이지 순서 검사 TextOrder.inOrder(AssertJ containsSubsequence가 큰 한글 HTML에서 20초+, TestHelperUsageTest가 막음), @WithSqlCounts·MemberAclTest로 컨텍스트 2개 줄임, 긴급 알림 5초 대기 대신 시각 이동, 테스트 JVM 2개 기본(-PtestForks=1).
 - 그룹·선택: ./gradlew test -Pgroups=board,quick(패키지 이름=그룹, 종류 그룹은 gradle/test-groups.properties, TestGroupsTest), scripts/test-changed.py(바뀐 파일로 그룹, 공통 기반·마이그레이션·모르는 경로는 전체, quick 늘 포함, --browser).
 - 데이터: 엔티티 표 raw INSERT 3곳을 엔티티로(마이그레이션 테스트·로그 표는 그대로). 가짜 서버 컨텍스트 묶기는 서버 상태를 나눠 써야 해서 하지 않음(약 4초).
-- 문서: AGENTS "5"(테스트 범위·작성), CLAUDE.md, README(테스트, Pull Request 보안 검사), DEVELOPMENT, COMMON_CODE, 리뷰 07 문서와 표, prompts README, HISTORY. 버전 0.1.74-beta.
+- 문서: AGENTS "5"(테스트 범위·작성), CLAUDE.md, README(테스트, Pull Request 보안 검사), DEVELOPMENT, COMMON_CODE, 리뷰 07 문서와 표, prompts README, HISTORY. 버전 0.1.79-beta.
 - 테스트(4코어, 기본 힙 1g): 전체 1,197개 실패 0(JVM 하나 241초, 둘 200초; 개선 전 416초에 실패 1), 브라우저 88개 실패 0(141초), -Pgroups=quick 8초. 실제 PostgreSQL 테스트는 이번 변경과 무관해 돌리지 않음.
 - 남은 것: 2cpu-custom도 CheapPasswordHashing 등록·TextOrder로(이 PR 머지 뒤), 2cpu-custom CI.

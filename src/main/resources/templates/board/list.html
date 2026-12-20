@@ -4,6 +4,8 @@
 <head>
     <title th:text="${board.name} + ' | ' + ${@generalSiteSettings.title()}">게시판 | Javaboard</title>
     <th:block th:fragment="assets">
+        <!--/* A searched list (?q=) is not for search engines (robots.txt keeps them out too, RobotsTxt). */-->
+        <meta th:if="${!#strings.isEmpty(param.q)}" name="robots" content="noindex">
         <script defer th:src="@{/site-ui/board.js}"></script>
     </th:block>
 </head>
