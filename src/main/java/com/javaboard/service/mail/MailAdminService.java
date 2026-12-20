@@ -3,11 +3,13 @@ package com.javaboard.service.mail;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.dto.mail.EmailVerificationRequest;
 import com.javaboard.dto.mail.MailServerRequest;
+import com.javaboard.dto.mail.MailSubjectsRequest;
 import com.javaboard.dto.mail.MailSettingsView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
+import com.javaboard.service.member.verification.MailSubjects;
 import com.javaboard.service.settings.SettingChanges;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
@@ -19,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -41,14 +45,17 @@ public class MailAdminService {
 
     private final MailSettings settings;
     private final EmailVerificationSettings verification;
+    private final MailSubjects subjects;
     private final SettingChanges changes;
     private final MailService mailService;
     private final EmailTokens tokens;
     private final AuditRecorder auditRecorder;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
-    public MailAdminService(MailSettings settings, EmailVerificationSettings verification, SettingChanges changes,
-                            MailService mailService, EmailTokens tokens, AuditRecorder auditRecorder) {
+    public MailAdminService(MailSettings settings, EmailVerificationSettings verification, MailSubjects subjects,
+                            SettingChanges changes, MailService mailService, EmailTokens tokens,
+                            AuditRecorder auditRecorder) {
+        this.subjects = subjects;
         this.settings = settings;
         this.verification = verification;
         this.changes = changes;
@@ -63,7 +70,8 @@ public class MailAdminService {
                 settings.savedSecurity().map(Enum::name).orElse(""), settings.savedFrom(), settings.savedSiteUrl(),
                 settings.environment(), settings.configured(), Arrays.asList(MailSecurity.values()),
                 verification.enabled(), verification.hours(), verification.dailyLimit(), verification.subject(),
-                verification.body(), tokens.issuedToday());
+                verification.body(), tokens.issuedToday(), subjects.saved(MailSubjects.Kind.REAUTH),
+                subjects.saved(MailSubjects.Kind.FIND_USERNAME), subjects.saved(MailSubjects.Kind.PASSWORD_RESET));
     }
 
     @Transactional
@@ -118,6 +126,20 @@ public class MailAdminService {
         changes.saveIfChanged(EmailVerificationSettings.BODY_KEY, verification.body(), body, "STRING");
         changes.saveIfChanged(EmailVerificationSettings.ENABLED_KEY, String.valueOf(verification.enabled()),
                 String.valueOf(request.enabled()), "BOOLEAN");
+    }
+
+    /** The subjects of the members' other mails; 400 on the field of one that is not a line of 150 characters at most. */
+    @Transactional
+    public void updateSubjects(MailSubjectsRequest request) {
+        var typed = new LinkedHashMap<MailSubjects.Kind, Map.Entry<String, String>>();
+        typed.put(MailSubjects.Kind.REAUTH, Map.entry("reauth", request.reauth()));
+        typed.put(MailSubjects.Kind.FIND_USERNAME, Map.entry("findUsername", request.findUsername()));
+        typed.put(MailSubjects.Kind.PASSWORD_RESET, Map.entry("passwordReset", request.passwordReset()));
+        var checked = new LinkedHashMap<MailSubjects.Kind, String>();
+        typed.forEach((kind, field) -> checked.put(kind, EmailVerificationSettings.subject(field.getValue())
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, field.getKey(),
+                        kind.label() + ": " + EmailVerificationSettings.INVALID_SUBJECT))));
+        checked.forEach((kind, subject) -> changes.saveIfChanged(kind.key(), subjects.saved(kind), subject, "STRING"));
     }
 
     /** Sends a test mail and waits for the server; 400 with what went wrong (never the password). */

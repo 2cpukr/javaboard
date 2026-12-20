@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.mail;
 
 import com.javaboard.dto.mail.EmailVerificationRequest;
 import com.javaboard.dto.mail.MailServerRequest;
+import com.javaboard.dto.mail.MailSubjectsRequest;
 import com.javaboard.dto.mail.MailTestRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.mail.MailAdminService;
@@ -41,6 +42,14 @@ public class MailApiController {
     @Operation(summary = "가입 이메일 인증·양식 저장", description = "켜려면 메일 서버가 설정되어 있어야 합니다(400). 본문에는 {인증링크}가 있어야 합니다.")
     public void updateVerification(@RequestBody EmailVerificationRequest request) {
         service.updateVerification(request);
+    }
+
+    @PutMapping(value = "/subjects", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "다른 메일 제목 저장", description = "본인 확인 코드·아이디 찾기·비밀번호 재설정 메일 제목. 한 줄 150자까지, "
+            + "{사이트이름}은 사이트 제목으로 바뀝니다. 바뀐 값마다 SITE_SETTING_UPDATE로 감사 기록됩니다(값은 남기지 않음).")
+    public void updateSubjects(@RequestBody MailSubjectsRequest request) {
+        service.updateSubjects(request);
     }
 
     @PostMapping(value = "/test", consumes = MediaType.APPLICATION_JSON_VALUE)

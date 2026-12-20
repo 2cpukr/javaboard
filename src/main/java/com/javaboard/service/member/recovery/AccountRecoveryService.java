@@ -9,6 +9,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
+import com.javaboard.service.member.verification.MailSubjects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,11 +42,14 @@ public class AccountRecoveryService {
     private final EmailTokens tokens;
     private final MailService mailService;
     private final EmailVerificationSettings verification;
+    private final MailSubjects subjects;
 
     public AccountRecoveryService(UserRepository userRepository, UserProfileRepository profileRepository,
                                   AdminUserRepository adminUserRepository,
-                                  EmailTokens tokens, MailService mailService, EmailVerificationSettings verification) {
+                                  EmailTokens tokens, MailService mailService, EmailVerificationSettings verification,
+                                  MailSubjects subjects) {
         this.verification = verification;
+        this.subjects = subjects;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.adminUserRepository = adminUserRepository;
@@ -72,7 +76,7 @@ public class AccountRecoveryService {
         profileRepository.findByEmail(email).filter(profile -> recoversWith(profile, email))
                 .map(profile -> profile.getUser()).filter(this::recoverable)
                 .filter(user -> tokens.issue(user, FIND_USERNAME, email, RESEND_WAIT, RESEND_WAIT).isPresent())
-                .ifPresent(user -> mailService.send(email, "아이디 안내",
+                .ifPresent(user -> mailService.send(email, subjects.subject(MailSubjects.Kind.FIND_USERNAME),
                         "요청하신 아이디입니다.\n\n아이디: " + user.getUsername() + "\n\n로그인: "
                                 + mailService.link("/login") + IGNORE));
     }
@@ -87,7 +91,7 @@ public class AccountRecoveryService {
                 .filter(user -> profileRepository.findById(user.getId())
                         .map(profile -> recoversWith(profile, email)).orElse(false))
                 .flatMap(user -> tokens.issue(user, PASSWORD_RESET, email, RESET_LINK_LIFETIME, RESEND_WAIT))
-                .ifPresent(token -> mailService.send(email, "비밀번호 재설정", "아래 링크에서 새 비밀번호를 정하세요. 링크는 "
+                .ifPresent(token -> mailService.send(email, subjects.subject(MailSubjects.Kind.PASSWORD_RESET), "아래 링크에서 새 비밀번호를 정하세요. 링크는 "
                         + RESET_LINK_LIFETIME.toHours() + "시간 동안 한 번만 쓸 수 있습니다.\n\n"
                         + mailService.link(RESET_PATH + "?token=" + token) + IGNORE + " 비밀번호는 바뀌지 않습니다.",
                         java.time.Instant.now().plus(RESET_LINK_LIFETIME)));

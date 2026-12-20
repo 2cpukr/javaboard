@@ -112,7 +112,12 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     }
 
     private String fill(String template, String link) {
-        return template.replace(SITE_NAME, siteTitle.get()).replace(HOURS, String.valueOf(hours())).replace(LINK, link);
+        return withSiteName(template).replace(HOURS, String.valueOf(hours())).replace(LINK, link);
+    }
+
+    /** The text with {@value #SITE_NAME} replaced by the site's title. */
+    public String withSiteName(String template) {
+        return template.replace(SITE_NAME, siteTitle.get());
     }
 
     @TransactionalEventListener

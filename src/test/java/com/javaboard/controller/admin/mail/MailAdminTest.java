@@ -12,6 +12,8 @@ import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.outbox.OutboxQueue;
 import org.springframework.mail.SimpleMailMessage;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
+import com.javaboard.service.member.verification.MailSubjects;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.WithRecordedMail;
 import org.junit.jupiter.api.AfterEach;
@@ -40,6 +42,7 @@ class MailAdminTest extends BoardWebTest {
     private static final String SERVER = "/api/admin/mail/server";
     private static final String VERIFICATION = "/api/admin/mail/verification";
     private static final String TEST = "/api/admin/mail/test";
+    private static final String SUBJECTS = "/api/admin/mail/subjects";
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -52,6 +55,9 @@ class MailAdminTest extends BoardWebTest {
 
     @Autowired
     private OutboxQueue outbox;
+
+    @Autowired
+    private MailSubjects mailSubjects;
 
     @BeforeAll
     void seed() {
@@ -196,5 +202,39 @@ class MailAdminTest extends BoardWebTest {
         var noLink = sendJson("PUT", VERIFICATION, "mls-super", PASSWORD, verification(true, "링크 없는 본문"));
         assertThat(noLink.statusCode()).isEqualTo(400);
         assertThat(noLink.body()).contains(EmailVerificationSettings.INVALID_BODY);
+    }
+
+    @Test
+    void theOtherMailSubjectsAreSetByAdministrators() throws Exception {
+        try {
+            var superAdmin = browser();
+            login(superAdmin, "mls-super", PASSWORD);
+            assertThat(page(superAdmin, "/admin/mail")).contains("다른 메일 제목", "value=\"본인 확인 코드\"",
+                    "value=\"아이디 안내\"", "value=\"비밀번호 재설정\"");
+            var saved = sendJson("PUT", SUBJECTS, "mls-super", PASSWORD, """
+                    {"reauth":"[{사이트이름}] 본인 확인","findUsername":" 아이디를 알려 드립니다 ","passwordReset":"비밀번호 바꾸기"}""");
+            assertThat(saved.statusCode()).as(saved.body()).isEqualTo(204);
+            assertThat(mailSubjects.subject(MailSubjects.Kind.REAUTH)).isEqualTo("[" + siteTitle() + "] 본인 확인");
+            assertThat(mailSubjects.subject(MailSubjects.Kind.FIND_USERNAME)).isEqualTo("아이디를 알려 드립니다");
+            assertThat(settingAudits()).contains("mail.reauth_subject", "mail.find_username_subject", "mail.password_reset_subject");
+
+            var blank = sendJson("PUT", SUBJECTS, "mls-super", PASSWORD, """
+                    {"reauth":"","findUsername":"아이디","passwordReset":"비밀번호"}""");
+            assertThat(blank.statusCode()).isEqualTo(400);
+            assertThat(blank.body()).contains("본인 확인 코드 메일 제목: " + EmailVerificationSettings.INVALID_SUBJECT);
+            assertThat(mailSubjects.saved(MailSubjects.Kind.PASSWORD_RESET)).as("nothing saved").isEqualTo("비밀번호 바꾸기");
+            assertThat(sendJson("PUT", SUBJECTS, "mls-admin", PASSWORD, "{}").statusCode()).isEqualTo(403);
+        } finally {
+            var defaults = List.of("본인 확인 코드", "아이디 안내", "비밀번호 재설정");
+            for (var kind : MailSubjects.Kind.values()) {
+                jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
+                        defaults.get(kind.ordinal()), kind.key());
+                mailSubjects.onSaved(new SiteSettingChangedEvent(kind.key()));
+            }
+        }
+    }
+
+    private String siteTitle() {
+        return jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = 'site.title'", String.class);
     }
 }

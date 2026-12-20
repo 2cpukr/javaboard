@@ -90,6 +90,26 @@
                 <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
             </div>
         </form>
+        <!--/* The subjects of the members' other mails (MailSubjects), saved by mail.js through PUT subjects. */-->
+        <form id="subjects-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="subjects-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="subjects-title" class="text-base font-semibold text-slate-900">다른 메일 제목</h2>
+                <p class="mt-1 text-xs text-slate-500">회원에게 가는 안내 메일의 제목입니다. 치환어: <code>{사이트이름}</code></p>
+            </div>
+            <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">본인 확인 코드 메일 제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="reauth" maxlength="150" required th:value="${mail.reauthSubject()}" th:class="${input}"></label>
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">아이디 찾기 메일 제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="findUsername" maxlength="150" required th:value="${mail.findUsernameSubject()}" th:class="${input}"></label>
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">비밀번호 재설정 메일 제목<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="passwordReset" maxlength="150" required th:value="${mail.passwordResetSubject()}" th:class="${input}"></label>
+            </div>
+            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div th:replace="~{admin/dialogs :: errors('subjects-errors')}"></div>
+                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
+            </div>
+        </form>
         <noscript><p class="text-sm text-red-700">메일 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>

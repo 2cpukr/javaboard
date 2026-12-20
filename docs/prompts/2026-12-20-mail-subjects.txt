@@ -1,0 +1,21 @@
+본인 확인·아이디 찾기·비밀번호 재설정 메일 제목을 관리자가 정하기 (할 일 23번 2)
+
+(메일 제목에 사이트 제목을 붙이자는 제안을 본 뒤)
+2번 메일제목은 관리자가 임의로 붙여도 되는거 아냐? 사이트가 강제로 안붙여도?
+그러면 관리자가 메일의 제목을 정할 수 있게 해줘. 임의로 하지 말고
+1.3은 그냥 진행해도 되고, 각각을 별도의 PR로 만들어줘
+
+사용자 결정:
+- 사이트가 제목 앞에 강제로 붙이지 않음. 메일마다 제목을 관리자가 정함.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. service/member/verification/MailSubjects: 설정 mail.reauth_subject·mail.find_username_subject·mail.password_reset_subject
+   (그룹 메일, 기본값은 예전 고정 제목, 한 줄 150자, {사이트이름} 치환). ReauthService·AccountRecoveryService가 이 제목을 씀.
+2. 메일 설정 화면에 "다른 메일 제목" 상자(세 칸, 저장), PUT /api/admin/mail/subjects(잘못된 칸은 이름과 함께 400, 감사는 키만).
+3. 문서: FEATURES 메일 설정, manual 메일 설정, README. 버전 0.1.31-beta.
+
+테스트
+- MailAdminTest 7(새 1), AccountRecoveryTest 6(기본 제목 확인), AccountRecoveryOffTest 1, ReauthTest 3,
+  SiteSettingAdminControllerTest 23, TemplateContentSecurityPolicyTest 3 PASS
