@@ -116,8 +116,8 @@ class MemberLevelAdminTest extends WebIntegrationTest {
         assertThat(call("PATCH", "/api/admin/members/" + member + "/level", "{\"level\":9}").statusCode()).isEqualTo(400);
         assertThat(call("PUT", LEVELS + "/highest", "{\"highest\":1}").statusCode()).isEqualTo(400);
 
-        assertThat(send(request("/admin/members?level=3", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body()).contains("lvadm-member");
-        assertThat(send(request("/admin/members?level=4", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body()).doesNotContain("lvadm-member");
+        assertThat(send(request("/admin/members?level=3", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body()).contains("data-id=\"" + member + "\"");
+        assertThat(send(request("/admin/members?level=4", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body()).doesNotContain("data-id=\"" + member + "\"");
     }
 
     @Test

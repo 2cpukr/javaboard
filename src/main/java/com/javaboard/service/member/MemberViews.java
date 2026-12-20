@@ -20,7 +20,8 @@ import java.util.Map;
 
 /**
  * Builds the member views shown on the admin screens, loading profiles and group memberships for a whole page at
- * once. Call inside a transaction.
+ * once. Nickname, username, email and last sign-in IP are masked ({@link MemberMask}): an administrator sees them
+ * whole only by asking for one member ({@link MemberInfoViewService}, audited). Call inside a transaction.
  */
 @Component
 public class MemberViews {
@@ -47,10 +48,11 @@ public class MemberViews {
         var profiles = profiles(ids(users));
         return users.map(user -> {
             var profile = profiles.get(user.getId());
-            return new WithdrawnMemberView(user.getId(), user.getUsername(),
-                    profile != null ? profile.getNickname() : null, profile != null ? profile.getEmail() : null,
+            return new WithdrawnMemberView(user.getId(), MemberMask.username(user.getUsername()),
+                    profile != null ? MemberMask.nickname(profile.getNickname()) : null,
+                    profile != null ? MemberMask.email(profile.getEmail()) : null,
                     displayTime.format(user.getCreatedAt()), displayTime.format(user.getWithdrawnAt()),
-                    displayTime.format(user.getLastLoginAt()), user.getLastLoginIp());
+                    displayTime.format(user.getLastLoginAt()), MemberMask.ip(user.getLastLoginIp()));
         });
     }
 
@@ -65,11 +67,12 @@ public class MemberViews {
     }
 
     public MemberView member(User user, UserProfile profile, List<UserGroup> groups) {
-        return new MemberView(user.getId(), user.getUsername(),
-                profile != null ? profile.getNickname() : null, profile != null ? profile.getEmail() : null,
+        return new MemberView(user.getId(), MemberMask.username(user.getUsername()),
+                profile != null ? MemberMask.nickname(profile.getNickname()) : null,
+                profile != null ? MemberMask.email(profile.getEmail()) : null,
                 groups.stream().map(MemberViews::group).toList(),
                 user.getStatus().name(), user.getMemberLevel(), displayTime.format(user.getCreatedAt()), displayTime.format(user.getLastLoginAt()),
-                user.getLastLoginIp());
+                MemberMask.ip(user.getLastLoginIp()));
     }
 
     public static MemberGroupView group(UserGroup group) {

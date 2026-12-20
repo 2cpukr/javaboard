@@ -1,5 +1,6 @@
 package com.javaboard.service.banner;
 
+import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
 import com.javaboard.domain.banner.BannerSlot;
@@ -61,16 +62,21 @@ public class SiteBanners {
     /** The most banners one report counts (a page shows a few; more is not a page's report). */
     static final int MAX_REPORTED = 20;
 
-    /** The banners to draw in {@code slot} (a {@link BannerSlot} name) on this request (counted when seen). */
+    /**
+     * The banners to draw in {@code slot} (a {@link BannerSlot} name) on this request (counted when seen). AdSense
+     * units only on a page that lets Google's ad script run (a public page, {@code BannerPageAdvice}).
+     */
     @Transactional(readOnly = true)
     public List<ShownBanner> show(String slot) {
         var place = BannerSlot.valueOf(slot);
-        var userAgent = currentRequest().map(request -> request.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
+        var request = currentRequest();
+        var userAgent = request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
         boolean mobile = VisitorAgent.isMobile(userAgent);
+        boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
         return live().stream()
                 .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
-                        && banner.getDevice().shows(mobile))
+                        && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .map(SiteBanners::toShown).toList();
     }
 

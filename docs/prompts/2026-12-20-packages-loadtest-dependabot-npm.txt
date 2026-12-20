@@ -20,7 +20,7 @@ thymeleaf식 컴파일과 가상스레드는 테스트를 해보고 어떻게 �
    - "6. 2026-12-20 결과": spring.thymeleaf.enable-spring-el-compiler, spring.threads.virtual.enabled를 켜고 끈 네 설정을
      보통 부하·한계 부하(2회, 순서 바꿈)·동시 1000명으로 잼. 식 컴파일은 차이 없음, 가상 스레드는 p95가 나빠짐
      (한계 부하 199·219ms → 327·338ms, 동시 1000명 339ms → 829ms). 둘 다 넣지 않음(application.yml 그대로).
-3. 버전 0.1.08-beta(build.gradle, README).
+3. 버전 0.1.10-beta(build.gradle, README).
 
 재사용한 공통 코드·새로 분리한 공통 코드: 없음(설정·문서만).
 

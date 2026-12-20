@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The member lists' masked details (MemberMask) and how to see them whole: "정보 조회" (needs the menu's MANAGE,
+       data-manage) posts to url, writes an audit log line and fills the row's .nickname, .username, .email and
+       .last-login-ip (admin/members-ui/member-info.js). Used by admin/members and admin/withdrawn-members. */-->
+<button th:fragment="reveal(url)" data-manage type="button" th:attr="data-info-url=${url}"
+        class="reveal-info inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:text-slate-400">정보 조회</button>
+
+<p th:fragment="note" class="member-info-note border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+    닉네임·아이디·이메일·로그인 IP는 가려서 보입니다. "정보 조회"를 누를 때마다 그 회원의 정보가 보이고, 누가 언제 어느 회원을 조회했는지 감사 로그에 남습니다.
+</p>
+</body>
+</html>
