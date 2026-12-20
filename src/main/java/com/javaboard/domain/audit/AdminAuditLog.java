@@ -28,7 +28,7 @@ public class AdminAuditLog extends AuditLogEntry {
     protected AdminAuditLog() {
     }
 
-    public AdminAuditLog(User user, AdminUser adminUser, AuditAction action, String targetId, AuditOrigin origin,
+    public AdminAuditLog(User user, AdminUser adminUser, AuditActionType action, String targetId, AuditOrigin origin,
                          String detail) {
         super(user, action, origin, detail);
         this.adminUser = adminUser;

@@ -1,14 +1,11 @@
 package com.javaboard.controller.admin.audit;
 
 import com.javaboard.controller.admin.AdminListPage;
-import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.audit.AuditLogKind;
 import com.javaboard.dto.audit.AuditLogFilter;
 import com.javaboard.service.audit.AuditLogReader;
 import org.springframework.ui.Model;
 
-import java.util.Arrays;
-import java.util.List;
 
 /**
  * One audit log screen ({@code admin/audit-logs.html}, shared by all four): its menu key (page {@code /admin/<menu>}),
@@ -24,11 +21,6 @@ record AuditLogScreen(String menu, String title, String description, boolean out
             "회원의 글·댓글 작성·수정·삭제와 게시판 관리자의 공지·삭제 기록", false, AuditLogKind.BOARD);
     static final AuditLogScreen SECURITY = new AuditLogScreen("security-logs", "보안 로그",
             "로그인 성공·실패와 접근 거부 기록", true, AuditLogKind.SECURITY);
-
-    /** The action names of this screen's table, for the "작업 구분" choice, in declaration order. */
-    public List<String> actions() {
-        return Arrays.stream(AuditAction.values()).filter(action -> action.kind() == kind).map(Enum::name).toList();
-    }
 
     /**
      * Puts one page (1-based) of the reader's logs that the filter keeps, the filter and this screen into the model;
