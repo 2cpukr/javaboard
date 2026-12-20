@@ -1,6 +1,7 @@
 package com.javaboard.service.message;
 
 import com.javaboard.domain.member.MarketingChannel;
+import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingDelivery;
 import com.javaboard.service.marketing.MarketingLinks;
 import com.javaboard.service.marketing.MarketingRecall;
@@ -50,6 +51,12 @@ class MessageMarketingSender implements MarketingSender {
                 delivery.pageUrl())) {
             throw new MarketingRefusal("보내는 회원과 차단 관계");
         }
+    }
+
+    @Override
+    public boolean remindConsent(long userId, MarketingConsentNotice.Text text, String page) {
+        messages.sendFromSite(userId, text.subject(), text.body(), null);
+        return true;
     }
 
     @Override

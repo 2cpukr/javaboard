@@ -5,7 +5,7 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.qna.QnaAnswerService;
+import com.javaboard.service.qna.QnaAnswerService;
 import com.javaboard.dto.board.PostLinks;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

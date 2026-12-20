@@ -1,4 +1,4 @@
-package com.javaboard.service.board.qna;
+package com.javaboard.service.qna;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
@@ -12,7 +12,6 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.CommentQueryService;
 import com.javaboard.service.board.skin.BoardSkins;
-import com.javaboard.service.board.skin.QnaBoardSkin;
 import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;

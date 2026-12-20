@@ -2,10 +2,10 @@ package com.javaboard.service.report;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.board.BoardReport;
-import com.javaboard.domain.board.ReportStatus;
+import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.board.BoardReportRepository;
+import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;

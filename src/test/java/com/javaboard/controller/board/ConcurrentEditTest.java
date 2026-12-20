@@ -3,7 +3,7 @@ package com.javaboard.controller.board;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.service.board.ArticleSavedEvent;
-import com.javaboard.service.board.skin.QnaBoardSkin;
+import com.javaboard.service.qna.QnaBoardSkin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;

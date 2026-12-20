@@ -1,6 +1,6 @@
 package com.javaboard.service.report;
 
-import com.javaboard.domain.board.BoardReport;
+import com.javaboard.domain.report.BoardReport;
 import com.javaboard.service.member.MemberDataCleaner;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;

@@ -1,13 +1,13 @@
 package com.javaboard.service.report;
 
-import com.javaboard.domain.board.BoardReport;
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.domain.common.Summary;
 import com.javaboard.dto.message.ReceivedMessage;
 import com.javaboard.dto.report.ReportForm;
 import com.javaboard.dto.report.ReportTargetView;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.board.BoardReportRepository;
+import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.message.MessageQueryService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

@@ -4,7 +4,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.service.board.skin.MarketBoardSkin;
+import com.javaboard.service.market.MarketBoardSkin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;

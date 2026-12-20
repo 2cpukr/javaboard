@@ -1,4 +1,4 @@
-package com.javaboard.service.board.market;
+package com.javaboard.service.market;
 
 import java.util.Arrays;
 

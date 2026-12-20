@@ -1,5 +1,7 @@
-package com.javaboard.domain.board;
+package com.javaboard.domain.report;
 
+import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.common.Summary;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

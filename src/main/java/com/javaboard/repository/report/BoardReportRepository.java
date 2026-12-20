@@ -1,8 +1,8 @@
-package com.javaboard.repository.board;
+package com.javaboard.repository.report;
 
-import com.javaboard.domain.board.BoardReport;
-import com.javaboard.domain.board.ReportStatus;
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportStatus;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.report.MyReportRow;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

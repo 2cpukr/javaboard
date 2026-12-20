@@ -30,4 +30,13 @@ public interface MarketingSender {
     default int recall(MarketingRecall recall, int limit) {
         return 0;
     }
+
+    /**
+     * Sends the two-yearly marketing consent reminder ({@link MarketingConsentReminder}) to the member this way, in the
+     * caller's transaction, leading to {@code page}; returns false when this way does not carry the reminder (only
+     * notifications and messages do).
+     */
+    default boolean remindConsent(long userId, MarketingConsentNotice.Text text, String page) {
+        return false;
+    }
 }
