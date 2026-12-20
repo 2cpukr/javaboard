@@ -1,7 +1,9 @@
 package com.javaboard.service.app;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.controller.board.AttachmentController;
 import com.javaboard.dto.app.AppArticleView;
+import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.ArticleViewQuery;
 import com.javaboard.service.board.ArticleReading;
@@ -50,11 +52,26 @@ public class AppArticleViewer {
         this.giveawayBoards = giveawayBoards;
     }
 
+    /**
+     * The post with its editor images ({@code /boards/<code>/images/<id>}, in {@code src} and {@code srcset}) at their
+     * app addresses under {@code /api/v1}, which take the app's token (a members-only board's images need it).
+     */
+    static ArticleView appImages(Board board, ArticleView article) {
+        if (article.contentHtml() == null) {
+            return article;
+        }
+        var web = "/boards/" + board.getCode() + "/images/";
+        return article.withContentHtml(article.contentHtml()
+                .replace("src=\"" + web, "src=\"" + AttachmentController.APP + web)
+                .replace("srcset=\"" + web, "srcset=\"" + AttachmentController.APP + web)
+                .replace(", " + web, ", " + AttachmentController.APP + web));
+    }
+
     /** {@code readerKey} tells readers apart for the view count (the app sign-in, or the address). */
     public AppArticleView view(Board board, Long id, Long viewerId, BoardPermissions permissions, String readerKey) {
         var opened = reading.openPage(board, id, viewerId, false, permissions);
         views.count(readerKey, opened.head(), viewerId);
-        var article = articles.view(board, opened, viewerId, permissions);
+        var article = appImages(board, articles.view(board, opened, viewerId, permissions));
         // Administrators cannot sign in to the app, so the scrap state is a member's.
         return new AppArticleView(article, permissions,
                 comments.of(board, id, viewerId, permissions.manage(), permissions, 1),

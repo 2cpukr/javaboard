@@ -8,7 +8,8 @@ plugins {
 }
 
 group = 'com.javaboard'
-version = '0.0.1-SNAPSHOT'
+// 베타 버전 0.1.NN: pull request마다 머지 직전에 main 기준으로 마지막 자리를 하나 올립니다(AGENTS.md "5").
+version = '0.1.01-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -90,6 +91,11 @@ dependencies {
     testImplementation 'com.microsoft.playwright:playwright:1.65.2'
     testRuntimeOnly 'com.h2database:h2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The jar's name stays the same whatever the version, so the install and update commands do not change.
+tasks.named('bootJar') {
+    archiveFileName = 'javaboard.jar'
 }
 
 tasks.named('test') {

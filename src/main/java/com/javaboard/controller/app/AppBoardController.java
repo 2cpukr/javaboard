@@ -109,7 +109,7 @@ public class AppBoardController {
         }
         var list = articles.list(board, page, checked.search(), userId(principal), permissions.manage());
         searchQueries.recordBoard(board.getId(), checked.search(), page, list.total(), request, authentication);
-        return views.page(list, userId(principal));
+        return views.page(board, authentication, checked.search().active(), list, userId(principal));
     }
 
     @GetMapping("/{code}/articles/{id}")

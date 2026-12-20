@@ -108,6 +108,12 @@ class GlobalNoticeTest extends BoardWebTest {
         assertThat(location(mark(manager, source, post, "GROUP", "", ""))).isEqualTo(view(source, post));
         assertThat(lastAudit("ARTICLE_GLOBAL_NOTICE").get("detail").toString()).contains("board=gnt_source", "scope=GROUP");
         assertThat(list(sibling)).containsSubsequence("notice-row", "href=\"" + view(source, post) + "\"", "모두 보세요");
+        // The app's list carries them too, with their own board.
+        var app = com.jayway.jsonpath.JsonPath.parse(appCall("GET", "/api/v1/boards/gnt_sibling/articles", null, null).body());
+        assertThat(app.read("$.globalNotices[0].boardCode", String.class)).isEqualTo("gnt_source");
+        assertThat(app.read("$.globalNotices[0].article.id", Long.class)).isEqualTo(post);
+        assertThat(appCall("GET", "/api/v1/boards/gnt_sibling/articles?field=TITLE&q=%EC%95%84%EB%AC%B4%EA%B1%B0%EB%82%98", null, null)
+                .body()).contains("\"globalNotices\":[]");
         assertThat(list(elsewhere)).as("another group").doesNotContain("모두 보세요");
         assertThat(list(hiding)).as("the board hides them").doesNotContain("모두 보세요");
         assertThat(page(browser(), "/boards/gnt_sibling?field=TITLE&q=아무거나")).as("not while searching")

@@ -14,6 +14,10 @@ public interface PopupImageRepository extends JpaRepository<PopupImage, Long> {
 
     List<PopupImage> findByPopupId(Long popupId);
 
+    /** Every editor image's stored name, linked or not yet (their own cleanup removes loose ones). */
+    @Query("SELECT i.storedName FROM PopupImage i")
+    List<String> findStoredNames();
+
     /** The images of these popups (to draw several popups with one query). */
     List<PopupImage> findByPopupIdIn(Collection<Long> popupIds);
 

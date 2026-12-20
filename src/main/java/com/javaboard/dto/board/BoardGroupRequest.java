@@ -1,5 +1,6 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.dto.common.PlainText;
 import com.javaboard.dto.common.Codes;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
@@ -14,6 +15,7 @@ public record BoardGroupRequest(
         @Pattern(regexp = Codes.PATTERN, message = Codes.MESSAGE)
         @Schema(description = "그룹 코드(등록 때 필수). 앞뒤 공백을 지우고 소문자로 바꿉니다.", example = "community")
         String code,
+        @PlainText(message = "그룹 이름에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
         @NotBlank(message = "그룹 이름을 입력하세요.") @Size(max = 100, message = "그룹 이름은 100자 이하여야 합니다.")
         @Schema(example = "커뮤니티")
         String name,

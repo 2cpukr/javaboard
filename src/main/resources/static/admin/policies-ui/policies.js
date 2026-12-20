@@ -55,3 +55,31 @@ for (const box of document.querySelectorAll(".policy-enabled")) {
         }
     });
 }
+
+// The ways members may choose to receive marketing information: saved as soon as a box changes (at least one stays
+// ticked); on failure the boxes go back to what was saved.
+const channelBoxes = [...document.querySelectorAll(".marketing-channel")];
+const channelErrors = document.querySelector("#marketing-channels-errors");
+const showSavedChannels = saved => {
+    for (const box of channelBoxes) {
+        box.checked = saved.some(channel => channel.id === box.value && channel.chosen);
+    }
+};
+let savedChannels = channelBoxes.map(box => ({ id: box.value, chosen: box.checked }));
+for (const box of channelBoxes) {
+    box.addEventListener("change", async () => {
+        channelErrors.replaceChildren();
+        channelErrors.hidden = true;
+        const channels = channelBoxes.filter(other => other.checked).map(other => other.value);
+        channelBoxes.forEach(other => { other.disabled = true; });
+        try {
+            savedChannels = await request("marketing/channels", { method: "PUT", json: { channels } });
+            window.adminNotice.show("마케팅 정보를 받을 방법을 저장했습니다.");
+        } catch (error) {
+            window.adminApi.showErrors(channelErrors, error, { channels: "받을 방법" });
+        } finally {
+            showSavedChannels(savedChannels);
+            channelBoxes.forEach(other => { other.disabled = false; });
+        }
+    });
+}

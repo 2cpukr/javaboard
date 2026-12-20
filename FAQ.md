@@ -492,6 +492,7 @@ Linux 파일 시스템(ext4, xfs)은 폴더 하나에 수만 개가 있어도 �
 | 압축 (brotli, 선택) | gzip보다 보통 15~20% 더 작습니다 | 모듈 설치 후 `location /`에 몇 줄(INSTALL 8.4 "압축") |
 | 브라우저 캐시 | 한 번 받은 CSS·JS·아이콘을 다시 받지 않습니다 | 할 일 없음. 앱이 파일 이름에 내용 해시를 넣고 1년 캐시로 보냅니다. nginx에서 화면(HTML)을 캐시하지 마세요(회원마다 내용이 다름) |
 | 요청 제한 (`limit_req`, 선택) | 한 IP가 몰아치는 요청을 앱에 닿기 전에 거절해 다른 방문자가 느려지지 않게 합니다 | `http`에 `limit_req_zone`, `location /`에 `limit_req` 한 줄씩(INSTALL 8.4 "요청 제한"). 앱 자체의 요청 한도(사이트 설정 "요청 한도")는 할 일 없이 켜져 있습니다 |
+| 동시 연결 제한 (`limit_conn`, 선택) | 한 IP가 연결을 많이 붙잡아 다른 방문자가 기다리는 일을 막습니다 | `http`에 `limit_conn_zone`, `server`에 `limit_conn` 한 줄씩(INSTALL 8.4 "요청 제한"). Cloudflare 뒤라면 먼저 방문자 IP를 받게 합니다([INSTALL 부록 D](INSTALL.md#부록-d-cloudflare-뒤에서-방문자-ip-받기)) |
 | HTTP → HTTPS 한 번에 | `http://` 주소로 들어와도 한 번만 넘깁니다 | `listen 80` 서버에 `return 301 https://$host$request_uri;` |
 
 - 첫 사진은 브라우저가 먼저 받고 나머지 사진은 화면에 가까워질 때 받는 것도 앱이 알아서 합니다(nginx 설정 아님).

@@ -5,6 +5,7 @@ import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserConsent;
 import com.javaboard.domain.member.UserConsentId;
+import com.javaboard.dto.member.MarketingChannelView;
 import com.javaboard.dto.member.MemberConsentView;
 import com.javaboard.dto.member.PolicyConsentForm;
 import com.javaboard.dto.policy.PolicyDocumentView;
@@ -63,10 +64,15 @@ public class MemberConsentService {
             if (form.getOptionalConsents().contains(document.id())) {
                 consents.save(new UserConsent(user, document.id(), true));
                 if (MarketingChannel.MARKETING.equals(document.id())) {
-                    channels.chooseAll(user);
+                    channels.choose(user, form.getChannels());
                 }
             }
         }
+    }
+
+    /** The ways to receive marketing information on a sign-up form, marked as {@code chosen} (ids) says. */
+    public List<MarketingChannelView> signupChannels(Collection<String> chosen) {
+        return channels.choices(chosen);
     }
 
     /** The optional agreements switched on now, with the member's answer. */

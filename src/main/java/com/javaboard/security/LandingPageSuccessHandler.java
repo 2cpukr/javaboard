@@ -33,9 +33,17 @@ public class LandingPageSuccessHandler implements AuthenticationSuccessHandler {
                         : MEMBER_HOME.equals(home) ? takeReturn(request).orElse(home) : home);
     }
 
-    /** Brings the member back to {@code path} (a page of this site) once they signed in, by form or SNS. */
+    /** Pages not worth coming back to after signing in (the sign-in and account pages themselves). */
+    private static final java.util.List<String> NOT_RETURNED = java.util.List.of("/login", "/logout", "/register",
+            "/find-id", "/find-password", "/admin");
+
+    /**
+     * Brings the member back to {@code path} (a page of this site, not a sign-in or account page) once they signed in,
+     * by form or SNS.
+     */
     public static void returnAfterSignIn(HttpServletRequest request, String path) {
-        if (sitePath(path)) {
+        if (sitePath(path) && NOT_RETURNED.stream().noneMatch(page -> path.equals(page) || path.startsWith(page + "/")
+                || path.startsWith(page + "?"))) {
             request.getSession().setAttribute(RETURN_ATTRIBUTE, path);
         }
     }
@@ -51,7 +59,8 @@ public class LandingPageSuccessHandler implements AuthenticationSuccessHandler {
     }
 
     private static boolean sitePath(String path) {
-        return path != null && path.startsWith("/") && !path.startsWith("//") && !path.contains("\\");
+        return path != null && path.startsWith("/") && !path.startsWith("//") && !path.contains("\\")
+                && path.chars().noneMatch(Character::isISOControl);
     }
 
     public static String homeOf(Authentication authentication) {

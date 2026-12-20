@@ -63,6 +63,19 @@ public class NicknameChangeLimit implements SiteSettingDefinitions {
         }
     }
 
+    /**
+     * When the member may change their nickname again (as the site shows times), or empty when they may now: shown
+     * under the nickname on the member's page.
+     */
+    public java.util.Optional<String> nextChange(UserProfile profile) {
+        var changedAt = profile.getNicknameChangedAt();
+        var period = wait.get();
+        if (changedAt == null || period.isZero() || !Instant.now().isBefore(changedAt.plus(period))) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(displayTime.formatMinutes(changedAt.plus(period)));
+    }
+
     @TransactionalEventListener
     public void onSaved(SiteSettingChangedEvent event) {
         if (KEY.equals(event.key())) {
