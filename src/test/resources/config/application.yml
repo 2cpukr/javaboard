@@ -109,6 +109,7 @@ javaboard:
   # The nickname change wait and the sign-up limits are set and read at once; tests sign up many members from one address.
   member:
     settings-cache-ttl: 0s
+    ledger-file: ${java.io.tmpdir}/javaboard-test-ledger-${random.uuid}.tsv
     default-signup-limits: false
   # Level icon tests keep their files in a throwaway folder.
   member-level:

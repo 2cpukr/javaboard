@@ -68,6 +68,29 @@ public class MemberPurgeService {
         return true;
     }
 
+    /**
+     * A member the {@link MemberLedger} notes as withdrawn ({@code at}) or purged, put back by a restored database:
+     * withdrawn again (with the noted time) and, when {@code purge}, purged again. False when the database already
+     * shows it (or the member is not there).
+     */
+    @Transactional
+    public boolean redo(Long memberId, Instant at, boolean purge) {
+        var user = entityManager.find(User.class, memberId);
+        if (user == null || user.getPurgedAt() != null || (!purge && user.getStatus() == MemberStatus.WITHDRAWN)) {
+            return false;
+        }
+        if (user.getStatus() != MemberStatus.WITHDRAWN) {
+            user.setStatus(MemberStatus.WITHDRAWN);
+            user.setWithdrawnAt(at);
+            auditRecorder.recordSystemAction(AuditAction.MEMBER_DELETE, String.valueOf(user.getId()), "restored=true");
+        }
+        if (purge) {
+            forget(user);
+            auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "restored=true");
+        }
+        return true;
+    }
+
     private void forget(User user) {
         user.forget(aliases.next(), Instant.now());
         // Bulk statements bypass the persistence context, so write pending changes (the alias first) before them.
