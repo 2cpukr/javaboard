@@ -26,7 +26,6 @@ public enum AuditAction implements AuditActionType {
     MARKETING_LINK_REFUSED(AuditLogKind.SECURITY, "GET", "/marketing/{id}/{token}", null),
 
     SITE_SETTING_UPDATE("PUT", "/api/admin/settings", "SITE_SETTING"),
-    SITE_SETTING_DELETE("DELETE", "/api/admin/settings/{key}", "SITE_SETTING"),
     SITE_SETTING_PLACE("PATCH", "/api/admin/settings/{key}/place", "SITE_SETTING"),
     SITE_SETTING_GROUP_CREATE("POST", "/api/admin/settings/groups", "SITE_SETTING_GROUP"),
     SITE_SETTING_GROUP_UPDATE("PATCH", "/api/admin/settings/groups/{id}", "SITE_SETTING_GROUP"),

@@ -16,6 +16,7 @@ import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.audit.AdminAuditLogReader;
 import com.javaboard.service.audit.SecurityAuditLogReader;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.footer.FooterExtras;
 import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.service.settings.SiteLanguage;
 import com.javaboard.support.WebIntegrationTest;
@@ -55,8 +56,11 @@ abstract class AdminWebTestSupport extends WebIntegrationTest {
 
     protected static final String DASHBOARD = "/admin/dashboard";
 
+    /** A free-text setting the tests change and put back (seeded empty). */
+    protected static final String TEST_KEY = FooterExtras.TEXT;
+
     protected static final String PUT_BODY = """
-            {"settingKey":"site.put-test","settingValue":"","valueType":"STRING","description":"New setting"}
+            {"settingKey":"footer.text","settingValue":"tested"}
             """;
 
     @Autowired

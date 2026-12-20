@@ -79,8 +79,7 @@ public class PolicyDocumentService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "enabled", "선택 동의 항목만 사용 여부를 바꿀 수 있습니다.");
         }
         if (enabled != enabled(document)) {
-            siteSettingService.updateSetting(new SiteSettingUpdateRequest(document.enabledKey(), String.valueOf(enabled),
-                    "BOOLEAN", null));
+            siteSettingService.updateSetting(new SiteSettingUpdateRequest(document.enabledKey(), String.valueOf(enabled)));
         }
         return view(document);
     }
@@ -90,7 +89,7 @@ public class PolicyDocumentService {
     public PolicyDocumentView update(String id, String content) {
         var document = documents.find(id).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
         var text = content.replace("\r\n", "\n").replace('\r', '\n');
-        siteSettingService.updateSetting(new SiteSettingUpdateRequest(document.settingKey(), text, "STRING", null));
+        siteSettingService.updateSetting(new SiteSettingUpdateRequest(document.settingKey(), text));
         return view(document);
     }
 

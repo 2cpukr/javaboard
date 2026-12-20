@@ -19,8 +19,8 @@ import java.util.List;
 
 /**
  * How the settings screen is arranged: groups administrators make, name, order and delete, and where each setting
- * sits (its group and place), by the rules of {@link com.javaboard.service.common.GroupedLayout}. System and added
- * settings alike may be moved. Every change is audited; a move that is not possible changes and records nothing.
+ * sits (its group and place), by the rules of {@link com.javaboard.service.common.GroupedLayout}. Every change is
+ * audited; a move that is not possible changes and records nothing.
  */
 @Service
 public class SiteSettingLayoutService implements GroupedLayoutOperations {
@@ -43,6 +43,9 @@ public class SiteSettingLayoutService implements GroupedLayoutOperations {
         // Every setting in one query, then by group (a query per group took 16 on a new site).
         var byGroup = new HashMap<Long, List<SiteSettingResponse>>();
         for (var setting : settings.findAllByOrderBySortOrderAscSettingKeyAsc()) {
+            if (!settingService.defined(setting)) {
+                continue;
+            }
             byGroup.computeIfAbsent(setting.getGroupId(), id -> new ArrayList<>())
                     .add(settingService.toResponse(setting));
         }
@@ -56,7 +59,7 @@ public class SiteSettingLayoutService implements GroupedLayoutOperations {
     @Override
     @Transactional
     public void place(String key, PlaceRequest request) {
-        var setting = settings.findById(key)
+        var setting = settings.findById(key).filter(settingService::defined)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "설정을 찾을 수 없습니다."));
         if (placement.layout().place(setting, request)) {
             auditRecorder.recordAdminAction(AuditAction.SITE_SETTING_PLACE, key);

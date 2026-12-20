@@ -14,9 +14,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The settings screen arranged in groups: system settings start in their owners' groups, may be moved and changed
- * (value only) but never deleted; settings administrators added may also be deleted. Groups are made, renamed, moved
- * and deleted (their settings go to 미분류). Keys start with "layout." and groups with "배치" (contexts are shared).
+ * The settings screen arranged in groups: the settings the code declares start in their owners' groups and may be
+ * moved and changed (value only); no other key is saved, shown or moved. Groups are made, renamed, moved and deleted
+ * (their settings go to 미분류). Settings moved are put back; stray rows start with "layout." and groups with "배치"
+ * (contexts are shared).
  */
 class SiteSettingLayoutTest extends AdminWebTestSupport {
 
@@ -78,79 +79,73 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(html).containsSubsequence(com.javaboard.service.settings.SettingGroups.ORDER.stream()
                 .map(name -> ">" + name + "</h2>").toList());
         var siteRow = html.substring(html.indexOf("data-key=\"site.title\""));
-        assertThat(siteRow.substring(0, siteRow.indexOf("</tr>"))).contains("class=\"edit-setting ")
-                .doesNotContain("class=\"delete-setting ");
+        assertThat(siteRow.substring(0, siteRow.indexOf("</tr>"))).contains("class=\"edit-setting ");
     }
 
     @Test
-    void systemSettingsKeepTheirDescriptionAndAreNeverDeletedButAddedOnesAre() throws Exception {
+    void onlyTheDeclaredSettingsAreSavedShownAndMovedAndNoneIsDeleted() throws Exception {
         var description = repository.findById("site.title").orElseThrow().getDescription();
         var title = repository.findById("site.title").orElseThrow().getSettingValue();
         try {
             assertThat(send("PUT", PATH, """
-                    {"settingKey":"site.title","settingValue":"바뀐 제목","valueType":"STRING","description":"바꾸려는 설명"}
+                    {"settingKey":"site.title","settingValue":"바뀐 제목","description":"바꾸려는 설명"}
                     """).statusCode()).isEqualTo(200);
             assertThat(repository.findById("site.title").orElseThrow().getDescription()).isEqualTo(description);
-            var refused = send("DELETE", PATH + "/site.title", "");
-            assertThat(refused.statusCode()).isEqualTo(400);
-            assertThat(refused.body()).contains("시스템 설정은 삭제할 수 없습니다.");
+            assertThat(send("DELETE", PATH + "/site.title", "").statusCode()).isGreaterThanOrEqualTo(400);
             assertThat(repository.existsById("site.title")).isTrue();
         } finally {
             restoreSetting("site.title", title);
         }
 
-        Long group = createGroup("배치 추가");
-        var created = send("PUT", PATH, """
-                {"settingKey":"layout.added","settingValue":"1","valueType":"NUMBER","description":"추가","groupId":%d}
-                """.formatted(group));
-        assertThat(created.statusCode()).isEqualTo(200);
-        assertThat(JsonPath.parse(created.body()).read("$.system", Boolean.class)).isFalse();
-        assertThat(groupOf("layout.added")).isEqualTo(group);
-        assertThat(row(page(), "layout.added")).contains("class=\"delete-setting ");
-
-        assertThat(send("DELETE", PATH + "/layout.added", "").statusCode()).isEqualTo(204);
+        var unknown = send("PUT", PATH, """
+                {"settingKey":"layout.added","settingValue":"1"}
+                """);
+        assertThat(unknown.statusCode()).isEqualTo(400);
+        assertThat(unknown.body()).contains(com.javaboard.service.settings.SiteSettingService.UNKNOWN_SETTING);
         assertThat(repository.existsById("layout.added")).isFalse();
-        assertThat(auditLogsFor("layout.added")).extracting(log -> log.getAction())
-                .contains("SITE_SETTING_UPDATE", "SITE_SETTING_DELETE");
-        assertThat(send("DELETE", PATH + "/layout.added", "").statusCode()).isEqualTo(404);
-        assertThat(send("PUT", PATH, """
-                {"settingKey":"layout.nogroup","settingValue":"","valueType":"STRING","groupId":999999}
-                """).statusCode()).isEqualTo(400);
+
+        // A row no code declares (a removed feature's) is left alone: not listed, not shown, not moved.
+        repository.save(new SiteSetting("layout.stray", "x", "STRING", null));
+        assertThat(get(PATH, "test-admin").body()).doesNotContain("layout.stray");
+        assertThat(page()).doesNotContain("layout.stray");
+        assertThat(send("PATCH", PATH + "/layout.stray/place", "{\"direction\":\"UP\"}").statusCode()).isEqualTo(404);
     }
 
     @Test
     void settingsMoveWithinTheirGroupAndBetweenGroups() throws Exception {
+        Long messages = groupOf("message.page_size");
+        var inMessages = keysIn(messages);
+        // The group's last setting goes back last, so the group ends as it was.
+        var last = inMessages.getLast();
         Long first = createGroup("배치 하나");
         Long second = createGroup("배치 둘");
-        for (var key : List.of("layout.a", "layout.b", "layout.c")) {
-            send("PUT", PATH, """
-                    {"settingKey":"%s","settingValue":"","valueType":"STRING","groupId":%d}
-                    """.formatted(key, first));
+        try {
+            assertThat(send("PATCH", PATH + "/" + last + "/place", "{\"groupId\":" + first + "}").statusCode())
+                    .isEqualTo(204);
+            assertThat(keysIn(first)).containsExactly(last);
+            assertThat(send("PATCH", PATH + "/" + last + "/place", "{\"groupId\":" + second + "}").statusCode())
+                    .isEqualTo(204);
+            assertThat(keysIn(second)).containsExactly(last);
+            assertThat(send("PATCH", PATH + "/" + last + "/place", "{\"groupId\":null}").statusCode()).isEqualTo(204);
+            assertThat(groupOf(last)).isNull();
+            assertThat(page()).contains(">미분류</h2>", "data-key=\"" + last + "\"");
+        } finally {
+            send("PATCH", PATH + "/" + last + "/place", "{\"groupId\":" + messages + "}");
         }
-        assertThat(keysIn(first)).containsExactly("layout.a", "layout.b", "layout.c");
+        assertThat(keysIn(messages)).isEqualTo(inMessages);
 
-        assertThat(send("PATCH", PATH + "/layout.c/place", "{\"direction\":\"UP\"}").statusCode()).isEqualTo(204);
-        assertThat(keysIn(first)).containsExactly("layout.a", "layout.c", "layout.b");
         long audits = auditRepository.count();
-        assertThat(send("PATCH", PATH + "/layout.a/place", "{\"direction\":\"UP\"}").statusCode()).isEqualTo(204);
+        assertThat(send("PATCH", PATH + "/" + inMessages.getFirst() + "/place", "{\"direction\":\"UP\"}").statusCode())
+                .isEqualTo(204);
         assertThat(auditRepository.count()).as("already first: nothing changes").isEqualTo(audits);
 
-        assertThat(send("PATCH", PATH + "/layout.a/place", "{\"groupId\":" + second + "}").statusCode()).isEqualTo(204);
-        assertThat(keysIn(second)).containsExactly("layout.a");
-        assertThat(send("PATCH", PATH + "/layout.a/place", "{\"groupId\":null}").statusCode()).isEqualTo(204);
-        assertThat(groupOf("layout.a")).isNull();
-        assertThat(page()).contains(">미분류</h2>", "data-key=\"layout.a\"");
-
-        // A system setting moves too, and back.
-        Long messages = groupOf("message.page_size");
+        // Within the group, and back.
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"UP\"}");
         assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.compose_notice",
                 "message.daily_send_limit", "message.keep_limit", "message.page_size", "message.max_length",
                 "message.retention_months", "notification.retention_days");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"DOWN\"}");
-        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.compose_notice",
-                "message.daily_send_limit", "message.keep_limit", "message.max_length", "message.page_size",
-                "message.retention_months", "notification.retention_days");
+        assertThat(keysIn(messages)).isEqualTo(inMessages);
     }
 
     @Test
@@ -168,14 +163,20 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         var moved = groups.findAllByOrderBySortOrderAscIdAsc();
         assertThat(moved.get(moved.size() - 2).getId()).isEqualTo(group);
 
-        send("PUT", PATH, """
-                {"settingKey":"layout.grouped","settingValue":"","valueType":"STRING","groupId":%d}
-                """.formatted(group));
-        assertThat(send("DELETE", PATH + "/groups/" + group, "").statusCode()).isEqualTo(204);
-        assertThat(groups.existsById(group)).isFalse();
-        assertThat(groupOf("layout.grouped")).isNull();
-        assertThat(repository.existsById("layout.grouped")).isTrue();
-        assertThat(send("DELETE", PATH + "/groups/" + group, "").statusCode()).isEqualTo(404);
+        Long messages = groupOf("message.page_size");
+        var inMessages = keysIn(messages);
+        var last = inMessages.getLast();
+        try {
+            send("PATCH", PATH + "/" + last + "/place", "{\"groupId\":" + group + "}");
+            assertThat(send("DELETE", PATH + "/groups/" + group, "").statusCode()).isEqualTo(204);
+            assertThat(groups.existsById(group)).isFalse();
+            assertThat(groupOf(last)).isNull();
+            assertThat(repository.existsById(last)).isTrue();
+            assertThat(send("DELETE", PATH + "/groups/" + group, "").statusCode()).isEqualTo(404);
+        } finally {
+            send("PATCH", PATH + "/" + last + "/place", "{\"groupId\":" + messages + "}");
+        }
+        assertThat(keysIn(messages)).isEqualTo(inMessages);
     }
 
     private static String row(String html, String key) {

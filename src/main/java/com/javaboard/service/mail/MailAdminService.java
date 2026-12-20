@@ -95,12 +95,12 @@ public class MailAdminService {
         if (siteUrl == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "siteUrl", MailSettings.INVALID_SITE_URL);
         }
-        changes.saveIfChanged(MailSettings.HOST_KEY, settings.savedHost(), host, "STRING");
-        changes.saveIfChanged(MailSettings.PORT_KEY, String.valueOf(settings.savedPort()), String.valueOf(request.port()), "NUMBER");
-        changes.saveIfChanged(MailSettings.USERNAME_KEY, settings.savedUsername(), username, "STRING");
-        changes.saveIfChanged(MailSettings.SECURITY_KEY, settings.savedSecurity().map(Enum::name).orElse(""), security, "STRING");
-        changes.saveIfChanged(MailSettings.FROM_KEY, settings.savedFrom(), from, "STRING");
-        changes.saveIfChanged(MailSettings.SITE_URL_KEY, settings.savedSiteUrl(), siteUrl, "STRING");
+        changes.saveIfChanged(MailSettings.HOST_KEY, settings.savedHost(), host);
+        changes.saveIfChanged(MailSettings.PORT_KEY, String.valueOf(settings.savedPort()), String.valueOf(request.port()));
+        changes.saveIfChanged(MailSettings.USERNAME_KEY, settings.savedUsername(), username);
+        changes.saveIfChanged(MailSettings.SECURITY_KEY, settings.savedSecurity().map(Enum::name).orElse(""), security);
+        changes.saveIfChanged(MailSettings.FROM_KEY, settings.savedFrom(), from);
+        changes.saveIfChanged(MailSettings.SITE_URL_KEY, settings.savedSiteUrl(), siteUrl);
     }
 
     @Transactional
@@ -119,13 +119,13 @@ public class MailAdminService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "enabled", MAIL_NEEDED);
         }
         changes.saveIfChanged(EmailVerificationSettings.HOURS_KEY, String.valueOf(verification.hours()),
-                String.valueOf(request.hours()), "NUMBER");
+                String.valueOf(request.hours()));
         changes.saveIfChanged(EmailVerificationSettings.DAILY_LIMIT_KEY, String.valueOf(verification.dailyLimit()),
-                String.valueOf(request.dailyLimit()), "NUMBER");
-        changes.saveIfChanged(EmailVerificationSettings.SUBJECT_KEY, verification.subject(), subject, "STRING");
-        changes.saveIfChanged(EmailVerificationSettings.BODY_KEY, verification.body(), body, "STRING");
+                String.valueOf(request.dailyLimit()));
+        changes.saveIfChanged(EmailVerificationSettings.SUBJECT_KEY, verification.subject(), subject);
+        changes.saveIfChanged(EmailVerificationSettings.BODY_KEY, verification.body(), body);
         changes.saveIfChanged(EmailVerificationSettings.ENABLED_KEY, String.valueOf(verification.enabled()),
-                String.valueOf(request.enabled()), "BOOLEAN");
+                String.valueOf(request.enabled()));
     }
 
     /**
@@ -141,8 +141,8 @@ public class MailAdminService {
                         EmailVerificationSettings.INVALID_SUBJECT));
         var body = kind.body(request.body())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "body", kind.invalidBody()));
-        changes.saveIfChanged(kind.subjectKey(), templates.subject(kind), subject, "STRING");
-        changes.saveIfChanged(kind.bodyKey(), templates.body(kind), body, "STRING");
+        changes.saveIfChanged(kind.subjectKey(), templates.subject(kind), subject);
+        changes.saveIfChanged(kind.bodyKey(), templates.body(kind), body);
     }
 
     /** Sends a test mail and waits for the server; 400 with what went wrong (never the password). */

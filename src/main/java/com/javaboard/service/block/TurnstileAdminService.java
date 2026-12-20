@@ -68,22 +68,22 @@ public class TurnstileAdminService {
         if (request.enabled() && (siteKey.isEmpty() || !hasSecret)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "enabled", KEYS_NEEDED);
         }
-        changes.saveIfChanged(TurnstileSettings.SITE_KEY_KEY, settings.siteKey(), siteKey, "STRING");
+        changes.saveIfChanged(TurnstileSettings.SITE_KEY_KEY, settings.siteKey(), siteKey);
         if (!newSecret.isEmpty()) {
-            changes.save(TurnstileSettings.SECRET_KEY_KEY, newSecret, SiteSettingDefinition.SECRET);
+            changes.save(TurnstileSettings.SECRET_KEY_KEY, newSecret);
         }
         changes.saveIfChanged(TurnstileSettings.PLACES_KEY, TurnstileSettings.joinPlaces(settings.places()),
-                TurnstileSettings.joinPlaces(places), "STRING");
+                TurnstileSettings.joinPlaces(places));
         changes.saveIfChanged(TurnstileSettings.PASS_HOURS_KEY, String.valueOf(settings.passHours()),
-                String.valueOf(request.passHours()), "NUMBER");
+                String.valueOf(request.passHours()));
         changes.saveIfChanged(TurnstileSettings.EXEMPT_AGENTS_KEY, SettingLines.join(settings.exemptAgents()),
-                SettingLines.join(agents), "STRING");
+                SettingLines.join(agents));
         changes.saveIfChanged(TurnstileSettings.FAIL_OPEN_PLACES_KEY, TurnstileSettings.joinPlaces(settings.failOpenPlaces()),
-                TurnstileSettings.joinPlaces(failOpen), "STRING");
+                TurnstileSettings.joinPlaces(failOpen));
         changes.saveIfChanged(TurnstileSettings.FAIL_OPEN_MINUTES_KEY, String.valueOf(settings.failOpenMinutes()),
-                String.valueOf(failOpenMinutes), "NUMBER");
+                String.valueOf(failOpenMinutes));
         changes.saveIfChanged(TurnstileSettings.ENABLED_KEY, String.valueOf(settings.enabled()),
-                String.valueOf(request.enabled()), "BOOLEAN");
+                String.valueOf(request.enabled()));
         return view(request.enabled(), siteKey, hasSecret, places, request.passHours(), SettingLines.join(agents), failOpen,
                 failOpenMinutes);
     }
