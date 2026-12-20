@@ -12,7 +12,8 @@ import java.time.Instant;
  * are kept for those reached; failures are rows of their own ({@link MarketingFailure}). {@code unsubscribeKey} keys
  * the links of this mailing ({@code MarketingLinks}). An administrator may take back what a finished mailing sent
  * (V81 회수: {@code recallRequestedAt}, then the queue removes it and sets {@code recalledAt}, counting
- * {@code recalledCount}).
+ * {@code recalledCount}). A notice ({@link MarketingKind#NOTICE}, V99) is taken back the same way once its period
+ * ends ({@code expiresAt}).
  */
 @Entity
 @Table(name = "marketing_campaigns")
@@ -21,6 +22,10 @@ public class MarketingCampaign {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private MarketingKind kind = MarketingKind.MARKETING;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -70,6 +75,9 @@ public class MarketingCampaign {
     @Column(name = "unsubscribe_key", nullable = false, length = 64)
     private String unsubscribeKey;
 
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
     @Column(name = "started_at")
     private Instant startedAt;
 
@@ -107,6 +115,17 @@ public class MarketingCampaign {
         this.contentDoc = contentDoc;
         this.sendAt = sendAt;
         this.unsubscribeKey = unsubscribeKey;
+    }
+
+    /** A notice (공지) that members stop seeing at {@code expiresAt} ({@code null}: kept). */
+    public static MarketingCampaign notice(MarketingChannel channel, MarketingAudience audience, Integer minLevel,
+                                           Long groupId, String title, String content, String contentDoc,
+                                           Instant sendAt, Instant expiresAt, String unsubscribeKey) {
+        var campaign = new MarketingCampaign(channel, audience, minLevel, groupId, null, title, content, contentDoc,
+                sendAt, unsubscribeKey);
+        campaign.kind = MarketingKind.NOTICE;
+        campaign.expiresAt = expiresAt;
+        return campaign;
     }
 
     @PrePersist
@@ -151,12 +170,20 @@ public class MarketingCampaign {
         return true;
     }
 
+    /** A notice whose period has ended at {@code now}: members no longer see it. */
+    public boolean expired(Instant now) {
+        return expiresAt != null && !now.isBefore(expiresAt);
+    }
+
     /** Asked back and the queue has not finished taking it back yet. */
     public boolean recalling() {
         return recallRequestedAt != null && recalledAt == null;
     }
 
     public Long getId() { return id; }
+    public MarketingKind getKind() { return kind; }
+    public boolean isNotice() { return kind == MarketingKind.NOTICE; }
+    public Instant getExpiresAt() { return expiresAt; }
     public MarketingChannel getChannel() { return channel; }
     public MarketingAudience getAudience() { return audience; }
     public Integer getMinLevel() { return minLevel; }

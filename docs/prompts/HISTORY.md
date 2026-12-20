@@ -457,3 +457,4 @@
 - [x] 관리자 2단계 인증에 GitHub 계정(2안) 더하기 (2026-12-20-admin-github-second-factor.txt)
 - [x] main 테스트 실패 3개 고치기(로그인 next 기대값, 금지어 화면 폭) (2026-12-20-main-test-fixes.txt)
 - [x] 마케팅 동의 2년 안내(매월 15일, 알림→쪽지, 안 되면 동의 끄기)와 사이트 이름으로 보내는 쪽지 (2026-12-20-marketing-consent-notice.txt)
+- [x] 공지 발송(알림·쪽지, 모든 회원, 수신거부 없음, 예약, 유효기간 지나면 지움) (2026-12-20-notice-mailing.txt)

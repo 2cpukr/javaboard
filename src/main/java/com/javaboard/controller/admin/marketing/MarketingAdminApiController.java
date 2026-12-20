@@ -24,7 +24,7 @@ import java.util.Map;
 @AdminMenu(MarketingAdminService.MENU)
 @RestController
 @RequestMapping("/api/admin/marketing")
-@Tag(name = "Admin - Marketing", description = "마케팅 이벤트 발송 API")
+@Tag(name = "Admin - Marketing", description = "마케팅·공지 발송 API")
 public class MarketingAdminApiController {
 
     private final MarketingAdminService marketing;

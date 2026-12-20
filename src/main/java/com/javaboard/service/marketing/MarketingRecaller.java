@@ -15,7 +15,8 @@ import java.time.Instant;
  * Takes back what marketing mailings sent once an administrator asked for it (회수), from the queue and never during
  * the request: a scheduled task ({@code javaboard.marketing.interval}, 1 minute) claims each mailing asked back (one
  * server at a time, like {@link MarketingWorker}) and lets its way's sender remove {@value #BATCH} at a time, each batch
- * in a transaction of its own with the count, until nothing is left.
+ * in a transaction of its own with the count, until nothing is left. A notice whose period ended
+ * ({@code expires_at}) is asked back here first, the same way (one not sent yet is canceled).
  */
 @Component
 public class MarketingRecaller {
@@ -45,8 +46,13 @@ public class MarketingRecaller {
         }
     }
 
-    /** Takes back every mailing asked back. */
+    /** Asks back the notices whose period ended, then takes back every mailing asked back. */
     public void work() {
+        var now = Instant.now();
+        transaction.executeWithoutResult(status -> {
+            campaigns.cancelExpired(now);
+            campaigns.expire(now);
+        });
         for (var id : campaigns.findRecallDue(Instant.now().minus(MarketingWorker.CLAIM_FOR), Limit.of(10))) {
             Integer claimed = transaction.execute(status ->
                     campaigns.claimRecall(id, Instant.now(), Instant.now().minus(MarketingWorker.CLAIM_FOR)));
@@ -62,7 +68,7 @@ public class MarketingRecaller {
             return;
         }
         var sender = senders.of(campaign.getChannel()).filter(MarketingSender::recallable);
-        var recall = new MarketingRecall(id, campaign.getSenderId());
+        var recall = new MarketingRecall(id, campaign.getSenderId(), campaign.isNotice());
         while (sender.isPresent()) {
             Integer taken = transaction.execute(status -> {
                 int count = sender.get().recall(recall, BATCH);

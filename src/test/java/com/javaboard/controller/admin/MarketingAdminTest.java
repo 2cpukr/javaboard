@@ -24,7 +24,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 마케팅 이벤트 발송: mailings wait in the queue and are sent by {@link MarketingWorker} (called here) to the members who
+ * 마케팅·공지 발송 (marketing; notices are in {@link NoticeMailingTest}): mailings wait in the queue and are sent by {@link MarketingWorker} (called here) to the members who
  * agreed to marketing and chose the way, narrowed to the audience; failures are kept, the rest counted; the mailing's
  * page opens without signing in and its button refuses that way. Usernames start with "mkt-".
  */
@@ -80,7 +80,7 @@ class MarketingAdminTest extends BoardWebTest {
                 {"channel":"MESSAGE","audience":"ALL","title":"(광고) 쪽지 이벤트",
                  "contentDoc":%s}""".formatted(doc("쪽지 본문입니다")));
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-        assertThat(lastAudit("MARKETING_CREATE")).containsEntry("DETAIL", "username=mkt-super, channel=MESSAGE, audience=ALL");
+        assertThat(lastAudit("MARKETING_CREATE")).containsEntry("DETAIL", "username=mkt-super, kind=MARKETING, channel=MESSAGE, audience=ALL");
         // Not sent while saving: the queue sends it.
         assertThat(messagesTo("mkt-one")).isZero();
 

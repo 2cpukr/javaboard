@@ -3,6 +3,7 @@ package com.javaboard.service.marketing;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
+import com.javaboard.domain.marketing.MarketingKind;
 import com.javaboard.dto.marketing.MarketingRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.marketing.MarketingCampaignRepository;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 
 /**
- * Marketing mailings on the admin menu {@value #MENU}: saving one (sent later from the queue by {@link MarketingWorker},
+ * Site mailings (marketing and notices) on the admin menu {@value #MENU}: saving one (sent later from the queue by {@link MarketingWorker},
  * at its time or at once), canceling one that has not started, stopping one being sent (중지), asking the queue to take
  * back what a finished one sent (회수, {@link MarketingRecaller}) and deleting one that ended (its failures go with it).
  * Each change is audited in the same transaction.
@@ -59,11 +60,15 @@ public class MarketingAdminService {
 
     @Transactional
     public Long create(MarketingRequest request) {
+        boolean notice = request.kind() == MarketingKind.NOTICE;
         if (!senders.ready(request.channel())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "channel",
                     request.channel().label() + " 발송은 아직 준비 중입니다.");
         }
-        if (!senders.consentAsked()) {
+        if (notice && !senders.recallable(request.channel())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "channel", "공지는 알림이나 쪽지로만 보낼 수 있습니다.");
+        }
+        if (!notice && !senders.consentAsked()) {
             throw new BusinessException(HttpStatus.CONFLICT, "channel",
                     "약관 관리에서 마케팅 정보 수신 동의를 켜야 보낼 수 있습니다.");
         }
@@ -91,10 +96,24 @@ public class MarketingAdminService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "contentDoc", "본문은 10,000자 이하로 입력하세요.");
         }
         var sendAt = request.sendAt() == null ? Instant.now() : displayTime.toInstant(request.sendAt());
-        var saved = campaigns.save(new MarketingCampaign(request.channel(), request.audience(), minLevel, groupId,
-                null, request.title().strip(), checked.text(), checked.json(), sendAt, MarketingLinks.newKey()));
+        var title = request.title().strip();
+        MarketingCampaign campaign;
+        if (notice) {
+            var expiresAt = request.expiresOn() == null ? null
+                    : displayTime.toInstant(request.expiresOn().plusDays(1).atStartOfDay());
+            if (expiresAt != null && !expiresAt.isAfter(sendAt)) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "expiresOn", "유효기간은 보낼 날 이후로 고르세요.");
+            }
+            campaign = MarketingCampaign.notice(request.channel(), request.audience(), minLevel, groupId, title,
+                    checked.text(), checked.json(), sendAt, expiresAt, MarketingLinks.newKey());
+        } else {
+            campaign = new MarketingCampaign(request.channel(), request.audience(), minLevel, groupId, null, title,
+                    checked.text(), checked.json(), sendAt, MarketingLinks.newKey());
+        }
+        var saved = campaigns.save(campaign);
         audit.recordAdminAction(AuditAction.MARKETING_CREATE, String.valueOf(saved.getId()),
-                "channel=" + request.channel().name() + ", audience=" + request.audience().name());
+                "kind=" + saved.getKind().name() + ", channel=" + request.channel().name()
+                        + ", audience=" + request.audience().name());
         return saved.getId();
     }
 

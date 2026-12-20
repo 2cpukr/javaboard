@@ -59,7 +59,7 @@ class MessageMarketingSender implements MarketingSender {
 
     @Override
     public int recall(MarketingRecall recall, int limit) {
-        var prefix = MarketingLinks.PREFIX + recall.campaignId() + "/%";
+        var prefix = MarketingLinks.prefix(recall.notice()) + recall.campaignId() + "/%";
         var rows = recall.senderId() == null ? repository.findMailingWithoutSender(prefix, Limit.of(limit))
                 : repository.findMailing(recall.senderId(), prefix, Limit.of(limit));
         if (rows.isEmpty()) {

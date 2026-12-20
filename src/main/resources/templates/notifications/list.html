@@ -49,7 +49,7 @@
             <li th:each="item : ${list.items}" class="notification flex items-start gap-3 px-4 py-3 sm:px-5"
                 th:classappend="${item.read()} ? 'notification-read' : 'notification-unread bg-indigo-50/60'" th:attr="data-type=${item.type()}">
                 <span class="mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
-                      th:classappend="${item.read()} ? 'bg-slate-100 text-slate-500' : 'bg-indigo-600 text-white'" th:text="${item.label()}">댓글</span>
+                      th:classappend="${item.read()} ? 'bg-slate-100 text-slate-500' : (${item.type() == 'NOTICE'} ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white')" th:text="${item.label()}">댓글</span>
                 <a th:href="@{/notifications/{id}/open(id=${item.id()})}" class="notification-open min-w-0 flex-1"
                    th:attr="data-popup=${item.messageWindow()} ? '' : null, target=${item.messageWindow()} ? '_blank' : null, rel=${item.messageWindow()} ? 'opener' : null">
                     <span class="block break-all text-sm text-slate-800" th:classappend="${item.read()} ? '' : 'font-semibold'">

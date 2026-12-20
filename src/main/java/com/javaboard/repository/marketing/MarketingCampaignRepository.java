@@ -15,9 +15,9 @@ import java.util.List;
 
 public interface MarketingCampaignRepository extends JpaRepository<MarketingCampaign, Long> {
 
-    String ROW = "select new com.javaboard.repository.marketing.MarketingCampaignRow(c.id, c.channel, c.audience, "
+    String ROW = "select new com.javaboard.repository.marketing.MarketingCampaignRow(c.id, c.kind, c.channel, c.audience, "
             + "c.minLevel, c.groupId, c.title, c.status, c.sendAt, c.sentCount, c.failedCount, c.finishedAt, "
-            + "c.recallRequestedAt, c.recalledAt, c.recalledCount) "
+            + "c.recallRequestedAt, c.recalledAt, c.recalledCount, c.expiresAt) "
             + "from MarketingCampaign c";
 
     @Query(value = ROW + " order by c.id desc", countQuery = "select count(c) from MarketingCampaign c")
@@ -83,6 +83,24 @@ public interface MarketingCampaignRepository extends JpaRepository<MarketingCamp
     @Modifying
     @Query("update MarketingCampaign c set c.recalledAt = :now, c.claimedAt = null where c.id = :id")
     int finishRecall(@Param("id") Long id, @Param("now") Instant now);
+
+    /**
+     * Asks the queue to take back the notices whose period ended by {@code now} (like an administrator's 회수, once
+     * they ended after sending to someone); returns how many.
+     */
+    @Modifying
+    @Query("update MarketingCampaign c set c.recallRequestedAt = :now where c.kind = "
+            + "com.javaboard.domain.marketing.MarketingKind.NOTICE and c.expiresAt <= :now and c.recallRequestedAt is null "
+            + "and c.sentCount > 0 and c.status in (com.javaboard.domain.marketing.MarketingStatus.DONE, "
+            + "com.javaboard.domain.marketing.MarketingStatus.STOPPED)")
+    int expire(@Param("now") Instant now);
+
+    /** Cancels the notices whose period ended before they were sent (a server that was down); returns how many. */
+    @Modifying
+    @Query("update MarketingCampaign c set c.status = com.javaboard.domain.marketing.MarketingStatus.CANCELED, "
+            + "c.finishedAt = :now where c.kind = com.javaboard.domain.marketing.MarketingKind.NOTICE "
+            + "and c.expiresAt <= :now and c.status = com.javaboard.domain.marketing.MarketingStatus.SCHEDULED")
+    int cancelExpired(@Param("now") Instant now);
 
     /** Mailings, members reached and failures, over all mailings. */
     @Query("select count(c), coalesce(sum(c.sentCount), 0), coalesce(sum(c.failedCount), 0) from MarketingCampaign c")
