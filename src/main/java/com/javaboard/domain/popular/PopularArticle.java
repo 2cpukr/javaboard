@@ -30,9 +30,6 @@ public class PopularArticle {
     @Column(name = "blocked_at")
     private Instant blockedAt;
 
-    @Column(name = "blocked_by")
-    private Long blockedBy;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -53,7 +50,6 @@ public class PopularArticle {
         var moved = new PopularArticle(articleId, boardId, reason);
         moved.createdAt = createdAt;
         moved.blockedAt = blockedAt;
-        moved.blockedBy = blockedBy;
         return moved;
     }
 
@@ -69,14 +65,12 @@ public class PopularArticle {
         updatedAt = Instant.now();
     }
 
-    public void block(Long administratorId) {
+    public void block() {
         blockedAt = Instant.now();
-        blockedBy = administratorId;
     }
 
     public void unblock() {
         blockedAt = null;
-        blockedBy = null;
     }
 
     public Long getId() { return id; }
@@ -85,6 +79,5 @@ public class PopularArticle {
     public PopularReason getReason() { return reason; }
     public boolean isBlocked() { return blockedAt != null; }
     public Instant getBlockedAt() { return blockedAt; }
-    public Long getBlockedBy() { return blockedBy; }
     public Instant getCreatedAt() { return createdAt; }
 }
