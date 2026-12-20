@@ -88,9 +88,6 @@ public class User {
     @Column(name = "terms_agreed_at")
     private Instant termsAgreedAt;
 
-    @Column(name = "privacy_agreed_at")
-    private Instant privacyAgreedAt;
-
     /*
      * Unread counts (V53), changed only by direct updates (UnreadCounters) so that saving the account never writes back
      * an older number: inserted as 0, never updated from here.
@@ -160,7 +157,6 @@ public class User {
     public Instant getLastLoginAt() { return lastLoginAt; }
     public String getLastLoginIp() { return lastLoginIp; }
     public Instant getTermsAgreedAt() { return termsAgreedAt; }
-    public Instant getPrivacyAgreedAt() { return privacyAgreedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
@@ -215,9 +211,8 @@ public class User {
         this.usernameGenerated = false;
     }
     /**
-     * Records that the member agreed to the terms of service (at sign-up). {@code privacy_agreed_at} is only kept for
-     * accounts that signed up when sign-up asked to agree to the privacy policy; the consent to collecting personal
-     * data that replaced it is a {@link UserConsent}.
+     * Records that the member agreed to the terms of service (at sign-up). The consent to collecting personal data is a
+     * {@link UserConsent}.
      */
     public void agreeToTerms(Instant agreedAt) {
         this.termsAgreedAt = agreedAt;
@@ -246,7 +241,6 @@ public class User {
         this.lastLoginAt = null;
         this.lastLoginIp = null;
         this.termsAgreedAt = null;
-        this.privacyAgreedAt = null;
         this.purgedAt = now;
     }
     public void setLockedUntil(Instant lockedUntil) { this.lockedUntil = lockedUntil; }

@@ -125,9 +125,10 @@ class VisitStatsTest extends WebIntegrationTest {
         var after = todayCounts();
         assertThat(after[0] - before[0]).isEqualTo(2);
         assertThat(after[1] - before[1]).isZero();
-        // Only the hashed key: no IP address, page, referrer or browser.
-        assertThat(jdbcTemplate.queryForList("SELECT ip_address, path, referer, user_agent FROM visit_logs"))
-                .allSatisfy(row -> assertThat(row.values()).containsOnlyNulls());
+        // Only the hashed key and the member link: the table has no place for an IP address, page, referrer or browser.
+        assertThat(jdbcTemplate.queryForList("SELECT * FROM visit_logs")).allSatisfy(row ->
+                assertThat(row.keySet()).map(column -> column.toLowerCase(java.util.Locale.ROOT))
+                        .containsExactlyInAnyOrder("id", "visit_date", "visitor_key", "user_id", "created_at"));
         assertThat(jdbcTemplate.queryForList("SELECT visitor_key FROM visit_logs", String.class))
                 .allSatisfy(key -> assertThat(key).matches("[0-9a-f]{64}"));
     }
@@ -276,8 +277,8 @@ class VisitStatsTest extends WebIntegrationTest {
         var old = today().minusDays(40);
         var recent = today().minusDays(10);
         transactionTemplate.executeWithoutResult(status -> {
-            entityManager.persist(new VisitLog(old, "d".repeat(64), null, null, null, null, null));
-            entityManager.persist(new VisitLog(recent, "e".repeat(64), null, null, null, null, null));
+            entityManager.persist(new VisitLog(old, "d".repeat(64), null));
+            entityManager.persist(new VisitLog(recent, "e".repeat(64), null));
         });
         statRepository.save(new DailyVisitStat(old, 1L, 0L));
         dailyVisitors.removeOldLogs();

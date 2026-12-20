@@ -51,11 +51,10 @@ public class BotBlockAdminService {
                 new BusinessException(HttpStatus.BAD_REQUEST, "userAgents", UserAgentRules.INVALID));
         var newRobots = RobotsTxt.normalize(request.robotsTxt()).orElseThrow(() ->
                 new BusinessException(HttpStatus.BAD_REQUEST, "robotsTxt", RobotsTxt.INVALID));
-        changes.saveIfChanged(UserAgentRules.RULES_KEY, SettingLines.join(rules.rules()), SettingLines.join(newRules),
-                "STRING");
+        changes.saveIfChanged(UserAgentRules.RULES_KEY, SettingLines.join(rules.rules()), SettingLines.join(newRules));
         changes.saveIfChanged(UserAgentRules.BLOCK_EMPTY_KEY, String.valueOf(rules.blocksEmpty()),
-                String.valueOf(request.blockEmpty()), "BOOLEAN");
-        changes.saveIfChanged(RobotsTxt.KEY, robotsTxt.text(), newRobots, "STRING");
+                String.valueOf(request.blockEmpty()));
+        changes.saveIfChanged(RobotsTxt.KEY, robotsTxt.text(), newRobots);
         return view(newRules, request.blockEmpty(), newRobots);
     }
 

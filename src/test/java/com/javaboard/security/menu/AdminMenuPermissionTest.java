@@ -38,7 +38,7 @@ class AdminMenuPermissionTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Menu!pass1";
     private static final String SETTING = """
-            {"settingKey":"site.menu-permission-test","settingValue":"x","valueType":"STRING"}
+            {"settingKey":"footer.text","settingValue":"x"}
             """;
 
     @Autowired
@@ -73,10 +73,10 @@ class AdminMenuPermissionTest extends WebIntegrationTest {
                 .orElseThrow().getId()).orElseThrow());
     }
 
-    /** Other classes in this context list every stored setting, so the one saved here goes again. */
+    /** The setting saved here goes back to its seeded value (other classes in this context read it). */
     @AfterEach
-    void deleteTestSetting() {
-        jdbcTemplate.update("DELETE FROM site_settings WHERE setting_key = 'site.menu-permission-test'");
+    void restoreTestSetting() {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key = 'footer.text'");
     }
 
     private AdminUser admin(String username, AdminRole role) {

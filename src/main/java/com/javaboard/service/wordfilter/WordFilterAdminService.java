@@ -51,8 +51,7 @@ public class WordFilterAdminService {
         });
         parsed.forEach((list, words) -> {
             if (!words.equals(wordFilter.words(list))) {
-                siteSettingService.updateSetting(new SiteSettingUpdateRequest(list.settingKey(), String.join("\n", words),
-                        "STRING", null));
+                siteSettingService.updateSetting(new SiteSettingUpdateRequest(list.settingKey(), String.join("\n", words)));
             }
         });
         return Arrays.stream(WordFilterList.values())

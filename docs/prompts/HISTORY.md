@@ -498,4 +498,7 @@
 - [x] 데이터 정합성·동시성: 글 수정 잠금·바뀐 칸만 저장, 같은 회원 동시 요청 한도(MemberWriteGate), 쪽지 삭제·읽음 잠금 (2026-12-20-concurrency-fixes.txt)
 - [x] 동시성 2차: 동시 가입은 폼 안내(SIGNUP_TAKEN), 서버 여러 대 메모리 한도 문서, 앱 토큰 갱신 묶기 (2026-12-20-concurrency-fixes-2.txt)
 - [x] 코드 구조 정리 1: 설정 캐시를 SettingCache 한 곳에서 비움·기본값 한 번만(NumberSetting), 다른 기능은 MemberRecords로 회원 읽기, 공개 주소를 기능 컨트롤러가 SitePublicPages로, 경계 검사 테스트 (2026-12-20-structure-cleanup-settings-members.txt)
+- [x] 관리자 "설정 추가" 지우기: 코드가 선언한 설정만 값 수정, 추가·삭제·유형·설명 입력 없앰 (2026-12-20-remove-admin-added-settings.txt)
+- [x] 방문 기록(visit_logs)의 쓰지 않던 IP·주소·리퍼러·User-Agent 칸 지움, V106 (2026-12-20-drop-visit-log-details.txt)
+- [x] 회원 표의 쓰지 않던 개인정보 동의 시각 칸(users.privacy_agreed_at) 지움, V107 (2026-12-20-drop-privacy-agreed-at.txt)
 - [x] 인기글 표의 읽지 않던 막은 관리자 칸(popular_articles.blocked_by)과 외래 키 지움, V108 (2026-12-20-drop-popular-blocked-by.txt)

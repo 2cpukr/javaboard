@@ -65,7 +65,7 @@ public class BannerSettings implements SiteSettingDefinitions {
     /** Saves a new interval (checked and audited as SITE_SETTING_UPDATE). */
     @Transactional
     public int changeFlushSeconds(int seconds) {
-        settings.updateSetting(new SiteSettingUpdateRequest(FLUSH_KEY, String.valueOf(seconds), "NUMBER", null));
+        settings.updateSetting(new SiteSettingUpdateRequest(FLUSH_KEY, String.valueOf(seconds)));
         return seconds;
     }
 }
