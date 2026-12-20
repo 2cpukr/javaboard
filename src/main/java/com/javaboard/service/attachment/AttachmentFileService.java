@@ -7,6 +7,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.ArticleAttachmentRepository;
+import com.javaboard.repository.attachment.AttachmentDownloadRepository;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.BoardAccess;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 
 /**
  * Hands out an attachment's file after the board's checks: the picture shown in the post (its smaller copy when there
@@ -26,20 +29,57 @@ import java.nio.file.Path;
 public class AttachmentFileService {
 
     /** A file to send: where it is, the name to send it as and its media type ({@code null} for a download). */
-    /** Who asks, for the download history and for opening the post ({@code staff}: an administrator). */
-    public record Requester(Long userId, String ipAddress, String userAgent, boolean staff) {
+    /** Who asks and for what, for the download history and for opening the post ({@code staff}: an administrator). */
+    public record Requester(Long userId, String ipAddress, String userAgent, boolean staff, Asked asked) {
     }
+
+    /**
+     * What one request for a file asks for. A browser or download manager may take one file with several requests:
+     * resuming a broken download, or taking it in parts at once ({@code Range}), and some ask for its size first
+     * ({@code HEAD}). Only the request that starts the file is one download.
+     */
+    public enum Asked {
+        /** The file from its first byte: one download. */
+        WHOLE,
+        /** The file from a later byte: the rest of a download already counted, when this requester has one. */
+        REST,
+        /** Only the headers ({@code HEAD}): nothing is sent, so nothing is counted. */
+        HEADERS;
+
+        /** From the request's method and {@code Range} header ({@code bytes=0-...} and several ranges start the file). */
+        public static Asked of(String method, String range) {
+            if ("HEAD".equalsIgnoreCase(method)) {
+                return HEADERS;
+            }
+            if (range == null || !range.trim().startsWith("bytes=")) {
+                return WHOLE;
+            }
+            var first = range.trim().substring("bytes=".length()).split(",")[0].trim();
+            int dash = first.indexOf('-');
+            if (dash <= 0) {
+                // "-500" (the last bytes) or not a range at all.
+                return dash == 0 ? REST : WHOLE;
+            }
+            var start = first.substring(0, dash).trim();
+            return start.chars().allMatch(Character::isDigit) && !start.chars().allMatch(digit -> digit == '0') ? REST : WHOLE;
+        }
+    }
+
+    /** How long after a counted download its later parts belong to it. */
+    static final Duration SAME_DOWNLOAD = Duration.ofHours(24);
 
     private final ArticleAttachmentRepository attachments;
     private final DownloadQuota quota;
     private final AttachmentStore store;
     private final AttachmentDownloadLog downloadLog;
     private final ArticleReading reading;
+    private final AttachmentDownloadRepository downloads;
 
-    public AttachmentFileService(ArticleAttachmentRepository attachments,
+    public AttachmentFileService(ArticleAttachmentRepository attachments, AttachmentDownloadRepository downloads,
                                  AttachmentStore store, AttachmentDownloadLog downloadLog, ArticleReading reading,
                                  DownloadQuota quota) {
         this.quota = quota;
+        this.downloads = downloads;
         this.reading = reading;
         this.attachments = attachments;
         this.store = store;
@@ -90,11 +130,27 @@ public class AttachmentFileService {
         reading.openHead(board, articleId, requester.userId(), requester.staff(), permissions);
     }
 
-    /** Records a download or original, within the day's limits ({@link DownloadQuota}). */
+    /**
+     * Records a download or original, within the day's limits ({@link DownloadQuota}). A request for the headers
+     * only, or for the rest of a file this member (this address for a visitor) took within {@link #SAME_DOWNLOAD}, is
+     * that same download: not counted, recorded or limited again. The rest of a file never taken counts as a download,
+     * so skipping the first byte does not get around the history and the limits.
+     */
     private void record(Board board, ArticleAttachment file, AccessType type, Requester requester) {
+        if (requester.asked() == Asked.HEADERS || requester.asked() == Asked.REST && tookRecently(file, requester)) {
+            return;
+        }
         quota.check(requester.userId(), requester.ipAddress(), requester.staff(), file.getFileSize());
         attachments.countDownload(board.getId(), file.getId());
         downloadLog.record(file, board.getId(), type, requester.userId(), requester.ipAddress(), requester.userAgent());
+    }
+
+    private boolean tookRecently(ArticleAttachment file, Requester requester) {
+        var since = Instant.now().minus(SAME_DOWNLOAD);
+        return requester.userId() != null
+                ? downloads.existsByAttachmentIdAndUserIdAndCreatedAtGreaterThanEqual(file.getId(), requester.userId(), since)
+                : downloads.existsByAttachmentIdAndUserIdIsNullAndIpAddressAndCreatedAtGreaterThanEqual(file.getId(),
+                        requester.ipAddress(), since);
     }
 
     private static void requireDownload(BoardPermissions permissions) {
