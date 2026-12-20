@@ -1,0 +1,12 @@
+작업 목록에서 마케팅 줄 지우기
+
+"마케팅: 실제 발송(...), 앱 화면·앱 가입에서 받을 방법 고르기(channels)" -> 이것은 이미 작업을 마친거 아냐?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+코드로 확인함.
+- 실제 발송: 쪽지·알림은 큐 발송·예약(MarketingWorker, MarketingRecipients)이 이미 있음. 이메일·SMS는 사용자 결정대로 명단만(사이트가 보내지 않음).
+- 앱 받을 방법: 서버 앱 API는 이미 받음(가입 POST /api/v1/auth/register와 선택 동의 바꾸기 모두 PolicyConsentForm.channels).
+  앱(javaboard-flutter)에는 아직 가입·동의 화면 자체가 없어, 화면이 생길 때 앱 작업으로 함께 함.
+- 그래서 docs/prompts/README.md 2.2에서 마케팅 줄을 지움. 버전 0.1.23-beta.
+- 테스트: 문서만 바꿔 돌리지 않음.
