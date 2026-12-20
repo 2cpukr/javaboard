@@ -88,13 +88,14 @@ class NotificationTest extends BoardWebTest {
         sendMessage(member("ntf-msg-a"), "알림msg나", "알림 쪽지 제목");
         var rows = notifications("ntf-msg-b");
         assertThat(rows).hasSize(1);
-        assertThat(rows.get(0)).containsEntry("NOTIFICATION_TYPE", "MESSAGE").containsEntry("SUMMARY", "알림 쪽지 제목")
+        assertThat(rows.get(0)).containsEntry("NOTIFICATION_TYPE", "MESSAGE").containsEntry("SUMMARY", "")
                 .containsEntry("ACTOR_ID", userIdOf("ntf-msg-a"));
         assertThat(notifications("ntf-msg-a")).as("the sender is not notified").isEmpty();
 
         var receiver = member("ntf-msg-b");
         var list = page(receiver, "/notifications");
-        assertThat(list).contains("알림msg가", "님이 쪽지를 보냈습니다.", "알림 쪽지 제목", "data-popup");
+        assertThat(list).contains("알림msg가", "님이 쪽지를 보냈습니다.", "data-popup")
+                .as("the title stays in the message box").doesNotContain("알림 쪽지 제목");
         var id = (Long) rows.get(0).get("ID");
         var messageId = (Long) rows.get(0).get("TARGET_ID");
         assertThat(location(get(receiver, "/notifications/" + id + "/open"))).endsWith("/messages/" + messageId);

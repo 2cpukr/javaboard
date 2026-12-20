@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
  * login card or, once signed in, the account's profile card ({@link SiteLayoutAdvice}).
  */
 @SitePage
+@AnalyticsPage
 public class HomePageController {
 
     private final BoardHomeService boards;

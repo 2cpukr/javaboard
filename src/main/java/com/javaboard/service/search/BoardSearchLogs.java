@@ -36,7 +36,8 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Records board searches for the search statistics: every search (first page only, robots never) as a
  * {@code search_logs} row (kept as long as the setting {@code log.search_retention_months}: {@code LogRetention} drops past months), and the keyword once per person, day and board in
- * {@code daily_search_stats} (author searches only in the log). Nothing identifies the person; a person is told
+ * {@code daily_search_stats} (author searches only in the log; kept as long as {@code log.search_stats_retention_months},
+ * {@link SearchStatsRetention}). Nothing identifies the person; a person is told
  * apart only in this server's memory for the day ({@link VisitorIdentity}). The search page never waits for this:
  * searches go to a bounded queue in memory ({@code javaboard.search.queue-size}, 10,000; past it they are dropped) and
  * are written in batches of {@value #BATCH} every {@code javaboard.search.flush-interval} (5s) and when the server

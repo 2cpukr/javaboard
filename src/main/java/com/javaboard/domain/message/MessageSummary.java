@@ -39,6 +39,12 @@ public class MessageSummary {
     @Column(name = "receiver_deleted", nullable = false, insertable = false, updatable = false)
     private Boolean receiverDeleted;
 
+    @Column(name = "sender_kept", nullable = false, insertable = false, updatable = false)
+    private Boolean senderKept;
+
+    @Column(name = "receiver_kept", nullable = false, insertable = false, updatable = false)
+    private Boolean receiverKept;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -51,4 +57,7 @@ public class MessageSummary {
     public String getTitle() { return title; }
     public Instant getReadAt() { return readAt; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public boolean isSenderKept() { return senderKept; }
+    public boolean isReceiverKept() { return receiverKept; }
 }

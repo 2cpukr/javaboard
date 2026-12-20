@@ -17,7 +17,8 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Google Analytics (GA4) on every site page (setting {@value #KEY}, empty: off). The page policy allows no inline
+ * Google Analytics (GA4) on the public site pages ({@code AnalyticsPage}: home, board lists and posts, policies;
+ * setting {@value #KEY}, empty: off), sent without the address's query. The page policy allows no inline
  * scripts, so Google's pasted snippet cannot run as it is: the administrator pastes the snippet or just its
  * measurement ID ({@code G-…}), only the ID is kept, and the site head loads Google's {@code gtag.js} with it plus
  * this site's {@code site-ui/analytics.js}, which does what the snippet's inline part did. Pages showing it allow
@@ -45,7 +46,7 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(new SiteSettingDefinition(KEY, "STRING", "",
-                "구글 애널리틱스(GA4): 구글이 준 코드를 그대로 붙이거나 측정 ID(G-로 시작)만 입력 (측정 ID만 저장, 관리자 화면 밖 모든 화면에 들어감, 비우면 끔)",
+                "구글 애널리틱스(GA4): 구글이 준 코드를 그대로 붙이거나 측정 ID(G-로 시작)만 입력 (측정 ID만 저장, 첫 화면·게시판·약관 같은 공개 화면에만 들어감, 비우면 끔)",
                 SiteAnalytics::measurementId,
                 "구글 애널리틱스 측정 ID(G-로 시작)를 찾을 수 없습니다. 코드를 그대로 붙이거나 측정 ID만 입력하세요."));
     }

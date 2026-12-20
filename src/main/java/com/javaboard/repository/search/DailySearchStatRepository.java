@@ -18,6 +18,11 @@ public interface DailySearchStatRepository extends JpaRepository<DailySearchStat
             + "where s.id.statDate = :day and s.id.boardId = :boardId and s.id.keyword = :keyword")
     int add(LocalDate day, Long boardId, String keyword, long people);
 
+    /** Deletes the counts of the days before {@code day} (the retention period, {@code SearchStatsRetention}). */
+    @Modifying
+    @Query("delete from DailySearchStat s where s.id.statDate < :day")
+    int deleteBefore(LocalDate day);
+
     /** {@code [keyword, people]} of the period, most searched first, in one board or all ({@code null}). */
     @Query("select s.id.keyword, sum(s.searchCount) from DailySearchStat s "
             + "where s.id.statDate between :from and :to and (:boardId is null or s.id.boardId = :boardId) "

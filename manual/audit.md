@@ -20,7 +20,8 @@ nav_order: 10
 | `log.admin_retention_months` | 관리자 감사 로그(관리자 접속·작업) | 36개월(3년) | 12~120 (법정 하한 1년) |
 | `log.access_retention_months` | 보안 로그(로그인 성공·실패, 거부된 요청) | 12개월 | 3~120 |
 | `log.audit_retention_months` | 회원 감사 로그, 게시판 감사 로그 | 12개월 | 1~120 |
-| `log.search_retention_months` | 게시판 검색 기록(날짜별 검색어 합계는 계속 둠) | 12개월 | 1~120 |
+| `log.search_retention_months` | 게시판 검색 기록 | 12개월 | 1~120 |
+| `log.search_stats_retention_months` | 날짜별 검색어 합계(검색 통계, 매일 지난 날을 지움) | 24개월 | 1~120 |
 | `log.download_retention_months` | 첨부 파일 다운로드 기록 | 12개월 | 1~120 |
 
 - 기간 전체는 늘 남습니다. 예를 들어 12개월이면 2026년 12월 15일에 2025년 11월 기록까지 지우고 2025년 12월부터는 둡니다.

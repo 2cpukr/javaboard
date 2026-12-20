@@ -152,9 +152,10 @@ public class EmailVerificationService {
 
     private boolean send(User user, UserProfile profile, String purpose, Duration wait) {
         var email = profile.getEmail();
-        return tokens.issue(user, purpose, email, Duration.ofHours(settings.hours()), wait).map(token -> {
+        var lifetime = Duration.ofHours(settings.hours());
+        return tokens.issue(user, purpose, email, lifetime, wait).map(token -> {
             var mail = settings.mail(mailService.link(PATH + "?token=" + token));
-            mailService.send(email, mail.subject(), mail.text());
+            mailService.send(email, mail.subject(), mail.text(), Instant.now().plus(lifetime));
             return true;
         }).orElse(false);
     }

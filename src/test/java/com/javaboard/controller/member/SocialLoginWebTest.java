@@ -196,6 +196,8 @@ class SocialLoginWebTest extends SocialWebTest {
                 socialSignUp("네이버새회원", "naver.new@example.com")))).isEqualTo("/");
 
         var member = userByEmail("naver.new@example.com");
+        assertThat(jdbcTemplate.queryForObject("SELECT provider_email FROM user_oauth_accounts WHERE user_id = ?", String.class,
+                member.getId())).as("the SNS copy of the email is kept masked").matches("(?i)nav\\*{6}@example\\.com");
         assertThat(member.getTermsAgreedAt()).isAfterOrEqualTo(before);
         assertThat(member.getPrivacyAgreedAt()).isNull();
         assertThat(jdbcTemplate.queryForObject("SELECT agreed FROM user_consents WHERE user_id = ? AND consent_type = ?",
@@ -347,7 +349,8 @@ class SocialLoginWebTest extends SocialWebTest {
 
         // Still signed in as the same member, with the link listed.
         page = get(browser, "/my/profile/edit?linked").body();
-        assertThat(page).contains("SNS 계정을 연동했습니다.", "kakao-of-linking@example.com", "action=\"/my/social/kakao/unlink\"");
+        assertThat(page).contains("SNS 계정을 연동했습니다.", "kak*************@example.com", "action=\"/my/social/kakao/unlink\"")
+                .as("the SNS account's email is kept masked").doesNotContain("kakao-of-linking@example.com");
         assertThat(links.findByProviderAndProviderUserId("kakao", "3003").orElseThrow().getUser().getId()).isEqualTo(member.getId());
         assertThat(lastAudit("MEMBER_SOCIAL_LINK")).containsEntry("user_id", member.getId())
                 .containsEntry("detail", "username=linking-member, provider=kakao");

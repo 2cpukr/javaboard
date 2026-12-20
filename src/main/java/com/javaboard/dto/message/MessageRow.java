@@ -2,9 +2,10 @@ package com.javaboard.dto.message;
 
 /**
  * One line of a box: the other member's name ("탈퇴한 회원" once gone), title, when it was sent, and when the receiver
- * read it ({@code null} while unread).
+ * read it ({@code null} while unread); whether the viewer received it (otherwise sent it) and keeps it.
  */
-public record MessageRow(Long id, String counterpart, String title, String sentAt, String readAt) {
+public record MessageRow(Long id, String counterpart, String title, String sentAt, String readAt, boolean received,
+                         boolean kept) {
 
     public boolean read() {
         return readAt != null;

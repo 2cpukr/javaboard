@@ -30,6 +30,11 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
     @Query("delete from EmailVerification e where e.user = :user and e.purpose = :purpose and e.expiresAt < :now")
     int deleteExpired(@Param("user") User user, @Param("purpose") String purpose, @Param("now") Instant now);
 
+    /** Drops every row that expired before {@code before} (the nightly cleanup, {@code EmailTokenCleanup}). */
+    @Modifying
+    @Query("delete from EmailVerification e where e.expiresAt < :before")
+    int deleteAllExpired(@Param("before") Instant before);
+
     /** Marks the account's unused rows of one purpose as used, so only the newest link works. */
     @Modifying
     @Query("update EmailVerification e set e.verifiedAt = :now where e.user = :user and e.purpose = :purpose "

@@ -7,6 +7,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.search.BoardSearchLogs;
+import com.javaboard.service.search.SearchStatsRetention;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,9 @@ class SearchStatsTest extends BoardWebTest {
     @Autowired
     private BoardSearchLogs searchLogs;
 
+    @Autowired
+    private SearchStatsRetention statsRetention;
+
     private Board cats;
     private Board dogs;
 
@@ -58,6 +62,18 @@ class SearchStatsTest extends BoardWebTest {
         searchLogs.flush();
         jdbcTemplate.update("DELETE FROM search_logs");
         jdbcTemplate.update("DELETE FROM daily_search_stats");
+    }
+
+    @Test
+    void keywordCountsOlderThanTheSettingAreDeletedAndNewerOnesKept() {
+        var today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+        for (var day : java.util.List.of(today.minusMonths(25), today.minusMonths(24).minusDays(1), today.minusMonths(23), today)) {
+            jdbcTemplate.update("INSERT INTO daily_search_stats (stat_date, board_id, keyword, search_count) VALUES (?, ?, ?, 1)",
+                    day, cats.getId(), "보관" + day);
+        }
+        assertThat(statsRetention.removeBefore(today.minusMonths(24))).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM daily_search_stats WHERE keyword LIKE '보관%'", Long.class))
+                .isEqualTo(2);
     }
 
     private static String newBrowser() {

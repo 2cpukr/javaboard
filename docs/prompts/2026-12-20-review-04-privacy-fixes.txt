@@ -1,0 +1,21 @@
+보안.개인정보 리뷰의 결정을 다 문서에 반영하고, PR은 닫고, 개발을 진행해줘
+
+(설계 검토 04, 리뷰 PR #207의 메인테이너 결정. 쪽지 안내·알림·검색어 집계는 2026-12-20-review-04-message-notice.txt)
+- 다운로드 기록은 현재대로 두고, 사진 카메라 정보 지우기는 개인정보 보호를 원칙으로 진행.
+- 파티션 없는 DB는 관리자가 알아서.
+- 쪽지 보관 기간은 관리자가 설정, 기간이 지난 것은 삭제, 기본 2년. 쪽지 보관 기능을 만들고, 보관한 쪽지는 기간이 지나도 삭제하지 않음.
+- SNS 연결 이메일 사본은 가려서 저장.
+- 쪽지 보내기 버튼이 모바일에서 가려서 불편: 가장 앞에 쪽지 보내기, 보낸쪽지함 -> 보낸 쪽지, 받은 쪽지함 -> 받은 쪽지. 쪽지는 시안 그대로.
+- 구글 애널리틱스는 공개 화면에만(비밀번호 재설정 같은 페이지에 들어가면 이상함). 쪽지 같은 개인 화면도 빠지는지 확인. 적용 범위는 FAQ에 적고, FAQ의 개인정보 항목은 따로 하나로 묶기.
+- 백업은 한 달(30일) 보관, 복원은 남기고 복원 모드는 만들지 않음. 복원 뒤 다시 파기할 기록은 DB 밖에 30일.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- S02: domain/common/Masked(text, email). provider_email은 Masked.email로 저장(연결 화면 표시만 쓰고 메일은 회원 이메일로 보내므로 영향 없음).
+- S03·S04: MailService.send에 만료 시각을 넘기고 QueuedMail.expired()면 발송하지 않고 버림. EmailTokenCleanup이 매일 04:50 만료 뒤 하루 지난 인증 행 삭제.
+- S08: 쪽지 보관함(/messages/kept, POST /messages/keep, 목록 "선택 보관"·쪽지 화면 "보관"), 보관 한도 message.keep_limit(기본 200), 보관 기간 message.retention_months(기본 24개월, MessageRetention 매일 05:10, 500통씩, 안 읽은 수도 뺌, 양쪽 다 없으면 행 삭제). V89 sender_kept·receiver_kept·idx_messages_created. 탭은 쪽지 보내기·받은 쪽지·보낸 쪽지·보관함, 목록 아래 기간·한도 안내(회색 상자). 앱 API는 받은·보낸 쪽지함만(공개 API 변경은 협의 뒤).
+- S09: PhotoMetadata(옛 PhotoLocation). 방향만 남긴 EXIF를 새로 쓰고 XMP·PNG 글 정보·주석 제거, ICC는 유지, 구조를 읽을 수 없으면 거부.
+- S10: @AnalyticsPage(첫 화면, 게시판 목록·글, 약관·포인트·신고 정책)에만 GA. analytics.js는 page_location·page_referrer에서 ?·# 뒤를 뺌. FAQ에 "개인정보" 묶음(약관 견본, 보관 기간, AI 활용, 사진 정보, 쪽지 암호화·보관, GA 범위).
+- S11: MemberLedger가 Hibernate 갱신 이벤트로 탈퇴·파기를 보고 커밋 뒤 DB 밖 파일(JAVABOARD_MEMBER_LEDGER_FILE, 기본 ./member-ledger.tsv)에 "시각·회원 번호·종류"를 적음(30일). MemberLedgerReplay가 기동 때 다시 적용하고 purgeDue를 돌림. INSTALL 8.7 백업 30일·age 암호화 예·복원 순서(정비 화면, 기록 파일은 백업 밖), 개인정보처리방침 견본에 쪽지 2년·백업 30일.
+- 문서: FEATURES(쪽지, 사이트 머리, 회원 삭제, 첨부), COMMON_CODE, DB_DESIGN(V89), FAQ, INSTALL, README, manual/site.md, .env.bak, 리뷰 문서 "구현과 검증 결과".
+- 테스트: MessageWebTest 17, ListColumnsTest, AppMessageTest, SiteSettingAdminControllerTest, SiteHeadTest, MemberLedgerTest, MemberManagementTest, PhotoMetadataTest, AttachmentTest, EditorTest, AppContentTest, MailAdminTest, AccountRecoveryTest, EmailVerificationTest, ReauthTest, SocialLoginWebTest, MaskedTest, JobLabelTest, EnvSampleTest, ServerTimeZoneUsageTest, TemplateContentSecurityPolicyTest, FlywayMigrationTest 통과. PostgresFlywayMigrationTest(PostgreSQL 16, V89) 통과. MessageScreensBrowserTest(보관·보관함·휴대폰 탭 너비) 통과(클라우드에서는 BrowserTestSupport에 Chromium 경로를 임시로 넣어 돌리고 되돌림). 전체 테스트(1,052개)에서 걸린 3개를 고침: SiteSettingLayoutTest(쪽지 그룹에 새 설정 3개), BoardCommentTest(리뷰 03 B1대로 댓글은 홈 캐시를 비우지 않고 새 글이 비움). 고친 둘만 다시 돌려 통과.

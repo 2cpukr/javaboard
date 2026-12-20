@@ -37,6 +37,19 @@ public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpec
             + "and m.mailingUrl like :prefix order by m.id")
     List<Object[]> findMailingWithoutSender(String prefix, Limit limit);
 
+    /** How many messages the member keeps past the retention period (received or sent). */
+    @Query("select count(m) from Message m where (m.receiver.id = :userId and m.receiverKept = true and m.receiverDeleted = false) "
+            + "or (m.sender.id = :userId and m.senderKept = true and m.senderDeleted = false)")
+    long countKept(Long userId);
+
+    /**
+     * Messages sent before {@code before} that a side still has without keeping it (the retention period,
+     * {@code MessageRetention}), oldest first (index {@code idx_messages_created}).
+     */
+    @Query("select m from Message m where m.createdAt < :before and ((m.receiverDeleted = false and m.receiverKept = false) "
+            + "or (m.sender is not null and m.senderDeleted = false and m.senderKept = false)) order by m.createdAt, m.id")
+    List<Message> findExpired(Instant before, Limit limit);
+
     @Modifying
     @Query("delete from Message m where m.id in :ids")
     int deleteByIds(Collection<Long> ids);

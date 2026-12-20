@@ -76,7 +76,8 @@ public class ReauthService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.TOO_MANY_REQUESTS, CODE_WAIT_MESSAGE));
         mail.send(email, "본인 확인 코드", "회원 정보를 바꾸거나 탈퇴하려면 아래 코드를 입력하세요. 코드는 "
                 + LIFETIME.toMinutes() + "분 동안 한 번만 쓸 수 있습니다.\n\n확인 코드: " + code
-                + "\n\n직접 요청하지 않았다면 누군가 내 계정에 로그인했을 수 있습니다. 비밀번호를 정하거나 관리자에게 알리세요.");
+                + "\n\n직접 요청하지 않았다면 누군가 내 계정에 로그인했을 수 있습니다. 비밀번호를 정하거나 관리자에게 알리세요.",
+                java.time.Instant.now().plus(LIFETIME));
     }
 
     /** Spends the member's mailed code (sent to the email they still have); 400 {@link #CODE_INVALID} otherwise. */

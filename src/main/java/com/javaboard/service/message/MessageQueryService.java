@@ -76,11 +76,16 @@ public class MessageQueryService {
         if (requested > 0 && requested >= result.getTotalPages() && result.getTotalPages() > 0) {
             result = load(where, result.getTotalPages() - 1);
         }
-        var counterparts = result.getContent().stream().map(message -> counterpart(message, box)).map(this::idOf).toList();
+        var counterparts = result.getContent().stream()
+                .map(message -> counterpart(message, received(message, box, userId))).map(this::idOf).toList();
         var names = displayNames.of(counterparts);
-        var rows = result.getContent().stream().map(message -> new MessageRow(message.getId(),
-                MemberDisplayNames.nameOf(names, idOf(counterpart(message, box))), message.getTitle(),
-                displayTime.formatShort(message.getCreatedAt()), displayTime.format(message.getReadAt()))).toList();
+        var rows = result.getContent().stream().map(message -> {
+            boolean received = received(message, box, userId);
+            return new MessageRow(message.getId(), MemberDisplayNames.nameOf(names, idOf(counterpart(message, received))),
+                    message.getTitle(), displayTime.formatShort(message.getCreatedAt()),
+                    displayTime.format(message.getReadAt()), received,
+                    received ? message.isReceiverKept() : message.isSenderKept());
+        }).toList();
         return new MessagePage(box, rows, result.getTotalElements(),
                 PageNavigation.of(result.getNumber() + 1, Math.max(result.getTotalPages(), 1)), search);
     }
@@ -126,7 +131,8 @@ public class MessageQueryService {
         return new MessageView(message.getId(), box, name, nickname, message.getTitle(), message.getContent(),
                 displayTime.format(message.getCreatedAt()), displayTime.format(message.getReadAt()),
                 otherId != null && blocks.hasBlocked(userId, otherId), userId.equals(otherId),
-                box == MessageBox.INBOX ? message.getMailingUrl() : null);
+                box == MessageBox.INBOX ? message.getMailingUrl() : null,
+                received ? message.isReceiverKept() : message.isSenderKept());
     }
 
     /** A message {@code userId} received and keeps (for reporting it); 404 otherwise, without marking it read. */
@@ -155,11 +161,29 @@ public class MessageQueryService {
         return summaries.findAll(where, PageRequest.of(page, settings.pageSize(), Sort.by(Sort.Direction.DESC, "id")));
     }
 
-    /** The box's messages the member has not removed: received for the inbox, sent for the sent box. */
+    /**
+     * The box's messages the member has not removed: received for the inbox, sent for the sent box, and for the kept
+     * box the ones they keep on either side.
+     */
     private static <T> Specification<T> inBox(Long userId, MessageBox box) {
-        var side = box == MessageBox.INBOX ? "receiver" : "sender";
-        var removed = box == MessageBox.INBOX ? "receiverDeleted" : "senderDeleted";
-        return (root, query, cb) -> cb.and(cb.equal(root.get(side).get("id"), userId), cb.isFalse(root.get(removed)));
+        return (root, query, cb) -> switch (box) {
+            case INBOX -> cb.and(cb.equal(root.get("receiver").get("id"), userId), cb.isFalse(root.get("receiverDeleted")));
+            case SENT -> cb.and(cb.equal(root.get("sender").get("id"), userId), cb.isFalse(root.get("senderDeleted")));
+            case KEPT -> cb.or(
+                    cb.and(cb.equal(root.get("receiver").get("id"), userId), cb.isFalse(root.get("receiverDeleted")),
+                            cb.isTrue(root.get("receiverKept"))),
+                    cb.and(cb.equal(root.get("sender").get("id"), userId), cb.isFalse(root.get("senderDeleted")),
+                            cb.isTrue(root.get("senderKept"))));
+        };
+    }
+
+    /** Whether the row is one the member received: always in the inbox, never in the sent box, as kept in the kept box. */
+    private static boolean received(MessageSummary message, MessageBox box, Long userId) {
+        return switch (box) {
+            case INBOX -> true;
+            case SENT -> false;
+            case KEPT -> message.getReceiver().getId().equals(userId) && message.isReceiverKept();
+        };
     }
 
     private static Specification<Message> matching(MessageSearch search) {
@@ -174,8 +198,8 @@ public class MessageQueryService {
         return box == MessageBox.INBOX ? message.getSender() : message.getReceiver();
     }
 
-    private static User counterpart(MessageSummary message, MessageBox box) {
-        return box == MessageBox.INBOX ? message.getSender() : message.getReceiver();
+    private static User counterpart(MessageSummary message, boolean received) {
+        return received ? message.getSender() : message.getReceiver();
     }
 
     private Long idOf(User user) {

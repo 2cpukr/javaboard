@@ -68,7 +68,8 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
         assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
         assertThat(keysIn(groupOf("message.page_size"))).containsExactly("member.unread_sync_hours",
-                "message.daily_send_limit", "message.max_length", "message.page_size", "notification.retention_days");
+                "message.compose_notice", "message.daily_send_limit", "message.keep_limit", "message.max_length",
+                "message.page_size", "message.retention_months", "notification.retention_days");
 
         var html = page();
         assertThat(html).containsSubsequence("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.description\"",
@@ -143,11 +144,13 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         // A system setting moves too, and back.
         Long messages = groupOf("message.page_size");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"UP\"}");
-        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.daily_send_limit",
-                "message.page_size", "message.max_length", "notification.retention_days");
+        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.compose_notice",
+                "message.daily_send_limit", "message.keep_limit", "message.page_size", "message.max_length",
+                "message.retention_months", "notification.retention_days");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"DOWN\"}");
-        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.daily_send_limit",
-                "message.max_length", "message.page_size", "notification.retention_days");
+        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.compose_notice",
+                "message.daily_send_limit", "message.keep_limit", "message.max_length", "message.page_size",
+                "message.retention_months", "notification.retention_days");
     }
 
     @Test

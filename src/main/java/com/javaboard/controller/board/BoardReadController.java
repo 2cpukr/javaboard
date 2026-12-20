@@ -2,6 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.controller.site.AnalyticsPage;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ListScope;
@@ -85,6 +86,7 @@ public class BoardReadController {
         this.searchQueries = searchQueries;
     }
 
+    @AnalyticsPage
     @GetMapping("/boards/{code}")
     public String list(@PathVariable String code, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
@@ -116,6 +118,7 @@ public class BoardReadController {
         return "board/list";
     }
 
+    @AnalyticsPage
     @GetMapping("/boards/{code}/{id}")
     public String view(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,

@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** The site description and Google Analytics in every site page's head, and the page policy that lets GA run. */
+/** The site description in every site page's head, Google Analytics on public pages only, and the page policy that lets GA run. */
 class SiteHeadTest extends WebIntegrationTest {
 
     private static final String SNIPPET = """
@@ -52,7 +52,7 @@ class SiteHeadTest extends WebIntegrationTest {
         assertThat(off.headers().firstValue("Content-Security-Policy")).hasValue(SecurityConfig.CONTENT_SECURITY_POLICY);
 
         set(SiteAnalytics.KEY, "G-AB12CD34EF");
-        for (var path : new String[] {"/", MEMBER_LOGIN}) {
+        for (var path : new String[] {"/", "/policies/terms"}) {
             var page = send(htmlRequest(path).GET());
             assertThat(page.body()).contains(
                     "<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-AB12CD34EF\"></script>",
@@ -62,6 +62,13 @@ class SiteHeadTest extends WebIntegrationTest {
                             "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com;",
                             "img-src 'self' data: https://*.google-analytics.com")
                     .doesNotContain("unsafe-inline");
+        }
+
+        // Only public pages: not sign-in, recovery, search or the member's own pages (design review 04 S10).
+        for (var path : new String[] {MEMBER_LOGIN, "/find-password", "/register", "/search?q=abc"}) {
+            var page = send(htmlRequest(path).GET());
+            assertThat(page.body()).as(path).doesNotContain("googletagmanager", "analytics.js");
+            assertThat(page.headers().firstValue("Content-Security-Policy")).as(path).hasValue(SecurityConfig.CONTENT_SECURITY_POLICY);
         }
 
         var admin = send(htmlRequest(ADMIN_LOGIN).GET());

@@ -3,6 +3,7 @@ package com.javaboard.config;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import com.javaboard.service.banner.SiteBanners;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.security.turnstile.TurnstileGate;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
@@ -290,10 +291,11 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/banner-images/*"),
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
-        // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid. The
-        // reports only add to counts (nothing of an account), so they take no CSRF token (sent by sendBeacon).
+        // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid; with them
+        // the banners the browser showed (/go/seen). The reports only add to counts (nothing of an account), so they
+        // take no CSRF token (sent by sendBeacon).
         RequestMatcher popupReports = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/popups/*/seen"),
-                paths.matcher(HttpMethod.POST, "/popups/*/hidden"));
+                paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH));
         RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*"),
                 paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
         // Writing on boards (form pages and every board POST) is for signed-in accounts, administrators included;

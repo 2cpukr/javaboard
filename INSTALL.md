@@ -380,6 +380,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_ATTACHMENT_UPLOAD_DIR` | `./data/attachments` | 첨부 파일·편집기 이미지 폴더 |
 | `JAVABOARD_BANNER_UPLOAD_DIR` | `./data/banners` | 배너·팝업 이미지, 사이트 아이콘 폴더 |
 | `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
+| `JAVABOARD_MEMBER_LEDGER_FILE` | `./member-ledger.tsv` | 탈퇴·파기 기록 파일(회원 번호·종류·시각만, 30일). DB를 백업에서 되살리면 서버가 켜질 때 이 기록대로 다시 탈퇴·파기합니다. 백업·복원하는 폴더(`data`) **밖에** 둡니다(8.7) |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
 | `JAVABOARD_ATTACHMENT_MAX_FILE_SIZE` | `20MB` | 첨부 파일 하나의 서버 한도 |
 | `JAVABOARD_UPLOAD_MAX_REQUEST_SIZE` | `100MB` | 한 번에 올리는 전체 크기 한도 |
@@ -537,6 +538,7 @@ SPRING_DATASOURCE_PASSWORD=여기에_DB_비밀번호
 JAVABOARD_ATTACHMENT_UPLOAD_DIR=/opt/javaboard/data/attachments
 JAVABOARD_BANNER_UPLOAD_DIR=/opt/javaboard/data/banners
 JAVABOARD_LEVEL_ICON_DIR=/opt/javaboard/data/level-icons
+JAVABOARD_MEMBER_LEDGER_FILE=/opt/javaboard/member-ledger.tsv
 JAVABOARD_CUSTOM_DIR=/opt/javaboard/custom
 JAVABOARD_OTP_ENCRYPTION_KEY=여기에_openssl_rand_base64_32_값
 ```
@@ -819,11 +821,13 @@ mkdir -p "$DIR" && chmod 700 "$DIR"
 sudo -u postgres pg_dump -Fc app_db > "$DIR/app_db-$DAY.dump"
 pg_restore --list "$DIR/app_db-$DAY.dump" > /dev/null
 tar -C /opt/javaboard -czf "$DIR/files-$DAY.tar.gz" data custom
-find "$DIR" -type f -mtime +14 -delete
+find "$DIR" -type f -mtime +30 -delete
 ```
 
 - `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤).
-- `custom` 폴더가 없으면 `tar` 줄에서 뺍니다. 14일이 지난 백업은 지웁니다.
+- `custom` 폴더가 없으면 `tar` 줄에서 뺍니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
+- 탈퇴·파기 기록 파일(`JAVABOARD_MEMBER_LEDGER_FILE`)은 백업에 넣지 않습니다. DB를 되살린 뒤 이 파일로 다시 탈퇴·파기하기 때문입니다(아래 "복원 순서").
+- 백업을 다른 곳으로 보낸다면 암호화해 보냅니다. 예: [age](https://github.com/FiloSottile/age) 공개 키로 `age -r <공개 키> -o app_db-$DAY.dump.age app_db-$DAY.dump`(비밀 키는 서버에 두지 않음).
 - root의 crontab(`sudo crontab -e`)에 매일 새벽 4시: `0 4 * * * /usr/local/bin/javaboard-backup.sh`
 - 백업 폴더는 같은 서버만이 아니라 다른 곳(다른 서버, 외부 저장소)에도 복사해 둡니다.
 - DB를 먼저 받고 파일을 나중에 묶으므로 둘 사이(보통 몇 분)에 지운 글의 첨부는 복원본에서 빠질 수 있습니다(글은 열리고 그 첨부만 받을 수 없음). 그래서 글이 적은 새벽에 돌립니다. 정확히 같은 시점이 필요하면 업데이트 전 백업처럼 앱을 잠시 멈추거나, 파일 시스템 스냅샷(LVM·ZFS 등)을 씁니다.
@@ -839,14 +843,14 @@ FILES=/var/backups/javaboard/files
 mkdir -p "$FILES" && chmod 700 "$FILES"
 LAST=$(ls -1d "$FILES"/20* 2>/dev/null | tail -n 1 || true)
 rsync -a --delete ${LAST:+--link-dest="$LAST"} /opt/javaboard/data/ "$FILES/$DAY/"
-ls -1d "$FILES"/20* | head -n -14 | xargs -r rm -rf
+ls -1d "$FILES"/20* | head -n -30 | xargs -r rm -rf
 ```
 
-- 마지막 줄은 최근 14개만 남기고 지웁니다. 하드 링크라 다른 날 폴더의 파일은 남습니다.
+- 마지막 줄은 최근 30개만 남기고 지웁니다. 하드 링크라 다른 날 폴더의 파일은 남습니다.
 - 다른 서버로 복사할 때도 `rsync -aH`(하드 링크 유지)를 쓰면 바뀐 파일만 갑니다. 암호화·중복 제거가 필요하면 `restic` 같은 백업 도구를 씁니다.
 - 복원: `sudo rsync -a --delete /var/backups/javaboard/files/날짜/ /opt/javaboard/data/ && sudo chown -R javaboard:javaboard /opt/javaboard/data`
 
-복원 순서(업데이트 되돌리기, 서버 장애 등). 앱을 멈춘 뒤 DB를 지우고 다시 만들어 넣습니다. **지금 DB의 내용은 모두 사라지므로** 복원 전 현재 상태도 한 번 더 백업해 둡니다.
+복원 순서(업데이트 되돌리기, 서버 장애 등). 앱을 멈춘 뒤 DB를 지우고 다시 만들어 넣습니다. **지금 DB의 내용은 모두 사라지므로** 복원 전 현재 상태도 한 번 더 백업해 둡니다. 복원하는 동안 회원이 들어오지 않게 nginx에서 정비 화면을 띄워 둡니다([8.4 "장애·정비 화면"](#장애정비-화면)).
 
 ```bash
 sudo systemctl stop javaboard
@@ -876,6 +880,8 @@ sudo systemctl start javaboard
 
 - `CREATE DATABASE`의 이름·로캘은 3절에서 만든 것과 같게 씁니다.
 - `--role=app_user`로 복원한 테이블이 앱 계정 소유가 됩니다.
+- **복원 뒤 서버가 켜질 때 자동으로 하는 일**: 탈퇴·파기 기록 파일(최근 30일)을 읽어, 백업 뒤에 탈퇴하거나 완전 삭제된 회원을 다시 탈퇴·완전 삭제합니다(관리자 감사 로그에 `system=true, restored=true`). 이어서 기다리는 날짜가 지난 탈퇴 회원을 완전 삭제합니다. 그래서 탈퇴한 회원이 복원으로 되살아나지 않습니다. 기록 파일을 지우거나 백업에서 덮어쓰면 이 일을 할 수 없습니다.
+- 복원한 DB의 메일 대기열에 남은 인증·비밀번호 재설정 메일은 링크가 만료됐으면 보내지 않고 버립니다.
 - **복원 연습**: 백업이 실제로 복원되는지 가끔 다른 서버나 다른 DB 이름으로 복원해 앱을 붙여 봅니다.
 
 ### 8.8 서버 여러 대

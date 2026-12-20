@@ -5,6 +5,8 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
 
+- [설계 검토 03](../review/2026-12-20-home-board-performance.md)의 결정을 구현했습니다: 첫 화면은 보이는 것만·게시판별 캐시·댓글 수, 배너는 보일 때만 셈.
+- [설계 검토 04](../review/2026-12-20-privacy-data-minimization.md)에 개인정보 보호 교차 검토와 S01·S02·S08의 확정 범위를 기록했습니다.
 - [설계 검토 02](../review/2026-12-19-deployment-test-safety.md)(데이터 보호와 배포 안정성)는 결정과 구현까지 끝났습니다(2026-12-19-review-02-fixes.txt). 리뷰 처리 순서는 `docs/DOCS_GUIDE.md` "설계 검토".
 - [설계 검토](../review/README.md) 첫 주제(코어와 2cpu-custom의 책임 분리)는 구현까지 끝났습니다(2026-12-19-core-site-parts.txt).
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V88, PostgreSQL 전용 `db/vendor/postgresql` V83까지.
@@ -15,6 +17,8 @@
 2026-12-09에 정리함: 끝난 항목과 규칙으로 옮겨진 항목은 지우고, 같은 일은 하나로 합쳐 누가·언제 할 수 있는지에 따라 네 갈래로 나눔. 갈래 안에서는 위가 먼저입니다. 새 항목도 맞는 갈래의 맨 위에 더합니다.
 
 ### 2.1 바로 할 수 있는 것 (Claude가 이어서)
+- [ ] 설계 검토 03 이어서: 운영 부하에서 홈 캐시가 빈 순간 동시 요청 중복(R03)을 재고 묶을지 결정, 큰 글 비회원 읽기 본문 재조회(R05)는 측정될 때
+- [ ] 설계 검토 04 이어서: 앱 API에 쪽지 보관함(받은·보낸 쪽지함 말고 `box=kept`, 보관·해제 — 공개 API라 협의 뒤), 운영에서 복원 연습으로 탈퇴·파기 기록 재반영 확인
 - [ ] 검색 숨김 이어서: 앱 API에 인기 검색어(`PopularSearches.keywords`), 관리자 매뉴얼 금지어 사진 다시 찍기(목록 2개 늘어남)
 - [ ] 미니 게임 이어서: 포인트 정책 화면에 미니 게임 절, 앱 API, 실제 PostgreSQL로 V78 확인, 다음 게임(사용자가 정할 때)
 - [ ] 마케팅 수신 방법 이어서: 실제 마케팅 발송(관리자 화면 수정 모음 스레드에서 `MarketingRecipients`로), 앱 화면에서 받을 방법 고르기(API는 `PUT /api/v1/me/consents`의 `channels`), 가입 화면에서도 방법을 고를지, 관리자 매뉴얼 회원 정보 수정 사진

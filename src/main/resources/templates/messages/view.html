@@ -7,10 +7,13 @@
 </head>
 <body>
 <!--/* One message: who it is from (or to), when, read time, the text (plain, line breaks kept), and what the viewer
-       may do: answer and block the sender (received), or remove it from their box. */-->
+       may do: answer and block the sender (received), keep it past the retention period, or remove it from their box. */-->
 <main id="content">
     <p th:if="${param.blocked}" role="status" class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">이 회원을 차단했습니다. 서로 쪽지를 보낼 수 없습니다.</p>
     <p th:if="${param.reported}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">신고했습니다. 관리자가 확인합니다.</p>
+    <p th:if="${param.kept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관했습니다. 보관 기간이 지나도 지워지지 않습니다.</p>
+    <p th:if="${param.unkept}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">보관을 해제했습니다.</p>
+    <p th:if="${keepError}" role="alert" class="mb-3 rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-800" th:text="${keepError}">보관 한도</p>
     <p th:if="${param.unblocked}" role="status" data-toast class="mb-3 rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <header class="border-b border-slate-200 px-4 py-4">
@@ -45,6 +48,13 @@
                 <a th:if="${messageReports and message.received() and message.counterpartNickname() != null and !message.toSelf()}"
                    th:href="@{/messages/{id}/report(id=${message.id()})}"
                    class="message-report rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">신고</a>
+                <form th:action="@{/messages/keep}" method="post">
+                    <input type="hidden" name="ids" th:value="${message.id()}">
+                    <input type="hidden" name="back" th:value="${message.id()}">
+                    <input type="hidden" name="keep" th:value="${!message.kept()}">
+                    <button type="submit" class="message-keep rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                            th:text="${message.kept()} ? '보관 해제' : '보관'">보관</button>
+                </form>
                 <form th:action="@{/messages/delete}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
                     <input type="hidden" name="ids" th:value="${message.id()}">
                     <input type="hidden" name="box" th:value="${message.box().path()}">

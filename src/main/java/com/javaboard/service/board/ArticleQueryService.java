@@ -44,8 +44,6 @@ import java.util.stream.Stream;
 public class ArticleQueryService {
 
     private static final Sort LIST_ORDER = Sort.by("threadNo", "replyPath");
-    private static final Comparator<ArticleSummary> NEWEST_FIRST = Comparator.comparing(ArticleSummary::getCreatedAt)
-            .thenComparing(ArticleSummary::getId).reversed();
 
     private final ArticleRepository articles;
     private final ArticleSummaryRepository summaries;
@@ -130,30 +128,21 @@ public class ArticleQueryService {
         return article;
     }
 
-    /** The newest posts of the given boards, at most {@code limit}: each board's newest, merged. */
-    @Transactional(readOnly = true)
-    public List<RecentArticle> recent(List<Long> boardIds, int limit) {
-        if (boardIds.isEmpty()) {
-            return List.of();
-        }
-        return withBoards(boardIds.stream().flatMap(id -> summaries.findRecent(id, PageRequest.of(0, limit)).stream())
-                .sorted(NEWEST_FIRST).limit(limit).toList());
-    }
-
     /**
-     * The newest posts of each board, {@code limits} of them per board id, as one list of rows per board; the
-     * authors' names are read once for all of them.
+     * The newest posts of each board, {@code limits} of them per board id (one query per board, so PostgreSQL reads
+     * its partition's newest index entries), with when each was written so boards can be merged in the list's order
+     * ({@link RecentPost#NEWEST_FIRST}); the authors' names are read once for all of them. Made without a viewer.
      */
     @Transactional(readOnly = true)
-    public Map<Long, List<ArticleRow>> recentPerBoard(Map<Long, Integer> limits) {
+    public Map<Long, List<RecentPost>> newestPerBoard(Map<Long, Integer> limits) {
         var perBoard = new java.util.LinkedHashMap<Long, List<ArticleSummary>>();
         limits.forEach((boardId, limit) -> perBoard.put(boardId,
                 summaries.findRecent(boardId, PageRequest.of(0, limit))));
         var shown = new Shown(perBoard.values().stream().flatMap(List::stream).toList(), null);
-        var rows = new java.util.LinkedHashMap<Long, List<ArticleRow>>();
-        perBoard.forEach((boardId, found) -> rows.put(boardId, found.stream()
-                .map(article -> row(article, null, shown, article.getBoard().getNewMark())).toList()));
-        return rows;
+        var posts = new java.util.LinkedHashMap<Long, List<RecentPost>>();
+        perBoard.forEach((boardId, found) -> posts.put(boardId, found.stream()
+                .map(article -> new RecentPost(article.getCreatedAt(), withBoard(article, shown))).toList()));
+        return posts;
     }
 
     /** The group and site-wide notices (any period), newest first, made without a viewer (for {@link GlobalNotices}). */
@@ -173,12 +162,24 @@ public class ArticleQueryService {
     /** Rows with their boards, made without a viewer. */
     private List<RecentArticle> withBoards(List<ArticleSummary> found) {
         var shown = new Shown(found, null);
-        return found.stream().map(article -> new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(),
-                article.getBoard().getName(), row(article, null, shown, article.getBoard().getNewMark()))).toList();
+        return found.stream().map(article -> withBoard(article, shown)).toList();
     }
 
-    /** A post of {@link #recent} with its board. */
+    private RecentArticle withBoard(ArticleSummary article, Shown shown) {
+        return new RecentArticle(article.getBoard().getId(), article.getBoard().getCode(), article.getBoard().getName(),
+                row(article, null, shown, article.getBoard().getNewMark()));
+    }
+
+    /** A post with its board, for lists over several boards (the home page's newest posts, wide notices). */
     public record RecentArticle(Long boardId, String boardCode, String boardName, ArticleRow article) {
+    }
+
+    /** A post of {@link #newestPerBoard} with when it was written (the row's date is only for showing). */
+    public record RecentPost(Instant createdAt, RecentArticle post) {
+
+        /** The list's order over several boards: newest first, then the higher id. */
+        public static final Comparator<RecentPost> NEWEST_FIRST = Comparator.comparing(RecentPost::createdAt)
+                .thenComparing(post -> post.post().article().id()).reversed();
     }
 
     /** Replies (답글) are for READ+REPLY on first posts and replies below the deepest level, never on 1:1 문의 boards. */

@@ -7,7 +7,8 @@ import java.time.Instant;
 /**
  * A message between two members ({@code messages}): one sender, one receiver. Sending to several members makes one
  * message per receiver. Each side removes it from their own box; once neither keeps it the row is deleted
- * ({@link #keptByNobody()}). The sender is {@code null} once that member is purged.
+ * ({@link #keptByNobody()}). The sender is {@code null} once that member is purged. Each side may also keep it
+ * ({@link #keepFor}): the retention period ({@code MessageRetention}) then leaves it in their box.
  */
 @Entity
 @Table(name = "messages")
@@ -39,6 +40,12 @@ public class Message {
 
     @Column(name = "receiver_deleted", nullable = false)
     private Boolean receiverDeleted = false;
+
+    @Column(name = "sender_kept", nullable = false)
+    private Boolean senderKept = false;
+
+    @Column(name = "receiver_kept", nullable = false)
+    private Boolean receiverKept = false;
 
     /** A site mailing's own page (its formatted body and unsubscribe button, V72), or {@code null} for a member's message. */
     @Column(name = "mailing_url", length = 200)
@@ -95,10 +102,43 @@ public class Message {
     public void removeFor(Long userId) {
         if (isSentBy(userId)) {
             senderDeleted = true;
+            senderKept = false;
         }
         if (isReceivedBy(userId)) {
             receiverDeleted = true;
+            receiverKept = false;
         }
+    }
+
+    /** Keeps it in {@code userId}'s box past the retention period, or stops keeping it; only while it is in their box. */
+    public void keepFor(Long userId, boolean keep) {
+        if (isSentBy(userId) && !senderDeleted) {
+            senderKept = keep;
+        }
+        if (isReceivedBy(userId) && !receiverDeleted) {
+            receiverKept = keep;
+        }
+    }
+
+    /** {@code userId} keeps it (as its sender or receiver). */
+    public boolean keptBy(Long userId) {
+        return isSentBy(userId) && senderKept || isReceivedBy(userId) && receiverKept;
+    }
+
+    /**
+     * The retention period ended: each side that did not keep it loses it from their box. Whether the receiver lost a
+     * message they had not read yet (their unread count goes down).
+     */
+    public boolean expire() {
+        boolean unreadLost = false;
+        if (!receiverKept && !receiverDeleted) {
+            unreadLost = readAt == null;
+            receiverDeleted = true;
+        }
+        if (!senderKept) {
+            senderDeleted = true;
+        }
+        return unreadLost;
     }
 
     /** Neither side keeps it: the sender removed it (or is gone) and so did the receiver. */
@@ -115,5 +155,7 @@ public class Message {
     public Instant getReadAt() { return readAt; }
     public boolean isSenderDeleted() { return senderDeleted; }
     public boolean isReceiverDeleted() { return receiverDeleted; }
+    public boolean isSenderKept() { return senderKept; }
+    public boolean isReceiverKept() { return receiverKept; }
     public Instant getCreatedAt() { return createdAt; }
 }

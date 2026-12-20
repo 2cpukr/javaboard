@@ -132,6 +132,11 @@ javaboard:
     # Where current visitors are kept: db (the current_visitors table, default) or redis (spring.data.redis.*, for
     # many servers or heavy traffic). The counting window is the site setting presence.window_minutes.
     store: ${JAVABOARD_PRESENCE_STORE:db}
+  member:
+    # Withdrawals and purges noted outside the database (member number, which, when; 30 days, as long as backups),
+    # done again on start-up after a database restore (MemberLedger). Keep it out of the backed-up and restored
+    # folders, so a restore does not take it back too.
+    ledger-file: ${JAVABOARD_MEMBER_LEDGER_FILE:./member-ledger.tsv}
   attachment:
     # Where post attachments are kept: outside the deployed files and the web folders (no URL reaches them; the
     # application sends them after checking permissions). Back it up with the database.

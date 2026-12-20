@@ -105,9 +105,11 @@ class BoardCommentTest extends BoardWebTest {
         // A change the application does not make (straight in the database) waits for the kept copy to go.
         jdbcTemplate.update("UPDATE articles SET title = '홈캐시 바뀐 제목' WHERE id = ?", article);
         assertThat(page(writer, "/")).contains("홈캐시 확인 글").doesNotContain("홈캐시 바뀐 제목");
-        // A comment on the board clears the board's copy, so the next home page reads it again.
-        comment(writer, shown, article, "캐시 비우는 댓글");
-        assertThat(page(writer, "/")).contains("홈캐시 바뀐 제목").doesNotContain("홈캐시 확인 글");
+        // A comment leaves the home page's copy alone (design review 03 B1); a new post on the board clears it.
+        comment(writer, shown, article, "캐시 두는 댓글");
+        assertThat(page(writer, "/")).contains("홈캐시 확인 글").doesNotContain("홈캐시 바뀐 제목");
+        write(writer, shown, "홈캐시 새 글", "본문");
+        assertThat(page(writer, "/")).contains("홈캐시 바뀐 제목", "홈캐시 새 글").doesNotContain("홈캐시 확인 글");
     }
 
     @Test

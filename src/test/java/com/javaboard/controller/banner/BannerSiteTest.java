@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
@@ -116,26 +117,48 @@ class BannerSiteTest extends BannerTestSupport {
     }
 
     @Test
-    void impressionsAreCountedPerDayButNotForRobots() throws Exception {
+    void impressionsAreCountedWhenTheBrowserReportsTheBannerShowedButNotForRobots() throws Exception {
         long group = createGroup("site_count", "HOME_TOP");
         long banner = createBanner(imageBanner(group, "집계", uploadPng(), null, ""));
+        long other = createBanner(imageBanner(group, "다른 배너", uploadPng(), null, ""));
         counter.flush();
 
-        page("/");
-        page("/");
+        // Drawing the page counts nothing: a banner hidden for the screen's width is never reported (design review 03).
+        assertThat(page("/").body()).contains("data-seen=\"/go/seen\"");
         page("/", PHONE);
-        page("/", ROBOT);
-        page("/", "curl/8.5.0");
+        counter.flush();
+        assertThat(number(stats(banner).get("impressions"))).isZero();
+
+        assertThat(seen("i=" + banner + "," + banner + "," + other, null).statusCode()).as("no CSRF token").isEqualTo(204);
+        seen("i=" + banner, PHONE);
+        seen("i=" + banner, ROBOT);
+        seen("i=999999", null);
+        assertThat(seen("i=abc", null).statusCode()).isEqualTo(400);
         assertThat(stats(banner).get("impressions")).as("counted only in memory until the batch").satisfies(value ->
                 assertThat(number(value)).isZero());
 
         counter.flush();
-        assertThat(number(stats(banner).get("impressions"))).isEqualTo(3);
-        page("/");
-        counter.flush();
-        assertThat(number(stats(banner).get("impressions"))).isEqualTo(4);
+        assertThat(number(stats(banner).get("impressions"))).as("once per report, robots not").isEqualTo(2);
+        assertThat(number(stats(other).get("impressions"))).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM banner_daily_stats WHERE banner_id = ?",
                 Integer.class, banner)).as("one row per day").isEqualTo(1);
+
+        // A report of a banner that has ended does not count.
+        call("PUT", BANNERS + "/" + other, imageBanner(group, "다른 배너", jdbcTemplate.queryForObject(
+                "SELECT image_file FROM banners WHERE id = ?", String.class, other), null, "")
+                .replace("\"active\":true", "\"active\":false"));
+        seen("i=" + other, null);
+        counter.flush();
+        assertThat(number(stats(other).get("impressions"))).isEqualTo(1);
+    }
+
+    /** What site-ui/slots.js sends by itself (sendBeacon: no CSRF token, no body). */
+    private HttpResponse<String> seen(String query, String userAgent) throws Exception {
+        var request = request("/go/seen?" + query).POST(HttpRequest.BodyPublishers.noBody());
+        if (userAgent != null) {
+            request.setHeader(HttpHeaders.USER_AGENT, userAgent);
+        }
+        return send(request);
     }
 
     @Test

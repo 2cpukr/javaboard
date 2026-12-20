@@ -75,4 +75,19 @@ class SiteMenuTest {
         set(HomeLayout.RIGHT, null);
         assertThat(new HomeLayout(settings, Duration.ZERO).columns(home)).as("default home page").isNull();
     }
+
+    @Test
+    void thePlacementNamesTheBoardsToBuildAndWhetherTheNewestPostsShow() {
+        set(HomeLayout.LEFT, "free\nqna");
+        set(HomeLayout.RIGHT, "free");
+        assertThat(new HomeLayout(settings, Duration.ZERO).placement())
+                .isEqualTo(new HomeLayout.Placement(java.util.Set.of("free", "qna"), false));
+
+        set(HomeLayout.RIGHT, "recent");
+        assertThat(new HomeLayout(settings, Duration.ZERO).placement().recent()).isTrue();
+
+        set(HomeLayout.LEFT, null);
+        set(HomeLayout.RIGHT, "");
+        assertThat(new HomeLayout(settings, Duration.ZERO).placement()).as("default home page").isNull();
+    }
 }

@@ -89,7 +89,8 @@ public class AccountRecoveryService {
                 .flatMap(user -> tokens.issue(user, PASSWORD_RESET, email, RESET_LINK_LIFETIME, RESEND_WAIT))
                 .ifPresent(token -> mailService.send(email, "비밀번호 재설정", "아래 링크에서 새 비밀번호를 정하세요. 링크는 "
                         + RESET_LINK_LIFETIME.toHours() + "시간 동안 한 번만 쓸 수 있습니다.\n\n"
-                        + mailService.link(RESET_PATH + "?token=" + token) + IGNORE + " 비밀번호는 바뀌지 않습니다."));
+                        + mailService.link(RESET_PATH + "?token=" + token) + IGNORE + " 비밀번호는 바뀌지 않습니다.",
+                        java.time.Instant.now().plus(RESET_LINK_LIFETIME)));
     }
 
     /**

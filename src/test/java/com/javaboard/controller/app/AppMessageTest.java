@@ -1,6 +1,7 @@
 package com.javaboard.controller.app;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.service.message.MessageSettings;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,6 +67,7 @@ class AppMessageTest extends BoardWebTest {
         List<String> recipients = JsonPath.read(compose.body(), "$.recipients");
         assertThat(recipients).containsExactly("앱쪽지보낸이");
         assertThat((Integer) JsonPath.read(compose.body(), "$.maxRecipients")).isEqualTo(10);
+        assertThat((String) JsonPath.read(compose.body(), "$.notice")).isEqualTo(MessageSettings.DEFAULT_NOTICE);
 
         // The sender sees it read in the sent box; someone else cannot open it.
         var sentBox = appCall("GET", "/api/v1/messages?box=sent", sender, null);

@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /** The report policy page, open to everyone and linked from the report form. */
 @SitePage
+@AnalyticsPage
 public class ReportPolicyPageController {
 
     private final ReportPolicyPage page;

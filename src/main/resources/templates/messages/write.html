@@ -7,7 +7,8 @@
 </head>
 <body>
 <!--/* The message form. Receivers are exact nicknames, added one at a time and checked first (site-ui/messages.js);
-       each receives a one-to-one message of their own and does not see the others. */-->
+       each receives a one-to-one message of their own and does not see the others. The notice under the buttons is the
+       site setting message.compose_notice (blank hides it). */-->
 <main id="content">
     <form th:action="@{/messages/write}" th:object="${form}" method="post" novalidate
           class="space-y-5 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
@@ -57,6 +58,8 @@
             <a th:href="@{/messages/inbox}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
             <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">보내기</button>
         </div>
+        <p th:if="${!#strings.isEmpty(composeNotice)}" id="message-notice" th:text="${composeNotice}"
+           class="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200">안내</p>
     </form>
 </main>
 </body>
