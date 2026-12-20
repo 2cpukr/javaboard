@@ -506,3 +506,4 @@
 - [x] 코드 구조 정리 3: Q&A·중고장터 스킨을 service/qna·market으로(게시판↔포인트 끊음), 마케팅 동의 안내는 MarketingSender.remindConsent로, 신고 엔티티를 domain/report로, 서비스 패키지 서로 참조 검사 (2026-12-20-structure-cleanup-packages.txt)
 - [x] 설계 검토 07 테스트 영역별 실행과 공통화 검토 (2026-12-20-test-groups.txt)
 - [x] 설계 검토 07 개선: PR마다 전체 테스트 CI·화면 PR 브라우저 테스트, main에서 깨진 테스트 2개와 순서 의존 고침, 테스트 bcrypt 비용 4, 순서 검사 TextOrder, -Pgroups 그룹 실행, scripts/test-changed.py·test-report.py, 테스트 JVM 2개(416초 → 200초) (2026-12-20-test-groups-fixes.txt)
+- [x] 영역별 테스트 시나리오와 리뷰 순서 문서화 (2026-12-21-test-scenarios.txt)

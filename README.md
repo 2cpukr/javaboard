@@ -233,6 +233,8 @@ AI 앱(Claude, ChatGPT 등)이 MCP(Model Context Protocol, 규격 2026-07-28과 
 
 ## 테스트
 
+[테스트 시나리오와 리뷰 순서](docs/TEST_SCENARIOS.md)에서 변경 영역별 명령, 회원·게시판 등 기본 시나리오의 통과 기준과 출시 전 검토 항목을 확인하세요.
+
 테스트는 메모리 H2 DB에서 돌아 PostgreSQL과 `.env`가 필요 없습니다. **`.env`를 불러온 셸에서는 테스트를 돌리지 마세요**(`TestDatabaseGuard`가 막지만 실제 DB가 지워질 수 있음).
 
 ```sh
@@ -274,6 +276,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 �
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | PR을 보내는 사람 | 어느 저장소(javaboard / 사이트 저장소)로 보낼지, PR 규칙, 설명에 적을 것(PR 템플릿 `.github/pull_request_template.md`) |
 | [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md) | 개발자·AI 코딩 도구 | 어떤 변경에 어떤 문서를 고치는지, 작업 기록 쓰는 법, 설계 검토(리뷰 PR) 처리 순서 |
+| [테스트 시나리오](docs/TEST_SCENARIOS.md) | 개발자·검토자 | 영역별 실행 명령, 수동 확인 절차, 주제별 리뷰 요청과 결과 양식 |
 | [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [테스트 영역별 실행과 공통화](docs/review/2026-12-20-test-groups.md), [의존성 검토](docs/review/2026-12-20-dependency-modernization.md), [의존성 개선 후 호환성 검토](docs/review/2026-12-20-dependency-followup.md), [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
 
