@@ -22,6 +22,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     Optional<User> findByUsername(String username);
 
+    @Query("select u.username from User u where u.id = :id")
+    Optional<String> findUsernameById(@Param("id") Long id);
+
     /** Accounts made before public ids, which have none yet (filled at start-up). */
     @Query("select u.id from User u where u.publicId is null")
     List<Long> findIdsWithoutPublicId(Pageable page);
@@ -102,7 +105,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     /** See {@link #findActiveSessionAccount}: the user in {@code status}, with an active admin row in {@code adminRoles}. */
     @Query("select new com.javaboard.repository.member.SessionAccount(coalesce(u.passwordHash, ''), a.id, u.memberLevel, "
-            + "u.username, p.nickname, case when u.totpEnabled = true or u.githubId is not null then true else false end) from User u "
+            + "u.username, p.nickname, case when u.totpEnabled = true or u.githubId is not null then true else false end, "
+            + "a.adminRole) from User u "
             + "left join AdminUser a on a.user = u and a.isActive = true and a.adminRole in :adminRoles "
             + "left join UserProfile p on p.userId = u.id "
             + "where u.id = :id and u.status = :status")

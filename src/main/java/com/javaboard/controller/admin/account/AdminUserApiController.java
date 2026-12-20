@@ -6,11 +6,13 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.admin.AdminMenuPermissionsRequest;
 import com.javaboard.dto.admin.AdminMenuPermissionsView;
+import com.javaboard.dto.admin.AdminStandingRequest;
 import com.javaboard.dto.admin.AdminUserAppointRequest;
 import com.javaboard.dto.admin.AdminUserCreateRequest;
 import com.javaboard.dto.admin.AdminUserUpdateRequest;
 import com.javaboard.dto.admin.AdminUserView;
 import com.javaboard.service.admin.AdminPermissionService;
+import com.javaboard.service.admin.AdminStandingService;
 import com.javaboard.service.admin.AdminUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -42,11 +44,14 @@ public class AdminUserApiController {
     private final AdminUserService service;
     private final AdminPermissionService permissions;
     private final OtpAccounts otpAccounts;
+    private final AdminStandingService standing;
 
-    public AdminUserApiController(AdminUserService service, AdminPermissionService permissions, OtpAccounts otpAccounts) {
+    public AdminUserApiController(AdminUserService service, AdminPermissionService permissions, OtpAccounts otpAccounts,
+                                  AdminStandingService standing) {
         this.service = service;
         this.permissions = permissions;
         this.otpAccounts = otpAccounts;
+        this.standing = standing;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -110,6 +115,22 @@ public class AdminUserApiController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    @PutMapping(value = "/{id}/standing", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)
+    @Operation(summary = "관리자 역할·활성 바꾸기",
+            description = "슈퍼 관리자만 호출할 수 있습니다. 등록 관리자·슈퍼 관리자의 역할(ADMIN·SUPER_ADMIN)과 활성을 바꿉니다. "
+                    + "본인 계정과 지정 관리자는 안 됩니다. 역할이 바뀌면 그 계정의 열린 로그인은 다음 요청에서 끝납니다. "
+                    + "ADMIN_USER_STANDING으로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
+    @ApiResponse(responseCode = "204", description = "바꿈")
+    @ApiResponse(responseCode = "400", description = "본인 계정, 지정 관리자, 값 없음",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "관리자 계정 없음",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public void changeStanding(@PathVariable Long id, @Valid @RequestBody AdminStandingRequest request) {
+        standing.change(id, request);
     }
 
     @DeleteMapping("/{id}/otp")

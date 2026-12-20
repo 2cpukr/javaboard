@@ -98,6 +98,9 @@
                                     th:attr="data-id=${user.id},data-username=${user.username},data-email=${user.email},data-otp-exempt=${user.otpExempt},data-protected=${user.protectedAccount}"
                                     th:disabled="${!canManage or (user.protectedAccount and user.id != currentAdminId)}"
                                     th:title="${!canManage} ? '슈퍼 관리자만 수정할 수 있습니다.' : (${user.protectedAccount and user.id != currentAdminId} ? '보호된 계정은 본인만 수정할 수 있습니다.' : null)">수정</button>
+                            <button data-manage th:if="${canManage and user.kind != 'APPOINTED' and user.id != currentAdminId}" type="button"
+                                    class="edit-standing mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${user.id},data-username=${user.username},data-role=${user.role},data-active=${user.active}">역할·활성</button>
                             <button data-manage th:if="${canManage and user.role == 'ADMIN'}" type="button"
                                     class="menu-permissions mr-1 inline-flex items-center rounded-md border border-indigo-300 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                     th:attr="data-id=${user.id},data-username=${user.username}">메뉴 권한</button>
@@ -257,6 +260,35 @@
             <div th:replace="~{admin/dialogs :: errors('dismiss-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('dismiss-confirm', '해제')}"></div>
         </div>
+    </dialog>
+
+    <dialog th:if="${canManage}" id="standing-dialog" aria-labelledby="standing-title"
+            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        <form id="standing-form" method="dialog" novalidate class="p-6">
+            <h2 id="standing-title" class="text-lg font-semibold text-slate-900">역할·활성</h2>
+            <p class="mt-1 text-sm text-slate-500"><span id="standing-name" class="font-semibold text-slate-700"></span> 계정의 역할과 활성 여부를 바꿉니다. 바꾸면 그 계정은 다시 로그인해야 합니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('standing-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <fieldset>
+                    <legend class="text-sm font-medium text-slate-700">역할</legend>
+                    <div class="mt-2 space-y-2">
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="role" value="ADMIN" class="mt-1 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-sm text-slate-700">관리자<span class="block text-xs text-slate-500">준 메뉴 권한만 씁니다. 회원으로도 로그인합니다.</span></span>
+                        </label>
+                        <label class="flex items-start gap-2">
+                            <input type="radio" name="role" value="SUPER_ADMIN" class="mt-1 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span class="text-sm text-slate-700">최고 관리자<span class="block text-xs text-slate-500">모든 메뉴를 씁니다. 관리자 전용이라 회원 로그인·쪽지가 없고, OTP 제외와 메뉴 권한은 없어집니다.</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <label class="flex items-start gap-2">
+                    <input type="checkbox" name="active" class="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span class="text-sm text-slate-700">활성<span class="block text-xs text-slate-500">끄면 관리자 화면에 로그인할 수 없습니다. 계정·메뉴 권한은 남아 다시 켜면 그대로 씁니다.</span></span>
+                </label>
+            </div>
+            <div th:replace="~{admin/dialogs :: formActions('standing-submit', '저장')}"></div>
+        </form>
     </dialog>
 
     <dialog id="reset-otp-dialog" aria-labelledby="reset-otp-title"

@@ -126,6 +126,8 @@
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null">그룹 수정</button>
                                 </div>
                                 <div class="mt-1 flex justify-end gap-1">
+                                <a th:if="${@adminMenuAccess.canRead('points')}" th:href="@{/admin/points/members/{id}(id=${member.id})}"
+                                   class="member-points inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">포인트</a>
                                 <button data-manage type="button"
                                         class="toggle-status inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-white disabled:text-slate-400"
                                         th:classappend="${member.status == 'BLOCKED'} ? 'border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-500' : 'border-amber-300 bg-white text-amber-800 hover:bg-amber-50 focus-visible:ring-amber-500'"

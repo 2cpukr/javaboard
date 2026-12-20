@@ -626,6 +626,13 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 'browser-member'을(를) 등록했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasText("브라우저기본");
 
+        // "포인트" opens that member's point history (by id; the list keeps the username masked).
+        screenshot("admin-member-points-link");
+        memberRow("browser-member").locator(".member-points").click();
+        assertThat(page.locator("#point-member")).hasValue("browser-member");
+        screenshot("admin-member-points-page");
+        page.navigate("/admin/members");
+
         memberRow("browser-member").locator(".edit-groups").click();
         var groups = page.locator("#groups-dialog");
         assertThat(groups.locator("input[name=groupCodes][value=BROWSER_BASE]")).isChecked();
@@ -742,6 +749,20 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#edit-submit").click();
         expectNotice("관리자 'browser-admin' 계정 정보를 수정했습니다.");
         assertThat(adminRow("browser-admin")).containsText("browser-admin2@example.com");
+
+        // 역할·활성: off, then the row says 비활성.
+        screenshot("admin-standing-list-before");
+        adminRow("browser-admin").locator(".edit-standing").click();
+        var standing = page.locator("#standing-dialog");
+        assertThat(standing.locator("#standing-name")).hasText("browser-admin");
+        assertThat(standing.locator("input[name=role][value=ADMIN]")).isChecked();
+        assertThat(standing.locator("input[name=active]")).isChecked();
+        standing.locator("input[name=active]").uncheck();
+        screenshot("admin-standing-dialog");
+        page.locator("#standing-submit").click();
+        expectNotice("관리자 'browser-admin'의 역할·활성을 바꿨습니다.");
+        assertThat(adminRow("browser-admin").locator(".active-badge")).hasText("비활성");
+        screenshot("admin-standing-list-after");
 
         adminRow("browser-admin").locator(".delete-user").click();
         page.locator("#delete-confirm").click();

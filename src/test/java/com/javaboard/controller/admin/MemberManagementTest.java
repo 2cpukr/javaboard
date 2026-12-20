@@ -791,6 +791,18 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
+    void theMemberListLinksToEachMembersPointHistoryById() throws Exception {
+        Long id = createMember("points-link");
+        assertThat(page()).contains("href=\"/admin/points/members/" + id + "\"")
+                .doesNotContain("member=points-link");
+        var moved = send(request("/admin/points/members/" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
+        assertThat(moved.statusCode()).isEqualTo(302);
+        assertThat(moved.headers().firstValue("Location").orElseThrow()).endsWith("/admin/points?member=points-link");
+        assertThat(send(request("/admin/points/members/999999", "members-admin", PASSWORD).header("Accept", "text/html"))
+                .statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void adminCreatesAndEditsGroupsButCannotChangeTheCode() throws Exception {
         var response = sendGroup(request(GROUPS_API, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.ofString("""
                 {"code":" vip_gold ","name":" VIP 골드 ","description":"  "}

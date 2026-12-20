@@ -1,5 +1,7 @@
 package com.javaboard.security;
 
+import com.javaboard.repository.member.SessionAccount;
+
 import com.javaboard.domain.common.Sha256;
 import com.javaboard.repository.member.UserRepository;
 import jakarta.servlet.FilterChain;
@@ -174,6 +176,22 @@ public class SessionAccountGuard {
         };
     }
 
+    /**
+     * Whether the account's administrator role changed since this session signed in (a super administrator changed
+     * it on the admin screen): an admin session under the old role, or a member session of an account that is now an
+     * administrator only. Such a session ends, so the next sign-in carries the new role.
+     */
+    static boolean roleChanged(DatabaseUserPrincipal principal, SessionAccount account) {
+        var role = account.adminRole();
+        if (role == null) {
+            return false;
+        }
+        if (principal.getAdminUserId() != null) {
+            return principal.getAuthorities().stream().noneMatch(granted -> role.authority().equals(granted.getAuthority()));
+        }
+        return !role.alsoMember();
+    }
+
     private void check(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session == null) {
@@ -194,7 +212,8 @@ public class SessionAccountGuard {
             var account = userRepository.findActiveSessionAccount(principal.getUserId());
             var current = account.map(found -> fingerprint(found.passwordHash()));
             if (current.isPresent() && (current.get().equals(remembered)
-                    || current.get().equals(session.getAttribute(PENDING_FINGERPRINT_ATTRIBUTE)))) {
+                    || current.get().equals(session.getAttribute(PENDING_FINGERPRINT_ATTRIBUTE)))
+                    && !roleChanged(principal, account.get())) {
                 // The same row answers the administrator check, so DatabaseAdminAuthorizationManager need not ask again.
                 var adminUserId = account.get().activeAdminUserId();
                 rememberAdminAccess(request, adminUserId != null && adminUserId.equals(principal.getAdminUserId()));
