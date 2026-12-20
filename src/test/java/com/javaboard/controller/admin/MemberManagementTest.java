@@ -1,6 +1,9 @@
 package com.javaboard.controller.admin;
 
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.audit.AdminAuditLog;
 import com.javaboard.domain.member.User;
@@ -9,6 +12,8 @@ import com.javaboard.domain.member.UserGroup;
 import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.service.member.MemberAutoPurge;
+import com.javaboard.service.member.MemberMask;
+import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.member.UserGroupMemberRepository;
@@ -101,9 +106,10 @@ class MemberManagementTest extends WebIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(201);
         var json = JsonPath.parse(response.body());
-        assertThat(json.read("$.username", String.class)).isEqualTo("member-default");
-        assertThat(json.read("$.nickname", String.class)).isEqualTo("기본회원");
-        assertThat(json.read("$.email", String.class)).isEqualTo("default@example.com");
+        // Answers show the member masked like the list; the values are stored whole.
+        assertThat(json.read("$.username", String.class)).isEqualTo("me************");
+        assertThat(json.read("$.nickname", String.class)).isEqualTo("기***");
+        assertThat(json.read("$.email", String.class)).isEqualTo("de****@example.com");
         assertThat(json.read("$.status", String.class)).isEqualTo("ACTIVE");
         List<String> codes = json.read("$.groups[*].code");
         assertThat(codes).isEmpty();
@@ -200,7 +206,7 @@ class MemberManagementTest extends WebIntegrationTest {
                 {"username":"renamed","nickname":" 새닉네임 ","email":" New-Info@Example.com ","password":"N3w!password"}
                 """);
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(JsonPath.parse(response.body()).read("$.username", String.class)).isEqualTo("info-member");
+        assertThat(JsonPath.parse(response.body()).read("$.username", String.class)).isEqualTo(MemberMask.username("info-member"));
         var user = userRepository.findById(id).orElseThrow();
         assertThat(user.getUsername()).isEqualTo("info-member");
         assertThat(passwordEncoder.matches("N3w!password", user.getPasswordHash())).isTrue();
@@ -235,8 +241,10 @@ class MemberManagementTest extends WebIntegrationTest {
                 """), 400, API + "/" + id));
         assertThat(profileRepository.findById(id).orElseThrow().getNickname()).isEqualTo("새닉네임");
 
-        assertThat(row(page(), "info-member")).contains("class=\"edit-info ", "data-nickname=\"새닉네임\"",
-                "data-email=\"new-info@example.com\"");
+        // The row shows the member masked and carries none of their details; the edit dialog reads them through
+        // "정보 조회" (memberInfoIsShownOnlyOnRequestAndAudited).
+        assertThat(row(page(), "info-member")).contains("class=\"edit-info ", ">새***</span>", ">in*********</span>",
+                ">ne****@example.com</div>").doesNotContain("새닉네임", "info-member", "new-info@");
         assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
         assertProblem(put(id, """
                 {"nickname":"탈퇴후","email":"after@example.com"}
@@ -354,7 +362,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(log.getHttpMethod()).isEqualTo("DELETE");
         assertThat(log.getPath()).isEqualTo("/api/admin/members/{id}");
 
-        assertThat(page()).doesNotContain(">spam-member</span>");
+        assertThat(page()).doesNotContain(rowOf(id));
         String row = row(page(WITHDRAWN_PAGE), "spam-member");
         assertThat(row).containsPattern("<div class=\"withdrawn-at [^\"]*\"[^>]*>탈퇴 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
 
@@ -451,7 +459,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(delete(API + "/" + newer, true).statusCode()).isEqualTo(204);
         assertThat(delete(API + "/" + older, true).statusCode()).isEqualTo(204);
 
-        assertThat(page(WITHDRAWN_PAGE)).containsSubsequence(">order-newer</span>", ">order-older</span>");
+        assertThat(page(WITHDRAWN_PAGE)).containsSubsequence("data-id=\"" + newer + "\"", "data-id=\"" + older + "\"");
     }
 
     @Test
@@ -545,8 +553,11 @@ class MemberManagementTest extends WebIntegrationTest {
         // Two-line rows in five columns: identity (nickname + username / email) and status / join date are stacked.
         assertThat(html).containsSubsequence(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">회원그룹</th>",
                 ">로그인 IP</th>", ">상태 · 로그인 · 가입일</th>", ">관리</th>");
-        assertThat(html).containsSubsequence("<span class=\"nickname ", "<span class=\"username ", "listed-member</span>",
-                "<div class=\"email ", "listed-member@example.com");
+        // Nickname, username and email are masked, with "정보 조회" beside them and a line under the table.
+        assertThat(row(html, "listed-member")).containsSubsequence("<span class=\"nickname ", "<span class=\"username ",
+                ">li***********</span>", "class=\"reveal-info ", "data-info-url=\"/api/admin/members/",
+                "<div class=\"email ", ">li****@example.com</div>").doesNotContain("listed-member");
+        assertThat(html).contains("members-ui/member-info.js", "class=\"member-info-note ");
         assertThat(html).containsPattern("<div class=\"joined-at [^\"]*\"\\s+title=\"가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
         assertThat(html).doesNotContain("colspan=\"8\"");
         // Member menus are grouped together, then the admin menus (admin accounts, audit log).
@@ -558,9 +569,9 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).contains("name=\"groupCodes\" value=\"COMPANY\"").doesNotContain("value=\"RETIRED\"");
         assertThat(html).doesNotContainPattern("name=\"groupCodes\"[^>]*checked");
 
-        assertThat(html).containsPattern("<span class=\"username [^\"]*\">listed-member</span>")
-                .containsPattern("<span class=\"username [^\"]*\">members-plain</span>")
-                .doesNotContainPattern("<span class=\"username [^\"]*\">members-admin</span>");
+        assertThat(html).contains(rowOf(userRepository.findByUsername("listed-member").orElseThrow().getId()),
+                        rowOf(userRepository.findByUsername("members-plain").orElseThrow().getId()))
+                .doesNotContain("<tr class=\"member-row align-middle hover:bg-slate-50/60\" " + rowOf(admin.getUser().getId()));
 
         try (var client = browser()) {
             var script = client.send(request("/admin/members-ui/members.js", "members-admin", PASSWORD).build(),
@@ -614,7 +625,7 @@ class MemberManagementTest extends WebIntegrationTest {
         jdbcTemplate.update("update users set last_login_at = timestamp '2026-11-30 09:15:42', last_login_ip = '203.0.113.7' where id = ?", id);
         String after = row(page(), "last-login-member");
         // The IP has its own column, ahead of the status / login time / join date column.
-        assertThat(after).containsSubsequence("<span class=\"last-login-ip ", ">203.0.113.7</span>", "</td>",
+        assertThat(after).containsSubsequence("<span class=\"last-login-ip ", ">203.0.113.*</span>", "</td>",
                 "member-status-badge", "<div class=\"last-login ", "로그인 <span>2026-11-30 09:15</span>",
                 "<div class=\"joined-at ", "가입 ");
         assertThat(after).contains("title=\"마지막 로그인 2026-11-30 09:15:42\"")
@@ -622,46 +633,118 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
+    void memberInfoIsShownOnlyOnRequestAndAudited() throws Exception {
+        Long id = createMember("reveal-member");
+        jdbcTemplate.update("update users set last_login_ip = '198.51.100.23' where id = ?", id);
+        assertThat(row(page(), "reveal-member")).contains(">198.51.100.*</span>")
+                .doesNotContain("reveal-member", "198.51.100.23");
+
+        // Every request is audited with the member's id only, never the values.
+        int before = auditRepository.findAll().size();
+        var shown = info(API + "/" + id + "/info", "members-admin", true);
+        assertThat(shown.statusCode()).as(shown.body()).isEqualTo(200);
+        var json = JsonPath.parse(shown.body());
+        assertThat(json.read("$.username", String.class)).isEqualTo("reveal-member");
+        assertThat(json.read("$.nickname", String.class)).isEqualTo("reveal-member");
+        assertThat(json.read("$.email", String.class)).isEqualTo("reveal-member@example.com");
+        assertThat(json.read("$.lastLoginIp", String.class)).isEqualTo("198.51.100.23");
+        assertThat(info(API + "/" + id + "/info", "members-admin", true).statusCode()).isEqualTo(200);
+        var views = auditRepository.findAll().stream()
+                .filter(log -> "MEMBER_INFO_VIEW".equals(log.getAction()) && String.valueOf(id).equals(log.getTargetId())).toList();
+        assertThat(views).hasSize(2);
+        assertThat(auditRepository.findAll()).hasSize(before + 2);
+        assertThat(views.getFirst().getPath()).isEqualTo("/api/admin/members/{id}/info");
+        assertThat(views.getFirst().getDetail()).isEqualTo("username=members-admin");
+
+        // A change needs the CSRF token, and an administrator who may only look at the menu cannot see members whole.
+        assertThat(info(API + "/" + id + "/info", "members-admin", false).statusCode()).isEqualTo(403);
+        if (userRepository.findByUsername("members-reader").isEmpty()) {
+            var reader = adminUserRepository.save(new AdminUser(
+                    userRepository.save(new User("members-reader", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+            aclPolicyRepository.save(AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE, "members", AclPermission.READ,
+                    AclSubjectType.ADMIN, String.valueOf(reader.getId())));
+        }
+        assertThat(info(API + "/" + id + "/info", "members-reader", true).statusCode()).isEqualTo(403);
+
+        // Each list shows only its own members; administrators are not members.
+        assertThat(info(WITHDRAWN_API + "/" + id + "/info", "members-admin", true).statusCode()).isEqualTo(404);
+        assertThat(info(API + "/" + admin.getUser().getId() + "/info", "members-admin", true).statusCode()).isEqualTo(404);
+        assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
+        assertThat(info(API + "/" + id + "/info", "members-admin", true).statusCode()).isEqualTo(404);
+        assertThat(row(page(WITHDRAWN_PAGE), "reveal-member")).contains(">re***********</span>", "class=\"reveal-info ",
+                "data-info-url=\"/api/admin/withdrawn-members/" + id + "/info\"").doesNotContain("reveal-member@");
+        var withdrawn = info(WITHDRAWN_API + "/" + id + "/info", "members-admin", true);
+        assertThat(withdrawn.statusCode()).isEqualTo(200);
+        assertThat(JsonPath.parse(withdrawn.body()).read("$.email", String.class)).isEqualTo("reveal-member@example.com");
+        assertThat(auditFor("WITHDRAWN_MEMBER_INFO_VIEW", id).getPath()).isEqualTo("/api/admin/withdrawn-members/{id}/info");
+    }
+
+    @Test
+    void masksKeepTheStartAndHideTheRest() {
+        assertThat(MemberMask.nickname("서버장인")).isEqualTo("서***");
+        assertThat(MemberMask.nickname("김")).isEqualTo("**");
+        assertThat(MemberMask.username("server_lee")).isEqualTo("se********");
+        assertThat(MemberMask.username("abc")).isEqualTo("ab**");
+        assertThat(MemberMask.email("lee.server@naver.com")).isEqualTo("le****@naver.com");
+        assertThat(MemberMask.email("a@b.kr")).isEqualTo("****@b.kr");
+        assertThat(MemberMask.ip("121.140.33.208")).isEqualTo("121.140.33.*");
+        assertThat(MemberMask.ip("2001:db8:85a3:8d3:1319:8a2e:370:7348")).isEqualTo("2001:db8:85a3:*");
+        assertThat(MemberMask.ip("weird")).isEqualTo("*");
+        assertThat(MemberMask.email(null)).isNull();
+    }
+
+    private HttpResponse<String> info(String path, String username, boolean csrf) throws Exception {
+        var request = request(path, username, PASSWORD).POST(HttpRequest.BodyPublishers.noBody());
+        return send(csrf ? withCsrf(request, username) : request);
+    }
+
+    @Test
     void membersPageIsPagedByTheAdminPageSizeSetting() throws Exception {
+        Long newest = null;
         for (int i = 1; i <= 3; i++) {
-            createMember("paged-member-" + i);
+            newest = createMember("paged-member-" + i);
         }
         jdbcTemplate.update("update site_settings set setting_value = '2' where setting_key = ?", AdminListSettings.PAGE_SIZE_KEY);
         try {
             String first = page();
             assertThat(Pattern.compile("<tr class=\"member-row ").matcher(first).results().count()).isEqualTo(2);
-            assertThat(first).containsPattern("<span class=\"username [^\"]*\">paged-member-3</span>").contains("href=\"/admin/members?page=2\"");
+            assertThat(first).contains(rowOf(newest)).contains("href=\"/admin/members?page=2\"");
             String second = page(PAGE + "?page=2");
-            assertThat(second).doesNotContain("paged-member-3</span>");
+            assertThat(second).doesNotContain(rowOf(newest));
             assertThat(Pattern.compile("<tr class=\"member-row ").matcher(second).results().count()).isEqualTo(2);
 
             // Every way to a page shows the same rows as reading by position: "다음" and "이전" read from the ids
             // of the page seen, the last page from the oldest.
-            var expected = jdbcTemplate.queryForList("select u.username from users u where u.status <> 'WITHDRAWN' "
+            var expected = jdbcTemplate.queryForList("select u.id from users u where u.status <> 'WITHDRAWN' "
                     + "and not exists (select 1 from admin_users a where a.user_id = u.id and (a.is_active = true or a.appointed = false)) "
-                    + "order by u.id desc", String.class);
+                    + "order by u.id desc", Long.class);
             int pages = (expected.size() + 1) / 2;
             assertThat(pages).isGreaterThan(2);
-            assertThat(usernames(first)).isEqualTo(expected.subList(0, 2));
+            assertThat(rowIds(first)).isEqualTo(expected.subList(0, 2));
             var next = linkTo(first, "next");
             assertThat(next).contains("older=");
             var viaNext = page(next);
-            assertThat(usernames(viaNext)).isEqualTo(usernames(second)).isEqualTo(expected.subList(2, 4));
+            assertThat(rowIds(viaNext)).isEqualTo(rowIds(second)).isEqualTo(expected.subList(2, 4));
             var back = linkTo(viaNext, "prev");
             assertThat(back).contains("newer=");
-            assertThat(usernames(page(back))).isEqualTo(expected.subList(0, 2));
+            assertThat(rowIds(page(back))).isEqualTo(expected.subList(0, 2));
             var lastPage = page(PAGE + "?page=" + pages);
-            assertThat(usernames(lastPage)).isEqualTo(expected.subList((pages - 1) * 2, expected.size()));
-            assertThat(usernames(page(PAGE + "?page=" + (pages - 1)))).isEqualTo(expected.subList((pages - 2) * 2, (pages - 1) * 2));
+            assertThat(rowIds(lastPage)).isEqualTo(expected.subList((pages - 1) * 2, expected.size()));
+            assertThat(rowIds(page(PAGE + "?page=" + (pages - 1)))).isEqualTo(expected.subList((pages - 2) * 2, (pages - 1) * 2));
         } finally {
             jdbcTemplate.update("update site_settings set setting_value = ? where setting_key = ?",
                     String.valueOf(AdminListSettings.DEFAULT_PAGE_SIZE), AdminListSettings.PAGE_SIZE_KEY);
         }
     }
 
-    private static List<String> usernames(String html) {
-        return Pattern.compile("<span class=\"username [^\"]*\">([^<]+)</span>").matcher(html).results()
-                .map(match -> match.group(1)).toList();
+    /** The members of a list page, by id: the list shows usernames masked. */
+    private static List<Long> rowIds(String html) {
+        return Pattern.compile("<tr class=\"member-row [^\"]*\" data-id=\"(\\d+)\">").matcher(html).results()
+                .map(match -> Long.valueOf(match.group(1))).toList();
+    }
+
+    private static String rowOf(Long id) {
+        return "data-id=\"" + id + "\"";
     }
 
     /** The address of the page link with {@code rel} ("next", "prev"). */
@@ -864,9 +947,11 @@ class MemberManagementTest extends WebIntegrationTest {
         }
     }
 
-    private static String row(String html, String username) {
-        var matcher = Pattern.compile("<tr class=\"member-row (?:(?!</tr>).)*?<span class=\"username [^\"]*\">"
-                + Pattern.quote(username) + "</span>.*?</tr>", Pattern.DOTALL).matcher(html);
+    /** The member's row, found by id: the list shows the username masked. */
+    private String row(String html, String username) {
+        var id = userRepository.findByUsername(username).orElseThrow().getId();
+        var matcher = Pattern.compile("<tr class=\"member-row [^\"]*\" data-id=\"" + id + "\">.*?</tr>",
+                Pattern.DOTALL).matcher(html);
         assertThat(matcher.find()).as("row for " + username).isTrue();
         return matcher.group();
     }
