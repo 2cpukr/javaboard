@@ -414,3 +414,4 @@
 - [x] 서버 오류(500) 관리자 알림과 텔레그램 긴급 알림 "서버 오류", 같은 오류는 10분에 한 번 (2026-12-20-server-error-alert.txt)
 - [x] 관리자 회원 정보 수정 창에서 자기소개·서명 일부 고치기·닉네임 아이콘 지우기, 로그인이 끊긴 뒤 저장하면 "새 탭에서 다시 로그인" 안내(401) (2026-12-20-member-profile-edit-and-expired-login.txt)
 - [x] 배너 자리: 글 보기 댓글 아래(COMMENTS_BOTTOM) (2026-12-20-banner-comments-bottom.txt)
+- [x] 첫 화면 인기글 위젯(home.left/right의 popular, 회원 레벨 없이) (2026-12-20-popular-home-widget.txt)

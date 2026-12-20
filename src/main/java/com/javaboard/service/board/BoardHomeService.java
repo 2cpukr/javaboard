@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.popular.PopularHomeArticles;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ArticleRow;
@@ -43,15 +44,17 @@ public class BoardHomeService {
     private final LatestSkins skins;
     private final HomeCache cache;
     private final HomeLayout layout;
+    private final PopularHomeArticles popular;
 
     public BoardHomeService(BoardAccess access, ArticleQueryService articles, BoardRepository boards, LatestSkins skins,
-                            HomeCache cache, HomeLayout layout) {
+                            HomeCache cache, HomeLayout layout, PopularHomeArticles popular) {
         this.cache = cache;
         this.access = access;
         this.articles = articles;
         this.boards = boards;
         this.skins = skins;
         this.layout = layout;
+        this.popular = popular;
     }
 
     /** One group of widgets on the home page. */
@@ -65,8 +68,12 @@ public class BoardHomeService {
     public record Widget(BoardMenu.Item board, List<ArticleRow> articles, String fragment, Map<String, Object> extras) {
     }
 
-    /** What the home page shows. */
-    public record Home(List<RecentArticle> recent, List<GroupWidgets> groups) {
+    /** What the home page shows: {@code popular} only when the administrator placed it (empty otherwise). */
+    public record Home(List<RecentArticle> recent, List<GroupWidgets> groups, List<RecentArticle> popular) {
+
+        public Home(List<RecentArticle> recent, List<GroupWidgets> groups) {
+            this(recent, groups, List.of());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -102,7 +109,9 @@ public class BoardHomeService {
                 .map(board -> posts.get(board.id())).filter(java.util.Objects::nonNull)
                 .flatMap(kept -> kept.posts().stream()).sorted(RecentPost.NEWEST_FIRST).limit(RECENT)
                 .map(RecentPost::post).toList();
-        return new Home(recent, groups);
+        List<RecentArticle> popularPosts = placement == null || !placement.popular() ? List.of()
+                : popular.on(listed.stream().map(BoardMenu.Item::id).collect(Collectors.toSet()));
+        return new Home(recent, groups, popularPosts);
     }
 
     /**

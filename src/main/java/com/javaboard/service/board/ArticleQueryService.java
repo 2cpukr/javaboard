@@ -169,8 +169,8 @@ public class ArticleQueryService {
         return List.copyOf(notices);
     }
 
-    /** Rows with their boards, made without a viewer. */
-    private List<RecentArticle> withBoards(List<ArticleSummary> found) {
+    /** Rows with their boards, made without a viewer (also for other modules' lists over several boards). */
+    public List<RecentArticle> withBoards(List<ArticleSummary> found) {
         var shown = new Shown(found, null);
         return found.stream().map(article -> withBoard(article, shown)).toList();
     }
