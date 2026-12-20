@@ -92,9 +92,17 @@ public class MessagePageController {
         return back != null ? "redirect:/messages/" + back : "redirect:/messages/" + MessageBox.ofPath(box).path();
     }
 
+    /**
+     * One message. {@code page}, {@code field} and {@code q} are the list it was opened from, so "목록" goes back to
+     * that page and search (user request 2026-12-20).
+     */
     @GetMapping("/{id}")
-    public String view(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable Long id, Model model) {
+    public String view(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable Long id,
+                       @RequestParam(defaultValue = "1") int page,
+                       @RequestParam(required = false) MessageSearch.Field field, @RequestParam(required = false) String q,
+                       Model model) {
         model.addAttribute("message", queries.open(principal.getUserId(), id));
+        model.addAttribute("listQuery", new MessageSearch(field, q).link(page));
         model.addAttribute("messageReports", reports.enabled());
         // Read again: MessageBadgeAdvice read the count before opening marked this one read.
         model.addAttribute("unreadMessages", queries.unreadCount(principal.getUserId()));
