@@ -69,9 +69,21 @@ public class AttendanceQueryService {
         var mine = userId == null ? null : checks.findByUser_IdAndCheckDate(userId, today).orElse(null);
         var attend = userId == null ? null : new AttendancePage.Attend(mine == null, result(mine));
         var game = games.current();
+        var greetingRows = checks.findByCheckDateAndDeletedAtIsNullOrderByArrivalRankAsc(listed,
+                PageRequest.of(Math.max(page, 1) - 1, settings.pageSize()));
+        var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        var rankRows = game.ranksByRuns() ? bestRuns(monday, game) : checks.ranking(monday, monday.plusDays(6),
+                PageRequest.of(0, RANKING_SIZE));
+        // The names of the list and of the hall of fame in one query (the later lookups find them in the request memo).
+        var ids = new HashSet<Long>(greetingRows.map(check -> check.getUser().getId()).toSet());
+        rankRows.forEach(row -> ids.add((Long) row[0]));
+        names.authors(ids);
+        // Today's list already counted today's attendance for its page numbers.
+        Long todayCount = listed.equals(today) ? greetingRows.getTotalElements() : null;
         return new AttendancePage(calendar(userId, shown, today), attend, limits.pointsOn(),
-                new AttendancePage.Game(game.key(), game.template(), game.view()), greetings(userId, listed, page),
-                game.ranksByRuns() ? runs(today, game) : ranking(today, game), today(today, game),
+                new AttendancePage.Game(game.key(), game.template(), game.view()), greetings(userId, greetingRows),
+                game.ranksByRuns() ? runs(monday, game, rankRows) : ranking(monday, game, rankRows),
+                today(today, game, todayCount),
                 listed.getMonthValue() + "월 " + listed.getDayOfMonth() + "일", listed.toString(), limits.open());
     }
 
@@ -97,8 +109,8 @@ public class AttendanceQueryService {
         }
     }
 
-    private AttendancePage.Today today(LocalDate today, AttendanceGame game) {
-        long members = checks.countByCheckDateAndDeletedAtIsNull(today);
+    private AttendancePage.Today today(LocalDate today, AttendanceGame game, Long counted) {
+        long members = counted != null ? counted : checks.countByCheckDateAndDeletedAtIsNull(today);
         if (!game.summarizesResults()) {
             return new AttendancePage.Today(members, null);
         }
@@ -147,9 +159,8 @@ public class AttendanceQueryService {
         return new AttendancePage.Result(check.getPoints(), check.isDeleted(), game.template(), game.resultView(check));
     }
 
-    private org.springframework.data.domain.Page<AttendancePage.Greeting> greetings(Long userId, LocalDate day, int page) {
-        var rows = checks.findByCheckDateAndDeletedAtIsNullOrderByArrivalRankAsc(day,
-                PageRequest.of(Math.max(page, 1) - 1, settings.pageSize()));
+    private org.springframework.data.domain.Page<AttendancePage.Greeting> greetings(
+            Long userId, org.springframework.data.domain.Page<AttendanceCheck> rows) {
         var authors = names.authors(rows.map(check -> check.getUser().getId()).toSet());
         return rows.map(check -> {
             var author = MemberDisplayNames.Author.of(authors, check.getUser().getId());
@@ -160,19 +171,23 @@ public class AttendanceQueryService {
         });
     }
 
-    /** The week's hall of fame of a game ranking runs: each member's longest run of one result, longest first. */
-    private AttendancePage.Ranking runs(LocalDate today, AttendanceGame game) {
-        var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        var sunday = monday.plusDays(6);
+    /** Each member's longest run of one result this week, longest first, {@value #RANKING_SIZE} members at most. */
+    private List<Object[]> bestRuns(LocalDate monday, AttendanceGame game) {
         var best = new java.util.LinkedHashMap<Long, Object[]>();
-        for (var row : checks.runs(monday, sunday, game.key(), PageRequest.of(0, RUN_ROWS))) {
+        for (var row : checks.runs(monday, monday.plusDays(6), game.key(), PageRequest.of(0, RUN_ROWS))) {
             if (best.size() < RANKING_SIZE) {
                 best.putIfAbsent((Long) row[0], row);
             }
         }
-        var authors = names.authors(best.keySet());
+        return new ArrayList<>(best.values());
+    }
+
+    /** The week's hall of fame of a game ranking runs: each member's longest run of one result, longest first. */
+    private AttendancePage.Ranking runs(LocalDate monday, AttendanceGame game, List<Object[]> best) {
+        var sunday = monday.plusDays(6);
+        var authors = names.authors(best.stream().map(row -> (Long) row[0]).toList());
         var ranks = new ArrayList<AttendancePage.Rank>();
-        for (var row : best.values()) {
+        for (var row : best) {
             var author = MemberDisplayNames.Author.of(authors, (Long) row[0]);
             int days = ((Number) row[1]).intValue();
             ranks.add(new AttendancePage.Rank(ranks.size() + 1, author.name(), author.level(), 0, days,
@@ -181,10 +196,8 @@ public class AttendanceQueryService {
         return new AttendancePage.Ranking(monday.format(DAY) + " ~ " + sunday.format(DAY), ranks, game.rankingNote());
     }
 
-    private AttendancePage.Ranking ranking(LocalDate today, AttendanceGame game) {
-        var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    private AttendancePage.Ranking ranking(LocalDate monday, AttendanceGame game, List<Object[]> rows) {
         var sunday = monday.plusDays(6);
-        var rows = checks.ranking(monday, sunday, PageRequest.of(0, RANKING_SIZE));
         var authors = names.authors(rows.stream().map(row -> (Long) row[0]).toList());
         var ranks = new ArrayList<AttendancePage.Rank>();
         for (var row : rows) {
