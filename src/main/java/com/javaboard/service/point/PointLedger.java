@@ -1,5 +1,6 @@
 package com.javaboard.service.point;
 
+import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
@@ -59,7 +60,7 @@ public class PointLedger {
         if (change.delta() == 0) {
             return Optional.empty();
         }
-        var user = lock(change.userId());
+        var user = lockMember(change.userId());
         if (user == null) {
             return Optional.empty();
         }
@@ -81,8 +82,8 @@ public class PointLedger {
      * Applies many changes at once (a giveaway's fees): the members' rows are locked and read in one query per
      * {@value #MEMBERS_AT_ONCE} members, in id order, and what they can spend in one more, instead of a lock, a flush
      * and a read for each member. Only plain changes (not once-only, no balance required). Members already loaded in
-     * this transaction are not re-read, so call it before reading them otherwise. Gone members and zero changes are
-     * skipped.
+     * this transaction are not re-read, so call it before reading them otherwise. Gone, withdrawn and purged members
+     * and zero changes are skipped.
      */
     public void applyAll(List<PointChange> changes) {
         var shown = changes.stream().filter(change -> change.delta() != 0).toList();
@@ -98,8 +99,9 @@ public class PointLedger {
         var spendable = new HashMap<Long, List<PointHistory>>();
         for (int from = 0; from < ids.size(); from += MEMBERS_AT_ONCE) {
             var some = ids.subList(from, Math.min(ids.size(), from + MEMBERS_AT_ONCE));
-            entityManager.createQuery("select u from User u where u.id in :ids order by u.id", User.class)
-                    .setParameter("ids", some).setLockMode(LockModeType.PESSIMISTIC_WRITE)
+            entityManager.createQuery("select u from User u where u.id in :ids and u.status <> :withdrawn order by u.id",
+                            User.class)
+                    .setParameter("ids", some).setParameter("withdrawn", MemberStatus.WITHDRAWN).setLockMode(LockModeType.PESSIMISTIC_WRITE)
                     .getResultList().forEach(user -> users.put(user.getId(), user));
             if (shown.stream().anyMatch(change -> change.delta() < 0 && some.contains(change.userId()))) {
                 histories.findSpendableOf(some).forEach(entry ->
@@ -119,7 +121,7 @@ public class PointLedger {
      * back), as a {@link PointEntryType#CANCEL} entry; nothing when it was never given or already taken back.
      */
     public Optional<PointHistory> takeBack(Long userId, PointReason reason, String refId, Long boardId) {
-        var user = lock(userId);
+        var user = lockMember(userId);
         if (user == null) {
             return Optional.empty();
         }
@@ -198,6 +200,15 @@ public class PointLedger {
         user.setPoints(after);
         return histories.save(new PointHistory(user, change.type(), delta, after, remaining, change.text(),
                 change.reason(), change.refId(), change.boardId(), expiresAt));
+    }
+
+    /**
+     * {@link #lock} for what a member gains or gives back: {@code null} also when they withdrew or were purged, so
+     * nothing new is written for them (a purge deleted their history and must not find it again).
+     */
+    private User lockMember(Long userId) {
+        var user = lock(userId);
+        return user == null || user.getStatus() == MemberStatus.WITHDRAWN ? null : user;
     }
 
     /** The member's row, re-read and locked until the transaction ends; {@code null} when the member is gone. */

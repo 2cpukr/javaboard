@@ -4,6 +4,7 @@ import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.mcp.McpUsage;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.mcp.McpUsageRepository;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
@@ -40,6 +41,7 @@ public class McpUsageCounter implements MemoryQueue {
     }
 
     private final McpUsageRepository usage;
+    private final MemberLookup members;
     private final NewTransaction transaction;
     private final StorageTimeZone storageTimeZone;
     private final int flushSeconds;
@@ -49,9 +51,11 @@ public class McpUsageCounter implements MemoryQueue {
     private volatile Instant lastFlush = Instant.now();
 
     public McpUsageCounter(McpUsageRepository usage, NewTransaction transaction, StorageTimeZone storageTimeZone,
+                           MemberLookup members,
                            @Value("${javaboard.mcp.usage-flush-seconds:10}") int flushSeconds,
                            @Value("${javaboard.mcp.scheduled-flush:true}") boolean scheduled) {
         this.usage = usage;
+        this.members = members;
         this.transaction = transaction;
         this.storageTimeZone = storageTimeZone;
         this.flushSeconds = flushSeconds;
@@ -110,7 +114,8 @@ public class McpUsageCounter implements MemoryQueue {
         int updated = key.userId() != null
                 ? usage.addMember(key.month(), key.userId(), key.boardId(), calls, now)
                 : usage.addAddress(key.month(), key.ipAddress(), key.boardId(), calls, now);
-        if (updated == 0) {
+        // A member who withdrew (or was purged) since the call gets no new row: a purge must not find it again.
+        if (updated == 0 && (key.userId() == null || members.lockMember(key.userId()))) {
             usage.save(new McpUsage(key.month(), key.userId(), key.ipAddress(), key.boardId(), calls));
         }
     }

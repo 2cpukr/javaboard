@@ -4,6 +4,7 @@ import com.javaboard.domain.notification.Notification;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.notification.NotificationRepository;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
 import org.springframework.context.ApplicationEventPublisher;
@@ -24,20 +25,25 @@ public class NotificationService {
     static final String NOT_FOUND = "알림을 찾을 수 없습니다.";
 
     private final NotificationRepository notifications;
+    private final MemberLookup members;
     private final UnreadCounters counters;
     private final ApplicationEventPublisher events;
 
     public NotificationService(NotificationRepository notifications, ApplicationEventPublisher events,
-                               UnreadCounters counters) {
+                               UnreadCounters counters, MemberLookup members) {
+        this.members = members;
         this.counters = counters;
         this.notifications = notifications;
         this.events = events;
     }
 
-    /** Notifies {@code userId} unless there is nobody to tell (purged) or they caused it themselves. */
+    /**
+     * Notifies {@code userId} unless there is nobody to tell (withdrawn or purged: they cannot sign in to read it, and
+     * a purge must not find it recreated) or they caused it themselves.
+     */
     @Transactional
     public void notify(Long userId, NotificationType type, Long actorId, Long targetId, String link, String summary) {
-        if (userId == null || userId.equals(actorId)) {
+        if (userId == null || userId.equals(actorId) || !members.lockMember(userId)) {
             return;
         }
         var saved = notifications.save(new Notification(userId, type, actorId, targetId, link, summary));
