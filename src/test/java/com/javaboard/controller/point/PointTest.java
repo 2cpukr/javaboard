@@ -64,7 +64,7 @@ class PointTest extends BoardWebTest {
         members(Map.ofEntries(Map.entry("pt-writer", "포인트작가"), Map.entry("pt-reader", "포인트독자"),
                 Map.entry("pt-manager", "포인트지기"), Map.entry("pt-mod", "포인트글쓴이"), Map.entry("pt-login", "포인트로그인"),
                 Map.entry("pt-sender", "포인트발신"), Map.entry("pt-receiver", "포인트수신"), Map.entry("pt-gift", "포인트선물"),
-                Map.entry("pt-off", "포인트꺼짐"), Map.entry("pt-retire", "포인트보관")));
+                Map.entry("pt-off", "포인트꺼짐"), Map.entry("pt-retire", "포인트보관"), Map.entry("pt-race", "포인트동시")));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         adminUserRepository.save(new AdminUser(userRepository.save(new User(SUPER, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
@@ -385,5 +385,53 @@ class PointTest extends BoardWebTest {
         assertThat(points("pt-off")).isEqualTo(before);
         assertThat(get(browser(), post(article)).statusCode()).isEqualTo(200);
         assertThat(get(off, "/").body()).doesNotContain(" point-link ");
+    }
+
+    /**
+     * Grants and charges for one member at the same moment (two browsers, the app): the member's row is locked for
+     * each change, so the balance is the sum of the history, never below zero for a charge that must be paid.
+     */
+    @Test
+    void grantsAndChargesAtOnceKeepTheBalanceAndHistoryTogether(@Autowired com.javaboard.service.point.PointLedger ledger)
+            throws Exception {
+        long user = Long.parseLong(userId("pt-race"));
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        var refused = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            var done = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 20; i++) {
+                var ref = String.valueOf(i);
+                done.add(pool.submit(() -> {
+                    start.await();
+                    transactionTemplate.executeWithoutResult(status -> ledger.apply(com.javaboard.service.point.PointChange
+                            .once(user, 10, com.javaboard.domain.point.PointReason.ADMIN_GRANT, "race-" + ref, null)));
+                    return null;
+                }));
+                done.add(pool.submit(() -> {
+                    start.await();
+                    try {
+                        transactionTemplate.executeWithoutResult(status -> ledger.apply(com.javaboard.service.point.PointChange
+                                .once(user, -15, com.javaboard.domain.point.PointReason.ARTICLE_READ, "race-" + ref, null)
+                                .payable()));
+                    } catch (com.javaboard.exception.BusinessException notEnough) {
+                        refused.incrementAndGet();
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var task : done) {
+                task.get(60, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        long balance = jdbcTemplate.queryForObject("SELECT points FROM users WHERE id = ?", Long.class, user);
+        long history = jdbcTemplate.queryForObject("SELECT COALESCE(SUM(delta_points), 0) FROM point_histories WHERE user_id = ?",
+                Long.class, user);
+        assertThat(balance).isEqualTo(history).isEqualTo(200 - 15L * (20 - refused.get())).isNotNegative();
+        assertThat(jdbcTemplate.queryForObject("SELECT MIN(balance_after) FROM point_histories WHERE user_id = ?",
+                Long.class, user)).isNotNegative();
     }
 }
