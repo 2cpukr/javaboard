@@ -1,0 +1,20 @@
+SNS 로그인을 끌 때 그 SNS로만 로그인하는 회원 수 경고 (할 일 23번 3)
+
+(할 일 23 시안: SNS를 끌 때 "네이버로만 로그인하는 회원이 12명 있습니다…" 노란 상자, 저장은 막지 않음)
+1.3은 그냥 진행해도 되고, 각각을 별도의 PR로 만들어줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 공통 확장 지점 service/settings/SiteSettingChangeWarning(막지 않고 알리기만, SiteSettingChangeCheck의 짝)과
+   SiteSettingWarnings, GET /api/admin/settings/warnings?key=&value=(설정 메뉴 권한, 값은 설정 형식으로 맞춘 뒤 물음).
+   사이트 저장소도 빈 하나로 경고를 더할 수 있음.
+2. security/social/SocialLoginOffWarning: 지금 켜진 SNS를 false로 고르면, 활동 중·비밀번호 없음·켜진 다른 SNS 연결 없는
+   회원 수(UserOAuthAccountRepository.countOnlyLoginWith, 개수만 셈)를 알림. 0명이면 경고 없음.
+3. 설정 창(admin/site-settings.html #setting-warning, settings.js): 값을 고를 때마다 묻고 노란 상자로 보임,
+   원래 값으로 되돌리면 숨김. 저장은 그대로 됨.
+4. 문서: FEATURES SNS 로그인·사이트 설정, COMMON_CODE, manual 사이트 설정. 버전 0.1.32-beta.
+
+테스트
+- SocialLoginOffWarningTest 2(새), SiteSettingAdminControllerTest 23, TemplateContentSecurityPolicyTest 3,
+  AdminMenuPermissionTest 7 PASS. 실제 화면(브라우저)으로 경고 상자 확인.

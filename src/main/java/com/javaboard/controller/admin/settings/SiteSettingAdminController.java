@@ -5,6 +5,7 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.service.settings.SiteSettingService;
+import com.javaboard.service.settings.SiteSettingWarnings;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -30,9 +32,11 @@ import java.util.List;
 public class SiteSettingAdminController {
 
     private final SiteSettingService service;
+    private final SiteSettingWarnings warnings;
 
-    public SiteSettingAdminController(SiteSettingService service) {
+    public SiteSettingAdminController(SiteSettingService service, SiteSettingWarnings warnings) {
         this.service = service;
+        this.warnings = warnings;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -46,6 +50,14 @@ public class SiteSettingAdminController {
                     schema = @Schema(implementation = ProblemDetail.class)))
     public List<SiteSettingResponse> findAll() {
         return service.findAll();
+    }
+
+    @GetMapping(path = "/warnings", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "설정 값 경고 조회",
+            description = "시스템 설정을 이 값으로 바꾸면 생길 일을 알려 주는 경고 문장들을 반환합니다(저장은 막지 않음).")
+    @ApiResponse(responseCode = "200", description = "조회 성공(경고가 없으면 빈 목록)", useReturnTypeSchema = true)
+    public List<String> warnings(@RequestParam String key, @RequestParam String value) {
+        return warnings.warnings(key, value);
     }
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
