@@ -99,4 +99,6 @@ A·C는 B에 기대므로 한 PR에 커밋을 나눠 담았고, B를 먼저 머�
 
 검증: A 테스트는 옛 코어와 새 코어 모두 통과(기존 사이트 호환). 코어 브라우저 테스트로 390px 접힘·열기·Enter로 닫기, 1023·1024·1280px 전환, 데스크톱 표시를 확인했다. 합친 jar를 PostgreSQL로 띄워 메뉴 비움·출석 링크 포함 조건에서 390·1023·1024·1280px, 휴대폰에서 닫고 넓히기, 사이드바 170px, 가로 스크롤·중복 id·CSP 오류 없음을 확인했다. 회원별 게시판 권한은 코어 `BoardArticleTest`와 2cpu `TwoCpuScreensWebTest`가 검사한다. 자세한 내용은 [작업 기록](../prompts/2026-12-19-core-site-parts.txt).
 
+R06에서 미룬 테스트 기반 공용화는 2026-12-20에 했다: `WebIntegrationTest`·`TestDatabaseGuard`를 코어 `src/testFixtures`로 옮기고 2cpu-custom이 `testFixtures('com.javaboard:javaboard')`로 쓴다. 테스트 라이브러리는 `testFixturesCompileOnly`라 가짜 SNS 개발 서버(`bootRunFakeSns`)의 실행 classpath는 그대로이고, 가드 등록(`spring.factories`)은 각 저장소의 `src/test`에 남는다([작업 기록](../prompts/2026-12-20-shared-test-base.txt)).
+
 **설계 검토 종료 · 구현 완료.**
