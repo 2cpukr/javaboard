@@ -1,0 +1,19 @@
+운영 모니터링 | 장애 발견, 원인 파악, 알림 | 측면에서 더 고려할거 있어?
+1~5 모두 만듦(결정 카드)
+
+사용자 결정:
+- 운영 모니터링 빈칸 다섯 가지를 모두 만듦: 서버가 멈춘 것을 아는 외부 감시와 서버 시작 알림, 메일·푸시 포기 알림, 디스크 부족 알림, 백업 실패 알림, DB 연결 고갈 알림. 부하는 거의 늘리지 않음(사용자는 부하·트래픽 증가를 싫어함).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- GET /healthz(HealthController, HealthCheck): SELECT 1 한 번, 200 ok / 503. 모두 허용, 봇 차단·UA 통계 제외. INSTALL 8.6에 바깥 감시 서비스(UptimeRobot 등) 등록 안내.
+- 긴급 알림 종류 "서버 시작"(ServerStartAlert, 켜질 때마다 호스트 이름과 함께).
+- 긴급 알림 종류 "운영 경고"(OperationsAlert): 관리자 알림 SEND_DROPPED(OutboxQueue가 5번 실패한 메일·푸시를 버릴 때), DISK_LOW(DiskSpaceCheck, 매일 05:00, 업로드 폴더·작업 폴더 디스크 남은 공간 10% 아래), DB_POOL_WAIT(DatabasePoolWatch, 20초마다 메모리 값만 읽어 1분 넘게 대기면 한 번)가 새로 열릴 때.
+- DatabasePoolGauge.usage()로 풀 값 읽기를 나눔(화면과 감시가 함께 씀).
+- 백업 실패: INSTALL 8.7 백업 스크립트에 trap으로 텔레그램 알림(/etc/javaboard-backup.conf, 선택).
+- .env.bak에 JAVABOARD_MONITOR_DISK_MIN_FREE_PERCENT·JAVABOARD_MONITOR_DB_POOL_WAIT(주석).
+- 버전 0.1.79-beta. 문서: FEATURES, INSTALL 8.6·8.7, manual/admins.md 긴급 알림, README.
+
+확인
+- OperationsWatchTest(디스크·DB 대기), EmergencyAlertsTest(운영 경고), MailAdminTest(포기 알림), BotBlockTest(/healthz 열림), JobLabelTest, ServerTimeZoneUsageTest, AdminMenuPermissionTest, SystemStatusTest 통과.
