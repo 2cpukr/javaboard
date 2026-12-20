@@ -64,7 +64,7 @@ public class EditorPolicyAdminService {
         }
         var allowed = known.stream().filter(wanted::contains).toList();
         if (!Set.copyOf(allowed).equals(features.allowed())) {
-            settings.updateSetting(new SiteSettingUpdateRequest(EditorFeatures.KEY, SettingLines.join(allowed), "STRING", null));
+            settings.updateSetting(new SiteSettingUpdateRequest(EditorFeatures.KEY, SettingLines.join(allowed)));
         }
         return view(Set.copyOf(allowed));
     }

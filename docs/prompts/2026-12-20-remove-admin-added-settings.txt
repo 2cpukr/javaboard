@@ -1,0 +1,39 @@
+불필요한 기능·복잡성 리뷰 뒤: 관리자 "설정 추가" 지우기
+
+불필요한 기능·복잡성 | 과잉 설계, 사용하지 않는 기능 | 관점에서 리뷰를 해줘
+(리뷰 보고: 고칠 후보 1 관리자 "설정 추가", 2 방문 기록의 IP·주소·리퍼러·브라우저 칸, 3 users.privacy_agreed_at, 4 popular_articles.blocked_by, 5 2cpu-custom "CUSTOM 관리" 메뉴)
+1. 삭제 2. 칸삭제, 3.칸삭제, 4. 칸삭제 5. 삭제
+모두 각각 pr로
+
+사용자 결정:
+- 1~5 모두 지움. 하나씩 따로 PR(1~4는 javaboard, 5는 2cpu-custom). 이 기록은 1번.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+까닭
+- 관리자가 설정 화면에서 새 키를 만들고 유형·설명을 바꾸고 지울 수 있었지만, 코어·사이트 저장소·화면 어디에도
+  임의의 키를 읽는 곳이 없어 저장만 되고 효과가 없었음. 사이트가 쓸 설정은 사이트 저장소의 SiteSettingDefinitions 빈으로 선언.
+
+변경 내용
+1. SiteSettingService: 코드가 선언한 설정(SiteSettingRegistry)만 저장. 모르는 키는 400 "없는 설정입니다."(필드 settingKey).
+   행이 없던 선언된 설정을 저장하면 새로 심은 설정처럼 소유자 그룹 끝(SiteSettingPlacement.placeNewSystemSetting).
+   delete와 그룹 확인 제거. 표에 남은 선언 없는 행(없어진 기능의 설정)은 목록(findAll)·설정 화면·배치(GroupedLayout 항목)에서 뺌.
+2. 요청 SiteSettingUpdateRequest는 settingKey·settingValue만(valueType·description·groupId 없앰), 응답에서 system 없앰.
+   SettingChanges.save/saveIfChanged와 설정을 저장하던 관리자 서비스들의 유형 인자 제거(선언된 유형을 늘 씀).
+3. DELETE /api/admin/settings/{key}, 감사 작업 SITE_SETTING_DELETE(배지 색 포함), SiteSetting.setDescription 제거.
+4. 설정 화면(admin/site-settings.html, settings-ui/settings.js): "설정 추가" 버튼, 행의 "삭제" 버튼, 수정 창의 값 유형·설명 입력칸 제거.
+   수정 창은 키(읽기 전용)·그룹·값·설명 글. 값 입력은 설정의 유형(BOOLEAN 라디오, 고르는 값 라디오, 그 밖 글자 칸).
+5. 문서: FEATURES 10, COMMON_CODE, manual/site.md(사진 settings*.png 다시 찍음). 버전 0.1.81-beta.
+
+재사용한 공통 코드
+- SiteSettingPlacement.placeNewSystemSetting(기동 때 새 설정 배치와 같은 규칙), GroupedLayout.
+
+테스트
+- 전체 테스트(./gradlew test, 테스트 힙 4g): 1194개 중 3개 실패. SiteSettingLayoutTest 1개는 고친 뒤 SiteSettingLayoutTest 3 PASS.
+  나머지 MarketBoardTest(이미 알려진 V104 INSERT 문제), UnverifiedSignupTest(가입 취소 날짜 표시)는 이 변경과 관계없음(이 변경이 없는 가지에서도 같음).
+- 바뀐 테스트: SiteSettingAdminControllerTest, SiteSettingLayoutTest, SiteSettingErrorHandlingTest, AdminSecurityFailureTest,
+  AdminMenuPermissionTest(시험용 키 대신 footer.text를 바꾸고 되돌림).
+- 브라우저: AdminScreensBrowserTest.settingsAreEditedAndMovedBetweenGroups 1 PASS(콘솔 오류 없음). 관리자 매뉴얼 사진(AdminManualScreenshots)으로 settings*.png 4장.
+
+남은 일·확인하지 못한 것
+- 운영 DB에 관리자가 더해 둔 설정 행이 있으면 화면에서 보이지 않게 될 뿐 지우지는 않음.
