@@ -9,6 +9,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.poll.PollCloseNotices;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -41,6 +42,9 @@ class PollTest extends BoardWebTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private PollCloseNotices closeNotices;
 
     private Board polls;
     private Board plain;
@@ -169,6 +173,48 @@ class PollTest extends BoardWebTest {
         assertThat(page(browser(), post(polls, afterClose))).contains("1표 (100%)");
         var other = member("poll-other");
         assertThat(page(other, location(vote(other, afterClose, List.of(optionIds(afterClose).get(0)))))).contains("마감된 투표입니다.");
+    }
+
+    private List<Long> closeNoticed(long article) {
+        return jdbcTemplate.queryForList("SELECT user_id FROM notifications WHERE notification_type = 'POLL_CLOSED' "
+                + "AND target_id = ? ORDER BY user_id", Long.class, article);
+    }
+
+    @Test
+    void theAuthorAndVotersAreToldOnceWhenAPollCloses() throws Exception {
+        long writer = Long.parseLong(userId("poll-writer"));
+        long voter = Long.parseLong(userId("poll-voter"));
+        long other = Long.parseLong(userId("poll-other"));
+        // Ended by its time: the author and every voter, once.
+        long timed = postWithPoll("시간 마감 투표", List.of("가", "나"), 1, "ALWAYS");
+        vote(member("poll-voter"), timed, List.of(optionIds(timed).get(0)));
+        vote(member("poll-other"), timed, List.of(optionIds(timed).get(1)));
+        closeNotices.noticeClosed();
+        assertThat(closeNoticed(timed)).as("still open").isEmpty();
+        endPoll(timed);
+        closeNotices.noticeClosed();
+        closeNotices.noticeClosed();
+        assertThat(closeNoticed(timed)).containsExactlyInAnyOrder(writer, voter, other);
+        assertThat(jdbcTemplate.queryForObject("SELECT link FROM notifications WHERE notification_type = 'POLL_CLOSED' "
+                + "AND target_id = ? AND user_id = ?", String.class, timed, voter)).isEqualTo(post(polls, timed) + "#poll");
+        assertThat(page(member("poll-voter"), "/notifications")).contains("투표", "가 마감되었습니다. 결과를 확인하세요.",
+                "시간 마감 투표");
+
+        // Closed by hand: the voters at once, not the author who closed it, and not again by the job.
+        long byHand = postWithPoll("손 마감 투표", List.of("가", "나"), 1, "ALWAYS");
+        vote(member("poll-voter"), byHand, List.of(optionIds(byHand).get(0)));
+        var writerClient = member("poll-writer");
+        submitForm(writerClient, post(polls, byHand), post(polls, byHand) + "/poll/close", Map.of());
+        assertThat(closeNoticed(byHand)).containsExactly(voter);
+        closeNotices.noticeClosed();
+        assertThat(closeNoticed(byHand)).containsExactly(voter);
+
+        // A poll that closed long ago (the server was off) is not told.
+        long old = postWithPoll("오래된 투표", List.of("가", "나"), 1, "ALWAYS");
+        jdbcTemplate.update("UPDATE polls SET starts_at = ?, ends_at = ? WHERE article_id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(10))), Timestamp.from(Instant.now().minus(Duration.ofDays(5))), old);
+        closeNotices.noticeClosed();
+        assertThat(closeNoticed(old)).isEmpty();
     }
 
     @Test

@@ -13,6 +13,10 @@ public interface PollVoteRepository extends JpaRepository<PollVote, Long> {
 
     boolean existsByPollId(Long pollId);
 
+    /** Who voted in the poll. */
+    @Query("select v.userId from PollVote v where v.pollId = :pollId")
+    List<Long> findVoterIds(@Param("pollId") Long pollId);
+
     List<PollVote> findByPollId(Long pollId);
 
     long countByPollId(Long pollId);

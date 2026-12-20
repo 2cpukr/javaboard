@@ -5,6 +5,7 @@ package com.javaboard.domain.notification;
  * migration widening it). {@code target_id} is a message for {@link #MESSAGE}, a comment for {@link #COMMENT} and
  * {@link #COMMENT_REPLY}, the reply post for {@link #ARTICLE_REPLY}, and the point history entry for {@link #POINT}
  * (V29), whose actor is shown as "관리자" rather than by name, and the AI app's registration for {@link #AI_APP} (V63).
+ * Kinds sent to a board's managers ({@link #INQUIRY}, {@link #REPORT}) name no actor.
  */
 public enum NotificationType {
     MESSAGE("쪽지", "님이 쪽지를 보냈습니다."),
@@ -19,7 +20,15 @@ public enum NotificationType {
     /** The member won a giveaway (V77; target: the post, summary: its title, actor: its author). */
     GIVEAWAY("나눔", "님의 나눔에 당첨되었습니다."),
     /** The ladder the member joined was drawn (V79; target: the post, summary: its title, actor: its author). */
-    LADDER("사다리", "님의 사다리 타기 결과가 나왔습니다.");
+    LADDER("사다리", "님의 사다리 타기 결과가 나왔습니다."),
+    /** The member's answer was chosen on a Q&A question (V93; target: the comment, actor: the question's author). */
+    ANSWER_CHOSEN("채택", "님이 내 답변을 채택했습니다."),
+    /** A 상담 문의 came to a board the member manages (V93; target: the post; who asked is not named). */
+    INQUIRY("상담 문의", "새 상담 문의", "가 들어왔습니다."),
+    /** A post or comment was reported on a board the member manages (V93; target: the report; the reporter is not named). */
+    REPORT("신고", "새 신고", "가 들어왔습니다."),
+    /** A poll the member made or voted in closed (V93; target: the post). */
+    POLL_CLOSED("투표", "투표", "가 마감되었습니다. 결과를 확인하세요.");
 
     private final String label;
     private final String actorLabel;
