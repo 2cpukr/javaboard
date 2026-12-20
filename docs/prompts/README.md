@@ -14,7 +14,6 @@
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
-- 2cpu-custom 테스트도 설계 검토 07 따라가기: `spring.factories`에 `CheapPasswordHashing`, `TwoCpuScreensWebTest`의 `containsSubsequence` 2곳을 `TextOrder.inOrder`로, 2cpu-custom CI(javaboard를 옆에 받아 `./gradlew build`)
 - 서비스 패키지 사이 남은 서로 참조 8쌍(app↔member, audit↔board·member·settings, board↔editor·notification·popular, mail↔member): 코드 구조 리뷰 3번의 나머지. 새로 생기지 않게 `ModuleBoundaryTest.KNOWN_CYCLES`가 막고, 풀 때마다 목록에서 지움.
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
@@ -94,7 +93,7 @@
 - [ ] 새 서버에서 INSTALL.md 순서대로 실제 설치: systemd·nginx·ufw·백업 스크립트 예시 실행, `SPRING_PROFILES_ACTIVE=prod`와 프록시의 `X-Forwarded-Proto`·`X-Forwarded-For`, 프록시 업로드 한도(`client_max_body_size`), 업로드 폴더 백업, 운영 DB 계정의 파티션 생성 권한, 서버 사양 측정
 - [ ] 복원을 처음부터 끝까지(`DROP/CREATE DATABASE` → `pg_restore --role`) 임시 DB에서 실행해 보기(개발 계정은 DB 생성 권한이 없어 백업·목록 확인만 함)
 - [ ] 실제 키로 확인(live): SNS 4종(개발자 콘솔에 앱·콜백 등록, `JAVABOARD_OAUTH_*`; 애플은 https와 Services ID·키 .p8, 카카오 이메일은 비즈 앱 동의 항목), SNS 공식 로고·문구 가이드, Turnstile 실제 키, 운영 SMTP와 도메인 SPF·DKIM·DMARC, 애드센스 광고와 광고용 CSP 허용 주소
-- [ ] 서버 여러 대: 예약 작업 38개가 함께 돌아도 되는지(필요하면 한 대만), 로그인 차단의 메모리 부분을 Redis 등 공용 저장소로, 배너 이미지 저장소(공유 디스크·오브젝트 스토리지)와 클릭 중복 제거·집계, 세션 공유와 만료 세션 행 정리, 봇 차단 규칙별 차단 횟수를 DB에 남길지
+- [ ] 서버 여러 대: 예약 작업(`@Scheduled` 약 50곳)이 함께 돌아도 되는지(필요하면 한 대만), 로그인 차단의 메모리 부분을 Redis 등 공용 저장소로, 배너 이미지 저장소(공유 디스크·오브젝트 스토리지)와 클릭 중복 제거·집계, 세션 공유와 만료 세션 행 정리, 봇 차단 규칙별 차단 횟수를 DB에 남길지
 - [ ] 운영하면서: 작성 제한·가입 제한 기본값 조정(같은 IP를 쓰는 곳), 글이 많을 때 내 글·쪽지 검색 조회 속도, 선착순 출석 순번 충돌을 실제 동시 요청으로, Tiptap·esbuild 보안 업데이트 때 다시 빌드
 - [ ] DB 바꾸기·시간대: 저장 시간대를 바꿔야 할 때(예: UTC) 기존 행 시각 변환 절차, MariaDB/MySQL로 옮길 때 같은 저장 시간대로 시각이 그대로 읽히는지
 - [ ] 안 읽은 수 카운터: 실제 PostgreSQL로 V53 확인
