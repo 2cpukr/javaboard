@@ -1,0 +1,8 @@
+--- 요청
+지금 빈 댓글이나 빈 게시글을 쓸 수 있어? (점검 뒤) ㅇㅇ 그런 글자만 넣는거도 공백이지
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 점검: 비어 있거나 스페이스·줄바꿈만이면 막혔지만(@NotBlank), 전각 공백·줄바꿈 없는 공백·폭 없는 공백·한글 채움 문자(ㅤ)만 넣은 제목·본문·댓글은 저장되어 빈 글·빈 댓글로 보였습니다(웹·앱 같음, MCP는 쓰기 없음).
+- 고침: 공통 검사 @VisibleText(dto/common, HiddenCharacters.showsNothing)를 만들어 글 제목·본문, 댓글, 쪽지 제목·본문, 투표 제목, 마케팅 제목의 @NotBlank를 바꿨습니다. 숨은 글자 기준은 닉네임과 같은 것을 HiddenCharacters로 옮겨 함께 씁니다. 편집기 글은 문서에서 뽑은 글자로, 한줄 게시판은 줄 검사에서 같은 기준입니다.
+- 최소 글자 수는 없습니다(질문에 답만 함).
+- 테스트: HiddenCharactersTest, BoardArticleTest, BoardCommentTest, NicknameLookTest, OneLineBoardTest, EditorTest, PollTest, 쪽지·마케팅·앱 테스트.

@@ -1,16 +1,16 @@
 package com.javaboard.dto.board;
 
+import com.javaboard.dto.common.VisibleText;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.board.CommentContentLimit;
 import com.javaboard.service.board.WithinContentLimit;
-import jakarta.validation.constraints.NotBlank;
 
 
 /** The comment form under a post: a new comment, a reply ({@code parentId}) or an edit. */
 public class CommentForm {
 
-    @NotBlank(message = "댓글 내용을 입력하세요.")
+    @VisibleText(message = "댓글 내용을 입력하세요.")
     @WithinContentLimit(limit = CommentContentLimit.class)
     @PlainText(multiline = true, message = "댓글에 입력할 수 없는 문자(제어 문자)가 들어 있습니다.")
     @NoBannedWords

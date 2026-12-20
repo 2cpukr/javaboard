@@ -431,4 +431,16 @@ class BoardCommentTest extends BoardWebTest {
                 .isEqualTo(leaver.getId());
         assertThat(page(member("cmt-other"), post(shown, article))).contains("떠나도 남는 댓글", "떠날댓글러", "data-member-gone=\"true\"");
     }
+
+    /** Invisible characters only (full-width or no-break space, zero-width space, Hangul filler) are an empty comment. */
+    @Test
+    void aCommentOfInvisibleCharactersOnlyIsEmpty() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "빈 댓글 글", "본문");
+        var refused = send(writer, shown, article, "/comments", Map.of("content", "\u3000\u00A0\u200B\u3164 \n"));
+        assertThat(location(refused)).endsWith("#comment-form");
+        assertThat(page(writer, post(shown, article))).contains("댓글 내용을 입력하세요.");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE article_id = ?",
+                Integer.class, article)).isZero();
+    }
 }

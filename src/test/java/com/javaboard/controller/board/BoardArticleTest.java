@@ -431,4 +431,16 @@ class BoardArticleTest extends BoardWebTest {
             jdbcTemplate.execute("DROP TABLE art_race_rows");
         }
     }
+
+    /** A title or text of invisible characters only is empty, like an empty one. */
+    @Test
+    void aPostOfInvisibleCharactersOnlyIsEmpty() throws Exception {
+        var writer = member("art-writer");
+        var refused = submitForm(writer, "/boards/art_free/write", "/boards/art_free/write",
+                fields("\u3000\u3164", "\u200B\u00A0\n", false));
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("제목을 입력하세요.", "내용을 입력하세요.");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE title = ?", Integer.class,
+                "\u3000\u3164")).isZero();
+    }
 }
