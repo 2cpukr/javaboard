@@ -5,10 +5,12 @@
 # neither Node.js nor daisyUI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-TOOLS=".tools/site-themes"
+# Every package (also the ones Tailwind and daisyUI pull in) is pinned by scripts/site-themes/package-lock.json, so the
+# build installs the same files each time (npm ci, design review 05 R06). Tailwind 3 and daisyUI 4 stay on purpose:
+# Tailwind 4 needs newer browsers.
+TOOLS="scripts/site-themes"
 if [[ ! -d "$TOOLS/node_modules/daisyui" ]]; then
-    mkdir -p "$TOOLS"
-    npm install --prefix "$TOOLS" --no-save --no-audit --no-fund tailwindcss@3.4.17 daisyui@4.12.24
+    npm ci --prefix "$TOOLS" --no-audit --no-fund
 fi
 OUT="src/main/tailwind/daisyui-themes.css"
 {

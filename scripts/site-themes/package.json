@@ -1,0 +1,10 @@
+{
+  "name": "javaboard-site-themes",
+  "private": true,
+  "description": "Builds src/main/tailwind/daisyui-themes.css with scripts/build-site-themes.sh. Tailwind 3 and daisyUI 4 stay (design review 05, R06: Tailwind 4 drops older browsers); package-lock.json pins every package.",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "daisyui": "4.12.24",
+    "tailwindcss": "3.4.17"
+  }
+}

@@ -23,4 +23,5 @@ build/
 
 # Packages of the post editor build (scripts/build-editor.sh)
 /src/main/editor/node_modules/
+/scripts/site-themes/node_modules/
 /member-ledger.tsv

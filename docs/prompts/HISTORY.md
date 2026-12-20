@@ -423,3 +423,5 @@
 - [x] GitHub 보안 검사: Dependabot(주 1회 Gradle·Actions), 비밀값 검사·push 보호·필수 검사 켜는 법 README에(CodeQL은 안 넣음, 사용자 결정) (2026-12-20-dependabot.txt)
 - [x] GitHub 보안 설정을 README 새 저장소용 체크리스트로(손으로 켠 항목 그대로) (2026-12-20-security-checklist.txt)
 - [x] Dependabot 첫 업데이트: Spring Boot 4.2·Gradle 9.9·Actions, Thymeleaf 3.1.7 빈 제한에 맞춰 템플릿 th:with, ProblemDetail instance 채움, TemplatePolicy 규칙 (2026-12-20-dependabot-updates.txt)
+- [x] 설계 검토 05 오래된 의존성과 대체 후보 정리 (2026-12-20-dependency-modernization.txt)
+- [x] 설계 검토 05 결정 반영: webmvc 스타터, 가짜 SNS Jackson 3, 검색 집계 Tuple, 관리자 OTP otp-java·QR ZXing core, 테마 빌드 npm 잠금 (2026-12-20-dependency-review-05-fixes.txt)
