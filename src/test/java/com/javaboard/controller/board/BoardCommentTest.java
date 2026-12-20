@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
@@ -29,6 +30,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BoardCommentTest extends BoardWebTest {
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private com.javaboard.service.board.CommentReplyLimit replyLimit;
@@ -146,7 +151,7 @@ class BoardCommentTest extends BoardWebTest {
 
     private void setting(String key, String value) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
-        analytics.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(key));
+        settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(key));
     }
 
     @Test
@@ -176,7 +181,7 @@ class BoardCommentTest extends BoardWebTest {
     @Test
     void aCommentTakesOnlyAsManyRepliesAsTheSiteAllowsThenAsksForANewComment() throws Exception {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
-        replyLimit.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
+        settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
         try {
             var writer = member("cmt-writer");
             var other = member("cmt-other");
@@ -203,7 +208,7 @@ class BoardCommentTest extends BoardWebTest {
                     .contains("\"repliesFull\":true");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '30' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
-            replyLimit.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
+            settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
         }
     }
 

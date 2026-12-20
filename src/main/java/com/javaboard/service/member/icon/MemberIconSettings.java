@@ -1,14 +1,12 @@
 package com.javaboard.service.member.icon;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -34,18 +32,18 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> height;
     private final CachedSetting<Integer> maxWidth;
 
-    public MemberIconSettings(SiteSettingRepository settings,
+    public MemberIconSettings(SettingCache settings,
                               @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.enabled = new CachedSetting<>(settings, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.enabled = settings.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 false, cacheTtl);
         this.maxKb = number(settings, cacheTtl, MAX_KB_KEY, 50, 5, 1_000);
         this.height = number(settings, cacheTtl, HEIGHT_KEY, 20, 12, 64);
         this.maxWidth = number(settings, cacheTtl, MAX_WIDTH_KEY, 80, 20, 320);
     }
 
-    private static CachedSetting<Integer> number(SiteSettingRepository settings, Duration ttl, String key, int fallback,
+    private static CachedSetting<Integer> number(SettingCache settings, Duration ttl, String key, int fallback,
                                                  int min, int max) {
-        return new CachedSetting<>(settings, key,
+        return settings.of(key,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback, ttl);
     }
 
@@ -82,15 +80,5 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     /** Widest shown width in CSS pixels. */
     public int maxWidth() {
         return maxWidth.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEYS.contains(event.key())) {
-            enabled.evict();
-            maxKb.evict();
-            height.evict();
-            maxWidth.evict();
-        }
     }
 }

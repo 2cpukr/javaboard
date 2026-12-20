@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
@@ -41,6 +42,10 @@ class UploadQuotaTest extends BoardWebTest {
     private static final String ADMIN = "uq-admin";
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -69,7 +74,7 @@ class UploadQuotaTest extends BoardWebTest {
     private void setting(String key, String value) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
                 .isEqualTo(1);
-        quota.onSaved(new SiteSettingChangedEvent(key));
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 
     private HttpResponse<String> uploadPng(HttpClient client) throws Exception {

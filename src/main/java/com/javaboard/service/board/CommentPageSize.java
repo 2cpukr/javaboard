@@ -1,14 +1,12 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -25,9 +23,9 @@ public class CommentPageSize implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> setting;
 
-    public CommentPageSize(SiteSettingRepository settings,
+    public CommentPageSize(SettingCache settings,
                            @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        this.setting = new CachedSetting<>(settings, KEY,
+        this.setting = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
     }
@@ -46,12 +44,5 @@ public class CommentPageSize implements SiteSettingDefinitions {
 
     public int get() {
         return setting.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            setting.evict();
-        }
     }
 }

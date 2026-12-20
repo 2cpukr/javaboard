@@ -111,7 +111,7 @@ public class SecurityConfig {
             + "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' " + VIDEO_FRAMES + "; "
             + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
-    /** GET of the site repositories' visitor pages ({@link SitePublicPages}); matches nothing when there are none. */
+    /** GET of the visitor pages that features and site repositories open ({@link SitePublicPages}). */
     private static RequestMatcher sitePublicPages(PathPatternRequestMatcher.Builder paths, List<SitePublicPages> pages) {
         var matchers = pages.stream().flatMap(page -> page.paths().stream()).map(pattern -> {
             if (pattern == null || !pattern.startsWith("/")) {
@@ -365,18 +365,8 @@ public class SecurityConfig {
                         // The member app's SNS sign-in starts here in its browser (AppHandoff).
                         .requestMatchers(HttpMethod.GET, AppHandoff.START + "*", AppHandoff.START + "*/link").permitAll()
                         .requestMatchers(HttpMethod.GET, "/").permitAll()
-                        // Site search: everyone, results only from boards the visitor may read (SiteSearchService).
-                        .requestMatchers(HttpMethod.GET, "/search").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/attendance").permitAll()
-                        // Mini games: everyone sees the pages, members play (MiniGamesController, SnailController).
-                        .requestMatchers(HttpMethod.GET, "/games", "/games/*").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/policies/*").permitAll()
-                        // The report policy (linked from the report form) is for everyone to read.
-                        .requestMatchers(HttpMethod.GET, com.javaboard.service.report.ReportPolicyPage.PATH).permitAll()
                         // A marketing mailing's page and its 수신거부 button: the sealed token is the proof.
                         .requestMatchers(com.javaboard.controller.marketing.MarketingPageController.PATHS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/robots.txt", com.javaboard.controller.site.HealthController.PATH).permitAll()
-                        .requestMatchers(HttpMethod.GET, com.javaboard.controller.site.SiteFooterController.PATH).permitAll()
                         // An AI app asking a member to allow it: the page sends a visitor to sign in and back.
                         .requestMatchers(HttpMethod.GET, McpAddresses.AUTHORIZE).permitAll()
                         // The Cloudflare Turnstile check (TurnstileGate), before anything else.
@@ -396,7 +386,8 @@ public class SecurityConfig {
                                 "/boards/*/" + GuestInquiryBoardSkin.FORM + "/mine/**").permitAll()
                         .requestMatchers(boardWriting).authenticated()
                         .requestMatchers(HttpMethod.GET, "/boards/**").permitAll()
-                        // A site repository's own visitor pages (SitePublicPages), after every rule above.
+                        // Visitor pages of the features and of a site repository (SitePublicPages: search, attendance,
+                        // mini games, policies, robots.txt, ...), after every rule above.
                         .requestMatchers(sitePublic).permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa().ignoringRequestMatchers(popupReports))

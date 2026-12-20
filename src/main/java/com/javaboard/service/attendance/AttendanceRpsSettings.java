@@ -2,21 +2,18 @@ package com.javaboard.service.attendance;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.attendance.RpsResult;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,24 +76,23 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> maxLength;
     private final CachedSetting<Boolean> ipOnce;
     private final CachedSetting<Optional<Hours>> hours;
-    private final Map<String, CachedSetting<?>> byKey = new HashMap<>();
 
-    public AttendanceRpsSettings(SiteSettingRepository repository,
+    public AttendanceRpsSettings(SettingCache cache,
                                  @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
         for (var result : RpsResult.values()) {
-            points.put(result, keep(new CachedSetting<>(repository, pointsKey(result), AttendanceRpsSettings::parseRange,
-                    parseRange(DEFAULT_POINTS).orElseThrow(), ttl)));
-            bonuses.put(result, keep(new CachedSetting<>(repository, bonusKey(result), AttendanceRpsSettings::parseBonus,
-                    parseBonus(DEFAULT_BONUS).orElseThrow(), ttl)));
+            points.put(result, cache.of(pointsKey(result), AttendanceRpsSettings::parseRange,
+                    parseRange(DEFAULT_POINTS).orElseThrow(), ttl));
+            bonuses.put(result, cache.of(bonusKey(result), AttendanceRpsSettings::parseBonus,
+                    parseBonus(DEFAULT_BONUS).orElseThrow(), ttl));
         }
-        this.phrases = keep(new CachedSetting<>(repository, PHRASES_KEY, value -> Optional.of(lines(value)), List.of(), ttl));
-        this.minLength = keep(new CachedSetting<>(repository, MIN_LENGTH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 10)), 10, ttl));
-        this.maxLength = keep(new CachedSetting<>(repository, MAX_LENGTH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 100)), 100, ttl));
-        this.ipOnce = keep(new CachedSetting<>(repository, IP_ONCE_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl));
-        this.hours = keep(new CachedSetting<>(repository, HOURS_KEY, value -> parseHours(value).map(Optional::of)
-                .or(() -> Optional.of(Optional.empty())), Optional.empty(), ttl));
+        this.phrases = cache.of(PHRASES_KEY, value -> Optional.of(lines(value)), List.of(), ttl);
+        this.minLength = cache.of(MIN_LENGTH_KEY,
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 10)), 10, ttl);
+        this.maxLength = cache.of(MAX_LENGTH_KEY,
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 100)), 100, ttl);
+        this.ipOnce = cache.of(IP_ONCE_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+        this.hours = cache.of(HOURS_KEY, value -> parseHours(value).map(Optional::of)
+                .or(() -> Optional.of(Optional.empty())), Optional.empty(), ttl);
     }
 
     @Override
@@ -168,19 +164,6 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
 
     public Optional<Hours> hours() {
         return hours.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var setting = byKey.get(event.key());
-        if (setting != null) {
-            setting.evict();
-        }
-    }
-
-    private <T> CachedSetting<T> keep(CachedSetting<T> setting) {
-        byKey.put(setting.key(), setting);
-        return setting;
     }
 
     static String pointsKey(RpsResult result) {

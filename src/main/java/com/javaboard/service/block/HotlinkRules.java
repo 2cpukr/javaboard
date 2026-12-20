@@ -1,16 +1,14 @@
 package com.javaboard.service.block;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.HostList;
 import com.javaboard.service.settings.SettingLines;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -32,11 +30,11 @@ public class HotlinkRules implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<List<String>> allowed;
 
-    public HotlinkRules(SiteSettingRepository repository,
+    public HotlinkRules(SettingCache repository,
                         @Value("${javaboard.hotlink.cache-ttl:30s}") Duration cacheTtl) {
-        this.enabled = new CachedSetting<>(repository, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)),
+        this.enabled = repository.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)),
                 true, cacheTtl);
-        this.allowed = new CachedSetting<>(repository, ALLOWED_KEY, HotlinkRules::parse, List.of(), cacheTtl);
+        this.allowed = repository.of(ALLOWED_KEY, HotlinkRules::parse, List.of(), cacheTtl);
     }
 
     /** The hosts of a typed list ({@link HostList}). */
@@ -71,14 +69,5 @@ public class HotlinkRules implements SiteSettingDefinitions {
     /** Whether {@code host} is an allowed site or under one. */
     public boolean allows(String host) {
         return HostList.covers(allowedHosts(), host);
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (ENABLED_KEY.equals(event.key())) {
-            enabled.evict();
-        } else if (ALLOWED_KEY.equals(event.key())) {
-            allowed.evict();
-        }
     }
 }

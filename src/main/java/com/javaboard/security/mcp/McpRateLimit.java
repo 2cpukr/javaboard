@@ -1,17 +1,14 @@
 package com.javaboard.security.mcp;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
-import com.javaboard.service.mcp.McpSettings;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -42,13 +39,13 @@ public class McpRateLimit implements SiteSettingDefinitions {
 
     private final RateLimitRecorder recorder;
 
-    public McpRateLimit(SiteSettingRepository repository, RateLimitRecorder recorder,
+    public McpRateLimit(SettingCache cache, RateLimitRecorder recorder,
                         @Value("${javaboard.mcp.default-rate-limits:true}") boolean defaultLimits,
                         @Value("${javaboard.mcp.settings-cache-ttl:30s}") Duration cacheTtl) {
         this.recorder = recorder;
         this.defaultGuest = defaultLimits ? DEFAULT_GUEST : "";
         this.defaultMember = defaultLimits ? DEFAULT_MEMBER : "";
-        this.limiter = new RateLimiter(repository, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, Clock.systemUTC());
+        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, Clock.systemUTC());
         this.guest = limiter.limit(GUEST_KEY, defaultGuest);
         this.member = limiter.limit(MEMBER_KEY, defaultMember);
     }
@@ -83,10 +80,5 @@ public class McpRateLimit implements SiteSettingDefinitions {
     private Optional<Duration> counted(Optional<RateLimiter.Refusal> refused, String address, Long userId) {
         refused.filter(RateLimiter.Refusal::started).ifPresent(over -> recorder.wentOver(RateLimitArea.MCP, address, userId));
         return refused.map(RateLimiter.Refusal::retryAfter);
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        limiter.onSaved(event.key());
     }
 }

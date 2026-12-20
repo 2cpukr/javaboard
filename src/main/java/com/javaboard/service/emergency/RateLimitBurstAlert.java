@@ -1,11 +1,10 @@
 package com.javaboard.service.emergency;
 
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
@@ -13,7 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -43,14 +41,14 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
     private final CachedSetting<Integer> repeat;
     private final boolean scheduled;
 
-    public RateLimitBurstAlert(EmergencyAlerts alerts, RateLimitLogRepository logs, SiteSettingRepository settings,
+    public RateLimitBurstAlert(EmergencyAlerts alerts, RateLimitLogRepository logs, SettingCache settings,
                                @Value("${javaboard.emergency.settings-cache-ttl:60s}") Duration ttl,
                                @Value("${javaboard.emergency.scheduled:true}") boolean scheduled) {
         this.alerts = alerts;
         this.logs = logs;
         this.scheduled = scheduled;
-        this.rules = new CachedSetting<>(settings, RULES_KEY, RateRule::parse, RateRule.parse(DEFAULT_RULES).orElseThrow(), ttl);
-        this.repeat = new CachedSetting<>(settings, REPEAT_KEY, value -> Optional.of(
+        this.rules = settings.of(RULES_KEY, RateRule::parse, RateRule.parse(DEFAULT_RULES).orElseThrow(), ttl);
+        this.repeat = settings.of(REPEAT_KEY, value -> Optional.of(
                 SiteSettingDefinition.clampedNumber(value, 1, MAX_REPEAT, DEFAULT_REPEAT)), DEFAULT_REPEAT, ttl);
     }
 
@@ -123,16 +121,6 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
             alerts.send(ID, "rate:" + rule.text() + ":" + now.getEpochSecond() / bucket.getSeconds(),
                     "스로틀링 급증 (" + rule.text().replace(" ", " 안에 ") + "회 이상)",
                     "최근 " + rule.text().split(" ")[0] + " 동안 요청 한도 초과가 " + count + "번 있었습니다. 관리자 화면 '스로틀링 기록'에서 IP를 확인하세요.");
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (RULES_KEY.equals(event.key())) {
-            rules.evict();
-        }
-        if (REPEAT_KEY.equals(event.key())) {
-            repeat.evict();
         }
     }
 }

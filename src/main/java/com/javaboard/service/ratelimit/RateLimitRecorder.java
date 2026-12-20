@@ -5,10 +5,9 @@ import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.partition.RetainedLogs;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.AdminAlerts;
@@ -17,7 +16,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -57,18 +55,18 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
 
     @Autowired
     public RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
-                             SiteSettingRepository settings,
+                             SettingCache settings,
                              @Value("${javaboard.bot-block.cache-ttl:60s}") Duration ttl) {
         this(logs, transaction, alerts, settings, ttl, Clock.systemUTC());
     }
 
     RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
-                      SiteSettingRepository settings, Duration ttl, Clock clock) {
+                      SettingCache settings, Duration ttl, Clock clock) {
         this.logs = logs;
         this.transaction = transaction;
         this.alerts = alerts;
         this.clock = clock;
-        this.alertMinutes = new CachedSetting<>(settings, ALERT_MINUTES_KEY, value -> Optional.of(
+        this.alertMinutes = settings.of(ALERT_MINUTES_KEY, value -> Optional.of(
                 SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_ALERT_MINUTES)), DEFAULT_ALERT_MINUTES, ttl);
     }
 
@@ -126,12 +124,5 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
                 area.label() + " 한도를 넘었습니다" + (userId == null ? "" : " (회원 번호 " + userId + ")")
                         + (between > 0 ? ". 지난 알림 뒤 " + between + "번 더 넘었습니다." : ".")
                         + " 스로틀링 기록에서 확인하세요.");
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (ALERT_MINUTES_KEY.equals(event.key())) {
-            alertMinutes.evict();
-        }
     }
 }

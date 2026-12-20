@@ -1,7 +1,7 @@
 package com.javaboard.service.member;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.TextLengthLimit;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,7 +25,7 @@ public class NicknameLengthLimit extends TextLengthLimit {
     public static final int MIN = 2;
     public static final int MAX = 80;
 
-    public NicknameLengthLimit(SiteSettingRepository settings,
+    public NicknameLengthLimit(SettingCache settings,
                                @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         super(settings, settingsCacheTtl, KEY, DEFAULT, MIN, MAX, SettingGroups.MEMBER, "닉네임 최대 글자 수");
     }

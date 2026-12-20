@@ -495,4 +495,7 @@
 - [x] 검색 결과를 검색엔진에서 빼기: noindex와 robots.txt 기본값 (2026-12-20-search-results-noindex.txt)
 - [x] 운영 모니터링: /healthz 외부 감시, 긴급 알림 서버 시작·운영 경고(메일·푸시 포기, 디스크 부족, DB 연결 대기), 백업 실패 텔레그램 (2026-12-20-operations-monitoring.txt)
 - [x] 장애 알림 설정 안내(/healthz 바깥 감시, 긴급 알림 서버 시작·운영 경고, 백업 실패 알림)를 INSTALL 9.2·FAQ·README에 (2026-12-20-monitoring-setup-docs.txt)
+- [x] 데이터 정합성·동시성: 글 수정 잠금·바뀐 칸만 저장, 같은 회원 동시 요청 한도(MemberWriteGate), 쪽지 삭제·읽음 잠금 (2026-12-20-concurrency-fixes.txt)
+- [x] 동시성 2차: 동시 가입은 폼 안내(SIGNUP_TAKEN), 서버 여러 대 메모리 한도 문서, 앱 토큰 갱신 묶기 (2026-12-20-concurrency-fixes-2.txt)
+- [x] 코드 구조 정리 1: 설정 캐시를 SettingCache 한 곳에서 비움·기본값 한 번만(NumberSetting), 다른 기능은 MemberRecords로 회원 읽기, 공개 주소를 기능 컨트롤러가 SitePublicPages로, 경계 검사 테스트 (2026-12-20-structure-cleanup-settings-members.txt)
 - [x] 회원 표의 쓰지 않던 개인정보 동의 시각 칸(users.privacy_agreed_at) 지움, V107 (2026-12-20-drop-privacy-agreed-at.txt)

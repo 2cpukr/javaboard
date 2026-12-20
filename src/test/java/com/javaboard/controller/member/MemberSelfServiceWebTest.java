@@ -219,6 +219,38 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     }
 
     @Test
+    void theSameSignUpSentManyTimesAtOnceMakesOneAccountAndRefusesTheRestOnTheForm() throws Exception {
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            var sent = new java.util.ArrayList<java.util.concurrent.Future<HttpResponse<String>>>();
+            for (int i = 0; i < 8; i++) {
+                var client = browser();
+                sent.add(pool.submit(() -> {
+                    start.await();
+                    return register(client, signUp("self-rush"));
+                }));
+            }
+            start.countDown();
+            int accounts = 0;
+            for (var response : sent) {
+                var answer = response.get();
+                if (answer.statusCode() == 302) {
+                    accounts++;
+                } else {
+                    // Never the JSON constraint error: the form again, with the usual refusal.
+                    assertThat(answer.statusCode()).isEqualTo(200);
+                    assertThat(answer.body()).contains(AccountService.SIGNUP_TAKEN);
+                }
+            }
+            assertThat(accounts).isEqualTo(1);
+            assertThat(userRepository.findByUsername("self-rush")).isPresent();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void membersReachTheirOwnPageButNeverTheAdminArea() throws Exception {
         registered("self-landing");
         var client = signedIn("self-landing", PASSWORD);

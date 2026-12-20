@@ -1,14 +1,12 @@
 package com.javaboard.service.member;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -29,11 +27,11 @@ public class MemberBioSwitch implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Boolean> signatures;
 
-    public MemberBioSwitch(SiteSettingRepository settings,
+    public MemberBioSwitch(SettingCache settings,
                            @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.enabled = new CachedSetting<>(settings, KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 false, cacheTtl);
-        this.signatures = new CachedSetting<>(settings, SIGNATURE_KEY,
+        this.signatures = settings.of(SIGNATURE_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value.trim())), false, cacheTtl);
     }
 
@@ -57,15 +55,5 @@ public class MemberBioSwitch implements SiteSettingDefinitions {
     /** Whether members' signatures are used. */
     public boolean signaturesEnabled() {
         return signatures.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            enabled.evict();
-        }
-        if (SIGNATURE_KEY.equals(event.key())) {
-            signatures.evict();
-        }
     }
 }

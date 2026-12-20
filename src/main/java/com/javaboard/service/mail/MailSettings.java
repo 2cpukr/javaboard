@@ -2,21 +2,18 @@ package com.javaboard.service.mail;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -56,9 +53,8 @@ public class MailSettings implements SiteSettingDefinitions {
     private final CachedSetting<Optional<MailSecurity>> security;
     private final CachedSetting<String> from;
     private final CachedSetting<String> siteUrl;
-    private final Map<String, CachedSetting<?>> byKey;
 
-    public MailSettings(SiteSettingRepository repository,
+    public MailSettings(SettingCache cache,
                         @Value("${javaboard.mail.host:}") String envHost,
                         @Value("${javaboard.mail.port:587}") int envPort,
                         @Value("${javaboard.mail.username:}") String envUsername,
@@ -73,16 +69,14 @@ public class MailSettings implements SiteSettingDefinitions {
                 username(envUsername).orElse(""), envSsl ? MailSecurity.SSL : envStarttls ? MailSecurity.STARTTLS : MailSecurity.NONE,
                 Optional.ofNullable(sender(envFrom)).orElse(""), Optional.ofNullable(siteUrl(envSiteUrl)).orElse(""),
                 !this.password.isEmpty());
-        this.host = new CachedSetting<>(repository, HOST_KEY, MailSettings::host, "", ttl);
-        this.port = new CachedSetting<>(repository, PORT_KEY,
+        this.host = cache.of(HOST_KEY, MailSettings::host, "", ttl);
+        this.port = cache.of(PORT_KEY,
                 value -> SiteSettingDefinition.wholeNumber(value, 0, 65535).map(Integer::valueOf), 0, ttl);
-        this.username = new CachedSetting<>(repository, USERNAME_KEY, MailSettings::username, "", ttl);
-        this.security = new CachedSetting<>(repository, SECURITY_KEY, value -> Optional.of(security(value)),
+        this.username = cache.of(USERNAME_KEY, MailSettings::username, "", ttl);
+        this.security = cache.of(SECURITY_KEY, value -> Optional.of(security(value)),
                 Optional.empty(), ttl);
-        this.from = new CachedSetting<>(repository, FROM_KEY, value -> Optional.ofNullable(optionalSender(value)), "", ttl);
-        this.siteUrl = new CachedSetting<>(repository, SITE_URL_KEY, value -> Optional.ofNullable(optionalSiteUrl(value)), "", ttl);
-        this.byKey = Map.of(HOST_KEY, host, PORT_KEY, port, USERNAME_KEY, username, SECURITY_KEY, security,
-                FROM_KEY, from, SITE_URL_KEY, siteUrl);
+        this.from = cache.of(FROM_KEY, value -> Optional.ofNullable(optionalSender(value)), "", ttl);
+        this.siteUrl = cache.of(SITE_URL_KEY, value -> Optional.ofNullable(optionalSiteUrl(value)), "", ttl);
     }
 
     @Override
@@ -148,14 +142,6 @@ public class MailSettings implements SiteSettingDefinitions {
     public Optional<MailSecurity> savedSecurity() { return security.get(); }
     public String savedFrom() { return from.get(); }
     public String savedSiteUrl() { return siteUrl.get(); }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var setting = byKey.get(event.key());
-        if (setting != null) {
-            setting.evict();
-        }
-    }
 
     private static String or(String value, String fallback) {
         return value.isEmpty() ? fallback : value;

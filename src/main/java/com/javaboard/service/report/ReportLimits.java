@@ -1,9 +1,10 @@
 package com.javaboard.service.report;
 
+import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardReportRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.point.PointQueryService;
 import com.javaboard.service.point.PointSettings;
 import org.springframework.http.HttpStatus;
@@ -25,13 +26,16 @@ public class ReportLimits {
 
     private final ReportRules rules;
     private final BoardReportRepository reports;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final PointSettings pointSettings;
     private final PointQueryService points;
     private final StorageTimeZone storageTimeZone;
+    private final MemberWriteGate gate;
 
-    public ReportLimits(ReportRules rules, BoardReportRepository reports, UserRepository users,
-                        PointSettings pointSettings, PointQueryService points, StorageTimeZone storageTimeZone) {
+    public ReportLimits(ReportRules rules, BoardReportRepository reports, MemberRecords users,
+                        PointSettings pointSettings, PointQueryService points, StorageTimeZone storageTimeZone,
+                        MemberWriteGate gate) {
+        this.gate = gate;
         this.rules = rules;
         this.reports = reports;
         this.users = users;
@@ -48,7 +52,7 @@ public class ReportLimits {
                 >= rules.falseLimit()) {
             return false;
         }
-        if (rules.memberDays() > 0 && users.findCreatedAtById(memberId)
+        if (rules.memberDays() > 0 && users.joinedAt(memberId)
                 .map(joined -> joined.isAfter(daysBefore(now, rules.memberDays()))).orElse(true)) {
             return false;
         }
@@ -67,8 +71,12 @@ public class ReportLimits {
         return rules.reportedDays() == 0 || !reports.reportedSince(memberId, daysBefore(now, rules.reportedDays()));
     }
 
-    /** 403 {@link #REFUSED} unless {@link #allows}. */
+    /**
+     * 403 {@link #REFUSED} unless {@link #allows}; in the transaction that saves the report, with the member's
+     * {@link MemberWriteGate} held, so reports sent at the same moment count one another.
+     */
     public void require(Long memberId, Long authorId) {
+        gate.hold(memberId);
         if (!allows(memberId, authorId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, REFUSED);
         }

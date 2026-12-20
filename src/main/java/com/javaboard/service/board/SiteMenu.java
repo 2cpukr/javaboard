@@ -2,7 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.board.BoardMenu;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -33,8 +33,8 @@ public class SiteMenu implements SiteSettingDefinitions {
 
     private final CachedSetting<List<String>> lines;
 
-    public SiteMenu(SiteSettingRepository settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
-        this.lines = new CachedSetting<>(settings, KEY, value -> Optional.of(lines(value)), List.of(), ttl);
+    public SiteMenu(SettingCache settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
+        this.lines = settings.of(KEY, value -> Optional.of(lines(value)), List.of(), ttl);
     }
 
     @Override

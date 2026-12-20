@@ -2,7 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.dto.member.MyBoardActivity;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberDisplayNames;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -50,9 +50,9 @@ public class AuthorActivityService {
 
     private final MyBoardActivityService activity;
     private final MemberDisplayNames names;
-    private final UserRepository users;
+    private final MemberRecords users;
 
-    public AuthorActivityService(MyBoardActivityService activity, MemberDisplayNames names, UserRepository users) {
+    public AuthorActivityService(MyBoardActivityService activity, MemberDisplayNames names, MemberRecords users) {
         this.activity = activity;
         this.names = names;
         this.users = users;
@@ -60,7 +60,7 @@ public class AuthorActivityService {
 
     @Transactional(readOnly = true)
     public AuthorActivity find(Authentication viewer, Long userId, Kind kind, Long board, int page) {
-        if (userId == null || !users.existsById(userId)) {
+        if (userId == null || !users.exists(userId)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
         }
         var list = kind == Kind.COMMENTS ? activity.comments(viewer, userId, board, page)
