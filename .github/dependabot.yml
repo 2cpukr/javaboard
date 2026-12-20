@@ -1,0 +1,25 @@
+# Dependabot: once a week checks the Gradle libraries and the GitHub Actions used here, and opens a pull request
+# when a newer version (or a fix for a known vulnerability) exists. Small updates come together in one PR per kind,
+# so a week makes at most a few PRs. Security alerts for known vulnerabilities are turned on in the repository
+# settings (README "Pull Request 보안 검사").
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    groups:
+      gradle-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    groups:
+      actions:
+        patterns: ['*']
