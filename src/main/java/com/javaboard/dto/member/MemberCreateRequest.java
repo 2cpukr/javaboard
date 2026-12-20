@@ -3,11 +3,10 @@ package com.javaboard.dto.member;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.dto.common.EmailField;
 import com.javaboard.dto.common.NicknameField;
+import com.javaboard.dto.common.PasswordField;
 import com.javaboard.dto.common.UsernameField;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.util.List;
@@ -18,8 +17,7 @@ public record MemberCreateRequest(
         @UsernameField
         @Schema(description = "로그인 아이디. 앞뒤 공백을 제거하고 소문자로 변환합니다.", example = "member01")
         String username,
-        @NotNull
-        @Pattern(regexp = AccountRules.PASSWORD_PATTERN, message = AccountRules.PASSWORD_MESSAGE)
+        @PasswordField
         @Schema(description = "비밀번호. 저장 시 BCrypt로 암호화합니다.", example = "S3cure!pass", accessMode = Schema.AccessMode.WRITE_ONLY)
         String password,
         @EmailField

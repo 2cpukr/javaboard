@@ -2,9 +2,9 @@ package com.javaboard.dto.member;
 
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.dto.common.EmailField;
+import com.javaboard.dto.common.NewPasswordField;
 import com.javaboard.dto.common.NicknameField;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.Pattern;
 
 @Schema(description = "회원 정보 수정 요청(아이디는 바꿀 수 없음)")
 public record MemberUpdateRequest(
@@ -14,7 +14,7 @@ public record MemberUpdateRequest(
         @EmailField
         @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다. 바꾸면 미인증 상태가 됩니다.", example = "member01@example.com")
         String email,
-        @Pattern(regexp = AccountRules.PASSWORD_PATTERN, message = AccountRules.PASSWORD_MESSAGE)
+        @NewPasswordField
         @Schema(description = "새 비밀번호. 비우면 그대로 둡니다. 바꾸면 회원의 다른 로그인은 끝납니다.", example = "N3w!pass",
                 accessMode = Schema.AccessMode.WRITE_ONLY)
         String password

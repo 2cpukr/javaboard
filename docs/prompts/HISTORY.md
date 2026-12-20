@@ -477,3 +477,4 @@
 - [x] README에 오늘 기능 반영(최대 동시접속, 관리자 역할·활성, 회원 정보 수정 창) (2026-12-20-readme-today.txt)
 - [x] 쪽지를 열었다 목록으로 돌아올 때 쪽·검색 유지, 쪽지 할 일 정리 (2026-12-20-message-search-keep.txt)
 - [x] 추천·비추천을 새로고침 없이, 작업 목록 25번 정리 (2026-12-20-vote-in-place.txt)
+- [x] 관리자 API 요청의 입력 규칙을 공통 애너테이션으로(@NewPasswordField), 탈퇴 SNS 연동은 30일 뒤 그대로 (2026-12-20-account-field-annotations.txt)
