@@ -9,11 +9,13 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
-import com.javaboard.service.member.verification.MailSubjects;
+import com.javaboard.service.member.verification.MailTemplates;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
 
 /**
  * Finding a username and asking for a password reset link (bean {@code accountRecovery} for the templates). Both go
@@ -34,22 +36,20 @@ public class AccountRecoveryService {
     static final Duration RESEND_WAIT = Duration.ofMinutes(1);
     public static final String RESET_PATH = "/reset-password";
 
-    private static final String IGNORE = "\n\n직접 요청하지 않았다면 이 메일을 무시하세요.";
-
     private final UserRepository userRepository;
     private final UserProfileRepository profileRepository;
     private final AdminUserRepository adminUserRepository;
     private final EmailTokens tokens;
     private final MailService mailService;
     private final EmailVerificationSettings verification;
-    private final MailSubjects subjects;
+    private final MailTemplates templates;
 
     public AccountRecoveryService(UserRepository userRepository, UserProfileRepository profileRepository,
                                   AdminUserRepository adminUserRepository,
                                   EmailTokens tokens, MailService mailService, EmailVerificationSettings verification,
-                                  MailSubjects subjects) {
+                                  MailTemplates templates) {
         this.verification = verification;
-        this.subjects = subjects;
+        this.templates = templates;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.adminUserRepository = adminUserRepository;
@@ -76,9 +76,9 @@ public class AccountRecoveryService {
         profileRepository.findByEmail(email).filter(profile -> recoversWith(profile, email))
                 .map(profile -> profile.getUser()).filter(this::recoverable)
                 .filter(user -> tokens.issue(user, FIND_USERNAME, email, RESEND_WAIT, RESEND_WAIT).isPresent())
-                .ifPresent(user -> mailService.send(email, subjects.subject(MailSubjects.Kind.FIND_USERNAME),
-                        "요청하신 아이디입니다.\n\n아이디: " + user.getUsername() + "\n\n로그인: "
-                                + mailService.link("/login") + IGNORE));
+                .ifPresent(user -> send(email, templates.mail(MailTemplates.Kind.FIND_USERNAME, Map.of(
+                        MailTemplates.USERNAME, user.getUsername(), MailTemplates.LOGIN_LINK, mailService.link("/login"))),
+                        null));
     }
 
     /** Mails a password reset link when the username and the (verified) email belong to the same member. */
@@ -91,10 +91,10 @@ public class AccountRecoveryService {
                 .filter(user -> profileRepository.findById(user.getId())
                         .map(profile -> recoversWith(profile, email)).orElse(false))
                 .flatMap(user -> tokens.issue(user, PASSWORD_RESET, email, RESET_LINK_LIFETIME, RESEND_WAIT))
-                .ifPresent(token -> mailService.send(email, subjects.subject(MailSubjects.Kind.PASSWORD_RESET), "아래 링크에서 새 비밀번호를 정하세요. 링크는 "
-                        + RESET_LINK_LIFETIME.toHours() + "시간 동안 한 번만 쓸 수 있습니다.\n\n"
-                        + mailService.link(RESET_PATH + "?token=" + token) + IGNORE + " 비밀번호는 바뀌지 않습니다.",
-                        java.time.Instant.now().plus(RESET_LINK_LIFETIME)));
+                .ifPresent(token -> send(email, templates.mail(MailTemplates.Kind.PASSWORD_RESET, Map.of(
+                        MailTemplates.RESET_LINK, mailService.link(RESET_PATH + "?token=" + token),
+                        MailTemplates.HOURS, String.valueOf(RESET_LINK_LIFETIME.toHours()))),
+                        Instant.now().plus(RESET_LINK_LIFETIME)));
     }
 
     /**
@@ -104,5 +104,10 @@ public class AccountRecoveryService {
     public boolean recoverable(User user) {
         return user.getStatus() == MemberStatus.ACTIVE && adminUserRepository.findByUser_Id(user.getId())
                 .map(admin -> admin.managedAsMember()).orElse(true);
+    }
+
+    /** Queues a filled-in mail; {@code expiresAt} drops it when its link would no longer work (null: never). */
+    private void send(String email, MailTemplates.Mail mail, Instant expiresAt) {
+        mailService.send(email, mail.subject(), mail.text(), expiresAt);
     }
 }

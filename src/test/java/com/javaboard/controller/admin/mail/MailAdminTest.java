@@ -12,7 +12,7 @@ import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.outbox.OutboxQueue;
 import org.springframework.mail.SimpleMailMessage;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
-import com.javaboard.service.member.verification.MailSubjects;
+import com.javaboard.service.member.verification.MailTemplates;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.WithRecordedMail;
@@ -26,6 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,7 +43,7 @@ class MailAdminTest extends BoardWebTest {
     private static final String SERVER = "/api/admin/mail/server";
     private static final String VERIFICATION = "/api/admin/mail/verification";
     private static final String TEST = "/api/admin/mail/test";
-    private static final String SUBJECTS = "/api/admin/mail/subjects";
+    private static final String TEMPLATES = "/api/admin/mail/templates/";
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -57,7 +58,7 @@ class MailAdminTest extends BoardWebTest {
     private OutboxQueue outbox;
 
     @Autowired
-    private MailSubjects mailSubjects;
+    private MailTemplates mailTemplates;
 
     @BeforeAll
     void seed() {
@@ -205,32 +206,42 @@ class MailAdminTest extends BoardWebTest {
     }
 
     @Test
-    void theOtherMailSubjectsAreSetByAdministrators() throws Exception {
+    void theOtherMailsAreWrittenByAdministrators() throws Exception {
+        var kind = MailTemplates.Kind.PASSWORD_RESET;
+        var subject = mailTemplates.subject(kind);
+        var body = mailTemplates.body(kind);
         try {
             var superAdmin = browser();
             login(superAdmin, "mls-super", PASSWORD);
-            assertThat(page(superAdmin, "/admin/mail")).contains("다른 메일 제목", "value=\"본인 확인 코드\"",
-                    "value=\"아이디 안내\"", "value=\"비밀번호 재설정\"");
-            var saved = sendJson("PUT", SUBJECTS, "mls-super", PASSWORD, """
-                    {"reauth":"[{사이트이름}] 본인 확인","findUsername":" 아이디를 알려 드립니다 ","passwordReset":"비밀번호 바꾸기"}""");
+            assertThat(page(superAdmin, "/admin/mail")).contains("본인 확인 코드 메일", "아이디 찾기 메일", "비밀번호 재설정 메일",
+                    "value=\"본인 확인 코드\"", "value=\"아이디 안내\"", "value=\"비밀번호 재설정\"",
+                    "확인 코드: {확인코드}", "아이디: {아이디}", "<code>{재설정링크}</code>는 꼭 넣어야 합니다");
+            var saved = sendJson("PUT", TEMPLATES + "password-reset", "mls-super", PASSWORD, """
+                    {"subject":" [{사이트이름}] 비밀번호 바꾸기 ","body":"{사이트이름}에서 보냅니다.\\r\\n{재설정링크} ({유효시간}시간)"}""");
             assertThat(saved.statusCode()).as(saved.body()).isEqualTo(204);
-            assertThat(mailSubjects.subject(MailSubjects.Kind.REAUTH)).isEqualTo("[" + siteTitle() + "] 본인 확인");
-            assertThat(mailSubjects.subject(MailSubjects.Kind.FIND_USERNAME)).isEqualTo("아이디를 알려 드립니다");
-            assertThat(settingAudits()).contains("mail.reauth_subject", "mail.find_username_subject", "mail.password_reset_subject");
+            var mail = mailTemplates.mail(kind, Map.of(MailTemplates.RESET_LINK, "https://example.com/r?t={유효시간}",
+                    MailTemplates.HOURS, "1"));
+            assertThat(mail.subject()).isEqualTo("[" + siteTitle() + "] 비밀번호 바꾸기");
+            assertThat(mail.text()).as("values are never read as placeholders")
+                    .isEqualTo(siteTitle() + "에서 보냅니다.\nhttps://example.com/r?t={유효시간} (1시간)");
+            assertThat(settingAudits()).contains(kind.subjectKey(), kind.bodyKey());
 
-            var blank = sendJson("PUT", SUBJECTS, "mls-super", PASSWORD, """
-                    {"reauth":"","findUsername":"아이디","passwordReset":"비밀번호"}""");
+            var noLink = sendJson("PUT", TEMPLATES + "password-reset", "mls-super", PASSWORD, """
+                    {"subject":"제목","body":"링크 없는 본문"}""");
+            assertThat(noLink.statusCode()).isEqualTo(400);
+            assertThat(noLink.body()).contains(kind.invalidBody());
+            var blank = sendJson("PUT", TEMPLATES + "password-reset", "mls-super", PASSWORD, """
+                    {"subject":"","body":"{재설정링크}"}""");
             assertThat(blank.statusCode()).isEqualTo(400);
-            assertThat(blank.body()).contains("본인 확인 코드 메일 제목: " + EmailVerificationSettings.INVALID_SUBJECT);
-            assertThat(mailSubjects.saved(MailSubjects.Kind.PASSWORD_RESET)).as("nothing saved").isEqualTo("비밀번호 바꾸기");
-            assertThat(sendJson("PUT", SUBJECTS, "mls-admin", PASSWORD, "{}").statusCode()).isEqualTo(403);
+            assertThat(blank.body()).contains(EmailVerificationSettings.INVALID_SUBJECT);
+            assertThat(mailTemplates.subject(kind)).as("nothing saved").isEqualTo("[{사이트이름}] 비밀번호 바꾸기");
+            assertThat(sendJson("PUT", TEMPLATES + "nothing", "mls-super", PASSWORD, "{}").statusCode()).isEqualTo(404);
+            assertThat(sendJson("PUT", TEMPLATES + "reauth", "mls-admin", PASSWORD, "{}").statusCode()).isEqualTo(403);
         } finally {
-            var defaults = List.of("본인 확인 코드", "아이디 안내", "비밀번호 재설정");
-            for (var kind : MailSubjects.Kind.values()) {
-                jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
-                        defaults.get(kind.ordinal()), kind.key());
-                mailSubjects.onSaved(new SiteSettingChangedEvent(kind.key()));
-            }
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", subject, kind.subjectKey());
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", body, kind.bodyKey());
+            mailTemplates.onSaved(new SiteSettingChangedEvent(kind.subjectKey()));
+            mailTemplates.onSaved(new SiteSettingChangedEvent(kind.bodyKey()));
         }
     }
 
