@@ -7,8 +7,10 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
- * Lets the site pages ({@link SitePage}) run Google's ad script while an AdSense banner is being shown anywhere
- * ({@link PageContentSecurityPolicy#AD_PAGE_POLICY}); otherwise they keep the strict policy.
+ * Lets the public site pages ({@link AnalyticsPage}) run Google's ad script while an AdSense banner is being shown
+ * anywhere ({@link PageContentSecurityPolicy#AD_PAGE_POLICY}). Every other page keeps the strict policy and shows no
+ * AdSense unit ({@code SiteBanners.show}), so Google never gets the address of a password reset, verification or
+ * unsubscribe link, a search or a member's own page; the site's own image banners still show everywhere.
  */
 @ControllerAdvice(annotations = SitePage.class)
 public class BannerPageAdvice {
@@ -21,7 +23,7 @@ public class BannerPageAdvice {
 
     @ModelAttribute
     public void allowAds(HttpServletRequest request) {
-        if (banners.adSenseShowing()) {
+        if (PublicPages.isPublic(request) && banners.adSenseShowing()) {
             PageContentSecurityPolicy.allowAds(request);
         }
     }

@@ -58,6 +58,11 @@ public final class PageContentSecurityPolicy implements HeaderWriter {
         request.setAttribute(AD_PAGE, Boolean.TRUE);
     }
 
+    /** Whether the current page was marked to show AdSense units ({@link #allowAds}); other pages draw none. */
+    public static boolean adsAllowed(HttpServletRequest request) {
+        return request.getAttribute(AD_PAGE) != null;
+    }
+
     /** Marks the current page as the Turnstile check page; call before the page is rendered. */
     public static void allowTurnstile(HttpServletRequest request) {
         request.setAttribute(TURNSTILE_PAGE, Boolean.TRUE);
