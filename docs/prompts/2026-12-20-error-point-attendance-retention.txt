@@ -19,7 +19,7 @@
 - service/point/PointRetention: log.point_retention_months(기본 24, 1~120). beforeDrop에서 그 달 항목 중 남은 포인트를 회원마다 한 트랜잭션에 PointLedger.retire로 끝냄(EXPIRE 항목 "보관 기간이 지나 소멸", 잔액 감소). 그 뒤 PointHistoryPartitionGuard가 막지 않아 파티션이 지워짐. 손으로 지울 때는 지금처럼 막힘.
 - 포인트 정책 화면(EverydayPointPolicy): "받은 포인트는 기한 없이 유지됩니다" 대신 "포인트 내역은 N개월 동안 보관합니다. 받은 달에서 N개월이 지난 다음 달 15일에 그때 남은 포인트도 함께 사라집니다."
 - 출석: V100(PostgreSQL만) attendance_checks를 check_date 월 파티션으로(행·id 유지, 기본 키 (id, check_date)). service/attendance/AttendanceRetention: log.attendance_retention_months(기본 12, 최소 2 — 연속 출석·순위가 쓰는 날이 남게).
-- 버전 0.1.44-beta.
+- 버전 0.1.46-beta.
 - 문서: FEATURES(감사 로그 보관 기간·오류 기록·포인트 장부·DB 파티션), DB_DESIGN V100, COMMON_CODE, manual(audit 보관 표·오류 기록, members 포인트·출석, admins DB 파티션), FAQ 보관 표, README, docs/prompts/README.md에서 "오류 기록 보관 기간(지금대로)" 지움.
 
 확인

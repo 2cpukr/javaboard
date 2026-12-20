@@ -6,6 +6,7 @@ import com.javaboard.dto.app.AppSocialProviderView;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.PasswordRevealSetting;
 import com.javaboard.service.mail.MailSettings;
+import com.javaboard.service.minigame.MiniGames;
 import com.javaboard.service.policy.PolicyDocuments;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -64,11 +65,13 @@ public class AppSettings implements SiteSettingDefinitions {
     private final Map<String, CachedSetting<String>> values;
     private final PasswordRevealSetting passwordReveal;
     private final MailSettings mail;
+    private final MiniGames miniGames;
 
     public AppSettings(SiteSettingRepository repository, MailSettings mail, PasswordRevealSetting passwordReveal,
-                       @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
+                       MiniGames miniGames, @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
         this.mail = mail;
         this.passwordReveal = passwordReveal;
+        this.miniGames = miniGames;
         this.values = Stream.of(ACCESS_MINUTES_KEY, KEEP_DAYS_KEY, MIN_VERSION_KEY, LATEST_VERSION_KEY, MAINTENANCE_KEY,
                         MAINTENANCE_MESSAGE_KEY, ANDROID_STORE_KEY, IOS_STORE_KEY, SIGN_IN_CALLBACK_KEY)
                 .collect(Collectors.toMap(Function.identity(),
@@ -135,7 +138,8 @@ public class AppSettings implements SiteSettingDefinitions {
                 "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
-                mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname());
+                mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
+                miniGames.anyEnabled());
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */
