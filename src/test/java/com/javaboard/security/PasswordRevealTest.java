@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -17,12 +18,16 @@ class PasswordRevealTest extends WebIntegrationTest {
     private static final String SCRIPT = "/site-ui/password-reveal";
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private PasswordRevealSetting setting;
 
     private void switchTo(boolean on) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on),
                 PasswordRevealSetting.KEY);
-        setting.onSaved(new SiteSettingChangedEvent(PasswordRevealSetting.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(PasswordRevealSetting.KEY));
     }
 
     @Test

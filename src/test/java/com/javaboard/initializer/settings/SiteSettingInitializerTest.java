@@ -1,5 +1,6 @@
 package com.javaboard.initializer.settings;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.point.PointSettings;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 // The initializer seeds what the setting owners define, so they come along.
-@Import({SiteSettingInitializer.class, SiteSettingRegistry.class, GeneralSiteSettings.class, AdminListSettings.class,
+@Import({SiteSettingInitializer.class, SiteSettingRegistry.class, SettingCache.class, GeneralSiteSettings.class, AdminListSettings.class,
         ServiceTimeZone.class, SiteLanguage.class, SiteSettingPlacement.class, PointSettings.class,
         com.javaboard.service.analytics.SiteAnalytics.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)

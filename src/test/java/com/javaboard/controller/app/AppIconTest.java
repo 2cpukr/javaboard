@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -24,6 +25,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AppIconTest extends BoardWebTest {
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private MemberIconSettings settings;
 
     @BeforeAll
@@ -34,7 +39,7 @@ class AppIconTest extends BoardWebTest {
     private void switchIcons(boolean on) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on),
                 MemberIconSettings.ENABLED_KEY);
-        settings.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
     }
 
     @AfterEach

@@ -1,14 +1,12 @@
 package com.javaboard.service.minigame.snail;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.minigame.MiniGameSettings;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.CachedSettings;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -36,6 +34,16 @@ public class SnailSettings implements MiniGameSettings {
     public static final int MAX_TIMES = 100;
     public static final int MAX_PLAYS = 1000;
 
+    private static final SiteSettingDefinition ENABLED =
+            SiteSettingDefinition.bool(ENABLED_KEY, false, "달팽이 경주 사용 (포인트가 켜져 있어야 함)");
+    private static final NumberSetting SNAILS = new NumberSetting(SNAILS_KEY, 5, MIN_SNAILS, MAX_SNAILS);
+    private static final NumberSetting MIN_BET = new NumberSetting(MIN_BET_KEY, 200, 1, MAX_BET);
+    private static final NumberSetting MAX_BET_SETTING = new NumberSetting(MAX_BET_KEY, 1000, 1, MAX_BET);
+    private static final NumberSetting FIRST_TIMES = new NumberSetting(FIRST_TIMES_KEY, 3, 1, MAX_TIMES);
+    private static final NumberSetting SECOND_TIMES = new NumberSetting(SECOND_TIMES_KEY, 1, 0, MAX_TIMES);
+    private static final NumberSetting THIRD_POINTS = new NumberSetting(THIRD_POINTS_KEY, 50, 0, MAX_BET);
+    private static final NumberSetting DAILY_PLAYS = new NumberSetting(DAILY_PLAYS_KEY, 20, 1, MAX_PLAYS);
+
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> snails;
     private final CachedSetting<Integer> minBet;
@@ -44,18 +52,16 @@ public class SnailSettings implements MiniGameSettings {
     private final CachedSetting<Integer> secondTimes;
     private final CachedSetting<Integer> thirdPoints;
     private final CachedSetting<Integer> dailyPlays;
-    private final CachedSettings cache;
 
-    public SnailSettings(SiteSettingRepository repository, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
-        this.cache = new CachedSettings(repository, ttl);
-        this.enabled = cache.flag(ENABLED_KEY, false);
-        this.snails = cache.number(SNAILS_KEY, MIN_SNAILS, MAX_SNAILS, 5);
-        this.minBet = cache.number(MIN_BET_KEY, 1, MAX_BET, 200);
-        this.maxBet = cache.number(MAX_BET_KEY, 1, MAX_BET, 1000);
-        this.firstTimes = cache.number(FIRST_TIMES_KEY, 1, MAX_TIMES, 3);
-        this.secondTimes = cache.number(SECOND_TIMES_KEY, 0, MAX_TIMES, 1);
-        this.thirdPoints = cache.number(THIRD_POINTS_KEY, 0, MAX_BET, 50);
-        this.dailyPlays = cache.number(DAILY_PLAYS_KEY, 1, MAX_PLAYS, 20);
+    public SnailSettings(SettingCache cache, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
+        this.enabled = cache.flag(ENABLED, ttl);
+        this.snails = cache.number(SNAILS, ttl);
+        this.minBet = cache.number(MIN_BET, ttl);
+        this.maxBet = cache.number(MAX_BET_SETTING, ttl);
+        this.firstTimes = cache.number(FIRST_TIMES, ttl);
+        this.secondTimes = cache.number(SECOND_TIMES, ttl);
+        this.thirdPoints = cache.number(THIRD_POINTS, ttl);
+        this.dailyPlays = cache.number(DAILY_PLAYS, ttl);
     }
 
     @Override
@@ -86,17 +92,17 @@ public class SnailSettings implements MiniGameSettings {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, false, "달팽이 경주 사용 (포인트가 켜져 있어야 함)"),
-                SiteSettingDefinition.number(SNAILS_KEY, 5, MIN_SNAILS, MAX_SNAILS, "달팽이 경주 달팽이 수",
+                ENABLED,
+                SNAILS.definition("달팽이 경주 달팽이 수",
                         "달팽이 수는 " + MIN_SNAILS + "~" + MAX_SNAILS + "마리여야 합니다."),
-                SiteSettingDefinition.number(MIN_BET_KEY, 200, 1, MAX_BET, "달팽이 경주 최소 베팅 포인트", invalidPoints()),
-                SiteSettingDefinition.number(MAX_BET_KEY, 1000, 1, MAX_BET, "달팽이 경주 최대 베팅 포인트", invalidPoints()),
-                SiteSettingDefinition.number(FIRST_TIMES_KEY, 3, 1, MAX_TIMES, "달팽이 경주 1등 배수 (베팅 포인트 × 배수를 돌려줌)",
+                MIN_BET.definition("달팽이 경주 최소 베팅 포인트", invalidPoints()),
+                MAX_BET_SETTING.definition("달팽이 경주 최대 베팅 포인트", invalidPoints()),
+                FIRST_TIMES.definition("달팽이 경주 1등 배수 (베팅 포인트 × 배수를 돌려줌)",
                         "배수는 1~" + MAX_TIMES + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(SECOND_TIMES_KEY, 1, 0, MAX_TIMES, "달팽이 경주 2등 배수 (1이면 본전, 0이면 없음)",
+                SECOND_TIMES.definition("달팽이 경주 2등 배수 (1이면 본전, 0이면 없음)",
                         "배수는 0~" + MAX_TIMES + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(THIRD_POINTS_KEY, 50, 0, MAX_BET, "달팽이 경주 3등 위로 포인트 (0이면 없음)", invalidPoints()),
-                SiteSettingDefinition.number(DAILY_PLAYS_KEY, 20, 1, MAX_PLAYS, "달팽이 경주 하루 판 수 (회원마다)",
+                THIRD_POINTS.definition("달팽이 경주 3등 위로 포인트 (0이면 없음)", invalidPoints()),
+                DAILY_PLAYS.definition("달팽이 경주 하루 판 수 (회원마다)",
                         "하루 판 수는 1~" + MAX_PLAYS + " 사이의 정수여야 합니다."));
     }
 
@@ -134,10 +140,5 @@ public class SnailSettings implements MiniGameSettings {
 
     public int dailyPlays() {
         return dailyPlays.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        cache.evict(event.key());
     }
 }

@@ -1,15 +1,13 @@
 package com.javaboard.service.report;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -59,15 +57,15 @@ public class ReportRules implements SiteSettingDefinitions {
      * @param defaultsOn whether a new database starts with the rules on (their defaults) or off (0); tests start them
      *                   off so reporting tests do not run into each other, and the rule tests turn them on
      */
-    public ReportRules(SiteSettingRepository repository,
+    public ReportRules(SettingCache cache,
                        @Value("${javaboard.report.rules-cache-ttl:60s}") Duration cacheTtl,
                        @Value("${javaboard.report.rules-on-by-default:true}") boolean defaultsOn) {
         this.defaultsOn = defaultsOn;
-        this.messages = new CachedSetting<>(repository, MESSAGES_KEY,
+        this.messages = cache.of(MESSAGES_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value.trim())), true, cacheTtl);
         for (var rule : RULES) {
             int fallback = fallback(rule);
-            numbers.put(rule.key(), new CachedSetting<>(repository, rule.key(),
+            numbers.put(rule.key(), cache.of(rule.key(),
                     value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, rule.max(), fallback)),
                     fallback, cacheTtl));
         }
@@ -122,16 +120,5 @@ public class ReportRules implements SiteSettingDefinitions {
 
     private int number(String key) {
         return numbers.get(key).get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (MESSAGES_KEY.equals(event.key())) {
-            messages.evict();
-        }
-        var number = numbers.get(event.key());
-        if (number != null) {
-            number.evict();
-        }
     }
 }

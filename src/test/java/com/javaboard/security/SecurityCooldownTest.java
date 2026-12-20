@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.block.BlockedAddresses;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class SecurityCooldownTest {
     @Test
     void anAddressCoolsDownForTheMinutesSetOutsideTheAdminArea() throws Exception {
         when(settings.findById(any())).thenReturn(Optional.empty());
-        var cooldown = new SecurityCooldown(settings, Duration.ZERO, clock);
+        var cooldown = new SecurityCooldown(new SettingCache(settings), Duration.ZERO, clock);
         var blocked = mock(BlockedAddresses.class);
         var filter = new IpBlockFilter(blocked, cooldown);
 
@@ -63,7 +64,7 @@ class SecurityCooldownTest {
     void zeroMinutesTurnsItOff() {
         var setting = new com.javaboard.domain.settings.SiteSetting(SecurityCooldown.MINUTES_KEY, "0", "NUMBER", null);
         when(settings.findById(SecurityCooldown.MINUTES_KEY)).thenReturn(Optional.of(setting));
-        var cooldown = new SecurityCooldown(settings, Duration.ZERO, clock);
+        var cooldown = new SecurityCooldown(new SettingCache(settings), Duration.ZERO, clock);
         cooldown.start("203.0.113.22");
         assertThat(cooldown.remaining("203.0.113.22")).isEmpty();
     }

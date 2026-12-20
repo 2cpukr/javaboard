@@ -1,14 +1,12 @@
 package com.javaboard.service.block;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -32,8 +30,8 @@ public class RobotsTxt implements SiteSettingDefinitions {
 
     private final CachedSetting<String> text;
 
-    public RobotsTxt(SiteSettingRepository repository, @Value("${javaboard.bot-block.cache-ttl:30s}") Duration cacheTtl) {
-        this.text = new CachedSetting<>(repository, KEY, RobotsTxt::normalize, DEFAULT, cacheTtl);
+    public RobotsTxt(SettingCache cache, @Value("${javaboard.bot-block.cache-ttl:30s}") Duration cacheTtl) {
+        this.text = cache.of(KEY, RobotsTxt::normalize, DEFAULT, cacheTtl);
     }
 
     /** Lines with trailing spaces removed and line breaks as {@code \n}; empty when too long. */
@@ -61,12 +59,5 @@ public class RobotsTxt implements SiteSettingDefinitions {
 
     public String text() {
         return text.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            text.evict();
-        }
     }
 }

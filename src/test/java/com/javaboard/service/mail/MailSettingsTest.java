@@ -1,5 +1,6 @@
 package com.javaboard.service.mail;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class MailSettingsTest {
         var repository = mock(SiteSettingRepository.class);
         when(repository.findById(anyString())).thenAnswer(call -> Optional.ofNullable(saved.get((String) call.getArgument(0)))
                 .map(value -> new SiteSetting(call.getArgument(0), value, "STRING", "")));
-        return new MailSettings(repository, host, 587, "", "", true, false, from, siteUrl, Duration.ZERO);
+        return new MailSettings(new SettingCache(repository), host, 587, "", "", true, false, from, siteUrl, Duration.ZERO);
     }
 
     private static MailSettings settings(String host, String from, String siteUrl) {

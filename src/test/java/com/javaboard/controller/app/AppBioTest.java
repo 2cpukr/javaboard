@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.jayway.jsonpath.JsonPath;
 import com.javaboard.service.member.MemberBioSwitch;
@@ -23,6 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AppBioTest extends BoardWebTest {
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private MemberBioSwitch bioSwitch;
 
     @BeforeAll
@@ -38,13 +43,13 @@ class AppBioTest extends BoardWebTest {
     private void switchProfiles(boolean on) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on),
                 MemberBioSwitch.KEY);
-        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
     }
 
     private void switchSignatures(boolean on) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on),
                 MemberBioSwitch.SIGNATURE_KEY);
-        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.SIGNATURE_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.SIGNATURE_KEY));
     }
 
     @AfterEach

@@ -1,5 +1,6 @@
 package com.javaboard.controller.member;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.icon.MemberIconSettings;
@@ -33,6 +34,10 @@ class MemberIconTest extends BoardWebTest {
     private static final Pattern ICON = Pattern.compile("<img srcset=\"(/level-icons/[0-9a-f]{32}\\.png) 2x\" alt=\"아이콘쓴이\"");
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private MemberIconSettings settings;
 
     private Board board;
@@ -52,7 +57,7 @@ class MemberIconTest extends BoardWebTest {
     private void set(String key, String value) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
                 .isEqualTo(1);
-        settings.onSaved(new SiteSettingChangedEvent(key));
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 
     private HttpResponse<String> upload(byte[] picture, String type) throws Exception {

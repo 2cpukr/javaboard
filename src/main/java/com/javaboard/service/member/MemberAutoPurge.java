@@ -3,9 +3,8 @@ package com.javaboard.service.member;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
@@ -15,7 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -43,11 +41,11 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
     private final MemberPurgeService purges;
     private final CachedSetting<Integer> days;
 
-    public MemberAutoPurge(UserRepository users, MemberPurgeService purges, SiteSettingRepository settings,
+    public MemberAutoPurge(UserRepository users, MemberPurgeService purges, SettingCache settings,
                            @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
         this.users = users;
         this.purges = purges;
-        this.days = new CachedSetting<>(settings, DAYS_KEY, value -> Optional.of(SiteSettingDefinition
+        this.days = settings.of(DAYS_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS, ttl);
     }
 
@@ -104,13 +102,6 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
             var last = due.getLast();
             afterAt = last.withdrawnAt();
             afterId = last.id();
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (DAYS_KEY.equals(event.key())) {
-            days.evict();
         }
     }
 }

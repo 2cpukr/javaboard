@@ -2,14 +2,12 @@ package com.javaboard.service.attachment;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.StatusGauge;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -39,10 +37,10 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
     private final Duration wait;
     private volatile Slots slots = new Slots(0, new Semaphore(0));
 
-    public ThumbnailSlots(SiteSettingRepository settings,
+    public ThumbnailSlots(SettingCache settings,
                           @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                           @Value("${javaboard.attachment.thumbnail-wait:5s}") Duration wait) {
-        this.setting = new CachedSetting<>(settings, KEY,
+        this.setting = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
         this.wait = wait;
@@ -128,12 +126,5 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
             }
         }
         return current;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            setting.evict();
-        }
     }
 }

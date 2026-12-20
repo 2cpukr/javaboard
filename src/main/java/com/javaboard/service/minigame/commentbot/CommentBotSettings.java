@@ -1,14 +1,12 @@
 package com.javaboard.service.minigame.commentbot;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.minigame.MiniGameSettings;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.CachedSettings;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -38,7 +36,19 @@ public class CommentBotSettings implements MiniGameSettings {
     public static final int MAX_POINTS = 1_000_000;
     public static final int MAX_DAILY = 1000;
 
-    private final CachedSettings cache;
+    private static final SiteSettingDefinition ENABLED =
+            SiteSettingDefinition.bool(ENABLED_KEY, false, "댓글 봇 사용 (포인트가 켜져 있고 봇 회원 아이디가 있어야 함)");
+    private static final SiteSettingDefinition MEMBER = SiteSettingDefinition.text(MEMBER_KEY, "",
+            "댓글 봇 회원 아이디 (봇으로 쓸 회원을 만들고 그 아이디, 닉네임이 댓글에 보임)");
+    private static final NumberSetting PERCENT = new NumberSetting(PERCENT_KEY, 10, 0, 100);
+    private static final NumberSetting MIN_POINTS = new NumberSetting(MIN_POINTS_KEY, 10, 1, MAX_POINTS);
+    private static final NumberSetting MAX_POINTS_SETTING = new NumberSetting(MAX_POINTS_KEY, 100, 1, MAX_POINTS);
+    private static final NumberSetting DAILY = new NumberSetting(DAILY_KEY, 1, 1, MAX_DAILY);
+    private static final SiteSettingDefinition BOARDS =
+            SiteSettingDefinition.text(BOARDS_KEY, "", "댓글 봇 게시판 코드 (쉼표로 나눔, 비우면 모든 게시판)");
+    private static final SiteSettingDefinition MESSAGE =
+            SiteSettingDefinition.text(MESSAGE_KEY, DEFAULT_MESSAGE, "댓글 봇 축하 문구 (" + POINTS + " 자리에 포인트)");
+
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<String> member;
     private final CachedSetting<Integer> percent;
@@ -48,16 +58,15 @@ public class CommentBotSettings implements MiniGameSettings {
     private final CachedSetting<String> boards;
     private final CachedSetting<String> message;
 
-    public CommentBotSettings(SiteSettingRepository repository, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
-        this.cache = new CachedSettings(repository, ttl);
-        this.enabled = cache.flag(ENABLED_KEY, false);
-        this.member = cache.text(MEMBER_KEY, "");
-        this.percent = cache.number(PERCENT_KEY, 0, 100, 10);
-        this.minPoints = cache.number(MIN_POINTS_KEY, 1, MAX_POINTS, 10);
-        this.maxPoints = cache.number(MAX_POINTS_KEY, 1, MAX_POINTS, 100);
-        this.daily = cache.number(DAILY_KEY, 1, MAX_DAILY, 1);
-        this.boards = cache.text(BOARDS_KEY, "");
-        this.message = cache.text(MESSAGE_KEY, DEFAULT_MESSAGE);
+    public CommentBotSettings(SettingCache cache, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
+        this.enabled = cache.flag(ENABLED, ttl);
+        this.member = cache.text(MEMBER, ttl);
+        this.percent = cache.number(PERCENT, ttl);
+        this.minPoints = cache.number(MIN_POINTS, ttl);
+        this.maxPoints = cache.number(MAX_POINTS_SETTING, ttl);
+        this.daily = cache.number(DAILY, ttl);
+        this.boards = cache.text(BOARDS, ttl);
+        this.message = cache.text(MESSAGE, ttl);
     }
 
     @Override
@@ -83,16 +92,14 @@ public class CommentBotSettings implements MiniGameSettings {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                SiteSettingDefinition.bool(ENABLED_KEY, false, "댓글 봇 사용 (포인트가 켜져 있고 봇 회원 아이디가 있어야 함)"),
-                SiteSettingDefinition.text(MEMBER_KEY, "", "댓글 봇 회원 아이디 (봇으로 쓸 회원을 만들고 그 아이디, 닉네임이 댓글에 보임)"),
-                SiteSettingDefinition.number(PERCENT_KEY, 10, 0, 100, "댓글 봇 확률 (새 글마다, %)",
-                        "확률은 0~100 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(MIN_POINTS_KEY, 10, 1, MAX_POINTS, "댓글 봇 최소 포인트", invalidPoints()),
-                SiteSettingDefinition.number(MAX_POINTS_KEY, 100, 1, MAX_POINTS, "댓글 봇 최대 포인트", invalidPoints()),
-                SiteSettingDefinition.number(DAILY_KEY, 1, 1, MAX_DAILY, "댓글 봇 하루 당첨 횟수 (회원마다)",
-                        "횟수는 1~" + MAX_DAILY + " 사이의 정수여야 합니다."),
-                SiteSettingDefinition.text(BOARDS_KEY, "", "댓글 봇 게시판 코드 (쉼표로 나눔, 비우면 모든 게시판)"),
-                SiteSettingDefinition.text(MESSAGE_KEY, DEFAULT_MESSAGE, "댓글 봇 축하 문구 (" + POINTS + " 자리에 포인트)"));
+                ENABLED,
+                MEMBER,
+                PERCENT.definition("댓글 봇 확률 (새 글마다, %)", "확률은 0~100 사이의 정수여야 합니다."),
+                MIN_POINTS.definition("댓글 봇 최소 포인트", invalidPoints()),
+                MAX_POINTS_SETTING.definition("댓글 봇 최대 포인트", invalidPoints()),
+                DAILY.definition("댓글 봇 하루 당첨 횟수 (회원마다)", "횟수는 1~" + MAX_DAILY + " 사이의 정수여야 합니다."),
+                BOARDS,
+                MESSAGE);
     }
 
     private static String invalidPoints() {
@@ -136,10 +143,5 @@ public class CommentBotSettings implements MiniGameSettings {
         var text = message.get();
         var amount = String.format("%,d", points);
         return text.contains(POINTS) ? text.replace(POINTS, amount) : text + " (+" + amount + ")";
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        cache.evict(event.key());
     }
 }

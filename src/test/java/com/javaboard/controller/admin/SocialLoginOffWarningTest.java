@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserOAuthAccount;
@@ -36,6 +37,8 @@ class SocialLoginOffWarningTest extends SocialWebTest {
 
     private static final String PASSWORD = "Warn!pass1";
     private static final String ADMIN = "slw-admin";
+
+    @Autowired private SettingCache settingCache;
 
     @Autowired private UserRepository userRepository;
     @Autowired private AdminUserRepository adminUserRepository;
@@ -81,7 +84,7 @@ class SocialLoginOffWarningTest extends SocialWebTest {
         var setting = settings.findById(SocialLoginSettings.key(provider)).orElseThrow();
         setting.setSettingValue(value);
         settings.saveAndFlush(setting);
-        socialSettings.onSaved(new SiteSettingChangedEvent(setting.getSettingKey()));
+        settingCache.onSaved(new SiteSettingChangedEvent(setting.getSettingKey()));
     }
 
     @Test

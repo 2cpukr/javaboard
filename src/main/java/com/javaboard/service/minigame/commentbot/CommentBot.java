@@ -1,7 +1,7 @@
 package com.javaboard.service.minigame.commentbot;
 
 import com.javaboard.domain.point.PointReason;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.CommentService;
@@ -39,13 +39,13 @@ public class CommentBot {
     private final CommentBotSettings settings;
     private final PointSettings points;
     private final PointLedger ledger;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final MiniGamePlays plays;
     private final CommentService comments;
     private final TransactionTemplate transaction;
     private final RandomGenerator random = new SecureRandom();
 
-    public CommentBot(CommentBotSettings settings, PointSettings points, PointLedger ledger, UserRepository users,
+    public CommentBot(CommentBotSettings settings, PointSettings points, PointLedger ledger, MemberRecords users,
                       MiniGamePlays plays, CommentService comments, PlatformTransactionManager transactions) {
         this.settings = settings;
         this.points = points;
@@ -72,7 +72,7 @@ public class CommentBot {
     }
 
     private void visit(ArticleSavedEvent event) {
-        var botId = users.findIdByUsername(settings.member()).orElse(null);
+        var botId = users.idOfUsername(settings.member()).orElse(null);
         Long authorId = event.memberId();
         if (botId == null || botId.equals(authorId) || plays.left(authorId, GAME, settings.daily()) == 0) {
             return;
