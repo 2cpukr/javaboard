@@ -443,3 +443,4 @@
 - [x] 작업 목록에서 끝난 항목·다른 스레드 진행 줄 지우기, 2.5는 하지 않기로 한 것만 (2026-12-20-todo-list-done-removed.txt)
 - [x] 큰 업로드 "파일이 너무 큽니다", 글에 넣지 않은 사진 하루 한도 없앰, 편집기 표 (2026-12-20-editor-table-upload-limits.txt)
 - [x] 작업 목록 "하지 않기로 한 것"을 한 줄에 하나씩 (2026-12-20-todo-list-one-per-line.txt)
+- [x] 편집기 형광펜·체크 목록·접기, 표와 함께 기본으로 켜기(V94) (2026-12-20-editor-highlight-tasks-details.txt)

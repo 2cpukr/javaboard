@@ -113,6 +113,7 @@
 - V87: 긴급 알림. `telegram_recipients`(id, `name` 50, `chat_id` 32 UNIQUE `uk_telegram_recipients_chat`, `alert_kinds` 500(종류 id 쉼표), `created_at`·`updated_at`), `emergency_alert_sends`(id, `kind` 40, `dedupe_key` 200 UNIQUE `uk_emergency_alert_sends_dedupe` — 같은 일은 서버 여러 대에서도 한 번, `title`, `recipients`, `failures`, `created_at` 색인; 90일 뒤 삭제). 봇 토큰은 DB에 없음(환경변수)
 - V88: `rate_limit_logs.area` 확인 제약에 `WEB`(사이트 요청 한도)·`WEB_NOT_FOUND`(없는 주소 요청 한도) 추가
 - V93: `ck_notifications_type`에 ANSWER_CHOSEN(채택된 답변)·INQUIRY(새 상담 문의)·REPORT(새 신고)·POLL_CLOSED(투표 마감) 추가, `polls.close_noticed` BOOLEAN NOT NULL DEFAULT FALSE(글쓴이에게 마감 알림을 보냈는지, 직접 마감하면 true, 마감 일시를 늦추면 다시 false; FEATURES "Notifications")
+- V94(자바 마이그레이션 `db/migration/V94__Editor_table_and_extras`, 테이블 구조는 그대로): 이미 저장된 `editor.features`에 표·형광펜·체크 목록·접기(`table`, `highlight`, `taskList`, `details`)를 한 번 더해 켬(새 사이트는 원래 모두 허용).
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)

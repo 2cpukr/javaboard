@@ -8,6 +8,9 @@
 import { Editor, Extension, Mark, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
+import Highlight from '@tiptap/extension-highlight';
+import { TaskList, TaskItem } from '@tiptap/extension-list';
+import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 /** The largest table the server keeps (TableParts). */
@@ -181,6 +184,13 @@ function start(box) {
     if (has('youtube')) extensions.push(Youtube);
     // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
     if (has('table')) extensions.push(TableKit.configure({ table: { resizable: false } }));
+    if (has('highlight')) extensions.push(Highlight);
+    if (has('taskList')) extensions.push(TaskList, TaskItem.configure({ a11y: { checkboxLabel: (node, checked) => (checked ? '완료: ' : '할 일: ') + (node.textContent || '빈 줄') } }));
+    if (has('details')) {
+        extensions.push(Details.configure({
+            renderToggleButton: ({ element, isOpen }) => element.setAttribute('aria-label', isOpen ? '접기' : '펼치기'),
+        }), DetailsSummary, DetailsContent);
+    }
 
     let content = null;
     try {
@@ -272,8 +282,24 @@ function start(box) {
     }
     if (has('bulletList')) button('• 목록', '글머리 목록', () => chain().toggleBulletList().run(), () => editor.isActive('bulletList'));
     if (has('orderedList')) button('1. 목록', '번호 목록', () => chain().toggleOrderedList().run(), () => editor.isActive('orderedList'));
+    if (has('taskList')) button('☑ 목록', '체크 목록', () => chain().toggleTaskList().run(), () => editor.isActive('taskList'));
     if (has('blockquote')) button('인용', '인용', () => chain().toggleBlockquote().run(), () => editor.isActive('blockquote'));
     if (has('codeBlock')) button('코드', '코드 블록', () => chain().toggleCodeBlock().run(), () => editor.isActive('codeBlock'));
+    if (has('details')) {
+        button('접기', '접기 칸 (누르면 펼쳐짐)', () => {
+            if (editor.isActive('details')) chain().unsetDetails().run();
+            else if (chain().setDetails().run()) {
+                // Open the new fold so its content can be written at once (folds start closed, as on the page).
+                const { $from } = editor.state.selection;
+                for (let depth = $from.depth; depth > 0; depth--) {
+                    if ($from.node(depth).type.name !== 'details') continue;
+                    const fold = editor.view.nodeDOM($from.before(depth));
+                    if (fold && !fold.classList.contains('is-open')) fold.querySelector(':scope > button').click();
+                    break;
+                }
+            }
+        }, () => editor.isActive('details'));
+    }
     if (has('horizontalRule')) button('―', '구분선', () => chain().setHorizontalRule().run());
     if (has('textAlign')) {
         button('왼쪽', '왼쪽 정렬', () => chain().setTextAlign(null).run());
@@ -282,6 +308,7 @@ function start(box) {
         button('오른쪽', '오른쪽 정렬', () => chain().setTextAlign('right').run(),
             () => editor.isActive({ textAlign: 'right' }));
     }
+    if (has('highlight')) button('형광펜', '형광펜', () => chain().toggleHighlight().run(), () => editor.isActive('highlight'));
     if (has('textColor')) {
         const select = document.createElement('select');
         select.className = 'rich-color';
