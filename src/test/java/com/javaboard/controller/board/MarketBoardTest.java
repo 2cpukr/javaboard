@@ -39,7 +39,8 @@ class MarketBoardTest extends BoardWebTest {
         allow("BOARD", market.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("mkt-manager"));
         grantDefaults("BOARD", market.getId());
         jdbcTemplate.update("INSERT INTO board_point_settings (board_id, enabled, write_points, read_points, comment_points, "
-                + "article_delete_points, comment_delete_points, updated_at) VALUES (?, TRUE, -100, 0, 0, 0, 0, CURRENT_TIMESTAMP)",
+                + "article_delete_points, comment_delete_points, recommended_points, updated_at) "
+                + "VALUES (?, TRUE, -100, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP)",
                 market.getId());
         points(true);
     }

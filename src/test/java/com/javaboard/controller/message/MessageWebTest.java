@@ -72,6 +72,9 @@ class MessageWebTest extends WebIntegrationTest {
     @Autowired
     private MessageRetention retention;
 
+    @Autowired
+    private com.javaboard.service.message.MessageService messageService;
+
     @BeforeAll
     void seed() {
         var hash = passwordEncoder.encode(PASSWORD);
@@ -99,6 +102,30 @@ class MessageWebTest extends WebIntegrationTest {
         jdbcTemplate.update("DELETE FROM message_blocks");
         // Rows removed behind the application's back: the kept unread counts are counted again on the next page.
         jdbcTemplate.update("UPDATE users SET unread_synced_at = NULL");
+    }
+
+    /** Both sides removing a message at the same moment: each sees the other's change, so the row goes. */
+    @Test
+    void bothSidesRemovingAtOnceDeleteTheMessage() throws Exception {
+        long alice = id("msg-alice");
+        long bob = id("msg-bob");
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 10; round++) {
+                var form = new com.javaboard.dto.message.MessageForm(List.of("밥"), "함께 지울 쪽지 " + round);
+                form.setContent("내용");
+                messageService.send(alice, form);
+                var ids = List.of(messageTo("msg-bob", "함께 지울 쪽지 " + round));
+                var start = new java.util.concurrent.CyclicBarrier(2);
+                var sender = pool.submit(() -> { start.await(); return messageService.remove(alice, ids); });
+                var receiver = pool.submit(() -> { start.await(); return messageService.remove(bob, ids); });
+                assertThat(sender.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(1);
+                assertThat(receiver.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(1);
+                assertThat(count("id = ?", ids.get(0))).as("round " + round).isZero();
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     private HttpClient member(String username) throws Exception {

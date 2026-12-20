@@ -121,6 +121,8 @@ public class GuestInquiryMine {
     /** Changes the title and text; the name and contact stay as they were sent. */
     @Transactional
     public void edit(Board board, Long id, String title, String content) {
+        // Locked before it is read, so the post is read once, as it is now (ArticleService locks it again for the edit).
+        query.lock(board, id);
         var article = editable(board, id);
         var form = new ArticleForm(title, content, false);
         var extras = new LinkedHashMap<String, String>();

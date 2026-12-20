@@ -1,0 +1,51 @@
+데이터 정합성·동시성 리뷰와 수정
+
+데이터 정합성·동시성 | 중복 처리, 데이터 불일치, 트랜잭션 | 측면에서 리뷰를 해줘
+(리뷰 결과: 1. 글 수정이 수정 중 바뀐 추천·조회수·Q&A 채택·장터 완료를 옛 값으로 덮음,
+ 2. 쪽지 하루 한도 등을 동시 요청으로 넘음, 3. 쪽지 양쪽 동시 삭제·읽음과 삭제가 겹치면 한쪽 변경이 사라짐)
+1은 수정해야 함
+2도 수정해야 함. 꼼수 쓰는 사람들 반드시 나옴. 한번에 창 1000개 띄우고 보내는 사람.
+3도 수정해줘
+
+사용자 결정:
+- 세 가지 모두 고친다. 부하를 늘리지 않고 테이블은 바꾸지 않는다(작업 요청 조건).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+리뷰(코드 수정 없이, H2 임시 테스트로 재현)
+- 재현: 글 수정 도중 추천 3·조회 7 증가 → 수정이 끝나자 0. 같은 원인으로 Q&A 채택 표시가 지워짐(포인트는 한 번만).
+  쪽지 하루 한도 3에 동시 10통 → 10통 모두 감(그 뒤 하나씩은 막힘).
+- 이미 괜찮았던 것: 투표·나눔·달팽이·출석·신고·스크랩 중복(고유 제약), Q&A·장터 상태 버튼(행 잠금), 메일·푸시 아웃박스,
+  마케팅 발송 클레임, 설정 캐시(커밋 뒤 비움).
+
+변경 내용
+1. 글: Article에 @DynamicUpdate(바뀐 칸만 저장, User·UserProfile과 같음). 글 수정(회원·비회원 상담 문의)과
+   비회원 삭제는 ArticleQueryService.lock(board, id)(ArticleRepository.lockOnBoard)로 행을 잠근 뒤 읽음.
+   글 이동이 쓰던 잠금도 같은 메서드로(ArticleCopyService), 404 문구는 ArticleQueryService.notFound 하나로.
+2. 한도: service/member/MemberWriteGate.hold(회원 id)가 회원 프로필 행을 저장 트랜잭션 끝까지 잠금
+   (UserProfileRepository.lockRow). PostingLimits.check(글·답글·댓글), requireMessageWaited(쪽지 하루 한도 세기 전),
+   ReportLimits.require(신고)가 부름. 계정(users) 행이 아니라 프로필 행인 까닭: 포인트·안 읽은 수가 다른 회원의
+   계정 행도 잠그므로(쪽지 받는 사람 등) 서로 기다리다 막히지(교착) 않게. 다른 회원은 기다리지 않음.
+   비회원(IP) 규칙은 잠글 행이 없어 그대로.
+3. 쪽지: Message에 @DynamicUpdate. 지우기·보관은 MessageRepository.lockOwnedBy(번호 순으로 잠금), 열기는 lockById로
+   잠근 뒤 읽음(두 탭 열기·지우기와 겹쳐도 안 읽은 수를 한 번만 뺌, 양쪽 동시 삭제에도 행이 지워짐).
+4. 함께: MarketBoardTest가 V104 뒤 board_point_settings.recommended_points 없이 INSERT해 실패하던 것 고침
+   (docs/prompts/README.md 2.1에서 그 항목 지움).
+5. 문서: FEATURES(글 "동시 변경", 쪽지 삭제·읽음·하루 한도, 신고, 작성 제한), COMMON_CODE(MemberWriteGate,
+   ArticleQueryService.lock). 버전 0.1.81-beta.
+
+새로 분리한 공통 코드
+- service/member/MemberWriteGate(같은 회원의 동시 쓰기를 차례로), ArticleQueryService.lock·notFound.
+
+테스트(실제로 돌린 것)
+- ConcurrentEditTest 2(새: 수정 중 추천·조회수 유지, 수정 중 채택 유지; 수정을 ArticleSavedEvent에서 붙잡아 재현)
+- PostingLimitTest 8(새 1: 동시 댓글 8개 중 2개(1분 2), 동시 쪽지 10통 중 3통(한도 3))
+- MessageWebTest(새 1: 보낸·받은 사람 동시 삭제 10번 모두 행 삭제), 위 세 클래스 29 PASS
+- ArticleCopyTest, BoardArticleTest, BoardReportTest, GuestInquiryTest, InquiryBoardTest, MarketBoardTest, QnaBoardTest,
+  ReportHandlingTest, ReportRulesTest, SecretArticleTest, PageQueriesTest, MyReportsTest, AppMessageTest, AppContentTest,
+  AppBoardActionsTest, AppApiTest, ServerTimeZoneUsageTest PASS(MarketBoardTest는 위 4 고친 뒤)
+- 실제 PostgreSQL에서는 돌리지 않음. PostgreSQL의 PESSIMISTIC_WRITE(for no key update)는 다른 표의 외래 키 확인을
+  막지 않음.
+
+남은 일
+- 닉네임 바꾸기 기간 제한도 같은 회원의 동시 요청이면 두 번 바뀔 수 있음(최종 닉네임은 하나라 해는 작아 그대로 둠).

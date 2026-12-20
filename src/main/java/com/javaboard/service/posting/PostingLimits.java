@@ -1,5 +1,6 @@
 package com.javaboard.service.posting;
 
+import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.member.level.MemberLevelGuard;
 import com.javaboard.service.settings.DurationText;
 import com.javaboard.exception.BusinessException;
@@ -36,9 +37,11 @@ public class PostingLimits {
     private final UserRepository users;
     private final AdminUserRepository admins;
     private final MemberLevelGuard levels;
+    private final MemberWriteGate gate;
 
     public PostingLimits(PostingSettings settings, BoardAuditLogRepository logs, UserRepository users,
-                         AdminUserRepository admins, MemberLevelGuard levels) {
+                         AdminUserRepository admins, MemberLevelGuard levels, MemberWriteGate gate) {
+        this.gate = gate;
         this.levels = levels;
         this.settings = settings;
         this.logs = logs;
@@ -50,7 +53,7 @@ public class PostingLimits {
      * @param memberId the writer, or {@code null} for a visitor (counted by the request's IP)
      * @param manager  whether the writer manages the board (not limited)
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public void check(PostingKind kind, Long memberId, boolean manager) {
         if (manager) {
             return;
@@ -71,6 +74,8 @@ public class PostingLimits {
         if (admins.findByUser_Id(memberId).isPresent()) {
             return;
         }
+        // The member's requests at the same moment are counted one after another (call it in the saving transaction).
+        gate.hold(memberId);
         var joined = joinedAt(memberId);
         requireWaited(kind, joined);
         BiFunction<Instant, PageRequest, List<Instant>> times =
@@ -84,9 +89,14 @@ public class PostingLimits {
         }
     }
 
-    /** Refuses a level-1 member, or one who signed up too recently, to send messages (messages need level 2). */
-    @Transactional(readOnly = true)
+    /**
+     * Refuses a level-1 member, or one who signed up too recently, to send messages (messages need level 2). Holds the
+     * member's {@link MemberWriteGate} first, so the daily limit counted next in the sending transaction sees the
+     * messages of the member's other requests at the same moment.
+     */
+    @Transactional
     public void requireMessageWaited(Long memberId) {
+        gate.hold(memberId);
         if (admins.findByUser_Id(memberId).isEmpty()) {
             levels.requireMember(memberId);
             requireWaited(PostingKind.MESSAGE, joinedAt(memberId));

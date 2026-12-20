@@ -24,6 +24,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -123,8 +124,22 @@ public class ArticleQueryService {
     /** The post with this id on this board; 404 when it is on another board or gone. */
     @Transactional(readOnly = true)
     public Article find(Board board, Long id) {
-        return articles.findOnBoard(board.getId(), id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
+        return articles.findOnBoard(board.getId(), id).orElseThrow(ArticleQueryService::notFound);
+    }
+
+    /**
+     * {@link #find}, locked until the transaction ends: a change to the whole post (an edit) waits for one made at the
+     * same moment (an answer chosen, a trade closed, a vote or view counted) and then reads it, instead of writing its
+     * older values back over it. Call it before anything else in the transaction reads the post.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Article lock(Board board, Long id) {
+        return articles.lockOnBoard(board.getId(), id).orElseThrow(ArticleQueryService::notFound);
+    }
+
+    /** 404 "글을 찾을 수 없습니다.". */
+    public static BusinessException notFound() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다.");
     }
 
     /**
