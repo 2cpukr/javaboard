@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** The point policy page, open to everyone while the point system is on (404 while it is off). */
 @SitePage
+@AnalyticsPage
 public class PointPolicyPageController {
 
     private final PointPolicyPage page;

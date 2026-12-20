@@ -1,5 +1,7 @@
 // Google Analytics (GA4): the inline part of Google's snippet, kept in a file because pages allow no inline scripts.
-// The site head loads Google's gtag.js and this file with the measurement ID in data-id (SiteAnalytics).
+// The site head loads Google's gtag.js and this file with the measurement ID in data-id (SiteAnalytics), on public
+// pages only (AnalyticsPage). The address and the page it came from go without their query (after "?") or "#", so
+// nothing a query carries (a search, a link's token) reaches Google.
 (function () {
     var script = document.currentScript;
     var id = script && script.dataset.id;
@@ -11,5 +13,8 @@
         window.dataLayer.push(arguments);
     };
     window.gtag('js', new Date());
-    window.gtag('config', id);
+    var bare = function (address) {
+        return address ? address.split(/[?#]/)[0] : "";
+    };
+    window.gtag('config', id, {page_location: bare(location.href), page_referrer: bare(document.referrer)});
 })();

@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /** The public policy pages ({@code /policies/terms}, {@code /policies/privacy}), linked from the footer. */
 @SitePage
+@AnalyticsPage
 public class PolicyPageController {
 
     private final PolicyDocumentService policies;
