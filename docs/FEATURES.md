@@ -374,13 +374,16 @@
   - `word_filter.content`: 글 제목·본문, 댓글, 쪽지 제목·본문, 출석 덕담(`@NoBannedWords`). 닉네임에는 적용하지 않음
   - `word_filter.nickname`: 닉네임에만(기본 admin, administrator, webmaster, sysop, 관리자, 운영자, 운영진, 운영팀). 글·쪽지에서는 쓸 수 있음
   - `word_filter.search`: 게시판·사이트 검색어에만. 글쓰기에는 적용하지 않고, 다른 두 목록은 검색어에 적용하지 않음
+  - `word_filter.search_hidden`(검색 결과 숨김어): 막지 않고 감춤. 제목·본문에 이 단어가 든 글(소문자, 글자 그대로 포함)은 게시판 검색·사이트 검색(웹·앱) 결과와 결과 수에서 빠짐(`ArticleTextMatch.noneOf`, 게시판은 `BoardListPages.matching`, 사이트는 `SiteSearchService`). 글은 그대로이고 목록·링크로 보임. 사이트 검색 결과 캐시(2분) 동안은 바뀐 목록이 늦게 반영될 수 있음
+  - `word_filter.popular_hidden`(인기 검색어 숨김어): 이 단어가 든 검색어는 검색 화면 인기 검색어에서 빠짐(검색 금지어도 빠짐, `WordFilter.shownAsPopular`)
+- 인기 검색어(`service/search/PopularSearches`): 검색 화면(`/search`) 검색창 아래. 최근 7일 사이트 전체 검색 통계(`daily_search_stats`, 모든 게시판)에서 3명 이상이 찾은 검색어만(드문 검색어로 개인정보가 드러나지 않게), 숨김어·검색 금지어 제외, 설정 `search.popular_size`(기본 0 = 꺼짐, 관리자가 수를 넣어야 보임, 최대 30). 10분 캐시(`javaboard.search.popular-cache`), 관련 설정을 저장하면 비움
   - `word_filter.allowed`: 예외(예: "시발점", "badminton"), 모든 목록에 적용
 - 판정: 단어가 들어 있기만 하면 걸립니다("병신" → "개병신"). 문자·숫자만 소문자 NFKC로 비교해 띄어쓰기·특수문자·대소문자·전각을 무시하고("병 신", "병.신", "ＡＤＭＩＮ"; `WordFilterText.normalize`), 허용어 부분은 먼저 지웁니다(`WordMatcher`).
 - 걸리면 저장하지 않고 칸 옆에 어느 단어인지 알리며 폼에 글이 남습니다. 이미 저장된 글은 고치지 않습니다(수정 때 다시 검사).
 - 닉네임은 `WordFilter.requireAllowedNickname`(닉네임 목록만)으로 가입·SNS 가입·닉네임 변경 때만 검사합니다. 이미 쓰던 닉네임이 나중에 금지어가 되어도 다른 변경은 됩니다. SNS 닉네임이 금지어면 미리 채우지 않습니다. 관리자가 만드는 계정은 검사하지 않습니다.
 - 검색: 게시판 목록·사이트 검색은 `service/search/SearchQueries`(`WordFilter.findInSearch`, 검색 목록만)를 거칩니다. 걸린 검색어는 검색하지도 기록하지도 않고, 게시판은 전체 목록·사이트 검색은 결과 없음과 `fragments/search :: refused` "검색할 수 없는 단어가 들어 있습니다: <단어>"(모델 `searchRefusal`). 쪽지함 검색과 관리자 공지 목록은 검사하지 않습니다.
 - 저장은 `SiteSettingService`(`SITE_SETTING_UPDATE`, 단어는 기록하지 않음). `WordFilter`가 목록을 캐시하고(`javaboard.word-filter.cache-ttl`) `SiteSettingChangedEvent`에 비웁니다.
-- 구성: 금지어(`service/wordfilter`, `dto/wordfilter`, `controller/admin/wordfilter`, 테이블 없음 — 사이트 설정 4개): 목록 정의 `WordFilterList`, 비교 규칙 `WordFilterText`(글자·숫자만 남기고 소문자), 찾기 `WordMatcher`(허용어를 먼저 지우고 포함 여부), 캐시와 검사 `WordFilter`, 글 필드 검사 애너테이션 `@NoBannedWords`(검사기는 Spring이 `WordFilter`를 넣어 만듦), 관리자 저장 `WordFilterAdminService`(`SiteSettingService`로 저장·감사). 게시판·전체 검색어는 `service/search/SearchQueries`가 검색 금지어로 검사하고 기록
+- 구성: 금지어(`service/wordfilter`, `dto/wordfilter`, `controller/admin/wordfilter`, 테이블 없음 — 사이트 설정 6개): 목록 정의 `WordFilterList`, 비교 규칙 `WordFilterText`(글자·숫자만 남기고 소문자), 찾기 `WordMatcher`(허용어를 먼저 지우고 포함 여부), 캐시와 검사 `WordFilter`, 글 필드 검사 애너테이션 `@NoBannedWords`(검사기는 Spring이 `WordFilter`를 넣어 만듦), 관리자 저장 `WordFilterAdminService`(`SiteSettingService`로 저장·감사). 게시판·전체 검색어는 `service/search/SearchQueries`가 검색 금지어로 검사하고 기록
 
 ### 현재 접속자 (Current visitors)
 - V14 `current_visitors`, `service/presence`, 사이드바 "현재 접속자 N명"(합계만, 누가·회원 수는 보이지 않음). 관리자 대시보드 맨 위에 "현재 접속 회원"(회원 수와 전체 접속자, `CurrentVisitors.currentMembers`)과 "지금 MCP 사용 중"(`McpActiveCallers`, MCP 메뉴 권한이 있을 때).

@@ -11,7 +11,6 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleTextMatch;
-import com.javaboard.repository.common.MatchingIds;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
@@ -96,9 +95,9 @@ public class ArticleQueryService {
         }
         var requested = Math.max(page, 1);
         boolean plain = !search.active() && !board.getListScope().ownOnly(moderator);
-        Page<ArticleSummary> result = page(board, where, plain, requested - 1);
+        Page<ArticleSummary> result = page(board, where, plain, search.active(), requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
-            result = page(board, where, plain, result.getTotalPages() - 1);
+            result = page(board, where, plain, search.active(), result.getTotalPages() - 1);
         }
         var shown = new Shown(Stream.concat(notices.stream(), result.getContent().stream()).toList(), viewerId);
         long first = result.getTotalElements() - result.getPageable().getOffset();
@@ -193,11 +192,10 @@ public class ArticleQueryService {
      * A page of the list. The plain list (no search, everyone's posts) takes its total from {@link BoardPostCounts}
      * instead of counting the board on every page.
      */
-    private Page<ArticleSummary> page(Board board, Specification<Article> where, boolean plain, int index) {
+    private Page<ArticleSummary> page(Board board, Specification<Article> where, boolean plain, boolean search, int index) {
         var pageable = PageRequest.of(index, board.getPageRows(), LIST_ORDER);
         if (!plain) {
-            Specification<ArticleSummary> onBoard = (root, query, cb) -> cb.equal(root.get("board"), board);
-            return summaries.findAll(onBoard.and(MatchingIds.of(Article.class, where)), pageable);
+            return listPages.matching(board, where, search, pageable);
         }
         return listPages.page(board, pageable);
     }
