@@ -7,6 +7,27 @@
 const agreeAll = document.querySelector("#agreeAll");
 const agreements = [...document.querySelectorAll(".policy-consent .consent-item")];
 
+// The ways to receive marketing information under the marketing consent (sign-up): ticking a way ticks the consent,
+// and clearing the consent clears the ways. "전체 동의" ticks every way too.
+const marketing = document.querySelector(".policy-consent #consent-marketing");
+const channels = [...document.querySelectorAll(".policy-consent .marketing-channel")];
+
+if (marketing && channels.length) {
+    channels.forEach(channel => channel.addEventListener("change", () => {
+        if (channel.checked && !marketing.checked) {
+            marketing.checked = true;
+            marketing.dispatchEvent(new Event("change"));
+        }
+    }));
+    marketing.addEventListener("change", () => {
+        if (!marketing.checked) {
+            channels.forEach(channel => {
+                channel.checked = false;
+            });
+        }
+    });
+}
+
 if (agreeAll && agreements.length) {
     const follow = () => {
         agreeAll.checked = agreements.every(item => item.checked);
@@ -14,6 +35,9 @@ if (agreeAll && agreements.length) {
     agreeAll.addEventListener("change", () => {
         agreements.forEach(item => {
             item.checked = agreeAll.checked;
+        });
+        channels.forEach(channel => {
+            channel.checked = agreeAll.checked;
         });
     });
     agreements.forEach(item => item.addEventListener("change", follow));

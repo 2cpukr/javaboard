@@ -18,7 +18,8 @@ import java.util.stream.Collectors;
 /**
  * How members receive marketing information (이메일·SMS·알림·쪽지, {@link MarketingChannel}), kept beside the
  * marketing consent ({@link MemberConsentService}): one {@code user_consents} row per way. Withdrawing the consent
- * withdraws every way; agreeing without saying how (sign-up, the app leaving it out) chooses every way.
+ * withdraws every way. At sign-up the member chooses the ways with the consent (at least one, PolicyConsentForm); on the
+ * member page agreeing without saying how (the app leaving it out) chooses every way.
  */
 @Component
 class MarketingChannels {
@@ -36,10 +37,19 @@ class MarketingChannels {
                 .toList();
     }
 
-    /** Every way chosen for a member who has just agreed at sign-up. */
-    void chooseAll(User user) {
+    /** Every way, marked chosen where its id is in {@code chosen} (a sign-up form). */
+    List<MarketingChannelView> choices(Collection<String> chosen) {
+        return Arrays.stream(MarketingChannel.values())
+                .map(channel -> new MarketingChannelView(channel.id(), channel.label(), chosen != null && chosen.contains(channel.id())))
+                .toList();
+    }
+
+    /** The ways a member who has just agreed at sign-up chose ({@code wanted}: ids; unknown ones are ignored). */
+    void choose(User user, Collection<String> wanted) {
         for (var channel : MarketingChannel.values()) {
-            consents.save(new UserConsent(user, channel.consentType(), true));
+            if (wanted.contains(channel.id())) {
+                consents.save(new UserConsent(user, channel.consentType(), true));
+            }
         }
     }
 

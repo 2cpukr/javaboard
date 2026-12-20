@@ -54,9 +54,14 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
     }
 
     private HttpResponse<String> register(String username, List<String> optional) throws Exception {
+        return register(username, optional, optional.contains("marketing") ? List.of("email", "notification") : List.of());
+    }
+
+    private HttpResponse<String> register(String username, List<String> optional, List<String> channels) throws Exception {
         var fields = new LinkedHashMap<String, Object>(signUpFields(username, PASSWORD, username + "-nick",
                 username + "@example.com"));
         fields.put("optionalConsents", optional);
+        fields.put("channels", channels);
         return submitForm(browser(), "/register", "/register", fields);
     }
 
@@ -80,14 +85,22 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
                 .satisfies(log -> assertThat(log.getAction()).isEqualTo(AuditAction.SITE_SETTING_UPDATE.name()));
         page = get(browser(), "/register").body();
         assertThat(page).contains("id=\"consent-marketing\"", "name=\"optionalConsents\"", "value=\"marketing\"",
-                "(선택)").doesNotContain("id=\"consent-third_party\"");
+                "(선택)", "id=\"marketing-channels\"", "id=\"channel-email\"", "id=\"channel-sms\"")
+                .doesNotContain("id=\"consent-third_party\"");
+        var ways = page.substring(page.indexOf("id=\"marketing-channels\""), page.indexOf("</fieldset>", page.indexOf("id=\"marketing-channels\"")));
+        assertThat(ways).as("no way is ticked for the member").doesNotContain("checked");
+
+        // Agreeing to marketing without choosing how is refused.
+        var refused = register("consent-noway", List.of("marketing"), List.of());
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("마케팅 정보를 받을 방법을 하나 이상 고르세요.", "id=\"channels-error\"");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE username = 'consent-noway'", Integer.class)).isZero();
 
         // A switched-off agreement sent anyway is not stored.
         assertThat(location(register("consent-signup", List.of("marketing", "third_party")))).isEqualTo("/login?registered");
-        // Agreeing at sign-up chooses every way to receive marketing information (changed on the member page).
+        // Agreeing at sign-up keeps the ways chosen there (changed later on the member page).
         assertThat(consents("consent-signup")).containsOnly(Map.entry("collection", true), Map.entry("marketing", true),
-                Map.entry("marketing.email", true), Map.entry("marketing.sms", true),
-                Map.entry("marketing.notification", true), Map.entry("marketing.message", true));
+                Map.entry("marketing.email", true), Map.entry("marketing.notification", true));
         assertThat(location(register("consent-none", List.of()))).isEqualTo("/login?registered");
         assertThat(consents("consent-none")).containsOnly(Map.entry("collection", true));
     }
@@ -138,9 +151,9 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
                 + "WHERE u.username = ? AND c.consent_type = 'marketing' AND c.agreed_at IS NULL", Integer.class,
                 "consent-member")).as("a withdrawn agreement has no time").isEqualTo(1);
         var audit = lastAudit("MEMBER_CONSENT_UPDATE");
+        // The ways chosen at sign-up (이메일·알림) go with the consent.
         assertThat(String.valueOf(audit.get("DETAIL"))).isEqualTo("username=consent-member, marketing=withdrawn, "
-                + "marketing.email=withdrawn, marketing.sms=withdrawn, marketing.notification=withdrawn, "
-                + "marketing.message=withdrawn, third_party=agreed");
+                + "marketing.email=withdrawn, marketing.notification=withdrawn, third_party=agreed");
         assertThat(get(member, "/my/profile/edit?consentsSaved").body()).contains("선택 동의를 저장했습니다.");
 
         // Saving the same answers again changes and audits nothing; switched-off agreements are left as they are.
