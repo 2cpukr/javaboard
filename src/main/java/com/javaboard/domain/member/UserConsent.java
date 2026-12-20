@@ -21,6 +21,10 @@ public class UserConsent {
     @Column(name = "agreed_at")
     private Instant agreedAt;
 
+    /** When the two-yearly reminder of the marketing consent was last sent (V98; the marketing row only). */
+    @Column(name = "noticed_at")
+    private Instant noticedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -62,6 +66,7 @@ public class UserConsent {
     public User getUser() { return user; }
     public Boolean getAgreed() { return agreed; }
     public Instant getAgreedAt() { return agreedAt; }
+    public Instant getNoticedAt() { return noticedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
@@ -69,5 +74,10 @@ public class UserConsent {
     public void updateConsent(Boolean agreed) {
         this.agreed = agreed;
         this.agreedAt = Boolean.TRUE.equals(agreed) ? Instant.now() : null;
+    }
+
+    /** The two-yearly reminder was sent (or the consent withdrawn instead) at {@code at}. */
+    public void noticed(Instant at) {
+        this.noticedAt = at;
     }
 }

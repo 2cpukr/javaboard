@@ -1,6 +1,7 @@
 package com.javaboard.service.member.verification;
 
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.common.Placeholders;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
@@ -151,30 +152,8 @@ public class MailTemplates implements SiteSettingDefinitions {
      * saved subject and text. Values go in last so nothing in them is taken for a placeholder.
      */
     public Mail mail(Kind kind, Map<String, String> values) {
-        return new Mail(fill(verification.withSiteName(subject(kind)), values),
-                fill(verification.withSiteName(body(kind)), values));
-    }
-
-    private static String fill(String template, Map<String, String> values) {
-        var text = new StringBuilder();
-        int at = 0;
-        while (at < template.length()) {
-            int found = -1;
-            String placeholder = null;
-            for (var candidate : values.keySet()) {
-                int index = template.indexOf(candidate, at);
-                if (index >= 0 && (found < 0 || index < found)) {
-                    found = index;
-                    placeholder = candidate;
-                }
-            }
-            if (placeholder == null) {
-                break;
-            }
-            text.append(template, at, found).append(values.get(placeholder));
-            at = found + placeholder.length();
-        }
-        return text.append(template, at, template.length()).toString();
+        return new Mail(Placeholders.fill(verification.withSiteName(subject(kind)), values),
+                Placeholders.fill(verification.withSiteName(body(kind)), values));
     }
 
     @TransactionalEventListener

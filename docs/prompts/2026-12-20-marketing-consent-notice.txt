@@ -1,0 +1,36 @@
+마케팅 동의 2년 안내와 사이트 이름으로 보내는 쪽지 (할 일 17번)
+
+동의를 꼭 받아야 해? 공지만 하면 안되는거야? / 2년마다 보내는거는 반드시 해야 해?
+그러면 사이트의 알림으로만 보내면 안되?
+알림 -> 쪽지 -> 이메일의 순서로 보내면 되쟎아? 알림이 선택이면 알림, 알림 off 쪽지 on이면 쪽지, 그런 식으로
+매월 15일, 이번달에 동의가 2년이 된 사람들에게 통보하는거로 해줘
+그리고 이메일은 쌍욕을 먹기 좋아. 알림 off, 쪽지 off, 이메일 on, 문자 on이면 -> 그냥 마케킹 off로 바꾸는게 더 좋아
+동의 보내는 양식과 내용을 관리자가 쓸 수 있게 해줘.
+쪽지는 발신자가 반드시 있어야 하는데, 공지쪽지 발신용 수신거부 계정을 하나 만들어야 하나?
+B로 해줘. 마케팅 쪽지도 같은 방식으로 보내게 / 알림도 같은 형태로 보내지는거지? / 굿! 좋아, 진행해!
+
+사용자 결정:
+- 매월 15일, 그 달에 마케팅 동의가 2년(4년, 6년…)이 되는 회원에게 한꺼번에 안내. 받는 방법 중 알림 → 쪽지 순으로 하나만.
+  이메일로는 보내지 않음. 알림·쪽지를 모두 끈 회원은 마케팅 동의를 끔.
+- 안내 제목·본문은 관리자가 씀(치환어 {사이트이름} {동의날짜} {받는방법} {그만받는곳}, 동의날짜·그만받는곳 필수).
+- 쪽지는 보낸 회원 없이 사이트 이름으로(답장·차단·신고 없음). 마케팅 이벤트 발송의 쪽지도 같은 방식, 알림도 사이트 이름으로.
+- 시안: /mnt/project-files/todo-17/ (marketing-notice-admin-page, site-notification, site-message-inbox, site-message-view, site-message-admin)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 사이트가 보내는 쪽지: V98 messages.from_site, Message.fromSite, MessageService.sendFromSite(차단·한도와 무관),
+   목록·보기에 사이트 이름 + "사이트" 표시, 답장·차단·신고 없음과 안내 문장, 알림 SITE_MESSAGE, 쪽지 포인트 없음,
+   앱 쪽지 API fromSite. 마케팅 이벤트 발송 쪽지도 이것으로(보내는 회원 닉네임 칸 없앰). 사이트가 보낸 알림 종류는
+   이름 자리에 사이트 이름(NotificationType.fromSite).
+2. 2년 안내: MarketingConsentReminders(매일 10시, 15일부터 그 달, user_consents.noticed_at로 한 번),
+   MarketingConsentReminder(알림 MARKETING_CONSENT → /my/marketing-notice, 아니면 사이트 쪽지, 아니면
+   MemberConsentService.withdrawMarketingUnreachable, 감사 reason=consent_notice).
+3. 문구: MarketingConsentNotice(설정 marketing.consent_notice_subject/_body), 저장 MarketingConsentNoticeAdmin,
+   PUT /api/admin/marketing/consent-notice, 관리자 마케팅 화면 맨 아래 상자. 치환 공통 코드 service/common/Placeholders
+   (MailTemplates도 사용).
+4. 문서: FEATURES(쪽지·알림·마케팅), DB_DESIGN V98, COMMON_CODE, manual/members.md, 작업 목록에서 17 미결 줄 삭제. 버전 0.1.37-beta(머지 때 main 0.1.36 다음).
+
+테스트
+MarketingConsentReminderTest(새로 2개), MarketingAdminTest, SiteSettingAdminControllerTest, FlywayMigrationTest,
+MessageWebTest, NotificationTest, 메일 테스트, 규칙 검사 등 바뀐 부분과 전체 테스트, 관리자 마케팅 브라우저 테스트.

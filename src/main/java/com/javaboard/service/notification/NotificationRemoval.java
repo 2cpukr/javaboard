@@ -37,6 +37,7 @@ public class NotificationRemoval {
     public void onMessagesRecalled(MessagesRecalledEvent event) {
         if (!event.messageIds().isEmpty()) {
             remove(notifications.findByTargets(NotificationType.MESSAGE, event.messageIds(), Limit.unlimited()));
+            remove(notifications.findByTargets(NotificationType.SITE_MESSAGE, event.messageIds(), Limit.unlimited()));
         }
     }
 

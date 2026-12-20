@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 
 /**
- * Marketing by message: the mailing's text (body and footer) from the member account the administrator chose. Taking
+ * Marketing by message: the mailing's text (body and footer) from the site itself (no sender; mailings made before
+ * V98 keep the member account the administrator chose). Taking
  * a mailing back (회수) deletes its messages from both boxes, with their message notifications
  * ({@link MessagesRecalledEvent}) and the receivers' unread counts.
  */
@@ -44,9 +45,8 @@ class MessageMarketingSender implements MarketingSender {
     @Override
     public void send(MarketingDelivery delivery) {
         if (delivery.senderId() == null) {
-            throw new MarketingRefusal("보내는 회원 계정이 없음");
-        }
-        if (!messages.sendMailing(delivery.senderId(), delivery.userId(), delivery.title(), delivery.text(),
+            messages.sendFromSite(delivery.userId(), delivery.title(), delivery.text(), delivery.pageUrl());
+        } else if (!messages.sendMailing(delivery.senderId(), delivery.userId(), delivery.title(), delivery.text(),
                 delivery.pageUrl())) {
             throw new MarketingRefusal("보내는 회원과 차단 관계");
         }

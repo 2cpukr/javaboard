@@ -20,7 +20,7 @@
             <h1 class="message-subject break-words text-lg font-bold text-slate-900" th:text="${message.title()}">제목</h1>
             <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                 <dt class="text-slate-500" th:text="${message.received()} ? '보낸 사람' : '받는 사람'">보낸 사람</dt>
-                <dd class="message-from break-all font-medium text-slate-800" th:text="${message.counterpart()}">닉네임</dd>
+                <dd class="message-from break-all font-medium text-slate-800"><span th:text="${message.counterpart()}">닉네임</span><span th:if="${message.fromSite()}" class="message-site ml-1 rounded bg-indigo-100 px-1.5 py-0.5 text-xs font-semibold text-indigo-700">사이트</span></dd>
                 <dt class="text-slate-500" th:text="${message.received()} ? '받은 시각' : '보낸 시각'">받은 시각</dt>
                 <dd class="text-slate-700" th:text="${message.sentAt()}">2026-12-05 10:00:00</dd>
                 <th:block th:unless="${message.received()}">
@@ -34,6 +34,7 @@
         <p th:if="${message.mailingUrl()}" class="message-mailing border-t border-slate-100 px-4 py-3 text-sm">
             <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline">웹에서 보기 · 수신거부</a>
         </p>
+        <p th:if="${message.fromSite()}" class="message-site-note border-t border-slate-100 px-4 py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
             <a th:href="@{/messages/{box}(box=${message.box().path()})}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             <div class="flex flex-wrap gap-2">

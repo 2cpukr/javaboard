@@ -116,6 +116,7 @@
 - V93: `ck_notifications_type`에 ANSWER_CHOSEN(채택된 답변)·INQUIRY(새 상담 문의)·REPORT(새 신고)·POLL_CLOSED(투표 마감) 추가, `polls.close_noticed` BOOLEAN NOT NULL DEFAULT FALSE(글쓴이에게 마감 알림을 보냈는지, 직접 마감하면 true, 마감 일시를 늦추면 다시 false; FEATURES "Notifications")
 - V95: 출석 게임. `attendance_checks.game` VARCHAR(40) NOT NULL DEFAULT 'greeting'(게임 키), `game_result` VARCHAR(100) NULL(게임이 남기는 짧은 결과). V65의 `rps_hand`·`rps_server`는 `game = 'rps'`, `game_result = '손:서버 손'`으로 옮기고 `rps_hand`·`rps_server`·`rps_result`를 지움(승·무·패는 두 손으로 셈; FEATURES "Attendance")
 - V94(자바 마이그레이션 `db/migration/V94__Editor_table_and_extras`, 테이블 구조는 그대로): 이미 저장된 `editor.features`에 표·형광펜·체크 목록·접기(`table`, `highlight`, `taskList`, `details`)를 한 번 더해 켬(새 사이트는 원래 모두 허용).
+- V98: 사이트가 보내는 쪽지 `messages.from_site` BOOLEAN NOT NULL DEFAULT FALSE(보낸 회원 없이 사이트 이름으로, 답장·차단·신고 없음; `sender_id`가 NULL인 다른 쪽지는 보낸 회원이 완전 삭제된 것), 마케팅 동의 2년 안내 `user_consents.noticed_at` TIMESTAMP NULL(마지막으로 안내한 때, 같은 달 두 번 안 보냄), `ck_notifications_type`에 SITE_MESSAGE·MARKETING_CONSENT(FEATURES "Marketing mailings")
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)

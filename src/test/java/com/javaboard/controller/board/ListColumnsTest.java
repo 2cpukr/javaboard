@@ -50,7 +50,7 @@ class ListColumnsTest extends BoardWebTest {
                 writerId, board.getId(), middle, Timestamp.from(Instant.now()));
         for (var to : new Long[]{otherId, writerId}) {
             jdbcTemplate.update("INSERT INTO messages (sender_id, receiver_id, title, content, sender_deleted, sender_kept, "
-                    + "receiver_deleted, receiver_kept, created_at) VALUES (?, ?, ?, ?, false, false, false, false, ?)",
+                    + "receiver_deleted, receiver_kept, from_site, created_at) VALUES (?, ?, ?, ?, false, false, false, false, false, ?)",
                     to.equals(otherId) ? writerId : otherId, to, "목록 칸 쪽지", "쪽지 본문", Timestamp.from(Instant.now()));
         }
     }

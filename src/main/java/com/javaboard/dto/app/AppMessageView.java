@@ -15,11 +15,12 @@ public record AppMessageView(
         @Schema(description = "내가 상대를 차단함") boolean counterpartBlocked,
         @Schema(description = "나에게 보낸 쪽지") boolean toSelf,
         @Schema(description = "답장할 수 있음(받은 쪽지, 상대가 있고 차단하지 않음)") boolean canAnswer,
-        @Schema(description = "보관함에 보관함(보관 기간이 지나도 지우지 않음)") boolean kept) {
+        @Schema(description = "보관함에 보관함(보관 기간이 지나도 지우지 않음)") boolean kept,
+        @Schema(description = "사이트가 보낸 쪽지(상대는 사이트 이름, 답장·차단·신고 없음)") boolean fromSite) {
 
     public static AppMessageView of(MessageView view) {
         return new AppMessageView(view.id(), view.box().path(), view.counterpart(), view.counterpartNickname(),
                 view.title(), view.content(), view.sentAt(), view.readAt(), view.counterpartBlocked(), view.toSelf(),
-                view.canAnswer(), view.kept());
+                view.canAnswer(), view.kept(), view.fromSite());
     }
 }

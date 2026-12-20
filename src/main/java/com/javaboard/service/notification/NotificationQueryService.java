@@ -1,5 +1,7 @@
 package com.javaboard.service.notification;
 
+import com.javaboard.service.settings.GeneralSiteSettings;
+
 import com.javaboard.domain.notification.Notification;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.dto.common.PageNavigation;
@@ -38,10 +40,12 @@ public class NotificationQueryService {
     private final UnreadCounters counters;
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
+    private final GeneralSiteSettings site;
     private final Map<NotificationType, NotificationPosts> posts = new EnumMap<>(NotificationType.class);
 
     public NotificationQueryService(NotificationRepository notifications, MemberDisplayNames names, DisplayTime displayTime,
-                                    List<NotificationPosts> posts, UnreadCounters counters) {
+                                    List<NotificationPosts> posts, UnreadCounters counters, GeneralSiteSettings site) {
+        this.site = site;
         this.counters = counters;
         this.notifications = notifications;
         this.names = names;
@@ -105,7 +109,10 @@ public class NotificationQueryService {
         return titles;
     }
 
-    private static String actorOf(Notification notification, Map<Long, String> actors) {
+    private String actorOf(Notification notification, Map<Long, String> actors) {
+        if (notification.getType().fromSite()) {
+            return site.title();
+        }
         var label = notification.getType().actorLabel();
         return label != null ? label : MemberDisplayNames.nameOf(actors, notification.getActorId());
     }

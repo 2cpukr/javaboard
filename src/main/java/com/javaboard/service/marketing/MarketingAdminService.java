@@ -3,7 +3,6 @@ package com.javaboard.service.marketing;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingCampaign;
-import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.dto.marketing.MarketingRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.marketing.MarketingCampaignRepository;
@@ -11,7 +10,6 @@ import com.javaboard.repository.marketing.MarketingFailureRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.editor.RichDocuments;
-import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.level.MemberLevels;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.SettingChanges;
@@ -20,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 
 /**
  * Marketing mailings on the admin menu {@value #MENU}: saving one (sent later from the queue by {@link MarketingWorker},
@@ -37,7 +34,6 @@ public class MarketingAdminService {
     private final MarketingFailureRepository failures;
     private final MarketingSenders senders;
     private final RichDocuments documents;
-    private final MemberLookup members;
     private final MemberLevels levels;
     private final UserGroupRepository groups;
     private final DisplayTime displayTime;
@@ -46,7 +42,7 @@ public class MarketingAdminService {
     private final SettingChanges changes;
 
     public MarketingAdminService(MarketingCampaignRepository campaigns, MarketingFailureRepository failures,
-                                 MarketingSenders senders, RichDocuments documents, MemberLookup members,
+                                 MarketingSenders senders, RichDocuments documents,
                                  MemberLevels levels, UserGroupRepository groups, DisplayTime displayTime,
                                  AuditRecorder audit, MarketingFooter footer, SettingChanges changes) {
         this.footer = footer;
@@ -55,7 +51,6 @@ public class MarketingAdminService {
         this.failures = failures;
         this.senders = senders;
         this.documents = documents;
-        this.members = members;
         this.levels = levels;
         this.groups = groups;
         this.displayTime = displayTime;
@@ -85,16 +80,6 @@ public class MarketingAdminService {
             }
             groupId = request.groupId();
         }
-        Long senderId = null;
-        if (request.channel() == MarketingChannel.MESSAGE) {
-            var nickname = request.senderNickname() == null ? "" : request.senderNickname().strip();
-            var sender = nickname.isEmpty() ? null : members.activeByNickname(List.of(nickname)).get(nickname);
-            if (sender == null) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST, "senderNickname",
-                        "쪽지를 보낼 회원의 닉네임을 입력하세요(활동 중인 회원이나 회원을 겸하는 관리자).");
-            }
-            senderId = sender.getId();
-        }
         var checked = documents.check(request.contentDoc());
         if (!checked.images().isEmpty()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "contentDoc", "발송 본문에는 이미지를 넣을 수 없습니다.");
@@ -107,7 +92,7 @@ public class MarketingAdminService {
         }
         var sendAt = request.sendAt() == null ? Instant.now() : displayTime.toInstant(request.sendAt());
         var saved = campaigns.save(new MarketingCampaign(request.channel(), request.audience(), minLevel, groupId,
-                senderId, request.title().strip(), checked.text(), checked.json(), sendAt, MarketingLinks.newKey()));
+                null, request.title().strip(), checked.text(), checked.json(), sendAt, MarketingLinks.newKey()));
         audit.recordAdminAction(AuditAction.MARKETING_CREATE, String.valueOf(saved.getId()),
                 "channel=" + request.channel().name() + ", audience=" + request.audience().name());
         return saved.getId();
