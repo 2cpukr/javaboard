@@ -37,11 +37,21 @@ docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 
 9. 사이트 저장소의 javaboard 버전 고정(사용자 결정): 고정하지 않고 main을 씀, pull 여부는 운영자 판단, 배포 때 두 저장소 커밋을
    적어 둠(DEVELOPMENT 4절, 2cpu-custom AGENTS.md).
 
+10. 앱 API: 글 목록에 그룹·전체 공지(globalNotices, 웹 목록과 같은 GlobalNotices.on, 차단한 회원은 이름 가림),
+    글 보기 contentHtml의 편집기 사진 주소를 앱 주소(/api/v1/boards/{code}/images/{id})로. 이미 있던 것(authorGone·authorKey·
+    프로필 읽기·쓰기)은 목록에서 지움.
+11. 포인트 정책 화면·앱 정책에 미니 게임 절(SnailPointPolicy, CommentBotPointPolicy, 켜졌을 때만).
+12. CI(사용자 승인): .github/workflows/postgres-migrations.yml — 스키마를 바꿀 수 있는 PR(db/·domain/·build.gradle)마다 PostgreSQL 18
+    서비스를 띄워 PostgresFlywayMigrationTest를 돌림. 이 환경에서는 PostgreSQL 16으로 같은 테스트 통과 확인.
+
 추가 질문과 사용자 답(2026-12-20)
 - 사이트 저장소에서 javaboard 버전 고정? → 같이 업데이트하므로 고정 안 함. pull은 운영자가 알아서.
 - 버전 → 베타 0.1.01로 하고 PR마다 마지막 자리를 하나씩 올림.
+- CI에서 실제 PostgreSQL 마이그레이션 테스트 → 넣어줘.
+- 벡터 검색 → 미결로 남겨 둠.
 
 테스트(Java 25, 이 환경에서는 힙 4g로)
 - TemplateStaticAssetsTest, AdminManageButtonsTest, PlainTextFieldsTest(새), BannerAdminTest, PageQueriesTest,
   LoginThrottleTest, JobLabelTest, AdminOtpTest, AppApiTest, PolicyDocumentWebTest, SiteSettingAdminControllerTest, TemplateContentSecurityPolicyTest, EnvSampleTest,
-  Banner*·Popup*·SystemStatusTest 통과. 2cpu-custom ./gradlew build(17개) 통과.
+  Banner*·Popup*·SystemStatusTest, GlobalNoticeTest, AppBoardActionsTest, AppApiTest, PointPolicyPageTest, Snail*, CommentBot*,
+  PostgresFlywayMigrationTest(PostgreSQL 16) 통과. 2cpu-custom ./gradlew build(17개) 통과.

@@ -8,7 +8,10 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.service.board.ArticleQueryService.RecentArticle;
+import com.javaboard.service.board.GlobalNotices;
 import com.javaboard.service.message.BlockedMembers;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -24,20 +27,28 @@ public class AppBoardViews {
 
     private final AppArticleViewer viewer;
     private final BlockedMembers blockedMembers;
+    private final GlobalNotices globalNotices;
 
-    public AppBoardViews(AppArticleViewer viewer, BlockedMembers blockedMembers) {
+    public AppBoardViews(AppArticleViewer viewer, BlockedMembers blockedMembers, GlobalNotices globalNotices) {
         this.viewer = viewer;
         this.blockedMembers = blockedMembers;
+        this.globalNotices = globalNotices;
     }
 
-    /** One page of a board's list as the viewer ({@code null} for a visitor) sees it. */
-    public AppArticlePage page(ArticleListView list, Long viewerId) {
-        var page = AppArticlePage.of(list);
+    /**
+     * One page of a board's list as the viewer ({@code null} for a visitor) sees it, with the group and site-wide
+     * notices the web list shows above it ({@link GlobalNotices}).
+     */
+    public AppArticlePage page(Board board, Authentication viewer, boolean searching, ArticleListView list, Long viewerId) {
+        var page = AppArticlePage.of(globalNotices.on(board, viewer, searching), list);
         var blocked = blockedMembers.keysOf(viewerId);
         if (blocked.isEmpty()) {
             return page;
         }
-        return new AppArticlePage(rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.page(),
+        var wide = page.globalNotices().stream().map(notice -> BlockedMembers.hides(blocked, notice.article().authorKey())
+                ? new RecentArticle(notice.boardId(), notice.boardCode(), notice.boardName(), notice.article().blocked(BlockedMembers.NAME))
+                : notice).toList();
+        return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.page(),
                 page.totalPages());
     }
 

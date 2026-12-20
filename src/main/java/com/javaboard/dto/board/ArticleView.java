@@ -45,6 +45,13 @@ public record ArticleView(Long id, String title, String content, String contentH
                 noticeScope, noticeStartsAt, noticeEndsAt);
     }
 
+    /** This post with its editor HTML replaced (e.g. its image addresses moved under the app's API). */
+    public ArticleView withContentHtml(String html) {
+        return new ArticleView(id, title, content, html, author, authorLevel, writtenAt, editedAt, views, depth, notice,
+                firstPost, mine, canReply, previous, next, secret, extras, authorKey, authorProfile, authorSignature,
+                authorIcon, authorGone, noticeScope, noticeStartsAt, noticeEndsAt);
+    }
+
     public record Neighbour(Long id, String title) {
     }
 }
