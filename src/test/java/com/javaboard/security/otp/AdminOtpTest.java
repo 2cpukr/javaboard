@@ -111,12 +111,12 @@ class AdminOtpTest extends WebIntegrationTest {
                 "class=\"text-red-600 line-through\">OTP</span>", ">미설정</span>");
         var enrolled = enroll(first, "/admin/otp");
         assertThat(otpEnabled("otp-admin")).isTrue();
-        assertThat(get(first, "/admin/dashboard").body()).contains("title=\"OTP 사용 중\">OTP</a>")
+        assertThat(get(first, "/admin/dashboard").body()).contains("title=\"2단계 인증 사용 중\">OTP</a>")
                 .doesNotContain("otp-off", ">미설정</span>");
         assertThat(lastAudit("ADMIN_OTP_ENABLE").get("DETAIL").toString()).startsWith("username=otp-admin");
         var stored = userRepository.findByUsername("otp-admin").orElseThrow().getTotpSecretEnc();
         assertThat(stored).startsWith("v1:").doesNotContain(enrolled.secret());
-        assertThat(get(first, "/admin/otp").body()).contains("사용 중", "OTP 초기화</strong>를 부탁하세요")
+        assertThat(get(first, "/admin/otp").body()).contains("사용 중", "2단계 인증 초기화</strong>를 부탁하세요")
                 .doesNotContain("복구 코드");
 
         // The password alone no longer signs in: the browser stays a visitor until the code.

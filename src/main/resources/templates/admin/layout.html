@@ -53,7 +53,7 @@
         </span>
         <a th:href="@{/admin/otp}" class="otp-link rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
            th:classappend="${adminOtpEnabled == false} ? 'otp-off' : ''"
-           th:title="${adminOtpEnabled == false} ? 'OTP가 설정되지 않았습니다. 눌러서 설정하세요.' : 'OTP 사용 중'"><span th:if="${adminOtpEnabled == false}" class="text-red-600 line-through">OTP</span><span th:if="${adminOtpEnabled == false}" class="ml-1 text-xs text-red-600">미설정</span><th:block th:unless="${adminOtpEnabled == false}">OTP</th:block></a>
+           th:title="${adminOtpEnabled == false} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증 사용 중'"><span th:if="${adminOtpEnabled == false}" class="text-red-600 line-through">OTP</span><span th:if="${adminOtpEnabled == false}" class="ml-1 text-xs text-red-600">미설정</span><th:block th:unless="${adminOtpEnabled == false}">OTP</th:block></a>
         <form class="logout" method="post" th:action="@{/admin/logout}">
             <button type="submit"
                     class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
@@ -87,7 +87,7 @@
                 <!--/* Help for every administrator (javaboard.admin.help-links: the manual, installing, FAQ), in a new tab. */-->
                 <th:block th:unless="${#lists.isEmpty(adminHelpLinks)}">
                     <li role="presentation"
-                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block">도움말</li>
+                        class="nav-group help-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block">도움말</li>
                     <li th:each="link : ${adminHelpLinks}" class="help-link">
                         <a th:href="${link.url()}" target="_blank" rel="noopener"
                            class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">

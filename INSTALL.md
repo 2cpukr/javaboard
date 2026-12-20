@@ -398,7 +398,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_SITE_URL` | | 사이트 주소(화면에서 비워 둘 때, 예: `https://example.com`, 경로 없이). 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에 씁니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
-| `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다. 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 슈퍼 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
+| `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 숨습니다 |
+| `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 슈퍼 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
 | `JAVABOARD_ADMIN_PATH` | | 관리자 주소를 숨기는 비밀 경로(영문·숫자·`-`·`_` 8~64자). 넣으면 관리자 화면(과 화면이 쓰는 `/api/admin` 요청)이 `/<값>/` 아래에서만 열리고 원래 `/admin`은 404입니다. 관리자 주소는 `/<값>/admin`(로그인 전이면 `/<값>/admin/login`으로 감)입니다(부록 B) |
 | `JAVABOARD_ADMIN_ALLOWED_IPS` | | 관리자 주소에 들어올 수 있는 IPv4 주소·대역, 쉼표로 구분(예: `203.0.113.7, 198.51.100.0/24`). 그 밖의 주소는 404. 비우면 모든 주소(부록 B) |
 | `JAVABOARD_TURNSTILE_DISABLED` | `false` | `true`면 Cloudflare Turnstile 확인을 서버에서 끕니다. 잘못된 키로 관리자도 들어가지 못할 때 비상용입니다 |
@@ -1076,7 +1077,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | `extension "pg_trgm" is not available` | contrib 패키지 설치(`postgresql-contrib`), PostgreSQL 13 이상인지, 계정이 DB 소유자인지 |
 | OTP 키 오류로 기동 실패 | `JAVABOARD_OTP_ENCRYPTION_KEY`가 `openssl rand -base64 32`로 만든 32바이트 Base64 값인지 |
 | 관리자 로그인 화면이 404 | `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`(또는 `/<값>/admin/login`)으로 엽니다. 값을 바꿨다면 앱을 다시 시작해야 반영됩니다. 허용 IP를 넣었다면 지금 내 IP가 목록에 있는지, 프록시 뒤라면 `prod` 프로필인지 확인합니다(부록 B) |
-| 관리자가 OTP로 들어가지 못함 | 서버 시계가 맞는지(NTP), 다른 슈퍼 관리자의 "OTP 초기화", 최후에는 `JAVABOARD_OTP_DISABLED=true`로 재시작(부록 A) |
+| 관리자가 OTP로 들어가지 못함 | 서버 시계가 맞는지(NTP), 다른 슈퍼 관리자의 "2단계 인증 초기화", 최후에는 `JAVABOARD_OTP_DISABLED=true`로 재시작(부록 A) |
 | 시간대 오류로 기동 실패 | `JAVABOARD_STORAGE_TIME_ZONE`이 올바른 ID(예: `Asia/Seoul`)인지 |
 | 관리자 로그인이 안 됨 | `/admin/login`으로 들어갔는지, `users.status='ACTIVE'`, `admin_users.is_active=TRUE`, 해시를 그대로 넣었는지. 여러 번 틀리면 잠시 차단됩니다(기본 15분) |
 | 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지 |
@@ -1092,7 +1093,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 
 ## 부록 A. 관리자 OTP (2단계 로그인)
 
-관리자가 로그인할 때 비밀번호 다음에 휴대폰 인증 앱의 6자리 코드(TOTP, 30초마다 바뀜)를 한 번 더 입력하게 합니다. 설치할 때는 꺼져 있고, 아래 순서대로 켭니다. 게시판 관리자(회원)에게 적용하는 설정은 따로 있으며 아직 만들어지지 않았습니다.
+관리자가 로그인할 때 비밀번호 다음에 휴대폰 인증 앱의 6자리 코드(TOTP, 30초마다 바뀜)를 한 번 더 입력하게 합니다. 관리자마다 OTP 앱 대신 GitHub 계정으로 확인하게 할 수도 있습니다(아래 "GitHub 계정으로 확인"). 설치할 때는 꺼져 있고, 아래 순서대로 켭니다. 게시판 관리자(회원)에게 적용하는 설정은 따로 있으며 아직 만들어지지 않았습니다.
 
 **어떻게 보관하나요**
 
@@ -1147,16 +1148,35 @@ sudo systemctl restart javaboard
 **사이트 설정**(`/admin/settings`)의 **로그인** 그룹에서 `security.admin_otp_required`를 `true`로 저장합니다.
 
 - 서버에 키가 없으면 "서버에 OTP 암호화 키(JAVABOARD_OTP_ENCRYPTION_KEY)가 없습니다."로 거부됩니다.
-- 저장하는 관리자 본인 OTP가 없으면 "먼저 본인 OTP를 등록하세요."로 거부됩니다(혼자 켜서 모두 잠기는 일을 막기 위함).
+- 저장하는 관리자 본인 2단계 인증(OTP나 GitHub)이 없으면 "먼저 본인 2단계 인증(OTP나 GitHub)을 등록하세요."로 거부됩니다(혼자 켜서 모두 잠기는 일을 막기 위함).
 - 켜면 OTP가 없는 관리자는 다음 로그인 때 비밀번호 다음에 **OTP 등록 화면**으로 가서 등록을 마쳐야 들어갑니다(이미 로그인해 있던 세션은 그대로).
 - 켜져 있는 동안은 누구도 자기 OTP를 해제할 수 없습니다.
 - 끄면(`false`) 등록하지 않은 관리자는 다시 비밀번호만으로 들어오고, 등록한 관리자는 계속 OTP를 씁니다.
 - 슈퍼 관리자는 **관리자 관리**(`/admin/users`)에서 관리자마다 **OTP 없이 로그인**을 고를 수 있습니다(신고 처리처럼 맡긴 메뉴가 적은 관리자용). 슈퍼 관리자 계정은 고를 수 없습니다.
 
+### GitHub 계정으로 확인 (선택)
+
+OTP 앱 대신 GitHub 계정으로 2단계를 할 수 있습니다. 관리자마다 OTP 앱과 GitHub 중 하나를 고르고, 필수 설정이 켜져 있으면 둘 중 하나가 있어야 합니다.
+
+1. GitHub에서 **Settings → Developer settings → OAuth Apps → New OAuth App**으로 앱을 만듭니다.
+   - Homepage URL: 사이트 주소(예: `https://example.com`)
+   - Authorization callback URL: `https://example.com/admin/login/github/callback`(관리자 비밀 경로를 쓰면 `https://example.com/<비밀 경로>/admin/login/github/callback`)
+2. 만든 앱의 Client ID와 새로 만든 Client secret을 `.env`에 넣고 재시작합니다(값은 문서·채팅·커밋에 적지 않음).
+   ```sh
+   JAVABOARD_ADMIN_GITHUB_CLIENT_ID=여기에_Client_ID
+   JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET=여기에_Client_secret
+   ```
+3. 관리자마다 화면 위 **OTP**(2단계 인증 화면)의 **2안 GitHub 계정**에서 **GitHub 계정 연결**을 누르고 GitHub에서 로그인합니다. OTP를 쓰던 관리자는 지금 OTP 코드를 넣어야 바꿀 수 있습니다.
+
+- GitHub 계정에 **GitHub 자체의 2단계 인증**이 켜져 있어야 연결되고 로그인됩니다. 한 GitHub 계정은 관리자 한 명에게만 연결됩니다.
+- 저장하는 것은 GitHub 계정 번호와 아이디뿐이고 토큰은 저장하지 않습니다.
+- 로그인 때는 비밀번호 다음 **GitHub로 확인**을 눌러, 연결한 계정으로 GitHub에 로그인돼 있어야 끝납니다. 다른 계정은 틀린 OTP 코드처럼 셉니다.
+- GitHub 계정을 잃으면 OTP와 같이 슈퍼 관리자가 **2단계 인증 초기화**를 합니다.
+
 ### 로그인할 때
 
 1. `/admin/login`에서 아이디·비밀번호
-2. **OTP 확인** 화면에서 앱의 6자리 코드 입력
+2. **OTP 확인** 화면에서 앱의 6자리 코드 입력(GitHub를 연결한 관리자는 **GitHub로 확인**)
 
 - 비밀번호 다음 단계는 5분 안에 마쳐야 합니다. 그 사이에는 관리자 화면이 열리지 않습니다.
 - 같은 코드는 한 번만 받습니다. 방금 쓴 코드가 거부되면 다음 코드(30초 뒤)를 넣으세요.
@@ -1169,9 +1189,9 @@ sudo systemctl restart javaboard
 |---|---|
 | 새 휴대폰으로 옮김(강제 설정 꺼짐) | **OTP** 화면에서 현재 코드로 **해제** → 다시 등록 |
 | 새 휴대폰으로 옮김(강제 설정 켜짐) | 슈퍼 관리자에게 초기화를 부탁 → 다음 로그인 때 새 휴대폰으로 등록 |
-| 휴대폰을 잃음 | 슈퍼 관리자가 **관리자 관리**(`/admin/users`)에서 그 관리자의 **OTP 초기화** |
+| 휴대폰이나 GitHub 계정을 잃음 | 슈퍼 관리자가 **관리자 관리**(`/admin/users`)에서 그 관리자의 **2단계 인증 초기화** |
 
-- 관리자 목록에서 OTP를 등록한 계정에는 **OTP** 표시가 있고, 슈퍼 관리자에게만 **OTP 초기화** 버튼이 보입니다. 초기화하면 OTP가 지워집니다.
+- 관리자 목록에서 OTP를 등록한 계정에는 **OTP**, GitHub를 연결한 계정에는 **GitHub** 표시가 있고, 슈퍼 관리자에게만 **2단계 인증 초기화** 버튼이 보입니다. 초기화하면 OTP와 GitHub 연결이 지워집니다.
 - 슈퍼 관리자가 혼자이고 휴대폰을 잃었다면 아래 비상 끄기로 서버에서 잠시 OTP를 끄고 들어가, OTP를 다시 등록한 뒤 다시 켭니다.
 
 ### 비상: OTP 확인 끄기
@@ -1188,7 +1208,7 @@ sudo systemctl restart javaboard
 키가 바뀌면 저장된 OTP 비밀값을 풀 수 없어 모든 OTP 코드가 "올바르지 않습니다"가 됩니다(서버 로그에 `does not decrypt` 경고). 키가 유출되었다고 의심될 때도 같은 순서로 바꿉니다.
 
 1. 새 키를 만들어 `JAVABOARD_OTP_ENCRYPTION_KEY`를 바꾸고, 같은 `.env`에 `JAVABOARD_OTP_DISABLED=true`를 넣고 재시작합니다.
-2. 슈퍼 관리자로 로그인해 **관리자 관리**에서 OTP 표시가 있는 모든 계정을 **OTP 초기화**합니다(본인 포함).
+2. 슈퍼 관리자로 로그인해 **관리자 관리**에서 OTP 표시가 있는 모든 계정을 **2단계 인증 초기화**합니다(본인 포함).
 3. `JAVABOARD_OTP_DISABLED` 줄을 지우고 재시작합니다.
 4. 각 관리자가 OTP를 새로 등록합니다(강제 설정이 켜져 있으면 로그인 때 자동으로 등록 화면).
 

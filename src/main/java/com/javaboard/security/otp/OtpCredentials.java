@@ -74,4 +74,12 @@ public class OtpCredentials {
     public void clear(long userId) {
         users.findForOtp(userId).orElseThrow().disableTotp();
     }
+
+    /** Forgets the account's second sign-in step, OTP or GitHub (a super administrator's reset). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void clearAll(long userId) {
+        var user = users.findForOtp(userId).orElseThrow();
+        user.disableTotp();
+        user.unlinkGithub();
+    }
 }

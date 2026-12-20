@@ -35,7 +35,7 @@
 6. 기존 중복: 작업 범위 안이면 함께 정리하고, 범위 밖이면 고치지 말고 결과 요약과 `docs/prompts/README.md` "다음 진행 작업"에 남깁니다.
 
 ## 4. 보안과 화면
-- 로그인: 회원(`/login`)과 관리자(`/admin/login`)는 로그인 화면과 보안 체인이 따로이고, 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다. 최고 관리자 말고 관리자(ADMIN)는 회원이기도 해서 회원 쪽에서는 회원으로만 로그인합니다(관리자 권한 없음). 관리자 OTP를 건너뛰는 경로(HTTP Basic, SNS 등)를 만들지 않습니다(FEATURES "Cross-cutting", "Administrator OTP").
+- 로그인: 회원(`/login`)과 관리자(`/admin/login`)는 로그인 화면과 보안 체인이 따로이고, 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다. 최고 관리자 말고 관리자(ADMIN)는 회원이기도 해서 회원 쪽에서는 회원으로만 로그인합니다(관리자 권한 없음). 관리자 2단계 인증(OTP나 GitHub)을 건너뛰는 경로(HTTP Basic, SNS 등)를 만들지 않습니다(FEATURES "Cross-cutting", "Administrator OTP").
 - 관리자 컨트롤러에는 `@AdminMenu`를 붙입니다(없으면 거부, `AdminMenuPermissionTest`). 회원 대상 자원은 ACL로 확인합니다(FEATURES "Permissions (ACL)").
 - Content-Security-Policy(`TemplateContentSecurityPolicyTest`): 인라인 `<script>`·`<style>`, `style=""`·`on*=""` 속성, 외부 CDN을 쓰지 않습니다(예외: `/challenge`의 Cloudflare Turnstile). 정적 파일은 꼭 `th:src`·`th:href`로 참조합니다(내용 해시 주소). Tailwind 클래스를 더하거나 바꾸면 `scripts/build-admin-css.sh`로 관리자·사이트 CSS를 다시 만들어 함께 커밋합니다. 관리자 화면에서 `hidden`으로 숨기는 요소에는 display 클래스를 붙이지 않습니다.
 - 페이지 언어: 전체 페이지 템플릿은 `<html lang="ko" th:lang="${@siteLanguage.tag()}">`(`TemplateLanguageTest`, 관리자 화면은 `admin/layout.html`이 넣음).

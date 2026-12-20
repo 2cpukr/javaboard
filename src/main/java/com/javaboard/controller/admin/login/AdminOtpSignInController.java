@@ -1,5 +1,8 @@
 package com.javaboard.controller.admin.login;
 
+import com.javaboard.security.github.GithubAccounts;
+import com.javaboard.security.github.GithubSecondFactor;
+
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.AccountKind;
 import com.javaboard.security.otp.OtpAccounts;
@@ -33,9 +36,14 @@ public class AdminOtpSignInController {
     private final OtpCredentials credentials;
     private final OtpEnrollment enrollment;
     private final OtpAccounts accounts;
+    private final GithubAccounts github;
+    private final GithubSecondFactor secondFactor;
 
     public AdminOtpSignInController(OtpSignIn signIn, OtpSignInAttempts attempts, OtpCredentials credentials,
-                                    OtpEnrollment enrollment, OtpAccounts accounts) {
+                                    OtpEnrollment enrollment, OtpAccounts accounts, GithubAccounts github,
+                                    GithubSecondFactor secondFactor) {
+        this.github = github;
+        this.secondFactor = secondFactor;
         this.signIn = signIn;
         this.attempts = attempts;
         this.credentials = credentials;
@@ -49,7 +57,11 @@ public class AdminOtpSignInController {
         if (pending.isEmpty()) {
             return "redirect:" + KIND.loginPage();
         }
-        if (!credentials.enrolled(pending.get().principal().getUserId())) {
+        long userId = pending.get().principal().getUserId();
+        if (secondFactor.linked(userId)) {
+            return AdminGithubSignInController.githubStep(model, userId, github, secondFactor);
+        }
+        if (!credentials.enrolled(userId)) {
             return "redirect:" + KIND.otpSetupPage();
         }
         model.addAttribute("available", enrollment.available());
@@ -81,14 +93,17 @@ public class AdminOtpSignInController {
     }
 
     @GetMapping(value = "/admin/login/otp-setup", produces = MediaType.TEXT_HTML_VALUE)
-    public String setupPage(HttpServletRequest request, Model model) {
+    public String setupPage(@RequestParam(required = false, name = "github") String problem, HttpServletRequest request,
+                            Model model) {
         var pending = signIn.pending(request);
         if (pending.isEmpty()) {
             return "redirect:" + KIND.loginPage();
         }
-        if (credentials.enrolled(pending.get().principal().getUserId())) {
+        long userId = pending.get().principal().getUserId();
+        if (credentials.enrolled(userId) || secondFactor.linked(userId)) {
             return "redirect:" + KIND.otpPage();
         }
+        model.addAttribute("githubError", AdminGithubSignInController.SettingsProblem.message(problem));
         return setupView(request, pending.get(), model);
     }
 
@@ -100,7 +115,8 @@ public class AdminOtpSignInController {
             return "redirect:" + KIND.loginPage();
         }
         var secret = enrollment.secret(request, pending.get().principal().getUserId());
-        if (secret.isEmpty() || credentials.enrolled(pending.get().principal().getUserId())) {
+        if (secret.isEmpty() || credentials.enrolled(pending.get().principal().getUserId())
+                || secondFactor.linked(pending.get().principal().getUserId())) {
             return "redirect:" + KIND.otpSetupPage();
         }
         var locked = attempts.lockedMinutes(request, pending.get());
@@ -124,6 +140,7 @@ public class AdminOtpSignInController {
 
     private String setupView(HttpServletRequest request, OtpSignIn.Pending pending, Model model) {
         model.addAttribute("available", enrollment.available());
+        model.addAttribute("githubAvailable", github.available());
         if (enrollment.available()) {
             model.addAttribute("enrollment", enrollment.start(request, pending.principal().getUserId(),
                     pending.principal().getUsername()));
