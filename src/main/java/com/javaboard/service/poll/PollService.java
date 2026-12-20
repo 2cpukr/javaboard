@@ -11,7 +11,7 @@ import com.javaboard.repository.poll.PollVoteRepository;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -32,19 +32,21 @@ import java.util.List;
 @Service
 public class PollService {
 
+    /** How messages name the end. */
+    private static final String END = "마감 일시";
     public static final Duration MAX_LENGTH = Duration.ofDays(366);
 
     private final PollRepository polls;
     private final PollVoteRepository votes;
     private final ArticleQueryService articles;
-    private final DisplayTime displayTime;
+    private final InputPeriods periods;
 
     public PollService(PollRepository polls, PollVoteRepository votes, ArticleQueryService articles,
-                       DisplayTime displayTime) {
+                       InputPeriods periods) {
         this.polls = polls;
         this.votes = votes;
         this.articles = articles;
-        this.displayTime = displayTime;
+        this.periods = periods;
     }
 
     @Transactional
@@ -68,7 +70,7 @@ public class PollService {
         var poll = changeable(board, articleId, memberId);
         var now = Instant.now();
         if (votes.existsByPollId(poll.getId())) {
-            var end = end(form.getEndsAt());
+            var end = periods.end(form.getEndsAt(), END);
             if (!end.isAfter(now)) {
                 throw new BusinessException(HttpStatus.CONFLICT, "endsAt",
                         "마감 일시는 지금 이후여야 합니다. 바로 마감하려면 \"지금 마감\"을 누르세요.");
@@ -147,24 +149,12 @@ public class PollService {
 
     /** The form's values checked; an empty or past start means now. */
     private PollSettings settings(PollForm form, Instant now) {
-        var start = form.getStartsAt() == null || form.getStartsAt().isBlank() ? now
-                : displayTime.fromInput(form.getStartsAt()).orElseThrow(() ->
-                        new BusinessException(HttpStatus.CONFLICT, "startsAt", "시작 일시를 올바르게 입력하세요."));
-        if (start.isBefore(now)) {
-            start = now;
-        }
-        var end = end(form.getEndsAt());
-        if (!end.isAfter(start)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "endsAt", "마감 일시는 시작 일시(비우면 지금) 이후여야 합니다.");
-        }
-        checkLength(start, end);
-        return new PollSettings(form.getTitle(), start, end, maxChoices(form), form.getResultVisibility());
+        var period = periods.fromNow(form.getStartsAt(), form.getEndsAt(), now, END);
+        checkLength(period.startsAt(), period.endsAt());
+        return new PollSettings(form.getTitle(), period.startsAt(), period.endsAt(), maxChoices(form),
+                form.getResultVisibility());
     }
 
-    private Instant end(String value) {
-        return displayTime.fromInput(value).orElseThrow(() ->
-                new BusinessException(HttpStatus.CONFLICT, "endsAt", "마감 일시를 입력하세요."));
-    }
 
     private static void checkLength(Instant start, Instant end) {
         if (end.isAfter(start.plus(MAX_LENGTH))) {

@@ -1,0 +1,28 @@
+id별 개수 변환 공통화 (큰 클래스·중복·안 쓰는 코드 리뷰 5)
+
+아래의 관점에서 코드를 리뷰해줘
+- 지나치게 커진 서비스와 컨트롤러
+- 비슷한 동작을 하는 중복 클래스
+- 공통화할 수 있는 코드
+- 사용하지 않는 클래스와 메서드
+(리뷰 결과 6개 후보를 보고하고 무엇을 고칠지 물음) 1.4.5.6만 해줘
+
+사용자 결정:
+- 리뷰 1, 4, 5, 6만 고침. 항목마다 PR 하나. 이 PR은 5.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 새 공통 코드 service/common/IdCounts.of(rows): "id, count(...) group by id" 쿼리 결과(Object[] 목록)를 id → 개수 맵으로.
+   첫 칸은 id, 둘째 칸은 숫자(Long이든 Integer든 longValue).
+2. 같은 반복문을 쓰던 8곳을 바꿈: MemberGroupAdminService, BoardGroupAdminService, BannerGroupAdminService(그룹별 수),
+   PollQueryService, PollAdminService 2곳(보기별·투표별 수), MyBoardActivityService(게시판별 내 글 수),
+   PointQueryService(회원별 포인트, 나눠 읽기 그대로). 쿼리와 동작은 같음.
+3. 문서: COMMON_CODE(IdCounts). 버전 0.1.91-beta.
+
+그대로 둔 것: id → 이름·제목처럼 숫자가 아닌 맵(MemberRecords, NotificationPosts, MemberDisplayNames)과 칸이 여러 개인
+배너·팝업 통계는 모양이 달라 바꾸지 않음.
+
+테스트
+- IdCountsTest(새로 더함), MemberManagementTest, BoardAdminTest, BannerAdminTest, PollAdminTest, PollTest,
+  MyBoardActivityTest, PointTest, PageQueriesTest: 79개 통과.

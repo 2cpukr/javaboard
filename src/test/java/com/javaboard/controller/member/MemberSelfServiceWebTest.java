@@ -239,8 +239,11 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
                     accounts++;
                 } else {
                     // Never the JSON constraint error: the form again, with the usual refusal.
+                    // A request that starts after the winner committed is caught by the
+                    // name check, the ones racing it by the unique key; both are plain refusals.
                     assertThat(answer.statusCode()).isEqualTo(200);
-                    assertThat(answer.body()).contains(AccountService.SIGNUP_TAKEN);
+                    assertThat(answer.body()).containsAnyOf(
+                            AccountService.SIGNUP_TAKEN, AccountService.USERNAME_TAKEN);
                 }
             }
             assertThat(accounts).isEqualTo(1);

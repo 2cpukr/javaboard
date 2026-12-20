@@ -117,7 +117,7 @@ class PostgresFlywayMigrationTest {
         // Every migration on the classpath applied and none failed; later versions need no change here.
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.info().applied()).allMatch(migration -> migration.getState().isApplied() && !migration.getState().isFailed());
-        assertThat(versions).containsSubsequence("1", "2");
+        assertThat(versions).containsSubsequence("1", "2"); // a list, not text
 
         var column = jdbcTemplate.queryForMap("""
                 select data_type, character_maximum_length, is_nullable from information_schema.columns

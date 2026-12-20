@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.member.UnverifiedMemberCleanup;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.support.WithRecordedMail;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,6 +30,9 @@ class UnverifiedSignupTest extends BoardWebTest {
 
     @Autowired
     private UnverifiedMemberCleanup cleanup;
+
+    @Autowired
+    private DisplayTime displayTime;
 
     @BeforeAll
     void seed() {
@@ -66,9 +70,13 @@ class UnverifiedSignupTest extends BoardWebTest {
     @Test
     void signUpsNeverVerifiedAreCancelledAfterThirtyDaysWithTheirNickname() throws Exception {
         var newcomer = member("uvs-new");
-        var expected = Instant.now().minus(Duration.ofDays(10)).plus(Duration.ofDays(30));
+        // 30 days after joining (10 days ago), shown as the site's date: computed from the same instant, so the test
+        // does not fail when the seed and the check fall on two sides of midnight.
+        var cancelsAt = cleanup.cancelsAt(Long.valueOf(userId("uvs-new"))).orElseThrow();
+        // About 20 days ahead (the seed writes a plain timestamp, read in the storage time zone, so hours may shift).
+        assertThat(Duration.between(Instant.now(), cancelsAt)).isBetween(Duration.ofDays(19), Duration.ofDays(21));
         assertThat(page(newcomer, "/my/profile")).contains("id=\"signup-cancel-date\"", "까지 인증하지 않으면 가입이 취소됩니다.",
-                expected.atZone(java.time.ZoneId.of("Asia/Seoul")).toLocalDate().toString());
+                displayTime.formatDate(cancelsAt));
         assertThat(page(member("uvs-changed"), "/my/profile")).contains("이메일 인증 전입니다.")
                 .doesNotContain("signup-cancel-date");
 

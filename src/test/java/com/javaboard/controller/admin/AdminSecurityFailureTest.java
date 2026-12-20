@@ -18,6 +18,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -95,7 +96,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
             var errorPage = client.send(htmlRequest(location.getPath() + "?" + location.getQuery()).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(errorPage.statusCode()).isEqualTo(200);
-            assertThat(errorPage.body()).containsSubsequence("login-error", "role=\"alert\"", message, "<form");
+            assertThat(errorPage.body()).satisfies(inOrder("login-error", "role=\"alert\"", message, "<form"));
             assertSecurityAudit("LOGIN_FAILURE", "/admin/login", "BAD_CREDENTIALS", "test-admin");
         }
     }

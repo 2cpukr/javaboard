@@ -9,12 +9,12 @@ import com.javaboard.repository.banner.BannerGroupRepository;
 import com.javaboard.repository.banner.BannerRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -94,11 +94,7 @@ public class BannerGroupAdminService {
     }
 
     private Map<Long, Long> counts() {
-        Map<Long, Long> counts = new HashMap<>();
-        for (var row : banners.countByGroup()) {
-            counts.put((Long) row[0], (Long) row[1]);
-        }
-        return counts;
+        return IdCounts.of(banners.countByGroup());
     }
 
     private BannerGroupAdminView toView(BannerGroup group, long bannerCount) {

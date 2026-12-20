@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -135,15 +136,15 @@ class AttachmentTest extends BoardWebTest {
         assertThat(html).contains("메모.txt", "넓은.png", "첨부 파일", "원본 보기")
                 .contains(post(files, article) + "/files/" + ids.get(1) + "/image")
                 .contains("width=\"200\"", "height=\"50\"")
-                .containsSubsequence("article-content", "attachment-images")
+                .satisfies(inOrder("article-content", "attachment-images"))
                 .as("below the text, pictures load as they come into view").contains("loading=\"lazy\"")
                 .doesNotContain("fetchpriority");
 
         // The writer's edit form lists both with the count, a small picture for the image and a box to delete each.
         var form = page(member("att-writer"), post(files, article) + "/edit");
         assertThat(form).contains("attachment-count", ">2/3<", "파일 추가", "attachment-remove")
-                .containsSubsequence("attachment-existing", ">txt<", "메모.txt", "5B", "name=\"removeFiles\"",
-                        "attachment-existing", "src=\"" + post(files, article) + "/files/" + ids.get(1) + "/image\"", "넓은.png");
+                .satisfies(inOrder("attachment-existing", ">txt<", "메모.txt", "5B", "name=\"removeFiles\"",
+                        "attachment-existing", "src=\"" + post(files, article) + "/files/" + ids.get(1) + "/image\"", "넓은.png"));
 
         // The picture in the post is the smaller copy.
         var image = fetch(reader, post(files, article) + "/files/" + ids.get(1) + "/image");
@@ -334,7 +335,7 @@ class AttachmentTest extends BoardWebTest {
         // A small image on an images-only board: shown above the text at its own size, no original view.
         long article = postWith(images, "작은 이미지", List.of(new Part("files", "small.png", "image/png", png(120, 60))));
         var html = page(writer, post(images, article));
-        assertThat(html).containsSubsequence("attachment-images", "article-content").contains("width=\"120\"")
+        assertThat(html).satisfies(inOrder("attachment-images", "article-content")).contains("width=\"120\"")
                 .doesNotContain("원본 보기");
         assertThat(fetch(writer, post(images, article) + "/files/" + fileIds(article).get(0) + "/original").statusCode())
                 .isEqualTo(404);

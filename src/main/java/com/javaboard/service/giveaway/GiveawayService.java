@@ -13,7 +13,7 @@ import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.point.PointSettings;
-import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,16 +41,16 @@ public class GiveawayService {
     private final GiveawayRepository giveaways;
     private final GiveawayEntryRepository entries;
     private final ArticleQueryService articles;
-    private final DisplayTime displayTime;
+    private final InputPeriods periods;
     private final PointSettings points;
     private final GiveawaySettings settings;
 
     public GiveawayService(GiveawayRepository giveaways, GiveawayEntryRepository entries, ArticleQueryService articles,
-                           DisplayTime displayTime, PointSettings points, GiveawaySettings settings) {
+                           InputPeriods periods, PointSettings points, GiveawaySettings settings) {
         this.giveaways = giveaways;
         this.entries = entries;
         this.articles = articles;
-        this.displayTime = displayTime;
+        this.periods = periods;
         this.points = points;
         this.settings = settings;
     }
@@ -109,17 +109,9 @@ public class GiveawayService {
             throw new BusinessException(HttpStatus.CONFLICT, "conditions",
                     "신청 조건(가입 일수, 포인트, 게시글 수, 댓글 수)을 하나 이상 정하세요.");
         }
-        var start = form.getStartsAt() == null || form.getStartsAt().isBlank() ? now
-                : displayTime.fromInput(form.getStartsAt()).orElseThrow(() ->
-                        new BusinessException(HttpStatus.CONFLICT, "startsAt", "시작 일시를 올바르게 입력하세요."));
-        if (start.isBefore(now)) {
-            start = now;
-        }
-        var end = displayTime.fromInput(form.getEndsAt()).orElseThrow(() ->
-                new BusinessException(HttpStatus.CONFLICT, "endsAt", "끝나는 일시를 입력하세요."));
-        if (!end.isAfter(start)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "endsAt", "끝나는 일시는 시작 일시(비우면 지금) 이후여야 합니다.");
-        }
+        var period = periods.fromNow(form.getStartsAt(), form.getEndsAt(), now, "끝나는 일시");
+        var start = period.startsAt();
+        var end = period.endsAt();
         if (end.isAfter(start.plus(MAX_LENGTH))) {
             throw new BusinessException(HttpStatus.CONFLICT, "endsAt", "나눔 기간은 1년을 넘을 수 없습니다.");
         }

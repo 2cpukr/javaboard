@@ -48,11 +48,12 @@
 - 웹편집기 번들: `src/main/editor`를 바꾸면 `scripts/build-editor.sh`(Node 필요)로 `static/site-ui/editor.js`를 만들어 함께 커밋합니다.
 - 버전: `build.gradle`의 `version`은 베타 `0.1.NN-beta`입니다. pull request마다 마지막 자리를 하나 올립니다(`0.1.01-beta` → `0.1.02-beta`). 여러 PR이 함께 열려 번호가 겹치지 않게, 머지 직전에 main의 번호에서 하나 올립니다(충돌하면 main 번호 + 1로 다시). README "현재 상태"의 번호도 함께 바꿉니다.
 - 완료 기준: 컴파일과 관련 테스트가 통과하고, 새 동작에는 테스트를 더하며, 기존 테스트가 계속 통과하고, `ddl-auto=validate`로 기동이 유지됩니다(`FlywayMigrationTest`).
-- 테스트 범위: 바뀐 부분만 `./gradlew test --tests ...`로 돌립니다 — 바뀐 클래스와 바뀐 템플릿의 웹 테스트, 걸릴 수 있는 규칙 검사(위에 적은 `*Test`들, 새 설정이면 `SiteSettingAdminControllerTest`, 환경변수면 `EnvSampleTest`), 바뀐 화면의 브라우저 테스트. 전체 테스트(`./gradlew test`)는 보안 설정, 마이그레이션, 공통 기반처럼 영향이 넓을 때만 돌립니다.
+- 테스트 범위: 작업 중에는 바뀐 곳의 테스트만 `python3 scripts/test-changed.py`로 돌립니다(바뀐 파일로 그룹을 골라 한 번에 실행, 공통 기반·마이그레이션·모르는 경로는 전체, 규칙 검사는 늘 포함). 그룹을 직접 고를 때는 `./gradlew test -Pgroups=board,quick`(패키지 이름과 `gradle/test-groups.properties`의 종류). **머지 전 판정은 PR마다 도는 전체 테스트 CI**(`.github/workflows/tests.yml`, 문서만 바꾼 PR은 건너뜀)이고, 실패하면 머지하지 않습니다. 테스트가 `docs/`·`manual/`·`src/` 밖의 `*.md`를 읽게 되면 그 판단(`tests.yml`의 `changes`)도 함께 고칩니다. 시간은 `python3 scripts/test-report.py`로 봅니다.
 - 테스트 환경: H2 메모리 DB(대부분 Hibernate가 만든 스키마, 컨텍스트마다 무작위 DB). HTTP 테스트는 `support/WebIntegrationTest`를 상속하고, 같은 설정의 테스트 클래스는 컨텍스트를 공유하므로 **클래스마다 다른 사용자 이름**을 씁니다. `FlywayMigrationTest`만 실제 마이그레이션을 H2 PostgreSQL 모드에 적용해 엔티티와 대조합니다.
 - **`.env`를 불러온 셸에서 테스트를 돌리지 않습니다.** 환경의 `SPRING_DATASOURCE_*`가 테스트 설정을 이겨 실제 DB를 지울 수 있습니다(`support/TestDatabaseGuard`가 막지만 습관으로 지킵니다).
 - 실제 PostgreSQL 확인(마이그레이션을 바꾸면): `JAVABOARD_PG_TEST_URL`·`_USERNAME`·`_PASSWORD`를 주고 `./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest`(임시 스키마를 만들고 지움).
-- 브라우저 테스트(화면·스크립트를 바꾸면): 처음 한 번 `./gradlew playwrightInstall`, 그다음 `JAVABOARD_BROWSER_TESTS=true ./gradlew test --tests '*BrowserTest'`. 콘솔 오류(스크립트 오류, CSP 위반)도 실패입니다.
+- 브라우저 테스트(화면·스크립트를 바꾸면): 처음 한 번 `./gradlew playwrightInstall`, 그다음 `python3 scripts/test-changed.py --browser` 또는 `JAVABOARD_BROWSER_TESTS=true ./gradlew test -Pgroups=browser`. 콘솔 오류(스크립트 오류, CSP 위반)도 실패입니다. 화면을 바꾼 PR에서는 CI(`browser-tests.yml`)도 돌립니다.
+- 테스트 작성: 페이지 안의 순서는 `.satisfies(inOrder(...))`(`TextOrder`, `containsSubsequence`는 큰 HTML에서 느림), 데이터는 raw SQL 대신 엔티티·리포지토리(칸이 늘어도 깨지지 않게, 마이그레이션 테스트는 예외), 같은 컨텍스트를 나누는 다른 클래스를 위해 바꾼 설정은 되돌립니다. 테스트 비밀번호 해시는 bcrypt 비용 4(`CheapPasswordHashing`)입니다.
 
 ## 6. 함께 고칠 문서
 기능·설정·설치·관리자 화면을 바꾸면 그 작업에서 문서도 고칩니다. 어떤 변경에 어떤 문서를 고치는지와 쓰는 법은 `docs/DOCS_GUIDE.md`에 있고, 그중 늘 지킬 것은:

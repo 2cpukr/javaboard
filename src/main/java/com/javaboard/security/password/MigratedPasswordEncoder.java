@@ -21,10 +21,18 @@ public class MigratedPasswordEncoder implements PasswordEncoder {
     private static final Pattern PREFIXED = Pattern.compile("\\{([a-z0-9-]{1,30})}(.+)", Pattern.DOTALL);
     private static final Pattern ID = Pattern.compile("[a-z0-9-]{1,30}");
 
-    private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+    /** bcrypt's cost (2^10 rounds), what every new hash is made with. */
+    public static final int STRENGTH = 10;
+
+    private final BCryptPasswordEncoder bcrypt;
     private final Map<String, MigratedPasswordHash> kinds;
 
     public MigratedPasswordEncoder(List<MigratedPasswordHash> kinds) {
+        this(kinds, STRENGTH);
+    }
+
+    private MigratedPasswordEncoder(List<MigratedPasswordHash> kinds, int strength) {
+        this.bcrypt = new BCryptPasswordEncoder(strength);
         kinds.forEach(kind -> {
             if (!ID.matcher(kind.id()).matches()) {
                 throw new IllegalStateException("Migrated password kind ids are lower-case letters, digits and '-': "
@@ -32,6 +40,14 @@ public class MigratedPasswordEncoder implements PasswordEncoder {
             }
         });
         this.kinds = kinds.stream().collect(Collectors.toUnmodifiableMap(MigratedPasswordHash::id, Function.identity()));
+    }
+
+    /**
+     * The same encoder making cheaper hashes; for tests only, which sign in hundreds of times (a hash of any cost still
+     * matches, since bcrypt reads the cost from the hash).
+     */
+    public MigratedPasswordEncoder withStrength(int strength) {
+        return new MigratedPasswordEncoder(List.copyOf(kinds.values()), strength);
     }
 
     @Override

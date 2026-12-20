@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -20,7 +21,12 @@ import java.time.LocalDate;
  * made. A deleted greeting keeps the row (the day stays used) with {@link #getDeletedAt()} set.
  */
 @Entity
-@Table(name = "attendance_checks")
+// The migrations' unique keys (V37, V65), named the same, so the schema tests build has them too: attending relies on
+// them to refuse a second check of the day from two requests at once (AttendanceService).
+@Table(name = "attendance_checks", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_attendance_checks_user_date", columnNames = {"user_id", "check_date"}),
+        @UniqueConstraint(name = "uq_attendance_checks_date_rank", columnNames = {"check_date", "arrival_rank"}),
+        @UniqueConstraint(name = "uq_attendance_checks_date_ip", columnNames = {"check_date", "ip_hash"})})
 public class AttendanceCheck {
 
     @Id

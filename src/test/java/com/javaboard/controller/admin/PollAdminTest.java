@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -107,7 +108,7 @@ class PollAdminTest extends BoardWebTest {
         login(admin, ADMIN, PASSWORD);
         assertThat(page(admin, "/admin/polls")).contains("관리하는 게시판 투표").doesNotContain("다른 게시판 투표");
         assertThat(get(admin, "/admin/polls/" + pollId(there)).statusCode()).isEqualTo(404);
-        assertThat(page(admin, "/admin/polls/" + pollId(here))).containsSubsequence("사과", "1", "100", "배", "0");
+        assertThat(page(admin, "/admin/polls/" + pollId(here))).satisfies(inOrder("사과", "1", "100", "배", "0"));
 
         // By state: a poll that ended is under 마감 only.
         jdbcTemplate.update("UPDATE polls SET ends_at = ? WHERE article_id = ?",

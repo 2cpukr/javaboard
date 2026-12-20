@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -45,7 +46,7 @@ class MemberBlockAdminTest extends BoardWebTest {
 
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
-        assertThat(page(admin, "/admin/member-blocks")).containsSubsequence("시끄러운이", ">2<", "조용한이", ">1<")
+        assertThat(page(admin, "/admin/member-blocks")).satisfies(inOrder("시끄러운이", ">2<", "조용한이", ">1<"))
                 .doesNotContain("차단인하나", "차단인둘");
         var loud = userId("mba-loud");
         assertThat(page(admin, "/admin/member-blocks/" + loud)).contains("시끄러운이", "욕설 쪽지를 계속 보냄", "(사유 없음)")

@@ -13,6 +13,7 @@ import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,11 +36,11 @@ public class ArticleNoticeAdminService {
     private final ArticleRepository articles;
 
     private final ApplicationEventPublisher events;
-    private final NoticePeriods periods;
+    private final InputPeriods periods;
     private final DisplayTime displayTime;
 
     public ArticleNoticeAdminService(BoardRepository boards, ArticleQueryService query, AuditRecorder auditRecorder,
-                                     ArticleRepository articles, ApplicationEventPublisher events, NoticePeriods periods,
+                                     ArticleRepository articles, ApplicationEventPublisher events, InputPeriods periods,
                                      DisplayTime displayTime) {
         this.events = events;
         this.periods = periods;
@@ -101,7 +102,7 @@ public class ArticleNoticeAdminService {
         if (!article.isFirstPost()) {
             throw new BusinessException(HttpStatus.CONFLICT, "답글은 전체 공지로 정할 수 없습니다.");
         }
-        var period = siteNotice ? periods.read(startsAt, endsAt) : new NoticePeriods.Period(null, null);
+        var period = siteNotice ? periods.optional(startsAt, endsAt) : new InputPeriods.Period(null, null);
         articles.markWideNotice(articleId, siteNotice ? NoticeScope.SITE : null, period.startsAt(), period.endsAt(),
                 siteNotice ? adminUserId : null);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));

@@ -23,6 +23,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -134,10 +135,10 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 .startsWith("사이트", "차단", "회원", "게시판", "통계", "배너", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());
 
-        assertThat(sidebar("layout-super")).containsSubsequence("href=\"/admin/dashboard\"", ">사이트</li>",
+        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", ">사이트</li>",
                 "href=\"/admin/settings\"", "href=\"/admin/policies\"", ">회원</li>", "href=\"/admin/members\"",
                 ">관리자</li>", "href=\"/admin/users\"", "href=\"/admin/menus\"", ">감사 기록</li>",
-                "href=\"/admin/security-logs\"");
+                "href=\"/admin/security-logs\""));
     }
 
     @Test
@@ -174,8 +175,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         // The new group is last; moved up it comes before 감사 기록.
         assertThat(sendJson("PATCH", "/api/admin/menus/groups/" + group, "layout-super", PASSWORD, "{\"direction\":\"UP\"}")
                 .statusCode()).isEqualTo(204);
-        assertThat(sidebar("layout-super")).containsSubsequence(">관리자</li>", ">배치 자주 쓰는 메뉴</li>",
-                "href=\"/admin/members\"", "href=\"/admin/search-stats\"", ">감사 기록</li>");
+        assertThat(sidebar("layout-super")).satisfies(inOrder(">관리자</li>", ">배치 자주 쓰는 메뉴</li>",
+                "href=\"/admin/members\"", "href=\"/admin/search-stats\"", ">감사 기록</li>"));
 
         var screen = page("layout-super", "/admin/menus");
         assertThat(screen).contains("id=\"new-group\"", "id=\"group-dialog\"", "class=\"menu-group ",
@@ -194,7 +195,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     void theUsersScreenSetsMenusInTheSidebarGroupsForSuperAdministratorsOnly() throws Exception {
         var html = page("layout-super", "/admin/users");
         assertThat(html).contains("id=\"permission-dialog\"", "class=\"menu-permissions ")
-                .containsSubsequence(">사이트</legend>", "id=\"level-settings\"", ">회원</legend>", "id=\"level-members\"")
+                .satisfies(inOrder(">사이트</legend>", "id=\"level-settings\"", ">회원</legend>", "id=\"level-members\""))
                 .doesNotContain("id=\"level-menus\"", "id=\"level-dashboard\"");
         var row = html.substring(html.indexOf("data-username=\"layout-super\""));
         assertThat(row.substring(0, row.indexOf("</tr>"))).doesNotContain("menu-permissions");
