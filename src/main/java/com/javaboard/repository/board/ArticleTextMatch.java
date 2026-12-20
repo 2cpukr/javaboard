@@ -15,6 +15,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Where a post search looks (board search and site search): title, content and the post's comments that are not
@@ -62,6 +63,17 @@ public final class ArticleTextMatch {
             Predicate open = cb.and(cb.isFalse(root.get("secret")), shared);
             return viewerId == null ? open : cb.or(open, cb.equal(root.get("author").get("id"), viewerId));
         };
+    }
+
+    /**
+     * Posts with none of the words in their title or content (lower case, anywhere in the text): the search-hidden words
+     * that keep posts out of search results. No words, every post.
+     */
+    public static Specification<Article> noneOf(Collection<String> words) {
+        return (root, query, cb) -> cb.and(words.stream().map(word -> SearchWords.likePattern(word.toLowerCase(Locale.ROOT)))
+                .map(pattern -> cb.not(cb.or(cb.like(cb.lower(root.get("title")), pattern, '\\'),
+                        cb.like(cb.lower(root.get("content")), pattern, '\\'))))
+                .toArray(Predicate[]::new));
     }
 
     /** The post's title or content has the word, or one of its comments does. */

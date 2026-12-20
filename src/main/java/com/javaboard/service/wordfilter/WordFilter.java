@@ -23,7 +23,8 @@ import java.util.Optional;
 /**
  * The banned-word check for what members type ({@link WordFilterList}): posts, comments and messages use the content
  * list ({@link NoBannedWords} on their form fields); nicknames the nickname list; board and site searches the search
- * list only. Allowed words are exceptions in every list. The lists
+ * list only. Two lists hide rather than refuse: posts with a search-hidden word are left out of search results
+ * ({@code ArticleTextMatch.noneOf}), keywords with a popular-hidden word out of the popular keywords. Allowed words are exceptions in every list. The lists
  * are read from the site settings through a short cache, emptied when one is saved.
  */
 @Component
@@ -90,6 +91,16 @@ public class WordFilter implements SiteSettingDefinitions {
             return Optional.empty();
         }
         return WordMatcher.of(words(WordFilterList.SEARCH), words(WordFilterList.ALLOWED)).find(query);
+    }
+
+    /**
+     * Whether a popular search keyword may be shown: not when it holds a word of the popular-hidden list or of the
+     * search banned-word list (allowed words are exceptions, as everywhere).
+     */
+    @Transactional(readOnly = true)
+    public boolean shownAsPopular(String keyword) {
+        return findInSearch(keyword).isEmpty()
+                && WordMatcher.of(words(WordFilterList.POPULAR_HIDDEN), words(WordFilterList.ALLOWED)).find(keyword).isEmpty();
     }
 
     /** Refuses (400 on field {@code nickname}) a nickname with a banned word. */

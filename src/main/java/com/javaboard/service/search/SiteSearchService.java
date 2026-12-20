@@ -1,5 +1,8 @@
 package com.javaboard.service.search;
 
+import com.javaboard.service.wordfilter.WordFilter;
+import com.javaboard.service.wordfilter.WordFilterList;
+
 import com.javaboard.domain.board.Article;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardMenu;
@@ -60,16 +63,18 @@ public class SiteSearchService {
     private final DisplayTime displayTime;
     private final SecretReaders secretReaders;
     private final SearchCountLimit countLimit;
+    private final WordFilter wordFilter;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
     private final RecentCache<PageKey, List<Long>> pageCache;
 
     public SiteSearchService(BoardAccess boards, ArticleSearchRepository articles, MemberDisplayNames names,
-                             DisplayTime displayTime, SecretReaders secretReaders, SearchCountLimit countLimit,
+                             DisplayTime displayTime, SecretReaders secretReaders, SearchCountLimit countLimit, WordFilter wordFilter,
                              @Value("${javaboard.search.count-cache:2m}") Duration countCacheTtl) {
         this.countCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.pageCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.secretReaders = secretReaders;
         this.countLimit = countLimit;
+        this.wordFilter = wordFilter;
         this.boards = boards;
         this.articles = articles;
         this.names = names;
@@ -148,10 +153,12 @@ public class SiteSearchService {
         return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(current, pages));
     }
 
-    private static Specification<Article> matching(Specification<Article> onBoards, SearchWords words, Long viewerId,
-                                                   boolean staff, Collection<Long> boardIds, List<Long> shared) {
+    /** Also leaves out posts with a search-hidden word (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}). */
+    private Specification<Article> matching(Specification<Article> onBoards, SearchWords words, Long viewerId,
+                                            boolean staff, Collection<Long> boardIds, List<Long> shared) {
         return onBoards.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, boardIds))
-                .and(ArticleTextMatch.visibleTo(viewerId, staff, shared));
+                .and(ArticleTextMatch.visibleTo(viewerId, staff, shared))
+                .and(ArticleTextMatch.noneOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN)));
     }
 
     /**

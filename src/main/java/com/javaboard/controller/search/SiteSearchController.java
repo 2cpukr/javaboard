@@ -2,6 +2,7 @@ package com.javaboard.controller.search;
 
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.search.SiteSearch;
+import com.javaboard.service.search.PopularSearches;
 import com.javaboard.service.search.SearchQueries;
 import com.javaboard.service.search.SiteSearchService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,10 +18,12 @@ public class SiteSearchController {
 
     private final SiteSearchService search;
     private final SearchQueries searchQueries;
+    private final PopularSearches popular;
 
-    public SiteSearchController(SiteSearchService search, SearchQueries searchQueries) {
+    public SiteSearchController(SiteSearchService search, SearchQueries searchQueries, PopularSearches popular) {
         this.search = search;
         this.searchQueries = searchQueries;
+        this.popular = popular;
     }
 
     @GetMapping(value = "/search", produces = MediaType.TEXT_HTML_VALUE)
@@ -31,6 +34,7 @@ public class SiteSearchController {
         var result = search.search(authentication, checked.search(), page);
         model.addAttribute("searchRefusal", checked.refusal());
         model.addAttribute("result", result);
+        model.addAttribute("popularSearches", popular.keywords());
         searchQueries.recordSite(checked.search(), page, result.total(), request, authentication);
         return "search/results";
     }
