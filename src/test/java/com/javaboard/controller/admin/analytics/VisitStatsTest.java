@@ -67,6 +67,12 @@ class VisitStatsTest extends WebIntegrationTest {
     @Autowired
     private StorageTimeZone storageTimeZone;
 
+    @Autowired
+    private com.javaboard.service.analytics.DailyPeakOnline peakOnline;
+
+    @Autowired
+    private com.javaboard.service.presence.CurrentVisitors currentVisitors;
+
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> entityManager.persist(new UserProfile(
@@ -188,6 +194,48 @@ class VisitStatsTest extends WebIntegrationTest {
         assertThat(current.split("class=\"day-row\"", -1)).hasSize(today().getDayOfMonth() + 1);
         // An unreadable month shows this month too.
         assertThat(get(admin, "/admin/visit-stats?month=nonsense").body()).contains(today().toString().substring(0, 7) + " 일별");
+    }
+
+    @Test
+    void theDaysPeakOfCurrentVisitorsIsKeptAndShown() throws Exception {
+        homeAs(browser(), newBrowser());
+        long online = 0;
+        for (int i = 0; i < 70 && online == 0; i++) {
+            online = currentVisitors.current();
+            if (online == 0) {
+                Thread.sleep(100);
+            }
+        }
+        assertThat(online).isPositive();
+        peakOnline.record();
+        var stat = statRepository.findById(today()).orElseThrow();
+        assertThat(stat.getPeakOnline()).isGreaterThanOrEqualTo(online);
+        assertThat(stat.getPeakOnlineAt()).isNotNull();
+        // A lower count never lowers the day's peak.
+        long peak = stat.getPeakOnline();
+        Integer lowered = transactionTemplate.execute(status -> statRepository.raisePeak(today(), 1, java.time.Instant.now()));
+        assertThat(lowered).isZero();
+        assertThat(statRepository.findById(today()).orElseThrow().getPeakOnline()).isEqualTo(peak);
+
+        var admin = browser();
+        login(admin, "visits-admin", PASSWORD);
+        assertThat(get(admin, "/admin/visit-stats").body()).contains("class=\"peak-today", "최대 동시접속 " + peak + "명");
+    }
+
+    @Test
+    void eachDayShowsItsPeakAndEachMonthItsHighestDay() throws Exception {
+        statRepository.save(DailyVisitStat.withPeak(LocalDate.of(2019, 4, 2), 12, java.time.Instant.parse("2019-04-02T03:00:00Z")));
+        statRepository.save(DailyVisitStat.withPeak(LocalDate.of(2019, 4, 9), 30, java.time.Instant.parse("2019-04-09T03:00:00Z")));
+        var admin = browser();
+        login(admin, "visits-admin", PASSWORD);
+        var body = get(admin, "/admin/visit-stats?month=2019-04").body();
+        assertThat(body).contains("최대 동시접속");
+        var footer = body.substring(body.indexOf("visit-peak-total"));
+        assertThat(footer.substring(0, 300)).contains("30명", "04-09 ");
+        var april = body.substring(body.indexOf("<td class=\"whitespace-nowrap px-4 py-2 tabular-nums text-slate-700\">2019-04</td>"));
+        assertThat(april.substring(0, 900)).contains("30명", "04-09");
+        var second = body.substring(body.indexOf(">2019-04-02<"));
+        assertThat(second.substring(0, 900)).contains("12명");
     }
 
     @Test

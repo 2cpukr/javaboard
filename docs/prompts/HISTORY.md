@@ -472,3 +472,4 @@
 - [x] 회원 관리 목록에서 그 회원의 포인트 내역으로 가는 링크 (2026-12-20-member-points-link.txt)
 - [x] 작업 목록: 미결·할 일 정리(미결은 벡터 검색·MCP 쓰기 도구만) (2026-12-20-todo-pending-cleanup.txt)
 - [x] 출석 화면 쿼리 줄이기(9→7)와 주간 순위 덮는 색인(V102) (2026-12-20-attendance-queries-index.txt)
+- [x] 일별 최대 동시접속을 방문자 통계에(V103 peak_online, 1분마다 더 많을 때만 기록) (2026-12-20-daily-peak-online.txt)

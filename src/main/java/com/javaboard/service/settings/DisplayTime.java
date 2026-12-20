@@ -40,6 +40,11 @@ public class DisplayTime {
         return format(time, DATE_FORMAT);
     }
 
+    /** {@code HH:mm} in the service time zone, or {@code null} when there is none. */
+    public String formatTime(Instant time) {
+        return format(time, TIME_FORMAT);
+    }
+
     /** {@code yyyy-MM-dd HH:mm} in the service time zone, or {@code null} when there is none. */
     public String formatMinutes(Instant time) {
         return format(time, MINUTE_FORMAT);
