@@ -7,6 +7,8 @@
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields named in readonlyWhenEditing are
 // read-only while changing (e.g. a code fixed once created).
+// adminDialogs.confirmDelete({ buttons, action, doneMessage }) is confirmEach with the screen's standard delete
+// dialog (#delete-dialog with #delete-name, #delete-errors and #delete-confirm; the row button's data-name).
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
 // data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields);
 // doneMessage(name) is shown without reloading the page.
@@ -111,5 +113,18 @@
         });
     }
 
-    window.adminDialogs = { confirmEach, editor, loaded };
+    function confirmDelete({ buttons, action, doneMessage }) {
+        confirmEach({
+            buttons,
+            dialog: document.querySelector("#delete-dialog"),
+            name: document.querySelector("#delete-name"),
+            nameKey: "name",
+            errors: document.querySelector("#delete-errors"),
+            confirm: document.querySelector("#delete-confirm"),
+            action,
+            doneMessage
+        });
+    }
+
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded };
 })();

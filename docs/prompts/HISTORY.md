@@ -502,3 +502,4 @@
 - [x] 방문 기록(visit_logs)의 쓰지 않던 IP·주소·리퍼러·User-Agent 칸 지움, V106 (2026-12-20-drop-visit-log-details.txt)
 - [x] 회원 표의 쓰지 않던 개인정보 동의 시각 칸(users.privacy_agreed_at) 지움, V107 (2026-12-20-drop-privacy-agreed-at.txt)
 - [x] 인기글 표의 읽지 않던 막은 관리자 칸(popular_articles.blocked_by)과 외래 키 지움, V108 (2026-12-20-drop-popular-blocked-by.txt)
+- [x] 코드 구조 정리 2: 관리자 폼 부품 클래스(admin-input 등), 설정 저장 adminApi.saveForm, 삭제 확인 adminDialogs.confirmDelete (2026-12-20-structure-cleanup-admin-ui.txt)

@@ -32,7 +32,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">배너</th>
                         <th scope="col" class="px-4 py-3">그룹 (위치)</th>
@@ -127,7 +127,7 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">배너 그룹<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <select name="groupId" required
-                            class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            class="admin-input">
                         <option th:each="group : ${groups}" th:value="${group.id}"
                                 th:text="${group.name} + ' (' + ${group.slotLabel} + ')' + (${group.active} ? '' : ' - 비활성')">메인 (홈 상단)</option>
                     </select>
@@ -135,7 +135,7 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="name" required autocomplete="off" maxlength="100"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">관리용 이름입니다.</span>
                 </label>
                 <fieldset class="sm:col-span-2">
@@ -164,17 +164,17 @@
                     <label class="block sm:col-span-2">
                         <span class="text-sm font-medium text-slate-700">대체 텍스트</span>
                         <input name="imageAlt" autocomplete="off" maxlength="200"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                               class="admin-input">
                         <span class="mt-1 block text-xs text-slate-500">이미지가 무엇인지 짧게 적습니다(화면 낭독기·이미지가 안 보일 때).</span>
                     </label>
                     <label class="block sm:col-span-2">
                         <span class="text-sm font-medium text-slate-700">링크 주소</span>
                         <input name="linkUrl" type="url" autocomplete="off" maxlength="500" placeholder="https://"
-                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                               class="admin-input">
                         <span class="mt-1 block text-xs text-slate-500">누르면 이동할 주소. 비우면 링크 없이 이미지만 보이고 클릭은 세지 않습니다.</span>
                     </label>
                     <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                        <input type="checkbox" name="openInNewWindow" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <input type="checkbox" name="openInNewWindow" class="admin-checkbox mt-0.5">
                         <span class="font-medium text-slate-700">새 창으로 열기</span>
                     </label>
                 </div></div>
@@ -197,13 +197,13 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">게시 시작</span>
                     <input name="startsAt" type="datetime-local"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">비우면 바로 보입니다.</span>
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">게시 종료</span>
                     <input name="endsAt" type="datetime-local"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                     <span class="mt-1 block text-xs text-slate-500">이 시각부터 보이지 않습니다. 비우면 계속.</span>
                 </label>
                 <fieldset class="block">
@@ -219,7 +219,7 @@
                     <span class="mt-1 block text-xs text-slate-500">그룹 안에서 작을수록 먼저</span>
                 </label>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="active" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">활성</span>
                         <span class="block text-xs text-slate-500">해제하면 게시 기간과 상관없이 보이지 않습니다.</span></span>
                 </label>

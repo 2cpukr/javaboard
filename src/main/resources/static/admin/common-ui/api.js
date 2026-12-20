@@ -5,6 +5,9 @@
 // header, sets JSON headers (options.json is sent as the JSON body), returns the parsed JSON answer (or null) and
 // throws an Error with status, message (the problem detail) and fields (validation errors) when the answer is not OK.
 // adminApi.showErrors(box, error, labels) shows such an error in a form's error box.
+// adminApi.saveForm(form, { errors, labels, send, done }) saves a settings form: on submit its button is off and the
+// error box empty while send() runs, then the page reloads with the notice done (text, or done(result) for send's
+// answer); on an error the box shows it and the button works again.
 // adminApi.imageUpload({...}) uploads the image picked in a file input at once (upload(formData) resolves to
 // { imageFile, url }), keeps the name the server gives in a hidden field and shows it; the returned show(url) sets or
 // clears the preview (when a form is filled).
@@ -133,5 +136,21 @@
         return show;
     }
 
-    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload };
+    function saveForm(form, { button = form.querySelector("button[type=submit]"), errors, labels = {}, send, done }) {
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            button.disabled = true;
+            errors.replaceChildren();
+            errors.hidden = true;
+            try {
+                const result = await send();
+                window.adminNotice.reloadWith(typeof done === "function" ? done(result) : done);
+            } catch (error) {
+                showErrors(errors, error, labels);
+                button.disabled = false;
+            }
+        });
+    }
+
+    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, saveForm };
 })();
