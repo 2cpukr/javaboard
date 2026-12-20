@@ -10,7 +10,7 @@ package com.javaboard.repository.member;
  * @param memberLevel        the member level
  * @param username           the username
  * @param nickname           the profile nickname, {@code null} for accounts without a profile (e.g. the seeded admin)
- * @param otpEnabled         whether the account has OTP set up (the admin header shows it)
+ * @param otpEnabled         whether the account has a second sign-in step (OTP or GitHub; the admin header shows it)
  */
 public record SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                              String nickname, boolean otpEnabled) {

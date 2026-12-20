@@ -47,6 +47,8 @@ public enum AuditAction implements AuditActionType {
     ADMIN_OTP_ENABLE("POST", "/admin/otp", "ADMIN_USER"),
     ADMIN_OTP_DISABLE("POST", "/admin/otp/disable", "ADMIN_USER"),
     ADMIN_OTP_RESET("DELETE", "/api/admin/users/{id}/otp", "ADMIN_USER"),
+    ADMIN_GITHUB_LINK("GET", "/admin/login/github/callback", "ADMIN_USER"),
+    ADMIN_GITHUB_UNLINK("GET", "/admin/login/github/callback", "ADMIN_USER"),
 
     MEMBER_CREATE("POST", "/api/admin/members", "MEMBER"),
     MEMBER_INFO_UPDATE("PUT", "/api/admin/members/{id}", "MEMBER"),

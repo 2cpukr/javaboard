@@ -100,6 +100,12 @@ javaboard:
   # The admin sidebar's "도움말" links (each opens in a new tab), "이름|주소" comma separated; empty hides them. A site
   # repository may list its own manual too in its custom/application.yml (AdminHelpLinks).
   admin:
+    # GitHub as an administrator's second sign-in step instead of OTP (GithubAccounts): an OAuth app made at GitHub
+    # (Settings > Developer settings > OAuth Apps) with the callback <site address>[/<secret admin path>]/admin/login/github/callback.
+    # Keep both in .env or the environment; without them only OTP is offered.
+    github:
+      client-id: ${JAVABOARD_ADMIN_GITHUB_CLIENT_ID:}
+      client-secret: ${JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET:}
     help-links: >-
       매뉴얼|https://2cpukr.github.io/javaboard/,
       설치·업데이트|https://github.com/2cpukr/javaboard/blob/main/INSTALL.md,

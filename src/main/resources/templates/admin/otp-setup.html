@@ -3,13 +3,15 @@
 <head>
     <title th:text="'OTP 등록 | ' + ${@generalSiteSettings.title()}">OTP 등록 | Javaboard</title>
 </head>
-<!--/* OTP is required and this administrator has none: scan, then type the app's code to finish signing in. */-->
+<!--/* A second step is required and this administrator has none: scan and type the app's code, or link a GitHub
+       account (when the server has the GitHub app), to finish signing in. */-->
 <body>
 <section>
     <h1 class="text-xl font-bold text-slate-900">OTP 등록</h1>
     <div class="mt-4 space-y-2 empty:hidden">
         <p th:replace="~{admin/sign-in-parts :: noKey}"></p>
         <p th:replace="~{admin/sign-in-parts :: wrongCode}"></p>
+        <p th:replace="~{admin/sign-in-parts :: githubError}"></p>
     </div>
     <th:block th:if="${enrollment != null}">
         <div th:replace="~{admin/sign-in-parts :: qr(${enrollment})}"></div>
@@ -17,6 +19,13 @@
             <div th:replace="~{admin/sign-in-parts :: codeInput('OTP 코드', 'one-time-code')}"></div>
             <button th:replace="~{fragments/form :: submit('등록')}"></button>
         </form>
+    </th:block>
+    <th:block th:if="${githubAvailable}">
+        <p class="mt-6 text-center text-sm text-slate-500">또는 OTP 앱 대신</p>
+        <form th:action="@{/admin/login/github}" method="post" class="mt-3">
+            <button th:replace="~{admin/sign-in-parts :: githubButton('GitHub 계정 연결')}"></button>
+        </form>
+        <p class="mt-2 text-xs text-slate-500">GitHub 계정에 2단계 인증이 켜져 있어야 연결됩니다. 연결하면 다음부터 GitHub로 확인합니다.</p>
     </th:block>
     <a th:replace="~{admin/sign-in-parts :: backToLogin}"></a>
 </section>

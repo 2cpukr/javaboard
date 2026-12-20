@@ -38,7 +38,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
 
     public static final String ADMIN_REQUIRED_KEY = "security.admin_otp_required";
     public static final String NO_KEY = "서버에 OTP 암호화 키(JAVABOARD_OTP_ENCRYPTION_KEY)가 없습니다.";
-    public static final String ENROLL_FIRST = "먼저 본인 OTP를 등록하세요.";
+    public static final String ENROLL_FIRST = "먼저 본인 2단계 인증(OTP나 GitHub)을 등록하세요.";
     private static final Logger log = LoggerFactory.getLogger(OtpPolicy.class);
 
     private final CachedSetting<Boolean> adminRequired;
@@ -75,8 +75,8 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.bool(ADMIN_REQUIRED_KEY, false,
-                "관리자 OTP 필수: 모든 관리자 계정이 로그인할 때 OTP 코드 입력 (관리자 관리에서 \"OTP 없이 로그인\"으로 뺀 관리자는 제외, "
-                        + "켜려면 서버의 OTP 암호화 키와 본인 OTP 등록 필요)"));
+                "관리자 2단계 인증 필수: 모든 관리자 계정이 로그인할 때 OTP 코드나 GitHub 계정으로 한 번 더 확인 (관리자 관리에서 "
+                        + "\"OTP 없이 로그인\"으로 뺀 관리자는 제외, 켜려면 본인 2단계 인증 등록 필요)"));
     }
 
     /** Whether every administrator must use OTP now. */
@@ -106,7 +106,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
             return false;
         }
         return requiredFor(principal.getAdminUserId()) || users.findById(principal.getUserId())
-                .map(user -> Boolean.TRUE.equals(user.getTotpEnabled())).orElse(false);
+                .map(user -> Boolean.TRUE.equals(user.getTotpEnabled()) || user.githubLinked()).orElse(false);
     }
 
     @Override
@@ -114,10 +114,14 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
         if (!ADMIN_REQUIRED_KEY.equals(key) || !Boolean.parseBoolean(value)) {
             return;
         }
+        var user = currentAdmin.require().getUser();
+        if (user.githubLinked()) {
+            return;
+        }
         if (!cipher.available()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, NO_KEY);
         }
-        if (!Boolean.TRUE.equals(currentAdmin.require().getUser().getTotpEnabled())) {
+        if (!Boolean.TRUE.equals(user.getTotpEnabled())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, ENROLL_FIRST);
         }
     }

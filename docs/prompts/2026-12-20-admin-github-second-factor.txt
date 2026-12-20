@@ -1,0 +1,32 @@
+githup 로그인 같은 것을 otp로 쓰는 거는 안되나?
+OTP의 대안으로 github 로그인을 관리자에게 하게 하는 것도 좋을 것 같아. 1안 OTP, 2안 Github
+(방법과 시안 /mnt/project-files/admin-github-2fa/ 을 보여 주고 결정 카드로 물음 → "시안대로")
+
+사용자 결정:
+- 관리자마다 1안 OTP 앱 또는 2안 GitHub 계정 중 하나를 2단계 인증으로 씀. "OTP 필수" 설정은 "둘 중 하나 필수".
+- GitHub는 본인 화면("2단계 인증")에서 미리 연결하고, 로그인 때 "GitHub로 확인"으로 같은 계정일 때만 통과.
+- 저장은 GitHub 계정 번호·아이디만(토큰 저장 안 함). GitHub 계정 자체의 2단계 인증이 켜져 있어야 연결·로그인.
+- 잃으면 최고 관리자가 초기화(복구 코드 없음). OAuth 앱 아이디·비밀값은 .env, 없으면 2안 숨김.
+- AGENTS.md 규칙 문구: 2단계(OTP나 GitHub) 없이는 못 들어온다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- V97: users.github_id(유일)·github_login. User.linkGithub/unlinkGithub(OTP와 GitHub는 하나만).
+- security/github: GithubAccounts(OAuth 앱, read:user, 토큰은 받자마자 취소 요청), GithubFlows(세션 state 10분·한 번만, 목적별 왕복), GithubSecondFactor(연결·해제·같은 계정 확인, 감사 ADMIN_GITHUB_LINK·ADMIN_GITHUB_UNLINK).
+- 로그인: AdminGithubSignInController(POST /admin/login/github, GET /admin/login/github/callback). 연결한 관리자는 OTP 단계에서 "GitHub로 확인"(admin/github-login.html), 다른 계정·2단계 없는 계정은 틀린 OTP 코드처럼 셈. 필수인데 아무것도 없으면 등록 화면에서 GitHub 연결도 고를 수 있음(otp=github-setup).
+- 본인 화면 /admin/otp를 "2단계 인증"으로(1안 OTP 앱 / 2안 GitHub 계정). 바꾸기는 지금 방법으로 먼저 확인(OTP→GitHub는 현재 코드, GitHub→OTP·해제·다른 계정은 GitHub 재확인). 필수면 해제는 막고 바꾸기만.
+- OtpPolicy·세션 계정 쿼리·헤더 "미설정"은 OTP나 GitHub 중 하나면 등록으로 봄. 관리자 관리 "2단계 인증 초기화"가 둘 다 지움(OtpCredentials.clearAll), 목록에 GitHub 배지.
+- 설정: javaboard.admin.github.client-id/client-secret(JAVABOARD_ADMIN_GITHUB_CLIENT_ID/_SECRET, .env.bak 가짜 값).
+- 함께 고침: 관리자 사이드바 "도움말" 그룹 때문에 깨진 AdminScreensBrowserTest 메뉴 그룹 검사(도움말 줄 help-group·help-link 제외).
+- 재사용: OtpSignIn(pending·complete·actAs), OtpSignInAttempts, sign-in-parts 조각. 새 조각 githubMark·githubButton·githubError·codeInputAs.
+- 문서: AGENTS.md 4, FEATURES "관리자 OTP", DB_DESIGN V97, INSTALL 4.2·부록 A "GitHub 계정으로 확인", README, FAQ, manual(start·admins·site, 사진 otp·users 다시 찍음).
+
+테스트
+- GithubSecondFactorTest 4 PASS(GitHub는 가짜 빈), AdminOtpTest 6 PASS
+- AdminMenuPermissionTest 7, AdminPageQueriesTest 1, AdminSecurityFailureTest 15, AdminUserManagementTest 17, AuditActionBadgesTest 3, EnvSampleTest 2, ExpiredAdminSessionTest 4, FlywayMigrationTest 5, PageQueriesTest 5, ServerTimeZoneUsageTest 2, SiteSettingAdminControllerTest 23, TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1, V11SplitAuditLogsTest 1, MemberDataCleanerCoverageTest 1 PASS
+- PostgresFlywayMigrationTest 13 PASS(로컬 PostgreSQL 16)
+- 브라우저: GithubSecondFactorBrowserTest 2 PASS, AdminScreensBrowserTest 39 중 OTP·메뉴 그룹 포함 PASS(메뉴 그룹 검사 고친 뒤 그 테스트 다시 PASS)
+
+남은 일·확인하지 못한 것
+- 실제 GitHub OAuth 앱으로 연결·로그인은 확인하지 못함(클라우드에서 github.com 로그인 불가). 운영 서버에서 OAuth 앱을 만들어 한 번 확인할 것.

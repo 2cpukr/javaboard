@@ -191,6 +191,6 @@ public class AdminUserService {
         return new AdminUserView(admin.getId(), user.getUsername(), email, admin.getAdminRole().name(), active,
                 isProtected(admin), displayTime.format(admin.getCreatedAt()),
                 displayTime.format(user.getLastLoginAt()), user.getLastLoginIp(), Boolean.TRUE.equals(user.getTotpEnabled()),
-                admin.isOtpExempt(), isProtected(admin) ? "SUPER" : admin.isAppointed() ? "APPOINTED" : "REGISTERED");
+                user.githubLinked(), admin.isOtpExempt(), isProtected(admin) ? "SUPER" : admin.isAppointed() ? "APPOINTED" : "REGISTERED");
     }
 }
