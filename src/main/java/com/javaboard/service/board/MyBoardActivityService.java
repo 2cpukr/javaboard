@@ -10,6 +10,7 @@ import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.ArticleScrapSearch;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.common.IdCounts;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -18,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -85,10 +85,7 @@ public class MyBoardActivityService {
         if (readable.isEmpty()) {
             return new MyBoardActivity(filter.onBoard(null), 0, List.of(), List.of(), PageNavigation.of(1, 0));
         }
-        var counts = new HashMap<Long, Long>();
-        for (var row : count.apply(readable.keySet())) {
-            counts.put((Long) row[0], ((Number) row[1]).longValue());
-        }
+        var counts = IdCounts.of(count.apply(readable.keySet()));
         var tabs = readable.values().stream().filter(item -> counts.containsKey(item.id()))
                 .map(item -> new MyBoardActivity.Tab(item.id(), item.name(), counts.get(item.id()))).toList();
         long total = counts.values().stream().mapToLong(Long::longValue).sum();
