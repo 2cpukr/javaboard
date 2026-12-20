@@ -5,27 +5,19 @@ import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.controller.site.AnalyticsPage;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ClosedPostView;
 import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.CommentPageLinks;
 import com.javaboard.dto.board.BoardSummary;
-import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.service.board.ArticleViewQuery;
 import com.javaboard.service.board.ArticleListPage;
-import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
-import com.javaboard.service.board.ArticleScrapService;
-import com.javaboard.service.board.ArticleVoteService;
-import com.javaboard.service.giveaway.GiveawayBoards;
-import com.javaboard.service.giveaway.GiveawayQueryService;
-import com.javaboard.service.poll.PollQueryService;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.post.PostPanels;
+import com.javaboard.service.post.PostReader;
 import com.javaboard.service.search.SearchQueries;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,45 +38,24 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class BoardReadController {
 
     private final BoardAccess access;
-    private final ArticleViews views;
-    private final CommentQueryService comments;
+    private final PostReader posts;
+    private final PostPanels panels;
     private final SearchQueries searchQueries;
-    private final ArticleVoteService votes;
-    private final PollQueryService polls;
-    private final GiveawayQueryService giveaways;
-    private final GiveawayBoards giveawayBoards;
-    private final AttachmentQueryService attachments;
-    private final ArticleReading reading;
     private final BoardSkins skins;
-    private final ArticleScrapService scraps;
     private final PostShares shares;
-    private final ArticleViewQuery viewer;
     private final BoardListModel lists;
     private final ArticleListPage listPage;
 
-    public BoardReadController(BoardAccess access, ArticleViews views,
-                               CommentQueryService comments, SearchQueries searchQueries, ArticleVoteService votes,
-                               PollQueryService polls, GiveawayQueryService giveaways, GiveawayBoards giveawayBoards,
-                               AttachmentQueryService attachments,
-                               ArticleReading reading, BoardSkins skins, ArticleScrapService scraps,
-                               PostShares shares, ArticleViewQuery viewer, BoardListModel lists,
-                               ArticleListPage listPage) {
+    public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, SearchQueries searchQueries,
+                               BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage) {
+        this.access = access;
+        this.posts = posts;
+        this.panels = panels;
+        this.searchQueries = searchQueries;
+        this.skins = skins;
+        this.shares = shares;
         this.lists = lists;
         this.listPage = listPage;
-        this.viewer = viewer;
-        this.shares = shares;
-        this.scraps = scraps;
-        this.reading = reading;
-        this.skins = skins;
-        this.attachments = attachments;
-        this.votes = votes;
-        this.polls = polls;
-        this.giveaways = giveaways;
-        this.giveawayBoards = giveawayBoards;
-        this.access = access;
-        this.views = views;
-        this.comments = comments;
-        this.searchQueries = searchQueries;
     }
 
     @AnalyticsPage
@@ -129,22 +100,22 @@ public class BoardReadController {
         }
         var permissions = access.permissions(authentication, board);
         var viewerId = BoardPages.userId(principal);
-        boolean moderator = permissions.manage();
         // A visitor's post is checked without its text: the page may come from the kept copy and never read it.
-        ArticleReading.OpenedPost opened;
+        boolean administrator = BoardPages.isAdministrator(principal);
+        PostReader.Opened opened;
         try {
-            opened = reading.openPage(board, id, viewerId, BoardPages.isAdministrator(principal), permissions);
+            opened = posts.open(board, id, viewerId, administrator, permissions,
+                    VisitorIdentity.of(request, authentication).map(VisitorIdentity::key));
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
             model.addAttribute("board", BoardSummary.of(board));
-            model.addAttribute("post", ClosedPostView.of(viewer.view(board, id, viewerId, permissions), closed.getMessage()));
+            model.addAttribute("post", ClosedPostView.of(posts.closed(board, id, viewerId, permissions), closed.getMessage()));
             model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
             return "board/closed";
         }
-        VisitorIdentity.of(request, authentication).ifPresent(reader -> views.count(reader.key(), opened.head(), viewerId));
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var article = viewer.view(board, opened, viewerId, permissions);
+        var article = opened.article();
         model.addAttribute("article", article);
         if (article.secret()) {
             model.addAttribute("analyticsPost", SiteAnalytics.PostKind.SECRET);
@@ -155,21 +126,19 @@ public class BoardReadController {
         model.addAttribute("postForm", skin.usesPostForm());
         model.addAttribute("postNotice", PostNotice.of(board));
         if (skin.hasPostExtras()) {
-            model.addAllAttributes(skin.postExtras(board, opened.post().get(), viewerId));
+            model.addAllAttributes(skin.postExtras(board, opened.post().post().get(), viewerId));
         }
-        model.addAttribute("poll", polls.panel(id, viewerId, article.mine(), permissions));
-        // Only on boards that allow giveaways or have some: other posts pay no query for it.
-        model.addAttribute("giveaway", giveawayBoards.mayHave(board)
-                ? giveaways.panel(id, viewerId, article.mine(), permissions) : null);
-        var files = attachments.ofPost(board, id, BoardPages.postPath(board.getCode(), id), permissions);
-        model.addAttribute("attachments", files);
-        model.addAttribute("share", shares.of(board, article, files));
         // A link to a comment (?comment=) opens the comment page that holds it.
-        int commentPage = comment != null ? comments.pageOf(board, id, comment) : cpage;
-        model.addAttribute("comments", comments.of(board, id, viewerId, moderator, permissions, commentPage));
+        var shown = panels.of(board, id, article.mine(), viewerId, administrator, permissions,
+                BoardPages.postPath(board.getCode(), id), comment, cpage);
+        model.addAttribute("poll", shown.poll());
+        model.addAttribute("giveaway", shown.giveaway());
+        model.addAttribute("attachments", shown.attachments());
+        model.addAttribute("share", shares.of(board, article, shown.attachments()));
+        model.addAttribute("comments", shown.comments());
         model.addAttribute("commentLinks", new CommentPageLinks(new ArticleSearch(field, q), Math.max(page, 1)));
-        model.addAttribute("votes", board.getVoting().any() ? votes.panel(board, id, viewerId) : null);
-        model.addAttribute("scrapped", scraps.state(board, id, viewerId, BoardPages.isAdministrator(principal)));
+        model.addAttribute("votes", shown.votes());
+        model.addAttribute("scrapped", shown.scrapped());
         model.addAttribute("canLock", viewerId != null && permissions.manage());
         model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));
         model.addAttribute("noticeSiteLimited", !BoardAccess.topAdministrator(authentication));
