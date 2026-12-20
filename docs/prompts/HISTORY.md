@@ -496,3 +496,4 @@
 - [x] 운영 모니터링: /healthz 외부 감시, 긴급 알림 서버 시작·운영 경고(메일·푸시 포기, 디스크 부족, DB 연결 대기), 백업 실패 텔레그램 (2026-12-20-operations-monitoring.txt)
 - [x] 장애 알림 설정 안내(/healthz 바깥 감시, 긴급 알림 서버 시작·운영 경고, 백업 실패 알림)를 INSTALL 9.2·FAQ·README에 (2026-12-20-monitoring-setup-docs.txt)
 - [x] 데이터 정합성·동시성: 글 수정 잠금·바뀐 칸만 저장, 같은 회원 동시 요청 한도(MemberWriteGate), 쪽지 삭제·읽음 잠금 (2026-12-20-concurrency-fixes.txt)
+- [x] 동시성 2차: 동시 가입은 폼 안내(SIGNUP_TAKEN), 서버 여러 대 메모리 한도 문서, 앱 토큰 갱신 묶기 (2026-12-20-concurrency-fixes-2.txt)
