@@ -10,25 +10,32 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import com.javaboard.dto.board.PostLinks;
+import com.javaboard.service.member.level.MemberLevelGuard;
 import java.util.Objects;
 
 /**
  * Turns what happens on the boards and in messages into notifications, in the same transaction (a notification goes
  * with the comment, reply or message that caused it): a received message; a comment on one's post; a reply to one's
  * comment (the post's author, when someone else, gets a comment notification too, never two); a reply post under
- * one's post; points an administrator gave. Opening a received message marks its notification read.
+ * one's post; points an administrator gave. Opening a received message marks its notification read. A level-1
+ * member, who may not open messages, gets no notification (or push) of one; the message waits in the inbox.
  */
 @Component
 public class NotificationEventListener {
 
     private final NotificationService notifications;
+    private final MemberLevelGuard levels;
 
-    public NotificationEventListener(NotificationService notifications) {
+    public NotificationEventListener(NotificationService notifications, MemberLevelGuard levels) {
         this.notifications = notifications;
+        this.levels = levels;
     }
 
     @EventListener
     public void onMessageSent(MessageSentEvent event) {
+        if (levels.restricted(event.receiverId())) {
+            return;
+        }
         notifications.notify(event.receiverId(), NotificationType.ofMessage(event.fromSite()), event.senderId(), event.messageId(),
                 "/messages/" + event.messageId(), null);
     }
