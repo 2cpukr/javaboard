@@ -485,3 +485,4 @@
 - [x] 한줄 게시판: 글 주소로 열면 그 줄의 페이지, 지운 뒤 페이지 유지, 관리자 "공지로" 버튼 (2026-12-20-oneline-fixes.txt)
 - [x] 세 저장소 문서 정리: README 요약화(SNS 설정은 INSTALL 부록 E로, 앱 API 주소는 FEATURES로), 겹친 절 합침, 낡은 문장·없는 클래스 이름·빠진 마이그레이션 고침 (2026-12-20-docs-cleanup.txt)
 - [x] 옮겨 온 비밀번호: 다른 게시판(그누보드 MySQL PASSWORD·OLD_PASSWORD)에서 옮긴 회원이 옛 비밀번호로 로그인, 첫 로그인에 bcrypt로 바뀜, 사이트가 종류를 더하는 확장 지점, 사이트 저장소가 방문자에게 여는 주소 SitePublicPages (2026-12-20-migrated-passwords.txt)
+- [x] 추천 동시 요청 잠금: 같은 회원이 한꺼번에 보낸 추천·비추천이 수를 꼬지 않게 내 표를 FOR UPDATE로 읽음, 409에 지금 버튼 상태 (2026-12-20-vote-burst-lock.txt)
