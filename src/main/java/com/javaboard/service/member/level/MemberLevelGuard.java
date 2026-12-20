@@ -22,10 +22,15 @@ public class MemberLevelGuard {
 
     /** 403 for a member at level 1 (call inside the action's transaction). */
     public void requireMember(Long memberId) {
-        var level = memberId == null ? MemberLevels.VISITOR
-                : users.findById(memberId).map(user -> user.getMemberLevel()).orElse(MemberLevels.VISITOR);
-        if (level <= MemberLevels.VISITOR) {
+        if (restricted(memberId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, RESTRICTED);
         }
+    }
+
+    /** Whether the member is at level 1 (or unknown), treated like a visitor. */
+    public boolean restricted(Long memberId) {
+        var level = memberId == null ? MemberLevels.VISITOR
+                : users.findById(memberId).map(user -> user.getMemberLevel()).orElse(MemberLevels.VISITOR);
+        return level <= MemberLevels.VISITOR;
     }
 }
