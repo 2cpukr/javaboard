@@ -148,6 +148,47 @@ class RichDocumentsTest {
         assertThat(html).isEqualTo("<ul><li><p>떠돌이</p></li><li><p>항목</p></li></ul><pre><code>a &lt; b</code></pre>");
     }
 
+    private static String cell(String type, String content) {
+        return "{\"type\":\"" + type + "\",\"attrs\":{\"colspan\":2,\"colwidth\":[300]},\"content\":[" + content + "]}";
+    }
+
+    private static String row(String... cells) {
+        return "{\"type\":\"tableRow\",\"content\":[" + String.join(",", cells) + "]}";
+    }
+
+    @Test
+    void tablesKeepRowsOfCellsWithoutMergesOrWidthsAndPartsOutsideATableGiveUpTheirText() {
+        var html = html(doc("{\"type\":\"table\",\"content\":["
+                + row(cell("tableHeader", paragraph(text("부품"))), cell("tableCell", paragraph(text("가격")))) + ","
+                + paragraph(text("떠돌이")) + ","
+                + row(cell("tableCell", paragraph(text("<CPU>"))), cell("tableCell", "")) + "]},"
+                + row(cell("tableCell", paragraph(text("밖의 칸"))))));
+        assertThat(html).isEqualTo("<div class=\"rich-table\"><table><tbody>"
+                + "<tr><th><p>부품</p></th><td><p>가격</p></td></tr>"
+                + "<tr><td><p>떠돌이</p></td></tr>"
+                + "<tr><td><p>&lt;CPU&gt;</p></td><td><p></p></td></tr>"
+                + "</tbody></table></div><p>밖의 칸</p>");
+
+        // At most 30 rows of 10 cells.
+        var cells = new java.util.ArrayList<String>();
+        for (int i = 0; i < 12; i++) {
+            cells.add(cell("tableCell", paragraph(text("c" + i))));
+        }
+        var rows = new java.util.ArrayList<String>();
+        for (int i = 0; i < 35; i++) {
+            rows.add(row(cells.toArray(String[]::new)));
+        }
+        var big = html(doc("{\"type\":\"table\",\"content\":[" + String.join(",", rows) + "]}"));
+        assertThat(big.split("<tr>", -1)).hasSize(31);
+        assertThat(big.split("<td>", -1)).hasSize(301);
+
+        // Switched off, a stored table leaves its text.
+        var stored = documents.check(doc("{\"type\":\"table\",\"content\":["
+                + row(cell("tableCell", paragraph(text("가"))), cell("tableCell", paragraph(text("나")))) + "]}")).json();
+        allowed.remove("table");
+        assertThat(documents.render(stored, RenderContext.NONE)).isEqualTo("<p>가</p><p>나</p>");
+    }
+
     @Test
     void unreadableHugeOrTooDeepDocumentsAreRefused() {
         assertThatThrownBy(() -> documents.check("<p>html</p>")).isInstanceOf(BusinessException.class);

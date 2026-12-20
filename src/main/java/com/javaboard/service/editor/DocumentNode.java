@@ -3,6 +3,7 @@ package com.javaboard.service.editor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -18,8 +19,8 @@ public interface DocumentNode extends DocumentPart {
         BLOCKS,
         /** Text and line breaks (blocks among them give up their text). */
         INLINE,
-        /** List items only (other blocks are put into list items). */
-        LIST_ITEMS,
+        /** Only the node types of {@link #childTypes()} (anything else is put into a node of the first one). */
+        CHILDREN,
         /** Nothing: a leaf. */
         NONE
     }
@@ -27,6 +28,22 @@ public interface DocumentNode extends DocumentPart {
     String type();
 
     Content content();
+
+    /** For {@link Content#CHILDREN}: the node types it holds, the first being the one other content is put into. */
+    default List<String> childTypes() {
+        return List.of();
+    }
+
+    /** For {@link Content#CHILDREN}: how many it keeps (more are left out). */
+    default int maxChildren() {
+        return Integer.MAX_VALUE;
+    }
+
+    /** False for a node that only makes sense inside its parent (a list item, a table row or cell): found elsewhere it
+     *  gives up its content. */
+    default boolean standalone() {
+        return true;
+    }
 
     /** Text and line breaks sit inside paragraphs; everything else is a block. */
     default boolean inline() {

@@ -52,13 +52,13 @@ public class BasicParts {
     @Order(30)
     DocumentNode bulletList() {
         return new SimpleNode("bulletList", new EditorFeature("bulletList", "글머리 목록", "• 표시 목록", "<ul><li>"),
-                Content.LIST_ITEMS, "ul");
+                "ul", Integer.MAX_VALUE, ListItems.TYPE);
     }
 
     @Bean
     @Order(32)
     DocumentNode listItem() {
-        return new SimpleNode("listItem", null, Content.BLOCKS, "li");
+        return SimpleNode.part(ListItems.TYPE, Content.BLOCKS, "li");
     }
 
     @Bean
