@@ -4,6 +4,7 @@
 <head>
     <title th:text="'탈퇴 회원 | ' + ${@generalSiteSettings.title()}">탈퇴 회원 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/members-ui/member-info.js}"></script>
         <script defer th:src="@{/admin/withdrawn-members-ui/withdrawn-members.js}"></script>
     </th:block>
 </head>
@@ -41,12 +42,13 @@
                             <div class="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
                                 <span class="nickname truncate font-semibold text-slate-700" th:text="${member.nickname} ?: '-'">회원01</span>
                                 <span class="username font-mono text-xs text-slate-500" th:text="${member.username}">member01</span>
+                                <button th:replace="~{admin/member-info :: reveal(@{/api/admin/withdrawn-members/{id}/info(id=${member.id})})}"></button>
                             </div>
-                            <div class="email mt-0.5 truncate text-xs text-slate-500" th:text="${member.email} ?: '-'" th:title="${member.email}">member01@example.com</div>
+                            <div class="email mt-0.5 truncate text-xs text-slate-500" th:text="${member.email} ?: '-'">member01@example.com</div>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3">
                             <span th:if="${member.lastLoginIp}" class="last-login-ip font-mono text-sm font-medium text-slate-800"
-                                  th:text="${member.lastLoginIp}" th:title="'마지막 로그인 IP ' + ${member.lastLoginIp}">203.0.113.7</span>
+                                  th:text="${member.lastLoginIp}" title="마지막 로그인 IP">203.0.113.7</span>
                             <span th:unless="${member.lastLoginIp}" class="no-login-ip text-slate-300" title="로그인 기록이 없습니다.">–</span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums">
@@ -74,6 +76,7 @@
                     </tbody>
                 </table>
             </div>
+            <p th:replace="~{admin/member-info :: note}"></p>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, '/admin/withdrawn-members')}"></nav>
             </div>

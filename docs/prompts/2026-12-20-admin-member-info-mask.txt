@@ -1,0 +1,20 @@
+(2026-12-20-privacy-exposure-ads.txt의 이어서) 관리자 회원 목록의 이메일·IP를 가리고 눌러야 보이게, 그때 감사 로그.
+(시안 1: 이메일·IP만 가리고 IP 옆 "보기". 답: "관리자가 무조건 개인 정보를 다 보는 것은 아닌거 같아. 관리자도 회원 정보를 조회할 때 마다 감사 로그에 남기는게 맞는거고. 닉네임 아이디도 mask를 해주고, 정보조회를 클릭하면 회원의 정보를 볼 수 있게 하는 것이 더 좋지 않을까?" 시안 2: 닉네임·아이디·이메일·IP 모두 가리고 이름 옆 "정보 조회". 답: "아주 좋아.")
+
+사용자 결정:
+- 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP를 모두 가림.
+- "정보 조회"를 누를 때마다 그 회원 정보 전체가 보이고, 누가 언제 어느 회원을 봤는지 관리자 감사 로그에 남김. 정보 수정 창을 열 때도 같은 기록.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- 변경 내용:
+  - service/member/MemberMask(새): 닉네임 첫 글자, 아이디 두 글자, 이메일 @ 앞 두 글자+도메인, IP 앞 세 칸만 남기고 나머지는 * 둘 이상(길이가 드러나지 않게).
+  - MemberViews: 목록·관리자 API 응답의 MemberView·WithdrawnMemberView를 가린 값으로. 화면에 전체 값(data-email 등)을 싣지 않음.
+  - MemberInfoViewService(새) + MemberPrivateInfo(새): POST /api/admin/members/{id}/info(탈퇴 아닌 회원), POST /api/admin/withdrawn-members/{id}/info(탈퇴 회원). 감사 로그 MEMBER_INFO_VIEW·WITHDRAWN_MEMBER_INFO_VIEW(대상 회원 번호만, 값은 안 남김, AuditActionBadges 색). POST라 그 메뉴의 MANAGE 권한과 CSRF가 필요(READ만 있는 관리자는 가려진 목록만).
+  - 화면: admin/member-info.html(정보 조회 버튼·안내 줄 조각), admin/members-ui/member-info.js(누르면 그 줄에 전체 값, 새로 고치면 다시 가림). members.js의 정보 수정 창은 이 주소로 읽어 채움. 차단·삭제·완전 삭제 확인 창과 알림은 가린 아이디로.
+  - 문서: FEATURES 회원 절, COMMON_CODE, manual/members.md와 사진 2장(members.png, withdrawn-members.png), 버전 0.1.09-beta.
+- 재사용한 공통 코드: MemberLookup.require, AuditRecorder.recordAdminAction, adminApi.client, AdminMenu 권한(GET=READ, 그 밖=MANAGE).
+- 새로 분리한 공통 코드: MemberMask, admin/member-info 조각과 member-info.js(회원·탈퇴 회원 화면이 함께 씀).
+- 테스트: MemberManagementTest 28 PASS(정보 조회 감사·권한·CSRF·목록별 회원·가림 규칙 새로, 목록 줄은 회원 번호로 찾게), MemberSearchTest 2, MemberLevelAdminTest 3, MemberSelfServiceWebTest 16, V11SplitAuditLogsTest 1, AuditActionBadgesTest 3, AdminMenuPermissionTest 7, TemplateContentSecurityPolicyTest 3, AdminScreensBrowserTest.aMemberGoesFromSignUpThroughBlockingAndDeletionToPurge 1 PASS(브라우저, 콘솔 오류 없음).
+- 남은 일: 회원 목록 밖의 관리자 화면(포인트, 신고, 감사 로그, 글·댓글 모아 보기)은 아이디·닉네임을 그대로 보임(이번 범위 밖).
