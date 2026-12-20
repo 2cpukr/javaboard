@@ -4,7 +4,7 @@ import com.javaboard.domain.attachment.StoredFile;
 import com.javaboard.domain.common.ImageType;
 import com.javaboard.service.storage.ImageDimensions;
 import com.javaboard.service.storage.ImageReaders;
-import com.javaboard.service.storage.PhotoLocation;
+import com.javaboard.service.storage.PhotoMetadata;
 import com.javaboard.service.storage.LocalFiles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,8 +73,8 @@ public class AttachmentStore {
 
     /**
      * Writes an upload under a new name, with a smaller copy of an image wider than {@code maxWidth}. The caller has
-     * checked its size and type; {@code originalName} is the cleaned name it is downloaded as. A picture loses the
-     * place it was taken ({@link PhotoLocation}).
+     * checked its size and type; {@code originalName} is the cleaned name it is downloaded as. A picture keeps only its orientation
+     * ({@link PhotoMetadata}).
      */
     public StoredFile store(MultipartFile file, String originalName, int maxWidth) throws IOException {
         var name = LocalFiles.randomName();
@@ -82,8 +82,8 @@ public class AttachmentStore {
         LocalFiles.write(file, target);
         try {
             var type = imageType(file).orElse(null);
-            // Where a photo was taken is never kept (web and app uploads alike).
-            PhotoLocation.strip(target, type);
+            // Only the orientation of a photo is kept: no place, camera or owner (web and app uploads alike).
+            PhotoMetadata.strip(target, type);
             Dimension size = type == null ? null : ImageDimensions.of(target).orElse(null);
             String thumbnail = null;
             if (size != null && size.width > Math.min(maxWidth, SMALL_WIDTH) && copiable(type, size.width, size.height)) {
