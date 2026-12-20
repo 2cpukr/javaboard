@@ -55,6 +55,11 @@ public class SkinFields {
         return skins.of(board.getSkin()).fields(board);
     }
 
+    /** The fields of a first post or of a reply ({@link BoardSkin#fields(Board, boolean)}), in form order. */
+    public List<SkinField> of(Board board, boolean firstPost) {
+        return skins.of(board.getSkin()).fields(board, firstPost);
+    }
+
     /** The stored values as the post form shows them, by field name. */
     public Map<String, String> formValues(Board board, ArticleExtras extras) {
         var values = new LinkedHashMap<String, String>();
@@ -80,11 +85,14 @@ public class SkinFields {
     @Order(ORDER)
     @Transactional(propagation = Propagation.MANDATORY)
     public void onSaved(ArticleSavedEvent event) {
-        var fields = of(event.board());
-        if (fields.isEmpty()) {
+        if (of(event.board()).isEmpty()) {
             return;
         }
         var article = entityManager.find(Article.class, event.articleId());
+        var fields = of(event.board(), article.isFirstPost());
+        if (fields.isEmpty()) {
+            return;
+        }
         article.useExtras(read(fields, event.form().getExtras(), article.getExtras()));
     }
 

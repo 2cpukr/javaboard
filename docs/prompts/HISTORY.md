@@ -478,4 +478,5 @@
 - [x] 쪽지를 열었다 목록으로 돌아올 때 쪽·검색 유지, 쪽지 할 일 정리 (2026-12-20-message-search-keep.txt)
 - [x] 추천·비추천을 새로고침 없이, 작업 목록 25번 정리 (2026-12-20-vote-in-place.txt)
 - [x] 관리자 API 요청의 입력 규칙을 공통 애너테이션으로(@NewPasswordField), 탈퇴 SNS 연동은 30일 뒤 그대로 (2026-12-20-account-field-annotations.txt)
+- [x] Q&A 답글에는 포인트 칸 없음 (2026-12-20-qna-reply-reward.txt)
 - [x] 게시판별 추천 받기 포인트 (2026-12-20-recommend-points.txt)

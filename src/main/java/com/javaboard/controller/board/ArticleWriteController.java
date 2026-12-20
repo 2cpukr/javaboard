@@ -211,7 +211,7 @@ public class ArticleWriteController {
         model.addAttribute("attachments", attachments.form(board, mode == Mode.EDIT ? id : null,
                 mode == Mode.EDIT ? BoardPages.postPath(board.getCode(), id) : null));
         model.addAttribute("editor", editor.form(board, mode == Mode.EDIT ? id : null, form));
-        model.addAttribute("skinFields", skinFields.of(board));
+        model.addAttribute("skinFields", skinFields.of(board, firstPost));
         return FORM;
     }
 
