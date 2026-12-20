@@ -108,4 +108,16 @@ Claude Code는 S01~S11과 회원 파기 공통 기준별로 동의 여부, 근�
 
 ## 구현과 검증 결과
 
-채택한 항목의 개선 PR, 작업 기록과 검증 결과를 연결한다. 이번 PR은 검토 문서만 다룬다.
+개선 PR [#209](https://github.com/2cpukr/javaboard/pull/209)(리뷰 03 개선과 같은 브랜치). 작업 기록: [쪽지 안내·알림·검색어 집계](../prompts/2026-12-20-review-04-message-notice.txt), [나머지 결정 구현](../prompts/2026-12-20-review-04-privacy-fixes.txt).
+
+| 항목 | 구현 | 검증 |
+|---|---|---|
+| S01·S05·S07 | 코드 변경 없음(S07은 FAQ 보관 표의 "파티션은 PostgreSQL에만" 안내) | — |
+| S02 | `domain/common/Masked.email`로 `provider_email`을 가려 저장, 연결 화면도 `Masked.text` | `MaskedTest`, `SocialLoginWebTest` |
+| S03 | `MailService.send(..., expiresAt)`, `QueuedMail.expired()`면 `MailOutboxHandler`가 버림(인증·재인증·비밀번호 재설정) | `MailAdminTest` |
+| S04 | `EmailTokenCleanup` 매일 04:50, 만료 뒤 하루 지난 행 삭제 | `AccountRecoveryTest`, `EmailVerificationTest` |
+| S06 | `SearchStatsRetention`(`log.search_stats_retention_months`, 기본 24) 매일 04:40 | `SearchStatsTest` |
+| S08 | 쓰기 안내 `message.compose_notice`, 알림·푸시 제목 없음, 보관 기간 `message.retention_months`(기본 24, `MessageRetention` 매일 05:10), 보관함 `/messages/kept`·`message.keep_limit`(200), V89 `sender_kept`·`receiver_kept`·`idx_messages_created`, 탭 순서 바꿈 | `MessageWebTest`, `AppMessageTest`, `NotificationTest`, `MessageScreensBrowserTest`(휴대폰 360px에 탭 4개), `PostgresFlywayMigrationTest`(PostgreSQL 16) |
+| S09 | `PhotoMetadata`: JPEG·PNG·WebP에서 방향만 남기고 EXIF·XMP·글 정보·주석 제거, 구조를 읽을 수 없으면 400 | `PhotoMetadataTest`, `AttachmentTest`, `EditorTest`, `AppContentTest` |
+| S10 | `@AnalyticsPage`가 붙은 공개 화면(첫 화면, 게시판 목록·글, 약관·정책)에만 GA, `analytics.js`가 `page_location`·`page_referrer`에서 `?`·`#` 뒤를 뺌. FAQ에 범위를 적고 개인정보 질문을 한 묶음으로 | `SiteHeadTest`(로그인·재설정·가입·검색에는 없음) |
+| S11 | `MemberLedger`(DB 밖 파일, 회원 번호·종류·시각, 30일)와 `MemberLedgerReplay`(기동 때 재탈퇴·재파기 후 `purgeDue`), INSTALL 백업 30일·암호화 예·복원 순서, 개인정보처리방침 견본에 백업 30일·쪽지 2년 | `MemberLedgerTest` |
