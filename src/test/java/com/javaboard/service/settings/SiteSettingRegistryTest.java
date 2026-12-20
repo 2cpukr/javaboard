@@ -44,12 +44,17 @@ class SiteSettingRegistryTest {
 
     @Test
     void thePageSizeMustBeAWholeNumberInRange() {
-        assertThat(AdminListSettings.validPageSize(" 30 ")).contains("30");
-        assertThat(AdminListSettings.validPageSize("1")).contains("1");
-        assertThat(AdminListSettings.validPageSize("100")).contains("100");
-        assertThat(AdminListSettings.validPageSize("0")).isEmpty();
-        assertThat(AdminListSettings.validPageSize("101")).isEmpty();
-        assertThat(AdminListSettings.validPageSize("2.5")).isEmpty();
-        assertThat(AdminListSettings.validPageSize("abc")).isEmpty();
+        assertThat(pageSize(" 30 ")).contains("30");
+        assertThat(pageSize("1")).contains("1");
+        assertThat(pageSize("100")).contains("100");
+        assertThat(pageSize("0")).isEmpty();
+        assertThat(pageSize("101")).isEmpty();
+        assertThat(pageSize("2.5")).isEmpty();
+        assertThat(pageSize("abc")).isEmpty();
+    }
+
+    /** What the admin page-size setting accepts (its {@link SiteSettingDefinition#number} range). */
+    private static java.util.Optional<String> pageSize(String value) {
+        return SiteSettingDefinition.wholeNumber(value, AdminListSettings.MIN_PAGE_SIZE, AdminListSettings.MAX_PAGE_SIZE);
     }
 }

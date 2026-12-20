@@ -6,5 +6,5 @@ Codex가 등록한 PR #326과 docs/TEST_SCENARIOS.md를 검토해줘. (명령·�
 
 --- 답변, Claude Opus 5.5 (Claude Code)
 PR #326에 댓글 5개(요약 7893940451)를 남긴 뒤, 결정에 따라 PR #326의 커밋을 이 브랜치로 옮기고 docs/TEST_SCENARIOS.md를 고쳤다. 기본 시나리오에 자동 테스트 열과 남는 수동 확인 열, 구체적인 통과 기준을 두고 S07을 탈퇴·파기로 바꾸고 S09·S10을 더했다. 08~25는 베타에 꼭(08~18)과 출시 뒤(19~25)로 다시 짜고, 끝난 검토(구조, 과잉 설계, 접근성, 검색 노출, 다국어, 정합성, 성능)는 "다시 하지 않는 검토" 표로 옮겼다. 보안 출시 점검, 앱 호환, 개인정보 수명주기, 정합성 남은 빈칸(H2 유일 키, 실제 PostgreSQL 동시성), 서버 여러 대를 더했다.
-ModuleBoundaryTest를 quick 그룹에 넣었다(소스 규칙인데 #323이 #307 뒤에 들어와 test-changed.py가 늘 넣는 quick에서 빠져 있었음). tests.yml 주석의 없는 작업 이름(testChanged)을 고쳤다. 리뷰 기록 docs/review/2026-12-21-test-scenarios.md와 목록, 버전 0.1.91-beta.
+ModuleBoundaryTest를 quick 그룹에 넣었다(소스 규칙인데 #323이 #307 뒤에 들어와 test-changed.py가 늘 넣는 quick에서 빠져 있었음). tests.yml 주석의 없는 작업 이름(testChanged)을 고쳤다. 리뷰 기록 docs/review/2026-12-21-test-scenarios.md와 목록, 버전 0.1.92-beta.
 확인: ./gradlew test -Pgroups=quick 통과. 08~25의 실제 리뷰는 하지 않았다.
