@@ -39,6 +39,8 @@ nav_order: 3
 
 ![사이트 설정]({{ '/assets/images/settings.png' | relative_url }})
 
+값을 고를 때 그 값으로 생길 일을 노란 상자로 알려 주는 설정이 있습니다. 예를 들어 SNS 로그인(`social.<SNS>.enabled`)을 `false`로 고르면 "네이버로만 로그인하는 회원이 12명 있습니다"처럼 그 SNS로만 로그인하는 회원 수를 보여 줍니다(비밀번호를 정했거나 켜진 다른 SNS를 함께 연결한 회원은 세지 않음). 알림일 뿐이라 그대로 저장할 수 있습니다.
+
 "요청 한도" 그룹(웹·앱·MCP 요청 한도, 보안 실패 쿨링 타임)과 "앱" 그룹:
 
 ![사이트 설정 요청 한도 그룹]({{ '/assets/images/settings-rate-limits.png' | relative_url }})

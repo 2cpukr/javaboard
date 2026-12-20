@@ -16,9 +16,11 @@ const choiceOptions = document.querySelector("#choice-options");
 // One radio of the true/false pair, copied for each fixed value of a choice setting (same look).
 const choiceTemplate = booleanRadios[0].closest("label");
 const systemDescription = document.querySelector("#system-description");
+const settingWarning = document.querySelector("#setting-warning");
 const fieldLabels = { settingKey: "설정 키", settingValue: "값", valueType: "값 유형", description: "설명", groupId: "그룹" };
 let editing = null;
 let editingGroup = "";
+let warningAsked = 0;
 
 function reloadWith(message) {
     window.adminNotice.reloadWith(message);
@@ -68,12 +70,38 @@ function showValueInput(isBoolean, value, choices = []) {
     }
 }
 
+// A system setting warns what the chosen value would do (e.g. members who could no longer sign in); only the answer
+// to the latest choice is shown.
+async function showWarning() {
+    const asked = ++warningAsked;
+    settingWarning.hidden = true;
+    const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? null : checkedBoolean();
+    if (!editing?.system || value === null || value === String(editing.settingValue ?? "").trim().toLowerCase()) {
+        return;
+    }
+    try {
+        const query = new URLSearchParams({ key: editing.settingKey, value });
+        const warnings = await request(`warnings?${query}`);
+        if (asked === warningAsked && warnings?.length) {
+            settingWarning.textContent = warnings.join(" ");
+            settingWarning.hidden = false;
+        }
+    } catch {
+        // A warning is only a help: saving still says what is wrong.
+    }
+}
+
+booleanValue.addEventListener("change", showWarning);
+choiceOptions.addEventListener("change", showWarning);
+
 // System settings show their value only; added ones also their type and description.
 function openSetting(setting, groupId) {
     editing = setting;
     editingGroup = groupId ?? "";
     settingForm.reset();
     settingErrors.hidden = true;
+    settingWarning.hidden = true;
+    warningAsked++;
     const system = Boolean(setting?.system);
     document.querySelector("#setting-title").textContent = setting ? "설정 수정" : "설정 추가";
     fields.settingKey.readOnly = Boolean(setting);
