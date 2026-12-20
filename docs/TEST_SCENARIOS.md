@@ -27,7 +27,7 @@ python3 scripts/test-report.py
 | 코어의 공개 조각·모델 값·마이그레이션 | 위 명령 + 사이트 저장소(2cpu-custom)에서 `./gradlew build` | 사이트 저장소 CI(PR마다·매일 javaboard main과 합쳐 빌드), 새 마이그레이션이면 2cpu-custom `LegacyImportWebTest` |
 
 PR에서 자동으로 도는 검사:
-- `tests`: 모든 PR과 main에서 전체 테스트(H2). 머지 판정 기준이다.
+- `tests`: 모든 PR과 main에서 전체 테스트(H2). 머지 판정 기준이다. 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 건너뛰고 통과로 친다.
 - `browser`([browser-tests.yml](../.github/workflows/browser-tests.yml)): 템플릿·정적 파일·편집기·컨트롤러·설정을 바꾼 PR과 매일 한 번. 콘솔 오류와 CSP 위반도 실패다.
 - `migrations`([postgres-migrations.yml](../.github/workflows/postgres-migrations.yml)): `db/**`·`domain/**`·`build.gradle`을 바꾼 PR에서 실제 PostgreSQL에 마이그레이션을 적용해 엔티티와 대조한다.
 

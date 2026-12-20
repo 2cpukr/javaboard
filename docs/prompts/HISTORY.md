@@ -510,3 +510,4 @@
 - [x] 영역별 테스트 시나리오와 리뷰 순서 문서화 (2026-12-21-test-scenarios.txt)
 - [x] 테스트 시나리오 교차 검토 반영: 자동 테스트 열·구체 기준, 08~25를 베타/출시 뒤로 다시 짬, 끝난 검토 표, quick에 ModuleBoundaryTest (2026-12-21-test-scenarios-review.txt)
 - [x] id별 개수 변환 공통화: 묶음 쿼리 결과 → id별 개수를 service/common/IdCounts.of 하나로(7개 서비스 8곳) (2026-12-20-id-counts.txt)
+- [x] 문서만 바뀐 PR은 전체 테스트 CI 건너뛰기(작업 단위 if, build.gradle version 줄 예외, 2cpu-custom도) (2026-12-21-ci-skip-docs.txt)
