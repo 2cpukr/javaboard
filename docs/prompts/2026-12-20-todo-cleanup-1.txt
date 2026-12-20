@@ -64,3 +64,10 @@ docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 
 - 사용자: "구체적 마케팅 방법을 마이페이지에서 고르게 하는 것은 다크패턴이야. 가입시 고르게 하는게 맞아" → 가입 화면 마케팅 동의 아래에 받을 방법 체크(동의하면 하나 이상). 시안 보여 줌.
 - 사용자: "제안하는 것처럼 바꿔줘. 사용할 마케팅 방법을 체크하는거", "이메일이나 문자는 데이터를 excel로 받아서 보낼 수도 있거든" → 설정 marketing.channels(기본 알림·쪽지), 약관·방침 화면에서 체크. 고른 방법만 가입·마이페이지·앱에 보임. 이메일·SMS도 체크하면 보임. 시안 승인("넣어줘").
 - 테스트: PolicyConsentWebTest(관리자 설정·가입 화면 새 검사), SiteSettingAdminControllerTest, *Marketing*, *MemberConsent*, *AppAccount*, TemplateContentSecurityPolicyTest, AdminMenuPermissionTest.
+
+15. 회원 작은 개선(사용자 결정 22번 일부)
+- "로그인 뒤 보던 글로 … 개선해줘": 로그인 링크에 ?next=(common.js), 서버는 이 사이트 주소만 받아 로그인 뒤 그리로(LoginPageController, LandingPageSuccessHandler). 외부 주소·로그인 화면 주소는 무시. LoginReturnTest.
+- "마이페이지 비번 확인 실패 제한 … 이것도 제안처럼 개선해줘": 본인 확인 화면은 이미 로그인과 같은 잠금이었고, 회원 정보 수정의 현재 비밀번호·탈퇴 비밀번호에는 없었음. 공통 PasswordAttempts로 세 곳(본인 확인, SNS 연결 확인 포함)을 같은 규칙(LoginAttemptLimiter, 보안 로그 LOGIN_FAILURE)으로. MemberSelfServiceWebTest.wrongCurrentPasswordsAreLimitedLikeSignIns.
+- "닉네임 변경이 언제 가능한지 알려주게 개선해줘": 회원 정보 수정 닉네임 칸 아래 "닉네임은 … 부터 바꿀 수 있습니다." 시안 보여 줌.
+- 관리자 회원 검색·필터는 관리자 화면 수정 모음 스레드, 자동 레벨·같은 IP 찾기는 안 함.
+- 27번 현재 접속자 회원/비회원 구분: 안 함("나눌 이유는 없을 것 같아", "나누면 사람들에게 이상한 생각이나 오해를 줄 수 있어").

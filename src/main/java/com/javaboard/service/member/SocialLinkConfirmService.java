@@ -6,9 +6,6 @@ import com.javaboard.dto.member.SocialLinkCandidate;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.security.LockPeriod;
-import com.javaboard.security.LoginAttemptLimiter;
-import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.security.social.SocialProviders;
 import org.springframework.http.HttpStatus;
@@ -31,21 +28,16 @@ public class SocialLinkConfirmService {
 
     private final UserRepository userRepository;
     private final AdminUserRepository adminUserRepository;
-    private final AccountService accountService;
-    private final LoginAttemptLimiter limiter;
-    private final SecurityFailureAuditor failureAuditor;
+    private final PasswordAttempts passwordAttempts;
     private final MemberSocialService memberSocialService;
     private final SocialProviders providers;
 
     public SocialLinkConfirmService(UserRepository userRepository, AdminUserRepository adminUserRepository,
-                                    AccountService accountService, LoginAttemptLimiter limiter,
-                                    SecurityFailureAuditor failureAuditor, MemberSocialService memberSocialService,
+                                    PasswordAttempts passwordAttempts, MemberSocialService memberSocialService,
                                     SocialProviders providers) {
         this.userRepository = userRepository;
         this.adminUserRepository = adminUserRepository;
-        this.accountService = accountService;
-        this.limiter = limiter;
-        this.failureAuditor = failureAuditor;
+        this.passwordAttempts = passwordAttempts;
         this.memberSocialService = memberSocialService;
         this.providers = providers;
     }
@@ -68,16 +60,7 @@ public class SocialLinkConfirmService {
         if (!user.hasPassword()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, NO_PASSWORD);
         }
-        var locked = limiter.lockRemaining(user.getUsername(), ipAddress);
-        if (locked.isPresent()) {
-            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "password", LockPeriod.message(locked.get()));
-        }
-        if (!accountService.passwordMatches(user, password)) {
-            limiter.recordFailure(user.getUsername(), ipAddress);
-            failureAuditor.recordLoginFailure(PATH, "BAD_CREDENTIALS", ipAddress, userAgent, user.getId());
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "password", MemberSelfService.WRONG_PASSWORD);
-        }
-        limiter.recordSuccess(user.getUsername(), ipAddress);
+        passwordAttempts.check(user, password, "password", PATH, ipAddress, userAgent);
         memberSocialService.link(user.getId(), profile);
         return user.getId();
     }
