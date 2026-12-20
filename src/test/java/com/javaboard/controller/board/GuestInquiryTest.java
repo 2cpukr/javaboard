@@ -42,6 +42,8 @@ class GuestInquiryTest extends BoardWebTest {
     private static final String LIST = "/boards/giq_desk";
     private static final String FORM = LIST + "/" + GuestInquiryBoardSkin.FORM;
     private static final String POLICY = "policy.inquiry";
+    private static final String MINE = FORM + "/mine";
+    private static final String PASSWORD = "giq-pass1";
 
     @Autowired
     private SiteSettingRepository settings;
@@ -89,6 +91,7 @@ class GuestInquiryTest extends BoardWebTest {
         fields.put("extras[name]", name);
         fields.put("extras[contact]", contact);
         fields.put("content", "상담을 받고 싶습니다.");
+        fields.put("password", PASSWORD);
         if (agree) {
             fields.put("agreeInquiry", "true");
         }
@@ -225,5 +228,70 @@ class GuestInquiryTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id = ?", Long.class, old)).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id = ?", Long.class, fresh)).isOne();
         jdbcTemplate.update("UPDATE boards SET skin_options = NULL WHERE id = ?", desk.getId());
+    }
+
+    @Test
+    void aVisitorNeedsAPasswordAndMembersAreNotAskedForOne() throws Exception {
+        var visitor = browser();
+        assertThat(page(visitor, FORM)).contains("name=\"password\"", "/contact/mine");
+        assertThat(page(member("giq-member"), FORM)).doesNotContain("name=\"password\"");
+        long before = count();
+        var noPassword = inquiry("비밀번호 없음", "박비번", "010-2222-3333", true);
+        noPassword.remove("password");
+        var refused = submitForm(visitor, FORM, FORM, noPassword);
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("비밀번호는 4~64자로 입력하세요.");
+        assertThat(count()).isEqualTo(before);
+
+        submitForm(visitor, FORM, FORM, inquiry("비밀번호 있음", "박비번", "010-2222-3333", true));
+        var id = ((Number) last().get("ID")).longValue();
+        var hash = jdbcTemplate.queryForObject("SELECT password_hash FROM guest_inquiry_keys WHERE article_id = ?",
+                String.class, id);
+        assertThat(hash).isNotBlank().doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void aVisitorFindsChangesAndDeletesTheirQuestions() throws Exception {
+        var asker = browser();
+        submitForm(asker, FORM, FORM, inquiry("배송 문의", "정고객", "010-4444-5555", true));
+        long waiting = ((Number) last().get("ID")).longValue();
+        submitForm(asker, FORM, FORM, inquiry("환불 문의", "정고객", "010-4444-5555", true));
+        long answered = ((Number) last().get("ID")).longValue();
+        submitForm(member("giq-manager"), LIST + "/" + answered, LIST + "/" + answered + "/comments",
+                Map.of("content", "환불해 드렸습니다"));
+
+        // Someone else, or a wrong password, finds nothing and cannot open the questions.
+        var stranger = browser();
+        var wrong = submitForm(stranger, MINE, MINE, Map.of("contact", "010-4444-5555", "password", "wrong-pass"));
+        assertThat(wrong.statusCode()).isEqualTo(200);
+        assertThat(wrong.body()).contains("inquiry-not-found").doesNotContain("배송 문의");
+        assertThat(get(stranger, MINE + "/" + waiting + "/edit").statusCode()).isEqualTo(404);
+        assertThat(submitForm(stranger, MINE, MINE + "/" + waiting + "/delete", Map.of()).statusCode()).isEqualTo(404);
+
+        var owner = browser();
+        assertThat(location(submitForm(owner, MINE, MINE, Map.of("contact", "010-4444-5555", "password", PASSWORD))))
+                .isEqualTo(MINE);
+        var list = page(owner, MINE);
+        assertThat(list).contains("배송 문의", "환불 문의", "답변 대기", "답변 완료",
+                "/contact/mine/" + waiting + "/edit").doesNotContain("/contact/mine/" + answered + "/edit", "환불해 드렸습니다");
+
+        // Before an answer the question can change; the name and contact stay.
+        assertThat(page(owner, MINE + "/" + waiting + "/edit")).contains("배송 문의");
+        assertThat(location(submitForm(owner, MINE + "/" + waiting + "/edit", MINE + "/" + waiting + "/edit",
+                Map.of("title", "배송 날짜 문의", "content", "언제 오나요?")))).isEqualTo(MINE + "?saved");
+        var changed = jdbcTemplate.queryForMap("SELECT * FROM articles WHERE id = ?", waiting);
+        assertThat(changed).containsEntry("TITLE", "배송 날짜 문의").containsEntry("EXTRA_1", "정고객")
+                .containsEntry("EXTRA_2", "010-4444-5555").containsEntry("IS_SECRET", true);
+        assertThat(changed.get("AUTHOR_ID")).isNull();
+
+        // After an answer it cannot change, but it can still be deleted, with its password.
+        assertThat(get(owner, MINE + "/" + answered + "/edit").statusCode()).isEqualTo(409);
+        assertThat(location(submitForm(owner, MINE, MINE + "/" + answered + "/delete", Map.of())))
+                .isEqualTo(MINE + "?deleted");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id = ?", Long.class, answered)).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM guest_inquiry_keys WHERE article_id = ?",
+                Long.class, answered)).isZero();
+        assertThat(page(owner, MINE)).contains("배송 날짜 문의").doesNotContain("환불 문의");
+        assertThat(lastAudit("ARTICLE_DELETE").get("USER_ID")).isNull();
     }
 }

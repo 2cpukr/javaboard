@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="'문의 고치기 | ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">문의 고치기 | Javaboard</title>
+    <th:block th:fragment="assets"></th:block>
+</head>
+<body>
+<!--/* A visitor changes the title and text of their 상담 문의 before it is answered (GuestInquiryMineController); the
+       name and contact stay as they were sent. */-->
+<main id="content">
+    <section class="mx-auto max-w-2xl rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="edit-title">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-6">
+            <h1 id="edit-title" class="box-title">문의 고치기</h1>
+        </header>
+        <form th:action="@{/boards/{code}/contact/mine/{id}/edit(code=${board.code},id=${articleId})}" th:object="${form}"
+              method="post" novalidate class="space-y-5 px-4 py-5 sm:px-6">
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
+            <div th:replace="~{fragments/board :: contentBox(null)}"></div>
+            <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <a th:href="@{/boards/{code}/contact/mine(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">돌아가기</a>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">저장</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

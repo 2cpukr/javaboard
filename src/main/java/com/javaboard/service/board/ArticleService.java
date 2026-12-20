@@ -137,6 +137,32 @@ public class ArticleService {
     }
 
     /**
+     * A visitor changes their own post (a 상담 문의 they proved theirs with its password, {@code GuestInquiryMine},
+     * which also refuses one already answered): the title and text; the skin's values come with the form.
+     */
+    @Transactional
+    public void editAsVisitor(Board board, Long id, ArticleForm form) {
+        var article = visitorPost(board, id);
+        article.edit(form.getTitle(), form.getContent());
+        events.publishEvent(new ArticleSavedEvent(board, id, null, form, false));
+        auditRecorder.recordBoardAction(AuditAction.ARTICLE_UPDATE, null, board.getId(), id, detail(board, article));
+    }
+
+    /** A visitor deletes their own post (as {@link #editAsVisitor}), answered or not, with its comments. */
+    @Transactional
+    public void deleteAsVisitor(Board board, Long id) {
+        var article = visitorPost(board, id);
+        remove(board, article, null, false);
+        auditRecorder.recordBoardAction(AuditAction.ARTICLE_DELETE, null, board.getId(), id, "board=" + board.getCode());
+    }
+
+    private Article visitorPost(Board board, Long id) {
+        var article = query.find(board, id);
+        BoardAccess.require(article.getAuthor() == null, "직접 쓴 글만 고칠 수 있습니다.");
+        return article;
+    }
+
+    /**
      * Deletes a post the site no longer keeps (a 상담 문의 past its board's retention) with its comments; done by no
      * one, so not audited.
      */

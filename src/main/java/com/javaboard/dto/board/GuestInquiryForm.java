@@ -15,8 +15,13 @@ public class GuestInquiryForm extends ArticleForm {
 
     private String website;
 
+    /** A visitor's password to find, change or delete the question later (GuestInquiryMine); members have none. */
+    private String password;
+
     public boolean isAgreeInquiry() { return agreeInquiry; }
     public void setAgreeInquiry(boolean agreeInquiry) { this.agreeInquiry = agreeInquiry; }
     public String getWebsite() { return website; }
     public void setWebsite(String website) { this.website = website; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 }
