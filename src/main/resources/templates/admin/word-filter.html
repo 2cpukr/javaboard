@@ -40,12 +40,12 @@
             </div>
         </form>
 
-        <!--/* Search of what is already saved (WordScanService): word-filter.js asks GET /api/admin/word-filter/scan and fills the table. */-->
+        <!--/* Search of everything already saved (WordScanService): word-filter.js starts it (POST /api/admin/word-filter/scan), then asks how it stands (GET) and fills the table. */-->
         <section id="word-scan" class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="word-scan-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="word-scan-title" class="text-base font-semibold text-slate-900">이미 저장된 글·댓글·닉네임에서 찾기</h2>
-                <p class="mt-1 text-xs leading-5 text-slate-500">지금 저장된 금지어 목록으로 이미 올라온 것을 찾아봅니다(글·댓글은 최근 2만 개씩, 닉네임은 최근 가입한 10만 명).
-                    찾기만 하고 고치거나 지우지 않습니다. 결과는 <span th:text="${maxScanHits}">200</span>건까지 보입니다.</p>
+                <p class="mt-1 text-xs leading-5 text-slate-500">지금 저장된 금지어 목록으로 이미 올라온 글·댓글·닉네임 전체를 찾아봅니다.
+                    글이 많으면 몇 분 걸릴 수 있고, 다른 화면으로 가도 서버에서 계속 찾습니다. 찾기만 하고 고치거나 지우지 않습니다. 결과는 <span th:text="${maxScanHits}">200</span>건까지 보입니다.</p>
             </div>
             <form id="word-scan-form" class="px-5 py-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +64,7 @@
             </form>
             <div id="word-scan-result" hidden>
                 <p id="word-scan-summary" class="border-t border-slate-200 px-5 py-3 text-sm text-slate-700" aria-live="polite"></p>
-                <div class="overflow-x-auto">
+                <div id="word-scan-table" class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                         <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>

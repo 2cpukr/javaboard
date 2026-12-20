@@ -22,7 +22,7 @@ public interface WordScanSource {
     int order();
 
     /**
-     * Hands the newest items, up to the source's own cap, to {@code visitor} until it answers {@code false}.
+     * Hands every item, newest first, to {@code visitor} until it answers {@code false} (runs in the background).
      *
      * @return how many items were handed over
      */

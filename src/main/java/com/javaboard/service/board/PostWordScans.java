@@ -16,14 +16,11 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 /**
- * Posts (title and text) and comments that are not deleted, newest {@value #RECENT} of each, for the administrator's
- * banned-word search ({@link WordScanSource}; the content list).
+ * All posts (title and text) and all comments that are not deleted, for the administrator's banned-word search
+ * ({@link WordScanSource}; the content list).
  */
 @Configuration(proxyBeanMethods = false)
 public class PostWordScans {
-
-    /** How many of the newest posts, and of the newest comments, are searched. */
-    public static final int RECENT = 20_000;
 
     @Bean
     WordScanSource articleWordScan(ArticleRepository articles) {
@@ -51,7 +48,7 @@ public class PostWordScans {
 
         @Override
         public int scan(Predicate<WordScanItem> visitor) {
-            return WordScanPages.scan(RECENT, page, PostText::id, row -> new WordScanItem(row.text(), row.title(),
+            return WordScanPages.scan(page, PostText::id, row -> new WordScanItem(row.text(), row.title(),
                     row.boardName(), "/boards/" + row.boardCode() + "/" + row.articleId()
                     + (anchor.isEmpty() ? "" : anchor + row.id()), row.createdAt()), visitor);
         }

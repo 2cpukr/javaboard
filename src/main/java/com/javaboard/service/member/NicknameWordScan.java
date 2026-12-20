@@ -13,14 +13,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.function.Predicate;
 
 /**
- * Nicknames of the newest {@value #RECENT} members not yet purged, for the administrator's banned-word search (the
- * nickname list). A hit links to the admin member list searched for that nickname.
+ * Nicknames of all members not yet purged, for the administrator's banned-word search (the nickname list). A hit links
+ * to the admin member list searched for that nickname.
  */
 @Component
 public class NicknameWordScan implements WordScanSource {
-
-    /** How many of the newest members' nicknames are searched. */
-    public static final int RECENT = 100_000;
 
     private final UserProfileRepository profiles;
 
@@ -50,7 +47,7 @@ public class NicknameWordScan implements WordScanSource {
 
     @Override
     public int scan(Predicate<WordScanItem> visitor) {
-        return WordScanPages.scan(RECENT, (before, size) -> profiles.findNicknamesBefore(before, Limit.of(size)),
+        return WordScanPages.scan((before, size) -> profiles.findNicknamesBefore(before, Limit.of(size)),
                 NicknameText::userId, row -> new WordScanItem(row.nickname(), row.nickname(), "",
                         UriComponentsBuilder.fromPath("/admin/members").queryParam("q", row.nickname()).encode()
                                 .build().toUriString(), row.createdAt()), visitor);
