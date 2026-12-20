@@ -1,0 +1,35 @@
+미니 게임을 앱에서도 하기
+
+* 미니 게임: 앱에서도 할지(앱 API), 다음 게임 -> 앱에서도 할 수 있게 해줘
+(앱 화면 시안 /mnt/project-files/minigame-app/app-snail-mockup.png를 본 뒤 "시안대로 만들기" 고름)
+미니게임은 일단 만들어서 푸쉬해줘. 앱은 나중에 다시 한번 정밀하게 보면서 수정할거야. 그때 다시 보면 됨
+
+사용자 결정:
+- 웹 미니 게임을 앱에서도 함. 지금 웹 /games의 게임은 달팽이 경주 하나(사다리는 글 안 나눔, 댓글 봇은 저절로 돎).
+- 앱 화면은 시안대로(첫 화면 게임 버튼 → 게임 목록 → 달팽이 경주). 앱 화면은 나중에 사용자가 다시 자세히 보고 고침.
+- 다음 게임부터는 웹 화면, 앱 API, 앱 화면을 함께 만듦.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. controller/app/AppMiniGameController: GET /api/v1/games(켜진 게임 key·name·summary, 누구나),
+   GET /api/v1/games/snail(웹과 같은 SnailPage: 규칙·pointsOn·오늘 남은 판 left, 비회원 null, 꺼지면 404, 누구나),
+   POST /api/v1/games/snail {snail, bet}(회원, SnailGame.play 그대로: 순위·포인트·하루 판 수가 웹과 같고 함께 셈,
+   결과 SnailResult pick·bet·order·place·payout·balance·left; 판 수 행이 겹치면 409 "잠시 뒤에 다시").
+2. SecurityConfig: 앱 체인에 GET /api/v1/games, /api/v1/games/* 누구나(AppMiniGameController.READ_PATHS).
+3. GET /api/v1/app에 miniGames(MiniGames.anyEnabled, AppSettings가 받음): 앱이 첫 화면 게임 버튼을 둘지.
+4. 앱(javaboard-flutter, 따로 PR): 게임 버튼, 게임 목록(앱이 화면을 가진 게임 열쇠만), 달팽이 경주 화면.
+5. 문서: FEATURES 미니 게임(앱 API, 새 게임은 앱 API·앱 화면도 함께), manual 미니 게임, README, 작업 목록에서
+   "미니 게임: 앱에서도 할지" 지움. 버전 0.1.44-beta.
+
+재사용한 공통 코드: SnailGame(page·play), MiniGames(enabled·anyEnabled), MiniGamePlays.BUSY, BusinessException.
+새로 분리한 공통 코드: 없음. 새 테이블·설정 없음.
+
+테스트
+- AppMiniGameTest 3(새 테스트: 꺼지면 빈 목록·404·miniGames false, 비회원 규칙·401, 회원이 걸고 포인트·순위·남은 판,
+  범위 밖 400, 웹과 하루 판 수 공유 409), SnailGameTest, AppAccountTest, NicknameLengthTest PASS.
+- Java 25(apt openjdk-25)로 ./gradlew test --tests 로 돌림.
+
+남은 일
+- 앱 화면은 사용자가 나중에 다시 자세히 보고 고침. 실제 폰에서 확인 안 함.
+- 나눔·사다리는 앱 글 보기에 아직 없음(서버 API는 있음).
