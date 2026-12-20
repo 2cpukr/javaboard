@@ -3,6 +3,7 @@ package com.javaboard.controller.board;
 import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.controller.site.AnalyticsPage;
+import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ListScope;
@@ -126,6 +127,10 @@ public class BoardReadController {
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                        HttpServletRequest request, Model model) {
         var board = access.open(code);
+        // Google Analytics may get the board's name instead of the post's title (SiteAnalytics.sendsTitle).
+        model.addAttribute("analyticsBoard", board.getName());
+        model.addAttribute("analyticsPost", access.permissions(null, board).read()
+                ? SiteAnalytics.PostKind.PUBLIC : SiteAnalytics.PostKind.MEMBERS_ONLY);
         if (!skins.of(board.getSkin()).postPages()) {
             // 한줄 게시판: a link to a post (search, notifications) opens the list at it.
             return "redirect:/boards/" + board.getCode() + "#line-" + id;
@@ -148,6 +153,9 @@ public class BoardReadController {
         model.addAttribute("permissions", permissions);
         var article = viewer.view(board, opened, viewerId, permissions);
         model.addAttribute("article", article);
+        if (article.secret()) {
+            model.addAttribute("analyticsPost", SiteAnalytics.PostKind.SECRET);
+        }
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinComment", skin.commentFragment());
         model.addAttribute("skinPost", skin.postFragment());

@@ -16,5 +16,11 @@
     var bare = function (address) {
         return address ? address.split(/[?#]/)[0] : "";
     };
-    window.gtag('config', id, {page_location: bare(location.href), page_referrer: bare(document.referrer)});
+    // A post whose title the site keeps from analytics (settings analytics.public_titles / member_titles, secret posts)
+    // sends its board's name (data-title) instead.
+    window.gtag('config', id, {
+        page_location: bare(location.href),
+        page_referrer: bare(document.referrer),
+        page_title: script.dataset.title || document.title
+    });
 })();

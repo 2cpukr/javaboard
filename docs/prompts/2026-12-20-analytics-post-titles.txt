@@ -1,0 +1,11 @@
+회원전용 게시판도 분석은 해야지. 글 제목은 구글 애널리틱스에 안보낼 수 없어?
+공개 게시판은 글 제목을 뺄 이유는 없을거 같아. 공개정보인
+아니면 관리자에서 구글 애널리틱스에서 공개게시판, 비공개 게시판의 글제목을 뺄지 보낼지를 설정하게 하는 것은 어때?
+ㅇㅇ. 그렇게 해줘. 글고 이거도 FAQ의 애널리틱스 항목에 반영해줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+결과 요약
+- 사이트 설정 두 개(SiteAnalytics): analytics.public_titles(비회원이 읽는 게시판 글의 제목을 보냄, 기본 켬), analytics.member_titles(비회원이 못 읽는 게시판 글, 기본 끔). 비밀글 제목은 언제나 보내지 않음.
+- 글 보기(BoardReadController)가 analyticsBoard(게시판 이름)·analyticsPost(PUBLIC/MEMBERS_ONLY/SECRET, 비회원 읽기는 access.permissions(null, board))를 넘기고, head.html이 SiteAnalytics.sendsTitle로 보낼지 정해 analytics.js의 data-title에 "게시판 이름 | 사이트 제목"을 넣음. analytics.js는 page_title로 그 값을(없으면 화면 제목) 보냄. 글 주소는 그대로라 어떤 글인지는 GA에서 주소로 봄.
+- 문서: FAQ "구글 애널리틱스는 어느 화면에 들어가나요?", FEATURES(사이트 머리), manual/site.md, docs/review/README.md 04 상태.
+- 테스트: BoardCommentTest(기본값과 설정을 바꿨을 때 공개·회원 전용 글), SiteHeadTest, SiteSettingAdminControllerTest, SiteSettingLayoutTest, SiteSettingInitializerTest, TemplateContentSecurityPolicyTest 통과.

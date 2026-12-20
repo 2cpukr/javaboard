@@ -45,13 +45,13 @@ class SiteSettingInitializerTest {
     @Test
     void repeatedRunsInsertEachDefaultOnlyOnce() {
         runInitializer();
-        assertThat(repository.count()).isEqualTo(12);
+        assertThat(repository.count()).isEqualTo(14);
 
         runInitializer();
 
         assertThat(repository.findAll())
                 .extracting(setting -> setting.getSettingKey())
-                .containsExactlyInAnyOrder("site.title", "site.description", "point.enabled", "analytics.script",
+                .containsExactlyInAnyOrder("site.title", "site.description", "point.enabled", "analytics.script", "analytics.public_titles", "analytics.member_titles",
                         "admin.page_size", "site.time_zone", "site.language", "point.login", "point.message_send",
                         "point.message_daily_limit", "point.expire_days", "point.comment_article_days");
         assertThat(setting("site.title").getSettingValue()).isEqualTo("Javaboard");
@@ -79,7 +79,7 @@ class SiteSettingInitializerTest {
 
         assertThat(repository.findAll())
                 .extracting(setting -> setting.getSettingKey())
-                .containsExactlyInAnyOrder("site.title", "site.description", "point.enabled", "analytics.script",
+                .containsExactlyInAnyOrder("site.title", "site.description", "point.enabled", "analytics.script", "analytics.public_titles", "analytics.member_titles",
                         "admin.page_size", "site.time_zone", "site.language", "point.login", "point.message_send",
                         "point.message_daily_limit", "point.expire_days", "point.comment_article_days", "site.logo_url");
         assertThat(originalTitle.getUpdatedAt()).isNotNull();
