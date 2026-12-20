@@ -411,4 +411,5 @@
 - [x] 본문을 쓰지 않는 곳은 본문을 읽지 않기(방문자 글 화면 캐시, 글 확인은 요약), 방문자 캐시 동시 요청 묶기(R03), 앱 API 쪽지 보관함 (2026-12-20-post-text-reads.txt)
 - [x] 한줄·문의 게시판과 사이트 검색 결과에도 회원 이름 메뉴 (2026-12-20-member-menu-more.txt)
 - [x] 사이트 저장소가 감사 로그 작업 종류를 더하는 확장 지점(AuditActionType, AuditActionSource 빈, AuditActions) (2026-12-20-site-audit-actions.txt)
+- [x] 서버 오류(500) 관리자 알림과 텔레그램 긴급 알림 "서버 오류", 같은 오류는 10분에 한 번 (2026-12-20-server-error-alert.txt)
 - [x] 관리자 회원 정보 수정 창에서 자기소개·서명 일부 고치기·닉네임 아이콘 지우기, 로그인이 끊긴 뒤 저장하면 "새 탭에서 다시 로그인" 안내(401) (2026-12-20-member-profile-edit-and-expired-login.txt)
