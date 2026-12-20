@@ -1,0 +1,70 @@
+package com.javaboard.service.post;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.dto.attachment.PostAttachments;
+import com.javaboard.dto.board.ArticleComments;
+import com.javaboard.dto.board.ArticleVotes;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.giveaway.GiveawayView;
+import com.javaboard.dto.poll.PollView;
+import com.javaboard.service.attachment.AttachmentQueryService;
+import com.javaboard.service.board.ArticleScrapService;
+import com.javaboard.service.board.ArticleVoteService;
+import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.giveaway.GiveawayBoards;
+import com.javaboard.service.giveaway.GiveawayQueryService;
+import com.javaboard.service.poll.PollQueryService;
+import org.springframework.stereotype.Component;
+
+/**
+ * What a post's page shows under the post, the same on the web ({@code BoardReadController}) and in the app
+ * ({@code AppArticleViewer}): a page of comments, the attachments, votes, the scrap state, the poll and the giveaway.
+ * Boards without votes and boards that never have giveaways pay no query for them.
+ */
+@Component
+public class PostPanels {
+
+    /**
+     * The panels; {@code votes}, {@code scrapped}, {@code poll} and {@code giveaway} are {@code null} where the board
+     * or the post has none.
+     */
+    public record Panels(ArticleComments comments, PostAttachments attachments, ArticleVotes votes, Boolean scrapped,
+                         PollView poll, GiveawayView giveaway) {
+    }
+
+    private final CommentQueryService comments;
+    private final AttachmentQueryService attachments;
+    private final ArticleVoteService votes;
+    private final ArticleScrapService scraps;
+    private final PollQueryService polls;
+    private final GiveawayQueryService giveaways;
+    private final GiveawayBoards giveawayBoards;
+
+    public PostPanels(CommentQueryService comments, AttachmentQueryService attachments, ArticleVoteService votes,
+                      ArticleScrapService scraps, PollQueryService polls, GiveawayQueryService giveaways,
+                      GiveawayBoards giveawayBoards) {
+        this.comments = comments;
+        this.attachments = attachments;
+        this.votes = votes;
+        this.scraps = scraps;
+        this.polls = polls;
+        this.giveaways = giveaways;
+        this.giveawayBoards = giveawayBoards;
+    }
+
+    /**
+     * The panels of post {@code id}. {@code postUrl} is where the attachment links start ({@code /boards/...} or the
+     * app's {@code /api/v1/boards/...}). The comment page is the one holding {@code commentId} when given (a link to a
+     * comment), else {@code commentPage}. {@code administrator}: an administrator account (scraps are members' own).
+     */
+    public Panels of(Board board, Long id, boolean author, Long viewerId, boolean administrator,
+                     BoardPermissions permissions, String postUrl, Long commentId, int commentPage) {
+        int page = commentId != null ? comments.pageOf(board, id, commentId) : commentPage;
+        return new Panels(comments.of(board, id, viewerId, permissions.manage(), permissions, page),
+                attachments.ofPost(board, id, postUrl, permissions),
+                board.getVoting().any() ? votes.panel(board, id, viewerId) : null,
+                scraps.state(board, id, viewerId, administrator),
+                polls.panel(id, viewerId, author, permissions),
+                giveawayBoards.mayHave(board) ? giveaways.panel(id, viewerId, author, permissions) : null);
+    }
+}

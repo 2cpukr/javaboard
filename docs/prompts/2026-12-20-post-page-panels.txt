@@ -1,0 +1,35 @@
+글 보기 화면 채우기를 웹·앱이 같이 쓰기 (큰 클래스·중복·안 쓰는 코드 리뷰 1)
+
+아래의 관점에서 코드를 리뷰해줘
+- 지나치게 커진 서비스와 컨트롤러
+- 비슷한 동작을 하는 중복 클래스
+- 공통화할 수 있는 코드
+- 사용하지 않는 클래스와 메서드
+(리뷰 결과 6개 후보를 보고하고 무엇을 고칠지 물음) 1.4.5.6만 해줘
+
+사용자 결정:
+- 리뷰 1, 4, 5, 6만 고침. 항목마다 PR 하나. 이 PR은 1.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+리뷰에서 찾은 것
+- BoardReadController가 생성자로 16개를 받았음(AGENTS 기준 8). 글 보기(view) 하나가 글 열기, 조회수, 본문, 댓글, 첨부, 추천,
+  스크랩, 투표, 나눔을 직접 모았음. 앱 AppArticleViewer(10개)도 같은 조립을 따로 했음.
+
+변경 내용
+1. 새 패키지 service/post(게시판·투표·나눔·첨부를 쓰기만 하고, 아무도 이 패키지를 쓰지 않아 서로 참조가 생기지 않음).
+   - PostReader(3개): open(게시판, 글, 보는 사람, 관리자 여부, 권한, 조회수 셀 독자 키) → 열린 글과 보이는 글. 읽기 규칙은
+     ArticleReading 그대로(권한·비밀글·포인트·닫힌 글은 ClosedPostException). closed(...)는 닫힌 글의 제목·안내용.
+   - PostPanels(7개): of(...) → 댓글 한 쪽(?comment=가 있으면 그 댓글이 있는 쪽), 첨부, 추천(게시판이 쓰면), 스크랩, 투표,
+     나눔(나눔을 쓰는 게시판만). 첨부 주소 시작(웹 /boards/..., 앱 /api/v1/boards/...)은 부르는 쪽이 줌.
+2. BoardReadController: 16 → 8개(게시판 열기, PostReader, PostPanels, 검색 기록, 스킨, 공유, 목록 모델, 한줄 게시판 쪽 찾기).
+   화면 값(model 이름)과 동작은 같음.
+3. AppArticleViewer: 10 → 2개. 앱 이미지 주소 바꾸기(appImages)와 응답 모양(AppArticleView)은 그대로.
+4. 쿼리 수 같음(PageQueriesTest), 공개 API·템플릿 변화 없음.
+5. 문서: FEATURES(게시판 구성), COMMON_CODE(글 보기 화면 채우기), ARCHITECTURE(service.post). 버전 0.1.93-beta.
+
+테스트
+- ModuleBoundaryTest, AppApiTest, AppBoardActionsTest, AppContentTest, ArticleScrapTest, AttachmentTest, BoardArticleTest,
+  BoardCommentTest, BoardVoteTest, JobBoardTest, ListColumnsTest, MarketBoardTest, MemberBlockTest, OneLineBoardTest,
+  PageQueriesTest, PollTest, PostShareTest, QnaBoardTest, SecretArticleTest, GiveawayTest, NotificationTest, VisitorCacheTest:
+  131개 통과.
