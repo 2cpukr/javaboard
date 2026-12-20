@@ -19,34 +19,41 @@ import java.util.stream.Collectors;
  * How members receive marketing information (이메일·SMS·알림·쪽지, {@link MarketingChannel}), kept beside the
  * marketing consent ({@link MemberConsentService}): one {@code user_consents} row per way. Withdrawing the consent
  * withdraws every way. At sign-up the member chooses the ways with the consent (at least one, PolicyConsentForm); on the
- * member page agreeing without saying how (the app leaving it out) chooses every way.
+ * member page agreeing without saying how (the app leaving it out) chooses every way. Only the ways the site offers
+ * ({@link MarketingChannelSettings}) are shown and changed; a way it stopped offering keeps the member's answer until
+ * the consent is withdrawn.
  */
 @Component
 class MarketingChannels {
 
     private final UserConsentRepository consents;
+    private final MarketingChannelSettings settings;
 
-    MarketingChannels(UserConsentRepository consents) {
+    MarketingChannels(UserConsentRepository consents, MarketingChannelSettings settings) {
         this.consents = consents;
+        this.settings = settings;
     }
 
-    /** Every way, marked as the member chose ({@code stored}: the member's rows by consent type). */
+    /** The ways offered, marked as the member chose ({@code stored}: the member's rows by consent type). */
     List<MarketingChannelView> views(Map<String, UserConsent> stored) {
-        return Arrays.stream(MarketingChannel.values())
+        return settings.inUse().stream()
                 .map(channel -> new MarketingChannelView(channel.id(), channel.label(), agreed(stored, channel)))
                 .toList();
     }
 
-    /** Every way, marked chosen where its id is in {@code chosen} (a sign-up form). */
+    /** The ways offered, marked chosen where its id is in {@code chosen} (a sign-up form). */
     List<MarketingChannelView> choices(Collection<String> chosen) {
-        return Arrays.stream(MarketingChannel.values())
+        return settings.inUse().stream()
                 .map(channel -> new MarketingChannelView(channel.id(), channel.label(), chosen != null && chosen.contains(channel.id())))
                 .toList();
     }
 
-    /** The ways a member who has just agreed at sign-up chose ({@code wanted}: ids; unknown ones are ignored). */
+    /**
+     * The ways a member who has just agreed at sign-up chose ({@code wanted}: ids; unknown ones and ways the site does
+     * not offer are ignored).
+     */
     void choose(User user, Collection<String> wanted) {
-        for (var channel : MarketingChannel.values()) {
+        for (var channel : settings.inUse()) {
             if (wanted.contains(channel.id())) {
                 consents.save(new UserConsent(user, channel.consentType(), true));
             }
@@ -55,23 +62,24 @@ class MarketingChannels {
 
     /**
      * Sets the ways after the consent changed or was kept: none when {@code marketing} is withdrawn, the ids in
-     * {@code wanted} when given, every way when newly agreed without them, unchanged otherwise. Adds what changed to
+     * {@code wanted} when given, every way offered when newly agreed without them, unchanged otherwise. Adds what changed to
      * {@code changes} (e.g. {@code marketing.sms=agreed}).
      */
     void update(User user, Map<String, UserConsent> stored, boolean marketing, boolean newlyAgreed,
                 Collection<String> wanted, List<String> changes) {
         Set<MarketingChannel> chosen;
+        Collection<MarketingChannel> offered = marketing ? settings.inUse() : Arrays.asList(MarketingChannel.values());
         if (!marketing) {
             chosen = EnumSet.noneOf(MarketingChannel.class);
         } else if (wanted != null) {
             chosen = wanted.stream().map(MarketingChannel::of).flatMap(java.util.Optional::stream)
                     .collect(Collectors.toCollection(() -> EnumSet.noneOf(MarketingChannel.class)));
         } else if (newlyAgreed) {
-            chosen = EnumSet.allOf(MarketingChannel.class);
+            chosen = EnumSet.copyOf(offered);
         } else {
             return;
         }
-        for (var channel : MarketingChannel.values()) {
+        for (var channel : offered) {
             boolean want = chosen.contains(channel);
             var consent = stored.get(channel.consentType());
             if (want == agreed(stored, channel)) {

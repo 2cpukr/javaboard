@@ -2,6 +2,7 @@ package com.javaboard.controller.admin.policy;
 
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.service.member.MarketingChannelAdmin;
 import com.javaboard.service.policy.PolicyDocumentService;
 import com.javaboard.service.policy.PolicyDocuments;
 import org.springframework.http.MediaType;
@@ -15,15 +16,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class PolicyPageAdminController {
 
     private final PolicyDocumentService policies;
+    private final MarketingChannelAdmin marketingChannels;
 
-    public PolicyPageAdminController(PolicyDocumentService policies) {
+    public PolicyPageAdminController(PolicyDocumentService policies, MarketingChannelAdmin marketingChannels) {
         this.policies = policies;
+        this.marketingChannels = marketingChannels;
     }
 
     @GetMapping(value = "/admin/policies", produces = MediaType.TEXT_HTML_VALUE)
     public String policiesPage(Model model) {
         model.addAttribute("policies", policies.all());
         model.addAttribute("maxLength", PolicyDocuments.MAX_LENGTH);
+        model.addAttribute("marketingChannels", marketingChannels.all());
         return "admin/policies";
     }
 }
