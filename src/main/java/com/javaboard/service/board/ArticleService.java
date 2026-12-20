@@ -12,7 +12,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleVoteRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingKind;
 import com.javaboard.service.posting.PostingLimits;
@@ -35,13 +35,13 @@ public class ArticleService {
     private final ArticleRepository articles;
     private final ArticleCommentRepository comments;
     private final ArticleQueryService query;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
     private final PostingLimits limits;
 
     public ArticleService(ArticleRepository articles, ArticleCommentRepository comments, ArticleQueryService query,
-                          UserRepository users, AuditRecorder auditRecorder, ArticleVoteRepository votes,
+                          MemberRecords users, AuditRecorder auditRecorder, ArticleVoteRepository votes,
                           ApplicationEventPublisher events, PostingLimits limits) {
         this.limits = limits;
         this.votes = votes;
@@ -226,7 +226,7 @@ public class ArticleService {
     }
 
     private User member(Long id) {
-        return users.findById(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 글을 쓸 수 있습니다."));
+        return users.find(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 글을 쓸 수 있습니다."));
     }
 
     private static String detail(Board board, Article article) {

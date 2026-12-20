@@ -2,7 +2,7 @@ package com.javaboard.service.search;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.search.DailySearchStatRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
@@ -50,13 +50,13 @@ public class PopularSearches implements SiteSettingDefinitions {
     private final RecentCache<String, List<String>> cache;
 
     public PopularSearches(DailySearchStatRepository stats, WordFilter wordFilter, StorageTimeZone storageTimeZone,
-                           SiteSettingRepository settings,
+                           SettingCache settings,
                            @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                            @Value("${javaboard.search.popular-cache:10m}") Duration cacheTtl) {
         this.stats = stats;
         this.wordFilter = wordFilter;
         this.storageTimeZone = storageTimeZone;
-        this.size = new CachedSetting<>(settings, KEY,
+        this.size = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT, settingsCacheTtl);
         this.cache = new RecentCache<>(1, cacheTtl);
     }

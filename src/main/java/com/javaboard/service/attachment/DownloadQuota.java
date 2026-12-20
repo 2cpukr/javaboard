@@ -4,15 +4,13 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -41,13 +39,13 @@ public class DownloadQuota implements SiteSettingDefinitions {
     private final CachedSetting<Integer> maxMegabytes;
 
     public DownloadQuota(AttachmentDownloadRepository downloads, StorageTimeZone storageTimeZone,
-                         SiteSettingRepository settings,
+                         SettingCache settings,
                          @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         this.downloads = downloads;
         this.storageTimeZone = storageTimeZone;
-        this.maxCount = new CachedSetting<>(settings, COUNT_KEY,
+        this.maxCount = settings.of(COUNT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, 0)), 0, settingsCacheTtl);
-        this.maxMegabytes = new CachedSetting<>(settings, MEGABYTES_KEY,
+        this.maxMegabytes = settings.of(MEGABYTES_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, 0)), 0, settingsCacheTtl);
     }
 
@@ -85,15 +83,6 @@ public class DownloadQuota implements SiteSettingDefinitions {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "오늘 받을 수 있는 용량("
                     + AttachmentNames.size(byteLimit) + ")을 넘습니다. 남은 용량은 "
                     + AttachmentNames.size(Math.max(0, byteLimit - used.bytes())) + "입니다.");
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (COUNT_KEY.equals(event.key())) {
-            maxCount.evict();
-        } else if (MEGABYTES_KEY.equals(event.key())) {
-            maxMegabytes.evict();
         }
     }
 }

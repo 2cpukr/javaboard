@@ -1,15 +1,13 @@
 package com.javaboard.service.analytics;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -47,12 +45,12 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> publicTitles;
     private final CachedSetting<Boolean> memberTitles;
 
-    public SiteAnalytics(SiteSettingRepository repository,
+    public SiteAnalytics(SettingCache cache,
                          @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.id = new CachedSetting<>(repository, KEY, SiteAnalytics::measurementId, "", cacheTtl);
-        this.publicTitles = new CachedSetting<>(repository, PUBLIC_TITLES_KEY,
+        this.id = cache.of(KEY, SiteAnalytics::measurementId, "", cacheTtl);
+        this.publicTitles = cache.of(PUBLIC_TITLES_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value)), true, cacheTtl);
-        this.memberTitles = new CachedSetting<>(repository, MEMBER_TITLES_KEY,
+        this.memberTitles = cache.of(MEMBER_TITLES_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value)), false, cacheTtl);
     }
 
@@ -101,16 +99,5 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     /** Google's script for a measurement ID. */
     public static String scriptUrl(String measurementId) {
         return SCRIPT + measurementId;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            id.evict();
-        } else if (PUBLIC_TITLES_KEY.equals(event.key())) {
-            publicTitles.evict();
-        } else if (MEMBER_TITLES_KEY.equals(event.key())) {
-            memberTitles.evict();
-        }
     }
 }

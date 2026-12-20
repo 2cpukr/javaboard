@@ -5,7 +5,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.message.Message;
 import com.javaboard.dto.message.MessageForm;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.repository.message.MessageRepository;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
@@ -38,7 +38,7 @@ public class MessageService {
 
     private final MessageRepository messages;
     private final UnreadCounters counters;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final MemberLookup memberLookup;
     private final MessageBlockService blocks;
     private final MessageSettings settings;
@@ -46,7 +46,7 @@ public class MessageService {
     private final ApplicationEventPublisher events;
     private final PostingLimits limits;
 
-    public MessageService(MessageRepository messages, UserRepository users, MemberLookup memberLookup,
+    public MessageService(MessageRepository messages, MemberRecords users, MemberLookup memberLookup,
                           MessageBlockService blocks, MessageSettings settings, AuditRecorder auditRecorder,
                           ApplicationEventPublisher events, PostingLimits limits, UnreadCounters counters) {
         this.counters = counters;
@@ -71,7 +71,7 @@ public class MessageService {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, (limit < settings.dailyLimit() ? "새 회원이 " : "")
                     + "24시간 동안 보낼 수 있는 쪽지(" + limit + "통)를 넘습니다. 나중에 다시 보내 주세요.");
         }
-        var sender = users.getReferenceById(senderId);
+        var sender = users.reference(senderId);
         for (var receiver : receivers) {
             var message = messages.save(new Message(sender, receiver, form.getTitle(), form.getContent()));
             counters.add(receiver.getId(), UnreadKind.MESSAGE, 1);
@@ -90,7 +90,7 @@ public class MessageService {
         if (!blocks.blockedEitherWay(senderId, List.of(receiverId)).isEmpty()) {
             return false;
         }
-        var message = messages.save(Message.mailing(users.getReferenceById(senderId), users.getReferenceById(receiverId),
+        var message = messages.save(Message.mailing(users.reference(senderId), users.reference(receiverId),
                 title, content, mailingUrl));
         counters.add(receiverId, UnreadKind.MESSAGE, 1);
         events.publishEvent(new MessageSentEvent(message.getId(), senderId, receiverId, false));
@@ -103,7 +103,7 @@ public class MessageService {
      */
     @Transactional
     public void sendFromSite(Long receiverId, String title, String content, String mailingUrl) {
-        var message = messages.save(Message.fromSite(users.getReferenceById(receiverId), title, content, mailingUrl));
+        var message = messages.save(Message.fromSite(users.reference(receiverId), title, content, mailingUrl));
         counters.add(receiverId, UnreadKind.MESSAGE, 1);
         events.publishEvent(new MessageSentEvent(message.getId(), null, receiverId, true));
     }

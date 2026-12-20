@@ -1,5 +1,6 @@
 package com.javaboard.controller.site;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.config.SecurityConfig;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.service.settings.GeneralSiteSettings;
@@ -23,6 +24,10 @@ class SiteHeadTest extends WebIntegrationTest {
               gtag('js', new Date());
               gtag('config', 'G-AB12CD34EF');
             </script>""";
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private GeneralSiteSettings general;
@@ -78,7 +83,7 @@ class SiteHeadTest extends WebIntegrationTest {
 
     @Test
     void googlesSnippetIsReducedToItsMeasurementId() {
-        var definition = new SiteAnalytics(null, java.time.Duration.ZERO).siteSettings().getFirst();
+        var definition = new SiteAnalytics(new SettingCache(null), java.time.Duration.ZERO).siteSettings().getFirst();
         assertThat(definition.normalizer().apply(SNIPPET)).hasValue("G-AB12CD34EF");
         assertThat(definition.normalizer().apply(" G-XY98ZW76 ")).hasValue("G-XY98ZW76");
         assertThat(definition.normalizer().apply("")).hasValue("");
@@ -87,7 +92,7 @@ class SiteHeadTest extends WebIntegrationTest {
 
     private void set(String key, String value) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
-        general.onSaved(new SiteSettingChangedEvent(key));
-        analytics.onSaved(new SiteSettingChangedEvent(key));
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 }

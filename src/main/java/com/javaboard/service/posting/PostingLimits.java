@@ -4,7 +4,7 @@ import com.javaboard.service.member.level.MemberLevelGuard;
 import com.javaboard.service.settings.DurationText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.audit.BoardAuditLogRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingSettings.Audience;
@@ -33,11 +33,11 @@ public class PostingLimits {
 
     private final PostingSettings settings;
     private final BoardAuditLogRepository logs;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final AdminUserRepository admins;
     private final MemberLevelGuard levels;
 
-    public PostingLimits(PostingSettings settings, BoardAuditLogRepository logs, UserRepository users,
+    public PostingLimits(PostingSettings settings, BoardAuditLogRepository logs, MemberRecords users,
                          AdminUserRepository admins, MemberLevelGuard levels) {
         this.levels = levels;
         this.settings = settings;
@@ -112,7 +112,7 @@ public class PostingLimits {
     }
 
     private Instant joinedAt(Long memberId) {
-        return users.findById(memberId).map(user -> user.getCreatedAt()).orElse(Instant.EPOCH);
+        return users.joinedAt(memberId).orElse(Instant.EPOCH);
     }
 
     private boolean isNew(Instant joined) {

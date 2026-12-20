@@ -6,14 +6,12 @@ import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.board.ArticleCommentRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -31,10 +29,10 @@ public class ArticleCopyNote implements SiteSettingDefinitions {
     private final ArticleCommentRepository comments;
     private final CachedSetting<Boolean> enabled;
 
-    public ArticleCopyNote(ArticleCommentRepository comments, SiteSettingRepository repository,
+    public ArticleCopyNote(ArticleCommentRepository comments, SettingCache cache,
                            @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
         this.comments = comments;
-        this.enabled = new CachedSetting<>(repository, KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.enabled = cache.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 true, cacheTtl);
     }
 
@@ -53,13 +51,6 @@ public class ArticleCopyNote implements SiteSettingDefinitions {
         if (enabled.get()) {
             comments.save(ArticleComment.on(copy, manager,
                     "이 게시물은 " + from.getName() + " 게시판에서 " + (move ? "이동" : "복사") + "되었습니다."));
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            enabled.evict();
         }
     }
 }

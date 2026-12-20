@@ -51,6 +51,16 @@ public final class CachedSetting<T> {
         return key;
     }
 
+    /** The value of a missing or rejected setting ({@code SettingDefaultsTest} checks it against the declared default). */
+    T fallback() {
+        return fallback;
+    }
+
+    /** Reads a stored value the way {@link #get()} does, without the fallback. */
+    Optional<T> parse(String value) {
+        return parser.apply(value);
+    }
+
     /** Drops the remembered value, so the next call reads the database again. */
     public void evict() {
         cached = null;

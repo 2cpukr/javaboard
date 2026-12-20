@@ -1,5 +1,6 @@
 package com.javaboard.controller.member;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.MemberBioLimit;
@@ -27,6 +28,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MemberBioTest extends BoardWebTest {
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private MemberBioLimit limit;
 
     @Autowired
@@ -49,7 +54,7 @@ class MemberBioTest extends BoardWebTest {
     private void use(boolean on) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 String.valueOf(on), MemberBioSwitch.KEY)).isEqualTo(1);
-        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.KEY));
     }
 
     private String key() {
@@ -65,7 +70,7 @@ class MemberBioTest extends BoardWebTest {
     private void set(int value) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 String.valueOf(value), MemberBioLimit.KEY)).isEqualTo(1);
-        limit.onSaved(new SiteSettingChangedEvent(MemberBioLimit.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberBioLimit.KEY));
     }
 
     private List<Map<String, Object>> parts(String body) {

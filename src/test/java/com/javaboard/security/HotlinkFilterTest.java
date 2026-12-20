@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.block.HotlinkRules;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.WebIntegrationTest;
@@ -20,6 +21,10 @@ class HotlinkFilterTest extends WebIntegrationTest {
     private static final String IMAGE = "/site-ui/icons/favicon-32.png";
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private HotlinkRules rules;
 
     @AfterEach
@@ -30,7 +35,7 @@ class HotlinkFilterTest extends WebIntegrationTest {
 
     private void set(String key, String value) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
-        rules.onSaved(new SiteSettingChangedEvent(key));
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 
     private HttpResponse<String> image(String... headers) throws Exception {

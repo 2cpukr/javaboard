@@ -1,15 +1,13 @@
 package com.javaboard.service.member.verification;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.common.Placeholders;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -107,13 +105,13 @@ public class MailTemplates implements SiteSettingDefinitions {
     private final Map<Kind, CachedSetting<String>> subjects = new EnumMap<>(Kind.class);
     private final Map<Kind, CachedSetting<String>> bodies = new EnumMap<>(Kind.class);
 
-    public MailTemplates(SiteSettingRepository repository, EmailVerificationSettings verification,
+    public MailTemplates(SettingCache cache, EmailVerificationSettings verification,
                          @Value("${javaboard.mail.cache-ttl:30s}") Duration ttl) {
         this.verification = verification;
         for (var kind : Kind.values()) {
-            subjects.put(kind, new CachedSetting<>(repository, kind.subjectKey, EmailVerificationSettings::subject,
+            subjects.put(kind, cache.of(kind.subjectKey, EmailVerificationSettings::subject,
                     kind.defaultSubject, ttl));
-            bodies.put(kind, new CachedSetting<>(repository, kind.bodyKey, kind::body, kind.defaultBody, ttl));
+            bodies.put(kind, cache.of(kind.bodyKey, kind::body, kind.defaultBody, ttl));
         }
     }
 
@@ -154,17 +152,5 @@ public class MailTemplates implements SiteSettingDefinitions {
     public Mail mail(Kind kind, Map<String, String> values) {
         return new Mail(Placeholders.fill(verification.withSiteName(subject(kind)), values),
                 Placeholders.fill(verification.withSiteName(body(kind)), values));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        for (var kind : Kind.values()) {
-            if (kind.subjectKey.equals(event.key())) {
-                subjects.get(kind).evict();
-            }
-            if (kind.bodyKey.equals(event.key())) {
-                bodies.get(kind).evict();
-            }
-        }
     }
 }

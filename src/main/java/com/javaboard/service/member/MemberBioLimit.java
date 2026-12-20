@@ -1,7 +1,7 @@
 package com.javaboard.service.member;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.TextLengthLimit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,7 @@ public class MemberBioLimit extends TextLengthLimit {
     public static final String KEY = "member.bio_max_length";
     public static final int DEFAULT = 200;
 
-    public MemberBioLimit(SiteSettingRepository settings,
+    public MemberBioLimit(SettingCache settings,
                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         super(settings, settingsCacheTtl, KEY, DEFAULT, 10, 5_000, SettingGroups.MEMBER, "자기소개 최대 글자 수");
     }

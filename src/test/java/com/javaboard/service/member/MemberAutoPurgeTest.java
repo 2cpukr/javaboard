@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.repository.member.PurgeDue;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -57,7 +58,7 @@ class MemberAutoPurgeTest {
         });
         var settings = mock(SiteSettingRepository.class);
         when(settings.findById(any())).thenReturn(Optional.empty());
-        return new MemberAutoPurge(users, purges, settings, Duration.ZERO);
+        return new MemberAutoPurge(users, purges, new SettingCache(settings), Duration.ZERO);
     }
 
     private void withdraw(long id, Instant at) {

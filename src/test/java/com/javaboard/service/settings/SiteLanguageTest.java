@@ -37,7 +37,7 @@ class SiteLanguageTest {
 
     @Test
     void usesTheDefaultWhenTheSettingIsMissingOrInvalid() {
-        var language = new SiteLanguage(repository, Duration.ZERO);
+        var language = new SiteLanguage(new SettingCache(repository), Duration.ZERO);
         when(repository.findById(SiteLanguage.KEY)).thenReturn(Optional.empty());
         assertThat(language.tag()).isEqualTo("ko");
 
@@ -47,7 +47,7 @@ class SiteLanguageTest {
 
     @Test
     void theTagIsReadOnceUntilEvicted() {
-        var language = new SiteLanguage(repository, Duration.ofMinutes(1));
+        var language = new SiteLanguage(new SettingCache(repository), Duration.ofMinutes(1));
         when(repository.findById(SiteLanguage.KEY)).thenReturn(Optional.of(setting("en")));
         assertThat(language.tag()).isEqualTo("en");
         assertThat(language.tag()).isEqualTo("en");

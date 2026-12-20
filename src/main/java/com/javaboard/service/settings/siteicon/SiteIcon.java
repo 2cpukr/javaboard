@@ -1,15 +1,13 @@
 package com.javaboard.service.settings.siteicon;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -33,10 +31,10 @@ public class SiteIcon implements SiteSettingDefinitions {
     private final CachedSetting<String> setting;
     private final SiteIconStore store;
 
-    public SiteIcon(SiteSettingRepository repository, SiteIconStore store,
+    public SiteIcon(SettingCache cache, SiteIconStore store,
                     @Value("${javaboard.site.icon-cache-ttl:60s}") Duration cacheTtl) {
         this.store = store;
-        this.setting = new CachedSetting<>(repository, KEY, value -> Optional.of(value.strip()), "", cacheTtl);
+        this.setting = cache.of(KEY, value -> Optional.of(value.strip()), "", cacheTtl);
     }
 
     @Override
@@ -65,13 +63,6 @@ public class SiteIcon implements SiteSettingDefinitions {
 
     public void evict() {
         setting.evict();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            evict();
-        }
     }
 
     /** Empty, or the name of an icon this site stored (a typed name of a missing or other file is refused). */

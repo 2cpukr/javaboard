@@ -11,7 +11,7 @@ import com.javaboard.dto.board.CommentForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingKind;
 import com.javaboard.service.posting.PostingLimits;
@@ -34,14 +34,14 @@ public class CommentService {
     private final ArticleCommentRepository comments;
     private final CommentQueryService query;
     private final ArticleQueryService articles;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
     private final PostingLimits limits;
     private final ArticleRepository posts;
 
     public CommentService(ArticleCommentRepository comments, CommentQueryService query, ArticleQueryService articles,
-                          UserRepository users, AuditRecorder auditRecorder, ApplicationEventPublisher events,
+                          MemberRecords users, AuditRecorder auditRecorder, ApplicationEventPublisher events,
                           PostingLimits limits, ArticleRepository posts) {
         this.posts = posts;
         this.limits = limits;
@@ -167,7 +167,7 @@ public class CommentService {
     }
 
     private User member(Long id) {
-        return users.findById(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 댓글을 쓸 수 있습니다."));
+        return users.find(id).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 댓글을 쓸 수 있습니다."));
     }
 
     private static String detail(Board board, Long articleId) {

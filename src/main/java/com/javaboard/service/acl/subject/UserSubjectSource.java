@@ -1,8 +1,7 @@
 package com.javaboard.service.acl.subject;
 
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.acl.AclSubject;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -18,9 +17,9 @@ import java.util.stream.Collectors;
 @Order(40)
 class UserSubjectSource implements AclSubjectSource {
 
-    private final UserRepository users;
+    private final MemberRecords users;
 
-    UserSubjectSource(UserRepository users) {
+    UserSubjectSource(MemberRecords users) {
         this.users = users;
     }
 
@@ -50,8 +49,8 @@ class UserSubjectSource implements AclSubjectSource {
     /** Usernames of the existing members among the keys (member ids), by key; one query. */
     private Map<String, String> usernames(Collection<String> keys) {
         var ids = keys.stream().filter(UserSubjectSource::isId).map(Long::valueOf).collect(Collectors.toSet());
-        return ids.isEmpty() ? Map.of() : users.findAllById(ids).stream()
-                .collect(Collectors.toMap(user -> String.valueOf(user.getId()), User::getUsername));
+        return users.usernames(ids).entrySet().stream()
+                .collect(Collectors.toMap(entry -> String.valueOf(entry.getKey()), Map.Entry::getValue));
     }
 
     private static boolean isId(String key) {

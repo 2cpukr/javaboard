@@ -495,3 +495,4 @@
 - [x] 검색 결과를 검색엔진에서 빼기: noindex와 robots.txt 기본값 (2026-12-20-search-results-noindex.txt)
 - [x] 운영 모니터링: /healthz 외부 감시, 긴급 알림 서버 시작·운영 경고(메일·푸시 포기, 디스크 부족, DB 연결 대기), 백업 실패 텔레그램 (2026-12-20-operations-monitoring.txt)
 - [x] 장애 알림 설정 안내(/healthz 바깥 감시, 긴급 알림 서버 시작·운영 경고, 백업 실패 알림)를 INSTALL 9.2·FAQ·README에 (2026-12-20-monitoring-setup-docs.txt)
+- [x] 코드 구조 정리 1: 설정 캐시를 SettingCache 한 곳에서 비움·기본값 한 번만(NumberSetting), 다른 기능은 MemberRecords로 회원 읽기, 공개 주소를 기능 컨트롤러가 SitePublicPages로, 경계 검사 테스트 (2026-12-20-structure-cleanup-settings-members.txt)

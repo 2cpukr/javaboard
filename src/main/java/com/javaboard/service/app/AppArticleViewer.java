@@ -1,7 +1,6 @@
 package com.javaboard.service.app;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.controller.board.AttachmentController;
 import com.javaboard.dto.app.AppArticleView;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.attachment.AttachmentQueryService;
@@ -62,9 +61,9 @@ public class AppArticleViewer {
         }
         var web = "/boards/" + board.getCode() + "/images/";
         return article.withContentHtml(article.contentHtml()
-                .replace("src=\"" + web, "src=\"" + AttachmentController.APP + web)
-                .replace("srcset=\"" + web, "srcset=\"" + AttachmentController.APP + web)
-                .replace(", " + web, ", " + AttachmentController.APP + web));
+                .replace("src=\"" + web, "src=\"" + AppApi.PREFIX + web)
+                .replace("srcset=\"" + web, "srcset=\"" + AppApi.PREFIX + web)
+                .replace(", " + web, ", " + AppApi.PREFIX + web));
     }
 
     /** {@code readerKey} tells readers apart for the view count (the app sign-in, or the address). */

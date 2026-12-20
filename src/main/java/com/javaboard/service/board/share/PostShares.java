@@ -3,14 +3,12 @@ package com.javaboard.service.board.share;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.attachment.PostAttachments;
 import com.javaboard.dto.board.ArticleView;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.siteicon.SiteIcon;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.time.Duration;
@@ -38,12 +36,12 @@ public class PostShares {
     private final CachedSetting<String> siteTitle;
     private final SiteIcon siteIcon;
 
-    public PostShares(List<ShareTarget> targets, BoardAccess access, SiteSettingRepository settings, SiteIcon siteIcon,
+    public PostShares(List<ShareTarget> targets, BoardAccess access, SettingCache settings, SiteIcon siteIcon,
                       @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         this.siteIcon = siteIcon;
         this.targets = targets.stream().sorted(Comparator.comparingInt(ShareTarget::order)).toList();
         this.access = access;
-        this.siteTitle = new CachedSetting<>(settings, SITE_TITLE,
+        this.siteTitle = settings.of(SITE_TITLE,
                 value -> Optional.ofNullable(value).map(String::strip).filter(title -> !title.isEmpty()), "Javaboard",
                 settingsCacheTtl);
     }
@@ -77,12 +75,5 @@ public class PostShares {
         }
         var line = content.replaceAll("\\s+", " ").strip();
         return line.length() <= DESCRIPTION ? line : line.substring(0, DESCRIPTION - 1).stripTrailing() + "…";
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (SITE_TITLE.equals(event.key())) {
-            siteTitle.evict();
-        }
     }
 }
