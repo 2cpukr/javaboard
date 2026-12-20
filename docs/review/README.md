@@ -4,7 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
-| 2026-12-20 | [의존성 개선 후 호환성 재검토](2026-12-20-dependency-followup.md) | 구현 중(개선 PR) |
+| 2026-12-20 | [의존성 개선 후 호환성 재검토](2026-12-20-dependency-followup.md) | 구현 완료(개선 PR, 리뷰 PR #229는 닫음) |
 | 2026-12-20 | [오래된 의존성과 대체 후보](2026-12-20-dependency-modernization.md) | 구현 완료([#231](https://github.com/2cpukr/javaboard/pull/231), 2cpu-custom #38) |
 | 2026-12-20 | [홈페이지와 게시판 성능](2026-12-20-home-board-performance.md) | 구현 완료([#209](https://github.com/2cpukr/javaboard/pull/209), R03 동시 요청 묶기·R05 본문 읽기는 [#213](https://github.com/2cpukr/javaboard/pull/213)) |
 | 2026-12-20 | [보안과 개인정보 보호, 침해 사고 피해 최소화](2026-12-20-privacy-data-minimization.md) | 구현 완료([#209](https://github.com/2cpukr/javaboard/pull/209), 회원 전용 글 제목 빼기는 후속 PR) |

@@ -1,6 +1,6 @@
 # 설계 검토 06 · 의존성 개선 후 호환성 재검토
 
-**결정 완료, 구현 중**
+**구현 완료**
 
 [설계 검토 05의 최종 결정](https://github.com/2cpukr/javaboard/pull/228#issuecomment-7879165219)을 기준으로 한다. 작성 시점의 [코어 main](https://github.com/2cpukr/javaboard/commit/808b2e53)에는 개선 작업이 반영되기 전이다. 아래 표는 작업이 끝난 뒤 실제 변경과 테스트 결과를 대조하기 위한 검토 기준이다.
 
@@ -65,4 +65,8 @@ Claude Code 교차 검토(PR #229 댓글, 2026-12-20, 대상 javaboard `f8b3cdd`
 
 ## 구현·검증 결과
 
-결과는 개선 PR과 함께 적는다.
+개선 PR([작업 기록](../prompts/2026-12-20-dependency-review-06-fixes.txt)):
+
+- R04: `TotpCodes.code`가 라이브러리 결과의 각 숫자를 `Character.digit`로 ASCII로 되돌림. `TotpCodesTest.codesAreAsciiDigitsWhateverTheServersLanguage`: ko-KR·en-US·ar-EG·fa-IR·hi-IN(데바나가리)·th-TH(태국 숫자)에서 `code()`가 `287082`이고 앱 코드로 맞음(지역은 테스트 뒤 되돌림). `TotpCodesTest`(6), `AdminOtpTest`(6) 통과.
+- R06: `build-site-themes.sh`가 `node_modules` 유무와 상관없이 늘 `npm ci`. 다시 만든 `daisyui-themes.css`가 커밋된 파일과 같음.
+- 남은 것: 다른 곳에서 기본 지역 `String.format`·`DecimalFormat`으로 기계가 읽을 값을 만드는지 훑기(낮음, `docs/prompts/README.md` 다음 작업).
