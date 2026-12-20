@@ -1,0 +1,27 @@
+* 오류(500)·없는 주소(404) 기록: 관리자가 DB 파티션에서 지움 --> 이거도 보관 기관이 있어? 그 기간이 지나면 파티션 지워줘
+* 포인트 내역: 안 쓴 포인트가 남은 달은 못 지우게 막혀 있음 -> 포인트는 보관 날짜가 있어? 관리자 설정으로? 그 날짜가 지나면 그 다음달 15일에 지워
+* 날짜별 방문 합계, 배너·팝업 날짜별 통계(배너·팝업을 지울 때만 같이 지워짐) -> 빅데이터야, 그냥 둬
+* 출석 기록 -> 관리자에서 보관 기한이 있어? 그 기한 지나면 다음달에 로그처럼 파티션을 지워
+* 정기 작업 결과, 관리자 알림(하루 몇 줄이라 작음) -> 그냥 두고
+포인트는 기간이 지나면 삭제되고, 삭제된 만큼 포인트가 줄어들어야 해
+포인트는 그러면 되. 포인트 보관 기간은 관리자가 설정하게 해주고
+
+사용자 결정:
+- 오류(500)·404 기록, 포인트 내역, 출석 기록도 관리자가 보관 기간을 정하고 매월 15일에 기간이 지난 월 파티션을 지움("오류 기록 보관 지금대로" 결정은 바뀜).
+- 포인트는 이월하지 않음: 지울 달에 남은 포인트는 그때 사라지고 회원 포인트가 그만큼 줄어듦. 포인트 정책 화면에 안내. 회원 개별 알림은 없음.
+- 날짜별 방문 합계, 배너·팝업 통계, 정기 작업 결과, 관리자 알림은 그대로 둠.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- RetainedLogs.beforeDrop(표, 파티션): LogRetention이 지우기 직전에 트랜잭션 밖에서 부름. 예외면 그 파티션을 남기고 JOB_FAILED 알림.
+- service/errorlog/ErrorLogRetention: log.error_retention_months(기본 12, 1~120), error_logs·not_found_logs.
+- service/point/PointRetention: log.point_retention_months(기본 24, 1~120). beforeDrop에서 그 달 항목 중 남은 포인트를 회원마다 한 트랜잭션에 PointLedger.retire로 끝냄(EXPIRE 항목 "보관 기간이 지나 소멸", 잔액 감소). 그 뒤 PointHistoryPartitionGuard가 막지 않아 파티션이 지워짐. 손으로 지울 때는 지금처럼 막힘.
+- 포인트 정책 화면(EverydayPointPolicy): "받은 포인트는 기한 없이 유지됩니다" 대신 "포인트 내역은 N개월 동안 보관합니다. 받은 달에서 N개월이 지난 다음 달 15일에 그때 남은 포인트도 함께 사라집니다."
+- 출석: V100(PostgreSQL만) attendance_checks를 check_date 월 파티션으로(행·id 유지, 기본 키 (id, check_date)). service/attendance/AttendanceRetention: log.attendance_retention_months(기본 12, 최소 2 — 연속 출석·순위가 쓰는 날이 남게).
+- 버전 0.1.46-beta.
+- 문서: FEATURES(감사 로그 보관 기간·오류 기록·포인트 장부·DB 파티션), DB_DESIGN V100, COMMON_CODE, manual(audit 보관 표·오류 기록, members 포인트·출석, admins DB 파티션), FAQ 보관 표, README, docs/prompts/README.md에서 "오류 기록 보관 기간(지금대로)" 지움.
+
+확인
+- LogRetentionTest(beforeDrop 순서·실패 시 남김 추가), PointTest(남은 포인트 소멸 추가), PointPolicyPageTest, SiteSettingAdminControllerTest, AttendanceTest, FlywayMigrationTest, ServerTimeZoneUsageTest 통과.
+- 실제 PostgreSQL 16에서 PostgresFlywayMigrationTest 통과(V100 적용, 파티션 표 목록에 attendance_checks 추가).

@@ -25,6 +25,35 @@ import static org.mockito.Mockito.when;
 
 class LogRetentionTest {
 
+    @Test
+    void aModuleSettlesAMonthBeforeItIsDroppedAndAFailureKeepsIt() {
+        var logs = new PartitionedTable("test_logs", "created_at", false);
+        var settled = new java.util.ArrayList<String>();
+        RetainedLogs module = new RetainedLogs() {
+            @Override
+            public List<Period> retainedLogs() {
+                return List.of(new Period("log.test_retention_months", List.of("test_logs"), 6, 1, "test"));
+            }
+
+            @Override
+            public void beforeDrop(PartitionedTable table, String partition) {
+                if (partition.endsWith("202604")) {
+                    throw new IllegalStateException("busy");
+                }
+                settled.add(partition);
+            }
+        };
+        var withModule = new LogRetention(tables, monthly, List.of(guard), settings, transaction,
+                mock(StorageTimeZone.class), alerts, List.of(module));
+        when(tables.byMonth()).thenReturn(List.of(logs));
+        when(tables.partitions(logs)).thenReturn(partitions("test_logs", "202603", "202604", "202612"));
+
+        assertThat(withModule.removeExpired(DUE)).containsExactly("test_logs_p202603");
+        assertThat(settled).containsExactly("test_logs_p202603");
+        verify(monthly, never()).drop(logs, YearMonth.of(2026, 4));
+        verify(alerts).raise(eq(AdminAlerts.JOB_FAILED), any(), any(), contains("test_logs_p202604"));
+    }
+
     private static final YearMonth NOW = YearMonth.of(2026, 12);
     private static final LocalDate DUE = LocalDate.of(2026, 12, 15);
     private static final PartitionedTable ADMIN = new PartitionedTable("admin_audit_logs", "created_at", false);
