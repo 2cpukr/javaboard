@@ -13,25 +13,19 @@
                 labels[field.name] = label.trim();
             }
         }
-        form.addEventListener("submit", async event => {
-            event.preventDefault();
-            const button = form.querySelector("button[type=submit]");
-            const values = {};
-            for (const field of form.elements) {
-                if (field.name) {
-                    values[field.name] = field.type === "checkbox" ? String(field.checked) : field.value;
+        window.adminApi.saveForm(form, {
+            errors,
+            labels,
+            send: () => {
+                const values = {};
+                for (const field of form.elements) {
+                    if (field.name) {
+                        values[field.name] = field.type === "checkbox" ? String(field.checked) : field.value;
+                    }
                 }
-            }
-            button.disabled = true;
-            errors.hidden = true;
-            try {
-                await request(encodeURIComponent(form.dataset.game), { method: "PUT", json: values });
-                window.adminNotice.reloadWith(`${form.dataset.label} 설정을 저장했습니다.`);
-            } catch (error) {
-                window.adminApi.showErrors(errors, error, labels);
-            } finally {
-                button.disabled = false;
-            }
+                return request(encodeURIComponent(form.dataset.game), { method: "PUT", json: values });
+            },
+            done: `${form.dataset.label} 설정을 저장했습니다.`
         });
     }
 })();

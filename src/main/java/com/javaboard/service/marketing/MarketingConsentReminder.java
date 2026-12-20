@@ -2,11 +2,8 @@ package com.javaboard.service.marketing;
 
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.member.UserConsent;
-import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.repository.member.UserConsentRepository;
 import com.javaboard.service.member.MemberConsentService;
-import com.javaboard.service.message.MessageService;
-import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -22,7 +19,8 @@ import java.util.stream.Collectors;
 
 /**
  * The two-yearly reminder of the marketing consent for one member ({@link MarketingConsentReminders} finds who is due):
- * by notification when the member chose notifications, otherwise by a message from the site when they chose messages,
+ * by notification when the member chose notifications, otherwise by a message from the site when they chose messages
+ * (each through its sender, {@link MarketingSender#remindConsent}),
  * never by email or SMS. A member who chose neither has the consent withdrawn instead
  * ({@link MemberConsentService#withdrawMarketingUnreachable}). Either way the consent is marked noticed this month. The
  * notification leads to {@value #PAGE}, which shows the reminder's text ({@link #text}).
@@ -38,18 +36,16 @@ public class MarketingConsentReminder {
 
     private final UserConsentRepository consents;
     private final MarketingConsentNotice notice;
-    private final NotificationService notifications;
-    private final MessageService messages;
+    private final MarketingSenders senders;
     private final MemberConsentService memberConsents;
     private final DisplayTime displayTime;
 
     public MarketingConsentReminder(UserConsentRepository consents, MarketingConsentNotice notice,
-                                    NotificationService notifications, MessageService messages,
-                                    MemberConsentService memberConsents, DisplayTime displayTime) {
+                                    MarketingSenders senders, MemberConsentService memberConsents,
+                                    DisplayTime displayTime) {
         this.consents = consents;
         this.notice = notice;
-        this.notifications = notifications;
-        this.messages = messages;
+        this.senders = senders;
         this.memberConsents = memberConsents;
         this.displayTime = displayTime;
     }
@@ -64,20 +60,22 @@ public class MarketingConsentReminder {
             return Outcome.SKIPPED;
         }
         var now = Instant.now();
-        Outcome outcome;
-        if (agreed(stored.get(MarketingChannel.NOTIFICATION.consentType()))) {
-            notifications.notify(userId, NotificationType.MARKETING_CONSENT, null, userId, PAGE, text(stored).subject());
-            outcome = Outcome.NOTIFIED;
-        } else if (agreed(stored.get(MarketingChannel.MESSAGE.consentType()))) {
-            var text = text(stored);
-            messages.sendFromSite(userId, text.subject(), text.body(), null);
-            outcome = Outcome.MESSAGED;
-        } else {
-            memberConsents.withdrawMarketingUnreachable(userId);
-            outcome = Outcome.WITHDRAWN;
-        }
+        var outcome = sent(userId, stored, MarketingChannel.NOTIFICATION, Outcome.NOTIFIED)
+                .or(() -> sent(userId, stored, MarketingChannel.MESSAGE, Outcome.MESSAGED))
+                .orElseGet(() -> {
+                    memberConsents.withdrawMarketingUnreachable(userId);
+                    return Outcome.WITHDRAWN;
+                });
         marketing.noticed(now);
         return outcome;
+    }
+
+    /** {@code outcome} once the reminder went {@code channel}'s way, when the member chose it and its sender carries it. */
+    private Optional<Outcome> sent(Long userId, Map<String, UserConsent> stored, MarketingChannel channel, Outcome outcome) {
+        if (!agreed(stored.get(channel.consentType()))) {
+            return Optional.empty();
+        }
+        return senders.of(channel).filter(sender -> sender.remindConsent(userId, text(stored), PAGE)).map(sender -> outcome);
     }
 
     /** The reminder as the member reads it now, or empty when they do not agree to marketing any more. */

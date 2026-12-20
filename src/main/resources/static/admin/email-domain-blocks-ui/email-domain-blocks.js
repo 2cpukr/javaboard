@@ -39,13 +39,8 @@ window.adminDialogs.editor({
     doneMessage: (fields, adding, saved) => adding ? addedMessage(saved) : `도메인 ${saved?.domain} 차단을 수정했습니다.`
 });
 
-window.adminDialogs.confirmEach({
+window.adminDialogs.confirmDelete({
     buttons: ".delete-block",
-    dialog: document.querySelector("#delete-dialog"),
-    name: document.querySelector("#delete-name"),
-    nameKey: "name",
-    errors: document.querySelector("#delete-errors"),
-    confirm: document.querySelector("#delete-confirm"),
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: name => `도메인 ${name} 차단을 풀었습니다.`
 });

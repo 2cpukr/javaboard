@@ -2,7 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.domain.board.ReportStatus;
+import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.report.ReportStatusFilter;
 import com.javaboard.security.DatabaseUserPrincipal;

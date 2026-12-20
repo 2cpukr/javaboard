@@ -45,7 +45,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="포인트 내역 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">시각</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">회원</th>
@@ -92,7 +92,7 @@
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">회원 아이디<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                 <input name="username" required autocomplete="off" maxlength="50"
-                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                       class="admin-input">
             </label>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">포인트<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -102,7 +102,7 @@
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">사유<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                 <input name="reason" required autocomplete="off" maxlength="100"
-                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                       class="admin-input">
             </label>
             <div th:replace="~{admin/dialogs :: formActions('grant-submit', '지급')}"></div>
         </form>

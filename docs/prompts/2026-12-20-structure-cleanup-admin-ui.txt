@@ -1,0 +1,36 @@
+코드 구조 정리 2: 관리자 화면 템플릿·스크립트 공통화 (코드 구조·유지보수성 리뷰 낮음 5)
+
+코드 구조·유지보수성 | 중복 코드, 과도한 결합, 모듈 경계 | 측면에서 리뷰를 해줘
+(리뷰 결과 중간 3개·낮음 4개를 보고하고 무엇을 고칠지 물음) 낮음까지 전부
+
+사용자 결정:
+- 리뷰에서 찾은 항목을 모두 고침. 이 PR은 5(관리자 템플릿 69개에 같은 입력칸 클래스 반복, 설정 저장 JS 반복, 삭제 확인 반복).
+- 화면 모양은 바꾸지 않음(같은 클래스를 이름 하나로 묶기만).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 관리자 폼 부품 클래스: src/main/tailwind/admin.css의 @layer components에 admin-input(입력칸), admin-checkbox(체크박스·라디오),
+   admin-table-head(표 머리), admin-button(폼 주 버튼)을 두고, 관리자 템플릿에 같은 유틸리티 줄을 그대로 적던 곳을 바꿈
+   (입력칸 46곳, 표 머리 46곳, 체크박스 34곳, 버튼 9곳). 각 클래스는 원래 유틸리티 줄을 @apply한 것이라 결과 CSS가 같음.
+   scripts/build-admin-css.sh로 admin.css를 다시 만듦(site.css는 그대로, 지운 유틸리티 없음).
+2. 설정 폼 저장: common-ui/api.js에 adminApi.saveForm(폼, {button, errors, labels, send, done})을 두고 출석·편집기·봇 차단·
+   Turnstile·미니 게임·포인트·긴급 알림 화면이 저장 순서(버튼 끄기·오류 칸 비우기·보내기·완료 문구로 새로고침·실패 때 오류 표시)를
+   따로 적던 것을 이것으로. 메일 화면은 보내기 시험이 섞여 있어 그대로 둠.
+3. 삭제 확인: common-ui/dialogs.js에 adminDialogs.confirmDelete({buttons, action, doneMessage})를 두고 표준 삭제 대화상자
+   (#delete-dialog)를 쓰는 화면 10곳(배너 그룹·배너·게시판 그룹·게시판·이메일 도메인 차단·IP 차단·회원 그룹·팝업 등)이 같은
+   confirmEach 설정을 반복하던 것을 바꿈.
+4. 문서: COMMON_CODE(관리자 폼 부품 클래스, saveForm, confirmDelete). 버전 0.1.88-beta.
+
+재사용한 공통 코드: adminApi.client·showErrors, adminDialogs.confirmEach, adminNotice.reloadWith.
+새로 분리한 공통 코드: admin-input·admin-checkbox·admin-table-head·admin-button, adminApi.saveForm, adminDialogs.confirmDelete.
+
+화면 확인
+- 바꾸기 전과 뒤의 관리자 화면·대화상자 57장을 같은 데이터로 찍어 픽셀 비교: 51장 같음, 6장은 시각 글자·글자 가장자리 차이
+  (바꾸기 전끼리 두 번 찍은 차이와 같음). 모양 변화 없음.
+
+테스트
+- 브라우저 테스트 전체와 화면 규칙 검사(TemplateContentSecurityPolicyTest, AdminManageButtonsTest, RequiredFieldMarkTest,
+  AdminPageWidthTest, TemplateThemeColorTest, TemplateStaticAssetsTest): 98개 중 실패 1(BoardFeaturesBrowserTest
+  aVisitorAsksThroughTheContactFormOnAPhone, 공개 상담 화면이라 이 변경과 무관, main에서도 같은 실패).
+- 클라우드 환경에서 브라우저 테스트는 BrowserTestSupport에 임시로 Chromium 경로를 넣어 돌리고 되돌림.

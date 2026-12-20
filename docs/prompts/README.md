@@ -15,6 +15,7 @@
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
 - 2cpu-custom 테스트도 설계 검토 07 따라가기: `spring.factories`에 `CheapPasswordHashing`, `TwoCpuScreensWebTest`의 `containsSubsequence` 2곳을 `TextOrder.inOrder`로, 2cpu-custom CI(javaboard를 옆에 받아 `./gradlew build`)
+- 서비스 패키지 사이 남은 서로 참조 8쌍(app↔member, audit↔board·member·settings, board↔editor·notification·popular, mail↔member): 코드 구조 리뷰 3번의 나머지. 새로 생기지 않게 `ModuleBoundaryTest.KNOWN_CYCLES`가 막고, 풀 때마다 목록에서 지움.
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)

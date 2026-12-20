@@ -87,13 +87,8 @@ window.adminDialogs.editor({
     doneMessage: (fields, adding) => `게시판 '${fields.name.value.trim()}'을(를) ${adding ? "만들었" : "수정했"}습니다.`
 });
 
-window.adminDialogs.confirmEach({
+window.adminDialogs.confirmDelete({
     buttons: ".delete-board",
-    dialog: document.querySelector("#delete-dialog"),
-    name: document.querySelector("#delete-name"),
-    nameKey: "name",
-    errors: document.querySelector("#delete-errors"),
-    confirm: document.querySelector("#delete-confirm"),
     action: id => request(encodeURIComponent(id), { method: "DELETE" }),
     doneMessage: name => `게시판 '${name}'을(를) 삭제했습니다.`
 });

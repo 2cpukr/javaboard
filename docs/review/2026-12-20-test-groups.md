@@ -101,7 +101,7 @@ Claude Code가 [코어 6f7c7eda](https://github.com/2cpukr/javaboard/commit/6f7c
 
 ## 구현·검증 결과
 
-개선 PR(브랜치 `claude/project-thread-lo8b74`, 0.1.89-beta)에서 구현했다. 작업 기록은 [2026-12-20-test-groups-fixes.txt](../prompts/2026-12-20-test-groups-fixes.txt).
+개선 PR(브랜치 `claude/project-thread-lo8b74`, 0.1.90-beta)에서 구현했다. 작업 기록은 [2026-12-20-test-groups-fixes.txt](../prompts/2026-12-20-test-groups-fixes.txt).
 
 | 항목 | 구현 |
 |---|---|

@@ -16,12 +16,13 @@
         dialog.showModal();
     });
 
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        const points = form.elements.points.value.trim();
-        submit.disabled = true;
-        try {
-            const result = await request("grants", {
+    window.adminApi.saveForm(form, {
+        button: submit,
+        errors,
+        labels,
+        send: () => {
+            const points = form.elements.points.value.trim();
+            return request("grants", {
                 method: "POST",
                 json: {
                     username: form.elements.username.value.trim(),
@@ -29,11 +30,7 @@
                     reason: form.elements.reason.value
                 }
             });
-            window.adminNotice.reloadWith(`${result.username}: ${result.points > 0 ? "+" : ""}${result.points}점 (보유 ${result.balance}점)`);
-        } catch (error) {
-            window.adminApi.showErrors(errors, error, labels);
-        } finally {
-            submit.disabled = false;
-        }
+        },
+        done: result => `${result.username}: ${result.points > 0 ? "+" : ""}${result.points}점 (보유 ${result.balance}점)`
     });
 })();

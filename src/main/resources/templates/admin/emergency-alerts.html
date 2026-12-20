@@ -36,7 +36,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="받는 사람 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">이름</th>
                         <th scope="col" class="px-4 py-3">chat id</th>
@@ -113,7 +113,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="최근 보낸 알림 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">보낸 시각</th>
                         <th scope="col" class="px-4 py-3">종류</th>
@@ -158,7 +158,7 @@
                 <fieldset>
                     <legend class="text-sm font-medium text-slate-700">받을 알림</legend>
                     <label th:each="kind : ${overview.kinds()}" class="mt-2 flex items-start gap-2 text-sm">
-                        <input type="checkbox" name="kinds" th:value="${kind.id()}" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <input type="checkbox" name="kinds" th:value="${kind.id()}" class="admin-checkbox mt-0.5">
                         <span><span class="font-medium text-slate-700" th:text="${kind.label()}">정기 작업 실패</span>
                             <span class="block text-xs text-slate-500" th:text="${kind.description()}">설명</span></span>
                     </label>

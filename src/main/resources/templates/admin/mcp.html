@@ -55,7 +55,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 AI 허용 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="w-0 whitespace-nowrap px-4 py-3">AI 허용</th>
                         <th scope="col" class="px-4 py-3">게시판</th>
@@ -67,7 +67,7 @@
                         <td class="px-4 py-3">
                             <input type="checkbox" name="open" th:id="|mcp-board-${board.id()}|" th:value="${board.id()}"
                                    th:checked="${board.mcpOpen()}"
-                                   class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                   class="admin-checkbox">
                         </td>
                         <td class="px-4 py-3 text-slate-700">
                             <label th:for="|mcp-board-${board.id()}|" th:text="|${board.group()} › ${board.name()}|">그룹 › 게시판</label>
@@ -85,7 +85,7 @@
                 <div th:replace="~{admin/dialogs :: errors('mcp-boards-errors')}"></div>
                 <div class="flex justify-end">
                     <button data-manage type="submit"
-                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                            class="admin-button">저장</button>
                 </div>
             </div>
         </form>
@@ -98,7 +98,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원이 연결한 AI 앱 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">회원</th>
                         <th scope="col" class="px-4 py-3">AI 앱</th>
@@ -153,7 +153,7 @@
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원별 MCP 호출 표">
                     <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <thead class="admin-table-head">
                         <tr>
                             <th scope="col" class="px-4 py-3">회원</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">호출</th>
@@ -179,7 +179,7 @@
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="비회원 IP별 MCP 호출 표">
                     <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        <thead class="admin-table-head">
                         <tr>
                             <th scope="col" class="px-4 py-3">IP</th>
                             <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">호출</th>
@@ -211,7 +211,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 MCP 호출 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">게시판</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">회원</th>

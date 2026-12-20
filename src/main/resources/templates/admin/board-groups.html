@@ -31,7 +31,7 @@
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 그룹 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3 text-right">순서</th>
                         <th scope="col" class="px-4 py-3">코드</th>
@@ -90,7 +90,7 @@
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="name" required autocomplete="off" maxlength="100"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                           class="admin-input">
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -99,7 +99,7 @@
                     <span class="mt-1 block text-xs text-slate-500">작을수록 먼저 보입니다.</span>
                 </label>
                 <label class="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="active" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">활성</span>
                         <span class="block text-xs text-slate-500">해제하면 이 그룹의 게시판이 화면에 보이지 않습니다.</span></span>
                 </label>

@@ -40,7 +40,7 @@
                         검색 엔진은 넣지 않습니다. 넣은 뒤 저장해야 적용됩니다.</p>
                     <label class="mt-1 flex items-center gap-2 text-sm text-slate-700">
                         <input id="block-empty" type="checkbox" name="blockEmpty" th:checked="${botBlock.blockEmpty()}"
-                               class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                               class="admin-checkbox">
                         User-Agent가 없는 요청도 차단
                     </label>
                 </div>
@@ -57,7 +57,7 @@
                 <div th:replace="~{admin/dialogs :: errors('bot-block-errors')}"></div>
                 <div class="flex justify-end">
                     <button type="submit"
-                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                            class="admin-button">저장</button>
                 </div>
             </div>
         </form>
@@ -77,7 +77,7 @@
                 <div class="flex flex-col gap-4">
                     <label class="flex items-center gap-2 text-sm font-medium text-slate-800">
                         <input id="turnstile-enabled" type="checkbox" name="enabled" th:checked="${turnstile.enabled()}"
-                               class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                               class="admin-checkbox">
                         사용
                     </label>
                     <label class="block">
@@ -141,7 +141,7 @@
                 <div th:replace="~{admin/dialogs :: errors('turnstile-errors')}"></div>
                 <div class="flex justify-end">
                     <button type="submit"
-                            class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
+                            class="admin-button">저장</button>
                 </div>
             </div>
         </form>

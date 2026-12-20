@@ -1,8 +1,8 @@
 package com.javaboard.service.report;
 
-import com.javaboard.domain.board.ReportStatus;
-import com.javaboard.domain.board.ReportTarget;
-import com.javaboard.repository.board.BoardReportRepository;
+import com.javaboard.domain.report.ReportStatus;
+import com.javaboard.domain.report.ReportTarget;
+import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;

@@ -1,13 +1,13 @@
 package com.javaboard.service.report;
 
-import com.javaboard.domain.board.BoardReport;
-import com.javaboard.domain.board.ReportStatus;
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.BoardReport;
+import com.javaboard.domain.report.ReportStatus;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.report.BoardReportView;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.repository.board.BoardReportRepository;
+import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;

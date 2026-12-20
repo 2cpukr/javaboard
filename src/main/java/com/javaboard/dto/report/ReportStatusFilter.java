@@ -1,6 +1,6 @@
 package com.javaboard.dto.report;
 
-import com.javaboard.domain.board.ReportStatus;
+import com.javaboard.domain.report.ReportStatus;
 
 import java.util.Locale;
 

@@ -1,7 +1,7 @@
 package com.javaboard.dto.report;
 
-import com.javaboard.domain.board.ReportStatus;
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.ReportStatus;
+import com.javaboard.domain.report.ReportTarget;
 
 import java.time.Instant;
 

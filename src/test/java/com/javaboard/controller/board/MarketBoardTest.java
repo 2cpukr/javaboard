@@ -6,7 +6,7 @@ import com.javaboard.domain.point.BoardPointSettings;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.point.BoardPointSettingsRepository;
-import com.javaboard.service.board.skin.MarketBoardSkin;
+import com.javaboard.service.market.MarketBoardSkin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
