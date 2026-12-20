@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'banner-slots')}">
+<head>
+    <title th:text="'배너 위치 | ' + ${@generalSiteSettings.title()}">배너 위치 | Javaboard</title>
+    <th:block th:fragment="assets"></th:block>
+</head>
+<body>
+<!--/* Every banner slot with its groups (BannerSlotPageController), view only. */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page">
+        <header class="mb-6">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900">배너 위치</h1>
+            <p class="mt-1 text-sm text-slate-500">배너가 나올 수 있는 위치와 거기에 둔 배너 그룹입니다. 그룹은 <a th:href="@{/admin/banner-groups}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 그룹</a>에서, 배너는 <a th:href="@{/admin/banners}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 관리</a>에서 바꿉니다.</p>
+        </header>
+
+        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="list-title" class="text-base font-semibold text-slate-900">위치 목록</h2>
+                <p class="mt-0.5 text-sm text-slate-500">총 <span th:text="${#lists.size(slots)}">6</span>곳. "게시 중"은 지금 사이트에 보이는 배너 수입니다(기간·활성 기준).</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너 위치 표">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-3">위치</th>
+                        <th scope="col" class="px-4 py-3">보이는 곳</th>
+                        <th scope="col" class="px-4 py-3">배너 그룹</th>
+                        <th scope="col" class="px-4 py-3 text-right">게시 중</th>
+                        <th scope="col" class="px-4 py-3 text-right">전체 배너</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="slot : ${slots}" class="banner-slot-row" th:attr="data-slot=${slot.slot}">
+                        <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-800">
+                            <span th:text="${slot.label}">홈 상단</span>
+                            <span class="block font-mono text-xs font-normal text-slate-400" th:text="${slot.slot}">HOME_TOP</span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600">
+                            <span th:text="${slot.where}">첫 화면 맨 위</span>
+                            <span th:if="${slot.siteHeaderOnly}" class="site-header-only block text-xs text-amber-700">사이트 저장소의 머리글이 이 위치를 둘 때만 보입니다.</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span th:if="${#lists.isEmpty(slot.groups)}" class="empty-slot text-slate-400">비어 있음</span>
+                            <ul th:unless="${#lists.isEmpty(slot.groups)}" class="space-y-1">
+                                <li th:each="group : ${slot.groups}" class="slot-group flex flex-wrap items-center gap-2">
+                                    <span class="text-slate-800" th:text="${group.name}">메인 상단</span>
+                                    <span class="font-mono text-xs text-slate-400" th:text="${group.code}">main_top</span>
+                                    <th:block th:unless="${group.active}"><th:block th:replace="~{admin/badges :: active(false)}"></th:block></th:block>
+                                    <span class="text-xs tabular-nums text-slate-500" th:text="|게시 중 ${group.live} / ${group.total}|">게시 중 1 / 2</span>
+                                </li>
+                            </ul>
+                        </td>
+                        <td class="slot-live px-4 py-3 text-right tabular-nums font-semibold"
+                            th:classappend="${slot.live > 0} ? 'text-emerald-700' : 'text-slate-400'" th:text="${slot.live}">1</td>
+                        <td class="slot-total px-4 py-3 text-right tabular-nums text-slate-700" th:text="${slot.total}">2</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
