@@ -84,6 +84,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * The fields of a post that starts a thread ({@code firstPost}) or of a reply under one: {@link #fields(Board)}
+     * unless the skin keeps a value only on the first post (a Q&A question's reward, not its answers).
+     */
+    default List<SkinField> fields(Board board, boolean firstPost) {
+        return fields(board);
+    }
+
+    /**
      * The settings this skin keeps per board ({@code boards.skin_options}), set by administrators in the board's 스킨
      * 설정 dialog and read with {@link SkinOptionValues#read}; a skin needing a per-board value declares it here rather
      * than adding a board column. Empty for none (the dialog's button is not shown).
