@@ -1,0 +1,12 @@
+관리자 API 요청의 입력 규칙 애너테이션 통일과 23 결정 기록
+
+--- 요청
+23 가입·메일·SNS: 메일이 끊긴 동안 가입한 회원 처리, 개발용 가짜 메일함, SNS 가입 대기 정보 세션 10분, 탈퇴 때 SNS 연동 바로 지울지, 관리자 API DTO 검증 애너테이션 통일 이거는 뭐야?
+4는 30일 뒤 지우는게 맞고.
+5는 정리하는거니 해줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 관리자 계정 등록·수정(AdminUserCreateRequest·AdminUserUpdateRequest)과 관리자 회원 등록·수정(MemberCreateRequest·MemberUpdateRequest), 회원 정보 수정 폼(ProfileForm)이 직접 쓰던 @Pattern·@Email·@Size·@NotBlank 묶음을 공통 애너테이션(@UsernameField·@PasswordField·@EmailField)으로 바꿈. 비우면 그대로 두는 새 비밀번호는 새 공통 애너테이션 @NewPasswordField(dto/common).
+- 규칙(정규식·길이)은 같고, 빈 칸 오류 문구만 회원 폼과 같은 한국어 문구("아이디를 입력하세요." 등)가 됨.
+- 4 탈퇴 때 SNS 연동은 지금처럼 30일 뒤 다른 회원 정보와 함께 지움(2.4에 기록). 23 줄에서 4·5를 지움. 3(SNS 가입 대기 시간)은 따로 PR, 1·2는 답 대기.
+- 테스트: AdminUserManagementTest, MemberManagementTest, AdminAppointTest, AccountRulesTest, MemberSelfServiceWebTest, ReauthTest, EmailVerificationTest 등 103개 통과.
