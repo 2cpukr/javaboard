@@ -41,5 +41,6 @@ public record AppInfoView(
         boolean passwordReveal,
         @Schema(description = "닉네임 최대 글자 수(사이트 설정 member.nickname_max_length, 기본 30, 최소는 2)", example = "30")
         int maxNicknameLength,
-        @Schema(description = "켜진 미니 게임이 있음(GET /api/v1/games): 앱이 첫 화면에 게임 버튼을 둠") boolean miniGames) {
+        @Schema(description = "켜진 미니 게임이 있음(GET /api/v1/games): 앱이 첫 화면에 게임 버튼을 둠") boolean miniGames,
+        @Schema(description = "출석체크가 켜져 있음(GET /api/v1/attendance): 앱이 첫 화면에 출석체크 버튼을 둠") boolean attendance) {
 }
