@@ -70,6 +70,7 @@ public class CommentService {
                 throw new BusinessException(HttpStatus.CONFLICT, "삭제된 댓글에는 답글을 달 수 없습니다.");
             }
             BoardAccess.require(SecretAccess.sees(to, authorId, moderator), "비밀 댓글에는 답글을 달 수 없습니다.");
+            query.requireReplyRoom(board.getId(), to);
             comment = ArticleComment.replyTo(to, author, form.getContent());
         }
         // On a 1:1 문의 board the question is seen only by its author and moderators already, so answers stay readable.

@@ -14,7 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Members' scraps (스크랩): a member keeps a post they may read on a board that allows scraps, and takes it back from
  * the post or the my page (also after the board stopped allowing them). Administrator accounts do not scrap. A post's
- * scraps go with it ({@link ArticleDeletingEvent}); a board with posts cannot be deleted, so none outlive their board.
+ * scraps go with it ({@link ArticleDeletingEvent}), and follow it when it is moved ({@link ArticleCopiedEvent}); a board
+ * with posts cannot be deleted, so none outlive their board.
  */
 @Service
 public class ArticleScrapService {
@@ -72,6 +73,14 @@ public class ArticleScrapService {
     public void remove(Long scrapId, Long memberId) {
         if (scraps.deleteMineById(memberId, scrapId) == 0) {
             throw new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND);
+        }
+    }
+
+    /** A moved post keeps its scraps: they point to the new post before the original is deleted. A copy gets none. */
+    @EventListener
+    public void onArticleCopied(ArticleCopiedEvent event) {
+        if (event.move()) {
+            scraps.moveToPost(event.sourceId(), event.copyId(), event.target().getId());
         }
     }
 

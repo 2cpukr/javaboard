@@ -416,3 +416,4 @@
 - [x] 배너 자리: 글 보기 댓글 아래(COMMENTS_BOTTOM) (2026-12-20-banner-comments-bottom.txt)
 - [x] 첫 화면 인기글 위젯(home.left/right의 popular, 회원 레벨 없이) (2026-12-20-popular-home-widget.txt)
 - [x] 관리자 회원 목록 검색(닉네임·아이디·이메일)·상태 필터, 관리 버튼 두 줄 (2026-12-20-admin-member-search.txt)
+- [x] 댓글 하나의 답글 수 제한(comment.max_replies 기본 30, 다 차면 답글 버튼이 사라짐), 이동한 글의 스크랩이 따라가고 옛 주소는 새 글로 301, 댓글 있는 글 이동 500 고침 (2026-12-20-reply-limit-move.txt)

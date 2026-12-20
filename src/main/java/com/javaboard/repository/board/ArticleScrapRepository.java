@@ -21,4 +21,10 @@ public interface ArticleScrapRepository extends JpaRepository<ArticleScrap, Long
     @Modifying
     @Query("delete from ArticleScrap s where s.articleId = :articleId")
     void deleteByArticle(Long articleId);
+
+    /** A moved post's scraps follow it to its new post (the post id and board change together, for the reference). */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE article_scraps SET article_id = :toArticleId, board_id = :toBoardId WHERE article_id = :fromArticleId",
+            nativeQuery = true)
+    int moveToPost(Long fromArticleId, Long toArticleId, Long toBoardId);
 }
