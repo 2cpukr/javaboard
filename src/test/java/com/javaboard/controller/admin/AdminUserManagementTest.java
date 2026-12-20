@@ -355,6 +355,64 @@ class AdminUserManagementTest extends WebIntegrationTest {
     }
 
     @Test
+    void superAdminChangesAnotherAdministratorsRoleAndActiveState() throws Exception {
+        var target = createAdmin("standing-target");
+        var account = adminUserRepository.findById(target).orElseThrow();
+        account.setOtpExempt(true);
+        adminUserRepository.save(account);
+
+        assertThat(standing("users-super", target, "SUPER_ADMIN", true, true).statusCode()).isEqualTo(204);
+        account = adminUserRepository.findById(target).orElseThrow();
+        assertThat(account.getAdminRole()).isEqualTo(AdminRole.SUPER_ADMIN);
+        assertThat(account.isOtpExempt()).as("a super administrator always uses a second step").isFalse();
+        assertThat(auditFor("ADMIN_USER_STANDING", target).getDetail()).endsWith("role=SUPER_ADMIN, active=true");
+
+        assertThat(standing("users-super", target, "ADMIN", false, true).statusCode()).isEqualTo(204);
+        account = adminUserRepository.findById(target).orElseThrow();
+        assertThat(account.getAdminRole()).isEqualTo(AdminRole.ADMIN);
+        assertThat(account.getIsActive()).isFalse();
+        assertThat(send(request("/api/admin/settings", "standing-target", "S3cure!pass")).statusCode())
+                .as("an inactive administrator cannot use the admin area").isEqualTo(403);
+        assertThat(service.findAll()).anyMatch(view -> view.username().equals("standing-target") && !view.active());
+        assertThat(row(page(), "standing-target")).contains(">비활성</span>", "class=\"edit-standing ");
+
+        assertThat(standing("users-super", target, "ADMIN", true, true).statusCode()).isEqualTo(204);
+        assertThat(adminUserRepository.findById(target).orElseThrow().getIsActive()).isTrue();
+        assertThat(service.findAll()).anyMatch(view -> view.username().equals("standing-target") && view.active());
+    }
+
+    @Test
+    void standingIsRefusedForYourselfAppointeesOthersAndWithoutCsrf() throws Exception {
+        assertProblem(standing("users-super", superAdmin.getId(), "ADMIN", true, true), 400,
+                API + "/" + superAdmin.getId() + "/standing", "자기 계정의 역할·활성은 바꿀 수 없습니다.");
+        assertThat(standing("users-admin", otherSuperAdmin.getId(), "ADMIN", true, true).statusCode()).isEqualTo(403);
+        assertThat(standing("users-super", otherSuperAdmin.getId(), "ADMIN", true, false).statusCode()).isEqualTo(403);
+        assertThat(standing("users-super", 999_999L, "ADMIN", true, true).statusCode()).isEqualTo(404);
+        var missing = sendStanding("users-super", otherSuperAdmin.getId(), "{}", true);
+        assertThat(missing.statusCode()).isEqualTo(400);
+        assertThat(adminUserRepository.findById(otherSuperAdmin.getId()).orElseThrow().getAdminRole()).isEqualTo(AdminRole.SUPER_ADMIN);
+        assertThat(row(page(), "users-super")).doesNotContain("edit-standing");
+    }
+
+    private String page() throws Exception {
+        return send(request(PAGE, "users-super", PASSWORD).header("Accept", "text/html")).body();
+    }
+
+    private HttpResponse<String> standing(String username, Long id, String role, boolean active, boolean withCsrf) throws Exception {
+        return sendStanding(username, id, "{\"role\":\"" + role + "\",\"active\":" + active + "}", withCsrf);
+    }
+
+    private HttpResponse<String> sendStanding(String username, Long id, String body, boolean withCsrf) throws Exception {
+        var request = request(API + "/" + id + "/standing", username, PASSWORD)
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .PUT(HttpRequest.BodyPublishers.ofString(body));
+        if (withCsrf) {
+            withCsrf(request, username, PASSWORD);
+        }
+        return send(request);
+    }
+
+    @Test
     void deletingAnUnknownAdminReturnsNotFound() throws Exception {
         assertProblem(delete("users-super", 999_999L, true), 404, API + "/999999", "관리자 계정을 찾을 수 없습니다.");
     }
