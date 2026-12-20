@@ -24,7 +24,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -151,8 +155,9 @@ public class AttachmentStore {
             copy(small.get(), small(name));
         }
         var thumbnail = file.thumbnailName() == null ? Optional.<Path>empty() : find(file.thumbnailName());
+        // The copy's smaller picture is <name>-t like every other, so the folder cleanup knows whose it is.
         return Optional.of(new StoredFile(name, file.originalName(), file.size(), file.imageType(), file.width(),
-                file.height(), thumbnail.isEmpty() ? null : copy(thumbnail.get())));
+                file.height(), thumbnail.isEmpty() ? null : copy(thumbnail.get(), name + "-t")));
     }
 
     private String copy(Path source) throws IOException {
@@ -165,6 +170,47 @@ public class AttachmentStore {
         Files.copy(source, target);
         LocalFiles.deleteOnRollback(target);
         return name;
+    }
+
+    /**
+     * The stored name a file in the folder belongs to: its own name, or {@code <name>} for its copies {@code <name>-t}
+     * and {@code <name>-s}; empty for anything else (a temporary file, a file the site did not write).
+     */
+    public static Optional<String> ownerOf(String fileName) {
+        var matcher = STORED_NAME.matcher(fileName);
+        return matcher.matches() ? Optional.of(fileName.substring(0, 32)) : Optional.empty();
+    }
+
+    /** Whether the file is an upload left half written ({@link LocalFiles#write}). */
+    public static boolean unfinished(String fileName) {
+        return fileName.startsWith("upload-") && fileName.endsWith(".part");
+    }
+
+    /**
+     * Hands over the files last changed before {@code before}, one two-letter folder at a time; nothing when the
+     * folder is not there yet.
+     */
+    public void filesChangedBefore(Instant before, Consumer<List<Path>> eachFolder) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            return;
+        }
+        List<Path> folders;
+        try (var listed = Files.list(directory)) {
+            folders = listed.filter(Files::isDirectory).sorted().toList();
+        }
+        for (var folder : folders) {
+            var old = new ArrayList<Path>();
+            try (var files = Files.list(folder)) {
+                for (var file : (Iterable<Path>) files::iterator) {
+                    if (Files.isRegularFile(file) && Files.getLastModifiedTime(file).toInstant().isBefore(before)) {
+                        old.add(file);
+                    }
+                }
+            }
+            if (!old.isEmpty()) {
+                eachFolder.accept(old);
+            }
+        }
     }
 
     /** The paths of a file and its copies, for deleting them. */

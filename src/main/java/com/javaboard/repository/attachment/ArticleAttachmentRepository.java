@@ -12,6 +12,10 @@ import java.util.Optional;
 
 public interface ArticleAttachmentRepository extends JpaRepository<ArticleAttachment, Long> {
 
+    /** Of these stored names, those an attachment has (the folder cleanup's check, by the unique stored name). */
+    @Query("select a.storedName from ArticleAttachment a where a.storedName in :names")
+    List<String> findStoredNames(Collection<String> names);
+
     /** The post's files in order; the board lets PostgreSQL read one partition. */
     List<ArticleAttachment> findByBoardIdAndArticleIdOrderByPositionAscIdAsc(Long boardId, Long articleId);
 
