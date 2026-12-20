@@ -13,7 +13,10 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         target.hidden = !target.hidden;
         button.setAttribute("aria-expanded", String(!target.hidden));
         if (!target.hidden) {
-            target.querySelector("textarea, input[type=text]")?.focus();
+            const field = target.querySelector("textarea, input[type=text]");
+            field?.focus();
+            // A reply's form starts with "@닉네임 ": type after it.
+            field?.setSelectionRange(field.value.length, field.value.length);
         }
     });
 }
