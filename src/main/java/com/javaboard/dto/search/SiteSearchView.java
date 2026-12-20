@@ -30,10 +30,12 @@ public record SiteSearchView(SiteSearch search, long total, boolean capped, List
     /**
      * @param inComments the words were found only in the post's comments
      * @param authorKey the author's public id, {@code null} when there is no member to point at
+     * @param mine written by the member searching (their own name offers no "쪽지 보내기")
+     * @param authorGone the author has withdrawn: the member menu says so
      */
     public record Result(Long id, String boardCode, String boardName, List<Highlight> title, List<Highlight> snippet,
                          String author, Integer authorLevel, String date, int comments, boolean inComments,
-                         String authorKey) {
+                         String authorKey, boolean mine, boolean authorGone) {
     }
 
     public static SiteSearchView empty(SiteSearch search) {
