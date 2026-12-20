@@ -13,6 +13,8 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.emergency.JobFailureAlert;
+import com.javaboard.service.emergency.OperationsAlert;
+import com.javaboard.service.system.DiskSpaceCheck;
 import com.javaboard.service.emergency.ServerErrorTelegramAlert;
 import com.javaboard.service.errorlog.ServerErrorAlerts;
 import com.javaboard.service.emergency.RateLimitBurstAlert;
@@ -210,6 +212,16 @@ class EmergencyAlertsTest extends WebIntegrationTest {
             assertThat(alert.getKind()).isEqualTo(ServerErrorAlerts.KIND);
             assertThat(alert.getOccurrences()).isEqualTo(1);
         });
+    }
+
+    @Test
+    void operationWarningsAreSentWhenTheirAlertOpens() {
+        recipients.save(new TelegramRecipient("운영 담당", "444", List.of(OperationsAlert.ID)));
+
+        adminAlerts.raise(DiskSpaceCheck.KIND, "disk:/emergency-test", "디스크 공간 부족", "남은 공간 1GB");
+        adminAlerts.raise(DiskSpaceCheck.KIND, "disk:/emergency-test", "디스크 공간 부족", "남은 공간 1GB");
+
+        assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"444\"", "긴급 알림: 디스크 공간 부족");
     }
 
     @Test

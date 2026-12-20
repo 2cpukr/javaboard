@@ -177,6 +177,21 @@ class MailAdminTest extends BoardWebTest {
     }
 
     @Test
+    void aMailGivenUpAfterItsLastTryRaisesAnAdminAlert() throws Exception {
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        mailService.send("given-up@example.test", "포기할 메일", "본문");
+        jdbcTemplate.update("UPDATE outbox_jobs SET attempts = 4, next_try_at = next_try_at - INTERVAL '2' MINUTE");
+        try {
+            outbox.work();
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs", Integer.class)).isZero();
+            assertThat(jdbcTemplate.queryForList("SELECT title FROM admin_alerts WHERE kind = ?", String.class,
+                    OutboxQueue.DROPPED_ALERT)).containsExactly("보내기 포기: MAIL");
+        } finally {
+            jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = ?", OutboxQueue.DROPPED_ALERT);
+        }
+    }
+
+    @Test
     void aWaitingMailWhoseLinkExpiredIsDroppedInsteadOfSent() throws Exception {
         sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
         mailService.send("expired@example.test", "만료될 링크", "본문", Instant.now().plusSeconds(60));

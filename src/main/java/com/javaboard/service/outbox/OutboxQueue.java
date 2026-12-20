@@ -2,6 +2,7 @@ package com.javaboard.service.outbox;
 
 import com.javaboard.domain.outbox.OutboxJob;
 import com.javaboard.repository.outbox.OutboxJobRepository;
+import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.StatusGauge;
 import org.slf4j.Logger;
@@ -34,7 +35,7 @@ import java.util.stream.Collectors;
  * {@link #add} writes the message in the caller's transaction (a message about something that was rolled back is
  * never sent); after the commit a background thread sends what is due ({@link #work}), and a scheduled task
  * ({@code javaboard.outbox.interval}) sends what is left. A failed message is tried again after 1, 2, 4 and 8 minutes
- * and dropped after {@value #MAX_ATTEMPTS} tries. Servers share the queue: a server claims a message first, and a claim
+ * and dropped after {@value #MAX_ATTEMPTS} tries (admin alert {@value #DROPPED_ALERT}). Servers share the queue: a server claims a message first, and a claim
  * older than {@link #CLAIM_FOR} (the server stopped) is taken again. Property {@code javaboard.outbox.async=false}
  * sends in the committing thread (tests).
  */
@@ -42,6 +43,8 @@ import java.util.stream.Collectors;
 public class OutboxQueue implements StatusGauge, DisposableBean {
 
     static final int MAX_ATTEMPTS = 5;
+    /** The admin alert raised when a message is dropped. */
+    public static final String DROPPED_ALERT = "SEND_DROPPED";
     static final Duration CLAIM_FOR = Duration.ofMinutes(10);
     private static final int BATCH = 50;
     private static final Logger log = LoggerFactory.getLogger(OutboxQueue.class);
@@ -50,14 +53,17 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
     private final ObjectProvider<OutboxHandler> handlerBeans;
     private volatile Map<String, OutboxHandler> handlers;
     private final TransactionTemplate transaction;
+    private final AdminAlerts alerts;
     private final TransactionTemplate separate;
     private final ExecutorService sender;
     private final AtomicBoolean again = new AtomicBoolean();
 
     /** The senders are looked up on first use: they may themselves queue messages (a push sender uses this queue). */
     public OutboxQueue(OutboxJobRepository jobs, ObjectProvider<OutboxHandler> handlers,
-                       PlatformTransactionManager transactions, @Value("${javaboard.outbox.async:true}") boolean async) {
+                       PlatformTransactionManager transactions, AdminAlerts alerts,
+                       @Value("${javaboard.outbox.async:true}") boolean async) {
         this.jobs = jobs;
+        this.alerts = alerts;
         this.handlerBeans = handlers;
         this.transaction = new TransactionTemplate(transactions);
         this.separate = new TransactionTemplate(transactions);
@@ -135,6 +141,9 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
             if (attempt >= MAX_ATTEMPTS) {
                 log.warn("Dropping a {} message after {} tries: {}", job.getKind(), attempt, e.getClass().getSimpleName());
                 transaction.executeWithoutResult(status -> jobs.deleteJob(job.getId()));
+                // One open alert per kind (repeats counted on it): the mail or push server is likely down.
+                alerts.raise(DROPPED_ALERT, "outbox:" + job.getKind(), "보내기 포기: " + job.getKind(),
+                        MAX_ATTEMPTS + "번 실패해 버렸습니다(" + e.getClass().getSimpleName() + "). 메일·푸시 서버 설정과 앱 로그를 확인하세요.");
             } else {
                 log.info("Sending a {} message failed ({}), trying again later", job.getKind(), e.getClass().getSimpleName());
                 var next = Instant.now().plus(Duration.ofMinutes(1L << (attempt - 1)));
