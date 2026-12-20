@@ -8,6 +8,8 @@ import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.SystemStatusService;
 import com.javaboard.service.settings.ServiceTimeZone;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -23,10 +25,20 @@ public class AdminLayoutAdvice {
     private final AdminAlerts alerts;
     private final AdminMenuAccess menuAccess;
 
-    public AdminLayoutAdvice(ServiceTimeZone serviceTimeZone, AdminAlerts alerts, AdminMenuAccess menuAccess) {
+    private final List<AdminHelpLinks.Link> helpLinks;
+
+    public AdminLayoutAdvice(ServiceTimeZone serviceTimeZone, AdminAlerts alerts, AdminMenuAccess menuAccess,
+                             @Value("${javaboard.admin.help-links:}") String helpLinks) {
         this.serviceTimeZone = serviceTimeZone;
         this.alerts = alerts;
         this.menuAccess = menuAccess;
+        this.helpLinks = AdminHelpLinks.parse(helpLinks);
+    }
+
+    /** The sidebar's "도움말" links ({@code javaboard.admin.help-links}): the manual, installing, FAQ. */
+    @ModelAttribute("adminHelpLinks")
+    public List<AdminHelpLinks.Link> adminHelpLinks() {
+        return helpLinks;
     }
 
     /**

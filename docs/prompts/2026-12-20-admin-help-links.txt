@@ -1,0 +1,18 @@
+관리자 화면 수정 모음 스레드 작업
+
+javaboard 관리자에 메뉴얼 메뉴를 붙여주고, github의 메뉴얼 url을 연결해줘
+관리자 알면 좋은 github 문서가 또 있을까? -> (매뉴얼, 설치·업데이트, FAQ 세 개 권장) ㅇㅇ. 그것도 같이 넣어줘. FEATURES.md는 너무 길어서 비추하는거지?
+(시안 승인: 사이드바 맨 아래 "도움말")
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답: 매뉴얼 파일은 javaboard manual/ 화면 10개(처음·시작하기·사이트·게시판·회원·차단·배너·통계·감사 기록·관리자)와 사진 49장, 2cpu-custom은 MANUAL.md 하나. FEATURES.md는 약 31만 자의 개발자용 문서라 넣지 않음.
+
+변경 내용
+- 관리자 사이드바 맨 아래 "도움말" 묶음: 매뉴얼(https://2cpukr.github.io/javaboard/), 설치·업데이트(INSTALL.md), FAQ(FAQ.md). 새 탭(rel=noopener), 바깥 링크 표시, 메뉴 권한·배치와 상관없이 모든 관리자에게 보임.
+- 설정 javaboard.admin.help-links("이름|주소" 쉼표, http·https만, 비우면 숨김; AdminHelpLinks, AdminLayoutAdvice의 adminHelpLinks). 사이트 저장소가 custom/application.yml로 자기 매뉴얼을 더하거나 바꿈.
+- admin.css는 다시 빌드했지만 새 클래스가 없어 바뀌지 않음. 문서: DEVELOPMENT(바꾸는 법), FEATURES(메뉴 관리), manual/admins.md, README.
+
+확인
+- AdminHelpLinksTest(새), AdminMenuLayoutTest(권한이 적은 관리자도 도움말 보임), TemplateContentSecurityPolicyTest, AdminPageQueriesTest, AdminThemeTest 통과.
+- 시안은 임시 브라우저 테스트로 찍음(커밋 안 함). 매뉴얼 사진은 다시 찍지 않음(사이드바 맨 아래라 사진에 거의 안 보임).

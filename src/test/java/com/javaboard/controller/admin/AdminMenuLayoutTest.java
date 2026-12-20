@@ -149,6 +149,9 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
 
         assertThat(sidebar("layout-reader")).contains("href=\"/admin/dashboard\"", ">회원</li>", "href=\"/admin/members\"")
                 .doesNotContain(">사이트</li>", ">관리자</li>", "href=\"/admin/menus\"", "href=\"/admin/member-groups\"");
+        // Help (the manual, installing, FAQ) is for every administrator, in a new tab.
+        assertThat(sidebar("layout-reader")).contains(">도움말</li>", "href=\"https://2cpukr.github.io/javaboard/\" target=\"_blank\" rel=\"noopener\"",
+                "href=\"https://github.com/2cpukr/javaboard/blob/main/INSTALL.md\"", "href=\"https://github.com/2cpukr/javaboard/blob/main/FAQ.md\"");
         assertThat(status("layout-reader", "/admin/menus")).isEqualTo(403);
         assertThat(sendJson("POST", "/api/admin/menus/groups", "layout-reader", PASSWORD, "{\"name\":\"배치 거부\"}")
                 .statusCode()).isEqualTo(403);

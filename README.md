@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.1.27-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.1.28-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -116,7 +116,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 자세한 설치와 운영 서버(배포: jar, systemd(AOT 캐시로 빠른 재시작), HTTPS·HTTP/2 프록시, 장애·정비 화면, SSL 없는 내부망 시험 서버, 방화벽, 백업(30일 보관)·복원(복원 뒤 탈퇴·파기 다시 적용), 운영 전환 절차, 업데이트와 실패 때 되돌리기): [INSTALL.md](INSTALL.md)
 - 화면을 내 사이트에 맞게 바꾸기(기본 파일은 고치지 않고 `custom/` 폴더에 복사해 고침): [DEVELOPMENT.md](DEVELOPMENT.md)
 - 내 사이트 저장소: javaboard(코어)는 원본 그대로 두고(보안 패치를 그대로 받음) 내 사이트의 화면·설정·새 기능(쇼핑몰 등)·관리자 메뉴와 그 화면, 관리자 화면 로고를 별도 저장소에 두어 둘을 합쳐 빌드(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)). 사이트가 기대도 되는 조각·id·화면 값(사이드바 부품 `sidebar-parts`, 이름 줄 `profile-name`, 바닥글 링크 `footer-links`, 레이아웃 `#site-columns` 등)과 사이트 저장소의 합친 화면 테스트도 같은 곳에. 코어를 고치는 것은 javaboard와 결별(fork)하는 것: [DEVELOPMENT.md](DEVELOPMENT.md) "4"·"7"
-- 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://2cpukr.github.io/javaboard/)
+- 설치한 뒤 관리자 화면 사용법: [관리자 매뉴얼](https://2cpukr.github.io/javaboard/) (관리자 화면 왼쪽 메뉴 맨 아래 "도움말"에서도 열림)
 - 자주 묻는 질문(설치 준비물, 윈도우 WSL에서 띄우기·포트 바꾸기, 개인정보(탈퇴 회원·로그·쪽지 보관 기간, 사진 정보, 구글 애널리틱스 범위), 비밀값, 업로드 파일, 보안, 성능(bootRun 빨리 켜기, 동시 접속·부하 테스트, JVM, 사이트를 빠르게 하는 nginx 설정, 알림 수 세기, 두 글자 검색), AI 도구로 고치기, 백업): [FAQ.md](FAQ.md)
 
 ## 환경변수
