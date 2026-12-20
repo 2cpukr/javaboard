@@ -6,7 +6,7 @@ package com.javaboard.domain.audit;
  * the path of the request that caused them.
  * Add a constant here (and a badge color in {@code AuditActionBadges}) for each new audited action.
  */
-public enum AuditAction {
+public enum AuditAction implements AuditActionType {
 
     /** A successful form sign-in of a member. */
     LOGIN_SUCCESS(AuditLogKind.SECURITY, "POST", "/login", null),

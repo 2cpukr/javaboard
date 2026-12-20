@@ -52,7 +52,7 @@ public class GlobalNoticeService {
         BoardAccess.require(scope == null ? !allowed.isEmpty() : allowed.contains(scope),
                 scope == NoticeScope.SITE ? "관리자만 전체 공지를 정할 수 있습니다."
                         : "게시판 그룹 관리자와 관리자만 그룹 공지를 정할 수 있습니다.");
-        var article = query.find(board, id);
+        var article = query.head(board, id);
         BoardAccess.require(article.isFirstPost(), "답글은 그룹·전체 공지로 정할 수 없습니다.");
         Instant start = scope == null ? null : time(startsAt, "startsAt", "시작 일시를 올바르게 입력하세요.");
         Instant end = scope == null ? null : time(endsAt, "endsAt", "끝 일시를 올바르게 입력하세요.");

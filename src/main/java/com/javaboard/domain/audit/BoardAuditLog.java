@@ -23,7 +23,7 @@ public class BoardAuditLog extends AuditLogEntry {
     protected BoardAuditLog() {
     }
 
-    public BoardAuditLog(User member, AuditAction action, Long boardId, Long targetId, AuditOrigin origin, String detail) {
+    public BoardAuditLog(User member, AuditActionType action, Long boardId, Long targetId, AuditOrigin origin, String detail) {
         super(member, action, origin, detail);
         this.boardId = boardId;
         this.targetType = action.targetType();

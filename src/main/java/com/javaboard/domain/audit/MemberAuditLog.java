@@ -12,7 +12,7 @@ public class MemberAuditLog extends AuditLogEntry {
     protected MemberAuditLog() {
     }
 
-    public MemberAuditLog(User member, AuditAction action, AuditOrigin origin, String detail) {
+    public MemberAuditLog(User member, AuditActionType action, AuditOrigin origin, String detail) {
         super(member, action, origin, detail);
     }
 }

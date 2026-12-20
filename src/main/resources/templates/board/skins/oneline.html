@@ -45,7 +45,7 @@
             <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
         </p>
         <span class="line-meta flex shrink-0 items-center gap-2 text-sm text-slate-500">
-            <span><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <span class="article-author"><th:block th:replace="~{fragments/member :: plain(${row.author}, ${row.authorKey})}"></th:block></span></span>
+            <span><span th:replace="~{fragments/level :: mark(${row.authorLevel})}"></span> <th:block th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block></span>
             <span aria-hidden="true">·</span>
             <span th:text="${row.date}">날짜</span>
             <button th:if="${row.mine}" type="button" th:attr="data-toggle='line-edit-' + ${row.id}"

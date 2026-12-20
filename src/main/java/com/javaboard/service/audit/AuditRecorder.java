@@ -2,6 +2,7 @@ package com.javaboard.service.audit;
 
 import com.javaboard.domain.audit.AdminAuditLog;
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.audit.AuditActionType;
 import com.javaboard.domain.audit.AuditLogKind;
 import com.javaboard.domain.audit.AuditOrigin;
 import com.javaboard.domain.audit.BoardAuditLog;
@@ -24,7 +25,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 /**
  * Writes audit rows, each kind to its own table ({@link AuditLogKind}): administrators' changes, members' account
  * actions and board writing join the caller's transaction, so the log and the change commit or roll back together;
- * sign-ins and security failures are written in their own. An action handed to the wrong method fails. No
+ * sign-ins and security failures are written in their own. An action handed to the wrong method, or one not known
+ * to {@link AuditActions} (a site repository adds its own with an {@link AuditActionSource}), fails. No
  * credentials, request bodies or query strings are stored. Reading the logs is {@link AuditLogReader}.
  */
 @Service
@@ -36,16 +38,18 @@ public class AuditRecorder {
     private final SecurityAuditLogRepository securityLogs;
     private final CurrentAdmin currentAdmin;
     private final EntityManager entityManager;
+    private final AuditActions actions;
 
     public AuditRecorder(AdminAuditLogRepository adminLogs, MemberAuditLogRepository memberLogs,
                          BoardAuditLogRepository boardLogs, SecurityAuditLogRepository securityLogs,
-                         CurrentAdmin currentAdmin, EntityManager entityManager) {
+                         CurrentAdmin currentAdmin, EntityManager entityManager, AuditActions actions) {
         this.adminLogs = adminLogs;
         this.memberLogs = memberLogs;
         this.boardLogs = boardLogs;
         this.securityLogs = securityLogs;
         this.currentAdmin = currentAdmin;
         this.entityManager = entityManager;
+        this.actions = actions;
     }
 
     /**
@@ -53,13 +57,13 @@ public class AuditRecorder {
      * so the log and the change commit or roll back together.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordAdminAction(AuditAction action, String targetId) {
+    public void recordAdminAction(AuditActionType action, String targetId) {
         recordAdminAction(action, targetId, null);
     }
 
-    /** {@link #recordAdminAction(AuditAction, String)} with more detail (never secrets or personal data). */
+    /** {@link #recordAdminAction(AuditActionType, String)} with more detail (never secrets or personal data). */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordAdminAction(AuditAction action, String targetId, String detail) {
+    public void recordAdminAction(AuditActionType action, String targetId, String detail) {
         require(action, AuditLogKind.ADMIN);
         var admin = currentAdmin.require();
         adminLogs.save(new AdminAuditLog(admin.getUser(), admin, action, targetId, currentOrigin(),
@@ -71,7 +75,7 @@ public class AuditRecorder {
      * the waiting days) in the caller's transaction: no account and no request, {@code system=true} first in the detail.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordSystemAction(AuditAction action, String targetId, String detail) {
+    public void recordSystemAction(AuditActionType action, String targetId, String detail) {
         require(action, AuditLogKind.ADMIN);
         adminLogs.save(new AdminAuditLog(null, null, action, targetId, AuditOrigin.NONE,
                 detail != null ? "system=true, " + detail : "system=true"));
@@ -82,13 +86,13 @@ public class AuditRecorder {
      * caller's transaction. The member is the actor; there is no administrator.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordMemberAction(AuditAction action, User member) {
+    public void recordMemberAction(AuditActionType action, User member) {
         recordMemberAction(action, member, null);
     }
 
-    /** {@link #recordMemberAction(AuditAction, User)} with more detail, e.g. {@code provider=naver} for SNS links. */
+    /** {@link #recordMemberAction(AuditActionType, User)} with more detail, e.g. {@code provider=naver} for SNS links. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordMemberAction(AuditAction action, User member, String detail) {
+    public void recordMemberAction(AuditActionType action, User member, String detail) {
         require(action, AuditLogKind.MEMBER);
         memberLogs.save(new MemberAuditLog(member, action, currentOrigin(), actorDetail(member, detail)));
     }
@@ -98,7 +102,7 @@ public class AuditRecorder {
      * transaction: the member is the actor, {@code targetId} the post or comment.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordBoardAction(AuditAction action, User member, Long boardId, Long targetId, String detail) {
+    public void recordBoardAction(AuditActionType action, User member, Long boardId, Long targetId, String detail) {
         require(action, AuditLogKind.BOARD);
         boardLogs.save(new BoardAuditLog(member, action, boardId, targetId, currentOrigin(), actorDetail(member, detail)));
     }
@@ -133,9 +137,12 @@ public class AuditRecorder {
         securityLogs.save(new SecurityAuditLog(account, action, path, false, new AuditOrigin(ipAddress, userAgent), reason));
     }
 
-    private static void require(AuditAction action, AuditLogKind kind) {
+    private void require(AuditActionType action, AuditLogKind kind) {
+        if (!actions.known(action)) {
+            throw new IllegalArgumentException(action.name() + " is not a known audit action (add it with an AuditActionSource)");
+        }
         if (action.kind() != kind) {
-            throw new IllegalArgumentException(action + " is a " + action.kind() + " audit action, not " + kind);
+            throw new IllegalArgumentException(action.name() + " is a " + action.kind() + " audit action, not " + kind);
         }
     }
 

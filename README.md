@@ -191,7 +191,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 비밀번호 보기: 비밀번호 칸의 눈 아이콘으로 입력한 비밀번호를 확인(웹·앱, [사이트 설정](http://localhost:8080/admin/settings) `login.password_reveal`로 끌 수 있음, 기본 켬)
 - 로그인 실패 차단: [사이트 설정](http://localhost:8080/admin/settings)의 `login.*`로 "실패를 세는 시간"(기본 15분) 안에 한 IP·한 아이디 5회, 한 IP·여러 아이디 20회, 여러 IP·한 아이디 30회 실패하면 "차단 시간"(기본 15분) 동안 막습니다. 24시간 안에 다시 차단되면 차단 시간이 두 배씩 늘고(최대 24시간), 차단 중에는 맞는 비밀번호도 거부합니다
 - [IP 차단](http://localhost:8080/admin/ip-blocks)(IPv4 주소·대역, 종료일), 이메일 도메인 차단(가입), [봇 차단](http://localhost:8080/admin/bot-block)(User-Agent 규칙, "추천 목록 넣기" 버튼, `/robots.txt` 편집), Cloudflare Turnstile(첫 방문·가입·로그인·찾기·관리자 로그인·쓰기 중 선택), 외부 사이트 이미지 차단(핫링크, 사이트 설정 `image.hotlink_block` 기본 켬)
-- 감사 로그 4종(관리자 작업, 회원 자기 작업, 게시판 글·댓글, 보안 이벤트). 비밀번호·토큰·요청 본문·설정 값 같은 민감 정보는 남기지 않습니다
+- 감사 로그 4종(관리자 작업, 회원 자기 작업, 게시판 글·댓글, 보안 이벤트). 사이트 저장소도 자기 작업 종류를 더해 같은 감사 로그에 남깁니다(DEVELOPMENT.md). 비밀번호·토큰·요청 본문·설정 값 같은 민감 정보는 남기지 않습니다
 - 모든 화면에 엄격한 Content-Security-Policy(인라인 스크립트·스타일·외부 CDN 금지), 정적 파일은 내용 해시 주소
 - SNS 키·SMTP 비밀번호·OTP 암호화 키는 DB가 아니라 환경변수에만 둡니다
 - 서버는 IPv4로만 동작합니다(감사 로그의 IP를 IPv4로 남기기 위해)
@@ -329,7 +329,7 @@ JAVABOARD_OAUTH_APPLE_PRIVATE_KEY_PATH=/home/<사용자>/secrets/AuthKey_XXXXXXX
 - 닉네임 아이콘: `GET·POST(multipart file)·DELETE /api/v1/me/icon`(웹과 같은 규칙, 관리자가 켜야 쓸 수 있고 꺼져 있으면 404). 글·댓글의 `authorIcon`은 높이 2배 PNG
 - 포인트 정책 `GET /api/v1/points/policy`(웹 포인트 정책 페이지와 같은 내용, 포인트를 쓰지 않으면 404)
 - 다른 회원은 공개 ID(글·댓글의 `authorKey`)로만 가리킵니다: 작성글 보기 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`, 쪽지 쓰기 `GET /api/v1/messages/compose?toKey=<공개 ID>`. 아이디·회원 번호는 응답에 나오지 않습니다
-- 쪽지 `/api/v1/messages`(받은·보낸 쪽지함, 읽기, 보내기, 지우기, 안 읽은 수), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
+- 쪽지 `/api/v1/messages`(받은·보낸 쪽지함·보관함, 읽기, 보내기, 지우기, 보관·보관 해제, 안 읽은 수), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
 - 푸시 알림: 앱이 기기 토큰을 `PUT /api/v1/me/push/token`으로 등록하면 새 알림을 Firebase Cloud Messaging으로 보냅니다(`JAVABOARD_FCM_CREDENTIALS_FILE`, INSTALL 4.2). 회원은 `PUT /api/v1/me/push`나 웹 알림 설정에서 끌 수 있습니다
 - 요청 한도(쓰로틀링): 관리자 사이트 설정 "요청 한도" 그룹에서 모든 요청·쓰기 요청의 "기간 개수" 한도와 넘었을 때 막는 시간을 정합니다. 로그인한 회원은 계정마다, 아니면 IP마다 세고, 넘으면 `429`와 `Retry-After`(초)를 줍니다
 - 관리자 계정은 앱 API로 로그인할 수 없습니다(비밀번호가 틀린 것과 같은 답)

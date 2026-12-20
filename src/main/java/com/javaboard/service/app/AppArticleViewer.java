@@ -52,8 +52,8 @@ public class AppArticleViewer {
 
     /** {@code readerKey} tells readers apart for the view count (the app sign-in, or the address). */
     public AppArticleView view(Board board, Long id, Long viewerId, BoardPermissions permissions, String readerKey) {
-        var opened = reading.open(board, id, viewerId, false, permissions);
-        views.count(readerKey, opened, viewerId);
+        var opened = reading.openPage(board, id, viewerId, false, permissions);
+        views.count(readerKey, opened.head(), viewerId);
         var article = articles.view(board, opened, viewerId, permissions);
         // Administrators cannot sign in to the app, so the scrap state is a member's.
         return new AppArticleView(article, permissions,
