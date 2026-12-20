@@ -173,11 +173,11 @@ public class RichDocuments {
             kept.set("attrs", attrs);
         }
         if (!leaf) {
-            var arranged = switch (handler.content()) {
-                case BLOCKS -> blocks(content);
-                case LIST_ITEMS -> listItems(content);
-                default -> inline(content);
-            };
+            var arranged = arrange(handler, content);
+            if (arranged.isEmpty() && handler.content() == Content.BLOCKS && !handler.standalone()) {
+                // An empty table cell or list item keeps its place (as an empty paragraph, as the editor makes it).
+                arranged = List.of(NODES.objectNode().put("type", Paragraph.TYPE));
+            }
             if (arranged.isEmpty() && handler.content() != Content.INLINE) {
                 return List.of();
             }
@@ -228,7 +228,16 @@ public class RichDocuments {
         return TEXT.equals(type) || schema.node(type).map(DocumentNode::inline).orElse(false);
     }
 
-    /** Blocks, with runs of text put into paragraphs. */
+    /** A node's checked content arranged as the node holds it. */
+    private List<ObjectNode> arrange(DocumentNode handler, List<ObjectNode> content) {
+        return switch (handler.content()) {
+            case BLOCKS -> blocks(content);
+            case CHILDREN -> only(handler, content);
+            default -> inline(content);
+        };
+    }
+
+    /** Blocks, with runs of text put into paragraphs; a part found out of its parent gives up its content. */
     private List<ObjectNode> blocks(List<ObjectNode> nodes) {
         var kept = new ArrayList<ObjectNode>();
         var run = new ArrayList<ObjectNode>();
@@ -238,7 +247,11 @@ public class RichDocuments {
                 continue;
             }
             paragraphOf(run, kept);
-            kept.add(node);
+            if (schema.node(string(node.get("type"))).map(DocumentNode::standalone).orElse(true)) {
+                kept.add(node);
+            } else {
+                kept.addAll(blocks(children(node)));
+            }
         }
         paragraphOf(run, kept);
         return kept;
@@ -266,14 +279,21 @@ public class RichDocuments {
         return kept;
     }
 
-    /** List items only: anything else is put into a list item of its own. */
-    private List<ObjectNode> listItems(List<ObjectNode> nodes) {
+    /** The parent's child types only, at most its number: anything else is put into a child of the first type. */
+    private List<ObjectNode> only(DocumentNode parent, List<ObjectNode> nodes) {
         var kept = new ArrayList<ObjectNode>();
+        var wrapper = schema.node(parent.childTypes().getFirst()).orElseThrow();
         for (var node : nodes) {
-            if ("listItem".equals(string(node.get("type")))) {
+            if (kept.size() >= parent.maxChildren()) {
+                break;
+            }
+            if (parent.childTypes().contains(string(node.get("type")))) {
                 kept.add(node);
-            } else {
-                kept.add(NODES.objectNode().put("type", "listItem").set("content", array(blocks(List.of(node)))));
+                continue;
+            }
+            var content = arrange(wrapper, List.of(node));
+            if (!content.isEmpty()) {
+                kept.add(NODES.objectNode().put("type", wrapper.type()).set("content", array(content)));
             }
         }
         return kept;

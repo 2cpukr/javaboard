@@ -28,9 +28,6 @@ public interface EditorImageRepository extends JpaRepository<EditorImage, Long> 
     @Query("SELECT i FROM EditorImage i WHERE i.articleId IS NULL AND i.createdAt < :before")
     List<EditorImage> findLooseBefore(@Param("before") Instant before);
 
-    /** How many images a member uploaded since {@code since} that are not in a post. */
-    long countByUploaderIdAndArticleIdIsNullAndCreatedAtAfter(Long uploaderId, Instant since);
-
     List<EditorImage> findByBoardIdAndArticleIdIsNull(Long boardId);
 
 
