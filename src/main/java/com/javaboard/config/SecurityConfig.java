@@ -15,6 +15,7 @@ import com.javaboard.security.UnknownAddresses;
 import com.javaboard.security.WebRateLimit;
 import com.javaboard.security.SessionAccountGuard;
 import com.javaboard.security.SignInForms;
+import com.javaboard.security.SitePublicPages;
 import com.javaboard.security.DatabaseAdminAuthorizationManager;
 import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.MemberAuthorizationManager;
@@ -28,6 +29,9 @@ import com.javaboard.security.ProblemAuthenticationEntryPoint;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.ThrottledAuthenticationProvider;
 import com.javaboard.security.otp.OtpPolicy;
+import com.javaboard.security.password.MigratedPasswordEncoder;
+import com.javaboard.security.password.MigratedPasswordHash;
+import com.javaboard.security.password.MigratedPasswordUpgrade;
 import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppMiniGameController;
 import com.javaboard.controller.app.AppPollController;
@@ -74,7 +78,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
@@ -90,6 +93,7 @@ import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
+import java.util.List;
 import java.util.Set;
 
 @Configuration(proxyBeanMethods = false)
@@ -107,6 +111,17 @@ public class SecurityConfig {
             + "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self' " + VIDEO_FRAMES + "; "
             + "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
+    /** GET of the site repositories' visitor pages ({@link SitePublicPages}); matches nothing when there are none. */
+    private static RequestMatcher sitePublicPages(PathPatternRequestMatcher.Builder paths, List<SitePublicPages> pages) {
+        var matchers = pages.stream().flatMap(page -> page.paths().stream()).map(pattern -> {
+            if (pattern == null || !pattern.startsWith("/")) {
+                throw new IllegalStateException("A site public page pattern starts with '/': " + pattern);
+            }
+            return (RequestMatcher) paths.matcher(HttpMethod.GET, pattern);
+        }).toList();
+        return matchers.isEmpty() ? request -> false : new OrRequestMatcher(matchers);
+    }
+
     /** {@code hasPermission(id, 'TYPE', 'PERMISSION')} in method security asks the member ACL. */
     @Bean
     static MethodSecurityExpressionHandler methodSecurityExpressionHandler(AclPermissionEvaluator permissionEvaluator) {
@@ -115,17 +130,20 @@ public class SecurityConfig {
         return handler;
     }
 
+    /** bcrypt, which also checks moved members' old hashes (MigratedPasswordHash beans) until their first sign-in. */
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+    MigratedPasswordEncoder passwordEncoder(List<MigratedPasswordHash> migratedHashes) {
+        return new MigratedPasswordEncoder(migratedHashes);
     }
 
-    /** Password check behind the sign-in attempt limit. */
+    /** Password check behind the sign-in attempt limit; a moved member's old hash becomes bcrypt on success. */
     @Bean
     AuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder,
+                                                  MigratedPasswordUpgrade passwordUpgrade,
                                                   LoginAttemptLimiter limiter, OtpPolicy otpPolicy) {
         var passwordCheck = new DaoAuthenticationProvider(userDetailsService);
         passwordCheck.setPasswordEncoder(passwordEncoder);
+        passwordCheck.setUserDetailsPasswordService(passwordUpgrade);
         return new ThrottledAuthenticationProvider(passwordCheck, limiter, otpPolicy);
     }
 
@@ -289,8 +307,10 @@ public class SecurityConfig {
                                             MessageAuthorizationManager messageAuthorization, SocialProviders socialProviders,
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
                                             TurnstileGate turnstile, UnknownAddresses unknownAddresses,
-                                            WebRateLimit webRateLimit) throws Exception {
+                                            WebRateLimit webRateLimit, List<SitePublicPages> sitePublicPages)
+            throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
+        RequestMatcher sitePublic = sitePublicPages(paths, sitePublicPages);
         // The member's own page and notifications: signed-in members only.
         RequestMatcher memberPages = new OrRequestMatcher(paths.matcher("/my/**"), paths.matcher("/notifications/**"));
         // Messages (opened in a popup window): members and administrators, not the top administrator.
@@ -376,6 +396,8 @@ public class SecurityConfig {
                                 "/boards/*/" + GuestInquiryBoardSkin.FORM + "/mine/**").permitAll()
                         .requestMatchers(boardWriting).authenticated()
                         .requestMatchers(HttpMethod.GET, "/boards/**").permitAll()
+                        // A site repository's own visitor pages (SitePublicPages), after every rule above.
+                        .requestMatchers(sitePublic).permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.spa().ignoringRequestMatchers(popupReports))
                 .headers(pageHeaders(request -> false, new OrRequestMatcher(siteAssets, bannerImages)))

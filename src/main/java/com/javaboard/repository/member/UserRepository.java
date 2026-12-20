@@ -65,6 +65,15 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("update User u set u.publicId = :publicId where u.id = :id and u.publicId is null")
     int assignPublicId(@Param("id") Long id, @Param("publicId") String publicId);
 
+    /**
+     * Replaces a moved member's old password hash ({@code {kind}...}) with the bcrypt hash of the same password on their
+     * first sign-in (MigratedPasswordUpgrade). Only while the stored hash is still a moved one; same password, so the
+     * account's {@code updated_at} stays.
+     */
+    @Modifying
+    @Query("update User u set u.passwordHash = :hash where u.username = :username and u.passwordHash like '{%'")
+    int updatePasswordHash(@Param("username") String username, @Param("hash") String hash);
+
     /** The user row locked for an OTP check, so two requests cannot both accept the same code. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")

@@ -22,7 +22,7 @@
 2. ArticleVoteController.voteInPlace: 같은 회원의 다른 요청이 먼저 처리된 409에 지금 버튼 상태(votes)를 담음.
    board.js는 votes가 있으면 버튼을 다시 그리고, 토스트는 message가 있을 때만.
 3. 앱 API(/api/v1 .../vote)는 같은 서비스라 함께 고쳐짐(응답 형식은 그대로).
-4. 문서: FEATURES 추천 절·요청 오류 절. 버전 0.1.70-beta.
+4. 문서: FEATURES 추천 절·요청 오류 절. 버전 0.1.71-beta.
 
 테스트
 - BoardVoteTest 7(새 테스트: 추천된 글에 비추천 20개를 동시에 5번 -> 수가 기록과 같음, 409에 votes).
