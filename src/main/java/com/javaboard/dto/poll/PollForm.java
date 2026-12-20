@@ -1,10 +1,10 @@
 package com.javaboard.dto.poll;
 
+import com.javaboard.dto.common.VisibleText;
 import com.javaboard.domain.poll.PollResultVisibility;
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.fasterxml.jackson.annotation.JsonCreator;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -23,7 +23,7 @@ public class PollForm {
     /** Option boxes the form shows. */
     public static final int OPTION_BOXES = MAX_OPTIONS;
 
-    @NotBlank(message = "투표 제목을 입력하세요.")
+    @VisibleText(message = "투표 제목을 입력하세요.")
     @Size(max = 100, message = "투표 제목은 100자 이하로 입력하세요.")
     @PlainText(message = "투표 제목에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
     @NoBannedWords
