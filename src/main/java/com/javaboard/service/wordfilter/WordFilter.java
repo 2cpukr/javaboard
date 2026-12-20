@@ -2,16 +2,14 @@ package com.javaboard.service.wordfilter;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -32,10 +30,10 @@ public class WordFilter implements SiteSettingDefinitions {
 
     private final Map<WordFilterList, CachedSetting<List<String>>> lists = new EnumMap<>(WordFilterList.class);
 
-    public WordFilter(SiteSettingRepository repository,
+    public WordFilter(SettingCache repository,
                       @Value("${javaboard.word-filter.cache-ttl:30s}") Duration cacheTtl) {
         for (var list : WordFilterList.values()) {
-            lists.put(list, new CachedSetting<>(repository, list.settingKey(), WordFilter::words,
+            lists.put(list, repository.of(list.settingKey(), WordFilter::words,
                     words(list.defaultWords()).orElseThrow(), cacheTtl));
         }
     }
@@ -107,15 +105,6 @@ public class WordFilter implements SiteSettingDefinitions {
     public void requireAllowedNickname(String nickname) {
         findInNickname(nickname).ifPresent(word -> {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", "닉네임에 쓸 수 없는 단어가 들어 있습니다: " + word);
-        });
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        lists.forEach((list, cached) -> {
-            if (list.settingKey().equals(event.key())) {
-                cached.evict();
-            }
         });
     }
 }

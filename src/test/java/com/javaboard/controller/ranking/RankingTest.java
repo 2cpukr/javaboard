@@ -1,5 +1,6 @@
 package com.javaboard.controller.ranking;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.point.PointEntryType;
@@ -33,6 +34,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RankingTest extends BoardWebTest {
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private RankingBuilder builder;
@@ -90,7 +95,7 @@ class RankingTest extends BoardWebTest {
     private void size(int value) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(value),
                 RankingSettings.SIZE_KEY);
-        settings.onSaved(new SiteSettingChangedEvent(RankingSettings.SIZE_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(RankingSettings.SIZE_KEY));
     }
 
     private static String between(String page, String from, String to) {

@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.app.AppApi;
 import com.javaboard.security.DatabaseUserPrincipal;
 import io.swagger.v3.oas.annotations.Hidden;
 import com.javaboard.service.attachment.AttachmentFileService;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 public class AttachmentController {
 
     /** The member app's prefix: the same files, signed in with the app's token. */
-    public static final String APP = "/api/v1";
+    public static final String APP = AppApi.PREFIX;
     /** {@code ?size=small}: the small copy of a picture (picture lists, small screens). */
     public static final String SMALL = "small";
 

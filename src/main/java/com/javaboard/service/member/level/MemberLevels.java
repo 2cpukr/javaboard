@@ -3,9 +3,8 @@ package com.javaboard.service.member.level;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.member.MemberLevel;
 import com.javaboard.repository.member.MemberLevelRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
@@ -49,11 +48,11 @@ public class MemberLevels implements SiteSettingDefinitions {
     private final Duration ttl;
     private volatile Cached cached;
 
-    public MemberLevels(MemberLevelRepository repository, LevelIconStore icons, SiteSettingRepository settings,
+    public MemberLevels(MemberLevelRepository repository, LevelIconStore icons, SettingCache settings,
                         @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
         this.repository = repository;
         this.icons = icons;
-        this.shown = new CachedSetting<>(settings, SHOW_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.shown = settings.of(SHOW_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 true, ttl);
         this.ttl = ttl;
     }
@@ -120,12 +119,5 @@ public class MemberLevels implements SiteSettingDefinitions {
     @TransactionalEventListener
     public void onChanged(MemberLevelsChangedEvent event) {
         cached = null;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (SHOW_KEY.equals(event.key())) {
-            shown.evict();
-        }
     }
 }

@@ -1,15 +1,13 @@
 package com.javaboard.service.point;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -40,22 +38,22 @@ public class PointSettings implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final Map<String, CachedSetting<Integer>> numbers;
 
-    public PointSettings(SiteSettingRepository repository,
+    public PointSettings(SettingCache cache,
                          @Value("${javaboard.point.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.enabled = new CachedSetting<>(repository, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 false, cacheTtl);
         this.numbers = Map.of(
-                LOGIN_KEY, number(repository, LOGIN_KEY, -MAX_POINTS, MAX_POINTS, 10, cacheTtl),
-                MESSAGE_KEY, number(repository, MESSAGE_KEY, -MAX_POINTS, MAX_POINTS, 1, cacheTtl),
-                MESSAGE_DAILY_LIMIT_KEY, number(repository, MESSAGE_DAILY_LIMIT_KEY, 0, MAX_DAILY_LIMIT, 10, cacheTtl),
-                EXPIRE_DAYS_KEY, number(repository, EXPIRE_DAYS_KEY, 0, MAX_EXPIRE_DAYS, 0, cacheTtl),
-                COMMENT_ARTICLE_DAYS_KEY, number(repository, COMMENT_ARTICLE_DAYS_KEY, 0, MAX_EXPIRE_DAYS,
+                LOGIN_KEY, number(cache, LOGIN_KEY, -MAX_POINTS, MAX_POINTS, 10, cacheTtl),
+                MESSAGE_KEY, number(cache, MESSAGE_KEY, -MAX_POINTS, MAX_POINTS, 1, cacheTtl),
+                MESSAGE_DAILY_LIMIT_KEY, number(cache, MESSAGE_DAILY_LIMIT_KEY, 0, MAX_DAILY_LIMIT, 10, cacheTtl),
+                EXPIRE_DAYS_KEY, number(cache, EXPIRE_DAYS_KEY, 0, MAX_EXPIRE_DAYS, 0, cacheTtl),
+                COMMENT_ARTICLE_DAYS_KEY, number(cache, COMMENT_ARTICLE_DAYS_KEY, 0, MAX_EXPIRE_DAYS,
                         DEFAULT_COMMENT_ARTICLE_DAYS, cacheTtl));
     }
 
-    private static CachedSetting<Integer> number(SiteSettingRepository repository, String key, int min, int max,
+    private static CachedSetting<Integer> number(SettingCache cache, String key, int min, int max,
                                                  int fallback, Duration ttl) {
-        return new CachedSetting<>(repository, key,
+        return cache.of(key,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback, ttl);
     }
 
@@ -119,16 +117,5 @@ public class PointSettings implements SiteSettingDefinitions {
         int days = commentArticleDays();
         return days > 0 && articleCreatedAt != null
                 && articleCreatedAt.isBefore(Instant.now().minus(Duration.ofDays(days)));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (ENABLED_KEY.equals(event.key())) {
-            enabled.evict();
-        }
-        var number = numbers.get(event.key());
-        if (number != null) {
-            number.evict();
-        }
     }
 }

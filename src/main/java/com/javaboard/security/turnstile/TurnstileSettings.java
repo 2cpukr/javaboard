@@ -1,22 +1,19 @@
 package com.javaboard.security.turnstile;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -70,30 +67,26 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     private final CachedSetting<List<String>> exemptAgents;
     private final CachedSetting<Set<TurnstilePlace>> failOpenPlaces;
     private final CachedSetting<Integer> failOpenMinutes;
-    private final Map<String, CachedSetting<?>> byKey;
 
-    public TurnstileSettings(SiteSettingRepository repository,
+    public TurnstileSettings(SettingCache cache,
                              @Value("${javaboard.turnstile.disabled:false}") boolean disabledOnServer,
                              @Value("${javaboard.turnstile.cache-ttl:30s}") Duration ttl) {
         this.disabledOnServer = disabledOnServer;
-        this.enabled = new CachedSetting<>(repository, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
-        this.siteKey = new CachedSetting<>(repository, SITE_KEY_KEY, TurnstileSettings::key, "", ttl);
-        this.secretKey = new CachedSetting<>(repository, SECRET_KEY_KEY, TurnstileSettings::key, "", ttl);
-        this.places = new CachedSetting<>(repository, PLACES_KEY, value -> Optional.of(parsePlaces(value)),
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+        this.siteKey = cache.of(SITE_KEY_KEY, TurnstileSettings::key, "", ttl);
+        this.secretKey = cache.of(SECRET_KEY_KEY, TurnstileSettings::key, "", ttl);
+        this.places = cache.of(PLACES_KEY, value -> Optional.of(parsePlaces(value)),
                 parsePlaces(DEFAULT_PLACES), ttl);
-        this.passHours = new CachedSetting<>(repository, PASS_HOURS_KEY,
+        this.passHours = cache.of(PASS_HOURS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
                 DEFAULT_HOURS, ttl);
-        this.exemptAgents = new CachedSetting<>(repository, EXEMPT_AGENTS_KEY, TurnstileSettings::parseAgents,
+        this.exemptAgents = cache.of(EXEMPT_AGENTS_KEY, TurnstileSettings::parseAgents,
                 parseAgents(DEFAULT_AGENTS).orElseThrow(), ttl);
-        this.failOpenPlaces = new CachedSetting<>(repository, FAIL_OPEN_PLACES_KEY, value -> Optional.of(parsePlaces(value)),
+        this.failOpenPlaces = cache.of(FAIL_OPEN_PLACES_KEY, value -> Optional.of(parsePlaces(value)),
                 parsePlaces(DEFAULT_FAIL_OPEN_PLACES), ttl);
-        this.failOpenMinutes = new CachedSetting<>(repository, FAIL_OPEN_MINUTES_KEY,
+        this.failOpenMinutes = cache.of(FAIL_OPEN_MINUTES_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FAIL_OPEN_MINUTES, MAX_FAIL_OPEN_MINUTES,
                         DEFAULT_FAIL_OPEN_MINUTES)), DEFAULT_FAIL_OPEN_MINUTES, ttl);
-        this.byKey = Map.of(ENABLED_KEY, enabled, SITE_KEY_KEY, siteKey, SECRET_KEY_KEY, secretKey, PLACES_KEY, places,
-                PASS_HOURS_KEY, passHours, EXEMPT_AGENTS_KEY, exemptAgents, FAIL_OPEN_PLACES_KEY, failOpenPlaces,
-                FAIL_OPEN_MINUTES_KEY, failOpenMinutes);
     }
 
     @Override
@@ -211,13 +204,5 @@ public class TurnstileSettings implements SiteSettingDefinitions {
 
     public static Optional<List<String>> parseAgents(String value) {
         return SettingLines.parse(value, MAX_AGENTS, MAX_AGENT_LENGTH, Function.identity());
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var setting = byKey.get(event.key());
-        if (setting != null) {
-            setting.evict();
-        }
     }
 }

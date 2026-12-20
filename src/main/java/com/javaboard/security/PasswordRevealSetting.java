@@ -1,14 +1,12 @@
 package com.javaboard.security;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -26,9 +24,9 @@ public class PasswordRevealSetting implements SiteSettingDefinitions {
 
     private final CachedSetting<Boolean> enabled;
 
-    public PasswordRevealSetting(SiteSettingRepository settings,
+    public PasswordRevealSetting(SettingCache settings,
                                  @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.enabled = new CachedSetting<>(settings, KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 true, cacheTtl);
     }
 
@@ -45,12 +43,5 @@ public class PasswordRevealSetting implements SiteSettingDefinitions {
 
     public boolean enabled() {
         return enabled.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            enabled.evict();
-        }
     }
 }

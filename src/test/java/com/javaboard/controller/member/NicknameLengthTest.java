@@ -1,5 +1,6 @@
 package com.javaboard.controller.member;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
@@ -28,6 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NicknameLengthTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Nicklen!pass1";
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private UserRepository userRepository;
@@ -100,6 +105,6 @@ class NicknameLengthTest extends WebIntegrationTest {
     private void setLimit(int max) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(max),
                 NicknameLengthLimit.KEY);
-        limit.onSaved(new SiteSettingChangedEvent(NicknameLengthLimit.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(NicknameLengthLimit.KEY));
     }
 }

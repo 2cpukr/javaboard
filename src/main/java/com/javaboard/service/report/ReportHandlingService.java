@@ -6,7 +6,7 @@ import com.javaboard.domain.board.BoardReport;
 import com.javaboard.domain.board.ReportStatus;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardReportRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardAccess;
@@ -28,11 +28,11 @@ import java.time.Instant;
 public class ReportHandlingService {
 
     private final BoardReportRepository reports;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
 
-    public ReportHandlingService(BoardReportRepository reports, UserRepository users, CurrentAdmin currentAdmin,
+    public ReportHandlingService(BoardReportRepository reports, MemberRecords users, CurrentAdmin currentAdmin,
                                  AuditRecorder auditRecorder) {
         this.reports = reports;
         this.users = users;
@@ -61,7 +61,7 @@ public class ReportHandlingService {
         if (!board.getId().equals(report.getBoardId())) {
             throw missing();
         }
-        var member = users.findById(memberId).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN,
+        var member = users.find(memberId).orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN,
                 "게시판 관리자만 신고를 처리할 수 있습니다."));
         int changed = set(report, status, member.getId());
         auditRecorder.recordBoardAction(AuditAction.REPORT_HANDLE, member, board.getId(), reportId,

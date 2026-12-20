@@ -3,11 +3,10 @@ package com.javaboard.service.member;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
@@ -18,7 +17,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -49,13 +47,13 @@ public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
     private final CachedSetting<Integer> days;
 
     public UnverifiedMemberCleanup(UserRepository users, UserProfileRepository profiles, MemberPurgeService purges,
-                                   EmailVerificationService verification, SiteSettingRepository settings,
+                                   EmailVerificationService verification, SettingCache settings,
                                    @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
         this.users = users;
         this.profiles = profiles;
         this.purges = purges;
         this.verification = verification;
-        this.days = new CachedSetting<>(settings, DAYS_KEY, value -> Optional.of(SiteSettingDefinition
+        this.days = settings.of(DAYS_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS, ttl);
     }
 
@@ -120,13 +118,6 @@ public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
                 return cancelled;
             }
             afterId = due.getLast();
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (DAYS_KEY.equals(event.key())) {
-            days.evict();
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.TextLengthLimit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,7 @@ public class CommentContentLimit extends TextLengthLimit {
     public static final String KEY = "comment.max_length";
     public static final int DEFAULT = 2_000;
 
-    public CommentContentLimit(SiteSettingRepository settings,
+    public CommentContentLimit(SettingCache settings,
                                @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         super(settings, settingsCacheTtl, KEY, DEFAULT, 100, 20_000, SettingGroups.BOARD, "댓글 최대 글자 수");
     }

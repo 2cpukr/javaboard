@@ -1,7 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.board.ArticleQueryService.RecentPost;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -67,9 +67,9 @@ public class HomeCache implements SiteSettingDefinitions {
     /** Counts the boards forgotten so far ({@link #generation()}). */
     private long generation;
 
-    public HomeCache(SiteSettingRepository settings,
+    public HomeCache(SettingCache settings,
                      @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        this.minutes = new CachedSetting<>(settings, KEY,
+        this.minutes = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
     }

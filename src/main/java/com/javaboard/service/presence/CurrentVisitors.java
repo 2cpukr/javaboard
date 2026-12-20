@@ -2,7 +2,7 @@ package com.javaboard.service.presence;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -53,12 +53,12 @@ public class CurrentVisitors implements SiteSettingDefinitions {
     private record Count(Instant readAt, long value, long members) {
     }
 
-    public CurrentVisitors(PresenceStore store, SiteSettingRepository settings,
+    public CurrentVisitors(PresenceStore store, SettingCache settings,
                            @Value("${javaboard.presence.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                            @Value("${javaboard.presence.count-cache:5s}") Duration countCache) {
         this.store = store;
         this.countCache = countCache;
-        this.window = new CachedSetting<>(settings, WINDOW_KEY, value -> Optional.of(
+        this.window = settings.of(WINDOW_KEY, value -> Optional.of(
                 SiteSettingDefinition.clampedNumber(value, MIN_WINDOW, MAX_WINDOW, DEFAULT_WINDOW)), DEFAULT_WINDOW,
                 settingsCacheTtl);
     }

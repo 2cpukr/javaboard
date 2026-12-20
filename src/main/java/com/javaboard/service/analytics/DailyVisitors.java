@@ -9,9 +9,8 @@ import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.analytics.DailyVisitStat;
 import com.javaboard.repository.analytics.DailyVisitStatRepository;
 import com.javaboard.repository.common.UpdateOrInsert;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.visitor.SeenToday;
@@ -25,7 +24,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -80,7 +78,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     }
 
     public DailyVisitors(VisitRecorder recorder, DailyVisitStatRepository stats, StorageTimeZone storageTimeZone,
-                         SiteSettingRepository settings, UpdateOrInsert updateOrInsert,
+                         SettingCache settings, UpdateOrInsert updateOrInsert,
                          @Value("${javaboard.visit.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                          @Value("${javaboard.visit.count-cache:10s}") Duration countCache,
                          @Value("${javaboard.visit.scheduled-flush:true}") boolean scheduled) {
@@ -90,7 +88,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
         this.countCache = countCache;
         this.stats = stats;
         this.storageTimeZone = storageTimeZone;
-        this.showInSidebar = new CachedSetting<>(settings, SIDEBAR_KEY, value -> Optional.of("true".equals(value)),
+        this.showInSidebar = settings.of(SIDEBAR_KEY, value -> Optional.of("true".equals(value)),
                 false, settingsCacheTtl);
     }
 
@@ -210,12 +208,5 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     @Scheduled(fixedDelayString = "${javaboard.visit.cleanup-interval:6h}")
     public void removeOldLogs() {
         recorder.removeLogsBefore(today().minusDays(LOG_RETENTION_DAYS));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (SIDEBAR_KEY.equals(event.key())) {
-            showInSidebar.evict();
-        }
     }
 }

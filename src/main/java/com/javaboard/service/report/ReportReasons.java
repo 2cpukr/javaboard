@@ -1,16 +1,14 @@
 package com.javaboard.service.report;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -35,9 +33,9 @@ public class ReportReasons implements SiteSettingDefinitions {
 
     private final CachedSetting<List<String>> reasons;
 
-    public ReportReasons(SiteSettingRepository repository,
+    public ReportReasons(SettingCache cache,
                          @Value("${javaboard.report.reasons-cache-ttl:60s}") Duration cacheTtl) {
-        this.reasons = new CachedSetting<>(repository, KEY, ReportReasons::parse, parse(DEFAULTS).orElseThrow(), cacheTtl);
+        this.reasons = cache.of(KEY, ReportReasons::parse, parse(DEFAULTS).orElseThrow(), cacheTtl);
     }
 
     /**
@@ -86,12 +84,5 @@ public class ReportReasons implements SiteSettingDefinitions {
                     "detail", "'기타'를 고르면 신고 사유를 입력해야 합니다.");
         }
         return other ? null : form.getReason();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            reasons.evict();
-        }
     }
 }

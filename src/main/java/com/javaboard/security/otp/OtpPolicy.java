@@ -5,12 +5,11 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangeCheck;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import jakarta.annotation.PostConstruct;
@@ -20,7 +19,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -48,10 +46,10 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
     private final CurrentAdmin currentAdmin;
     private final boolean disabledOnServer;
 
-    public OtpPolicy(SiteSettingRepository repository, UserRepository users, AdminUserRepository admins, OtpSecretCipher cipher,
+    public OtpPolicy(SettingCache cache, UserRepository users, AdminUserRepository admins, OtpSecretCipher cipher,
                      CurrentAdmin currentAdmin, @Value("${javaboard.otp.disabled:false}") boolean disabledOnServer,
                      @Value("${javaboard.otp.settings-cache-ttl:30s}") Duration ttl) {
-        this.adminRequired = new CachedSetting<>(repository, ADMIN_REQUIRED_KEY,
+        this.adminRequired = cache.of(ADMIN_REQUIRED_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
         this.users = users;
         this.admins = admins;
@@ -123,13 +121,6 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
         }
         if (!Boolean.TRUE.equals(user.getTotpEnabled())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, ENROLL_FIRST);
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (ADMIN_REQUIRED_KEY.equals(event.key())) {
-            adminRequired.evict();
         }
     }
 }
