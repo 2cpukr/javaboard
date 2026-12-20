@@ -2,6 +2,7 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.UserGroup;
+import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.dto.member.MemberGroupAdminView;
 import com.javaboard.dto.member.MemberGroupCreateRequest;
 import com.javaboard.dto.member.MemberGroupUpdateRequest;
@@ -55,7 +56,7 @@ public class MemberGroupAdminService {
         for (Object[] row : membershipRepository.countMembersByGroup()) {
             counts.put((Long) row[0], (Long) row[1]);
         }
-        return groupRepository.findAllByOrderByIdAsc().stream()
+        return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream()
                 .map(group -> toView(group, counts.getOrDefault(group.getId(), 0L))).toList();
     }
 
@@ -68,7 +69,10 @@ public class MemberGroupAdminService {
         if (groupRepository.existsByName(request.name())) {
             throw new BusinessException(HttpStatus.CONFLICT, "이미 사용 중인 그룹 이름입니다.");
         }
-        var group = groupRepository.save(new UserGroup(request.code(), request.name(), request.description()));
+        var created = new UserGroup(request.code(), request.name(), request.description());
+        created.setSortOrder(groupRepository.findAllByOrderBySortOrderAscIdAsc().stream()
+                .mapToInt(UserGroup::getSortOrder).max().orElse(-1) + 1);
+        var group = groupRepository.save(created);
         auditRecorder.recordAdminAction(AuditAction.GROUP_CREATE, String.valueOf(group.getId()));
         return toView(group, 0);
     }
@@ -85,6 +89,18 @@ public class MemberGroupAdminService {
         group.setIsActive(request.active());
         auditRecorder.recordAdminAction(AuditAction.GROUP_UPDATE, String.valueOf(group.getId()));
         return toView(group, memberCount(groupId));
+    }
+
+    /** Moves a group one place up or down in the lists (회원그룹 관리 ▲▼); false when it is already at that end. */
+    @Transactional
+    public boolean move(Long groupId, MoveDirection direction) {
+        currentAdmin.require();
+        var group = find(groupId);
+        boolean moved = direction.move(groupRepository.findAllByOrderBySortOrderAscIdAsc(), group, UserGroup::setSortOrder);
+        if (moved) {
+            auditRecorder.recordAdminAction(AuditAction.GROUP_PLACE, String.valueOf(groupId));
+        }
+        return moved;
     }
 
     @Transactional

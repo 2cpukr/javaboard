@@ -193,6 +193,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var row = groupRow("BROWSER_VIP");
         assertThat(row).containsText("브라우저VIP");
 
+        // ▲ moves the new (last) group one place up; the list comes back in the new order.
+        var codes = page.locator(".group-row .group-code");
+        int last = codes.count() - 1;
+        assertThat(codes.nth(last)).hasText("BROWSER_VIP");
+        assertThat(row.locator(".move-item[data-direction=DOWN]")).isDisabled();
+        screenshot("admin-group-order-before");
+        row.locator(".move-item[data-direction=UP]").click();
+        assertThat(codes.nth(last - 1)).hasText("BROWSER_VIP");
+        screenshot("admin-group-order-after");
+
         row.locator(".edit-group").click();
         var edit = page.locator("#group-dialog");
         assertThat(edit.locator("#group-title")).hasText("회원그룹 수정");
@@ -1314,7 +1324,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     private java.util.stream.Stream<String> groupCodes() {
-        return groupRepository.findAllByOrderByIdAsc().stream().map(UserGroup::getCode);
+        return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(UserGroup::getCode);
     }
 
     @Test

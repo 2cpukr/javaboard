@@ -20,7 +20,7 @@ public interface UserGroupMemberRepository extends JpaRepository<UserGroupMember
     boolean existsByGroup_Id(Long groupId);
 
     /** The active groups a member belongs to, by id (the page header and access rules about groups). */
-    @Query("select g from UserGroupMember m join m.group g where m.user.id = :userId and g.isActive = true order by g.id")
+    @Query("select g from UserGroupMember m join m.group g where m.user.id = :userId and g.isActive = true order by g.sortOrder, g.id")
     List<UserGroup> findActiveGroups(Long userId);
 
     /** Rows of {group id, member count} for groups that have members. */
