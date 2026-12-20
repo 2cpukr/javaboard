@@ -1,5 +1,10 @@
 package com.javaboard.controller.admin.member;
 
+import com.javaboard.service.member.MemberSearch;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.util.Optional;
+
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
@@ -27,17 +32,26 @@ public class MemberPageController {
     }
 
     /**
-     * Lists members newest first, only those at {@code level} when given; rows per page come from the
-     * {@code admin.page_size} setting. {@code page} is 1-based.
+     * Lists members newest first, only those at {@code level}, in {@code status} (ACTIVE or BLOCKED) and holding
+     * {@code q} in the username, nickname or email when given; rows per page come from the {@code admin.page_size}
+     * setting. {@code page} is 1-based.
      */
     @GetMapping(value = "/admin/members", produces = MediaType.TEXT_HTML_VALUE)
     public String members(@RequestParam(defaultValue = "1") int page, @RequestParam(required = false) Integer level,
+                          @RequestParam(required = false) String status, @RequestParam(required = false) String q,
                           @RequestParam(required = false) Long older, @RequestParam(required = false) Long newer,
                           Model model) {
-        AdminListPage.show(model, "members", service.findPage(page, level, older, newer));
+        var search = MemberSearch.of(level, status, q);
+        AdminListPage.show(model, "members", service.findPage(page, search, older, newer));
         model.addAttribute("groups", service.findGroups());
         model.addAttribute("levels", levels.all());
         model.addAttribute("level", level);
+        model.addAttribute("search", search);
+        model.addAttribute("listUrl", UriComponentsBuilder.fromPath("/admin/members")
+                .queryParamIfPresent("q", Optional.ofNullable(search.text()))
+                .queryParamIfPresent("status", Optional.ofNullable(search.status()))
+                .queryParamIfPresent("level", Optional.ofNullable(level))
+                .build().toUriString());
         return "admin/members";
     }
 }
