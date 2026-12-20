@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="(${result.search.active()} ? ${result.search.query()} + ' 검색' : '검색') + ' | ' + ${@generalSiteSettings.title()}">검색 | Javaboard</title>
+    <!--/* Search results are not for search engines (robots.txt keeps them out too, RobotsTxt). */-->
+    <th:block th:fragment="assets"><meta name="robots" content="noindex"></th:block>
 </head>
 <body>
 <!--/* Site search results (SiteSearchView): one list from every readable board, tabs per board with their counts, the

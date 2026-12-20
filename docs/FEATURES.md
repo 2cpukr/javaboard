@@ -458,7 +458,7 @@
 - 감사 `EMAIL_DOMAIN_BLOCK_CREATE`(도메인마다)/`UPDATE`/`DELETE`, 거부된 입력은 기록하지 않습니다.
 
 ### 봇 차단 (Bot block)
-- 규칙 테이블 없음, `service/block`, 관리자 `/admin/bot-block`(메뉴 `bot-block`, `GET/PUT /api/admin/bot-block`). 설정 `bot_block.user_agents`(한 줄 하나, 3~100자, 최대 200개, 대소문자만 다른 줄은 합침; `UserAgentRules`), `bot_block.block_empty`(User-Agent 없는 요청도 차단, 기본 끔), `seo.robots_txt`(`RobotsTxt`, 10,000자 이하, `GET /robots.txt`를 누구나 — `controller/site/RobotsTxtController`; 기본은 모든 로봇에 `/admin/`·`/api/`·`/my/`·`/messages/`·`/notifications/` 금지).
+- 규칙 테이블 없음, `service/block`, 관리자 `/admin/bot-block`(메뉴 `bot-block`, `GET/PUT /api/admin/bot-block`). 설정 `bot_block.user_agents`(한 줄 하나, 3~100자, 최대 200개, 대소문자만 다른 줄은 합침; `UserAgentRules`), `bot_block.block_empty`(User-Agent 없는 요청도 차단, 기본 끔), `seo.robots_txt`(`RobotsTxt`, 10,000자 이하, `GET /robots.txt`를 누구나 — `controller/site/RobotsTxtController`; 기본은 모든 로봇에 `/admin/`·`/api/`·`/my/`·`/messages/`·`/notifications/`와 검색 결과 `/search`·`/boards/*q=` 금지). 검색 결과 화면(`/search`)과 검색한 목록(`?q=`)에는 `<meta name="robots" content="noindex">`도 붙습니다.
 - `security/UserAgentFilter`(`IpBlockFilter` 바로 뒤)가 User-Agent에 규칙이 들어 있으면(대소문자 무시) 또는 없는데 `block_empty`가 켜져 있으면 403·빈 본문·`no-store`. 관리자 영역(`security/AdminArea`, `IpBlockFilter`와 공유)과 `/robots.txt`는 막지 않습니다.
 - 기본 규칙은 비어 있습니다(검색 엔진을 막으면 검색 결과에서 빠질 수 있어 관리자가 고름; 브라우저 테스트는 HeadlessChrome을 씀).
 - 추천 목록(`RecommendedBotRules`: GPTBot·CCBot·Bytespider 같은 AI 수집 봇과 AhrefsBot·SemrushBot 같은 SEO 분석 봇, 검색 엔진 제외)은 화면의 "추천 목록 넣기" 버튼이 입력 칸에 없는 줄만 더할 뿐이고, 저장해야 적용됩니다(기본 차단 아님).
