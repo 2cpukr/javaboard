@@ -18,8 +18,6 @@
             <div class="flex gap-2">
                 <button data-manage type="button" id="new-group"
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그룹 추가</button>
-                <button data-manage type="button" id="new-setting"
-                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">설정 추가</button>
             </div>
         </header>
 
@@ -37,7 +35,7 @@
 
 
         <div class="space-y-6">
-            <!--/* Groups in their order, then the settings in no group (미분류); settings.js moves, edits and deletes. */-->
+            <!--/* Groups in their order, then the settings in no group (미분류); settings.js moves and edits. */-->
             <section th:each="group, groupStat : ${view.groups()}" class="setting-group rounded-xl border border-slate-200 bg-white shadow-sm"
                      th:attr="data-group-id=${group.id()},data-group-name=${group.name()}" th:aria-labelledby="|group-${group.id()}|">
                 <div th:replace="~{admin/groups :: heading(${group.id()}, ${group.name()}, ${groupStat.first}, ${groupStat.last})}"></div>
@@ -53,7 +51,7 @@
         <noscript><p class="mt-6 text-sm text-red-700">설정 관리 화면을 사용하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 
-    <!--/* One group's settings; system settings have no delete button. Only included, never shown here. */-->
+    <!--/* One group's settings. Only included, never shown here. */-->
     <th:block th:if="${false}">
     <!--/* One group's tab: its name and how many settings it has; aria-pressed marks the shown group. */-->
     <button th:fragment="settingTab(tabId, name, count)" type="button" aria-pressed="false" th:attr="data-tab=${tabId},data-name=${name}"
@@ -65,7 +63,7 @@
         <table class="min-w-full divide-y divide-slate-100 text-left text-sm">
             <tbody class="divide-y divide-slate-100">
             <tr th:each="setting, stat : ${settings}" class="setting-row align-top hover:bg-slate-50"
-                th:attr="data-key=${setting.settingKey()},data-system=${setting.system()}">
+                th:attr="data-key=${setting.settingKey()}">
                 <td class="w-1/4 px-4 py-3 font-mono text-xs font-medium break-all text-slate-900" th:text="${setting.settingKey()}">site.title</td>
                 <td class="setting-value min-w-[10rem] px-4 py-3 whitespace-pre-wrap break-all text-slate-700"
                     th:text="${#strings.abbreviate(setting.settingValue(), 200)}">Javaboard</td>
@@ -77,8 +75,6 @@
                        th:aria-label="|${setting.settingKey()} 수정 (설정 화면으로)|">수정</a>
                     <button th:unless="${setting.page()}" data-manage type="button" class="edit-setting rounded-md px-2.5 py-1 font-medium text-indigo-600 hover:bg-indigo-50"
                             th:aria-label="|${setting.settingKey()} 수정|">수정</button>
-                    <button data-manage th:unless="${setting.system()}" type="button" class="delete-setting rounded-md px-2.5 py-1 font-medium text-rose-600 hover:bg-rose-50"
-                            th:aria-label="|${setting.settingKey()} 삭제|">삭제</button>
                 </td>
             </tr>
             <tr th:if="${settings.isEmpty()}">
@@ -92,12 +88,11 @@
     <dialog id="setting-dialog" aria-labelledby="setting-title"
             class="w-full max-w-lg rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
         <form id="setting-form" method="dialog" novalidate class="space-y-4 p-6">
-            <h2 id="setting-title" class="text-lg font-semibold text-slate-900">설정 추가</h2>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
+            <h2 id="setting-title" class="text-lg font-semibold text-slate-900">설정 수정</h2>
             <div th:replace="~{admin/dialogs :: errors('setting-errors')}"></div>
             <div>
-                <label for="settingKey" class="block text-sm font-medium text-slate-700">설정 키<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                <input id="settingKey" name="settingKey" maxlength="100" required autocomplete="off"
+                <label for="settingKey" class="block text-sm font-medium text-slate-700">설정 키</label>
+                <input id="settingKey" name="settingKey" readonly autocomplete="off"
                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 read-only:bg-slate-100 read-only:text-slate-500">
             </div>
             <div>
@@ -106,16 +101,6 @@
                         class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                     <option value="">미분류</option>
                     <option th:each="group : ${view.groups()}" th:value="${group.id()}" th:text="${group.name()}">사이트</option>
-                </select>
-            </div>
-            <div class="custom-only">
-                <label for="valueType" class="block text-sm font-medium text-slate-700">값 유형</label>
-                <select id="valueType" name="valueType"
-                        class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                    <option value="STRING">STRING</option>
-                    <option value="BOOLEAN">BOOLEAN</option>
-                    <option value="NUMBER">NUMBER</option>
-                    <option value="JSON">JSON</option>
                 </select>
             </div>
             <!--/* Text for STRING / NUMBER / JSON values; true/false radios for BOOLEAN (settings.js switches them). */-->
@@ -143,15 +128,10 @@
                 <legend class="block text-sm font-medium text-slate-700">값</legend>
                 <div id="choice-options" class="mt-2 flex flex-wrap gap-3"></div>
             </fieldset>
-            <!--/* What the chosen value of a system setting would do (SiteSettingChangeWarning beans); saving still works. */-->
+            <!--/* What the chosen value of a setting would do (SiteSettingChangeWarning beans); saving still works. */-->
             <p id="setting-warning" hidden role="status"
                class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"></p>
-            <div class="custom-only">
-                <label for="description" class="block text-sm font-medium text-slate-700">설명</label>
-                <input id="description" name="description" maxlength="255"
-                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-            </div>
-            <p id="system-description" class="system-only text-sm text-slate-500"></p>
+            <p id="setting-description" class="text-sm text-slate-500"></p>
             <div th:replace="~{admin/dialogs :: formActions('setting-submit', '저장')}"></div>
         </form>
     </dialog>
