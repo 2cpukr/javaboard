@@ -59,7 +59,9 @@
         <!--/* With the marketing consent, how to receive it: chosen here, none ticked for the member (consent.js ties them
                to the consent; at least one when agreeing, PolicyConsentForm.channelsChosen). */-->
         <th:block th:if="${policy.id() == 'marketing'}">
-            <fieldset th:replace="~{fragments/form :: marketingChannels(${@memberConsentService.signupChannels(#object.channels)})}"></fieldset>
+            <th:block th:with="signupChannels=${@memberConsentService.signupChannels(#object.channels)}">
+                <fieldset th:replace="~{fragments/form :: marketingChannels(${signupChannels})}"></fieldset>
+            </th:block>
             <p th:if="${#fields.hasErrors('channelsChosen')}" id="channels-error" class="pl-8 text-sm text-rose-700" th:errors="*{channelsChosen}">오류</p>
         </th:block>
     </th:block>

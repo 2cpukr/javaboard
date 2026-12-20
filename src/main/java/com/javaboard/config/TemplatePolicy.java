@@ -12,7 +12,8 @@ import java.util.stream.Stream;
 /**
  * What the Content-Security-Policy ({@link SecurityConfig#CONTENT_SECURITY_POLICY}: {@code script-src 'self';
  * style-src 'self'}) silently breaks in a template or a script: inline scripts, inline styles, {@code on*} handlers,
- * assets not linked through Thymeleaf (no content hash) and outside scripts. javaboard's own test checks its templates
+ * assets not linked through Thymeleaf (no content hash) and outside scripts; also a bean read where Thymeleaf's
+ * restricted expressions refuse it (th:attr, th:data-*, fragment parameters). javaboard's own test checks its templates
  * with these rules, and a site repository checks its {@code custom/} folder the same way (DEVELOPMENT.md "4"):
  * <pre>{@code assertThat(TemplatePolicy.templateViolations(Path.of("custom/templates"))).isEmpty();}</pre>
  * Not used at run time.
@@ -33,7 +34,10 @@ public final class TemplatePolicy {
             new Rule("style attribute", "\\s(?:th:)?style="),
             new Rule("on* event handler attribute (bind it in the page script)", "\\s(?:th:)?on[a-z]+="),
             new Rule("asset not linked with th:src/th:href (no content hash)", "\\s(?:src|href)=\"/[^\"]*\\.(?:css|js)\""),
-            new Rule("external script or stylesheet", "<(?:script|link)\\b[^>]*(?:src|href)=\"(?:https?:)?//"));
+            new Rule("external script or stylesheet", "<(?:script|link)\\b[^>]*(?:src|href)=\"(?:https?:)?//"),
+            new Rule("bean (@name) in th:attr, th:data-* or fragment parameters (Thymeleaf 3.1.7 refuses it with a 500;"
+                    + " read it into th:with first)",
+                    "\\sth:(?:attr|data-[a-z-]+|replace|insert)=\"[^\"]*\\$\\{[^}\"]*@[a-z]"));
 
     /** Rules for {@code .js} scripts that build HTML. */
     public static final List<Rule> SCRIPT_RULES = List.of(
