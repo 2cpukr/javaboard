@@ -87,6 +87,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.MESSAGE_UNBLOCK, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.GROUP_CREATE, "bg-lime-50 text-lime-800 ring-lime-200");
         CLASSES.put(AuditAction.GROUP_UPDATE, "bg-lime-50 text-lime-800 ring-lime-200");
+        CLASSES.put(AuditAction.GROUP_PLACE, "bg-slate-50 text-slate-700 ring-slate-200");
         CLASSES.put(AuditAction.GROUP_DELETE, "bg-lime-50 text-lime-800 ring-lime-200");
         CLASSES.put(AuditAction.BOARD_GROUP_CREATE, "bg-purple-50 text-purple-700 ring-purple-200");
         CLASSES.put(AuditAction.BOARD_GROUP_UPDATE, "bg-purple-50 text-purple-700 ring-purple-200");

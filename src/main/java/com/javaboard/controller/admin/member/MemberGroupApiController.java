@@ -16,8 +16,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.javaboard.dto.common.MoveDirection;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -60,6 +63,23 @@ public class MemberGroupApiController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public MemberGroupAdminView update(@PathVariable Long id, @Valid @RequestBody MemberGroupUpdateRequest request) {
         return service.update(id, request);
+    }
+
+    @PatchMapping(value = "/{id}/place", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "회원그룹 순서 바꾸기",
+            description = "direction(UP·DOWN)으로 목록에서 한 칸 옮깁니다. 이미 맨 위·맨 아래면 그대로입니다. CSRF 토큰이 필요합니다.")
+    @ApiResponse(responseCode = "204", description = "옮김")
+    @ApiResponse(responseCode = "400", description = "direction 없음",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "회원그룹 없음",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public void place(@PathVariable Long id, @Valid @RequestBody MoveRequest request) {
+        service.move(id, request.direction());
+    }
+
+    /** One place up or down in the group list. */
+    public record MoveRequest(@NotNull(message = "옮길 방향(UP·DOWN)을 정하세요.") MoveDirection direction) {
     }
 
     @DeleteMapping("/{id}")

@@ -111,6 +111,7 @@ public enum AuditAction implements AuditActionType {
 
     GROUP_CREATE("POST", "/api/admin/member-groups", "MEMBER_GROUP"),
     GROUP_UPDATE("PUT", "/api/admin/member-groups/{id}", "MEMBER_GROUP"),
+    GROUP_PLACE("PATCH", "/api/admin/member-groups/{id}/place", "MEMBER_GROUP"),
     GROUP_DELETE("DELETE", "/api/admin/member-groups/{id}", "MEMBER_GROUP"),
 
     BOARD_GROUP_CREATE("POST", "/api/admin/board-groups", "BOARD_GROUP"),

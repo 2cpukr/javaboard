@@ -465,3 +465,5 @@
 - [x] 오류(500·404) 기록·포인트 내역·출석 기록 보관 기간 설정과 매월 15일 파티션 삭제(포인트는 남은 것 소멸), 출석 월 파티션 V100 (2026-12-20-error-point-attendance-retention.txt)
 - [x] 레벨 1 회원은 쪽지 접근 자체를 막음(웹·앱, 쪽지 버튼·알림 없음) (2026-12-20-level1-no-messages.txt)
 - [x] 작업 목록: 회원·봇 차단 묶음 결정 정리 (2026-12-20-todo-members-decisions.txt)
+- [x] 회원그룹 순서를 관리자가 ▲▼로 바꿈(V101 sort_order) (2026-12-20-member-group-order.txt)
+- [x] 첫 최고 관리자를 명령으로 만들기(--create-admin, 최고 관리자가 없을 때만, 아이디·비밀번호를 물음) (2026-12-20-create-admin-command.txt)

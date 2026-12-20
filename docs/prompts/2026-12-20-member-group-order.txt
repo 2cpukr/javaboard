@@ -1,0 +1,17 @@
+회원 그룹 순서를 관리자가 바꾸기
+
+--- 요청
+회원 그룹 목록 순서 -> 관리자가 바꿀 수 있게 해줘
+(시안 /mnt/project-files/group-order/ 승인: "진행해줘", 별도 PR)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- V101 user_groups.sort_order(기존 그룹은 id 순으로 채움), UserGroup.sortOrder.
+- 회원그룹 관리 목록 맨 앞 "순서" 칸 ▲▼(admin/groups :: moveButtons 조각 재사용, 맨 위 ▲·맨 아래 ▼ 막힘). PATCH /api/admin/member-groups/{id}/place {"direction"}. MemberGroupAdminService.move(공통 MoveDirection.move), 새 그룹은 맨 뒤.
+- 감사 작업 GROUP_PLACE(AuditAction, AuditActionBadges).
+- 그룹을 읽는 곳은 모두 sort_order, id 순(UserGroupRepository 메서드 이름 바꿈, 활성 소속 그룹 쿼리도).
+- 문서: FEATURES 회원그룹, DB_DESIGN V101, manual/members.md(사진 다시 찍음).
+
+테스트
+- MemberManagementTest 29(새 adminMovesGroupsUpAndDown), FlywayMigrationTest 5, PostgresFlywayMigrationTest, V11SplitAuditLogsTest, AuditActionBadgesTest, SiteAuditActionsTest, TemplateContentSecurityPolicyTest, AdminPageConventionTest, AdminScreensBrowserTest.memberGroups… (사진 admin-group-order-before/after) PASS

@@ -26,12 +26,13 @@
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">회원그룹 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
-                    비활성 그룹은 새로 부여할 수 없고, 소속 회원이 있는 그룹은 삭제할 수 없습니다.</p>
+                    ▲▼로 정한 순서대로 회원 화면·권한 표·회원 목록에 보입니다. 비활성 그룹은 새로 부여할 수 없고, 소속 회원이 있는 그룹은 삭제할 수 없습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원그룹 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
                     <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                     <tr>
+                        <th scope="col" class="px-4 py-3">순서</th>
                         <th scope="col" class="px-4 py-3">코드</th>
                         <th scope="col" class="px-4 py-3">이름</th>
                         <th scope="col" class="px-4 py-3">설명</th>
@@ -42,7 +43,8 @@
                     </tr>
                     </thead>
                     <tbody id="member-groups" class="divide-y divide-slate-100">
-                    <tr th:each="group : ${groups}" class="group-row" th:attr="data-id=${group.id}">
+                    <tr th:each="group, stat : ${groups}" class="group-row" th:attr="data-id=${group.id}">
+                        <td class="px-2 py-3 whitespace-nowrap"><th:block th:replace="~{admin/groups :: moveButtons(${group.name}, ${stat.first}, ${stat.last})}"></th:block></td>
                         <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900"><span class="group-code" th:text="${group.code}">COMPANY</span></td>
                         <td class="px-4 py-3 text-slate-800" th:text="${group.name}">기업회원</td>
                         <td class="px-4 py-3 text-slate-500 min-w-[10rem]" th:text="${group.description} ?: '-'">사업자 회원</td>
@@ -63,7 +65,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(groups)}">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">등록된 회원그룹이 없습니다. '신규 그룹 등록'으로 추가하세요.</td>
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500">등록된 회원그룹이 없습니다. '신규 그룹 등록'으로 추가하세요.</td>
                     </tr>
                     </tbody>
                 </table>

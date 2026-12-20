@@ -9,7 +9,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.1.NN: pull request마다 머지 직전에 main 기준으로 마지막 자리를 하나 올립니다(AGENTS.md "5").
-version = '0.1.48-beta'
+version = '0.1.50-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -43,6 +43,8 @@ def applyEnv = { task ->
 
 tasks.named('bootRun') {
     applyEnv(it)
+    // ./gradlew bootRun --args=--create-admin asks for the first super administrator (FirstAdminCommand).
+    standardInput = System.in
 }
 
 java {
