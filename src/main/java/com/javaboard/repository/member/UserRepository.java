@@ -140,6 +140,18 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     List<PurgeDue> findPurgeDue(@Param("before") Instant before, @Param("afterAt") Instant afterAt,
                                 @Param("afterId") Long afterId, Pageable pageable);
 
+    /**
+     * Active members (not administrators) at level 1 who joined before {@code before} and have an email they never verified
+     * ({@code email_verified_at} stays null only until the first verification), after {@code afterId}, by id: sign-ups
+     * that were never finished.
+     */
+    @Query("select u.id from User u, UserProfile p where p.user = u "
+            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE and u.purgedAt is null "
+            + "and u.memberLevel = 1 and p.email is not null and p.emailVerified = false and p.emailVerifiedAt is null "
+            + "and u.createdAt < :before and u.id > :afterId "
+            + "and not exists (select 1 from AdminUser a where a.user = u) order by u.id")
+    List<Long> findUnverifiedSince(@Param("before") Instant before, @Param("afterId") Long afterId, Pageable pageable);
+
     /** Like {@link #findMembersWithStatusNot}, only members at this level. */
     @Query("select u from User u where u.status <> :status and u.memberLevel = :level "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")

@@ -39,7 +39,8 @@
     </p>
     <form th:if="${emailVerificationPending}" id="email-verification" th:action="@{/my/email-verification}" method="post"
           class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
-        <span>이메일 인증 전입니다.</span>
+        <span>이메일 인증 전입니다.<strong th:if="${signupCancelDate}" id="signup-cancel-date" class="font-semibold"
+                th:text="| ${signupCancelDate}까지 인증하지 않으면 가입이 취소됩니다.|"> 2027-01-19까지 인증하지 않으면 가입이 취소됩니다.</strong></span>
         <button type="submit" class="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100">인증 메일 다시 보내기</button>
     </form>
 

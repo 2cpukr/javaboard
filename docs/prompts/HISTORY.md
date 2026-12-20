@@ -450,3 +450,4 @@
 - [x] 이미 저장된 글·댓글·닉네임에서 금지어 찾기(체크로 고름), 변형 잡기 규칙은 안 함 (2026-12-20-word-filter-scan.txt)
 - [x] 관리자 사이드바 "도움말"(매뉴얼·설치·업데이트·FAQ 새 탭 링크, javaboard.admin.help-links) (2026-12-20-admin-help-links.txt)
 - [x] 출석 게임 모듈화: AttendanceGame 빈으로 새 출석 게임 추가, 덕담·가위바위보 옮김(V95) (2026-12-20-attendance-games.txt)
+- [x] 이메일 인증을 30일 안에 안 한 가입 자동 취소, 닉네임도 풀어 줌 (2026-12-20-unverified-signup-cleanup.txt)

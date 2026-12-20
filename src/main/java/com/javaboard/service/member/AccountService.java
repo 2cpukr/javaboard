@@ -134,7 +134,11 @@ public class AccountService {
         }
     }
 
-    /** Sets a new email when it differs (it must be free), which makes it unverified again; true when it changed. */
+    /**
+     * Sets a new email when it differs (it must be free), which makes it unverified again; true when it changed. When
+     * the member last verified an email ({@code email_verified_at}) is kept: it tells a member who once verified from a
+     * sign-up never finished ({@link UnverifiedMemberCleanup}).
+     */
     public boolean changeEmail(UserProfile profile, String email) {
         if (email.equals(profile.getEmail())) {
             return false;
@@ -142,7 +146,6 @@ public class AccountService {
         requireEmailFree(email);
         profile.setEmail(email);
         profile.setEmailVerified(false);
-        profile.setEmailVerifiedAt(null);
         return true;
     }
 

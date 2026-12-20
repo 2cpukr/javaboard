@@ -1,0 +1,26 @@
+이메일 인증을 안 한 가입 자동 취소 (할 일 23번 1)
+
+(23번 방법·시안을 본 뒤)
+1.3은 그냥 진행해도 되고, 각각을 별도의 PR로 만들어줘
+
+사용자 결정:
+- 가입하고 30일(설정, 0이면 안 함) 동안 이메일 인증을 안 한 회원은 가입 취소(완전 삭제).
+- 이런 회원은 닉네임도 풀어 줌(탈퇴 회원은 지금처럼 닉네임을 남김).
+- 마이페이지 인증 안내에 취소될 날짜를 보여 줌.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. service/member/UnverifiedMemberCleanup: 설정 member.unverified_purge_days(기본 30, 0~3650), 가입 이메일 인증이 켜져 있고
+   메일이 될 때만 매일 04:25. 대상은 활성·레벨 1·이메일 있음·한 번도 인증 안 함(email_verified_at 없음)·관리자 계정 아님,
+   가입이 그 날 수보다 오래됨. 100명씩, 한 명씩 따로 트랜잭션(실패해도 다음 회원 계속, 로그에는 id와 오류 종류만).
+2. MemberPurgeService.cancelUnverified: 탈퇴 처리 뒤 완전 삭제와 같게 지우고 닉네임을 가명으로 바꿔 풀어 줌.
+   감사 MEMBER_PURGE(unverified=true). 회원 장부(MemberLedger)는 users 변경을 그대로 기록.
+3. AccountService.changeEmail: 이메일을 바꿔도 email_verified_at(마지막 인증 시각)은 남김 → 한 번이라도 인증한 회원은
+   이메일을 바꾸고 인증하지 않아도 취소되지 않음. 이 칸을 읽는 다른 곳은 없음.
+4. 마이페이지 "이메일 인증 전입니다." 옆에 "YYYY-MM-DD까지 인증하지 않으면 가입이 취소됩니다."(SignupDeadlineSection).
+5. 문서: FEATURES 가입 이메일 인증, manual 사이트 설정, FAQ 보관 표, README. 버전 0.1.30-beta.
+
+테스트
+- UnverifiedSignupTest 1(새), EmailVerificationTest 4, MemberAutoPurgeTest 2, SiteSettingAdminControllerTest 23,
+  MemberSelfServiceWebTest 16, MemberDataCleanerCoverageTest 1, ServerTimeZoneUsageTest 2, TemplateContentSecurityPolicyTest 3 PASS
