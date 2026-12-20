@@ -58,6 +58,8 @@ public enum AuditAction implements AuditActionType {
     MEMBER_INFO_VIEW("POST", "/api/admin/members/{id}/info", "MEMBER"),
     WITHDRAWN_MEMBER_INFO_VIEW("POST", "/api/admin/withdrawn-members/{id}/info", "MEMBER"),
     MEMBER_PROFILE_EDIT("PUT", "/api/admin/members/{id}/profile", "MEMBER"),
+    MEMBER_EMAIL_VERIFIED_SET("PUT", "/api/admin/members/{id}/email-verified", "MEMBER"),
+    MEMBER_SOCIAL_ADMIN_UNLINK("DELETE", "/api/admin/members/{id}/social/{provider}", "MEMBER"),
     MEMBER_GROUP_UPDATE("PATCH", "/api/admin/members/{id}/groups", "MEMBER"),
     MEMBER_STATUS_UPDATE("PATCH", "/api/admin/members/{id}/status", "MEMBER"),
     MEMBER_DELETE("DELETE", "/api/admin/members/{id}", "MEMBER"),
