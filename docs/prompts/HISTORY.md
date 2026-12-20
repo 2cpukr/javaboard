@@ -534,3 +534,4 @@
 - [x] 파일·이미지 올리기 진행 표시: "파일 추가" 버튼 아래 토스트에 퍼센트·크기·막대, 등록 버튼 잠금(글쓰기 첨부, 웹편집기 이미지) (2026-12-21-upload-progress-toast.txt)
 - [x] 앱 API: 배너(`GET /api/v1/banners?slot=`)와 팝업 공지(`GET /api/v1/popups`), 집계는 웹 주소 그대로 (2026-12-21-app-banners-popups-api.txt)
 - [x] 관리자 "느린 쿼리 기록": DB가 취소한 쿼리(시간 초과·잠금 대기 초과)와 느린 쿼리(db.slow_query_seconds 기본 3초)를 새 테이블 slow_query_logs에, 어느 화면·정기 작업인지와 함께(값은 남기지 않음, 최고 관리자만) (2026-12-21-slow-query-records.txt)
+- [x] 실제 PostgreSQL에서 도는 기능 테스트(글·검색, 월 파티션, 동시 횟수 쓰기)를 더하고 코드를 바꾼 PR마다 돌리기 (2026-12-21-postgres-feature-tests.txt)
