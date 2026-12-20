@@ -5,6 +5,7 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`.
 
+- [설계 검토 06](../review/2026-12-20-dependency-followup.md)에 의존성 개선 후 확인할 항목을 정리했습니다.
 - [설계 검토 05](../review/2026-12-20-dependency-modernization.md)의 결정(webmvc 스타터, 관리자 OTP otp-java, Tailwind 3 유지)을 반영했습니다.
 - [설계 검토 03](../review/2026-12-20-home-board-performance.md)의 결정을 구현했습니다: 첫 화면은 보이는 것만·게시판별 캐시·댓글 수, 배너는 보일 때만 셈.
 - [설계 검토 04](../review/2026-12-20-privacy-data-minimization.md)에 개인정보 보호 교차 검토와 S01·S02·S08의 확정 범위를 기록했습니다.
