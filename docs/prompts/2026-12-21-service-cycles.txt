@@ -17,7 +17,7 @@ docs/prompts/README.md 2.1의 "서비스 패키지 사이 남은 서로 참조 8
 
 재사용한 공통 코드: 없음(옮기기·나누기만). 새로 분리한 공통 코드: 없음.
 문서: ARCHITECTURE(서비스 패키지 목록에 auditlog, 기록·조회 분리), COMMON_CODE(감사 조회, 알림), FEATURES(감사 로그 구성, 알림, 메일 설정, 본인 재확인 티켓), docs/prompts/README.md 2.1 항목 삭제, HISTORY.
-버전: 0.1.99-beta → 0.2.00-beta.
+버전: 0.2.00-beta → 0.2.01-beta.
 
 테스트: python3 scripts/test-changed.py가 고른 그룹(admin, app, audit, auditlog, board, editor, mail, member, notification, popular, quick, ModuleBoundaryTest, AuditLogReaderTotalTest) 662개 PASS. 2cpu-custom은 옆 javaboard로 compileJava·compileTestJava 통과(고친 파일 없음). Java 25(openjdk-25-jdk-headless)로 돌렸습니다. 전체 테스트는 PR CI가 돌립니다.
 남은 일: 없음.
