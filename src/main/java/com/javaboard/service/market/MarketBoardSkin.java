@@ -1,5 +1,7 @@
-package com.javaboard.service.board.skin;
+package com.javaboard.service.market;
 
+import com.javaboard.service.board.skin.BoardSkin;
+import com.javaboard.service.board.skin.SkinOption;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
@@ -12,7 +14,6 @@ import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
-import com.javaboard.service.board.market.MarketStatus;
 import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.point.PointSettings;
 import org.springframework.core.annotation.Order;

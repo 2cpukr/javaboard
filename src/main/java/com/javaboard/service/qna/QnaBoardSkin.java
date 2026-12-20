@@ -1,5 +1,8 @@
-package com.javaboard.service.board.skin;
+package com.javaboard.service.qna;
 
+import com.javaboard.service.board.skin.BoardSkin;
+import com.javaboard.service.board.skin.SkinField;
+import com.javaboard.service.board.skin.SkinOption;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;

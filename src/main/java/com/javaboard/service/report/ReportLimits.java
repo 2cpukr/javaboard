@@ -3,7 +3,7 @@ package com.javaboard.service.report;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.board.BoardReportRepository;
+import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.point.PointQueryService;
 import com.javaboard.service.point.PointSettings;

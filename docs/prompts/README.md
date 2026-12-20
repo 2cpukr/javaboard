@@ -13,6 +13,7 @@
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
+- 서비스 패키지 사이 남은 서로 참조 8쌍(app↔member, audit↔board·member·settings, board↔editor·notification·popular, mail↔member): 코드 구조 리뷰 3번의 나머지. 새로 생기지 않게 `ModuleBoundaryTest.KNOWN_CYCLES`가 막고, 풀 때마다 목록에서 지움.
 - UnverifiedSignupTest 1개 실패(시각에 따라): 기대 날짜는 서울 날짜로 계산하는데 화면 날짜는 다른 시간대로 그려져, UTC 15시~24시에 돌리면 하루 차이(2026-12-20 전체 테스트에서 발견, main에서도 같음)
 
 ### 2.2 미결 (결정이 먼저 필요한 것)

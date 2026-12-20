@@ -1,4 +1,4 @@
-package com.javaboard.domain.board;
+package com.javaboard.domain.report;
 
 /** What a report is about ({@code board_reports.target_type}, CHECK constraint in V17, MESSAGE since V75). */
 public enum ReportTarget {

@@ -2,6 +2,7 @@ package com.javaboard.service.notification;
 
 import com.javaboard.domain.member.MarketingChannel;
 import com.javaboard.domain.notification.NotificationType;
+import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingDelivery;
 import com.javaboard.service.marketing.MarketingRecall;
 import com.javaboard.service.marketing.MarketingSender;
@@ -32,6 +33,12 @@ class NotificationMarketingSender implements MarketingSender {
     public void send(MarketingDelivery delivery) {
         notifications.notify(delivery.userId(), NotificationType.ofMailing(delivery.notice()), null, delivery.campaignId(),
                 delivery.pageUrl(), delivery.title());
+    }
+
+    @Override
+    public boolean remindConsent(long userId, MarketingConsentNotice.Text text, String page) {
+        notifications.notify(userId, NotificationType.MARKETING_CONSENT, null, userId, page, text.subject());
+        return true;
     }
 
     @Override

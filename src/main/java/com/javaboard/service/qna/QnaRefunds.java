@@ -1,11 +1,10 @@
-package com.javaboard.service.board.qna;
+package com.javaboard.service.qna;
 
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.service.board.skin.BoardSkins;
-import com.javaboard.service.board.skin.QnaBoardSkin;
 import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.system.JobLabel;
 import jakarta.persistence.EntityManager;

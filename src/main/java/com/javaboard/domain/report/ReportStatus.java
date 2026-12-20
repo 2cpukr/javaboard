@@ -1,4 +1,4 @@
-package com.javaboard.domain.board;
+package com.javaboard.domain.report;
 
 /** Where handling a report stands (V55 {@code board_reports.status}); new reports are {@link #OPEN}. */
 public enum ReportStatus {

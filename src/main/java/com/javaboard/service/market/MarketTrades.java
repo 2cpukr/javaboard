@@ -1,4 +1,4 @@
-package com.javaboard.service.board.market;
+package com.javaboard.service.market;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
@@ -10,7 +10,6 @@ import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.skin.MarketBoardSkin;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
 import jakarta.persistence.EntityManager;

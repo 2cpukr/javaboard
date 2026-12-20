@@ -1,4 +1,4 @@
-package com.javaboard.service.board.qna;
+package com.javaboard.service.qna;
 
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ExtraColumn;
@@ -10,7 +10,6 @@ import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.CommentDeletingEvent;
 import com.javaboard.service.board.CommentQueryService;
-import com.javaboard.service.board.skin.QnaBoardSkin;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;

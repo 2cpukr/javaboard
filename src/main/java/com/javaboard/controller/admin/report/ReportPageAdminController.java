@@ -3,7 +3,7 @@ package com.javaboard.controller.admin.report;
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
-import com.javaboard.domain.board.ReportStatus;
+import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.dto.report.ReportStatusFilter;
 import com.javaboard.service.report.BoardReportQueryService;
 import com.javaboard.service.report.ReportReasons;

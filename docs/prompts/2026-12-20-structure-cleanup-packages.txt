@@ -1,0 +1,32 @@
+코드 구조 정리 3: 패키지 서로 참조 줄이기 (코드 구조·유지보수성 리뷰 중간 3)
+
+코드 구조·유지보수성 | 중복 코드, 과도한 결합, 모듈 경계 | 측면에서 리뷰를 해줘
+(리뷰 결과 중간 3개·낮음 4개를 보고하고 무엇을 고칠지 물음) 낮음까지 전부
+
+사용자 결정:
+- 리뷰에서 찾은 항목을 모두 고침. 이 PR은 3(서비스 패키지 사이 서로 참조 11쌍 중 리뷰에서 짚은 것: 게시판↔포인트, 마케팅↔쪽지·알림,
+  신고 엔티티가 게시판 패키지에 있음). 엔티티·패키지 이동은 리뷰에서 제안하고 사용자가 "전부"로 승인.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 게시판↔포인트: 포인트를 쓰는 Q&A·중고장터 스킨이 service/board 안에 있어 게시판이 포인트를 import했음. service/board/qna와
+   QnaBoardSkin을 service/qna로, service/board/market과 MarketBoardSkin을 service/market으로 옮김(스킨은 BoardSkin 빈이라 등록은
+   그대로). 이제 게시판은 포인트를 import하지 않음.
+2. 마케팅↔쪽지·알림: 마케팅 동의 2년 안내(MarketingConsentReminder)가 NotificationService·MessageService를 직접 불렀음. 마케팅
+   발송과 같은 확장 지점 MarketingSender에 remindConsent(회원, 문구, 화면 주소)를 더하고(기본 false), 알림·쪽지 보내는 빈이 그것을
+   구현. 안내는 알림 → 쪽지 순으로 보내는 빈에 맡김(동작 같음). 마케팅 수신자 조회(service/member/MarketingRecipients 등)는 회원
+   동의 표를 읽는 회원 모듈의 공개 서비스라 그대로 둠.
+3. 신고 엔티티: domain/board/{BoardReport, ReportTarget, ReportStatus}를 domain/report로, repository/board/BoardReportRepository를
+   repository/report로(서비스는 이미 service/report). 표 이름·칸은 그대로라 마이그레이션 없음.
+4. ModuleBoundaryTest: 서비스 패키지가 서로 import하는 쌍을 세어, 이미 있는 8쌍(KNOWN_CYCLES) 밖의 새 쌍이 생기면 실패. 남은 8쌍은
+   docs/prompts/README "2.1"에.
+5. 문서: FEATURES(Q&A·중고장터 클래스 위치, 신고 상태, 마케팅 동의 안내). 버전 0.1.89-beta.
+
+재사용한 공통 코드: MarketingSender·MarketingSenders(확장 지점), BoardSkin 빈 등록.
+
+테스트
+- ModuleBoundaryTest, QnaBoardTest, MarketBoardTest, MarketingConsentReminderTest, MarketingAdminTest, MyReportsTest,
+  ReportHandlingTest, BoardReportTest, ReportRulesTest, FlywayMigrationTest, ConcurrentEditTest, ListColumnsTest,
+  PageQueriesTest, MemberDataCleanerCoverageTest: 75개 통과(SKIP 13).
+- 전체 ./gradlew test(테스트 힙 4g): 1211개 중 실패 1(UnverifiedSignupTest, 시각에 따른 기존 실패, docs/prompts/README 2.1).

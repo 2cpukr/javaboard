@@ -2,7 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.report.ReportForm;
 import com.javaboard.exception.BusinessException;

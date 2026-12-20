@@ -1,6 +1,6 @@
 package com.javaboard.dto.report;
 
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.ReportTarget;
 
 import java.util.List;
 

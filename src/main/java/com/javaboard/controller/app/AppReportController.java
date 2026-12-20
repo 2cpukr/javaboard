@@ -1,6 +1,6 @@
 package com.javaboard.controller.app;
 
-import com.javaboard.domain.board.ReportTarget;
+import com.javaboard.domain.report.ReportTarget;
 import com.javaboard.dto.report.ReportForm;
 import com.javaboard.dto.report.ReportTargetView;
 import com.javaboard.security.DatabaseUserPrincipal;
