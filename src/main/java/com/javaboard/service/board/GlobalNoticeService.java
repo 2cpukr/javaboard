@@ -7,6 +7,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.settings.InputPeriods;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -28,10 +29,10 @@ public class GlobalNoticeService {
     private final MemberRecords users;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
-    private final NoticePeriods periods;
+    private final InputPeriods periods;
 
     public GlobalNoticeService(ArticleRepository articles, ArticleQueryService query, MemberRecords users,
-                               AuditRecorder auditRecorder, ApplicationEventPublisher events, NoticePeriods periods) {
+                               AuditRecorder auditRecorder, ApplicationEventPublisher events, InputPeriods periods) {
         this.articles = articles;
         this.query = query;
         this.users = users;
@@ -52,7 +53,7 @@ public class GlobalNoticeService {
                         : "게시판 그룹 관리자와 관리자만 그룹 공지를 정할 수 있습니다.");
         var article = query.head(board, id);
         BoardAccess.require(article.isFirstPost(), "답글은 그룹·전체 공지로 정할 수 없습니다.");
-        var period = scope == null ? new NoticePeriods.Period(null, null) : periods.read(startsAt, endsAt);
+        var period = scope == null ? new InputPeriods.Period(null, null) : periods.optional(startsAt, endsAt);
         articles.markWideNotice(id, scope, period.startsAt(), period.endsAt(), scope == null ? null : memberId);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         var who = users.find(memberId)
