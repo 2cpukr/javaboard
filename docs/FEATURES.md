@@ -374,7 +374,7 @@
   - `word_filter.search`: 게시판·사이트 검색어에만. 글쓰기에는 적용하지 않고, 다른 두 목록은 검색어에 적용하지 않음
   - `word_filter.search_hidden`(검색 결과 숨김어): 막지 않고 감춤. 제목·본문에 이 단어가 든 글(소문자, 글자 그대로 포함)은 게시판 검색·사이트 검색(웹·앱) 결과와 결과 수에서 빠짐(`ArticleTextMatch.noneOf`, 게시판은 `BoardListPages.matching`, 사이트는 `SiteSearchService`). 글은 그대로이고 목록·링크로 보임. 사이트 검색 결과 캐시(2분) 동안은 바뀐 목록이 늦게 반영될 수 있음
   - `word_filter.popular_hidden`(인기 검색어 숨김어): 이 단어가 든 검색어는 검색 화면 인기 검색어에서 빠짐(검색 금지어도 빠짐, `WordFilter.shownAsPopular`)
-- 인기 검색어(`service/search/PopularSearches`): 검색 화면(`/search`) 검색창 아래. 최근 7일 사이트 전체 검색 통계(`daily_search_stats`, 모든 게시판)에서 3명 이상이 찾은 검색어만(드문 검색어로 개인정보가 드러나지 않게), 숨김어·검색 금지어 제외, 설정 `search.popular_size`(기본 10, 0이면 숨김, 최대 30). 10분 캐시(`javaboard.search.popular-cache`), 관련 설정을 저장하면 비움
+- 인기 검색어(`service/search/PopularSearches`): 검색 화면(`/search`) 검색창 아래. 최근 7일 사이트 전체 검색 통계(`daily_search_stats`, 모든 게시판)에서 3명 이상이 찾은 검색어만(드문 검색어로 개인정보가 드러나지 않게), 숨김어·검색 금지어 제외, 설정 `search.popular_size`(기본 0 = 꺼짐, 관리자가 수를 넣어야 보임, 최대 30). 10분 캐시(`javaboard.search.popular-cache`), 관련 설정을 저장하면 비움
   - `word_filter.allowed`: 예외(예: "시발점", "badminton"), 모든 목록에 적용
 - 판정: 단어가 들어 있기만 하면 걸립니다("병신" → "개병신"). 문자·숫자만 소문자 NFKC로 비교해 띄어쓰기·특수문자·대소문자·전각을 무시하고("병 신", "병.신", "ＡＤＭＩＮ"; `WordFilterText.normalize`), 허용어 부분은 먼저 지웁니다(`WordMatcher`).
 - 걸리면 저장하지 않고 칸 옆에 어느 단어인지 알리며 폼에 글이 남습니다. 이미 저장된 글은 고치지 않습니다(수정 때 다시 검사).

@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Hiding without refusing (admin 금지어): posts with a search-hidden word stay on their board but leave board and site
- * search results; the search page's popular keywords show only keywords searched by 3 or more people in the last 7
+ * search results; the search page's popular keywords (off by default) show only keywords searched by 3 or more people in the last 7
  * days, without popular-hidden or search banned words. Usernames start with "shid-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -80,16 +80,24 @@ class SearchHidingTest extends BoardWebTest {
             jdbcTemplate.update("INSERT INTO daily_search_stats (stat_date, board_id, keyword, search_count) VALUES (?, ?, ?, ?)",
                     today, BoardSearchLogs.SITE_BOARD_ID, row.getKey(), row.getValue());
         }
+        assertThat(page(browser(), "/search")).as("off until an administrator turns it on").doesNotContain("id=\"popular-searches\"");
+        setPopularSize("10");
         setList(WordFilterList.POPULAR_HIDDEN, "숨길");
         setList(WordFilterList.SEARCH, "금지검색");
         try {
             var search = page(browser(), "/search");
-            assertThat(search).contains("id=\"popular-searches\"", ">망고빙수</span>", "href=\"/search?q=")
+            assertThat(search).contains("id=\"popular-searches\"", ">망고빙수</a>", "href=\"/search?q=")
                     .as("fewer than 3 people, hidden or banned").doesNotContain("옆집주소", "숨길키워드", "금지검색");
         } finally {
             setList(WordFilterList.POPULAR_HIDDEN, "");
             setList(WordFilterList.SEARCH, "");
         }
-        assertThat(page(browser(), "/search")).contains(">숨길키워드</span>");
+        assertThat(page(browser(), "/search")).contains(">숨길키워드</a>");
+        setPopularSize("0");
+    }
+
+    private void setPopularSize(String size) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", size, PopularSearches.KEY);
+        popular.onSaved(new SiteSettingChangedEvent(PopularSearches.KEY));
     }
 }

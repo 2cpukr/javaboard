@@ -26,7 +26,7 @@ import java.util.Set;
 /**
  * The popular search keywords shown to everyone on the search page: the most searched keywords of the last
  * {@value #DAYS} days on the whole site (the board search statistics, every board), at most site setting {@value #KEY}
- * (10; 0 hides them). Only keywords at least {@value #MIN_PEOPLE} people searched, so a rare keyword (a name, an
+ * (0 by default: hidden until an administrator turns them on). Only keywords at least {@value #MIN_PEOPLE} people searched, so a rare keyword (a name, an
  * address) never shows; none with a word of the popular-hidden or search banned-word lists (admin 금지어). Read once
  * every {@code javaboard.search.popular-cache} (10 minutes) and when those settings change.
  */
@@ -34,7 +34,7 @@ import java.util.Set;
 public class PopularSearches implements SiteSettingDefinitions {
 
     public static final String KEY = "search.popular_size";
-    static final int DEFAULT = 10;
+    static final int DEFAULT = 0;
     static final int MAX = 30;
     static final int DAYS = 7;
     static final int MIN_PEOPLE = 3;
@@ -69,7 +69,7 @@ public class PopularSearches implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(KEY, DEFAULT, 0, MAX,
-                "검색 화면에 보일 인기 검색어 수 (최근 " + DAYS + "일, " + MIN_PEOPLE + "명 이상 찾은 검색어, 0이면 숨김, 0~" + MAX + ")",
+                "검색 화면에 보일 인기 검색어 수 (기본 0 = 꺼짐, 관리자가 켜야 보임; 최근 " + DAYS + "일, " + MIN_PEOPLE + "명 이상 찾은 검색어, 0~" + MAX + ", 켤 때 10 권장)",
                 "인기 검색어 수는 0~" + MAX + " 사이의 정수로 입력하세요."));
     }
 

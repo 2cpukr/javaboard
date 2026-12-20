@@ -21,9 +21,9 @@
                  class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <h2 id="popular-searches-title" class="box-title">인기 검색어</h2>
                 <ol class="flex flex-wrap gap-x-3 gap-y-1">
-                    <li th:each="keyword, state : ${popularSearches}">
-                        <a th:href="@{/search(q=${keyword})}" class="popular-search text-slate-600 hover:text-indigo-700 hover:underline"><span
-                                class="mr-1 tabular-nums text-slate-400" th:text="${state.count}">1</span><span th:text="${keyword}">검색어</span></a>
+                    <li th:each="keyword : ${popularSearches}">
+                        <a th:href="@{/search(q=${keyword})}" class="popular-search text-slate-600 hover:text-indigo-700 hover:underline"
+                           th:text="${keyword}">검색어</a>
                     </li>
                 </ol>
             </nav>
