@@ -1,10 +1,12 @@
 package com.javaboard.controller.admin.audit;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.service.audit.AuditActions;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Badge colors (Tailwind classes) for audit actions, used by {@code templates/admin/badges.html} as
@@ -47,6 +49,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.ADMIN_USER_DISMISS, "bg-orange-50 text-orange-700 ring-orange-200");
         CLASSES.put(AuditAction.MEMBER_CREATE, "bg-teal-50 text-teal-700 ring-teal-200");
         CLASSES.put(AuditAction.MEMBER_INFO_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
+        CLASSES.put(AuditAction.MEMBER_PROFILE_EDIT, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.MEMBER_GROUP_UPDATE, "bg-cyan-50 text-cyan-700 ring-cyan-200");
         CLASSES.put(AuditAction.MEMBER_STATUS_UPDATE, "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200");
         CLASSES.put(AuditAction.MEMBER_DELETE, "bg-orange-50 text-orange-700 ring-orange-200");
@@ -142,13 +145,18 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.COMMENT_DELETE, "bg-orange-50 text-orange-700 ring-orange-200");
     }
 
-    /** Classes for a stored action name; names that are no longer (or not yet) known get a neutral color. */
+    private final AuditActions actions;
+
+    public AuditActionBadges(AuditActions actions) {
+        this.actions = actions;
+    }
+
+    /**
+     * Classes for a stored action name: the core's from this table, a site's from its own {@code badgeClasses};
+     * names that are no longer (or not yet) known, or without classes, get a neutral color.
+     */
     public String classesFor(String action) {
-        for (var known : AuditAction.values()) {
-            if (known.name().equals(action)) {
-                return CLASSES.getOrDefault(known, OTHER);
-            }
-        }
-        return OTHER;
+        return actions.find(action).map(known -> known instanceof AuditAction core
+                ? CLASSES.getOrDefault(core, OTHER) : Optional.ofNullable(known.badgeClasses()).orElse(OTHER)).orElse(OTHER);
     }
 }

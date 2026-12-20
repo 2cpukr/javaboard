@@ -1,6 +1,5 @@
 package com.javaboard.service.poll;
 
-import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.poll.Poll;
 import com.javaboard.domain.poll.PollSettings;
@@ -98,7 +97,7 @@ public class PollService {
 
     @Transactional
     public void delete(Board board, Long articleId, Long memberId, BoardPermissions permissions) {
-        var article = articles.find(board, articleId);
+        var article = articles.head(board, articleId);
         boolean own = article.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 만든 투표만 삭제할 수 있습니다.");
         var poll = find(articleId);
@@ -135,10 +134,8 @@ public class PollService {
         return poll;
     }
 
-    private Article authorsPost(Board board, Long articleId, Long memberId, String refusal) {
-        var article = articles.find(board, articleId);
-        BoardAccess.require(article.isWrittenBy(memberId), refusal);
-        return article;
+    private void authorsPost(Board board, Long articleId, Long memberId, String refusal) {
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), refusal);
     }
 
     private Poll find(Long articleId) {

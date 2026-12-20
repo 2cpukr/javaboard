@@ -1,0 +1,18 @@
+그러면 감사로그 남기게 해줘
+(코디네이터 설명: 감사 로그의 작업 종류 목록이 코어 enum에 고정돼 있어 2cpu-custom 관리자 메뉴에서 바꾼 것을 알맞은 종류로 남길 방법이 없음. 사이트 저장소가 자기 작업 종류를 더해 같은 감사 로그에 남기게 함.)
+
+사용자 결정:
+- 사이트 저장소의 관리자 변경도 코어와 같은 감사 로그에 남김.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- domain/audit/AuditActionType: 작업 종류 인터페이스(이름, kind, HTTP 방식, 주소, 대상 종류, 선택 badgeClasses). AuditAction이 구현.
+- service/audit/AuditActionSource 빈: 사이트 저장소가 자기 enum 목록을 더함. service/audit/AuditActions(@auditActions): 코어 다음에 모으고, 이름 겹침·60자 초과·보안 작업이면 기동 실패.
+- AuditRecorder: 관리자·시스템·회원·게시판 기록이 AuditActionType을 받음, AuditActions가 모르는 작업은 거부. 엔티티 생성자도 AuditActionType.
+- 감사 로그 화면 "작업 구분"은 @auditActions.names(kind), 배지는 사이트 작업의 badgeClasses(없으면 회색).
+- 문서: DEVELOPMENT 확장(감사 로그 작업 종류), FEATURES 감사 로그, COMMON_CODE, AGENTS 4절 한 줄, README.
+- 2cpu-custom: 지금 관리자 메뉴(CUSTOM 관리)는 보기만 하는 화면이라 기록할 변경이 없음. 작업 규칙(AGENTS.md)에 사이트 작업 종류를 더하는 방법을 적고 이 확장 지점이 합친 빌드에서 동작하는지 시험을 더함(2cpu-custom PR).
+
+테스트
+- SiteAuditActionsTest 3(새: 사이트 작업 목록·이름 규칙·기록과 거부), AuditActionBadgesTest 3, AdminDashboardAndAuditLogTest 15, AuditLogReaderTotalTest 1, V11SplitAuditLogsTest 1, AdminPageQueriesTest 1, AdminAlertsTest 4, TemplateContentSecurityPolicyTest 3 PASS.

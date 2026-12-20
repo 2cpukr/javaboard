@@ -617,8 +617,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(memberRow("browser-member").locator(".member-level")).hasAttribute("data-level", "4");
 
         // The level filter keeps only the members at that level; the bulk tool moves them back.
-        page.locator("#level-filter select").selectOption("4");
-        page.waitForURL("**/admin/members?level=4");
+        page.locator("#member-filter select[name=level]").selectOption("4");
+        page.waitForURL("**/admin/members?*level=4");
         assertThat(memberRow("browser-member")).hasCount(1);
         page.locator("#open-bulk-level").click();
         var bulk = page.locator("#bulk-level-dialog");

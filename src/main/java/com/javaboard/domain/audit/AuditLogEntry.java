@@ -6,7 +6,7 @@ import java.time.Instant;
 
 /**
  * What every audit table records: who ({@code user_id}, {@code null} for refused requests and once the member is
- * purged), which {@link AuditAction}, from where (IP, User-Agent), a short detail (never secrets, request bodies,
+ * purged), which action ({@link AuditActionType}), from where (IP, User-Agent), a short detail (never secrets, request bodies,
  * query strings or setting values) and when. Each table adds what its purpose needs.
  */
 @MappedSuperclass
@@ -38,7 +38,7 @@ public abstract class AuditLogEntry {
     protected AuditLogEntry() {
     }
 
-    protected AuditLogEntry(User user, AuditAction action, AuditOrigin origin, String detail) {
+    protected AuditLogEntry(User user, AuditActionType action, AuditOrigin origin, String detail) {
         this.user = user;
         this.action = action.name();
         this.ipAddress = origin.ipAddress();

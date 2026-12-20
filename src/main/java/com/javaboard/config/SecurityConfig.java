@@ -20,7 +20,9 @@ import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.MemberAuthorizationManager;
 import com.javaboard.security.MessageAuthorizationManager;
 import com.javaboard.security.ExpiredSignInFormHandler;
+import com.javaboard.security.ExpiredAdminSessionHandler;
 import com.javaboard.security.ProblemAccessDeniedHandler;
+import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.security.ProblemAuthenticationEntryPoint;
 import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.ThrottledAuthenticationProvider;
@@ -189,7 +191,7 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, ProblemAuthenticationEntryPoint entryPoint,
-                                              ProblemAccessDeniedHandler deniedHandler,
+                                              ProblemAccessDeniedHandler deniedHandler, SecurityProblemWriter problemWriter,
                                               DatabaseAdminAuthorizationManager adminAuthorization,
                                               SecurityFailureAuditor auditor, SessionAccountGuard sessionAccountGuard,
                                               UnknownAddresses unknownAddresses, WebRateLimit webRateLimit)
@@ -209,7 +211,10 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.spa())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(auditedEntryPoint)
-                        .accessDeniedHandler(auditor.accessDenied(deniedHandler)))
+                        // An admin screen saving after its sign-in ran out is told so (still logged as refused).
+                        .accessDeniedHandler(auditor.accessDenied(new ExpiredAdminSessionHandler(
+                                PathPatternRequestMatcher.withDefaults().matcher("/api/admin/**"), problemWriter,
+                                deniedHandler))))
                 // The admin API serves the admin screens only: their sign-in session and CSRF token, never a password
                 // sent with each request (HTTP Basic has no OTP step).
                 .httpBasic(AbstractHttpConfigurer::disable)

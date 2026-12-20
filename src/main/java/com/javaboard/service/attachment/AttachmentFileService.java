@@ -87,7 +87,7 @@ public class AttachmentFileService {
     }
 
     private void open(Board board, Long articleId, BoardPermissions permissions, Requester requester) {
-        reading.openFile(board, articleId, requester.userId(), requester.staff(), permissions);
+        reading.openHead(board, articleId, requester.userId(), requester.staff(), permissions);
     }
 
     /** Records a download or original, within the day's limits ({@link DownloadQuota}). */

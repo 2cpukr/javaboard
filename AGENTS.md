@@ -40,7 +40,7 @@
 - Content-Security-Policy(`TemplateContentSecurityPolicyTest`): 인라인 `<script>`·`<style>`, `style=""`·`on*=""` 속성, 외부 CDN을 쓰지 않습니다(예외: `/challenge`의 Cloudflare Turnstile). 정적 파일은 꼭 `th:src`·`th:href`로 참조합니다(내용 해시 주소). Tailwind 클래스를 더하거나 바꾸면 `scripts/build-admin-css.sh`로 관리자·사이트 CSS를 다시 만들어 함께 커밋합니다. 관리자 화면에서 `hidden`으로 숨기는 요소에는 display 클래스를 붙이지 않습니다.
 - 페이지 언어: 전체 페이지 템플릿은 `<html lang="ko" th:lang="${@siteLanguage.tag()}">`(`TemplateLanguageTest`, 관리자 화면은 `admin/layout.html`이 넣음).
 - 서버는 IPv4 전용입니다(`JavaboardApplication.main`의 `java.net.preferIPv4Stack=true`). 협의 없이 바꾸지 않습니다.
-- 감사 로그(관리자·회원·게시판·보안 네 테이블): 새 작업은 `AuditAction` 상수와 `AuditActionBadges` 색으로 더합니다(`V11SplitAuditLogsTest`). 관리자 변경과 회원 자기 작업·글·댓글은 업무와 **같은 트랜잭션**(`MANDATORY`), 인증·인가 실패와 로그인 성공은 **별도 트랜잭션**(`REQUIRES_NEW`, 기록 실패가 로그인을 막지 않게). 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
+- 감사 로그(관리자·회원·게시판·보안 네 테이블): 새 작업은 `AuditAction` 상수와 `AuditActionBadges` 색으로 더합니다(`V11SplitAuditLogsTest`; 사이트 저장소는 `AuditActionSource` 빈, DEVELOPMENT "확장"). 관리자 변경과 회원 자기 작업·글·댓글은 업무와 **같은 트랜잭션**(`MANDATORY`), 인증·인가 실패와 로그인 성공은 **별도 트랜잭션**(`REQUIRES_NEW`, 기록 실패가 로그인을 막지 않게). 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
 - 운영은 `SPRING_PROFILES_ACTIVE=prod`(`application-prod.yml`: Secure 쿠키, 내부 프록시의 forwarded 헤더)입니다.
 
 ## 5. 명령과 테스트

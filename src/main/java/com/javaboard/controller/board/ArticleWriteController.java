@@ -97,7 +97,7 @@ public class ArticleWriteController {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
         BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
-        model.addAttribute("parentTitle", articles.find(board, id).getTitle());
+        model.addAttribute("parentTitle", articles.head(board, id).getTitle());
         return submit(result, model, board, permissions, Mode.REPLY, id, false, form,
                 () -> service.reply(board, id, principal.getUserId(), form, permissions));
     }
@@ -120,7 +120,7 @@ public class ArticleWriteController {
                        Authentication authentication, Model model) {
         var board = withPostPages(readable(code, authentication));
         var permissions = access.permissions(authentication, board);
-        return submit(result, model, board, permissions, Mode.EDIT, id, articles.find(board, id).isFirstPost(), form, () -> {
+        return submit(result, model, board, permissions, Mode.EDIT, id, articles.head(board, id).isFirstPost(), form, () -> {
             service.edit(board, id, principal.getUserId(), form, permissions);
             return id;
         });

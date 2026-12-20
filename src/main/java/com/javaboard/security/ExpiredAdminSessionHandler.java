@@ -1,0 +1,53 @@
+package com.javaboard.security;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationTrustResolver;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+
+import java.io.IOException;
+import java.util.Map;
+
+/**
+ * An admin screen saving after its sign-in ran out fails the CSRF check with nobody signed in. When the browser still
+ * sends the session cookie of that ended session, the answer is 401 with {@code signedOut: true} instead of a bare 403,
+ * and the screen (admin/common-ui/api.js) offers to sign in again in a new tab and save once more. No address is sent:
+ * the screen links to its own sign-in page. Any other refused request (no session cookie, a live session, not the
+ * admin API) is handled by {@code delegate} as before, so the answer tells a stranger nothing new.
+ */
+public final class ExpiredAdminSessionHandler implements AccessDeniedHandler {
+
+    public static final String DETAIL = "로그인이 끊겨 저장하지 못했습니다.";
+
+    private static final AuthenticationTrustResolver TRUST = new AuthenticationTrustResolverImpl();
+
+    private final RequestMatcher adminApi;
+    private final SecurityProblemWriter writer;
+    private final AccessDeniedHandler delegate;
+
+    public ExpiredAdminSessionHandler(RequestMatcher adminApi, SecurityProblemWriter writer, AccessDeniedHandler delegate) {
+        this.adminApi = adminApi;
+        this.writer = writer;
+        this.delegate = delegate;
+    }
+
+    @Override
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
+            throws IOException, ServletException {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (exception instanceof CsrfException && (authentication == null || TRUST.isAnonymous(authentication))
+                && request.getRequestedSessionId() != null && !request.isRequestedSessionIdValid()
+                && adminApi.matches(request) && !response.isCommitted()) {
+            writer.write(request, response, HttpStatus.UNAUTHORIZED, DETAIL, Map.of("signedOut", true));
+            return;
+        }
+        delegate.handle(request, response, exception);
+    }
+}

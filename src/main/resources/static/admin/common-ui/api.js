@@ -40,6 +40,7 @@
                 const error = new Error(typeof body?.detail === "string" ? body.detail : "요청을 처리하지 못했습니다.");
                 error.status = response.status;
                 error.fields = body?.errors;
+                error.signedOut = body?.signedOut === true;
                 throw error;
             }
             return body;
@@ -53,6 +54,9 @@
         const message = document.createElement("p");
         message.textContent = error.status ? error.message : fallback;
         box.append(message);
+        if (error.signedOut) {
+            appendSignInAgain(box);
+        }
         if (error.fields && typeof error.fields === "object") {
             const list = document.createElement("ul");
             list.className = "mt-1 list-disc space-y-0.5 pl-5";
@@ -69,6 +73,29 @@
             }
         }
         box.hidden = false;
+    }
+
+    // The sign-in ran out (ExpiredAdminSessionHandler): sign in again in a new tab, so what was typed stays here and
+    // the same dialog saves again. The address is this screen's own sign-in page, next to its logout form.
+    function appendSignInAgain(box) {
+        const logout = document.querySelector("form.logout");
+        if (!logout) {
+            return;
+        }
+        const help = document.createElement("p");
+        help.className = "mt-1";
+        help.textContent = "아래 링크를 누르면 새 탭에 관리자 로그인 화면이 열립니다. "
+            + "거기서 다시 로그인한 뒤 이 창으로 돌아와 저장을 다시 누르면, 쓴 내용 그대로 저장됩니다.";
+        const link = document.createElement("a");
+        link.href = logout.action.replace(/logout$/, "login");
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.className = "font-semibold underline";
+        link.textContent = "새 탭에서 다시 로그인하기";
+        const line = document.createElement("p");
+        line.className = "mt-1";
+        line.append(link);
+        box.append(help, line);
     }
 
     function imageUpload({ input, nameField, preview, status, upload, errors, labels = {} }) {

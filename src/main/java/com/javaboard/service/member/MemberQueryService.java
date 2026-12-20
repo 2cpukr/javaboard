@@ -57,8 +57,19 @@ public class MemberQueryService {
      * page's ids ({@link #keyed}).
      */
     public KeyedPage<MemberView> findPage(int page, Integer level, Long older, Long newer) {
-        var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, level);
-        var rows = keyed(filter, page, older, newer, level == null ? "members" : "members-level-" + level);
+        return findPage(page, new MemberSearch(level, null, null), older, newer);
+    }
+
+    /**
+     * Like {@link #findPage(int, Integer, Long, Long)}, narrowed by {@code search}: a status (active or blocked) and
+     * part of a username, nickname or email. A search's total is counted each time (not kept), a status's is kept.
+     */
+    public KeyedPage<MemberView> findPage(int page, MemberSearch search, Long older, Long newer) {
+        var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, search.level(), search.status(), search.text());
+        String key = search.text() != null ? null
+                : "members" + (search.level() == null ? "" : "-level-" + search.level())
+                + (search.status() == null ? "" : "-" + search.status());
+        var rows = keyed(filter, page, older, newer, key);
         return new KeyedPage<>(views.members(rows.page()), rows.older(), rows.newer());
     }
 
@@ -116,6 +127,9 @@ public class MemberQueryService {
     }
 
     private List<User> byPosition(MemberListFilter filter, PageRequest request) {
+        if (!filter.plain()) {
+            return userRepository.findBy(filter.between(null, null), query -> query.page(request)).getContent();
+        }
         if (filter.withStatus()) {
             return userRepository.findMembersWithStatus(filter.status(), request).getContent();
         }
@@ -125,12 +139,14 @@ public class MemberQueryService {
 
     /** How many members the list has, kept for a while (counting every member is the slow part of a large list). */
     private long total(MemberListFilter filter, String key) {
-        var kept = keepsTotals ? totals.get(key) : Optional.<Long>empty();
+        boolean keeps = keepsTotals && key != null;
+        var kept = keeps ? totals.get(key) : Optional.<Long>empty();
         return kept.orElseGet(() -> {
-            long counted = filter.withStatus() ? userRepository.countMembersWithStatus(filter.status())
+            long counted = !filter.plain() ? userRepository.count(filter.between(null, null))
+                    : filter.withStatus() ? userRepository.countMembersWithStatus(filter.status())
                     : filter.level() == null ? userRepository.countMembersWithStatusNot(filter.status())
                     : userRepository.countMembersWithStatusNotAndLevel(filter.status(), filter.level());
-            if (keepsTotals) {
+            if (keeps) {
                 totals.put(key, counted);
             }
             return counted;

@@ -253,6 +253,8 @@
         </div>
     </section>
 
+    <th:block th:replace="~{fragments/banner :: slot('COMMENTS_BOTTOM')}"></th:block>
+
     <nav class="divide-y divide-slate-100 rounded-2xl bg-white text-sm shadow-sm ring-1 ring-slate-200" aria-label="이전 글과 다음 글">
         <a th:if="${article.previous}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.previous.id})}"
            class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-6">

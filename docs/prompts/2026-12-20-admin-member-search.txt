@@ -1,0 +1,17 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자 회원 검색·필터: 관리자 회원 목록에서 닉네임·이메일로 검색하고, 레벨·상태(정상·차단·탈퇴)로 걸러 보게 해요. -> 이것도 개선해줘. 그런데 회원 차단이 있나?
+(시안 의견) 1번 영역(검색·상태·레벨)은 1줄, 2번 영역(회원마다 관리 버튼)은 2줄. (승인: 시안대로)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+답: 회원 차단은 있음(목록 줄마다 차단/차단 해제, 차단된 회원은 로그인 불가). 탈퇴 회원은 이 목록이 아니라 "탈퇴 회원" 메뉴라 상태 필터는 전체·정상·차단.
+
+변경 내용
+- /admin/members: 검색칸 q(닉네임·아이디·이메일 일부, 대소문자 무시, %·_는 글자 그대로, 최대 120자), 상태 status(ACTIVE·BLOCKED, 그 밖의 값은 무시), 레벨, 검색 버튼을 목록 위 한 줄에. 상태·레벨은 고르면 바로, 검색칸은 Enter나 버튼. 쪽 이동 링크도 조건 유지. 결과가 없으면 "조건에 맞는 회원이 없습니다."
+- MemberSearch(쿼리 값 정리), MemberListFilter에 only·search(프로필 하위 쿼리로 닉네임·이메일), MemberQueryService.findPage(page, MemberSearch, ...): 조건이 있으면 Specification으로 셈·위치 읽기, 검색어가 있으면 전체 수 캐시 안 함(상태·레벨만이면 캐시 키에 넣음).
+- 회원마다 관리 버튼 두 줄(글·댓글·정보 수정·그룹 수정 / 차단·삭제).
+- 문서: FEATURES 회원 관리, manual/members.md(사진 members.png 다시 찍음), README 회원 메뉴 줄.
+
+확인
+- MemberSearchTest(새), MemberManagementTest, TemplateContentSecurityPolicyTest, AdminPageConventionTest 통과. 브라우저 AdminScreensBrowserTest.aMemberGoesFromSignUpThroughBlockingAndDeletionToPurge 통과(레벨 필터 주소 기다리는 부분을 새 주소에 맞춤).

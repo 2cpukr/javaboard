@@ -4,6 +4,7 @@
 <head>
     <title th:text="'회원 관리 | ' + ${@generalSiteSettings.title()}">회원 관리 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/members-ui/member-profile.js}"></script>
         <script defer th:src="@{/admin/members-ui/members.js}"></script>
     </th:block>
 </head>
@@ -31,18 +32,28 @@
                         <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <form id="level-filter" method="get" th:action="@{/admin/members}">
+                <form id="member-filter" method="get" th:action="@{/admin/members}" role="search"
+                      class="flex flex-wrap items-center justify-end gap-2">
+                        <input type="search" name="q" th:value="${search.text()}" maxlength="120"
+                               placeholder="닉네임·아이디·이메일" aria-label="닉네임·아이디·이메일 검색"
+                               class="w-56 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <button type="submit"
+                                class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>
+                        <select name="status" aria-label="상태"
+                                class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option value="">전체 상태</option>
+                            <option value="ACTIVE" th:selected="${search.status() != null and search.status().name() == 'ACTIVE'}">정상</option>
+                            <option value="BLOCKED" th:selected="${search.status() != null and search.status().name() == 'BLOCKED'}">차단</option>
+                        </select>
                         <select name="level" aria-label="레벨"
                                 class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                             <option value="">전체 레벨</option>
                             <option th:each="item : ${levels}" th:value="${item.level()}" th:selected="${level == item.level()}"
                                     th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                         </select>
-                    </form>
-                    <button data-manage type="button" id="open-bulk-level"
-                            class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
-                </div>
+                        <button data-manage type="button" id="open-bulk-level"
+                                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
+                </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 목록 표">
                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
@@ -98,18 +109,21 @@
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <th:block th:with="withdrawn=${member.status == 'WITHDRAWN'}">
+                                <div class="flex justify-end gap-1">
                                 <a th:href="@{/admin/members/{id}/activity(id=${member.id})}"
-                                   class="member-activity mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">글·댓글</a>
+                                   class="member-activity inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">글·댓글</a>
                                 <button data-manage type="button"
-                                        class="edit-info mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                        class="edit-info inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                         th:attr="data-id=${member.id},data-username=${member.username},data-nickname=${member.nickname},data-email=${member.email},data-level=${member.level}"
                                         th:disabled="${withdrawn}"
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null">정보 수정</button>
                                 <button data-manage type="button"
-                                        class="edit-groups mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                        class="edit-groups inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                         th:attr="data-id=${member.id},data-username=${member.username},data-groups=${member.groupCodes()}"
                                         th:disabled="${withdrawn}"
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null">그룹 수정</button>
+                                </div>
+                                <div class="mt-1 flex justify-end gap-1">
                                 <button data-manage type="button"
                                         class="toggle-status inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium focus:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-white disabled:text-slate-400"
                                         th:classappend="${member.status == 'BLOCKED'} ? 'border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50 focus-visible:ring-emerald-500' : 'border-amber-300 bg-white text-amber-800 hover:bg-amber-50 focus-visible:ring-amber-500'"
@@ -118,20 +132,22 @@
                                         th:title="${withdrawn} ? '탈퇴한 회원은 변경할 수 없습니다.' : null"
                                         th:text="${member.status == 'BLOCKED'} ? '차단 해제' : '차단'">차단</button>
                                 <button data-manage type="button"
-                                        class="delete-member ml-1 inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                        class="delete-member inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
                                         th:attr="data-id=${member.id},data-username=${member.username}"
                                         th:disabled="${withdrawn}">삭제</button>
+                                </div>
                             </th:block>
                         </td>
                     </tr>
                     <tr th:if="${members.content.isEmpty()}">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">등록된 회원이 없습니다.</td>
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-500"
+                            th:text="${search.narrowed()} ? '조건에 맞는 회원이 없습니다.' : '등록된 회원이 없습니다.'">등록된 회원이 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
-                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${level == null ? '/admin/members' : '/admin/members?level=' + level})}"></nav>
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
         </section>
     </div>
@@ -213,6 +229,35 @@
                         <option th:each="item : ${levels}" th:value="${item.level()}" th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                     </select>
                 </label>
+                <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
+                       parts of the profile text or signature, or the whole nickname icon. A part the member has none of
+                       stays hidden. */-->
+                <div id="info-profile" hidden>
+                    <div class="space-y-4">
+                        <div id="info-bio" hidden>
+                            <label class="block">
+                                <span class="text-sm font-medium text-slate-700">자기소개</span>
+                                <textarea name="bio" rows="3"
+                                          class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+                            </label>
+                        </div>
+                        <div id="info-signature" hidden>
+                            <label class="block">
+                                <span class="text-sm font-medium text-slate-700">서명 (글 아래에 보임)</span>
+                                <textarea name="signature" rows="2"
+                                          class="mt-1 block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+                            </label>
+                        </div>
+                        <p id="info-profile-hint" class="text-xs text-slate-500">부적절한 부분만 지우거나 고친 뒤 저장하세요. 회원에게 알림은 가지 않습니다.</p>
+                        <div id="info-icon" hidden>
+                            <label class="flex items-center gap-2 text-sm text-slate-700">
+                                <input type="checkbox" name="removeIcon" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span>닉네임 아이콘 지우기</span>
+                                <img id="info-icon-image" alt="지금 닉네임 아이콘" class="h-5 w-auto rounded border border-slate-200">
+                            </label>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div th:replace="~{admin/dialogs :: formActions('info-submit', '저장')}"></div>
         </form>

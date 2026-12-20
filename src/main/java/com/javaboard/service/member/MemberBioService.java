@@ -28,6 +28,10 @@ import java.util.Optional;
 public class MemberBioService {
 
     /** A member's profile for the popup: empty {@code parts} when they show none. */
+    /** A member's profile text and signature for the admin member dialog ("" when none). */
+    public record AdminTexts(String bio, String signature) {
+    }
+
     public record BioView(String nickname, List<LinkedText.Part> parts) {
     }
 
@@ -71,6 +75,42 @@ public class MemberBioService {
         bios.save(bio);
         profiles.markBioShown(userId, bio.shown());
         auditRecorder.recordMemberAction(AuditAction.MEMBER_BIO_UPDATE, user);
+    }
+
+    /** The member's profile text and signature as an administrator sees them (empty when none). */
+    @Transactional(readOnly = true)
+    public AdminTexts adminTexts(Long userId) {
+        return bios.findById(userId).map(bio -> new AdminTexts(blankToEmpty(bio.getContent()), blankToEmpty(bio.getSignature())))
+                .orElseGet(() -> new AdminTexts("", ""));
+    }
+
+    /**
+     * An administrator's edit of the member's profile text and signature (removing unsuitable parts; lengths already
+     * checked), whether or not those features are switched on and without auditing (the caller does). {@code null}
+     * keeps a text; the public/private choice stays. Returns the names of what changed ({@code bio}, {@code signature}).
+     */
+    @Transactional
+    public List<String> editByAdmin(Long userId, String content, String signature) {
+        var bio = bios.findById(userId).orElseGet(() -> new MemberBio(userId));
+        var changed = new java.util.ArrayList<String>();
+        if (content != null && !content.strip().equals(blankToEmpty(bio.getContent()).strip())) {
+            bio.change(content, bio.isOpen());
+            changed.add("bio");
+        }
+        if (signature != null && !signature.strip().equals(blankToEmpty(bio.getSignature()).strip())) {
+            bio.changeSignature(signature);
+            changed.add("signature");
+        }
+        if (!changed.isEmpty()) {
+            bios.save(bio);
+            profiles.markBioShown(userId, bio.shown());
+            profiles.markSignatureShown(userId, bio.signatureShown());
+        }
+        return changed;
+    }
+
+    private static String blankToEmpty(String text) {
+        return text == null || text.isBlank() ? "" : text;
     }
 
     /** Whether an administrator switched signatures on. */
