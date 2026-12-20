@@ -1,6 +1,8 @@
 package com.javaboard.dto.board;
 
 import com.javaboard.dto.common.VisibleText;
+import com.javaboard.service.board.LongEnough;
+import com.javaboard.service.board.MinimumLengths;
 import com.javaboard.service.board.WithinContentLimit;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
@@ -22,12 +24,14 @@ import java.util.Map;
 public class ArticleForm {
 
     @VisibleText(message = "제목을 입력하세요.")
+    @LongEnough(MinimumLengths.Kind.TITLE)
     @Size(max = 200, message = "제목은 200자 이하로 입력하세요.")
     @PlainText(message = "제목에 줄바꿈이나 제어 문자는 넣을 수 없습니다.")
     @NoBannedWords
     private String title;
 
     @VisibleText(message = "내용을 입력하세요.")
+    @LongEnough(MinimumLengths.Kind.CONTENT)
     @WithinContentLimit
     @PlainText(multiline = true, message = "내용에 입력할 수 없는 문자(제어 문자)가 들어 있습니다.")
     @NoBannedWords
