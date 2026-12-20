@@ -1,5 +1,6 @@
 package com.javaboard.repository.board;
 
+import org.springframework.data.domain.Limit;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import jakarta.persistence.LockModeType;
@@ -116,4 +117,9 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     /** Posts written since {@code since} (the admin dashboard's summary; {@code idx_articles_created}). */
     @Query("select count(a) from Article a where a.createdAt >= :since")
     long countWrittenSince(@Param("since") Instant since);
+
+    /** Posts below an id, newest first: title and plain text together, for the banned-word search. */
+    @Query("select new com.javaboard.repository.board.PostText(a.id, concat(a.title, ' ', a.content), a.id, a.title, "
+            + "b.code, b.name, a.createdAt) from Article a join a.board b where a.id < :before order by a.id desc")
+    List<PostText> findTextsBefore(@Param("before") Long before, Limit limit);
 }

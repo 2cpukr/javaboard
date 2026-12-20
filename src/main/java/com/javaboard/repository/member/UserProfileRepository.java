@@ -1,5 +1,6 @@
 package com.javaboard.repository.member;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import com.javaboard.domain.member.UserProfile;
@@ -93,4 +94,9 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("select count(p) from UserProfile p where p.user.status = com.javaboard.domain.member.MemberStatus.ACTIVE "
             + "and p.user.createdAt >= :since")
     long countActiveMembersJoinedSince(@Param("since") Instant since);
+
+    /** Nicknames of members not yet purged, below a member id, newest first, for the banned-word search. */
+    @Query("select new com.javaboard.repository.member.NicknameText(p.userId, p.nickname, u.createdAt) "
+            + "from UserProfile p join p.user u where p.userId < :before and u.purgedAt is null order by p.userId desc")
+    List<NicknameText> findNicknamesBefore(@Param("before") Long before, Limit limit);
 }
