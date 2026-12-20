@@ -65,13 +65,14 @@ public class ArticleSearchRepository {
     /** Board id → number of posts matching. */
     public Map<Long, Long> countByBoard(Specification<Article> where) {
         var cb = entityManager.getCriteriaBuilder();
-        var query = cb.createQuery(Object[].class);
+        var query = cb.createTupleQuery();
         var root = query.from(Article.class);
-        var board = root.get("board").get("id");
-        query.multiselect(board, cb.count(root)).where(where.toPredicate(root, query, cb)).groupBy(board);
+        var board = root.get("board").<Long>get("id");
+        var count = cb.count(root);
+        query.select(cb.tuple(board, count)).where(where.toPredicate(root, query, cb)).groupBy(board);
         var counts = new HashMap<Long, Long>();
         for (var row : entityManager.createQuery(query).getResultList()) {
-            counts.put((Long) row[0], (Long) row[1]);
+            counts.put(row.get(board), row.get(count));
         }
         return counts;
     }

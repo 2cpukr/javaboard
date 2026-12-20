@@ -1,6 +1,6 @@
 # 설계 검토 05 · 오래된 의존성과 대체 후보
 
-**결정 완료, 구현 중**
+**구현 완료**
 
 [javaboard 808b2e53](https://github.com/2cpukr/javaboard/commit/808b2e53)의 [Gradle 선언](../../build.gradle), 실행 의존성 트리와 사용처를 대조했다. [#224](https://github.com/2cpukr/javaboard/pull/224)의 Spring Boot 4.2.0 등 버전 변경, [#225](https://github.com/2cpukr/javaboard/pull/225)의 Actions, [#226](https://github.com/2cpukr/javaboard/pull/226)의 Gradle 변경과 겹치는 일은 먼저 확인한다. 아래 버전과 컴파일 결과는 변경 전 기준이다.
 
@@ -39,4 +39,14 @@ Claude Code 교차 검토(PR #228 댓글, 2026-12-20): R01 동의(두 스타터�
 
 ## 구현·검증 결과
 
-사전 검토에서 별도 사본에 R01·R02를 함께 적용해 Boot 4.0.0의 `compileTestFixturesJava`가 통과했고 `-Xlint:deprecation`으로 R03 경고를 확인했다. 실행 테스트와 업데이트 후 호환성 검증은 진행하지 않았다. 개선 PR과 결과는 결정 후 연결한다.
+사전 검토에서 별도 사본에 R01·R02를 함께 적용해 Boot 4.0.0의 `compileTestFixturesJava`가 통과했고 `-Xlint:deprecation`으로 R03 경고를 확인했다(Codex).
+
+개선 PR([작업 기록](../prompts/2026-12-20-dependency-review-05-fixes.txt)), 기준 javaboard 808b2e5(Boot 4.0.0; #224 Boot 4.2.0 전):
+
+- R01: `build.gradle` 운영·testFixtures, 2cpu-custom `build.gradle`을 `spring-boot-starter-webmvc`로. 두 스타터의 pom 의존성이 같음(Maven Central 4.0.0·4.2.0 확인).
+- R02: testFixtures `tools.jackson.core:jackson-databind`, `FakeSocialServer`는 `JsonMapper`. 운영 jar의 Jackson 2는 Flyway가 가져와 남음(`docs/LICENSES.md`).
+- R03: `ArticleSearchRepository.countByBoard`를 `createTupleQuery`·`cb.tuple`로.
+- R04: `TotpCodes`가 otp-java 3.0.0(`HOTPGenerator.generate(step)`, `SecretGenerator.generate(160)`, `TOTPGenerator.getURI`)을 씀. 시간 창·재사용 방지·상수 시간 비교·복구 코드는 그대로. 호환 확인: 옛 java-totp로 만든 무작위 비밀 키 1,000개 × 6단계(6,000개) 코드가 모두 같았고(임시 테스트, 확인 뒤 옛 라이브러리 제거), 그중 12개를 `TotpCodesTest`에 고정. RFC 6238 부록 B SHA-1 값 6개도 검사. otp-java 3.0.0은 `HMACAlgorithm.SHA1`에 사용 중단 표시를 했으나(SHA-256 권장) 인증 앱 호환과 기존 등록 때문에 SHA-1을 유지(`@SuppressWarnings`, 다음 큰 버전에서 없어지면 다시 검토).
+- R05: `com.google.zxing:core:3.6.0`만, PNG는 `ImageIO`. 빠진 운영 의존성: java-totp, ZXing javase, JCommander, jai-imageio-core(`docs/LICENSES.md`). `TotpCodesTest`가 만든 QR을 ZXing으로 다시 읽어 등록 주소와 같은지 확인.
+- R06: `scripts/site-themes/package.json`·`package-lock.json`, `build-site-themes.sh`는 `npm ci`. 다시 만든 `daisyui-themes.css`는 바뀌지 않음. editor npm의 Dependabot은 결정 사항이 아니라 넣지 않음.
+- 검증: 전체 테스트(1,096개, 건너뜀 87은 선택 실행 테스트) 통과, `AdminScreensBrowserTest`의 관리자 OTP 등록(QR 표시·CSP 콘솔 오류 없음) 통과, 2cpu-custom `./gradlew build` 통과.

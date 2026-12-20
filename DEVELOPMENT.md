@@ -113,7 +113,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 | `hyperui` | HyperUI 모양: 남색, 얇은 테두리 카드, 작은 모서리, 표 머리 아래 굵은 줄 |
 | `merakiui` | Meraki UI 모양: 파랑, 그림자 있는 부드러운 카드, 옅은 파랑 테두리의 입력칸 |
 
-기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
+기본 화면의 색 클래스(`slate-*`, `indigo-*`, `emerald-*` 등)는 테마의 CSS 변수를 읽습니다. 색은 [daisyUI](https://github.com/saadeghi/daisyui)(MIT) 테마로 만들고(`scripts/build-site-themes.sh`, Node 필요, 테마를 더하거나 바꿀 때만; Tailwind 3·daisyUI 4와 그 아래 패키지는 `scripts/site-themes/package-lock.json`으로 고정하고 `npm ci`로 받음. Tailwind 4는 오래된 브라우저를 지원하지 않아 올리지 않음, 설계 검토 05 R06), Flowbite·TailAdmin·HyperUI·Meraki UI(모두 MIT) 모양은 `src/main/tailwind/themes.css`에 있습니다. 키트의 자바스크립트(flowbite.js, Alpine.js 등)는 쓰지 않습니다.
 
 모든 테마가 함께 쓰는 모양(`src/main/tailwind/site.css`): 대표 색 버튼(`bg-indigo-600`인 버튼·링크: 글쓰기, 댓글 등록, 로그인 등)은 다른 버튼과 같은 모양(바탕색, 회색 테두리, 진한 글자)이고 고른 탭·눌린 버튼만 옅은 대표 색입니다. 화면 제목 1.125rem, 글 제목 1.25rem, 넓은 화면(1024px 이상)은 기준 글자 15px에 버튼·입력칸·목록 줄이 낮고, 휴대폰은 16px과 44px 높이 그대로입니다. 글꼴은 한글 시스템 글꼴 먼저(웹폰트 없음). 사이트가 다르게 하려면 `custom.css`에서 같은 선택자로 덮어씁니다.
 

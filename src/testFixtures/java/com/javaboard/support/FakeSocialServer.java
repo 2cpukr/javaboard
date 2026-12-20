@@ -1,6 +1,6 @@
 package com.javaboard.support;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.ECDSAVerifier;
@@ -51,7 +51,7 @@ public final class FakeSocialServer {
     public static final String CLIENT_SECRET = "test-client-secret";
     private static final String APPLE_TEAM = "TEAMID1234";
     private static final String APPLE_KEY_ID = "KEYID12345";
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** Who signs in at a provider; {@code null} values are left out of the provider's answer. */
     public record User(String id, String email, String nickname) {

@@ -20,17 +20,15 @@ javaboard 자체는 [Apache License 2.0](../LICENSE)입니다. 배포 jar(`./gra
 |---|---|---|
 | ch.qos.logback:logback-classic | 1.5.21 | EPL-1.0, LGPL-2.1 |
 | ch.qos.logback:logback-core | 1.5.21 | EPL-1.0, LGPL-2.1 |
-| com.beust:jcommander | 1.72 | Apache-2.0 |
 | com.fasterxml.jackson.core:jackson-annotations | 2.20 | Apache-2.0 |
 | com.fasterxml.jackson.core:jackson-core | 2.20.1 | Apache-2.0 |
 | com.fasterxml.jackson.core:jackson-databind | 2.20.1 | Apache-2.0 |
 | com.fasterxml.jackson:jackson-bom | 2.20.1 | Apache-2.0 |
 | com.fasterxml:classmate | 1.7.1 | Apache-2.0 |
-| com.github.jai-imageio:jai-imageio-core | 1.4.0 | BSD-3-Clause |
+| com.github.bastiaanjansen:otp-java | 3.0.0 | MIT |
 | com.github.stephenc.jcip:jcip-annotations | 1.0-1 | Apache-2.0 |
 | com.github.usefulness:webp-imageio | 0.11.0 | Apache-2.0 |
-| com.google.zxing:core | 3.4.0 | Apache-2.0 |
-| com.google.zxing:javase | 3.4.0 | Apache-2.0 |
+| com.google.zxing:core | 3.6.0 | Apache-2.0 |
 | com.nimbusds:content-type | 2.3 | Apache-2.0 |
 | com.nimbusds:lang-tag | 1.7 | Apache-2.0 |
 | com.nimbusds:nimbus-jose-jwt | 10.4 | Apache-2.0 |
@@ -45,7 +43,6 @@ javaboard 자체는 [Apache License 2.0](../LICENSE)입니다. 배포 jar(`./gra
 | com.zaxxer:HikariCP | 7.0.2 | Apache-2.0 |
 | commons-codec:commons-codec | 1.19.0 | Apache-2.0 |
 | commons-logging:commons-logging | 1.3.5 | Apache-2.0 |
-| dev.samstevens.totp:totp | 1.7.1 | MIT |
 | io.lettuce:lettuce-core | 6.8.1.RELEASE | MIT |
 | io.micrometer:micrometer-commons | 1.16.0 | Apache-2.0 |
 | io.micrometer:micrometer-observation | 1.16.0 | Apache-2.0 |
