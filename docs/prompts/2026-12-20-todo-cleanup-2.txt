@@ -1,0 +1,51 @@
+작업 목록 남은 일 처리하기 스레드 작업 (2)
+
+(작업 목록 "2.1 바로 할 수 있는 것"이 뭐냐는 질문 뒤) 진행해줘. 사소한건데, 왜 안하고 뒀어? 그래들은 업글 안했어?
+(Gradle은 오늘 Dependabot으로 9.9.4가 됐고 목록 줄만 남았다고 답함) 진행하기전에 이미 작업한건지 확인해줘
+결정대기는 미결에 넣고, 할일은 진행해줘. 그리고 prompt/README.md도 정리해줘. 다시 보게
+(전체 공지 스위치 시안 뒤) 기간도 여기서 정하기. 전체 공지의 경우 제목뒤에 전체공지 넣지 말고, 제목 앞에 공지 아이콘을 붙여줘.
+공지도 글자대신 아이콘으로. 전체공지, 일반공지 아이콘은 같게 해줘
+
+사용자 결정:
+- 관리자 공지 화면에서 전체 공지를 정할 때 시작·끝 일시도 그 화면(작은 창)에서 정함.
+- 이 화면에서 공지·전체 공지는 글자 대신 같은 확성기 아이콘(전체 공지는 제목 앞).
+- 작업 목록: 미결에는 결정 대기(12, 15, 16, 29 등)만, 하기로 한 것(11, 14, 17, 19, 20, 23, 24, 25, 26)은 "할 일".
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+먼저 확인한 것(이미 된 것): Gradle 9.9.4(javaboard는 Dependabot, 2cpu-custom도 같은 날), TurnstileTest·TurnstilePassTest는 오늘 Java 25 전체
+테스트에 들어 있었음, 관리자 매뉴얼 사진 48장은 오늘 다시 찍음. 그 밖의 것을 처리함.
+
+변경 내용
+1. Locale 훑기(설계 검토 06 남은 일): 기본 지역 String.format·formatted는 모두 사람이 읽는 문구라 그대로. 지역을 따르는
+   toLowerCase() 4곳(AuthorActivityService.Kind.param "articles", AttendanceRpsSettings.parseMode, SiteTheme, AdminThemeVariables)을
+   Locale.ROOT로(터키어 서버에서 I → ı). 새 ServerLocaleUsageTest(SourceRules): 지역 없는 대소문자 바꾸기, 0 채운 숫자·16진수
+   String.format/formatted, 기호 없는 new DecimalFormat("...")을 막음.
+2. 회원 메뉴 브라우저 테스트(BoardScreensBrowserTest.theMemberMenuOpensAndClosesByMouseAndKeyboard): 눌러 열기·다시 눌러 닫기·
+   바깥 눌러 닫기, Enter·Space로 열기(첫 항목에 초점), Escape로 닫고 이름에 초점, aria-expanded, 항목을 따라가면 닫힘.
+3. 봇 확인 화면 브라우저 테스트(TurnstileBrowserTest): 사이트 전체 확인을 켜고, Cloudflare 주소로 오는 스크립트를 흉내(실제 CSP 그대로)
+   → 통과하면 원래 주소로 돌아가고 통과 쿠키, 거절된 토큰이면 안내 문구와 다시 확인, 비밀 키 안 보임. 가짜 siteverify 서버를
+   support/FakeTurnstileServer로 분리해 TurnstileTest와 함께 씀.
+4. 관리자 매뉴얼 사진: 회원 정보 수정 창(member-edit), 사이트 설정 회원·요청 한도·앱 탭(settings-member·settings-rate-limits·
+   settings-app)을 AdminManualScreenshots에 더하고 members.md·site.md에 넣음. 나머지 사진은 오늘 찍은 그대로 둠.
+5. 관리자 게시판 관리 → 공지 화면 "전체 공지" 칸(시안 두 번, 사용자 결정 위): "전체 공지로"·"기간·해제" 버튼이 시작·끝 창을 엶,
+   창 안에 "전체 공지 해제". PUT /api/admin/boards/{id}/articles/{articleId}/siteNotice(ArticleNoticeAdminService.markSiteNotice,
+   notice_by_id는 그 관리자 계정이라 닿는 게시판은 글 화면에서 정한 것과 같음, 감사 BOARD_NOTICE_UPDATE scope=SITE|NONE).
+   목록에 기간 표시(ArticleRepository.wideNotices, 쓰는 칸만). 공지·전체 공지 표시를 같은 확성기 아이콘으로.
+   시작·끝 읽기 규칙을 service/board/NoticePeriods로 분리해 GlobalNoticeService와 함께 씀.
+6. 작업 목록(docs/prompts/README.md 2절) 다시 정리: 할 일(결정됨)·바로 할 수 있는 것·미결·실서버 확인·결정된 것·직접 하실 것·운영 서버.
+   끝난 매뉴얼 사진 줄 정리. 설계 검토 06 문서에 Locale 훑기 결과.
+7. 버전 0.1.18-beta(main 0.1.17에서 +1).
+
+재사용한 공통 코드: SourceRules, BrowserTestSupport, DisplayTime, adminApi·adminNotice·admin/dialogs 조각, ManagedBoards.
+새로 분리한 공통 코드: service/board/NoticePeriods, support/FakeTurnstileServer(COMMON_CODE에 적음).
+
+테스트(Java 25; 브라우저 테스트는 BrowserTestSupport에 Chromium 경로를 잠시 넣고 돌린 뒤 되돌림)
+- ServerLocaleUsageTest 2, TurnstileTest 5, TurnstilePassTest 4, AuthorActivityAdminTest 2, AttendanceRps* 6, SiteThemeTest 4, AdminTheme* 5 PASS
+- TurnstileBrowserTest 2, BoardScreensBrowserTest 12, AdminScreensBrowserTest(공지 화면) 1 PASS
+- AdminNoticeTest 2, GlobalNoticeTest 2, *Notice* 묶음·FlywayMigrationTest 등 49, TemplateContentSecurityPolicyTest, AdminManageButtonsTest,
+  TemplateStaticAssetsTest, AdminMenuPermissionTest, ListColumnsTest, PageQueriesTest PASS
+- AdminManualScreenshots(사진 4장)
+- 2cpu-custom ./gradlew build 통과
+
+남은 일: 없음. 회원이 보는 게시판 목록의 "공지" 글자는 그대로 둠(사용자가 관리자 화면만 고름).

@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AdminNoticeTest extends BoardWebTest {
 
     private static final String ADMIN = "ntc-admin";
+    private static final String TOP = "ntc-top";
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -36,7 +37,10 @@ class AdminNoticeTest extends BoardWebTest {
         var hash = passwordEncoder.encode(PASSWORD);
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(new User(ADMIN, hash)), AdminRole.ADMIN)));
         adminUserRepository.save(new AdminUser(userRepository.save(new User("ntc-no-menu", hash)), AdminRole.ADMIN));
-        board = board(openGroup("ntc_group", "공지 그룹"), "ntc_board", "공지 게시판", true);
+        adminUserRepository.save(new AdminUser(userRepository.save(new User(TOP, hash)), AdminRole.SUPER_ADMIN));
+        var group = openGroup("ntc_group", "공지 그룹");
+        board = board(group, "ntc_board", "공지 게시판", true);
+        board(openGroup("ntc_far", "먼 그룹"), "ntc_far_board", "먼 게시판", true);
     }
 
     private String path(long article) {
@@ -79,5 +83,46 @@ class AdminNoticeTest extends BoardWebTest {
                 "{\"notice\":true}").statusCode()).isEqualTo(404);
         assertThat(sendJson("PUT", path(post), "ntc-no-menu", PASSWORD, "{\"notice\":true}").statusCode()).isEqualTo(403);
         assertThat(jdbcTemplate.queryForObject("SELECT is_notice FROM articles WHERE id = ?", Boolean.class, post)).isFalse();
+    }
+
+    /**
+     * 전체 공지 on the same screen: a top administrator's site-wide notice, with an end and no start, shows above every
+     * other board's list (as one set on the post), audited as BOARD_NOTICE_UPDATE; an end before the start is refused;
+     * taken down again; never a reply.
+     */
+    @Test
+    void administratorsMarkSiteWideNotices() throws Exception {
+        var writer = member("ntc-writer");
+        long post = write(writer, board, "모두 알릴 글", "내용");
+        long reply = reply(writer, board, post, "전체 답글");
+        var api = "/api/admin/boards/" + board.getId() + "/articles/" + post + "/siteNotice";
+
+        var top = browser();
+        login(top, TOP, PASSWORD);
+        assertThat(page(top, "/admin/boards/" + board.getId() + "/notices"))
+                .containsPattern("site-notice-edit[^>]*data-id=\"" + post + "\"")
+                .doesNotContainPattern("site-notice-edit[^>]*data-id=\"" + reply + "\"");
+
+        assertThat(sendJson("PUT", api, TOP, PASSWORD,
+                "{\"siteNotice\":true,\"startsAt\":\"2026-12-31T10:00\",\"endsAt\":\"2026-12-30T10:00\"}").statusCode())
+                .as("an end before the start").isEqualTo(409);
+        var marked = sendJson("PUT", api, TOP, PASSWORD, "{\"siteNotice\":true,\"startsAt\":\"\",\"endsAt\":\"2099-12-31T18:00\"}");
+        assertThat(marked.statusCode()).as(marked.body()).isEqualTo(200);
+        assertThat(JsonPath.<Boolean>read(marked.body(), "$.siteNotice")).isTrue();
+        assertThat(lastAudit("BOARD_NOTICE_UPDATE").get("detail").toString())
+                .isEqualTo("username=" + TOP + ", board=ntc_board, scope=SITE");
+        assertThat(page(member("ntc-writer"), "/boards/ntc_far_board")).contains("모두 알릴 글");
+        assertThat(page(top, "/admin/boards/" + board.getId() + "/notices")).contains("site-notice-mark", "기간·해제",
+                "data-ends=\"2099-12-31T18:00\"", "지금부터 ~ ");
+        assertThat(jdbcTemplate.queryForObject("SELECT notice_ends_at IS NOT NULL AND notice_starts_at IS NULL FROM articles WHERE id = ?",
+                Boolean.class, post)).isTrue();
+
+        assertThat(sendJson("PUT", api, TOP, PASSWORD, "{\"siteNotice\":false}").statusCode()).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT notice_scope FROM articles WHERE id = ?", String.class, post)).isNull();
+        assertThat(page(member("ntc-writer"), "/boards/ntc_far_board")).doesNotContain("모두 알릴 글");
+
+        assertThat(sendJson("PUT", "/api/admin/boards/" + board.getId() + "/articles/" + reply + "/siteNotice", TOP, PASSWORD,
+                "{\"siteNotice\":true}").statusCode()).isEqualTo(409);
+        assertThat(sendJson("PUT", api, "ntc-no-menu", PASSWORD, "{\"siteNotice\":true}").statusCode()).isEqualTo(403);
     }
 }

@@ -39,6 +39,12 @@ nav_order: 3
 
 ![사이트 설정]({{ '/assets/images/settings.png' | relative_url }})
 
+"요청 한도" 그룹(웹·앱·MCP 요청 한도, 보안 실패 쿨링 타임)과 "앱" 그룹:
+
+![사이트 설정 요청 한도 그룹]({{ '/assets/images/settings-rate-limits.png' | relative_url }})
+
+![사이트 설정 앱 그룹]({{ '/assets/images/settings-app.png' | relative_url }})
+
 자주 쓰는 설정:
 
 | 설정 | 뜻 |

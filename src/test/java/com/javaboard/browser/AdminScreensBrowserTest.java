@@ -419,6 +419,30 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle")).hasText("비밀글 해제");
         page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
         expectNotice("비밀글을 해제했습니다.");
+
+        var notice = page.locator("tr.notice-article:has-text('알릴 글')");
+        assertThat(notice.locator(".site-notice-mark")).hasCount(0);
+        notice.locator(".notice-toggle").click();
+        expectNotice("공지로 정했습니다.");
+        assertThat(notice.locator(".notice-mark")).isVisible();
+        notice.locator(".site-notice-edit").click();
+        var dialog = page.locator("#site-notice-dialog");
+        assertThat(dialog).isVisible();
+        assertThat(dialog.locator("#site-notice-off")).isHidden();
+        dialog.locator("input[name=endsAt]").fill("2099-12-31T18:00");
+        screenshot("admin-site-notice-dialog");
+        dialog.locator("#site-notice-submit").click();
+        expectNotice("전체 공지를 저장했습니다.");
+        assertThat(notice.locator(".site-notice-mark")).isVisible();
+        assertThat(notice.locator(".site-notice-period")).containsText("지금부터 ~ ");
+        screenshot("admin-board-site-notice");
+        notice.locator(".site-notice-edit").click();
+        assertThat(dialog.locator("input[name=endsAt]")).hasValue("2099-12-31T18:00");
+        dialog.locator("#site-notice-off").click();
+        expectNotice("전체 공지를 해제했습니다.");
+        assertThat(notice.locator(".site-notice-edit")).hasText("전체 공지로");
+        notice.locator(".notice-toggle").click();
+        expectNotice("공지를 해제했습니다.");
     }
 
     @Test

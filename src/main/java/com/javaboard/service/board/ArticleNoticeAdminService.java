@@ -2,17 +2,23 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardNoticePage;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.SiteNoticeView;
+import com.javaboard.dto.board.WideNoticePeriod;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
 
 /**
  * Administrators' notices (게시판 관리 → 공지, menu {@value BoardAdminService#MENU}): a board's list as members see it,
@@ -29,10 +35,15 @@ public class ArticleNoticeAdminService {
     private final ArticleRepository articles;
 
     private final ApplicationEventPublisher events;
+    private final NoticePeriods periods;
+    private final DisplayTime displayTime;
 
     public ArticleNoticeAdminService(BoardRepository boards, ArticleQueryService query, AuditRecorder auditRecorder,
-                                     ArticleRepository articles, ApplicationEventPublisher events) {
+                                     ArticleRepository articles, ApplicationEventPublisher events, NoticePeriods periods,
+                                     DisplayTime displayTime) {
         this.events = events;
+        this.periods = periods;
+        this.displayTime = displayTime;
         this.articles = articles;
         this.boards = boards;
         this.query = query;
@@ -43,7 +54,18 @@ public class ArticleNoticeAdminService {
     @Transactional(readOnly = true)
     public BoardNoticePage page(Long boardId, int page, ArticleSearch search) {
         var board = find(boardId);
-        return new BoardNoticePage(BoardSummary.of(board), query.list(board, page, search, null, true));
+        var siteNotices = new HashMap<Long, SiteNoticeView>();
+        for (var notice : articles.wideNotices(boardId, NoticeScope.SITE)) {
+            siteNotices.put(notice.id(), view(notice));
+        }
+        return new BoardNoticePage(BoardSummary.of(board), query.list(board, page, search, null, true), siteNotices);
+    }
+
+    private SiteNoticeView view(WideNoticePeriod notice) {
+        var start = notice.startsAt() == null ? "지금부터" : displayTime.formatShort(notice.startsAt());
+        var end = notice.endsAt() == null ? "내릴 때까지" : displayTime.formatShort(notice.endsAt());
+        return new SiteNoticeView(displayTime.toInput(notice.startsAt()), displayTime.toInput(notice.endsAt()),
+                start + " ~ " + end);
     }
 
     /**
@@ -62,6 +84,30 @@ public class ArticleNoticeAdminService {
         auditRecorder.recordAdminAction(AuditAction.BOARD_NOTICE_UPDATE, String.valueOf(articleId),
                 "board=" + board.getCode() + ", notice=" + notice);
         return notice;
+    }
+
+    /**
+     * Makes a first post a site-wide notice (전체 공지, {@code true}) from {@code startsAt} until {@code endsAt}
+     * (datetime-local values in the service time zone; blank: at once, no end), or no longer, as an administrator does
+     * on the post ({@link GlobalNoticeService}); {@code adminUserId} is who set it, so it reaches the boards they may
+     * ({@link ManagedBoards}: every board for a top administrator). Recorded as {@code BOARD_NOTICE_UPDATE}. Not an
+     * edit, so the post's change time stays.
+     */
+    @Transactional
+    public boolean markSiteNotice(Long boardId, Long articleId, boolean siteNotice, String startsAt, String endsAt,
+                                  Long adminUserId) {
+        var board = find(boardId);
+        var article = query.head(board, articleId);
+        if (!article.isFirstPost()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "답글은 전체 공지로 정할 수 없습니다.");
+        }
+        var period = siteNotice ? periods.read(startsAt, endsAt) : new NoticePeriods.Period(null, null);
+        articles.markWideNotice(articleId, siteNotice ? NoticeScope.SITE : null, period.startsAt(), period.endsAt(),
+                siteNotice ? adminUserId : null);
+        events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
+        auditRecorder.recordAdminAction(AuditAction.BOARD_NOTICE_UPDATE, String.valueOf(articleId),
+                "board=" + board.getCode() + ", scope=" + (siteNotice ? NoticeScope.SITE.name() : "NONE"));
+        return siteNotice;
     }
 
     /**
