@@ -31,7 +31,9 @@ public class SiteSettingPlacement {
         this.settings = settings;
         this.groups = groups;
         this.registry = registry;
-        this.layout = new GroupedLayout<>(groups, SiteSettingGroup::new, settings::findInGroup);
+        // Rows of keys no code declares any more are left out, like on the screen.
+        this.layout = new GroupedLayout<>(groups, SiteSettingGroup::new, groupId -> settings.findInGroup(groupId).stream()
+                .filter(setting -> registry.isSystem(setting.getSettingKey())).toList());
     }
 
     /** The settings screen's groups and their rules. */

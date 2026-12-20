@@ -40,7 +40,7 @@ public class MarketingChannelAdmin {
     @Transactional
     public List<MarketingChannelView> save(Collection<String> ids) {
         siteSettingService.updateSetting(new SiteSettingUpdateRequest(MarketingChannelSettings.KEY,
-                String.join(",", ids), "STRING", null));
+                String.join(",", ids)));
         return all();
     }
 }

@@ -495,3 +495,4 @@
 - [x] 검색 결과를 검색엔진에서 빼기: noindex와 robots.txt 기본값 (2026-12-20-search-results-noindex.txt)
 - [x] 운영 모니터링: /healthz 외부 감시, 긴급 알림 서버 시작·운영 경고(메일·푸시 포기, 디스크 부족, DB 연결 대기), 백업 실패 텔레그램 (2026-12-20-operations-monitoring.txt)
 - [x] 장애 알림 설정 안내(/healthz 바깥 감시, 긴급 알림 서버 시작·운영 경고, 백업 실패 알림)를 INSTALL 9.2·FAQ·README에 (2026-12-20-monitoring-setup-docs.txt)
+- [x] 관리자 "설정 추가" 지우기: 코드가 선언한 설정만 값 수정, 추가·삭제·유형·설명 입력 없앰 (2026-12-20-remove-admin-added-settings.txt)

@@ -66,7 +66,6 @@ public class SiteSetting implements GroupedItem {
 
     public void setSettingValue(String settingValue) { this.settingValue = settingValue; }
     public void setValueType(String valueType) { this.valueType = valueType; }
-    public void setDescription(String description) { this.description = description; }
 
     /** Puts the setting in a group ({@code null} = 미분류) at the given place. */
     @Override

@@ -28,33 +28,32 @@ class SiteSettingErrorHandlingTest extends AdminWebTestSupport {
 
     @Test
     void auditFailureRollsBackTheSettingUpdate() throws Exception {
-        String key = "site.audit-rollback";
-        repository.save(new SiteSetting(key, "before", "STRING", null));
+        String key = TEST_KEY;
+        restoreSetting(key, "before");
         try {
             doThrow(new IllegalStateException("audit storage failed")).when(auditRepository)
                     .save(argThat(log -> log != null && key.equals(log.getTargetId())));
 
             var response = put("test-admin", """
-                    {"settingKey":"site.audit-rollback","settingValue":"after","valueType":"STRING"}
+                    {"settingKey":"footer.text","settingValue":"after"}
                     """, true);
 
             assertProblem(response, 500, "서버 내부 오류가 발생했습니다.");
             assertThat(repository.findById(key).orElseThrow().getSettingValue()).isEqualTo("before");
             assertThat(auditLogsFor(key)).isEmpty();
         } finally {
-            auditRepository.deleteAll(auditLogsFor(key));
-            repository.deleteById(key);
+            restoreSetting(key, "");
         }
     }
 
     @Test
     void integrityViolationReturnsConflictWithoutInternalDetails() throws Exception {
-        var request = new SiteSettingUpdateRequest("site.conflict-test", "value", "STRING", null);
+        var request = new SiteSettingUpdateRequest(TEST_KEY, "value");
         doThrow(new DataIntegrityViolationException("internal constraint name"))
                 .when(service).updateSetting(request);
 
         var response = put("test-admin", """
-                {"settingKey":"site.conflict-test","settingValue":"value","valueType":"STRING"}
+                {"settingKey":"footer.text","settingValue":"value"}
                 """, true);
 
         assertProblem(response, 409, "데이터 무결성 제약조건 위반 또는 동시성 충돌이 발생했습니다.");

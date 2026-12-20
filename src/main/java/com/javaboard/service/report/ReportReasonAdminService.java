@@ -30,7 +30,7 @@ public class ReportReasonAdminService {
         var parsed = ReportReasons.parse(value)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "reasons", ReportReasons.INVALID));
         if (!parsed.equals(reasons.list())) {
-            settings.updateSetting(new SiteSettingUpdateRequest(ReportReasons.KEY, String.join("\n", parsed), "STRING", null));
+            settings.updateSetting(new SiteSettingUpdateRequest(ReportReasons.KEY, String.join("\n", parsed)));
         }
         return parsed;
     }

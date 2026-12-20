@@ -176,7 +176,7 @@ public class MarketingAdminService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "footer",
                     "공통 문구는 " + MarketingFooter.MAX_LENGTH + "자 이하로 입력하세요.");
         }
-        changes.saveIfChanged(MarketingFooter.KEY, footer.text(), value, "STRING");
+        changes.saveIfChanged(MarketingFooter.KEY, footer.text(), value);
     }
 
     private MarketingCampaign find(Long id) {
