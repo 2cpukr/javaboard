@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* A board's list box: head (description, count, 신고 관리, 글쓰기), the skin's list body, page links and search.
+<!--/* A board's list box: head (description, count, 신고 관리, 답변 대기, 글쓰기), the skin's list body, page links and search.
        board/list.html shows it as the page; board/view.html shows it under a post when the board asks for it
        (게시판 설정 "글 아래 목록", boards.list_under_post). Needs board, permissions, list, skinList, writePath,
        searchRefusal and globalNotices (BoardListModel). titleId names the heading above the box. */-->
@@ -17,6 +17,10 @@
             <a th:if="${permissions.manage and board.reports}" th:href="@{${base + '/reports'}}"
                class="board-reports-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-50">
                 신고 관리 <strong class="tabular-nums" th:text="${@boardReportQueryService.openCount(board.id)}">0</strong></a>
+            <!--/* 1:1 문의 boards: managers see how many questions wait for an answer (InquiryBoardSkin, waitingCount). */-->
+            <a th:if="${waitingCount != null}" th:href="@{${base + '/waiting'}}"
+               class="inquiry-waiting-link inline-flex items-center gap-1 rounded-lg px-3 py-2.5 font-medium text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">
+                답변 대기 <strong class="tabular-nums" th:text="${waitingCount}">0</strong></a>
             <a th:if="${permissions.write and writePath != null}" th:href="@{${writePath}}"
                class="write-link inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white hover:bg-indigo-500">글쓰기</a>
         </div>

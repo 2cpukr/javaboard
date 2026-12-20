@@ -2,6 +2,7 @@ package com.javaboard.repository.board;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ArticleSummary;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -52,6 +53,20 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a from ArticleSummary a join fetch a.board where a.board.id = :boardId "
             + "and a.board.listScope = com.javaboard.domain.board.ListScope.ALL order by a.createdAt desc, a.id desc")
     List<ArticleSummary> findRecent(Long boardId, Pageable limit);
+
+    String UNANSWERED = " from ArticleSummary a where a.board.id = :boardId and a.notice = false and not exists ("
+            + "select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = a.id and c.deleted = false "
+            + "and (c.author is null or c.author.id <> a.author.id))";
+
+    /**
+     * The board's posts (not notices) no one but their author commented on (1:1 문의: waiting for an answer, as
+     * {@code ArticleCommentRepository.findAnswered} counts it), newest first.
+     */
+    @Query(value = "select a" + UNANSWERED + " order by a.id desc", countQuery = "select count(a)" + UNANSWERED)
+    Page<ArticleSummary> findUnanswered(@Param("boardId") Long boardId, Pageable pageable);
+
+    @Query("select count(a)" + UNANSWERED)
+    long countUnanswered(@Param("boardId") Long boardId);
 
     /** Per board (of those given), how many posts the member wrote: rows of board id and count. */
     @Query("select a.board.id, count(a) from ArticleSummary a where a.author.id = :authorId and a.board.id in :boardIds "

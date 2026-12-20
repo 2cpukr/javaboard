@@ -99,6 +99,17 @@ public class ArticleQueryService {
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
             result = page(board, where, plain, search.active(), result.getTotalPages() - 1);
         }
+        return view(board, notices, result, viewerId, search);
+    }
+
+    /** A page of the board's posts found by another list (e.g. a skin's own), as list rows numbered like the board's. */
+    @Transactional(readOnly = true)
+    public ArticleListView view(Board board, Page<ArticleSummary> result, Long viewerId) {
+        return view(board, List.of(), result, viewerId, ArticleSearch.NONE);
+    }
+
+    private ArticleListView view(Board board, List<ArticleSummary> notices, Page<ArticleSummary> result, Long viewerId,
+                                 ArticleSearch search) {
         var shown = new Shown(Stream.concat(notices.stream(), result.getContent().stream()).toList(), viewerId);
         long first = result.getTotalElements() - result.getPageable().getOffset();
         var rows = new ArrayList<ArticleRow>();

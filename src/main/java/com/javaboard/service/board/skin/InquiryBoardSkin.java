@@ -4,15 +4,18 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.CommentQueryService;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
  * 1:1 문의: number, title, asker, 답변 대기 / 답변 완료 and date. A question counts as answered once someone other
- * than its author commented on it (on such a board only administrators and board managers can). Picking it suggests
+ * than its author commented on it (on such a board only administrators and board managers can); managers also get the
+ * list of questions waiting for an answer (service/board/inquiry/InquiryWaiting). Picking it suggests
  * always-secret posts listed only to their authors, without votes, reports or scraps.
  */
 @Component
@@ -20,9 +23,11 @@ import java.util.Map;
 class InquiryBoardSkin implements BoardSkin {
 
     private final CommentQueryService comments;
+    private final ArticleSummaryRepository summaries;
 
-    InquiryBoardSkin(CommentQueryService comments) {
+    InquiryBoardSkin(CommentQueryService comments, ArticleSummaryRepository summaries) {
         this.comments = comments;
+        this.summaries = summaries;
     }
 
     @Override
@@ -42,7 +47,11 @@ class InquiryBoardSkin implements BoardSkin {
 
     @Override
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        return Map.of("answered", comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList()));
+        var extras = new HashMap<String, Object>();
+        extras.put("answered", comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList()));
+        // Managers see how many questions wait for an answer (InquiryWaitingController lists them).
+        extras.put("waitingCount", permissions.manage() ? summaries.countUnanswered(board.getId()) : null);
+        return extras;
     }
 
     @Override

@@ -308,7 +308,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/boards/*/*/reply"), paths.matcher(HttpMethod.GET, "/boards/*/*/edit"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/report"), paths.matcher(HttpMethod.GET, "/boards/*/*/comments/*/report"),
                 paths.matcher(HttpMethod.GET, "/boards/*/*/poll/**"), paths.matcher(HttpMethod.GET, "/boards/*/*/giveaway/**"),
-                paths.matcher(HttpMethod.GET, "/boards/*/reports"),
+                paths.matcher(HttpMethod.GET, "/boards/*/reports"), paths.matcher(HttpMethod.GET, "/boards/*/waiting"),
                 paths.matcher(HttpMethod.POST, "/boards/**"));
         RequestMatcher signInFirst = new OrRequestMatcher(memberPages, messagePages, boardWriting);
         // Requests that are not pages get 401. The site takes no password on a request (HTTP Basic): members sign in
