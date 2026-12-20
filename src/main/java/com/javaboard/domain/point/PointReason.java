@@ -14,6 +14,7 @@ public enum PointReason {
     COMMENT_WRITE("댓글 쓰기", "COMMENT"),
     ARTICLE_DELETE("글 삭제", "ARTICLE"),
     COMMENT_DELETE("댓글 삭제", "COMMENT"),
+    RECOMMENDED("추천 받기", "ARTICLE"),
     ADMIN_GRANT("관리자 지급", "ADMIN"),
     /** A Q&A question's reward held from its author (negative), changed while unanswered, back when deleted. */
     QNA_HOLD("Q&A 포인트 걸기", "ARTICLE"),

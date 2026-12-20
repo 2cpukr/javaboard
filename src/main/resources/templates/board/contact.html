@@ -9,7 +9,8 @@
 </head>
 <body>
 <!--/* The 상담 문의 form (GuestInquiryController), for visitors and members: title, the skin's name and contact
-       (fragments/skin), the text and the consent to collecting them (policy "inquiry"). "website" is a box people
+       (fragments/skin), a visitor's password (to find, change or delete the question later: contact-mine.html), the
+       text and the consent to collecting them (policy "inquiry"). "website" is a box people
        never see (robots fill it). After sending only the receipt is shown; while administrators have not written the
        consent text the form is not offered. */-->
 <main id="content">
@@ -18,7 +19,9 @@
             <h1 id="form-title" class="box-title" th:text="${board.name}">상담 문의</h1>
         </header>
         <p th:if="${sent}" class="inquiry-sent px-4 py-10 text-center text-base text-slate-700 sm:px-6" role="status">
-            문의가 접수되었습니다. 남겨 주신 연락처로 답변드리겠습니다.</p>
+            문의가 접수되었습니다. 남겨 주신 연락처로 답변드리겠습니다.
+            <a th:if="${visitor}" th:href="@{/boards/{code}/contact/mine(code=${board.code})}"
+               class="inquiry-mine-link mt-3 block text-sm text-indigo-700 underline hover:text-indigo-600">보낸 문의 고치기·지우기</a></p>
         <p th:if="${!sent and consent == null}" class="inquiry-closed px-4 py-10 text-center text-base text-slate-500 sm:px-6">
             지금은 문의를 받을 수 없습니다.</p>
         <form th:if="${!sent and consent != null}" th:action="@{/boards/{code}/contact(code=${board.code})}" th:object="${form}"
@@ -27,13 +30,17 @@
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
+            <th:block th:if="${visitor}"><div th:replace="~{fragments/form :: field('password', '비밀번호', 'password', 'new-password', true, '보낸 문의를 고치거나 지울 때 씁니다(4자 이상). 잊으면 고칠 수 없습니다.')}"></div></th:block>
             <div th:replace="~{fragments/board :: contentBox(null)}"></div>
             <div class="inquiry-website" hidden aria-hidden="true">
                 <label for="website">웹사이트</label>
                 <input type="text" id="website" th:field="*{website}" tabindex="-1" autocomplete="off">
             </div>
             <div th:replace="~{fragments/form :: consentItem('agreeInquiry', ${consent})}"></div>
-            <div class="flex justify-end border-t border-slate-100 pt-4">
+            <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <a th:if="${visitor}" th:href="@{/boards/{code}/contact/mine(code=${board.code})}"
+                   class="inquiry-mine-link text-sm text-indigo-700 underline hover:text-indigo-600">보낸 문의 고치기·지우기</a>
+                <span th:unless="${visitor}"></span>
                 <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">문의하기</button>
             </div>
         </form>

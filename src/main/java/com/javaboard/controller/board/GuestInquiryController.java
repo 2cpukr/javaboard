@@ -51,6 +51,7 @@ public class GuestInquiryController {
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication, Model model) {
         var board = inquiryBoard(code, authentication);
         model.addAttribute("sent", sent != null);
+        model.addAttribute("visitor", principal == null);
         return page(model, board, service.blank(board, BoardPages.userId(principal)));
     }
 
@@ -71,11 +72,16 @@ public class GuestInquiryController {
             }
         }
         model.addAttribute("sent", false);
+        model.addAttribute("visitor", principal == null);
         return page(model, board, form);
     }
 
-    /** A 상담 문의 board the viewer may write on; other boards have no such address (404). */
     private Board inquiryBoard(String code, Authentication authentication) {
+        return inquiryBoard(access, skins, code, authentication);
+    }
+
+    /** A 상담 문의 board the viewer may write on; other boards have no such address (404). */
+    static Board inquiryBoard(BoardAccess access, BoardSkins skins, String code, Authentication authentication) {
         var board = access.open(code);
         if (!GuestInquiryBoardSkin.FORM.equals(skins.of(board.getSkin()).writeForm())) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "게시판을 찾을 수 없습니다.");

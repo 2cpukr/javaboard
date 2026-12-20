@@ -15,8 +15,9 @@ public record BoardPointRules(
         @Schema(description = "글 읽기") @Min(-LIMIT) @Max(LIMIT) int read,
         @Schema(description = "댓글 쓰기") @Min(-LIMIT) @Max(LIMIT) int comment,
         @Schema(description = "글 삭제(작성자가 삭제할 때)") @Min(-LIMIT) @Max(LIMIT) int articleDelete,
-        @Schema(description = "댓글 삭제(작성자가 삭제할 때)") @Min(-LIMIT) @Max(LIMIT) int commentDelete) {
+        @Schema(description = "댓글 삭제(작성자가 삭제할 때)") @Min(-LIMIT) @Max(LIMIT) int commentDelete,
+        @Schema(description = "추천 받기(다른 회원이 추천할 때마다 글쓴이에게, 취소하면 회수)") @Min(0) @Max(LIMIT) int recommended) {
 
     public static final int LIMIT = 100_000;
-    public static final BoardPointRules NONE = new BoardPointRules(false, 0, 0, 0, 0, 0);
+    public static final BoardPointRules NONE = new BoardPointRules(false, 0, 0, 0, 0, 0, 0);
 }

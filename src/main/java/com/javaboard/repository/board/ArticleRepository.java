@@ -19,6 +19,11 @@ import java.util.Optional;
 
 public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpecificationExecutor<Article> {
 
+    /** A visitor's posts on the board that carry this contact (a 상담 문의's {@code extra_2}), newest first (ids only). */
+    @Query("select a.id from Article a where a.board.id = :boardId and a.author is null "
+            + "and a.extras.text2 = :contact order by a.id desc")
+    List<Long> findVisitorPostIds(@Param("boardId") Long boardId, @Param("contact") String contact, Pageable page);
+
     /** Which of these posts still exist (ids only). */
     default List<Long> findExistingIds(Collection<Long> ids) {
         return ids.isEmpty() ? List.of() : findIdsIn(ids);

@@ -60,6 +60,10 @@ public class BoardPointPolicy implements PointPolicySection {
         if (commentEarns && oldDays > 0) {
             lines.add("쓴 지 " + oldDays + "일이 지난 글에 댓글을 달면 댓글 포인트를 받지 않습니다.");
         }
+        if (all.values().stream().anyMatch(rules -> rules.enabled() && rules.recommended() > 0)) {
+            lines.add("추천 받기 포인트는 다른 회원이 내 글을 추천할 때마다 받고, 그 회원이 추천을 취소하거나 비추천으로 바꾸면 "
+                    + "돌려놓습니다. 같은 회원의 추천으로는 한 번만 받습니다.");
+        }
         if (negative) {
             lines.add("포인트를 쓰는 곳에서 포인트가 모자라면 글·댓글을 쓰거나 글을 읽을 수 없습니다.");
         }
@@ -74,6 +78,7 @@ public class BoardPointPolicy implements PointPolicySection {
         add(items, "댓글 쓰기", rules.comment());
         add(items, "글 삭제", rules.articleDelete());
         add(items, "댓글 삭제", rules.commentDelete());
+        add(items, "추천 받기", rules.recommended());
         return List.copyOf(items);
     }
 

@@ -11,7 +11,9 @@ import java.util.Optional;
 
 /**
  * What an SNS sign-in leaves in the (not signed-in) session between the provider's answer and the next page, and
- * the member's request to link a provider (or to confirm who they are with it, 본인 재확인) while it is at the provider. Both expire after {@value #MINUTES} minutes.
+ * the member's request to link a provider (or to confirm who they are with it, 본인 재확인) while it is at the provider.
+ * The waiting account expires after the administrator's {@link SocialSignupWait} time, a request after
+ * {@value #MINUTES} minutes.
  * Attribute names are fixed strings: sessions are stored in the database.
  */
 public final class SocialSession {
@@ -26,7 +28,7 @@ public final class SocialSession {
     }
 
     /** An SNS account waiting for sign-up details or the existing account's password. */
-    record Pending(SocialProfile profile, Instant expiresAt) implements Serializable {
+    record Pending(SocialProfile profile, Instant expiresAt, int sessionSeconds) implements Serializable {
         @Serial
         private static final long serialVersionUID = 1L;
     }
@@ -37,8 +39,18 @@ public final class SocialSession {
         private static final long serialVersionUID = 1L;
     }
 
-    public static void hold(HttpServletRequest request, SocialProfile profile) {
-        request.getSession(true).setAttribute(PENDING, new Pending(profile, Instant.now().plus(LIFETIME)));
+    /**
+     * Keeps the SNS account for {@code wait}. The session is kept at least as long (it would otherwise end after the
+     * usual idle time first) and goes back to its own idle time when the account is cleared.
+     */
+    public static void hold(HttpServletRequest request, SocialProfile profile, Duration wait) {
+        var session = request.getSession(true);
+        int own = session.getAttribute(PENDING) instanceof Pending earlier ? earlier.sessionSeconds()
+                : session.getMaxInactiveInterval();
+        session.setAttribute(PENDING, new Pending(profile, Instant.now().plus(wait), own));
+        if (own > 0 && own < wait.toSeconds()) {
+            session.setMaxInactiveInterval((int) wait.toSeconds());
+        }
     }
 
     /** The SNS account waiting in this session, while it has not expired. */
@@ -50,8 +62,9 @@ public final class SocialSession {
 
     public static void clearPending(HttpServletRequest request) {
         var session = request.getSession(false);
-        if (session != null) {
+        if (session != null && session.getAttribute(PENDING) instanceof Pending pending) {
             session.removeAttribute(PENDING);
+            session.setMaxInactiveInterval(pending.sessionSeconds());
         }
     }
 

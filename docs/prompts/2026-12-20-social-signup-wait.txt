@@ -1,0 +1,13 @@
+SNS 가입 대기 시간 관리자 설정, 23 정리
+
+--- 요청
+sns 가입대기는 10분은 짧아. 보통 얼마정도 시간을 주고 있어?
+30분으로 해줘. 그리고 관리자 환경설정에서 변경하게 해주고. 은근 이거 오래 두는 사람들 많아서
+23은 권고대로 하지말자
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 사이트 설정 social.signup_wait_minutes("로그인·계정 보안" 그룹, SocialSignupWait, 기본 30분, 5~1440): SNS로 처음 들어온 사람이 가입 화면(또는 같은 이메일 계정 연동 화면)을 마칠 때까지 기다리는 시간.
+- 세션 유휴 시간(30분)보다 길게 정하면 그동안 세션도 끝나지 않게 늘리고, 가입·취소로 대기 정보를 지우면 원래 유휴 시간으로 되돌림(SocialSession.hold·clearPending). 앱에서 시작한 가입은 앱 표시도 같은 시간만큼 늘림(AppHandoff.keep). SNS 연동·본인 재확인으로 다녀오는 요청은 그대로 10분.
+- 23-1(메일 끊긴 동안 가입한 회원 처리)·23-2(개발용 가짜 메일함)는 안 함(2.4). 23 줄 지움.
+- 문서: FEATURES SNS 로그인, manual/site.md 설정 표.
+- 테스트: SocialSessionTest(새), SocialLoginWebTest, AppSocialSignInTest, ReauthTest, SiteSettingAdminControllerTest 통과.
