@@ -3,6 +3,7 @@ package com.javaboard.service.member;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
@@ -65,6 +66,29 @@ public class MemberPurgeService {
         }
         forget(user);
         auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "auto=true");
+        return true;
+    }
+
+    /**
+     * Cancels a sign-up never finished ({@link UnverifiedMemberCleanup}): the member is purged like a withdrawn one, and
+     * the nickname goes too (the alias takes its place), since nobody could know them by it. False when the member is
+     * not (or no longer) such a sign-up from before {@code joinedBefore}.
+     */
+    @Transactional
+    public boolean cancelUnverified(Long memberId, Instant joinedBefore) {
+        var user = entityManager.find(User.class, memberId);
+        var profile = entityManager.find(UserProfile.class, memberId);
+        if (user == null || profile == null || user.getStatus() != MemberStatus.ACTIVE || user.getPurgedAt() != null
+                || user.getMemberLevel() != 1 || profile.getEmail() == null || Boolean.TRUE.equals(profile.getEmailVerified())
+                || profile.getEmailVerifiedAt() != null || !user.getCreatedAt().isBefore(joinedBefore)) {
+            return false;
+        }
+        user.setStatus(MemberStatus.WITHDRAWN);
+        user.setWithdrawnAt(Instant.now());
+        forget(user);
+        entityManager.refresh(profile);
+        profile.setNickname(user.getUsername());
+        auditRecorder.recordSystemAction(AuditAction.MEMBER_PURGE, String.valueOf(user.getId()), "unverified=true");
         return true;
     }
 
