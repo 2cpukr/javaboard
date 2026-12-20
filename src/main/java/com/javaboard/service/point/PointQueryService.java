@@ -55,6 +55,12 @@ public class PointQueryService {
         return boards.all();
     }
 
+    /** The username of a member by id, for the member screen's "포인트" link (read only when it is followed). */
+    @Transactional(readOnly = true)
+    public Optional<String> usernameOf(Long userId) {
+        return users.findUsernameById(userId);
+    }
+
     /** The filter for {@code username} (exact; blank = everyone) and {@code boardId} (null = all boards). */
     @Transactional(readOnly = true)
     public PointFilter filter(String username, Long boardId) {

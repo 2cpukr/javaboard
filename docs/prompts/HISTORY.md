@@ -469,3 +469,4 @@
 - [x] 첫 최고 관리자를 명령으로 만들기(--create-admin, 최고 관리자가 없을 때만, 아이디·비밀번호를 물음) (2026-12-20-create-admin-command.txt)
 - [x] 작업 목록: "설정·화면" 묶음 결정 정리 (2026-12-20-todo-settings-decisions.txt)
 - [x] 관리자 계정 역할(관리자↔최고 관리자)·활성 바꾸기(최고 관리자만, 역할 바뀌면 로그인 끝남) (2026-12-20-admin-role-active.txt)
+- [x] 회원 관리 목록에서 그 회원의 포인트 내역으로 가는 링크 (2026-12-20-member-points-link.txt)

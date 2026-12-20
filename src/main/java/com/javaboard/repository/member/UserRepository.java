@@ -22,6 +22,9 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     Optional<User> findByUsername(String username);
 
+    @Query("select u.username from User u where u.id = :id")
+    Optional<String> findUsernameById(@Param("id") Long id);
+
     /** Accounts made before public ids, which have none yet (filled at start-up). */
     @Query("select u.id from User u where u.publicId is null")
     List<Long> findIdsWithoutPublicId(Pageable page);
