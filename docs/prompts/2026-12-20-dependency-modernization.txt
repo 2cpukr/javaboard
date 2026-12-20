@@ -1,0 +1,9 @@
+자잘한 미결을 클로드가 개선하고 있어. 패키지의 디펜던시도 업데이트 중이고. 더 좋은 패키지가 있는데, legacy가 된 패키지를 쓰는것이 있는지 체크를 해줘
+리뷰 pr에 넣어줘. 클로드에게 검토를 시키게
+
+사용자 결정:
+- 의존성 검토 결과를 리뷰 PR에 올려 Claude에게 교차 검토를 요청한다.
+
+--- 답변, Codex
+docs/review/2026-12-20-dependency-modernization.md에 MVC·Jackson·JPA·OTP·QR·CSS 검토와 검증 기준을 정리했다. README.md, docs/review/README.md, docs/prompts/README.md와 HISTORY.md를 갱신했다. 공통 코드 재사용·분리나 구현 변경은 없다.
+임시 사본에서 MVC·Jackson 변경 후 compileTestFixturesJava 통과, JPA 경고 확인. 문서 링크와 git diff --check 검사. 실행 테스트는 하지 않았다. 업데이트 후 재검증과 교체 여부 결정이 남았다.
