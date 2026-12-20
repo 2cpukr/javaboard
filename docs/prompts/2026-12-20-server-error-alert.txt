@@ -1,0 +1,17 @@
+서버 오류(500) 때 관리자 알림(머리글 빨간 줄 + 텔레그램, 같은 오류는 10분에 한 번): 권장 추가 -> 이거는 뭐야?
+넣어줘
+
+사용자 결정:
+- 서버 오류(500)가 나면 관리자 알림(머리글 빨간 줄)과 텔레그램 긴급 알림을 보냄. 같은 오류는 10분에 한 번.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- service/errorlog/ServerErrorAlerts: ServerErrorLog.record가 5xx일 때 부름. 키는 예외 종류와 던진 곳(클래스.메서드:줄). 같은 키는 서버마다 10분에 한 번만 AdminAlerts.raise(kind SERVER_ERROR), 확인 전 반복은 열린 알림의 횟수에 셈. 기억하는 키는 최근 500개.
+- 알림 제목 "서버 오류: <예외 이름>", 내용은 상태·메서드·경로·키만. 예외 메시지는 개인정보가 있을 수 있고 텔레그램으로 나가므로 넣지 않음(원문은 오류 기록).
+- service/emergency/ServerErrorTelegramAlert: 긴급 알림 종류 "서버 오류"(SERVER_ERROR). SERVER_ERROR 알림이 raise될 때마다 보내고, dedupe 키 server-error:<알림 id>:<10분 칸>으로 서버가 여러 대여도 10분에 한 번.
+- 화면 모양 변경 없음: 머리글 빨간 줄은 기존 관리자 알림 줄을 그대로 씀.
+- 문서: FEATURES 관리자 알림·긴급 알림, manual/admins.md 긴급 알림, README.
+
+확인
+- ServerErrorAlertsTest, ServerErrorLogTest, EmergencyAlertsTest(서버 오류 시험 추가), ErrorLogTest, AdminAlertsTest, JobLabelTest, ServerTimeZoneUsageTest 통과.
