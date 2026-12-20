@@ -94,13 +94,16 @@ public class CommentQueryService {
         var full = fullThreads(all);
         var items = new ArrayList<CommentView>();
         var now = Instant.now();
-        for (var comment : inDisplayOrder(all)) {
-            if (!(comment.isDeleted() && hideDeleted)) {
-                items.add(view(comment, authors, viewerId, moderator, permissions,
-                        board.getNewMark().shows(comment.getCreatedAt(), now),
-                        editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
-                        full.contains(comment.getParentId() == null ? comment.getId() : comment.getParentId())));
-            }
+        var shown = inDisplayOrder(all).stream().filter(comment -> !(comment.isDeleted() && hideDeleted)).toList();
+        // The warning of a full thread goes on its last shown row only.
+        var lastOfThread = new java.util.HashMap<Long, Long>();
+        shown.forEach(comment -> lastOfThread.put(root(comment), comment.getId()));
+        for (var comment : shown) {
+            boolean threadFull = full.contains(root(comment));
+            items.add(view(comment, authors, viewerId, moderator, permissions,
+                    board.getNewMark().shows(comment.getCreatedAt(), now),
+                    editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
+                    threadFull, threadFull && comment.getId().equals(lastOfThread.get(root(comment)))));
         }
         return new ArticleComments(List.copyOf(items), count, PageNavigation.of(current, pages));
     }
@@ -137,7 +140,11 @@ public class CommentQueryService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."));
     }
 
-    /** Each comment (in the page's order, which comes first) followed by its replies (oldest first). */
+    /** The comment a row belongs to: itself, or its parent for a reply. */
+    private static Long root(ArticleComment comment) {
+        return comment.getParentId() == null ? comment.getId() : comment.getParentId();
+    }
+
     /** The comments (ids) on this page whose replies are full ({@link CommentReplyLimit}), counted from the rows read. */
     private java.util.Set<Long> fullThreads(List<ArticleComment> all) {
         var live = new java.util.HashMap<Long, Integer>();
@@ -168,17 +175,18 @@ public class CommentQueryService {
     }
 
     private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long viewerId, boolean moderator,
-                             BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull) {
+                             BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull,
+                             boolean fullNote) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull);
+                    false, false, null, false, null, false, repliesFull, fullNote);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
         return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatShort(comment.getCreatedAt()),
                 fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && !repliesFull && permissions.comment(),
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
-                author.showsProfile(), author.icon(), author.gone(), repliesFull);
+                author.showsProfile(), author.icon(), author.gone(), repliesFull, fullNote);
     }
 }

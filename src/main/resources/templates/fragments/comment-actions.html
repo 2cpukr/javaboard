@@ -3,17 +3,17 @@
 <body>
 <!--/* A comment's actions as small icon buttons at the right end of its name and date line (board/view.html):
        답글, 수정, 삭제, 비밀로 / 비밀 해제, 신고. Icons only; the name is the title (tooltip) and the aria-label.
-       Once a comment's replies are full (site setting comment.max_replies) a warning icon stands where 답글 was: pressed,
+       Once a comment's replies are full (site setting comment.max_replies) a warning icon stands on the thread's last row only (CommentView.fullNote): pressed,
        it says so as a toast (site-ui/toast.js, data-toast-note; user decision 2026-12-20).
        Uses postUrl from the page. Heroicons (MIT) outline. */-->
 <div th:fragment="actions(comment, reportable, secretToggle)"
-     th:if="${comment.canReply or comment.repliesFull or comment.mine or comment.canDelete or reportable or secretToggle}"
+     th:if="${comment.canReply or comment.fullNote or comment.mine or comment.canDelete or reportable or secretToggle}"
      class="comment-actions -my-1.5 flex shrink-0 items-center">
     <button th:if="${comment.canReply}" type="button" th:data-toggle="${'reply-form-' + comment.id}" title="답글" aria-label="답글"
             class="comment-reply-button inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>
     </button>
-    <button th:if="${comment.repliesFull and !comment.hidden}" type="button" title="답글이 가득 찼습니다" aria-label="답글이 가득 찼습니다"
+    <button th:if="${comment.fullNote and !comment.hidden}" type="button" title="답글이 가득 찼습니다" aria-label="답글이 가득 찼습니다"
             data-toast-note="답글이 가득 찼습니다. 새 댓글로 써 주세요."
             class="comment-replies-full inline-flex h-8 w-8 items-center justify-center rounded-lg text-amber-600 hover:bg-amber-50">
         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
