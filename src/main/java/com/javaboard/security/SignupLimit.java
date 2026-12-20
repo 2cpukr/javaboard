@@ -2,17 +2,15 @@ package com.javaboard.security;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -42,15 +40,15 @@ public class SignupLimit implements SiteSettingDefinitions {
     private final ConcurrentHashMap<Duration, WindowedCounter> counters = new ConcurrentHashMap<>();
 
     @Autowired
-    public SignupLimit(SiteSettingRepository repository,
+    public SignupLimit(SettingCache cache,
                        @Value("${javaboard.member.default-signup-limits:true}") boolean defaultLimits,
                        @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this(repository, defaultLimits ? DEFAULT_RULES : "", cacheTtl, Clock.systemUTC());
+        this(cache, defaultLimits ? DEFAULT_RULES : "", cacheTtl, Clock.systemUTC());
     }
 
-    SignupLimit(SiteSettingRepository repository, String defaultRules, Duration cacheTtl, Clock clock) {
+    SignupLimit(SettingCache cache, String defaultRules, Duration cacheTtl, Clock clock) {
         this.defaultRules = defaultRules;
-        this.rules = new CachedSetting<>(repository, KEY, RateRule::parse, RateRule.parse(defaultRules).orElseThrow(), cacheTtl);
+        this.rules = cache.of(KEY, RateRule::parse, RateRule.parse(defaultRules).orElseThrow(), cacheTtl);
         this.clock = clock;
     }
 
@@ -79,13 +77,6 @@ public class SignupLimit implements SiteSettingDefinitions {
         }
         if (over) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, TOO_MANY);
-        }
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            rules.evict();
         }
     }
 }

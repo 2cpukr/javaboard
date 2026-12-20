@@ -1,5 +1,7 @@
 package com.javaboard.controller.search;
 
+import com.javaboard.security.SitePublicPages;
+import java.util.List;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.search.SiteSearch;
 import com.javaboard.service.search.PopularSearches;
@@ -14,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /** Site search ({@code /search}, the header search box), open to everyone; results only from readable boards. */
 @SitePage
-public class SiteSearchController {
+public class SiteSearchController implements SitePublicPages {
 
     private final SiteSearchService search;
     private final SearchQueries searchQueries;
@@ -37,5 +39,11 @@ public class SiteSearchController {
         model.addAttribute("popularSearches", popular.keywords());
         searchQueries.recordSite(checked.search(), page, result.total(), request, authentication);
         return "search/results";
+    }
+
+    /** Site search: everyone; results come only from boards the visitor may read (SiteSearchService). */
+    @Override
+    public List<String> paths() {
+        return List.of("/search");
     }
 }

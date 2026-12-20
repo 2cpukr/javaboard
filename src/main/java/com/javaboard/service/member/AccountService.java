@@ -8,6 +8,8 @@ import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.SessionAccountGuard;
 import jakarta.persistence.EntityManager;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -69,8 +71,17 @@ public class AccountService {
         }
         requireEmailFree(email);
         requireNicknameFree(nickname, nicknameTaken);
-        var user = userRepository.save(new User(username, passwordEncoder.encode(rawPassword)));
-        return new NewAccount(user, addProfile(user, nickname, email));
+        var encoded = passwordEncoder.encode(rawPassword);
+        try {
+            var user = userRepository.save(new User(username, encoded));
+            var profile = addProfile(user, nickname, email);
+            // Writes the profile now, so a sign-up that loses a race for the same username, email or nickname gets the
+            // form's refusal instead of a constraint error at commit.
+            entityManager.flush();
+            return new NewAccount(user, profile);
+        } catch (DataIntegrityViolationException | ConstraintViolationException takenMeanwhile) {
+            throw new BusinessException(HttpStatus.CONFLICT, SIGNUP_TAKEN);
+        }
     }
 
     /**

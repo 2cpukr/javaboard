@@ -1,7 +1,7 @@
 "use strict";
 
-// The settings screen (admin/site-settings.html): settings edited and added in a dialog, deleted when an administrator
-// added them. Groups and moving with ▲▼ are common-ui/groups.js.
+// The settings screen (admin/site-settings.html): a setting's value is edited in a dialog (the settings are the ones
+// the code declares; there is no adding or deleting). Groups and moving with ▲▼ are common-ui/groups.js.
 const request = window.adminApi.client("../api/admin/settings");
 const settingDialog = document.querySelector("#setting-dialog");
 const settingForm = document.querySelector("#setting-form");
@@ -15,9 +15,9 @@ const choiceValue = document.querySelector("#choice-value");
 const choiceOptions = document.querySelector("#choice-options");
 // One radio of the true/false pair, copied for each fixed value of a choice setting (same look).
 const choiceTemplate = booleanRadios[0].closest("label");
-const systemDescription = document.querySelector("#system-description");
+const settingDescription = document.querySelector("#setting-description");
 const settingWarning = document.querySelector("#setting-warning");
-const fieldLabels = { settingKey: "설정 키", settingValue: "값", valueType: "값 유형", description: "설명", groupId: "그룹" };
+const fieldLabels = { settingKey: "설정 키", settingValue: "값", groupId: "그룹" };
 let editing = null;
 let editingGroup = "";
 let warningAsked = 0;
@@ -70,13 +70,13 @@ function showValueInput(isBoolean, value, choices = []) {
     }
 }
 
-// A system setting warns what the chosen value would do (e.g. members who could no longer sign in); only the answer
+// A setting warns what the chosen value would do (e.g. members who could no longer sign in); only the answer
 // to the latest choice is shown.
 async function showWarning() {
     const asked = ++warningAsked;
     settingWarning.hidden = true;
     const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? null : checkedBoolean();
-    if (!editing?.system || value === null || value === String(editing.settingValue ?? "").trim().toLowerCase()) {
+    if (!editing || value === null || value === String(editing.settingValue ?? "").trim().toLowerCase()) {
         return;
     }
     try {
@@ -94,7 +94,7 @@ async function showWarning() {
 booleanValue.addEventListener("change", showWarning);
 choiceOptions.addEventListener("change", showWarning);
 
-// System settings show their value only; added ones also their type and description.
+// The dialog shows the setting's key and description and its value in the input its type needs.
 function openSetting(setting, groupId) {
     editing = setting;
     editingGroup = groupId ?? "";
@@ -102,33 +102,12 @@ function openSetting(setting, groupId) {
     settingErrors.hidden = true;
     settingWarning.hidden = true;
     warningAsked++;
-    const system = Boolean(setting?.system);
-    document.querySelector("#setting-title").textContent = setting ? "설정 수정" : "설정 추가";
-    fields.settingKey.readOnly = Boolean(setting);
-    fields.settingKey.value = setting?.settingKey ?? "";
+    fields.settingKey.value = setting.settingKey;
     fields.groupId.value = groupId ?? "";
-    fields.valueType.value = setting?.valueType ?? "STRING";
-    fields.description.value = setting?.description ?? "";
-    for (const element of settingForm.querySelectorAll(".custom-only")) {
-        element.hidden = system;
-    }
-    systemDescription.hidden = !system;
-    systemDescription.textContent = system ? setting.description ?? "" : "";
-    showValueInput(fields.valueType.value === "BOOLEAN", setting?.settingValue ?? "", setting?.choices ?? []);
+    settingDescription.textContent = setting.description ?? "";
+    showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? []);
     settingDialog.showModal();
 }
-
-fields.valueType.addEventListener("change", () => {
-    const isBoolean = fields.valueType.value === "BOOLEAN";
-    if (isBoolean !== booleanValue.hidden) {
-        return;
-    }
-    // Carry the current value over so switching types does not silently drop it.
-    showValueInput(isBoolean, isBoolean ? fields.settingValue.value : checkedBoolean() ?? "");
-});
-
-// A new setting starts in the group whose tab is shown.
-document.querySelector("#new-setting").addEventListener("click", () => openSetting(null, window.settingTabs.current()));
 
 for (const button of document.querySelectorAll(".edit-setting")) {
     button.addEventListener("click", async () => {
@@ -148,20 +127,17 @@ for (const button of document.querySelectorAll(".edit-setting")) {
 
 settingForm.addEventListener("submit", async event => {
     event.preventDefault();
-    const key = fields.settingKey.value.trim().toLowerCase();
+    const key = editing.settingKey;
     const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? fields.settingValue.value : checkedBoolean();
     const groupId = fields.groupId.value ? Number(fields.groupId.value) : null;
     settingSubmit.disabled = true;
     try {
         await request("", {
             method: "PUT",
-            json: {
-                settingKey: key, settingValue: value, valueType: fields.valueType.value,
-                description: fields.description.value, groupId
-            }
+            json: { settingKey: key, settingValue: value }
         });
-        // The group of an existing setting changes through its own request (a new one is placed by the save).
-        if (editing && String(groupId ?? "") !== editingGroup) {
+        // The group changes through its own request.
+        if (String(groupId ?? "") !== editingGroup) {
             await window.adminGroups.place(request, key, { groupId });
         }
         window.settingTabs.keep(String(groupId ?? ""));
@@ -172,20 +148,5 @@ settingForm.addEventListener("submit", async event => {
         settingSubmit.disabled = false;
     }
 });
-
-for (const button of document.querySelectorAll(".delete-setting")) {
-    button.addEventListener("click", async () => {
-        const key = button.closest(".setting-row").dataset.key;
-        if (!window.confirm(`설정 '${key}'을(를) 삭제할까요?`)) {
-            return;
-        }
-        try {
-            await request(encodeURIComponent(key), { method: "DELETE" });
-            reloadWith(`설정 '${key}'을(를) 삭제했습니다.`);
-        } catch (error) {
-            window.adminGroups.alertError(error);
-        }
-    });
-}
 
 window.adminGroups.attach(request, "미분류");

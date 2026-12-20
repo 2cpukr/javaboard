@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
@@ -50,6 +51,10 @@ class EditorTest extends BoardWebTest {
     private static final String VIDEO = "dQw4w9WgXcQ";
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -81,10 +86,10 @@ class EditorTest extends BoardWebTest {
     void restoreSettings() {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 features.siteSettings().getFirst().defaultValue(), EditorFeatures.KEY);
-        features.onSaved(new SiteSettingChangedEvent(EditorFeatures.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(EditorFeatures.KEY));
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 WordFilterList.CONTENT.defaultWords(), WordFilterList.CONTENT.settingKey());
-        wordFilter.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
+        settingCache.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
     }
 
     private Board board(com.javaboard.domain.board.BoardGroup group, String code, BoardEditor editor) {
@@ -251,7 +256,7 @@ class EditorTest extends BoardWebTest {
         var writer = member("ed-writer");
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", "금지단어",
                 WordFilterList.CONTENT.settingKey());
-        wordFilter.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
+        settingCache.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
         var refused = writeRich(writer, "금지 글", doc(paragraph("여기 금지 단어")));
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains("금지단어", "content-error");

@@ -1,14 +1,12 @@
 package com.javaboard.service.giveaway;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -34,12 +32,12 @@ public class GiveawaySettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> feePercent;
     private final CachedSetting<Integer> maxCost;
 
-    public GiveawaySettings(SiteSettingRepository settings,
+    public GiveawaySettings(SettingCache settings,
                             @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.feePercent = new CachedSetting<>(settings, FEE_KEY,
+        this.feePercent = settings.of(FEE_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 100, DEFAULT_FEE_PERCENT)),
                 DEFAULT_FEE_PERCENT, cacheTtl);
-        this.maxCost = new CachedSetting<>(settings, MAX_COST_KEY,
+        this.maxCost = settings.of(MAX_COST_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COST_LIMIT, DEFAULT_MAX_COST)),
                 DEFAULT_MAX_COST, cacheTtl);
     }
@@ -74,14 +72,5 @@ public class GiveawaySettings implements SiteSettingDefinitions {
     /** A non-winner's fee for a giveaway whose winners pay {@code cost}, rounded down. */
     public long loserFee(long cost) {
         return cost * feePercent.get() / 100;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (FEE_KEY.equals(event.key())) {
-            feePercent.evict();
-        } else if (MAX_COST_KEY.equals(event.key())) {
-            maxCost.evict();
-        }
     }
 }

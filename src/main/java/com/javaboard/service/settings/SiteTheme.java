@@ -1,10 +1,8 @@
 package com.javaboard.service.settings;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -56,7 +54,7 @@ public class SiteTheme implements SiteSettingDefinitions {
      * {@code javaboard.site.default-theme}: the theme a new site starts with (the setting's first value), for a site
      * repository whose own theme should be on from the first start; the setting decides after that.
      */
-    public SiteTheme(SiteSettingRepository repository, @Value("${javaboard.site.themes:}") String siteThemes,
+    public SiteTheme(SettingCache cache, @Value("${javaboard.site.themes:}") String siteThemes,
                      @Value("${javaboard.site.default-theme:" + DEFAULT + "}") String defaultTheme,
                      @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
         this.choices = withSiteThemes(siteThemes);
@@ -66,7 +64,7 @@ public class SiteTheme implements SiteSettingDefinitions {
             throw new IllegalStateException("javaboard.site.default-theme: '" + this.defaultTheme
                     + "' is not one of " + ids);
         }
-        this.setting = new CachedSetting<>(repository, KEY,
+        this.setting = cache.of(KEY,
                 value -> Optional.of(value.strip().toLowerCase(Locale.ROOT)).filter(ids::contains), this.defaultTheme, cacheTtl);
     }
 
@@ -108,13 +106,6 @@ public class SiteTheme implements SiteSettingDefinitions {
     @Transactional(readOnly = true)
     public String current() {
         return setting.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            setting.evict();
-        }
     }
 
     /** The ids offered, built-in first (for tests and the settings screen). */

@@ -66,7 +66,7 @@ public class MiniGameAdminService {
         for (var definition : definitions) {
             var value = values.get(definition.key());
             if (value != null) {
-                changes.saveIfChanged(definition.key(), current(definition), value.strip(), definition.valueType());
+                changes.saveIfChanged(definition.key(), current(definition), value.strip());
             }
         }
     }

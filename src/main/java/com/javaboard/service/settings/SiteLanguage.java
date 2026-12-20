@@ -1,10 +1,8 @@
 package com.javaboard.service.settings;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.IllformedLocaleException;
@@ -29,9 +27,9 @@ public class SiteLanguage implements SiteSettingDefinitions {
 
     private final CachedSetting<String> setting;
 
-    public SiteLanguage(SiteSettingRepository repository,
+    public SiteLanguage(SettingCache cache,
                         @Value("${javaboard.site.language-cache-ttl:60s}") Duration cacheTtl) {
-        this.setting = new CachedSetting<>(repository, KEY, SiteLanguage::parse, DEFAULT, cacheTtl);
+        this.setting = cache.of(KEY, SiteLanguage::parse, DEFAULT, cacheTtl);
     }
 
     @Override
@@ -55,13 +53,6 @@ public class SiteLanguage implements SiteSettingDefinitions {
     /** Drops the remembered value, so the next call reads the database again. */
     public void evict() {
         setting.evict();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            evict();
-        }
     }
 
     /**

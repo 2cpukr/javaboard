@@ -6,8 +6,8 @@
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~07(모두 구현 끝남) `docs/review/README.md`.
 
 - 테스트: PR마다 전체 테스트 CI(`.github/workflows/tests.yml`), 작업 중에는 `scripts/test-changed.py`([설계 검토 07](../review/2026-12-20-test-groups.md)).
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V105, PostgreSQL 전용 `db/vendor/postgresql` V100까지.
-- Total Quality Gate (2026-12-20, 설계 검토 07): 1197개 테스트(opt-in SKIP 96 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, 기본 힙 1g·JVM 2개, 200초). 브라우저 테스트 88개 실패 0
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V108, PostgreSQL 전용 `db/vendor/postgresql` V100까지.
+- Total Quality Gate (2026-12-20, 설계 검토 07 개선, main 0.1.87 합친 뒤): 전체 테스트 실패 0 (`./gradlew test`, 기본 힙 1g·JVM 2개, 약 200초). 브라우저 테스트 88개 실패 0
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
 누가·언제 하는지에 따라 나눕니다. 새 항목은 맞는 갈래의 맨 위에 더하고, 끝난 항목은 지우고(기록은 [HISTORY.md](HISTORY.md)), 하지 않기로 한 것만 2.4에 남깁니다.

@@ -1,5 +1,6 @@
 package com.javaboard.controller.search;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.app.AppSearchController;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.service.search.BoardSearchLogs;
@@ -27,6 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SearchHidingTest extends BoardWebTest {
 
+    @Autowired private SettingCache settingCache;
+
     @Autowired
     private WordFilter wordFilter;
     @Autowired
@@ -49,7 +52,7 @@ class SearchHidingTest extends BoardWebTest {
     private void setList(WordFilterList list, String words) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", words, list.settingKey());
         var event = new SiteSettingChangedEvent(list.settingKey());
-        wordFilter.onSaved(event);
+        settingCache.onSaved(event);
         popular.onSaved(event);
     }
 

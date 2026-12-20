@@ -1,17 +1,15 @@
 package com.javaboard.service.block;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -42,10 +40,10 @@ public class UserAgentRules implements SiteSettingDefinitions {
     private final CachedSetting<List<String>> rules;
     private final CachedSetting<Boolean> blockEmpty;
 
-    public UserAgentRules(SiteSettingRepository repository,
+    public UserAgentRules(SettingCache repository,
                           @Value("${javaboard.bot-block.cache-ttl:30s}") Duration cacheTtl) {
-        this.rules = new CachedSetting<>(repository, RULES_KEY, UserAgentRules::parse, List.of(), cacheTtl);
-        this.blockEmpty = new CachedSetting<>(repository, BLOCK_EMPTY_KEY,
+        this.rules = repository.of(RULES_KEY, UserAgentRules::parse, List.of(), cacheTtl);
+        this.blockEmpty = repository.of(BLOCK_EMPTY_KEY,
                 value -> Optional.of(Boolean.parseBoolean(value)), false, cacheTtl);
     }
 
@@ -99,14 +97,5 @@ public class UserAgentRules implements SiteSettingDefinitions {
     public static Optional<String> matching(List<String> rules, String userAgent) {
         var lower = userAgent.toLowerCase(Locale.ROOT);
         return rules.stream().filter(rule -> lower.contains(rule.toLowerCase(Locale.ROOT))).findFirst();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (RULES_KEY.equals(event.key())) {
-            rules.evict();
-        } else if (BLOCK_EMPTY_KEY.equals(event.key())) {
-            blockEmpty.evict();
-        }
     }
 }

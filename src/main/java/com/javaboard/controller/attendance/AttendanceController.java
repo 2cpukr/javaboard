@@ -1,5 +1,7 @@
 package com.javaboard.controller.attendance;
 
+import com.javaboard.security.SitePublicPages;
+import java.util.List;
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.attendance.AttendanceForm;
@@ -26,7 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
  * order (a calendar day picks the day) and the week's ranking (hall of fame); members attend once a day with a greeting and may delete their own greetings (losing their points).
  */
 @SitePage
-public class AttendanceController {
+public class AttendanceController implements SitePublicPages {
 
     private final AttendanceQueryService query;
     private final AttendanceService attendance;
@@ -73,5 +75,11 @@ public class AttendanceController {
     public String delete(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         attendance.deleteOwn(principal.getUserId(), id);
         return "redirect:/attendance?deleted";
+    }
+
+    /** The attendance page: everyone sees it, members check in. */
+    @Override
+    public List<String> paths() {
+        return List.of("/attendance");
     }
 }

@@ -1,7 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -35,9 +35,9 @@ public class HomeLayout implements SiteSettingDefinitions {
     private final CachedSetting<List<String>> left;
     private final CachedSetting<List<String>> right;
 
-    public HomeLayout(SiteSettingRepository settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
-        this.left = new CachedSetting<>(settings, LEFT, value -> Optional.of(SiteMenu.lines(value)), List.of(), ttl);
-        this.right = new CachedSetting<>(settings, RIGHT, value -> Optional.of(SiteMenu.lines(value)), List.of(), ttl);
+    public HomeLayout(SettingCache settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
+        this.left = settings.of(LEFT, value -> Optional.of(SiteMenu.lines(value)), List.of(), ttl);
+        this.right = settings.of(RIGHT, value -> Optional.of(SiteMenu.lines(value)), List.of(), ttl);
     }
 
     @Override

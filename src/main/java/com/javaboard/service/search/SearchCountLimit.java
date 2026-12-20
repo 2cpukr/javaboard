@@ -1,7 +1,7 @@
 package com.javaboard.service.search;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -26,9 +26,9 @@ public class SearchCountLimit implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> limit;
 
-    public SearchCountLimit(SiteSettingRepository settings,
+    public SearchCountLimit(SettingCache settings,
                             @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        this.limit = new CachedSetting<>(settings, KEY,
+        this.limit = settings.of(KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
                 settingsCacheTtl);
     }

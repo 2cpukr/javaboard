@@ -1,0 +1,50 @@
+코드 구조·유지보수성 리뷰 결과 고치기 (중복 코드, 과도한 결합, 모듈 경계)
+
+코드 구조·유지보수성 | 중복 코드, 과도한 결합, 모듈 경계 | 측면에서 리뷰를 해줘
+(리뷰 결과 중간 3개·낮음 4개를 보고하고 무엇을 고칠지 물음) 낮음까지 전부
+
+사용자 결정:
+- 리뷰에서 찾은 중간 1~3, 낮음 4~7을 모두 고침.
+- 순서: 이 PR은 1(설정 읽기)·2(회원 저장소 경계)·4(공개 주소)·6(서비스→컨트롤러 import). 5(관리자 템플릿·JS)는 화면 전후 비교 뒤 따로, 3(패키지 이동)은 진행 중인 정합성 PR이 머지된 뒤 따로, 7은 2cpu-custom 문서.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. 설정 읽기(중복): 설정 클래스 약 70개가 저마다 CachedSetting을 만들고 "저장되면 비우기" 리스너를 따로 두던 것을
+   service/settings/SettingCache 빈 하나로 모음. SettingCache가 키마다 CachedSetting을 기억하고 SiteSettingChangedEvent 하나로
+   비움(fallbackExecution). 기능 클래스의 단순 비우기 리스너와 byKey 맵·keep 도우미를 지움. 설정이 바뀔 때 다른 것도 비우는 곳
+   (HomeCache·BoardPostCounts·CurrentVisitors·PopularSearches·BigramSearch)은 리스너를 그대로 둠. CachedSettings(3곳만 쓰던 도우미)는
+   SettingCache로 바꾸고 지움.
+2. 기본값 한 번만: NumberSetting(키·기본값·최소·최대) 하나로 선언(definition)과 읽기(SettingCache.number)를 함께. flag·text는
+   선언(SiteSettingDefinition)에서 기본값을 읽음. SnailSettings·CommentBotSettings·AppSettings를 이렇게 바꿈(AppSettings는 문자열로
+   읽고 쓸 때마다 기본값 30을 다시 적던 것을 형 있는 값으로).
+3. SettingDefaultsTest: 모든 설정에서 "값이 없을 때 읽는 값"이 선언한 기본값과 같은지 검사(100개가 넘는 읽기). 어긋난 2곳을 맞춤:
+   footer.links(행이 없으면 빈 목록 → 기본 링크), site.description(빈 글자 → "커뮤니티 게시판"). 둘 다 시드가 늘 행을 넣어
+   실제로는 드러나지 않던 차이.
+4. 회원 저장소 경계: service/member/MemberRecords(찾기·참조·있는지·아이디·공개 id·가입 시각·아이디 목록·세션 확인용 계정)를 만들고
+   게시판·작성 제한·신고·권한·쪽지·미니 게임·앱·감사 로그 17개 클래스가 UserRepository 대신 씀. 작성 제한의 가입 시각은 회원 행
+   전체 대신 가입 시각만 읽고(findCreatedAtById), 권한 화면의 회원 이름은 행 전체 대신 아이디만 읽음(findUsernames).
+   UserRepository를 직접 쓰는 것은 회원·인증(security)·관리자 계정(service/admin)·포인트(잔액 칸)만.
+5. 공개 주소: SecurityConfig에 하나씩 적던 기능 주소(검색·출석·미니 게임·약관·신고 정책·robots.txt·상태 확인·바닥글)를 각
+   컨트롤러가 SitePublicPages를 구현해 내놓음(사이트 저장소가 쓰던 확장 지점과 같은 것, 순서는 코어 규칙 뒤라 결과 같음).
+6. 서비스→컨트롤러 import: AppArticleViewer가 AttachmentController.APP을 읽던 것을 service/app/AppApi.PREFIX로
+   (AttachmentController.APP은 그 값을 가리킴).
+7. ModuleBoundaryTest: 서비스가 컨트롤러를 import하지 않음, 회원 모듈 밖(허용한 곳 빼고)에서 UserRepository를 쓰지 않음,
+   SettingCache 밖에서 new CachedSetting을 만들지 않음.
+8. 문서: COMMON_CODE(설정 읽기, 방문자 주소, 회원 읽기), FEATURES(사이트 체인 공개 주소, 감사 로그 이름). 버전 0.1.83-beta.
+
+재사용한 공통 코드: CachedSetting, SiteSettingDefinition.number·bool·text·clampedNumber, SitePublicPages, SourceRules.
+새로 분리한 공통 코드: SettingCache, NumberSetting, MemberRecords, AppApi.
+
+테스트
+- 전체 ./gradlew test(테스트 힙 4g): 1202개 중 실패 4 → SiteSettingInitializerTest 2(테스트 설정에 SettingCache 빈 추가)를 고쳐
+  다시 돌려 PASS. 남은 2개(MarketBoardTest, UnverifiedSignupTest)는 main에서도 똑같이 실패해 이 변경과 무관.
+- main(PR 316 동시성 수정)을 합친 뒤 전체 ./gradlew test: 1210개 중 실패 2. PostingLimitTest 1(새 테스트가 DB 설정을 바꾼 뒤
+  캐시를 비우지 않아 앞서 읽은 값이 남음 → 테스트의 setting()이 SettingCache를 비우게 고쳐 PASS), UnverifiedSignupTest 1
+  (시각에 따라, main에서도 같음, docs/prompts/README 2.1). MarketBoardTest는 main에서 고쳐져 PASS.
+- 고친 뒤 다시 돌림: SiteSettingInitializerTest 2, ModuleBoundaryTest 4, SettingDefaultsTest 1, SitePublicPagesWebTest 1 PASS.
+- 화면 변경 없음(브라우저 테스트는 돌리지 않음).
+
+남은 일
+- 리뷰 5(관리자 템플릿·JS 공통 조각)와 3(패키지 이동: 스킨·마케팅·신고), 7(2cpu-custom 변환기 테스트 안내)은 따로.
+- 다른 설정 클래스도 NumberSetting으로 옮기면 기본값을 두 번 적는 곳이 더 줄어듦(지금은 SettingDefaultsTest가 어긋남을 잡음).

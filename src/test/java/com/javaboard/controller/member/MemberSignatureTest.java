@@ -1,5 +1,6 @@
 package com.javaboard.controller.member;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.member.MemberBioSwitch;
@@ -24,6 +25,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MemberSignatureTest extends BoardWebTest {
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private MemberBioSwitch bioSwitch;
 
     private Board board;
@@ -43,7 +48,7 @@ class MemberSignatureTest extends BoardWebTest {
     private void use(boolean on) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 String.valueOf(on), MemberBioSwitch.SIGNATURE_KEY)).isEqualTo(1);
-        bioSwitch.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.SIGNATURE_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MemberBioSwitch.SIGNATURE_KEY));
     }
 
     private void save(String signature) throws Exception {

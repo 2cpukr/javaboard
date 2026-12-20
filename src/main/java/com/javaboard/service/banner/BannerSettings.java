@@ -2,9 +2,8 @@ package com.javaboard.service.banner;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.settings.SiteSettingService;
@@ -12,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -34,10 +32,10 @@ public class BannerSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> flushSeconds;
     private final SiteSettingService settings;
 
-    public BannerSettings(SiteSettingRepository repository, @Lazy SiteSettingService settings,
+    public BannerSettings(SettingCache cache, @Lazy SiteSettingService settings,
                           @Value("${javaboard.banner.settings-cache-ttl:60s}") Duration cacheTtl) {
         this.settings = settings;
-        this.flushSeconds = new CachedSetting<>(repository, FLUSH_KEY,
+        this.flushSeconds = cache.of(FLUSH_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS,
                         DEFAULT_FLUSH_SECONDS)), DEFAULT_FLUSH_SECONDS, cacheTtl);
     }
@@ -67,14 +65,7 @@ public class BannerSettings implements SiteSettingDefinitions {
     /** Saves a new interval (checked and audited as SITE_SETTING_UPDATE). */
     @Transactional
     public int changeFlushSeconds(int seconds) {
-        settings.updateSetting(new SiteSettingUpdateRequest(FLUSH_KEY, String.valueOf(seconds), "NUMBER", null));
+        settings.updateSetting(new SiteSettingUpdateRequest(FLUSH_KEY, String.valueOf(seconds)));
         return seconds;
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (FLUSH_KEY.equals(event.key())) {
-            flushSeconds.evict();
-        }
     }
 }

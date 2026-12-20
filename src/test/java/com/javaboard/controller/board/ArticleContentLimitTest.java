@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
@@ -28,6 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArticleContentLimitTest extends BoardWebTest {
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private ArticleContentLimit limit;
 
     private Board text;
@@ -54,7 +59,7 @@ class ArticleContentLimitTest extends BoardWebTest {
     private void setLimit(int value) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 String.valueOf(value), ArticleContentLimit.KEY)).isEqualTo(1);
-        limit.onSaved(new SiteSettingChangedEvent(ArticleContentLimit.KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(ArticleContentLimit.KEY));
     }
 
     @Test

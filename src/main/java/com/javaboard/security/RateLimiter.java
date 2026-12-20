@@ -1,6 +1,6 @@
 package com.javaboard.security;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -38,7 +38,7 @@ public final class RateLimiter {
         private final ConcurrentHashMap<Duration, WindowedCounter> counters = new ConcurrentHashMap<>();
 
         private Limit(String key, String defaultRules) {
-            this.rules = new CachedSetting<>(repository, key, RateRule::parse, RateRule.parse(defaultRules).orElseThrow(),
+            this.rules = cache.of(key, RateRule::parse, RateRule.parse(defaultRules).orElseThrow(),
                     cacheTtl);
         }
 
@@ -74,7 +74,7 @@ public final class RateLimiter {
         }
     }
 
-    private final SiteSettingRepository repository;
+    private final SettingCache cache;
     private final Duration cacheTtl;
     private final Clock clock;
     private final List<Limit> limits = new ArrayList<>();
@@ -82,12 +82,12 @@ public final class RateLimiter {
     /** Clients refused until the time given. */
     private final ConcurrentHashMap<String, Instant> blocked = new ConcurrentHashMap<>();
 
-    public RateLimiter(SiteSettingRepository repository, String blockKey, int defaultBlockMinutes, Duration cacheTtl,
+    public RateLimiter(SettingCache cache, String blockKey, int defaultBlockMinutes, Duration cacheTtl,
                        Clock clock) {
-        this.repository = repository;
+        this.cache = cache;
         this.cacheTtl = cacheTtl;
         this.clock = clock;
-        this.blockMinutes = new CachedSetting<>(repository, blockKey,
+        this.blockMinutes = cache.of(blockKey,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 1440, defaultBlockMinutes)),
                 defaultBlockMinutes, cacheTtl);
     }
@@ -203,13 +203,5 @@ public final class RateLimiter {
             return principal.getUserId();
         }
         return null;
-    }
-
-    /** Drops the kept copy of a changed setting of this limiter. */
-    public void onSaved(String key) {
-        if (blockMinutes.key().equals(key)) {
-            blockMinutes.evict();
-        }
-        limits.stream().filter(limit -> limit.rules.key().equals(key)).forEach(limit -> limit.rules.evict());
     }
 }

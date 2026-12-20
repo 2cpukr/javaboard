@@ -1,18 +1,15 @@
 package com.javaboard.service.member.verification;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -54,23 +51,20 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> subject;
     private final CachedSetting<String> body;
     private final CachedSetting<String> siteTitle;
-    private final Map<String, CachedSetting<?>> byKey;
 
-    public EmailVerificationSettings(SiteSettingRepository repository,
+    public EmailVerificationSettings(SettingCache cache,
                                      @Value("${javaboard.mail.cache-ttl:30s}") Duration ttl) {
-        this.enabled = new CachedSetting<>(repository, ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
-        this.hours = new CachedSetting<>(repository, HOURS_KEY,
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+        this.hours = cache.of(HOURS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
                 DEFAULT_HOURS, ttl);
-        this.dailyLimit = new CachedSetting<>(repository, DAILY_LIMIT_KEY,
+        this.dailyLimit = cache.of(DAILY_LIMIT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_DAILY_LIMIT, DEFAULT_DAILY_LIMIT)),
                 DEFAULT_DAILY_LIMIT, ttl);
-        this.subject = new CachedSetting<>(repository, SUBJECT_KEY, EmailVerificationSettings::subject, DEFAULT_SUBJECT, ttl);
-        this.body = new CachedSetting<>(repository, BODY_KEY, EmailVerificationSettings::body, DEFAULT_BODY, ttl);
-        this.siteTitle = new CachedSetting<>(repository, SITE_TITLE_KEY,
+        this.subject = cache.of(SUBJECT_KEY, EmailVerificationSettings::subject, DEFAULT_SUBJECT, ttl);
+        this.body = cache.of(BODY_KEY, EmailVerificationSettings::body, DEFAULT_BODY, ttl);
+        this.siteTitle = cache.of(SITE_TITLE_KEY,
                 value -> Optional.ofNullable(value).map(String::strip).filter(title -> !title.isEmpty()), "Javaboard", ttl);
-        this.byKey = Map.of(ENABLED_KEY, enabled, HOURS_KEY, hours, DAILY_LIMIT_KEY, dailyLimit, SUBJECT_KEY, subject,
-                BODY_KEY, body, SITE_TITLE_KEY, siteTitle);
     }
 
     @Override
@@ -118,14 +112,6 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     /** The text with {@value #SITE_NAME} replaced by the site's title. */
     public String withSiteName(String template) {
         return template.replace(SITE_NAME, siteTitle.get());
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var setting = byKey.get(event.key());
-        if (setting != null) {
-            setting.evict();
-        }
     }
 
     /** One line, trimmed, at most {@value #MAX_SUBJECT_LENGTH} characters. */

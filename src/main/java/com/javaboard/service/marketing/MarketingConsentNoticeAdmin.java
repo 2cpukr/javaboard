@@ -26,7 +26,7 @@ public class MarketingConsentNoticeAdmin {
                 "subject", EmailVerificationSettings.INVALID_SUBJECT));
         var text = MarketingConsentNotice.body(body).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
                 "body", MarketingConsentNotice.INVALID_BODY));
-        changes.saveIfChanged(MarketingConsentNotice.SUBJECT_KEY, notice.subject(), line, "STRING");
-        changes.saveIfChanged(MarketingConsentNotice.BODY_KEY, notice.body(), text, "STRING");
+        changes.saveIfChanged(MarketingConsentNotice.SUBJECT_KEY, notice.subject(), line);
+        changes.saveIfChanged(MarketingConsentNotice.BODY_KEY, notice.body(), text);
     }
 }

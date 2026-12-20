@@ -6,14 +6,12 @@ import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.service.editor.parts.EditorColor;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -35,10 +33,10 @@ public class EditorFeatures implements SiteSettingDefinitions {
     private final DocumentSchema schema;
     private final CachedSetting<Set<String>> allowed;
 
-    public EditorFeatures(DocumentSchema schema, SiteSettingRepository repository,
+    public EditorFeatures(DocumentSchema schema, SettingCache cache,
                           @Value("${javaboard.editor.cache-ttl:60s}") Duration cacheTtl) {
         this.schema = schema;
-        this.allowed = new CachedSetting<>(repository, KEY, value -> parse(value).map(Set::copyOf), Set.copyOf(keys()),
+        this.allowed = cache.of(KEY, value -> parse(value).map(Set::copyOf), Set.copyOf(keys()),
                 cacheTtl);
     }
 
@@ -86,12 +84,5 @@ public class EditorFeatures implements SiteSettingDefinitions {
         return new EditorFormView(true, doc, List.copyOf(allowed()),
                 Arrays.stream(EditorColor.values()).map(color -> color.key() + ":" + color.label()).toList(),
                 uploadUrl, imageMaxBytes, AttachmentNames.size(imageMaxBytes), false);
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (KEY.equals(event.key())) {
-            allowed.evict();
-        }
     }
 }

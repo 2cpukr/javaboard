@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.board.CommentContentLimit;
 import com.javaboard.service.message.MessageContentLimit;
@@ -23,6 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TextLengthLimitTest extends BoardWebTest {
 
+    @org.springframework.beans.factory.annotation.Autowired private SettingCache settingCache;
+
     @org.springframework.beans.factory.annotation.Autowired
     private List<TextLengthLimit> limits;
 
@@ -43,7 +46,7 @@ class TextLengthLimitTest extends BoardWebTest {
     private void set(String key, int value) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
                 String.valueOf(value), key)).isEqualTo(1);
-        limits.forEach(limit -> limit.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(key)));
+        settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(key));
     }
 
     @Test

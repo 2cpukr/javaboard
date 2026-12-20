@@ -32,7 +32,7 @@ class ServiceTimeZoneTest {
 
     @Test
     void usesTheDefaultWhenTheSettingIsMissingOrInvalid() {
-        var timeZone = new ServiceTimeZone(repository, Duration.ZERO);
+        var timeZone = new ServiceTimeZone(new SettingCache(repository), Duration.ZERO);
         when(repository.findById(ServiceTimeZone.KEY)).thenReturn(Optional.empty());
         assertThat(timeZone.zone()).isEqualTo(ServiceTimeZone.DEFAULT);
 
@@ -42,7 +42,7 @@ class ServiceTimeZoneTest {
 
     @Test
     void theZoneIsReadOnceUntilEvicted() {
-        var timeZone = new ServiceTimeZone(repository, Duration.ofMinutes(1));
+        var timeZone = new ServiceTimeZone(new SettingCache(repository), Duration.ofMinutes(1));
         when(repository.findById(ServiceTimeZone.KEY)).thenReturn(Optional.of(setting("UTC")));
         assertThat(timeZone.zone()).isEqualTo(ZoneId.of("UTC"));
         assertThat(timeZone.zone()).isEqualTo(ZoneId.of("UTC"));
@@ -55,7 +55,7 @@ class ServiceTimeZoneTest {
 
     @Test
     void displayTimeFormatsInTheServiceZoneNotTheServerZone() {
-        var timeZone = new ServiceTimeZone(repository, Duration.ZERO);
+        var timeZone = new ServiceTimeZone(new SettingCache(repository), Duration.ZERO);
         var displayTime = new DisplayTime(timeZone);
         var instant = Instant.parse("2026-12-04T15:30:00Z");
 

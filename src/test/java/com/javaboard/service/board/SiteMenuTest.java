@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.ArticleRow;
@@ -30,7 +31,7 @@ class SiteMenuTest {
     @Test
     void theMenuBarFollowsTheLinesAndLeavesOutUnlistedAndUnreadableBoards() {
         set(SiteMenu.KEY, "qna\n# 커뮤니티\n출석체크 | /attendance\nsecret\nfree\n# 빈 그룹\nsecret\n");
-        var groups = new SiteMenu(settings, Duration.ZERO).groups(READABLE);
+        var groups = new SiteMenu(new SettingCache(settings), Duration.ZERO).groups(READABLE);
         assertThat(groups).containsExactly(
                 new SiteMenu.Group(null, List.of(new SiteMenu.Link("QnA", "/boards/qna", "qna"))),
                 new SiteMenu.Group("커뮤니티", List.of(new SiteMenu.Link("출석체크", "/attendance", null),
@@ -40,14 +41,14 @@ class SiteMenuTest {
     @Test
     void aPageWithoutTheLayoutModelShowsOnlyTheMenusOwnLinks() {
         set(SiteMenu.KEY, "free\n출석체크 | /attendance\n");
-        assertThat(new SiteMenu(settings, Duration.ZERO).groups(null)).containsExactly(
+        assertThat(new SiteMenu(new SettingCache(settings), Duration.ZERO).groups(null)).containsExactly(
                 new SiteMenu.Group(null, List.of(new SiteMenu.Link("출석체크", "/attendance", null))));
     }
 
     @Test
     void anEmptyMenuBarMeansTheDefaultMenu() {
         set(SiteMenu.KEY, null);
-        assertThat(new SiteMenu(settings, Duration.ZERO).groups(READABLE)).isNull();
+        assertThat(new SiteMenu(new SettingCache(settings), Duration.ZERO).groups(READABLE)).isNull();
     }
 
     @Test
@@ -67,27 +68,27 @@ class SiteMenuTest {
         var qna = new BoardHomeService.Widget(READABLE.get(0).boards().get(1), List.<ArticleRow>of(), "f", Map.of());
         var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", List.of(free, qna))));
 
-        var columns = new HomeLayout(settings, Duration.ZERO).columns(home);
+        var columns = new HomeLayout(new SettingCache(settings), Duration.ZERO).columns(home);
         assertThat(columns.get(0)).containsExactly(new HomeLayout.Cell(false, false, free), new HomeLayout.Cell(true, false, null));
         assertThat(columns.get(1)).containsExactly(new HomeLayout.Cell(false, false, qna));
 
         set(HomeLayout.LEFT, "");
         set(HomeLayout.RIGHT, null);
-        assertThat(new HomeLayout(settings, Duration.ZERO).columns(home)).as("default home page").isNull();
+        assertThat(new HomeLayout(new SettingCache(settings), Duration.ZERO).columns(home)).as("default home page").isNull();
     }
 
     @Test
     void thePlacementNamesTheBoardsToBuildAndWhetherTheNewestPostsShow() {
         set(HomeLayout.LEFT, "free\nqna");
         set(HomeLayout.RIGHT, "free");
-        assertThat(new HomeLayout(settings, Duration.ZERO).placement())
+        assertThat(new HomeLayout(new SettingCache(settings), Duration.ZERO).placement())
                 .isEqualTo(new HomeLayout.Placement(java.util.Set.of("free", "qna"), false, false));
 
         set(HomeLayout.RIGHT, "recent");
-        assertThat(new HomeLayout(settings, Duration.ZERO).placement().recent()).isTrue();
+        assertThat(new HomeLayout(new SettingCache(settings), Duration.ZERO).placement().recent()).isTrue();
 
         set(HomeLayout.LEFT, null);
         set(HomeLayout.RIGHT, "");
-        assertThat(new HomeLayout(settings, Duration.ZERO).placement()).as("default home page").isNull();
+        assertThat(new HomeLayout(new SettingCache(settings), Duration.ZERO).placement()).as("default home page").isNull();
     }
 }

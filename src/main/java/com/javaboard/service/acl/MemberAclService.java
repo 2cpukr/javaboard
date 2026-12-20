@@ -3,7 +3,7 @@ package com.javaboard.service.acl;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.RequestMemo;
@@ -43,10 +43,10 @@ public class MemberAclService {
     private final AclRuleStore rules;
     private final AclResourceTypes resourceTypes;
     private final AclSubjectSources subjects;
-    private final UserRepository users;
+    private final MemberRecords users;
 
     public MemberAclService(AclRuleStore rules, AclResourceTypes resourceTypes, AclSubjectSources subjects,
-                            UserRepository users) {
+                            MemberRecords users) {
         this.rules = rules;
         this.resourceTypes = resourceTypes;
         this.subjects = subjects;
@@ -188,7 +188,7 @@ public class MemberAclService {
     @Transactional(readOnly = true)
     public Set<AclSubject> subjectsOfMember(Long userId) {
         var level = CheckedAccount.of(userId).map(CheckedAccount::memberLevel)
-                .or(() -> users.findById(userId).filter(user -> user.getStatus() == MemberStatus.ACTIVE)
+                .or(() -> users.find(userId).filter(user -> user.getStatus() == MemberStatus.ACTIVE)
                         .map(User::getMemberLevel));
         return subjects.subjectsOf(level.filter(found -> found > MemberLevels.VISITOR).isPresent() ? userId : null);
     }

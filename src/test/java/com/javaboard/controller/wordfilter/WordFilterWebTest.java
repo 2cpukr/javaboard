@@ -1,5 +1,6 @@
 package com.javaboard.controller.wordfilter;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.User;
@@ -37,6 +38,10 @@ class WordFilterWebTest extends BoardWebTest {
     private static final String API = "/api/admin/word-filter";
 
     @Autowired
+
+    private SettingCache settingCache;
+
+    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -63,7 +68,7 @@ class WordFilterWebTest extends BoardWebTest {
         for (var list : WordFilterList.values()) {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", list.defaultWords(),
                     list.settingKey());
-            wordFilter.onSaved(new SiteSettingChangedEvent(list.settingKey()));
+            settingCache.onSaved(new SiteSettingChangedEvent(list.settingKey()));
         }
     }
 

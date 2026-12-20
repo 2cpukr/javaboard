@@ -1,15 +1,13 @@
 package com.javaboard.security;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -36,13 +34,13 @@ public class SecurityCooldown implements SiteSettingDefinitions {
     private final ConcurrentHashMap<String, Instant> until = new ConcurrentHashMap<>();
 
     @Autowired
-    public SecurityCooldown(SiteSettingRepository settings, @Value("${javaboard.bot-block.cache-ttl:60s}") Duration ttl) {
+    public SecurityCooldown(SettingCache settings, @Value("${javaboard.bot-block.cache-ttl:60s}") Duration ttl) {
         this(settings, ttl, Clock.systemUTC());
     }
 
-    SecurityCooldown(SiteSettingRepository settings, Duration ttl, Clock clock) {
+    SecurityCooldown(SettingCache settings, Duration ttl, Clock clock) {
         this.clock = clock;
-        this.minutes = new CachedSetting<>(settings, MINUTES_KEY, value -> Optional.of(
+        this.minutes = settings.of(MINUTES_KEY, value -> Optional.of(
                 SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_MINUTES)), DEFAULT_MINUTES, ttl);
     }
 
@@ -84,12 +82,5 @@ public class SecurityCooldown implements SiteSettingDefinitions {
             return Optional.empty();
         }
         return Optional.of(Duration.between(now, end));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (MINUTES_KEY.equals(event.key())) {
-            minutes.evict();
-        }
     }
 }

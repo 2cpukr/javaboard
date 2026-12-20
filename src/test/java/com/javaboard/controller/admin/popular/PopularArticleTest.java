@@ -77,7 +77,7 @@ class PopularArticleTest extends BoardWebTest {
     }
 
     private List<Map<String, Object>> entries(long article) {
-        return jdbcTemplate.queryForList("SELECT board_id, reason, blocked_at, blocked_by FROM popular_articles "
+        return jdbcTemplate.queryForList("SELECT board_id, reason, blocked_at FROM popular_articles "
                 + "WHERE article_id = ?", article);
     }
 
@@ -204,8 +204,9 @@ class PopularArticleTest extends BoardWebTest {
         var response = submitForm(member("hot-manager"), path, path, Map.of("target", moved.getCode(), "move", "true"));
         long copy = postId(response);
         assertThat(entries(travelling)).isEmpty();
-        assertThat(entries(copy)).singleElement().satisfies(entry -> assertThat(entry)
-                .containsEntry("BOARD_ID", moved.getId()).containsEntry("REASON", "VIEW")
-                .containsEntry("BLOCKED_BY", Long.valueOf(userId("hot-admin"))));
+        assertThat(entries(copy)).singleElement().satisfies(entry -> {
+            assertThat(entry).containsEntry("BOARD_ID", moved.getId()).containsEntry("REASON", "VIEW");
+            assertThat(entry.get("BLOCKED_AT")).as("the block goes along").isNotNull();
+        });
     }
 }

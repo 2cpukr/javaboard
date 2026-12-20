@@ -2,6 +2,7 @@ package com.javaboard.domain.message;
 
 import com.javaboard.domain.member.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
@@ -9,9 +10,12 @@ import java.time.Instant;
  * message per receiver. Each side removes it from their own box; once neither keeps it the row is deleted
  * ({@link #keptByNobody()}). The sender is {@code null} once that member is purged, and for a message the site sent
  * ({@link #isFromSite()}: shown with the site's name, nobody to answer, block or report). Each side may also keep it
- * ({@link #keepFor}): the retention period ({@code MessageRetention}) then leaves it in their box.
+ * ({@link #keepFor}): the retention period ({@code MessageRetention}) then leaves it in their box. Saved with only the
+ * changed columns ({@link DynamicUpdate}): the two sides change their own columns, and one side's change must never
+ * write back an older copy of the other's.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "messages")
 public class Message {
 

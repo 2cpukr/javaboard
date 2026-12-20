@@ -1,15 +1,13 @@
 package com.javaboard.security;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -42,7 +40,7 @@ public class LoginLimitSettings implements SiteSettingDefinitions {
     private final List<Limit> limits;
     private final Map<String, CachedSetting<Integer>> values = new LinkedHashMap<>();
 
-    public LoginLimitSettings(SiteSettingRepository repository,
+    public LoginLimitSettings(SettingCache cache,
                               @Value("${javaboard.security.login.default-failure-window-minutes:15}") int window,
                               @Value("${javaboard.security.login.default-lock-minutes:15}") int lock,
                               @Value("${javaboard.security.login.default-max-failures-per-account-ip:5}") int perAccountAndIp,
@@ -61,7 +59,7 @@ public class LoginLimitSettings implements SiteSettingDefinitions {
                 new Limit(PER_ACCOUNT_KEY, perAccount, 5, 100000,
                         "여러 IP에서 한 아이디로 실패할 수 있는 횟수(분산 공격): 넘으면 그 아이디의 로그인 차단", "아이디별 실패 횟수"));
         for (var limit : limits) {
-            values.put(limit.key(), new CachedSetting<>(repository, limit.key(),
+            values.put(limit.key(), cache.of(limit.key(),
                     value -> Optional.of(SiteSettingDefinition.clampedNumber(value, limit.min(), limit.max(), limit.defaultValue())),
                     limit.defaultValue(), cacheTtl));
         }
@@ -85,13 +83,5 @@ public class LoginLimitSettings implements SiteSettingDefinitions {
 
     private int value(String key) {
         return values.get(key).get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var value = values.get(event.key());
-        if (value != null) {
-            value.evict();
-        }
     }
 }
