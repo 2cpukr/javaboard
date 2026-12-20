@@ -198,13 +198,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/boards/brw_" + screen);
         page.locator(".article-row a").click();
         page.locator("#votes .vote-up").click();
-        assertThat(page.locator(".vote-message")).hasText("추천했습니다.");
+        // Without loading the page again: the outcome is a toast by the button.
+        assertThat(page.locator(".site-toast")).hasText("추천했습니다.");
         assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "true");
         assertThat(page.locator("#votes .vote-up-count")).hasText("1");
         screenshot(screen + "-board-votes");
         expectNoSidewaysScroll(screen + "-board-votes");
         page.locator("#votes .vote-down").click();
-        assertThat(page.locator(".vote-message")).hasText("추천을 비추천으로 바꿨습니다.");
+        assertThat(page.locator(".site-toast")).hasText("추천을 비추천으로 바꿨습니다.");
+        assertThat(page.locator("#votes .vote-down")).hasAttribute("aria-pressed", "true");
+        assertThat(page.locator("#votes .vote-up")).hasAttribute("aria-pressed", "false");
         assertThat(page.locator("#votes .vote-up-count")).hasText("0");
         assertThat(page.locator("#votes .vote-down-count")).hasText("1");
         // The same member reports the post with a reason and a note, and cannot report it twice.

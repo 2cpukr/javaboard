@@ -476,4 +476,5 @@
 - [x] 일별 최대 동시접속을 방문자 통계에(V103 peak_online, 1분마다 더 많을 때만 기록) (2026-12-20-daily-peak-online.txt)
 - [x] README에 오늘 기능 반영(최대 동시접속, 관리자 역할·활성, 회원 정보 수정 창) (2026-12-20-readme-today.txt)
 - [x] 쪽지를 열었다 목록으로 돌아올 때 쪽·검색 유지, 쪽지 할 일 정리 (2026-12-20-message-search-keep.txt)
+- [x] 추천·비추천을 새로고침 없이, 작업 목록 25번 정리 (2026-12-20-vote-in-place.txt)
 - [x] Q&A 답글에는 포인트 칸 없음 (2026-12-20-qna-reply-reward.txt)
