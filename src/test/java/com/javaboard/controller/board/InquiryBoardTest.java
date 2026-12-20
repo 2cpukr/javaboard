@@ -73,7 +73,7 @@ class InquiryBoardTest extends BoardWebTest {
         assertThat(page(other, list())).contains("zqinqtheirs").doesNotContain("zqinqmine");
         assertThat(page(member("inq-manager"), list())).contains("zqinqmine", "zqinqtheirs");
         assertThat(page(admin(), list())).contains("zqinqmine", "zqinqtheirs");
-        assertThat(location(get(browser(), list()))).as("visitors sign in first").isEqualTo("/login");
+        assertThat(location(get(browser(), list()))).as("visitors sign in first").startsWith("/login");
         assertThat(page(browser(), post(notice))).as("notices are for everyone").contains("안내");
 
         assertThat(get(asker, post(theirs)).statusCode()).isEqualTo(403);

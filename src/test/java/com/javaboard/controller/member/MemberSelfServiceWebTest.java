@@ -270,7 +270,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     @Test
     void theMemberPageNeedsASignedInMemberNotAnAdministrator() throws Exception {
         var anonymous = get(browser(), "/my/profile");
-        assertThat(location(anonymous)).isEqualTo("/login");
+        assertThat(location(anonymous)).startsWith("/login");
 
         var user = new User("self-admin", passwordEncoder.encode(PASSWORD));
         adminUserRepository.save(new AdminUser(userRepository.save(user), AdminRole.ADMIN));
@@ -414,7 +414,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(location(submitForm(editor, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
 
         assertThat(get(editor, "/my/profile").statusCode()).isEqualTo(200);
-        assertThat(location(get(other, "/my/profile"))).isEqualTo("/login");
+        assertThat(location(get(other, "/my/profile"))).startsWith("/login");
         assertThat(loginRedirect(browser(), "self-password", PASSWORD)).isEqualTo("/login?error=true");
         assertThat(loginRedirect(browser(), "self-password", NEW_PASSWORD)).isEqualTo("/");
 
@@ -449,8 +449,8 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         // This session's row is gone; the other session ends on its next request.
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = 'self-withdraw'",
                 Integer.class)).isEqualTo(sessionsBefore - 1);
-        assertThat(location(get(client, "/my/profile"))).isEqualTo("/login");
-        assertThat(location(get(otherSession, "/my/profile"))).isEqualTo("/login");
+        assertThat(location(get(client, "/my/profile"))).startsWith("/login");
+        assertThat(location(get(otherSession, "/my/profile"))).startsWith("/login");
 
         assertThat(loginRedirect(browser(), "self-withdraw", PASSWORD)).isEqualTo("/login?error=true");
         var again = signUp("self-withdraw");

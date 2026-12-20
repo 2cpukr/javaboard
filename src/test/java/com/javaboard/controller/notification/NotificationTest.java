@@ -253,7 +253,7 @@ class NotificationTest extends BoardWebTest {
 
     @Test
     void visitorsArePurgedMembersAreCleanedUp() throws Exception {
-        assertThat(location(get(browser(), "/notifications"))).endsWith("/login");
+        assertThat(location(get(browser(), "/notifications"))).contains("/login");
         long article = write(member("ntf-gone-a"), board, "떠날 사람 글", "본문");
         comment(member("ntf-gone-b"), article, "떠날 사람 댓글", null);
         long other = write(member("ntf-gone-b"), board, "남는 사람 글", "본문");

@@ -345,7 +345,7 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(refused.body()).contains("이 게시판에 댓글을 쓸 권한이 없습니다.");
         // Visitors see no form on the post (so the token comes from the sign-in page) and are sent to sign in.
         var visitor = submitForm(browser(), "/login", post(quiet, silent) + "/comments", Map.of("content", "방문자"));
-        assertThat(location(visitor)).isEqualTo("/login");
+        assertThat(location(visitor)).startsWith("/login");
 
         long article = write(writer, shown, "관리 글", "본문");
         long comment = comment(writer, shown, article, "관리될 댓글");

@@ -20,6 +20,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.AuthenticationException;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
@@ -91,6 +94,51 @@ public class SignInForms {
 
     /** Sends a browser that is not signed in to the kind's login page (audited as a refused request). */
     public AuthenticationEntryPoint loginPage(AccountKind kind) {
-        return auditor.entryPoint(new LoginUrlAuthenticationEntryPoint(kind.loginPage()));
+        return auditor.entryPoint(kind == AccountKind.MEMBER ? new ReturningLoginEntryPoint(kind.loginPage())
+                : new LoginUrlAuthenticationEntryPoint(kind.loginPage()));
+    }
+
+    /**
+     * The member login page with {@code ?next=}: the page that was asked for (GET), or the page the visitor was on when
+     * a button there needed a sign-in (other methods, from a Referer of this site), so signing in comes back to it
+     * ({@code LoginPageController} checks the address). Nothing is kept on the server until the login page opens.
+     */
+    private static final class ReturningLoginEntryPoint extends LoginUrlAuthenticationEntryPoint {
+
+        ReturningLoginEntryPoint(String loginPage) {
+            super(loginPage);
+        }
+
+        @Override
+        protected String determineUrlToUseForThisRequest(HttpServletRequest request, HttpServletResponse response,
+                                                         AuthenticationException exception) {
+            var next = "GET".equals(request.getMethod()) ? asked(request) : cameFrom(request);
+            return next == null ? getLoginFormUrl()
+                    : getLoginFormUrl() + "?next=" + URLEncoder.encode(next, StandardCharsets.UTF_8);
+        }
+
+        private static String asked(HttpServletRequest request) {
+            var path = request.getRequestURI().substring(request.getContextPath().length());
+            return request.getQueryString() == null ? path : path + "?" + request.getQueryString();
+        }
+
+        /** The path of the Referer when it is a page of this site (same host), otherwise nothing. */
+        private static String cameFrom(HttpServletRequest request) {
+            var referer = request.getHeader("Referer");
+            if (referer == null || referer.length() > 2000) {
+                return null;
+            }
+            try {
+                var uri = URI.create(referer);
+                if (uri.getHost() == null || !uri.getHost().equalsIgnoreCase(request.getServerName())
+                        || uri.getRawPath() == null || !uri.getRawPath().startsWith(request.getContextPath() + "/")) {
+                    return null;
+                }
+                var path = uri.getRawPath().substring(request.getContextPath().length());
+                return uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
     }
 }
