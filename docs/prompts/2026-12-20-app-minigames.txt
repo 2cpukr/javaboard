@@ -20,7 +20,7 @@
 3. GET /api/v1/app에 miniGames(MiniGames.anyEnabled, AppSettings가 받음): 앱이 첫 화면 게임 버튼을 둘지.
 4. 앱(javaboard-flutter, 따로 PR): 게임 버튼, 게임 목록(앱이 화면을 가진 게임 열쇠만), 달팽이 경주 화면.
 5. 문서: FEATURES 미니 게임(앱 API, 새 게임은 앱 API·앱 화면도 함께), manual 미니 게임, README, 작업 목록에서
-   "미니 게임: 앱에서도 할지" 지움. 버전 0.1.44-beta.
+   "미니 게임: 앱에서도 할지" 지움. 버전 0.1.45-beta.
 
 재사용한 공통 코드: SnailGame(page·play), MiniGames(enabled·anyEnabled), MiniGamePlays.BUSY, BusinessException.
 새로 분리한 공통 코드: 없음. 새 테이블·설정 없음.
