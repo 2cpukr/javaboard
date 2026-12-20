@@ -5,11 +5,12 @@
     <title th:text="'안내 - 쪽지 | ' + ${@generalSiteSettings.title()}">안내 - 쪽지 | Javaboard</title>
 </head>
 <body>
-<!--/* Why a message page cannot be used (MessageErrorAdvice): someone else's message, one already removed. */-->
+<!--/* Why a message page cannot be used (MessageErrorAdvice): someone else's message, one already removed, a
+     level-1 member (no tabs nor link to the inbox then). */-->
 <main id="content">
     <section class="rounded-2xl bg-white px-6 py-12 text-center shadow-sm ring-1 ring-slate-200" role="alert">
         <p class="message-error text-lg font-semibold text-slate-900" th:text="${error}">쪽지를 찾을 수 없습니다.</p>
-        <a th:href="@{/messages/inbox}" class="mt-6 inline-block rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">받은 쪽지함으로</a>
+        <a th:if="${unreadMessages != null}" th:href="@{/messages/inbox}" class="mt-6 inline-block rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">받은 쪽지함으로</a>
     </section>
 </main>
 </body>
