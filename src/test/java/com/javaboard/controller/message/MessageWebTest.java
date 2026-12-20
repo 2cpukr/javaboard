@@ -1,5 +1,6 @@
 package com.javaboard.controller.message;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
@@ -44,6 +45,10 @@ class MessageWebTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Message!pass1";
     private static final String WRITE = "/messages/write";
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private UserRepository userRepository;
@@ -230,7 +235,7 @@ class MessageWebTest extends WebIntegrationTest {
 
         // The daily limit counts it like any other receiver.
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '3' WHERE setting_key = ?", MessageSettings.DAILY_LIMIT_KEY);
-        messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
         try {
             assertThat(location(send(alice, List.of("앨리스"), "세 번째"))).isEqualTo("/messages/sent?sent=1");
             var over = send(alice, List.of("앨리스"), "네 번째");
@@ -238,14 +243,14 @@ class MessageWebTest extends WebIntegrationTest {
             assertThat(over.body()).contains("24시간에 3통");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '100' WHERE setting_key = ?", MessageSettings.DAILY_LIMIT_KEY);
-            messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
+            settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
         }
     }
 
     @Test
     void theDailyLimitCountsEveryReceiver() throws Exception {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '3' WHERE setting_key = ?", MessageSettings.DAILY_LIMIT_KEY);
-        messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
         try {
             var dave = member("msg-dave");
             assertThat(location(send(dave, List.of("밥", "캐럴"), "한도1"))).isEqualTo("/messages/sent?sent=2");
@@ -259,7 +264,7 @@ class MessageWebTest extends WebIntegrationTest {
             assertThat(location(send(admin, List.of("밥", "캐럴", "데이브"), "관리자2"))).isEqualTo("/messages/sent?sent=3");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '100' WHERE setting_key = ?", MessageSettings.DAILY_LIMIT_KEY);
-            messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
+            settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.DAILY_LIMIT_KEY));
         }
     }
 
@@ -281,13 +286,13 @@ class MessageWebTest extends WebIntegrationTest {
 
     private void notice(String text) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", text, MessageSettings.NOTICE_KEY);
-        messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.NOTICE_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.NOTICE_KEY));
     }
 
     private void pageSize(int size) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(size),
                 MessageSettings.PAGE_SIZE_KEY);
-        messageSettings.onSaved(new SiteSettingChangedEvent(MessageSettings.PAGE_SIZE_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MessageSettings.PAGE_SIZE_KEY));
     }
 
     @Test
@@ -593,7 +598,7 @@ class MessageWebTest extends WebIntegrationTest {
     private void limit(int most) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(most),
                 MessageKeeping.LIMIT_KEY);
-        keeping.onSaved(new SiteSettingChangedEvent(MessageKeeping.LIMIT_KEY));
+        settingCache.onSaved(new SiteSettingChangedEvent(MessageKeeping.LIMIT_KEY));
     }
 
     @Test

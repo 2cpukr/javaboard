@@ -11,9 +11,8 @@ import com.javaboard.domain.analytics.UserAgentDailyStat;
 import com.javaboard.domain.common.Sha256;
 import com.javaboard.repository.analytics.UserAgentDailyStatRepository;
 import com.javaboard.repository.common.UpdateOrInsert;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.visitor.VisitorAgent;
@@ -23,7 +22,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -79,7 +77,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     public UserAgentCounter(UserAgentDailyStatRepository stats, UpdateOrInsert updateOrInsert,
                             StorageTimeZone storageTimeZone, NewTransaction transaction,
-                            SiteSettingRepository settings,
+                            SettingCache settings,
                             @Value("${javaboard.agent-stats.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                             @Value("${javaboard.agent-stats.scheduled-flush:true}") boolean scheduled,
                             @Value("${javaboard.agent-stats.batch-size:200}") int batchSize) {
@@ -87,7 +85,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
         this.updateOrInsert = updateOrInsert;
         this.storageTimeZone = storageTimeZone;
         this.transaction = transaction;
-        this.retentionDays = new CachedSetting<>(settings, RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
+        this.retentionDays = settings.of(RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
                 DEFAULT_RETENTION_DAYS, settingsCacheTtl);
         this.scheduled = scheduled;
@@ -172,12 +170,5 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     public void removeOldDays() {
         var before = LocalDate.now(storageTimeZone.zone()).minusDays(retentionDays.get());
         transaction.run(() -> stats.deleteBefore(before));
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (RETENTION_KEY.equals(event.key())) {
-            retentionDays.evict();
-        }
     }
 }

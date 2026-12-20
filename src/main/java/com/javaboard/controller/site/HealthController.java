@@ -1,5 +1,7 @@
 package com.javaboard.controller.site;
 
+import com.javaboard.security.SitePublicPages;
+import java.util.List;
 import com.javaboard.service.system.HealthCheck;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.CacheControl;
@@ -15,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Hidden
 @RestController
-public class HealthController {
+public class HealthController implements SitePublicPages {
 
     public static final String PATH = "/healthz";
 
@@ -31,5 +33,11 @@ public class HealthController {
         return ResponseEntity.status(up ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE)
                 .cacheControl(CacheControl.noStore()).contentType(MediaType.TEXT_PLAIN)
                 .body(up ? "ok\n" : "database\n");
+    }
+
+    /** The health check answers without signing in. */
+    @Override
+    public List<String> paths() {
+        return List.of(PATH);
     }
 }

@@ -2,17 +2,15 @@ package com.javaboard.service.message;
 
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.message.MessageRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Collection;
@@ -35,10 +33,10 @@ public class MessageKeeping implements SiteSettingDefinitions {
     private final MessageRepository messages;
     private final CachedSetting<Integer> limit;
 
-    public MessageKeeping(MessageRepository messages, SiteSettingRepository settings,
+    public MessageKeeping(MessageRepository messages, SettingCache settings,
                           @Value("${javaboard.message.settings-cache-ttl:60s}") Duration cacheTtl) {
         this.messages = messages;
-        this.limit = new CachedSetting<>(settings, LIMIT_KEY,
+        this.limit = settings.of(LIMIT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT)),
                 DEFAULT_LIMIT, cacheTtl);
     }
@@ -80,12 +78,5 @@ public class MessageKeeping implements SiteSettingDefinitions {
         }
         owned.forEach(message -> message.keepFor(userId, keep));
         return owned.size();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (LIMIT_KEY.equals(event.key())) {
-            limit.evict();
-        }
     }
 }

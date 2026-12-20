@@ -1,7 +1,7 @@
 package com.javaboard.service.search;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -60,10 +60,10 @@ public class BigramSearch implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final AtomicReference<Check> last = new AtomicReference<>();
 
-    public BigramSearch(JdbcTemplate jdbc, SiteSettingRepository settings,
+    public BigramSearch(JdbcTemplate jdbc, SettingCache settings,
                         @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         this.jdbc = jdbc;
-        this.enabled = new CachedSetting<>(settings, KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
+        this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
                 false, settingsCacheTtl);
     }
 

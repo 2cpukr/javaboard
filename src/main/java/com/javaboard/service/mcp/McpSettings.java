@@ -1,16 +1,14 @@
 package com.javaboard.service.mcp;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.HostList;
 import com.javaboard.service.settings.SettingLines;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -38,17 +36,15 @@ public class McpSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> content;
     private final CachedSetting<Integer> comments;
     private final CachedSetting<List<String>> apps;
-    private final List<CachedSetting<?>> all;
 
-    public McpSettings(SiteSettingRepository repository, @Value("${javaboard.mcp.settings-cache-ttl:30s}") Duration ttl) {
-        this.guest = new CachedSetting<>(repository, GUEST_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
-        this.member = new CachedSetting<>(repository, MEMBER_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
-        this.content = new CachedSetting<>(repository, CONTENT_KEY,
+    public McpSettings(SettingCache repository, @Value("${javaboard.mcp.settings-cache-ttl:30s}") Duration ttl) {
+        this.guest = repository.of(GUEST_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+        this.member = repository.of(MEMBER_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+        this.content = repository.of(CONTENT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 200, 20000, DEFAULT_CONTENT)), DEFAULT_CONTENT, ttl);
-        this.comments = new CachedSetting<>(repository, COMMENTS_KEY,
+        this.comments = repository.of(COMMENTS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 100, DEFAULT_COMMENTS)), DEFAULT_COMMENTS, ttl);
-        this.apps = new CachedSetting<>(repository, APPS_KEY, HostList::parse, List.of(), ttl);
-        this.all = List.of(guest, member, content, comments, apps);
+        this.apps = repository.of(APPS_KEY, HostList::parse, List.of(), ttl);
     }
 
     @Override
@@ -94,10 +90,5 @@ public class McpSettings implements SiteSettingDefinitions {
 
     public int commentMax() {
         return comments.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        all.stream().filter(setting -> setting.key().equals(event.key())).forEach(CachedSetting::evict);
     }
 }

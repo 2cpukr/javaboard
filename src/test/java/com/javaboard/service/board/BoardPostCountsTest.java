@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -15,7 +16,7 @@ import static org.mockito.Mockito.when;
 /** A board's post count is counted once, then follows new and deleted posts until it is counted again. */
 class BoardPostCountsTest {
 
-    private final BoardPostCounts counts = new BoardPostCounts(mock(SiteSettingRepository.class), Duration.ZERO);
+    private final BoardPostCounts counts = new BoardPostCounts(new SettingCache(mock(SiteSettingRepository.class)), Duration.ZERO);
     private final AtomicInteger counted = new AtomicInteger();
 
     private long count(long boardId, long total) {

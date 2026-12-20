@@ -2,7 +2,7 @@ package com.javaboard.service.acl.subject;
 
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.acl.AclSubject;
 import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.core.annotation.Order;
@@ -23,10 +23,10 @@ import java.util.stream.IntStream;
 @Order(10)
 class LevelSubjectSource implements AclSubjectSource {
 
-    private final UserRepository users;
+    private final MemberRecords users;
     private final MemberLevels levels;
 
-    LevelSubjectSource(UserRepository users, MemberLevels levels) {
+    LevelSubjectSource(MemberRecords users, MemberLevels levels) {
         this.users = users;
         this.levels = levels;
     }
@@ -40,7 +40,7 @@ class LevelSubjectSource implements AclSubjectSource {
     public Set<AclSubject> subjectsOf(Long activeMemberId) {
         int level = activeMemberId == null ? MemberLevels.VISITOR : CheckedAccount.of(activeMemberId)
                 .map(CheckedAccount::memberLevel)
-                .or(() -> users.findById(activeMemberId).map(user -> user.getMemberLevel()))
+                .or(() -> users.find(activeMemberId).map(user -> user.getMemberLevel()))
                 .orElse(MemberLevels.VISITOR);
         return IntStream.rangeClosed(MemberLevels.VISITOR, level).mapToObj(AclSubject::level).collect(Collectors.toSet());
     }

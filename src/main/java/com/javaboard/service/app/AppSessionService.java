@@ -6,7 +6,7 @@ import com.javaboard.dto.app.AppTokens;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.app.AppSessionRepository;
 import com.javaboard.repository.member.SessionAccount;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.security.SessionAccountGuard;
 import com.javaboard.service.member.LastLoginService;
 import org.slf4j.Logger;
@@ -45,11 +45,11 @@ public class AppSessionService {
     private static final Logger log = LoggerFactory.getLogger(AppSessionService.class);
 
     private final AppSessionRepository sessions;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final AppSettings settings;
     private final LastLoginService lastLogins;
 
-    public AppSessionService(AppSessionRepository sessions, UserRepository users, AppSettings settings,
+    public AppSessionService(AppSessionRepository sessions, MemberRecords users, AppSettings settings,
                              LastLoginService lastLogins) {
         this.sessions = sessions;
         this.users = users;
@@ -168,7 +168,7 @@ public class AppSessionService {
 
     /** The fingerprint of the account's password while it is ACTIVE; empty for a blocked, withdrawn or gone one. */
     private Optional<String> currentFingerprint(Long userId) {
-        return users.findActiveSessionAccount(userId).map(account -> SessionAccountGuard.fingerprint(account.passwordHash()));
+        return users.activeSessionAccount(userId).map(account -> SessionAccountGuard.fingerprint(account.passwordHash()));
     }
 
     private static String newToken() {

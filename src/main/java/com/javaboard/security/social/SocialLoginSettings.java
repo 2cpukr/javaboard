@@ -1,7 +1,7 @@
 package com.javaboard.security.social;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -9,7 +9,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -31,13 +30,13 @@ public class SocialLoginSettings implements SiteSettingDefinitions {
     private final Map<String, SiteSettingDefinition> definitions;
     private final Map<String, CachedSetting<Boolean>> settings;
 
-    public SocialLoginSettings(List<SocialProvider> providers, SiteSettingRepository repository,
+    public SocialLoginSettings(List<SocialProvider> providers, SettingCache cache,
                                @Value("${javaboard.social.settings-cache-ttl:60s}") Duration cacheTtl) {
         this.definitions = providers.stream().collect(Collectors.toUnmodifiableMap(SocialProvider::id,
                 provider -> SiteSettingDefinition.bool(key(provider.id()), DEFAULT,
                         provider.label() + " 로그인·가입 사용 여부 (.env에 키가 있어야 버튼이 나옴)")));
         this.settings = definitions.values().stream().collect(Collectors.toUnmodifiableMap(SiteSettingDefinition::key,
-                definition -> new CachedSetting<>(repository, definition.key(),
+                definition -> cache.of(definition.key(),
                         value -> definition.normalize(value).map(Boolean::parseBoolean), DEFAULT, cacheTtl)));
     }
 
@@ -61,13 +60,5 @@ public class SocialLoginSettings implements SiteSettingDefinitions {
     public boolean allows(String providerId) {
         var setting = settings.get(key(providerId));
         return setting != null && setting.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        var setting = settings.get(event.key());
-        if (setting != null) {
-            setting.evict();
-        }
     }
 }

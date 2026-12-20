@@ -1,5 +1,7 @@
 package com.javaboard.controller.site;
 
+import com.javaboard.security.SitePublicPages;
+import java.util.List;
 import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.settings.ServiceTimeZone;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,7 +19,7 @@ import java.time.Year;
  * member card nor the board menu, and it does not count as a visit (the page already did). Browsers keep it a minute.
  */
 @Controller
-public class SiteFooterController {
+public class SiteFooterController implements SitePublicPages {
 
     public static final String PATH = "/site-footer";
 
@@ -36,5 +38,11 @@ public class SiteFooterController {
         model.addAttribute("currentVisitors", currentVisitors.current());
         response.setHeader("Cache-Control", "private, max-age=60");
         return "fragments/footer :: content";
+    }
+
+    /** The folded footer's contents are for every visitor. */
+    @Override
+    public List<String> paths() {
+        return List.of(PATH);
     }
 }

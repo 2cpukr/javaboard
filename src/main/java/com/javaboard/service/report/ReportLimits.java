@@ -4,7 +4,7 @@ import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardReportRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.point.PointQueryService;
 import com.javaboard.service.point.PointSettings;
 import org.springframework.http.HttpStatus;
@@ -26,13 +26,13 @@ public class ReportLimits {
 
     private final ReportRules rules;
     private final BoardReportRepository reports;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final PointSettings pointSettings;
     private final PointQueryService points;
     private final StorageTimeZone storageTimeZone;
     private final MemberWriteGate gate;
 
-    public ReportLimits(ReportRules rules, BoardReportRepository reports, UserRepository users,
+    public ReportLimits(ReportRules rules, BoardReportRepository reports, MemberRecords users,
                         PointSettings pointSettings, PointQueryService points, StorageTimeZone storageTimeZone,
                         MemberWriteGate gate) {
         this.gate = gate;
@@ -52,7 +52,7 @@ public class ReportLimits {
                 >= rules.falseLimit()) {
             return false;
         }
-        if (rules.memberDays() > 0 && users.findCreatedAtById(memberId)
+        if (rules.memberDays() > 0 && users.joinedAt(memberId)
                 .map(joined -> joined.isAfter(daysBefore(now, rules.memberDays()))).orElse(true)) {
             return false;
         }

@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin.mail;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
@@ -44,6 +45,10 @@ class MailAdminTest extends BoardWebTest {
     private static final String VERIFICATION = "/api/admin/mail/verification";
     private static final String TEST = "/api/admin/mail/test";
     private static final String TEMPLATES = "/api/admin/mail/templates/";
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -255,8 +260,8 @@ class MailAdminTest extends BoardWebTest {
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", subject, kind.subjectKey());
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", body, kind.bodyKey());
-            mailTemplates.onSaved(new SiteSettingChangedEvent(kind.subjectKey()));
-            mailTemplates.onSaved(new SiteSettingChangedEvent(kind.bodyKey()));
+            settingCache.onSaved(new SiteSettingChangedEvent(kind.subjectKey()));
+            settingCache.onSaved(new SiteSettingChangedEvent(kind.bodyKey()));
         }
     }
 

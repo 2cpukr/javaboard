@@ -1,5 +1,7 @@
 package com.javaboard.controller.posting;
 
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.board.Board;
@@ -43,6 +45,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostingLimitTest extends BoardWebTest {
+
+    @Autowired
+
+    private SettingCache settingCache;
+
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -90,6 +97,7 @@ class PostingLimitTest extends BoardWebTest {
     private void setting(String key, String value) {
         assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
                 .as(key).isEqualTo(1);
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 
     private void joinedDaysAgo(String username, int days) {

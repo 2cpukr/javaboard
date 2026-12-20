@@ -1,8 +1,5 @@
 package com.javaboard.service.settings;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
-import org.springframework.transaction.event.TransactionalEventListener;
-
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +23,7 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
     private final String description;
     private final CachedSetting<Integer> setting;
 
-    protected TextLengthLimit(SiteSettingRepository settings, Duration cacheTtl, String key, int defaultValue, int min,
+    protected TextLengthLimit(SettingCache settings, Duration cacheTtl, String key, int defaultValue, int min,
                               int max, String group, String description) {
         this.key = key;
         this.defaultValue = defaultValue;
@@ -34,7 +31,7 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
         this.max = max;
         this.group = group;
         this.description = description;
-        this.setting = new CachedSetting<>(settings, key,
+        this.setting = settings.of(key,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue,
                 cacheTtl);
     }
@@ -71,12 +68,5 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
 
     public boolean fits(String text) {
         return count(text) <= maxLength();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (key.equals(event.key())) {
-            setting.evict();
-        }
     }
 }

@@ -1,14 +1,12 @@
 package com.javaboard.service.attendance;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Comparator;
@@ -34,7 +32,7 @@ public class AttendanceGames implements SiteSettingDefinitions {
     private final AttendanceGame fallback;
     private final CachedSetting<String> mode;
 
-    public AttendanceGames(List<AttendanceGame> found, GreetingGame greeting, SiteSettingRepository repository,
+    public AttendanceGames(List<AttendanceGame> found, GreetingGame greeting, SettingCache cache,
                            @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
         found.stream().sorted(Comparator.comparingInt(AttendanceGame::order).thenComparing(AttendanceGame::key))
                 .forEach(game -> {
@@ -47,7 +45,7 @@ public class AttendanceGames implements SiteSettingDefinitions {
                     }
                 });
         this.fallback = greeting;
-        this.mode = new CachedSetting<>(repository, MODE_KEY, this::parse, greeting.key(), ttl);
+        this.mode = cache.of(MODE_KEY, this::parse, greeting.key(), ttl);
     }
 
     @Override
@@ -74,13 +72,6 @@ public class AttendanceGames implements SiteSettingDefinitions {
     /** Every game, in listing order. */
     public List<AttendanceGame> all() {
         return List.copyOf(games.values());
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (MODE_KEY.equals(event.key())) {
-            mode.evict();
-        }
     }
 
     private Optional<String> parse(String value) {

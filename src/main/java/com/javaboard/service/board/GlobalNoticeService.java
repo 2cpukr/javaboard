@@ -5,7 +5,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
-import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.audit.AuditRecorder;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -25,12 +25,12 @@ public class GlobalNoticeService {
 
     private final ArticleRepository articles;
     private final ArticleQueryService query;
-    private final UserRepository users;
+    private final MemberRecords users;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
     private final NoticePeriods periods;
 
-    public GlobalNoticeService(ArticleRepository articles, ArticleQueryService query, UserRepository users,
+    public GlobalNoticeService(ArticleRepository articles, ArticleQueryService query, MemberRecords users,
                                AuditRecorder auditRecorder, ApplicationEventPublisher events, NoticePeriods periods) {
         this.articles = articles;
         this.query = query;
@@ -55,7 +55,7 @@ public class GlobalNoticeService {
         var period = scope == null ? new NoticePeriods.Period(null, null) : periods.read(startsAt, endsAt);
         articles.markWideNotice(id, scope, period.startsAt(), period.endsAt(), scope == null ? null : memberId);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
-        var who = users.findById(memberId)
+        var who = users.find(memberId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 공지를 정할 수 있습니다."));
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_GLOBAL_NOTICE, who, board.getId(), id,
                 "board=" + board.getCode() + ", scope=" + (scope == null ? "NONE" : scope.name()));

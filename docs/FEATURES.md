@@ -56,7 +56,7 @@
 - 주소 쓰기: 템플릿 링크 `@{/admin/...}`는 `AdminLinkBuilder`(Thymeleaf 링크 빌더; Spring Security가 `encodeURL`을 끄고 내용 해시 주소 변환이 그 뒤를 부르지 않기 때문), 리다이렉트·`Location` 헤더는 `AdminLinks`(응답 래퍼)가 비밀 경로를 붙입니다. 관리자 스크립트의 상대 주소 `../api/admin/...`은 그대로 비밀 경로 아래로 갑니다. 사이트 헤더의 "관리자 포털" 링크도 비밀 경로(관리자에게만 보임). 감사 로그·보안 체인은 원래 주소(`/admin/...`)를 봅니다.
 
 ### 사이트 저장소의 공개 주소 (Site public pages)
-- 사이트 체인은 코어가 모르는 주소를 로그인한 회원에게만 엽니다. 사이트 저장소가 방문자에게 열 GET 주소는 `security/SitePublicPages` 빈(주소 패턴 목록, `/`로 시작, 아니면 기동 실패)으로 더하고, `SecurityConfig.securityFilterChain`이 코어 규칙 뒤·`anyRequest` 앞에 `permitAll`로 붙입니다(코어의 회원·쪽지·글쓰기 규칙이 먼저라 그 주소는 열 수 없음, POST 등은 그대로 로그인 필요). 빈이 없으면 아무 주소도 맞지 않습니다(`SitePublicPagesWebTest`).
+- 사이트 체인은 코어가 모르는 주소를 로그인한 회원에게만 엽니다. 방문자에게 열 GET 주소는 `security/SitePublicPages` 빈(주소 패턴 목록; 코어 기능은 그 컨트롤러가 구현: 검색·출석·미니 게임·약관·신고 정책·robots.txt·상태 확인·바닥글, 사이트 저장소는 빈으로; `/`로 시작, 아니면 기동 실패)으로 더하고, `SecurityConfig.securityFilterChain`이 코어 규칙 뒤·`anyRequest` 앞에 `permitAll`로 붙입니다(코어의 회원·쪽지·글쓰기 규칙이 먼저라 그 주소는 열 수 없음, POST 등은 그대로 로그인 필요). 빈이 없으면 아무 주소도 맞지 않습니다(`SitePublicPagesWebTest`).
 
 ### 정적 파일, CSP, 운영 프로필
 - 로그인하지 않은 방문자의 공개 화면(홈, 게시판 목록·글, 사이트 검색, 약관 등 `/policies/*`)은 ETag(화면 MD5)와 `Cache-Control: private, no-cache`를 붙이고, `If-None-Match`가 같으면 304로 본문 없이 답합니다. ETag는 약한 값(`W/"..."`): 강한 ETag가 붙은 응답은 Tomcat이 압축하지 않기 때문이고, 비교도 약한 비교(`VisitorPageEtags.matches`, `W/` 유무·목록·`*`)(`config/VisitorPageEtags`, 보안 필터 안쪽에서 돌아 로그인 여부를 알고, 보안 헤더가 쓰이기 전에 캐시 헤더를 정함). 화면은 늘 새로 만들므로(조회수·권한 그대로) 줄어드는 것은 전송량뿐입니다. 회원 화면은 `no-store` 그대로. 그래서 화면에 요청마다 바뀌는 값을 넣지 않습니다: 바닥글의 현재 시각은 서버가 아니라 `site-ui/common.js`가 서비스 시간대(`data-zone`)로 채웁니다. 압축은 `server.compression`(1KB 넘는 HTML·CSS·JS·JSON·SVG·XML·텍스트 gzip), brotli는 nginx에서(INSTALL 8.4).
@@ -84,7 +84,7 @@
   - `member_audit_logs`: 회원 본인 계정 작업(가입·정보 수정·탈퇴·아이디 변경·SNS 연결, `recordMemberAction`)
   - `board_audit_logs`: 글·댓글(`board_id` 포함, `recordBoardAction`)
   - `security_audit_logs`: 로그인 성공과 거부된 요청(`path`, `success`)
-- 감사 로그 목록은 행만 읽고 계정은 쪽 전체의 아이디만 한 쿼리로 읽습니다(`AuditLogReader.named`, `UserRepository.findUsernames`; 회원 행 전체를 함께 읽지 않음).
+- 감사 로그 목록은 행만 읽고 계정은 쪽 전체의 아이디만 한 쿼리로 읽습니다(`AuditLogReader.named`, `MemberRecords.usernames`; 회원 행 전체를 함께 읽지 않음).
 - 관리자 화면 쿼리(`AdminPageQueriesTest`): 사이트 설정 화면은 설정을 한 번에 읽어 그룹별로 나누고(그룹마다 한 번 읽지 않음), 약관·방침 문서는 본문·사용 여부를 한 쿼리로, 포인트·인기글·신고·검색 통계·게시판 감사 로그의 게시판 이름은 메모리의 게시판 목록(`BoardDirectory.all`, `labels`)에서, 인기글·신고 목록은 글 본문을 읽지 않고(`ArticleSummary`, 남아 있는지는 id만 `findExistingIds`·`findLiveIds`), 대시보드의 24시간 로그인 성공·실패 수는 한 쿼리(`countBySuccessSince`)로 읽습니다.
 - 엔티티는 `AuditLogEntry`/`AuditOrigin`을 공유하고, 테이블마다 읽기 클래스(`AuditLogReader` 하위, 전체 건수 30초 캐시 `javaboard.admin.audit-total-cache-ttl` — 페이지 번호와 대시보드 수는 최대 30초 늦을 수 있고 행 자체는 늘 최신)와 관리자 화면·메뉴가 있습니다(`/admin/audit-logs`, `/admin/member-audit-logs`, `/admin/board-audit-logs`, `/admin/security-logs`; 템플릿 하나 `AuditLogScreen`, 메뉴마다 컨트롤러).
 - 감사 로그 화면 필터(`AuditLogFilter`, `?q=&from=&to=&outcome=`): 단어마다 아이디·IP·작업 이름·(관리자·보안 로그) 주소 중 하나에 들어 있는 행(`TextMatch.everyWord`), 서비스 시간대의 날짜(양 끝 포함, 한쪽만도 됨, 앞뒤가 바뀌면 바로잡음), 보안 로그는 성공만·실패만, `action`(작업 이름 하나와 같음; 선택 칸은 `AuditLogScreen.actions()` = 그 표 종류의 `AuditAction`, 배지는 `filter.withAction` 링크), `hours`(지금부터 최근 N시간, 1~720, 폼에 숨은 칸과 "최근 N시간" 표시). 거른 화면은 건수를 매번 셉니다(캐시 없음). 게시판 감사 로그는 작업 아래에 `그룹 › 게시판 · ARTICLE #12`를 보여 줍니다(`BoardAdminService.labels()`, 페이지마다 한 번, 지운 게시판은 `게시판 #3`).

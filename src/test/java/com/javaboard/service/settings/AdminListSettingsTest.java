@@ -19,7 +19,7 @@ class AdminListSettingsTest {
 
     @Test
     void thePageSizeIsReadOnceUntilEvicted() {
-        var settings = new AdminListSettings(repository, Duration.ofMinutes(1));
+        var settings = new AdminListSettings(new SettingCache(repository), Duration.ofMinutes(1));
         when(repository.findById(AdminListSettings.PAGE_SIZE_KEY)).thenReturn(Optional.of(setting("30")));
         assertThat(settings.pageSize()).isEqualTo(30);
         assertThat(settings.pageSize()).isEqualTo(30);
@@ -32,7 +32,7 @@ class AdminListSettingsTest {
 
     @Test
     void aZeroTtlReadsEveryTime() {
-        var settings = new AdminListSettings(repository, Duration.ZERO);
+        var settings = new AdminListSettings(new SettingCache(repository), Duration.ZERO);
         when(repository.findById(AdminListSettings.PAGE_SIZE_KEY)).thenReturn(Optional.of(setting("30")));
         settings.pageSize();
         settings.pageSize();

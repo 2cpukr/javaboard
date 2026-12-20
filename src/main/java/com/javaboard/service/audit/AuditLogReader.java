@@ -26,7 +26,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.HashMap;
 
 /**
  * Reads one audit table for its admin screen and the dashboard: pages newest first, narrowed by an
@@ -194,12 +193,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
      */
     private List<AuditLogView> named(List<AuditLogView> views, List<E> logs) {
         var ids = logs.stream().map(AuditLogReader::userId).filter(Objects::nonNull).distinct().toList();
-        var names = new HashMap<Long, String>();
-        if (!ids.isEmpty()) {
-            for (var row : paging.users.findUsernames(ids)) {
-                names.put((Long) row[0], (String) row[1]);
-            }
-        }
+        var names = paging.users.usernames(ids);
         var named = new ArrayList<AuditLogView>(views.size());
         for (int i = 0; i < views.size(); i++) {
             var view = views.get(i);

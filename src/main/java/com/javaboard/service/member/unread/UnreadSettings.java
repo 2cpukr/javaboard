@@ -1,14 +1,12 @@
 package com.javaboard.service.member.unread;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.List;
@@ -25,9 +23,9 @@ public class UnreadSettings implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> syncHours;
 
-    public UnreadSettings(SiteSettingRepository settings,
+    public UnreadSettings(SettingCache settings,
                           @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
-        this.syncHours = new CachedSetting<>(settings, SYNC_HOURS_KEY, value -> Optional.of(SiteSettingDefinition
+        this.syncHours = settings.of(SYNC_HOURS_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_SYNC_HOURS, MAX_SYNC_HOURS, DEFAULT_SYNC_HOURS)), DEFAULT_SYNC_HOURS, ttl);
     }
 
@@ -45,12 +43,5 @@ public class UnreadSettings implements SiteSettingDefinitions {
 
     public int syncHours() {
         return syncHours.get();
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (SYNC_HOURS_KEY.equals(event.key())) {
-            syncHours.evict();
-        }
     }
 }

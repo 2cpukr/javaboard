@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin;
 
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
@@ -55,6 +56,10 @@ class MemberManagementTest extends WebIntegrationTest {
     private static final String WITHDRAWN_API = "/api/admin/withdrawn-members";
     private static final String WITHDRAWN_PAGE = "/admin/withdrawn-members";
     private static final String PASSWORD = "test-password";
+
+    @Autowired
+
+    private SettingCache settingCache;
 
     @Autowired
     private UserRepository userRepository;
@@ -1085,13 +1090,13 @@ class MemberManagementTest extends WebIntegrationTest {
     private void withBannedNickname(String words, ThrowingRunnable check) throws Exception {
         var key = WordFilterList.NICKNAME.settingKey();
         jdbcTemplate.update("update site_settings set setting_value = ? where setting_key = ?", words, key);
-        wordFilter.onSaved(new SiteSettingChangedEvent(key));
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
         try {
             check.run();
         } finally {
             jdbcTemplate.update("update site_settings set setting_value = ? where setting_key = ?",
                     WordFilterList.NICKNAME.defaultWords(), key);
-            wordFilter.onSaved(new SiteSettingChangedEvent(key));
+            settingCache.onSaved(new SiteSettingChangedEvent(key));
         }
     }
 
@@ -1118,5 +1123,4 @@ class MemberManagementTest extends WebIntegrationTest {
     private void login(HttpClient client, String username) throws Exception {
         login(client, username, PASSWORD);
     }
-
 }

@@ -4,17 +4,15 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.notification.NotificationRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.unread.UnreadKind;
 import com.javaboard.service.settings.CachedSetting;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -39,12 +37,12 @@ public class NotificationRetention implements SiteSettingDefinitions {
     private final CachedSetting<Integer> retentionDays;
 
     public NotificationRetention(NotificationRepository notifications, UnreadCounters counters, NewTransaction transaction,
-                                 SiteSettingRepository settings,
+                                 SettingCache settings,
                                  @Value("${javaboard.notification.settings-cache-ttl:60s}") Duration ttl) {
         this.notifications = notifications;
         this.counters = counters;
         this.transaction = transaction;
-        this.retentionDays = new CachedSetting<>(settings, RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
+        this.retentionDays = settings.of(RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
                 DEFAULT_RETENTION_DAYS, ttl);
     }
@@ -76,12 +74,5 @@ public class NotificationRetention implements SiteSettingDefinitions {
             }
             return notifications.deleteBefore(before);
         });
-    }
-
-    @TransactionalEventListener
-    public void onSaved(SiteSettingChangedEvent event) {
-        if (RETENTION_KEY.equals(event.key())) {
-            retentionDays.evict();
-        }
     }
 }
