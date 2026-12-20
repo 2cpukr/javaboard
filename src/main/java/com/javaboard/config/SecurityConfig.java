@@ -29,6 +29,7 @@ import com.javaboard.security.SecurityFailureAuditor;
 import com.javaboard.security.ThrottledAuthenticationProvider;
 import com.javaboard.security.otp.OtpPolicy;
 import com.javaboard.controller.app.AppBioController;
+import com.javaboard.controller.app.AppMiniGameController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
@@ -158,6 +159,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH).permitAll()
+                        .requestMatchers(HttpMethod.GET, AppMiniGameController.READ_PATHS).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(auditedEntryPoint)
