@@ -94,6 +94,8 @@ dependencies {
     // every test that uses the fixtures has spring-boot-starter-test itself.
     testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-test'
     testFixturesCompileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // BrowserTestSupport is shared too; a site repository that has browser tests adds Playwright itself.
+    testFixturesCompileOnly 'com.microsoft.playwright:playwright:1.66.0'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     // Browser tests of the admin page scripts (opt-in, see AdminScreensBrowserTest).
