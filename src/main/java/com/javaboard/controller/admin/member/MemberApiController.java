@@ -102,7 +102,7 @@ public class MemberApiController {
     @ApiResponse(responseCode = "409", description = "탈퇴한 회원",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public MemberView updateGroups(@PathVariable Long id, @Valid @RequestBody MemberGroupsUpdateRequest request) {
-        return service.updateGroups(id, request.groupCodes());
+        return service.updateGroups(id, request.groupCodes(), request.groupCodesBefore());
     }
 
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

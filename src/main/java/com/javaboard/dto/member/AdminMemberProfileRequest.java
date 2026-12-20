@@ -9,5 +9,9 @@ public record AdminMemberProfileRequest(
         @Schema(description = "서명. null이면 그대로", example = "좋은 하루 되세요")
         String signature,
         @Schema(description = "닉네임 아이콘을 지움", example = "false")
-        boolean removeIcon) {
+        boolean removeIcon,
+        @Schema(description = "창을 열 때의 자기소개. 주면 그사이 다른 관리자가 바꾼 것을 또 바꿀 때 409", nullable = true)
+        String bioBefore,
+        @Schema(description = "창을 열 때의 서명(bioBefore와 같음)", nullable = true)
+        String signatureBefore) {
 }

@@ -79,13 +79,15 @@ public class MemberAdminService {
      * Memberships of deactivated groups are kept, since they can no longer be chosen in the form.
      */
     @Transactional
-    public MemberView updateGroups(Long memberId, List<String> groupCodes) {
+    public MemberView updateGroups(Long memberId, List<String> groupCodes, List<String> groupCodesBefore) {
         currentAdmin.require();
-        var user = members.requireChangeable(memberId);
-        var groups = resolveGroups(new LinkedHashSet<>(groupCodes));
+        var user = members.lockChangeable(memberId);
+        var current = membershipRepository.findAllByUser_IdInOrderByGroup_IdAsc(List.of(user.getId()));
+        var activeNow = current.stream().map(UserGroupMember::getGroup)
+                .filter(group -> Boolean.TRUE.equals(group.getIsActive())).map(UserGroup::getCode).toList();
+        var groups = resolveGroups(new LinkedHashSet<>(AdminEditMerge.choices(groupCodes, groupCodesBefore, activeNow)));
         Set<Long> wanted = new HashSet<>(groups.stream().map(UserGroup::getId).toList());
 
-        var current = membershipRepository.findAllByUser_IdInOrderByGroup_IdAsc(List.of(user.getId()));
         Set<Long> kept = new HashSet<>();
         List<UserGroup> result = new ArrayList<>();
         for (var membership : current) {

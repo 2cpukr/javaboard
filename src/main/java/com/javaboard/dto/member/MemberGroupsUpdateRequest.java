@@ -11,6 +11,9 @@ import java.util.List;
 public record MemberGroupsUpdateRequest(
         @NotNull @Size(max = 20)
         @Schema(example = "[\"COMPANY\", \"SELLER\"]")
-        List<@NotBlank String> groupCodes
+        List<@NotBlank String> groupCodes,
+        @Size(max = 100)
+        @Schema(description = "창을 열 때의 그룹 목록. 주면 이 창에서 넣고 뺀 그룹만 반영(다른 관리자가 바꾼 그룹은 그대로)", nullable = true)
+        List<@NotBlank String> groupCodesBefore
 ) {
 }

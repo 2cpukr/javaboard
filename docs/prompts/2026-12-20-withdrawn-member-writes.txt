@@ -1,0 +1,28 @@
+개인정보 스레드 작업
+
+회원 탈퇴 중 예약 작업 실행 | 파기 데이터 재생성 여부 |
+(코디네이터: 탈퇴·자동 파기 중 다른 예약 작업이 돌면 파기된 데이터가 다시 생기거나 남는지 코드로 확인해 먼저 보고)
+
+사용자 결정
+- "탈퇴·삭제 회원 모두 막기": 탈퇴한 때부터 알림·포인트를 쌓지 않고, 삭제와 겹쳐도 남지 않게.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+점검 결과(코드 읽기)
+- 파기된 개인정보(이메일·SNS·프로필)가 되살아나는 곳은 없음. 메일·푸시 큐는 보내면 지움, 마케팅·순위는 정상 회원만, 쪽지는 탈퇴·삭제 회원에게 못 보냄, 경품 응모는 삭제 때 지움, 백업 복원은 기동 때 다시 삭제(MemberLedgerReplay).
+- 문제: 글·댓글이 옛 회원을 가리켜 남으므로 댓글·답글(알림), 추천(포인트), Q&A 채택(알림·포인트), 투표 마감(알림), Q&A 환불(포인트)이 삭제된 회원 앞으로 새 행을 만듦. NotificationService는 id null만, PointLedger는 행이 없을 때만 건너뜀.
+- 겹침: 알림은 잠금 없이 써서 삭제 순간에 생긴 행이 남을 수 있음. AI 연결 사용 통계는 메모리에 모았다 10초마다 저장.
+
+변경 내용
+- MemberLookup.lockMember(id)(UserRepository.lockIdWithoutStatus, PESSIMISTIC_READ, 탈퇴가 아니면 id): NotificationService.notify가 탈퇴·삭제 회원이면 건너뜀.
+- PointLedger: apply·takeBack은 lockMember(잠근 뒤 WITHDRAWN이면 null), applyAll은 WITHDRAWN 제외. expire·retire는 그대로(소멸 작업이 같은 회원을 계속 찾지 않게).
+- McpUsageCounter: 새 행을 만들 때 lockMember 확인.
+- 차단(BLOCKED) 회원은 그대로 받음.
+- 문서: FEATURES 회원 삭제 절. 버전 0.1.76-beta.
+
+테스트
+- WithdrawnMemberWritesTest(탈퇴·삭제 회원은 알림·포인트·AI 사용 0, 차단·정상 회원은 그대로) 추가.
+- PostTextQueriesTest, PageQueriesTest, HomeQueriesTest, McpQueriesTest, PointTest, NotificationTest, AppPushTest, MarketingAdminTest, MarketingConsentReminderTest, NoticeMailingTest, UnreadCountersTest, MemberLedgerTest, MemberManagementTest, MemberDataCleanerCoverageTest, Giveaway·Qna·Mcp 테스트 통과.
+
+남은 일
+- 없음(실제 PostgreSQL에서 FOR SHARE 잠금 쿼리 확인은 운영 확인 때).
