@@ -19,7 +19,8 @@ class AppMessageTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("appmsg-sender", "앱쪽지보낸이", "appmsg-receiver", "앱쪽지받은이", "appmsg-other", "앱쪽지남"));
+        members(Map.of("appmsg-sender", "앱쪽지보낸이", "appmsg-receiver", "앱쪽지받은이", "appmsg-other", "앱쪽지남", "appmsg-level1", "앱쪽지레벨일"));
+        jdbcTemplate.update("UPDATE users SET member_level = 1 WHERE username = 'appmsg-level1'");
     }
 
     @BeforeEach
@@ -136,5 +137,20 @@ class AppMessageTest extends BoardWebTest {
         assertThat(appCall("DELETE", "/api/v1/messages/blocks/" + blockedKey, receiver, null).statusCode()).isEqualTo(204);
         assertThat(appCall("GET", "/api/v1/messages/blocks", receiver, null).body()).isEqualTo("[]");
         assertThat(appCall("POST", "/api/v1/messages", other, message("앱쪽지받은이", "풀림")).statusCode()).isEqualTo(201);
+    }
+
+    @Test
+    void aLevelOneMemberHasNoMessagesInTheApp() throws Exception {
+        var restricted = appToken("appmsg-level1", PASSWORD);
+        var inbox = appCall("GET", "/api/v1/messages", restricted, null);
+        assertThat(inbox.statusCode()).isEqualTo(403);
+        assertThat(inbox.body()).contains("이용이 제한된 회원입니다.");
+        assertThat(appCall("POST", "/api/v1/messages", restricted, message("앱쪽지받은이", "막힘")).statusCode()).isEqualTo(403);
+        assertThat(appCall("GET", "/api/v1/messages/blocks", restricted, null).statusCode()).isEqualTo(200);
+
+        var sender = appToken("appmsg-sender", PASSWORD);
+        assertThat(appCall("POST", "/api/v1/messages", sender, message("앱쪽지레벨일", "받기만")).statusCode()).isEqualTo(201);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications WHERE user_id = "
+                + "(SELECT id FROM users WHERE username = 'appmsg-level1')", Integer.class)).isZero();
     }
 }

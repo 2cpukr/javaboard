@@ -44,6 +44,9 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
+            var restricted = userRepository.save(new User("browser-msg-level1", passwordEncoder.encode(PASSWORD)));
+            restricted.changeMemberLevel(1);
+            entityManager.persist(new UserProfile(restricted, "쪽지레벨일"));
             for (var screen : new String[]{"mobile", "desktop"}) {
                 for (var role : new String[]{"from", "to"}) {
                     var user = userRepository.save(new User("browser-msg-" + role + "-" + screen, passwordEncoder.encode(PASSWORD)));
@@ -69,6 +72,21 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         var window = page.waitForPopup(() -> page.locator(".message-link:visible").click());
         window.waitForLoadState();
         return window;
+    }
+
+    @Test
+    void aLevelOneMemberHasNoMessages() {
+        signIn("desktop", "browser-msg-to-desktop");
+        assertThat(page.locator("#site-sidebar-column .message-link")).isVisible();
+        screenshot("messages-level2-sidebar");
+
+        signIn("desktop", "browser-msg-level1");
+        assertThat(page.locator(".message-link")).hasCount(0);
+        screenshot("messages-level1-sidebar");
+        expectStatus(403);
+        page.navigate("/messages/inbox");
+        assertThat(page.locator("body")).containsText("이용이 제한된 회원입니다.");
+        screenshot("messages-level1-inbox");
     }
 
     @Test
