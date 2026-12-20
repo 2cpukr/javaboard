@@ -175,6 +175,12 @@ class QnaBoardTest extends BoardWebTest {
         assertThat(stored(id)).containsEntry("EXTRA_NUM_2", helped);
         assertThat(lastAudit("QNA_ANSWER_CHOOSE")).containsEntry("TARGET_ID", String.valueOf(helped))
                 .extractingByKey("DETAIL").asString().endsWith("board=qna_board, article=" + id + ", reward=200, paid=180");
+        // The answer's author is told, by the asker's name, about the question.
+        var told = jdbcTemplate.queryForMap("SELECT * FROM notifications WHERE notification_type = 'ANSWER_CHOSEN' "
+                + "AND target_id = ?", helped);
+        assertThat(((Number) told.get("USER_ID")).longValue()).isEqualTo(Long.parseLong(userId("qna-helper")));
+        assertThat(told).containsEntry("SUMMARY", "+180점");
+        assertThat(page(helper, "/notifications")).contains("님이 내 답변을 채택했습니다.", "자바 질문");
         var view = page(helper, "/boards/qna_board/" + id);
         assertThat(view).contains("채택된 답변", " · 180P");
         assertThat(page(asker, "/boards/qna_board")).contains("class=\"row-badge ", "채택 완료");

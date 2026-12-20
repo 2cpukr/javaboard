@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface PollRepository extends JpaRepository<Poll, Long> {
@@ -16,6 +17,14 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
     Optional<Poll> findByArticleId(Long articleId);
 
     boolean existsByArticleId(Long articleId);
+
+    /**
+     * Ids of polls that closed between {@code since} and {@code now} and whose close was not notified yet, oldest
+     * first (a poll that closed long before, e.g. while the server was off for days, is not told).
+     */
+    @Query("select p.id from Poll p where p.closeNoticed = false and p.endsAt <= :now and p.endsAt > :since "
+            + "order by p.endsAt")
+    List<Long> findCloseUnnoticed(@Param("since") Instant since, @Param("now") Instant now, Pageable pageable);
 
     String ADMIN_FILTER = " where (:everyBoard = true or p.boardId in :boards) and (:board is null or p.boardId = :board)"
             + " and (:state = 'ALL' or (:state = 'OPEN' and p.endsAt > :now) or (:state = 'CLOSED' and p.endsAt <= :now))";

@@ -3,6 +3,8 @@ package com.javaboard.service.board.qna;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.notification.NotificationType;
+import com.javaboard.dto.board.PostLinks;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.exception.BusinessException;
@@ -11,6 +13,7 @@ import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.CommentQueryService;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.QnaBoardSkin;
+import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
 import jakarta.persistence.EntityManager;
@@ -25,7 +28,7 @@ import java.util.Map;
  * A Q&A question's author chooses one answer: a live comment by another member, once and for good. The reward held
  * from the author ({@link QnaRewards}) goes to the answer's author less the board's fee
  * ({@link PointReason#QNA_REWARD}; the fee is gone), the comment is stored as the question's chosen answer, and the
- * choice is audited {@code QNA_ANSWER_CHOOSE}.
+ * choice is audited {@code QNA_ANSWER_CHOOSE}, and the answer's author is told ({@link NotificationType#ANSWER_CHOSEN}).
  */
 @Service
 public class QnaAnswerService {
@@ -36,9 +39,12 @@ public class QnaAnswerService {
     private final PointLedger ledger;
     private final AuditRecorder auditRecorder;
     private final EntityManager entityManager;
+    private final NotificationService notifications;
 
     public QnaAnswerService(ArticleQueryService articles, CommentQueryService comments, BoardSkins skins,
-                            PointLedger ledger, AuditRecorder auditRecorder, EntityManager entityManager) {
+                            PointLedger ledger, AuditRecorder auditRecorder, EntityManager entityManager,
+                            NotificationService notifications) {
+        this.notifications = notifications;
         this.articles = articles;
         this.comments = comments;
         this.skins = skins;
@@ -78,5 +84,7 @@ public class QnaAnswerService {
         auditRecorder.recordBoardAction(AuditAction.QNA_ANSWER_CHOOSE, entityManager.getReference(User.class, memberId),
                 board.getId(), commentId, "board=" + board.getCode() + ", article=" + articleId + ", reward=" + reward
                         + ", paid=" + paid);
+        notifications.notify(comment.getAuthorId(), NotificationType.ANSWER_CHOSEN, memberId, commentId,
+                PostLinks.comment(board.getCode(), articleId, commentId), paid > 0 ? "+" + paid + "점" : null);
     }
 }

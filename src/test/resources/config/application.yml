@@ -8,6 +8,9 @@ javaboard:
     cron: "-"
   giveaway:
     draw-cron: "-"
+  # Poll close notices are sent by the tests themselves (PollCloseNoticeTest).
+  poll:
+    close-notice-cron: "-"
   # A fixed test-only key (not secret) so OTP can be set up in tests.
   otp:
     encryption-key: dGVzdC1vbmx5LW90cC1rZXktMzItYnl0ZXMtbG9uZyE=

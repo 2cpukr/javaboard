@@ -345,7 +345,9 @@
 
 ### 알림 (Notifications)
 - V18 `notifications`/`notification_channel_settings`, `domain|repository|dto|service|controller/notification`. 다른 모듈의 이벤트(`MessageSentEvent`, `CommentWrittenEvent`, `ArticleRepliedEvent`)를 `NotificationEventListener`가 같은 트랜잭션에서 받아 만듭니다. 자기 행동은 알리지 않습니다. 쪽지 알림과 푸시는 "○○님이 쪽지를 보냈습니다."만 보이고 쪽지 제목·내용을 복사하지 않습니다(`MessageSentEvent`에 제목 없음; 푸시가 Google·잠금 화면으로 나가므로, 메인테이너 결정·설계 검토 04 S08).
-- 종류(`NotificationType`): MESSAGE(받는 사람), COMMENT(글쓴이), COMMENT_REPLY(답한 댓글의 쓴이; 글쓴이는 같은 사람이 아니면 COMMENT도 받음, 같으면 하나만), ARTICLE_REPLY(답한 글의 쓴이), MARKETING(마케팅 이벤트 발송, 아래 절). 새 종류는 상수와 `ck_notifications_type`을 넓히는 마이그레이션.
+- 종류(`NotificationType`): MESSAGE(받는 사람), COMMENT(글쓴이), COMMENT_REPLY(답한 댓글의 쓴이; 글쓴이는 같은 사람이 아니면 COMMENT도 받음, 같으면 하나만), ARTICLE_REPLY(답한 글의 쓴이), MARKETING(마케팅 이벤트 발송, 아래 절), ANSWER_CHOSEN(Q&A에서 채택된 답변의 쓴이, 질문자 이름으로, 요약은 받은 포인트), INQUIRY(새 상담 문의, 게시판 관리자에게, 묻는 사람 이름 없이), REPORT(새 게시글·댓글 신고, 게시판 관리자에게, 신고자 이름 없이, 링크는 게시판 신고 목록), POLL_CLOSED(투표가 마감 일시에 끝나면 글쓴이에게 한 번, 투표한 회원에게는 안 감(사용자 결정); V93). 새 종류는 상수와 `ck_notifications_type`을 넓히는 마이그레이션.
+- 게시판 관리자 알림(`service/board/BoardManagers`): 그 게시판이나 게시판 그룹 권한 표에서 회원 한 명에게 "관리"를 준 규칙(USER)의 회원 중 지금도 관리 권한이 있는 사람, 최대 50명. 회원 그룹·레벨로 준 관리자와 최고 관리자(관리자 화면을 씀)는 찾지 않음. 쪽지 신고는 게시판이 없어 알림 없음.
+- 투표 마감 알림(`service/poll/PollCloseNotices`): 매분(`javaboard.poll.close-notice-cron`, 기본 매분 15초, 테스트는 `-`; `@JobLabel` "투표 마감 알림") 마감된 투표 50개씩 각자 트랜잭션에서 글쓴이에게. "지금 마감"으로 직접 닫으면 알리지 않음. 한 번만(`polls.close_noticed`, 마감 일시를 늦추면 다시 false). 3일보다 오래전에 끝난 투표(서버가 꺼져 있던 때)는 알리지 않음. 링크는 글 `#poll`.
 - 알림은 받지 않을 수 없고(늘 기록), 회원이 지우거나 보관 기간(`notification.retention_days`, 기본 90일, 1~3650, `NotificationRetention`이 6시간마다 — `javaboard.notification.cleanup-interval`; 읽지 않은 것도 지우고 그만큼 안 읽은 수를 줄임)이 지나기 전까지 남습니다. `target_id`, `link`, `summary`(`domain/common/Summary`)를 그때 값으로 두고 대상에 FK가 없어 대상이 지워져도 남습니다.
 - `/notifications`(회원만, `NotificationController`): 최신순 20개, "전체 / 안 읽음" 탭(`?filter=unread`, `NotificationFilter`; 페이지·삭제 뒤에도 유지, 안 읽음 탭에도 전체 수는 그대로), `GET /notifications/{id}/open`이 읽음 처리 후 이동(쪽지는 쪽지 창; 남의 것·없는 것은 `?missing`), "모두 읽음", 하나 삭제, "전체 삭제". 댓글·답글 알림은 어느 글인지 글 제목도 보입니다(댓글·대댓글은 그 댓글이 달린 글, 게시글 답글은 답한 내 글; 화면을 그릴 때 지금 제목을 찾고, 글이 없어졌으면 빼고 보임). 쪽지함에서 쪽지를 열어도 그 알림은 읽음(`MessageOpenedEvent`).
 - 안 읽은 수: `NotificationAdvice`의 `unreadNotifications`(사이드바 카드·마이페이지, `fragments/notification :: link`). 세지 않고 회원 행의 카운터를 읽습니다(아래 "안 읽은 수 카운터").
@@ -645,7 +647,7 @@
 - 채택: 작성자가 댓글 아래 "채택"(확인, `POST /boards/<code>/<id>/answer` `commentId`)으로 다른 회원의 살아 있는 댓글 하나를 한 번만(409 "이미 답변을 채택했습니다" / "내 댓글은 채택할 수 없습니다" / "삭제된 댓글은 채택할 수 없습니다", 댓글 위에 표시; 다른 사람은 403). 답변자는 걸린 포인트에서 수수료를 빼고 내림한 만큼 받습니다(`QNA_REWARD`, `QnaBoardSkin.payout`; 수수료는 사라짐). 댓글 id는 `extra_num_2`, 감사 `QNA_ANSWER_CHOOSE`(게시판 로그, 대상 댓글, `article=`, `reward=`, `paid=`).
 - 채택된 댓글은 "채택된 답변"(받은 포인트), 목록은 포인트(`300P`)나 "채택 완료". 포인트가 꺼져 있으면 칸이 숨고 채택해도 주지 않습니다.
 - 채택 전 질문을 지우면(게시판 관리자도) 묶은 포인트를 돌려줍니다. 채택된 질문은 작성자가, 채택된 댓글은 답변자가 지울 수 없고(409), 게시판 관리자는 지울 수 있으며 돌려주지 않습니다. Q&A 게시판으로의 복사는 아무것도 묶지 않고(포인트·채택 비움), 이동은 묶은 포인트를 새 글로 옮깁니다.
-- 아직 없음: 채택된 답변자에게 알림(새 알림 종류는 `ck_notifications_type`을 넓히는 마이그레이션 필요), 답이 없는 질문의 포인트 돌려주기.
+- 채택하면 답변 쓴이에게 알림 `ANSWER_CHOSEN`(V93). 아직 없음: 답이 없는 질문의 포인트 돌려주기.
 
 ### 1:1 문의 게시판 (1:1 문의 boards)
 - V40 `boards.list_scope` ALL/OWN(`domain/board/ListScope`, 대화상자 "목록 범위" 전체/본인 글만), 스킨 `inquiry`(`InquiryBoardSkin`, `board/skins/inquiry.html`). 스킨을 고르면 항상 비밀글, 본인 글만, 추천·비추천·신고·스크랩 끔이 채워집니다.
@@ -659,7 +661,7 @@
 - 보낸 뒤에는 "문의가 접수되었습니다…"만 보입니다. 비회원은 목록을 열면 폼으로 가고 문의를 다시 볼 수 없고, 회원은 이름이 닉네임으로 시작하며 자기 문의를 봅니다. 게시판 관리자는 목록과 글을 읽고(작성자는 `이름 (비회원)`, `BoardSkin.guestName`) 댓글로 답합니다.
 - 일반 쓰기·답글·수정 화면은 404(`BoardSkin.writeForm`, `usesPostForm`). 이 스킨은 목록 범위 본인 글만·비밀글 항상일 때만 저장됩니다(400).
 - 스킨 설정 보관 일수 `retentionDays`(30~3650, 기본 365): 지난 문의는 댓글과 함께 `javaboard.inquiry.cleanup-interval`(기본 6시간)마다 지웁니다(`ArticleService.purge`, 감사 없음).
-- 아직 없음: 새 문의를 관리자에게 알림(새 알림 종류 마이그레이션 필요), 보낸 문의 고치기.
+- 새 문의는 게시판 관리자에게 알림 `INQUIRY`(V93, `BoardManagers`). 아직 없음: 보낸 문의 고치기.
 
 ### 중고장터 게시판 (중고장터 boards)
 - 스킨 `market`, `MarketBoardSkin`, `service/board/market/{MarketStatus, MarketTrades}`, `MarketController`, `board/skins/market.html`(글 머리 아래 `BoardSkin.postFragment`, 목록은 기본).

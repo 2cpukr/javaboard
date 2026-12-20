@@ -21,7 +21,7 @@ class CommentNotificationPosts implements NotificationPosts {
 
     @Override
     public Set<NotificationType> types() {
-        return Set.of(NotificationType.COMMENT, NotificationType.COMMENT_REPLY);
+        return Set.of(NotificationType.COMMENT, NotificationType.COMMENT_REPLY, NotificationType.ANSWER_CHOSEN);
     }
 
     @Override

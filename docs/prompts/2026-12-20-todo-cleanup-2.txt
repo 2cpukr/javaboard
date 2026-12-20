@@ -35,7 +35,7 @@
    시작·끝 읽기 규칙을 service/board/NoticePeriods로 분리해 GlobalNoticeService와 함께 씀.
 6. 작업 목록(docs/prompts/README.md 2절) 다시 정리: 할 일(결정됨)·바로 할 수 있는 것·미결·실서버 확인·결정된 것·직접 하실 것·운영 서버.
    끝난 매뉴얼 사진 줄 정리. 설계 검토 06 문서에 Locale 훑기 결과.
-7. 버전 0.1.17-beta(main 0.1.16에서 +1).
+7. 버전 0.1.18-beta(main 0.1.17에서 +1).
 
 재사용한 공통 코드: SourceRules, BrowserTestSupport, DisplayTime, adminApi·adminNotice·admin/dialogs 조각, ManagedBoards.
 새로 분리한 공통 코드: service/board/NoticePeriods, support/FakeTurnstileServer(COMMON_CODE에 적음).
