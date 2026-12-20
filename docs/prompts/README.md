@@ -5,6 +5,7 @@
 ## 1. 현재 상태 (Current Architecture State)
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~06(모두 구현 끝남) `docs/review/README.md`.
 
+- [설계 검토 07](../review/2026-12-20-test-groups.md)에 테스트 영역별 실행과 공통화 방안을 정리했습니다.
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V105, PostgreSQL 전용 `db/vendor/postgresql` V100까지.
 - Total Quality Gate (2026-12-19, 코드 전체 리뷰 수정): 1001개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, 테스트 힙 4g로 돌림)
 
@@ -16,6 +17,7 @@
 - 없음
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
+- 설계 검토 07의 테스트 그룹 선택과 시간 보고부터 적용할지 교차 검토 후 결정
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)
 - AI 연결(MCP): 쓰기 도구
 

@@ -1,0 +1,9 @@
+테스트를 편하고 빠르게 하기 위한 방법을 찾아봐줘. 같은 부분을 묶어서 모듈화를 할 수 있는지, 영역별고 그룹화 할 수 있는지도 체크 해보고
+이것을 리뷰로 PR 등록하고, 문서도 등록해저ㅜ
+
+사용자 결정:
+- 테스트 개선 방안을 리뷰 PR과 문서에 등록한다. 구현은 결정 전이다.
+
+--- 답변, Codex
+docs/review/2026-12-20-test-groups.md에 T01~T10 제안과 측정 조건을 기록하고 README.md, docs/review/README.md, docs/prompts/README.md와 HISTORY.md를 갱신했다. 기존 WebIntegrationTest, BoardWebTest, WithRecordedMail, MutableClock의 재사용 가능성을 검토했다. 공통 코드 분리나 구현 변경은 없다.
+6f7c7eda 임시 사본에서 템플릿·검색어 강조 10개 통과, 검색·쿼리 통합 18개 통과(34.08초), 같은 테스트를 검색 8개와 쿼리 10개로 나눠 모두 통과(합계 55.46초). 각 1회 측정. 문서 링크와 git diff --check 검사. 전체·브라우저·실제 PostgreSQL·사이트 테스트와 반복 측정은 미실시.
