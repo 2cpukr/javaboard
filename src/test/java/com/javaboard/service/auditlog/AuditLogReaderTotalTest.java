@@ -1,4 +1,4 @@
-package com.javaboard.service.audit;
+package com.javaboard.service.auditlog;
 
 import com.javaboard.repository.audit.AdminAuditLogRepository;
 import com.javaboard.service.settings.AdminListSettings;

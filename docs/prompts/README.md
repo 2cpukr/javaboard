@@ -14,7 +14,6 @@
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
-- 서비스 패키지 사이 남은 서로 참조 8쌍(app↔member, audit↔board·member·settings, board↔editor·notification·popular, mail↔member): 코드 구조 리뷰 3번의 나머지. 새로 생기지 않게 `ModuleBoundaryTest.KNOWN_CYCLES`가 막고, 풀 때마다 목록에서 지움.
 - 앱 API 둘째 부분: 한줄 게시판 쓰기, 질문답변 채택, 중고장터 상태, 구인 마감, 배너·팝업(첫 부분은 2026-12-21-app-home-search-attendance-api.txt).
 
 ### 2.2 미결 (결정이 먼저 필요한 것)

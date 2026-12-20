@@ -50,7 +50,7 @@ public class EditorContentService {
     }
 
     /** When this sets a saved post's text from its document; listeners reading the text run after it. */
-    public static final int ORDER = 50;
+    public static final int ORDER = ArticleSavedEvent.TEXT_ORDER;
 
     @EventListener
     @Order(ORDER)

@@ -1,4 +1,4 @@
-package com.javaboard.service.audit;
+package com.javaboard.service.auditlog;
 
 import com.javaboard.domain.audit.AuditLogEntry;
 import com.javaboard.dto.audit.AuditLogDetail;
@@ -7,6 +7,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
+import com.javaboard.service.audit.AuditRecorder;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;

@@ -10,12 +10,13 @@
 - GET /api/v1/search?q&board&sort&page (누구나): SearchQueries.site, SiteSearchService.search, recordSite를 웹과 같은 순서로. 짧은 낱말은 빈 결과와 refusal 문구(AppSearchPage).
 - GET /api/v1/attendance?month&date&page (누구나), POST /api/v1/attendance {greeting, choice}, DELETE /api/v1/attendance/{id} (회원): AttendanceQueryService·AttendanceService 그대로. 게임의 템플릿 이름은 빼고 방법 문장(ruleLines)과 설정 값만 준다(AppAttendanceView). 꺼지면 404.
 - GET /api/v1/me/reports?page (회원): MyReports 그대로, 대상 주소는 AppDestination으로 나눠 준다(AppReportPage). 신고를 쓰는 곳이 없으면 404.
+- GET /api/v1/app에 attendance(출석체크가 켜졌는지)를 더했다: 앱이 첫 화면에 출석체크 버튼을 둘지 정한다.
 - SecurityConfig의 /api/v1 체인에서 home·search·attendance의 GET을 누구나 읽게 열었다(쓰기는 그대로 로그인 필요).
 
 재사용한 공통 코드: AppForms(폼 규칙 확인), AppDestination(주소를 앱 화면으로), BoardHomeService, SiteSearchService, SearchQueries, AttendanceQueryService, AttendanceService, MyReports.
 새로 분리한 공통 코드: 없음.
 
-변경 파일: controller/app/AppHomeController, AppAttendanceController(새 파일), AppSearchController, AppActivityController, dto/app/AppHomeView, AppSearchPage, AppAttendanceView, AppReportPage(새 파일), config/SecurityConfig, docs/FEATURES.md, build.gradle·README(0.2.01-beta), 테스트 AppHomeSearchAttendanceTest(새 파일), AppContentTest.
+변경 파일: controller/app/AppHomeController, AppAttendanceController(새 파일), AppSearchController, AppActivityController, dto/app/AppHomeView, AppSearchPage, AppAttendanceView, AppReportPage(새 파일), config/SecurityConfig, docs/FEATURES.md, build.gradle·README(0.2.02-beta), 테스트 AppHomeSearchAttendanceTest(새 파일), AppContentTest.
 
 테스트: AppHomeSearchAttendanceTest 3 PASS, AppContentTest PASS, scripts/test-changed.py 통과.
 

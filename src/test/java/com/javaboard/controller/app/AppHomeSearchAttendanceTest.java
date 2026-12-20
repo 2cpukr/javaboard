@@ -135,9 +135,11 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(after.body(), "$.attend.result.deleted")).isTrue();
         assertThat((Boolean) JsonPath.read(after.body(), "$.attend.canAttend")).isFalse();
 
+        assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"attendance\":true");
         set(AttendanceSettings.ENABLED_KEY, "false");
         try {
             assertThat(appCall("GET", "/api/v1/attendance", token, null).statusCode()).isEqualTo(404);
+            assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"attendance\":false");
         } finally {
             set(AttendanceSettings.ENABLED_KEY, "true");
         }

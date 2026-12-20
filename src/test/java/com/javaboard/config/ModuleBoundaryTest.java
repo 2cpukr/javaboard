@@ -20,17 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Module boundaries that the code keeps (AGENTS.md "3"): services do not reach into the web layer, member accounts are
  * read through the member module ({@code MemberRecords}), and settings are read through {@code SettingCache}, which
- * empties every cached value once a setting is saved. No two service packages import each other beyond the pairs
- * already known ({@link #KNOWN_CYCLES}, to untangle later); a board skin that pays points lives in its own package
- * ({@code service.qna}, {@code service.market}) and marketing reaches members by the {@code MarketingSender} beans.
+ * empties every cached value once a setting is saved. No two service packages import each other; a board skin that
+ * pays points lives in its own package ({@code service.qna}, {@code service.market}) and marketing reaches members by
+ * the {@code MarketingSender} beans.
  */
 class ModuleBoundaryTest {
 
     private static final Path MAIN_JAVA = Path.of("src/main/java/com/javaboard");
-
-    /** Service packages that still import each other (docs/prompts/README.md "2"); none may be added. */
-    private static final Set<String> KNOWN_CYCLES = Set.of("app-member", "audit-board", "audit-member", "audit-settings",
-            "board-editor", "board-notification", "board-popular", "mail-member");
 
     private static final Pattern SERVICE_IMPORT = Pattern.compile("^import com\\.javaboard\\.service\\.([a-z]+)\\.");
 
@@ -82,7 +78,7 @@ class ModuleBoundaryTest {
         imports.forEach((from, targets) -> targets.stream()
                 .filter(to -> from.compareTo(to) < 0 && imports.getOrDefault(to, Set.of()).contains(from))
                 .forEach(to -> cycles.add(from + "-" + to)));
-        assertThat(cycles).isSubsetOf(KNOWN_CYCLES);
+        assertThat(cycles).isEmpty();
     }
 
     @Test

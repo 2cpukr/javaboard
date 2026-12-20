@@ -1,9 +1,10 @@
-package com.javaboard.service.audit;
+package com.javaboard.service.auditlog;
 
 import com.javaboard.domain.audit.AdminAuditLog;
 import com.javaboard.domain.audit.BoardAuditLog;
 import com.javaboard.domain.audit.MemberAuditLog;
 import com.javaboard.domain.audit.SecurityAuditLog;
+import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberDataCleaner;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;

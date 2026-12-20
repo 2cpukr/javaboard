@@ -7,10 +7,10 @@ import com.javaboard.dto.member.ProfileForm;
 import com.javaboard.dto.member.UsernameForm;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
+import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberSelfService;
-import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.service.member.SocialAccountQueryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,11 +44,11 @@ public class AppProfileController {
     private final EmailVerificationService verification;
     private final AppSessionService sessions;
     private final AppForms forms;
-    private final ReauthService reauth;
+    private final AppReauthTickets reauth;
 
     public AppProfileController(MemberSelfService members, SocialAccountQueryService socialAccounts,
                                 MemberConsentService consents, EmailVerificationService verification,
-                                AppSessionService sessions, AppForms forms, ReauthService reauth) {
+                                AppSessionService sessions, AppForms forms, AppReauthTickets reauth) {
         this.reauth = reauth;
         this.members = members;
         this.socialAccounts = socialAccounts;
@@ -71,7 +71,7 @@ public class AppProfileController {
     public AppProfileSaved update(@RequestBody ProfileForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                   HttpServletRequest request) {
         Long userId = principal.getUserId();
-        members.updateProfile(userId, forms.checked(form), id -> reauth.takeTicket(id, form.getReauthTicket()));
+        members.updateProfile(userId, forms.checked(form), id -> reauth.take(id, form.getReauthTicket()));
         var tokens = form.getNewPassword() == null ? null : sessions.keepAfterPasswordChange(AppTokenAuthentication.requireSessionId(request),
                 request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
         return new AppProfileSaved(view(userId), tokens);

@@ -1,5 +1,6 @@
 package com.javaboard.service.app;
 
+import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppSocialProviderView;
@@ -76,12 +77,15 @@ public class AppSettings implements SiteSettingDefinitions {
     private final PasswordRevealSetting passwordReveal;
     private final MailSettings mail;
     private final MiniGames miniGames;
+    private final AttendanceSettings attendance;
 
     public AppSettings(SettingCache cache, MailSettings mail, PasswordRevealSetting passwordReveal,
-                       MiniGames miniGames, @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
+                       MiniGames miniGames, AttendanceSettings attendance,
+                       @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
         this.mail = mail;
         this.passwordReveal = passwordReveal;
         this.miniGames = miniGames;
+        this.attendance = attendance;
         this.keepDays = cache.number(KEEP_DAYS, cacheTtl);
         this.accessMinutes = cache.number(ACCESS_MINUTES, cacheTtl);
         this.maintenance = cache.flag(MAINTENANCE, cacheTtl);
@@ -150,7 +154,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
-                miniGames.anyEnabled());
+                miniGames.anyEnabled(), attendance.enabled());
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */
