@@ -67,6 +67,10 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("select count(c) > 0 from ArticleComment c where c.boardId = :boardId and c.parent.id = :parentId")
     boolean hasReplies(Long boardId, Long parentId);
 
+    /** How many replies of this comment are not deleted ({@code CommentReplyLimit}). */
+    @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.parent.id = :parentId and c.deleted = false")
+    long countLiveReplies(Long boardId, Long parentId);
+
     /** Whether this member has commented on the post (deleted comments too). */
     @Query("select count(c) > 0 from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
             + "and c.author.id = :authorId")
