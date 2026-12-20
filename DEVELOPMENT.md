@@ -89,6 +89,7 @@ javaboard는 엄격한 Content-Security-Policy를 보냅니다. 아래를 어기
 - **외부 CDN(다른 도메인의 스크립트·CSS·폰트) 금지**. 필요한 파일은 `custom/static/site-ui/`에 받아 두고 씁니다. (영상은 youtube-nocookie만 허용)
 - 정적 파일은 꼭 `th:src="@{/site-ui/파일}"`, `th:href="@{/site-ui/파일}"`로 씁니다. 그래야 해시 주소가 붙습니다.
 - 전체 페이지 템플릿은 `<html lang="ko" th:lang="${@siteLanguage.tag()}">`로 사이트 언어를 따릅니다(레이아웃을 쓰면 자동).
+- 빈(`@이름`)을 `th:attr`, `th:data-*`, 조각 인자(`th:replace`·`th:insert`의 `~{… :: 조각(${@…})}`)에서 바로 읽지 않습니다. Thymeleaf 3.1.7부터 이 자리는 보안상 막혀 화면이 500 오류가 됩니다. 먼저 `th:with`로 받아 넘깁니다. 예: `<html th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}">`, 조각은 바깥 `<th:block th:with="links=${@siteFooter.links()}">` 안에서 `list(${links})`. `TemplatePolicy`(사이트 저장소의 정책 테스트도)가 이를 잡습니다.
 - 화면에 시각을 직접 찍지 말고 기본 템플릿이 쓰는 값(이미 서비스 시간대로 바뀐 값)을 그대로 씁니다.
 - 홈·게시판·글·검색처럼 방문자가 보는 공개 화면에는 **요청마다 바뀌는 값(지금 시각, 무작위 값 등)을 넣지 않습니다**. 화면이 같으면 서버가 "바뀌지 않음"(304)만 보내 전송량을 줄이는데, 이런 값이 있으면 매번 전체를 보냅니다. 지금 시각이 필요하면 바닥글처럼 스크립트로 채웁니다(`fragments/footer.html`의 `data-zone`, `site-ui/common.js`).
 

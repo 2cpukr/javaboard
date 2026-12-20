@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" th:attr="data-theme=${@siteTheme.current()}" xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
 <!--/* The Cloudflare Turnstile check (ChallengeController): Cloudflare's widget in a form posting back to /challenge;
        site-ui/challenge.js sends the form once the widget passes. The only page allowed Cloudflare's script (its
        address comes from PageContentSecurityPolicy.TURNSTILE_SCRIPT, not typed here). The hidden strict field keeps

@@ -41,6 +41,10 @@ class TemplateContentSecurityPolicyTest {
         assertThat(matches(TEMPLATE_RULES, "<link rel=\"stylesheet\" href=\"/admin/common-ui/admin.css\">")).isTrue();
         assertThat(matches(TEMPLATE_RULES, "<link rel=\"stylesheet\" th:href=\"@{/admin/common-ui/admin.css}\">")).isFalse();
         assertThat(matches(TEMPLATE_RULES, "<script th:src=\"@{x}\" src=\"https://cdn.example.com/x.js\"></script>")).isTrue();
+        assertThat(matches(TEMPLATE_RULES, "<html th:attr=\"data-theme=${@siteTheme.current()}\">")).isTrue();
+        assertThat(matches(TEMPLATE_RULES, "<p th:replace=\"~{f :: count('a', ${@limit.max()})}\"></p>")).isTrue();
+        assertThat(matches(TEMPLATE_RULES, "<html th:with=\"t=${@siteTheme.current()}\" th:data-theme=\"${t}\">")).isFalse();
+        assertThat(matches(TEMPLATE_RULES, "<a th:data-src=\"${phone} ? @{/site-footer}\">")).isFalse();
         assertThat(matches(SCRIPT_RULES, "row.innerHTML = '<td style=\"x\">'")).isTrue();
         assertThat(matches(SCRIPT_RULES, "button.addEventListener('click', go)")).isFalse();
         assertThat(TemplatePolicy.templateViolations(Path.of("no/such/folder"))).isEmpty();

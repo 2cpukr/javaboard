@@ -3,13 +3,13 @@ plugins {
     // The fake SNS server (FakeSocialServer) is shared by the tests and the dev-only bootRunFakeSns task; it is never
     // packaged into the application jar.
     id 'java-test-fixtures'
-    id 'org.springframework.boot' version '4.0.0'
+    id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.javaboard'
 // 베타 버전 0.1.NN: pull request마다 머지 직전에 main 기준으로 마지막 자리를 하나 올립니다(AGENTS.md "5").
-version = '0.1.03-beta'
+version = '0.1.04-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -58,7 +58,7 @@ repositories {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     // Annotations only (descriptions on the admin API classes); no API document or Swagger UI is served.
-    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.47'
+    implementation 'io.swagger.core.v3:swagger-annotations-jakarta:2.2.56'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     // Sign-up and sign-in with Naver, Kakao, Google and Apple (OAuth 2.0 / OpenID Connect).
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
@@ -88,7 +88,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     // Browser tests of the admin page scripts (opt-in, see AdminScreensBrowserTest).
-    testImplementation 'com.microsoft.playwright:playwright:1.65.2'
+    testImplementation 'com.microsoft.playwright:playwright:1.66.0'
     testRuntimeOnly 'com.h2database:h2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

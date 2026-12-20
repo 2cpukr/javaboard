@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" th:attr="data-theme=${@siteTheme.current()}" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, current, content)">
 <!--/* The message window (opened by site-ui/common.js from the ✉ links, or as a tab when popups are blocked or on
        phones): a small title bar with the boxes' tabs and the page's <main>; no site header, sidebar or footer.
