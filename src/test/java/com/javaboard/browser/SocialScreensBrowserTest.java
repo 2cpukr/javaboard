@@ -61,7 +61,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         var login = page.locator("#login-card a[href='/login']");
         assertThat(login).hasText("로그인");
         login.click();
-        page.waitForURL("**/login");
+        page.waitForURL("**/login?next=*");
         assertThat(page.locator(".social-login a.social-button")).hasCount(4);
     }
 
@@ -81,6 +81,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/");
 
         assertThat(page.locator("#profile-card")).containsText("브라우저회원");
+        openPhoneMenu();
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
         // The my page shares its tabs with the activity pages; on a phone they stay on one line.
@@ -98,7 +99,8 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-browser-1", "naver.browser@example.com", "브라우저회원"));
         page.locator("#reauth-naver").click();
         assertThat(page.locator("#username-section")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
-        assertThat(page.locator("#social-naver")).containsText("naver.browser@example.com");
+        // The address the provider shared is kept masked (Masked.email).
+        assertThat(page.locator("#social-naver")).containsText("@example.com");
         assertThat(page.locator("#social-naver button.social-unlink")).isVisible();
         assertThat(page.locator("#social-kakao button.social-link")).isVisible();
         expectNoSidewaysScroll(page.url());

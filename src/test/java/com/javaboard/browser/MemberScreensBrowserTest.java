@@ -93,8 +93,9 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         // Members land on the home page, whose sidebar card leads to their own page.
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
         assertThat(page.locator("#profile-card .profile-nickname")).hasText(username + "-nick");
-        // The header has no account links (they would repeat the sidebar card); on a phone the card comes first.
+        // The header has no account links (they would repeat the sidebar card); on a phone the card is in the menu.
         assertThat(page.locator("#site-header a[href='/my/profile'], #site-header form[action='/logout']")).hasCount(0);
+        openPhoneMenu();
         assertThat(page.locator("#profile-card a[href='/my/profile']")).isInViewport();
         page.locator("#profile-card a[href='/my/profile']").click();
         page.waitForURL("**/my/profile");
@@ -170,7 +171,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         assertThat(userRepository.findByUsername(username).orElseThrow().getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
 
         page.navigate("/my/profile");
-        page.waitForURL("**/login");
+        page.waitForURL("**/login?next=*");
         page.locator("#username").fill(username);
         page.locator("#password").fill(NEW_PASSWORD);
         page.locator("#content button[type=submit]").click();

@@ -76,27 +76,67 @@ html {
 .header-slots .site-slot { max-height: 60px; overflow: hidden; margin-bottom: 0.75rem; }
 .header-slots .site-slot img { max-height: 60px; width: auto; }
 
-/* Phones: the sidebar comes before the page (layouts/default), so its cards are kept short and the page starts
-   near the top. The sign-in card is one row; the profile card is the name with the account buttons beside it, then
-   points, messages and notifications in one row; member groups, the visitor counts and the sidebar banner are for
-   wide screens. Sized by the cards' fixed ids, so a site's own name lines (fragments/profile-name) fit as well. */
+/* The header's icons on phones (fragments/header-actions): sign in, or messages and notifications with a small unread
+   badge at the corner, and the menu button. Wide screens show the same on the sidebar, so the row is hidden there. */
+.header-actions { display: flex; flex: none; align-items: center; gap: 0.125rem; margin-right: -0.5rem; }
+.header-icon:not([hidden]) {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 2.75rem; height: 2.75rem; padding: 0; border-radius: var(--rounded-btn, 0.5rem); color: var(--jb-slate-700, #334155);
+}
+.header-icon svg { width: 1.625rem; height: 1.625rem; }
+.header-icon:hover, .header-icon[aria-expanded="true"] { background-color: var(--jb-slate-100, #f1f5f9); color: var(--brand-700, #4338ca); }
+.header-icon:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 2px; }
+.header-icon.message-link > span:not([data-unread-badge]),
+.header-icon.notification-link > span:not(.notification-badge) { display: none; }
+.header-icon .message-badge, .header-icon .notification-badge {
+    position: absolute; top: 0.25rem; right: 0.125rem; min-width: 1rem; height: 1rem; padding: 0 0.25rem;
+    font-size: 0.625rem; line-height: 1rem;
+}
+@media (min-width: 1024px) {
+    .header-actions, #site-info { display: none; }
+}
+
+/* Phones: the page starts right under the header. The sidebar comes before the page (layouts/default) but is folded:
+   the sign-in or profile card, the shortcut icons and 사이트 정보 show only while the menu (#board-menu) is open, and
+   the page itself is hidden meanwhile, so the open menu is a screen of its own (site-ui/common.js switches only the
+   menu's "hidden" class; a page without a menu keeps its cards). Messages and notifications are the header's icons,
+   so the card leaves them out and names its account buttons (마이페이지, 로그아웃). Member groups, the visitor counts
+   and the sidebar banner are for wide screens. Sized by the cards' fixed ids, so a site's own name lines
+   (fragments/profile-name) fit as well. A board's name above its list or post is left to the row of board buttons
+   right above it (kept for screen readers). */
 @media (max-width: 1023px) {
+    #site-columns { row-gap: 0; }
     #site-sidebar > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+    #site-sidebar > * { margin-bottom: 1rem; }
+    #site-sidebar:has(#board-menu.hidden) :is(#login-card, #profile-card, #quick-icons, #site-info) { display: none; }
+    #site-columns:has(#board-menu:not(.hidden)) #site-main-column { display: none; }
     #login-card, #profile-card { padding: 0.75rem; }
     #login-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
     #login-card > a { flex: 1 1 auto; padding-top: 0.5rem; padding-bottom: 0.5rem; white-space: nowrap; }
     #login-card > div { margin-top: 0; gap: 0.75rem; flex: 0 0 auto; }
-    #profile-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-    #profile-card > * { margin-top: 0; }
-    #profile-card > :first-child { order: 1; flex: 1 1 calc(100% - 7rem); min-width: 0; }
-    #profile-card > .member-actions { order: 2; flex: 0 0 auto; }
-    #profile-card > .member-actions > * { flex: 0 0 2.75rem; }
-    #profile-card > ul { display: none; }
-    #profile-card > a { order: 3; flex: 1 1 30%; width: auto; }
-    #profile-card > div.grid { order: 4; flex: 2 1 60%; }
-    #profile-card > div.grid > a { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    #profile-card > ul, #profile-card > div.grid:has(> .message-link) { display: none; }
+    #profile-card > .member-actions { margin-top: 0.75rem; }
+    #profile-card > .member-actions > * { flex: 0 0 auto; }
+    #profile-card > .member-actions :is(a, button) { gap: 0.375rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+    #profile-card > .member-actions .sr-only {
+        position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: nowrap;
+    }
     #site-stats, #site-sidebar > .site-slot { display: none; }
+    #content:has(> .board-tabs) > :is(#board-title, .board-name-link) {
+        position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+    }
 }
+/* 사이트 정보 at the bottom of the menu (fragments/sidebar-parts :: siteInfo): one row; pressed, the footer's contents
+   unfold below it, one item per line (the menu is narrow). */
+#site-info { border-radius: var(--rounded-box, 1rem); background-color: var(--jb-page, #fff); box-shadow: 0 0 0 1px var(--jb-slate-200, #e2e8f0); }
+.site-info-toggle:not([hidden]) {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.25rem;
+    width: 100%; min-height: 2.75rem; padding: 0 1.25rem; font-size: 0.8125rem; color: var(--jb-slate-500, #64748b);
+}
+.site-info-toggle svg { width: 0.875rem; height: 0.875rem; transition: transform 0.15s; }
+.site-info-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+#site-info-body > div { padding: 0.25rem 1.25rem 1rem; font-size: 0.8125rem; }
+#site-info-body #footer-top { flex-direction: column; }
 
 /* SNS sign-in buttons (templates/fragments/social.html): one .social-<id> per provider with its brand colors. */
 @layer components {
