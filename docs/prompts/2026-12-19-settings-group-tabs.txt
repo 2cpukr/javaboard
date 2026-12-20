@@ -1,0 +1,8 @@
+--- 요청
+관리자 환경설정의 그룹을 스크롤링 해서 보는거 힘듬 → 위에 버튼으로 환경설정 그룹을 탭 형태로 넣어서, 그것을 클릭하면 해당 환경설정만 보이게 하는 것은 어때?
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 시안 3개(A 버튼 탭 여러 줄, B 밑줄 탭 한 줄, C 왼쪽 그룹 목록)를 캡처로 보여 드림. 사용자 선택: A.
+- /admin/settings 제목 아래 그룹 버튼(이름 + 설정 수, 미분류는 설정이 있을 때만). 누르면 그 그룹만 보임(admin/settings-ui/setting-tabs.js, aria-pressed).
+- 처음은 첫 그룹. 고른 탭은 주소 #tab-<그룹 id>에 남아 새로 고침·저장 뒤에도 유지, 설정을 저장하면 그 설정의 그룹 탭으로. "설정 추가"는 보고 있는 그룹으로 시작. 사이트 아이콘 카드는 "사이트 기본" 탭에만. JavaScript가 없으면 모두 보임.
+- admin.css 다시 만듦(aria-pressed 클래스). 브라우저 테스트 AdminScreensBrowserTest 설정 시험에 탭 검사. FEATURES·manual/site.md, 매뉴얼 사진 settings.png 다시 찍음.

@@ -99,7 +99,8 @@ fields.valueType.addEventListener("change", () => {
     showValueInput(isBoolean, isBoolean ? fields.settingValue.value : checkedBoolean() ?? "");
 });
 
-document.querySelector("#new-setting").addEventListener("click", () => openSetting(null, ""));
+// A new setting starts in the group whose tab is shown.
+document.querySelector("#new-setting").addEventListener("click", () => openSetting(null, window.settingTabs.current()));
 
 for (const button of document.querySelectorAll(".edit-setting")) {
     button.addEventListener("click", async () => {
@@ -135,6 +136,7 @@ settingForm.addEventListener("submit", async event => {
         if (editing && String(groupId ?? "") !== editingGroup) {
             await window.adminGroups.place(request, key, { groupId });
         }
+        window.settingTabs.keep(String(groupId ?? ""));
         reloadWith(`설정 '${key}'을(를) 저장했습니다.`);
     } catch (error) {
         window.adminApi.showErrors(settingErrors, error, fieldLabels);
