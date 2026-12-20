@@ -18,15 +18,18 @@ package com.javaboard.dto.board;
  * @param authorProfile the author shows a profile: the member menu offers "프로필 보기"
  * @param authorIcon where the author's nickname icon is shown from (instead of the name), {@code null} for none
  * @param authorGone the author has withdrawn: {@code author} is the nickname they had, the member menu says so
+ * @param repliesFull its comment (this one, or its parent for a reply) has as many replies as one may have
+ *                    (site setting comment.max_replies): no reply, a new comment instead
  */
 public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
-                          String authorKey, boolean authorProfile, String authorIcon, boolean authorGone) {
+                          String authorKey, boolean authorProfile, String authorIcon, boolean authorGone,
+                          boolean repliesFull) {
 
     /** This comment for a viewer who blocked the author: named "차단한 회원", its text replaced (BlockedMembers). */
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
-                mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone);
+                mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull);
     }
 
 }

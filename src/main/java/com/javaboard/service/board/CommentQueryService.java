@@ -40,9 +40,12 @@ public class CommentQueryService {
     private final EditedMark editedMark;
     private final CommentOrder order;
     private final VisitorCache visitorCache;
+    private final CommentReplyLimit replyLimit;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
-                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorCache visitorCache) {
+                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorCache visitorCache,
+                               CommentReplyLimit replyLimit) {
+        this.replyLimit = replyLimit;
         this.order = order;
         this.visitorCache = visitorCache;
         this.pageSize = pageSize;
@@ -88,13 +91,15 @@ public class CommentQueryService {
                 : (int) comments.countLiveOf(board.getId(), articleId);
         var authors = names.authors(all.stream().map(ArticleComment::getAuthorId).toList());
         boolean hideDeleted = board.getDeletedCommentDisplay() == DeletedCommentDisplay.HIDE;
+        var full = fullThreads(all);
         var items = new ArrayList<CommentView>();
         var now = Instant.now();
         for (var comment : inDisplayOrder(all)) {
             if (!(comment.isDeleted() && hideDeleted)) {
                 items.add(view(comment, authors, viewerId, moderator, permissions,
                         board.getNewMark().shows(comment.getCreatedAt(), now),
-                        editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now)));
+                        editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
+                        full.contains(comment.getParentId() == null ? comment.getId() : comment.getParentId())));
             }
         }
         return new ArticleComments(List.copyOf(items), count, PageNavigation.of(current, pages));
@@ -133,6 +138,26 @@ public class CommentQueryService {
     }
 
     /** Each comment (in the page's order, which comes first) followed by its replies (oldest first). */
+    /** The comments (ids) on this page whose replies are full ({@link CommentReplyLimit}), counted from the rows read. */
+    private java.util.Set<Long> fullThreads(List<ArticleComment> all) {
+        var live = new java.util.HashMap<Long, Integer>();
+        all.stream().filter(comment -> comment.getParentId() != null && !comment.isDeleted())
+                .forEach(reply -> live.merge(reply.getParentId(), 1, Integer::sum));
+        int max = replyLimit.get();
+        var full = new java.util.HashSet<Long>();
+        live.forEach((parent, count) -> {
+            if (count >= max) {
+                full.add(parent);
+            }
+        });
+        return full;
+    }
+
+    /** Refuses a reply under {@code to}'s comment once its replies are full ({@link CommentReplyLimit}). */
+    public void requireReplyRoom(Long boardId, ArticleComment to) {
+        replyLimit.requireRoom(boardId, to);
+    }
+
     private static List<ArticleComment> inDisplayOrder(List<ArticleComment> oldestFirst) {
         var threads = new LinkedHashMap<Long, List<ArticleComment>>();
         for (var comment : oldestFirst) {
@@ -143,17 +168,17 @@ public class CommentQueryService {
     }
 
     private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long viewerId, boolean moderator,
-                             BoardPermissions permissions, boolean fresh, boolean edited) {
+                             BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false);
+                    false, false, null, false, null, false, repliesFull);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
         return new CommentView(comment.getId(), comment.getParentId() != null, false, author.name(), author.level(), displayTime.formatShort(comment.getCreatedAt()),
-                fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && permissions.comment(),
+                fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && !repliesFull && permissions.comment(),
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
-                author.showsProfile(), author.icon(), author.gone());
+                author.showsProfile(), author.icon(), author.gone(), repliesFull);
     }
 }
