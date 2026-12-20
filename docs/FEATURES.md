@@ -647,12 +647,13 @@
 - 채택: 작성자가 댓글 아래 "채택"(확인, `POST /boards/<code>/<id>/answer` `commentId`)으로 다른 회원의 살아 있는 댓글 하나를 한 번만(409 "이미 답변을 채택했습니다" / "내 댓글은 채택할 수 없습니다" / "삭제된 댓글은 채택할 수 없습니다", 댓글 위에 표시; 다른 사람은 403). 답변자는 걸린 포인트에서 수수료를 빼고 내림한 만큼 받습니다(`QNA_REWARD`, `QnaBoardSkin.payout`; 수수료는 사라짐). 댓글 id는 `extra_num_2`, 감사 `QNA_ANSWER_CHOOSE`(게시판 로그, 대상 댓글, `article=`, `reward=`, `paid=`).
 - 채택된 댓글은 "채택된 답변"(받은 포인트), 목록은 포인트(`300P`)나 "채택 완료". 포인트가 꺼져 있으면 칸이 숨고 채택해도 주지 않습니다.
 - 채택 전 질문을 지우면(게시판 관리자도) 묶은 포인트를 돌려줍니다. 채택된 질문은 작성자가, 채택된 댓글은 답변자가 지울 수 없고(409), 게시판 관리자는 지울 수 있으며 돌려주지 않습니다. Q&A 게시판으로의 복사는 아무것도 묶지 않고(포인트·채택 비움), 이동은 묶은 포인트를 새 글로 옮깁니다.
-- 채택하면 답변 쓴이에게 알림 `ANSWER_CHOSEN`(V93). 아직 없음: 답이 없는 질문의 포인트 돌려주기.
+- 채택하면 답변 쓴이에게 알림 `ANSWER_CHOSEN`(V93).
+- 댓글 없는 질문 돌려주기(`QnaRefunds`, 매일 `javaboard.qna.refund-cron` 기본 04:20, `@JobLabel`): 스킨 설정 `refundDays`(0~3650, 기본 30, 0이면 안 함) 넘게 댓글이 하나도 없는(누구의 것이든, 지운 것 제외) 채택 전 질문의 묶은 포인트를 글쓴이에게 돌려주고 포인트 칸을 비웁니다. 댓글이 있으면 채택이 없어도 돌려주지 않습니다(사용자 결정). 돌려준 뒤에는 포인트 없는 질문입니다.
 
 ### 1:1 문의 게시판 (1:1 문의 boards)
 - V40 `boards.list_scope` ALL/OWN(`domain/board/ListScope`, 대화상자 "목록 범위" 전체/본인 글만), 스킨 `inquiry`(`InquiryBoardSkin`, `board/skins/inquiry.html`). 스킨을 고르면 항상 비밀글, 본인 글만, 추천·비추천·신고·스크랩 끔이 채워집니다.
 - 본인 글만이면 회원은 공지와 자기 글만 봅니다(목록·글 수·페이지 `ArticleQueryService.list`, 이전·다음 글 없음, 답글 없음 `ArticleQueryService.canReply`). 비회원이 목록을 열면 `/login`. 관리자·게시판 관리자는 모두 봅니다. 남의 글은 다른 곳에도 나오지 않습니다: 홈 최근 글·위젯은 이런 게시판을 빼고(`ArticleRepository.findRecent`, `BoardHomeService`), 게시판·사이트 검색은 자기 글만(`ArticleTextMatch.visibleTo`, `BoardMenu.Item.everyPost`).
-- 답변은 관리자·게시판 관리자의 댓글이고 거기서는 비밀이 되지 않아(`CommentService.write`) 문의한 회원이 보고 댓글 알림을 받습니다. 목록에 "답변 대기"/"답변 완료"(작성자가 아닌 사람의 살아 있는 댓글, `CommentQueryService.answered`). 답변이 달리면 작성자는 고칠 수 없습니다(409 "답변이 달린 문의는 수정할 수 없습니다.", `ArticleService.requireEditable`; 지우기는 원래 불가).
+- 답변은 관리자·게시판 관리자의 댓글이고 거기서는 비밀이 되지 않아(`CommentService.write`) 문의한 회원이 보고 댓글 알림을 받습니다. 목록에 "답변 대기"/"답변 완료"(작성자가 아닌 사람의 살아 있는 댓글, `CommentQueryService.answered`). 게시판 관리자(관리 권한)에게는 목록 위에 "답변 대기 N" 버튼(`InquiryBoardSkin.listExtras` `waitingCount`, `board/list-box.html`)이 보이고, `/boards/<code>/waiting`(`InquiryWaitingController`, `board/inquiry-waiting.html`, 로그인 필요·관리 권한 아니면 403, 다른 스킨 404)은 답변 대기 문의만 최신순으로 보입니다(`ArticleSummaryRepository.findUnanswered`). 답변이 달리면 작성자는 고칠 수 없습니다(409 "답변이 달린 문의는 수정할 수 없습니다.", `ArticleService.requireEditable`; 지우기는 원래 불가).
 
 ### 상담 문의 게시판 (상담 문의 boards)
 - 스킨 `guest_inquiry`, `GuestInquiryBoardSkin`, `service/board/inquiry/{GuestInquiryService, GuestInquiryRetention}`, `GuestInquiryController`, `board/contact.html`(목록은 1:1 문의와 같음).

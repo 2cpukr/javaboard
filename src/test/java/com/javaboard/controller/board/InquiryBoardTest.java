@@ -99,6 +99,29 @@ class InquiryBoardTest extends BoardWebTest {
     }
 
     @Test
+    void managersListTheQuestionsWaitingForAnAnswer() throws Exception {
+        var asker = member("inq-asker");
+        long waiting = write(asker, inquiry, "zqwait 답을 기다리는 문의", "기다려요");
+        long ownComment = write(asker, inquiry, "zqwaitown 내 댓글만 단 문의", "덧붙여요");
+        long answered = write(asker, inquiry, "zqwaitdone 답을 받은 문의", "답 주세요");
+        submitForm(asker, post(ownComment), post(ownComment) + "/comments", Map.of("content", "추가 내용"));
+        submitForm(member("inq-manager"), post(answered), post(answered) + "/comments", Map.of("content", "답변입니다"));
+
+        var manager = member("inq-manager");
+        assertThat(page(manager, list())).contains("inquiry-waiting-link", list() + "/waiting");
+        assertThat(page(asker, list())).doesNotContain("inquiry-waiting-link");
+        var waitingPage = page(manager, list() + "/waiting");
+        assertThat(waitingPage).contains("답변 대기", "zqwait 답을 기다리는 문의", "zqwaitown 내 댓글만 단 문의", post(waiting))
+                .doesNotContain("zqwaitdone");
+        assertThat(get(asker, list() + "/waiting").statusCode()).isEqualTo(403);
+        assertThat(location(get(browser(), list() + "/waiting"))).startsWith("/login");
+        assertThat(get(manager, "/boards/inq_none/waiting").statusCode()).isEqualTo(404);
+
+        submitForm(manager, post(waiting), post(waiting) + "/comments", Map.of("content", "답변 드려요"));
+        assertThat(page(manager, list() + "/waiting")).doesNotContain("zqwait 답을 기다리는 문의");
+    }
+
+    @Test
     void theInquirySkinSuggestsItsSettings() throws Exception {
         assertThat(page(admin(), "/admin/boards")).contains("1:1 문의",
                 "data-settings=\"secretMode=ALWAYS listScope=OWN", "name=\"listScope\"", "목록 본인 글만");

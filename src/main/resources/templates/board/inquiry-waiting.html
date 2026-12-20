@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
+<head>
+    <title th:text="'답변 대기 - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">답변 대기 | Javaboard</title>
+</head>
+<body>
+<!--/* A 1:1 문의 board's questions waiting for an answer, for its managers (InquiryWaitingController): the board's
+       rows (board/skins/inquiry :: row, every one 답변 대기), newest first, with page links. */-->
+<main id="content" class="space-y-4" th:with="base=@{/boards/{code}/waiting(code=${board.code})}">
+    <section class="inquiry-waiting rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="board-title">
+        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
+            <a th:href="@{/boards/{code}(code=${board.code})}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
+            <h1 id="board-title" class="box-title">답변 대기 <span class="waiting-total tabular-nums" th:text="${list.total}">0</span>건</h1>
+            <p class="mt-0.5 text-sm text-slate-500">글쓴이 말고는 아무도 댓글을 달지 않은 문의입니다. 답변 댓글을 달면 이 목록에서 빠집니다.</p>
+        </header>
+        <div th:replace="~{board/skins/inquiry :: head}"></div>
+        <ul class="board-list inquiry-list divide-y divide-slate-100" aria-label="답변 대기 문의">
+            <th:block th:each="row : ${list.rows}">
+                <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})})}"></li>
+            </th:block>
+            <li th:if="${#lists.isEmpty(list.rows)}" class="px-5 py-14 text-center text-slate-500">답변을 기다리는 문의가 없습니다.</li>
+        </ul>
+        <div th:if="${list.navigation.total > 1}" class="border-t border-slate-200 px-4 py-4 sm:px-5">
+            <nav th:replace="~{fragments/board :: pagination(${list.navigation}, ${base}, ${list.search})}"></nav>
+        </div>
+    </section>
+</main>
+</body>
+</html>

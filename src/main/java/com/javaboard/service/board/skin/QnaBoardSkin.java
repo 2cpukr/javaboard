@@ -36,6 +36,8 @@ public class QnaBoardSkin implements BoardSkin {
     public static final String FEE_PERCENT = "feePercent";
     public static final String MIN_REWARD = "minReward";
     public static final String MAX_REWARD = "maxReward";
+    /** Days after which an uncommented question's reward goes back to its author (0: never; service/board/qna). */
+    public static final String REFUND_DAYS = "refundDays";
 
     private static final SkinField REWARD_FIELD = SkinField.number("reward", "포인트", REWARD);
 
@@ -90,7 +92,8 @@ public class QnaBoardSkin implements BoardSkin {
         return List.of(
                 SkinOption.number(FEE_PERCENT, "채택 수수료(%)", 0, 100, 10),
                 SkinOption.number(MIN_REWARD, "최소 포인트", 1, 1_000_000, 10),
-                SkinOption.number(MAX_REWARD, "최대 포인트", 1, 1_000_000, 10_000));
+                SkinOption.number(MAX_REWARD, "최대 포인트", 1, 1_000_000, 10_000),
+                SkinOption.number(REFUND_DAYS, "댓글 없는 질문 포인트 돌려주기(일, 0이면 안 돌려줌)", 0, 3650, 30));
     }
 
     @Override
