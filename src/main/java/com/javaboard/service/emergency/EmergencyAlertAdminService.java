@@ -138,10 +138,10 @@ public class EmergencyAlertAdminService {
     @Transactional
     public void updateRules(EmergencyAlertRulesRequest request) {
         changes.saveIfChanged(RateLimitBurstAlert.RULES_KEY,
-                setting(RateLimitBurstAlert.RULES_KEY, RateLimitBurstAlert.DEFAULT_RULES), request.rules().strip(), "STRING");
+                setting(RateLimitBurstAlert.RULES_KEY, RateLimitBurstAlert.DEFAULT_RULES), request.rules().strip());
         changes.saveIfChanged(RateLimitBurstAlert.REPEAT_KEY,
                 setting(RateLimitBurstAlert.REPEAT_KEY, String.valueOf(RateLimitBurstAlert.DEFAULT_REPEAT)),
-                String.valueOf(request.repeatMinutes()), "NUMBER");
+                String.valueOf(request.repeatMinutes()));
     }
 
     private TelegramRecipient find(Long id) {

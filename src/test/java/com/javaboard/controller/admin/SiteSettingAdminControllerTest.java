@@ -4,6 +4,7 @@ import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.service.settings.SiteLanguage;
+import com.javaboard.service.settings.SiteSettingService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +32,9 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
     private AdminListSettings listSettings;
 
     @Test
-    void adminCanReadAllStoredSettingsAsJson() throws Exception {
-        SiteSetting custom = repository.save(new SiteSetting("site.custom", "custom value", "STRING", "Custom setting"));
+    void adminCanReadAllDeclaredSettingsAsJson() throws Exception {
+        // A row no code declares (a removed feature's) is not listed.
+        repository.save(new SiteSetting("site.custom", "custom value", "STRING", "Custom setting"));
 
         var response = get(PATH, "test-admin");
 
@@ -41,7 +43,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                 assertThat(value).startsWith("application/json"));
         var json = JsonPath.parse(response.body());
         List<String> keys = json.read("$[*].settingKey");
-        assertThat(keys).containsExactly("admin.page_size", "agent_stats.retention_days", "alert.rate_limit_repeat_minutes", "alert.rate_limit_rules", "analytics.member_titles", "analytics.public_titles", "analytics.script", "app.access_token_minutes", "app.android_store_url", "app.ios_store_url", "app.latest_version", "app.login_keep_days", "app.maintenance", "app.maintenance_message", "app.min_version", "app.rate_block_minutes", "app.rate_limits", "app.sign_in_callback", "app.write_rate_limits", "article.max_content_length", "attachment.daily_download_count", "attachment.daily_download_mb", "attachment.daily_upload_count", "attachment.daily_upload_mb", "attachment.thumbnail_concurrency", "attendance.arrival_bonuses", "attendance.enabled", "attendance.greeting_length", "attendance.hours", "attendance.ip_once", "attendance.max_points", "attendance.min_points", "attendance.mode", "attendance.multiplier", "attendance.page_size", "attendance.rps.draw_bonus", "attendance.rps.draw_points", "attendance.rps.lose_bonus", "attendance.rps.lose_points", "attendance.rps.max_length", "attendance.rps.min_length", "attendance.rps.phrases", "attendance.rps.win_bonus", "attendance.rps.win_points", "attendance.streak_bonus", "attendance.streak_days", "banner.stats_flush_seconds", "board.copy_move_comment", "board.count_cache_minutes", "board.edited_mark_days", "bot_block.block_empty", "bot_block.user_agents", "comment.max_length", "comment.max_replies", "comment.order", "comment.page_size", "editor.features", "footer.links", "footer.text", "footer.top", "giveaway.loser_fee_percent", "giveaway.max_cost_points", "home.cache_minutes", "home.left", "home.right", "image.hotlink_allowed_hosts", "image.hotlink_block", "log.access_retention_months", "log.admin_retention_months", "log.attendance_retention_months", "log.audit_retention_months", "log.download_retention_months", "log.error_retention_months", "log.mcp_usage_retention_months", "log.point_retention_months", "log.rate_limit_retention_months", "log.search_retention_months", "log.search_stats_retention_months", "login.failure_window_minutes", "login.lock_minutes", "login.max_failures_per_account", "login.max_failures_per_account_ip", "login.max_failures_per_ip", "login.password_reveal", "mail.daily_limit", "mail.find_username_body", "mail.find_username_subject", "mail.from", "mail.host", "mail.password_reset_body", "mail.password_reset_subject", "mail.port", "mail.reauth_body", "mail.reauth_subject", "mail.security", "mail.site_url", "mail.username", "mail.verification_body", "mail.verification_subject", "marketing.channels", "marketing.consent_notice_body", "marketing.consent_notice_subject", "marketing.footer", "mcp.allowed_app_hosts", "mcp.comment_max", "mcp.content_max_chars", "mcp.guest_enabled", "mcp.guest_rate_limits", "mcp.member_enabled", "mcp.member_rate_limits", "mcp.rate_block_minutes", "member.bio_enabled", "member.bio_max_length", "member.email_verification", "member.email_verification_hours", "member.icon_enabled", "member.icon_height", "member.icon_max_kb", "member.icon_max_width", "member.nickname_change_wait", "member.nickname_max_length", "member.purge_after_days", "member.show_level", "member.signature_enabled", "member.signature_max_length", "member.signup_limits", "member.unread_sync_hours", "member.unverified_purge_days", "message.compose_notice", "message.daily_send_limit", "message.keep_limit", "message.max_length", "message.page_size", "message.retention_months", "minigame.comment_bot.boards", "minigame.comment_bot.daily", "minigame.comment_bot.enabled", "minigame.comment_bot.max_points", "minigame.comment_bot.member", "minigame.comment_bot.message", "minigame.comment_bot.min_points", "minigame.comment_bot.percent", "minigame.snail.daily_plays", "minigame.snail.enabled", "minigame.snail.first_times", "minigame.snail.max_bet", "minigame.snail.min_bet", "minigame.snail.second_times", "minigame.snail.snails", "minigame.snail.third_points", "notification.retention_days", "point.comment_article_days", "point.enabled", "point.expire_days", "point.login", "point.message_daily_limit", "point.message_send", "policy.collection", "policy.email_refusal", "policy.inquiry", "policy.marketing", "policy.marketing.enabled", "policy.privacy", "policy.terms", "policy.third_party", "policy.third_party.enabled", "posting.article_limits", "posting.article_new_member_limits", "posting.article_visitor_limits", "posting.article_visitor_total_limits", "posting.article_wait", "posting.comment_limits", "posting.comment_new_member_limits", "posting.comment_visitor_limits", "posting.comment_visitor_total_limits", "posting.comment_wait", "posting.message_wait", "posting.new_member_days", "posting.new_member_message_daily_limit", "presence.window_minutes", "ranking.size", "report.daily_limit", "report.false_days", "report.false_limit", "report.member_days", "report.messages", "report.min_points", "report.reasons", "report.reported_days", "report.same_member_days", "search.bigram_enabled", "search.count_limit", "search.popular_size", "security.admin_otp_required", "security.failure_cooldown_minutes", "security.rate_limit_alert_minutes", "seo.robots_txt", "site.custom", "site.description", "site.icon",
+        assertThat(keys).containsExactly("admin.page_size", "agent_stats.retention_days", "alert.rate_limit_repeat_minutes", "alert.rate_limit_rules", "analytics.member_titles", "analytics.public_titles", "analytics.script", "app.access_token_minutes", "app.android_store_url", "app.ios_store_url", "app.latest_version", "app.login_keep_days", "app.maintenance", "app.maintenance_message", "app.min_version", "app.rate_block_minutes", "app.rate_limits", "app.sign_in_callback", "app.write_rate_limits", "article.max_content_length", "attachment.daily_download_count", "attachment.daily_download_mb", "attachment.daily_upload_count", "attachment.daily_upload_mb", "attachment.thumbnail_concurrency", "attendance.arrival_bonuses", "attendance.enabled", "attendance.greeting_length", "attendance.hours", "attendance.ip_once", "attendance.max_points", "attendance.min_points", "attendance.mode", "attendance.multiplier", "attendance.page_size", "attendance.rps.draw_bonus", "attendance.rps.draw_points", "attendance.rps.lose_bonus", "attendance.rps.lose_points", "attendance.rps.max_length", "attendance.rps.min_length", "attendance.rps.phrases", "attendance.rps.win_bonus", "attendance.rps.win_points", "attendance.streak_bonus", "attendance.streak_days", "banner.stats_flush_seconds", "board.copy_move_comment", "board.count_cache_minutes", "board.edited_mark_days", "bot_block.block_empty", "bot_block.user_agents", "comment.max_length", "comment.max_replies", "comment.order", "comment.page_size", "editor.features", "footer.links", "footer.text", "footer.top", "giveaway.loser_fee_percent", "giveaway.max_cost_points", "home.cache_minutes", "home.left", "home.right", "image.hotlink_allowed_hosts", "image.hotlink_block", "log.access_retention_months", "log.admin_retention_months", "log.attendance_retention_months", "log.audit_retention_months", "log.download_retention_months", "log.error_retention_months", "log.mcp_usage_retention_months", "log.point_retention_months", "log.rate_limit_retention_months", "log.search_retention_months", "log.search_stats_retention_months", "login.failure_window_minutes", "login.lock_minutes", "login.max_failures_per_account", "login.max_failures_per_account_ip", "login.max_failures_per_ip", "login.password_reveal", "mail.daily_limit", "mail.find_username_body", "mail.find_username_subject", "mail.from", "mail.host", "mail.password_reset_body", "mail.password_reset_subject", "mail.port", "mail.reauth_body", "mail.reauth_subject", "mail.security", "mail.site_url", "mail.username", "mail.verification_body", "mail.verification_subject", "marketing.channels", "marketing.consent_notice_body", "marketing.consent_notice_subject", "marketing.footer", "mcp.allowed_app_hosts", "mcp.comment_max", "mcp.content_max_chars", "mcp.guest_enabled", "mcp.guest_rate_limits", "mcp.member_enabled", "mcp.member_rate_limits", "mcp.rate_block_minutes", "member.bio_enabled", "member.bio_max_length", "member.email_verification", "member.email_verification_hours", "member.icon_enabled", "member.icon_height", "member.icon_max_kb", "member.icon_max_width", "member.nickname_change_wait", "member.nickname_max_length", "member.purge_after_days", "member.show_level", "member.signature_enabled", "member.signature_max_length", "member.signup_limits", "member.unread_sync_hours", "member.unverified_purge_days", "message.compose_notice", "message.daily_send_limit", "message.keep_limit", "message.max_length", "message.page_size", "message.retention_months", "minigame.comment_bot.boards", "minigame.comment_bot.daily", "minigame.comment_bot.enabled", "minigame.comment_bot.max_points", "minigame.comment_bot.member", "minigame.comment_bot.message", "minigame.comment_bot.min_points", "minigame.comment_bot.percent", "minigame.snail.daily_plays", "minigame.snail.enabled", "minigame.snail.first_times", "minigame.snail.max_bet", "minigame.snail.min_bet", "minigame.snail.second_times", "minigame.snail.snails", "minigame.snail.third_points", "notification.retention_days", "point.comment_article_days", "point.enabled", "point.expire_days", "point.login", "point.message_daily_limit", "point.message_send", "policy.collection", "policy.email_refusal", "policy.inquiry", "policy.marketing", "policy.marketing.enabled", "policy.privacy", "policy.terms", "policy.third_party", "policy.third_party.enabled", "posting.article_limits", "posting.article_new_member_limits", "posting.article_visitor_limits", "posting.article_visitor_total_limits", "posting.article_wait", "posting.comment_limits", "posting.comment_new_member_limits", "posting.comment_visitor_limits", "posting.comment_visitor_total_limits", "posting.comment_wait", "posting.message_wait", "posting.new_member_days", "posting.new_member_message_daily_limit", "presence.window_minutes", "ranking.size", "report.daily_limit", "report.false_days", "report.false_limit", "report.member_days", "report.messages", "report.min_points", "report.reasons", "report.reported_days", "report.same_member_days", "search.bigram_enabled", "search.count_limit", "search.popular_size", "security.admin_otp_required", "security.failure_cooldown_minutes", "security.rate_limit_alert_minutes", "seo.robots_txt", "site.description", "site.icon",
                 "site.language", "site.menu", "site.theme", "site.time_zone", "site.title", "social.apple.enabled", "social.google.enabled",
                 "social.kakao.enabled", "social.naver.enabled", "social.signup_wait_minutes", "turnstile.enabled", "turnstile.exempt_agents", "turnstile.fail_open_minutes",
                 "turnstile.fail_open_places",
@@ -49,15 +51,16 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         // A setting with fixed values carries them for the settings screen's radio buttons.
         assertThat(json.read("$[" + keys.indexOf("attendance.mode") + "].choices[*].value", java.util.List.class))
                 .containsExactly("greeting", "rps");
-        Map<String, Object> item = json.read("$[" + keys.indexOf("site.custom") + "]");
+        Map<String, Object> item = json.read("$[" + keys.indexOf("site.title") + "]");
+        var title = repository.findById("site.title").orElseThrow();
         assertThat(item).containsOnlyKeys("settingKey", "settingValue", "valueType", "description", "updatedAt", "groupId",
-                        "sortOrder", "system", "page", "choices")
-                .containsEntry("settingKey", "site.custom")
-                .containsEntry("settingValue", "custom value")
+                        "sortOrder", "page", "choices")
+                .containsEntry("settingKey", "site.title")
+                .containsEntry("settingValue", title.getSettingValue())
                 .containsEntry("valueType", "STRING")
-                .containsEntry("description", "Custom setting");
-        assertThat(Instant.parse((String) item.get("updatedAt"))).isEqualTo(
-                repository.findById(custom.getSettingKey()).orElseThrow().getUpdatedAt());
+                .containsEntry("description", title.getDescription());
+        assertThat(Instant.parse((String) item.get("updatedAt"))).isEqualTo(title.getUpdatedAt());
+        repository.deleteById("site.custom");
     }
 
     @Test
@@ -92,7 +95,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
 
     @Test
     void adminPageServesAssetsAndSessionCanSaveWithCsrf() throws Exception {
-        String key = "site.ui-test";
+        String key = TEST_KEY;
         var cookies = new CookieManager(null, CookiePolicy.ACCEPT_ALL);
         try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
             assertThat(client.send(htmlRequest("/my/profile").build(), HttpResponse.BodyHandlers.ofString()).statusCode())
@@ -106,9 +109,10 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                     assertThat(value).startsWith(MediaType.TEXT_HTML_VALUE));
             assertThat(unversioned(page.body())).contains("사이트 설정 관리", "settings-ui/settings.js",
                     "<link rel=\"stylesheet\" href=\"/admin/common-ui/admin.css\">",
-                    "id=\"settingKey\"", "id=\"settingValue\"", "id=\"valueType\"", "id=\"description\"",
+                    "id=\"settingKey\"", "id=\"settingValue\"",
                     "name=\"settingValueBoolean\" value=\"true\"", "name=\"settingValueBoolean\" value=\"false\"");
-            assertThat(page.body()).containsSubsequence("<aside class=\"sidebar ", "id=\"content\"", "id=\"setting-form\"");
+            assertThat(page.body()).containsSubsequence("<aside class=\"sidebar ", "id=\"content\"", "id=\"setting-form\"")
+                    .doesNotContain("id=\"valueType\"", "id=\"description\"", "id=\"new-setting\"", "delete-setting");
 
             var script = client.send(request("/admin/settings-ui/settings.js", null).build(),
                     HttpResponse.BodyHandlers.ofString());
@@ -120,7 +124,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
 
             var put = request(PATH, null).header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .PUT(HttpRequest.BodyPublishers.ofString("""
-                            {"settingKey":"site.ui-test","settingValue":"browser","valueType":"STRING"}
+                            {"settingKey":"footer.text","settingValue":"browser"}
                             """));
             assertProblem(client.send(put.build(), HttpResponse.BodyHandlers.ofString()), 403,
                     "요청에 대한 접근이 거부되었습니다.");
@@ -129,51 +133,61 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
             assertThat(saved.statusCode()).isEqualTo(200);
 
             var refreshed = client.send(api, HttpResponse.BodyHandlers.ofString());
-            List<String> keys = JsonPath.read(refreshed.body(), "$[*].settingKey");
-            assertThat(keys).contains(key);
+            assertThat((List<String>) JsonPath.read(refreshed.body(), "$[?(@.settingKey == 'footer.text')].settingValue"))
+                    .containsExactly("browser");
         } finally {
-            auditRepository.deleteAll(auditLogsFor(key));
-            repository.deleteById(key);
+            restoreSetting(key, "");
         }
     }
 
     @Test
-    void adminCanCreateAndUpdateASetting() throws Exception {
-        String key = "site.put-test";
+    void adminUpdatesASettingAndOnlyItsValueChanges() throws Exception {
+        var seeded = repository.findById(TEST_KEY).orElseThrow();
         try {
-            var created = put("test-admin", PUT_BODY, true);
-            assertThat(created.statusCode()).isEqualTo(200);
-            var createdJson = JsonPath.parse(created.body());
-            assertThat(createdJson.read("$.settingKey", String.class)).isEqualTo(key);
-            assertThat(createdJson.read("$.settingValue", String.class)).isEmpty();
-            var saved = repository.findById(key).orElseThrow();
-            assertThat(saved.getDescription()).isEqualTo("New setting");
-            assertThat(saved.getUpdatedAt()).isNotNull();
-
             var updated = put("test-admin", """
-                    {"settingKey":" site.put-test ","settingValue":"true","valueType":"BOOLEAN"}
+                    {"settingKey":" FOOTER.Text ","settingValue":"회사 정보","valueType":"BOOLEAN","description":"바꾸려는 설명"}
                     """, true);
             assertThat(updated.statusCode()).isEqualTo(200);
             var updatedJson = JsonPath.parse(updated.body());
-            assertThat(updatedJson.read("$.settingKey", String.class)).isEqualTo(key);
-            assertThat(updatedJson.read("$.settingValue", String.class)).isEqualTo("true");
-            assertThat(updatedJson.read("$.valueType", String.class)).isEqualTo("BOOLEAN");
-            assertThat(updatedJson.read("$.description", String.class)).isEqualTo("New setting");
+            assertThat(updatedJson.read("$.settingKey", String.class)).isEqualTo(TEST_KEY);
+            assertThat(updatedJson.read("$.settingValue", String.class)).isEqualTo("회사 정보");
+            assertThat(updatedJson.read("$.valueType", String.class)).isEqualTo("STRING");
+            assertThat(updatedJson.read("$.description", String.class)).isEqualTo(seeded.getDescription());
             assertThat(Instant.parse(updatedJson.read("$.updatedAt", String.class))).isNotNull();
-            var persisted = repository.findById(key).orElseThrow();
-            assertThat(persisted.getSettingValue()).isEqualTo("true");
-            assertThat(persisted.getValueType()).isEqualTo("BOOLEAN");
-            assertThat(persisted.getDescription()).isEqualTo("New setting");
-            assertThat(repository.existsById(" " + key + " ")).isFalse();
-
-            var explicitNull = put("test-admin", """
-                    {"settingKey":"site.put-test","settingValue":"false","valueType":"BOOLEAN","description":null}
-                    """, true);
-            assertThat(explicitNull.statusCode()).isEqualTo(200);
-            assertThat(repository.findById(key).orElseThrow().getDescription()).isEqualTo("New setting");
+            var persisted = repository.findById(TEST_KEY).orElseThrow();
+            assertThat(persisted.getSettingValue()).isEqualTo("회사 정보");
+            assertThat(persisted.getValueType()).isEqualTo("STRING");
+            assertThat(persisted.getDescription()).isEqualTo(seeded.getDescription());
         } finally {
-            repository.deleteById(key);
+            restoreSetting(TEST_KEY, "");
         }
+    }
+
+    @Test
+    void aDeclaredSettingWithoutItsRowIsSavedInItsOwnersGroup() throws Exception {
+        var seeded = repository.findById(TEST_KEY).orElseThrow();
+        repository.delete(seeded);
+        try {
+            assertThat(put("test-admin", PUT_BODY, true).statusCode()).isEqualTo(200);
+            var saved = repository.findById(TEST_KEY).orElseThrow();
+            assertThat(saved.getSettingValue()).isEqualTo("tested");
+            assertThat(saved.getDescription()).isEqualTo(seeded.getDescription());
+            assertThat(saved.getGroupId()).isEqualTo(seeded.getGroupId());
+        } finally {
+            restoreSetting(TEST_KEY, "");
+        }
+    }
+
+    @Test
+    void keysNoCodeDeclaresAreRefused() throws Exception {
+        var refused = put("test-admin", """
+                {"settingKey":"site.put-test","settingValue":"value"}
+                """, true);
+        assertProblem(refused, 400, SiteSettingService.UNKNOWN_SETTING);
+        assertThat(repository.existsById("site.put-test")).isFalse();
+        assertThat(put("test-admin", """
+                {"settingKey":".site","settingValue":"value"}
+                """, true).statusCode()).isEqualTo(400);
     }
 
     @Test
@@ -183,18 +197,18 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         try {
             for (var invalid : List.of("abc", "0", "101", "2.5", "")) {
                 assertProblem(put("test-admin", """
-                        {"settingKey":"admin.page_size","settingValue":"%s","valueType":"NUMBER"}
+                        {"settingKey":"admin.page_size","settingValue":"%s"}
                         """.formatted(invalid), true), 400, "목록 건수는 1~100 사이의 정수여야 합니다.");
             }
             assertProblem(put("test-admin", """
-                    {"settingKey":"point.enabled","settingValue":"yes","valueType":"BOOLEAN"}
+                    {"settingKey":"point.enabled","settingValue":"yes"}
                     """, true), 400, "true 또는 false만 입력할 수 있습니다.");
             assertThat(repository.findById(AdminListSettings.PAGE_SIZE_KEY).orElseThrow().getSettingValue())
                     .isEqualTo(pageSize);
 
-            // The client's value type is ignored for a known setting.
+            // Stored in the setting's own form and with its own type.
             var saved = put("test-admin", """
-                    {"settingKey":"admin.page_size","settingValue":" 30 ","valueType":"STRING"}
+                    {"settingKey":"admin.page_size","settingValue":" 30 "}
                     """, true);
             assertThat(saved.statusCode()).isEqualTo(200);
             assertThat(JsonPath.parse(saved.body()).read("$.settingValue", String.class)).isEqualTo("30");
@@ -202,7 +216,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
             assertThat(listSettings.pageSize()).isEqualTo(30);
 
             var bool = put("test-admin", """
-                    {"settingKey":"point.enabled","settingValue":"TRUE","valueType":"STRING"}
+                    {"settingKey":"point.enabled","settingValue":"TRUE"}
                     """, true);
             assertThat(JsonPath.parse(bool.body()).read("$.settingValue", String.class)).isEqualTo("true");
             assertThat(JsonPath.parse(bool.body()).read("$.valueType", String.class)).isEqualTo("BOOLEAN");
@@ -224,7 +238,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         try {
             for (var invalid : List.of("KST", "Mars/Olympus", " ")) {
                 var refused = put("test-admin", """
-                        {"settingKey":"site.time_zone","settingValue":"%s","valueType":"STRING"}
+                        {"settingKey":"site.time_zone","settingValue":"%s"}
                         """.formatted(invalid), true);
                 assertProblem(refused, 400, "올바른 시간대가 아닙니다. 예: Asia/Seoul, UTC");
             }
@@ -232,7 +246,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                     .isEqualTo(original);
 
             var saved = put("test-admin", """
-                    {"settingKey":"site.time_zone","settingValue":" UTC ","valueType":"STRING"}
+                    {"settingKey":"site.time_zone","settingValue":" UTC "}
                     """, true);
             assertThat(saved.statusCode()).isEqualTo(200);
             assertThat(JsonPath.parse(saved.body()).read("$.settingValue", String.class)).isEqualTo("UTC");
@@ -248,7 +262,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         try {
             for (var invalid : List.of("ko_KR", "korean", "ko\\\"><b>", " ")) {
                 var refused = put("test-admin", """
-                        {"settingKey":"site.language","settingValue":"%s","valueType":"STRING"}
+                        {"settingKey":"site.language","settingValue":"%s"}
                         """.formatted(invalid), true);
                 assertProblem(refused, 400, "올바른 언어 태그가 아닙니다. 예: ko, en, en-US");
             }
@@ -256,7 +270,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
             assertThat(anonymousLogin.body()).contains("<html lang=\"ko\"");
 
             var saved = put("test-admin", """
-                    {"settingKey":"site.language","settingValue":"EN-us","valueType":"STRING"}
+                    {"settingKey":"site.language","settingValue":"EN-us"}
                     """, true);
             assertThat(saved.statusCode()).isEqualTo(200);
             assertThat(JsonPath.parse(saved.body()).read("$.settingValue", String.class)).isEqualTo("en-US");
@@ -280,69 +294,20 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
     @Test
     void adminCannotPutWithBlankKeyOrMissingValue() throws Exception {
         assertThat(put("test-admin", """
-                {"settingKey":" ","settingValue":"value","valueType":"STRING"}
+                {"settingKey":" ","settingValue":"value"}
                 """, true).statusCode()).isEqualTo(400);
         assertThat(put("test-admin", """
-                {"settingKey":"site.invalid","valueType":"STRING"}
+                {"settingKey":"footer.text"}
                 """, true).statusCode()).isEqualTo(400);
-        assertThat(repository.existsById("site.invalid")).isFalse();
-    }
-
-    @Test
-    void adminCannotPutKeyWithInternalWhitespace() throws Exception {
-        assertThat(put("test-admin", """
-                {"settingKey":"site.invalid key","settingValue":"value","valueType":"STRING"}
-                """, true).statusCode()).isEqualTo(400);
-        assertThat(repository.existsById("site.invalid key")).isFalse();
-    }
-
-    @Test
-    void mixedCaseKeyUpdatesTheExistingLowercaseRow() throws Exception {
-        String key = "site.case-normalization";
-        String mixedCaseKey = "SITE.Case-Normalization";
-        try {
-            repository.saveAndFlush(new SiteSetting(key, "before", "STRING", null));
-
-            var response = put("test-admin", """
-                    {"settingKey":"  SITE.Case-Normalization  ","settingValue":"after","valueType":"STRING"}
-                    """, true);
-
-            assertThat(response.statusCode()).isEqualTo(200);
-            assertThat(JsonPath.parse(response.body()).read("$.settingKey", String.class)).isEqualTo(key);
-            assertThat(repository.findById(key).orElseThrow().getSettingValue()).isEqualTo("after");
-            assertThat(repository.existsById(mixedCaseKey)).isFalse();
-        } finally {
-            repository.deleteAllById(List.of(key, mixedCaseKey));
-        }
-    }
-
-    @Test
-    void adminCannotPutKeysStartingWithPunctuation() throws Exception {
-        for (String key : List.of(".site", "_site", "-site", "...")) {
-            var response = put("test-admin", """
-                    {"settingKey":"%s","settingValue":"value","valueType":"STRING"}
-                    """.formatted(key), true);
-
-            var problem = assertProblem(response, 400, "요청 필드 검증에 실패했습니다.");
-            List<String> errors = problem.read("$.errors.settingKey");
-            assertThat(errors).isNotEmpty();
-        }
-    }
-
-    @Test
-    void adminCannotPutWithUnsupportedValueType() throws Exception {
-        assertThat(put("test-admin", """
-                {"settingKey":"site.invalid-type","settingValue":"value","valueType":"UNKNOWN"}
-                """, true).statusCode()).isEqualTo(400);
-        assertThat(repository.existsById("site.invalid-type")).isFalse();
+        assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEmpty();
     }
 
     @Test
     void settingValueEnforcesTheLengthLimit() throws Exception {
-        String key = "site.length-test";
+        String key = TEST_KEY;
         String value = "x".repeat(10_000);
         String body = """
-                {"settingKey":"%s","settingValue":"%s","valueType":"STRING"}
+                {"settingKey":"%s","settingValue":"%s"}
                 """;
         try {
             assertThat(put("test-admin", body.formatted(key, value), true).statusCode()).isEqualTo(200);
@@ -353,15 +318,15 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
             assertThat(errors).isNotEmpty();
             assertThat(repository.findById(key).orElseThrow().getSettingValue()).isEqualTo(value);
         } finally {
-            repository.deleteById(key);
+            restoreSetting(key, "");
         }
     }
 
     @Test
     void successfulPutsAuditTheAuthenticatedActorAndRequestMetadata() throws Exception {
-        String key = "site.audit-test";
+        String key = TEST_KEY;
         String body = """
-                {"settingKey":" SITE.Audit-Test ","settingValue":"%s","valueType":"STRING"}
+                {"settingKey":" FOOTER.Text ","settingValue":"%s"}
                 """;
         try {
             assertThat(put("test-admin", body.formatted("first-setting-value"), true).statusCode()).isEqualTo(200);
@@ -386,43 +351,21 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                 assertThat(log.getCreatedAt()).isNotNull();
             });
         } finally {
-            auditRepository.deleteAll(auditLogsFor(key));
-            repository.deleteById(key);
-        }
-    }
-
-    @Test
-    void stripsDescriptionAndTreatsBlankAsAbsent() throws Exception {
-        String key = "site.description-normalization";
-        String body = """
-                {"settingKey":"%s","settingValue":"value","valueType":"STRING","description":"%s"}
-                """;
-        try {
-            assertThat(put("test-admin", body.formatted(key, "  "), true).statusCode()).isEqualTo(200);
-            assertThat(repository.findById(key).orElseThrow().getDescription()).isNull();
-
-            assertThat(put("test-admin", body.formatted(key, "  description  "), true).statusCode()).isEqualTo(200);
-            assertThat(repository.findById(key).orElseThrow().getDescription()).isEqualTo("description");
-
-            assertThat(put("test-admin", body.formatted(key, ""), true).statusCode()).isEqualTo(200);
-            assertThat(repository.findById(key).orElseThrow().getDescription()).isEqualTo("description");
-        } finally {
-            repository.deleteById(key);
+            restoreSetting(key, "");
         }
     }
 
     @Test
     void validationFailureReturnsMessagesByField() throws Exception {
         var response = put("test-admin", """
-                {"settingKey":"invalid key","valueType":"UNKNOWN"}
+                {"settingKey":" "}
                 """, true);
 
         var problem = assertProblem(response, 400, "요청 필드 검증에 실패했습니다.");
         Map<String, List<String>> errors = problem.read("$.errors");
-        assertThat(errors).containsOnlyKeys("settingKey", "settingValue", "valueType");
+        assertThat(errors).containsOnlyKeys("settingKey", "settingValue");
         assertThat(errors.get("settingKey")).isNotEmpty().allSatisfy(message -> assertThat(message).isNotBlank());
         assertThat(errors.get("settingValue")).isNotEmpty().allSatisfy(message -> assertThat(message).isNotBlank());
-        assertThat(errors.get("valueType")).containsExactly("지원하지 않는 설정 값 유형입니다.");
     }
 
     @Test

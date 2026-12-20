@@ -18,13 +18,13 @@ public class SettingChanges {
     }
 
     /** Saves the value only when it differs from the current one. */
-    public void saveIfChanged(String key, String current, String value, String type) {
+    public void saveIfChanged(String key, String current, String value) {
         if (!value.equals(current)) {
-            save(key, value, type);
+            save(key, value);
         }
     }
 
-    public void save(String key, String value, String type) {
-        siteSettings.updateSetting(new SiteSettingUpdateRequest(key, value, type, null));
+    public void save(String key, String value) {
+        siteSettings.updateSetting(new SiteSettingUpdateRequest(key, value));
     }
 }

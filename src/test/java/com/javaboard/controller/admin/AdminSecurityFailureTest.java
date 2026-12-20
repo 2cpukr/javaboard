@@ -35,7 +35,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
     void inactiveAdminHasNoAccessToAdminApi() throws Exception {
         assertProblem(get(PATH, "test-inactive-admin"), 403, "요청에 대한 접근이 거부되었습니다.");
         assertProblem(put("test-inactive-admin", PUT_BODY, true), 403, "요청에 대한 접근이 거부되었습니다.");
-        assertThat(repository.existsById("site.put-test")).isFalse();
+        assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEmpty();
     }
 
     @Test
@@ -144,7 +144,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
         SecurityContextHolder.setContext(context);
         try {
             assertThatThrownBy(controller::findAll).isInstanceOf(AccessDeniedException.class);
-            var request = new SiteSettingUpdateRequest("site.put-test", "", "STRING", null);
+            var request = new SiteSettingUpdateRequest(TEST_KEY, "");
             assertThatThrownBy(() -> controller.updateSetting(request)).isInstanceOf(AccessDeniedException.class);
         } finally {
             SecurityContextHolder.clearContext();
@@ -180,7 +180,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
     @Test
     void regularUserCannotPutEvenWithCsrfToken() throws Exception {
         assertProblem(put("test-member", PUT_BODY, true), 403, "요청에 대한 접근이 거부되었습니다.");
-        assertThat(repository.existsById("site.put-test")).isFalse();
+        assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEmpty();
     }
 
     @Test

@@ -53,6 +53,6 @@ public class SiteIconService {
     }
 
     private void save(String name) {
-        settings.updateSetting(new SiteSettingUpdateRequest(SiteIcon.KEY, name, null, null));
+        settings.updateSetting(new SiteSettingUpdateRequest(SiteIcon.KEY, name));
     }
 }

@@ -38,8 +38,7 @@ public class VisitStatsAdminController {
                     + "쓰기 요청에는 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "저장 성공", useReturnTypeSchema = true)
     public Map<String, Boolean> sidebar(@Valid @RequestBody VisitSidebarRequest request) {
-        settings.updateSetting(new SiteSettingUpdateRequest(DailyVisitors.SIDEBAR_KEY, String.valueOf(request.show()),
-                "BOOLEAN", null));
+        settings.updateSetting(new SiteSettingUpdateRequest(DailyVisitors.SIDEBAR_KEY, String.valueOf(request.show())));
         return Map.of("show", request.show());
     }
 }

@@ -26,33 +26,16 @@ public class VisitLog {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @Column(name = "ip_address", length = 100)
-    private String ipAddress;
-
-    @Column(length = 255)
-    private String path;
-
-    @Column(columnDefinition = "TEXT")
-    private String referer;
-
-    @Column(name = "user_agent", columnDefinition = "TEXT")
-    private String userAgent;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected VisitLog() {
     }
 
-    public VisitLog(LocalDate visitDate, String visitorKey, User user, String ipAddress,
-                    String path, String referer, String userAgent) {
+    public VisitLog(LocalDate visitDate, String visitorKey, User user) {
         this.visitDate = visitDate;
         this.visitorKey = visitorKey;
         this.user = user;
-        this.ipAddress = ipAddress;
-        this.path = path;
-        this.referer = referer;
-        this.userAgent = userAgent;
     }
 
     @PrePersist
@@ -66,9 +49,5 @@ public class VisitLog {
     public LocalDate getVisitDate() { return visitDate; }
     public String getVisitorKey() { return visitorKey; }
     public User getUser() { return user; }
-    public String getIpAddress() { return ipAddress; }
-    public String getPath() { return path; }
-    public String getReferer() { return referer; }
-    public String getUserAgent() { return userAgent; }
     public Instant getCreatedAt() { return createdAt; }
 }

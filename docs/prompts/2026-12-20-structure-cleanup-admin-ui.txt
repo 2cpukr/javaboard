@@ -20,7 +20,7 @@
 3. 삭제 확인: common-ui/dialogs.js에 adminDialogs.confirmDelete({buttons, action, doneMessage})를 두고 표준 삭제 대화상자
    (#delete-dialog)를 쓰는 화면 10곳(배너 그룹·배너·게시판 그룹·게시판·이메일 도메인 차단·IP 차단·회원 그룹·팝업 등)이 같은
    confirmEach 설정을 반복하던 것을 바꿈.
-4. 문서: COMMON_CODE(관리자 폼 부품 클래스, saveForm, confirmDelete). 버전 0.1.84-beta.
+4. 문서: COMMON_CODE(관리자 폼 부품 클래스, saveForm, confirmDelete). 버전 0.1.88-beta.
 
 재사용한 공통 코드: adminApi.client·showErrors, adminDialogs.confirmEach, adminNotice.reloadWith.
 새로 분리한 공통 코드: admin-input·admin-checkbox·admin-table-head·admin-button, adminApi.saveForm, adminDialogs.confirmDelete.

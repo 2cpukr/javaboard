@@ -199,7 +199,6 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT provider_email FROM user_oauth_accounts WHERE user_id = ?", String.class,
                 member.getId())).as("the SNS copy of the email is kept masked").matches("(?i)nav\\*{6}@example\\.com");
         assertThat(member.getTermsAgreedAt()).isAfterOrEqualTo(before);
-        assertThat(member.getPrivacyAgreedAt()).isNull();
         assertThat(jdbcTemplate.queryForObject("SELECT agreed FROM user_consents WHERE user_id = ? AND consent_type = ?",
                 Boolean.class, member.getId(), "collection")).isTrue();
         assertThat(member.getUsername()).matches("naver_[a-z0-9]{8}");

@@ -77,12 +77,12 @@ public class AttendanceAdminService {
         number(AttendanceSettings.GREETING_LENGTH_KEY, now.greetingLength(), request.greetingLength());
         number(AttendanceSettings.MULTIPLIER_KEY, now.multiplier(), request.multiplier());
         changes.saveIfChanged(AttendanceSettings.ARRIVAL_BONUSES_KEY, now.arrivalBonuses(),
-                AttendanceSettings.joinBonuses(bonuses), "STRING");
+                AttendanceSettings.joinBonuses(bonuses));
         number(AttendanceSettings.STREAK_DAYS_KEY, now.streakDays(), request.streakDays());
         number(AttendanceSettings.STREAK_BONUS_KEY, now.streakBonus(), request.streakBonus());
         number(AttendanceSettings.PAGE_SIZE_KEY, now.pageSize(), request.pageSize());
         changes.saveIfChanged(AttendanceSettings.ENABLED_KEY, String.valueOf(now.enabled()),
-                String.valueOf(request.enabled()), "BOOLEAN");
+                String.valueOf(request.enabled()));
         return new AttendanceSettingsRequest(request.enabled(), request.minPoints(), request.maxPoints(),
                 request.greetingLength(), request.multiplier(), AttendanceSettings.joinBonuses(bonuses),
                 request.streakDays(), request.streakBonus(), request.pageSize());
@@ -95,7 +95,7 @@ public class AttendanceAdminService {
     }
 
     private void number(String key, int current, int value) {
-        changes.saveIfChanged(key, String.valueOf(current), String.valueOf(value), "NUMBER");
+        changes.saveIfChanged(key, String.valueOf(current), String.valueOf(value));
     }
 
     private static void check(int value, int min, int max, String field, String message) {

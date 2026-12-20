@@ -8,7 +8,6 @@ import com.javaboard.dto.popular.PopularArticleView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.popular.PopularArticleRepository;
-import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -52,20 +51,17 @@ public class PopularArticleAdminService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
-    private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
 
     public PopularArticleAdminService(PopularArticleRepository popular, ArticleSummaryRepository articles,
                                       BoardDirectory boards, MemberDisplayNames names, DisplayTime displayTime,
-                                      AdminListSettings listSettings, CurrentAdmin currentAdmin,
-                                      AuditRecorder auditRecorder) {
+                                      AdminListSettings listSettings, AuditRecorder auditRecorder) {
         this.popular = popular;
         this.articles = articles;
         this.boards = boards;
         this.names = names;
         this.displayTime = displayTime;
         this.listSettings = listSettings;
-        this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
     }
 
@@ -100,7 +96,7 @@ public class PopularArticleAdminService {
     public void block(Long id) {
         var entry = find(id);
         if (!entry.isBlocked()) {
-            entry.block(currentAdmin.require().getUser().getId());
+            entry.block();
             audit(AuditAction.POPULAR_ARTICLE_BLOCK, entry);
         }
     }
