@@ -9,7 +9,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.1.NN: pull request마다 머지 직전에 main 기준으로 마지막 자리를 하나 올립니다(AGENTS.md "5").
-version = '0.1.71-beta'
+version = '0.1.72-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -137,8 +137,9 @@ tasks.named('test') {
             }
         }
     }
-    // -PtestForks=2 runs the test classes in two JVMs side by side (faster, twice the memory); one by default.
-    maxParallelForks = (findProperty('testForks') ?: '1').toString().toInteger()
+    // Two test JVMs side by side (each with its own contexts and in-memory databases): about 17% faster on four
+    // cores, twice the memory. -PtestForks=1 runs one.
+    maxParallelForks = (findProperty('testForks') ?: '2').toString().toInteger()
 }
 
 // Downloads the headless Chromium the browser tests use into ~/.cache/ms-playwright (once per machine):

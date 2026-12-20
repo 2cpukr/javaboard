@@ -3,21 +3,20 @@
 메인테이너의 작업 프롬프트와 결과 요약(`YYYY-MM-DD-<작업>.txt`)을 두는 곳입니다. 쓰는 법은 `docs/DOCS_GUIDE.md` "작업 기록", 끝난 작업 목록은 [HISTORY.md](HISTORY.md)에 있습니다. 이 파일에는 지금 상태와 다음 할 일만 둡니다.
 
 ## 1. 현재 상태 (Current Architecture State)
-기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~06(모두 구현 끝남) `docs/review/README.md`.
+기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`, 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~07(모두 구현 끝남) `docs/review/README.md`.
 
-- [설계 검토 07](../review/2026-12-20-test-groups.md)에 테스트 영역별 실행과 공통화 방안을 정리했습니다.
+- 테스트: PR마다 전체 테스트 CI(`.github/workflows/tests.yml`), 작업 중에는 `scripts/test-changed.py`([설계 검토 07](../review/2026-12-20-test-groups.md)).
 - DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V105, PostgreSQL 전용 `db/vendor/postgresql` V100까지.
-- Total Quality Gate (2026-12-19, 코드 전체 리뷰 수정): 1001개 테스트(opt-in SKIP 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, 테스트 힙 4g로 돌림)
+- Total Quality Gate (2026-12-20, 설계 검토 07): 1197개 테스트(opt-in SKIP 96 포함: PostgreSQL·브라우저·관리자 매뉴얼 사진), 실패 0 (`./gradlew test`, 기본 힙 1g·JVM 2개, 200초). 브라우저 테스트 88개 실패 0
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
 누가·언제 하는지에 따라 나눕니다. 새 항목은 맞는 갈래의 맨 위에 더하고, 끝난 항목은 지우고(기록은 [HISTORY.md](HISTORY.md)), 하지 않기로 한 것만 2.4에 남깁니다.
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
-- MarketBoardTest 1개 실패: V104(`board_point_settings.recommended_points`) 뒤 테스트의 INSERT에 그 칸이 없음(2026-12-20 전체 테스트에서 발견)
+- 2cpu-custom 테스트도 설계 검토 07 따라가기: `spring.factories`에 `CheapPasswordHashing`, `TwoCpuScreensWebTest`의 `containsSubsequence` 2곳을 `TextOrder.inOrder`로, 2cpu-custom CI(javaboard를 옆에 받아 `./gradlew build`)
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
-- 설계 검토 07의 테스트 그룹 선택과 시간 보고부터 적용할지 교차 검토 후 결정
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)
 - AI 연결(MCP): 쓰기 도구
 

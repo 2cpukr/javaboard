@@ -1,6 +1,6 @@
 # 설계 검토 07 · 테스트 영역별 실행과 공통화
 
-**결정 완료, 구현 중**
+**구현 완료**
 
 [코어 6f7c7eda](https://github.com/2cpukr/javaboard/commit/6f7c7eda) 기준이다. 우선 기존 Gradle 프로젝트에서 관련 테스트를 한 번에 선택하고, 실행 시간과 누락 여부를 확인하는 방안을 제안한다. 별도 Gradle 모듈 분리는 보류한다.
 
@@ -97,6 +97,36 @@ Claude Code가 [코어 6f7c7eda](https://github.com/2cpukr/javaboard/commit/6f7c
 | 나중 | T08 변경 파일 자동 선택, T03 두 묶음만, T04 데이터 도우미(raw SQL부터), T06 `EmergencyAlertsTest` 5초, T09 포크 2개(A5 정리 뒤) |
 | 하지 않음 | T07 Chromium 재사용, T05의 해시 재사용 |
 
+같은 날 메인테이너가 "깨지는 테스트 수정하고, 개선도 다 해줘"라고 해, "나중" 항목도 같은 개선 PR에서 했다.
+
 ## 구현·검증 결과
 
-[사전 측정 기록](../prompts/2026-12-20-test-groups.txt)만 있다. 전체·브라우저·실제 PostgreSQL·사이트 테스트는 실행하지 않았다. 채택한 항목은 개선 PR과 검증 결과를 연결한다.
+개선 PR(브랜치 `claude/project-thread-lo8b74`, 0.1.72-beta)에서 구현했다. 작업 기록은 [2026-12-20-test-groups-fixes.txt](../prompts/2026-12-20-test-groups-fixes.txt).
+
+| 항목 | 구현 |
+|---|---|
+| A3 CI | `.github/workflows/tests.yml`(모든 PR·main, 전체 테스트, 요약은 실행 Summary), `browser-tests.yml`(화면·스크립트·컨트롤러가 바뀐 PR과 매일) |
+| A4 | `MarketBoardTest`는 포인트 규칙을 엔티티로 저장, 상담 문의 브라우저 테스트는 비회원 비밀번호 입력 |
+| A5 | `AppAccountTest`가 선택 동의를 스스로 끄고 시작, 마케팅 동의를 켠 `MarketingAdminTest`·`MarketingConsentReminderTest`는 끝날 때 끔 |
+| A1·T05 | `support/CheapPasswordHashing`(testFixtures, `spring.factories`), 운영 비용 10은 `MigratedPasswordEncoder.STRENGTH`와 테스트로 고정 |
+| A2 | `support/TextOrder.inOrder`(testFixtures) 75곳, 목록 6곳은 그대로, `TestHelperUsageTest`가 다시 쓰는 것을 막음 |
+| T01·T02 | `./gradlew test -Pgroups=...`: 패키지 이름이 곧 그룹, 종류 그룹(quick·rules·performance·browser)은 `gradle/test-groups.properties`, 패턴이 클래스를 못 찾으면 `TestGroupsTest` 실패 |
+| T08 | `scripts/test-changed.py`: 바뀐 파일로 그룹 선택, 공통 기반·마이그레이션·모르는 경로는 전체, quick은 늘, 화면이면 `--browser` |
+| T10 | `scripts/test-report.py` |
+| T03 | `@WithSqlCounts`(HomeQueriesTest·ListColumnsTest), MemberAclTest를 AclQueryCountTest와 같은 설정으로. 가짜 서버 묶음은 하지 않음: 클래스마다 서버 상태(보낸 메시지, 응답 규칙)를 따로 두는데, 합치면 그 상태를 나눠 써야 하고 줄어드는 기동은 2~3번(약 4초) |
+| T04 | 엔티티 표 raw INSERT 3곳(SocialLoginWebTest, AdminReadOnlyMenuTest, AdminScreensBrowserTest)을 엔티티로. 마이그레이션 테스트의 raw SQL과 로그·통계 표는 그대로(그 시점 스키마·날짜를 일부러 씀). 도우미 모으기는 기능을 고칠 때 그 테스트부터 |
+| T06 | `EmergencyAlertsTest`: 5초 대기 대신 바로 다시 보내면 429인지 확인하고 마지막 발송 시각을 5초 앞으로 옮김 |
+| T09 | Gradle 테스트 JVM 2개가 기본(`-PtestForks=1`로 하나) |
+| A6 | AGENTS "5", CLAUDE.md, README "테스트"·"Pull Request 보안 검사", DEVELOPMENT, COMMON_CODE |
+
+측정(4코어 컨테이너, JDK 25, build.gradle 기본 힙 1g, 각 1회):
+
+| 실행 | 경과 | 결과 |
+|---|---:|---|
+| 개선 전 main(6f7c7eda, 힙 4g) | 416초 | 1개 실패 |
+| 개선 뒤, JVM 하나 | 241초 | 1,197개 중 실패 0, 생략 96(선택 실행) |
+| 개선 뒤, JVM 둘(기본) | 200초 | 실패 0 |
+| 브라우저 테스트 13개 클래스 | 141초(전 168초) | 88개 실패 0 |
+| `-Pgroups=quick` | 8초 | 규칙 검사 13개 클래스 |
+
+남은 것: 2cpu-custom도 `CheapPasswordHashing` 등록과 `TextOrder`로 바꾸기(이 PR 머지 뒤 사이트 저장소 PR), 2cpu-custom CI(javaboard를 옆에 받아 합친 빌드). 실제 PostgreSQL 테스트는 이번 변경과 상관없어 돌리지 않았다.

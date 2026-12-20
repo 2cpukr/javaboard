@@ -487,3 +487,4 @@
 - [x] 옮겨 온 비밀번호: 다른 게시판(그누보드 MySQL PASSWORD·OLD_PASSWORD)에서 옮긴 회원이 옛 비밀번호로 로그인, 첫 로그인에 bcrypt로 바뀜, 사이트가 종류를 더하는 확장 지점, 사이트 저장소가 방문자에게 여는 주소 SitePublicPages (2026-12-20-migrated-passwords.txt)
 - [x] 추천 동시 요청 잠금: 같은 회원이 한꺼번에 보낸 추천·비추천이 수를 꼬지 않게 내 표를 FOR UPDATE로 읽음, 409에 지금 버튼 상태 (2026-12-20-vote-burst-lock.txt)
 - [x] 설계 검토 07 테스트 영역별 실행과 공통화 검토 (2026-12-20-test-groups.txt)
+- [x] 설계 검토 07 개선: PR마다 전체 테스트 CI·화면 PR 브라우저 테스트, main에서 깨진 테스트 2개와 순서 의존 고침, 테스트 bcrypt 비용 4, 순서 검사 TextOrder, -Pgroups 그룹 실행, scripts/test-changed.py·test-report.py, 테스트 JVM 2개(416초 → 200초) (2026-12-20-test-groups-fixes.txt)
