@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.1.01-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.1.02-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -371,6 +371,12 @@ JAVABOARD_BROWSER_TESTS=true ./gradlew test --tests '*MemberScreensBrowserTest'
 ```sh
 JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSWORD=... ./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest
 ```
+
+### Pull Request 보안 검사
+
+- **Dependabot**(`.github/dependabot.yml`): 매주 월요일 Gradle 라이브러리와 GitHub Actions의 새 버전을 확인해, 있으면 PR을 엽니다(작은 업데이트는 종류마다 한 PR로 묶음). 다른 PR처럼 테스트를 확인하고 머지합니다.
+- **저장소 설정에서 켜기**(관리자가 한 번. 사이트 저장소에도 똑같이 켭니다. 사이트 저장소는 라이브러리 버전을 javaboard에서 받으므로 Dependabot 파일은 없습니다): Settings → Security(Advanced Security) → Dependabot alerts·Dependabot security updates(알려진 취약점 알림과 고치는 PR), Secret Protection(비밀값 검사)와 Push protection(토큰·키가 섞인 push를 막음)을 켭니다. 공개 저장소는 무료입니다.
+- **검사를 통과해야 머지**: Settings → Rules → Rulesets에서 `main` 규칙을 만들고 "Require status checks to pass"에 검사를 더하면, 그 검사가 실패한 PR은 머지 버튼이 막힙니다. 다만 지금 있는 검사(PostgreSQL 마이그레이션 `migrations`)는 스키마를 바꾼 PR에서만 돌아서, 필수로 두면 돌지 않은 다른 PR이 "기다리는 중"으로 머지되지 않습니다. 모든 PR에서 도는 검사가 생기기 전까지는 필수로 두지 않습니다.
 
 ## 문서 안내
 

@@ -420,3 +420,4 @@
 - [x] 가입 화면에서 마케팅 받을 방법 고르기, 관리자가 쓸 받을 방법 고르기(marketing.channels), 관리자 매뉴얼 사진 다시 찍기 (2026-12-20-todo-cleanup-1.txt)
 - [x] 로그인 뒤 보던 화면으로, 비밀번호 재입력 실패 제한 공통화, 닉네임 다음 변경 시각 표시, 결정된 항목 정리 (2026-12-20-todo-cleanup-1.txt)
 - [x] 댓글 하나의 답글 수 제한(comment.max_replies 기본 30, 다 차면 답글 버튼이 사라짐), 이동한 글의 스크랩이 따라가고 옛 주소는 새 글로 301, 댓글 있는 글 이동 500 고침 (2026-12-20-reply-limit-move.txt)
+- [x] GitHub 보안 검사: Dependabot(주 1회 Gradle·Actions), 비밀값 검사·push 보호·필수 검사 켜는 법 README에(CodeQL은 안 넣음, 사용자 결정) (2026-12-20-dependabot.txt)
