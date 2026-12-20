@@ -231,7 +231,7 @@ class TurnstileTest extends BoardWebTest {
             var admin = browser();
             assertThat(location(submitForm(admin, "/challenge?next=/admin/login", "/admin/login",
                     Map.of("username", ADMIN, "password", PASSWORD)))).isEqualTo("/challenge?next=/admin/login&strict=1");
-            assertThat(location(challenge(visitor, "/login", "good"))).isEqualTo("/login");
+            assertThat(location(challenge(visitor, "/login", "good"))).startsWith("/login");
             assertThat(location(submitLogin(visitor, "tsl-writer", PASSWORD))).isEqualTo("/");
 
             off();

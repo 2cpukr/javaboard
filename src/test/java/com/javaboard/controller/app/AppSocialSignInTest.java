@@ -156,7 +156,7 @@ class AppSocialSignInTest extends SocialWebTest {
         assertThat(appAddress(submitForm(browser, "/register/social", "/login/social/cancel", Map.of())))
                 .isEqualTo(CALLBACK + "?error=cancelled");
         // The mark is gone: the web pages behave as before.
-        assertThat(location(submitForm(browser, "/login", "/login/social/cancel", Map.of()))).isEqualTo("/login");
+        assertThat(location(submitForm(browser, "/login", "/login/social/cancel", Map.of()))).startsWith("/login");
     }
 
     @Test

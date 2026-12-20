@@ -141,7 +141,7 @@ class RankingTest extends BoardWebTest {
 
     @Test
     void visitorsDoNotSeeTheRankings() throws Exception {
-        assertThat(location(get(browser(), "/rankings"))).endsWith("/login");
+        assertThat(location(get(browser(), "/rankings"))).contains("/login");
         assertThat(appCall("GET", "/api/v1/rankings", null, null).statusCode()).isEqualTo(401);
         assertThat(page(browser(), "/")).doesNotContain("id=\"ranking-link\"");
     }

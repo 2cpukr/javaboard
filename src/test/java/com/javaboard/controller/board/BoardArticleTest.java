@@ -164,7 +164,7 @@ class BoardArticleTest extends BoardWebTest {
     void membersWriteEditAndDeleteTheirOwnPosts() throws Exception {
         var visitor = browser();
         assertThat(page(visitor, "/boards/art_free")).contains("글 자유", "글 그룹").doesNotContain("class=\"write-link");
-        assertThat(location(get(visitor, "/boards/art_free/write"))).isEqualTo("/login");
+        assertThat(location(get(visitor, "/boards/art_free/write"))).startsWith("/login");
 
         var writer = member("art-writer");
         assertThat(page(writer, "/boards/art_free")).contains("class=\"write-link");

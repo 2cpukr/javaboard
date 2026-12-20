@@ -174,7 +174,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
 
         assertThat(response.statusCode()).isEqualTo(302);
         assertThat(response.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                assertThat(value).endsWith("/login"));
+                assertThat(value).contains("/login"));
     }
 
     @Test

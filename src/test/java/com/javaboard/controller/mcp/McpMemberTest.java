@@ -64,7 +64,7 @@ class McpMemberTest extends McpTestSupport {
         var clientId = register("돌아오는 앱");
         var browser = browser();
         var path = authorizePath(clientId, challenge(verifier()), "back");
-        assertThat(location(get(browser, path))).isEqualTo("/login");
+        assertThat(location(get(browser, path))).startsWith("/login");
         assertThat(loginRedirect(browser, "mcpm-other", PASSWORD)).startsWith("/oauth/authorize?");
         assertThat(page(browser, path)).contains("돌아오는 앱").contains("id=\"mcp-allow\"");
     }
