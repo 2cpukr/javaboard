@@ -462,3 +462,4 @@
 - [x] AI 연결(MCP) 호출 통계도 보관 기간 설정(log.mcp_usage_retention_months, 기본 12개월)과 매월 15일 파티션 삭제 (2026-12-20-mcp-usage-retention.txt)
 - [x] 관리자 "배너 위치" 목록(배너가 나올 위치 6곳과 그룹·게시 중 배너 수) (2026-12-20-admin-banner-positions.txt)
 - [x] 미니 게임 앱 API(게임 목록, 달팽이 경주 규칙·하기, /api/v1/app miniGames) (2026-12-20-app-minigames.txt)
+- [x] 작업 목록: 회원·봇 차단 묶음 결정 정리 (2026-12-20-todo-members-decisions.txt)
