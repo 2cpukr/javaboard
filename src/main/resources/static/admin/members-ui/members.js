@@ -21,7 +21,7 @@ const bulkErrors = document.querySelector("#bulk-level-errors");
 const bulkSubmit = document.querySelector("#bulk-level-submit");
 const fieldLabels = {
     username: "아이디", nickname: "닉네임", email: "이메일", password: "비밀번호", groupCodes: "회원그룹", status: "상태",
-    level: "레벨", from: "레벨", to: "바꿀 레벨"
+    level: "레벨", from: "레벨", to: "바꿀 레벨", bio: "자기소개", signature: "서명"
 };
 let infoLevel = null;
 let groupsTargetId = null;
@@ -82,6 +82,7 @@ for (const button of document.querySelectorAll(".edit-info")) {
         infoForm.elements.level.value = button.dataset.level;
         infoLevel = button.dataset.level;
         infoErrors.hidden = true;
+        window.memberProfile.load(infoTargetId);
         infoDialog.showModal();
     });
 }
@@ -99,6 +100,7 @@ infoForm.addEventListener("submit", async event => {
             json: { nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value }
         });
         fields.password.value = "";
+        await window.memberProfile.save(infoTargetId);
         if (fields.level.value !== infoLevel) {
             await request(`${encodeURIComponent(infoTargetId)}/level`, { method: "PATCH", json: { level: Number(fields.level.value) } });
         }
