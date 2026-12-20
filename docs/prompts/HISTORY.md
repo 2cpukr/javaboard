@@ -446,3 +446,4 @@
 - [x] 편집기 형광펜·체크 목록·접기, 표와 함께 기본으로 켜기(V94) (2026-12-20-editor-highlight-tasks-details.txt)
 - [x] 작업 목록에서 끝난 마케팅 줄 지우기(발송·앱 API channels는 이미 있음) (2026-12-20-todo-list-marketing-done.txt)
 - [x] 앱 가입 화면 약관 API GET /api/v1/auth/register (2026-12-20-app-signup-consents.txt)
+- [x] 이미 저장된 글·댓글·닉네임에서 금지어 찾기(체크로 고름), 변형 잡기 규칙은 안 함 (2026-12-20-word-filter-scan.txt)

@@ -258,4 +258,50 @@ class WordFilterWebTest extends BoardWebTest {
         assertThat(location(submitForm(legacy, "/my/profile/edit", "/my/profile", profile("옛관리자", "new-legacy@example.com"))))
                 .isEqualTo("/my/profile/edit?updated");
     }
+
+    @Test
+    void administratorsFindBannedWordsInWhatIsAlreadySavedWithoutChangingIt() throws Exception {
+        var scanBoard = board(openGroup("wf_scan_group", "찾기 그룹"), "wf_scan", "금지어 찾기", true);
+        var writer = confirmedMember("wf-writer");
+        long clean = write(writer, scanBoard, "깨끗한 글", "아무 문제 없는 본문");
+        long dirty = write(writer, scanBoard, "평범한 제목", "앞쪽 이야기가 아주 길게 길게 계속해서 끝없이 이어지다가 멍 청.이씨 라는 말이 나오고 뒤쪽 이야기도 아주 길게 길게 계속해서 끝없이 이어집니다");
+        long allowedOnly = write(writer, scanBoard, "허용 글", "멍청이씨앗을 심었습니다");
+        var postPath = "/boards/wf_scan/" + clean;
+        var reader = confirmedMember("wf-reader");
+        submitForm(reader, postPath, postPath + "/comments", Map.of("content", "댓글에도 멍청이씨"));
+        var commentId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?",
+                Long.class, clean);
+        lists("멍청이씨", "멍청이씨앗");
+
+        var found = send(request(API + "/scan?kinds=article&kinds=comment&kinds=nickname", "wf-admin", PASSWORD).GET());
+        assertThat(found.statusCode()).as(found.body()).isEqualTo(200);
+        var json = JsonPath.parse(found.body());
+        assertThat(json.read("$.looked[*].label", List.class)).containsExactly("글", "댓글", "닉네임");
+        assertThat(json.read("$.full", Boolean.class)).isFalse();
+        assertThat(json.read("$.hits[?(@.kind=='글')].link", List.class)).containsExactly("/boards/wf_scan/" + dirty);
+        assertThat(json.read("$.hits[?(@.kind=='글')].title", List.class)).containsExactly("평범한 제목");
+        assertThat(json.read("$.hits[?(@.kind=='글')].found", List.class)).containsExactly("멍 청.이씨");
+        assertThat(json.read("$.hits[?(@.kind=='글')].before", List.class).getFirst().toString()).startsWith("…").endsWith(" ");
+        assertThat(json.read("$.hits[?(@.kind=='글')].after", List.class).getFirst().toString()).endsWith("…");
+        assertThat(json.read("$.hits[?(@.kind=='댓글')].link", List.class))
+                .containsExactly("/boards/wf_scan/" + clean + "#comment-" + commentId);
+        assertThat(json.read("$.hits[?(@.kind=='댓글')].place", List.class)).containsExactly("금지어 찾기");
+        assertThat(json.read("$.hits[?(@.kind=='닉네임')].title", List.class)).contains("옛관리자");
+        assertThat(json.read("$.hits[?(@.kind=='닉네임')].word", List.class)).contains("관리자");
+        assertThat(found.body()).doesNotContain("/boards/wf_scan/" + allowedOnly + "\"");
+
+        var onlyNicknames = JsonPath.parse(send(request(API + "/scan?kinds=nickname", "wf-admin", PASSWORD).GET()).body());
+        assertThat(onlyNicknames.read("$.looked[*].label", List.class)).containsExactly("닉네임");
+        assertThat(onlyNicknames.read("$.hits[*].kind", List.class)).containsOnly("닉네임");
+        assertThat(jdbcTemplate.queryForObject("SELECT content FROM articles WHERE id = ?", String.class, dirty))
+                .contains("멍 청.이씨");
+
+        assertProblemAt(send(request(API + "/scan", "wf-admin", PASSWORD).GET()), 400, API + "/scan");
+        assertProblemAt(send(request(API + "/scan?kinds=message", "wf-admin", PASSWORD).GET()), 400, API + "/scan");
+        assertThat(send(request(API + "/scan?kinds=article", "wf-no-menu", PASSWORD).GET()).statusCode()).isEqualTo(403);
+        var admin = browser();
+        login(admin, "wf-admin", PASSWORD);
+        assertThat(page(admin, "/admin/word-filter")).contains("이미 저장된 글·댓글·닉네임에서 찾기", "value=\"article\"",
+                "value=\"comment\"", "value=\"nickname\"");
+    }
 }
