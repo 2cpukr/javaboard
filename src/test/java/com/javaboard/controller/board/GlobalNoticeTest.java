@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -107,7 +108,7 @@ class GlobalNoticeTest extends BoardWebTest {
         assertThat(mark(manager, source, post, "SITE", "", "").statusCode()).isEqualTo(403);
         assertThat(location(mark(manager, source, post, "GROUP", "", ""))).isEqualTo(view(source, post));
         assertThat(lastAudit("ARTICLE_GLOBAL_NOTICE").get("detail").toString()).contains("board=gnt_source", "scope=GROUP");
-        assertThat(list(sibling)).containsSubsequence("notice-row", "href=\"" + view(source, post) + "\"", "모두 보세요");
+        assertThat(list(sibling)).satisfies(inOrder("notice-row", "href=\"" + view(source, post) + "\"", "모두 보세요"));
         // The app's list carries them too, with their own board.
         var app = com.jayway.jsonpath.JsonPath.parse(appCall("GET", "/api/v1/boards/gnt_sibling/articles", null, null).body());
         assertThat(app.read("$.globalNotices[0].boardCode", String.class)).isEqualTo("gnt_source");

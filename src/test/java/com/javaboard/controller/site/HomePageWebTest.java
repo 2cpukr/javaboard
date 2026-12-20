@@ -30,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Year;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -91,10 +92,10 @@ class HomePageWebTest extends WebIntegrationTest {
         assertThat(page.statusCode()).isEqualTo(200);
         var html = page.body();
         // Header, then the content and the sidebar in the two-column grid, then the footer, in one document.
-        assertThat(html).containsSubsequence("<html lang=\"ko\" data-theme=\"javaboard\">", "<meta name=\"viewport\"", "/site-ui/site-",
+        assertThat(html).satisfies(inOrder("<html lang=\"ko\" data-theme=\"javaboard\">", "<meta name=\"viewport\"", "/site-ui/site-",
                 "/site-ui/common-", "id=\"site-header\"",
                 "id=\"site-columns\"", "grid-cols-1", "lg:grid-cols-4", "id=\"site-main-column\"", "lg:col-span-3",
-                "id=\"recent-posts\"", "id=\"site-sidebar-column\"", "lg:col-span-1", "id=\"site-sidebar\"", "id=\"site-footer\"");
+                "id=\"recent-posts\"", "id=\"site-sidebar-column\"", "lg:col-span-1", "id=\"site-sidebar\"", "id=\"site-footer\""));
         assertThat(html).containsOnlyOnce("<html").containsOnlyOnce("<body").containsOnlyOnce("id=\"site-header\"");
         // Board widgets and recent posts are covered by BoardArticleTest.
     }
@@ -146,7 +147,7 @@ class HomePageWebTest extends WebIntegrationTest {
         var header = html.substring(html.indexOf("id=\"site-header\""), html.indexOf("</header>"));
         assertThat(header).doesNotContain("id=\"menu-toggle\"", "id=\"mobile-menu\"", "href=\"/my/profile\"",
                 "action=\"/logout\"", "href=\"/login\"", ">홈<", "게시판");
-        assertThat(header).containsSubsequence("id=\"site-header-actions\"", "href=\"/messages", "href=\"/notifications\"");
+        assertThat(header).satisfies(inOrder("id=\"site-header-actions\"", "href=\"/messages", "href=\"/notifications\""));
     }
 
     @Test
@@ -202,7 +203,7 @@ class HomePageWebTest extends WebIntegrationTest {
     @Test
     void theFormPagesShareTheHeaderAndFooter() throws Exception {
         var html = get(browser(), "/register").body();
-        assertThat(html).containsSubsequence("id=\"site-header\"", "회원가입", "id=\"site-footer\"")
+        assertThat(html).satisfies(inOrder("id=\"site-header\"", "회원가입", "id=\"site-footer\""))
                 .doesNotContain("id=\"site-sidebar\"");
     }
 }

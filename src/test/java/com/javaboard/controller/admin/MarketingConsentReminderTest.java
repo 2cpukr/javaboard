@@ -8,6 +8,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.marketing.MarketingConsentReminder.Outcome;
 import com.javaboard.service.marketing.MarketingConsentReminders;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -35,6 +36,13 @@ class MarketingConsentReminderTest extends BoardWebTest {
     private AdminUserRepository adminUserRepository;
     @Autowired
     private MarketingConsentReminders reminders;
+
+    /** Marketing consent is off at first; other classes in this context (AppAccountTest) count on that. */
+    @AfterAll
+    void switchMarketingOff() throws Exception {
+        assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":false}")
+                .statusCode()).isEqualTo(200);
+    }
 
     @BeforeAll
     void seed() throws Exception {

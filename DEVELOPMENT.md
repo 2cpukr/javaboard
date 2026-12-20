@@ -220,7 +220,7 @@ java -jar build/libs/<사이트>.jar
 - javaboard를 업데이트하면 사이트 저장소도 다시 빌드해 배포합니다(5절). javaboard 버전은 태그 등으로 고정하지 않고 옆 폴더의 javaboard를 그대로 씁니다. `git pull`로 언제 올릴지는 운영자가 정하고, 배포할 때 두 저장소의 커밋(`git rev-parse HEAD`)을 적어 두면 문제가 생겼을 때 그 위치로 되돌려 다시 빌드할 수 있습니다.
 - nginx가 보이는 장애·정비 화면(`javaboard-error.html`, `javaboard-maintenance.html`)은 jar 밖의 정적 파일이라 `custom/`으로 바뀌지 않습니다. 바꾸려면 javaboard의 `deploy/nginx/`에서 복사해 사이트 저장소의 `deploy/nginx/`에 같은 이름으로 두고 고친 뒤, 서버의 `/var/www/javaboard-pages/`에는 그 파일을 복사합니다([INSTALL.md 8.4 "장애·정비 화면"](INSTALL.md#장애정비-화면)). 앱이 꺼져 있어도 떠야 하므로 CSS·그림은 파일 안에 넣고(그림은 `data:` 주소) 외부 파일을 부르지 않습니다.
 - 사이트 저장소의 테스트에서 `custom/`의 템플릿·스크립트가 3절의 CSP 규칙을 어기지 않는지 javaboard와 같은 규칙으로 검사합니다: `assertThat(TemplatePolicy.templateViolations(Path.of("custom/templates"))).isEmpty()`, 스크립트는 `TemplatePolicy.scriptViolations(Path.of("custom/static/site-ui"))`(`com.javaboard.config.TemplatePolicy`). `./gradlew build`가 테스트를 돌리므로 빌드할 때 걸립니다.
-- 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). javaboard의 테스트 기반을 함께 씁니다: `build.gradle`에 `testImplementation(testFixtures('com.javaboard:javaboard'))`를 더하면 HTTP 테스트 바탕 `com.javaboard.support.WebIntegrationTest`(브라우저처럼 쿠키를 기억하는 `browser()`, `get`, 회원·관리자 로그인 `loginMember`·`login`, 폼 제출 `submitForm` 등)와 `TestDatabaseGuard`를 쓸 수 있습니다. 실제 DB를 지우지 않게 테스트 전용 `src/test/resources/META-INF/spring.factories`에 `org.springframework.context.ApplicationContextInitializer=com.javaboard.support.TestDatabaseGuard`를 적습니다(H2 메모리 DB가 아니면 멈춤). javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
+- 사이트 저장소에도 합친 화면 테스트를 둡니다(예: 2cpu-custom `src/test`, 메모리 H2 DB). javaboard의 테스트 기반을 함께 씁니다: `build.gradle`에 `testImplementation(testFixtures('com.javaboard:javaboard'))`를 더하면 HTTP 테스트 바탕 `com.javaboard.support.WebIntegrationTest`(브라우저처럼 쿠키를 기억하는 `browser()`, `get`, 회원·관리자 로그인 `loginMember`·`login`, 폼 제출 `submitForm` 등)와 `TestDatabaseGuard`, 페이지 안 순서 검사 `TextOrder.inOrder`를 쓸 수 있습니다. 테스트 전용 `src/test/resources/META-INF/spring.factories`에 `org.springframework.context.ApplicationContextInitializer=com.javaboard.support.TestDatabaseGuard,com.javaboard.support.CheapPasswordHashing`을 적습니다(앞의 것은 H2 메모리 DB가 아니면 멈춤, 뒤의 것은 테스트 비밀번호 해시를 bcrypt 비용 4로 해 빠르게). javaboard를 올린 뒤 `./gradlew test`로 사이트 화면이 깨지지 않았는지 봅니다.
 
 #### 사이트가 기대도 되는 것(호환 약속)
 
@@ -299,7 +299,8 @@ scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"
 ## 8. 빌드와 테스트
 
 ```bash
-./gradlew test
+./gradlew test                      # 전체
+python3 scripts/test-changed.py     # 바뀐 파일로 고른 테스트만
 ```
 
 - 테스트는 메모리 DB(H2)에서 돌아 PostgreSQL이 필요 없습니다. **`.env`를 불러온 셸에서 테스트를 돌리지 마세요**(실제 DB가 지워질 수 있음, 보호 장치가 있지만 습관으로).

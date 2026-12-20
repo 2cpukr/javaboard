@@ -22,6 +22,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -111,7 +112,7 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
                     "<link rel=\"stylesheet\" href=\"/admin/common-ui/admin.css\">",
                     "id=\"settingKey\"", "id=\"settingValue\"",
                     "name=\"settingValueBoolean\" value=\"true\"", "name=\"settingValueBoolean\" value=\"false\"");
-            assertThat(page.body()).containsSubsequence("<aside class=\"sidebar ", "id=\"content\"", "id=\"setting-form\"")
+            assertThat(page.body()).satisfies(inOrder("<aside class=\"sidebar ", "id=\"content\"", "id=\"setting-form\""))
                     .doesNotContain("id=\"valueType\"", "id=\"description\"", "id=\"new-setting\"", "delete-setting");
 
             var script = client.send(request("/admin/settings-ui/settings.js", null).build(),

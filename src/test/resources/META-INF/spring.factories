@@ -1,1 +1,2 @@
-org.springframework.context.ApplicationContextInitializer=com.javaboard.support.TestDatabaseGuard
+org.springframework.context.ApplicationContextInitializer=com.javaboard.support.TestDatabaseGuard,\
+  com.javaboard.support.CheapPasswordHashing

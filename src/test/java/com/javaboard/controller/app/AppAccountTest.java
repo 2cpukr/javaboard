@@ -31,6 +31,9 @@ class AppAccountTest extends WebIntegrationTest {
 
     @Test
     void theSignUpScreenReadsTheWebsAgreementsWithoutSigningIn() throws Exception {
+        // The optional agreements are off unless this test switches one on (whatever ran before in this context).
+        settings.findById("policy.marketing.enabled").ifPresent(settings::delete);
+        settings.findById("policy.third_party.enabled").ifPresent(settings::delete);
         assertThat((List<String>) JsonPath.read(appCall("GET", "/api/v1/auth/register", null, null).body(),
                 "$.consents[*].id")).as("optional agreements only when switched on").containsExactly("terms", "collection");
         var marketing = settings.save(new SiteSetting("policy.marketing.enabled", "true", "BOOLEAN", null));

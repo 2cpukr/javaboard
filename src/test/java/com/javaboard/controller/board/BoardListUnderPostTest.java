@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import java.util.Map;
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -50,7 +51,7 @@ class BoardListUnderPostTest extends BoardWebTest {
 
         var page = pageAsVisitor("Mozilla/5.0", "/boards/" + listed.getCode() + "/" + first);
         assertThat(page).contains("board-list-box", "id=\"board-list-title\"")
-                .containsSubsequence("본문 하나", "board-list-box", "배나무 이야기", "사과나무 이야기")
+                .satisfies(inOrder("본문 하나", "board-list-box", "배나무 이야기", "사과나무 이야기"))
                 .doesNotContain("본문 둘", "이전 글과 다음 글");
 
         var searched = pageAsVisitor("Mozilla/5.0", "/boards/" + listed.getCode() + "/" + second + "?field=TITLE&q="
