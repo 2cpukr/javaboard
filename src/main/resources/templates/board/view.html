@@ -191,6 +191,8 @@
         </details>
     </article>
 
+    <th:block th:replace="~{fragments/banner :: slot('ARTICLE_BOTTOM')}"></th:block>
+
     <!--/* Comments, each followed by its replies. A deleted comment that still has replies shows as "삭제된 댓글입니다."
            or is left out (board setting); its replies stay. After a refused form the typed text comes back in it. */-->
     <section id="comments" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="comments-title"
