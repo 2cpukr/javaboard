@@ -1,0 +1,11 @@
+관리자 두 명이 같은 회원을 동시에 고칠 때 덮어쓰기 막기
+
+--- 요청
+관리자가 동시에 회원 정보를 변경 | 마지막 변경으로 인한 데이터 손실 |
+(점검 보고 뒤 결정 카드: "둘 다 고치기")
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 점검: 포인트는 PointLedger가 회원 줄을 잠그고, 로그인 기록·실패 횟수·안 읽은 수는 직접 update라 서로 섞이지 않음. 레벨·상태·이메일 인증은 값 하나를 정하는 버튼이라 마지막 값이 맞음.
+- 문제 1: User·UserProfile을 엔티티로 저장하면 모든 칸을 읽었던 값으로 다시 씀 → 관리자가 상태·비밀번호를 바꾸는 사이 들어온 포인트·안 읽은 수가 옛 값으로 덮일 수 있음. 고침: @DynamicUpdate(바뀐 칸만 저장).
+- 문제 2: 정보 수정 창·자기소개/서명·그룹 창은 창에 있던 값을 통째로 보내 나중 저장이 앞 관리자의 변경을 되돌림. 고침: 창을 열 때의 값(nicknameBefore·emailBefore·bioBefore·signatureBefore·groupCodesBefore)도 보내고 AdminEditMerge로 바꾼 칸만 저장(그룹은 넣고 뺀 것만). 같은 칸을 남이 먼저 바꿨으면 409 "다른 관리자가 먼저 이 회원의 정보를 바꿨습니다. 창을 닫고 다시 열어 주세요." 저장 동안 회원 줄 잠금(MemberLookup.lockChangeable). 열 때 값이 없으면 예전처럼 보낸 값 저장. 화면 모양·DB는 바뀌지 않음.
+- 테스트: AdminConcurrentEditTest(새: 상태 저장 SQL에 points 등 없음, 정보·그룹·자기소개 동시 수정), MemberManagementTest, MemberProfileAdminTest, 전체 테스트.
