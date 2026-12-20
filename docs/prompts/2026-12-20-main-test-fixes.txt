@@ -1,0 +1,10 @@
+(다른 스레드에서) main 전체 테스트 3개가 실패한다고 알려 옴: 관리자 금지어 화면 폭 1개, 로그인 화면 분리 2개. 확인하고 고쳐서 PR로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- SeparateLoginPagesTest 2개: 원인은 PR 264(GitHub 2단계 인증)가 아니라 0.1.09-beta(f1f4f658)의 "로그인 화면으로 보내진 방문자도 로그인 뒤 보던 화면으로" 변경. 회원 로그인 화면으로 보낼 때 `?next=/my/profile`이 붙는 것이 의도한 동작이라 테스트의 기대값을 `/login?next=/my/profile`로 맞춤(코드 변경 없음).
+- AdminPageWidthTest 1개: 금지어 찾기(PR 256)가 금지어 화면에 결과 표를 더했는데 화면 폭이 `admin-page-form`(900px)이라 "표가 있는 화면은 `admin-page`" 규칙(사용자 결정 2026-12-15)에 걸림. 금지어 화면을 `admin-page`로 바꿈(입력 상자가 넓어짐, 전후 사진 /mnt/project-files/main-test-fix/). 매뉴얼 사진 word-filter.png 다시 찍음.
+
+테스트
+- SeparateLoginPagesTest 4, AdminPageWidthTest 1, WordFilterWebTest 7 PASS

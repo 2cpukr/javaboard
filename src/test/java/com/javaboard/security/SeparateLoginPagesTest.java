@@ -94,7 +94,7 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
         var memberOnAdminPage = browser();
         assertThat(adminLoginRedirect(memberOnAdminPage, "split-member", PASSWORD)).isEqualTo("/admin/login?error=true");
         assertThat(get(memberOnAdminPage, "/admin/login?error=true").body()).contains("아이디 또는 비밀번호가 올바르지 않습니다.");
-        assertThat(location(get(memberOnAdminPage, "/my/profile"))).isEqualTo(MEMBER_LOGIN);
+        assertThat(location(get(memberOnAdminPage, "/my/profile"))).isEqualTo(MEMBER_LOGIN + "?next=/my/profile");
         assertThat(failedLogins("split-member")).isEqualTo(1);
         assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("PATH", "/admin/login").containsEntry("DETAIL", "BAD_CREDENTIALS");
 
@@ -120,7 +120,7 @@ class SeparateLoginPagesTest extends WebIntegrationTest {
     void pagesSendSignedOutBrowsersToTheirOwnLoginPage() throws Exception {
         assertThat(location(get(browser(), "/admin/dashboard"))).isEqualTo(ADMIN_LOGIN);
         assertThat(location(get(browser(), "/admin/members"))).isEqualTo(ADMIN_LOGIN);
-        assertThat(location(get(browser(), "/my/profile"))).isEqualTo(MEMBER_LOGIN);
+        assertThat(location(get(browser(), "/my/profile"))).isEqualTo(MEMBER_LOGIN + "?next=/my/profile");
     }
 
     @Test
