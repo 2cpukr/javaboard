@@ -41,6 +41,15 @@ public class MemberLookup {
      * profile nickname (they send and receive messages too) except the top administrator. Nicknames that are
      * unknown, withdrawn, blocked or the top administrator's are missing from the answer.
      */
+    /**
+     * Whether the member is still one (not withdrawn or purged; a blocked member still is), share-locking their row until the caller's transaction
+     * ends, so a withdrawal or purge at the same moment cannot leave behind what the caller writes for them.
+     */
+    @Transactional
+    public boolean lockMember(Long memberId) {
+        return memberId != null && userRepository.lockIdWithoutStatus(memberId, MemberStatus.WITHDRAWN).isPresent();
+    }
+
     @Transactional(readOnly = true)
     public Map<String, User> activeByNickname(Collection<String> nicknames) {
         if (nicknames.isEmpty()) {

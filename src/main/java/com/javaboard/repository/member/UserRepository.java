@@ -201,4 +201,12 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     /** Of these members, those at {@code level} or above (marketing audiences). */
     @Query("select u.id from User u where u.id in :ids and u.memberLevel >= :level")
     List<Long> findIdsAtLevel(@Param("ids") Collection<Long> ids, @Param("level") int level);
+
+    /**
+     * The member's id unless they are in {@code status}, with the row share-locked until the transaction ends: a withdrawal or purge running
+     * at the same time waits (or is waited for), so nothing is written for a member it just made gone.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select u.id from User u where u.id = :id and u.status <> :status")
+    Optional<Long> lockIdWithoutStatus(@Param("id") Long id, @Param("status") MemberStatus status);
 }

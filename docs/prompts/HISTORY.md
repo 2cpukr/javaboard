@@ -489,3 +489,4 @@
 - [x] 댓글 쓰는 중 글 삭제가 겹칠 때 쉬운 안내 문구 (2026-12-20-comment-delete-race.txt)
 - [x] 글 이동 중 댓글이 복사 없이 지워지던 틈, 같은 댓글 동시 삭제의 댓글 수 어긋남 (2026-12-20-move-comment-race.txt)
 - [x] 디스크에만 남은 첨부 파일 매주 정리, 출석·포인트 동시 요청 테스트 (2026-12-20-attachment-folder-cleanup.txt)
+- [x] 탈퇴·삭제 회원 앞으로 알림·포인트·AI 사용 통계가 새로 쌓이지 않게(삭제와 겹쳐도) (2026-12-20-withdrawn-member-writes.txt)
