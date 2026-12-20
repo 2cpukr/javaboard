@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.Instant;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -96,7 +97,7 @@ class PopularHomeWidgetTest extends BoardWebTest {
         popular.clear();
         var home = content(page(writer, "/"));
         assertThat(home).contains("id=\"popular-posts\"", ">인기글</h2>", "id=\"recent-posts\"")
-                .containsSubsequence("id=\"popular-posts\"", "새인기글", "오래된인기글", "id=\"recent-posts\"");
+                .satisfies(inOrder("id=\"popular-posts\"", "새인기글", "오래된인기글", "id=\"recent-posts\""));
         var widget = home.substring(home.indexOf("id=\"popular-posts\""), home.indexOf("id=\"recent-posts\""));
         assertThat(widget).doesNotContain("막힌인기글", "비밀로바뀐인기글", "공지로바뀐인기글", "그냥글입니다", "닫힌인기글");
     }

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static com.javaboard.support.TestHtml.unversioned;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -127,18 +128,18 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             // Administrators' changes: the endpoint under the action, no outcome column, no security events.
             var admins = client.send(htmlRequest("/admin/audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(admins).contains("<title>관리자 감사 로그 | Javaboard</title>", "작업 구분", "전체 " + auditRepository.count() + "건")
-                    .containsSubsequence(">" + change.getId() + "</td>", ">test-admin</span>", "bg-indigo-50",
+                    .satisfies(inOrder(">" + change.getId() + "</td>", ">test-admin</span>", "bg-indigo-50",
                             ">SITE_SETTING_UPDATE</span>", ">/api/admin/settings</div>", ">10.0.0.1</td>",
-                            ">" + format.format(change.getCreatedAt()) + "</td>")
+                            ">" + format.format(change.getCreatedAt()) + "</td>"))
                     .doesNotContain("성공 여부", ">LOGIN_FAILURE</span>", "10.0.0.2", "username=test-admin");
 
             // Security events: no account on a failure, its reason, and the outcome.
             var security = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(security).contains("<title>보안 로그 | Javaboard</title>", "성공 여부",
                             "전체 " + securityLogRepository.count() + "건")
-                    .containsSubsequence(">" + failure.getId() + "</td>", "text-slate-400", "—", "bg-amber-50",
+                    .satisfies(inOrder(">" + failure.getId() + "</td>", "text-slate-400", "—", "bg-amber-50",
                             ">LOGIN_FAILURE</span>", ">/login</div>", ">10.0.0.2</td>", "bg-red-100", ">실패</span>",
-                            ">BAD_CREDENTIALS</div>", ">" + format.format(failure.getCreatedAt()) + "</td>")
+                            ">BAD_CREDENTIALS</div>", ">" + format.format(failure.getCreatedAt()) + "</td>"))
                     .doesNotContain(">SITE_SETTING_UPDATE</span>", "10.0.0.1");
         } finally {
             auditRepository.delete(change);
@@ -162,11 +163,11 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             login(client, "test-admin");
             var members = client.send(htmlRequest("/admin/member-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(members).contains("<title>회원 감사 로그 | Javaboard</title>")
-                    .containsSubsequence(">" + signup.getId() + "</td>", ">MEMBER_REGISTER</span>", ">10.0.5.1</td>")
+                    .satisfies(inOrder(">" + signup.getId() + "</td>", ">MEMBER_REGISTER</span>", ">10.0.5.1</td>"))
                     .doesNotContain(">ARTICLE_CREATE</span>", "성공 여부");
             var boards = client.send(htmlRequest("/admin/board-audit-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
             assertThat(boards).contains("<title>게시판 감사 로그 | Javaboard</title>")
-                    .containsSubsequence(">" + post.getId() + "</td>", ">ARTICLE_CREATE</span>", ">게시판 #" + NO_SUCH_BOARD + " · ARTICLE #41</div>")
+                    .satisfies(inOrder(">" + post.getId() + "</td>", ">ARTICLE_CREATE</span>", ">게시판 #" + NO_SUCH_BOARD + " · ARTICLE #41</div>"))
                     .doesNotContain(">MEMBER_REGISTER</span>", "성공 여부");
         } finally {
             memberLogRepository.delete(signup);
@@ -338,7 +339,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             assertThat(audit.getDetail()).isNull();
 
             var logs = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(logs.body()).containsSubsequence(">test-admin<", ">ADMIN_LOGIN_SUCCESS</span>", ">/admin/login</div>");
+            assertThat(logs.body()).satisfies(inOrder(">test-admin<", ">ADMIN_LOGIN_SUCCESS</span>", ">/admin/login</div>"));
         }
     }
 
@@ -351,9 +352,9 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
         try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
             login(client, "test-admin");
             var html = client.send(htmlRequest("/admin/security-logs").build(), HttpResponse.BodyHandlers.ofString()).body();
-            assertThat(html).containsSubsequence(
+            assertThat(html).satisfies(inOrder(
                     "title=\"실패 이력에는 계정을 기록하지 않습니다\"", ">10.0.4.2</td>",
-                    "title=\"완전 삭제된 회원이라 계정 정보가 없습니다\"", ">10.0.4.1</td>");
+                    "title=\"완전 삭제된 회원이라 계정 정보가 없습니다\"", ">10.0.4.1</td>"));
         } finally {
             securityLogRepository.deleteAll(List.of(purged, failure));
         }

@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.repository.board.BoardGroupRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,6 +34,9 @@ class AdminReadOnlyMenuTest extends WebIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private BoardGroupRepository boardGroups;
+
+    @Autowired
     private AdminUserRepository adminUserRepository;
 
     @Autowired
@@ -43,8 +48,7 @@ class AdminReadOnlyMenuTest extends WebIntegrationTest {
         allow(viewer, "member-groups", AclPermission.READ);
         allow(viewer, "acl", AclPermission.READ);
         allow(viewer, "board-groups", AclPermission.READ);
-        jdbcTemplate.update("INSERT INTO board_groups (code, name, sort_order, is_active, created_at, updated_at) "
-                + "VALUES ('ro_group', '읽기 그룹', 0, true, TIMESTAMP '2026-12-01 00:00:00', TIMESTAMP '2026-12-01 00:00:00')");
+        boardGroups.save(new BoardGroup("ro_group", "읽기 그룹", 0, true));
         var manager = admin("ro-manager");
         allow(manager, "member-groups", AclPermission.READ);
         allow(manager, "member-groups", AclPermission.MANAGE);

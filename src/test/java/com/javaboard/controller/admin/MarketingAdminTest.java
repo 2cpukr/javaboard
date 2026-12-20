@@ -10,6 +10,7 @@ import com.javaboard.service.marketing.MarketingFooter;
 import com.javaboard.service.marketing.MarketingRecaller;
 import com.javaboard.service.marketing.MarketingWorker;
 import com.javaboard.service.message.MessageBlockService;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -41,6 +42,13 @@ class MarketingAdminTest extends BoardWebTest {
     private MessageBlockService blocks;
     @Autowired
     private MarketingRecaller recaller;
+
+    /** Marketing consent is off at first; other classes in this context (AppAccountTest) count on that. */
+    @AfterAll
+    void switchMarketingOff() throws Exception {
+        assertThat(sendJson("PUT", "/api/admin/policies/marketing/enabled", ADMIN, PASSWORD, "{\"enabled\":false}")
+                .statusCode()).isEqualTo(200);
+    }
 
     @BeforeAll
     void seed() throws Exception {

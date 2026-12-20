@@ -9,7 +9,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.1.NN: pull request마다 머지 직전에 main 기준으로 마지막 자리를 하나 올립니다(AGENTS.md "5").
-version = '0.1.90-beta'
+version = '0.1.91-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -116,6 +116,30 @@ tasks.named('test') {
     inputs.property('browserTests', System.getenv('JAVABOARD_BROWSER_TESTS') ?: '')
     inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')
     inputs.property('manualScreenshots', System.getenv('JAVABOARD_MANUAL_SCREENSHOTS') ?: '')
+    // -Pgroups=board,security,performance: the tests of those groups in one run (gradle/test-groups.properties);
+    // a package name is a group too, and an entry with a dot or * is a test class pattern. Without it every test runs.
+    def groups = findProperty('groups')
+    if (groups) {
+        def kinds = new Properties()
+        file('gradle/test-groups.properties').withInputStream { kinds.load(it) }
+        filter {
+            groups.toString().split(',').collect { it.trim() }.findAll { it }.each { group ->
+                if (group.contains('.') || group.contains('*')) {
+                    includeTestsMatching(group) // a test class or pattern, e.g. from scripts/test-changed.py
+                } else if (kinds.containsKey(group)) {
+                    kinds.getProperty(group).split(',').collect { it.trim() }.findAll { it }.each { includeTestsMatching(it) }
+                } else if (group ==~ /[a-z0-9]+/ && fileTree('src/test/java').matching { include "**/javaboard/**/${group}/**" }.files) {
+                    includeTestsMatching("com.javaboard.${group}.*")
+                    includeTestsMatching("com.javaboard.*.${group}.*")
+                } else {
+                    throw new GradleException("Unknown test group '${group}': a package name under com.javaboard or one of ${kinds.keySet().sort()} (gradle/test-groups.properties)")
+                }
+            }
+        }
+    }
+    // Two test JVMs side by side (each with its own contexts and in-memory databases): about 17% faster on four
+    // cores, twice the memory. -PtestForks=1 runs one.
+    maxParallelForks = (findProperty('testForks') ?: '2').toString().toInteger()
 }
 
 // Downloads the headless Chromium the browser tests use into ~/.cache/ms-playwright (once per machine):
@@ -126,7 +150,8 @@ tasks.register('playwrightInstall', JavaExec) {
     description = 'Downloads the headless Chromium used by the opt-in browser tests.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.microsoft.playwright.CLI'
-    args 'install', '--only-shell', 'chromium'
+    // -PplaywrightArgs='install-deps chromium' installs the system libraries instead (CI, needs sudo there).
+    args((findProperty('playwrightArgs') ?: 'install --only-shell chromium').toString().split(' ').toList())
 }
 
 // Dev server with a fake Naver/Kakao/Google/Apple (FakeSocialServer, port JAVABOARD_FAKE_SNS_PORT, default 8089)
