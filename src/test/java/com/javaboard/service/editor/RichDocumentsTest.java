@@ -190,6 +190,31 @@ class RichDocumentsTest {
     }
 
     @Test
+    void highlightsCheckListsAndFoldsKeepTheirShape() {
+        var html = html(doc(paragraph(marked("중요", "{\"type\":\"highlight\",\"attrs\":{\"color\":\"red\"}}")) + ","
+                + "{\"type\":\"taskList\",\"content\":["
+                + "{\"type\":\"taskItem\",\"attrs\":{\"checked\":true},\"content\":[" + paragraph(text("메모리")) + "]},"
+                + "{\"type\":\"taskItem\",\"attrs\":{\"checked\":\"yes\"},\"content\":[" + paragraph(text("선 정리")) + "]}]},"
+                + "{\"type\":\"details\",\"attrs\":{\"open\":true},\"content\":["
+                + "{\"type\":\"detailsSummary\",\"content\":[" + text("사양") + "]},"
+                + "{\"type\":\"detailsContent\",\"content\":[" + paragraph(text("<CPU>")) + "]}]},"
+                + "{\"type\":\"detailsSummary\",\"content\":[" + text("떠돌이") + "]}"));
+        assertThat(html).isEqualTo("<p><mark>중요</mark></p>"
+                + "<ul class=\"rich-tasks\"><li class=\"rich-task done\"><span class=\"rich-check\" aria-hidden=\"true\"></span>"
+                + "<span class=\"sr-only\">완료: </span><div><p>메모리</p></div></li>"
+                + "<li class=\"rich-task\"><span class=\"rich-check\" aria-hidden=\"true\"></span>"
+                + "<span class=\"sr-only\">할 일: </span><div><p>선 정리</p></div></li></ul>"
+                + "<details class=\"rich-details\"><summary>사양</summary><div><p>&lt;CPU&gt;</p></div></details>"
+                + "<p>떠돌이</p>");
+
+        allowed.removeAll(Set.of("highlight", "taskList", "details"));
+        assertThat(html(doc(paragraph(marked("중요", "{\"type\":\"highlight\"}")) + ",{\"type\":\"details\",\"content\":["
+                + "{\"type\":\"detailsSummary\",\"content\":[" + text("사양") + "]},"
+                + "{\"type\":\"detailsContent\",\"content\":[" + paragraph(text("내용")) + "]}]}")))
+                .isEqualTo("<p>중요</p><p>사양</p><p>내용</p>");
+    }
+
+    @Test
     void unreadableHugeOrTooDeepDocumentsAreRefused() {
         assertThatThrownBy(() -> documents.check("<p>html</p>")).isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> documents.check("{\"type\":\"paragraph\"}")).isInstanceOf(BusinessException.class);
