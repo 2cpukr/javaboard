@@ -413,4 +413,5 @@
 - [x] 사이트 저장소가 감사 로그 작업 종류를 더하는 확장 지점(AuditActionType, AuditActionSource 빈, AuditActions) (2026-12-20-site-audit-actions.txt)
 - [x] 서버 오류(500) 관리자 알림과 텔레그램 긴급 알림 "서버 오류", 같은 오류는 10분에 한 번 (2026-12-20-server-error-alert.txt)
 - [x] 관리자 회원 정보 수정 창에서 자기소개·서명 일부 고치기·닉네임 아이콘 지우기, 로그인이 끊긴 뒤 저장하면 "새 탭에서 다시 로그인" 안내(401) (2026-12-20-member-profile-edit-and-expired-login.txt)
+- [x] 배너 자리: 글 보기 댓글 아래(COMMENTS_BOTTOM) (2026-12-20-banner-comments-bottom.txt)
 - [x] 관리자 회원 목록 검색(닉네임·아이디·이메일)·상태 필터, 관리 버튼 두 줄 (2026-12-20-admin-member-search.txt)
