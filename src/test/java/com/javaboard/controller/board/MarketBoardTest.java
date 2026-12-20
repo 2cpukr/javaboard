@@ -2,14 +2,17 @@ package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.point.BoardPointSettings;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.repository.point.BoardPointSettingsRepository;
 import com.javaboard.service.board.skin.MarketBoardSkin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
@@ -28,6 +31,9 @@ class MarketBoardTest extends BoardWebTest {
 
     private static final String LIST = "/boards/mkt_market";
 
+    @Autowired
+    private BoardPointSettingsRepository boardPointSettings;
+
     private Board market;
 
     @BeforeAll
@@ -38,9 +44,9 @@ class MarketBoardTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", MarketBoardSkin.ID, market.getId());
         allow("BOARD", market.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("mkt-manager"));
         grantDefaults("BOARD", market.getId());
-        jdbcTemplate.update("INSERT INTO board_point_settings (board_id, enabled, write_points, read_points, comment_points, "
-                + "article_delete_points, comment_delete_points, updated_at) VALUES (?, TRUE, -100, 0, 0, 0, 0, CURRENT_TIMESTAMP)",
-                market.getId());
+        var pointRules = new BoardPointSettings(market.getId());
+        pointRules.change(true, -100, 0, 0, 0, 0, 0);
+        boardPointSettings.save(pointRules);
         points(true);
     }
 
