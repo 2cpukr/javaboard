@@ -486,5 +486,7 @@
 - [x] 세 저장소 문서 정리: README 요약화(SNS 설정은 INSTALL 부록 E로, 앱 API 주소는 FEATURES로), 겹친 절 합침, 낡은 문장·없는 클래스 이름·빠진 마이그레이션 고침 (2026-12-20-docs-cleanup.txt)
 - [x] 옮겨 온 비밀번호: 다른 게시판(그누보드 MySQL PASSWORD·OLD_PASSWORD)에서 옮긴 회원이 옛 비밀번호로 로그인, 첫 로그인에 bcrypt로 바뀜, 사이트가 종류를 더하는 확장 지점, 사이트 저장소가 방문자에게 여는 주소 SitePublicPages (2026-12-20-migrated-passwords.txt)
 - [x] 추천 동시 요청 잠금: 같은 회원이 한꺼번에 보낸 추천·비추천이 수를 꼬지 않게 내 표를 FOR UPDATE로 읽음, 409에 지금 버튼 상태 (2026-12-20-vote-burst-lock.txt)
+- [x] 댓글 쓰는 중 글 삭제가 겹칠 때 쉬운 안내 문구 (2026-12-20-comment-delete-race.txt)
+- [x] 글 이동 중 댓글이 복사 없이 지워지던 틈, 같은 댓글 동시 삭제의 댓글 수 어긋남 (2026-12-20-move-comment-race.txt)
 - [x] 설계 검토 07 테스트 영역별 실행과 공통화 검토 (2026-12-20-test-groups.txt)
 - [x] 설계 검토 07 개선: PR마다 전체 테스트 CI·화면 PR 브라우저 테스트, main에서 깨진 테스트 2개와 순서 의존 고침, 테스트 bcrypt 비용 4, 순서 검사 TextOrder, -Pgroups 그룹 실행, scripts/test-changed.py·test-report.py, 테스트 JVM 2개(416초 → 200초) (2026-12-20-test-groups-fixes.txt)

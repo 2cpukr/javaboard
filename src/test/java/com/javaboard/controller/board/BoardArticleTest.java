@@ -414,4 +414,21 @@ class BoardArticleTest extends BoardWebTest {
         assertProblem(refused, 409, "/api/admin/boards/" + free.getId(),
                 "글이 있는 게시판은 삭제할 수 없습니다. 게시판을 비활성으로 바꾸면 화면에서 숨길 수 있습니다.");
     }
+
+    @Test
+    void aPostThatGainsACommentWhileBeingDeletedStaysWithAPlainMessage() throws Exception {
+        var writer = member("art-writer");
+        long id = write(writer, free, "지우는 중인 글", "본문");
+        // Stands for a comment saved at the same moment: a row the delete does not know still points at the post.
+        jdbcTemplate.execute("CREATE TABLE art_race_rows (article_id BIGINT REFERENCES articles (id))");
+        try {
+            jdbcTemplate.update("INSERT INTO art_race_rows VALUES (?)", id);
+            var refused = submitForm(writer, "/boards/art_free/" + id, "/boards/art_free/" + id + "/delete", Map.of());
+            assertThat(refused.statusCode()).isEqualTo(409);
+            assertThat(refused.body()).contains("그 사이 이 글에 댓글이 달려 지우지 못했습니다. 다시 눌러 주세요.");
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE id = ?", Long.class, id)).isOne();
+        } finally {
+            jdbcTemplate.execute("DROP TABLE art_race_rows");
+        }
+    }
 }

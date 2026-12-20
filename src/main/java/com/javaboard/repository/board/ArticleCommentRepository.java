@@ -6,6 +6,8 @@ import com.javaboard.domain.board.ArticleComment;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -64,6 +66,11 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     /** The comment with this id under this post of the board. */
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId and c.id = :id")
     Optional<ArticleComment> findOne(Long boardId, Long articleId, Long id);
+
+    /** {@link #findOne} locked until the transaction ends: two deletes of one comment take their turns. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId and c.id = :id")
+    Optional<ArticleComment> lockOne(Long boardId, Long articleId, Long id);
 
     @Query("select count(c) > 0 from ArticleComment c where c.boardId = :boardId and c.parent.id = :parentId")
     boolean hasReplies(Long boardId, Long parentId);
