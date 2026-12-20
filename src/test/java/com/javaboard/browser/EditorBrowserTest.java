@@ -38,7 +38,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 /**
  * The web editor (site-ui/editor.js, Tiptap) in headless Chromium on a phone and a desktop: the toolbar shows the
  * allowed features, text typed with bold, a heading and a colour, a picture uploaded from the image button and shown
- * in the editor, the post saved and shown as the server's HTML. No script errors or CSP violations, nothing scrolls
+ * in the editor, a table with a row added from its tools, the post saved and shown as the server's HTML. No script errors or CSP violations, nothing scrolls
  * sideways. Screenshots go to build/browser-screenshots.
  */
 @BrowserTest
@@ -151,6 +151,17 @@ class EditorBrowserTest extends BrowserTestSupport {
         editor.locator("input[type=file]").setInputFiles(picture());
         assertThat(surface.locator("img.rich-image")).hasCount(1);
         page.waitForFunction("() => document.querySelector('.ProseMirror img.rich-image').naturalWidth > 0");
+
+        // A table: its tools show only while the cursor is in it.
+        var tableTools = editor.locator(".rich-table-tools");
+        assertThat(tableTools).isHidden();
+        editor.locator(".rich-toolbar button[aria-label='표 넣기']").click();
+        assertThat(tableTools).isVisible();
+        page.keyboard().type("부품");
+        page.keyboard().press("Tab");
+        page.keyboard().type("가격");
+        tableTools.locator("button[aria-label='아래에 줄 넣기']").click();
+        assertThat(surface.locator("table tr")).hasCount(4);
         screenshot(screen + "-editor-write");
         expectNoSidewaysScroll(screen + "-editor-write");
 
@@ -179,6 +190,8 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(content.locator("p", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("보통 글")))
                 .hasText("굵은 글 보통 글");
         assertThat(content.locator("img")).hasCount(1);
+        assertThat(content.locator(".rich-table table tr")).hasCount(4);
+        assertThat(content.locator(".rich-table th").first()).hasText("부품");
         page.waitForFunction("() => document.querySelector('.rich-content img').naturalWidth > 0");
         screenshot(screen + "-editor-view");
         expectNoSidewaysScroll(screen + "-editor-view");
