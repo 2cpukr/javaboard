@@ -17,6 +17,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingKind;
 import com.javaboard.service.posting.PostingLimits;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -190,6 +191,12 @@ public class ArticleService {
         comments.deleteAllOf(board.getId(), id);
         votes.deleteAllOf(board.getId(), id);
         articles.delete(article);
+        try {
+            articles.flush();
+        } catch (DataIntegrityViolationException commentedMeanwhile) {
+            // A comment (or vote, scrap…) saved at the same moment still points at the post.
+            throw new BusinessException(HttpStatus.CONFLICT, "그 사이 이 글에 댓글이 달려 지우지 못했습니다. 다시 눌러 주세요.");
+        }
     }
 
     /** A board manager marks a first post as a notice, or no longer; not an edit, so the post's change time stays. */
