@@ -49,6 +49,16 @@ public class AppHandoff {
                 new Started(challenge, Instant.now().plus(Duration.ofMinutes(MINUTES))));
     }
 
+    /**
+     * Keeps the app's mark at least {@code wait} longer, while the SNS account waits for the sign-up or link page
+     * ({@code SocialSignupWait}), so a slow sign-up still ends in the app. Nothing when the app did not start it.
+     */
+    public void keep(HttpServletRequest request, Duration wait) {
+        started(request).filter(started -> started.expiresAt().isBefore(Instant.now().plus(wait)))
+                .ifPresent(started -> request.getSession().setAttribute(ATTRIBUTE,
+                        new Started(started.challenge(), Instant.now().plus(wait))));
+    }
+
     /** Whether the SNS sign-in in this browser was started by the app (and has not run out). */
     public boolean active(HttpServletRequest request) {
         return started(request).isPresent();
