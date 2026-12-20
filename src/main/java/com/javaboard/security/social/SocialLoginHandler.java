@@ -61,12 +61,15 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
     private final AuditRecorder auditRecorder;
     private final AppHandoff appHandoff;
     private final ReauthService reauthService;
+    private final SocialSignupWait signupWait;
     private final RedirectStrategy redirects = new DefaultRedirectStrategy();
 
     public SocialLoginHandler(SocialProviders providers, MemberSocialService memberSocialService,
                               SessionSignIn sessionSignIn, LastLoginService lastLoginService, AuditRecorder auditRecorder,
-                              AppHandoff appHandoff, ReauthService reauthService) {
+                              AppHandoff appHandoff, ReauthService reauthService,
+                              SocialSignupWait signupWait) {
         this.reauthService = reauthService;
+        this.signupWait = signupWait;
         this.providers = providers;
         this.memberSocialService = memberSocialService;
         this.sessionSignIn = sessionSignIn;
@@ -102,12 +105,12 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         switch (resolution.outcome()) {
             case LINKED -> redirects.sendRedirect(request, response, signIn(request, response, resolution.userId(), profile));
             case EMAIL_IN_USE -> {
-                SocialSession.hold(request, profile);
+                holdForSignUp(request, profile);
                 redirects.sendRedirect(request, response, LINK_PAGE);
             }
             case NEW -> {
                 // Every new member signs up on the page, which asks for the required agreements.
-                SocialSession.hold(request, profile);
+                holdForSignUp(request, profile);
                 redirects.sendRedirect(request, response, SIGNUP_PAGE);
             }
         }
@@ -190,5 +193,12 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         var principal = sessionSignIn.memberPrincipal(userId).filter(DatabaseUserPrincipal::isEnabled);
         principal.ifPresent(found -> sessionSignIn.signIn(request, response, found));
         return principal.isPresent();
+    }
+
+    /** Keeps the SNS account for the sign-up or link page, and an app's sign-in mark as long. */
+    private void holdForSignUp(HttpServletRequest request, SocialProfile profile) {
+        var wait = signupWait.duration();
+        SocialSession.hold(request, profile, wait);
+        appHandoff.keep(request, wait);
     }
 }
