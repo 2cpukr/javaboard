@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.controller.site.HealthController;
 import com.javaboard.service.analytics.UserAgentCounter;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.block.BlockedAgentCounts;
@@ -22,7 +23,7 @@ import java.util.Optional;
  * Refuses requests whose User-Agent an administrator blocked (/admin/bot-block, {@link UserAgentRules}) with 403 and an
  * empty body, before any sign-in or page work, right after {@link IpBlockFilter}; and counts site requests per
  * User-Agent for the statistics ({@link UserAgentCounter}; static files are not counted). {@code /robots.txt} is never
- * blocked, so crawlers can always read what they may visit. The admin area is neither blocked nor counted, like
+ * blocked, so crawlers can always read what they may visit, nor {@code /healthz} (uptime watchers, not counted). The admin area is neither blocked nor counted, like
  * {@link IpBlockFilter}.
  */
 @Component
@@ -32,7 +33,7 @@ public class UserAgentFilter extends OncePerRequestFilter {
     static final String ROBOTS_TXT = "/robots.txt";
     private static final List<String> NOT_COUNTED = List.of("/site-ui/", BannerImageStore.URL_PREFIX,
             BannerImageStore.OLD_URL_PREFIX, "/level-icons/", "/site-icons/",
-            "/favicon.ico", "/error");
+            "/favicon.ico", "/error", HealthController.PATH);
 
     private final UserAgentRules rules;
     private final BlockedAgentCounts blockedCounts;
@@ -54,7 +55,8 @@ public class UserAgentFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var path = AdminArea.path(request);
         var userAgent = request.getHeader(HttpHeaders.USER_AGENT);
-        var rule = path.equals(ROBOTS_TXT) ? Optional.<String>empty() : rules.match(userAgent);
+        var rule = path.equals(ROBOTS_TXT) || path.equals(HealthController.PATH) ? Optional.<String>empty()
+                : rules.match(userAgent);
         if (NOT_COUNTED.stream().noneMatch(path::startsWith)) {
             counter.count(userAgent, rule.isPresent());
         }

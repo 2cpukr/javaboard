@@ -116,6 +116,10 @@ class BotBlockTest extends WebIntegrationTest {
         assertThat(robots.body()).isEqualTo("User-agent: *\n");
         assertThat(robots.headers().firstValue(HttpHeaders.CONTENT_TYPE)).hasValueSatisfying(type ->
                 assertThat(type).startsWith("text/plain"));
+        // Nor the uptime check.
+        var health = visit("/healthz", "python-requests/2.31.0");
+        assertThat(health.statusCode()).isEqualTo(200);
+        assertThat(health.body()).isEqualTo("ok\n");
 
         var page = get(adminBrowser(), "/admin/bot-block").body();
         assertThat(page).contains("python-requests", "EvilCrawler", "규칙별 차단 횟수", "추천 목록 넣기",

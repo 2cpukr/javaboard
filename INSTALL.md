@@ -813,7 +813,13 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 - 보관 크기는 `/etc/systemd/journald.conf`의 `SystemMaxUse`(예: `1G`)로 정합니다.
 - 로그인·관리자 작업 기록은 서버 로그가 아니라 관리자 화면의 감사 로그·보안 로그(DB)에 남습니다.
 - 서버 오류(500)는 서버 로그에 `서버 오류 500: <메서드> <경로> user=… ip=…`와 스택 트레이스로 남고, 관리자 화면 "오류 기록"에도 남습니다(1분에 60건까지). 없는 주소(404)를 찌른 IP는 "오류 기록"의 "없는 주소" 탭에서 횟수를 보고 차단합니다.
-- 오류 기록과 AI 연결(MCP) 호출 통계는 PostgreSQL에서 월별 파티션이라, 오래된 달은 관리자 화면 "DB 파티션"에서 지웁니다(자동으로 지우지 않음, 앞으로 12달 파티션은 자동으로 만듦).
+- 오류 기록과 AI 연결(MCP) 호출 통계는 PostgreSQL에서 월별 파티션이고, 보관 기간(사이트 설정 "로그 보관")이 지난 달은 매월 15일에 자동으로 지웁니다(앞으로 12달 파티션도 자동으로 만듦).
+
+#### 장애 알림과 외부 감시
+
+서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 텔레그램 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB 연결을 1분 넘게 기다림). 기준은 `.env`의 `JAVABOARD_MONITOR_DISK_MIN_FREE_PERCENT`(기본 10), `JAVABOARD_MONITOR_DB_POOL_WAIT`(기본 `1m`)로 바꿉니다.
+
+서버가 통째로 멈추면 스스로 알릴 수 없습니다. 바깥의 감시 서비스(예: UptimeRobot 무료, 5분 간격)에 `https://<사이트 주소>/healthz`를 등록해 응답이 없거나 200이 아니면 메일·텔레그램으로 받게 하세요. `/healthz`는 DB에 가장 작은 쿼리 하나만 보내고 `ok`를 답합니다(DB가 안 되면 503). 봇 차단에 걸리지 않고 방문 통계에도 세지 않습니다. 긴급 알림의 **서버 시작**을 받으면 직접 재시작하지 않았는데 서버가 다시 켜진 것(죽었다 살아남)도 알 수 있습니다.
 
 ### 8.7 백업과 복원
 
@@ -831,6 +837,12 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 set -eu
 DIR=/var/backups/javaboard
 DAY=$(date +%Y%m%d-%H%M)
+# 실패하면 텔레그램으로 알림(선택): /etc/javaboard-backup.conf(root, chmod 600)에
+# TELEGRAM_BOT_TOKEN=...  TELEGRAM_CHAT_ID=...  두 줄. 없으면 알리지 않음
+[ -r /etc/javaboard-backup.conf ] && . /etc/javaboard-backup.conf
+trap 'code=$?; if [ $code -ne 0 ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
+  curl -fsS -m 10 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" \
+    --data-urlencode text="[javaboard] 백업 실패($(hostname), $DAY, 종료 코드 $code)" > /dev/null || true; fi' EXIT
 mkdir -p "$DIR" && chmod 700 "$DIR"
 sudo -u postgres pg_dump -Fc app_db > "$DIR/app_db-$DAY.dump"
 pg_restore --list "$DIR/app_db-$DAY.dump" > /dev/null
@@ -838,7 +850,7 @@ tar -C /opt/javaboard -czf "$DIR/files-$DAY.tar.gz" data custom
 find "$DIR" -type f -mtime +30 -delete
 ```
 
-- `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤).
+- `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 `trap`이 텔레그램으로 알립니다. 봇은 서버 긴급 알림과 같은 봇을 써도 되고, chat id는 긴급 알림 받는 사람의 것과 같습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
 - `custom` 폴더가 없으면 `tar` 줄에서 뺍니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
 - 탈퇴·파기 기록 파일(`JAVABOARD_MEMBER_LEDGER_FILE`)은 백업에 넣지 않습니다. DB를 되살린 뒤 이 파일로 다시 탈퇴·파기하기 때문입니다(아래 "복원 순서").
 - 백업을 다른 곳으로 보낸다면 암호화해 보냅니다. 예: [age](https://github.com/FiloSottile/age) 공개 키로 `age -r <공개 키> -o app_db-$DAY.dump.age app_db-$DAY.dump`(비밀 키는 서버에 두지 않음).
