@@ -1,0 +1,32 @@
+공지 발송: 알림·쪽지로 모든 회원에게, 예약 발송과 유효기간
+
+공지 알림용 쪽지, 알림도 있는거야?
+공지발송 알림 쪽지 만들어줘. 이것은 수신거부 불가능함
+공지 알림, 공지 쪽지는 유효기간을 만들어줘. 발송 시간을 설정해서, 발송시간에 발송할 수 있게 해주고
+공지 알림쪽지의 유효기간이 1월30일이면, 그 날짜 지나면 안보이게
+soft delete를 하든 안보이게 마킹을 하든 해서
+(시안 /mnt/project-files/notice-send/ 를 보고) ㅇㅇ. 이렇게 만들어줘
+
+사용자 결정:
+- 관리자 "마케팅 이벤트 발송"을 "마케팅·공지 발송"으로, 새 발송에 종류(마케팅/공지).
+- 공지는 알림·쪽지로만, 마케팅 동의와 알림 설정에 상관없이 대상의 모든 회원에게(수신거부 불가), 사이트 이름으로,
+  공통 아래 문구·수신거부 링크 없음.
+- 보낼 시각은 기존 예약 발송 그대로. 유효기간(날짜)이 지나면 그 공지의 알림·쪽지를 회원에게서 지움(숨김 표시 대신 삭제).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+1. V99 marketing_campaigns.kind(MARKETING/NOTICE)·expires_at, 알림 종류 NOTICE. MarketingKind, MarketingCampaign.notice.
+2. 보내기: MarketingWorker가 공지는 MemberAudience.activeMemberIds(최고 관리자 빼고 ACTIVE 회원 모두)로,
+   공통 문구 없이, 마케팅 동의가 꺼져도 보냄. 알림은 NOTICE("<사이트 이름>에서 공지를 보냈습니다."), 쪽지는 사이트 쪽지.
+3. 공지 화면 /notice/{id}/{토큰}(본문만, 수신거부 없음). 쪽지 링크는 "웹에서 보기"(MessageView.notice).
+4. 유효기간: 고른 날 다음 날 0시(서비스 시간대)가 expires_at. MarketingRecaller가 1분마다 지난 공지를 회수와 같은 방식으로
+   지우고(MarketingCampaignRepository.expire), 못 보낸 공지는 취소(cancelExpired). 목록 "기간 끝나 지움 · N건".
+5. 화면: 새 발송의 종류 라디오·공지 안내·유효기간 칸(공지일 때만 알림·쪽지), 목록·발송 화면에 종류 표시와 "~ 날짜까지",
+   회원 알림 목록의 공지 라벨은 노란색.
+6. 문서: FEATURES, DB_DESIGN V99, manual/members.md(사진 다시), README·DEVELOPMENT 메뉴 이름. 버전 0.1.38-beta.
+
+테스트
+NoticeMailingTest(새로 5개), MarketingAdminTest, MarketingConsentReminderTest, FlywayMigrationTest, NotificationTest,
+MessageWebTest, 규칙 검사(CSP, ListColumns, PageQueries, AdminMenuPermission 등), 브라우저 AdminScreensBrowserTest
+(공지·마케팅), MessageScreensBrowserTest.

@@ -11,10 +11,11 @@ public final class MarketingViews {
     }
 
     /**
-     * One mailing in the list (and at the top of its own page). {@code recall} says where taking it back is ("회수 중",
-     * "회수함 · 120건"), or null when it was not asked back.
+     * One mailing in the list (and at the top of its own page). {@code kind} is MARKETING or NOTICE ({@code kindLabel}
+     * "마케팅", "공지"); {@code expiresOn} is the last day members see a notice ("2027-01-30"), or null. {@code recall}
+     * says where taking it back is ("회수 중", "회수함 · 120건", "기간 끝나 지움 · 120건"), or null when it was not asked back.
      */
-    public record Campaign(Long id, String channel, String audience, String title, String status, String statusLabel,
+    public record Campaign(Long id, String kind, String kindLabel, String expiresOn, String channel, String audience, String title, String status, String statusLabel,
                            String sendAt, int sent, int failed, String finishedAt, boolean cancelable, boolean deletable,
                            boolean stoppable, boolean recallable, String recall) {
     }

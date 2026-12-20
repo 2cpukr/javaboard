@@ -32,7 +32,9 @@ public enum NotificationType {
     /** The site sent the member a message (V98; target: the message; actor: the site, shown with its name). */
     SITE_MESSAGE("쪽지", Site.LABEL, "에서 쪽지를 보냈습니다."),
     /** The two-yearly reminder of the marketing consent (V98; target: the member; summary: its title). */
-    MARKETING_CONSENT("안내", Site.LABEL, "에서 보낸 안내입니다.");
+    MARKETING_CONSENT("안내", Site.LABEL, "에서 보낸 안내입니다."),
+    /** A notice (공지) the site sent to every member of its audience (V99; target: the mailing; summary: its title). */
+    NOTICE("공지", Site.LABEL, "에서 공지를 보냈습니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {
@@ -76,6 +78,11 @@ public enum NotificationType {
     /** Sent by the site, so its actor is shown as the site's name. */
     public boolean fromSite() {
         return Site.LABEL.equals(actorLabel);
+    }
+
+    /** The kind for a site mailing: a notice or marketing. */
+    public static NotificationType ofMailing(boolean notice) {
+        return notice ? NOTICE : MARKETING;
     }
 
     /** The kind for a new message: from a member or from the site. */

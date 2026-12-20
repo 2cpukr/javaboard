@@ -31,7 +31,9 @@ import java.util.Set;
  * done (another server takes a mailing whose claim is older than {@link #CLAIM_FOR}) and nobody gets it twice. A
  * member the sender cannot reach is kept as a failure with its reason; the others are only counted. An administrator's
  * 중지 ({@link MarketingCampaignRepository#stop}) ends the sending at the next member: their progress update finds the
- * mailing no longer SENDING and what was just sent to them is rolled back.
+ * mailing no longer SENDING and what was just sent to them is rolled back. A notice (공지) goes to every ACTIVE member
+ * of its audience ({@link MemberAudience#activeMemberIds}) whatever they chose, without the common footer, and does not
+ * need the marketing consent switched on.
  */
 @Component
 public class MarketingWorker {
@@ -64,7 +66,7 @@ public class MarketingWorker {
         this.transaction = new TransactionTemplate(transactions);
     }
 
-    @JobLabel("마케팅 이벤트 발송")
+    @JobLabel("마케팅·공지 발송")
     @Scheduled(fixedDelayString = "${javaboard.marketing.interval:1m}")
     public void scheduledWork() {
         if (scheduled) {
@@ -89,14 +91,15 @@ public class MarketingWorker {
             return;
         }
         var sender = senders.of(campaign.getChannel());
-        if (sender.isEmpty() || !senders.consentAsked()) {
+        if (sender.isEmpty() || (!campaign.isNotice() && !senders.consentAsked())) {
             finish(id, MarketingStatus.STOPPED);
             return;
         }
-        var text = MarketingFooter.join(campaign.getContent(), footer.text());
+        var text = campaign.isNotice() ? campaign.getContent() : MarketingFooter.join(campaign.getContent(), footer.text());
         long after = campaign.getLastUserId();
         while (true) {
-            var ids = recipients.activeMemberIds(campaign.getChannel(), after, BATCH);
+            var ids = campaign.isNotice() ? audiences.activeMemberIds(after, BATCH)
+                    : recipients.activeMemberIds(campaign.getChannel(), after, BATCH);
             if (ids.isEmpty()) {
                 finish(id, MarketingStatus.DONE);
                 return;
@@ -129,7 +132,7 @@ public class MarketingWorker {
     /** Sends to one member; false once an administrator stopped the mailing (nothing is sent or kept for them). */
     private boolean sendOne(MarketingCampaign campaign, MarketingSender sender, Long userId, String text) {
         var delivery = new MarketingDelivery(campaign.getId(), userId, campaign.getSenderId(), campaign.getTitle(), text,
-                MarketingLinks.page(campaign, userId));
+                MarketingLinks.page(campaign, userId), campaign.isNotice());
         String reason;
         try {
             transaction.executeWithoutResult(status -> {

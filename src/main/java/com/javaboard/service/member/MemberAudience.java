@@ -2,14 +2,19 @@ package com.javaboard.service.member;
 
 import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
-/** Narrows a list of members to a level and up or to a group (who a site mailing is for), reading ids only. */
+/**
+ * Who a site mailing is for, reading ids only: every ACTIVE member (a notice), and a list of members narrowed to a level
+ * and up or to a group.
+ */
 @Service
 public class MemberAudience {
 
@@ -19,6 +24,13 @@ public class MemberAudience {
     public MemberAudience(UserRepository users, UserGroupMemberRepository memberships) {
         this.users = users;
         this.memberships = memberships;
+    }
+
+    /** Ids of ACTIVE members (super administrators are not members) after {@code afterId}, at most {@code size}, by id. */
+    @Transactional(readOnly = true)
+    public List<Long> activeMemberIds(long afterId, int size) {
+        return users.findActiveMemberIdsAfter(afterId,
+                PageRequest.of(0, Math.clamp(size, 1, 1000)));
     }
 
     /** Of {@code ids}, those at {@code level} or above. */
