@@ -409,3 +409,4 @@
 - [x] 구글 애널리틱스에 글 제목 보낼지 설정(공개 게시판 기본 보냄, 회원 전용 기본 안 보냄, 비밀글은 늘 안 보냄) (2026-12-20-analytics-post-titles.txt)
 - [x] 앱 API 인기 검색어(GET /api/v1/search/popular)와 관리자 매뉴얼 금지어 사진 (2026-12-20-popular-search-api.txt)
 - [x] 작업 목록 정리 1: HTTP Basic 흔적(최근 로그인 캐시 삭제), 검사 테스트 3개, 저장 안 한 배너 이미지 정리, @PlainText 확대, nginx limit_conn·Cloudflare 방문자 IP 문서, 라이선스 목록 (2026-12-20-todo-cleanup-1.txt)
+- [x] 가입 화면에서 마케팅 받을 방법 고르기, 관리자가 쓸 받을 방법 고르기(marketing.channels), 관리자 매뉴얼 사진 다시 찍기 (2026-12-20-todo-cleanup-1.txt)

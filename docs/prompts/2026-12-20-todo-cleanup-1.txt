@@ -59,3 +59,8 @@ docs/prompts/README.md "2.1 바로 할 수 있는 것" 중 결정 없이 되는 
 13. 관리자 매뉴얼 사진 다시 찍기
 - `JAVABOARD_MANUAL_SCREENSHOTS=true ./gradlew test --tests com.javaboard.manual.AdminManualScreenshots`로 메뉴 화면과 게시판 대화 상자 사진 48장을 지금 화면으로 다시 찍음(게시판 수정의 전체 공지, 탈퇴 회원, 시스템 상태, 봇 차단 포함). 클라우드에서는 BrowserTestSupport에 Chromium 경로를 잠시 넣어 돌리고 되돌림.
 - 남은 것: 회원 정보 수정 대화 상자(마케팅), 사이트 설정의 다른 탭(앱, 요청 한도 `web.*`) 사진은 찍는 목록에 없어 그대로.
+
+14. 가입 화면에서 마케팅 받을 방법 고르기 + 관리자가 쓸 방법 고르기
+- 사용자: "구체적 마케팅 방법을 마이페이지에서 고르게 하는 것은 다크패턴이야. 가입시 고르게 하는게 맞아" → 가입 화면 마케팅 동의 아래에 받을 방법 체크(동의하면 하나 이상). 시안 보여 줌.
+- 사용자: "제안하는 것처럼 바꿔줘. 사용할 마케팅 방법을 체크하는거", "이메일이나 문자는 데이터를 excel로 받아서 보낼 수도 있거든" → 설정 marketing.channels(기본 알림·쪽지), 약관·방침 화면에서 체크. 고른 방법만 가입·마이페이지·앱에 보임. 이메일·SMS도 체크하면 보임. 시안 승인("넣어줘").
+- 테스트: PolicyConsentWebTest(관리자 설정·가입 화면 새 검사), SiteSettingAdminControllerTest, *Marketing*, *MemberConsent*, *AppAccount*, TemplateContentSecurityPolicyTest, AdminMenuPermissionTest.
