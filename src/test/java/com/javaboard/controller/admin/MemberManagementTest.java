@@ -835,6 +835,35 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
+    void adminMovesGroupsUpAndDown() throws Exception {
+        var first = createGroup("ORDER_A", "순서 가");
+        var second = createGroup("ORDER_B", "순서 나");
+        assertThat(order()).containsSubsequence(first, second);
+
+        assertThat(moveGroup(second, "UP", true).statusCode()).isEqualTo(204);
+        assertThat(order()).containsSubsequence(second, first);
+        assertThat(groupsPage()).containsSubsequence("순서 나", "순서 가");
+        assertThat(auditFor("GROUP_PLACE", second).getPath()).isEqualTo(GROUPS_API + "/{id}/place");
+
+        assertThat(moveGroup(second, "DOWN", false).statusCode()).isEqualTo(403);
+        assertThat(order()).containsSubsequence(second, first);
+        assertThat(assertProblemAt(moveGroup(second, null, true), 400, GROUPS_API + "/" + second + "/place")
+                .read("$.errors", Map.class)).containsKeys("direction");
+        assertThat(moveGroup(999_999L, "UP", true).statusCode()).isEqualTo(404);
+        assertThat(groupsPage()).contains("class=\"move-item ", "data-direction=\"UP\"");
+    }
+
+    private java.util.List<Long> order() {
+        return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(group -> group.getId()).toList();
+    }
+
+    private HttpResponse<String> moveGroup(Long id, String direction, boolean csrf) throws Exception {
+        var body = direction == null ? "{}" : "{\"direction\":\"" + direction + "\"}";
+        return sendGroup(request(GROUPS_API + "/" + id + "/place", "members-admin", PASSWORD)
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(body)), csrf);
+    }
+
+    @Test
     void groupsWithMembersCannotBeDeleted() throws Exception {
         var used = createGroup("USED_GROUP", "사용중 그룹");
         var unused = createGroup("UNUSED_GROUP", "미사용 그룹");

@@ -1314,7 +1314,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     private java.util.stream.Stream<String> groupCodes() {
-        return groupRepository.findAllByOrderByIdAsc().stream().map(UserGroup::getCode);
+        return groupRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(UserGroup::getCode);
     }
 
     @Test

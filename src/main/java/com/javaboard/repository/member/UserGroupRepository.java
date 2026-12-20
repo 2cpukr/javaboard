@@ -14,9 +14,9 @@ public interface UserGroupRepository extends JpaRepository<UserGroup, Long> {
 
     boolean existsByNameAndIdNot(String name, Long id);
 
-    List<UserGroup> findAllByOrderByIdAsc();
+    List<UserGroup> findAllByOrderBySortOrderAscIdAsc();
 
-    List<UserGroup> findAllByIsActiveTrueOrderByIdAsc();
+    List<UserGroup> findAllByIsActiveTrueOrderBySortOrderAscIdAsc();
 
     List<UserGroup> findAllByCodeInAndIsActiveTrue(Collection<String> codes);
 

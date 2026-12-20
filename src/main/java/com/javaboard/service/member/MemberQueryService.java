@@ -155,7 +155,7 @@ public class MemberQueryService {
 
     /** Active member groups, for the create and edit forms. */
     public List<MemberGroupView> findGroups() {
-        return groupRepository.findAllByIsActiveTrueOrderByIdAsc().stream().map(MemberViews::group).toList();
+        return groupRepository.findAllByIsActiveTrueOrderBySortOrderAscIdAsc().stream().map(MemberViews::group).toList();
     }
 
 }
