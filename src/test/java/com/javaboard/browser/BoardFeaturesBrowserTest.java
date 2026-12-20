@@ -297,6 +297,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("#title").fill("상담 받고 싶어요");
         page.getByLabel("이름").fill("김방문");
         page.getByLabel("연락처").fill("010-1234-5678");
+        page.locator("#password").fill("visit-pw-1");
         page.locator("#article-body").fill("견적 상담 부탁드립니다.");
         page.locator("#agreeInquiry").check();
         screenshot("contact-mobile");

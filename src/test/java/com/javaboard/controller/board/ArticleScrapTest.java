@@ -15,6 +15,7 @@ import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -107,8 +108,8 @@ class ArticleScrapTest extends BoardWebTest {
         assertThat(page(leaver, "/my/profile")).contains("id=\"my-scraps-link\"");
         var list = page(leaver, "/my/scraps");
         assertThat(list).contains(">3건<", "scrap-delete")
-                .containsSubsequence(post(allowed, gone) + "\"", post(other, second) + "\"", post(allowed, first) + "\"")
-                .containsSubsequence("search-tab", "스크랩 되는 게시판", "2", "search-tab", "스크랩 둘째 게시판", "1");
+                .satisfies(inOrder(post(allowed, gone) + "\"", post(other, second) + "\"", post(allowed, first) + "\""))
+                .satisfies(inOrder("search-tab", "스크랩 되는 게시판", "2", "search-tab", "스크랩 둘째 게시판", "1"));
 
         assertThat(location(submitForm(writer, post(allowed, gone), post(allowed, gone) + "/delete", Map.of())))
                 .isEqualTo("/boards/scrap_allowed?deleted");

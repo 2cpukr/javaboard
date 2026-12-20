@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -160,7 +161,7 @@ class ReportRulesTest extends BoardWebTest {
         assertThat(page(receiver, "/my/reports")).contains("[쪽지]", "href=\"/messages/" + message + "\"", "광고 쪽지");
         var admin = browser();
         login(admin, ADMIN, PASSWORD);
-        assertThat(page(admin, "/admin/reports")).containsSubsequence(">쪽지<", "광고 쪽지 - 사세요")
+        assertThat(page(admin, "/admin/reports")).satisfies(inOrder(">쪽지<", "광고 쪽지 - 사세요"))
                 .doesNotContain("(삭제된 게시판)");
 
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?", ReportRules.MESSAGES_KEY);

@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import java.net.http.HttpResponse;
 import java.time.Instant;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -264,7 +265,7 @@ class BannerAdminTest extends BannerTestSupport {
 
             var daily = get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03&banner=" + image);
             assertThat(daily.body()).contains("통계 배너&#39; 일별", "2026-11-03", "2026-11-02", "2026-11-01", "2.50%", "1.50%")
-                    .containsSubsequence("2026-11-03", "2026-11-02", "2026-11-01").contains("<meter");
+                    .satisfies(inOrder("2026-11-03", "2026-11-02", "2026-11-01")).contains("<meter");
 
             // Swapped dates are put in order; a missing period is the last 30 days.
             assertThat(get(client, "/admin/banner-stats?from=2026-11-03&to=2026-11-01").body()).contains("1,200");

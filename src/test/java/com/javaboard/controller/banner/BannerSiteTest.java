@@ -17,6 +17,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -96,12 +97,12 @@ class BannerSiteTest extends BannerTestSupport {
         assertThat(top).contains("data-item=\"" + live + "\"", "href=\"/go/" + live + "\"",
                         "target=\"_blank\"", "rel=\"nofollow sponsored noopener\"", "alt=\"지금 안내\"",
                         "data-item=\"" + noLink + "\"")
-                .containsSubsequence("data-item=\"" + live + "\"", "data-item=\"" + noLink + "\"")
+                .satisfies(inOrder("data-item=\"" + live + "\"", "data-item=\"" + noLink + "\""))
                 .doesNotContain("/go/" + noLink + "\"", "data-item=\"" + future + "\"",
                         "data-item=\"" + ended + "\"", "data-item=\"" + off + "\"");
         assertThat(slot(desktop.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + pc + "\"")
                 .doesNotContain("data-item=\"" + mobile + "\"");
-        assertThat(desktop.body()).containsSubsequence("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\"");
+        assertThat(desktop.body()).satisfies(inOrder("data-slot=\"HOME_TOP\"", "data-slot=\"SIDEBAR_BOTTOM\""));
 
         var phone = page("/", PHONE);
         assertThat(slot(phone.body(), "SIDEBAR_BOTTOM")).contains("data-item=\"" + mobile + "\"")
@@ -143,7 +144,7 @@ class BannerSiteTest extends BannerTestSupport {
         long below = createBanner(imageBanner(createGroup("site_comments", "COMMENTS_BOTTOM"), "댓글 아래 배너", uploadPng(), null, ""));
         view = page("/boards/banner_free/" + post);
         assertThat(view.body()).as("under the comments, before the previous/next links")
-                .containsSubsequence("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "이전 글과 다음 글");
+                .satisfies(inOrder("배너 아래 글", "id=\"comments\"", "data-slot=\"COMMENTS_BOTTOM\"", "data-item=\"" + below + "\"", "이전 글과 다음 글"));
         assertThat(slot(page("/boards/banner_free").body(), "COMMENTS_BOTTOM")).as("not on the list").isEmpty();
     }
 

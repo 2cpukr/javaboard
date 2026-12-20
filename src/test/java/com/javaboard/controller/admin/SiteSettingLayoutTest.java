@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.util.List;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -73,11 +74,11 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
                 "message.page_size", "message.retention_months", "notification.retention_days");
 
         var html = page();
-        assertThat(html).containsSubsequence("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.description\"",
-                "data-key=\"site.title\"");
+        assertThat(html).satisfies(inOrder("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.description\"",
+                "data-key=\"site.title\""));
         // The starting groups come by what an administrator looks for (SettingGroups.ORDER).
-        assertThat(html).containsSubsequence(com.javaboard.service.settings.SettingGroups.ORDER.stream()
-                .map(name -> ">" + name + "</h2>").toList());
+        assertThat(html).satisfies(inOrder(com.javaboard.service.settings.SettingGroups.ORDER.stream()
+                .map(name -> ">" + name + "</h2>").toList()));
         var siteRow = html.substring(html.indexOf("data-key=\"site.title\""));
         assertThat(siteRow.substring(0, siteRow.indexOf("</tr>"))).contains("class=\"edit-setting ");
     }

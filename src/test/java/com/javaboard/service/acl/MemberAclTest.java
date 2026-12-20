@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -54,6 +55,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Import(MemberAclTest.Resources.class)
+// The same settings as AclQueryCountTest, so the two share one context.
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class MemberAclTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Acl!pass1";

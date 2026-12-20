@@ -25,6 +25,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.javaboard.domain.member.UserProfile;
+import jakarta.persistence.EntityManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,6 +42,12 @@ class SocialLoginWebTest extends SocialWebTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Autowired
     private UserOAuthAccountRepository links;
@@ -73,9 +82,11 @@ class SocialLoginWebTest extends SocialWebTest {
 
     private User memberWithPassword(String username) {
         var user = userRepository.save(new User(username, passwordEncoder.encode(PASSWORD)));
-        jdbcTemplate.update("INSERT INTO user_profiles (user_id, nickname, email, email_verified, bio_shown, signature_shown, mcp_hidden, "
-                + "created_at, updated_at) VALUES (?, ?, ?, FALSE, FALSE, FALSE, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", user.getId(), username + "-nick",
-                username + "@example.com");
+        transactionTemplate.executeWithoutResult(status -> {
+            var profile = new UserProfile(user, username + "-nick");
+            profile.setEmail(username + "@example.com");
+            entityManager.persist(profile);
+        });
         return user;
     }
 

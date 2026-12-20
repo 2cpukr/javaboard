@@ -27,6 +27,7 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -311,8 +312,8 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(groups).contains("<title>게시판 그룹 | Javaboard</title>", "board-groups-ui/board-groups-",
                 "common-ui/acl-", "id=\"acl-dialog\"", "screen_group", "화면 그룹", "data-type=\"BOARD_GROUP\"");
         assertThat(groups).containsPattern("<a href=\"/admin/board-groups\"[^>]*class=\"[^\"]*\\bactive\\b");
-        assertThat(groups).containsSubsequence("href=\"/admin/member-groups\"", "href=\"/admin/board-groups\"",
-                "게시판 그룹", "href=\"/admin/boards\"", "게시판 관리", "href=\"/admin/users\"");
+        assertThat(groups).satisfies(inOrder("href=\"/admin/member-groups\"", "href=\"/admin/board-groups\"",
+                "게시판 그룹", "href=\"/admin/boards\"", "게시판 관리", "href=\"/admin/users\""));
 
         var boards = get("/admin/boards");
         assertThat(boards).contains("<title>게시판 관리 | Javaboard</title>", "boards-ui/boards-", "screen_board",

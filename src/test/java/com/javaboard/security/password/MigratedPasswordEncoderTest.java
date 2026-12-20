@@ -15,6 +15,15 @@ class MigratedPasswordEncoderTest {
     private final MigratedPasswordEncoder encoder = new MigratedPasswordEncoder(List.of(mysql, mysqlOld));
 
     @Test
+    void newHashesAreBcryptOfCostTenWhileTheTestsCheaperOnesStillMatch() {
+        assertThat(encoder.encode("secret-1")).startsWith("$2a$10$");
+        var cheap = encoder.withStrength(4);
+        assertThat(cheap.encode("secret-1")).startsWith("$2a$04$");
+        assertThat(cheap.matches("secret-1", encoder.encode("secret-1"))).isTrue();
+        assertThat(cheap.matches("secret-1", encoder.migrated("mysql", mysql.hash("secret-1")))).isTrue();
+    }
+
+    @Test
     void mysqlHashesAreWhatMysqlStored() {
         // SELECT PASSWORD('password') on MySQL 4.1+ and OLD_PASSWORD('password').
         assertThat(mysql.hash("password")).isEqualTo("*2470C0C06DEE42FD1618BB99005ADCA2EC9D1E19");
