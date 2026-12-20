@@ -1,0 +1,17 @@
+이것도 관리자가 지우게 냅둬
+다른 로그 파티션도 지금 관리자가 손으로 지우쟎아?
+그래? 그러면 mcp도 자동 삭제를 하게 해줘
+(코디네이터 설명: "MCP 통계도 매월 15일 월 파티션 삭제" 미결 항목에 대한 답. 다른 로그는 이미 자동 삭제라 MCP도 같게.)
+
+사용자 결정:
+- AI 연결(MCP) 호출 통계도 다른 로그처럼 관리자가 보관 기간을 정하고 매월 15일에 지난 월 파티션을 지움.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- service/mcp/McpUsageRetention(RetainedLogs 빈): 설정 log.mcp_usage_retention_months(기본 12, 1~120, 그룹 "로그 보관"), 표 mcp_usage. LogRetention은 고치지 않음.
+- 설정 화면은 "로그 보관" 그룹에 같은 모양의 줄 하나가 더해질 뿐이라 화면 모양 변경 없음.
+- 문서: FEATURES(로그 보관·MCP 통계), manual/audit.md 보관 기간 표, manual/boards.md 호출 통계, manual/admins.md, FAQ 보관 표, README, docs/prompts/README.md 미결 항목 지움.
+
+확인
+- LogRetentionTest, SiteSettingAdminControllerTest 통과.
