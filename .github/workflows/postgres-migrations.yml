@@ -10,6 +10,7 @@ on:
       - 'src/main/java/com/javaboard/domain/**'
       - 'src/test/java/com/javaboard/db/**'
       - 'src/main/java/com/javaboard/config/DatabaseTimeouts.java'
+      - 'src/main/java/com/javaboard/service/system/DatabaseTimeoutSettings.java'
       - 'build.gradle'
       - '.github/workflows/postgres-migrations.yml'
   push:

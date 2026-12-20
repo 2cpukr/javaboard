@@ -1,5 +1,6 @@
 package com.javaboard.config;
 
+import com.javaboard.config.DatabaseTimeouts.Limits;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.Test;
 
@@ -10,45 +11,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DatabaseTimeoutsTest {
 
     @Test
-    void aPostgresqlPoolSetsBothLimitsOnEveryNewConnection() {
-        try (var pool = pool("jdbc:postgresql://127.0.0.1:5432/app_db")) {
-            DatabaseTimeouts.apply(pool, Duration.ofSeconds(30), Duration.ofSeconds(10));
-
-            assertThat(pool.getConnectionInitSql()).isEqualTo("SET statement_timeout = 30000; SET lock_timeout = 10000");
-        }
+    void theLimitsAreGivenInMillisecondsAndNoneIsZero() {
+        assertThat(new Limits(Duration.ofSeconds(30), Duration.ofSeconds(10)).sql())
+                .isEqualTo("SET statement_timeout = 30000; SET lock_timeout = 10000");
+        assertThat(new Limits(Duration.ZERO, Duration.ofSeconds(5)).sql())
+                .isEqualTo("SET statement_timeout = 0; SET lock_timeout = 5000");
+        assertThat(new Limits(null, Duration.ofSeconds(-1)).sql()).isEqualTo(Limits.NONE.sql());
     }
 
     @Test
-    void oneLimitAloneLeavesTheOtherUnlimited() {
-        assertThat(DatabaseTimeouts.initSql(Duration.ZERO, Duration.ofSeconds(5)))
-                .contains("SET statement_timeout = 0; SET lock_timeout = 5000");
+    void theDefaultsAreThirtyAndTenSeconds() {
+        assertThat(new DatabaseTimeouts().limits()).isEqualTo(new Limits(Duration.ofSeconds(30), Duration.ofSeconds(10)));
     }
 
     @Test
-    void noLimitsMeansNothingIsRun() {
-        try (var pool = pool("jdbc:postgresql://127.0.0.1:5432/app_db")) {
-            DatabaseTimeouts.apply(pool, Duration.ZERO, null);
-
-            assertThat(pool.getConnectionInitSql()).isNull();
-        }
-    }
-
-    @Test
-    void anotherDatabaseIsLeftAlone() {
-        try (var pool = pool("jdbc:h2:mem:timeouts")) {
-            DatabaseTimeouts.apply(pool, Duration.ofSeconds(30), Duration.ofSeconds(10));
-
-            assertThat(pool.getConnectionInitSql()).isNull();
-        }
-    }
-
-    @Test
-    void aPoolWithItsOwnSetUpKeepsIt() {
-        try (var pool = pool("jdbc:postgresql://127.0.0.1:5432/app_db")) {
-            pool.setConnectionInitSql("SET search_path = site");
-            DatabaseTimeouts.apply(pool, Duration.ofSeconds(30), Duration.ofSeconds(10));
-
-            assertThat(pool.getConnectionInitSql()).isEqualTo("SET search_path = site");
+    void onlyAPostgresqlPoolIsLimited() {
+        var timeouts = new DatabaseTimeouts();
+        try (var postgresql = pool("jdbc:postgresql://127.0.0.1:5432/app_db"); var h2 = pool("jdbc:h2:mem:timeouts")) {
+            assertThat(timeouts.postProcessAfterInitialization(postgresql, "dataSource")).isNotSameAs(postgresql);
+            assertThat(timeouts.postProcessAfterInitialization(h2, "dataSource")).isSameAs(h2);
+            assertThat(timeouts.postProcessAfterInitialization("another bean", "name")).isEqualTo("another bean");
         }
     }
 
