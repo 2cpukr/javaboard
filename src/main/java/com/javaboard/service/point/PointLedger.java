@@ -36,6 +36,7 @@ import java.util.function.Supplier;
 public class PointLedger {
 
     private static final int MEMBERS_AT_ONCE = 500;
+    static final String RETIRED = "보관 기간이 지나 소멸";
 
     private final EntityManager entityManager;
     private final PointHistoryRepository histories;
@@ -144,15 +145,33 @@ public class PointLedger {
         if (user == null) {
             return 0;
         }
+        return expire(user, histories.findDueOf(userId, now), PointReason.EXPIRE.label());
+    }
+
+    /**
+     * Ends the member's entries {@code ids} now, whatever their validity (their history month is past the retention
+     * period, {@link PointRetention}): what is left of each goes, as an {@link PointEntryType#EXPIRE} entry described
+     * {@value #RETIRED}. Returns how much went.
+     */
+    public long retire(Long userId, List<Long> ids) {
+        var user = lock(userId);
+        if (user == null) {
+            return 0;
+        }
+        var entries = histories.findAllById(ids).stream()
+                .filter(entry -> entry.getUser().getId().equals(userId) && !entry.getExpired()).toList();
+        return expire(user, entries, RETIRED);
+    }
+
+    private long expire(User user, List<PointHistory> entries, String description) {
         long total = 0;
-        for (var entry : histories.findDueOf(userId, now)) {
+        for (var entry : entries) {
             long left = entry.expire();
             if (left > 0) {
                 total += left;
                 user.setPoints(user.getPoints() - left);
                 histories.save(new PointHistory(user, PointEntryType.EXPIRE, -left, user.getPoints(), 0,
-                        PointReason.EXPIRE.label(), PointReason.EXPIRE, String.valueOf(entry.getId()),
-                        entry.getBoardId(), null));
+                        description, PointReason.EXPIRE, String.valueOf(entry.getId()), entry.getBoardId(), null));
             }
         }
         return total;
