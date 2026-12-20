@@ -13,6 +13,8 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.emergency.JobFailureAlert;
+import com.javaboard.service.emergency.ServerErrorTelegramAlert;
+import com.javaboard.service.errorlog.ServerErrorAlerts;
 import com.javaboard.service.emergency.RateLimitBurstAlert;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.support.WebIntegrationTest;
@@ -42,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 긴급 알림: the super administrator keeps Telegram recipients and the kinds each gets (audited without the chat id),
  * sends a test, and alerts go out once per event to the recipients of their kind: a failed scheduled job, and request
- * limits gone over as often as a rule says. A stand-in Telegram server answers. Usernames start "emergency-".
+ * limits gone over as often as a rule says, a server error (the same one once per ten minutes). A stand-in Telegram server answers. Usernames start "emergency-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EmergencyAlertsTest extends WebIntegrationTest {
@@ -68,6 +70,8 @@ class EmergencyAlertsTest extends WebIntegrationTest {
     private AdminAlerts adminAlerts;
     @Autowired
     private RateLimitBurstAlert burst;
+    @Autowired
+    private ServerErrorAlerts serverErrors;
 
     @DynamicPropertySource
     static void telegramServer(DynamicPropertyRegistry registry) {
@@ -188,6 +192,23 @@ class EmergencyAlertsTest extends WebIntegrationTest {
             assertThat(send.getKind()).isEqualTo(JobFailureAlert.ID);
             assertThat(send.getRecipients()).isEqualTo(1);
             assertThat(send.getFailures()).isZero();
+        });
+    }
+
+    @Test
+    void aServerErrorIsSentWithoutItsMessageOncePerTenMinutes() {
+        recipients.save(new TelegramRecipient("개발 담당", "333", List.of(ServerErrorTelegramAlert.ID)));
+        var error = new IllegalStateException("회원 someone@example.com 처리 실패");
+
+        serverErrors.raise(error, 500, "GET", "/boards/emergency");
+        serverErrors.raise(error, 500, "GET", "/boards/emergency");
+
+        assertThat(MESSAGES).singleElement().asString()
+                .contains("\"chat_id\":\"333\"", "긴급 알림: 서버 오류: IllegalStateException", "500 GET /boards/emergency")
+                .doesNotContain("someone@example.com");
+        assertThat(adminAlerts.open()).anySatisfy(alert -> {
+            assertThat(alert.getKind()).isEqualTo(ServerErrorAlerts.KIND);
+            assertThat(alert.getOccurrences()).isEqualTo(1);
         });
     }
 
