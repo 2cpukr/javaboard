@@ -2,6 +2,8 @@ package com.javaboard.controller.admin.member;
 
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.member.MemberPrivateInfo;
+import com.javaboard.service.member.MemberInfoViewService;
 import com.javaboard.service.member.MemberPurgeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -14,6 +16,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,9 +29,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class WithdrawnMemberApiController {
 
     private final MemberPurgeService service;
+    private final MemberInfoViewService infoViews;
 
-    public WithdrawnMemberApiController(MemberPurgeService service) {
+    public WithdrawnMemberApiController(MemberPurgeService service, MemberInfoViewService infoViews) {
         this.service = service;
+        this.infoViews = infoViews;
+    }
+
+    @PostMapping(value = "/{id}/info", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "탈퇴 회원 정보 조회",
+            description = "목록에서 가려 보이는 탈퇴 회원의 닉네임·아이디·이메일·마지막 로그인 IP를 보여 줍니다. 부를 때마다 관리자 감사 로그에 "
+                    + "WITHDRAWN_MEMBER_INFO_VIEW(회원 번호만)를 남깁니다. 탈퇴 회원 메뉴의 관리 권한과 CSRF 토큰이 필요합니다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "탈퇴 회원 없음(관리자 계정·탈퇴하지 않은 회원 포함)",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public MemberPrivateInfo info(@PathVariable Long id) {
+        return infoViews.withdrawn(id);
     }
 
     @DeleteMapping("/{id}")

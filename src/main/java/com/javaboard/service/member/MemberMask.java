@@ -1,0 +1,68 @@
+package com.javaboard.service.member;
+
+/**
+ * How the member lists of the admin screens show a member before an administrator asks to see them ("정보 조회",
+ * {@link MemberInfoViewService}): the nickname keeps its first letter, the username its first two, the email the
+ * first two letters before {@code @} and its domain, the IP address its first three parts. The rest becomes {@code *},
+ * at least two, so a short value does not show its length. {@code null} stays {@code null}.
+ */
+public final class MemberMask {
+
+    private static final String HIDDEN = "*";
+
+    private MemberMask() {
+    }
+
+    /** {@code 서버장인} → {@code 서***}. */
+    public static String nickname(String nickname) {
+        return keep(nickname, 1);
+    }
+
+    /** {@code server_lee} → {@code se********}. */
+    public static String username(String username) {
+        return keep(username, 2);
+    }
+
+    /** {@code lee.server@naver.com} → {@code le****@naver.com}. */
+    public static String email(String email) {
+        if (email == null) {
+            return null;
+        }
+        int at = email.lastIndexOf('@');
+        if (at < 0) {
+            return keep(email, 2);
+        }
+        return prefix(email.substring(0, at), 2) + HIDDEN.repeat(4) + email.substring(at);
+    }
+
+    /** {@code 121.140.33.208} → {@code 121.140.33.*}; an IPv6 address keeps its first three groups. */
+    public static String ip(String ip) {
+        if (ip == null) {
+            return null;
+        }
+        char separator = ip.indexOf(':') >= 0 ? ':' : '.';
+        int end = -1;
+        for (int i = 0; i < 3; i++) {
+            end = ip.indexOf(separator, end + 1);
+            if (end < 0) {
+                return HIDDEN;
+            }
+        }
+        return ip.substring(0, end + 1) + HIDDEN;
+    }
+
+    private static String keep(String value, int shown) {
+        if (value == null) {
+            return null;
+        }
+        var start = prefix(value, shown);
+        int rest = value.codePointCount(0, value.length()) - start.codePointCount(0, start.length());
+        return start + HIDDEN.repeat(Math.max(2, rest));
+    }
+
+    /** The first {@code shown} letters (whole code points), fewer when the value is that short. */
+    private static String prefix(String value, int shown) {
+        int letters = Math.min(shown, value.codePointCount(0, value.length()) - 1);
+        return letters <= 0 ? "" : value.substring(0, value.offsetByCodePoints(0, letters));
+    }
+}

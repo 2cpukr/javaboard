@@ -50,6 +50,9 @@ public enum AuditAction implements AuditActionType {
 
     MEMBER_CREATE("POST", "/api/admin/members", "MEMBER"),
     MEMBER_INFO_UPDATE("PUT", "/api/admin/members/{id}", "MEMBER"),
+    /** An administrator seeing a member's nickname, username, email and IP whole (the lists show them masked). */
+    MEMBER_INFO_VIEW("POST", "/api/admin/members/{id}/info", "MEMBER"),
+    WITHDRAWN_MEMBER_INFO_VIEW("POST", "/api/admin/withdrawn-members/{id}/info", "MEMBER"),
     MEMBER_PROFILE_EDIT("PUT", "/api/admin/members/{id}/profile", "MEMBER"),
     MEMBER_GROUP_UPDATE("PATCH", "/api/admin/members/{id}/groups", "MEMBER"),
     MEMBER_STATUS_UPDATE("PATCH", "/api/admin/members/{id}/status", "MEMBER"),
