@@ -54,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PostgresFlywayMigrationTest {
 
     /** A new schema per run, so an interrupted earlier run or a parallel one can never be mistaken for this one. */
-    static final String SCHEMA = "javaboard_migration_test_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    static final String SCHEMA = PostgresTestSchema.name();
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -85,18 +85,12 @@ class PostgresFlywayMigrationTest {
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
-        String url = System.getenv("JAVABOARD_PG_TEST_URL");
-        registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + SCHEMA);
-        registry.add("spring.datasource.username", () -> System.getenv("JAVABOARD_PG_TEST_USERNAME"));
-        registry.add("spring.datasource.password", () -> System.getenv().getOrDefault("JAVABOARD_PG_TEST_PASSWORD", ""));
-        registry.add("spring.flyway.default-schema", () -> SCHEMA);
-        registry.add("spring.flyway.schemas", () -> SCHEMA);
-        registry.add("spring.jpa.properties.hibernate.default_schema", () -> SCHEMA);
+        PostgresTestSchema.register(registry, SCHEMA);
     }
 
     @AfterAll
     void dropSchema() {
-        jdbcTemplate.execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
+        PostgresTestSchema.drop(jdbcTemplate, SCHEMA);
     }
 
     @Test
