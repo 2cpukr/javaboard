@@ -125,6 +125,8 @@
 - V104: 게시판 "추천 받기" 포인트 `board_point_settings.recommended_points` INT NOT NULL DEFAULT 0(다른 회원이 추천할 때마다 글쓴이에게, 취소하면 회수; 사용자 결정 2026-12-20).
 - V105: 상담 문의 비회원 비밀번호 `guest_inquiry_keys`(`article_id` BIGINT PK, `password_hash` VARCHAR(100) bcrypt, `created_at`). 글을 지우면 앱이 함께 지움(보관 기간 정리 포함). 비밀번호 원문은 저장하지 않음.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
+- V90: 옮긴 글 `article_moves`(id, `old_article_id` BIGINT 유일, `new_article_id`·`new_board_id` BIGINT, `created_at`, 인덱스 `idx_article_moves_new`): 다른 게시판으로 옮긴 글의 옛 주소가 새 글로 이어지게 함(다시 옮기면 앞 항목도 새 글로 바꾸고, 새 글이 지워지면 항목도 지움). 글 번호와 게시판만 있고 회원 정보는 없음
+- V92: 게시판 "글 아래 목록" `boards.list_under_post` BOOLEAN NOT NULL DEFAULT FALSE(기본 꺼짐)
 - V75: 받은 쪽지 신고(`board_reports.board_id`·`article_id` NULL 허용, `ck_board_reports_target`에 MESSAGE), 허위신고 `board_reports.false_at`·`false_by`, 차단 사유 `message_blocks.reason`(200자)
 - V74: 대시보드 사이트 요약용 인덱스 `idx_articles_created`·`idx_article_comments_created`·`idx_users_created`(각 `created_at`, 최근 24시간 수를 표 전체를 읽지 않고 셈)
 - V78: 미니 게임 하루 판 수. `minigame_plays`(`user_id` FK `fk_minigame_plays_user` ON DELETE CASCADE, `play_date` DATE(저장 시간대), `game` VARCHAR(30), `plays` INT, `updated_at`), 기본 키 `(user_id, play_date, game)`, 인덱스 `idx_minigame_plays_date (play_date)`(지난 날 지우기). 수만 두고 지난 날 행은 매일 지움

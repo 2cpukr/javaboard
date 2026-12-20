@@ -1,0 +1,40 @@
+세 저장소 문서 정리
+
+javaboard 2cpu-custom javaboard-flutter 게시판의 모든 문서들을 리뷰하고 정리해줘. 안쓰거나 필요없거나 중복된 내용들은 다 정리해줘
+
+사용자 결정:
+- (없음. 지울지 애매한 것은 결과 요약에 남기고 사용자에게 물음)
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+점검 방법
+- 세 저장소의 *.md 전체에서 같은 줄 찾기, 깨진 링크·없는 파일/클래스 이름 찾기, 마이그레이션 번호와 DB_DESIGN 대조,
+  "아직·나중에" 같은 낡은 문장 찾기, README가 하위 문서의 요약인지(DOCS_GUIDE) 확인.
+
+변경 내용(javaboard)
+1. README: 하위 문서에 자세히 있거나 README에만 길게 있던 절을 요약 + 링크로 줄임.
+   - "SNS 로그인 설정" 전체 절차를 INSTALL "부록 E. SNS 로그인"으로 옮김(README에는 두 줄). INSTALL의 README 참조 두 곳도 부록 E로.
+   - "관리자 OTP 설정": INSTALL 부록 A와 겹치던 순서를 한 문단으로.
+   - "관리자 화면": 매뉴얼과 겹치던 메뉴별 설명을 네 줄로.
+   - "회원 앱 API": 주소 목록을 docs/FEATURES.md "11. 회원 앱 API"의 "주소 한눈에 보기"로 옮기고 README는 세 줄.
+   - "테스트": AGENTS.md "5"와 겹치던 명령 설명을 줄임. "기여": CONTRIBUTING.md와 겹치던 목록을 한 문단으로.
+   - 설치 절 끝 "더 볼 문서"와 "문서 안내" 표의 긴 목록(FAQ 질문 나열)을 줄임.
+2. DEVELOPMENT 9.2·9.3(Codex, Gemini)의 같은 문장을 "9.2 Codex·Gemini로 고칠 때" 하나로. FAQ의 링크와 겹치던 웹 채팅 설명은 링크로.
+3. 낡은 문장 고침: INSTALL 부록 A "게시판 관리자 OTP 설정은 아직 없음"(하지 않기로 한 것) 삭제,
+   manual/boards "인기글 화면은 아직 없음" → 첫 화면 popular 칸 안내, docs/policies "AI 기능이 아직 없음" → MCP는 읽기만.
+4. 없는 클래스 이름: PhotoLocation → PhotoMetadata(COMMON_CODE, 리뷰 문서의 현재 코드 링크. 커밋 고정 링크는 그대로).
+5. DB_DESIGN에 빠진 V90(article_moves)·V92(boards.list_under_post) 추가. docs/prompts/README 현재 마이그레이션 번호 V105·V100으로.
+6. 버전 0.1.69-beta.
+
+변경 내용(2cpu-custom, 따로 PR)
+- README "2cpu 화면과 관리자 설정"이 MANUAL.md와 겹쳐 한 문단 + 링크로. 거기에만 있던 내용(Flowbite 부품, 프로필 카드·휴대폰 메뉴)은 MANUAL 7로.
+- MANUAL 3에 첫 화면 popular 칸, MANUAL 7의 테마 목록을 "javaboard 테마들"로.
+
+변경 내용(javaboard-flutter, 따로 PR)
+- README "지금 되는 것"에 미니 게임, "다음 단계" 문장을 "아직 없는 것"으로.
+
+테스트
+- 문서만 바꿔 돌리지 않음(CLAUDE.md 규칙).
+
+남은 일(사용자 확인)
+- docs/prompts/README.md 2.5·2.6의 오래된 확인 항목 정리 여부는 사용자에게 물음.

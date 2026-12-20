@@ -163,7 +163,7 @@ nav_order: 6
 ![인기글]({{ '/assets/images/popular-articles.png' | relative_url }})
 
 - **삭제**는 그 글을 인기글에서 빼고 다시 들어오지 않게 막습니다. **차단 해제**로 되돌립니다.
-- 사이트에 인기글을 보여 주는 화면은 아직 없습니다.
+- 인기글만 모은 사이트 화면은 없고, 첫 화면 칸에 `popular`를 넣으면 인기글 10개가 보입니다([사이트 설정](site.html) `home.left`·`home.right`).
 
 ## 투표 모아 보기
 

@@ -522,10 +522,9 @@ Linux 파일 시스템(ext4, xfs)은 폴더 하나에 수만 개가 있어도 �
 됩니다. 쓰는 도구의 절을 보세요. 셋 다 테스트를 `.env`를 불러온 셸에서 돌리게 하지 않는 것(실제 DB가 지워질 수 있음)과, 화면은 "`custom/` 폴더에 복사해서 고쳐 줘"라고 먼저 말하는 것이 가장 중요합니다.
 
 - Claude Code: [DEVELOPMENT 9.1](DEVELOPMENT.md#91-claude-code로-고칠-때)
-- Codex: [DEVELOPMENT 9.2](DEVELOPMENT.md#92-codex로-고칠-때)
-- Gemini: [DEVELOPMENT 9.3](DEVELOPMENT.md#93-gemini로-고칠-때) — Gemini CLI는 규칙 파일(`AGENTS.md`)을 스스로 읽지 않으므로 처음에 읽으라고 말합니다.
+- Codex·Gemini: [DEVELOPMENT 9.2](DEVELOPMENT.md#92-codexgemini로-고칠-때) — Gemini CLI는 규칙 파일(`AGENTS.md`)을 스스로 읽지 않으므로 처음에 읽으라고 말합니다.
 
-웹 채팅(ChatGPT, Gemini, Claude.ai 등의 웹 화면)에 파일을 붙여 넣어 고치는 방식은 권하지 않습니다. 저장소의 규칙과 다른 파일을 모르고 테스트도 돌리지 않아, 동작하지 않거나 업데이트 때 충돌하는 코드가 나오기 쉽습니다.
+웹 채팅에 파일을 붙여 넣어 고치는 방식은 권하지 않습니다(이유는 [DEVELOPMENT 9](DEVELOPMENT.md#9-ai-코딩-도구로-고치기)).
 
 ### 클라우드에서 AI가 고친 코드가 내 PC 폴더에는 안 보여요
 
