@@ -177,7 +177,9 @@ window.adminDialogs.confirmEach({
     doneMessage: username => `회원 '${username}'을(를) 삭제했습니다. 탈퇴 회원 메뉴에서 확인할 수 있습니다.`
 });
 
-document.querySelector("#level-filter select").addEventListener("change", event => event.target.form.submit());
+// Picking a status or level shows the list at once; the search box waits for Enter or the button.
+document.querySelectorAll("#member-filter select").forEach(select =>
+    select.addEventListener("change", event => event.target.form.submit()));
 
 document.querySelector("#open-bulk-level").addEventListener("click", () => {
     bulkErrors.hidden = true;
