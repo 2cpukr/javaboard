@@ -1,5 +1,6 @@
 package com.javaboard.exception;
 
+import com.javaboard.security.UncaughtErrorFilter;
 import org.jspecify.annotations.Nullable;
 import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.service.errorlog.ServerErrorLog;
@@ -98,6 +99,13 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         // Let Spring Security translate authentication and authorization failures.
         if (exception instanceof AuthenticationException || exception instanceof AccessDeniedException) {
             throw exception;
+        }
+        // A request that cannot be decoded (?q=%ff) is the request's fault: 400, without an error record or an alert.
+        int fault = UncaughtErrorFilter.requestFault(exception);
+        if (fault != 0) {
+            var status = HttpStatus.valueOf(fault);
+            return handleExceptionInternal(exception, ProblemDetail.forStatusAndDetail(status, "요청을 읽을 수 없습니다."),
+                    HttpHeaders.EMPTY, status, request);
         }
         return handleExceptionInternal(exception, null, HttpHeaders.EMPTY, HttpStatus.INTERNAL_SERVER_ERROR, request);
     }

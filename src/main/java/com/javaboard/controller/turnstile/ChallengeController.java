@@ -11,6 +11,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.view.RedirectView;
 
 /**
  * The Cloudflare Turnstile check page ({@value TurnstileGate#CHALLENGE}): Cloudflare's widget, then back to
@@ -29,28 +30,39 @@ public class ChallengeController {
     }
 
     @GetMapping(value = TurnstileGate.CHALLENGE, produces = MediaType.TEXT_HTML_VALUE)
-    public String challenge(@RequestParam(required = false) String next, @RequestParam(defaultValue = "false") boolean strict,
+    public Object challenge(@RequestParam(required = false) String next, @RequestParam(defaultValue = "false") boolean strict,
                             HttpServletRequest request, Model model) {
         var target = TurnstileGate.safeNext(next);
         if (!gate.active() || gate.passed(request, strict)) {
-            return "redirect:" + target;
+            return back(target);
         }
         return page(target, strict, null, request, model);
     }
 
     @PostMapping(TurnstileGate.CHALLENGE)
-    public String check(@RequestParam(required = false) String next, @RequestParam(defaultValue = "false") boolean strict,
+    public Object check(@RequestParam(required = false) String next, @RequestParam(defaultValue = "false") boolean strict,
                         @RequestParam(name = "cf-turnstile-response", required = false) String token,
                         HttpServletRequest request, HttpServletResponse response, Model model) {
         var target = TurnstileGate.safeNext(next);
         if (!gate.active()) {
-            return "redirect:" + target;
+            return back(target);
         }
         var outcome = gate.pass(request, response, token, strict);
         if (outcome == TurnstileGate.Outcome.PASSED) {
-            return "redirect:" + target;
+            return back(target);
         }
         return page(target, strict, outcome, request, model);
+    }
+
+    /**
+     * Sends the browser to {@code target} as it is: a visitor's {@code next} may hold braces, which a
+     * {@code "redirect:"} view name would read as variables to fill in (and fail on).
+     */
+    private static RedirectView back(String target) {
+        var view = new RedirectView(target, true);
+        view.setExpandUriTemplateVariables(false);
+        view.setExposeModelAttributes(false);
+        return view;
     }
 
     /** The check page; {@code outcome} is why it is shown again (refused, or Cloudflare unavailable), or null. */

@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.dto.common.NicknameLook;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
@@ -70,12 +71,15 @@ public class MemberAccountRules {
 
     /** Refuses (400 on {@code nickname}) a nickname longer than the site's limit or with a banned word. */
     public void requireAllowedNickname(String nickname) {
+        if (NicknameLook.hasHiddenCharacter(nickname)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", NicknameLook.HIDDEN_MESSAGE);
+        }
         nicknameLength.requireFits(nickname);
         wordFilter.requireAllowedNickname(nickname);
     }
 
     public boolean allowsNickname(String nickname) {
-        return nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
+        return !NicknameLook.hasHiddenCharacter(nickname) && nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
     }
 
     public AccountService.NewAccount create(String username, String rawPassword, String nickname, String email) {
