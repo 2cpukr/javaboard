@@ -124,6 +124,7 @@
 - V103: 일별 최대 동시접속. `daily_visit_stats.peak_online` BIGINT NOT NULL DEFAULT 0, `peak_online_at` TIMESTAMP NULL. 1분마다 현재 접속자 수가 그날 값보다 클 때만 고침(`where peak_online < :n`, 여러 서버도 안전; 사용자 결정 2026-12-20).
 - V104: 게시판 "추천 받기" 포인트 `board_point_settings.recommended_points` INT NOT NULL DEFAULT 0(다른 회원이 추천할 때마다 글쓴이에게, 취소하면 회수; 사용자 결정 2026-12-20).
 - V105: 상담 문의 비회원 비밀번호 `guest_inquiry_keys`(`article_id` BIGINT PK, `password_hash` VARCHAR(100) bcrypt, `created_at`). 글을 지우면 앱이 함께 지움(보관 기간 정리 포함). 비밀번호 원문은 저장하지 않음.
+- V108: `popular_articles.blocked_by`와 외래 키 `fk_popular_articles_blocked_by`를 지움(누가 막았는지는 관리자 감사 로그 `POPULAR_ARTICLE_BLOCK`에 있고, 이 칸은 읽지 않음).
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V90: 옮긴 글 `article_moves`(id, `old_article_id` BIGINT 유일, `new_article_id`·`new_board_id` BIGINT, `created_at`, 인덱스 `idx_article_moves_new`): 다른 게시판으로 옮긴 글의 옛 주소가 새 글로 이어지게 함(다시 옮기면 앞 항목도 새 글로 바꾸고, 새 글이 지워지면 항목도 지움). 글 번호와 게시판만 있고 회원 정보는 없음
 - V92: 게시판 "글 아래 목록" `boards.list_under_post` BOOLEAN NOT NULL DEFAULT FALSE(기본 꺼짐)

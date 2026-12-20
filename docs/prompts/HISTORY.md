@@ -495,3 +495,4 @@
 - [x] 검색 결과를 검색엔진에서 빼기: noindex와 robots.txt 기본값 (2026-12-20-search-results-noindex.txt)
 - [x] 운영 모니터링: /healthz 외부 감시, 긴급 알림 서버 시작·운영 경고(메일·푸시 포기, 디스크 부족, DB 연결 대기), 백업 실패 텔레그램 (2026-12-20-operations-monitoring.txt)
 - [x] 장애 알림 설정 안내(/healthz 바깥 감시, 긴급 알림 서버 시작·운영 경고, 백업 실패 알림)를 INSTALL 9.2·FAQ·README에 (2026-12-20-monitoring-setup-docs.txt)
+- [x] 인기글 표의 읽지 않던 막은 관리자 칸(popular_articles.blocked_by)과 외래 키 지움, V108 (2026-12-20-drop-popular-blocked-by.txt)

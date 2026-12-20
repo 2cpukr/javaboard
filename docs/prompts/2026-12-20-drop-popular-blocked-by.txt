@@ -1,0 +1,27 @@
+불필요한 기능·복잡성 리뷰 뒤: popular_articles.blocked_by 지우기
+
+불필요한 기능·복잡성 | 과잉 설계, 사용하지 않는 기능 | 관점에서 리뷰를 해줘
+(리뷰 보고: 고칠 후보 1 관리자 "설정 추가", 2 방문 기록의 IP·주소·리퍼러·브라우저 칸, 3 users.privacy_agreed_at, 4 popular_articles.blocked_by, 5 2cpu-custom "CUSTOM 관리" 메뉴)
+1. 삭제 2. 칸삭제, 3.칸삭제, 4. 칸삭제 5. 삭제
+모두 각각 pr로
+
+사용자 결정:
+- 1~5 모두 지움. 하나씩 따로 PR(1~4는 javaboard, 5는 2cpu-custom). 이 기록은 4번.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+까닭
+- 인기글을 막은 관리자 id를 저장만 하고 읽지 않았음. 누가 막았는지는 관리자 감사 로그(POPULAR_ARTICLE_BLOCK)에 이미 남음.
+  users를 가리키는 외래 키라 그 관리자 계정을 완전 삭제할 때 걸릴 수 있는 칸이기도 했음.
+
+변경 내용
+1. V108__Drop_popular_blocked_by.sql: 외래 키 fk_popular_articles_blocked_by와 칸 삭제.
+2. PopularArticle.block()은 막은 시각만, 옮긴 글로 갈 때도 시각만. PopularArticleAdminService에서 CurrentAdmin 의존성 제거.
+3. 문서: DB_DESIGN(V108), FEATURES 인기글, docs/prompts/README 마이그레이션 번호. 버전 0.1.84-beta.
+
+테스트
+- PopularArticleTest 4(옮긴 글에 막힘이 따라가는지는 blocked_at으로 봄), ArticleCopyTest 4, MemberDataCleanerCoverageTest 1, FlywayMigrationTest 5 PASS.
+- PostgresFlywayMigrationTest 13 PASS(컨테이너의 PostgreSQL 16, 임시 DB).
+
+남은 일·확인하지 못한 것
+- V106·V107 다음에 머지.
