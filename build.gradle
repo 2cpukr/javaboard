@@ -117,14 +117,16 @@ tasks.named('test') {
     inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')
     inputs.property('manualScreenshots', System.getenv('JAVABOARD_MANUAL_SCREENSHOTS') ?: '')
     // -Pgroups=board,security,performance: the tests of those groups in one run (gradle/test-groups.properties);
-    // a package name is a group too. Without it every test runs.
+    // a package name is a group too, and an entry with a dot or * is a test class pattern. Without it every test runs.
     def groups = findProperty('groups')
     if (groups) {
         def kinds = new Properties()
         file('gradle/test-groups.properties').withInputStream { kinds.load(it) }
         filter {
             groups.toString().split(',').collect { it.trim() }.findAll { it }.each { group ->
-                if (kinds.containsKey(group)) {
+                if (group.contains('.') || group.contains('*')) {
+                    includeTestsMatching(group) // a test class or pattern, e.g. from scripts/test-changed.py
+                } else if (kinds.containsKey(group)) {
                     kinds.getProperty(group).split(',').collect { it.trim() }.findAll { it }.each { includeTestsMatching(it) }
                 } else if (group ==~ /[a-z0-9]+/ && fileTree('src/test/java').matching { include "**/javaboard/**/${group}/**" }.files) {
                     includeTestsMatching("com.javaboard.${group}.*")
