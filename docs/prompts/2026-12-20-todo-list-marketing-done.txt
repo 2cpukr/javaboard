@@ -9,4 +9,5 @@
 - 앱 받을 방법: 서버 앱 API는 이미 받음(가입 POST /api/v1/auth/register와 선택 동의 바꾸기 모두 PolicyConsentForm.channels).
   앱(javaboard-flutter)에는 아직 가입·동의 화면 자체가 없어, 화면이 생길 때 앱 작업으로 함께 함.
 - 그래서 docs/prompts/README.md 2.2에서 마케팅 줄을 지움. 버전 0.1.23-beta.
+- (추가 요청) 사이트 저장소 항목: "테스트 공용화는 꼭 필요", "출석체크의 기능 모듈화로 다양한 출석게임 만드는 것을 할 수 있게", 각각 PR로. 나머지(관리자 화면 스크립트 자리, custom Tailwind 빌드, Windows용 custom-changes.sh)는 "할 필요 없어" → 2.2는 두 가지만, 나머지는 2.5 안 함.
 - 테스트: 문서만 바꿔 돌리지 않음.
