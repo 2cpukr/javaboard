@@ -3,8 +3,8 @@
 리뷰 PR에서 의견을 교환하고 메인테이너가 정한 방향과 근거를 해당 문서에 남깁니다. 구현이 끝나면 개발 PR, [작업 기록](../prompts/README.md), 검증 결과를 연결합니다. 결정이 나면 그 문서와 이 표의 상태를 반드시 고칩니다(처리 순서는 [DOCS_GUIDE](../DOCS_GUIDE.md) "설계 검토").
 
 | 날짜 | 검토 주제 | 상태 |
-| 2026-12-20 | [테스트 영역별 실행과 공통화](2026-12-20-test-groups.md) | 교차 검토 대기 |
 |---|---|---|
+| 2026-12-20 | [테스트 영역별 실행과 공통화](2026-12-20-test-groups.md) | 결정 완료, 구현 중(리뷰 PR #302는 닫음) |
 | 2026-12-20 | [의존성 개선 후 호환성 재검토](2026-12-20-dependency-followup.md) | 구현 완료(개선 PR, 리뷰 PR #229는 닫음) |
 | 2026-12-20 | [오래된 의존성과 대체 후보](2026-12-20-dependency-modernization.md) | 구현 완료([#231](https://github.com/2cpukr/javaboard/pull/231), 2cpu-custom #38) |
 | 2026-12-20 | [홈페이지와 게시판 성능](2026-12-20-home-board-performance.md) | 구현 완료([#209](https://github.com/2cpukr/javaboard/pull/209), R03 동시 요청 묶기·R05 본문 읽기는 [#213](https://github.com/2cpukr/javaboard/pull/213)) |
