@@ -23,6 +23,10 @@ public class UserGroup {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    /** Where the group shows in lists (smaller first), set with ▲▼ on 회원그룹 관리. */
+    @Column(name = "sort_order", nullable = false)
+    private int sortOrder;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -59,10 +63,12 @@ public class UserGroup {
     public String getName() { return name; }
     public String getDescription() { return description; }
     public Boolean getIsActive() { return isActive; }
+    public int getSortOrder() { return sortOrder; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
     public void setName(String name) { this.name = name; }
     public void setDescription(String description) { this.description = description; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
+    public void setSortOrder(int sortOrder) { this.sortOrder = sortOrder; }
 }
