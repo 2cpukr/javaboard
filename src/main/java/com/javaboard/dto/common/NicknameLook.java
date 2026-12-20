@@ -2,7 +2,6 @@ package com.javaboard.dto.common;
 
 import java.text.Normalizer;
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * How a nickname looks, so nobody can pass for another member with a nickname that only reads the same:
@@ -18,15 +17,13 @@ public final class NicknameLook {
     /** The size of {@code user_profiles.nickname_key}; a longer key (letters that spell out as many) is cut. */
     public static final int MAX_KEY_LENGTH = 255;
 
-    /** Letters and symbols that show as blank: Hangul fillers, the blank Braille pattern, Khmer and Mongolian ones. */
-    private static final Set<Integer> BLANK = Set.of(0x115F, 0x1160, 0x3164, 0xFFA0, 0x2800, 0x17B4, 0x17B5, 0x180E);
 
     private NicknameLook() {
     }
 
     /** Whether the nickname has a character that shows nothing, or nothing that shows at all. */
     public static boolean hasHiddenCharacter(String nickname) {
-        return nickname == null || nickname.codePoints().anyMatch(NicknameLook::hidden) || key(nickname).isEmpty();
+        return nickname == null || nickname.codePoints().anyMatch(HiddenCharacters::hidden) || key(nickname).isEmpty();
     }
 
     /** What nicknames are compared by; empty when nothing of the nickname shows. */
@@ -38,21 +35,13 @@ public final class NicknameLook {
         // Compatibility forms become ordinary letters (ａ → a); decomposing then lets added marks be dropped (é → e).
         Normalizer.normalize(Normalizer.normalize(nickname, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT),
                         Normalizer.Form.NFD).codePoints()
-                .filter(codePoint -> !hidden(codePoint) && !ignored(codePoint)).forEach(key::appendCodePoint);
+                .filter(codePoint -> !HiddenCharacters.hidden(codePoint) && !ignored(codePoint)).forEach(key::appendCodePoint);
         var composed = Normalizer.normalize(key, Normalizer.Form.NFC);
         return composed.length() > MAX_KEY_LENGTH
                 ? composed.substring(0, composed.offsetByCodePoints(0, composed.codePointCount(0, MAX_KEY_LENGTH)))
                 : composed;
     }
 
-    private static boolean hidden(int codePoint) {
-        return switch (Character.getType(codePoint)) {
-            case Character.FORMAT, Character.CONTROL, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
-                 Character.PRIVATE_USE, Character.SURROGATE, Character.UNASSIGNED -> true;
-            case Character.SPACE_SEPARATOR -> codePoint != ' ';
-            default -> BLANK.contains(codePoint);
-        };
-    }
 
     /** Left out of the key though allowed in a nickname: spaces and marks added to a letter. */
     private static boolean ignored(int codePoint) {

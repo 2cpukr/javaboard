@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.dto.common.HiddenCharacters;
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Board;
@@ -93,7 +94,7 @@ public class OneLineController {
     /** The line's own rules first (filled in, short), then the post title's (no control characters, banned words). */
     private ArticleForm checked(ArticleForm form) {
         var line = form.getTitle();
-        if (line.isEmpty()) {
+        if (HiddenCharacters.showsNothing(line)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내용을 입력하세요.");
         }
         if (line.length() > OneLineBoardSkin.MAX_LENGTH) {

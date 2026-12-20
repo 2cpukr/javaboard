@@ -1,10 +1,10 @@
 package com.javaboard.dto.marketing;
 
+import com.javaboard.dto.common.VisibleText;
 import com.javaboard.domain.marketing.MarketingAudience;
 import com.javaboard.domain.marketing.MarketingKind;
 import com.javaboard.domain.member.MarketingChannel;
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -25,7 +25,7 @@ public record MarketingRequest(
         Integer minLevel,
         @Schema(description = "GROUP일 때 회원 그룹 번호", example = "1")
         Long groupId,
-        @NotBlank(message = "제목을 입력하세요.") @Size(max = 100, message = "제목은 100자 이하여야 합니다.")
+        @VisibleText(message = "제목을 입력하세요.") @Size(max = 100, message = "제목은 100자 이하여야 합니다.")
         @Schema(description = "제목(광고면 관리자가 직접 \"(광고)\"를 붙임)", example = "(광고) 연말 이벤트")
         String title,
         @Schema(description = "웹편집기 문서(JSON)")
