@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.1.09-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.1.10-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -374,7 +374,7 @@ JAVABOARD_PG_TEST_URL=... JAVABOARD_PG_TEST_USERNAME=... JAVABOARD_PG_TEST_PASSW
 
 ### Pull Request 보안 검사
 
-- **Dependabot**(`.github/dependabot.yml`): 매주 월요일 Gradle 라이브러리와 GitHub Actions의 새 버전을 확인해, 있으면 PR을 엽니다(작은 업데이트는 종류마다 한 PR로 묶음). 다른 PR처럼 테스트를 확인하고 머지합니다.
+- **Dependabot**(`.github/dependabot.yml`): 매주 월요일 Gradle 라이브러리, npm 패키지(웹편집기 `src/main/editor`, 테마 빌드 `scripts/site-themes`), GitHub Actions의 새 버전을 확인해, 있으면 PR을 엽니다(작은 업데이트는 종류마다 한 PR로 묶음). npm은 작은 버전(minor·patch)과 보안 패치만 받고 큰 버전(major)은 받지 않습니다. npm PR은 `scripts/build-editor.sh`·`scripts/build-site-themes.sh`로 만든 파일을 다시 만들어 함께 커밋한 뒤 머지합니다. 다른 PR처럼 테스트를 확인하고 머지합니다.
 - **저장소 설정 체크리스트**(새 저장소를 만들 때마다 손으로 한 번, javaboard와 사이트 저장소 모두. 사이트 저장소는 라이브러리 버전을 javaboard에서 받으므로 Dependabot 파일은 없습니다). Settings → Advanced Security에서 공개 저장소는 모두 무료입니다.
   - [ ] Private vulnerability reporting: 취약점을 공개 이슈 대신 비공개로 알릴 수 있게
   - [ ] Dependency graph

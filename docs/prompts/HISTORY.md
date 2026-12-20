@@ -430,3 +430,4 @@
 - [x] 보안 점검: 닉네임 흉내 막기(숨은 글자 거부, 비슷한 닉네임 중복 V91), 요청 탓 서버 오류 3가지를 400·409·리다이렉트로 (2026-12-20-security-review-nickname-request-faults.txt)
 - [x] 애드센스는 공개 화면에서만, nginx 접속 로그 안내, 방침 견본에 구글 애널리틱스 (2026-12-20-privacy-exposure-ads.txt)
 - [x] 관리자 회원·탈퇴 회원 목록 가림과 "정보 조회" 감사 로그 (2026-12-20-admin-member-info-mask.txt)
+- [x] Dependabot에 npm 두 곳(편집기·테마 빌드, 작은 버전·보안 패치만), Thymeleaf 식 컴파일·가상 스레드 부하 테스트(둘 다 넣지 않음) (2026-12-20-packages-loadtest-dependabot-npm.txt)
