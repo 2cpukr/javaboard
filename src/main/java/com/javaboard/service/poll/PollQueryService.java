@@ -75,7 +75,7 @@ public class PollQueryService {
     /** The poll's values for its edit form; only its author while it is not over. */
     @Transactional(readOnly = true)
     public PollEditing editing(Board board, Long articleId, Long memberId) {
-        BoardAccess.require(articles.find(board, articleId).isWrittenBy(memberId), "직접 만든 투표만 수정할 수 있습니다.");
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 만든 투표만 수정할 수 있습니다.");
         var poll = polls.findByArticleId(articleId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "투표를 찾을 수 없습니다."));
         if (poll.isClosed(Instant.now())) {
@@ -93,7 +93,7 @@ public class PollQueryService {
         if (!board.allowsPolls()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "이 게시판은 투표를 쓰지 않습니다.");
         }
-        BoardAccess.require(articles.find(board, articleId).isWrittenBy(memberId), "직접 쓴 글에만 투표를 만들 수 있습니다.");
+        BoardAccess.require(articles.head(board, articleId).isWrittenBy(memberId), "직접 쓴 글에만 투표를 만들 수 있습니다.");
         if (polls.existsByArticleId(articleId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이 글에는 이미 투표가 있습니다.");
         }

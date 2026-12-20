@@ -103,6 +103,19 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * Whether this skin has {@link #postExtras} of its own: a post's page reads the whole post (its text included) for
+     * it only then, so pages of the other skins can come from the visitors' copy without reading the post.
+     */
+    default boolean hasPostExtras() {
+        try {
+            return getClass().getMethod("postExtras", Board.class, Article.class, Long.class).getDeclaringClass()
+                    != BoardSkin.class;
+        } catch (NoSuchMethodException impossible) {
+            return true;
+        }
+    }
+
+    /**
      * A fragment shown on a post's page under its header (e.g. a trade's status and buttons), with the model of
      * {@link #postExtras}, {@code board}, {@code article} and {@code permissions}; {@code null} for none.
      */

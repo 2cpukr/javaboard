@@ -57,10 +57,27 @@ public class ArticleViewQuery {
      */
     @Transactional(readOnly = true)
     public ArticleView view(Board board, Article article, Long viewerId, BoardPermissions permissions) {
-        if (viewerId == null && !permissions.manage()) {
+        if (keptForVisitors(viewerId, permissions)) {
             return visitorCache.get("post", () -> build(board, article, null, permissions), article.getId());
         }
         return build(board, article, viewerId, permissions);
+    }
+
+    /**
+     * The page of a post opened by {@link ArticleReading#openPage}: visitors get the kept copy when there is one,
+     * without reading the post's text; otherwise the opened post's text is read (once).
+     */
+    @Transactional(readOnly = true)
+    public ArticleView view(Board board, ArticleReading.OpenedPost opened, Long viewerId, BoardPermissions permissions) {
+        if (keptForVisitors(viewerId, permissions)) {
+            return visitorCache.get("post", () -> build(board, opened.post().get(), null, permissions), opened.head().getId());
+        }
+        return build(board, opened.post().get(), viewerId, permissions);
+    }
+
+    /** Whether this viewer's page of a post is the one kept for visitors (not signed in, not a board manager). */
+    static boolean keptForVisitors(Long viewerId, BoardPermissions permissions) {
+        return viewerId == null && !permissions.manage();
     }
 
     private ArticleView build(Board board, Article article, Long viewerId, BoardPermissions permissions) {

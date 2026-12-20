@@ -80,6 +80,11 @@ public class ArticleSummary implements ArticleHead {
     @Override public Board getBoard() { return board; }
     @Override public Long getAuthorId() { return author == null ? null : author.getId(); }
     public Long getThreadNo() { return threadNo; }
+    /** Not a reply. */
+    public boolean isFirstPost() {
+        return ReplyPath.ROOT.equals(replyPath);
+    }
+
     public String getReplyPath() { return replyPath; }
     @Override public int getDepth() { return ReplyPath.depth(replyPath); }
     @Override public boolean isNotice() { return Boolean.TRUE.equals(notice); }

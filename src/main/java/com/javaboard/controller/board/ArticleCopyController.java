@@ -72,7 +72,7 @@ public class ArticleCopyController {
 
     private String show(Board board, Long id, Authentication authentication, Model model, ArticleCopyForm form) {
         model.addAttribute("board", BoardSummary.of(board));
-        model.addAttribute("article", articles.find(board, id));
+        model.addAttribute("article", articles.head(board, id));
         model.addAttribute("targets", access.managed(authentication));
         model.addAttribute("form", form);
         return FORM;
