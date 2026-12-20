@@ -1,0 +1,14 @@
+회원 목록에서 포인트 내역으로 가는 링크
+
+--- 요청
+관리자 포인트 내역 닉네임 검색 -> 아이디가 맞아야 찾는게 맞아. 회원정보 검색에 포인트 내역 검색 링크를 두고 그것을 클릭하면 포인트 검색 화면으로 이동하는게 맞는게 아닐까?
+(시안 /mnt/project-files/point-link/ 승인: "ㄱㄱ. 이렇게 만들면 됨.")
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 회원 관리 목록 줄 아래칸에 "포인트" 링크(포인트 메뉴를 볼 수 있는 관리자에게만).
+- 목록은 아이디를 가리므로 링크는 회원 번호: GET /admin/points/members/{id}(포인트 메뉴 권한) → /admin/points?member=<아이디>. 아이디만 읽는 쿼리 UserRepository.findUsernameById.
+- 포인트 내역 검색은 아이디 정확히 일치 그대로.
+- 문서: FEATURES 포인트, manual/members.md.
+
+테스트
+- MemberManagementTest 30(새 theMemberListLinksToEachMembersPointHistoryById), AdminMenuPermissionTest 7, AdminPageQueriesTest 1, TemplateContentSecurityPolicyTest 3, AdminScreensBrowserTest(사진 admin-member-points-*) PASS
