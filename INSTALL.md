@@ -649,6 +649,17 @@ server {
 ```
 
 - SNS 로그인을 쓰면 각 SNS 콘솔에 `https://<도메인>/login/oauth2/code/<SNS>` 콜백을 등록합니다.
+- 접속 로그(권장, 개인정보): nginx는 기본으로 방문자 IP와 주소 전체를 `/var/log/nginx/access.log`에 남기고, Ubuntu 기본 설정으로 14일 보관합니다. 주소의 `?` 뒤에는 검색어와 메일 링크의 일회용 토큰(비밀번호 재설정·이메일 인증)이, 마케팅 수신거부 주소에는 회원마다 다른 토큰이 들어 있습니다. 이 로그는 앱의 로그 보관 설정(사이트 설정 "로그")과 상관없이 남으므로, `?` 뒤와 수신거부 토큰을 빼고 남기게 합니다:
+  ```nginx
+  # http { } 안 (예: /etc/nginx/conf.d/javaboard-log.conf)
+  map $uri $javaboard_log_path {
+      ~^/marketing/  /marketing/-;   # 수신거부 링크의 토큰
+      default        $uri;           # $uri는 ? 뒤(검색어·토큰)가 없는 주소
+  }
+  log_format javaboard '$remote_addr - [$time_local] "$request_method $javaboard_log_path" '
+                       '$status $body_bytes_sent "$http_user_agent"';
+  ```
+  그리고 위 `server { }` 안에 `access_log /var/log/nginx/access.log javaboard;`를 더합니다. 이전 사이트 주소(referer)도 남기지 않습니다. 보관 기간은 `/etc/logrotate.d/nginx`의 `rotate 14`(일)로 정하니 필요한 만큼만 둡니다(예: `rotate 7`). 앱이 따로 남기는 보안 로그(로그인·접근 실패)는 사이트 설정의 기간을 따릅니다.
 - 요청 제한(선택): 앱에는 사이트 요청 한도가 있습니다(사이트 설정 "요청 한도" 그룹의 `web.rate_limits` 등, 회원은 계정마다·아니면 IP마다, 기본 1분 120번·1시간 3,000번, 없는 주소(404)를 1분에 20번 넘게 요청하면 5분 막음). 그와 별도로 한 IP가 몰아치는 요청을 앱에 닿기 전에 nginx에서 거절하려면 아래를 더합니다. nginx는 CSS·사진 같은 파일 요청도 함께 세므로 앱 한도보다 넉넉하게 둡니다(사진이 많은 화면 하나가 수십 번입니다).
 
   ```nginx
