@@ -16,4 +16,4 @@
 - 사이트 저장소(2cpu-custom)는 바꿀 것 없음(custom.css의 .rps-hand 그대로 맞음).
 - 테스트(Java 25): 새 AttendanceGameExtensionTest 1(사이트처럼 동전 게임 빈+템플릿만 더해 목록에 나오고, 출석·하루 한 번·포인트·결과 저장·화면·포인트 정책 확인), AttendanceRpsRulesTest 5(RpsGame 연속·결과 읽기·집계 포함), AttendanceTest 4, AttendanceRpsTest 2, AttendanceRulesTest 4, AttendancePage* 3, PointPolicyPageTest 3, SiteSettingAdminControllerTest 23, FlywayMigrationTest 5, PostgresFlywayMigrationTest 13(실제 PostgreSQL 16), 템플릿 규칙 검사(CSP·정적 파일·언어·테마 색), SiteMenuTest·AdminMenuLayoutTest·WordFilterWebTest·SnailGameTest, 브라우저 SiteFeaturesBrowserTest 6(출석 포함). V95를 PostgreSQL에서 가위바위보 행이 있는 표에 적용해 옮겨지는 것도 확인.
 - 남은 일: 2cpu 전용 새 출석 게임은 원하시면 2cpu-custom에서.
-- 버전 0.1.28-beta(main 0.1.27 + 1).
+- 버전 0.1.29-beta(머지 직전 main 0.1.28 + 1).

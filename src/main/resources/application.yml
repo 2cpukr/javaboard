@@ -97,6 +97,13 @@ javaboard:
   # the shipped ones of the same path (admin screens excepted), so updates never touch them. Read at startup.
   custom:
     dir: ${JAVABOARD_CUSTOM_DIR:./custom}
+  # The admin sidebar's "도움말" links (each opens in a new tab), "이름|주소" comma separated; empty hides them. A site
+  # repository may list its own manual too in its custom/application.yml (AdminHelpLinks).
+  admin:
+    help-links: >-
+      매뉴얼|https://2cpukr.github.io/javaboard/,
+      설치·업데이트|https://github.com/2cpukr/javaboard/blob/main/INSTALL.md,
+      FAQ|https://github.com/2cpukr/javaboard/blob/main/FAQ.md
   # Two-factor sign-in (OtpSecretCipher, AdminOtpPolicy): OTP secrets are stored encrypted with this key (32 random
   # bytes in Base64, `openssl rand -base64 32`), kept only here and never in the database. Without it OTP cannot be
   # turned on. disabled=true skips every OTP check, for when administrators are locked out (a lost phone and codes).
