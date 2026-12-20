@@ -433,4 +433,4 @@
 - [x] 관리자 회원·탈퇴 회원 목록 가림과 "정보 조회" 감사 로그 (2026-12-20-admin-member-info-mask.txt)
 - [x] Dependabot에 npm 두 곳(편집기·테마 빌드, 작은 버전·보안 패치만), Thymeleaf 식 컴파일·가상 스레드 부하 테스트(둘 다 넣지 않음) (2026-12-20-packages-loadtest-dependabot-npm.txt)
 - [x] 게시판 설정 "글 아래 목록": 글 보기 댓글 아래에 게시판 목록(이전·다음 글 대신, 기본 꺼짐) (2026-12-20-list-under-post.txt)
-- [x] 답글에 답하면 입력칸에 "@닉네임" 자동 입력, 화면에서 그 이름은 다른 색(앱 mention) (2026-12-20-reply-mention.txt)
+- [x] 답글에 답하면 입력칸에 "@닉네임" 자동 입력, 화면에서 그 이름은 흐린 글자(앱 mention) (2026-12-20-reply-mention.txt)
