@@ -5,10 +5,12 @@ import com.javaboard.dto.app.AppArticleView;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.post.PostPanels;
 import com.javaboard.service.post.PostReader;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -22,8 +24,10 @@ public class AppArticleViewer {
 
     private final PostReader posts;
     private final PostPanels panels;
+    private final BoardSkins skins;
 
-    public AppArticleViewer(PostReader posts, PostPanels panels) {
+    public AppArticleViewer(PostReader posts, PostPanels panels, BoardSkins skins) {
+        this.skins = skins;
         this.posts = posts;
         this.panels = panels;
     }
@@ -51,6 +55,12 @@ public class AppArticleViewer {
         var shown = panels.of(board, id, article.mine(), viewerId, false, permissions,
                 "/api/v1/boards/" + board.getCode() + "/" + id, null, 1);
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
-                shown.scrapped(), shown.poll(), shown.giveaway());
+                shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId));
+    }
+
+    /** What the board's skin keeps about the post (a question's reward, a trade's status), as the web page gets it. */
+    private Map<String, Object> skinState(Board board, PostReader.Opened opened, Long viewerId) {
+        var skin = skins.of(board.getSkin());
+        return skin.hasPostExtras() ? skin.postExtras(board, opened.post().post().get(), viewerId) : Map.of();
     }
 }
