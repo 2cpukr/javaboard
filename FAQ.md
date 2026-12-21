@@ -14,6 +14,7 @@
   - [처음 관리자 계정은 어떻게 만드나요?](#처음-관리자-계정은-어떻게-만드나요)
   - [윈도우 PC(WSL)에서 개발용으로 띄워 보려면 어떻게 하나요? `./gradlew build`도 해야 하나요?](#윈도우-pcwsl에서-개발용으로-띄워-보려면-어떻게-하나요-gradlew-build도-해야-하나요)
   - [8080 포트를 다른 프로그램이 쓰고 있어요](#8080-포트를-다른-프로그램이-쓰고-있어요)
+  - [문서를 읽는 대신 AI에게 물어볼 수 있나요?](#문서를-읽는-대신-ai에게-물어볼-수-있나요)
   - [AI 앱(Claude, ChatGPT)에서 사이트 글을 읽게 할 수 있나요?](#ai-앱claude-chatgpt에서-사이트-글을-읽게-할-수-있나요)
   - [누군가 MCP로 자기만의 javaboard 앱을 만들 수 있나요? 위험하지 않나요?](#누군가-mcp로-자기만의-javaboard-앱을-만들-수-있나요-위험하지-않나요)
 - 개인정보
@@ -136,6 +137,20 @@ PostgreSQL 안에 이 프로그램만 쓰는 계정과 빈 데이터베이스를
 - 계속: `.env`에 `SERVER_PORT=8081` 한 줄을 넣고 `./gradlew bootRun`
 
 그다음 `http://localhost:8081`로 엽니다. 운영 서버에서 포트를 바꾸면 nginx 설정(`proxy_pass`)도 같은 포트로 맞춥니다([INSTALL 8.4](INSTALL.md#84-https-리버스-프록시-nginx-예)).
+
+### 문서를 읽는 대신 AI에게 물어볼 수 있나요?
+네. 저장소를 받아 그 폴더에서 AI 코딩 도구(Claude Code, Codex, Gemini CLI, GitHub Copilot 등)를 켜고 그냥 물어보면 됩니다. 맨 위 `AGENTS.md`가 문서 위치를 알려 주고 문서가 기능별로 잘게 나뉘어 있어, AI가 필요한 파일만 읽고 답합니다.
+
+```bash
+git clone https://github.com/2cpukr/javaboard.git
+cd javaboard   # 여기서 AI 도구를 켭니다
+```
+
+- 물어볼 예: "Ubuntu에 설치하려면 어떻게 해?", "관리자 OTP는 어디서 켜?", "게시판 목록 화면은 어느 템플릿이야?"
+- 묻기만 할 때는 "파일은 고치지 말고 답만 해줘"라고 덧붙입니다.
+- Gemini CLI는 `AGENTS.md`를 스스로 읽지 않으므로 처음에 읽으라고 말합니다.
+- 설치·운영 명령은 답을 그대로 믿지 말고 [INSTALL.md](INSTALL.md)의 그 절에서 한 번 더 확인합니다.
+- 내 사이트 저장소에서 물을 때는 옆 폴더에 javaboard도 받아 두면 코어 문서까지 읽고 답합니다([DEVELOPMENT 4](DEVELOPMENT.md#4-내-사이트-관리-방법권장-사이트-저장소와-합친-빌드)).
 
 ### AI 앱(Claude, ChatGPT)에서 사이트 글을 읽게 할 수 있나요?
 네. 관리자 사이트 설정 "MCP" 그룹에서 켜면 AI 앱이 MCP로 글을 **읽기만** 합니다(기본 꺼짐).
