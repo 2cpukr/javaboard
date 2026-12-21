@@ -2,6 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
@@ -9,13 +10,13 @@ import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.attachment.AttachmentQueryService;
-import com.javaboard.service.board.skin.BoardSkins;
-import com.javaboard.service.board.text.WriteTemplates;
-import com.javaboard.service.board.skin.SkinFields;
-import com.javaboard.service.editor.EditorContentService;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.board.skin.SkinFields;
+import com.javaboard.service.board.text.WriteTemplates;
+import com.javaboard.service.editor.EditorContentService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -82,10 +83,7 @@ public class ArticleWriteController {
                             Model model) {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
-        BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
-        var parent = articles.findVisible(board, id, BoardPages.userId(principal),
-                permissions.manage());
-        BoardAccess.require(ArticleQueryService.canReply(board, parent, permissions), "이 글에는 답글을 쓸 수 없습니다.");
+        var parent = answerable(board, id, principal, permissions);
         model.addAttribute("parentTitle", parent.getTitle());
         return form(model, board, permissions, Mode.REPLY, id, false, new ArticleForm(replyTitle(parent.getTitle()), "", false));
     }
@@ -96,8 +94,8 @@ public class ArticleWriteController {
                         Authentication authentication, Model model) {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
-        BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
-        model.addAttribute("parentTitle", articles.head(board, id).getTitle());
+        // Checked before the form's own errors: the page they are shown on names the post.
+        model.addAttribute("parentTitle", answerable(board, id, principal, permissions).getTitle());
         return submit(result, model, board, permissions, Mode.REPLY, id, false, form,
                 () -> service.reply(board, id, principal.getUserId(), form, permissions));
     }
@@ -166,6 +164,14 @@ public class ArticleWriteController {
         public String title() {
             return title;
         }
+    }
+
+    /** The post a reply is for; refused (403) when the viewer may not open it or answer it. */
+    private Article answerable(Board board, Long id, DatabaseUserPrincipal principal, BoardPermissions permissions) {
+        BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
+        var parent = articles.findVisible(board, id, BoardPages.userId(principal), permissions.manage());
+        BoardAccess.require(ArticleQueryService.canReply(board, parent, permissions), "이 글에는 답글을 쓸 수 없습니다.");
+        return parent;
     }
 
     /** The post form pages are for boards whose skin uses them ({@link BoardSkins#requirePostForm}). */

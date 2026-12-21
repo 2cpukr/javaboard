@@ -241,7 +241,7 @@ class GuestInquiryTest extends BoardWebTest {
         noPassword.remove("password");
         var refused = submitForm(visitor, FORM, FORM, noPassword);
         assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains("비밀번호는 4~64자로 입력하세요.");
+        assertThat(refused.body()).contains("비밀번호는 8~64자로 입력하세요.");
         assertThat(count()).isEqualTo(before);
 
         submitForm(visitor, FORM, FORM, inquiry("비밀번호 있음", "박비번", "010-2222-3333", true));

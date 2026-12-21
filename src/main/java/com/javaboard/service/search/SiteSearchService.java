@@ -160,6 +160,7 @@ public class SiteSearchService {
                                             boolean staff, Collection<Long> boardIds, List<Long> shared) {
         return onBoards.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, boardIds))
                 .and(ArticleTextMatch.visibleTo(viewerId, staff, shared))
+                .and(secretReaders.searchable(words, viewerId, staff))
                 .and(ArticleTextMatch.noneOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN)));
     }
 

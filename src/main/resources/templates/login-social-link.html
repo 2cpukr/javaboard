@@ -12,7 +12,7 @@
         <h1 class="box-title">이미 가입된 계정이 있습니다</h1>
         <p class="mt-2 text-sm text-slate-600">
             <strong th:text="${candidate.providerLabel()}" class="font-semibold text-slate-900">네이버</strong> 계정의 이메일로
-            가입된 계정 <strong id="link-username" th:text="${candidate.maskedUsername()}" class="font-mono font-semibold text-slate-900">mem*****</strong>이(가) 있습니다.
+            가입된 계정<th:block th:if="${candidate.maskedUsername()}"> <strong id="link-username" th:text="${candidate.maskedUsername()}" class="font-mono font-semibold text-slate-900">mem*****</strong></th:block>이(가) 있습니다.
         </p>
 
         <th:block th:if="${candidate.linkable()}">

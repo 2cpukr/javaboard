@@ -11,6 +11,7 @@ import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.core.annotation.Order;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -18,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 구인: each post has a closing date ({@link #DEADLINE}, starting the board's {@link #DEFAULT_DAYS} ahead), and its
@@ -123,6 +125,16 @@ public class JobBoardSkin implements BoardSkin {
     public String closedNotice(ArticleHead article) {
         var job = job(article, null);
         return job.closed() ? CLOSED_NOTICE : job.expired() ? EXPIRED_NOTICE : null;
+    }
+
+    @Override
+    public Optional<Specification<Article>> openPosts() {
+        return Optional.of((root, query, cb) -> {
+            var status = root.get("extras").get("text1");
+            var deadline = root.get("extras").<LocalDate>get("date1");
+            return cb.and(cb.or(cb.isNull(status), cb.notEqual(status, CLOSED)),
+                    cb.or(cb.isNull(deadline), cb.greaterThanOrEqualTo(deadline, today())));
+        });
     }
 
     /** A closed job's commenters keep seeing it (only they could comment, as it was open then). */
