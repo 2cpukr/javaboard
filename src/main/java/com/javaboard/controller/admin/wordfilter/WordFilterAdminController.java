@@ -64,19 +64,19 @@ public class WordFilterAdminController {
 
     @PostMapping(value = "/scan", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "저장된 글·댓글·닉네임에서 금지어 찾기 시작",
-            description = "고른 종류(kinds: article, comment, nickname) 전체에서 지금 금지어 목록에 걸리는 것을 뒤에서 찾기 시작합니다. "
+    @Operation(summary = "저장된 글·댓글·닉네임에서 입력한 단어 찾기 시작",
+            description = "고른 종류(kinds: article-title, article-content, comment, nickname) 전체에서 입력한 단어(words: 쉼표로 나눠 10개까지, 2글자 이상, 금지어 목록은 쓰지 않음)를 뒤에서 찾기 시작합니다. "
                     + "찾기만 하고 고치거나 저장하지 않습니다. 결과는 200건까지, 한 번에 한 찾기만 돕니다. 진행은 GET으로 봅니다. "
                     + "쓰기 요청에는 CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "202", description = "찾기 시작", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "고른 종류가 없거나 알 수 없음",
+    @ApiResponse(responseCode = "400", description = "단어가 없거나 맞지 않음, 고른 종류가 없거나 알 수 없음",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "다른 찾기가 진행 중",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
     public WordScanResult startScan(@RequestBody WordScanRequest request) {
-        return wordScan.start(request.kinds());
+        return wordScan.start(request.words(), request.kinds());
     }
 
     @GetMapping(value = "/scan", produces = MediaType.APPLICATION_JSON_VALUE)

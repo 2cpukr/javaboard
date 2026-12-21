@@ -1082,6 +1082,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator(".word-count[data-for='content']")).hasText("2");
             assertThat(page.locator("#word-filter-errors")).isHidden();
             screenshot("admin-word-filter");
+
+            // The search of saved texts looks for the typed words only.
+            page.locator("#word-scan-words").fill("상품권, 카톡문의");
+            page.locator("#word-scan-form button[type=submit]").click();
+            assertThat(page.locator("#word-scan-summary")).containsText("\"상품권, 카톡문의\"",
+                    new com.microsoft.playwright.assertions.LocatorAssertions.ContainsTextOptions().setTimeout(15000));
+            assertThat(page.locator("#word-scan-summary")).containsText("모두 살펴",
+                    new com.microsoft.playwright.assertions.LocatorAssertions.ContainsTextOptions().setTimeout(15000));
+            page.locator("#word-scan").scrollIntoViewIfNeeded();
+            screenshot("admin-word-scan");
         } finally {
             var content = settingRepository.findById(WordFilterList.CONTENT.settingKey()).orElseThrow();
             content.setSettingValue("");

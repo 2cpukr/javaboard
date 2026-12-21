@@ -2,6 +2,7 @@ package com.javaboard.repository.attendance;
 
 import com.javaboard.domain.attendance.AttendanceCheck;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -63,4 +64,10 @@ public interface AttendanceCheckRepository extends JpaRepository<AttendanceCheck
             + "and c.game = :game and c.checkDate between :from and :to order by c.streakDays desc, c.id asc")
     List<Object[]> runs(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("game") String game,
                         Pageable pageable);
+
+    /** Greetings not deleted below an id, newest first, with the writer's nickname, for the administrator's word search. */
+    @Query("select new com.javaboard.repository.attendance.GreetingText(c.id, c.greeting, p.nickname, c.checkDate, c.createdAt) "
+            + "from AttendanceCheck c join UserProfile p on p.userId = c.user.id "
+            + "where c.id < :before and c.deletedAt is null order by c.id desc")
+    List<GreetingText> findGreetingsBefore(@Param("before") Long before, Limit limit);
 }

@@ -2,7 +2,6 @@ package com.javaboard.service.member;
 
 import com.javaboard.repository.member.NicknameText;
 import com.javaboard.repository.member.UserProfileRepository;
-import com.javaboard.service.wordfilter.WordFilterList;
 import com.javaboard.service.wordfilter.WordScanItem;
 import com.javaboard.service.wordfilter.WordScanPages;
 import com.javaboard.service.wordfilter.WordScanSource;
@@ -13,7 +12,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.util.function.Predicate;
 
 /**
- * Nicknames of all members not yet purged, for the administrator's banned-word search (the nickname list). A hit links
+ * Nicknames of all members not yet purged, for the administrator's word search. A hit links
  * to the admin member list searched for that nickname.
  */
 @Component
@@ -36,11 +35,6 @@ public class NicknameWordScan implements WordScanSource {
     }
 
     @Override
-    public WordFilterList list() {
-        return WordFilterList.NICKNAME;
-    }
-
-    @Override
     public int order() {
         return 30;
     }
@@ -49,7 +43,11 @@ public class NicknameWordScan implements WordScanSource {
     public int scan(Predicate<WordScanItem> visitor) {
         return WordScanPages.scan((before, size) -> profiles.findNicknamesBefore(before, Limit.of(size)),
                 NicknameText::userId, row -> new WordScanItem(row.nickname(), row.nickname(), "",
-                        UriComponentsBuilder.fromPath("/admin/members").queryParam("q", row.nickname()).encode()
-                                .build().toUriString(), row.createdAt()), visitor);
+                memberListLink(row.nickname()), row.createdAt()), visitor);
+    }
+
+    /** The admin member list searched for this nickname. */
+    static String memberListLink(String nickname) {
+        return UriComponentsBuilder.fromPath("/admin/members").queryParam("q", nickname).encode().build().toUriString();
     }
 }

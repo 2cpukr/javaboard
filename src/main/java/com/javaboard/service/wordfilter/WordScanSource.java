@@ -15,9 +15,6 @@ public interface WordScanSource {
     /** What it is called on the admin screen, e.g. "글". */
     String label();
 
-    /** The list its text is checked against (allowed words are exceptions as always). */
-    WordFilterList list();
-
     /** Where it comes in the admin screen's choices. */
     int order();
 
