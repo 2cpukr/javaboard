@@ -110,7 +110,7 @@ public class SiteSearchService {
             counted = cached.get();
         } else {
             counted = Map.copyOf(limit > 0 ? countUpTo(key.boards(), words, viewerId, staff, shared, limit)
-                    : articles.countByBoard(scope(readable.keySet(), viewerId, staff, shared)
+                    : articles.countByBoard(scope(readable.keySet(), words, viewerId, staff, shared)
                             .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, readable.keySet()))));
             countCache.put(key, counted);
         }
@@ -131,7 +131,7 @@ public class SiteSearchService {
         int current = Math.max(1, Math.min(page, Math.max(pages, 1)));
         boolean byRelevance = search.sort() == SiteSearch.Sort.RELEVANCE;
         var found = matching == 0 ? List.<Article>of() : page(new PageKey(key, board, byRelevance, current),
-                        scope(searched, viewerId, staff, shared), field -> ArticleTextMatch.of(field, words, viewerId, staff, searched), words,
+                        scope(searched, words, viewerId, staff, shared), field -> ArticleTextMatch.of(field, words, viewerId, staff, searched), words,
                         capped ? Long.MAX_VALUE : matching)
                 .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
 
@@ -155,12 +155,14 @@ public class SiteSearchService {
     }
 
     /**
-     * The posts of these boards the viewer may find, whatever the words. Also leaves out posts with a search-hidden word
+     * The posts of these boards the viewer may find with these words, wherever they are. Also leaves out posts with a search-hidden word
      * (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}).
      */
-    private Specification<Article> scope(Collection<Long> boardIds, Long viewerId, boolean staff, List<Long> shared) {
+    private Specification<Article> scope(Collection<Long> boardIds, SearchWords words, Long viewerId, boolean staff,
+                                         List<Long> shared) {
         Specification<Article> onBoards = (root, query, cb) -> root.get("board").get("id").in(boardIds);
         return onBoards.and(ArticleTextMatch.visibleTo(viewerId, staff, shared))
+                .and(secretReaders.searchable(words, viewerId, staff))
                 .and(ArticleTextMatch.noneOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN)));
     }
 
@@ -173,7 +175,7 @@ public class SiteSearchService {
         var counts = new java.util.HashMap<Long, Long>();
         for (var boardId : boardIds) {
             var onBoard = List.of(boardId);
-            long count = articles.countUpTo(scope(onBoard, viewerId, staff, shared)
+            long count = articles.countUpTo(scope(onBoard, words, viewerId, staff, shared)
                     .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, onBoard)), limit);
             if (count > 0) {
                 counts.put(boardId, count);

@@ -239,7 +239,8 @@ public class ArticleQueryService {
 
     private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
         if (search.field() != ArticleSearch.Field.AUTHOR) {
-            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()));
+            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()))
+                    .and(secretReaders.searchable(search.words(), viewerId, moderator));
         }
         return names.idOf(search.query())
                 .<Specification<Article>>map(id -> (root, query, cb) -> cb.equal(root.get("author").get("id"), id))
