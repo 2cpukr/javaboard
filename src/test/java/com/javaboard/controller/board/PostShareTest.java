@@ -4,6 +4,12 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.mail.MailSettings;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -22,6 +28,11 @@ class PostShareTest extends BoardWebTest {
 
     private Board open;
     private Board members;
+
+    @Autowired
+    private SettingCache settingCache;
+    @Autowired
+    private SiteSettingRepository siteSettings;
 
     @BeforeAll
     void seed() {
@@ -51,6 +62,29 @@ class PostShareTest extends BoardWebTest {
         assertThat(html.indexOf("data-share=\"url\"")).isBetween(html.indexOf("article-views"), html.indexOf("</header>", html.indexOf("article-views")));
         assertThat(html).as("no SNS or phone share sheet on the web").doesNotContain("data-share=\"kakao\"",
                 "data-share=\"device\"", "kakaocdn");
+    }
+
+    /** With a site address set, a post names that address however it was reached (www. or not, an IP address). */
+    @Test
+    void theSetSiteAddressIsThePostsCanonicalAddress() throws Exception {
+        long id = write(member("share-writer"), open, "대표 주소 글", "내용");
+        setSiteUrl("https://www.share.example.test/");
+        try {
+            var html = page(browser(), "/boards/share_free/" + id);
+            assertThat(html).contains("<link rel=\"canonical\" href=\"https://www.share.example.test/boards/share_free/" + id + "\">",
+                    "property=\"og:url\" content=\"https://www.share.example.test/boards/share_free/" + id + "\"",
+                    "property=\"og:image\" content=\"https://www.share.example.test/site-ui/icons/favicon-192.png\"");
+        } finally {
+            setSiteUrl("");
+        }
+    }
+
+    private void setSiteUrl(String value) {
+        var setting = siteSettings.findById(MailSettings.SITE_URL_KEY)
+                .orElseGet(() -> new SiteSetting(MailSettings.SITE_URL_KEY, value, "STRING", ""));
+        setting.setSettingValue(value);
+        siteSettings.save(setting);
+        settingCache.onSaved(new SiteSettingChangedEvent(MailSettings.SITE_URL_KEY));
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.javaboard.repository.attachment.ArticleAttachmentRepository;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.visitor.VisitorAgent;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -153,14 +154,18 @@ public class AttachmentFileService {
      * Records a download or original, within the day's limits ({@link DownloadQuota}). A request for the headers
      * only, or for the rest of a file this member (this address for a visitor) took within {@link #SAME_DOWNLOAD}, is
      * that same download: not counted, recorded or limited again. The rest of a file never taken counts as a download,
-     * so skipping the first byte does not get around the history and the limits.
+     * so skipping the first byte does not get around the history and the limits. A search engine's download is
+     * recorded and limited like any other (a User-Agent is easy to fake) but not added to the post's download count,
+     * like its views (design review 21, R13).
      */
     private void record(Board board, ArticleAttachment file, AccessType type, Requester requester) {
         if (requester.asked() == Asked.HEADERS || requester.asked() == Asked.REST && tookRecently(file, requester)) {
             return;
         }
         quota.check(requester.userId(), requester.ipAddress(), requester.staff(), file.getFileSize());
-        attachments.countDownload(board.getId(), file.getId());
+        if (!VisitorAgent.isRobot(requester.userAgent())) {
+            attachments.countDownload(board.getId(), file.getId());
+        }
         downloadLog.record(file, board.getId(), type, requester.userId(), requester.ipAddress(), requester.userAgent());
     }
 

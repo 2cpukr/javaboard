@@ -1,0 +1,41 @@
+설계 검토 21 스레드 작업
+
+[설계 검토 21] 검색엔진 최적화와 외부 링크 공유를 리뷰해줘.
+공개 커뮤니티의 게시글이 검색엔진에 정확하게 노출되고 비공개 콘텐츠와 개인정보는 노출되지 않도록 검토해줘.
+(1~16: 제목과 설명, canonical, 중복 주소, 목록과 페이지 이동, sitemap·robots.txt, 삭제·이동 글 응답, 옛 주소 리다이렉트,
+Open Graph, 대표 이미지, 구조화 데이터, 검색 결과 색인, 회원 전용·비밀글, 첨부·이미지, 탈퇴 회원, 다국어·사이트 메타, 로봇 부하)
+Google과 네이버의 최신 공식 검색 가이드를 기준으로. 검색 노출을 위해 권한·개인정보 정책을 약화하지 말 것. 코어 기본과 운영자 선택을 구분.
+(결정 카드: 비밀글 제목을 목록에서도 가릴까요? → 지금처럼 제목 보이기)
+대표주소를 www가 붙은 것으로 고정하고
+권장하는 것들은 다 수정해줘
+
+사용자 결정
+- 비밀글 제목은 웹 목록에 지금처럼 보인다(가리지 않음).
+- 대표 주소 고정: 코어는 사이트 주소(mail.site_url)로 canonical·og:url·og:image, 2cpu는 www가 붙은 주소.
+- 권장 항목 모두 수정(R01, R06, R09, R13, R07, 문서).
+- 앞서 정한 것은 그대로: sitemap·첫 화면 OG·JSON-LD 안 함, 404 한도 그대로, 역방향 DNS 안 함, 다국어 안 함.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+리뷰
+- docs/review/2026-12-21-search-and-link-sharing.md(R01~R16, 코어 기본/운영자 선택 표, 최종 결정, 구현 결과).
+
+변경 내용
+- R02: service/mail/SiteAddress(사이트 주소, 없으면 요청 주소). McpAddresses의 같은 코드를 옮겨 공통으로, PostShares도 사용. 설정 설명에 "글의 대표 주소" 추가.
+- R13: 받기·원본 보기 응답에 X-Robots-Tag: noindex(FileResponses.send), 파일 이름·원본 보기 링크 rel="nofollow", 검색 로봇(VisitorAgent.isRobot)의 다운로드는 다운로드 수에서 뺌(기록·하루 한도는 그대로, User-Agent를 꾸며 한도를 피하지 못하게).
+- R06: board/closed.html(마감된 구인 글)에 noindex.
+- R01: 목록 2쪽부터 <title>에 "- n쪽".
+- R09: 링크 미리보기 이미지가 첫 첨부 사진, 없으면 웹편집기 본문 첫 사진(PostShares.editorImage), 그다음 사이트 아이콘.
+- 문서: INSTALL 8.4(대표 주소 하나로 nginx 예, 네이버 서치어드바이저 확인 파일), README 운영 서버 한 줄, FAQ "검색엔진에는 무엇이 나오나요? 지운 글이 검색에 남아 있어요"·첨부·카카오 미리보기, manual/boards.md 권한 두 줄, FEATURES, COMMON_CODE.
+- 2cpu-custom: 옛 주소에서 옮기지 않은 글·없는 글 번호는 목록 301 대신 404(MANUAL).
+
+재사용한 공통 코드: VisitorAgent.isRobot(조회수와 같은 판단), SettingCache.
+새로 분리한 공통 코드: SiteAddress(McpAddresses에서).
+
+테스트
+- javaboard scripts/test-changed.py(공통 기반을 바꿔 전체 선택): 1,311개 중 1,207 통과, 104 건너뜀, 실패 0. 새 테스트 PostShareTest.theSetSiteAddressIsThePostsCanonicalAddress, PostSharesTest 2, AttachmentTest.aSearchEnginesDownloadIsRecordedButNotCounted, AttachmentTest·JobBoardTest 검사 추가.
+- 2cpu-custom LegacyImportWebTest, TwoCpuScreensWebTest 통과.
+
+남은 일
+- 2cpu 운영: 사이트 설정 "사이트 주소"를 www 주소로, nginx에서 www 없는 주소를 301(INSTALL 8.4).
+- 네이버 서치어드바이저 원문은 작업 환경에서 열리지 않아 다시 대조하지 못함.

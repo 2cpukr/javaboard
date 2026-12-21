@@ -725,6 +725,23 @@ server {
 }
 ```
 
+- **대표 주소 하나로(검색엔진)**: 같은 사이트가 `www`가 붙은 주소와 안 붙은 주소, IP 주소로도 열리면 검색엔진이 같은 글을 두 번 색인할 수 있습니다. 대표 주소 하나를 정해 사이트 설정 "사이트 주소"(`mail.site_url`, 예: `https://www.example.com`)에 넣으면 글의 대표 주소(canonical)와 링크 미리보기 주소가 늘 그 주소가 됩니다. 그리고 nginx에서 다른 주소를 대표 주소로 301 넘기고, 모르는 이름(IP 주소 등)으로 온 요청은 받지 않습니다(`www`를 대표로 쓰는 예):
+
+  ```nginx
+  server {
+      listen 443 ssl;
+      server_name example.com;               # www 없는 주소 → www 주소
+      # ssl_certificate ... (두 이름이 모두 든 인증서)
+      return 301 https://www.example.com$request_uri;
+  }
+  server {
+      listen 443 ssl default_server;         # 모르는 이름·IP 주소로 온 요청
+      ssl_reject_handshake on;               # nginx 1.19.4부터
+  }
+  ```
+  이때 위 443 서버의 `server_name`은 대표 주소(`www.example.com`)로 바꾸고, 80 서버는 `return 301 https://www.example.com$request_uri;`로 합니다.
+- **네이버 서치어드바이저 사이트 소유 확인**: 네이버에 사이트를 등록할 때 받은 확인 파일(예: `naver0123abcd.html`)을 `/var/www/javaboard-pages/`에 복사하고, 위 443 서버 안에 `location = /naver0123abcd.html { }`를 더합니다(파일 이름은 받은 것으로). 앱을 고치지 않고 확인되고, 확인이 끝나도 지우지 않습니다. Google Search Console은 DNS 확인을 쓰면 파일이 필요 없습니다.
+
 #### 장애·정비 화면
 
 nginx가 직접 보내는 정적 HTML 두 개가 `deploy/nginx/`에 있습니다. 앱이 꺼져 있어도 보여야 하므로 CSS까지 한 파일에 들어 있고, 다른 파일을 부르지 않습니다.

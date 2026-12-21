@@ -542,4 +542,5 @@
 - [x] SNS가 확인한 이메일로 SNS 가입하면 처음부터 인증됨(네이버는 @naver.com만), 찾기는 메일만 설정되면 열림(인증된 이메일로만) — SNS를 탈퇴한 회원도 되찾기 (2026-12-21-sns-verified-email-recovery.txt)
 - [x] 앱 댓글 사진·동영상 링크 API(multipart comment+photo, video url·embedUrl), GIF 끝 뒤 데이터 자르기, FAQ 해킹 파일 업로드 (2026-12-21-app-comment-media-gif-trailer.txt)
 - [x] .env 설정을 관리자 설정으로: 업로드 한도(파일 1개·한 번에 올리는 전체, 넘으면 화면 전에 413), 운영 경고 기준(디스크·DB 연결 대기), 메일 서버·사이트 주소의 .env 예비값 없앰(비밀번호만 .env) (2026-12-21-env-to-admin-settings.txt)
+- [x] 설계 검토 21 검색 노출·링크 공유: 대표 주소(사이트 주소), 첨부 noindex·nofollow·로봇 다운로드 수 제외, 마감 글 noindex, 목록 쪽 제목, 편집기 사진 미리보기, 2cpu 옛 주소 못 찾은 글 404 (2026-12-21-search-and-link-sharing.txt)
 - [x] 앱 게시판 탭 관리자 설정(app.home_boards·app.home_posts), 앱 첫 화면은 인기글 늘 줌 (2026-12-21-app-board-tab-settings.txt)
