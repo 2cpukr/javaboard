@@ -38,6 +38,12 @@ public class RecordingMail {
         };
     }
 
+    /** The first recorded mail sent to {@code address} (other mails of the same request go elsewhere). */
+    public static SimpleMailMessage to(String address) {
+        return SENT.stream().filter(mail -> mail.getTo() != null && List.of(mail.getTo()).contains(address)).findFirst()
+                .orElseThrow(() -> new AssertionError("no mail to " + address));
+    }
+
     /** The path and query of the first https link in a mail, to open on the test server. */
     public static String path(SimpleMailMessage mail) {
         var uri = java.net.URI.create(link(mail));
