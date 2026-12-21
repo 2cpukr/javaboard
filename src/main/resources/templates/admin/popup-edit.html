@@ -30,7 +30,6 @@
                        radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
                        label='text-sm font-medium text-slate-700'">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{admin/dialogs :: errors('popup-errors')}"></div>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -151,11 +150,14 @@
                 </label>
             </div>
 
-            <div class="flex justify-end gap-2">
-                <a th:href="@{/admin/popups}"
-                   class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-                <button type="submit" id="popup-submit"
-                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div class="ml-auto flex gap-2">
+                    <a th:href="@{/admin/popups}"
+                       class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+                    <button type="submit" id="popup-submit"
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
+                </div>
             </div>
         </form>
     </div>

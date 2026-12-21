@@ -83,9 +83,8 @@
                     <span id="placeholders" class="mt-1 block text-xs text-slate-500">치환어: <code th:each="placeholder, it : ${placeholders}" th:text="${placeholder} + ${it.last ? '' : ' '}">{인증링크}</code></span></label>
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
                 <div th:replace="~{admin/dialogs :: errors('verification-errors')}"></div>
-                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p><button type="submit" th:class="${button}">저장</button></div>
             </div>
         </form>
         <!--/* The members' other mails (MailTemplates): subject and text, each saved by mail.js through PUT templates/{id}. */-->
@@ -104,9 +103,8 @@
                         (<code th:text="${template.required()}">{확인코드}</code>는 꼭 넣어야 합니다)</span></label>
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
                 <div th:replace="~{admin/dialogs :: errors(${'template-errors-' + template.id()})}"></div>
-                <div class="flex justify-end"><button type="submit" th:class="${button}">저장</button></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p><button type="submit" th:class="${button}">저장</button></div>
             </div>
         </form>
         <noscript><p class="text-sm text-red-700">메일 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>

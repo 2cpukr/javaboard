@@ -31,7 +31,6 @@
                        radio='h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500',
                        label='text-sm font-medium text-slate-700'">
             <input type="hidden" name="_csrf" th:value="${_csrf.token}">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{admin/dialogs :: errors('marketing-errors')}"></div>
 
             <fieldset>
@@ -113,11 +112,14 @@
                 <span class="mt-1 block text-xs text-slate-500">이 날이 지나면 회원의 알림·쪽지함에서 보이지 않게 지웁니다(보관한 쪽지도). 비우면 계속 둡니다.</span>
             </label></div>
 
-            <div class="flex justify-end gap-2">
-                <a th:href="@{/admin/marketing}"
-                   class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-                <button type="submit" id="marketing-submit"
-                        class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">발송 예약</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div class="ml-auto flex gap-2">
+                    <a th:href="@{/admin/marketing}"
+                       class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+                    <button type="submit" id="marketing-submit"
+                            class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">발송 예약</button>
+                </div>
             </div>
         </form>
     </div>

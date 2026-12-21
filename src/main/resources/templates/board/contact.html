@@ -26,7 +26,6 @@
             지금은 문의를 받을 수 없습니다.</p>
         <form th:if="${!sent and consent != null}" th:action="@{/boards/{code}/contact(code=${board.code})}" th:object="${form}"
               method="post" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-6">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
@@ -41,7 +40,10 @@
                 <a th:if="${visitor}" th:href="@{/boards/{code}/contact/mine(code=${board.code})}"
                    class="inquiry-mine-link text-sm text-indigo-700 underline hover:text-indigo-600">보낸 문의 고치기·지우기</a>
                 <span th:unless="${visitor}"></span>
-                <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">문의하기</button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">문의하기</button>
+                </div>
             </div>
         </form>
     </section>

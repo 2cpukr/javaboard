@@ -35,12 +35,11 @@
         class="w-full max-w-sm admin-dialog">
     <form id="group-form" method="dialog" novalidate class="p-6">
         <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 추가</h2>
-        <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
         <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
         <label for="group-name" class="mt-4 block text-sm font-medium text-slate-700">그룹 이름<span th:replace="~{fragments/form :: requiredMark}"></span></label>
         <input id="group-name" name="name" required maxlength="50" autocomplete="off"
                class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-        <div th:replace="~{admin/dialogs :: formActions('group-submit', '저장')}"></div>
+        <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
     </form>
 </dialog>
 </body>

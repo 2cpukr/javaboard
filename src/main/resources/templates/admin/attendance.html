@@ -26,7 +26,6 @@
                     사용
                 </label>
             </div>
-            <div class="px-5 pt-4"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div class="grid gap-4 px-5 py-5 sm:grid-cols-2 lg:grid-cols-4">
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">랜덤 포인트 최소<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -72,7 +71,8 @@
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
                 <div th:replace="~{admin/dialogs :: errors('attendance-errors')}"></div>
-                <div class="flex justify-end">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
                     <button type="submit"
                             class="admin-button">저장</button>
                 </div>
