@@ -72,12 +72,13 @@ public class AppAuthController {
 
     @GetMapping(value = AppGate.INFO, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "앱 시작 정보", description = "최소·최신 버전, 점검 여부와 안내문, 스토어 주소, 약관 주소, 쓸 수 있는 SNS, 글 본문·댓글·쪽지 최대 글자 수. "
-            + "X-App-Version 헤더로 앱 버전을 보내면 업데이트가 필요한지 알려 줍니다. 점검 중에도 응답합니다.")
-    public AppInfoView info(@RequestHeader(value = AppGate.VERSION_HEADER, required = false) String version) {
+            + "X-App-Version(앱 버전)과 X-App-Platform(android·ios) 헤더를 보내면 그 플랫폼의 버전과 업데이트가 필요한지 알려 줍니다. 점검 중에도 응답합니다.")
+    public AppInfoView info(@RequestHeader(value = AppGate.VERSION_HEADER, required = false) String version,
+                            @RequestHeader(value = AppGate.PLATFORM_HEADER, required = false) String platform) {
         var social = providers.enabled().stream()
                 .map(provider -> new AppSocialProviderView(provider.id(), provider.label(), AppHandoff.START + provider.id()))
                 .toList();
-        return settings.info(version, social, recovery.available(), textLimits.current());
+        return settings.info(version, platform, social, recovery.available(), textLimits.current());
     }
 
     @PostMapping(value = AppSignIn.PATH, consumes = MediaType.APPLICATION_JSON_VALUE,

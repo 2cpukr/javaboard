@@ -558,3 +558,4 @@
 - [x] 앱 시작 정보에 포인트 선물·회원 차단 켜짐, 차단 확인 API에 켜짐·차단 포인트(앱의 선물하기·차단 버튼 숨김용) (2026-12-21-app-gift-block-flags.txt)
 - [x] 개인정보가 새는 곳 점검: 답글 폼의 글 제목, 닫힌 구인 글 검색, 상담 문의 비밀번호 8자, 확인되지 않은 SNS 이메일의 계정 안내, 보안 테스트 7개 (2026-12-21-privacy-leak-fixes.txt)
 - [x] 앱의 SNS 연동·해제에 비밀번호 확인, 브라우저에서 연동 전 확인 화면 (2026-12-21-app-social-link-confirm.txt)
+- [x] 앱의 최소·최신 버전을 안드로이드와 iOS로 나눔(X-App-Platform) (2026-12-21-app-version-per-platform.txt)

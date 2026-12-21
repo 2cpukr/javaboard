@@ -1,6 +1,7 @@
 package com.javaboard.security.app;
 
 import com.javaboard.security.SecurityProblemWriter;
+import com.javaboard.service.app.AppPlatform;
 import com.javaboard.service.app.AppSettings;
 import com.javaboard.service.app.AppVersion;
 import jakarta.servlet.FilterChain;
@@ -17,9 +18,9 @@ import java.util.Map;
 /**
  * Turns the member app away before anything else while administrators say so (settings group "앱"): during
  * maintenance every app request but the app information ({@link #INFO}) gets 503 with the notice
- * ({@code maintenance: true}); an app older than the minimum version, as it says in {@link #VERSION_HEADER}, gets 426
- * ({@code updateRequired: true}) with the store links, so it can only offer the update. Requests without the header
- * (other clients) are not checked for a version.
+ * ({@code maintenance: true}); an app older than its platform's minimum version, as it says in {@link #VERSION_HEADER} and
+ * {@link #PLATFORM_HEADER}, gets 426 ({@code updateRequired: true}) with the store links, so it can only offer the
+ * update. Requests without both headers (other clients) are not checked for a version.
  */
 @Component
 public class AppGate {
@@ -28,6 +29,8 @@ public class AppGate {
     public static final String INFO = "/api/v1/app";
     /** The version of the app making the request ({@code 1.2.0}). */
     public static final String VERSION_HEADER = "X-App-Version";
+    /** The platform it runs on ({@link AppPlatform}: {@code android}, {@code ios}). */
+    public static final String PLATFORM_HEADER = "X-App-Platform";
     static final String UPDATE_REQUIRED = "새 버전으로 업데이트해야 이용할 수 있습니다.";
 
     private final AppSettings settings;
@@ -55,9 +58,10 @@ public class AppGate {
                     return;
                 }
                 var version = AppVersion.parse(request.getHeader(VERSION_HEADER));
-                if (AppVersion.olderThan(version, current.minVersion())) {
+                var minVersion = current.versionsFor(AppPlatform.parse(request.getHeader(PLATFORM_HEADER))).min();
+                if (AppVersion.olderThan(version, minVersion)) {
                     problems.write(request, response, HttpStatus.UPGRADE_REQUIRED, UPDATE_REQUIRED,
-                            Map.of("updateRequired", true, "minVersion", current.minVersion().get().toString(),
+                            Map.of("updateRequired", true, "minVersion", minVersion.get().toString(),
                                     "androidStoreUrl", current.androidStoreUrl(), "iosStoreUrl", current.iosStoreUrl()));
                     return;
                 }
