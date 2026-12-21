@@ -14,7 +14,7 @@
 재사용한 공통 코드: SiteBanners(캐시한 게시 중 목록, toShown), SitePopups(show를 화면 구분 인자를 받는 show(home)으로 나누어 웹과 앱이 함께 씀), ShownBanner·ShownPopup.
 새로 분리한 공통 코드: 없음.
 
-변경 파일: controller/app/AppSiteNoticeController(새 파일), dto/app/AppBannerList·AppPopupList(새 파일), service/banner/SiteBanners(showInApp), service/popup/SitePopups(show(home)), config/SecurityConfig, docs/FEATURES.md, docs/prompts/README.md, 테스트 AppBannerTest(새 파일)·PopupTest.
+변경 파일: controller/app/AppSiteNoticeController(새 파일), dto/app/AppBannerList·AppPopupList(새 파일), service/banner/SiteBanners(showInApp), service/popup/SitePopups(show(home)), config/SecurityConfig, docs/FEATURES.md, docs/prompts/README.md, build.gradle·README(0.2.14-beta), 테스트 AppBannerTest(새 파일)·PopupTest.
 
 테스트: AppBannerTest 1 PASS, PopupTest 6 PASS, scripts/test-changed.py 통과.
 

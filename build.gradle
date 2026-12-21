@@ -9,7 +9,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.2.13-beta'
+version = '0.2.14-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
