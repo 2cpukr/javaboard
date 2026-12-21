@@ -81,6 +81,19 @@ public class SiteBanners {
     }
 
     /**
+     * The image banners of {@code place} for the member app (counted when the app reports them as seen): a phone's
+     * banners, and no AdSense units (the app runs no ad script).
+     */
+    @Transactional(readOnly = true)
+    public List<ShownBanner> showInApp(BannerSlot place) {
+        var now = Instant.now();
+        return live().stream()
+                .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
+                        && banner.getDevice().shows(true) && banner.getType() == BannerType.IMAGE)
+                .map(SiteBanners::toShown).toList();
+    }
+
+    /**
      * The browser showed these banners (site-ui/slots.js: each took up room on the screen, once per page): an
      * impression for each one inside its period, unless a robot says so. Only adds to counts; nothing of the visitor
      * is kept.

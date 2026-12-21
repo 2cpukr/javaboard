@@ -20,6 +20,7 @@ import java.io.ByteArrayOutputStream;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -260,5 +261,30 @@ class PopupTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_daily_stats WHERE popup_id = ?", Integer.class, id))
                 .isZero();
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void theAppGetsThePopupsOfItsScreenAndVisitor() throws Exception {
+        long home = create(popup("zqapphome", ",\"linkUrl\":\"https://example.com/notice\""));
+        long everywhere = create(popup("zqappall", ",\"placement\":\"ALL\",\"hideDays\":0"));
+        long members = create(popup("zqappmember", ",\"placement\":\"ALL\",\"audience\":\"MEMBER\""));
+        create(popup("zqappoff", ",\"active\":false"));
+
+        var visitorHome = appCall("GET", "/api/v1/popups?home=true", null, null);
+        assertThat(visitorHome.statusCode()).as(visitorHome.body()).isEqualTo(200);
+        var json = JsonPath.parse(visitorHome.body());
+        assertThat(json.<List<Integer>>read("$.popups[*].id")).containsExactlyInAnyOrder((int) home, (int) everywhere);
+        Map<String, Object> first = json.read("$.popups[?(@.id == " + home + ")]", List.class).isEmpty() ? Map.of()
+                : json.<List<Map<String, Object>>>read("$.popups[?(@.id == " + home + ")]").get(0);
+        assertThat(first).containsEntry("name", "zqapphome").containsEntry("text", "zqapphome 내용")
+                .containsEntry("clickUrl", "/popups/" + home + "/click").containsEntry("hideDays", 1)
+                .containsEntry("hideLabel", "오늘 하루 보지 않기").containsEntry("reportPath", "/popups/" + home);
+        assertThat(String.valueOf(first.get("key"))).startsWith(home + "-");
+
+        var visitorElsewhere = appCall("GET", "/api/v1/popups", null, null);
+        assertThat(JsonPath.<List<Integer>>read(visitorElsewhere.body(), "$.popups[*].id")).containsExactly((int) everywhere);
+        var member = appCall("GET", "/api/v1/popups", appToken(MEMBER, PASSWORD), null);
+        assertThat(JsonPath.<List<Integer>>read(member.body(), "$.popups[*].id"))
+                .containsExactlyInAnyOrder((int) everywhere, (int) members);
     }
 }

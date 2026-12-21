@@ -1,0 +1,21 @@
+(조정 요청) 앱에 빠진 회원 기능 3번 묶음(서버 API가 없던 기능)의 남은 것: 배너와 팝업 공지를 앱에서도 보이게 API를 더한다.
+
+사용자 결정:
+- 1~4번 묶음 모두 진행("1.2.3.4 다 진행해줘").
+- 앱은 회원 기능만(관리자 기능 없음).
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+반영한 것: 웹 화면이 그리는 것과 같은 배너·팝업을 앱이 JSON으로 받게 했다. 새 표·새 설정·새 기록은 없다(집계는 웹과 같은 주소로 보내 한곳에 셈).
+- GET /api/v1/banners?slot=HOME_TOP: 그 위치의 게시 중 이미지 배너(모바일에 보이는 것만, 애드센스 없음). banners[{id, imageUrl, alt, clickUrl}], seenPath. 없는 위치는 400.
+- GET /api/v1/popups?home=true: 지금 이 사람(회원·비회원)에게 열 팝업. popups[{id, key, name, html, text, backgroundUrl, clickUrl, hideDays, hideLabel, reportPath}].
+- 집계: 앱이 보인 배너를 POST /go/seen?i=1,2, 팝업을 POST /popups/{id}/seen·/hidden으로 알리고, 링크는 clickUrl을 브라우저로 연다(웹과 같은 주소, 방문자 정보는 남기지 않고 수만 셈).
+- 누구나 읽을 수 있다(SecurityConfig의 /api/v1 허용 목록).
+
+재사용한 공통 코드: SiteBanners(캐시한 게시 중 목록, toShown), SitePopups(show를 화면 구분 인자를 받는 show(home)으로 나누어 웹과 앱이 함께 씀), ShownBanner·ShownPopup.
+새로 분리한 공통 코드: 없음.
+
+변경 파일: controller/app/AppSiteNoticeController(새 파일), dto/app/AppBannerList·AppPopupList(새 파일), service/banner/SiteBanners(showInApp), service/popup/SitePopups(show(home)), config/SecurityConfig, docs/FEATURES.md, docs/prompts/README.md, 테스트 AppBannerTest(새 파일)·PopupTest.
+
+테스트: AppBannerTest 1 PASS, PopupTest 6 PASS, scripts/test-changed.py 통과.
+
+남은 일: 앱 화면은 javaboard-flutter에서 만든다(시안 먼저). 목록에 사진 있는 글 표시는 목록 JSON에 사진 여부가 없어 아직 못 한다.
