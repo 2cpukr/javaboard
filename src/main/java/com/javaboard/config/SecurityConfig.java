@@ -370,6 +370,7 @@ public class SecurityConfig {
                         .requestMatchers(SocialLoginHandler.SIGNUP_PAGE, SocialLoginHandler.LINK_PAGE, "/login/social/cancel").permitAll()
                         // The member app's SNS sign-in starts here in its browser (AppHandoff).
                         .requestMatchers(HttpMethod.GET, AppHandoff.START + "*", AppHandoff.START + "*/link").permitAll()
+                        .requestMatchers(HttpMethod.POST, AppHandoff.START + "*/link").permitAll()
                         .requestMatchers(HttpMethod.GET, "/").permitAll()
                         // A marketing mailing's page and its 수신거부 button: the sealed token is the proof.
                         .requestMatchers(com.javaboard.controller.marketing.MarketingPageController.PATHS).permitAll()

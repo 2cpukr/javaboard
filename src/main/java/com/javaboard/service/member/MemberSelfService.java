@@ -130,12 +130,7 @@ public class MemberSelfService {
      */
     @Transactional
     public void withdraw(Long userId, WithdrawForm form, ReauthProof reauth) {
-        var user = members.requireActive(userId);
-        if (user.hasPassword()) {
-            requirePassword(user, form.getPassword(), "password", "/my/withdraw");
-        } else {
-            requireReauth(user, reauth);
-        }
+        var user = confirmed(userId, form.getPassword(), reauth, "/my/withdraw");
         user.setStatus(MemberStatus.WITHDRAWN);
         user.setWithdrawnAt(Instant.now());
         auditRecorder.recordMemberAction(AuditAction.MEMBER_WITHDRAW, user);
@@ -150,6 +145,25 @@ public class MemberSelfService {
         var user = members.requireActive(userId);
         accountService.changeGeneratedUsername(user, username);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_USERNAME_CHANGE, user);
+    }
+
+    /**
+     * Refuses (400, 429 while attempts are refused) unless the signed-in member proves again who they are: the password,
+     * or the confirmation once more for an account without one ({@link ReauthService}). A stolen sign-in is not enough.
+     */
+    @Transactional
+    public void requireConfirmed(Long userId, String password, ReauthProof reauth, String path) {
+        confirmed(userId, password, reauth, path);
+    }
+
+    private User confirmed(Long userId, String password, ReauthProof reauth, String path) {
+        var user = members.requireActive(userId);
+        if (user.hasPassword()) {
+            requirePassword(user, password, "password", path);
+        } else {
+            requireReauth(user, reauth);
+        }
+        return user;
     }
 
     /** An account without a password: the member confirmed who they are once more (400 {@link ReauthService#REQUIRED}). */

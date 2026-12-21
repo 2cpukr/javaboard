@@ -1,0 +1,18 @@
+보안관점에서 외부에서 해킹해서 개인정보를 탈취할 수 있는 부분을 5개만 찾아줘. 취약점은 다 찾아서 막아야 해
+
+사용자 결정
+- 앱의 SNS 연동 화면을 시안대로 바꿈: 앱에서 비밀번호를 묻고, 브라우저에서 연동 전에 한 번 더 확인.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 앱 API 연동 시작 POST /api/v1/me/social/{sns}/link, 해제 DELETE /api/v1/me/social/{sns}: 본문에 password(비밀번호가 없는 계정은 reauthTicket)가 있어야 함(MemberSelfService.requireConfirmed, 탈퇴와 같은 검사와 시도 제한).
+- 브라우저 연동 주소 /app/social/{sns}/link: 열면 앱 회원의 닉네임을 보이고 묻기만 하고(social/app-link.html), "연동하기"를 눌러야 SNS로 감.
+- 앱(javaboard-flutter): 연동하기·연동 풀기 때 비밀번호 창. 비밀번호가 없는 계정은 버튼 대신 웹 안내.
+- 문서: 회원 앱 API.
+
+테스트
+- 새 보안 테스트 AppSocialLinkSecurityTest(2), AppSocialSignInTest(8), SocialScreensBrowserTest(4, 확인 화면 추가), TemplateContentSecurityPolicyTest(3), TemplateLanguageTest(1) 통과. 전체는 PR의 CI.
+
+남은 일
+- 없음.
