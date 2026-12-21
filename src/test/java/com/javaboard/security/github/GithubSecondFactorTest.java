@@ -95,6 +95,9 @@ class GithubSecondFactorTest extends WebIntegrationTest {
         saveAdmin("gh-admin", AdminRole.ADMIN);
         var first = browser();
         login(first, "gh-admin", PASSWORD);
+        // Neither step yet: both struck through in red in the header.
+        assertThat(get(first, "/admin/dashboard").body()).contains("class=\"text-red-600 line-through\">OTP</span>",
+                "class=\"text-red-600 line-through\">GitHub</span>");
         assertThat(get(first, "/admin/otp").body()).contains("2단계 인증", "1안 OTP 앱", "2안 GitHub 계정", "GitHub 계정 연결");
         githubKnows("gh-admin-own", 9001, "octo-admin", true);
         assertThat(location(viaGithub(first, submitForm(first, "/admin/otp", "/admin/otp/github", Map.of()), "gh-admin-own")))
@@ -103,7 +106,10 @@ class GithubSecondFactorTest extends WebIntegrationTest {
         assertThat(lastAudit("ADMIN_GITHUB_LINK").get("DETAIL").toString()).startsWith("username=gh-admin");
         assertThat(get(first, "/admin/otp").body()).contains("octo-admin", "GitHub 사용 중", "다른 계정으로 바꾸기")
                 .doesNotContain("id=\"otp-enable\"");
-        assertThat(get(first, "/admin/dashboard").body()).doesNotContain(">미설정</span>");
+        // The header shows GitHub in use and OTP struck through in gray (user decision 2026-12-21).
+        assertThat(get(first, "/admin/dashboard").body()).contains("title=\"2단계 인증: GitHub 사용 중\">GitHub</a>",
+                        "class=\"text-slate-400 line-through\">OTP</span>")
+                .doesNotContain(">미설정</span>", "otp-off");
 
         // The password alone no longer signs in; another GitHub account counts like a wrong code.
         var second = browser();

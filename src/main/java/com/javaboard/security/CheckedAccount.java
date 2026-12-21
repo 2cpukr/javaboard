@@ -13,22 +13,24 @@ import java.util.Optional;
  * Only for the request that read it: a change saved by another request shows from the next one.
  *
  * @param nickname   the profile nickname, {@code null} for accounts without a profile
- * @param otpEnabled whether the account has OTP set up (the admin header shows it)
+ * @param otpEnabled   whether the account has an OTP app set up (the admin header shows it)
+ * @param githubLinked whether the account has a GitHub account linked as its second step (the admin header shows it)
  * @param counters   the row's points and unread counts as read then, for the page header; {@code null} when the
  *                   check did not read them
  */
 public record CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled,
-                             SessionAccount.Counters counters) {
+                             boolean githubLinked, SessionAccount.Counters counters) {
 
-    public CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled) {
-        this(userId, memberLevel, username, nickname, otpEnabled, null);
+    public CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled,
+                          boolean githubLinked) {
+        this(userId, memberLevel, username, nickname, otpEnabled, githubLinked, null);
     }
 
     private static final String ATTRIBUTE = CheckedAccount.class.getName();
 
     public static void remember(HttpServletRequest request, Long userId, SessionAccount account) {
         request.setAttribute(ATTRIBUTE, new CheckedAccount(userId, account.memberLevel(), account.username(),
-                account.nickname(), account.otpEnabled(), account.counters()));
+                account.nickname(), account.otpEnabled(), account.githubLinked(), account.counters()));
     }
 
     /** What this request's session check read of the user; empty when it did not run (app tokens, outside requests). */

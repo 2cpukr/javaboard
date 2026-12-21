@@ -25,10 +25,10 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
      */
     record TokenCheck(Long id, Long userId, String passwordFingerprint, Instant accessExpiresAt, Long mcpClientId,
                       String passwordHash, Long activeAdminUserId, int memberLevel, String username, String nickname,
-                      boolean otpEnabled) {
+                      boolean otpEnabled, boolean githubLinked) {
 
         public SessionAccount account() {
-            return new SessionAccount(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled);
+            return new SessionAccount(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, githubLinked);
         }
     }
 
@@ -39,7 +39,7 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
 
     @Query("select new com.javaboard.repository.app.AppSessionRepository$TokenCheck(s.id, s.userId, "
             + "s.passwordFingerprint, s.accessExpiresAt, s.mcpClientId, coalesce(u.passwordHash, ''), a.id, "
-            + "u.memberLevel, u.username, p.nickname, case when u.totpEnabled = true or u.githubId is not null then true else false end) "
+            + "u.memberLevel, u.username, p.nickname, case when u.totpEnabled = true then true else false end, case when u.githubId is not null then true else false end) "
             + "from AppSession s join User u on u.id = s.userId "
             + "left join AdminUser a on a.user = u and a.isActive = true and a.adminRole in :adminRoles "
             + "left join UserProfile p on p.userId = u.id "
