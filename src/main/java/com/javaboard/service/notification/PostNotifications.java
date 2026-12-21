@@ -4,7 +4,7 @@ import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.service.board.ArticleRepliedEvent;
 import com.javaboard.service.board.BoardManagersToldEvent;
-import com.javaboard.service.board.CommentWrittenEvent;
+import com.javaboard.service.board.comment.CommentWrittenEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 

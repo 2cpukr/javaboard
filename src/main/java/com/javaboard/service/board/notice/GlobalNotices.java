@@ -1,5 +1,15 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.notice;
 
+import com.javaboard.service.board.ArticleDeletingEvent;
+import com.javaboard.service.board.ArticleFlagsChangedEvent;
+import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.ArticleSavedEvent;
+import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.BoardDeletingEvent;
+import com.javaboard.service.board.BoardUpdatedEvent;
+import com.javaboard.service.board.ManagedBoards;
+import com.javaboard.service.board.comment.CommentDeletingEvent;
+import com.javaboard.service.board.comment.CommentWrittenEvent;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.NoticeScope;
 import org.springframework.security.core.Authentication;

@@ -1,4 +1,4 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
 import java.time.Instant;
 

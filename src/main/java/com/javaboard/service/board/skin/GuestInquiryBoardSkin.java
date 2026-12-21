@@ -10,7 +10,7 @@ import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentQueryService;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;

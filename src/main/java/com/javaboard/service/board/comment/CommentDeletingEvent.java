@@ -1,4 +1,4 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
 /**
  * Published by {@link CommentService#delete} in its transaction just before a comment is deleted, after the board's

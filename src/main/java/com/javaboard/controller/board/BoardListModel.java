@@ -3,7 +3,7 @@ package com.javaboard.controller.board;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.service.board.GlobalNotices;
+import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;

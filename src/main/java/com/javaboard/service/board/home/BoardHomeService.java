@@ -1,5 +1,7 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.home;
 
+import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.BoardAccess;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ArticleRow;

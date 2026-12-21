@@ -1,4 +1,4 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.exception.BusinessException;

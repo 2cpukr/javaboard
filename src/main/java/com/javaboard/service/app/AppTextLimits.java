@@ -1,7 +1,7 @@
 package com.javaboard.service.app;
 
 import com.javaboard.service.board.ArticleContentLimit;
-import com.javaboard.service.board.CommentContentLimit;
+import com.javaboard.service.board.comment.CommentContentLimit;
 import com.javaboard.service.member.NicknameLengthLimit;
 import com.javaboard.service.message.MessageContentLimit;
 import com.javaboard.service.search.BigramSearch;

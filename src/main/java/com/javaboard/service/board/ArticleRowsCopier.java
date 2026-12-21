@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.board.comment.CommentMedia;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.repository.board.ArticleCommentRepository;

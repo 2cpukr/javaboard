@@ -37,7 +37,7 @@ class BoardCommentTest extends BoardWebTest {
     private SettingCache settingCache;
 
     @Autowired
-    private com.javaboard.service.board.CommentReplyLimit replyLimit;
+    private com.javaboard.service.board.comment.CommentReplyLimit replyLimit;
 
     private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
 
@@ -181,8 +181,8 @@ class BoardCommentTest extends BoardWebTest {
 
     @Test
     void aCommentTakesOnlyAsManyRepliesAsTheSiteAllowsThenAsksForANewComment() throws Exception {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
-        settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", com.javaboard.service.board.comment.CommentReplyLimit.KEY);
+        settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.comment.CommentReplyLimit.KEY));
         try {
             var writer = member("cmt-writer");
             var other = member("cmt-other");
@@ -208,8 +208,8 @@ class BoardCommentTest extends BoardWebTest {
             assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
                     .contains("\"repliesFull\":true");
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '30' WHERE setting_key = ?", com.javaboard.service.board.CommentReplyLimit.KEY);
-            settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.CommentReplyLimit.KEY));
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '30' WHERE setting_key = ?", com.javaboard.service.board.comment.CommentReplyLimit.KEY);
+            settingCache.onSaved(new com.javaboard.service.settings.SiteSettingChangedEvent(com.javaboard.service.board.comment.CommentReplyLimit.KEY));
         }
     }
 

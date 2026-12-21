@@ -13,7 +13,7 @@ import com.javaboard.domain.board.NewMark;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.jayway.jsonpath.JsonPath;
-import com.javaboard.service.board.HomeCache;
+import com.javaboard.service.board.home.HomeCache;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

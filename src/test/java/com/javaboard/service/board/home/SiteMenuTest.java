@@ -1,4 +1,4 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.home;
 
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.settings.SiteSetting;

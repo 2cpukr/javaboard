@@ -2,7 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.board.Board;
-import com.javaboard.service.board.CommentContentLimit;
+import com.javaboard.service.board.comment.CommentContentLimit;
 import com.javaboard.service.message.MessageContentLimit;
 import com.javaboard.service.settings.TextLengthLimit;
 import org.junit.jupiter.api.AfterEach;

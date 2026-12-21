@@ -9,7 +9,7 @@ import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
-import com.javaboard.service.board.GlobalNotices;
+import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.message.BlockedMembers;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;

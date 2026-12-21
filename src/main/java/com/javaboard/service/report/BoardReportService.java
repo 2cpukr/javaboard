@@ -17,7 +17,7 @@ import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardManagers;
 import com.javaboard.service.board.SecretAccess;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentQueryService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

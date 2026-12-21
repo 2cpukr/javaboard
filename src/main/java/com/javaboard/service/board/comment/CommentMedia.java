@@ -1,5 +1,8 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
+import com.javaboard.service.board.ArticleDeletingEvent;
+import com.javaboard.service.board.ArticleReading;
+import com.javaboard.service.board.SecretAccess;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
@@ -64,7 +67,7 @@ public class CommentMedia {
     }
 
     /** A copy of a comment's photo for its copy; null when it has none or its file is missing. */
-    Long duplicate(Long imageId, int imageWidth) {
+    public Long duplicate(Long imageId, int imageWidth) {
         return imageId == null ? null : photos.duplicate(imageId, imageWidth);
     }
 

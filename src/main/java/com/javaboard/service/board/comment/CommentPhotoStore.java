@@ -1,4 +1,4 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.storage.FileToSend;

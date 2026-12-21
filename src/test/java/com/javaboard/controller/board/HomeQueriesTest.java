@@ -1,8 +1,8 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.service.board.HomeCache;
-import com.javaboard.service.board.HomeLayout;
+import com.javaboard.service.board.home.HomeCache;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;

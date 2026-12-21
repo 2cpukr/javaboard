@@ -10,7 +10,7 @@ import com.javaboard.dto.poll.PollView;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.ArticleVoteService;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.giveaway.GiveawayBoards;
 import com.javaboard.service.giveaway.GiveawayQueryService;
 import com.javaboard.service.poll.PollQueryService;

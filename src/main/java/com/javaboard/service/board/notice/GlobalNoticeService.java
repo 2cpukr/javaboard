@@ -1,5 +1,8 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.notice;
 
+import com.javaboard.service.board.ArticleFlagsChangedEvent;
+import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.BoardAccess;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.NoticeScope;

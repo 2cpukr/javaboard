@@ -1,5 +1,8 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
+import com.javaboard.service.board.ArticleQueryService;
+import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.SecretAccess;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;

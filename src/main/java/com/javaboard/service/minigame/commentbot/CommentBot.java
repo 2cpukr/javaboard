@@ -5,7 +5,7 @@ import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
-import com.javaboard.service.board.CommentService;
+import com.javaboard.service.board.comment.CommentService;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.service.minigame.MiniGamePlays;
 import com.javaboard.service.point.PointChange;

@@ -1,5 +1,8 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.comment;
 
+import com.javaboard.service.board.EditedMark;
+import com.javaboard.service.board.SecretAccess;
+import com.javaboard.service.board.VisitorCache;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;

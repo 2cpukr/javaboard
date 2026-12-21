@@ -1,5 +1,11 @@
-package com.javaboard.service.board;
+package com.javaboard.service.board.home;
 
+import com.javaboard.service.board.ArticleCopiedEvent;
+import com.javaboard.service.board.ArticleDeletingEvent;
+import com.javaboard.service.board.ArticleFlagsChangedEvent;
+import com.javaboard.service.board.ArticleSavedEvent;
+import com.javaboard.service.board.BoardDeletingEvent;
+import com.javaboard.service.board.BoardUpdatedEvent;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.board.ArticleQueryService.RecentPost;
