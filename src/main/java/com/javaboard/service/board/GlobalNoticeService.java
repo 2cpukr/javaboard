@@ -54,7 +54,7 @@ public class GlobalNoticeService {
         var article = query.head(board, id);
         BoardAccess.require(article.isFirstPost(), "답글은 그룹·전체 공지로 정할 수 없습니다.");
         var period = scope == null ? new InputPeriods.Period(null, null) : periods.optional(startsAt, endsAt);
-        articles.markWideNotice(id, scope, period.startsAt(), period.endsAt(), scope == null ? null : memberId);
+        articles.markWideNotice(board.getId(), id, scope, period.startsAt(), period.endsAt(), scope == null ? null : memberId);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         var who = users.find(memberId)
                 .orElseThrow(() -> new BusinessException(HttpStatus.FORBIDDEN, "회원만 공지를 정할 수 있습니다."));

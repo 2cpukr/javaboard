@@ -1,5 +1,7 @@
 package com.javaboard.repository.member;
 
+import java.time.Instant;
+
 import com.javaboard.domain.security.AdminRole;
 
 /**
@@ -15,17 +17,39 @@ import com.javaboard.domain.security.AdminRole;
  * @param otpEnabled         whether the account has a second sign-in step (OTP or GitHub; the admin header shows it)
  * @param adminRole          the role of that active admin row, so a session signed in under another role (changed
  *                           since) is caught; {@code null} when there is none or it was not read
+ * @param counters           what every site page shows of the member's row (points, unread counts), so the page need
+ *                           not read the row again; {@code null} when it was not read (app tokens)
  */
 public record SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
-                             String nickname, boolean otpEnabled, AdminRole adminRole) {
+                             String nickname, boolean otpEnabled, AdminRole adminRole, Counters counters) {
+
+    /**
+     * @param unreadSyncedAt when the unread counts were last counted for real; {@code null}: never, so they are not
+     *                       to be shown as they are
+     */
+    public record Counters(Long points, int unreadNotifications, int unreadMessages, Instant unreadSyncedAt) {
+    }
+
+    /** As the session check's query reads it. */
+    public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
+                          String nickname, boolean otpEnabled, AdminRole adminRole, Long points,
+                          int unreadNotifications, int unreadMessages, Instant unreadSyncedAt) {
+        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, adminRole,
+                new Counters(points, unreadNotifications, unreadMessages, unreadSyncedAt));
+    }
+
+    public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
+                          String nickname, boolean otpEnabled, AdminRole adminRole) {
+        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, adminRole, null);
+    }
 
     public SessionAccount(String passwordHash, Long activeAdminUserId, int memberLevel, String username,
                           String nickname, boolean otpEnabled) {
-        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, null);
+        this(passwordHash, activeAdminUserId, memberLevel, username, nickname, otpEnabled, null, null);
     }
 
     /** For tests that only care about the session and administrator checks. */
     public SessionAccount(String passwordHash, Long activeAdminUserId) {
-        this(passwordHash, activeAdminUserId, 2, "", null, false, null);
+        this(passwordHash, activeAdminUserId, 2, "", null, false, null, null);
     }
 }

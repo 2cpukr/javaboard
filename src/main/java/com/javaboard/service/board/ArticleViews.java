@@ -9,6 +9,11 @@ import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.service.common.DailyCounter;
 import jakarta.annotation.PreDestroy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -31,6 +36,10 @@ public class ArticleViews implements MemoryQueue {
     private final ApplicationEventPublisher events;
     private final DailyCounter counts;
     private final boolean immediate;
+    /** The board of each post whose views wait to be written (the posts table is partitioned by board). */
+    private final Map<Long, Long> boards = new ConcurrentHashMap<>();
+    /** The posts written by the batch under way ({@link DailyCounter#flush} runs one batch at a time). */
+    private List<Long> written;
 
     public ArticleViews(ArticleRepository articles, NewTransaction transaction, ApplicationEventPublisher events,
                         StorageTimeZone storageTimeZone,
@@ -40,7 +49,7 @@ public class ArticleViews implements MemoryQueue {
         this.events = events;
         this.immediate = flushSeconds <= 0;
         this.counts = new DailyCounter("view", 1, (id, day, counted) -> write(id, counted[VIEWS]), storageTimeZone,
-                () -> flushSeconds, !immediate);
+                () -> flushSeconds, !immediate, this::writeTogether);
     }
 
     /**
@@ -51,8 +60,14 @@ public class ArticleViews implements MemoryQueue {
         if (article.isWrittenBy(viewerId)) {
             return;
         }
-        if (counts.countOnce(article.getId(), VIEWS, reader) && immediate) {
-            counts.flush();
+        if (counts.countOnce(article.getId(), VIEWS, reader)) {
+            var board = article.getBoard();
+            if (board != null) {
+                boards.put(article.getId(), board.getId());
+            }
+            if (immediate) {
+                counts.flush();
+            }
         }
     }
 
@@ -83,13 +98,38 @@ public class ArticleViews implements MemoryQueue {
         counts.flush();
     }
 
+    /**
+     * One batch: the views of every post read since the last one in one transaction (one commit instead of one per
+     * post), then one event for them all once it committed (the popular-post check reads the new counts).
+     */
+    private void writeTogether(Runnable writes) {
+        var counted = new ArrayList<Long>();
+        written = counted;
+        try {
+            transaction.run(writes);
+        } finally {
+            written = null;
+        }
+        if (!counted.isEmpty()) {
+            events.publishEvent(new ArticleCountedEvent(counted));
+        }
+    }
+
     private boolean write(Long articleId, long views) {
-        Integer updated = transaction.get(() -> articles.addViews(articleId, (int) Math.min(views, Integer.MAX_VALUE)));
-        if (updated == null || updated == 0) {
+        int count = (int) Math.min(views, Integer.MAX_VALUE);
+        // With its board the update looks in one partition; a post moved to another board since is found by its id.
+        var boardId = boards.remove(articleId);
+        int updated = boardId == null ? 0 : articles.addViewsOnBoard(boardId, articleId, count);
+        if (updated == 0) {
+            updated = articles.addViews(articleId, count);
+        }
+        if (updated == 0) {
             return false;
         }
-        // The popular-post check reads the new count.
-        events.publishEvent(new ArticleCountedEvent(articleId));
+        var counted = written;
+        if (counted != null) {
+            counted.add(articleId);
+        }
         return true;
     }
 

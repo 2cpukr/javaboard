@@ -6,7 +6,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,8 +21,9 @@ public interface PopularArticleRepository extends JpaRepository<PopularArticle, 
             + "and b.listScope <> com.javaboard.domain.board.ListScope.OWN "
             + "and not exists (select p.id from PopularArticle p where p.articleId = a.id) ";
 
-    @Query(CANDIDATES + "and a.id = :articleId")
-    Optional<PopularCandidate> candidate(Long articleId);
+    /** Those of these posts that may become popular (their views or votes changed), in one query. */
+    @Query(CANDIDATES + "and a.id in :articleIds")
+    List<PopularCandidate> candidatesAmong(@Param("articleIds") Collection<Long> articleIds);
 
     /** The board's posts that meet its criteria and are not registered yet. */
     @Query(CANDIDATES + "and b.id = :boardId and ((b.popularMinRecommends > 0 and a.recommendCount >= b.popularMinRecommends) "
