@@ -1,6 +1,10 @@
 package com.javaboard.db;
 
 import com.javaboard.config.DatabaseTimeouts;
+import com.javaboard.domain.slowquery.SlowQuery;
+import com.javaboard.domain.slowquery.SlowQueryKind;
+import com.javaboard.repository.slowquery.SlowQueryRepository;
+import com.javaboard.service.slowquery.SlowQueryLog;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.system.DatabaseTimeoutSettings;
 import org.junit.jupiter.api.AfterAll;
@@ -28,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * The statement and lock limits ({@code config/DatabaseTimeouts}) on a real PostgreSQL: the site settings' limits
  * are on every connection after the migrations (which ran without), a changed limit applies to connections already
- * in the pool, and a slow statement and a statement waiting for a lock are cancelled and their connection works again. Opt-in like {@link PostgresFlywayMigrationTest} ({@code JAVABOARD_PG_TEST_URL}), in its own schema.
+ * in the pool, and a slow statement and a statement waiting for a lock are cancelled, their connection works again
+ * and the slow query records ({@code service/slowquery}) keep each with its kind. Opt-in like {@link PostgresFlywayMigrationTest} ({@code JAVABOARD_PG_TEST_URL}), in its own schema.
  */
 @EnabledIfEnvironmentVariable(named = "JAVABOARD_PG_TEST_URL", matches = ".+")
 @SpringBootTest(properties = {
@@ -57,6 +62,18 @@ class PostgresDatabaseTimeoutsTest {
 
     @Autowired
     private DatabaseTimeoutSettings settingsReader;
+
+    @Autowired
+    private SlowQueryLog slowQueries;
+
+    @Autowired
+    private SlowQueryRepository slowQueryRows;
+
+    /** The record of the one statement of that kind the slow query log kept (it is written to the monthly partition). */
+    private SlowQuery recorded(SlowQueryKind kind) {
+        slowQueries.flush();
+        return slowQueryRows.findAll().stream().filter(row -> row.getKind() == kind).reduce((first, last) -> last).orElseThrow();
+    }
 
     @Test
     void theSettingsLimitsAreOnEveryConnectionAndASavedOneAppliesAtOnce() throws Exception {
@@ -110,6 +127,10 @@ class PostgresDatabaseTimeoutsTest {
         assertThatThrownBy(() -> jdbc.queryForObject("select pg_sleep(5)", Object.class))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("statement timeout");
 
+        var record = recorded(SlowQueryKind.STATEMENT_TIMEOUT);
+        assertThat(record.getStatement()).isEqualTo("select pg_sleep(5)");
+        assertThat(record.getDurationMs()).isBetween(900L, 4000L);
+
         assertThat(jdbc.queryForObject("select 1", Integer.class)).isEqualTo(1);
     }
 
@@ -136,6 +157,10 @@ class PostgresDatabaseTimeoutsTest {
 
             assertThatThrownBy(() -> jdbc.update("update timeout_probe set note = 'b' where id = 1"))
                     .isInstanceOf(DataAccessException.class).hasMessageContaining("lock timeout");
+
+            var record = recorded(SlowQueryKind.LOCK_TIMEOUT);
+            assertThat(record.getStatement()).isEqualTo("update timeout_probe set note = '?' where id = 1");
+            assertThat(record.getOrigin()).isEqualTo("서버 내부 작업");
         } finally {
             release.countDown();
             holder.shutdown();

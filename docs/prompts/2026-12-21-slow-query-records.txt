@@ -1,0 +1,21 @@
+(사용자) 관리자에서 취소된 쿼리=slow query의 history를 볼 수 있어? 어느 화면, 어떤 기능에서 나왔는지도
+(답) 취소된 쿼리는 지금 "오류 기록"에 요청 주소와 함께 남고(정기 작업은 "정기 작업 결과"), 따로 모아 보는 화면과 느린 쿼리 기록은 없습니다.
+(사용자) 취소된 쿼리, 느린 쿼리를 별도의 시스템 관리자 메뉴에서 볼 수 있게 해줘. 이거는 별도의 오류기록 DB 테이블로 분리를 해줘
+(사용자) 관리자 화면과 log 보기는 별도 pr로 하고
+(사용자, 시안을 보고) 로그인 유지와 느린 쿼리 기록 시안 -> 그대로 진행해줘.
+
+사용자 결정:
+- 취소된 쿼리와 느린 쿼리는 오류 기록과 다른 테이블, 다른 관리자 메뉴로 본다.
+- 어느 화면·기능에서 나왔는지 보인다.
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+변경:
+- V109 slow_query_logs(종류, 걸린 시간, 어디서, 값 없는 쿼리 문장, 계정 id, 시각), PostgreSQL은 V110이 월별 파티션으로. 보관 log.slow_query_retention_months(기본 6개월).
+- config/StatementWatch: 연결 풀을 감싸 execute 호출의 시간을 재고, DB가 취소한 문장(SQLSTATE 57014, 55P03)과 기준 이상 걸린 문장을 알린다. DatabaseTimeouts와 감싸는 순서가 상관없게 DatabaseTimeouts.pool을 함께 쓴다.
+- service/slowquery/SlowQueryLog: 사이트 설정 db.slow_query_seconds(기본 3초, 0 = 취소된 것만). 메모리에 담았다가(최대 200건) 30초마다 쓴다. 어디서는 요청의 메서드·경로(쿼리 문자열 없음), 정기 작업 이름(새 service/system/RunningJob), 또는 "서버 내부 작업". 쿼리 문장의 따옴표 글자는 '?'로 바꾼다.
+- 관리자 메뉴 "느린 쿼리 기록"(/admin/slow-queries, 감사 기록 그룹, 최고 관리자만): 전체·취소됨·느림 탭. 스로틀링 기록 메뉴 순서를 86으로 옮겨 오류 기록 바로 아래에 둔다.
+- 회원 파기 때 계정 id를 비운다(SlowQueryMemberCleaner). errorlog/RequestOrigin을 공개로 바꿔 함께 쓴다.
+- 문서: docs/FEATURES.md "느린 쿼리 기록", docs/DB_DESIGN.md, docs/COMMON_CODE.md, manual/audit.md(화면 사진), manual/site.md, manual/index.md, FAQ.md, INSTALL.md 11, README.md.
+개인정보: 쿼리에 들어간 값과 주소의 ? 뒷부분, IP·브라우저는 남기지 않는다. 계정 id만 남기고 최고 관리자만 본다. 6개월 보관.
+테스트: SlowQueryTest 4 PASS. 실제 PostgreSQL 16에서 PostgresDatabaseTimeoutsTest(쿼리 시간 초과·잠금 대기 초과가 종류대로 기록됨), PostgresFlywayMigrationTest, PostgresFeaturesTest PASS.
+남은 일·확인하지 못한 것: 문장마다 프록시를 한 겹 거치는 비용은 재지 않았다(시계 두 번 읽기와 리플렉션 호출). MariaDB/MySQL로 옮기면 취소 SQLSTATE가 달라 "느림"만 남는다.
