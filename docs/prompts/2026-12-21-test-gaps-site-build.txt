@@ -1,0 +1,31 @@
+페이블 모델로, javaboard, 2cpu-custom의 테스트 관련 개선 사항을 5개만 찾아줘
+(찾은 것: 1 테스트가 끝나기 전에도 머지됨, 2 코어 PR이 2cpu 사이트를 깨는지 머지 전에 안 봄, 3 가끔 실패하는 테스트, 4 옛 2cpu DB 변환기 테스트 1개, 5 테스트가 어디를 안 보는지 모름)
+
+4는 나중에 실제 DB가지고 테스트 하면서 수정할거니, 지금은 고려 사항이 아냐
+5는 보고서는 의미 없어. 해결만 하면 됨
+3은 실패를 하면, 알려주고 수정해 달라고 요청해줘
+2. 2번은 2cpu와 합친 빌드를 할께 돌려줘. 머지하기 전에
+1. github을 바꾸는 것은 의미가 없어. 물론 하겠지만. 테스트가 실패하면, 테스트가 실패했으니 수정하게 알려줘
+
+사용자 결정:
+- 2번: javaboard PR을 머지하기 전에 2cpu-custom과 합친 빌드를 돌린다.
+- 5번: 커버리지 보고서는 만들지 않고, 빠진 테스트만 채운다.
+- 1·3번: 테스트가 실패하면 실패했다고 알리고 고친다(가끔 실패하는 테스트는 실패했을 때 고침).
+- 4번: 지금 하지 않는다(실제 옛 DB로 시험할 때).
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+2번: .github/workflows/tests.yml에 site 작업을 더했다. tests가 도는 PR과 main에서 2cpu-custom을 받아 JAVABOARD_DIR로 이 변경을 가리키고 ./gradlew build(사이트 테스트 포함)를 돌린다. 2cpu-custom에 PR과 같은 이름의 브랜치가 있으면 그 브랜치와, 없으면 main과 합친다(코어와 사이트를 함께 고치는 PR 쌍이 서로를 기다리지 않게). 2cpukr/javaboard에서만 돌고 fork에서는 건너뛴다. 문서만 바꾼 PR은 tests처럼 건너뛴다.
+
+5번: 전체 테스트를 JaCoCo와 함께 한 번 돌려(임시 init 스크립트, 저장소에는 넣지 않음) 테스트가 지나가지 않는 줄을 찾았다. 전체 줄의 93.7%는 이미 지나갔고(브라우저 테스트는 빼고 잼), 남은 것 중 실제 기능인 곳에 테스트를 더했다.
+- 앱 나눔(AppGiveawayController): 만들기, 조건 없음 거절, 글쓴이 아님 403, 한 글에 하나 409, 신청 취소, 나눔 취소(신청자가 있으면 취소 상태, 없으면 지워져 다시 만들 수 있음).
+- 나눔 조건(GiveawayEligibility): 포인트·게시글 수·댓글 수 조건의 표시와 거절 문구.
+- 글을 옮기면 나눔과 신청이 따라가고(GiveawayMover), 글을 지우면 나눔도 지워짐.
+- 앱 답글 쓰기(AppBoardController /replies), 앱 투표 삭제·한 글에 하나(AppPollController).
+- 앱 아이디 찾기·비밀번호 찾기(AppAccountController): 회원이 아니어도 같은 202, 메일은 본인 이메일에만.
+- 발송 실패 기록(MarketingWorker): 받는 회원에게 못 보낸 건은 실패로 남고 나머지는 계속 보냄.
+더하지 않은 곳: 외부 서버가 있어야 도는 코드(SMTP, FCM, GitHub·AI 앱 문서 읽기), 브라우저 테스트가 지나가는 관리자 GitHub 2단계 화면, DB 쓰기 실패 때 다시 시도하는 갈래(검색 기록·하루 통계).
+
+재사용한 공통 코드: BoardWebTest(appCall, appToken, submitForm, allow, grantDefaults), RecordingMail. 새 공통 코드 없음.
+변경 파일: .github/workflows/tests.yml, GiveawayTest, AppBoardActionsTest, AccountRecoveryTest, MarketingAdminTest, AGENTS.md, README.md, docs/TEST_SCENARIOS.md, build.gradle(0.2.06-beta).
+테스트: GiveawayTest 11, AppBoardActionsTest 4, AccountRecoveryTest 7, MarketingAdminTest 8과 quick 그룹까지 59 PASS. site 작업과 같은 명령(2cpu-custom main에서 JAVABOARD_DIR=이 폴더 ./gradlew build)도 로컬에서 통과.
+남은 일: site 작업의 첫 실행은 이 PR의 CI에서 확인. GitHub의 필수 검사 규칙에 site를 더할지는 운영자가 정함.
