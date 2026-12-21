@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The trial's notice above every page's header (layouts/default, layouts/narrow): the jar runs on an H2 file with no
+       PostgreSQL (trial/TrialMode). Nothing outside the trial. */-->
+<div th:fragment="notice" th:if="${@trialMode.enabled()}" role="note"
+     class="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
+    <span class="font-semibold">체험판</span>입니다. 글과 회원은 이 컴퓨터의 파일 하나에 저장됩니다. 실제 운영에는 PostgreSQL로 설치하세요.
+</div>
+</body>
+</html>

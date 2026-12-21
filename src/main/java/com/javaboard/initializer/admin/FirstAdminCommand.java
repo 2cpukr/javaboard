@@ -47,11 +47,16 @@ public class FirstAdminCommand implements ApplicationRunner, ExitCodeGenerator {
         if (!args.containsOption(OPTION)) {
             return;
         }
+        exitCode = ask() ? 0 : 1;
+    }
+
+    /** Asks for the first super administrator and makes it; false when it was not made. */
+    public boolean ask() {
         try {
-            exitCode = createAdmin() ? 0 : 1;
+            return createAdmin();
         } catch (AdminPrompt.EndOfInput e) {
             prompt.say("입력이 끝나 만들지 않았습니다.");
-            exitCode = 1;
+            return false;
         }
     }
 

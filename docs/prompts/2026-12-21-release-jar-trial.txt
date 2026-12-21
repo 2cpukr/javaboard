@@ -1,0 +1,30 @@
+[설계 검토 24 후속] 지난번 하지 말자고 했던 것도 해 줘. javaboard는 jar 파일을 같이 올리면 그거 다운받아서 실행이 바로 되지?
+GitHub 릴리스에 jar 파일을 올려서 누구나 받을 수 있게 하는 것을 원해.
+(jar 실행 때 DB 정보를 받아 .env를 만드는 것도 가능해? → 시안 뒤) 사용자가 jar를 받았는데 postgres가 없으면? 그래도 테스트하고 싶으면?
+.env도 만들지 않고 그냥 실행하면 관리자 물어보고 만들고 바로 사이트 띄우기. postgres 설정도 필요 없고. 사람들에게 체험판을 만들어 주고 싶은 거라서.
+.env 있으면 체험판 안 뜨게. 체험판은 OTP 등록도 없고. 두 글자 검색·로그 정리는 그냥 둬. 체험판 위해서 코드를 복잡하게 꼬지 마.
+나중에 필요 없으면 체험판 기능을 한 번에 지울 수 있게(Claude가 읽고 지울 수 있게).
+
+사용자 결정:
+- 릴리스는 main에 PR이 머지될 때마다 자동으로 만든다(카드).
+- jar 안에 LICENSE·NOTICE·제3자 라이선스 문서를 넣고 점검에서 빠진 것을 채운다. 복잡하게 하지 않는다(허용 라이선스 검사·DCO 없음).
+- jar로 .env를 만드는 --setup은 하지 않고 체험판으로 대신한다.
+- 체험판: DB 설정·.env·prod 없이 jar를 켜면 H2 파일 하나로, 첫 관리자만 묻고 바로 사이트. 관리자 OTP 없이 로그인(새 설치 기본과 같음). 두 글자 검색·파티션 정리는 따로 처리하지 않는다.
+- 체험판 코드는 한 곳에 모으고 지우는 법을 저장소에 적는다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+릴리스 jar를 누구나 받아 바로 켜 볼 수 있게 했다.
+
+변경:
+- 릴리스(.github/workflows/release.yml): Tests가 main 푸시에서 통과하면 그 커밋으로 bootJar를 만들어 GitHub 릴리스 v<version>에 올린다(javaboard.jar, javaboard.jar.sha256, javaboard-<version>.cdx.json). 이미 있는 버전은 건너뛰고, jar 안 라이선스 파일·SBOM이 없으면 실패한다. --latest라 releases/latest/download/javaboard.jar 주소가 늘 최신.
+- 라이선스: NOTICE(새), src/main/licenses/BUNDLED-NOTICES.txt(새, 편집기 번들 Tiptap·ProseMirror·linkifyjs, Tailwind·daisyUI, Heroicons, libwebp COPYING·PATENTS, 두 라이선스 중 고른 것, MIT 원문). build.gradle에 com.github.jk1.dependency-license-report 3.1.6(THIRD-PARTY-NOTICES.txt, 라이브러리 안 라이선스 원문 포함)과 org.cyclonedx.bom 3.6.1(SBOM, Spring Boot가 jar의 META-INF/sbom에 넣음). bootJar·jar 모두 META-INF에 LICENSE·NOTICE·THIRD-PARTY-NOTICES.txt·BUNDLED-NOTICES.txt(사이트 저장소 합친 jar에도 들어감). scripts/list-licenses.sh·license-rows.py는 지움(버전 없는 의존성 3개가 빠지던 문제도 사라짐).
+- 체험판(com.javaboard.trial): TrialMode.startIfApplies(main 한 줄)가 jar 실행 + DB 설정 없음 + .env 없음 + prod 아님일 때 H2 파일(./javaboard-trial, PostgreSQL 모드, 실제 Flyway 마이그레이션)과 server.address=127.0.0.1을 시스템 속성으로 정하고 콘솔에 알린다. TrialWelcome이 최고 관리자가 없으면 --create-admin과 같은 질문을 하고 사이트 주소를 보여 준다. 모든 사이트 화면 맨 위 안내 줄(fragments/trial.html, layouts/default·narrow 한 줄씩, 이미 site.css에 있는 클래스만). H2는 runtimeOnly(약 3MB).
+- FirstAdminCommand: 질문하고 만드는 부분을 public ask()로(동작 같음).
+- 지우는 법: trial/package-info.java.
+- 문서: README "체험판" 절·라이선스 절·버전 0.2.19, INSTALL 8.1(릴리스 jar, 체험판으로 안 켜짐), docs/FEATURES.md "체험판과 릴리스 jar", docs/LICENSES.md(다시 씀), docs/TEST_SCENARIOS.md 17, docs/review/2026-12-20-license-distribution.md(설계 검토 24, 최종 결정·결과)와 목록.
+
+재사용한 공통 코드: FirstAdminCommand·AdminPrompt(첫 관리자 질문), Flyway 마이그레이션(H2 PostgreSQL 모드는 FlywayMigrationTest와 같은 설정).
+새 공통 코드: 없음.
+변경 파일: .github/workflows/release.yml, NOTICE, src/main/licenses/BUNDLED-NOTICES.txt, build.gradle, JavaboardApplication, FirstAdminCommand, trial/TrialMode·TrialWelcome·package-info, templates/fragments/trial.html, layouts/default.html·narrow.html, TrialModeTest, TrialWelcomeTest, scripts/list-licenses.sh·license-rows.py(지움), 문서들.
+테스트: TrialModeTest 4, TrialWelcomeTest 2, FirstAdminCommandTest 4, SiteSettingInitializerTest 2 PASS. 전체 테스트(./gradlew test)는 아래 결과. 손으로: 빈 폴더에서 java -jar javaboard.jar → 체험판 알림, 관리자 질문, 사이트 200, 관리자 로그인(OTP 없음) 뒤 /admin/dashboard, 사이트 화면 콘솔 오류 없음(PC 1280·휴대폰 390). jar 안 META-INF 파일 5개 확인.
+확인하지 못한 것: GitHub에서 release.yml이 실제로 도는 것(머지 뒤 첫 실행), Windows·macOS에서 체험판.

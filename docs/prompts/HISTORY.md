@@ -536,3 +536,4 @@
 - [x] 상담 문의 보낸 문의 찾기에 틀린 비밀번호 잠금(관리자 설정 횟수·시간), 남의 번호 조회 점검 (2026-12-21-inquiry-lookup-lock.txt)
 - [x] 관리자 "느린 쿼리 기록": DB가 취소한 쿼리(시간 초과·잠금 대기 초과)와 느린 쿼리(db.slow_query_seconds 기본 3초)를 새 테이블 slow_query_logs에, 어느 화면·정기 작업인지와 함께(값은 남기지 않음, 최고 관리자만) (2026-12-21-slow-query-records.txt)
 - [x] 실제 PostgreSQL에서 도는 기능 테스트(글·검색, 월 파티션, 동시 횟수 쓰기)를 더하고 코드를 바꾼 PR마다 돌리기 (2026-12-21-postgres-feature-tests.txt)
+- [x] GitHub 릴리스에 jar 자동 배포(main 머지마다), jar 안 LICENSE·NOTICE·제3자 라이선스 문서·SBOM, PostgreSQL 없이 jar만 켜면 체험판(H2 파일, 첫 관리자만 묻고 바로 사이트, com.javaboard.trial 한 곳) (2026-12-21-release-jar-trial.txt)

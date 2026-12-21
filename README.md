@@ -7,11 +7,12 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.18-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.19-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
 - [기술 스택](#기술-스택)
+- [체험판](#체험판)
 - [설치](#설치)
 - [환경변수](#환경변수)
 - [주요 기능](#주요-기능)
@@ -34,6 +35,23 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 선택: Redis(현재 접속자, 서버 여러 대), Cloudflare Turnstile, SMTP 메일
 
 DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQL 이관을 고려합니다. 다만 PostgreSQL 전용 기능이 있어 이관할 때는 대체가 필요합니다: 게시글·로그 테이블 파티션(V26, V30, AI 연결 호출 통계 V64)과 검색용 `pg_trgm` 인덱스(V35)는 `db/vendor/postgresql`에만 있습니다.
+
+## 체험판
+
+PostgreSQL 없이 jar 하나로 바로 켜 볼 수 있습니다. Java 25만 있으면 됩니다.
+
+```bash
+mkdir javaboard-trial && cd javaboard-trial
+curl -LO https://github.com/2cpukr/javaboard/releases/latest/download/javaboard.jar
+java -jar javaboard.jar
+```
+
+- 처음 켜면 첫 최고 관리자의 아이디와 비밀번호를 묻고 바로 사이트를 켭니다. http://localhost:8080 이 사이트, `/admin/login`이 관리자 화면입니다. 끄려면 Ctrl+C, 다시 켜면 관리자를 묻지 않습니다.
+- 글과 회원은 그 폴더의 `javaboard-trial.mv.db` 파일 하나(H2 내장 DB)에, 올린 파일은 `data/`에 저장됩니다. 지우면 처음부터 다시 시작합니다. 화면 맨 위에 "체험판" 안내 줄이 보입니다.
+- 이 컴퓨터에서만 열립니다. 다른 PC에서 보려면 `java -jar javaboard.jar --server.address=0.0.0.0`.
+- 체험용입니다. 두 글자 검색(pg_bigm)과 로그 자동 정리(DB 파티션)는 되지 않고, 속도도 운영과 다릅니다. 실제 운영은 아래 "설치"대로 PostgreSQL로 합니다.
+- DB 설정(`SPRING_DATASOURCE_URL` 등)이나 그 폴더의 `.env`가 있거나 운영 모드(`prod`)이면 체험판으로 켜지지 않습니다. 운영 서버가 설정을 잃어도 체험판으로 바뀌지 않고 지금처럼 멈춥니다.
+- 릴리스는 main에 머지될 때마다 전체 테스트를 통과한 커밋으로 만들어집니다([Releases](https://github.com/2cpukr/javaboard/releases), 체크섬 `javaboard.jar.sha256`과 SBOM 함께).
 
 ## 설치
 
@@ -298,5 +316,5 @@ javaboard는 [Apache License 2.0](LICENSE)으로 배포됩니다. javaboard가 �
 - 상업적 사용, 수정, 재배포가 자유롭습니다. 재배포할 때는 라이선스 사본을 함께 두고, 고친 파일에는 고쳤다는 표시를 남깁니다.
 - 기여자의 특허 사용 허락이 포함되어 있습니다. 상표(javaboard 이름) 사용 허락은 포함되지 않습니다.
 - 소프트웨어는 "있는 그대로" 제공되며 보증하지 않습니다.
-- 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를 포함합니다.
-- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar에 들어가는 라이브러리와 라이선스 목록은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다(의존성을 바꾸면 `scripts/list-licenses.sh`로 다시 만듦).
+- 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를, 템플릿의 아이콘은 Heroicons(MIT)를, 사진 저장의 네이티브 라이브러리는 libwebp(BSD-3-Clause)를 포함합니다.
+- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar의 `META-INF`에 javaboard의 `LICENSE`·`NOTICE`와 제3자 라이선스 문서(`THIRD-PARTY-NOTICES.txt`는 빌드 때 자동, `BUNDLED-NOTICES.txt`는 손으로)와 SBOM이 들어 있어 jar 하나로 재배포할 수 있습니다. 자세한 것은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다.
