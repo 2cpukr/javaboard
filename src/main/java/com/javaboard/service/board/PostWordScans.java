@@ -3,7 +3,6 @@ package com.javaboard.service.board;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.PostText;
-import com.javaboard.service.wordfilter.WordFilterList;
 import com.javaboard.service.wordfilter.WordScanItem;
 import com.javaboard.service.wordfilter.WordScanPages;
 import com.javaboard.service.wordfilter.WordScanSource;
@@ -16,41 +15,68 @@ import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 /**
- * All posts (title and text) and all comments that are not deleted, for the administrator's banned-word search
- * ({@link WordScanSource}; the content list).
+ * Post titles, post texts, the skins' extra text fields and all comments that are not deleted, for the administrator's
+ * word search ({@link WordScanSource}). Other modules with text that belongs to a post (polls, attachments) make their
+ * sources with {@link #source}.
  */
 @Configuration(proxyBeanMethods = false)
 public class PostWordScans {
 
     @Bean
-    WordScanSource articleWordScan(ArticleRepository articles) {
-        return new PostWordScan("article", "글", 10, (before, size) -> articles.findTextsBefore(before, limit(size)), "");
+    WordScanSource articleTitleWordScan(ArticleRepository articles) {
+        return source("article-title", "글 제목", 10, "", (before, size) -> articles.findTitlesBefore(before, limit(size)));
+    }
+
+    @Bean
+    WordScanSource articleContentWordScan(ArticleRepository articles) {
+        return source("article-content", "글 내용", 15, "", (before, size) -> articles.findTextsBefore(before, limit(size)));
+    }
+
+    @Bean
+    WordScanSource articleExtrasWordScan(ArticleRepository articles) {
+        return source("article-extras", "글 추가 칸", 16, "", (before, size) -> articles.findExtrasBefore(before, limit(size)));
     }
 
     @Bean
     WordScanSource commentWordScan(ArticleCommentRepository comments) {
-        return new PostWordScan("comment", "댓글", 20, (before, size) -> comments.findTextsBefore(before, limit(size)),
-                "#comment-");
+        return source("comment", "댓글", 20, "#comment-", (before, size) -> comments.findTextsBefore(before, limit(size)));
+    }
+
+    /**
+     * A source of texts that belong to a post, read page by page from each of {@code pages} in turn (rows below an id,
+     * newest first). A hit opens the post; with an {@code anchor} (e.g. {@code #comment-}) followed by the row's id.
+     */
+    @SafeVarargs
+    public static WordScanSource source(String kind, String label, int order, String anchor,
+                                        BiFunction<Long, Integer, List<PostText>>... pages) {
+        return new PostWordScan(kind, label, order, anchor, List.of(pages));
     }
 
     private static Limit limit(int size) {
         return Limit.of(size);
     }
 
-    /** Posts or comments; {@code anchor} is followed by the row's id in the link (comments) or empty (posts). */
-    private record PostWordScan(String kind, String label, int order, BiFunction<Long, Integer, List<PostText>> page,
-                                String anchor) implements WordScanSource {
-
-        @Override
-        public WordFilterList list() {
-            return WordFilterList.CONTENT;
-        }
+    private record PostWordScan(String kind, String label, int order, String anchor,
+                                List<BiFunction<Long, Integer, List<PostText>>> pages) implements WordScanSource {
 
         @Override
         public int scan(Predicate<WordScanItem> visitor) {
-            return WordScanPages.scan(page, PostText::id, row -> new WordScanItem(row.text(), row.title(),
-                    row.boardName(), "/boards/" + row.boardCode() + "/" + row.articleId()
-                    + (anchor.isEmpty() ? "" : anchor + row.id()), row.createdAt()), visitor);
+            var stopped = new boolean[1];
+            Predicate<WordScanItem> watched = item -> {
+                var more = visitor.test(item);
+                stopped[0] = !more;
+                return more;
+            };
+            var count = 0;
+            for (var page : pages) {
+                if (stopped[0]) {
+                    break;
+                }
+                count += WordScanPages.scan(page, PostText::id, row -> new WordScanItem(row.text(), row.title(),
+                        row.boardName(), "/boards/" + row.boardCode() + "/" + row.articleId()
+                        + (anchor.isEmpty() ? "" : anchor + row.id()), row.createdAt()), watched);
+            }
+            return count;
         }
     }
 }
