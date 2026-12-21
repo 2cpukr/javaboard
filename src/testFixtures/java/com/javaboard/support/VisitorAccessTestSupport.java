@@ -30,6 +30,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /boards/{code}/{id}/comment-images/{imageId}", "GET /boards/{code}/{id}/copy",
             "GET /boards/{code}/{id}/files/{fileId}", "GET /boards/{code}/{id}/files/{fileId}/image",
             "GET /boards/{code}/{id}/files/{fileId}/original",
+            // Fetching a post ahead of the click, and the page's report that it is shown now.
+            "GET /prefetch-rules/", "POST /boards/{code}/{id}/seen",
             // 상담 문의: visitors write, and find their own with the password they gave.
             "GET /boards/{code}/contact", "POST /boards/{code}/contact", "GET /boards/{code}/contact/mine",
             "POST /boards/{code}/contact/mine", "GET /boards/{code}/contact/mine/{id}/edit",
