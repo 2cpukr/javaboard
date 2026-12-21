@@ -56,6 +56,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("update Article a set a.viewCount = a.viewCount + :count where a.id = :id")
     int addViews(Long id, int count);
 
+    /** {@link #addViews} with the post's board (partition key): PostgreSQL then looks in that board's partition only. */
+    @Modifying
+    @Query("update Article a set a.viewCount = a.viewCount + :count where a.board.id = :boardId and a.id = :id")
+    int addViewsOnBoard(Long boardId, Long id, int count);
+
     /**
      * The post with this id on this board. With the board (partition key) PostgreSQL looks in that board's partition
      * only; by id alone it looked up the id in every board's partition.

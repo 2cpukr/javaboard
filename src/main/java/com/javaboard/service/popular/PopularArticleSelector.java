@@ -29,6 +29,7 @@ import java.util.function.Supplier;
 public class PopularArticleSelector {
 
     private static final Logger log = LoggerFactory.getLogger(PopularArticleSelector.class);
+    private static final int IDS_AT_ONCE = 500;
 
     private final PopularArticleRepository popular;
     private final NewTransaction transaction;
@@ -40,7 +41,12 @@ public class PopularArticleSelector {
 
     @TransactionalEventListener(fallbackExecution = true)
     public void onCounted(ArticleCountedEvent event) {
-        register(() -> popular.candidate(event.articleId()).stream().toList());
+        var ids = List.copyOf(event.articleIds());
+        // One query and one transaction for a batch of counted posts (views are written many posts at a time).
+        for (int from = 0; from < ids.size(); from += IDS_AT_ONCE) {
+            var some = ids.subList(from, Math.min(ids.size(), from + IDS_AT_ONCE));
+            register(() -> popular.candidatesAmong(some));
+        }
     }
 
     @TransactionalEventListener(fallbackExecution = true)
