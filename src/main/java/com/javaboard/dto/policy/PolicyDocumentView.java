@@ -9,6 +9,11 @@ package com.javaboard.dto.policy;
 public record PolicyDocumentView(String id, String title, String content, String updatedAt, String consent,
                                  String consentLabel, boolean enabled) {
 
+    /** The same document with another text and day: a version's (the public page's effective or upcoming text). */
+    public PolicyDocumentView as(String text, String day) {
+        return new PolicyDocumentView(id, title, text, day, consent, consentLabel, enabled);
+    }
+
     public boolean written() {
         return !content.isBlank();
     }

@@ -18,9 +18,9 @@ import java.util.ArrayList;
 import java.util.Optional;
 
 /**
- * Reads and saves the policy documents ({@link PolicyDocuments}) and switches the optional agreements on or off.
- * Saving goes through {@link SiteSettingService}, so it is audited as {@code SITE_SETTING_UPDATE} with the setting key,
- * like any setting change.
+ * Reads the policy documents' official texts ({@link PolicyDocuments}) and switches the optional agreements on or
+ * off (audited as {@code SITE_SETTING_UPDATE}, like any setting change). Texts are written as drafts and published by
+ * {@link PolicyPublishing}.
  */
 @Service
 public class PolicyDocumentService {
@@ -79,15 +79,6 @@ public class PolicyDocumentService {
         if (enabled != enabled(document)) {
             siteSettingService.updateSetting(new SiteSettingUpdateRequest(document.enabledKey(), String.valueOf(enabled)));
         }
-        return view(document);
-    }
-
-    /** Replaces the document's text (line breaks kept as {@code \n}). */
-    @Transactional
-    public PolicyDocumentView update(String id, String content) {
-        var document = documents.find(id).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, NOT_FOUND));
-        var text = content.replace("\r\n", "\n").replace('\r', '\n');
-        siteSettingService.updateSetting(new SiteSettingUpdateRequest(document.settingKey(), text));
         return view(document);
     }
 
