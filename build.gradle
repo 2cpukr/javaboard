@@ -11,7 +11,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.2.39-beta'
+version = '0.2.40-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -142,22 +142,35 @@ tasks.named('test') {
     inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')
     inputs.property('manualScreenshots', System.getenv('JAVABOARD_MANUAL_SCREENSHOTS') ?: '')
     // -Pgroups=board,security,performance: the tests of those groups in one run (gradle/test-groups.properties);
-    // a package name is a group too, and an entry with a dot or * is a test class pattern. Without it every test runs.
+    // "feature" is every test the other four kinds do not name; a package name is a group too, and an entry with a dot or * is a test class pattern. Without it every test runs.
     def groups = findProperty('groups')
     if (groups) {
         def kinds = new Properties()
         file('gradle/test-groups.properties').withInputStream { kinds.load(it) }
+        def patterns = { String kind -> kinds.getProperty(kind).split(',').collect { it.trim() }.findAll { it } }
         filter {
+            if (groups.toString().trim() == 'feature') {
+                excludeTestsMatching('*InParallel*') // methods of the data kind
+            }
             groups.toString().split(',').collect { it.trim() }.findAll { it }.each { group ->
                 if (group.contains('.') || group.contains('*')) {
                     includeTestsMatching(group) // a test class or pattern, e.g. from scripts/test-changed.py
+                } else if (group == 'feature') {
+                    def others = ['performance', 'screen', 'security', 'data'].collectMany { patterns(it) }
+                            .collect { it.split('\\*', -1).collect { part -> java.util.regex.Pattern.quote(part) }.join('.*') }
+                    fileTree('src/test/java').matching { include '**/*Test.java' }.visit { test ->
+                        def name = test.path.replace('/', '.').replaceAll(/\.java$/, '')
+                        if (!test.directory && !others.any { name ==~ it }) {
+                            includeTestsMatching(name)
+                        }
+                    }
                 } else if (kinds.containsKey(group)) {
-                    kinds.getProperty(group).split(',').collect { it.trim() }.findAll { it }.each { includeTestsMatching(it) }
+                    patterns(group).each { includeTestsMatching(it) }
                 } else if (group ==~ /[a-z0-9]+/ && fileTree('src/test/java').matching { include "**/javaboard/**/${group}/**" }.files) {
                     includeTestsMatching("com.javaboard.${group}.*")
                     includeTestsMatching("com.javaboard.*.${group}.*")
                 } else {
-                    throw new GradleException("Unknown test group '${group}': a package name under com.javaboard or one of ${kinds.keySet().sort()} (gradle/test-groups.properties)")
+                    throw new GradleException("Unknown test group '${group}': a package name under com.javaboard or one of ${(kinds.keySet() + 'feature').sort()} (gradle/test-groups.properties)")
                 }
             }
         }

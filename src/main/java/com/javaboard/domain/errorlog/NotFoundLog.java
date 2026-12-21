@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -16,7 +17,8 @@ import java.time.LocalDate;
  * path and browser, first and last time. Written by adding the counts kept in memory ({@code NotFoundCounter}).
  */
 @Entity
-@Table(name = "not_found_logs")
+@Table(name = "not_found_logs", uniqueConstraints =
+        @UniqueConstraint(name = "uq_not_found_logs_ip_month", columnNames = {"ip_address", "month_start"}))
 public class NotFoundLog {
 
     public static final int MAX_PATH = 300;

@@ -2,6 +2,7 @@ package com.javaboard.db;
 
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.support.SessionStoreCheck;
+import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +10,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
+
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,6 +51,35 @@ class FlywayMigrationTest {
         assertThat(flyway.info().applied()).allMatch(migration -> migration.getState().isApplied() && !migration.getState().isFailed());
         assertThat(versions).containsSubsequence("1", "2", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "27", "28", "29", "31", "32", "33", "34", "36"); // a list, not text
     }
+
+    /**
+     * The other tests run on a schema made from the entities, so a unique key only the migrations have is not there to
+     * refuse a second row, and one only the entities have protects nothing in production.
+     */
+    @Test
+    void theEntitiesDeclareTheUniqueKeysTheMigrationsMake() {
+        var migrated = new TreeSet<String>();
+        jdbcTemplate.query("""
+                select lower(i.table_name) as t, i.index_name as i, lower(c.column_name) as c
+                from information_schema.indexes i join information_schema.index_columns c
+                  on c.index_schema = i.index_schema and c.index_name = i.index_name and c.table_name = i.table_name
+                where lower(i.index_schema) = 'public' and i.index_type_name = 'UNIQUE INDEX'
+                """, row -> {
+            keys.computeIfAbsent(row.getString("t") + "|" + row.getString("i"), key -> new TreeSet<>()).add(row.getString("c"));
+        });
+        keys.forEach((key, columns) -> migrated.add(key.substring(0, key.indexOf('|')) + columns));
+        var declared = new TreeSet<String>();
+        var tables = new TreeSet<String>();
+        entityManagerFactory.getMetamodel().getEntities().forEach(entity -> UniqueKeys.of(entity.getJavaType(), tables, declared));
+        // Not of an entity, or the primary key with its partition column.
+        migrated.removeIf(key -> !tables.contains(key.substring(0, key.indexOf('['))) || key.endsWith("[board_id, id]"));
+        assertThat(declared).isEqualTo(migrated);
+    }
+
+    private final Map<String, TreeSet<String>> keys = new TreeMap<>();
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     /** Every board search field can be logged (a new ArticleSearch.Field needs a migration widening the check). */
     @Test

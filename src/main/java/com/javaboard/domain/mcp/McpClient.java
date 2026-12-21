@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.util.List;
@@ -18,7 +19,8 @@ import java.util.List;
  * to after a member allows it ({@code redirect_uris}, one per line).
  */
 @Entity
-@Table(name = "mcp_clients")
+@Table(name = "mcp_clients", uniqueConstraints =
+        @UniqueConstraint(name = "uq_mcp_clients_client_id", columnNames = "client_id"))
 public class McpClient {
 
     @Id

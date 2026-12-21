@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Sums up the last test run from Gradle's result files (build/test-results/test/*.xml) as Markdown: how many tests
-ran, were skipped or failed, how many Spring contexts started and how long that took, and the slowest classes and
+ran, were skipped or failed, in all and by kind (기능, 성능, 화면, 보안, 데이터: gradle/test-groups.properties), how many Spring contexts started and how long that took, and the slowest classes and
 test methods. Run it after ./gradlew test (or testChanged); the CI writes it into the run's summary.
 
-    python3 scripts/test-report.py [--top 20] [--dir build/test-results/test]
+    python3 scripts/test-report.py [--top 20] [--dir build/test-results/test] [--groups gradle/test-groups.properties]
 """
 import argparse
 import glob
@@ -15,10 +15,33 @@ import xml.etree.ElementTree as ET
 STARTED = re.compile(r"Started \w+ in ([0-9.]+) seconds")
 
 
+GROUPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gradle", "test-groups.properties")
+KINDS = {"performance": "성능", "screen": "화면", "security": "보안", "data": "데이터"}  # any other test is 기능
+
+
+def kind_patterns(groups):
+    """[(kind's name, pattern of a test's class or class.method)] of the four listed kinds."""
+    with open(groups, encoding="utf-8") as file:
+        text = re.sub(r"\\\n\s*", "", "".join(line for line in file if not line.startswith("#")))
+    lines = dict(line.split("=", 1) for line in text.splitlines() if "=" in line)
+    return [(KINDS[kind], re.compile(".*".join(map(re.escape, pattern.strip().split("*")))))
+            for kind in KINDS for pattern in lines.get(kind, "").split(",") if pattern.strip()]
+
+
+def kind_of(patterns, cls, method):
+    # A method named for its kind (*InParallel*) comes before the kind of its class.
+    for name in (method, cls.split("$")[0]):  # a nested class is of its outer class
+        for kind, pattern in patterns:
+            if pattern.fullmatch(name):
+                return kind
+    return "기능"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--top", type=int, default=20, help="how many of the slowest classes and methods to list")
     parser.add_argument("--dir", default="build/test-results/test", help="the folder of Gradle's XML results")
+    parser.add_argument("--groups", default=GROUPS, help="the file that names the kinds (a site repository has its own)")
     args = parser.parse_args()
 
     files = sorted(glob.glob(os.path.join(args.dir, "TEST-*.xml")))
@@ -28,6 +51,8 @@ def main():
     classes, methods, failed = [], [], []
     tests = skipped = 0
     starts = []
+    patterns = kind_patterns(args.groups)
+    kinds = {kind: [0, 0, 0, 0.0] for kind in ["기능", *KINDS.values()]}  # tests, failed, skipped, seconds
     for path in files:
         suite = ET.parse(path).getroot()
         name = suite.get("name").rsplit(".", 1)[-1]
@@ -36,7 +61,12 @@ def main():
         classes.append((float(suite.get("time")), name, int(suite.get("tests"))))
         for case in suite.findall("testcase"):
             methods.append((float(case.get("time")), f"{name}.{case.get('name')}"))
+            kind = kinds[kind_of(patterns, suite.get("name"), case.get("name"))]
+            kind[0] += 1
+            kind[2] += case.find("skipped") is not None
+            kind[3] += float(case.get("time"))
             if case.find("failure") is not None or case.find("error") is not None:
+                kind[1] += 1
                 failed.append(f"{name}.{case.get('name')}")
         out = suite.findtext("system-out") or ""
         starts += [(float(seconds), name) for seconds in STARTED.findall(out)]
@@ -49,6 +79,12 @@ def main():
     print(f"- Spring contexts started: {len(starts)}, {sum(s for s, _ in starts):.0f} s in all")
     for name in failed:
         print(f"- FAILED {name}")
+    print()
+    print("| 분류 | 테스트 | 실패 | 생략 | 초 |")
+    print("|---|---:|---:|---:|---:|")
+    for kind, (count, broken, left_out, time) in kinds.items():
+        if count:
+            print(f"| {kind} | {count} | {broken} | {left_out} | {time:.1f} |")
     print()
     print(f"| Slowest classes | s | tests |")
     print("|---|---:|---:|")

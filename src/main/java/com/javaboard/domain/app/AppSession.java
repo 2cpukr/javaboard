@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -17,7 +18,9 @@ import java.time.Instant;
  * are deleted by {@code AppSessionMemberCleaner}.
  */
 @Entity
-@Table(name = "app_sessions")
+@Table(name = "app_sessions", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_app_sessions_access", columnNames = "access_token_hash"),
+        @UniqueConstraint(name = "uq_app_sessions_refresh", columnNames = "refresh_token_hash")})
 public class AppSession {
 
     @Id

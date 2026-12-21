@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -15,7 +16,8 @@ import java.time.Instant;
  * deleted when withdrawn, marked {@code winner} by the draw. Never shown by name except a winner's.
  */
 @Entity
-@Table(name = "giveaway_entries")
+@Table(name = "giveaway_entries", uniqueConstraints =
+        @UniqueConstraint(name = "uk_giveaway_entries_member", columnNames = {"giveaway_id", "user_id"}))
 public class GiveawayEntry {
 
     @Id

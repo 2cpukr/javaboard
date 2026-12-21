@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -19,7 +20,8 @@ import java.time.Instant;
  * carry their type and size, and {@code thumbnailName} when a smaller copy was made.
  */
 @Entity
-@Table(name = "article_attachments")
+@Table(name = "article_attachments", uniqueConstraints =
+        @UniqueConstraint(name = "uk_article_attachments_stored", columnNames = "stored_name"))
 public class ArticleAttachment {
 
     @Id

@@ -75,12 +75,13 @@ class RankingTest extends BoardWebTest {
         var path = "/boards/rank_board/" + first;
         submitForm(b, path, path + "/comments", Map.of("content", "나 댓글"));
         submitForm(b, path, path + "/comments", Map.of("content", "나 댓글2"));
-        give("rank-c", PointEntryType.EARN, 5000);
-        give("rank-c", PointEntryType.ADJUST, 3000);
-        give("rank-a", PointEntryType.EARN, 2000);
-        give("rank-a", PointEntryType.USE, -10000);
-        give("rank-b", PointEntryType.EARN, 4000);
-        give("rank-b", PointEntryType.CANCEL, -2000);
+        // Far more than any other class gives: the database is shared, and these members take the first places.
+        give("rank-c", PointEntryType.EARN, 5_000_000);
+        give("rank-c", PointEntryType.ADJUST, 3_000_000);
+        give("rank-a", PointEntryType.EARN, 2_000_000);
+        give("rank-a", PointEntryType.USE, -10_000_000);
+        give("rank-b", PointEntryType.EARN, 4_000_000);
+        give("rank-b", PointEntryType.CANCEL, -2_000_000);
     }
 
     private void give(String username, PointEntryType type, long delta) {
@@ -115,7 +116,7 @@ class RankingTest extends BoardWebTest {
         assertThat(page).contains("id=\"ranking-dates\"", thisWeek().toString(), "id=\"ranking-link\"");
         // The shortcut is closed: an open <a> makes the browser copy its box into the menu below.
         assertThat(page).containsPattern("<span>회원 순위</span>\\s*</a>");
-        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000점");
+        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000,000점");
         assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
 
         // Other test classes share the database, so the places are checked for this class's members only.
@@ -123,9 +124,9 @@ class RankingTest extends BoardWebTest {
         assertThat(app.statusCode()).as(app.body()).isEqualTo(200);
         assertThat((String) JsonPath.read(app.body(), "$.from")).isEqualTo(thisWeek().toString());
         var points = places(app.body(), "points");
-        assertThat(points.get("순위다")).as("earned and granted").containsExactly(1, 8000);
-        assertThat(points.get("순위나")).as("earned less taken back").containsExactly(2, 2000);
-        assertThat(points.get("순위가")).as("spending does not count; a tie shares the place").containsExactly(2, 2000);
+        assertThat(points.get("순위다")).as("earned and granted").containsExactly(1, 8_000_000);
+        assertThat(points.get("순위나")).as("earned less taken back").containsExactly(2, 2_000_000);
+        assertThat(points.get("순위가")).as("spending does not count; a tie shares the place").containsExactly(2, 2_000_000);
         var posts = places(app.body(), "articles");
         assertThat(posts).doesNotContainKey("순위관리");
         assertThat(posts.get("순위가").get(1)).isEqualTo(2);
