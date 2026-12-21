@@ -116,12 +116,36 @@ class MemberLedgerTest extends WebIntegrationTest {
     }
 
     @Test
+    void aRestoredMemberIsNotWithdrawnAgainOnStartUp() {
+        long id = member("ledger-restored");
+        withdraw(id, Instant.now().minus(Duration.ofDays(1)));
+        transactionTemplate.executeWithoutResult(status -> {
+            var user = users.findById(id).orElseThrow();
+            user.setStatus(MemberStatus.ACTIVE);
+            user.setWithdrawnAt(null);
+        });
+        copy(id);
+        assertThat(ledger.entries()).filteredOn(entry -> entry.memberId() == id)
+                .extracting(MemberLedger.Entry::kind).containsExactly(MemberLedger.Kind.WITHDRAWN, MemberLedger.Kind.RESTORED);
+
+        assertThat(replay.replay()).isZero();
+        assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.ACTIVE);
+
+        // Withdrawn again after the restore: that counts.
+        withdraw(id, Instant.now().truncatedTo(ChronoUnit.SECONDS));
+        ledger.append(serverLedger.entries().stream().filter(entry -> entry.memberId() == id).toList().getLast());
+        jdbcTemplate.update("UPDATE users SET status = 'ACTIVE', withdrawn_at = NULL WHERE id = ?", id);
+        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+    }
+
+    @Test
     void linesOlderThanTheBackupsAreDropped() throws Exception {
         ledger.append(new MemberLedger.Entry(Instant.now().minus(Duration.ofDays(31)), 999_999, MemberLedger.Kind.PURGED));
         assertThat(ledger.entries()).extracting(MemberLedger.Entry::memberId).doesNotContain(999_999L);
         ledger.prune();
         assertThat(Files.readString(file)).doesNotContain("999999");
         // Only the member's number, which and when.
-        assertThat(Files.readAllLines(file)).allMatch(line -> line.matches("\\d+\t\\d+\t(WITHDRAWN|PURGED)"));
+        assertThat(Files.readAllLines(file)).allMatch(line -> line.matches("\\d+\t\\d+\t(WITHDRAWN|PURGED|RESTORED)"));
     }
 }

@@ -73,6 +73,7 @@ public enum AuditAction implements AuditActionType {
     MEMBER_STATUS_UPDATE("PATCH", "/api/admin/members/{id}/status", "MEMBER"),
     MEMBER_DELETE("DELETE", "/api/admin/members/{id}", "MEMBER"),
     MEMBER_PURGE("DELETE", "/api/admin/withdrawn-members/{id}", "MEMBER"),
+    MEMBER_RESTORE("POST", "/api/admin/withdrawn-members/{id}/restore", "MEMBER"),
     /** One member's level; detail {@code from=<n>,to=<m>}. */
     MEMBER_LEVEL_UPDATE("PATCH", "/api/admin/members/{id}/level", "MEMBER"),
     /** Members at a level or above moved to another; target {@code from}, detail {@code from=<n>,to=<m>,count=<k>}. */
