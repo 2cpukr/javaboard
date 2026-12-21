@@ -76,8 +76,8 @@ public class ArticleService {
         var parent = query.findVisible(board, parentId, authorId, permissions.manage());
         BoardAccess.require(ArticleQueryService.canReply(board, parent, permissions), "이 글에는 답글을 쓸 수 없습니다.");
         limits.check(PostingKind.ARTICLE, authorId, permissions.manage());
-        articles.lockThread(parent.getThreadNo());
-        var path = ReplyPath.nextChild(parent.getReplyPath(), articles.findReplyPaths(parent.getThreadNo()))
+        articles.lockThread(board.getId(), parent.getThreadNo());
+        var path = ReplyPath.nextChild(parent.getReplyPath(), articles.findReplyPaths(board.getId(), parent.getThreadNo()))
                 .orElseThrow(() -> new BusinessException(HttpStatus.CONFLICT, "더 이상 답글을 달 수 없는 글입니다."));
         var author = member(authorId);
         var reply = Article.reply(parent, author, form.getTitle(), form.getContent(), path);
@@ -177,8 +177,8 @@ public class ArticleService {
 
     /** Refuses (409) a post that has replies under it. */
     void requireNoReplies(Article article, String message) {
-        if (articles.existsByThreadNoAndReplyPathStartingWithAndIdNot(article.getThreadNo(), article.getReplyPath(),
-                article.getId())) {
+        if (articles.existsByBoard_IdAndThreadNoAndReplyPathStartingWithAndIdNot(article.getBoard().getId(),
+                article.getThreadNo(), article.getReplyPath(), article.getId())) {
             throw new BusinessException(HttpStatus.CONFLICT, message);
         }
     }
@@ -208,7 +208,7 @@ public class ArticleService {
         BoardAccess.require(permissions.manage(), "공지를 정할 권한이 없습니다.");
         var article = query.head(board, id);
         BoardAccess.require(article.isFirstPost(), "답글은 공지로 정할 수 없습니다.");
-        articles.markNotice(id, notice);
+        articles.markNotice(board.getId(), id, notice);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_NOTICE, member(managerId), board.getId(), id,
                 "board=" + board.getCode() + ", notice=" + notice);
@@ -222,7 +222,7 @@ public class ArticleService {
     public void markSecret(Board board, Long id, Long moderatorId, boolean secret, boolean moderator) {
         BoardAccess.require(moderator, "게시판 관리자만 비밀글로 바꿀 수 있습니다.");
         query.head(board, id);
-        articles.markSecret(id, secret);
+        articles.markSecret(board.getId(), id, secret);
         events.publishEvent(new ArticleFlagsChangedEvent(board.getId(), id));
         auditRecorder.recordBoardAction(AuditAction.ARTICLE_SECRET, member(moderatorId), board.getId(), id,
                 "board=" + board.getCode() + ", secret=" + secret);

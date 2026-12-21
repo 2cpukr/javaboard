@@ -14,14 +14,21 @@ import java.util.Optional;
  *
  * @param nickname   the profile nickname, {@code null} for accounts without a profile
  * @param otpEnabled whether the account has OTP set up (the admin header shows it)
+ * @param counters   the row's points and unread counts as read then, for the page header; {@code null} when the
+ *                   check did not read them
  */
-public record CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled) {
+public record CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled,
+                             SessionAccount.Counters counters) {
+
+    public CheckedAccount(Long userId, int memberLevel, String username, String nickname, boolean otpEnabled) {
+        this(userId, memberLevel, username, nickname, otpEnabled, null);
+    }
 
     private static final String ATTRIBUTE = CheckedAccount.class.getName();
 
     public static void remember(HttpServletRequest request, Long userId, SessionAccount account) {
         request.setAttribute(ATTRIBUTE, new CheckedAccount(userId, account.memberLevel(), account.username(),
-                account.nickname(), account.otpEnabled()));
+                account.nickname(), account.otpEnabled(), account.counters()));
     }
 
     /** What this request's session check read of the user; empty when it did not run (app tokens, outside requests). */
@@ -32,5 +39,13 @@ public record CheckedAccount(Long userId, int memberLevel, String username, Stri
         }
         return attributes.getAttribute(ATTRIBUTE, RequestAttributes.SCOPE_REQUEST) instanceof CheckedAccount account
                 && account.userId().equals(userId) ? Optional.of(account) : Optional.empty();
+    }
+
+    /**
+     * The points and unread counts this request's session check read with the account; empty when it did not read
+     * them, so the caller asks the database itself.
+     */
+    public static Optional<SessionAccount.Counters> countersOf(Long userId) {
+        return of(userId).map(CheckedAccount::counters);
     }
 }

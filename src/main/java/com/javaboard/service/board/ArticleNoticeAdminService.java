@@ -80,7 +80,7 @@ public class ArticleNoticeAdminService {
         if (!article.isFirstPost()) {
             throw new BusinessException(HttpStatus.CONFLICT, "답글은 공지로 정할 수 없습니다.");
         }
-        articles.markNotice(articleId, notice);
+        articles.markNotice(boardId, articleId, notice);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
         auditRecorder.recordAdminAction(AuditAction.BOARD_NOTICE_UPDATE, String.valueOf(articleId),
                 "board=" + board.getCode() + ", notice=" + notice);
@@ -103,7 +103,7 @@ public class ArticleNoticeAdminService {
             throw new BusinessException(HttpStatus.CONFLICT, "답글은 전체 공지로 정할 수 없습니다.");
         }
         var period = siteNotice ? periods.optional(startsAt, endsAt) : new InputPeriods.Period(null, null);
-        articles.markWideNotice(articleId, siteNotice ? NoticeScope.SITE : null, period.startsAt(), period.endsAt(),
+        articles.markWideNotice(boardId, articleId, siteNotice ? NoticeScope.SITE : null, period.startsAt(), period.endsAt(),
                 siteNotice ? adminUserId : null);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
         auditRecorder.recordAdminAction(AuditAction.BOARD_NOTICE_UPDATE, String.valueOf(articleId),
@@ -119,7 +119,7 @@ public class ArticleNoticeAdminService {
     public boolean markSecret(Long boardId, Long articleId, boolean secret) {
         var board = find(boardId);
         query.head(board, articleId);
-        articles.markSecret(articleId, secret);
+        articles.markSecret(boardId, articleId, secret);
         events.publishEvent(new ArticleFlagsChangedEvent(boardId, articleId));
         auditRecorder.recordAdminAction(AuditAction.BOARD_SECRET_UPDATE, String.valueOf(articleId),
                 "board=" + board.getCode() + ", secret=" + secret);

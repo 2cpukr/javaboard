@@ -1,0 +1,21 @@
+(성능 개선점 5개 리뷰 뒤) 1-5 모두 적용해서 수정해줘. 각각을 pr로 만들고
+(이 기록은 3번: 조회수를 쓸 때 글마다 트랜잭션을 2번 여는 것)
+
+사용자 결정:
+- 리뷰에서 찾은 다섯 가지를 모두 고치고, 하나씩 따로 PR로 올린다.
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+조회수는 서버 메모리에 모았다가 10초마다 쓰는데, 그사이 읽힌 글 하나마다 조회수 UPDATE 트랜잭션 하나와 인기글 검사(조회 + 트랜잭션) 하나를 따로 열었다. 인기글을 끈 게시판의 글도 검사 쿼리는 돌았다. 글 표는 게시판별 파티션인데 UPDATE가 글 번호만 줘서 모든 게시판 파티션을 찾았다.
+
+변경:
+- DailyCounter: 한 묶음의 쓰기를 한 덩어리로 돌리는 방식(Together)을 더함. 주면 그때까지 모인 수를 모두 꺼내 글 번호 순서로 쓰고, 실패하면 묶음 전체를 다시 넣어 다음에 쓴다(트랜잭션이 통째로 되돌려지므로 두 번 세지 않음). 배너·팝업 통계는 전과 같이 항목마다 쓴다.
+- ArticleViews: 묶음을 한 트랜잭션(커밋 한 번)으로 쓰고, 커밋 뒤 ArticleCountedEvent 하나에 쓴 글 번호를 모두 담아 낸다. 조회수를 셀 때 그 글의 게시판 번호를 기억했다가 UPDATE에 함께 준다(ArticleRepository.addViewsOnBoard, 한 파티션만; 그사이 다른 게시판으로 옮긴 글은 글 번호로 다시 찾음).
+- ArticleCountedEvent는 글 번호 여러 개를 담는다(추천은 전처럼 하나). PopularArticleSelector는 묶음마다 쿼리 한 번(PopularArticleRepository.candidatesAmong, 500개씩)과 트랜잭션 하나로 검사한다.
+- 글 300개가 읽힌 10초라면 트랜잭션 600개가 2개로 준다. 화면에 보이는 조회수와 인기글 등록 기준은 그대로다.
+
+달라지는 점: 묶음 안의 쓰기 하나가 실패하면(잠금 대기 제한 등) 그 묶음 전체가 다음 차례(10초 뒤)로 밀린다. 인기글 등록이 다른 요청과 겹치면(같은 글을 동시에 등록) 그 묶음의 나머지는 다음에 셀 때 등록된다(게시판 설정 저장 때와 같은 규칙).
+
+재사용한 공통 코드: DailyCounter, NewTransaction.
+변경 파일: DailyCounter, ArticleViews, ArticleCountedEvent, ArticleRepository, PopularArticleRepository, PopularArticleSelector, ArticleViewsTest, docs/FEATURES.md.
+테스트: ArticleViewsTest 3 PASS(묶음에 트랜잭션 1번·이벤트 1번, 게시판 번호로 쓰기, 실패한 묶음은 남음), PopularArticleTest 4, PopularHomeWidgetTest 1, BoardArticleTest 16, BannerAdminTest 8, BannerSiteTest 5, PopupTest 5 PASS.
+확인하지 못한 것: 실제 PostgreSQL에서 파티션 하나만 찾는지 EXPLAIN으로 보지는 않았다(글 하나 찾기 findOnBoard와 같은 조건).
