@@ -141,18 +141,21 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
     /** Posts below an id, newest first, with their titles as the text, for the administrator's word search. */
     @Query("select new com.javaboard.repository.board.PostText(a.id, a.title, a.id, a.title, "
-            + "b.code, b.name, a.createdAt) from Article a join a.board b where a.id < :before order by a.id desc")
+            + "b.code, b.name, a.createdAt, b.id, a.secret, b.listScope) from Article a join a.board b "
+            + "where a.id < :before order by a.id desc")
     List<PostText> findTitlesBefore(@Param("before") Long before, Limit limit);
 
     /** Posts below an id, newest first, with their plain text, for the administrator's word search. */
     @Query("select new com.javaboard.repository.board.PostText(a.id, a.content, a.id, a.title, "
-            + "b.code, b.name, a.createdAt) from Article a join a.board b where a.id < :before order by a.id desc")
+            + "b.code, b.name, a.createdAt, b.id, a.secret, b.listScope) from Article a join a.board b "
+            + "where a.id < :before order by a.id desc")
     List<PostText> findTextsBefore(@Param("before") Long before, Limit limit);
 
     /** Posts with a skin's extra text (V44) below an id, newest first, those texts together, for the administrator's word search. */
     @Query("select new com.javaboard.repository.board.PostText(a.id, concat(coalesce(a.extras.text1, ''), ' ', "
             + "coalesce(a.extras.text2, ''), ' ', coalesce(a.extras.text3, ''), ' ', coalesce(a.extras.text4, ''), ' ', "
-            + "coalesce(a.extras.text5, '')), a.id, a.title, b.code, b.name, a.createdAt) from Article a join a.board b "
+            + "coalesce(a.extras.text5, '')), a.id, a.title, b.code, b.name, a.createdAt, b.id, a.secret, b.listScope) "
+            + "from Article a join a.board b "
             + "where a.id < :before and (a.extras.text1 is not null or a.extras.text2 is not null "
             + "or a.extras.text3 is not null or a.extras.text4 is not null or a.extras.text5 is not null) order by a.id desc")
     List<PostText> findExtrasBefore(@Param("before") Long before, Limit limit);

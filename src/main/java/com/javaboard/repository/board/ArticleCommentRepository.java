@@ -152,7 +152,8 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     long countWrittenSince(@Param("since") Instant since);
 
     /** Comments that are not deleted below an id, newest first, with their post and board, for the banned-word search. */
-    @Query("select new com.javaboard.repository.board.PostText(c.id, c.content, a.id, a.title, b.code, b.name, c.createdAt) "
+    @Query("select new com.javaboard.repository.board.PostText(c.id, c.content, a.id, a.title, b.code, b.name, c.createdAt, "
+            + "b.id, case when a.secret = true or c.secret = true then true else false end, b.listScope) "
             + "from ArticleComment c join c.article a join a.board b where c.id < :before and c.deleted = false "
             + "order by c.id desc")
     List<PostText> findTextsBefore(@Param("before") Long before, Limit limit);
