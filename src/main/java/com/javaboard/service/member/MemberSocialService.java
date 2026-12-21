@@ -102,14 +102,21 @@ public class MemberSocialService {
 
     /**
      * Creates an ACTIVE member without a password and with a generated username, records the agreements of the form,
-     * joins the sign-up group and links the SNS account. 409 with the field when the email or nickname is taken.
+     * joins the sign-up group and links the SNS account. 409 with the field when the email or nickname is taken. The
+     * email is saved as verified when it is the one the provider vouched for ({@link SocialProfile#emailVerified()}),
+     * so the member gets no verification mail and can recover the account by it.
      */
     @Transactional
     public User register(SocialProfile profile, SocialSignupForm form) {
         requireUnlinked(profile);
         rules.requireAllowedNickname(form.getNickname());
         rules.requireOwnEmail(form.getEmail());
-        var user = accountService.createWithGeneratedUsername(profile.provider(), form.getNickname(), form.getEmail()).user();
+        var account = accountService.createWithGeneratedUsername(profile.provider(), form.getNickname(), form.getEmail());
+        var user = account.user();
+        if (vouchedFor(profile, form.getEmail())) {
+            account.profile().setEmailVerified(true);
+            account.profile().setEmailVerifiedAt(Instant.now());
+        }
         consents.recordSignup(user, form);
         links.save(new UserOAuthAccount(user, profile.provider(), profile.providerUserId(),
                 Masked.email(profile.email())));
@@ -174,6 +181,12 @@ public class MemberSocialService {
         if (links.findByProviderAndProviderUserId(profile.provider(), profile.providerUserId()).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, IDENTITY_TAKEN);
         }
+    }
+
+    /** The provider checked this very email (not one the member typed instead on the sign-up form). */
+    private static boolean vouchedFor(SocialProfile profile, String email) {
+        return profile.emailVerified() && email != null
+                && email.equals(new SocialSignupForm(null, profile.email()).getEmail());
     }
 
     static String detail(String provider) {

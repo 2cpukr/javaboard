@@ -313,6 +313,10 @@ public final class FakeSocialServer {
             }
             case "kakao" -> {
                 var account = new LinkedHashMap<String, Object>(withoutNulls("email", user.email()));
+                if (user.email() != null) {
+                    account.put("is_email_valid", true);
+                    account.put("is_email_verified", true);
+                }
                 if (user.nickname() != null) {
                     account.put("profile", Map.of("nickname", user.nickname()));
                 }

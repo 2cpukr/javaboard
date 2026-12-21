@@ -7,7 +7,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * 카카오 로그인: the user is {@code id}, with {@code kakao_account.email} (only with the account_email consent, which
- * Kakao grants to business apps) and {@code kakao_account.profile.nickname}.
+ * Kakao grants to business apps) and {@code kakao_account.profile.nickname}; the email counts as verified when
+ * {@code is_email_valid} and {@code is_email_verified} are both true.
  */
 @Component
 @Order(2)
@@ -34,6 +35,7 @@ public class KakaoProvider extends ConfiguredSocialProvider {
         if (nickname == null) {
             nickname = text(object(user.getAttributes(), "properties"), "nickname");
         }
-        return new SocialProfile(id(), text(user.getAttributes(), "id"), text(account, "email"), nickname);
+        return new SocialProfile(id(), text(user.getAttributes(), "id"), text(account, "email"), nickname,
+                "true".equals(text(account, "is_email_valid")) && "true".equals(text(account, "is_email_verified")));
     }
 }

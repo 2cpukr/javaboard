@@ -95,6 +95,11 @@ class SocialLoginWebTest extends SocialWebTest {
         return userRepository.findById(id).orElseThrow();
     }
 
+    private boolean emailVerified(User member) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("SELECT email_verified FROM user_profiles WHERE user_id = ?",
+                Boolean.class, member.getId()));
+    }
+
     private long userCount() {
         return userRepository.count();
     }
@@ -213,6 +218,7 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT agreed FROM user_consents WHERE user_id = ? AND consent_type = ?",
                 Boolean.class, member.getId(), "collection")).isTrue();
         assertThat(member.getUsername()).matches("naver_[a-z0-9]{8}");
+        assertThat(emailVerified(member)).as("Naver vouches only for its own @naver.com mailbox").isFalse();
         assertThat(member.hasPassword()).isFalse();
         assertThat(member.getUsernameGenerated()).isTrue();
         assertThat(member.getStatus()).isEqualTo(MemberStatus.ACTIVE);
@@ -239,6 +245,26 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(loginRedirect(browser(), member.getUsername(), "Anything!1")).isEqualTo("/login?error=true");
     }
 
+    /** So a member who later leaves the SNS can still recover the account by mail (사용자 결정 2026-12-21). */
+    @Test
+    void anEmailTheProviderVouchedForIsSavedAsVerifiedUnlessTheMemberTypedAnother() throws Exception {
+        assertThat(signUpWith(browser(), "kakao", user("2101", "kakao.vouched@example.com", "카카오확인"))).isEqualTo("/");
+        var kakao = userByEmail("kakao.vouched@example.com");
+        assertThat(emailVerified(kakao)).isTrue();
+        assertThat(jdbcTemplate.queryForObject("SELECT email_verified_at FROM user_profiles WHERE user_id = ?",
+                Instant.class, kakao.getId())).isNotNull();
+        assertThat(signUpWith(browser(), "google", user("google-2102", "google.vouched@example.com", "구글확인"))).isEqualTo("/");
+        assertThat(emailVerified(userByEmail("google.vouched@example.com"))).isTrue();
+        assertThat(signUpWith(browser(), "naver", user("naver-2103", "own.mailbox@naver.com", "네이버메일함"))).isEqualTo("/");
+        assertThat(emailVerified(userByEmail("own.mailbox@naver.com"))).isTrue();
+
+        var browser = browser();
+        assertThat(signInWith(browser, "google", user("google-2104", "shared@example.com", "구글다른메일"))).isEqualTo("/register/social");
+        assertThat(location(submitForm(browser, "/register/social", "/register/social",
+                socialSignUp("구글다른메일", "typed.instead@example.com")))).isEqualTo("/");
+        assertThat(emailVerified(userByEmail("typed.instead@example.com"))).isFalse();
+    }
+
     @Test
     void kakaoWithoutAnEmailAsksForTheMissingDetailsFirst() throws Exception {
         var browser = browser();
@@ -260,6 +286,7 @@ class SocialLoginWebTest extends SocialWebTest {
                 socialSignUp("카카오회원", "kakao.member@example.com")))).isEqualTo("/");
         var member = userByEmail("kakao.member@example.com");
         assertThat(member.getUsername()).startsWith("kakao_");
+        assertThat(emailVerified(member)).as("an email the member typed is not one Kakao checked").isFalse();
         assertThat(get(browser, "/").body()).contains("카카오회원");
         assertThat(links.findByProviderAndProviderUserId("kakao", "2002")).isPresent();
         // The waiting sign-up is gone once used.
