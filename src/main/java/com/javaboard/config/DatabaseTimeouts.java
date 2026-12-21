@@ -81,7 +81,20 @@ public class DatabaseTimeouts implements BeanPostProcessor {
 
     @Override
     public Object postProcessAfterInitialization(Object bean, String beanName) {
-        return bean instanceof HikariDataSource pool && limited(pool.getJdbcUrl()) ? new Limited(pool) : bean;
+        var pool = pool(bean);
+        return pool != null && limited(pool.getJdbcUrl()) ? new Limited((DataSource) bean) : bean;
+    }
+
+    /**
+     * The connection pool when {@code bean} is it, or is it wrapped once by another post-processor of this package
+     * ({@link StatementWatch}; they run in no set order); null for any other bean.
+     */
+    static HikariDataSource pool(Object bean) {
+        if (bean instanceof HikariDataSource pool) {
+            return pool;
+        }
+        return bean instanceof DelegatingDataSource wrapper && wrapper.getTargetDataSource() instanceof HikariDataSource pool
+                ? pool : null;
     }
 
     static boolean limited(String url) {

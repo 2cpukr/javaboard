@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /** The throttling records: each time an address went over a request limit, all or one address's (read only). */
-@AdminMenu(value = RateLimitLogQueryService.MENU, label = "스로틀링 기록", group = "감사 기록", order = 85,
+@AdminMenu(value = RateLimitLogQueryService.MENU, label = "스로틀링 기록", group = "감사 기록", order = 86,
         icon = "M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z")
 @AdminPage
 public class RateLimitLogPageController {
