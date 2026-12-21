@@ -1,0 +1,85 @@
+# Publishes the release jar on GitHub Releases after every merge to main: when the whole test suite (Tests) has passed
+# on that commit, the jar is built from it and released as v<build.gradle version> with its SHA-256. The
+# version goes up with every pull request (AGENTS.md "5"), so each merge makes one release; a version that already has
+# a release is skipped. Anyone can download javaboard.jar from
+# https://github.com/2cpukr/javaboard/releases/latest/download/javaboard.jar and run it (README "체험판").
+name: Release
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only after Tests passed on a push to main of this repository (not a pull request, not a fork).
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      && github.repository == '2cpukr/javaboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Version
+        id: version
+        run: |
+          version=$(sed -nE "s/^version = '([^']+)'.*/\1/p" build.gradle)
+          test -n "$version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Skip a version that is already released
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "release=yes" >> "$GITHUB_OUTPUT"
+            echo "$TAG is already released." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Build the jar (tested by Tests on this commit)
+        if: steps.exists.outputs.release != 'yes'
+        run: ./gradlew bootJar
+      - name: Check the jar carries its licenses
+        if: steps.exists.outputs.release != 'yes'
+        run: |
+          listing=$(unzip -l build/libs/javaboard.jar)
+          for entry in META-INF/LICENSE META-INF/NOTICE META-INF/THIRD-PARTY-NOTICES.txt \
+              META-INF/BUNDLED-NOTICES.txt; do
+            grep -q " $entry\$" <<< "$listing" || { echo "missing $entry"; exit 1; }
+          done
+      - name: Release
+        if: steps.exists.outputs.release != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          mkdir release
+          cp build/libs/javaboard.jar release/
+          (cd release && sha256sum javaboard.jar > javaboard.jar.sha256)
+          cat > notes.md <<NOTES
+          javaboard $VERSION (beta).
+
+          - Try it: Java 25, then \`java -jar javaboard.jar\` in an empty folder (no PostgreSQL needed; trial on one H2 file). README "체험판".
+          - Run a site: PostgreSQL and INSTALL.md (this jar can replace \`./gradlew bootJar\`).
+          - Check the download: \`sha256sum -c javaboard.jar.sha256\`. Licenses: META-INF/LICENSE, NOTICE, THIRD-PARTY-NOTICES.txt in the jar.
+          NOTES
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "javaboard $VERSION" --notes-file notes.md --generate-notes --latest
