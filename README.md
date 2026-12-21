@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.04-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.06-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -257,7 +257,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 �
   - [ ] Dependabot security updates, Grouped security updates(보안 업데이트 PR을 하나로 묶음)
   - [ ] Secret Protection, Push protection(토큰·키가 섞인 push를 막음)
   - 켜지 않음: CodeQL(쓰지 않기로 함), AI Scan(AI 크레딧을 씀), 아래 필수 검사 규칙
-- **PR마다 전체 테스트**(`.github/workflows/tests.yml`): 모든 PR과 main에서 `./gradlew test`를 돌립니다(약 4~5분). 화면·스크립트를 바꾼 PR과 매일 한 번은 브라우저 테스트(`browser-tests.yml`)도 돕니다. 실행 요약(느린 테스트, Spring 기동 수)은 Actions 실행 화면의 Summary에 나옵니다.
+- **PR마다 전체 테스트**(`.github/workflows/tests.yml`): 모든 PR과 main에서 `./gradlew test`를 돌립니다(약 4~5분). 같은 PR에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트도 돌려(`site` 작업), 코어 변경이 사이트를 깨는지 머지 전에 봅니다. 화면·스크립트를 바꾼 PR과 매일 한 번은 브라우저 테스트(`browser-tests.yml`)도 돕니다. 실행 요약(느린 테스트, Spring 기동 수)은 Actions 실행 화면의 Summary에 나옵니다.
 - **검사를 통과해야 머지**: Settings → Rules → Rulesets에서 `main` 규칙을 만들고 "Require status checks to pass"에 **`tests`**를 더하면, 테스트가 실패한 PR은 머지 버튼이 막힙니다. `tests`는 모든 PR에서 돌므로 필수로 두어도 다른 PR이 막히지 않습니다. 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 테스트 작업을 건너뛰고, 건너뛴 작업은 통과로 쳐서 머지가 막히지 않습니다. PostgreSQL 마이그레이션 `migrations`와 브라우저 테스트 `browser`는 해당 파일을 바꾼 PR에서만 돌아서 필수로 두지 않습니다.
 
 ## 문서 안내

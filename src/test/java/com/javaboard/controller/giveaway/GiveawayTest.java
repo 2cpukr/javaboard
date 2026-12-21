@@ -5,6 +5,8 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.giveaway.GiveawayDraw;
 import com.javaboard.service.message.MessageBlockService;
 import com.jayway.jsonpath.JsonPath;
@@ -49,7 +51,7 @@ class GiveawayTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         members(Map.of("ga-writer", "나눔이", "ga-a", "신청가", "ga-b", "신청나", "ga-c", "신청다", "ga-new", "새회원",
-                "ga-poor", "포인트없음", "ga-blocked", "차단됨"));
+                "ga-poor", "포인트없음", "ga-blocked", "차단됨", "ga-quiet", "조용한회원"));
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'point.enabled'");
         jdbcTemplate.update("UPDATE users SET points = 1000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
                 Instant.now().minus(Duration.ofDays(40)));
@@ -257,6 +259,126 @@ class GiveawayTest extends BoardWebTest {
         assertThat((Boolean) JsonPath.read(applied.body(), "$.state.won")).isTrue();
         var article2 = appCall("GET", "/api/v1/boards/" + giving.getCode() + "/articles/" + article, token, null);
         assertThat((String) JsonPath.read(article2.body(), "$.giveaway.winnerList[0].name")).isEqualTo("신청나");
+    }
+
+    @Test
+    void theAuthorMakesAndCallsOffAGiveawayInTheAppAndMembersWithdraw() throws Exception {
+        var writer = appToken("ga-writer", PASSWORD);
+        var a = appToken("ga-a", PASSWORD);
+        long article = write(member("ga-writer"), giving, "앱에서 만든 나눔", "본문");
+        var path = "/api/v1/boards/" + giving.getCode() + "/articles/" + article + "/giveaway";
+        var ends = LocalDateTime.ofInstant(Instant.now().plus(Duration.ofDays(1)), SERVICE_ZONE).format(INPUT);
+        var form = "{\"method\":\"RANDOM\",\"winners\":1,\"endsAt\":\"" + ends + "\",\"costPoints\":0,\"minJoinDays\":30}";
+
+        assertThat(appCall("GET", path, a, null).statusCode()).as("none yet").isEqualTo(404);
+        assertThat(appCall("POST", path, a, form).statusCode()).as("not the author").isEqualTo(403);
+        assertThat(appCall("POST", path, null, form).statusCode()).isEqualTo(401);
+        var noCondition = appCall("POST", path, writer, form.replace(",\"minJoinDays\":30", ""));
+        assertThat(noCondition.statusCode()).as(noCondition.body()).isEqualTo(409);
+        assertThat((String) JsonPath.read(noCondition.body(), "$.detail")).contains("신청 조건");
+        var created = appCall("POST", path, writer, form);
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        assertThat((String) JsonPath.read(created.body(), "$.message")).isEqualTo("나눔을 만들었습니다.");
+        assertThat((String) JsonPath.read(created.body(), "$.state.state")).isEqualTo("OPEN");
+        assertThat((Boolean) JsonPath.read(created.body(), "$.state.canCancel")).isTrue();
+        assertThat(appCall("POST", path, writer, form).statusCode()).as("one per post").isEqualTo(409);
+
+        // A member applies once, withdraws while it is open, and cannot call it off.
+        var applied = appCall("POST", path + "/apply", a, null);
+        assertThat(applied.statusCode()).as(applied.body()).isEqualTo(200);
+        assertThat((Boolean) JsonPath.read(applied.body(), "$.state.applied")).isTrue();
+        assertThat((Boolean) JsonPath.read(applied.body(), "$.state.canWithdraw")).isTrue();
+        assertThat(appCall("POST", path + "/apply", a, null).statusCode()).as("once").isEqualTo(409);
+        assertThat(appCall("POST", path + "/cancel", a, null).statusCode()).as("not the author").isEqualTo(403);
+        var withdrawn = appCall("POST", path + "/withdraw", a, null);
+        assertThat(withdrawn.statusCode()).as(withdrawn.body()).isEqualTo(200);
+        assertThat((Boolean) JsonPath.read(withdrawn.body(), "$.state.applied")).isFalse();
+        assertThat((Integer) JsonPath.read(withdrawn.body(), "$.state.applicants")).isZero();
+
+        // With an applicant the giveaway stays as canceled; without one it is removed and can be made again.
+        appCall("POST", path + "/apply", a, null);
+        var canceled = appCall("POST", path + "/cancel", writer, null);
+        assertThat(canceled.statusCode()).as(canceled.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(canceled.body(), "$.message")).isEqualTo("나눔을 취소했습니다.");
+        assertThat((String) JsonPath.read(canceled.body(), "$.state.state")).isEqualTo("CANCELED");
+        assertThat(appCall("POST", path + "/cancel", writer, null).statusCode()).as("already").isEqualTo(409);
+
+        long empty = write(member("ga-writer"), giving, "신청 없는 나눔", "본문");
+        var emptyPath = "/api/v1/boards/" + giving.getCode() + "/articles/" + empty + "/giveaway";
+        assertThat(appCall("POST", emptyPath, writer, form).statusCode()).isEqualTo(201);
+        var removed = appCall("POST", emptyPath + "/cancel", writer, null);
+        assertThat(removed.statusCode()).as(removed.body()).isEqualTo(200);
+        assertThat((Object) JsonPath.read(removed.body(), "$.state")).isNull();
+        assertThat(appCall("GET", emptyPath, writer, null).statusCode()).isEqualTo(404);
+        assertThat(appCall("POST", emptyPath, writer, form).statusCode()).as("again").isEqualTo(201);
+    }
+
+    @Test
+    void conditionsOnPointsPostsAndCommentsAreShownAndKeepOthersOut() throws Exception {
+        var writer = member("ga-writer");
+        long article = write(writer, giving, "조건이 여럿인 나눔", "본문");
+        var path = post(giving, article) + "/giveaway/new";
+        var fields = form("RANDOM", 1, 0);
+        fields.put("minJoinDays", "");
+        fields.put("minPoints", "500");
+        fields.put("minArticles", "1");
+        fields.put("minComments", "1");
+        assertThat(location(submitForm(writer, path, path, fields))).endsWith(post(giving, article) + "#giveaway");
+
+        // ga-poor holds 10 points; ga-quiet has the points but has written nothing yet.
+        var poor = member("ga-poor");
+        assertThat(page(poor, post(giving, article))).contains("포인트 500점 이상", "게시글 1개 이상", "댓글 1개 이상");
+        act(poor, article, "apply");
+        assertThat(page(poor, post(giving, article))).contains("포인트가 500점 이상인 회원만 신청할 수 있습니다.");
+        var quiet = member("ga-quiet");
+        act(quiet, article, "apply");
+        assertThat(page(quiet, post(giving, article))).contains("게시글을 1개 이상 쓴 회원만 신청할 수 있습니다.");
+        write(quiet, giving, "신청하려고 쓴 글", "본문");
+        act(quiet, article, "apply");
+        assertThat(page(quiet, post(giving, article))).contains("댓글을 1개 이상 쓴 회원만 신청할 수 있습니다.");
+        submitForm(quiet, post(giving, article), post(giving, article) + "/comments", Map.of("content", "신청하려고 쓴 댓글"));
+        act(quiet, article, "apply");
+        assertThat(page(quiet, post(giving, article))).contains("나눔을 신청했습니다.", "giveaway-withdraw");
+    }
+
+    @Test
+    void aMovedPostKeepsItsGiveawayAndADeletedPostTakesItAway() throws Exception {
+        var group = openGroup("ga_move_group", "나눔 옮길 그룹");
+        var from = boardRepository.save(givingBoard(group, "ga_move_from"));
+        var to = boardRepository.save(givingBoard(group, "ga_move_to"));
+        for (var board : List.of(from, to)) {
+            allow("BOARD", board.getId(), AclPermission.MANAGE,
+                    AclSubjectType.USER, userId("ga-c"));
+            grantDefaults("BOARD", board.getId());
+        }
+        var writer = member("ga-writer");
+        long article = write(writer, from, "옮길 나눔", "본문");
+        var path = post(from, article) + "/giveaway/new";
+        assertThat(location(submitForm(writer, path, path, form("RANDOM", 1, 0)))).endsWith("#giveaway");
+        var a = member("ga-a");
+        submitForm(a, post(from, article), post(from, article) + "/giveaway/apply", Map.of());
+
+        var copyPath = post(from, article) + "/copy";
+        long moved = postId(submitForm(member("ga-c"), copyPath, copyPath, Map.of("target", to.getCode(), "move", "true")));
+        assertThat(page(a, post(to, moved))).as("the giveaway and the application came along")
+                .contains("id=\"giveaway\"", "1명", "giveaway-withdraw");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM giveaways WHERE article_id = ?", Integer.class, article))
+                .as("none left at the old post").isZero();
+
+        // The move left a comment by the manager, so the manager deletes the post.
+        var deleted = submitForm(member("ga-c"), post(to, moved), post(to, moved) + "/delete", Map.of());
+        assertThat(deleted.statusCode()).as(deleted.body()).isEqualTo(302);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM giveaways WHERE article_id = ?", Integer.class, moved))
+                .isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM giveaway_entries WHERE user_id = ? AND giveaway_id "
+                + "NOT IN (SELECT id FROM giveaways)", Integer.class, Long.valueOf(userId("ga-a")))).isZero();
+    }
+
+    private static Board givingBoard(com.javaboard.domain.board.BoardGroup group, String code) {
+        var board = new Board(group, code,
+                new BoardSettings(code, null, 5, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false));
+        board.changeGiveaways(true);
+        return board;
     }
 
     @Test

@@ -11,6 +11,7 @@ import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import com.javaboard.service.member.verification.AccountChangeNotices;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -50,10 +51,12 @@ public class AccountService {
     private final PasswordEncoder passwordEncoder;
     private final EntityManager entityManager;
     private final SessionAccountGuard sessionAccountGuard;
+    private final AccountChangeNotices notices;
 
     public AccountService(UserRepository userRepository, UserProfileRepository profileRepository,
                           PasswordEncoder passwordEncoder, EntityManager entityManager,
-                          SessionAccountGuard sessionAccountGuard) {
+                          SessionAccountGuard sessionAccountGuard, AccountChangeNotices notices) {
+        this.notices = notices;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.passwordEncoder = passwordEncoder;
@@ -146,7 +149,8 @@ public class AccountService {
     }
 
     /**
-     * Sets a new email when it differs (it must be free), which makes it unverified again; true when it changed. When
+     * Sets a new email when it differs (it must be free), which makes it unverified again; true when it changed. The
+     * address it had, when verified, is told by mail ({@link AccountChangeNotices}). When
      * the member last verified an email ({@code email_verified_at}) is kept: it tells a member who once verified from a
      * sign-up never finished ({@link UnverifiedMemberCleanup}).
      */
@@ -155,6 +159,7 @@ public class AccountService {
             return false;
         }
         requireEmailFree(email);
+        notices.emailChanging(profile);
         profile.setEmail(email);
         profile.setEmailVerified(false);
         return true;
@@ -176,12 +181,14 @@ public class AccountService {
 
     /**
      * Stores a new password (an account made through SNS sign-up may get its first one). Other sessions of the account end on their next request; the current session stays
-     * signed in when it belongs to this account (someone changing their own password).
+     * signed in when it belongs to this account (someone changing their own password). The account's verified email is
+     * told by mail ({@link AccountChangeNotices}).
      */
     public void changePassword(User user, String rawPassword) {
         var hash = passwordEncoder.encode(rawPassword);
         user.setPasswordHash(hash);
         sessionAccountGuard.refreshCurrentSession(user.getId(), hash);
+        profileRepository.findById(user.getId()).ifPresent(notices::passwordChanged);
     }
 
     /**
