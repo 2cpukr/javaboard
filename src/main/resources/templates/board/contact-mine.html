@@ -18,6 +18,9 @@
             <p class="text-sm text-slate-600">문의할 때 쓴 연락처와 비밀번호를 넣으면 보낸 문의가 보입니다.</p>
             <p th:if="${notFound}" role="alert" class="inquiry-not-found rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
                 연락처나 비밀번호가 맞지 않습니다.</p>
+            <p th:if="${lockedMinutes != null}" role="alert" class="inquiry-locked rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700"
+               th:text="|비밀번호를 여러 번 틀려 이 연락처로는 ${lockedMinutes}분 뒤에 다시 찾을 수 있습니다.|">
+                비밀번호를 여러 번 틀려 이 연락처로는 잠시 뒤에 다시 찾을 수 있습니다.</p>
             <div th:replace="~{fragments/form :: field('contact', '연락처', 'text', 'off', true, null)}"></div>
             <div th:replace="~{fragments/form :: field('password', '비밀번호', 'password', 'current-password', true, null)}"></div>
             <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
