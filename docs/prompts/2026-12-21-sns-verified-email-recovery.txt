@@ -1,0 +1,27 @@
+SNS 탈퇴 회원 로그인 되찾기 스레드 작업
+
+sns 가입 회원이 sns를 탈퇴 했을때? 로그인을 못하겠는데, 어떻게 해달라고 하면 어떻게 하지?
+이메일을 인증 받지 않으면? 시스템이 이메일 인증을 강제 안하고, sns은 굳이 그런거를 할 필요도 없으니
+네이버도 본인 인증을 받으니, 그게 이메일 아닌가?
+ㅇㅇ. 그렇게 넣으면 될 것 같아
+
+사용자 결정
+- SNS가 확인한 이메일(구글·애플 email_verified, 카카오 is_email_valid·is_email_verified)을 가입 화면에서 고치지 않고 가입하면 처음부터 "인증됨"으로 저장. 네이버는 확인 표시가 없어 계정 자체 메일함인 @naver.com 주소만 인증됨으로 봄.
+- 아이디·비밀번호 찾기는 메일만 설정되면 열림(가입 이메일 인증 설정과 상관없음). 메일은 여전히 인증된 이메일로만 감. 2026-12-14 결정("인증을 끄면 찾기를 닫음")을 바꿈.
+- 막다른 안내("이 계정은 비밀번호가 없습니다…") 아래에 "그 SNS를 쓸 수 없으면 아이디·비밀번호 찾기로…" 한 줄과 링크(메일이 설정된 사이트만). 시안(sns-recovery/link-mobile.png) 보고 "시안대로 넣기" 선택.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- SocialProfile에 emailVerified(직렬화 번호 2). Google·Apple·Kakao·NaverProvider가 채움.
+- MemberSocialService.register: SNS가 확인한 이메일 그대로면 email_verified·email_verified_at 저장(인증 메일·레벨 1 내림 없음).
+- AccountRecoveryService.available(): 메일 설정만 봄(EmailVerificationSettings 의존 없앰).
+- login-social-link.html: 비밀번호 없는 계정 안내에 찾기 링크(id link-recover, @accountRecovery.available()일 때만).
+- 관리자 메일 설정 화면 도움말 두 줄 문구, FakeSocialServer 카카오 확인 표시.
+- 문서: FEATURES(SNS 가입, 찾기, 이메일 인증, 앱 API), FAQ, INSTALL, manual/site.md, README.
+
+테스트
+- SocialLoginWebTest(확인된 이메일 저장, 네이버 다른 주소·직접 입력한 주소는 미인증, 비밀번호 없는 계정 연동 안내), AccountRecoveryTest(인증 설정을 꺼도 인증된 이메일은 찾기). -Pgroups=social,member,app,quick,rules와 메일·턴스타일·홈 관련 테스트 통과. 전체 테스트는 PR CI.
+
+남은 일
+- 없음.

@@ -71,8 +71,8 @@
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
                     <input type="checkbox" name="enabled" th:checked="${mail.verificationEnabled()}" class="admin-checkbox mt-0.5">
                     <span><span class="font-medium text-slate-700">가입 이메일 인증 사용</span>
-                        <span class="block text-xs text-slate-500">새 회원·SNS 가입 회원은 레벨 1로 시작하고 인증하면 레벨 2가 됩니다. 레벨 2 회원이 이메일을 바꾸면 다시 인증할 때까지 레벨 1입니다.</span>
-                        <span class="verification-recovery block text-xs font-medium text-amber-700">아이디·비밀번호 찾기는 인증한 이메일로만 보냅니다. 찾기를 쓰려면 이 설정을 켜세요(끄면 찾기 화면이 닫힙니다).</span></span>
+                        <span class="block text-xs text-slate-500">새 회원·SNS 가입 회원은 레벨 1로 시작하고 인증하면 레벨 2가 됩니다(SNS가 확인한 이메일로 SNS 가입한 회원은 처음부터 인증됨). 레벨 2 회원이 이메일을 바꾸면 다시 인증할 때까지 레벨 1입니다.</span>
+                        <span class="verification-recovery block text-xs font-medium text-amber-700">아이디·비밀번호 찾기는 인증한 이메일로만 보냅니다. 끄면 새 회원은 인증할 수 없어, SNS가 확인한 이메일이나 전에 인증한 이메일만 찾기에 쓸 수 있습니다.</span></span>
                 </label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">링크 유효 시간(시간)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="hours" type="number" min="1" max="168" required th:value="${mail.hours()}" th:class="${input}"></label>

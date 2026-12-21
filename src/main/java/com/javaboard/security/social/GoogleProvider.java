@@ -5,7 +5,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
-/** Google (OpenID Connect): the user is the ID token's {@code sub}, with {@code email} and {@code name}. */
+/** Google (OpenID Connect): the user is the ID token's {@code sub}, with {@code email} (verified when
+ * {@code email_verified}) and {@code name}. */
 @Component
 @Order(3)
 public class GoogleProvider extends ConfiguredSocialProvider {
@@ -29,6 +30,7 @@ public class GoogleProvider extends ConfiguredSocialProvider {
     @Override
     public SocialProfile profile(OAuth2User user) {
         var attributes = user.getAttributes();
-        return new SocialProfile(id(), text(attributes, "sub"), text(attributes, "email"), text(attributes, "name"));
+        return new SocialProfile(id(), text(attributes, "sub"), text(attributes, "email"), text(attributes, "name"),
+                "true".equals(text(attributes, "email_verified")));
     }
 }
