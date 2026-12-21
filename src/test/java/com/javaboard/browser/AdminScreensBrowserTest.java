@@ -815,8 +815,27 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(memberRow("browser-member")).hasCount(0);
 
         page.navigate("/admin/withdrawn-members");
-        memberRow("browser-member").locator(".purge-member").click();
+        memberRow("browser-member").locator(".restore-member").click();
+        assertThat(page.locator("#restore-username")).hasText("br************");
+        page.locator("#restore-confirm").click();
+        expectNotice("탈퇴 회원 'br************'을(를) 복구했습니다. 회원 관리에서 볼 수 있습니다.");
+        assertThat(memberRow("browser-member")).hasCount(0);
+        page.navigate("/admin/members");
+        memberRow("browser-member").locator(".delete-member").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("회원 'br************'을(를) 삭제했습니다. 탈퇴 회원 메뉴에서 확인할 수 있습니다.");
+
+        // A purge waits until the member's number is typed.
+        page.navigate("/admin/withdrawn-members");
+        var row = memberRow("browser-member");
+        var number = row.locator(".purge-member").getAttribute("data-confirm-text");
+        row.locator(".purge-member").click();
         assertThat(page.locator("#purge-username")).hasText("br************");
+        assertThat(page.locator("#purge-confirm")).isDisabled();
+        page.locator("#purge-typed").fill("1" + number);
+        assertThat(page.locator("#purge-confirm")).isDisabled();
+        page.locator("#purge-typed").fill(number);
+        screenshot("admin-withdrawn-purge");
         page.locator("#purge-confirm").click();
         expectNotice("탈퇴 회원 'br************'을(를) 완전 삭제했습니다.");
         assertThat(userRepository.findByUsername("browser-member")).isEmpty();

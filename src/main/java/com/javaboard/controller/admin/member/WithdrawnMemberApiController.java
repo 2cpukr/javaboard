@@ -5,6 +5,7 @@ import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.member.MemberPrivateInfo;
 import com.javaboard.service.member.MemberInfoViewService;
 import com.javaboard.service.member.MemberPurgeService;
+import com.javaboard.service.member.MemberRestoreService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -29,11 +30,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class WithdrawnMemberApiController {
 
     private final MemberPurgeService service;
+    private final MemberRestoreService restores;
     private final MemberInfoViewService infoViews;
 
-    public WithdrawnMemberApiController(MemberPurgeService service, MemberInfoViewService infoViews) {
+    public WithdrawnMemberApiController(MemberPurgeService service, MemberRestoreService restores,
+                                        MemberInfoViewService infoViews) {
         this.service = service;
+        this.restores = restores;
         this.infoViews = infoViews;
+    }
+
+    @PostMapping("/{id}/restore")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "탈퇴 회원 복구",
+            description = "완전 삭제 전인 탈퇴 회원(관리자가 삭제했거나 본인이 탈퇴한 회원)을 정상 회원(ACTIVE)으로 되돌립니다. 계정·그룹·포인트·SNS 연동은 "
+                    + "그대로 돌아오고, 탈퇴해 있던 동안 쌓이지 않은 알림·포인트는 돌아오지 않습니다. 감사 MEMBER_RESTORE. CSRF 토큰이 필요합니다.")
+    @ApiResponse(responseCode = "204", description = "복구 성공")
+    @ApiResponse(responseCode = "404", description = "회원 없음(관리자 계정 포함)",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "탈퇴 회원이 아니거나 이미 완전 삭제됨",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    public void restore(@PathVariable Long id) {
+        restores.restore(id);
     }
 
     @PostMapping(value = "/{id}/info", produces = MediaType.APPLICATION_JSON_VALUE)

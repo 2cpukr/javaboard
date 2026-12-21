@@ -9,6 +9,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -128,39 +129,24 @@ class BoardVoteTest extends BoardWebTest {
      * that lost to its own first one answers 409 with the buttons as they are, never 500.
      */
     @Test
-    void manyRequestsAtOnceKeepTheCountsMatchingTheVotes() throws Exception {
+    void manyRequestsInParallelKeepTheCountsMatchingTheVotes() throws Exception {
         long article = write(member("vote-writer"), both, "연타 글", "본문");
         var fan = member("vote-fan");
-        var pool = java.util.concurrent.Executors.newFixedThreadPool(20);
-        try {
-            for (int round = 0; round < 5; round++) {
-                if (votes(article) == 0 || !counts(article).get("UP").equals(1)) {
-                    voteInPlace(fan, both, article, "UP");
-                }
-                var start = new java.util.concurrent.CountDownLatch(1);
-                var answers = new java.util.ArrayList<java.util.concurrent.Future<HttpResponse<String>>>();
-                for (int i = 0; i < 20; i++) {
-                    answers.add(pool.submit(() -> {
-                        start.await();
-                        return voteInPlace(fan, both, article, "DOWN");
-                    }));
-                }
-                start.countDown();
-                for (var answer : answers) {
-                    var response = answer.get();
-                    assertThat(response.statusCode()).isIn(200, 409);
-                    if (response.statusCode() == 409) {
-                        assertThat(response.body()).contains("\"votes\":{");
-                    }
-                }
-                var stored = jdbcTemplate.queryForList("SELECT vote_type FROM article_votes WHERE article_id = ?",
-                        String.class, article);
-                assertThat(counts(article)).as("round %d, stored %s", round, stored)
-                        .containsEntry("UP", stored.contains("UP") ? 1 : 0)
-                        .containsEntry("DOWN", stored.contains("DOWN") ? 1 : 0);
+        for (int round = 0; round < 5; round++) {
+            if (votes(article) == 0 || !counts(article).get("UP").equals(1)) {
+                voteInPlace(fan, both, article, "UP");
             }
-        } finally {
-            pool.shutdown();
+            for (var response : InParallel.run(20, n -> voteInPlace(fan, both, article, "DOWN"))) {
+                assertThat(response.statusCode()).isIn(200, 409);
+                if (response.statusCode() == 409) {
+                    assertThat(response.body()).contains("\"votes\":{");
+                }
+            }
+            var stored = jdbcTemplate.queryForList("SELECT vote_type FROM article_votes WHERE article_id = ?",
+                    String.class, article);
+            assertThat(counts(article)).as("round %d, stored %s", round, stored)
+                    .containsEntry("UP", stored.contains("UP") ? 1 : 0)
+                    .containsEntry("DOWN", stored.contains("DOWN") ? 1 : 0);
         }
     }
 

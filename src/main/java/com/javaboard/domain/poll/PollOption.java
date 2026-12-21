@@ -9,10 +9,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /** One option of a {@link Poll} (V20 {@code poll_options}), shown in {@code position} order. */
 @Entity
-@Table(name = "poll_options")
+@Table(name = "poll_options", uniqueConstraints =
+        @UniqueConstraint(name = "uk_poll_options_position", columnNames = {"poll_id", "position"}))
 public class PollOption {
 
     @Id

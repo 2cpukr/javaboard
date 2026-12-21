@@ -12,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -22,7 +23,8 @@ import java.time.Instant;
  * last and when.
  */
 @Entity
-@Table(name = "board_reports")
+@Table(name = "board_reports", uniqueConstraints =
+        @UniqueConstraint(name = "uk_board_reports_once", columnNames = {"target_type", "target_id", "reporter_id"}))
 public class BoardReport {
 
     /** The longest {@link #getTargetSummary() summary} kept. */

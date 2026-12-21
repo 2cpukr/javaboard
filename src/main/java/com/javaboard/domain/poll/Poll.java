@@ -13,6 +13,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,7 +25,8 @@ import java.util.List;
  * nothing after it ended.
  */
 @Entity
-@Table(name = "polls")
+@Table(name = "polls", uniqueConstraints =
+        @UniqueConstraint(name = "uk_polls_article", columnNames = "article_id"))
 public class Poll {
 
     @Id
