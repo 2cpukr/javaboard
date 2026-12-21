@@ -49,6 +49,8 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
 
     @AfterAll
     void restore() {
+        // Other attendance tests share the day: leave none of this class's attendances (a deleted one keeps its rank).
+        jdbcTemplate.update("DELETE FROM attendance_checks WHERE user_id IN (SELECT id FROM users WHERE username LIKE 'apphs-%')");
         before.forEach((key, value) -> jdbcTemplate.update(
                 "UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key));
     }
