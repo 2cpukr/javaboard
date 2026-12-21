@@ -42,6 +42,8 @@ public abstract class VisitorAccessTestSupport extends WebIntegrationTest {
             "GET /register", "POST /register", "GET /register/social", "POST /register/social", "GET /verify-email",
             "POST /verify-email", "GET /find-id", "POST /find-id", "GET /find-password", "POST /find-password",
             "GET /reset-password", "POST /reset-password", "GET /challenge", "POST /challenge", "GET /app/social/",
+            // Linking an SNS account from the app: the ticket is the proof (AppSocialLinkSecurityTest).
+            "POST /app/social/{provider}/link",
             // Mailings: the sealed token in the address is the proof.
             "GET /marketing/", "POST /marketing/", "GET /notice/",
             // AI apps: the addresses check the token themselves (McpMemberTest).
