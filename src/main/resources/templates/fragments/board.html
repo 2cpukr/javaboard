@@ -142,6 +142,8 @@
 <!--/* A comment form posting to action (new comment, reply with parentId, or edit): one text box and its button.
        folded keeps it closed until its "답글"/"수정" button opens it (site-ui/board.js). */-->
 <form th:fragment="commentForm(formId, action, parentId, content, submit, folded)" th:id="${formId}" th:action="${action}"
+      th:with="media=${#strings.endsWith(action, '/comments') and board.commentMedia()}"
+      th:attr="enctype=${media} ? 'multipart/form-data'"
       method="post" th:hidden="${folded}" class="comment-form mt-2">
     <input th:if="${parentId != null}" type="hidden" name="parentId" th:value="${parentId}">
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
@@ -155,11 +157,61 @@
     <th:block th:with="commentMax=${@commentContentLimit.maxLength()}">
         <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p>
     </th:block>
+    <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId})}"></div></th:block>
     <label th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
            class="comment-secret-choice mt-1.5 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" name="secret" value="true" class="h-4 w-4 rounded border-slate-300">비밀 댓글
     </label>
 </form>
+<!--/* A new comment's photo or video link (게시판 설정 "댓글에 넣기"): icon buttons for what the board takes, one of
+       them at a time (site-ui/comment-media.js picks the file or opens the address box, then shows what was chosen). */-->
+<div th:fragment="commentMediaInput(formId)" class="comment-media mt-2" data-comment-media>
+    <div class="flex items-center gap-1.5">
+        <button th:if="${board.commentPhotos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="사진 넣기" title="사진"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button th:if="${board.commentVideos}" type="button" aria-expanded="false" th:attr="aria-controls=${formId + '-video-box'}"
+                class="comment-media-video inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="동영상 링크 넣기" title="동영상 링크"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg></button>
+    </div>
+    <input th:if="${board.commentPhotos}" type="file" name="photo" th:id="${formId + '-photo'}" tabindex="-1" aria-hidden="true"
+           accept="image/png,image/jpeg,image/gif,image/webp" class="comment-media-file sr-only">
+    <div th:if="${board.commentVideos}" th:id="${formId + '-video-box'}" class="comment-media-url" hidden>
+        <div class="mt-2 flex gap-1.5">
+            <label th:for="${formId + '-video'}" class="sr-only">동영상 주소</label>
+            <input type="url" name="videoUrl" th:id="${formId + '-video'}" maxlength="300" inputmode="url"
+                   placeholder="동영상 주소를 붙여 넣으세요"
+                   class="block min-h-10 w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            <button type="button" class="comment-media-add min-h-10 shrink-0 rounded-lg bg-slate-100 px-3.5 text-sm text-slate-700 hover:bg-slate-200">넣기</button>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스 주소. 댓글 하나에 사진 1장 또는 링크 1개.</p>
+    </div>
+    <div class="comment-media-chosen" hidden>
+        <p class="mt-2 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-sm text-slate-700">
+            <img class="comment-media-thumb h-8 w-11 rounded object-cover" alt="" hidden>
+            <span class="comment-media-name">사진 1장</span>
+            <button type="button" class="comment-media-clear inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-600" aria-label="넣은 것 빼기">✕</button>
+        </p>
+    </div>
+</div>
+<!--/* A comment's photo (its small copy, opening the larger one) or its video playing in the site's own player, with
+       the video's address under it (CommentView.imageId, CommentView.video). */-->
+<th:block th:fragment="commentMedia(comment, postUrl)">
+    <a th:if="${comment.imageId != null}" th:href="${postUrl + '/comment-images/' + comment.imageId}" target="_blank" rel="noopener"
+       class="comment-photo mt-2 block w-fit"><img th:src="${postUrl + '/comment-images/' + comment.imageId + '?size=small'}"
+       alt="댓글 사진" loading="lazy" class="max-h-80 max-w-full rounded-lg ring-1 ring-slate-200 sm:max-w-xs"></a>
+    <div th:if="${comment.video != null}" class="comment-video mt-2">
+        <div class="overflow-hidden rounded-lg bg-slate-100"
+             th:classappend="${comment.video.vertical()} ? 'aspect-[9/16] w-full max-w-[16rem]' : 'aspect-video w-full max-w-md'">
+            <iframe th:src="${comment.video.embedUrl()}" title="동영상" loading="lazy" class="h-full w-full border-0"
+                    sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+                    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <a th:href="${comment.video.url()}" target="_blank" rel="noopener nofollow ugc"
+           class="comment-video-link mt-1 inline-block text-xs text-slate-500 underline hover:text-slate-700"
+           th:text="|${comment.video.linkText()} ↗|">유튜브에서 보기 ↗</a>
+    </div>
+</th:block>
 <!--/* A post's text box (field content of the enclosing th:object): plain text, or with editor (EditorForm, may be null)
        the web editor over it. board/write and the 상담 문의 form (board/contact). */-->
 <div th:fragment="contentBox(editor)" class="space-y-1.5"

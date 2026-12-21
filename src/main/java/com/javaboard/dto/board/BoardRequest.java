@@ -116,7 +116,11 @@ public record BoardRequest(
         @Schema(description = "글쓴이가 글에 나눔 신청을 붙일 수 있음. 없으면 false.", example = "false")
         Boolean useGiveaway,
         @Schema(description = "글 보기 아래에 게시판 목록을 보임. 없으면 false.", example = "false")
-        Boolean listUnderPost
+        Boolean listUnderPost,
+        @Schema(description = "회원이 댓글에 사진 1장을 넣을 수 있음. 없으면 false.", example = "false")
+        Boolean commentPhotos,
+        @Schema(description = "회원이 댓글에 동영상 링크(유튜브·틱톡·인스타그램 릴스) 1개를 넣을 수 있음. 없으면 false.", example = "false")
+        Boolean commentVideos
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 
@@ -155,6 +159,8 @@ public record BoardRequest(
         showGlobalNotices = showGlobalNotices == null || showGlobalNotices;
         useGiveaway = Boolean.TRUE.equals(useGiveaway);
         listUnderPost = Boolean.TRUE.equals(listUnderPost);
+        commentPhotos = Boolean.TRUE.equals(commentPhotos);
+        commentVideos = Boolean.TRUE.equals(commentVideos);
     }
 
     /** Taking part in popular posts needs at least one criterion. */

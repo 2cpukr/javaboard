@@ -1,0 +1,23 @@
+댓글에 사진, 유튜브, 틱톡, 릴스, 쇼츠 같은 동영상 링크를 넣게 해주고 싶어. 게시판 관리자에서 사진, 동영상 링크 클릭하면, 댓글에 입력아이콘이 나와서 그걸 눌러서 입력할 수 있게
+
+사용자 결정(시안 승인 뒤):
+- 앱에도 넣는다(웹 다음에).
+- 댓글 하나에 사진 1장 또는 링크 1개. 사진과 링크를 함께 넣는 것은 안 된다.
+- 사진·링크를 넣는다고 포인트를 더 주지 않는다.
+- 동영상은 댓글 안에서 재생하고, 원래 링크로 가는 것도 둔다(틱톡·릴스도). 그래서 CSP에 틱톡·인스타그램을 더하는 것도 승인("어쩔 수 없는 것").
+- 버튼은 아이콘만(글자 없이).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+게시판 설정 "댓글에 넣기"에 사진과 동영상 링크를 따로 켜는 칸을 더했다(V111 boards.comment_photos·comment_videos, 기본 끔). 켠 것만 새 댓글·답글 입력칸 아래에 아이콘 버튼으로 나온다. 카메라 아이콘은 사진을 고르고, 동영상 아이콘은 주소 칸을 연다. 하나를 넣으면 아래에 "사진 1장"이나 "▶ 유튜브 동영상"이 보이고 다른 아이콘은 ✕로 뺄 때까지 눌리지 않는다. 서버도 둘을 함께 받지 않는다.
+
+변경:
+- 사진: 새 표 comment_images(CommentImage), 댓글은 article_comments.image_id로 가리킴. 첨부 모듈이 CommentPhotoStore를 구현해(CommentPhotos) 첨부처럼 보관한다(무작위 이름, 촬영 정보 삭제, 작은 사본). 크기는 게시판 첨부 파일 1개 크기까지, 하루 업로드 한도에 함께 센다. 편집기 이미지 올리기와 같은 검사를 ImageUploads로 묶어 둘이 함께 쓴다. 주소 /boards/{code}/{id}/comment-images/{imageId}는 글을 열 수 있고 그 댓글을 볼 수 있는 사람에게만(비밀 댓글은 글쓴이·관리자). 댓글을 지우거나 글을 지우면 사진도 지우고, 글 복사·이동은 사진도 복사한다. 매주 고아 파일 정리가 댓글 사진을 지우지 않게 CommentImagesInUse를 더했다.
+- 동영상: VideoLink가 유튜브(일반·쇼츠), 틱톡, 인스타그램 릴스 주소에서 영상 번호만 읽어 한 모양의 주소로 저장한다(article_comments.video_url, 추적 값은 남지 않음). 화면은 그 사이트의 플레이어(유튜브는 youtube-nocookie)를 sandbox iframe으로 보이고 아래에 "○○에서 보기 ↗" 링크를 둔다. CSP frame-src에 https://www.tiktok.com, https://www.instagram.com을 더했다.
+- 차단한 회원의 댓글은 사진·동영상도 숨긴다. 수정은 글자만 바꾼다. 포인트는 그대로.
+- 고른 사진의 작은 그림은 site-ui/picture-thumb.js(글 첨부 미리보기와 같은 코드, data: 주소)로 그린다.
+
+달라지는 점: 틱톡·인스타그램 영상이 있는 글을 열면 보는 사람의 접속 정보가 그 회사로 간다(사용자 승인). 앱 응답의 댓글에 imageId·video가 더해졌다(앱 화면은 다음 작업).
+
+재사용한 공통 코드: AttachmentStore(store·duplicate·paths), UploadQuota, ThumbnailQueue, LocalFiles, FileResponses, SecretAccess, ArticleReading.openHead.
+새 공통 코드: ImageUploads.store, AttachmentStore.picture, site-ui/picture-thumb.js, dto/board/VideoLink.
+테스트: CommentMediaTest 7 PASS(아이콘·multipart는 켠 게시판만, 사진 보이기·댓글·글과 함께 삭제, 비밀 댓글 사진, 동영상 세 사이트 재생·링크·CSP, 하나만·알려진 사이트만·켠 게시판만, 이동한 글), VideoLinkTest 3 PASS, BoardFeaturesBrowserTest(댓글 사진·동영상 고르기) 포함 브라우저 테스트 전체 PASS, EditorTest·AttachmentTest·ArticleCopyTest·ModuleBoundaryTest·TemplateThemeColorTest·FlywayMigrationTest PASS.

@@ -7,10 +7,9 @@ import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.editor.EditorImageRepository;
 import com.javaboard.service.attachment.AttachmentLimits;
-import com.javaboard.service.attachment.AttachmentNames;
 import com.javaboard.service.attachment.AttachmentStore;
 import com.javaboard.service.attachment.ThumbnailQueue;
-import com.javaboard.service.attachment.UploadQuota;
+import com.javaboard.service.attachment.ImageUploads;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.storage.FileToSend;
@@ -42,13 +41,13 @@ public class EditorImageService {
     private final AttachmentLimits limits;
     private final EditorFeatures features;
     private final ArticleReading reading;
-    private final UploadQuota quota;
+    private final ImageUploads uploads;
     private final ThumbnailQueue thumbnails;
 
     public EditorImageService(EditorImageRepository images, AttachmentStore store, AttachmentLimits limits,
                               EditorFeatures features, ArticleReading reading,
-                              UploadQuota quota, ThumbnailQueue thumbnails) {
-        this.quota = quota;
+                              ImageUploads uploads, ThumbnailQueue thumbnails) {
+        this.uploads = uploads;
         this.thumbnails = thumbnails;
         this.reading = reading;
         this.images = images;
@@ -69,29 +68,8 @@ public class EditorImageService {
         }
         BoardAccess.require(permissions.write() || permissions.reply(), "이 게시판에 글을 쓸 권한이 없습니다.");
         BoardAccess.require(features.allowed().contains(IMAGE_FEATURE), "웹편집기에 이미지를 넣을 수 없습니다.");
-        if (file == null || file.isEmpty()) {
-            throw refused("이미지 파일을 고르세요.");
-        }
-        if (file.getSize() > maxBytes(board)) {
-            throw refused("이미지는 " + AttachmentNames.size(maxBytes(board)) + "까지 올릴 수 있습니다.");
-        }
-        try {
-            if (AttachmentStore.imageType(file).isEmpty()) {
-                throw refused("이미지 파일(PNG, JPEG, GIF, WebP)만 올릴 수 있습니다.");
-            }
-            quota.use(memberId, 1, file.getSize());
-            var stored = store.store(file, "image", board.getAttachments().imageWidth());
-            var paths = store.paths(stored.storedName(), stored.thumbnailName());
-            if (stored.width() == null || stored.height() == null) {
-                LocalFiles.delete(paths);
-                throw refused("이미지 크기를 읽을 수 없습니다. 다른 이미지를 올려 주세요.");
-            }
-            LocalFiles.deleteOnRollback(paths);
-            var image = keep(new EditorImage(board.getId(), memberId, stored), board);
-            return view(board, image);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not store an editor image", e);
-        }
+        var stored = uploads.store(file, memberId, maxBytes(board), board.getAttachments().imageWidth(), "file");
+        return view(board, keep(new EditorImage(board.getId(), memberId, stored), board));
     }
 
     /**
@@ -110,14 +88,8 @@ public class EditorImageService {
         } else {
             reading.openHead(board, image.getArticleId(), viewerId, staff, permissions);
         }
-        var path = (small ? store.findSmall(image.getStoredName(), image.getThumbnailName())
-                : store.findShown(image.getStoredName(), image.getThumbnailName())).orElseThrow(EditorImageService::missing);
-        try {
-            var type = AttachmentStore.imageType(path).orElseThrow(EditorImageService::missing);
-            return new FileToSend(path, "image-" + image.getId() + "." + type.extension(), type.mediaType());
-        } catch (IOException e) {
-            throw missing();
-        }
+        return store.picture(image.getStoredName(), image.getThumbnailName(), small, "image-" + image.getId())
+                .orElseThrow(EditorImageService::missing);
     }
 
     /** A copy of a post's image (and its files) tied to the copied post; empty when its file is missing. */
@@ -154,10 +126,6 @@ public class EditorImageService {
 
     static String url(String boardCode, Long imageId) {
         return "/boards/" + boardCode + "/images/" + imageId;
-    }
-
-    private static BusinessException refused(String message) {
-        return new BusinessException(HttpStatus.BAD_REQUEST, "file", message);
     }
 
     private static BusinessException missing() {

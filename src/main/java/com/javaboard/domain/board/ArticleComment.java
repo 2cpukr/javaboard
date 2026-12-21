@@ -43,6 +43,14 @@ public class ArticleComment {
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted = false;
 
+    /** Its photo ({@link CommentImage}), or null. A comment has a photo or a video link, not both. */
+    @Column(name = "image_id")
+    private Long imageId;
+
+    /** Its video link as written back by {@code VideoLink}, or null. */
+    @Column(name = "video_url", length = 300)
+    private String videoUrl;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -77,6 +85,7 @@ public class ArticleComment {
     public ArticleComment copyTo(Article article, ArticleComment parent) {
         var copy = new ArticleComment(article, parent, author, content);
         copy.deleted = deleted;
+        copy.videoUrl = videoUrl;
         copy.secret = secret;
         copy.createdAt = createdAt;
         copy.updatedAt = updatedAt;
@@ -100,10 +109,18 @@ public class ArticleComment {
         this.content = content;
     }
 
-    /** Deleted while replies hang under it: the row stays, its text does not. */
+    /** Deleted while replies hang under it: the row stays, its text, photo and video link do not. */
     public void markDeleted() {
         this.deleted = true;
         this.content = "";
+        this.imageId = null;
+        this.videoUrl = null;
+    }
+
+    /** Puts its photo or video link on a new comment (or a copy's photo on a copied one). */
+    public void attach(Long imageId, String videoUrl) {
+        this.imageId = imageId;
+        this.videoUrl = videoUrl;
     }
 
     public boolean isWrittenBy(Long userId) {
@@ -120,6 +137,8 @@ public class ArticleComment {
     public String getContent() { return content; }
     public boolean isDeleted() { return Boolean.TRUE.equals(deleted); }
     public boolean isSecret() { return Boolean.TRUE.equals(secret); }
+    public Long getImageId() { return imageId; }
+    public String getVideoUrl() { return videoUrl; }
 
     /** Makes the comment secret or not (its author on a board that lets them choose, or a board manager). */
     public void markSecret(boolean secret) {

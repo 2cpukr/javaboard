@@ -105,6 +105,21 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("delete from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId")
     void deleteAllOf(Long boardId, Long articleId);
 
+    /** The post's comments let go of their photos (before the photos, then the post, are deleted). */
+    @Modifying(flushAutomatically = true)
+    @Query("update ArticleComment c set c.imageId = null where c.boardId = :boardId and c.article.id = :articleId "
+            + "and c.imageId is not null")
+    void clearImagesOf(Long boardId, Long articleId);
+
+    /** The photos of the post's comments. */
+    @Query("select c.imageId from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
+            + "and c.imageId is not null")
+    List<Long> findImageIdsOf(Long boardId, Long articleId);
+
+    /** The comment of the post with this photo. */
+    @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId and c.imageId = :imageId")
+    java.util.Optional<ArticleComment> findWithImage(Long boardId, Long articleId, Long imageId);
+
     @Modifying(flushAutomatically = true)
     @Query("delete from ArticleComment c where c.boardId = :boardId and c.id = :id")
     void deleteOne(Long boardId, Long id);

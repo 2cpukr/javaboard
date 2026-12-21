@@ -538,3 +538,4 @@
 - [x] 실제 PostgreSQL에서 도는 기능 테스트(글·검색, 월 파티션, 동시 횟수 쓰기)를 더하고 코드를 바꾼 PR마다 돌리기 (2026-12-21-postgres-feature-tests.txt)
 - [x] 금지어 화면 "이미 저장된 것에서 찾기": 금지어 목록 대신 관리자가 입력한 단어만, 찾을 곳 9가지(글 제목·내용·추가 칸·첨부 이름·댓글·투표·닉네임·자기소개·덕담) (2026-12-21-word-scan-typed-words.txt)
 - [x] GitHub 릴리스에 jar 자동 배포(main 머지마다), jar 안 LICENSE·NOTICE·제3자 라이선스 문서, PostgreSQL 없이 jar만 켜면 체험판(H2 파일, 첫 관리자만 묻고 바로 사이트, com.javaboard.trial 한 곳) (2026-12-21-release-jar-trial.txt)
+- [x] 댓글에 사진 1장 또는 동영상 링크 1개(유튜브·쇼츠·틱톡·릴스, 댓글 안에서 재생 + 원래 링크), 게시판마다 켬, 아이콘 버튼 (2026-12-21-comment-photos-videos.txt)
