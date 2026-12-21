@@ -10,11 +10,6 @@ import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.member.level.MemberLevels;
-import com.javaboard.domain.point.PointEntryType;
-import com.javaboard.domain.point.PointReason;
-import com.javaboard.service.point.PointChange;
-import com.javaboard.service.point.PointLedger;
-import com.javaboard.service.point.PointSettings;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -42,22 +37,20 @@ public class BlockLimits {
     private final BlockRules rules;
     private final MessageBlockRepository blocks;
     private final MemberRecords users;
-    private final PointSettings pointSettings;
+    private final BlockPayment payment;
     private final MemberAuditLogReader memberLogs;
     private final AdministratorKeys administrators;
     private final MemberWriteGate gate;
-    private final PointLedger ledger;
     private final RecentCache<Long, Boolean> answers;
 
-    public BlockLimits(BlockRules rules, MessageBlockRepository blocks, MemberRecords users, PointSettings pointSettings,
+    public BlockLimits(BlockRules rules, MessageBlockRepository blocks, MemberRecords users, BlockPayment payment,
                        MemberAuditLogReader memberLogs, AdministratorKeys administrators, MemberWriteGate gate,
-                       PointLedger ledger, @Value("${javaboard.block.cache-ttl:1m}") Duration cacheTtl) {
-        this.ledger = ledger;
+                       @Value("${javaboard.block.cache-ttl:1m}") Duration cacheTtl) {
         this.answers = new RecentCache<>(10_000, cacheTtl);
         this.rules = rules;
         this.blocks = blocks;
         this.users = users;
-        this.pointSettings = pointSettings;
+        this.payment = payment;
         this.memberLogs = memberLogs;
         this.administrators = administrators;
         this.gate = gate;
@@ -98,7 +91,7 @@ public class BlockLimits {
     /** The points blocking costs now (0 when free or points are off). */
     @Transactional(readOnly = true)
     public int cost() {
-        return pointSettings.enabled() ? rules.blockPoints() : 0;
+        return payment.pointsOn() ? rules.blockPoints() : 0;
     }
 
     /**
@@ -118,8 +111,7 @@ public class BlockLimits {
             throw new BusinessException(HttpStatus.FORBIDDEN, REFUSED);
         }
         if (cost() > 0) {
-            ledger.apply(new PointChange(memberId, PointEntryType.USE, -cost(), PointReason.BLOCK,
-                    String.valueOf(target.getId()), null, null, false, true));
+            payment.charge(memberId, cost(), target.getId());
         }
     }
 
@@ -144,7 +136,7 @@ public class BlockLimits {
         if (member.level() < Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER)) {
             return false;
         }
-        if (pointSettings.enabled() && member.points() < Math.max(rules.minPoints(), cost())) {
+        if (payment.pointsOn() && member.points() < Math.max(rules.minPoints(), cost())) {
             return false;
         }
         if (rules.maxBlocks() > 0 && blocks.countByBlocker(memberId) >= rules.maxBlocks()) {
@@ -162,7 +154,7 @@ public class BlockLimits {
             lines.add("가입한 지 " + rules.memberDays() + "일이 지나야 차단할 수 있습니다.");
         }
         lines.add("레벨 " + Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER) + " 이상이어야 차단할 수 있습니다.");
-        if (pointSettings.enabled() && rules.minPoints() > 0) {
+        if (payment.pointsOn() && rules.minPoints() > 0) {
             lines.add("포인트가 " + String.format("%,d", rules.minPoints()) + "점 이상 있어야 차단할 수 있습니다.");
         }
         if (cost() > 0) {
