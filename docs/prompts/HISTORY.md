@@ -559,4 +559,5 @@
 - [x] 개인정보가 새는 곳 점검: 답글 폼의 글 제목, 닫힌 구인 글 검색, 상담 문의 비밀번호 8자, 확인되지 않은 SNS 이메일의 계정 안내, 보안 테스트 7개 (2026-12-21-privacy-leak-fixes.txt)
 - [x] 앱의 SNS 연동·해제에 비밀번호 확인, 브라우저에서 연동 전 확인 화면 (2026-12-21-app-social-link-confirm.txt)
 - [x] 가입 인증 자동 취소는 인증을 기다리는 가입만: 인증을 켜기 전에 가입한 회원이 이메일을 바꾸거나 레벨 1이 돼도 삭제되지 않게 (V114 signup_pending) (2026-12-21-signup-pending.txt)
+- [x] 댓글 봇은 Q&A·한줄 게시판에 댓글을 달지 않음(BoardSkin.siteComments): 질문 포인트 수정·삭제·반환과 자기 줄 지우기가 막히지 않게 (2026-12-21-comment-bot-boards.txt)
 - [x] 앱의 최소·최신 버전을 안드로이드와 iOS로 나눔(X-App-Platform) (2026-12-21-app-version-per-platform.txt)

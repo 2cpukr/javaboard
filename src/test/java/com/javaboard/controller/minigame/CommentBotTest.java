@@ -2,7 +2,9 @@ package com.javaboard.controller.minigame;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.service.board.skin.OneLineBoardSkin;
 import com.javaboard.service.minigame.commentbot.CommentBotSettings;
+import com.javaboard.service.qna.QnaBoardSkin;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -15,7 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * The comment bot (minigame.comment_bot.*): off by default, then at 100% it congratulates a new post as the bot member
  * and gives the author points within the range, once a day per member, only on the named boards; its comment keeps
- * the author from deleting the post, and once it is gone the points go back with the post. Usernames start with "cbot-".
+ * the author from deleting the post, and once it is gone the points go back with the post. It never comments on Q&A and
+ * 한줄 boards, where that would lock the member's post. Usernames start with "cbot-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CommentBotTest extends BoardWebTest {
@@ -25,7 +28,8 @@ class CommentBotTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("cbot-bot", "축하봇", "cbot-writer", "봇글쓴이", "cbot-daily", "봇하루"));
+        members(Map.of("cbot-bot", "축하봇", "cbot-writer", "봇글쓴이", "cbot-daily", "봇하루",
+                "cbot-asker", "봇질문자"));
         set("point.enabled", "true");
         set("point.login", "0");
         var group = openGroup("cbot_group", "봇 그룹");
@@ -88,6 +92,34 @@ class CommentBotTest extends BoardWebTest {
         submitForm(member("cbot-bot"), path, path + "/comments/" + comment + "/delete", Map.of());
         assertThat(location(submitForm(writer, path, path + "/delete", Map.of()))).contains("deleted");
         assertThat(botPoints("cbot-writer")).as("taken back").isZero();
+    }
+
+    @Test
+    void questionsAndOneLinePostsStayTheirAuthors() throws Exception {
+        var group = openGroup("cbot_skins", "봇 스킨 그룹");
+        var questions = board(group, "cbot_qna", "봇 질문", true);
+        var lines = board(group, "cbot_line", "봇 한줄", true);
+        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", QnaBoardSkin.ID, questions.getId());
+        jdbcTemplate.update("UPDATE boards SET skin = ? WHERE id = ?", OneLineBoardSkin.ID, lines.getId());
+        set(CommentBotSettings.BOARDS_KEY, "cbot_qna, cbot_line");
+        set(CommentBotSettings.ENABLED_KEY, "true");
+        try {
+            var asker = member("cbot-asker");
+            long question = write(asker, questions, "봇에게 묻지 않은 질문", "질문 내용입니다");
+            assertThat(botComments(question)).isZero();
+            var path = "/boards/cbot_qna/" + question;
+            assertThat(location(submitForm(asker, path, path + "/delete", Map.of()))).contains("deleted");
+
+            var written = location(submitForm(asker, "/boards/cbot_line", "/boards/cbot_line/lines", Map.of("text", "오늘 날씨가 좋네요")));
+            long line = Long.parseLong(written.substring(written.lastIndexOf('-') + 1));
+            assertThat(botComments(line)).isZero();
+            assertThat(submitForm(asker, "/boards/cbot_line", "/boards/cbot_line/" + line + "/delete", Map.of()).statusCode())
+                    .as("the author deletes their own line").isEqualTo(302);
+            assertThat(botPoints("cbot-asker")).isZero();
+        } finally {
+            set(CommentBotSettings.ENABLED_KEY, "false");
+            set(CommentBotSettings.BOARDS_KEY, "cbot_lucky, nothing");
+        }
     }
 
     @Test
