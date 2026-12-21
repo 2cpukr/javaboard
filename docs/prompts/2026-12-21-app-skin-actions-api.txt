@@ -1,0 +1,23 @@
+(조정 요청) 앱에 빠진 회원 기능 3번 묶음(서버 API가 없던 기능)의 둘째 부분: 한줄 게시판 쓰기, 질문답변 채택, 중고장터 거래 상태, 구인 마감을 앱에서 할 수 있게 API를 더한다.
+
+사용자 결정:
+- 1~4번 묶음 모두 진행("1.2.3.4 다 진행해줘").
+- 앱은 회원 기능만(관리자 기능 없음).
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+반영한 것: 앱 글 JSON에 스킨 정보가 전혀 없어서 스킨 값을 먼저 싣고, 웹 버튼이 부르는 서비스를 그대로 부르는 동작 API를 더했다. 새 표·새 설정은 없다.
+- GET /api/v1/boards/{code}: skin(스킨 id), fields(글쓰기 때 스킨이 받는 칸; 앱이 글쓰기 화면에 칸을 그리고 extras로 보냄).
+- GET /api/v1/boards/{code}/articles: badges(글 id → text·done; 스킨 listExtras의 rowBadges).
+- GET /api/v1/boards/{code}/articles/{id}: skin(스킨 postExtras 그대로: question, trade, job).
+- POST .../articles/{id}/answer {commentId}(QnaAnswerService.choose), PUT .../articles/{id}/market-status {status}(MarketTrades.change), POST .../articles/{id}/close(JobPostings.close), POST /api/v1/boards/{code}/lines {text}·PUT .../lines/{id}(한줄 게시판).
+
+재사용한 공통 코드: BoardAccess.openReadable, BoardSkins, 각 스킨의 서비스(QnaAnswerService, MarketTrades, JobPostings), ArticleService.
+새로 분리한 공통 코드: service/board/skin/OneLinePosts(한 줄 규칙 확인과 한줄 게시판 확인). 웹 OneLineController에 있던 것을 옮겨 웹과 앱이 함께 쓴다(COMMON_CODE에 더함).
+
+변경 파일: controller/app/AppSkinActionController(새 파일), AppBoardController, controller/board/OneLineController, service/board/skin/OneLinePosts(새 파일), service/app/AppArticleViewer, AppBoardViews, dto/app/AppBoardView, AppArticleView, AppArticlePage, docs/FEATURES.md, docs/COMMON_CODE.md, build.gradle·README(0.2.07-beta), 테스트 AppSkinActionTest(새 파일).
+
+테스트: AppSkinActionTest 4 PASS, OneLineBoardTest PASS, scripts/test-changed.py 통과.
+
+남은 일: 갤러리 스킨은 앱 목록에서 쓰지 않는 썸네일 쿼리를 한 번 더 돈다(listExtras를 스킨마다 그대로 부름, 썸네일을 앱 목록에 싣는 일과 함께 정리). 배너·팝업의 앱 API는 아직 없다. 앱 화면은 javaboard-flutter에서 만든다.
+
+테스트 고침: 변경 범위 테스트에서 둘이 실패해 함께 고쳤다. AppHomeSearchAttendanceTest(지난 작업)가 출석 기록을 남겨 같은 날을 쓰는 AttendanceRpsTest의 "1등"이 사라졌다 → 끝날 때 자기 출석 기록을 지운다. MemberBioTest의 "없는 회원"은 공개 ID 첫 글자를 x로 바꿔 만드는데 원래 x로 시작하면 같은 회원이 된다고 보고(추정, 따로 돌리면 통과) 다른 글자를 쓰게 했다.

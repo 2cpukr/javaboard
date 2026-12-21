@@ -524,3 +524,5 @@
 - [x] 글 사진 요청의 DB 읽기 줄이기: 방금 확인한 사진 파일·글 열림을 60초 기억(ShownPictures), 공개 정적 파일은 세션 계정 확인 건너뜀 (2026-12-21-picture-request-queries.txt)
 - [x] 비밀번호·이메일 변경 알림 메일(비밀번호는 계정 이메일로, 이메일은 바뀌기 전 주소로, 인증된 주소만) (2026-12-21-account-change-notices.txt)
 - [x] 테스트 개선: javaboard PR 검사에 사이트 저장소(2cpu-custom)와 합친 빌드(`site` 작업), 테스트가 지나가지 않던 곳(앱 나눔·답글·투표 삭제·아이디 찾기, 나눔 조건·글 옮기기·삭제, 발송 실패 기록) 테스트 (2026-12-21-test-gaps-site-build.txt)
+- [x] 앱 API: 게시판 스킨 값(skin·fields·badges)과 스킨 동작(답변 채택, 거래 상태, 구인 마감, 한줄 쓰기) (2026-12-21-app-skin-actions-api.txt)
+- [x] 회원 로그인 화면 "로그인 유지" 선택(사이트 설정 login.keep_enabled 기본 켬, login.keep_days 기본 30일, 관리자 로그인에는 없음) (2026-12-21-keep-signed-in.txt)

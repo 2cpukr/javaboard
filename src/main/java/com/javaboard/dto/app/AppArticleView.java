@@ -9,6 +9,8 @@ import com.javaboard.dto.giveaway.GiveawayView;
 import com.javaboard.dto.poll.PollView;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.Map;
+
 /**
  * One post as the app shows it. {@code article.contentHtml} is the HTML the site made for a web editor post (safe to
  * show); a text post has only {@code article.content}. {@code votes}, {@code scrapped}, {@code poll} and {@code giveaway} are
@@ -21,5 +23,8 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              ArticleVotes votes,
                              @Schema(description = "내가 스크랩했는지(스크랩할 수 없으면 null)") Boolean scrapped,
                              @Schema(description = "투표(없으면 null)") PollView poll,
-                             @Schema(description = "나눔 신청(없거나 게시판이 쓰지 않으면 null)") GiveawayView giveaway) {
+                             @Schema(description = "나눔 신청(없거나 게시판이 쓰지 않으면 null)") GiveawayView giveaway,
+                             @Schema(description = "게시판 스킨의 글 상태(없으면 빈 값): 질문답변 question{reward, chosenId, asker, "
+                                     + "feePercent, payout}, 중고장터 trade{status, seller, refund}, 구인 job{deadline, closed, expired, poster}")
+                             Map<String, Object> skin) {
 }

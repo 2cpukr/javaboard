@@ -29,6 +29,9 @@
 
         <form th:action="@{/login}" method="post" class="mt-6 space-y-5">
             <th:block th:replace="~{fragments/form :: credentials}"></th:block>
+            <label th:if="${@keepSignedIn.enabled()}" id="keep-signed-in" class="flex items-center gap-2 text-sm text-slate-700">
+                <input type="checkbox" name="keep" value="true" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">로그인 유지
+            </label>
             <button th:replace="~{fragments/form :: submit('로그인')}"></button>
         </form>
 
