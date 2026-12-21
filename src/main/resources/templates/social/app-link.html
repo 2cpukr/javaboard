@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/narrow :: layout(~{::title}, ~{}, ~{::main})}">
+<head>
+    <title th:text="'SNS 연동 | ' + ${@generalSiteSettings.title()}">SNS 연동 | Javaboard</title>
+</head>
+<body>
+<!--/* The app's browser before linking an SNS account: it names the app's member, so an address somebody else sent does
+       not link the reader's SNS account to that person. */-->
+<main id="content" class="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-12">
+    <section class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <h1 class="box-title"><span th:text="${providerLabel}">네이버</span> 계정을 연동할까요?</h1>
+        <p class="mt-3 text-sm text-slate-600">
+            앱에 로그인한 <strong id="link-nickname" th:text="${nickname}" class="font-semibold text-slate-900">닉네임</strong>님 계정에 내
+            <span th:text="${providerLabel}">네이버</span> 계정을 연동합니다. 다음부터 이 SNS로 로그인할 수 있습니다.
+        </p>
+        <p class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">내 닉네임이 아니거나 앱에서 직접 시작하지 않았다면 이 창을 닫아 주세요.</p>
+        <form th:action="@{/app/social/{id}/link(id=${providerId})}" method="post" class="mt-6">
+            <input type="hidden" name="ticket" th:value="${ticket}">
+            <button th:replace="~{fragments/form :: submit('연동하기')}"></button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

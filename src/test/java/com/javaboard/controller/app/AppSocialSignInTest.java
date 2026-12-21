@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AppSocialSignInTest extends SocialWebTest {
 
     private static final String CALLBACK = "javaboard://auth";
+    private static final String OWNER = "{\"password\":\"Member!pass1\"}";
 
     @Autowired
     private UserRepository userRepository;
@@ -54,6 +55,12 @@ class AppSocialSignInTest extends SocialWebTest {
         assertThat(location(start)).isEqualTo("/oauth2/authorization/" + provider);
         PROVIDERS.nextUser(provider, user);
         return appAddress(providerAnswer(browser, "/oauth2/authorization/" + provider));
+    }
+
+    /** Presses the button of the page that asks before linking. */
+    private java.net.http.HttpResponse<String> confirmLink(HttpClient browser, String path) throws Exception {
+        return submitForm(browser, path, path.substring(0, path.indexOf('?')),
+                Map.of("ticket", URLDecoder.decode(path.substring(path.indexOf('=') + 1), StandardCharsets.UTF_8)));
     }
 
     /** The app address a page sent the browser to (the whole Location, scheme included). */
@@ -177,15 +184,16 @@ class AppSocialSignInTest extends SocialWebTest {
         assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
         var token = appToken("appsns-linker", "Member!pass1");
 
-        var ticket = appCall("POST", "/api/v1/me/social/naver/link", token, null);
+        var ticket = appCall("POST", "/api/v1/me/social/naver/link", token, OWNER);
         assertThat(ticket.statusCode()).as(ticket.body()).isEqualTo(200);
         String path = JsonPath.read(ticket.body(), "$.path");
         assertThat(path).startsWith("/app/social/naver/link?ticket=");
 
         var browser = browser();
-        var start = browser.send(htmlRequest(path).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofString());
-        assertThat(start.statusCode()).as(start.body()).isEqualTo(302);
-        assertThat(location(start)).isEqualTo("/oauth2/authorization/naver");
+        var asked = get(browser, path);
+        assertThat(asked.statusCode()).as(asked.body()).isEqualTo(200);
+        assertThat(asked.body()).as("names the app's member").contains("id=\"link-nickname\"", "앱SNS연동");
+        assertThat(continuesTo(confirmLink(browser, path))).isEqualTo("/oauth2/authorization/naver");
         PROVIDERS.nextUser("naver", new FakeSocialServer.User("appsns-link-n", "other@example.com", "네이버이름"));
         assertThat(appAddress(providerAnswer(browser, "/oauth2/authorization/naver"))).isEqualTo(CALLBACK + "?linked=true");
         assertThat(location(get(browser, "/my/profile"))).as("the browser is not signed in").contains("/login");
@@ -195,11 +203,11 @@ class AppSocialSignInTest extends SocialWebTest {
         List<Boolean> linked = JsonPath.read(links.body(), "$[?(@.provider == 'naver')].linked");
         assertThat(linked).containsExactly(true);
 
-        var unlinked = appCall("DELETE", "/api/v1/me/social/naver", token, null);
+        var unlinked = appCall("DELETE", "/api/v1/me/social/naver", token, OWNER);
         assertThat(unlinked.statusCode()).as(unlinked.body()).isEqualTo(200);
         linked = JsonPath.read(unlinked.body(), "$[?(@.provider == 'naver')].linked");
         assertThat(linked).containsExactly(false);
-        assertThat(appCall("POST", "/api/v1/me/social/naver/link", null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("POST", "/api/v1/me/social/naver/link", null, OWNER).statusCode()).isEqualTo(401);
     }
 
     @Test
