@@ -24,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Username and password recovery by mail (a recording mail sender instead of SMTP): the pages answer the same for
- * members and strangers, mails go only to active members' own verified addresses at most once a minute (and not at
- * all while email verification is off), and a reset link sets
+ * members and strangers, mails go only to active members' own verified addresses at most once a minute (also while
+ * email verification is off), and a reset link sets
  * a new password once, within its hour, ending the member's other sessions. Usernames start with "rcv-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -81,7 +81,7 @@ class AccountRecoveryTest extends BoardWebTest {
         verification("false");
     }
 
-    /** Recovery works only while email verification is on (only verified emails recover an account). */
+    /** The 가입 이메일 인증 setting; recovery follows mail alone, only verified emails recover an account. */
     private void verification(String on) {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", on,
                 EmailVerificationSettings.ENABLED_KEY);
@@ -232,14 +232,21 @@ class AccountRecoveryTest extends BoardWebTest {
         }
     }
 
+    /** Members verified before (or by their SNS) still recover with verification off; new members cannot verify then. */
     @Test
-    void withoutEmailVerificationThereIsNoRecovery() throws Exception {
+    void withEmailVerificationOffVerifiedEmailsStillRecover() throws Exception {
         verification("false");
         try {
-            assertThat(page(browser(), "/login")).doesNotContain("href=\"/find-id\"");
-            assertThat(get(browser(), "/find-password").statusCode()).isEqualTo(404);
+            assertThat(page(browser(), "/login")).contains("href=\"/find-id\"");
+            assertThat(get(browser(), "/find-password").statusCode()).isEqualTo(200);
+            waitOver("rcv-member");
+            assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
+            assertThat(findPassword("rcv-unverified", "rcv-unverified@example.test")).isEqualTo("/find-password?sent");
+            assertThat(RecordingMail.SENT).singleElement()
+                    .satisfies(mail -> assertThat(mail.getTo()).containsExactly("rcv-member@example.test"));
         } finally {
             verification("true");
+            waitOver("rcv-member");
         }
     }
 }

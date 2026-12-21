@@ -11,7 +11,7 @@ import java.util.Map;
  * Sign in with Apple (OpenID Connect). The client secret is a short-lived JWT signed with the app's key
  * ({@link AppleClientSecret}). Asking for the email makes Apple answer with a cross-site POST
  * ({@code response_mode=form_post}). The user is the ID token's {@code sub} with its {@code email} (possibly a private
- * relay address); Apple shares no nickname in the token, so members choose one.
+ * relay address; verified when {@code email_verified}); Apple shares no nickname in the token, so members choose one.
  */
 @Component
 @Order(4)
@@ -61,6 +61,7 @@ public class AppleProvider extends ConfiguredSocialProvider {
     @Override
     public SocialProfile profile(OAuth2User user) {
         var attributes = user.getAttributes();
-        return new SocialProfile(id(), text(attributes, "sub"), text(attributes, "email"), null);
+        return new SocialProfile(id(), text(attributes, "sub"), text(attributes, "email"), null,
+                "true".equals(text(attributes, "email_verified")));
     }
 }

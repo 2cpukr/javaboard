@@ -25,8 +25,14 @@
         </th:block>
         <p th:if="${candidate.admin()}" id="link-refused" role="alert"
            class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">관리자 계정에는 SNS를 연동할 수 없습니다.</p>
-        <p th:if="${!candidate.admin() && !candidate.hasPassword()}" id="link-refused" role="alert"
-           class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">이 계정은 비밀번호가 없습니다. 이미 연동된 SNS로 로그인한 뒤 마이페이지에서 연동하세요.</p>
+        <!--/* A member who left that SNS gets back in through recovery (a verified email, SNS-vouched ones included). */-->
+        <div th:if="${!candidate.admin() && !candidate.hasPassword()}" id="link-refused" role="alert"
+             class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+            <p>이 계정은 비밀번호가 없습니다. 이미 연동된 SNS로 로그인한 뒤 마이페이지에서 연동하세요.</p>
+            <p th:if="${@accountRecovery.available()}" id="link-recover" class="mt-2">그 SNS를 쓸 수 없으면
+                <a th:href="@{/find-id}" class="font-semibold text-indigo-600 hover:text-indigo-500">아이디·비밀번호 찾기</a>로
+                아이디를 받고 비밀번호를 만든 뒤 다시 로그인하세요.</p>
+        </div>
 
         <div class="mt-6 space-y-2 border-t border-slate-200 pt-5 text-center text-sm">
             <p class="text-slate-600">다른 이메일로 새 계정을 만들 수도 있습니다.</p>

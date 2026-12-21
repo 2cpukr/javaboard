@@ -8,7 +8,6 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
-import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.member.verification.MailTemplates;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,8 +19,9 @@ import java.util.Map;
 /**
  * Finding a username and asking for a password reset link (bean {@code accountRecovery} for the templates). Both go
  * only to the email of an active member account (administrators recover through another administrator) and only when
- * the member has verified it (가입 이메일 인증), so an address typed wrong or someone else's never recovers an account;
- * with email verification switched off there is no recovery at all ({@link #available()}). The pages
+ * the member has verified it (가입 이메일 인증, or the SNS provider vouched for it at SNS sign-up), so an address typed
+ * wrong or someone else's never recovers an account; it works while mail is set up ({@link #available()}), also with
+ * email verification switched off for new members (then only addresses verified before or by SNS recover). The pages
  * answer the same whether or not anything was sent, so nobody learns who is a member. Each send is an
  * {@code email_verifications} row (purpose {@link #FIND_USERNAME} or {@link #PASSWORD_RESET}); an account gets at
  * most one mail of each kind per {@link #RESEND_WAIT}. A reset link holds a random token whose SHA-256 alone is
@@ -41,14 +41,11 @@ public class AccountRecoveryService {
     private final AdminUserRepository adminUserRepository;
     private final EmailTokens tokens;
     private final MailService mailService;
-    private final EmailVerificationSettings verification;
     private final MailTemplates templates;
 
     public AccountRecoveryService(UserRepository userRepository, UserProfileRepository profileRepository,
                                   AdminUserRepository adminUserRepository,
-                                  EmailTokens tokens, MailService mailService, EmailVerificationSettings verification,
-                                  MailTemplates templates) {
-        this.verification = verification;
+                                  EmailTokens tokens, MailService mailService, MailTemplates templates) {
         this.templates = templates;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -57,9 +54,9 @@ public class AccountRecoveryService {
         this.mailService = mailService;
     }
 
-    /** Whether the recovery pages work: mail is set up and email verification is on (only verified emails recover). */
+    /** Whether the recovery pages work: mail is set up (only verified emails recover, {@link #recoversWith}). */
     public boolean available() {
-        return mailService.available() && verification.enabled();
+        return mailService.available();
     }
 
     /** The member's email is this one and verified: the only address recovery mails go to and its links work for. */

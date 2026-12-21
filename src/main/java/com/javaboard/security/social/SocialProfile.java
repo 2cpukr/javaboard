@@ -10,9 +10,17 @@ import java.io.Serializable;
  *
  * @param provider        the provider's registration id, e.g. {@code naver}
  * @param providerUserId  the provider's stable id of the user
+ * @param emailVerified   the provider says it checked that the user owns {@code email} (Google, Apple and Kakao tell;
+ *                        for Naver only its own {@code @naver.com} mailbox counts)
  */
-public record SocialProfile(String provider, String providerUserId, String email, String nickname) implements Serializable {
+public record SocialProfile(String provider, String providerUserId, String email, String nickname, boolean emailVerified)
+        implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
+
+    /** A profile whose email the provider did not vouch for. */
+    public SocialProfile(String provider, String providerUserId, String email, String nickname) {
+        this(provider, providerUserId, email, nickname, false);
+    }
 }

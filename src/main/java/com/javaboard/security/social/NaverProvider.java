@@ -5,7 +5,13 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
-/** 네이버 로그인: the user info answer wraps the user in {@code response} (id, email, nickname). */
+import java.util.Locale;
+
+/**
+ * 네이버 로그인: the user info answer wraps the user in {@code response} (id, email, nickname). Naver does not say
+ * whether the email was checked (it may be any contact address), so only an {@code @naver.com} address, the account's
+ * own mailbox, counts as verified.
+ */
 @Component
 @Order(1)
 public class NaverProvider extends ConfiguredSocialProvider {
@@ -26,6 +32,8 @@ public class NaverProvider extends ConfiguredSocialProvider {
     @Override
     public SocialProfile profile(OAuth2User user) {
         var response = object(user.getAttributes(), "response");
-        return new SocialProfile(id(), text(response, "id"), text(response, "email"), text(response, "nickname"));
+        var email = text(response, "email");
+        return new SocialProfile(id(), text(response, "id"), email, text(response, "nickname"),
+                email != null && email.toLowerCase(Locale.ROOT).endsWith("@naver.com"));
     }
 }
