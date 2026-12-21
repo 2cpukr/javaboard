@@ -56,7 +56,7 @@ public class NotificationQueryService {
     /** Page {@code page} (1-based; past the end shows the last page) of all of them or only the unread ones. */
     @Transactional(readOnly = true)
     public NotificationListView page(Long memberId, int page, NotificationFilter filter) {
-        var result = find(memberId, filter, PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE, NEWEST_FIRST));
+        var result = find(memberId, filter, PageRequest.of(PageNavigation.index(page), PAGE_SIZE, NEWEST_FIRST));
         if (result.getTotalPages() > 0 && result.getNumber() >= result.getTotalPages()) {
             result = find(memberId, filter, PageRequest.of(result.getTotalPages() - 1, PAGE_SIZE, NEWEST_FIRST));
         }

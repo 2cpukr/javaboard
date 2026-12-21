@@ -9,11 +9,9 @@ import com.javaboard.service.settings.SettingLines;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.settings.SettingCache;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -33,11 +31,9 @@ public class EditorFeatures implements SiteSettingDefinitions {
     private final DocumentSchema schema;
     private final CachedSetting<Set<String>> allowed;
 
-    public EditorFeatures(DocumentSchema schema, SettingCache cache,
-                          @Value("${javaboard.editor.cache-ttl:60s}") Duration cacheTtl) {
+    public EditorFeatures(DocumentSchema schema, SettingCache cache) {
         this.schema = schema;
-        this.allowed = cache.of(KEY, value -> parse(value).map(Set::copyOf), Set.copyOf(keys()),
-                cacheTtl);
+        this.allowed = cache.of(KEY, value -> parse(value).map(Set::copyOf), Set.copyOf(keys()));
     }
 
     private List<String> keys() {

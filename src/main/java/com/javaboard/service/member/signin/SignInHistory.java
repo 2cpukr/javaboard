@@ -1,6 +1,7 @@
 package com.javaboard.service.member.signin;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.repository.audit.SignInRecord;
 import com.javaboard.security.app.AppSignIn;
@@ -75,7 +76,7 @@ public class SignInHistory {
     @Transactional(readOnly = true)
     public Page<Entry> page(Long userId, int page) {
         var since = Instant.now().minus(Duration.ofDays(DAYS));
-        var request = PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE);
+        var request = PageRequest.of(PageNavigation.index(page), PAGE_SIZE);
         var rows = logs.findSignInPage(userId, since, ACTIONS, request).stream().map(this::entry).toList();
         long total = request.getPageNumber() == 0 && rows.size() < PAGE_SIZE ? rows.size()
                 : logs.countSignIns(userId, since, ACTIONS);

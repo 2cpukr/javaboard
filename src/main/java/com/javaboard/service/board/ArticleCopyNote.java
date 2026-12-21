@@ -10,10 +10,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,11 +27,10 @@ public class ArticleCopyNote implements SiteSettingDefinitions {
     private final ArticleCommentRepository comments;
     private final CachedSetting<Boolean> enabled;
 
-    public ArticleCopyNote(ArticleCommentRepository comments, SettingCache cache,
-                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public ArticleCopyNote(ArticleCommentRepository comments, SettingCache cache) {
         this.comments = comments;
         this.enabled = cache.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                true, cacheTtl);
+                true);
     }
 
     @Override

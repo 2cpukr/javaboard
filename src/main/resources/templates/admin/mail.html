@@ -13,12 +13,12 @@
                button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
     <div class="admin-page-form space-y-6">
         <header class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">메일 설정</h1>
+            <h1 class="admin-title">메일 설정</h1>
             <span th:if="${mail.configured()}" id="mail-state" class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">발송 가능</span>
             <span th:unless="${mail.configured()}" id="mail-state" class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">발송 안 됨</span>
         </header>
 
-        <form id="server-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="server-title">
+        <form id="server-form" class="admin-card" aria-labelledby="server-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="server-title" class="text-base font-semibold text-slate-900">메일 서버(SMTP)</h2>
                 <p class="mt-0.5 text-xs text-slate-500">서버 주소·보내는 주소·사이트 주소가 있어야 메일을 보냅니다. 비밀번호는 서버 환경설정 <code>JAVABOARD_MAIL_PASSWORD</code>에만 둡니다.</p>
@@ -47,7 +47,7 @@
             </div>
         </form>
 
-        <form id="test-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="test-title">
+        <form id="test-form" class="admin-card" aria-labelledby="test-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="test-title" class="text-base font-semibold text-slate-900">테스트 메일</h2>
             </div>
@@ -60,7 +60,7 @@
                 <div th:replace="~{admin/dialogs :: errors('test-errors')}"></div></div>
         </form>
 
-        <form id="verification-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="verification-title">
+        <form id="verification-form" class="admin-card" aria-labelledby="verification-title">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <h2 id="verification-title" class="text-base font-semibold text-slate-900">가입 이메일 인증</h2>
                 <span class="text-xs text-slate-500">오늘 보낸 인증·찾기 메일 <span id="sent-today" th:text="${mail.sentToday()}">0</span>통</span>
@@ -90,7 +90,7 @@
         <!--/* The members' other mails (MailTemplates): subject and text, each saved by mail.js through PUT templates/{id}. */-->
         <form th:each="template : ${mail.templates()}" th:id="${'template-' + template.id()}" th:data-template="${template.id()}"
               th:aria-labelledby="${'template-title-' + template.id()}"
-              class="template-form rounded-xl border border-slate-200 bg-white shadow-sm">
+              class="template-form admin-card">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 th:id="${'template-title-' + template.id()}" class="text-base font-semibold text-slate-900" th:text="${template.label()}">본인 확인 코드 메일</h2>
             </div>

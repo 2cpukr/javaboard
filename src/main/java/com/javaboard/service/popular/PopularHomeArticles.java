@@ -3,7 +3,7 @@ package com.javaboard.service.popular;
 import com.javaboard.repository.popular.PopularArticleRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
-import com.javaboard.service.board.HomePopularPosts;
+import com.javaboard.service.board.home.HomePopularPosts;
 import com.javaboard.service.common.RecentCache;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;

@@ -4,7 +4,7 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.NoticeScope;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.GlobalNoticeService;
+import com.javaboard.service.board.notice.GlobalNoticeService;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;

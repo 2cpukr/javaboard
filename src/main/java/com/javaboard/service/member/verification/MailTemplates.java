@@ -6,10 +6,8 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -105,13 +103,12 @@ public class MailTemplates implements SiteSettingDefinitions {
     private final Map<Kind, CachedSetting<String>> subjects = new EnumMap<>(Kind.class);
     private final Map<Kind, CachedSetting<String>> bodies = new EnumMap<>(Kind.class);
 
-    public MailTemplates(SettingCache cache, EmailVerificationSettings verification,
-                         @Value("${javaboard.mail.cache-ttl:30s}") Duration ttl) {
+    public MailTemplates(SettingCache cache, EmailVerificationSettings verification) {
         this.verification = verification;
         for (var kind : Kind.values()) {
             subjects.put(kind, cache.of(kind.subjectKey, EmailVerificationSettings::subject,
-                    kind.defaultSubject, ttl));
-            bodies.put(kind, cache.of(kind.bodyKey, kind::body, kind.defaultBody, ttl));
+                    kind.defaultSubject));
+            bodies.put(kind, cache.of(kind.bodyKey, kind::body, kind.defaultBody));
         }
     }
 

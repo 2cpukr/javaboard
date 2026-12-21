@@ -56,19 +56,18 @@ public class AppRateLimit implements SiteSettingDefinitions {
 
     @Autowired
     public AppRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
-                        @Value("${javaboard.app.default-rate-limits:true}") boolean defaultLimits,
-                        @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
+                        @Value("${javaboard.app.default-rate-limits:true}") boolean defaultLimits) {
         this(cache, problems, recorder, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
-                cacheTtl, Clock.systemUTC());
+                Clock.systemUTC());
     }
 
     AppRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
-                 String defaultAll, String defaultWrite, Duration cacheTtl, Clock clock) {
+                 String defaultAll, String defaultWrite, Clock clock) {
         this.recorder = recorder;
         this.defaultAll = defaultAll;
         this.defaultWrite = defaultWrite;
         this.problems = problems;
-        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, clock);
+        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, clock);
         this.all = limiter.limit(ALL_KEY, defaultAll);
         this.write = limiter.limit(WRITE_KEY, defaultWrite);
     }

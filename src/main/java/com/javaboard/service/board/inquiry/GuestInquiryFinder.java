@@ -8,7 +8,6 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -37,11 +36,10 @@ public class GuestInquiryFinder implements SiteSettingDefinitions {
     private final GuestInquiryMine mine;
     private final GuessLimiter guesses;
 
-    public GuestInquiryFinder(GuestInquiryMine mine, SettingCache settings,
-                              @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
+    public GuestInquiryFinder(GuestInquiryMine mine, SettingCache settings) {
         this.mine = mine;
-        CachedSetting<Integer> failures = settings.number(FAILURES, ttl);
-        CachedSetting<Integer> lock = settings.number(LOCK, ttl);
+        CachedSetting<Integer> failures = settings.number(FAILURES);
+        CachedSetting<Integer> lock = settings.number(LOCK);
         this.guesses = new GuessLimiter(failures::get, () -> Duration.ofMinutes(lock.get()));
     }
 

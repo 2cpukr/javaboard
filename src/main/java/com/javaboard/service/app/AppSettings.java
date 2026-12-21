@@ -13,7 +13,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +25,7 @@ import java.util.regex.Pattern;
 /**
  * The member app's settings ({@code app.*}), one group "앱" on the settings screen: how long a sign-in lasts, the
  * oldest version that may still connect, a maintenance notice and the store links. Read through a short cache
- * ({@code javaboard.app.settings-cache-ttl}); a saved value applies at once on the server that saved it.
+ * ({@code javaboard.settings.cache-ttl}); a saved value applies at once on the server that saved it.
  */
 @Component
 public class AppSettings implements SiteSettingDefinitions {
@@ -80,23 +79,21 @@ public class AppSettings implements SiteSettingDefinitions {
     private final AttendanceSettings attendance;
 
     public AppSettings(SettingCache cache, MailSettings mail, PasswordRevealSetting passwordReveal,
-                       MiniGames miniGames, AttendanceSettings attendance,
-                       @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
+                       MiniGames miniGames, AttendanceSettings attendance) {
         this.mail = mail;
         this.passwordReveal = passwordReveal;
         this.miniGames = miniGames;
         this.attendance = attendance;
-        this.keepDays = cache.number(KEEP_DAYS, cacheTtl);
-        this.accessMinutes = cache.number(ACCESS_MINUTES, cacheTtl);
-        this.maintenance = cache.flag(MAINTENANCE, cacheTtl);
-        this.maintenanceMessage = cache.text(MAINTENANCE_MESSAGE, cacheTtl);
-        this.minVersion = cache.of(MIN_VERSION_KEY, value -> Optional.of(AppVersion.parse(value)), Optional.empty(), cacheTtl);
-        this.latestVersion = cache.of(LATEST_VERSION_KEY, value -> Optional.of(AppVersion.parse(value)), Optional.empty(),
-                cacheTtl);
-        this.androidStore = cache.of(ANDROID_STORE_KEY, value -> Optional.of(value.strip()), "", cacheTtl);
-        this.iosStore = cache.of(IOS_STORE_KEY, value -> Optional.of(value.strip()), "", cacheTtl);
+        this.keepDays = cache.number(KEEP_DAYS);
+        this.accessMinutes = cache.number(ACCESS_MINUTES);
+        this.maintenance = cache.flag(MAINTENANCE);
+        this.maintenanceMessage = cache.text(MAINTENANCE_MESSAGE);
+        this.minVersion = cache.of(MIN_VERSION_KEY, value -> Optional.of(AppVersion.parse(value)), Optional.empty());
+        this.latestVersion = cache.of(LATEST_VERSION_KEY, value -> Optional.of(AppVersion.parse(value)), Optional.empty());
+        this.androidStore = cache.of(ANDROID_STORE_KEY, value -> Optional.of(value.strip()), "");
+        this.iosStore = cache.of(IOS_STORE_KEY, value -> Optional.of(value.strip()), "");
         this.signInCallback = cache.of(SIGN_IN_CALLBACK_KEY,
-                value -> normalizeCallback(value).filter(callback -> !callback.isEmpty()), DEFAULT_SIGN_IN_CALLBACK, cacheTtl);
+                value -> normalizeCallback(value).filter(callback -> !callback.isEmpty()), DEFAULT_SIGN_IN_CALLBACK);
     }
 
     @Override

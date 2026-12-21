@@ -18,6 +18,11 @@ public record PageNavigation(int current, int total, boolean showFirst, boolean 
     public static final int WINDOW = 9;
 
     /** {@code current} is clamped to {@code 1..total}; {@code total} below 1 is treated as 1. */
+    /** The zero-based index of a 1-based page number from a request ({@code ?page=}); 0 or less is the first page. */
+    public static int index(int page) {
+        return Math.max(page, 1) - 1;
+    }
+
     public static PageNavigation of(int current, int total) {
         int last = Math.max(total, 1);
         int page = Math.clamp(current, 1, last);

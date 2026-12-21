@@ -1,6 +1,7 @@
 package com.javaboard.service.poll;
 
 import com.javaboard.domain.board.ArticleSummary;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.poll.PollAdminView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleSummaryRepository;
@@ -87,7 +88,7 @@ public class PollAdminService {
         var reach = reach();
         var now = Instant.now();
         var rows = polls.findAdminRows(reach == null, reach == null || reach.isEmpty() ? Set.of(-1L) : reach, boardId,
-                state.name(), now, PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
+                state.name(), now, PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
         var ids = rows.getContent().stream().map(PollRow::id).toList();
         var voters = ids.isEmpty() ? Map.<Long, Long>of() : IdCounts.of(votes.countByPolls(ids));
         var posts = posts(rows.getContent().stream().map(PollRow::articleId).toList());

@@ -1,9 +1,7 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
-import com.javaboard.service.board.HomeLayout;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.service.popular.PopularHomeArticles;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,8 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PopularHomeWidgetTest extends BoardWebTest {
 
-    @Autowired
-    private SiteSettingRepository settings;
     @Autowired
     private PopularHomeArticles popular;
     @Autowired
@@ -51,9 +47,7 @@ class PopularHomeWidgetTest extends BoardWebTest {
     }
 
     private void set(String key, String value) {
-        var setting = settings.findById(key).orElseGet(() -> new SiteSetting(key, value, "STRING", null));
-        setting.setSettingValue(value);
-        settings.save(setting);
+        siteSettings().put(key, value);
     }
 
     private void makePopular(Board board, long article, int minutesAgo, boolean blocked) {

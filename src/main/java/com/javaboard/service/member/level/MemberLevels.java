@@ -53,7 +53,7 @@ public class MemberLevels implements SiteSettingDefinitions {
         this.repository = repository;
         this.icons = icons;
         this.shown = settings.of(SHOW_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                true, ttl);
+                true);
         this.ttl = ttl;
     }
 

@@ -7,10 +7,8 @@ import com.javaboard.service.settings.HostList;
 import com.javaboard.service.settings.SettingLines;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,11 +28,10 @@ public class HotlinkRules implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<List<String>> allowed;
 
-    public HotlinkRules(SettingCache repository,
-                        @Value("${javaboard.hotlink.cache-ttl:30s}") Duration cacheTtl) {
+    public HotlinkRules(SettingCache repository) {
         this.enabled = repository.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)),
-                true, cacheTtl);
-        this.allowed = repository.of(ALLOWED_KEY, HotlinkRules::parse, List.of(), cacheTtl);
+                true);
+        this.allowed = repository.of(ALLOWED_KEY, HotlinkRules::parse, List.of());
     }
 
     /** The hosts of a typed list ({@link HostList}). */

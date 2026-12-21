@@ -4,7 +4,7 @@ import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
-import com.javaboard.service.common.DailyCounter;
+import com.javaboard.service.system.DailyCounter;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;

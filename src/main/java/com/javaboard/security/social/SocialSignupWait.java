@@ -5,7 +5,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -28,10 +27,9 @@ public class SocialSignupWait implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> minutes;
 
-    public SocialSignupWait(SettingCache settings,
-                            @Value("${javaboard.social.settings-cache-ttl:60s}") Duration ttl) {
+    public SocialSignupWait(SettingCache settings) {
         this.minutes = settings.of(KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_MINUTES, MAX_MINUTES, DEFAULT_MINUTES)), DEFAULT_MINUTES, ttl);
+                .clampedNumber(value, MIN_MINUTES, MAX_MINUTES, DEFAULT_MINUTES)), DEFAULT_MINUTES);
     }
 
     @Override

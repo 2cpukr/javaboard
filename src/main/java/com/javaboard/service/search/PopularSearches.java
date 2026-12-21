@@ -51,13 +51,12 @@ public class PopularSearches implements SiteSettingDefinitions {
 
     public PopularSearches(DailySearchStatRepository stats, WordFilter wordFilter, StorageTimeZone storageTimeZone,
                            SettingCache settings,
-                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                            @Value("${javaboard.search.popular-cache:10m}") Duration cacheTtl) {
         this.stats = stats;
         this.wordFilter = wordFilter;
         this.storageTimeZone = storageTimeZone;
         this.size = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT, settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
         this.cache = new RecentCache<>(1, cacheTtl);
     }
 

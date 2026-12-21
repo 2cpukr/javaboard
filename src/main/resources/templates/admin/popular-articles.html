@@ -11,10 +11,10 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">인기글</h1>
+            <h1 class="admin-title">인기글</h1>
         </header>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                     <h2 id="list-title" class="text-base font-semibold text-slate-900">인기글 목록</h2>
@@ -34,7 +34,7 @@
                 <form th:replace="~{admin/stats :: boardFilterKeeping('/admin/popular-articles', 'popular-board', ${boards}, ${boardId}, 'status', ${status})}"></form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="인기글 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">선정 시각</th>
@@ -87,7 +87,7 @@
     </div>
 
     <dialog id="block-dialog" aria-labelledby="block-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="block-title" class="text-lg font-semibold text-slate-900">인기글 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="block-name" class="font-semibold text-slate-900"></strong> 글을 인기글에서 빼고 다시 등록되지 않게 막을까요?</p>
@@ -96,7 +96,7 @@
         </div>
     </dialog>
     <dialog id="unblock-dialog" aria-labelledby="unblock-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="unblock-title" class="text-lg font-semibold text-slate-900">인기글 차단 해제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="unblock-name" class="font-semibold text-slate-900"></strong> 글을 인기글로 돌려놓을까요?</p>

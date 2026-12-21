@@ -7,7 +7,7 @@ import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.common.NewTransaction;
-import com.javaboard.service.common.DailyCounter;
+import com.javaboard.service.system.DailyCounter;
 import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.List;

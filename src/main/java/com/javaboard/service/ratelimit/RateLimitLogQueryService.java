@@ -1,5 +1,6 @@
 package com.javaboard.service.ratelimit;
 
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
@@ -40,7 +41,7 @@ public class RateLimitLogQueryService {
     /** One page (1-based), of {@code ipAddress} only when given. */
     @Transactional(readOnly = true)
     public Page<Row> page(String ipAddress, int page) {
-        var request = PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize());
+        var request = PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
         var rows = ipAddress == null ? logs.findAllByOrderByCreatedAtDescIdDesc(request)
                 : logs.findByIpAddressOrderByCreatedAtDescIdDesc(ipAddress, request);
         var people = names.of(rows.getContent().stream().map(row -> row.getUserId()).filter(Objects::nonNull).toList());

@@ -5,7 +5,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.verification.MailTemplates;
@@ -38,18 +38,18 @@ public class AccountRecoveryService {
 
     private final UserRepository userRepository;
     private final UserProfileRepository profileRepository;
-    private final AdminUserRepository adminUserRepository;
+    private final AdminAccounts adminAccounts;
     private final EmailTokens tokens;
     private final MailService mailService;
     private final MailTemplates templates;
 
     public AccountRecoveryService(UserRepository userRepository, UserProfileRepository profileRepository,
-                                  AdminUserRepository adminUserRepository,
+                                  AdminAccounts adminAccounts,
                                   EmailTokens tokens, MailService mailService, MailTemplates templates) {
         this.templates = templates;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
-        this.adminUserRepository = adminUserRepository;
+        this.adminAccounts = adminAccounts;
         this.tokens = tokens;
         this.mailService = mailService;
     }
@@ -99,7 +99,7 @@ public class AccountRecoveryService {
      * that is also a member too: a mailed link must not reset an administrator password; a dismissed appointee may).
      */
     public boolean recoverable(User user) {
-        return user.getStatus() == MemberStatus.ACTIVE && adminUserRepository.findByUser_Id(user.getId())
+        return user.getStatus() == MemberStatus.ACTIVE && adminAccounts.of(user.getId())
                 .map(admin -> admin.managedAsMember()).orElse(true);
     }
 

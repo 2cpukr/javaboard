@@ -13,7 +13,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
         <header class="mb-6">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900" th:text="${screen.title()}">관리자 감사 로그</h1>
+            <h1 class="admin-title" th:text="${screen.title()}">관리자 감사 로그</h1>
             <p id="log-time-zone" class="mt-1 text-sm text-slate-500"
                th:text="|${screen.description()}을 최신순으로 보여줍니다. 시간은 서비스 시간대(${serviceTimeZone}) 기준입니다.|">기록을 최신순으로 보여줍니다. 시간은 서비스 시간대 기준입니다.</p>
         </header>
@@ -55,14 +55,14 @@
                class="pb-2 text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
         </form>
 
-        <section class="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="log-title">
+        <section class="min-w-0 admin-card" aria-labelledby="log-title">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <h2 id="log-title" class="text-base font-semibold text-slate-900">기록</h2>
                 <p id="log-summary" class="text-sm text-slate-500"
                    th:text="|${filter.isEmpty() ? '전체' : '찾은 기록'} ${logs.totalElements}건 · ${nav.current} / ${nav.total} 페이지|">전체 0건 · 1 / 1 페이지</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="감사 로그 표">
-                <table id="audit-log-table" class="min-w-full divide-y divide-slate-200 text-left text-sm"
+                <table id="audit-log-table" class="admin-table"
                        th:data-api="|../api/admin/${screen.menu()}|">
                     <thead class="admin-table-head">
                     <tr>

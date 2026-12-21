@@ -14,7 +14,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:with="view=${settingsPage}">
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">사이트 설정 관리</h1>
+            <h1 class="admin-title">사이트 설정 관리</h1>
             <div class="flex gap-2">
                 <button data-manage type="button" id="new-group"
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">그룹 추가</button>
@@ -36,13 +36,13 @@
 
         <div class="space-y-6">
             <!--/* Groups in their order, then the settings in no group (미분류); settings.js moves and edits. */-->
-            <section th:each="group, groupStat : ${view.groups()}" class="setting-group rounded-xl border border-slate-200 bg-white shadow-sm"
+            <section th:each="group, groupStat : ${view.groups()}" class="setting-group admin-card"
                      th:attr="data-group-id=${group.id()},data-group-name=${group.name()}" th:aria-labelledby="|group-${group.id()}|">
                 <div th:replace="~{admin/groups :: heading(${group.id()}, ${group.name()}, ${groupStat.first}, ${groupStat.last})}"></div>
                 <div th:replace="~{admin/site-settings :: settingsTable(${group.settings()}, ${group.name()})}"></div>
             </section>
 
-            <section th:unless="${view.ungrouped().isEmpty()}" class="setting-group rounded-xl border border-slate-200 bg-white shadow-sm"
+            <section th:unless="${view.ungrouped().isEmpty()}" class="setting-group admin-card"
                      data-group-id="" aria-labelledby="group-none">
                 <div th:replace="~{admin/groups :: ungroupedHeading('미분류')}"></div>
                 <div th:replace="~{admin/site-settings :: settingsTable(${view.ungrouped()}, '미분류')}"></div>
@@ -86,7 +86,7 @@
     </th:block>
 
     <dialog id="setting-dialog" aria-labelledby="setting-title"
-            class="w-full max-w-lg rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-lg admin-dialog">
         <form id="setting-form" method="dialog" novalidate class="space-y-4 p-6">
             <h2 id="setting-title" class="text-lg font-semibold text-slate-900">설정 수정</h2>
             <div th:replace="~{admin/dialogs :: errors('setting-errors')}"></div>
@@ -138,7 +138,7 @@
 
     <!--/* The site icon (파비콘), opened by 수정 on the site.icon row (its settings page is #site-icon): choosing a file
            uploads it at once (site-icon.js), redrawn by the server. site-icon.js also shows the icon in that row. */-->
-    <dialog id="site-icon" aria-labelledby="site-icon-title" class="w-full max-w-lg rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+    <dialog id="site-icon" aria-labelledby="site-icon-title" class="w-full max-w-lg admin-dialog">
         <div class="p-6">
             <h2 id="site-icon-title" class="text-lg font-semibold text-slate-900">사이트 아이콘 (파비콘)</h2>
             <p class="mt-2 text-sm text-slate-500">브라우저 탭, 즐겨찾기, 휴대폰 홈 화면에 보이는 아이콘입니다. PNG·JPEG·GIF·WebP(1MB 이하)를 올리면 192×192 PNG로 바꿔 씁니다. 정사각형 그림이 가장 잘 보입니다. 올리지 않으면 javaboard 기본 아이콘을 씁니다.</p>

@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,12 +25,11 @@ public class MemberBioSwitch implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Boolean> signatures;
 
-    public MemberBioSwitch(SettingCache settings,
-                           @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public MemberBioSwitch(SettingCache settings) {
         this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false, cacheTtl);
+                false);
         this.signatures = settings.of(SIGNATURE_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value.trim())), false, cacheTtl);
+                value -> Optional.of(Boolean.parseBoolean(value.trim())), false);
     }
 
     @Override

@@ -3,7 +3,7 @@ package com.javaboard.controller.admin.board;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.security.menu.AdminMenu;
-import com.javaboard.service.board.ArticleNoticeAdminService;
+import com.javaboard.service.board.notice.ArticleNoticeAdminService;
 import com.javaboard.service.board.BoardAdminService;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;

@@ -12,7 +12,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">IP 차단</h1>
+                <h1 class="admin-title">IP 차단</h1>
                 <p class="mt-1 text-sm text-slate-500">등록한 IP 주소·대역에서 오는 요청을 공개 화면 전체에서 막습니다(403). 관리자 화면은 막지 않습니다.
                     지금 접속한 IP: <strong id="my-address" class="font-mono text-slate-700" th:text="${myAddress}">127.0.0.1</strong></p>
             </div>
@@ -23,14 +23,14 @@
             </button>
         </header>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">차단 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="block-count" th:text="${#lists.size(blocks)}">0</span>개.
                     /32는 주소 하나, /24는 앞 세 자리가 같은 256개 주소입니다. 종료일이 지난 항목은 더 이상 막지 않습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="IP 차단 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">IP · 대역</th>
@@ -79,7 +79,7 @@
     </div>
 
     <dialog id="block-dialog" aria-labelledby="block-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="block-form" method="dialog" novalidate class="p-6">
             <h2 id="block-title" class="text-lg font-semibold text-slate-900">IP 등록</h2>
             <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
@@ -108,7 +108,7 @@
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">IP 차단 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-mono font-semibold text-slate-900"></strong> 차단을 풀까요? 바로 다시 접속할 수 있게 됩니다.</p>

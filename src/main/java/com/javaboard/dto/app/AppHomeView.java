@@ -2,7 +2,7 @@ package com.javaboard.dto.app;
 
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
-import com.javaboard.service.board.BoardHomeService;
+import com.javaboard.service.board.home.BoardHomeService;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;

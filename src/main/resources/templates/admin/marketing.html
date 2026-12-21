@@ -14,7 +14,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8" th:attr="data-api=@{/api/admin/marketing}">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">마케팅·공지 발송</h1>
+            <h1 class="admin-title">마케팅·공지 발송</h1>
             <div class="flex flex-wrap gap-2">
                 <a th:href="@{/admin/marketing/failures}"
                    class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">실패 모아 보기</a>
@@ -29,9 +29,9 @@
 
         <section th:replace="~{admin/marketing :: totals(${list.totals})}"></section>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="발송 목록">
+        <section class="admin-card" aria-label="발송 목록">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="발송 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">제목</th>
@@ -122,7 +122,7 @@
     </div>
 
     <dialog id="cancel-dialog" aria-labelledby="cancel-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="cancel-title" class="text-lg font-semibold text-slate-900">발송 취소</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="cancel-name" class="font-semibold text-slate-900"></strong> 발송을 취소할까요?</p>
@@ -131,7 +131,7 @@
         </div>
     </dialog>
     <dialog id="stop-dialog" aria-labelledby="stop-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="stop-title" class="text-lg font-semibold text-slate-900">발송 중지</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="stop-name" class="font-semibold text-slate-900"></strong> 발송을 지금 멈출까요? 이미 받은 회원은 그대로이고, 남은 회원에게는 보내지 않습니다. 다시 이어 보낼 수 없습니다.</p>
@@ -140,7 +140,7 @@
         </div>
     </dialog>
     <dialog id="recall-dialog" aria-labelledby="recall-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="recall-title" class="text-lg font-semibold text-slate-900">발송 회수</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="recall-name" class="font-semibold text-slate-900"></strong> 발송이 보낸 알림·쪽지를 받은 회원에게서 모두 지울까요? 큐가 나눠서 지우므로 몇 분 걸릴 수 있고, 되돌릴 수 없습니다.</p>
@@ -149,7 +149,7 @@
         </div>
     </dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">발송 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 발송과 실패 기록을 삭제할까요? 받은 회원의 웹에서 보기·수신거부 링크도 더 이상 열리지 않습니다.</p>

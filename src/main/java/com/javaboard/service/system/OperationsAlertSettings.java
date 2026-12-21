@@ -6,7 +6,6 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -28,10 +27,9 @@ public class OperationsAlertSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> diskMinFreePercent;
     private final CachedSetting<Integer> poolWaitSeconds;
 
-    public OperationsAlertSettings(SettingCache settings,
-                                   @Value("${javaboard.monitor.settings-cache-ttl:60s}") Duration ttl) {
-        this.diskMinFreePercent = settings.number(DISK, ttl);
-        this.poolWaitSeconds = settings.number(POOL_WAIT, ttl);
+    public OperationsAlertSettings(SettingCache settings) {
+        this.diskMinFreePercent = settings.number(DISK);
+        this.poolWaitSeconds = settings.number(POOL_WAIT);
     }
 
     @Override

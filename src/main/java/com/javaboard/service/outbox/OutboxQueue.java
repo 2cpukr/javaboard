@@ -1,6 +1,7 @@
 package com.javaboard.service.outbox;
 
 import com.javaboard.domain.outbox.OutboxJob;
+import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.outbox.OutboxJobRepository;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobLabel;
@@ -13,8 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -54,20 +53,19 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
     private volatile Map<String, OutboxHandler> handlers;
     private final TransactionTemplate transaction;
     private final AdminAlerts alerts;
-    private final TransactionTemplate separate;
+    private final NewTransaction separate;
     private final ExecutorService sender;
     private final AtomicBoolean again = new AtomicBoolean();
 
     /** The senders are looked up on first use: they may themselves queue messages (a push sender uses this queue). */
     public OutboxQueue(OutboxJobRepository jobs, ObjectProvider<OutboxHandler> handlers,
-                       PlatformTransactionManager transactions, AdminAlerts alerts,
+                       TransactionTemplate transaction, NewTransaction separate, AdminAlerts alerts,
                        @Value("${javaboard.outbox.async:true}") boolean async) {
         this.jobs = jobs;
         this.alerts = alerts;
         this.handlerBeans = handlers;
-        this.transaction = new TransactionTemplate(transactions);
-        this.separate = new TransactionTemplate(transactions);
-        this.separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.transaction = transaction;
+        this.separate = separate;
         this.sender = async ? Executors.newSingleThreadExecutor(Thread.ofVirtual().name("outbox-", 0).factory()) : null;
     }
 
@@ -92,7 +90,7 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
     /** Sends what is due now, in the background (one sender thread; a kick while it runs makes it look again). */
     private void kick() {
         if (sender == null) {
-            separate.executeWithoutResult(status -> work());
+            separate.run(this::work);
             return;
         }
         if (again.getAndSet(true)) {

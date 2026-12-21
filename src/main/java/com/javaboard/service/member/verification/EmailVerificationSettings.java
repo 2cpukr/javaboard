@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,19 +50,18 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> body;
     private final CachedSetting<String> siteTitle;
 
-    public EmailVerificationSettings(SettingCache cache,
-                                     @Value("${javaboard.mail.cache-ttl:30s}") Duration ttl) {
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+    public EmailVerificationSettings(SettingCache cache) {
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
         this.hours = cache.of(HOURS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
-                DEFAULT_HOURS, ttl);
+                DEFAULT_HOURS);
         this.dailyLimit = cache.of(DAILY_LIMIT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_DAILY_LIMIT, DEFAULT_DAILY_LIMIT)),
-                DEFAULT_DAILY_LIMIT, ttl);
-        this.subject = cache.of(SUBJECT_KEY, EmailVerificationSettings::subject, DEFAULT_SUBJECT, ttl);
-        this.body = cache.of(BODY_KEY, EmailVerificationSettings::body, DEFAULT_BODY, ttl);
+                DEFAULT_DAILY_LIMIT);
+        this.subject = cache.of(SUBJECT_KEY, EmailVerificationSettings::subject, DEFAULT_SUBJECT);
+        this.body = cache.of(BODY_KEY, EmailVerificationSettings::body, DEFAULT_BODY);
         this.siteTitle = cache.of(SITE_TITLE_KEY,
-                value -> Optional.ofNullable(value).map(String::strip).filter(title -> !title.isEmpty()), "Javaboard", ttl);
+                value -> Optional.ofNullable(value).map(String::strip).filter(title -> !title.isEmpty()), "Javaboard");
     }
 
     @Override

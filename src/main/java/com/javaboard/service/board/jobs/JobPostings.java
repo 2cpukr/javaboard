@@ -9,7 +9,6 @@ import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleSavedEvent;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.skin.JobBoardSkin;
-import com.javaboard.service.board.skin.SkinFields;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.context.event.EventListener;
@@ -62,7 +61,7 @@ public class JobPostings {
 
     /** Runs after the skin fields are stored, so the post's closing date is the one sent. */
     @EventListener
-    @Order(SkinFields.ORDER + 1)
+    @Order(ArticleSavedEvent.AFTER_FIELDS)
     public void onArticleSaved(ArticleSavedEvent event) {
         if (!JobBoardSkin.ID.equals(event.board().getSkin())) {
             return;

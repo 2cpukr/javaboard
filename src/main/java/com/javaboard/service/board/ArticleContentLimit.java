@@ -4,10 +4,8 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.TextLengthLimit;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -31,9 +29,8 @@ public class ArticleContentLimit extends TextLengthLimit {
     /** Characters of a line, to tell people about how many lines the limit is. */
     static final int LINE = 100;
 
-    public ArticleContentLimit(SettingCache settings,
-                               @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        super(settings, settingsCacheTtl, KEY, DEFAULT, MIN, MAX, SettingGroups.BOARD, "게시글 본문 최대 글자 수");
+    public ArticleContentLimit(SettingCache settings) {
+        super(settings, KEY, DEFAULT, MIN, MAX, SettingGroups.BOARD, "게시글 본문 최대 글자 수");
     }
 
     @Override

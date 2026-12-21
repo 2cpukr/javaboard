@@ -5,7 +5,6 @@ import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.controller.site.AnalyticsPage;
 import com.javaboard.service.analytics.SiteAnalytics;
 import com.javaboard.controller.site.SitePage;
-import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.ClosedPostView;
 import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.board.ArticleSearch;
@@ -17,8 +16,8 @@ import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.post.PostPanels;
+import com.javaboard.service.post.PostLister;
 import com.javaboard.service.post.PostReader;
-import com.javaboard.service.search.SearchQueries;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
@@ -40,18 +39,18 @@ public class BoardReadController {
     private final BoardAccess access;
     private final PostReader posts;
     private final PostPanels panels;
-    private final SearchQueries searchQueries;
+    private final PostLister lister;
     private final BoardSkins skins;
     private final PostShares shares;
     private final BoardListModel lists;
     private final ArticleListPage listPage;
 
-    public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, SearchQueries searchQueries,
+    public BoardReadController(BoardAccess access, PostReader posts, PostPanels panels, PostLister lister,
                                BoardSkins skins, PostShares shares, BoardListModel lists, ArticleListPage listPage) {
         this.access = access;
         this.posts = posts;
         this.panels = panels;
-        this.searchQueries = searchQueries;
+        this.lister = lister;
         this.skins = skins;
         this.shares = shares;
         this.lists = lists;
@@ -69,14 +68,14 @@ public class BoardReadController {
         BoardAccess.require(permissions.list(), "이 게시판의 목록을 볼 권한이 없습니다.");
         var skin = skins.of(board.getSkin());
         var base = "/boards/" + board.getCode();
-        if (board.getListScope() == ListScope.OWN && principal == null) {
+        if (PostLister.signInFirst(board, BoardPages.userId(principal))) {
             // A 1:1 문의 board lists only one's own questions: sign in first, or ask in a 상담 문의 board's own form.
             return "redirect:" + (skin.writeForm() == null ? "/login" : base + "/" + skin.writeForm());
         }
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var list = lists.add(model, board, permissions, page, field, q, BoardPages.userId(principal), authentication);
-        searchQueries.recordBoard(board.getId(), list.search(), page, list.total(), request, authentication);
+        var listed = lists.add(model, board, permissions, page, field, q, BoardPages.userId(principal), authentication);
+        lister.record(board, listed, page, request, authentication);
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/list";
     }

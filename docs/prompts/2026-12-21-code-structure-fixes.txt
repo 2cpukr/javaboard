@@ -1,0 +1,27 @@
+[설계 검토 08] 코드 구조, 중복 코드, 유지보수성을 리뷰해줘. (리뷰 문서 docs/review/2026-12-21-code-structure-maintainability.md, R01~R14)
+다 고쳐줘. 낮음 11개까지
+(R02) 게시판 설정 칸은 그룹화 해줘. 게시판 관리 그룹은 관리자 환경설정처럼. 위에 태그 구름 늘어서 해줘. 그러면 스크럴링 안해도 되쟎아.
+게시판 설정의 묶음 이름이 복사할 사항들 체크 박스가 되는거지?
+권한 포인트 양식 스킨은 왜 탭에 없어??? 따로 열리는 창인가? 그러면 창을 여는 버튼이 위에 있어야지
+그리고 게시판 관리자에서 설정복사를 위에 그냥 두면, 설정복사를 하려면 뭐를 눌러? 설정복사는 버튼 눌러서 팝업 뜨고 그거에서 선택하고 적용 누르면 밑에 게시판 설정이 새값으로 바뀌는게 맞는거 아냐?
+
+사용자 결정:
+- R01~R14를 모두 고친다.
+- R02: 게시판 설정 창 위에 묶음 태그(기본·목록·글쓰기·첨부 파일·댓글·반응), 한 묶음만 보임. "다른 게시판 설정 복사"는 버튼 하나, 누르면 창이 떠서 게시판과 묶음(묶음 이름)을 고르고 적용하면 아래 칸이 바뀜(저장은 따로). 태그 옆에 권한·포인트·양식·스킨 설정 창을 여는 버튼(시안 승인).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+리뷰 문서의 R01~R14를 고쳤습니다. 화면은 R02의 게시판 설정 창만 바뀌고(시안 승인), 나머지는 동작·화면·URL·JSON이 같습니다.
+
+- R01 서비스 패키지 고리 0: 게시판 관리자 알림은 이벤트(BoardManagersToldEvent), 알림 리스너는 service/notification, DailyCounter는 service/system. ModuleBoundaryTest가 길이와 상관없이 고리를 찾음.
+- R03 설정 캐시 시간은 javaboard.settings.cache-ttl(60초) 하나. R04 설정 직접 읽기는 StoredSettings, R05 관리자 여부는 AdminAccounts(둘 다 검사 추가).
+- R06 service/board 하위 패키지 home·notice·comment. R07 웹·앱 목록은 service/post/PostLister, 스킨 표시는 BoardSkin.rowBadges.
+- R08 비밀글 규칙 SecretMode·SecretAccess, 쪽 번호 PageNavigation.index, 마케팅 목록 쪽 크기 admin.page_size. R09 TransactionTemplate 주입·NewTransaction.
+- R10 testFixtures TestMembers·TestSettings(설정은 저장소로 바꾸고 테스트 클래스 끝에 되돌림), 15개 테스트 옮김, 새 SQL 설정 변경은 TestHelperUsageTest가 막음.
+- R11 관리자 부품 클래스 admin-card·admin-title·admin-table·admin-dialog, 계정 입력칸 조각 admin/account-fields, site-ui/byte-size.js. 관리자 화면 53장 전후 비교(시각 말고 같음).
+- R12 COMMON_CODE·FEATURES 긴 줄을 나눔(내용 그대로). R13 ReplyPath.segment 공개(2cpu-custom LegacyReplyPath가 씀). R14 안 쓰는 코드 없음.
+- R02 게시판 설정 묶음 태그, 설정 복사 창(묶음별), 따로 여는 창 버튼(boards.html·boards.js, DB·API 그대로).
+
+재사용한 공통 코드: adminApi.saveForm, SettingCache, NewTransaction. 새로 분리한 공통 코드: StoredSettings, AdminAccounts, PostLister, TestMembers, TestSettings, admin-card 등 부품 클래스, admin/account-fields, byte-size.js, ReplyPath.segment.
+문서: COMMON_CODE, FEATURES, ARCHITECTURE, manual/boards.md(사진), docs/review 문서와 목록.
+테스트: 바뀐 곳의 테스트(모듈 경계, 설정, 게시판·댓글·알림·검색·마케팅·포인트·쪽지, 관리자 화면 브라우저 테스트 등) 통과, 2cpu-custom LegacyImportWebTest 통과. 전체는 PR CI.
+남은 일: 설정을 SQL로 바꾸는 테스트 52개 파일은 모듈별로 천천히 TestSettings로.

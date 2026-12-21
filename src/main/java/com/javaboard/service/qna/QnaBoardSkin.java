@@ -8,8 +8,6 @@ import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.dto.board.ArticleListView;
-import com.javaboard.dto.board.ArticleRow;
-import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
@@ -20,7 +18,6 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 /**
  * Q&A: questions in the basic list marked with their reward or "채택 완료"; the author chooses one answer (a comment by
@@ -106,13 +103,12 @@ public class QnaBoardSkin implements BoardSkin {
     }
 
     @Override
-    public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        var ids = Stream.concat(list.notices().stream(), list.rows().stream()).map(ArticleRow::id).toList();
+    public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : summaries.findAllById(ids)) {
+        for (var article : summaries.findAllById(list.ids())) {
             badge(article).ifPresent(badge -> badges.put(article.getId(), badge));
         }
-        return Map.of("rowBadges", badges);
+        return badges;
     }
 
     @Override

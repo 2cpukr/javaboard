@@ -20,7 +20,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,10 +46,9 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
     private final boolean disabledOnServer;
 
     public OtpPolicy(SettingCache cache, UserRepository users, AdminUserRepository admins, OtpSecretCipher cipher,
-                     CurrentAdmin currentAdmin, @Value("${javaboard.otp.disabled:false}") boolean disabledOnServer,
-                     @Value("${javaboard.otp.settings-cache-ttl:30s}") Duration ttl) {
+                     CurrentAdmin currentAdmin, @Value("${javaboard.otp.disabled:false}") boolean disabledOnServer) {
         this.adminRequired = cache.of(ADMIN_REQUIRED_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+                value -> Optional.of(Boolean.parseBoolean(value)), false);
         this.users = users;
         this.admins = admins;
         this.cipher = cipher;

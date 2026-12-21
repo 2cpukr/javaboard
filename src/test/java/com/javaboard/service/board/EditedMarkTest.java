@@ -24,7 +24,7 @@ class EditedMarkTest {
     private EditedMark mark(String days) {
         when(settings.findById(EditedMark.KEY)).thenReturn(Optional.ofNullable(days)
                 .map(value -> new SiteSetting(EditedMark.KEY, value, "NUMBER", "")));
-        return new EditedMark(new SettingCache(settings), Duration.ZERO);
+        return new EditedMark(new SettingCache(settings, Duration.ZERO));
     }
 
     @Test

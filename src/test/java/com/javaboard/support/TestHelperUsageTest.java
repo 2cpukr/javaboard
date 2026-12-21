@@ -14,9 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Forms the tests leave for a shared helper, because the plain form made the suite slow: AssertJ's
  * {@code containsSubsequence} copies the rest of the text for each piece (20 seconds on one admin page), so page
- * order is checked with {@link TextOrder#inOrder} (design review 07).
+ * order is checked with {@link TextOrder#inOrder} (design review 07). Settings are changed with
+ * {@code siteSettings()} ({@link TestSettings}, put back after the test), not with SQL (design review 08 R10).
  */
 class TestHelperUsageTest {
+
+    /** Test files that still change settings with SQL; they move to {@code siteSettings()} a module at a time. */
+    private static final int OLD_SETTING_SQL_FILES = 52;
 
     private static final List<Rule> RULES = List.of(
             // A list's containsSubsequence is fine; such lines say so with "// a list, not text".
@@ -26,6 +30,14 @@ class TestHelperUsageTest {
     @Test
     void testsUseTheSharedHelpers() throws IOException {
         assertThat(violations(Path.of("src/test/java"), ".java", RULES)).isEmpty();
+    }
+
+    @Test
+    void newTestsChangeSettingsThroughTheHelper() throws IOException {
+        var files = violations(Path.of("src/test/java"), ".java",
+                List.of(new Rule("settings: use siteSettings().set(key, value)", "UPDATE site_" + "settings")))
+                .stream().map(line -> line.substring(0, line.indexOf(".java:") + 5)).distinct().toList();
+        assertThat(files).as("use siteSettings() in new tests").hasSizeLessThanOrEqualTo(OLD_SETTING_SQL_FILES);
     }
 
     @Test

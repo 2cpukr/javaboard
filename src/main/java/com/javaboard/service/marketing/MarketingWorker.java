@@ -14,7 +14,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
@@ -54,7 +53,7 @@ public class MarketingWorker {
     /** {@code javaboard.marketing.scheduled=false} leaves sending to {@link #work()} calls (tests). */
     public MarketingWorker(MarketingCampaignRepository campaigns, MarketingFailureRepository failures,
                            MarketingRecipients recipients, MemberAudience audiences, MarketingSenders senders,
-                           MarketingFooter footer, PlatformTransactionManager transactions,
+                           MarketingFooter footer, TransactionTemplate transaction,
                            @org.springframework.beans.factory.annotation.Value("${javaboard.marketing.scheduled:true}") boolean scheduled) {
         this.scheduled = scheduled;
         this.campaigns = campaigns;
@@ -63,7 +62,7 @@ public class MarketingWorker {
         this.audiences = audiences;
         this.senders = senders;
         this.footer = footer;
-        this.transaction = new TransactionTemplate(transactions);
+        this.transaction = transaction;
     }
 
     @JobLabel("마케팅·공지 발송")

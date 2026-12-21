@@ -6,7 +6,7 @@ import com.javaboard.dto.board.SecretRequest;
 import com.javaboard.dto.board.SiteNoticeRequest;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.menu.AdminMenu;
-import com.javaboard.service.board.ArticleNoticeAdminService;
+import com.javaboard.service.board.notice.ArticleNoticeAdminService;
 import com.javaboard.service.board.BoardAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

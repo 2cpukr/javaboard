@@ -36,8 +36,7 @@ class UserAgentCounterBatchTest {
             return null;
         }).when(updateOrInsert).applyAll(any(), any(), any());
         var counter = new UserAgentCounter(mock(UserAgentDailyStatRepository.class), updateOrInsert,
-                new StorageTimeZone("Asia/Seoul"), mock(NewTransaction.class), new SettingCache(mock(SiteSettingRepository.class)),
-                Duration.ZERO, false, 2);
+                new StorageTimeZone("Asia/Seoul"), mock(NewTransaction.class), new SettingCache(mock(SiteSettingRepository.class), Duration.ZERO), false, 2);
         for (int i = 0; i < 5; i++) {
             counter.count("Batch-Agent-" + i, false);
         }

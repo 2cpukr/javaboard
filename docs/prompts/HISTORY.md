@@ -545,4 +545,5 @@
 - [x] 설계 검토 21 검색 노출·링크 공유: 대표 주소(사이트 주소), 첨부 noindex·nofollow·로봇 다운로드 수 제외, 마감 글 noindex, 목록 쪽 제목, 편집기 사진 미리보기, 2cpu 옛 주소 못 찾은 글 404 (2026-12-21-search-and-link-sharing.txt)
 - [x] 앱 게시판 탭 관리자 설정(app.home_boards·app.home_posts), 앱 첫 화면은 인기글 늘 줌 (2026-12-21-app-board-tab-settings.txt)
 - [x] 게시판 설정 복사: 만들기·수정 창에서 다른 게시판 설정 가져오기(바뀐 설정 안내), 권한·포인트·양식·안내문·스킨 설정은 체크로 함께 (2026-12-21-board-settings-copy.txt)
+- [x] 설계 검토 08 코드 구조 고치기 R01~R14: 서비스 고리 0, 설정 캐시 시간 하나, StoredSettings·AdminAccounts·PostLister, service/board 하위 패키지, 테스트 도우미, 관리자 부품 클래스, 게시판 설정 묶음 태그·묶음별 복사 (2026-12-21-code-structure-fixes.txt)
 - [x] 필수 입력 안내 줄 자리: 모든 관리자·회원 폼에서 맨 아래(저장 버튼 줄 왼쪽, 게시판 창 포함) (2026-12-21-required-note-position.txt)

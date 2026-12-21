@@ -3,6 +3,9 @@
 # test accounts and drop audit rows across unrelated tests, so a new test database starts with the highest limits
 # (site settings login.*). LoginThrottleTest sets low limits in its own context.
 javaboard:
+  # Tests change site settings in the database and check the effect at once (SettingCache).
+  settings:
+    cache-ttl: 0s
   # Member rankings are counted by the tests themselves (RankingTest), not on the hour.
   ranking:
     cron: "-"
@@ -17,84 +20,51 @@ javaboard:
   # A fixed test-only key (not secret) so OTP can be set up in tests.
   otp:
     encryption-key: dGVzdC1vbmx5LW90cC1rZXktMzItYnl0ZXMtbG9uZyE=
-    settings-cache-ttl: 0s
   security:
     login:
       default-max-failures-per-account-ip: 1000
       default-max-failures-per-ip: 100000
       default-max-failures-per-account: 100000
-      settings-cache-ttl: 0s
     audit:
       max-failures-per-ip-per-minute: 100000
   # Tests change settings and audit rows directly and check the effect at once.
   admin:
-    page-size-cache-ttl: 0s
     audit-total-cache-ttl: 0s
-  site:
-    time-zone-cache-ttl: 0s
-    language-cache-ttl: 0s
-  social:
-    settings-cache-ttl: 0s
   # Current visitor tests count exactly what they just did.
   presence:
-    settings-cache-ttl: 0s
     count-cache: 0s
   # Visitor statistics tests read the numbers they just wrote.
   visit:
-    settings-cache-ttl: 0s
     count-cache: 0s
     # They write the day's totals themselves (DailyVisitors.flush).
     scheduled-flush: false
   search:
-    settings-cache-ttl: 0s
     # Search tests read the counts and records of what they just did (BoardSearchLogs.flush).
     count-cache: 0s
     scheduled-flush: false
   report:
-    reasons-cache-ttl: 0s
-    rules-cache-ttl: 0s
     # Reporting tests report freely; ReportRulesTest turns the rules on (site settings report.*).
     rules-on-by-default: false
-  # User-Agent tests read the rules every time and write the statistics themselves (UserAgentCounter.flush).
-  bot-block:
-    cache-ttl: 0s
   # Email domain block tests add blocks in the database and check sign-up at once.
   email-domain-block:
     cache-ttl: 0s
-  # Attendance tests change its settings in the database and check the effect at once.
-  attendance:
-    cache-ttl: 0s
-  # Mini game tests change their settings in the database and check the effect at once.
-  minigame:
-    cache-ttl: 0s
-  # Turnstile tests switch it on in the database and check the effect at once.
-  turnstile:
-    cache-ttl: 0s
   agent-stats:
-    settings-cache-ttl: 0s
     scheduled-flush: false
     # Small batches, so the tests write more than one.
     batch-size: 2
   # App API tests change the app settings (maintenance, versions, sign-in periods) and check the effect at once;
   # they make many requests from one address, so no request limits unless a test sets them.
   app:
-    settings-cache-ttl: 0s
     default-rate-limits: false
   # Web tests make many requests from one address: no site request limits unless a test sets them.
   web:
-    settings-cache-ttl: 0s
     default-rate-limits: false
   # MCP tests switch the connector on and off and call it many times from one address.
   mcp:
-    settings-cache-ttl: 0s
     default-rate-limits: false
     scheduled-flush: false
-  # Editor tests switch features and read the effect at once; images go to the attachment folder (EditorImageService).
-  editor:
-    cache-ttl: 0s
   attachment:
     upload-dir: ${java.io.tmpdir}/javaboard-test-attachments-${random.uuid}
-    settings-cache-ttl: 0s
     # A busy upload goes without its smaller copy after a second (ThumbnailQueue makes it later); the test calls the
     # queue itself.
     thumbnail-wait: 1s
@@ -104,7 +74,6 @@ javaboard:
   # Tests write many posts and comments quickly with members made a moment ago: no writing limits unless a test sets them.
   posting:
     default-limits: false
-    settings-cache-ttl: 0s
   # The copy and move comment is switched and read at once; view counts are written at once (ArticleViews).
   # Tests save permission rules straight to the table; AclRuleStoreTest checks the kept rules.
   acl:
@@ -124,13 +93,9 @@ javaboard:
   # Level icon tests keep their files in a throwaway folder.
   member-level:
     icon-dir: ${java.io.tmpdir}/javaboard-test-level-icons-${random.uuid}
-  # Point tests switch the point system on and off and read the effect at once.
-  point:
-    settings-cache-ttl: 0s
   # Banner tests write the statistics themselves (BannerCounter.flush) and keep images in a throwaway folder.
   banner:
     cache-ttl: 0s
-    settings-cache-ttl: 0s
     scheduled-flush: false
     upload-dir: ${java.io.tmpdir}/javaboard-test-banners-${random.uuid}
   # Popup tests write the statistics themselves (PopupCounter.flush) and see changes at once.
@@ -144,7 +109,6 @@ javaboard:
   emergency:
     scheduled: false
     async: false
-    settings-cache-ttl: 0s
 spring:
   # One in-memory database per Spring context (random name), built by Hibernate. Test classes with the same
   # configuration share a context; FlywayMigrationTest and PostgresFlywayMigrationTest set their own database.

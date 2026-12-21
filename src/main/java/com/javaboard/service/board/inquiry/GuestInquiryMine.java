@@ -12,7 +12,7 @@ import com.javaboard.repository.board.GuestInquiryKeyRepository;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.context.event.EventListener;

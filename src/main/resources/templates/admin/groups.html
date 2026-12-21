@@ -32,7 +32,7 @@
 
 <!--/* The group name dialog (add and rename). */-->
 <dialog th:fragment="dialog" id="group-dialog" aria-labelledby="group-title"
-        class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+        class="w-full max-w-sm admin-dialog">
     <form id="group-form" method="dialog" novalidate class="p-6">
         <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 추가</h2>
         <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>

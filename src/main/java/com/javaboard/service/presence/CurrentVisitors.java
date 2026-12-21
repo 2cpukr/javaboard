@@ -54,13 +54,11 @@ public class CurrentVisitors implements SiteSettingDefinitions {
     }
 
     public CurrentVisitors(PresenceStore store, SettingCache settings,
-                           @Value("${javaboard.presence.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                            @Value("${javaboard.presence.count-cache:5s}") Duration countCache) {
         this.store = store;
         this.countCache = countCache;
         this.window = settings.of(WINDOW_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, MIN_WINDOW, MAX_WINDOW, DEFAULT_WINDOW)), DEFAULT_WINDOW,
-                settingsCacheTtl);
+                SiteSettingDefinition.clampedNumber(value, MIN_WINDOW, MAX_WINDOW, DEFAULT_WINDOW)), DEFAULT_WINDOW);
     }
 
     @Override

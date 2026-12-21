@@ -13,14 +13,14 @@
                listUrl='/admin/reports?status=' + ${filter.code()} + ${boardQuery}">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">신고 관리</h1>
+            <h1 class="admin-title">신고 관리</h1>
             <p class="mt-1 text-sm text-slate-500">신고를 쓰는 게시판(게시판 관리에서 "신고 사용")에서 회원이 글·댓글을 신고한 내역입니다.
                 신고만으로 글이 숨겨지지는 않으며, 필요하면 글을 열어 직접 처리한 뒤 처리 상태를 바꾸세요.
                 같은 글·댓글에 대한 신고는 모두 함께 바뀝니다. 게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.</p>
         </header>
 
         <!--/* The reasons members pick from (site setting report.reasons); reports.js saves them through PUT /api/admin/reports/reasons. */-->
-        <form id="reasons-form" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <form id="reasons-form" class="admin-card">
             <div class="space-y-2 px-5 py-5">
                 <label for="reasons" class="text-sm font-semibold text-slate-900">신고 항목</label>
                 <p id="reasons-help" class="text-xs leading-5 text-slate-500">회원이 신고할 때 고르는 항목입니다. 한 줄에 하나씩, 보이는 순서대로 입력하세요.
@@ -38,7 +38,7 @@
             </div>
         </form>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                     <h2 id="list-title" class="text-base font-semibold text-slate-900">신고 내역</h2>
@@ -65,7 +65,7 @@
                    class="report-status-tab inline-flex items-center rounded-full px-3 py-1 text-sm font-medium" data-status="ALL">전체</a>
             </nav>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="신고 내역 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">신고 시각</th>

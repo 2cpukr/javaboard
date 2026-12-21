@@ -93,8 +93,7 @@ class AttendanceGameExtensionTest extends BoardWebTest {
     }
 
     private void set(String key, String value) {
-        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
-                .as(key).isEqualTo(1);
+        siteSettings().set(key, value);
     }
 
     private String attend(HttpClient client, String choice) throws Exception {

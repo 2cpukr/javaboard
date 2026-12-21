@@ -10,15 +10,15 @@
     <div class="admin-page space-y-6">
         <header>
             <a th:href="@{/admin/member-blocks}" class="text-sm font-medium text-indigo-600 hover:underline">← 차단 내역</a>
-            <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900"><span id="member-block-name" th:text="${memberName}">회원</span>님을 차단한 내역</h1>
+            <h1 class="mt-1 admin-title"><span id="member-block-name" th:text="${memberName}">회원</span>님을 차단한 내역</h1>
             <p class="mt-1 text-sm text-slate-500">
                 총 <span class="block-total" th:text="${entries.totalElements}">0</span>명이 차단했습니다. 사유는 차단한 회원이 적은 것이고, 적지 않았으면 비어 있습니다.
                 <a th:href="@{/admin/members/{id}/activity(id=${memberId})}" class="font-medium text-indigo-700 hover:underline">글·댓글 모아 보기</a>
             </p>
         </header>
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="차단 사유">
+        <section class="admin-card" aria-label="차단 사유">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="차단 사유 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">차단한 때</th>

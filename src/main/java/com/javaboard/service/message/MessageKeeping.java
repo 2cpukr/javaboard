@@ -7,12 +7,10 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -33,12 +31,11 @@ public class MessageKeeping implements SiteSettingDefinitions {
     private final MessageRepository messages;
     private final CachedSetting<Integer> limit;
 
-    public MessageKeeping(MessageRepository messages, SettingCache settings,
-                          @Value("${javaboard.message.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public MessageKeeping(MessageRepository messages, SettingCache settings) {
         this.messages = messages;
         this.limit = settings.of(LIMIT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_LIMIT, MAX_LIMIT, DEFAULT_LIMIT)),
-                DEFAULT_LIMIT, cacheTtl);
+                DEFAULT_LIMIT);
     }
 
     @Override

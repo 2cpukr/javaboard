@@ -2,6 +2,7 @@ package com.javaboard.service.board.inquiry;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleListView;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import org.springframework.data.domain.PageRequest;
@@ -31,7 +32,7 @@ public class InquiryWaiting {
     /** Page {@code page} (1-based; past the end shows the last page). */
     @Transactional(readOnly = true)
     public ArticleListView page(Board board, int page, Long viewerId) {
-        int requested = Math.max(page, 1) - 1;
+        int requested = PageNavigation.index(page);
         var result = summaries.findUnanswered(board.getId(), PageRequest.of(requested, board.getPageRows()));
         if (requested > 0 && requested >= result.getTotalPages() && result.getTotalPages() > 0) {
             result = summaries.findUnanswered(board.getId(), PageRequest.of(result.getTotalPages() - 1, board.getPageRows()));

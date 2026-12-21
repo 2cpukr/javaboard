@@ -33,9 +33,6 @@ import java.util.Objects;
 @Component
 public class SkinFields {
 
-    /** When the values are stored among the listeners of a saved post; a listener reading them comes later. */
-    public static final int ORDER = 100;
-
     /** A value as shown on the post page. */
     public record Shown(String label, String value) {
     }
@@ -82,7 +79,7 @@ public class SkinFields {
     }
 
     @EventListener
-    @Order(ORDER)
+    @Order(ArticleSavedEvent.FIELDS_ORDER)
     @Transactional(propagation = Propagation.MANDATORY)
     public void onSaved(ArticleSavedEvent event) {
         if (of(event.board()).isEmpty()) {

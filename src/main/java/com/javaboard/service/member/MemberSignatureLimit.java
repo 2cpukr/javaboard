@@ -3,10 +3,8 @@ package com.javaboard.service.member;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.TextLengthLimit;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 
 /**
  * How long a member's signature (shown under each of their posts) may be: site setting {@value #KEY}, default
@@ -18,9 +16,8 @@ public class MemberSignatureLimit extends TextLengthLimit {
     public static final String KEY = "member.signature_max_length";
     public static final int DEFAULT = 200;
 
-    public MemberSignatureLimit(SettingCache settings,
-                                @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        super(settings, settingsCacheTtl, KEY, DEFAULT, 10, 2_000, SettingGroups.MEMBER, "서명 최대 글자 수");
+    public MemberSignatureLimit(SettingCache settings) {
+        super(settings, KEY, DEFAULT, 10, 2_000, SettingGroups.MEMBER, "서명 최대 글자 수");
     }
 
     @Override

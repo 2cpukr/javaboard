@@ -13,11 +13,11 @@
                button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
     <div class="admin-page-form space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">미니 게임</h1>
+            <h1 class="admin-title">미니 게임</h1>
             <p class="mt-1 text-sm text-slate-500">미니 게임 설정을 한곳에서 고칩니다. 게임마다 저장합니다.</p>
         </header>
 
-        <form th:each="game : ${games}" class="game-form rounded-xl border border-slate-200 bg-white shadow-sm"
+        <form th:each="game : ${games}" class="game-form admin-card"
               th:attr="data-game=${game.key()},data-label=${game.label()},aria-labelledby=|game-${game.key()}-title|">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
@@ -59,7 +59,7 @@
             </div>
         </form>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="ladder-title">
+        <section class="admin-card" aria-labelledby="ladder-title">
             <div class="px-5 py-4">
                 <h2 id="ladder-title" class="text-base font-semibold text-slate-900">사다리 타기</h2>
                 <p class="mt-0.5 text-sm text-slate-500">글쓴이가 글 안에 만드는 사다리입니다. 게시판마다 <a th:href="@{/admin/boards}" class="font-medium text-indigo-600 hover:text-indigo-500">게시판 관리</a>의

@@ -10,7 +10,7 @@ import com.javaboard.domain.point.PointReason;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.ArticleQueryService;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.notification.NotificationService;
 import com.javaboard.service.point.PointChange;

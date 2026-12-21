@@ -5,7 +5,7 @@ import com.javaboard.service.board.LongEnough;
 import com.javaboard.service.board.MinimumLengths;
 import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
-import com.javaboard.service.board.CommentContentLimit;
+import com.javaboard.service.board.comment.CommentContentLimit;
 import com.javaboard.service.board.WithinContentLimit;
 import jakarta.validation.constraints.AssertTrue;
 import org.springframework.web.multipart.MultipartFile;

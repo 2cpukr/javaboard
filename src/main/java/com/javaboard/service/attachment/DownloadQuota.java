@@ -8,11 +8,9 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -39,14 +37,13 @@ public class DownloadQuota implements SiteSettingDefinitions {
     private final CachedSetting<Integer> maxMegabytes;
 
     public DownloadQuota(AttachmentDownloadRepository downloads, StorageTimeZone storageTimeZone,
-                         SettingCache settings,
-                         @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+                         SettingCache settings) {
         this.downloads = downloads;
         this.storageTimeZone = storageTimeZone;
         this.maxCount = settings.of(COUNT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, 0)), 0, settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, 0)), 0);
         this.maxMegabytes = settings.of(MEGABYTES_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, 0)), 0, settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, 0)), 0);
     }
 
     @Override

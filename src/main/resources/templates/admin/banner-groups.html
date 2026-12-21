@@ -12,7 +12,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">배너 그룹</h1>
+                <h1 class="admin-title">배너 그룹</h1>
                 <p class="mt-1 text-sm text-slate-500">배너를 보여 줄 자리(홈 상단, 사이드바 하단, 게시판 상단)마다 배너 묶음을 만듭니다. 한 자리에 여러 그룹을 둘 수 있습니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
@@ -22,14 +22,14 @@
             </button>
         </header>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">배너 그룹 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
                     같은 자리에서는 정렬 순서가 작은 그룹이 먼저 보이고, 배너가 있는 그룹은 삭제할 수 없습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너 그룹 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">표시 위치</th>
@@ -73,7 +73,7 @@
     </div>
 
     <dialog id="group-dialog" aria-labelledby="group-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="group-form" method="dialog" novalidate class="p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
             <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다.</p>
@@ -121,7 +121,7 @@
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">배너 그룹 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 그룹을 삭제할까요? 되돌릴 수 없습니다.</p>

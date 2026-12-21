@@ -38,8 +38,7 @@ public final class RateLimiter {
         private final ConcurrentHashMap<Duration, WindowedCounter> counters = new ConcurrentHashMap<>();
 
         private Limit(String key, String defaultRules) {
-            this.rules = cache.of(key, RateRule::parse, RateRule.parse(defaultRules).orElseThrow(),
-                    cacheTtl);
+            this.rules = cache.of(key, RateRule::parse, RateRule.parse(defaultRules).orElseThrow());
         }
 
         /** Counts the request; how long until the client may try again when it went over. */
@@ -75,21 +74,18 @@ public final class RateLimiter {
     }
 
     private final SettingCache cache;
-    private final Duration cacheTtl;
     private final Clock clock;
     private final List<Limit> limits = new ArrayList<>();
     private final CachedSetting<Integer> blockMinutes;
     /** Clients refused until the time given. */
     private final ConcurrentHashMap<String, Instant> blocked = new ConcurrentHashMap<>();
 
-    public RateLimiter(SettingCache cache, String blockKey, int defaultBlockMinutes, Duration cacheTtl,
-                       Clock clock) {
+    public RateLimiter(SettingCache cache, String blockKey, int defaultBlockMinutes, Clock clock) {
         this.cache = cache;
-        this.cacheTtl = cacheTtl;
         this.clock = clock;
         this.blockMinutes = cache.of(blockKey,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 1440, defaultBlockMinutes)),
-                defaultBlockMinutes, cacheTtl);
+                defaultBlockMinutes);
     }
 
     /** A limit read from the setting {@code key}. */

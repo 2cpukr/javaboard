@@ -11,20 +11,20 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">시스템 상태</h1>
+            <h1 class="admin-title">시스템 상태</h1>
             <p class="mt-1 text-sm text-slate-500">
                 이 서버(<span class="status-server font-mono" th:text="${status.server()}">web-1</span>,
                 <span class="status-started" th:text="${status.startedAt()}">2026-01-01 00:00:00</span> 시작)가 메모리에 모았다가 저장하는 것, 예약 작업, 지금 바쁜 정도입니다.
                 숫자는 서버가 시작된 뒤부터 세며, 서버를 여러 대 띄우면 서버마다 다릅니다. 새로 고치면 다시 읽습니다.</p>
         </header>
 
-        <section id="admin-alerts" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="alerts-title">
+        <section id="admin-alerts" class="admin-card" aria-labelledby="alerts-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="alerts-title" class="text-base font-semibold text-slate-900">관리자 알림</h2>
                 <p class="mt-0.5 text-sm text-slate-500">예약 작업이 제때 돌지 않았거나 실패한 것처럼 관리자가 봐야 할 일입니다. 확인할 때까지 모든 관리자 화면 위에 알림이 보이고, 같은 일이 다시 생기면 횟수가 늘어납니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="관리자 알림 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">알림</th>
@@ -67,7 +67,7 @@
             </div>
         </section>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="readings-title">
+        <section class="admin-card" aria-labelledby="readings-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="readings-title" class="text-base font-semibold text-slate-900">지금 바쁜 정도</h2>
             </div>
@@ -82,13 +82,13 @@
             </ul>
         </section>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="queues-title">
+        <section class="admin-card" aria-labelledby="queues-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="queues-title" class="text-base font-semibold text-slate-900">메모리에 모았다가 저장하는 것</h2>
                 <p class="mt-0.5 text-sm text-slate-500">저장에 실패하면 모은 것을 버리지 않고 다음에 다시 저장합니다. 버림은 큐가 가득 찼거나 저장 전에 대상이 지워진 수입니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="메모리 큐 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">항목</th>
@@ -120,13 +120,13 @@
             </div>
         </section>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="jobs-title">
+        <section class="admin-card" aria-labelledby="jobs-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="jobs-title" class="text-base font-semibold text-slate-900">예약 작업</h2>
                 <p class="mt-0.5 text-sm text-slate-500">마지막 실행이 실패하면 오류를 보여 주고, 다음 예정 시각에 다시 실행합니다. 자세한 내용은 서버 로그에 있습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="예약 작업 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">작업</th>
@@ -157,7 +157,7 @@
     </div>
 
     <dialog id="alert-dialog" aria-labelledby="alert-dialog-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="alert-dialog-title" class="text-lg font-semibold text-slate-900">알림 확인</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="alert-name" class="font-semibold text-slate-900"></strong> 알림을 확인했다고 표시할까요? 화면 위 알림에서 빠집니다.</p>

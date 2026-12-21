@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,8 +54,7 @@ public class SiteTheme implements SiteSettingDefinitions {
      * repository whose own theme should be on from the first start; the setting decides after that.
      */
     public SiteTheme(SettingCache cache, @Value("${javaboard.site.themes:}") String siteThemes,
-                     @Value("${javaboard.site.default-theme:" + DEFAULT + "}") String defaultTheme,
-                     @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
+                     @Value("${javaboard.site.default-theme:" + DEFAULT + "}") String defaultTheme) {
         this.choices = withSiteThemes(siteThemes);
         var ids = choices.stream().map(SiteSettingDefinition.Choice::value).toList();
         this.defaultTheme = defaultTheme.strip();
@@ -65,7 +63,7 @@ public class SiteTheme implements SiteSettingDefinitions {
                     + "' is not one of " + ids);
         }
         this.setting = cache.of(KEY,
-                value -> Optional.of(value.strip().toLowerCase(Locale.ROOT)).filter(ids::contains), this.defaultTheme, cacheTtl);
+                value -> Optional.of(value.strip().toLowerCase(Locale.ROOT)).filter(ids::contains), this.defaultTheme);
     }
 
     /**

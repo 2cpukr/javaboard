@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,10 +21,9 @@ public class UnreadSettings implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> syncHours;
 
-    public UnreadSettings(SettingCache settings,
-                          @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
+    public UnreadSettings(SettingCache settings) {
         this.syncHours = settings.of(SYNC_HOURS_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_SYNC_HOURS, MAX_SYNC_HOURS, DEFAULT_SYNC_HOURS)), DEFAULT_SYNC_HOURS, ttl);
+                .clampedNumber(value, MIN_SYNC_HOURS, MAX_SYNC_HOURS, DEFAULT_SYNC_HOURS)), DEFAULT_SYNC_HOURS);
     }
 
     @Override

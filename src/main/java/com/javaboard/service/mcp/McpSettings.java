@@ -7,10 +7,8 @@ import com.javaboard.service.settings.HostList;
 import com.javaboard.service.settings.SettingLines;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,14 +35,14 @@ public class McpSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> comments;
     private final CachedSetting<List<String>> apps;
 
-    public McpSettings(SettingCache repository, @Value("${javaboard.mcp.settings-cache-ttl:30s}") Duration ttl) {
-        this.guest = repository.of(GUEST_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
-        this.member = repository.of(MEMBER_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+    public McpSettings(SettingCache repository) {
+        this.guest = repository.of(GUEST_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.member = repository.of(MEMBER_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
         this.content = repository.of(CONTENT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 200, 20000, DEFAULT_CONTENT)), DEFAULT_CONTENT, ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 200, 20000, DEFAULT_CONTENT)), DEFAULT_CONTENT);
         this.comments = repository.of(COMMENTS_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 100, DEFAULT_COMMENTS)), DEFAULT_COMMENTS, ttl);
-        this.apps = repository.of(APPS_KEY, HostList::parse, List.of(), ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 100, DEFAULT_COMMENTS)), DEFAULT_COMMENTS);
+        this.apps = repository.of(APPS_KEY, HostList::parse, List.of());
     }
 
     @Override
