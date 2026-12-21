@@ -2,7 +2,6 @@ package com.javaboard.exception;
 
 import com.javaboard.security.UncaughtErrorFilter;
 import com.javaboard.service.attachment.AttachmentLimits;
-import com.javaboard.service.attachment.AttachmentNames;
 import org.jspecify.annotations.Nullable;
 import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.service.errorlog.ServerErrorLog;
@@ -46,12 +45,11 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         this.attachmentLimits = attachmentLimits;
     }
 
-    /** A file over the server's limit (spring.servlet.multipart): 413 with the limit in words, not Spring's English. */
+    /** A file over the fixed multipart top (UploadSizeFilter refuses most before): 413 with the limit in words, not Spring's English. */
     @Override
     protected @Nullable ResponseEntity<Object> handleMaxUploadSizeExceededException(
             MaxUploadSizeExceededException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        var detail = "파일이 너무 큽니다. 파일 1개는 " + AttachmentNames.size(attachmentLimits.serverMaxBytes())
-                + "까지 올릴 수 있습니다.";
+        var detail = attachmentLimits.fileTooLarge();
         return handleExceptionInternal(exception, ProblemDetail.forStatusAndDetail(status, detail), headers, status, request);
     }
 

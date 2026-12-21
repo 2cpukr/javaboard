@@ -34,7 +34,7 @@ public record AppInfoView(
         int maxMessageLength,
         @Schema(description = "검색어 낱말마다 최소 글자 수(3, 관리자가 두 글자 검색 search.bigram_enabled를 켜고 DB가 준비되면 2; 짧으면 400)",
                 example = "3") int minSearchWordLength,
-        @Schema(description = "사이트 주소(공유 링크용, 경로 없음; 관리자 메일 설정의 사이트 주소 또는 JAVABOARD_SITE_URL), 없으면 null — 앱이 접속한 서버 주소를 씀",
+        @Schema(description = "사이트 주소(공유 링크용, 경로 없음; 관리자 메일 설정의 사이트 주소), 없으면 null — 앱이 접속한 서버 주소를 씀",
                 example = "https://example.com") String siteUrl,
         @Schema(description = "글 공유 경로(siteUrl 뒤에 붙임, 미리보기 지원)", example = "/boards/{code}/{id}") String sharePath,
         @Schema(description = "비밀번호 칸에 눈 아이콘(입력한 비밀번호 보기)을 둠(사이트 설정 login.password_reveal, 기본 true)")

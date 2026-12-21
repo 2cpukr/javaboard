@@ -16,16 +16,16 @@ import static org.mockito.Mockito.when;
 
 class MailSettingsTest {
 
-    /** Settings with the environment's host, sender and site address, and the given saved screen values. */
-    private static MailSettings settings(String host, String from, String siteUrl, Map<String, String> saved) {
+    /** Settings with the given saved screen values (no SMTP password). */
+    private static MailSettings settings(Map<String, String> saved) {
         var repository = mock(SiteSettingRepository.class);
         when(repository.findById(anyString())).thenAnswer(call -> Optional.ofNullable(saved.get((String) call.getArgument(0)))
                 .map(value -> new SiteSetting(call.getArgument(0), value, "STRING", "")));
-        return new MailSettings(new SettingCache(repository), host, 587, "", "", true, false, from, siteUrl, Duration.ZERO);
+        return new MailSettings(new SettingCache(repository), "", Duration.ZERO);
     }
 
     private static MailSettings settings(String host, String from, String siteUrl) {
-        return settings(host, from, siteUrl, Map.of());
+        return settings(Map.of(MailSettings.HOST_KEY, host, MailSettings.FROM_KEY, from, MailSettings.SITE_URL_KEY, siteUrl));
     }
 
     @Test
@@ -36,11 +36,13 @@ class MailSettingsTest {
         assertThat(settings("", "no-reply@example.test", "https://board.example.test").configured()).isFalse();
         assertThat(settings("smtp.example.test", "not an address", "https://board.example.test").configured()).isFalse();
         assertThat(settings("smtp.example.test", "no-reply@example.test", "").configured()).isFalse();
+        assertThat(settings(Map.of()).configured()).as("nothing saved: no mail, whatever the environment").isFalse();
+        assertThat(on.hasPassword()).isFalse();
     }
 
     @Test
-    void valuesSavedOnTheScreenWinOverTheEnvironment() {
-        var server = settings("", "", "", Map.of(MailSettings.HOST_KEY, "SMTP.Mail.Example.Test",
+    void theSavedValuesAreUsedWithPort587AndStarttlsByDefault() {
+        var server = settings(Map.of(MailSettings.HOST_KEY, "SMTP.Mail.Example.Test",
                 MailSettings.PORT_KEY, "465", MailSettings.SECURITY_KEY, "ssl", MailSettings.USERNAME_KEY, "sender",
                 MailSettings.FROM_KEY, "보내는이 <sender@example.test>", MailSettings.SITE_URL_KEY, "https://saved.example.test/"))
                 .server().orElseThrow();
@@ -49,10 +51,11 @@ class MailSettingsTest {
         assertThat(server.security()).isEqualTo(MailSecurity.SSL);
         assertThat(server.username()).isEqualTo("sender");
         assertThat(server.link("/x")).isEqualTo("https://saved.example.test/x");
-        var fallback = settings("smtp.example.test", "no-reply@example.test", "https://board.example.test",
-                Map.of(MailSettings.PORT_KEY, "0")).server().orElseThrow();
-        assertThat(fallback.port()).isEqualTo(587);
-        assertThat(fallback.security()).isEqualTo(MailSecurity.STARTTLS);
+        var defaults = settings(Map.of(MailSettings.HOST_KEY, "smtp.example.test", MailSettings.FROM_KEY,
+                "no-reply@example.test", MailSettings.SITE_URL_KEY, "https://board.example.test", MailSettings.PORT_KEY, "0"))
+                .server().orElseThrow();
+        assertThat(defaults.port()).isEqualTo(587);
+        assertThat(defaults.security()).isEqualTo(MailSecurity.STARTTLS);
     }
 
     @Test

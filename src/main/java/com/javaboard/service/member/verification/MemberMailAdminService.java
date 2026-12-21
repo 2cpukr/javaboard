@@ -47,7 +47,7 @@ public class MemberMailAdminService {
     public MailSettingsView view() {
         return new MailSettingsView(settings.savedHost(), settings.savedPort(), settings.savedUsername(),
                 settings.savedSecurity().map(Enum::name).orElse(""), settings.savedFrom(), settings.savedSiteUrl(),
-                settings.environment(), settings.configured(), Arrays.asList(MailSecurity.values()),
+                settings.hasPassword(), settings.configured(), Arrays.asList(MailSecurity.values()),
                 verification.enabled(), verification.hours(), verification.dailyLimit(), verification.subject(),
                 verification.body(), tokens.issuedToday(), Arrays.stream(MailTemplates.Kind.values())
                 .map(kind -> new MailTemplateView(kind.id(), kind.label(), templates.subject(kind), templates.body(kind),

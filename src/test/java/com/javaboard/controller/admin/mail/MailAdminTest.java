@@ -33,8 +33,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 메일 설정 (super administrators only): the SMTP server saved on the screen wins over the environment (the password
- * stays in the environment and is never shown), a test mail reports what the server answered, and the verification
+ * 메일 설정 (super administrators only): the SMTP server saved on the screen is used (the password stays in the
+ * environment and is never shown), a test mail reports what the server answered, and the verification
  * template must keep its link. Usernames start with "mls-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -80,10 +80,11 @@ class MailAdminTest extends BoardWebTest {
     }
 
     @AfterEach
-    void backToTheEnvironment() {
+    void backToTheTestServer() {
         for (var key : List.of(MailSettings.HOST_KEY, MailSettings.USERNAME_KEY, MailSettings.SECURITY_KEY,
                 MailSettings.FROM_KEY, MailSettings.SITE_URL_KEY)) {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key = ?", key);
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
+                    RecordingMail.TEST_SERVER.getOrDefault(key, ""), key);
         }
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", MailSettings.PORT_KEY);
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = ?",
@@ -97,6 +98,11 @@ class MailAdminTest extends BoardWebTest {
                 .formatted(host, port, security, from, siteUrl);
     }
 
+    /** A server that refuses every mail, with the test site's sender and address. */
+    private static String failingServer() {
+        return server(RecordingMail.FAILING_HOST, 25, "NONE", "Javaboard <no-reply@example.test>", "https://board.example.test");
+    }
+
     private static String verification(boolean enabled, String body) {
         return "{\"enabled\":%s,\"hours\":12,\"dailyLimit\":100,\"subject\":\"[{사이트이름}] 확인\",\"body\":\"%s\"}"
                 .formatted(enabled, body);
@@ -108,7 +114,7 @@ class MailAdminTest extends BoardWebTest {
     }
 
     @Test
-    void onlySuperAdministratorsSeeTheScreenAndTheEnvironmentShowsThroughEmptyValues() throws Exception {
+    void onlySuperAdministratorsSeeTheScreenWithTheSavedServer() throws Exception {
         var admin = browser();
         login(admin, "mls-admin", PASSWORD);
         assertThat(get(admin, "/admin/mail").statusCode()).isEqualTo(403);
@@ -118,7 +124,7 @@ class MailAdminTest extends BoardWebTest {
         var superAdmin = browser();
         login(superAdmin, "mls-super", PASSWORD);
         assertThat(get(superAdmin, "/admin/mail").body()).contains("id=\"server-form\"", "id=\"test-form\"",
-                "id=\"verification-form\"", "placeholder=\"localhost\"", "mail-ui/mail-", "href=\"/admin/mail\"")
+                "id=\"verification-form\"", "value=\"localhost\"", "placeholder=\"smtp.example.com\"", "mail-ui/mail-", "href=\"/admin/mail\"")
                 .doesNotContain("name=\"password\"");
     }
 
@@ -152,7 +158,7 @@ class MailAdminTest extends BoardWebTest {
 
     @Test
     void aTestMailReportsWhatWentWrongAndWaitsBetweenTries() throws Exception {
-        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, failingServer());
         var failed = sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"admin@example.test\"}");
         assertProblem(failed, 400, TEST, "메일을 보내지 못했습니다: MailSendException — Couldn't connect to host " + RecordingMail.FAILING_HOST);
         assertThat(sendJson("POST", TEST, "mls-super", PASSWORD, "{\"to\":\"admin@example.test\"}").statusCode())
@@ -164,7 +170,7 @@ class MailAdminTest extends BoardWebTest {
 
     @Test
     void aMailTheServerRefusedIsKeptAndSentLater() throws Exception {
-        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, failingServer());
         mailService.send("later@example.test", "다시 보낼 메일", "본문");
         assertThat(RecordingMail.SENT).isEmpty();
         assertThat(jdbcTemplate.queryForObject("SELECT attempts FROM outbox_jobs WHERE kind = 'MAIL'", Integer.class))
@@ -174,7 +180,7 @@ class MailAdminTest extends BoardWebTest {
         assertThat(RecordingMail.SENT).isEmpty();
 
         // The mail server works again and the minute has passed.
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'localhost' WHERE setting_key = ?", MailSettings.HOST_KEY);
         jdbcTemplate.update("UPDATE outbox_jobs SET next_try_at = next_try_at - INTERVAL '2' MINUTE");
         outbox.work();
         assertThat(RecordingMail.SENT).extracting(SimpleMailMessage::getSubject).containsExactly("다시 보낼 메일");
@@ -183,7 +189,7 @@ class MailAdminTest extends BoardWebTest {
 
     @Test
     void aMailGivenUpAfterItsLastTryRaisesAnAdminAlert() throws Exception {
-        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, failingServer());
         mailService.send("given-up@example.test", "포기할 메일", "본문");
         jdbcTemplate.update("UPDATE outbox_jobs SET attempts = 4, next_try_at = next_try_at - INTERVAL '2' MINUTE");
         try {
@@ -198,13 +204,13 @@ class MailAdminTest extends BoardWebTest {
 
     @Test
     void aWaitingMailWhoseLinkExpiredIsDroppedInsteadOfSent() throws Exception {
-        sendJson("PUT", SERVER, "mls-super", PASSWORD, server(RecordingMail.FAILING_HOST, 25, "NONE", "", ""));
+        sendJson("PUT", SERVER, "mls-super", PASSWORD, failingServer());
         mailService.send("expired@example.test", "만료될 링크", "본문", Instant.now().plusSeconds(60));
         mailService.send("kept@example.test", "링크 없는 안내", "본문");
         assertThat(RecordingMail.SENT).isEmpty();
 
         // The server works again, but only after the link's time ran out.
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = '' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'localhost' WHERE setting_key = ?", MailSettings.HOST_KEY);
         jdbcTemplate.update("UPDATE outbox_jobs SET payload = REGEXP_REPLACE(payload, '\"expiresAt\":[0-9]+', '\"expiresAt\":1000') "
                 + "WHERE payload LIKE '%만료될 링크%'");
         jdbcTemplate.update("UPDATE outbox_jobs SET next_try_at = next_try_at - INTERVAL '2' MINUTE");

@@ -1,14 +1,20 @@
 package com.javaboard.support;
 
+import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.mail.MailServer;
+import com.javaboard.service.mail.MailSettings;
 import com.javaboard.service.mail.MailTransport;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Keeps the mails the site sends instead of handing them to an SMTP server ({@link WithRecordedMail}). */
@@ -20,10 +26,23 @@ public class RecordingMail {
     public static final List<MailServer> SERVERS = new CopyOnWriteArrayList<>();
     /** A host name that makes sending fail, as an unreachable server would. */
     public static final String FAILING_HOST = "unreachable.example.test";
+    /** The mail settings the tests' site starts with (the rest left to their defaults). */
+    public static final Map<String, String> TEST_SERVER = Map.of(MailSettings.HOST_KEY, "localhost",
+            MailSettings.FROM_KEY, "Javaboard <no-reply@example.test>", MailSettings.SITE_URL_KEY, "https://board.example.test");
 
     public static void clear() {
         SENT.clear();
         SERVERS.clear();
+    }
+
+    /** Saves {@link #TEST_SERVER} once the settings are seeded (start-up runners come before this event). */
+    @Bean
+    ApplicationListener<ApplicationReadyEvent> testMailServer(SiteSettingRepository settings) {
+        return event -> TEST_SERVER.forEach((key, value) -> {
+            var setting = settings.findById(key).orElseGet(() -> new SiteSetting(key, value, "STRING", ""));
+            setting.setSettingValue(value);
+            settings.save(setting);
+        });
     }
 
     @Bean
