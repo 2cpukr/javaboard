@@ -14,6 +14,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 
+import java.net.http.HttpRequest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -49,8 +50,9 @@ class AppApiTest extends BoardWebTest {
     @AfterEach
     void resetSettings() {
         setting("app.maintenance", "false");
-        setting("app.min_version", "");
-        setting("app.latest_version", "");
+        setting("app.android_min_version", "");
+        setting("app.android_latest_version", "");
+        setting("app.ios_min_version", "");
         setting("app.login_keep_days", "30");
     }
 
@@ -160,24 +162,48 @@ class AppApiTest extends BoardWebTest {
         }
     }
 
+    private HttpRequest.Builder fromApp(String path, String platform, String version) {
+        return request(path).header("X-App-Platform", platform).header("X-App-Version", version);
+    }
+
+    @Test
+    void androidAndIosHaveTheirOwnMinimumVersion() throws Exception {
+        setting("app.android_min_version", "1.2.0");
+        setting("app.ios_min_version", "1.0.5");
+
+        assertThat(send(fromApp("/api/v1/boards", "android", "1.1.0")).statusCode()).isEqualTo(426);
+        assertThat(send(fromApp("/api/v1/boards", "ios", "1.1.0")).statusCode()).isEqualTo(200);
+        var refused = send(fromApp("/api/v1/boards", "ios", "1.0.4"));
+        assertThat(refused.statusCode()).isEqualTo(426);
+        assertThat((String) JsonPath.read(refused.body(), "$.minVersion")).isEqualTo("1.0.5");
+        assertThat(send(fromApp("/api/v1/boards", "windows", "0.1")).statusCode()).as("not one of the two").isEqualTo(200);
+
+        var android = send(fromApp("/api/v1/app", "android", "1.1.0"));
+        assertThat((String) JsonPath.read(android.body(), "$.minVersion")).isEqualTo("1.2.0");
+        assertThat((Boolean) JsonPath.read(android.body(), "$.updateRequired")).isTrue();
+        var ios = send(fromApp("/api/v1/app", "ios", "1.1.0"));
+        assertThat((String) JsonPath.read(ios.body(), "$.minVersion")).isEqualTo("1.0.5");
+        assertThat((Boolean) JsonPath.read(ios.body(), "$.updateRequired")).isFalse();
+    }
+
     @Test
     void theAppInformationTellsVersionsAndMaintenance() throws Exception {
-        setting("app.min_version", "1.2.0");
-        setting("app.latest_version", "1.5");
-        var old = send(request("/api/v1/app").header("X-App-Version", "1.1.9"));
+        setting("app.android_min_version", "1.2.0");
+        setting("app.android_latest_version", "1.5");
+        var old = send(fromApp("/api/v1/app", "android", "1.1.9"));
         assertThat(old.statusCode()).isEqualTo(200);
         assertThat((Boolean) JsonPath.read(old.body(), "$.updateRequired")).isTrue();
         assertThat((Boolean) JsonPath.read(old.body(), "$.updateAvailable")).isTrue();
         assertThat((String) JsonPath.read(old.body(), "$.termsUrl")).isEqualTo("/legal/terms");
-        var current = send(request("/api/v1/app").header("X-App-Version", "1.5.0"));
+        var current = send(fromApp("/api/v1/app", "android", "1.5.0"));
         assertThat((Boolean) JsonPath.read(current.body(), "$.updateRequired")).isFalse();
         assertThat((Boolean) JsonPath.read(current.body(), "$.updateAvailable")).isFalse();
 
-        // An app below the minimum can do nothing else; one without the header is not checked.
-        var refused = send(request("/api/v1/boards").header("X-App-Version", "1.1.9"));
+        // An app below the minimum can do nothing else; one that does not say its version is not checked.
+        var refused = send(fromApp("/api/v1/boards", "android", "1.1.9"));
         assertThat(refused.statusCode()).isEqualTo(426);
         assertThat((Boolean) JsonPath.read(refused.body(), "$.updateRequired")).isTrue();
-        assertThat(send(request("/api/v1/boards").header("X-App-Version", "1.2")).statusCode()).isEqualTo(200);
+        assertThat(send(fromApp("/api/v1/boards", "android", "1.2")).statusCode()).isEqualTo(200);
         assertThat(send(request("/api/v1/boards")).statusCode()).isEqualTo(200);
 
         setting("app.maintenance", "true");
