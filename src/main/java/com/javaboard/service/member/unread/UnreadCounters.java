@@ -2,6 +2,7 @@ package com.javaboard.service.member.unread;
 
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.security.CheckedAccount;
 import com.javaboard.service.member.MemberSignedInEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,8 @@ public class UnreadCounters {
 
     private static final Logger log = LoggerFactory.getLogger(UnreadCounters.class);
     private static final String REQUEST_KEY = UnreadCounters.class.getName() + ".";
+    /** Set once this request changed the member's counts: what the session check read before is then out of date. */
+    private static final String CHANGED_KEY = UnreadCounters.class.getName() + ".changed.";
 
     private final UserRepository users;
     private final Map<UnreadKind, UnreadSource> sources = new EnumMap<>(UnreadKind.class);
@@ -51,7 +54,12 @@ public class UnreadCounters {
                 instanceof UnreadCounts cached) {
             return cached;
         }
-        var counts = read(userId);
+        // The session check read the counts with the account (CheckedAccount), unless this request changed them since.
+        var counts = request != null && request.getAttribute(CHANGED_KEY + userId, RequestAttributes.SCOPE_REQUEST) == null
+                ? CheckedAccount.countersOf(userId).filter(read -> read.unreadSyncedAt() != null)
+                        .map(read -> new UnreadCounts(read.unreadNotifications(), read.unreadMessages()))
+                        .orElseGet(() -> read(userId))
+                : read(userId);
         if (request != null) {
             request.setAttribute(REQUEST_KEY + userId, counts, RequestAttributes.SCOPE_REQUEST);
         }
@@ -63,6 +71,10 @@ public class UnreadCounters {
     public void add(Long userId, UnreadKind kind, int delta) {
         if (userId == null || delta == 0) {
             return;
+        }
+        var request = RequestContextHolder.getRequestAttributes();
+        if (request != null) {
+            request.setAttribute(CHANGED_KEY + userId, Boolean.TRUE, RequestAttributes.SCOPE_REQUEST);
         }
         if (kind == UnreadKind.NOTIFICATION) {
             users.addUnreadNotifications(userId, delta);

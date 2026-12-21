@@ -54,7 +54,7 @@
   - 서버가 스스로 한 관리자 작업의 감사(예약 작업): `AuditRecorder.recordSystemAction`(관리자 없이 `system=true`)
   - 요청 안에서 한 번만 계산할 값(권한 규칙 등): `security/RequestMemo`
   - 엔티티가 JPA로 저장·삭제될 때 메모리 사본 잊기: `repository/common/EntityChanges.onChange(타입 목록, 콜백)`(바로, 그리고 트랜잭션이 끝날 때 다시 부름; 바꾸는 쪽은 몰라도 됨, 대량 JPQL 갱신은 못 봄 — `BoardDirectory`), 트랜잭션이 끝날 때 할 일 `EntityChanges.afterTransaction`
-  - 로그인한 회원의 등급·아이디·닉네임(이 요청의 세션 확인이 읽은 값): `security/CheckedAccount.of(userId)`, 회원의 활성 그룹(요청마다 한 번): `service/member/ActiveGroups`
+  - 로그인한 회원의 등급·아이디·닉네임(이 요청의 세션 확인이 읽은 값): `security/CheckedAccount.of(userId)`, 같은 쿼리가 읽은 포인트·안 읽은 알림·쪽지 수(화면 머리말용): `CheckedAccount.countersOf(userId)`, 회원의 활성 그룹(요청마다 한 번): `service/member/ActiveGroups`
   - 화면 쿼리 확인 테스트(어떤 SQL이 돌았는지): `support/SqlLog.during`(`PageQueriesTest`)
   - 바이트 크기 표시("12.3KB", "1.2GB"): `service/common/ByteSizes.format`(`AttachmentNames.size`도 이것을 씀)
   - 관리자가 쓴 문구의 치환어(`{아이디}` 등) 채우기: `service/common/Placeholders.fill(문구, 치환어→값)`(한 번에 왼쪽부터, 값 안의 치환어는 다시 안 바꿈; `MailTemplates`·`MarketingConsentNotice`)
