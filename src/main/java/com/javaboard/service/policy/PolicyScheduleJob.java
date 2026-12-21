@@ -1,6 +1,7 @@
 package com.javaboard.service.policy;
 
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.service.system.JobLabel;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -18,6 +19,7 @@ public class PolicyScheduleJob {
         this.publishing = publishing;
     }
 
+    @JobLabel("약관 예약 게시 시행")
     @Scheduled(cron = "${javaboard.policy.promote-cron:0 * * * * *}", zone = "${" + StorageTimeZone.PROPERTY + ":Asia/Seoul}")
     public void promoteDue() {
         publishing.due().forEach(publishing::promote);

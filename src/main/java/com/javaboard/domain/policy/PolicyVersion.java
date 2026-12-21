@@ -32,9 +32,6 @@ public class PolicyVersion {
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "content_length", nullable = false)
-    private int contentLength;
-
     @Column(name = "effective_at", nullable = false, updatable = false)
     private Instant effectiveAt;
 
@@ -56,7 +53,6 @@ public class PolicyVersion {
     public PolicyVersion(String policyId, String content, Instant effectiveAt, String publishedBy) {
         this.policyId = policyId;
         this.content = content;
-        this.contentLength = content.length();
         this.effectiveAt = effectiveAt;
         this.publishedBy = publishedBy;
     }
@@ -71,7 +67,6 @@ public class PolicyVersion {
     /** A typo fixed in the official text: same version, same day it took effect. */
     public void correct(String content) {
         this.content = content;
-        this.contentLength = content.length();
     }
 
     public void promote(Instant at) {
@@ -93,7 +88,6 @@ public class PolicyVersion {
     public Long getId() { return id; }
     public String getPolicyId() { return policyId; }
     public String getContent() { return content; }
-    public int getContentLength() { return contentLength; }
     public Instant getEffectiveAt() { return effectiveAt; }
     public Instant getPromotedAt() { return promotedAt; }
     public Instant getRetiredAt() { return retiredAt; }

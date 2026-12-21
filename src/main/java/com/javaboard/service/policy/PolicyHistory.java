@@ -4,6 +4,7 @@ import com.javaboard.domain.policy.PolicyDraft;
 import com.javaboard.domain.policy.PolicyVersion;
 import com.javaboard.dto.policy.PolicyAdminState;
 import com.javaboard.dto.policy.PolicyDocumentView;
+import com.javaboard.dto.policy.PolicyPageDays;
 import com.javaboard.dto.policy.PolicyVersionContent;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.policy.PolicyDraftRepository;
@@ -83,10 +84,22 @@ public class PolicyHistory {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, PolicyPublishing.VERSION_NOT_FOUND));
     }
 
-    /** The day the document's scheduled version takes effect ({@code yyyy-MM-dd}), for the public page's notice. */
+    /**
+     * The days on the public page ({@code yyyy-MM-dd}): when the official text took effect (a typo fix keeps it) and when
+     * a scheduled version will; either may be null (no version yet, or none scheduled).
+     */
     @Transactional(readOnly = true)
-    public Optional<String> upcomingDay(String id) {
-        return versions.findScheduled(id).map(version -> day(version.effectiveAt()));
+    public PolicyPageDays pageDays(String id) {
+        String effective = null;
+        String upcoming = null;
+        for (var version : versions.findLiveSummaries(id)) {
+            if (version.promotedAt() == null) {
+                upcoming = day(version.effectiveAt());
+            } else {
+                effective = day(version.effectiveAt());
+            }
+        }
+        return new PolicyPageDays(effective, upcoming);
     }
 
     /** The document's scheduled version with its text, for reading it before its day. */

@@ -2,7 +2,6 @@ package com.javaboard.controller.site;
 
 import com.javaboard.security.SitePublicPages;
 import java.util.List;
-import com.javaboard.dto.policy.PolicyDocumentView;
 import com.javaboard.service.policy.PolicyDocumentService;
 import com.javaboard.service.policy.PolicyHistory;
 import com.javaboard.service.policy.PolicyDocuments;
@@ -28,8 +27,10 @@ public class PolicyPageController implements SitePublicPages {
 
     @GetMapping(value = PolicyDocuments.PAGES + "{id}", produces = MediaType.TEXT_HTML_VALUE)
     public String policy(@PathVariable String id, Model model) {
-        model.addAttribute("policy", policies.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
-        history.upcomingDay(id).ifPresent(day -> model.addAttribute("upcomingDay", day));
+        var policy = policies.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var days = history.pageDays(id);
+        model.addAttribute("policy", days.effective() == null ? policy : policy.as(policy.content(), days.effective()));
+        model.addAttribute("upcomingDay", days.upcoming());
         return "policy";
     }
 
@@ -38,8 +39,7 @@ public class PolicyPageController implements SitePublicPages {
     public String upcoming(@PathVariable String id, Model model) {
         var official = policies.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         var upcoming = history.upcoming(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        model.addAttribute("policy", new PolicyDocumentView(official.id(), official.title(), upcoming.content(),
-                upcoming.from(), official.consent(), official.consentLabel(), official.enabled()));
+        model.addAttribute("policy", official.as(upcoming.content(), upcoming.from()));
         model.addAttribute("upcomingPage", true);
         return "policy";
     }

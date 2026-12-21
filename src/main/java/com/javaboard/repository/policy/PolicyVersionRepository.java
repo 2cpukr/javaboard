@@ -14,13 +14,13 @@ import java.util.Optional;
 public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Long> {
 
     /** A version for a list: everything but its text. */
-    record Summary(Long id, String policyId, int contentLength, Instant effectiveAt, Instant promotedAt,
+    record Summary(Long id, String policyId, Instant effectiveAt, Instant promotedAt,
                    Instant retiredAt, String publishedBy) {
     }
 
     /** The earlier versions of every document, newest first, without their texts (the admin screen's lists). */
     @Query("select new com.javaboard.repository.policy.PolicyVersionRepository$Summary(v.id, v.policyId, "
-            + "v.contentLength, v.effectiveAt, v.promotedAt, v.retiredAt, v.publishedBy) from PolicyVersion v "
+            + "v.effectiveAt, v.promotedAt, v.retiredAt, v.publishedBy) from PolicyVersion v "
             + "where v.retiredAt is not null order by v.effectiveAt desc, v.id desc")
     List<Summary> findEarlier();
 
@@ -37,11 +37,11 @@ public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Lo
     @Query("select distinct v.policyId from PolicyVersion v where v.promotedAt is null and v.effectiveAt <= :now")
     List<String> findDuePolicyIds(@Param("now") Instant now);
 
-    /** The document's scheduled version, if any (the public page's notice). */
+    /** The document's official and scheduled versions without their texts (the public page's days). */
     @Query("select new com.javaboard.repository.policy.PolicyVersionRepository$Summary(v.id, v.policyId, "
-            + "v.contentLength, v.effectiveAt, v.promotedAt, v.retiredAt, v.publishedBy) from PolicyVersion v "
-            + "where v.policyId = :policyId and v.promotedAt is null and v.retiredAt is null")
-    Optional<Summary> findScheduled(@Param("policyId") String policyId);
+            + "v.effectiveAt, v.promotedAt, v.retiredAt, v.publishedBy) from PolicyVersion v "
+            + "where v.policyId = :policyId and v.retiredAt is null")
+    List<Summary> findLiveSummaries(@Param("policyId") String policyId);
 
     /** The document's scheduled version with its text (the page that shows it before its day). */
     @Query("select v from PolicyVersion v where v.policyId = :policyId and v.promotedAt is null and v.retiredAt is null")
