@@ -2,6 +2,7 @@ package com.javaboard.controller.admin;
 
 import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.github.GithubAccounts;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuInterceptor;
 import com.javaboard.service.system.AdminAlerts;
@@ -24,14 +25,16 @@ public class AdminLayoutAdvice {
     private final ServiceTimeZone serviceTimeZone;
     private final AdminAlerts alerts;
     private final AdminMenuAccess menuAccess;
+    private final GithubAccounts github;
 
     private final List<AdminHelpLinks.Link> helpLinks;
 
     public AdminLayoutAdvice(ServiceTimeZone serviceTimeZone, AdminAlerts alerts, AdminMenuAccess menuAccess,
-                             @Value("${javaboard.admin.help-links:}") String helpLinks) {
+                             GithubAccounts github, @Value("${javaboard.admin.help-links:}") String helpLinks) {
         this.serviceTimeZone = serviceTimeZone;
         this.alerts = alerts;
         this.menuAccess = menuAccess;
+        this.github = github;
         this.helpLinks = AdminHelpLinks.parse(helpLinks);
     }
 
@@ -59,15 +62,18 @@ public class AdminLayoutAdvice {
     }
 
     /**
-     * Whether the signed-in administrator has OTP set up, for the header's "OTP" link (struck through with "미설정"
-     * when not). Read by this request's session check, so it costs no query of its own; unknown counts as set up.
+     * The signed-in administrator's second sign-in steps, for the header's "OTP" and "GitHub" links. Read by this
+     * request's session check, so it costs no query of its own; unknown shows as before (OTP in use).
      */
-    @ModelAttribute("adminOtpEnabled")
-    public boolean adminOtpEnabled(Authentication authentication) {
+    @ModelAttribute("adminSecondSteps")
+    public AdminSecondSteps adminSecondSteps(Authentication authentication) {
         if (authentication == null || !(authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
-            return true;
+            return AdminSecondSteps.unknown();
         }
-        return CheckedAccount.of(principal.getUserId()).map(CheckedAccount::otpEnabled).orElse(true);
+        return CheckedAccount.of(principal.getUserId())
+                .map(account -> new AdminSecondSteps(account.otpEnabled(), account.githubLinked(),
+                        github.available() || account.githubLinked()))
+                .orElseGet(AdminSecondSteps::unknown);
     }
 
     /** The zone the page's times are shown in (the {@code site.time_zone} setting), e.g. {@code Asia/Seoul}. */

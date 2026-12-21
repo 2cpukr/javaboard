@@ -1,0 +1,17 @@
+관리자 머리글에 OTP 옆 GitHub 표시
+
+사용자:
+관리자 페이지 위에 otp 옆에 github도 있어야 하는거 아님?
+
+사용자 결정:
+- 시안 /mnt/project-files/admin-header-2fa/header-2fa.png 중 "A안: 따로 두 개".
+- 머리글에 "OTP"와 "GitHub"를 따로 둠. 쓰는 쪽은 그대로, 안 쓰는 쪽은 회색 가운뎃줄.
+- 둘 다 없으면 둘 다 빨간 가운뎃줄 + "미설정"(전과 같은 경고).
+- GitHub 로그인이 설정되지 않은 서버(.env에 GitHub 앱 없음)에서는 GitHub 표시를 숨김(연결이 남아 있으면 보임).
+- 둘 다 "2단계 인증" 화면(/admin/otp)으로 감.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 세션 계정 쿼리(UserRepository.findSessionAccount, 앱 토큰 확인도)가 하나로 합쳐 읽던 값을 otpEnabled(OTP 앱)·githubLinked(GitHub 연결) 둘로 나눔. 추가 쿼리 없음.
+- AdminLayoutAdvice.adminSecondSteps(새 record AdminSecondSteps)가 머리글 값을 주고, admin/layout.html의 조각 secondStep이 두 링크를 그림.
+- 테스트: AdminOtpTest(OTP 사용 중 제목), GithubSecondFactorTest(둘 다 빨간 줄 → GitHub 사용 중 + OTP 회색 줄), 브라우저 AdminScreensBrowserTest·GithubSecondFactorBrowserTest 통과.
+- 문서: FEATURES "Administrator OTP".

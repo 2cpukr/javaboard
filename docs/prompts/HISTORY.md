@@ -548,3 +548,4 @@
 - [x] 설계 검토 08 코드 구조 고치기 R01~R14: 서비스 고리 0, 설정 캐시 시간 하나, StoredSettings·AdminAccounts·PostLister, service/board 하위 패키지, 테스트 도우미, 관리자 부품 클래스, 게시판 설정 묶음 태그·묶음별 복사 (2026-12-21-code-structure-fixes.txt)
 - [x] 필수 입력 안내 줄 자리: 모든 관리자·회원 폼에서 맨 아래(저장 버튼 줄 왼쪽, 게시판 창 포함) (2026-12-21-required-note-position.txt)
 - [x] 게시판 순서를 게시판 그룹 화면 ▲▼로(그룹 카드 안에 게시판), 정렬 순서 숫자 칸 없앰 (2026-12-21-board-order-arrows.txt)
+- [x] 관리자 머리글에 OTP 옆 GitHub 표시(쓰는 쪽 그대로, 안 쓰는 쪽 회색 가운뎃줄) (2026-12-21-admin-header-second-steps.txt)
