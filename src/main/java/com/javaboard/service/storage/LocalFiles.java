@@ -26,11 +26,18 @@ public final class LocalFiles {
     private LocalFiles() {
     }
 
-    /** 32 random lower-case hex characters. */
+    /**
+     * 32 random lower-case hex characters, never beginning with "ad": the name ends up in addresses such as
+     * {@code /site-images/<name>.png}, and ad blockers' filter lists hide addresses whose file begins that way.
+     */
     public static String randomName() {
         var bytes = new byte[16];
-        RANDOM.nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
+        String name;
+        do {
+            RANDOM.nextBytes(bytes);
+            name = HexFormat.of().formatHex(bytes);
+        } while (name.startsWith("ad"));
+        return name;
     }
 
     /** Writes an upload to {@code target} through a temporary file in the same folder. */

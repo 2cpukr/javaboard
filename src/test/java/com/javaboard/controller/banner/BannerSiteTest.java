@@ -92,9 +92,7 @@ class BannerSiteTest extends BannerTestSupport {
         String top = slot(desktop.body(), "HOME_TOP");
         // Ad blockers' filter lists hide addresses and classes that say "banner" or "ad"; the site's own banners
         // avoid them (EasyList, AdGuard Base, uBlock filters and List-KR were checked against this markup).
-        // An image's file name is random hex and may itself begin with "ad", so the names are left out of this check.
-        assertThat(top.replaceAll("/site-images/[0-9a-f]+", "/site-images/x")).doesNotContainIgnoringCase("banner")
-                .doesNotContain("/ad", "\"ad", " ad-", "ads/");
+        assertThat(top).doesNotContainIgnoringCase("banner").doesNotContain("/ad", "\"ad", " ad-", "ads/");
         assertThat(desktop.body()).doesNotContain("/site-ui/banner");
         assertThat(top).contains("data-item=\"" + live + "\"", "href=\"/go/" + live + "\"",
                         "target=\"_blank\"", "rel=\"nofollow sponsored noopener\"", "alt=\"지금 안내\"",
