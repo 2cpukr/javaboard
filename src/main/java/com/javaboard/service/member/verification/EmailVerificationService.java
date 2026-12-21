@@ -26,8 +26,8 @@ import java.util.Optional;
 
 /**
  * Email verification (가입 이메일 인증), while switched on and mail works ({@link EmailVerificationSettings}): a new
- * member (form or SNS) starts at level 1 and gets a link; opening it and confirming verifies the email and raises the
- * member to level 2. A member at level 2 who changes their email drops to level 1 until the new one is verified;
+ * member (form or SNS) starts at level 1, waiting ({@code signup_pending}), and gets a link; opening it and confirming
+ * verifies the email and raises the member to level 2. A member at level 2 who changes their email drops to level 1 until the new one is verified;
  * a member at another level (set by an administrator) keeps it, and their link only verifies the email, so a member
  * held at level 1 cannot raise themselves. The link is confirmed with a button (POST), so mail scanners that open
  * links do not verify an address for whoever typed it. A member may ask for the mail again once a minute; a new email
@@ -74,12 +74,12 @@ public class EmailVerificationService {
 
     @EventListener
     public void onRegistered(MemberRegisteredEvent event) {
-        start(event.userId());
+        start(event.userId(), true);
     }
 
     @EventListener
     public void onEmailChanged(MemberEmailChangedEvent event) {
-        start(event.userId());
+        start(event.userId(), false);
     }
 
     /** The member's email still waits for verification (the 내 정보 notice), while verification is on. */
@@ -120,6 +120,7 @@ public class EmailVerificationService {
         var profile = profiles.findById(user.getId()).orElseThrow();
         profile.setEmailVerified(true);
         profile.setEmailVerifiedAt(Instant.now());
+        user.finishSignup();
         if (RAISING.equals(row.getPurpose()) && user.getMemberLevel() == MemberLevels.VISITOR) {
             user.changeMemberLevel(MemberLevels.NEW_MEMBER);
             auditRecorder.recordMemberAction(AuditAction.MEMBER_EMAIL_VERIFY, user, "level=" + MemberLevels.NEW_MEMBER);
@@ -128,18 +129,23 @@ public class EmailVerificationService {
         }
     }
 
-    private void start(Long userId) {
+    /** @param signup whether the member just signed up (or, {@code false}, changed the email of an account they had) */
+    private void start(Long userId, boolean signup) {
         if (!active()) {
             return;
         }
         profiles.findById(userId).filter(EmailVerificationService::unverified).ifPresent(profile -> {
             var user = profile.getUser();
             boolean lowered = user.getMemberLevel() == MemberLevels.NEW_MEMBER;
-            if (lowered) {
+            if (lowered && signup) {
+                user.awaitSignupVerification(MemberLevels.VISITOR);
+            } else if (lowered) {
                 user.changeMemberLevel(MemberLevels.VISITOR);
             }
+            // A new member who mistyped their email and corrects it still has the sign-up to finish.
+            boolean raising = lowered || user.isSignupPending();
             if (sentToday(user) < MAX_SENDS_PER_DAY) {
-                send(user, profile, lowered ? RAISING : CONFIRMING, Duration.ZERO);
+                send(user, profile, raising ? RAISING : CONFIRMING, Duration.ZERO);
             }
         });
     }

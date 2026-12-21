@@ -1,0 +1,26 @@
+꼬이거나 충돌하는 기능 5개 찾기 스레드 작업 1번
+
+5.6 높음으로 기능측면에서 꼬이거나 충돌하거나 개선이 필요한 것 5개만 추천해줘
+각각 pr로 고쳐줘
+
+사용자 결정
+- 추천한 5개를 모두, 번호마다 PR 하나씩 고침. 이 작업은 1번(가입 인증 자동 취소). DB 칸 하나가 필요하다고 알림.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+문제
+- "인증 안 한 가입 취소"(member.unverified_purge_days, 기본 30일)가 레벨 1 + 인증한 적 없음 + 가입 30일 지남만 봐서, 인증을 켜기 전에 가입한 회원이 이메일을 바꾸거나(레벨 2→1) 관리자가 레벨 1로 내리면 다음 새벽에 완전 삭제됐음.
+
+변경 내용
+- V114: users.signup_pending(기본 FALSE). 인증이 켜진 채 가입해 레벨 1로 시작한 회원만 TRUE(EmailVerificationService.start, User.awaitSignupVerification).
+- 인증, 관리자의 "인증됨", 관리자의 레벨 바꾸기(한 명·한꺼번에)가 FALSE로 되돌림(User.finishSignup, UserRepository.changeMemberLevels).
+- 취소 대상(UserRepository.findUnverifiedSince), 마지막 확인(MemberPurgeService.cancelUnverified), 마이페이지 날짜(UnverifiedMemberCleanup.cancelsAt)가 모두 이 칸을 봄.
+- 가입 인증을 기다리는 회원이 잘못 적은 이메일을 고치면 새 주소로 다시 SIGNUP 링크를 받아 레벨 2가 됨(전에는 인증만 되고 레벨 1에 남았음).
+- 이미 있던 회원은 모두 FALSE라 자동으로 취소되지 않음.
+- 문서: features/02-email-verification, DB_DESIGN, manual/site.md.
+
+테스트
+- UnverifiedSignupTest 3개(인증 켜기 전 회원의 이메일 변경, 관리자가 레벨 1로 내린 회원은 그대로 남음, 진짜 미인증 가입은 취소), EmailVerificationTest(칸의 켜짐·꺼짐, 잘못 적은 이메일 고치기), FlywayMigrationTest. 전체 테스트는 PR CI.
+
+남은 일
+- 2~5번은 각각 다른 PR.
