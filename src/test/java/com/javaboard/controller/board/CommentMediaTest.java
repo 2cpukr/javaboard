@@ -119,6 +119,53 @@ class CommentMediaTest extends BoardWebTest {
     }
 
     @Test
+    void theAppSendsAPhotoOrAVideoLinkAndGetsThemBack() throws Exception {
+        var token = appToken("cm-writer", PASSWORD);
+        long article = write(member("cm-writer"), media, "앱 댓글 글", "본문입니다");
+        var base = "/api/v1/boards/" + media.getCode() + "/articles/" + article + "/comments";
+        var board = appCall("GET", "/api/v1/boards/" + media.getCode(), token, null);
+        assertThat(board.body()).contains("\"commentPhotos\":true", "\"commentVideos\":true");
+
+        var withPhoto = appMultipart("POST", base, token, List.of(
+                new Part("comment", null, "application/json",
+                        "{\"content\":\"앱 사진 댓글\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), photo()));
+        assertThat(withPhoto.statusCode()).as(withPhoto.body()).isEqualTo(201);
+        var both = appMultipart("POST", base, token, List.of(
+                new Part("comment", null, "application/json",
+                        "{\"content\":\"둘 다 넣은 댓글\",\"videoUrl\":\"https://youtu.be/dQw4w9WgXcQ\"}"
+                                .getBytes(java.nio.charset.StandardCharsets.UTF_8)), photo()));
+        assertThat(both.statusCode()).isEqualTo(400);
+        assertThat(both.body()).contains("하나만 넣어 주세요");
+        var video = appCall("POST", base, token,
+                "{\"content\":\"앱 영상 댓글\",\"videoUrl\":\"https://www.youtube.com/shorts/dQw4w9WgXcQ\"}");
+        assertThat(video.statusCode()).as(video.body()).isEqualTo(201);
+
+        var list = appCall("GET", base, appToken("cm-other", PASSWORD), null).body();
+        Number imageId = com.jayway.jsonpath.JsonPath.read(list, "$.items[0].imageId");
+        assertThat(list).contains("\"url\":\"https://www.youtube.com/shorts/dQw4w9WgXcQ\"",
+                "\"embedUrl\":\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"", "\"vertical\":true",
+                "\"linkText\":\"유튜브에서 보기\"");
+        var image = appCall("GET", "/api/v1/boards/" + media.getCode() + "/" + article + "/comment-images/" + imageId
+                + "?size=small", token, null);
+        assertThat(image.statusCode()).isEqualTo(200);
+
+        var refused = appMultipart("POST", "/api/v1/boards/" + plain.getCode() + "/articles/"
+                + write(member("cm-writer"), plain, "앱 글자 댓글 글", "본문입니다") + "/comments", token, List.of(
+                new Part("comment", null, "application/json",
+                        "{\"content\":\"사진 안 받는 곳\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), photo()));
+        assertThat(refused.statusCode()).isEqualTo(400);
+
+        // A program or a script renamed to a picture is refused by its content, whatever its name or type says.
+        for (var fake : List.of(new Part("photo", "사진.png", "image/png", "MZ\u0090\u0000program".getBytes()),
+                new Part("photo", "사진.gif", "image/gif", "<?php system($_GET['c']); ?>".getBytes()))) {
+            var renamed = appMultipart("POST", base, token, List.of(new Part("comment", null, "application/json",
+                    "{\"content\":\"가짜 사진 댓글\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8)), fake));
+            assertThat(renamed.statusCode()).isEqualTo(400);
+            assertThat(renamed.body()).contains("이미지 파일(PNG, JPEG, GIF, WebP)만");
+        }
+    }
+
+    @Test
     void videosPlayInTheirSitesPlayerWithTheAddressUnder() throws Exception {
         var writer = member("cm-writer");
         long article = write(writer, media, "동영상 댓글 글", "본문입니다");

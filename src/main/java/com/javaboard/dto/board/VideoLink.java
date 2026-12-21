@@ -1,5 +1,7 @@
 package com.javaboard.dto.board;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
@@ -72,6 +74,7 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
     }
 
     /** The video's address on its site, in one form (what is stored, and the link under the video). */
+    @JsonProperty
     public String url() {
         return switch (site) {
             case YOUTUBE -> vertical ? "https://www.youtube.com/shorts/" + id : "https://www.youtube.com/watch?v=" + id;
@@ -81,6 +84,7 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
     }
 
     /** The site's player for the video, shown in a frame (YouTube's privacy-enhanced address). */
+    @JsonProperty
     public String embedUrl() {
         return switch (site) {
             case YOUTUBE -> "https://www.youtube-nocookie.com/embed/" + id;
@@ -90,6 +94,7 @@ public record VideoLink(Site site, String id, String owner, boolean vertical) {
     }
 
     /** "유튜브에서 보기" and the like, on the link under the video. */
+    @JsonProperty
     public String linkText() {
         return site.label() + "에서 보기";
     }

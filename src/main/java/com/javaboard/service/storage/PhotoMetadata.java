@@ -19,7 +19,8 @@ import java.util.zip.CRC32;
  * JPEG keeps its JFIF, colour profile ({@code ICC_PROFILE}) and Adobe segments and loses everything after its end
  * (extra pictures some phones append, each with its own EXIF); PNG loses its {@code tEXt}/{@code zTXt}/{@code iTXt}
  * chunks and keeps an {@code eXIf} with the orientation only; WebP the same with {@code EXIF} and {@code XMP }. The
- * picture data itself is not touched (no re-encoding). GIF carries no EXIF and is left as it is.
+ * picture data itself is not touched (no re-encoding). GIF carries no EXIF and only loses what follows its end (its
+ * trailer), like JPEG, so nothing can ride along behind the picture.
  * <p>
  * A file whose structure it cannot follow is refused ({@link #UNREADABLE}): it is never stored with its metadata
  * unchecked. Unreadable EXIF inside a readable file only loses the orientation.
@@ -47,7 +48,7 @@ public final class PhotoMetadata {
 
     /** Leaves only the orientation in the picture file, rewriting it only when something was removed. */
     public static void strip(Path file, ImageType type) throws IOException {
-        if (type == null || type == ImageType.GIF) {
+        if (type == null) {
             return;
         }
         var bytes = Files.readAllBytes(file);
@@ -68,9 +69,49 @@ public final class PhotoMetadata {
             case JPEG -> jpeg(bytes);
             case PNG -> png(bytes);
             case WEBP -> webp(bytes);
-            case GIF -> bytes;
+            case GIF -> gif(bytes);
         };
         return Arrays.equals(result, bytes) ? bytes : result;
+    }
+
+    /** The GIF up to its trailer: header, colour table, then extension and image blocks until {@code 0x3B}. */
+    private static byte[] gif(byte[] in) {
+        if (in.length < 13) {
+            throw new Unreadable();
+        }
+        int at = 13;
+        int flags = in[10] & 0xFF;
+        if ((flags & 0x80) != 0) {
+            at += 3 << ((flags & 0x07) + 1);
+        }
+        while (true) {
+            int block = in[at] & 0xFF;
+            if (block == 0x3B) {
+                return at + 1 == in.length ? in : Arrays.copyOf(in, at + 1);
+            } else if (block == 0x21) {
+                at = gifSubBlocks(in, at + 2);
+            } else if (block == 0x2C) {
+                int local = in[at + 9] & 0xFF;
+                at += 10;
+                if ((local & 0x80) != 0) {
+                    at += 3 << ((local & 0x07) + 1);
+                }
+                at = gifSubBlocks(in, at + 1);
+            } else {
+                throw new Unreadable();
+            }
+        }
+    }
+
+    /** Where the data sub-blocks starting at {@code at} end (after their empty block). */
+    private static int gifSubBlocks(byte[] in, int at) {
+        while (true) {
+            int size = in[at] & 0xFF;
+            at += 1 + size;
+            if (size == 0) {
+                return at;
+            }
+        }
     }
 
     private static byte[] jpeg(byte[] in) {
