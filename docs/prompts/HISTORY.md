@@ -562,3 +562,4 @@
 - [x] 댓글 봇은 Q&A·한줄 게시판에 댓글을 달지 않음(BoardSkin.siteComments): 질문 포인트 수정·삭제·반환과 자기 줄 지우기가 막히지 않게 (2026-12-21-comment-bot-boards.txt)
 - [x] 사이트 설정 메뉴만 받은 관리자가 메일 서버 등 다른 메뉴의 설정을 바꾸지 못하게, 보안 테스트 7개 (2026-12-21-settings-screen-permission.txt)
 - [x] 부팅·클릭 반응 속도: 글 미리 받기, 업데이트 전 기동 캐시 만들기, 사이트 검색 정확도순 쿼리, 켜진 직후 예열 (2026-12-21-first-response.txt)
+- [x] 기동 속도: Spring이 빌드 때 빈과 리포지토리를 준비(org.springframework.boot.aot, config/PreparedStart), 완성된 jar를 켜 보는 검사 scripts/check-jar.sh (2026-12-21-spring-aot.txt)

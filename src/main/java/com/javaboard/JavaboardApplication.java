@@ -1,5 +1,6 @@
 package com.javaboard;
 
+import com.javaboard.config.PreparedStart;
 import com.javaboard.initializer.admin.FirstAdminCommand;
 import com.javaboard.trial.TrialMode;
 import org.springframework.boot.SpringApplication;
@@ -12,6 +13,7 @@ public class JavaboardApplication {
         useIpv4Stack();
         // A downloaded jar run with no database settings: an H2 file and the first administrator's questions.
         TrialMode.startIfApplies(args);
+        PreparedStart.useIfPresent();
         if (FirstAdminCommand.requested(args)) {
             // --create-admin: migrate, ask for the first super administrator, and exit. server.port -1 keeps the
             // web application (its beans need it) but opens no port, so it runs beside a running site.

@@ -7,7 +7,7 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.settings.SiteSettingService;
-import org.springframework.context.annotation.Lazy;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,9 +28,10 @@ public class BannerSettings implements SiteSettingDefinitions {
     public static final int MAX_FLUSH_SECONDS = 3600;
 
     private final CachedSetting<Integer> flushSeconds;
-    private final SiteSettingService settings;
+    /** Asked for only when saving: the service itself collects every module's settings, these included. */
+    private final ObjectProvider<SiteSettingService> settings;
 
-    public BannerSettings(SettingCache cache, @Lazy SiteSettingService settings) {
+    public BannerSettings(SettingCache cache, ObjectProvider<SiteSettingService> settings) {
         this.settings = settings;
         this.flushSeconds = cache.of(FLUSH_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS,
@@ -62,7 +63,7 @@ public class BannerSettings implements SiteSettingDefinitions {
     /** Saves a new interval (checked and audited as SITE_SETTING_UPDATE). */
     @Transactional
     public int changeFlushSeconds(int seconds) {
-        settings.updateSetting(new SiteSettingUpdateRequest(FLUSH_KEY, String.valueOf(seconds)));
+        settings.getObject().updateSetting(new SiteSettingUpdateRequest(FLUSH_KEY, String.valueOf(seconds)));
         return seconds;
     }
 }

@@ -1,0 +1,24 @@
+기동 속도: Spring이 빌드 때 준비하게 하기
+
+(2026-12-21-first-response.txt의 3번) 높음으로 작업해줘. 모두 다 고쳐줘. 1.2.3.4.5
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- build.gradle에 org.springframework.boot.aot 플러그인. 빌드가 만들 빈과 리포지토리를 미리 정리한 코드를 만들어 jar에 넣음(processAot). 이때 빌드하는 컴퓨터의 SPRING_·SERVER_·JAVABOARD_·LOGGING_ 환경변수는 넘기지 않음. 테스트용(processTestAot)은 끔.
+- config/PreparedStart: 준비된 코드가 들어 있는 jar면 켤 때 spring.aot.enabled를 스스로 켬. bootRun과 테스트는 예전처럼 켜짐. 문제가 있으면 -Dspring.aot.enabled=false로 끔.
+- 빈을 고르는 조건(@ConditionalOnProperty, @Profile)은 빌드 때 정해지므로 서버 설정으로 고르던 곳을 코드로 옮김: 현재 접속자 저장소(DB·Redis)는 service/presence/PresenceStoreConfig가 켤 때 고름. BannerSettings의 @Lazy 주입은 ObjectProvider로.
+- scripts/check-jar.sh <jar>: 완성된 jar를 빈 H2로 켜서 화면을 열어 봄(기본 설정, 운영 프로필과 Redis 선택). PR 검사(tests, site)와 릴리스에서 돎.
+- 2cpu-custom도 같은 플러그인을 쓰고, 옛 DB 변환기는 조건 대신 켤 때 설정을 확인(그 저장소의 PR).
+- 문서: features/01-first-response.md, FEATURES, common-code/base.md, DEVELOPMENT, INSTALL 8.3·10.1, FAQ.
+
+측정(4코어 한 대, PostgreSQL 16, 기동 캐시를 만들어 둔 상태에서 세 번)
+- 기동 11.0초 → 9.2, 8.0, 8.2초. 빌드는 약 40초 길어짐.
+- Spring Data 리포지토리 준비를 빼면 9.7, 9.4, 9.9초라 켜 둠.
+
+확인
+- 예전 jar와 새 jar를 같은 DB로 켜고 방문자·회원·관리자로 주소 362개(번호 자리는 1이나 실제 글)를 열어 비교: 응답 코드가 모두 같음. 글자가 다른 화면은 두 jar를 차례로 열어 기록이 늘어난 화면(작업 기록, 보안 기록 등)과 순서가 정해지지 않은 편집기 기능 목록뿐.
+- PreparedStartTest(서버 설정으로 고르는 빈 조건이 새로 생기면 실패), 현재 접속자·배너·모듈 경계 테스트 PASS. 2cpu-custom ./gradlew build PASS, 2cpu jar에서 check-jar.sh와 변환기 확인 모드 PASS.
+
+남은 일·확인하지 못한 것
+- 실제 서버에서의 기동 시간.
