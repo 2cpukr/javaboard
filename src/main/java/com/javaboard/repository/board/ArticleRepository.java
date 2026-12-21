@@ -38,16 +38,19 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     /** A board's posts written before this time, oldest first (a 상담 문의 board's posts past its retention). */
     List<Article> findByBoardAndCreatedAtBeforeOrderByIdAsc(Board board, Instant before, Pageable limit);
 
-    /** The posts of one thread at or below {@code path} other than {@code id} (its replies, at any depth). */
-    boolean existsByThreadNoAndReplyPathStartingWithAndIdNot(Long threadNo, String path, Long id);
+    // A thread stays on one board, and a post is changed on its board: these take the board (the partition key) so
+    // PostgreSQL looks in that board's partition only, not in every board's.
 
-    @Query("select a.replyPath from Article a where a.threadNo = :threadNo")
-    List<String> findReplyPaths(Long threadNo);
+    /** The posts of one thread at or below {@code path} other than {@code id} (its replies, at any depth). */
+    boolean existsByBoard_IdAndThreadNoAndReplyPathStartingWithAndIdNot(Long boardId, Long threadNo, String path, Long id);
+
+    @Query("select a.replyPath from Article a where a.board.id = :boardId and a.threadNo = :threadNo")
+    List<String> findReplyPaths(Long boardId, Long threadNo);
 
     /** The thread's first post, locked so replies to the same thread pick their paths one at a time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select a from Article a where a.threadNo = :threadNo and a.replyPath = ''")
-    Optional<Article> lockThread(Long threadNo);
+    @Query("select a from Article a where a.board.id = :boardId and a.threadNo = :threadNo and a.replyPath = ''")
+    Optional<Article> lockThread(Long boardId, Long threadNo);
 
     @Query("select a.viewCount from Article a where a.id = :id")
     Optional<Integer> findViewCount(Long id);
@@ -89,13 +92,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
     /** Makes a post secret or not without touching its change time (a board manager's step, not an edit). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Article a set a.secret = :secret where a.id = :id")
-    void markSecret(Long id, boolean secret);
+    @Query("update Article a set a.secret = :secret where a.board.id = :boardId and a.id = :id")
+    void markSecret(Long boardId, Long id, boolean secret);
 
     /** Makes a first post a notice or not without touching its change time (a board manager's step, not an edit). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("update Article a set a.notice = :notice where a.id = :id")
-    void markNotice(Long id, boolean notice);
+    @Query("update Article a set a.notice = :notice where a.board.id = :boardId and a.id = :id")
+    void markNotice(Long boardId, Long id, boolean notice);
 
     /**
      * Makes a first post a group or site-wide notice for a period, or neither ({@code scope} null), without touching
@@ -103,8 +106,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.noticeScope = :scope, a.noticeStartsAt = :startsAt, a.noticeEndsAt = :endsAt, "
-            + "a.noticeById = :byId where a.id = :id")
-    void markWideNotice(Long id, com.javaboard.domain.board.NoticeScope scope, java.time.Instant startsAt,
+            + "a.noticeById = :byId where a.board.id = :boardId and a.id = :id")
+    void markWideNotice(Long boardId, Long id, com.javaboard.domain.board.NoticeScope scope, java.time.Instant startsAt,
                         java.time.Instant endsAt, Long byId);
 
     /** The board's posts that are notices of {@code scope} (whatever their period): only their ids and periods. */
@@ -115,8 +118,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     /** Adds to a post's recommend ({@code up}) and not-recommend ({@code down}) counts (negative to take away). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Article a set a.recommendCount = a.recommendCount + :up, "
-            + "a.disrecommendCount = a.disrecommendCount + :down where a.id = :id")
-    void addVotes(Long id, int up, int down);
+            + "a.disrecommendCount = a.disrecommendCount + :down where a.board.id = :boardId and a.id = :id")
+    void addVotes(Long boardId, Long id, int up, int down);
 
     long countByBoardAndNoticeFalse(Board board);
 

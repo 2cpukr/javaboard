@@ -522,3 +522,4 @@
 - [x] DB 쿼리 시간 제한(30초)·잠금 대기 제한(10초)을 연결마다 걸기(PostgreSQL, 마이그레이션 제외, 사이트 설정 db.statement_timeout_seconds·db.lock_timeout_seconds) (2026-12-21-database-timeouts.txt)
 - [x] 첨부 이어받기·나눠 받기(Range)·HEAD 요청은 다운로드 한 번으로 세기(기록·다운로드 수·하루 한도) (2026-12-21-partial-download-count.txt)
 - [x] 조회수 쓰기를 한 트랜잭션으로 묶기: 글마다 트랜잭션 2개 → 묶음마다 2개, UPDATE에 게시판 번호(파티션 하나), 인기글 검사는 묶음마다 쿼리 한 번 (2026-12-21-view-count-batch.txt)
+- [x] 글 번호·스레드 번호 쿼리에 게시판 번호 주기(추천 수, 비밀글·공지 지정, 답글 자리): 게시판 파티션 하나만 찾음 (2026-12-21-article-queries-on-board.txt)

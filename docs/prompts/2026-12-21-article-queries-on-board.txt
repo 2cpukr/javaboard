@@ -1,0 +1,22 @@
+(성능 개선점 5개 리뷰 뒤) 1-5 모두 적용해서 수정해줘. 각각을 pr로 만들고
+(이 기록은 4번: 글 번호만으로 찾는 쿼리가 모든 게시판 파티션을 찾는 것)
+
+사용자 결정:
+- 리뷰에서 찾은 다섯 가지를 모두 고치고, 하나씩 따로 PR로 올린다.
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+글 표(articles)는 게시판 번호로 나눈 파티션인데(PostgreSQL), 글 번호나 스레드 번호만 주는 쿼리는 게시판 수만큼 모든 파티션의 색인을 찾는다. 댓글 쪽은 전에 고쳤고 글 쪽이 남아 있었다.
+
+변경(ArticleRepository, 모두 where에 board_id를 더함):
+- 추천·비추천 수 더하기 addVotes(boardId, id, …)
+- 비밀글·공지·그룹/전체 공지 지정 markSecret·markNotice·markWideNotice(boardId, id, …)
+- 답글 자리 정하기 lockThread·findReplyPaths(boardId, threadNo), 답글이 있는지 확인 existsByBoard_IdAndThreadNo…
+- 부르는 곳(ArticleService, ArticleVoteService, ArticleNoticeAdminService, GlobalNoticeService)은 이미 게시판을 알고 있어 그대로 넘긴다. 스레드(글과 답글)는 한 게시판 안에만 있다(답글은 부모 글의 게시판에 씀).
+- 조회수 쓰기(addViewsOnBoard)는 3번 PR(조회수 묶어 쓰기)에 들어 있어, 이 PR은 그 브랜치 위에 올렸다.
+- 그대로 둔 것: 여러 게시판의 글을 한 번에 읽는 쿼리(첫 화면·알림·검색의 id 목록), 테스트에서만 도는 findViewCount, 인기글 후보 검사(묶음마다 한 번).
+
+동작은 바뀌지 않는다(같은 행을 찾되 한 파티션에서만).
+
+변경 파일: ArticleRepository, ArticleService, ArticleVoteService, ArticleNoticeAdminService, GlobalNoticeService, PageQueriesTest, docs/FEATURES.md.
+테스트: PageQueriesTest 6 PASS(답글을 쓸 때 스레드를 찾는 쿼리가 모두 board_id를 줌). 그 밖의 게시판 테스트는 아래 실행 결과 참고.
+확인하지 못한 것: 실제 PostgreSQL에서 EXPLAIN으로 파티션 하나만 찾는지는 보지 않았다.
