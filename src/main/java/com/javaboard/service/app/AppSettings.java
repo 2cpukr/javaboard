@@ -29,8 +29,9 @@ import java.util.regex.Pattern;
 
 /**
  * The member app's settings ({@code app.*}), one group "앱" on the settings screen: how long a sign-in lasts, the
- * oldest version that may still connect (each {@link AppPlatform} its own), a maintenance notice and the store links. Read through a short cache
- * ({@code javaboard.settings.cache-ttl}); a saved value applies at once on the server that saved it.
+ * oldest version that may still connect (each {@link AppPlatform} its own), a maintenance notice and the store links.
+ * Read through a short cache ({@code javaboard.settings.cache-ttl}); a saved value applies at once on the server that
+ * saved it.
  */
 @Component
 public class AppSettings implements SiteSettingDefinitions {
