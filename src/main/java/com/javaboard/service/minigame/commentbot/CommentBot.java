@@ -1,6 +1,7 @@
 package com.javaboard.service.minigame.commentbot;
 
 import com.javaboard.domain.point.PointReason;
+import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
@@ -14,10 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionalEventListener;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.SecureRandom;
 import java.util.random.RandomGenerator;
@@ -42,19 +40,18 @@ public class CommentBot {
     private final MemberRecords users;
     private final MiniGamePlays plays;
     private final CommentService comments;
-    private final TransactionTemplate transaction;
+    private final NewTransaction transaction;
     private final RandomGenerator random = new SecureRandom();
 
     public CommentBot(CommentBotSettings settings, PointSettings points, PointLedger ledger, MemberRecords users,
-                      MiniGamePlays plays, CommentService comments, PlatformTransactionManager transactions) {
+                      MiniGamePlays plays, CommentService comments, NewTransaction transaction) {
         this.settings = settings;
         this.points = points;
         this.ledger = ledger;
         this.users = users;
         this.plays = plays;
         this.comments = comments;
-        this.transaction = new TransactionTemplate(transactions);
-        this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.transaction = transaction;
     }
 
     @TransactionalEventListener
@@ -65,7 +62,7 @@ public class CommentBot {
             return;
         }
         try {
-            transaction.executeWithoutResult(status -> visit(event));
+            transaction.run(() -> visit(event));
         } catch (RuntimeException e) {
             log.warn("Comment bot skipped post {}: {}", event.articleId(), e.getMessage());
         }

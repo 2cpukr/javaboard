@@ -69,6 +69,16 @@ class ModuleBoundaryTest {
         assertThat(found).isEmpty();
     }
 
+    /** Spring's TransactionTemplate bean, or NewTransaction for a separate commit: no template made per class. */
+    @Test
+    void transactionTemplatesAreInjected() throws IOException {
+        var rule = List.of(new Rule("makes its own TransactionTemplate (inject it, or NewTransaction)",
+                "new TransactionTemplate\\("));
+        var found = violations(MAIN_JAVA, ".java", rule).stream()
+                .filter(line -> !line.contains("repository/common/NewTransaction.java")).toList();
+        assertThat(found).isEmpty();
+    }
+
     @Test
     void settingsAreCachedThroughTheSettingCache() throws IOException {
         var rule = List.of(new Rule("makes its own CachedSetting (use SettingCache)", "new CachedSetting<"));

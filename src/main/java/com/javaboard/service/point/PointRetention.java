@@ -4,7 +4,6 @@ import com.javaboard.service.partition.PartitionedTable;
 import com.javaboard.service.partition.RetainedLogs;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
@@ -30,10 +29,10 @@ public class PointRetention implements RetainedLogs {
     private final PointLedger ledger;
     private final TransactionTemplate transactions;
 
-    public PointRetention(JdbcTemplate jdbc, PointLedger ledger, PlatformTransactionManager transactionManager) {
+    public PointRetention(JdbcTemplate jdbc, PointLedger ledger, TransactionTemplate transactions) {
         this.jdbc = jdbc;
         this.ledger = ledger;
-        this.transactions = new TransactionTemplate(transactionManager);
+        this.transactions = transactions;
     }
 
     @Override

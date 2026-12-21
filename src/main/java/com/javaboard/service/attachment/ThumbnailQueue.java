@@ -11,7 +11,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -46,11 +45,11 @@ public class ThumbnailQueue implements StatusGauge {
     private final TransactionTemplate transaction;
 
     public ThumbnailQueue(ThumbnailJobRepository jobs, AttachmentStore store, List<ThumbnailTarget> targets,
-                          PlatformTransactionManager transactions) {
+                          TransactionTemplate transaction) {
         this.jobs = jobs;
         this.store = store;
         this.targets = targets.stream().collect(Collectors.toUnmodifiableMap(ThumbnailTarget::kind, Function.identity()));
-        this.transaction = new TransactionTemplate(transactions);
+        this.transaction = transaction;
     }
 
     /** Queues the copy of a just saved picture that should have one and has none (in the saving transaction). */

@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
@@ -30,11 +29,11 @@ public class MarketingRecaller {
 
     /** {@code javaboard.marketing.scheduled=false} leaves it to {@link #work()} calls (tests). */
     public MarketingRecaller(MarketingCampaignRepository campaigns, MarketingSenders senders,
-                             PlatformTransactionManager transactions,
+                             TransactionTemplate transaction,
                              @Value("${javaboard.marketing.scheduled:true}") boolean scheduled) {
         this.campaigns = campaigns;
         this.senders = senders;
-        this.transaction = new TransactionTemplate(transactions);
+        this.transaction = transaction;
         this.scheduled = scheduled;
     }
 
