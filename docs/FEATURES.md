@@ -6,7 +6,7 @@
 - 표기: "감사"는 감사 로그 기록, "메뉴"는 관리자 메뉴 권한 키, "설정"은 사이트 설정(`site_settings`) 키, 속성(`javaboard.*`)은 `application.yml` 값입니다.
 
 ## 목차
-1. 공통 규칙 — 로그인 화면, 관리자 주소 보호, 정적 파일·CSP, 시각, 언어, 네트워크, 감사 로그, 오류 기록
+1. 공통 규칙 — 로그인 화면, 관리자 주소 보호, 체험판·릴리스 jar, 정적 파일·CSP, 시각, 언어, 네트워크, 감사 로그, 오류 기록
 2. 회원 — 가입·동의·SNS·찾기·메일·이메일 인증·로그인 제한·관리자 OTP·화면·레벨·관리·내 글·스크랩·약관
 3. 권한(ACL)과 관리자 메뉴
 4. 사이트 기능 — 배너, 팝업, 쪽지, 알림, 마케팅·공지 발송, 금지어, 현재 접속자, 방문자, 검색어 통계, IP·이메일 도메인·봇 차단, Turnstile, User-Agent 통계
@@ -58,6 +58,11 @@
 
 ### 사이트 저장소의 공개 주소 (Site public pages)
 - 사이트 체인은 코어가 모르는 주소를 로그인한 회원에게만 엽니다. 방문자에게 열 GET 주소는 `security/SitePublicPages` 빈(주소 패턴 목록; 코어 기능은 그 컨트롤러가 구현: 검색·출석·미니 게임·약관·신고 정책·robots.txt·상태 확인·바닥글, 사이트 저장소는 빈으로; `/`로 시작, 아니면 기동 실패)으로 더하고, `SecurityConfig.securityFilterChain`이 코어 규칙 뒤·`anyRequest` 앞에 `permitAll`로 붙입니다(코어의 회원·쪽지·글쓰기 규칙이 먼저라 그 주소는 열 수 없음, POST 등은 그대로 로그인 필요). 빈이 없으면 아무 주소도 맞지 않습니다(`SitePublicPagesWebTest`).
+
+### 체험판과 릴리스 jar (Trial, Release)
+- 릴리스: main에 머지되고 전체 테스트(`tests.yml`)가 통과하면 `release.yml`이 그 커밋으로 `javaboard.jar`를 만들어 GitHub 릴리스 `v<version>`에 올립니다(SHA-256 함께, 이미 있는 버전은 건너뜀). jar의 `META-INF`에 `LICENSE`·`NOTICE`·`THIRD-PARTY-NOTICES.txt`·`BUNDLED-NOTICES.txt`가 들어 있는지 확인하고 올립니다(docs/LICENSES.md).
+- 체험판(`com.javaboard.trial`): jar로 실행했고 DB 설정(`SPRING_DATASOURCE_URL`·`spring.datasource.url`)도, 실행 폴더의 `.env`도, `prod` 프로필도 없으면 `TrialMode.startIfApplies`(main)가 H2 파일(`./javaboard-trial`, PostgreSQL 모드, 실제 Flyway 마이그레이션)과 `server.address=127.0.0.1`을 시스템 속성으로 정하고 콘솔에 알립니다. `bootRun`·테스트는 jar가 아니라 해당 없음. `TrialWelcome`이 최고 관리자가 없으면 `--create-admin`과 같은 질문(`FirstAdminCommand.ask`)을 하고 사이트 주소를 보여 줍니다. 모든 사이트 화면 맨 위에 안내 줄(`fragments/trial :: notice`, `layouts/default`·`narrow`). 관리자 OTP는 새 설치와 같이 꺼져 있습니다(`security.admin_otp_required`).
+- 체험판에서 따로 처리하지 않는 것: 두 글자 검색(pg_bigm 없음, 3글자), 월 파티션 정리(파티션 없음). 지우는 방법은 `trial/package-info.java`.
 
 ### 정적 파일, CSP, 운영 프로필
 - 로그인하지 않은 방문자의 공개 화면(홈, 게시판 목록·글, 사이트 검색, 약관 등 `/policies/*`)은 ETag(화면 MD5)와 `Cache-Control: private, no-cache`를 붙이고, `If-None-Match`가 같으면 304로 본문 없이 답합니다. ETag는 약한 값(`W/"..."`): 강한 ETag가 붙은 응답은 Tomcat이 압축하지 않기 때문이고, 비교도 약한 비교(`VisitorPageEtags.matches`, `W/` 유무·목록·`*`)(`config/VisitorPageEtags`, 보안 필터 안쪽에서 돌아 로그인 여부를 알고, 보안 헤더가 쓰이기 전에 캐시 헤더를 정함). 화면은 늘 새로 만들므로(조회수·권한 그대로) 줄어드는 것은 전송량뿐입니다. 회원 화면은 `no-store` 그대로. 그래서 화면에 요청마다 바뀌는 값을 넣지 않습니다: 바닥글의 현재 시각은 서버가 아니라 `site-ui/common.js`가 서비스 시간대(`data-zone`)로 채웁니다. 압축은 `server.compression`(1KB 넘는 HTML·CSS·JS·JSON·SVG·XML·텍스트 gzip), brotli는 nginx에서(INSTALL 8.4).

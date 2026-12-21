@@ -1,0 +1,9 @@
+javaboard
+Copyright 2026 The javaboard contributors
+
+This product is licensed under the Apache License, Version 2.0 (LICENSE).
+
+It includes third-party software under its own licenses. In the release jar (META-INF):
+  THIRD-PARTY-NOTICES.txt  the Java libraries in the jar
+  BUNDLED-NOTICES.txt      code bundled into the screen files (editor, stylesheets, icons) and native libraries
+In the source: docs/LICENSES.md and src/main/licenses/BUNDLED-NOTICES.txt.
