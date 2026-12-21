@@ -1,0 +1,19 @@
+(조정 요청) 웹 개선점 리뷰 9번: 사진을 올릴 때 진행 표시가 없다.
+(사용자) 진행표시를 만들어줘. 파일이나 이미지를 올릴때는
+(사용자, 첫 시안을 보고) 진행 표시는 toast로 해줘. 앱에서도 같은 ux를 가지게 하고
+(사용자, 토스트 시안을 보고) 굿. 아주 좋음. 이대로 만들어줘
+(사용자) 그리고, 토스트 위치를 파일추가 버튼 부근으로 해줘. 밑에 두지 말고
+
+사용자 결정:
+- 진행 표시는 토스트로, "파일 추가" 버튼 가까이에 둔다. 브라우저에서 사진을 줄이지는 않는다.
+- 앱도 같은 모양으로(앱 스레드에서 따로).
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+변경:
+- site-ui/toast.js: 막대가 있고 닫을 때까지 떠 있는 토스트 window.javaboardProgressToast(요소). 모양 .site-toast-bar(src/main/tailwind/site.css, site.css 다시 만듦).
+- 새 site-ui/upload-progress.js: window.javaboardUpload(XMLHttpRequest, 진행 토스트). 새로 고른 파일이 있는 글쓰기 폼을 이것으로 보내고 등록 버튼을 "올리는 중…"으로 잠근다. 서버가 넘기면 그 주소로 가고, 넘기지 않은 답(입력 오류)이면 브라우저가 폼을 보통 방식으로 다시 보낸다.
+- 웹편집기(src/main/editor/editor.js, editor.js 다시 만듦): 이미지 올리기를 fetch에서 javaboardUpload로.
+- templates/board/write.html: 스크립트 추가.
+- 문서: docs/FEATURES.md 첨부 파일, docs/COMMON_CODE.md.
+테스트: BoardFeaturesBrowserTest(새 테스트 포함 7개)와 EditorBrowserTest 통과(헤드리스 Chromium, 콘솔 오류 없음). 개발 서버에서 느린 연결로 5.7MB 사진을 올려 PC·휴대폰 폭에서 토스트와 글 등록 확인.
+남은 일·확인하지 못한 것: 입력 오류가 있으면 파일을 두 번 보낸다(진행 표시와 함께 한 번, 오류 화면을 보이려고 한 번). 프로필 아이콘(작은 그림 하나)에는 진행 표시가 없다. 앱의 같은 표시는 앱 스레드에서 한다.

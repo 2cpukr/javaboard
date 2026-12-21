@@ -123,7 +123,8 @@ class GalleryBrowserTest extends BrowserTestSupport {
         page.locator("#article-body").fill("내용");
         page.locator("#article-files").setInputFiles(picture());
         page.locator("main form[method=post] button[type=submit]").last().click();
-        page.waitForURL("**" + board + "/*");
+        // The write page's own address fits "board/*" too, and a post with a file is sent by script (upload-progress.js).
+        page.waitForURL(url -> url.matches(".*" + board + "/\\d+.*"));
 
         page.navigate(board);
         var cards = page.locator(".gallery-card");

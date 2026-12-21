@@ -166,6 +166,19 @@ html {
     .site-toast[data-leaving] {
         @apply opacity-0;
     }
+    /* The bar of a toast that stays while files are sent (toast.js javaboardProgressToast). */
+    .site-toast-bar {
+        @apply mt-2 block h-1 w-full min-w-[14rem] appearance-none overflow-hidden rounded-full border-0 bg-white/25;
+    }
+    .site-toast-bar::-webkit-progress-bar {
+        @apply rounded-full bg-transparent;
+    }
+    .site-toast-bar::-webkit-progress-value {
+        @apply rounded-full bg-white;
+    }
+    .site-toast-bar::-moz-progress-bar {
+        @apply rounded-full bg-white;
+    }
 
     .social-button {
         @apply flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-base font-semibold ring-1 ring-inset ring-transparent focus:outline-none focus:ring-2 focus:ring-indigo-300;

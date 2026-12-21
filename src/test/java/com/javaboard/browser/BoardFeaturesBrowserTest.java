@@ -204,6 +204,50 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void sendingAPostWithAFileShowsTheProgressAtTheAddButtonUntilTheServerAnswers() {
+        open("browser-feat-writer", false);
+        page.navigate("/boards/brf_files/write");
+        page.locator("#article-body").fill("진행 표시를 봅니다.");
+        page.locator("#article-files").setInputFiles(new FilePayload("memo.txt", "text/plain",
+                "첨부한 메모".getBytes(StandardCharsets.UTF_8)));
+        var send = page.locator("main form[method=post] button[type=submit]");
+
+        // Without a title nothing is saved and the form comes back with its error.
+        send.click();
+        assertThat(page.locator("#title[aria-invalid=true]")).isVisible();
+        assertThat(page.locator(".site-toast-bar")).isHidden();
+
+        // The answer is held back, so the toast can be seen while the post is on its way.
+        var held = new java.util.concurrent.atomic.AtomicReference<com.microsoft.playwright.Route>();
+        page.route(url -> true, route -> {
+            if ("POST".equals(route.request().method()) && held.compareAndSet(null, route)) {
+                return;
+            }
+            route.resume();
+        });
+        page.locator("#title").fill("진행 표시 글");
+        page.locator("#article-files").setInputFiles(new FilePayload("memo.txt", "text/plain",
+                "첨부한 메모".getBytes(StandardCharsets.UTF_8)));
+        send.click();
+        var toast = page.locator(".site-toast");
+        assertThat(toast).isVisible();
+        assertThat(toast).containsText("올리는 중");
+        assertThat(toast.locator("progress.site-toast-bar")).isVisible();
+        assertThat(send).isDisabled();
+        assertThat(send).hasText("올리는 중…");
+        var add = page.locator(".attachment-add").boundingBox();
+        var box = toast.boundingBox();
+        org.assertj.core.api.Assertions.assertThat(Math.abs(box.y - (add.y + add.height))).as("the toast sits at the 파일 추가 button")
+                .isLessThan(40);
+        screenshot("upload-progress");
+
+        page.waitForCondition(() -> held.get() != null);
+        held.get().resume();
+        page.waitForURL(url -> url.matches(".*/boards/brf_files/\\d+$"));
+        assertThat(page.locator(".attachment-file")).hasCount(1);
+    }
+
+    @Test
     void aFileAttachedToAPostIsListedAndDownloaded() {
         open("browser-feat-writer", false);
         page.navigate("/boards/brf_files/write");
