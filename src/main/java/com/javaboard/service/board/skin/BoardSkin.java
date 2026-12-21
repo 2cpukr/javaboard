@@ -1,15 +1,17 @@
 package com.javaboard.service.board.skin;
 
-import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * One built-in look of a board's list (스킨), chosen per board by administrators. Each skin is a bean with a template
@@ -155,6 +157,14 @@ public interface BoardSkin extends Skin {
      */
     default String closedNotice(ArticleHead article) {
         return null;
+    }
+
+    /**
+     * The posts {@link #closedNotice} leaves open, as a query, so a search does not find a closed post by the text it no
+     * longer shows ({@code SecretReaders.searchable}); empty for a skin that closes none.
+     */
+    default Optional<Specification<Article>> openPosts() {
+        return Optional.empty();
     }
 
     /** The skin fields a new post's form starts with, by field name (e.g. a closing date weeks ahead). */

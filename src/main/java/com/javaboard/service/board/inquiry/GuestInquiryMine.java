@@ -21,11 +21,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.function.SingletonSupplier;
 
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * A visitor's own 상담 문의 (user decision 2026-12-20): the password they chose when asking is kept as a hash
@@ -37,7 +39,7 @@ public class GuestInquiryMine {
 
     /** The most questions one contact finds. */
     static final int MOST = 50;
-    public static final int PASSWORD_MIN = 4;
+    public static final int PASSWORD_MIN = 8;
     public static final int PASSWORD_MAX = 64;
 
     /** One question as its asker sees it in the list. */
@@ -51,6 +53,7 @@ public class GuestInquiryMine {
     private final ArticleService service;
     private final CommentQueryService comments;
     private final PasswordEncoder passwords;
+    private final Supplier<String> unusedHash;
     private final DisplayTime displayTime;
 
     public GuestInquiryMine(GuestInquiryKeyRepository keys, ArticleRepository articles, ArticleSummaryRepository summaries,
@@ -63,6 +66,7 @@ public class GuestInquiryMine {
         this.service = service;
         this.comments = comments;
         this.passwords = passwords;
+        this.unusedHash = SingletonSupplier.of(() -> passwords.encode("no inquiry"));
         this.displayTime = displayTime;
     }
 
@@ -90,6 +94,11 @@ public class GuestInquiryMine {
             return List.of();
         }
         var ids = articles.findVisitorPostIds(board.getId(), value, PageRequest.of(0, MOST));
+        if (ids.isEmpty()) {
+            // As slow as a wrong password, so the time does not tell who has asked (a phone number or email).
+            passwords.matches(password, unusedHash.get());
+            return List.of();
+        }
         return keys.findAllById(ids).stream().filter(key -> passwords.matches(password, key.getPasswordHash()))
                 .map(GuestInquiryKey::getArticleId).sorted(Comparator.reverseOrder()).toList();
     }

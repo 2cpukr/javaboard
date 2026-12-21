@@ -44,6 +44,10 @@ public class SocialLinkConfirmService {
 
     /** The account with the SNS account's email, or empty when there is none (any more). */
     public Optional<SocialLinkCandidate> candidate(SocialProfile profile) {
+        if (!profile.emailVerified()) {
+            // Anyone may write any address into some SNS accounts: tell nothing about the account that has it.
+            return account(profile).map(user -> new SocialLinkCandidate(null, providers.label(profile.provider()), true, false));
+        }
         return account(profile).map(user -> new SocialLinkCandidate(Masked.text(user.getUsername()),
                 providers.label(profile.provider()), user.hasPassword(), isAdmin(user)));
     }
@@ -54,13 +58,16 @@ public class SocialLinkConfirmService {
      */
     public Long confirm(SocialProfile profile, String password, String ipAddress, String userAgent) {
         var user = account(profile).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "연동할 계정을 찾을 수 없습니다."));
-        if (isAdmin(user)) {
+        if (profile.emailVerified() && isAdmin(user)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, ADMIN_REFUSED);
         }
         if (!user.hasPassword()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, NO_PASSWORD);
         }
         passwordAttempts.check(user, password, "password", PATH, ipAddress, userAgent);
+        if (isAdmin(user)) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, ADMIN_REFUSED);
+        }
         memberSocialService.link(user.getId(), profile);
         return user.getId();
     }

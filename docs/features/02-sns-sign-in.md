@@ -1,7 +1,7 @@
 # SNS 로그인 (SNS sign-in)
 
 - 네이버·카카오·구글·애플(Spring Security OAuth2 Client). SNS마다 `security/social`의 `SocialProvider` 빈 하나, 키는 `JAVABOARD_OAUTH_*`. 키가 있고 설정 `social.<id>.enabled`(`SocialLoginSettings`, 기본 켬)가 켜진 SNS만 로그인·가입 화면에 버튼이 나옵니다(사이드바 로그인 카드에는 "로그인" 버튼만). 꺼진 SNS로는 로그인·가입·연동을 시작할 수 없고(이미 연동된 것은 해제만), 그 SNS로만 로그인하던 회원은 다시 켤 때까지 로그인할 수 없습니다. 그래서 설정 창에서 지금 쓰는 SNS를 `false`로 고르면 그런 회원 수를 노란 상자로 알려 줍니다(`SocialLoginOffWarning`: 활동 중, 비밀번호 없음, 지금 켜진 다른 SNS 연결 없음; 저장은 막지 않음, 사용자 결정 2026-12-20 할 일 23-3).
-- 돌아오면(`SocialLoginHandler`): ① 연동된 계정이면 폼 로그인처럼 로그인(`SessionSignIn`, `SOCIAL_LOGIN_SUCCESS`, 마지막 로그인 갱신) ② 같은 이메일의 계정이 있으면 `/login/social/link`에서 그 계정 비밀번호를 확인한 뒤 연동(이메일만 같다고 자동 연동하지 않음, 폼 로그인과 같은 시도 제한·`LOGIN_FAILURE`).
+- 돌아오면(`SocialLoginHandler`): ① 연동된 계정이면 폼 로그인처럼 로그인(`SessionSignIn`, `SOCIAL_LOGIN_SUCCESS`, 마지막 로그인 갱신) ② 같은 이메일의 계정이 있으면 `/login/social/link`에서 그 계정 비밀번호를 확인한 뒤 연동(이메일만 같다고 자동 연동하지 않음, 폼 로그인과 같은 시도 제한·`LOGIN_FAILURE`; SNS가 확인하지 않은 이메일이면 화면에 가린 아이디·관리자 여부를 보이지 않고 관리자 거절도 비밀번호가 맞은 뒤에만, `SocialLinkConfirmService`).
   - 그 계정에 비밀번호가 없으면 연동하지 않고, 원래 SNS를 쓸 수 없는 회원을 위해 메일이 설정된 사이트에서는 아이디·비밀번호 찾기(`/find-id`) 링크를 함께 보임 ③ 처음이면 늘 `/register/social`에서 SNS가 준 닉네임·이메일(없거나 쓰이고 있으면 빈칸)을 확인하고 약관에 동의해야 가입.
   - SNS가 확인했다고 한 이메일(`SocialProfile.emailVerified`: 구글·애플 `email_verified`, 카카오 `is_email_valid`·`is_email_verified`, 네이버는 확인 표시가 없어 계정 자체 메일함인 `@naver.com`만)을 고치지 않고 가입하면 처음부터 인증된 이메일로 저장해(인증 메일·레벨 1 없음) SNS를 탈퇴해도 아이디·비밀번호 찾기로 되찾을 수 있습니다(사용자 결정 2026-12-21).
   - 대기 중인 SNS 정보는 세션에 사이트 설정 `social.signup_wait_minutes`(`SocialSignupWait`, 기본 30분, 5~1440; 약관을 읽느라 오래 두는 사람이 많음)만큼, 세션도 그동안은 끝나지 않고(가입·취소 뒤 원래 유휴 시간으로) 앱에서 시작한 가입은 앱 표시도 그만큼 늘어남(`AppHandoff.keep`).
