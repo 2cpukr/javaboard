@@ -59,7 +59,7 @@ nav_order: 3
 | `site.language` | 페이지 언어 |
 | `site.theme` | 사이트 테마: 회원·방문자 화면의 색과 부품 모양(기본, daisyUI 테마 7가지, Flowbite·TailAdmin·HyperUI·Meraki UI 모양, 사이트 저장소가 더한 사이트 테마). 배치는 그대로이고 관리자 화면도 같은 테마의 색·모서리를 따름 |
 | `admin.page_size` | 관리자 목록 한 쪽의 건수 |
-| `login.*` | 로그인 실패를 세는 시간, 막는 횟수와 시간, 비밀번호 칸 눈 아이콘(`login.password_reveal`, 기본 켬 — 웹과 앱) |
+| `login.*` | 로그인 실패를 세는 시간, 막는 횟수와 시간, 비밀번호 칸 눈 아이콘(`login.password_reveal`, 기본 켬 — 웹과 앱), 회원 로그인 화면의 "로그인 유지" 선택(`login.keep_enabled`, 기본 켬)과 유지 기간(`login.keep_days`, 기본 30일) |
 | `security.admin_otp_required` | 모든 관리자에게 2단계 인증(OTP나 GitHub) 요구 ([OTP](start.html#otp-2단계-로그인)) |
 | `posting.*` | 작성 제한: 회원·새 회원·비회원이 일정 시간에 쓸 수 있는 글·댓글 수와, 가입 뒤 쓰기까지 기다릴 시간 |
 | `point.*` | [포인트](members.html#포인트) 사용 여부와 적립·만료 |

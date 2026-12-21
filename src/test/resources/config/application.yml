@@ -99,6 +99,8 @@ javaboard:
     # queue itself.
     thumbnail-wait: 1s
     thumbnail-queue-interval: 1h
+    # Tests change a post or a permission and ask for its picture at once (PictureQueriesTest checks ShownPictures).
+    picture-cache: 0s
   # Tests write many posts and comments quickly with members made a moment ago: no writing limits unless a test sets them.
   posting:
     default-limits: false
