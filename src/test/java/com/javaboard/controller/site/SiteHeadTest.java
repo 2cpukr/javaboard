@@ -57,7 +57,7 @@ class SiteHeadTest extends WebIntegrationTest {
         assertThat(off.headers().firstValue("Content-Security-Policy")).hasValue(SecurityConfig.CONTENT_SECURITY_POLICY);
 
         set(SiteAnalytics.KEY, "G-AB12CD34EF");
-        for (var path : new String[] {"/", "/policies/terms"}) {
+        for (var path : new String[] {"/", "/legal/terms"}) {
             var page = send(htmlRequest(path).GET());
             assertThat(page.body()).contains(
                     "<script async src=\"https://www.googletagmanager.com/gtag/js?id=G-AB12CD34EF\"></script>",

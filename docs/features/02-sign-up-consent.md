@@ -2,14 +2,14 @@
 
 - 문서(`PolicyDocuments`, 동의 방식 `PolicyConsent`): 이용약관 `terms`(REQUIRED), 개인정보처리방침 `privacy`·이메일무단수집거부 `email_refusal`(NONE, 공개 문서; `email_refusal`은 새 사이트가 흔히 쓰는 거부 문구로 시작 — `PolicyDocument.initialText`), 개인정보 수집·이용 동의 `collection`(REQUIRED), 마케팅 정보 수신 동의 `marketing`·개인정보 제3자 제공 동의 `third_party`(OPTIONAL, 설정 `policy.<id>.enabled`가 켜져 있을 때만 — 기본 끔, 화면의 "사용" 체크 `PUT /api/admin/policies/{id}/enabled`, 다른 문서는 400), 상담 문의 개인정보 수집·이용 동의 `inquiry`(FORM: 상담 문의 폼에서 동의, 가입 때 아님).
 - 본문은 설정 `policy.<id>`의 일반 텍스트(30,000자 이하, 현재 본문만, 이전 버전·시행일은 보관하지 않음).
-  - `/admin/policies`에서 고치고(`PUT /api/admin/policies/{id}`, 둘 다 `SITE_SETTING_UPDATE`), `/policies/{id}`에서 누구나 봅니다(줄바꿈 그대로, HTML은 글자로, 최종 수정 날짜 `yyyy-MM-dd`, 비어 있으면 "아직 등록되지 않았습니다").
+  - `/admin/policies`에서 고치고(`PUT /api/admin/policies/{id}`, 둘 다 `SITE_SETTING_UPDATE`), `/legal/{id}`에서 누구나 봅니다(줄바꿈 그대로, HTML은 글자로, 최종 수정 날짜 `yyyy-MM-dd`, 비어 있으면 "아직 등록되지 않았습니다").
   - 처음 쓸 본문의 견본은 `docs/policies/`(문서마다 파일 하나, 코드가 읽지 않음).
   - 푸터의 약관 링크는 코드에 고정하지 않고 관리자 설정 `footer.links`의 줄입니다(처음 값 `FooterExtras.DEFAULT_LINKS`: 이용약관, `**개인정보처리방침**`, 이메일무단수집거부; 예전 사이트는 V66 Java 마이그레이션이 이 줄들을 기존 링크 앞에 넣음, 이미 "무단수집" 링크가 있으면 그 줄은 뺌).
   - 푸터 링크는 `service/footer`의 `FooterLinkSource` 빈들이 내고(`SiteFooter`, 템플릿 `@siteFooter.links()`, `order` 순), 새 링크는 빈 하나를 더하면 붙습니다(예: 포인트 정책).
   - 관리자가 사이트 설정 "화면 구성" 그룹에서 바닥글을 채울 수도 있습니다(`FooterExtras`, 설정마다 한 줄에 하나): `footer.links`(바닥글 링크 전부 `이름 | 링크`, 링크는 `/`로 시작하거나 http(s) 주소; `**이름**`은 굵게(`FooterLink.emphasized`), 빈 줄은 다음 줄로(`FooterLink.newRow`, 빈 줄 여러 개는 하나로); 포인트 정책 링크는 그 뒤), `footer.top`(링크 위 맨 윗줄 항목, `이름 | 링크`면 링크·아니면 글자, 예: 처음 오시는 분을 위한 안내 글, 공지 게시판, 제휴 문의), `footer.text`(아래 글자 줄, 예: 회사 정보).
   - 메모리에 두고 다시 읽으므로 화면마다 쿼리가 늘지 않습니다.
 - `/register`와 `/register/social`은 이용약관·수집·이용 동의가 필수입니다(`PolicyConsentForm`: `agreeTerms`/`agreeCollection` `@AssertTrue`, 필드 이름 `agree<Id>`; 체크하지 않으면 그 항목 옆에 오류, 계정을 만들지 않음). 개인정보처리방침은 동의 대상이 아니라 "회원 정보는 개인정보처리방침에 따라 처리됩니다."와 "보기"로 안내만 합니다. 사용 중인 선택 항목은 골라도 안 골라도 가입됩니다(`optionalConsents`).
-- 화면: 조각 `fragments/form :: policyConsent`(항목 `consentItem`/`optionalConsent`, "보기"는 같은 본문을 대화상자로 — `policyView`가 `fragments/policy :: document`를 보여 주고 닫기·Esc·바깥 누르기로 닫음, 스크립트가 없으면 `/policies/{id}`로 이동; 선택 항목까지 체크하는 "전체 동의"는 서버로 보내지 않는 도우미, `site-ui/consent.js`).
+- 화면: 조각 `fragments/form :: policyConsent`(항목 `consentItem`/`optionalConsent`, "보기"는 같은 본문을 대화상자로 — `policyView`가 `fragments/policy :: document`를 보여 주고 닫기·Esc·바깥 누르기로 닫음, 스크립트가 없으면 `/legal/{id}`로 이동; 선택 항목까지 체크하는 "전체 동의"는 서버로 보내지 않는 도우미, `site-ui/consent.js`).
 - 저장(`MemberConsentService.recordSignup`): 이용약관은 `users.terms_agreed_at`(`User.agreeToTerms`), 수집·이용과 체크한 선택 항목은 `user_consents` 행(`consent_type` = 문서 id, 동의 여부·시각). `users.privacy_agreed_at`은 더 이상 쓰지 않습니다(이전 가입 회원 기록으로만 남음). 관리자가 등록한 회원은 비어 있습니다.
 - 회원은 `/my/profile/edit` "선택 동의"에서 비밀번호 없이 사용 중인 선택 항목을 바꿉니다(`POST /my/consents`; 철회하면 `agreed=false`, 시각 비움; 사용 중지된 항목은 그대로). 바뀐 것만 `MEMBER_CONSENT_UPDATE`(예: `marketing=agreed, third_party=withdrawn`).
 - 마케팅 수신 방법(`MarketingChannel`: 이메일 `email`·SMS `sms`·알림 `notification`·쪽지 `message`): 마케팅 동의 아래에서 받을 방법을 고릅니다.

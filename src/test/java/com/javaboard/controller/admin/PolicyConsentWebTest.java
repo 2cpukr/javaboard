@@ -94,7 +94,7 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
     void signUpAsksForTheCollectionConsentAndOnlyTheOptionalAgreementsSwitchedOn() throws Exception {
         var page = get(browser(), "/register").body();
         assertThat(page).contains("id=\"agreeTerms\"", "id=\"agreeCollection\"", "개인정보 수집·이용 동의",
-                        "href=\"/policies/privacy\"", "개인정보처리방침에 따라 처리됩니다")
+                        "href=\"/legal/privacy\"", "개인정보처리방침에 따라 처리됩니다")
                 .doesNotContain("id=\"agreePrivacy\"", "id=\"consent-marketing\"", "id=\"consent-third_party\"");
 
         assertThat(setEnabled("marketing", true).statusCode()).isEqualTo(200);
@@ -132,9 +132,9 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
 
         var html = get(browser(), "/").body();
         var footer = html.substring(html.indexOf("id=\"site-footer\""));
-        assertThat(footer).contains("href=\"/policies/terms\"", "href=\"/policies/privacy\"")
-                .doesNotContain("/policies/collection", "/policies/marketing", "/policies/third_party");
-        assertThat(get(browser(), "/policies/collection").statusCode()).as("still readable").isEqualTo(200);
+        assertThat(footer).contains("href=\"/legal/terms\"", "href=\"/legal/privacy\"")
+                .doesNotContain("/legal/collection", "/legal/marketing", "/legal/third_party");
+        assertThat(get(browser(), "/legal/collection").statusCode()).as("still readable").isEqualTo(200);
 
         var cookies = new java.net.CookieManager(null, java.net.CookiePolicy.ACCEPT_ALL);
         try (var client = HttpClient.newBuilder().cookieHandler(cookies).build()) {

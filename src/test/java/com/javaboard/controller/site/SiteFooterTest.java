@@ -17,7 +17,7 @@ class SiteFooterTest extends WebIntegrationTest {
         var response = get(browser(), SiteFooterController.PATH);
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Cache-Control")).hasValue("private, max-age=60");
-        assertThat(response.body()).contains("/policies/privacy", "All rights reserved")
+        assertThat(response.body()).contains("/legal/privacy", "All rights reserved")
                 .doesNotContain("<html", "id=\"site-footer\"", "id=\"site-sidebar\"");
     }
 

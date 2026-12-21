@@ -135,7 +135,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     void signingUpNeedsBothAgreementsAndRecordsWhenTheyWereGiven() throws Exception {
         var page = get(browser(), "/register").body();
         assertThat(page).contains("약관 동의", "id=\"agreeAll\"", "id=\"agreeTerms\"", "id=\"agreeCollection\"",
-                "href=\"/policies/terms\"", "href=\"/policies/collection\"", "href=\"/policies/privacy\"", "/site-ui/consent-",
+                "href=\"/legal/terms\"", "href=\"/legal/collection\"", "href=\"/legal/privacy\"", "/site-ui/consent-",
                 // "보기" opens each document in a popup on the page rather than in a new window.
                 "data-policy-dialog=\"policy-dialog-terms\"", "<dialog id=\"policy-dialog-terms\"",
                 "data-policy-dialog=\"policy-dialog-privacy\"", "<dialog id=\"policy-dialog-privacy\"")

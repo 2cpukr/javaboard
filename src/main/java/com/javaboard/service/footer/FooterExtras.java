@@ -29,11 +29,11 @@ public class FooterExtras implements FooterLinkSource, SiteSettingDefinitions {
     public static final String LINKS = "footer.links";
     public static final String TEXT = "footer.text";
     public static final String TOP = "footer.top";
-    /** The links a site starts with: the policy documents ({@code /policies/<id>}), the privacy policy in bold. */
+    /** The links a site starts with: the policy documents ({@code /legal/<id>}), the privacy policy in bold. */
     public static final String DEFAULT_LINKS = """
-            이용약관 | /policies/terms
-            **개인정보처리방침** | /policies/privacy
-            이메일무단수집거부 | /policies/email_refusal""";
+            이용약관 | /legal/terms
+            **개인정보처리방침** | /legal/privacy
+            이메일무단수집거부 | /legal/email_refusal""";
     private static final Pattern LINK = Pattern.compile(".*\\S.*\\|\\s*(/\\S*|https?://\\S+)");
 
     private final CachedSetting<List<String>> links;

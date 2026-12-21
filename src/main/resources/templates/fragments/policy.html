@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* A policy document's body (PolicyDocumentView) as plain text: line breaks kept, any HTML shown as text, a note while
-       it is not written yet, and the day it was last saved at the bottom. Used by the public page (/policies/{id}) and
+       it is not written yet, and the day it was last saved at the bottom. Used by the public page (/legal/{id}) and
        the sign-up and member page popups (fragments/form :: policyView). */-->
 <th:block th:fragment="document(policy)">
     <div th:if="${policy.written()}" class="policy-content whitespace-pre-wrap break-words text-sm leading-7 text-slate-700"

@@ -15,13 +15,13 @@ public record AppSignupFormView(
                 + "선택은 optionalConsents에 id") List<Consent> consents,
         @Schema(description = "마케팅 정보를 받을 방법(관리자가 쓰는 것만). 마케팅(marketing)에 동의하면 channels에 하나 이상")
         List<MarketingChannelView> channels,
-        @Schema(description = "개인정보처리방침 웹 주소(사이트 기준 경로)", example = "/policies/privacy") String privacyUrl) {
+        @Schema(description = "개인정보처리방침 웹 주소(사이트 기준 경로)", example = "/legal/privacy") String privacyUrl) {
 
     @Schema(description = "가입 때 묻는 약관 하나")
     public record Consent(
             @Schema(example = "terms") String id,
             @Schema(example = "이용약관") String title,
             @Schema(description = "필수(동의해야 가입)") boolean required,
-            @Schema(description = "약관 웹 주소(사이트 기준 경로)", example = "/policies/terms") String url) {
+            @Schema(description = "약관 웹 주소(사이트 기준 경로)", example = "/legal/terms") String url) {
     }
 }

@@ -1,0 +1,17 @@
+약관 주소 /policies → /legal
+
+사용자:
+policies -> 이거 너무 딱딱하지 않아? 이거를 about으로 바꾸는거는 어때? 다른 단어 있으면 추천해줘
+ㅇㅇ. /legal로 바꿔줘. 문서까지 모두
+옛 /policies/... 주소로 들어와도 새 주소로 넘어가게 할게요. -> 이것은 필요 없어
+
+사용자 결정:
+- 공개 약관 주소를 /legal/<id>로(/legal/terms, /legal/privacy, /legal/email_refusal, 포인트 정책 /legal/points).
+- 옛 /policies/... 주소는 넘기지 않음(개발 중이라 호환 불필요).
+- 관리자 화면 주소(/admin/policies, /api/admin/policies)는 그대로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- PolicyDocuments.PAGES("/legal/")·page(id)로 주소를 한곳에 두고 PolicyPageController, 앱 API(AppSettings·AppSignupFormController), 바닥글 기본 링크(FooterExtras), 방문자 ETag(VisitorPageEtags), 가입·관리자 화면 링크, PointPolicyPage.PATH를 바꿈.
+- V66 마이그레이션의 이메일무단수집거부 줄 찾기를 주소와 무관하게(문서 id로).
+- 2cpu-custom 바닥글·테스트도 같은 이름 브랜치에서 바꿈. 앱(javaboard-flutter)은 서버가 준 주소를 써서 바꿀 것 없음.
+- 문서: README, FAQ, manual/site.md, docs/features.

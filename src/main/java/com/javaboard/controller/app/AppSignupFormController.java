@@ -36,8 +36,8 @@ public class AppSignupFormController {
     public AppSignupFormView form() {
         var asked = policies.signupConsents().stream()
                 .map(policy -> new AppSignupFormView.Consent(policy.id(), policy.title(), policy.required(),
-                        "/policies/" + policy.id()))
+                        PolicyDocuments.page(policy.id())))
                 .toList();
-        return new AppSignupFormView(asked, consents.signupChannels(List.of()), "/policies/" + PolicyDocuments.PRIVACY);
+        return new AppSignupFormView(asked, consents.signupChannels(List.of()), PolicyDocuments.page(PolicyDocuments.PRIVACY));
     }
 }

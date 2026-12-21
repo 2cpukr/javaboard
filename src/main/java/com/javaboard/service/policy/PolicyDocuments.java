@@ -22,6 +22,8 @@ import java.util.Optional;
 @Component("policyDocuments")
 public class PolicyDocuments implements SiteSettingDefinitions {
 
+    /** Where the public pages are: {@code /legal/<id>} (user decision 2026-12-21; was {@code /policies/<id>}). */
+    public static final String PAGES = "/legal/";
     /** The longest text a document may have, in characters. */
     public static final int MAX_LENGTH = 30_000;
     /** The terms of service: agreed to at sign-up, kept as {@code users.terms_agreed_at}. */
@@ -83,5 +85,10 @@ public class PolicyDocuments implements SiteSettingDefinitions {
             }
         }
         return List.copyOf(definitions);
+    }
+
+    /** The public page of document {@code id}, e.g. {@code /legal/terms}. */
+    public static String page(String id) {
+        return PAGES + id;
     }
 }
