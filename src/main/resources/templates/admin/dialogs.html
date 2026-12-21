@@ -10,11 +10,22 @@
 
 <!--/* Footer of a form dialog: cancel, and the submit button. */-->
 <div th:fragment="formActions(submitId, label)" class="mt-6 flex justify-end gap-2">
+    <th:block th:replace="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></th:block>
+</div>
+
+<!--/* formActions for a form with required fields: the note on the red * sits on the left of the buttons. */-->
+<div th:fragment="requiredActions(submitId, label)" class="mt-6 flex flex-wrap items-center justify-between gap-2">
+    <p th:replace="~{fragments/form :: requiredNote}"></p>
+    <div class="ml-auto flex gap-2" th:insert="~{admin/dialogs :: actionButtons(${submitId}, ${label})}"></div>
+</div>
+
+<!--/* The cancel and submit buttons of a form dialog's footer. */-->
+<th:block th:fragment="actionButtons(submitId, label)">
     <button type="button" data-close
             class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
     <button type="submit" th:id="${submitId}" th:text="${label}"
             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">저장</button>
-</div>
+</th:block>
 
 <!--/* Footer of a confirm dialog: cancel, and the red button that carries out the action. */-->
 <div th:fragment="confirmActions(confirmId, label)" class="mt-6 flex justify-end gap-2">

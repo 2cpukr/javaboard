@@ -163,7 +163,6 @@
         <form id="create-form" method="dialog" novalidate class="p-6">
             <h2 id="create-title" class="text-lg font-semibold text-slate-900">신규 회원 등록</h2>
             <p class="mt-1 text-sm text-slate-500">회원그룹은 선택하지 않아도 됩니다.</p>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('create-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -202,7 +201,7 @@
                     </p>
                 </fieldset>
             </div>
-            <div th:replace="~{admin/dialogs :: formActions('create-submit', '등록')}"></div>
+            <div th:replace="~{admin/dialogs :: requiredActions('create-submit', '등록')}"></div>
         </form>
     </dialog>
 
@@ -210,7 +209,6 @@
             class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
         <form id="info-form" method="dialog" novalidate class="p-6">
             <h2 id="info-title" class="text-lg font-semibold text-slate-900">회원 정보 수정 <span id="info-username" class="font-mono text-sm font-normal text-slate-500"></span></h2>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('info-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -282,7 +280,7 @@
                     </div>
                 </div>
             </div>
-            <div th:replace="~{admin/dialogs :: formActions('info-submit', '저장')}"></div>
+            <div th:replace="~{admin/dialogs :: requiredActions('info-submit', '저장')}"></div>
         </form>
     </dialog>
 

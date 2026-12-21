@@ -22,7 +22,6 @@
            class="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">지금은 신고할 수 없습니다.</p>
 
         <form th:unless="${target.reported() or target.refused()}" th:action="${action}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <fieldset th:with="hasError=${#fields.hasErrors('reason')}"
                       th:attr="aria-invalid=${hasError}, aria-describedby=${hasError} ? 'reason-error' : null">
@@ -54,6 +53,7 @@
                     <li th:each="message : ${#fields.errors('detail')}" th:text="${message}">오류</li>
                 </ul>
             </div>
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <button th:replace="~{fragments/form :: submit('신고하기')}"></button>
         </form>
         <p class="mt-4 text-center text-xs text-slate-500">

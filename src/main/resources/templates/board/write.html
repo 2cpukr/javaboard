@@ -27,7 +27,6 @@
             <p th:if="${parentTitle}" class="mt-1 truncate text-sm text-slate-500">원글: <span th:text="${parentTitle}">원글 제목</span></p>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-6">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
@@ -43,6 +42,7 @@
                 <input type="checkbox" th:field="*{notice}" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                 공지로 올리기 <span class="text-xs text-slate-500">(목록 맨 위에 보입니다)</span>
             </label>
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <a th:href="${cancel}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
                 <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500"

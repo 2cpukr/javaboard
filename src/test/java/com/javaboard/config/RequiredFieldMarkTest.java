@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Required fields are marked with a small red * after their label ({@code fragments/form :: requiredMark}), and a form
- * that has any explains it ({@code fragments/form :: requiredNote}). Site forms get both through the {@code field}
+ * that has any explains it ({@code fragments/form :: requiredNote}, in a dialog through {@code admin/dialogs :: requiredActions}). Site forms get both through the {@code field}
  * fragment; this checks the hand-written admin forms: every control with {@code required} has the mark in the label
  * just before it. The sign-in page is left out: its two fields are obviously both needed, and login forms are not
  * marked by convention. Optional fields carry no mark and no "(선택)" label either: one convention, the * on required
@@ -27,6 +27,7 @@ class RequiredFieldMarkTest {
             Pattern.compile("<(?:input|select|textarea)\\b[^>]*\\brequired\\b[^>]*>", Pattern.DOTALL);
     private static final String MARK = "fragments/form :: requiredMark";
     private static final String NOTE = "fragments/form :: requiredNote";
+    private static final String NOTED_ACTIONS = "admin/dialogs :: requiredActions";
     private static final String OPTIONAL_LABEL = "(선택)";
 
     @Test
@@ -56,7 +57,7 @@ class RequiredFieldMarkTest {
                         }
                         labelEnd = controls.end();
                     }
-                    if (hasRequired && !form.contains(NOTE)) {
+                    if (hasRequired && !form.contains(NOTE) && !form.contains(NOTED_ACTIONS)) {
                         problems.add(file + ": a form with required fields has no requiredNote");
                     }
                 }

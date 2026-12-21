@@ -13,7 +13,6 @@
     <form th:action="@{/messages/write}" th:object="${form}" method="post" novalidate
           class="space-y-5 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
         <h1 class="box-title">쪽지 보내기</h1>
-        <p th:replace="~{fragments/form :: requiredNote}"></p>
         <div th:replace="~{fragments/form :: globalErrors}"></div>
         <div id="recipient-picker" class="space-y-1.5" th:attr="data-max=${maxRecipients},data-check-url=@{/messages/recipients/check}"
              th:with="hasError=${#fields.hasErrors('recipients')}">
@@ -56,6 +55,7 @@
                 <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
             </ul>
         </div>
+        <p th:replace="~{fragments/form :: requiredNote}"></p>
         <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
             <a th:href="@{/messages/inbox}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
             <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">보내기</button>

@@ -20,13 +20,13 @@
         <p class="mt-2 text-xs text-slate-500">아이디는 자동으로 만들어지며, 가입 후 마이페이지에서 한 번 바꿀 수 있습니다.</p>
 
         <form th:action="@{/register/social}" th:object="${form}" method="post" novalidate class="mt-6 space-y-5">
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div th:replace="~{fragments/form :: globalErrors}"></div>
             <th:block th:with="nicknameHint=${@nicknameLengthLimit.hint()}">
                 <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${nicknameHint})}"></div>
             </th:block>
             <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
             <fieldset th:replace="~{fragments/form :: policyConsent}"></fieldset>
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <button th:replace="~{fragments/form :: submit('가입하기')}"></button>
         </form>
 

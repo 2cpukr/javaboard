@@ -103,7 +103,6 @@
             <p class="mt-0.5 text-sm text-slate-500">노출·클릭 수는 서버 메모리에 모았다가 이 주기마다 한 번에 DB에 씁니다. 짧을수록 통계가 빨리 보이고, 길수록 DB 쓰기가 줄어듭니다.
                 서버가 갑자기 멈추면 아직 쓰지 않은 수(최대 한 주기)는 빠질 수 있습니다.</p>
             <form id="settings-form" novalidate class="mt-3 flex flex-wrap items-end gap-3">
-                <div class="basis-full"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">주기(초)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="flushSeconds" type="number" required th:min="${minFlushSeconds}" th:max="${maxFlushSeconds}" th:value="${flushSeconds}"
@@ -112,6 +111,7 @@
                 <button type="submit" id="settings-submit"
                         class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
                 <span class="pb-2 text-xs text-slate-500" th:text="${minFlushSeconds} + '~' + ${maxFlushSeconds} + '초'">5~3600초</span>
+                <div class="basis-full"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             </form>
             <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>
         </section>
@@ -121,7 +121,6 @@
             class="w-full max-w-2xl rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
         <form id="banner-form" method="dialog" novalidate class="p-6">
             <h2 id="banner-title" class="text-lg font-semibold text-slate-900">배너 등록</h2>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('banner-errors')}"></div>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <label class="block">
@@ -224,7 +223,7 @@
                         <span class="block text-xs text-slate-500">해제하면 게시 기간과 상관없이 보이지 않습니다.</span></span>
                 </label>
             </div>
-            <div th:replace="~{admin/dialogs :: formActions('banner-submit', '저장')}"></div>
+            <div th:replace="~{admin/dialogs :: requiredActions('banner-submit', '저장')}"></div>
         </form>
     </dialog>
 

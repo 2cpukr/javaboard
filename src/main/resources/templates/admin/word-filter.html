@@ -48,7 +48,6 @@
                     글이 많으면 몇 분 걸릴 수 있고, 다른 화면으로 가도 서버에서 계속 찾습니다. 찾기만 하고 고치거나 지우지 않습니다. 결과는 <span th:text="${maxScanHits}">200</span>건까지 보입니다.</p>
             </div>
             <form id="word-scan-form" class="px-5 py-4">
-                <p th:replace="~{fragments/form :: requiredNote}"></p>
                 <label for="word-scan-words" class="mt-2 block text-sm font-medium text-slate-700">찾을 단어<span th:replace="~{fragments/form :: requiredMark}"></span></label>
                 <input id="word-scan-words" name="words" type="text" maxlength="600" required autocomplete="off"
                        placeholder="예: 상품권, 카톡문의" aria-describedby="word-scan-words-help"
@@ -66,6 +65,7 @@
                     <button type="submit"
                             class="admin-button">찾기</button>
                 </div>
+                <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
                 <div th:replace="~{admin/dialogs :: errors('word-scan-errors')}"></div>
             </form>
             <div id="word-scan-result" hidden>

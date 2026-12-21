@@ -78,7 +78,6 @@
         <form id="group-form" method="dialog" novalidate class="p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">신규 그룹 등록</h2>
             <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다.</p>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -106,7 +105,7 @@
                     </label>
                 </div>
             </div>
-            <div th:replace="~{admin/dialogs :: formActions('group-submit', '저장')}"></div>
+            <div th:replace="~{admin/dialogs :: requiredActions('group-submit', '저장')}"></div>
         </form>
     </dialog>
 

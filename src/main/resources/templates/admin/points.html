@@ -87,7 +87,6 @@
             class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
         <form id="grant-form" method="dialog" novalidate class="space-y-4 p-6">
             <h2 id="grant-title" class="text-lg font-semibold text-slate-900">포인트 지급</h2>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('grant-errors')}"></div>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">회원 아이디<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -104,7 +103,7 @@
                 <input name="reason" required autocomplete="off" maxlength="100"
                        class="admin-input">
             </label>
-            <div th:replace="~{admin/dialogs :: formActions('grant-submit', '지급')}"></div>
+            <div th:replace="~{admin/dialogs :: requiredActions('grant-submit', '지급')}"></div>
         </form>
     </dialog>
 </main>
