@@ -10,11 +10,11 @@ import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.domain.point.PointEntryType;
+import com.javaboard.domain.point.PointReason;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.point.PointSettings;
-import com.javaboard.domain.point.PointEntryType;
-import com.javaboard.domain.point.PointReason;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -29,14 +29,15 @@ import java.time.Instant;
  * Whether a member may block someone now, by {@link BlockRules}, and whom: never themselves or an administrator
  * ({@link AdministratorKeys}). Pages ask {@link #allows} for every name's member menu, so the answer is kept per member
  * for a minute ({@code javaboard.block.cache-ttl}) and forgotten when their blocks change; {@link #require} checks again for real when a block is saved.
- * A refused member is told only that they cannot block now; the block page shows the rules. Lifting a block costs
- * too ({@link #payForUnblock}): some days after blocking, and some points.
+ * A refused member is told only that they cannot block now; the block page shows the rules. Blocking costs some
+ * points when points are on ({@link #cost}; too few hides "차단하기" too); lifting a block is free.
  */
 @Component
 public class BlockLimits {
 
-    public static final String REFUSED = "지금은 회원을 차단할 수 없습니다. 차단 조건을 확인하세요.";
+    public static final String REFUSED = "지금은 회원을 차단할 수 없습니다. 차단 규칙을 확인하세요.";
     public static final String ADMINISTRATOR = "관리자는 차단할 수 없습니다.";
+    public static final String OFF = "지금은 회원 차단을 쓰지 않습니다.";
 
     private final BlockRules rules;
     private final MessageBlockRepository blocks;
@@ -94,46 +95,44 @@ public class BlockLimits {
         return administrators.keys();
     }
 
+    /** The points blocking costs now (0 when free or points are off). */
+    @Transactional(readOnly = true)
+    public int cost() {
+        return pointSettings.enabled() ? rules.blockPoints() : 0;
+    }
+
     /**
-     * 403 unless {@code memberId} may block {@code target} now, checked for real; in the transaction that saves the
-     * block, with the member's {@link MemberWriteGate} held, so blocks sent at the same moment count one another.
+     * 403 unless {@code memberId} may block {@code target} now, checked for real, then the block's points are paid;
+     * in the transaction that saves the block, with the member's {@link MemberWriteGate} held, so blocks sent at the
+     * same moment count one another.
      */
     public void require(Long memberId, User target) {
         if (administrators.isAdministrator(target.getId())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", ADMINISTRATOR);
         }
+        if (!rules.enabled()) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, OFF);
+        }
         gate.hold(memberId);
         if (!check(memberId)) {
             throw new BusinessException(HttpStatus.FORBIDDEN, REFUSED);
         }
+        if (cost() > 0) {
+            ledger.apply(new PointChange(memberId, PointEntryType.USE, -cost(), PointReason.BLOCK,
+                    String.valueOf(target.getId()), null, null, false, true));
+        }
     }
 
-    /** The points lifting a block costs now (0 when free or points are off). */
+    /** Whether blocking is on at all ({@link BlockRules#enabled}). */
     @Transactional(readOnly = true)
-    public int unblockCost() {
-        return pointSettings.enabled() ? rules.unblockPoints() : 0;
-    }
-
-    /** When a block made then may be lifted (the block page shows it while it is still ahead). */
-    public Instant unblockFrom(Instant blockedAt) {
-        return blockedAt.plus(Duration.ofDays(rules.unblockDays()));
-    }
-
-    /**
-     * Lifting a block costs: 403 before {@link #unblockFrom}, and the unblock points are paid (403 when the member has
-     * too few; nothing when points are off). In the transaction that deletes the block.
-     */
-    public void payForUnblock(Long memberId, Long blockedId, Instant blockedAt) {
-        if (unblockFrom(blockedAt).isAfter(Instant.now())) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "차단하고 " + rules.unblockDays() + "일이 지나야 풀 수 있습니다.");
-        }
-        if (unblockCost() > 0) {
-            ledger.apply(new PointChange(memberId, PointEntryType.USE, -unblockCost(), PointReason.UNBLOCK,
-                    String.valueOf(blockedId), null, null, false, true));
-        }
+    public boolean enabled() {
+        return rules.enabled();
     }
 
     private boolean check(Long memberId) {
+        if (!rules.enabled()) {
+            return false;
+        }
         var member = users.find(memberId).orElse(null);
         if (member == null) {
             return false;
@@ -145,7 +144,7 @@ public class BlockLimits {
         if (member.getMemberLevel() < Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER)) {
             return false;
         }
-        if (rules.minPoints() > 0 && pointSettings.enabled() && member.getPoints() < rules.minPoints()) {
+        if (pointSettings.enabled() && member.getPoints() < Math.max(rules.minPoints(), cost())) {
             return false;
         }
         if (rules.maxBlocks() > 0 && blocks.countByBlocker(memberId) >= rules.maxBlocks()) {
@@ -155,30 +154,28 @@ public class BlockLimits {
                 daysBefore(now, rules.periodDays())) < rules.periodLimit();
     }
 
-    /** The rules as they stand, one short line each, for the block page (rules turned off are left out). */
+    /** The rules as they stand, one short sentence each, for the block page (rules turned off are left out). */
     @Transactional(readOnly = true)
     public java.util.List<String> ruleLines() {
         var lines = new java.util.ArrayList<String>();
         if (rules.memberDays() > 0) {
-            lines.add("가입한 지 " + rules.memberDays() + "일이 지난 회원");
+            lines.add("가입한 지 " + rules.memberDays() + "일이 지나야 차단할 수 있습니다.");
         }
-        lines.add("레벨 " + Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER) + " 이상");
-        if (rules.minPoints() > 0 && pointSettings.enabled()) {
-            lines.add("포인트 " + String.format("%,d", rules.minPoints()) + "점 이상");
+        lines.add("레벨 " + Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER) + " 이상이어야 차단할 수 있습니다.");
+        if (pointSettings.enabled() && rules.minPoints() > 0) {
+            lines.add("포인트가 " + String.format("%,d", rules.minPoints()) + "점 이상 있어야 차단할 수 있습니다.");
+        }
+        if (cost() > 0) {
+            lines.add("한 명을 차단할 때 포인트 " + String.format("%,d", cost()) + "점이 빠집니다.");
         }
         if (rules.periodLimit() > 0) {
-            lines.add(rules.periodDays() + "일에 " + rules.periodLimit() + "번까지");
+            lines.add(rules.periodDays() + "일에 " + rules.periodLimit() + "번까지 차단할 수 있습니다.");
         }
         if (rules.maxBlocks() > 0) {
-            lines.add("한 번에 " + rules.maxBlocks() + "명까지");
+            lines.add("최대 " + rules.maxBlocks() + "명까지 차단해 둘 수 있습니다.");
         }
-        lines.add("관리자는 차단할 수 없음");
-        if (rules.unblockDays() > 0) {
-            lines.add("차단하고 " + rules.unblockDays() + "일이 지나야 풀 수 있음");
-        }
-        if (unblockCost() > 0) {
-            lines.add("차단을 풀 때 포인트 " + String.format("%,d", unblockCost()) + "점");
-        }
+        lines.add("관리자는 차단할 수 없습니다.");
+        lines.add("차단은 언제든 바로 풀 수 있지만, 낸 포인트와 차단 횟수는 돌려받지 못합니다.");
         return java.util.List.copyOf(lines);
     }
 

@@ -14,7 +14,7 @@ import java.util.Set;
  * The public ids of the members the signed-in account blocked ({@code blockedKeys}, {@link BlockedMembers}): site
  * pages name them "차단한 회원" ({@code fragments/member :: name}, {@code :: plain}) and cover their posts and
  * comments. Empty for visitors. Also whether the account may block anyone now ({@code blockAllowed}, {@link BlockLimits};
- * the member menu offers "차단하기" only then) and whom nobody may block ({@code unblockableKeys}, administrators).
+ * the member menu offers "차단하기" only then) whom nobody may block ({@code unblockableKeys}, administrators) and what blocking costs ({@code blockCost}).
  */
 @ControllerAdvice(annotations = SitePage.class)
 public class BlockedMembersAdvice {
@@ -32,9 +32,21 @@ public class BlockedMembersAdvice {
         return blockedMembers.keysOf(userId(authentication));
     }
 
+    /** Whether blocking is on at all (off, the 차단 관리 tab shows only to members with blocks to lift). */
+    @ModelAttribute("blockEnabled")
+    public boolean blockEnabled(Authentication authentication) {
+        return userId(authentication) != null && blockLimits.enabled();
+    }
+
     @ModelAttribute("blockAllowed")
     public boolean blockAllowed(Authentication authentication) {
         return blockLimits.allows(userId(authentication));
+    }
+
+    /** The points blocking costs (0 when free), asked before a block is sent. */
+    @ModelAttribute("blockCost")
+    public int blockCost(Authentication authentication) {
+        return userId(authentication) == null ? 0 : blockLimits.cost();
     }
 
     @ModelAttribute("unblockableKeys")

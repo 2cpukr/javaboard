@@ -35,11 +35,11 @@ class BlockRulesTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("brl-blocker", "규칙막는이", "brl-a", "규칙가", "brl-b", "규칙나", "brl-c", "규칙다",
+        members(Map.of("brl-blocker", "규칙막는이", "brl-a", "규칙가", "brl-b", "규칙나", "brl-c", "규칙다", "brl-d", "규칙라",
                 "brl-admin", "규칙관리자"));
         adminUserRepository.save(new AdminUser(userRepository.findByUsername("brl-admin").orElseThrow(), AdminRole.ADMIN));
-        var group = openGroup("brl_group", "차단 규칙 그룹");
-        board = board(group, "brl_free", "차단 규칙 자유", true);
+        var group = openGroup("brl_group", "막기 시험 그룹");
+        board = board(group, "brl_free", "막기 시험 자유", true);
     }
 
     @AfterEach
@@ -75,8 +75,8 @@ class BlockRulesTest extends BoardWebTest {
         siteSettings().set(BlockRules.MEMBER_DAYS_KEY, 90);
         assertThat(page(member("brl-blocker"), path)).as("joined just now").doesNotContain(menu);
         var blocks = page(member("brl-blocker"), "/my/blocks");
-        assertThat(blocks).contains("차단 조건", "가입한 지 90일이 지난 회원", "레벨 2 이상", "관리자는 차단할 수 없음",
-                "지금은 차단 조건을 채우지 못해").doesNotContain("name=\"nickname\"");
+        assertThat(blocks).contains("차단 규칙", "가입한 지 90일이 지나야 차단할 수 있습니다.", "레벨 2 이상이어야", "관리자는 차단할 수 없습니다.",
+                "지금은 차단 규칙을 채우지 못해").doesNotContain("name=\"nickname\"");
         assertThat(block("규칙가")).isEqualTo(200);
         assertThat(page(member("brl-blocker"), "/my/blocks")).contains("차단한 회원이 없습니다.");
 
@@ -89,7 +89,7 @@ class BlockRulesTest extends BoardWebTest {
         siteSettings().set(PointSettings.ENABLED_KEY, true);
         siteSettings().set(BlockRules.MIN_POINTS_KEY, 100);
         assertThat(page(member("brl-blocker"), path)).as("no points").doesNotContain(menu);
-        assertThat(page(member("brl-blocker"), "/my/blocks")).contains("포인트 100점 이상");
+        assertThat(page(member("brl-blocker"), "/my/blocks")).contains("포인트가 100점 이상 있어야");
         jdbcTemplate.update("UPDATE users SET points = 100 WHERE username = 'brl-blocker'");
         assertThat(page(member("brl-blocker"), path)).contains(menu);
         assertThat(location(submitForm(member("brl-blocker"), "/my/blocks", "/my/blocks", Map.of("nickname", "규칙가"))))
@@ -105,7 +105,7 @@ class BlockRulesTest extends BoardWebTest {
                 .isEqualTo("/my/blocks?blocked");
         assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks/" + key("brl-a") + "/delete", Map.of())))
                 .as("unblocking does not give the block back").isEqualTo("/my/blocks?unblocked");
-        assertThat(page(blocker, "/my/blocks")).contains("1일에 1번까지", "지금은 차단 조건을 채우지 못해");
+        assertThat(page(blocker, "/my/blocks")).contains("1일에 1번까지 차단할 수 있습니다.", "지금은 차단 규칙을 채우지 못해");
         assertThat(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙나")).body())
                 .contains("지금은 회원을 차단할 수 없습니다.");
 
@@ -115,10 +115,10 @@ class BlockRulesTest extends BoardWebTest {
                 .isEqualTo("/my/blocks?blocked");
         assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙다"))))
                 .isEqualTo("/my/blocks?blocked");
-        assertThat(page(blocker, "/my/blocks")).contains("한 번에 2명까지", "지금은 차단 조건을 채우지 못해");
+        assertThat(page(blocker, "/my/blocks")).contains("최대 2명까지", "지금은 차단 규칙을 채우지 못해");
         var token = appToken("brl-blocker", PASSWORD);
         assertThat(appCall("GET", "/api/v1/messages/blocks/allowed", token, null).body())
-                .contains("\"allowed\":false", "한 번에 2명까지");
+                .contains("\"allowed\":false", "최대 2명까지");
         assertThat(appCall("POST", "/api/v1/messages/blocks", token, "{\"nickname\":\"규칙가\"}").statusCode())
                 .isEqualTo(403);
     }
@@ -139,32 +139,47 @@ class BlockRulesTest extends BoardWebTest {
     }
 
     @Test
-    void liftingABlockWaitsSomeDaysAndCostsPoints() throws Exception {
-        siteSettings().set(BlockRules.UNBLOCK_DAYS_KEY, 7);
-        var blocker = member("brl-blocker");
-        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙가"))))
-                .isEqualTo("/my/blocks?blocked");
-        var key = key("brl-a");
-        assertThat(page(blocker, "/my/blocks")).contains("차단하고 7일이 지나야 풀 수 있음", "부터 풀 수 있음")
-                .doesNotContain("/my/blocks/" + key + "/delete");
-        assertThat(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of()).body())
-                .contains("차단하고 7일이 지나야 풀 수 있습니다.");
-        assertThat(appCall("DELETE", "/api/v1/messages/blocks/" + key, appToken("brl-blocker", PASSWORD), null).statusCode())
-                .isEqualTo(403);
-
-        jdbcTemplate.update("UPDATE message_blocks SET created_at = ? WHERE blocked_id = (SELECT id FROM users WHERE username = 'brl-a')",
-                Timestamp.from(Instant.now().minusSeconds(8L * 24 * 3600)));
+    void blockingCostsPointsWhenPointsAreOnAndLiftingIsFree() throws Exception {
         siteSettings().set(PointSettings.ENABLED_KEY, true);
-        siteSettings().set(BlockRules.UNBLOCK_POINTS_KEY, 100);
-        jdbcTemplate.update("UPDATE users SET points = 50 WHERE username = 'brl-blocker'");
-        var list = page(blocker, "/my/blocks");
-        assertThat(list).contains("차단을 풀 때 포인트 100점", "/my/blocks/" + key + "/delete", "포인트 100점이 빠집니다.");
-        assertThat(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of()).body())
-                .as("too few points").contains("포인트가 부족합니다.");
+        siteSettings().set(BlockRules.BLOCK_POINTS_KEY, 100);
+        long id = write(member("brl-d"), board, "라의 글", "본문");
+        var menu = "data-member-block=\"/members/" + key("brl-d") + "/block\"";
+        var blocker = member("brl-blocker");
+        jdbcTemplate.update("UPDATE users SET points = 99 WHERE username = 'brl-blocker'");
+        assertThat(page(blocker, "/boards/brl_free/" + id)).as("too few points").doesNotContain(menu);
         jdbcTemplate.update("UPDATE users SET points = 150 WHERE username = 'brl-blocker'");
-        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of())))
-                .isEqualTo("/my/blocks?unblocked");
+        assertThat(page(blocker, "/boards/brl_free/" + id)).contains(menu);
+        assertThat(page(blocker, "/my/blocks")).contains("한 명을 차단할 때 포인트 100점이 빠집니다.", "포인트 100점이 빠집니다.\"",
+                "차단은 언제든 바로 풀 수 있지만, 낸 포인트와 차단 횟수는 돌려받지 못합니다");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙라"))))
+                .isEqualTo("/my/blocks?blocked");
         assertThat(jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = 'brl-blocker'", Long.class))
                 .isEqualTo(50L);
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks/" + key("brl-d") + "/delete", Map.of())))
+                .isEqualTo("/my/blocks?unblocked");
+        assertThat(jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = 'brl-blocker'", Long.class))
+                .as("lifting is free").isEqualTo(50L);
+    }
+
+    @Test
+    void turnedOffNobodyBlocksButBlocksStayAndMayBeLifted() throws Exception {
+        long id = write(member("brl-b"), board, "나의 다른 글", "나의 본문");
+        var blocker = member("brl-blocker");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙나"))))
+                .isEqualTo("/my/blocks?blocked");
+        siteSettings().set(BlockRules.ENABLED_KEY, false);
+        var path = "/boards/brl_free/" + id;
+        assertThat(page(blocker, path)).as("the block stays").contains("차단한 회원의 글입니다.", "data-member-block=\"/my/blocks\"");
+        var blocks = page(blocker, "/my/blocks");
+        assertThat(blocks).contains("지금은 회원 차단을 쓰지 않아", "my-blocks-link", "/my/blocks/" + key("brl-b") + "/delete")
+                .doesNotContain("name=\"nickname\"", "차단 규칙");
+        assertThat(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙가")).body())
+                .contains(BlockLimits.OFF);
+        assertThat(page(member("brl-c"), "/my/profile")).as("nobody to lift").doesNotContain("my-blocks-link");
+        long other = write(member("brl-a"), board, "가의 다른 글", "본문");
+        assertThat(page(blocker, "/boards/brl_free/" + other)).doesNotContain("data-member-block=\"/members/");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks/" + key("brl-b") + "/delete", Map.of())))
+                .isEqualTo("/my/blocks?unblocked");
+        assertThat(page(blocker, "/my/profile")).doesNotContain("my-blocks-link");
     }
 }

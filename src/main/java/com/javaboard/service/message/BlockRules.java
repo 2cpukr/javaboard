@@ -17,24 +17,25 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Who may block other members (차단하기), site settings kept by administrators and shown on the block page: a member
+ * Whether members may block at all (off by default; turned off, blocks already made stay and may be lifted, only new
+ * ones are refused) and who may block other members (차단하기), site settings kept by administrators and shown on the block page: a member
  * blocks only after some days since joining, from some level, with some points (when points are on), so many times
- * in some days, and up to so many members at once; and lifting a block costs: only some days after blocking, and
- * some points (when points are on). A 0 turns a rule off (the level rule is off at 1). Enforced by
+ * in some days, and up to so many members at once; and blocking costs some points (when points are on). Lifting a
+ * block is free. A 0 turns a rule off (the level rule is off at 1). Enforced by
  * {@link BlockLimits}; the same rules hold everywhere a member blocks (the member menu, a received message, 차단 관리,
  * the app).
  */
 @Component
 public class BlockRules implements SiteSettingDefinitions {
 
+    public static final String ENABLED_KEY = "block.enabled";
     public static final String MEMBER_DAYS_KEY = "block.member_days";
     public static final String MIN_LEVEL_KEY = "block.min_level";
     public static final String MIN_POINTS_KEY = "block.min_points";
     public static final String PERIOD_DAYS_KEY = "block.period_days";
     public static final String PERIOD_LIMIT_KEY = "block.period_limit";
     public static final String MAX_BLOCKS_KEY = "block.max_blocks";
-    public static final String UNBLOCK_DAYS_KEY = "block.unblock_days";
-    public static final String UNBLOCK_POINTS_KEY = "block.unblock_points";
+    public static final String BLOCK_POINTS_KEY = "block.points";
     static final int MAX_DAYS = 3_650;
     static final int MAX_COUNT = 1_000;
     static final int MAX_POINTS = 10_000_000;
@@ -50,18 +51,22 @@ public class BlockRules implements SiteSettingDefinitions {
             new Rule(PERIOD_DAYS_KEY, 1, 1, 1, MAX_DAYS, "차단 횟수를 세는 기간(일)"),
             new Rule(PERIOD_LIMIT_KEY, 1, 0, 0, MAX_COUNT, "위 기간에 차단할 수 있는 횟수(회, 0이면 제한 없음)"),
             new Rule(MAX_BLOCKS_KEY, 10, 0, 0, MAX_COUNT, "차단 목록 최대 인원(명, 0이면 제한 없음)"),
-            new Rule(UNBLOCK_DAYS_KEY, 7, 0, 0, MAX_DAYS, "차단하고 이 일수가 지나야 차단 풀기 가능(일, 0이면 바로)"),
-            new Rule(UNBLOCK_POINTS_KEY, 100, 0, 0, MAX_POINTS, "차단을 풀 때 내는 포인트(포인트 시스템을 쓸 때, 0이면 무료)"));
+            new Rule(BLOCK_POINTS_KEY, 1_000, 0, 0, MAX_POINTS, "차단할 때 내는 포인트(포인트 시스템을 쓸 때, 0이면 무료)"));
 
     private final Map<String, CachedSetting<Integer>> numbers = new LinkedHashMap<>();
+    private final CachedSetting<Boolean> enabled;
     private final boolean defaultsOn;
+    private final boolean enabledByDefault;
 
     /**
      * @param defaultsOn whether a new database starts with the rules on (their defaults) or off; tests start them off
      *                   so blocking tests do not run into each other, and the rule tests turn them on
      */
-    public BlockRules(SettingCache cache, @Value("${javaboard.block.rules-on-by-default:true}") boolean defaultsOn) {
+    public BlockRules(SettingCache cache, @Value("${javaboard.block.rules-on-by-default:true}") boolean defaultsOn,
+                      @Value("${javaboard.block.enabled-by-default:false}") boolean enabledByDefault) {
         this.defaultsOn = defaultsOn;
+        this.enabledByDefault = enabledByDefault;
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())), enabledByDefault);
         for (var rule : RULES) {
             int fallback = fallback(rule);
             numbers.put(rule.key(), cache.of(rule.key(),
@@ -82,12 +87,18 @@ public class BlockRules implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         var list = new ArrayList<SiteSettingDefinition>();
+        list.add(SiteSettingDefinition.bool(ENABLED_KEY, enabledByDefault,
+                "회원 차단 사용(끄면 새로 차단할 수 없고, 이미 한 차단은 그대로 두며 풀 수는 있음)"));
         for (var rule : RULES) {
             list.add(SiteSettingDefinition.number(rule.key(), fallback(rule), rule.min(), rule.max(), rule.label(),
                     rule.min() + "~" + rule.max() + " 사이의 정수여야 합니다."));
         }
         return List.copyOf(list);
     }
+
+    /** Whether members may block anyone now (off by default: turned on while disputes run high). */
+    @Transactional(readOnly = true)
+    public boolean enabled() { return enabled.get(); }
 
     @Transactional(readOnly = true)
     public int memberDays() { return number(MEMBER_DAYS_KEY); }
@@ -108,10 +119,7 @@ public class BlockRules implements SiteSettingDefinitions {
     public int maxBlocks() { return number(MAX_BLOCKS_KEY); }
 
     @Transactional(readOnly = true)
-    public int unblockDays() { return number(UNBLOCK_DAYS_KEY); }
-
-    @Transactional(readOnly = true)
-    public int unblockPoints() { return number(UNBLOCK_POINTS_KEY); }
+    public int blockPoints() { return number(BLOCK_POINTS_KEY); }
 
     private int number(String key) {
         return numbers.get(key).get();

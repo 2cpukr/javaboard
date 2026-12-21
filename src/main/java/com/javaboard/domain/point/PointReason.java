@@ -31,8 +31,8 @@ public enum PointReason {
     MINIGAME("미니 게임", "MINIGAME"),
     /** What the comment bot gave a post's author (target: the post), taken back when the author deletes it. */
     COMMENT_BOT("댓글 봇", "ARTICLE"),
-    /** What a member pays to lift a block (target: the member they had blocked). */
-    UNBLOCK("차단 풀기", "MEMBER"),
+    /** What a member pays to block another (target: the member they blocked). */
+    BLOCK("회원 차단", "MEMBER"),
     EXPIRE("유효기간 만료", "POINT");
 
     private final String label;

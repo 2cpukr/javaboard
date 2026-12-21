@@ -47,6 +47,8 @@ javaboard:
   block:
     # Blocking tests block freely; BlockRulesTest turns the rules on (site settings block.*).
     rules-on-by-default: false
+    # Blocking is off by default on a site; tests start it on (BlockRulesTest turns it off).
+    enabled-by-default: true
     # Rule tests change the settings and look again at once.
     cache-ttl: 0s
   report:

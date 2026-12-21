@@ -21,8 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * 차단 관리 on the member page ({@code /my/blocks}, {@code templates/my/blocks.html}): the members the viewer blocked
  * (no messages either way, their posts and comments covered), block by nickname (also from a received message, which
- * {@code message} brings back to) while the viewer may block ({@code blockAllowed}; the block rules are shown), and unblock (at its cost:
- * some days after blocking, some points; {@code unblockCost}). It started with messages only, so it lives with them in code.
+ * {@code message} brings back to) while the viewer may block ({@code blockAllowed}; the block rules are shown), and unblock. It started with messages only, so it lives with them in code.
  */
 @SitePage
 @RequestMapping("/my/blocks")
@@ -66,22 +65,14 @@ public class MessageBlockController {
     /** Unblocks the member with this public id (pages never carry the numeric id). */
     @PostMapping("/{member}/delete")
     public String unblock(@AuthenticationPrincipal DatabaseUserPrincipal principal, @PathVariable String member,
-                          @RequestParam(required = false) Long message, Model model) {
-        try {
-            blocks.unblock(principal.getUserId(), member);
-        } catch (BusinessException e) {
-            // Too soon after blocking, or too few points: the block list says why.
-            model.addAttribute("blockForm", new BlockForm());
-            model.addAttribute("unblockError", e.getMessage());
-            return show(principal, model);
-        }
+                          @RequestParam(required = false) Long message) {
+        blocks.unblock(principal.getUserId(), member);
         return message != null ? "redirect:/messages/" + message + "?unblocked" : "redirect:/my/blocks?unblocked";
     }
 
     private String show(DatabaseUserPrincipal principal, Model model) {
         model.addAttribute("blocks", blocks.blocked(principal.getUserId()));
         model.addAttribute("blockRules", limits.ruleLines());
-        model.addAttribute("unblockCost", limits.unblockCost());
         return VIEW;
     }
 }

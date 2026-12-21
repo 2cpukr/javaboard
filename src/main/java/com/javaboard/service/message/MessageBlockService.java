@@ -57,12 +57,9 @@ public class MessageBlockService {
     public List<BlockView> blocked(Long userId) {
         var list = blocks.findByBlocker(userId);
         var authors = displayNames.authors(list.stream().map(block -> block.getId().getBlockedId()).toList());
-        var now = java.time.Instant.now();
         return list.stream().map(block -> {
             var author = MemberDisplayNames.Author.of(authors, block.getId().getBlockedId());
-            var from = limits.unblockFrom(block.getCreatedAt());
-            return new BlockView(block.getBlocked().getPublicId(), author.name(), displayTime.formatDate(block.getCreatedAt()),
-                    from.isAfter(now) ? displayTime.formatDate(from) : null);
+            return new BlockView(block.getBlocked().getPublicId(), author.name(), displayTime.formatDate(block.getCreatedAt()));
         }).toList();
     }
 
@@ -96,10 +93,7 @@ public class MessageBlockService {
         events.publishEvent(new MemberBlocksChangedEvent(userId));
     }
 
-    /**
-     * Lifts the block of the member with this public id, at its cost ({@link BlockLimits#payForUnblock}: some days
-     * after blocking, some points); lifting one that does not exist changes nothing.
-     */
+    /** Lifts the block of the member with this public id; lifting one that does not exist changes nothing. */
     @Transactional
     public void unblock(Long userId, String blockedKey) {
         if (!MemberPublicId.wellFormed(blockedKey)) {
@@ -109,10 +103,9 @@ public class MessageBlockService {
     }
 
     private void unblock(Long userId, Long blockedId) {
-        var block = blocks.findById(new MessageBlockId(userId, blockedId));
-        if (block.isPresent()) {
-            limits.payForUnblock(userId, blockedId, block.get().getCreatedAt());
-            blocks.delete(block.get());
+        var id = new MessageBlockId(userId, blockedId);
+        if (blocks.existsById(id)) {
+            blocks.deleteById(id);
             auditRecorder.recordMemberAction(AuditAction.MESSAGE_UNBLOCK, users.reference(userId),
                     "blocked=" + blockedId);
             events.publishEvent(new MemberBlocksChangedEvent(userId));
