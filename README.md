@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.35-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.36-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -285,7 +285,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 �
 |---|---|---|
 | README.md (이 문서) | 처음 보는 사람 | 소개, 기술 스택, 빠른 설치, 주요 기능, 다른 문서로 가는 길 |
 | [INSTALL.md](INSTALL.md) | 설치·운영하는 사람 | 설치, 환경변수 전체, 운영 배포, 운영 전환(Live), 백업·복원, 업데이트와 되돌리기, 문제 해결, 관리자 OTP·SNS 로그인 설정 |
-| [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치, 개인정보(보관 기간·사진 정보·쪽지·애널리틱스), 비밀값, 업로드 파일, 보안, 성능(nginx 속도 설정 포함), AI 도구로 고치기, 백업 |
+| [FAQ.md](FAQ.md) | 설치·운영하는 사람 | 자주 묻는 질문: 설치, 개인정보(보관 기간·사진 정보·쪽지·애널리틱스), 비밀값, 업로드 파일, 보안, 성능(nginx 속도 설정 포함), 문서 대신 AI에게 묻기, AI 도구로 고치기, 백업 |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 내 사이트 저장소와 합친 빌드, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://2cpukr.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
@@ -298,6 +298,8 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 �
 | [테스트 시나리오](docs/TEST_SCENARIOS.md) | 개발자·검토자 | 영역별 실행 명령, 수동 확인 절차, 주제별 리뷰 요청과 결과 양식 |
 | [docs/review](docs/review/README.md) | 설계를 검토하는 사람 | 검토 의견과 메인테이너 결정, 구현·검증 결과. [테스트 영역별 실행과 공통화](docs/review/2026-12-20-test-groups.md), [의존성 검토](docs/review/2026-12-20-dependency-modernization.md), [의존성 개선 후 호환성 검토](docs/review/2026-12-20-dependency-followup.md), [개인정보 보호 검토](docs/review/2026-12-20-privacy-data-minimization.md), [홈페이지와 게시판 성능 검토](docs/review/2026-12-20-home-board-performance.md), [데이터 보호와 배포 안정성 검토](docs/review/2026-12-19-deployment-test-safety.md) |
 | [docs/prompts/README.md](docs/prompts/README.md) | 개발 이력을 보는 사람 | 지금 상태와 다음 할 일, 작업별 기록 `YYYY-MM-DD-<작업>.txt`, 끝난 작업 목록 `HISTORY.md` |
+
+문서를 읽는 대신 AI에게 물어보려면 저장소를 받아 그 폴더에서 AI 코딩 도구(Claude Code, Codex 등)를 켜고 물어보면 됩니다([FAQ](FAQ.md#문서를-읽는-대신-ai에게-물어볼-수-있나요)).
 
 문서 고치는 규칙: 바뀐 것에 맞는 문서를 같은 작업에서 고칩니다(어느 문서인지는 [docs/DOCS_GUIDE.md](docs/DOCS_GUIDE.md)의 표).
 
