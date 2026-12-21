@@ -27,6 +27,16 @@ public enum AuditAction implements AuditActionType {
 
     SITE_SETTING_UPDATE("PUT", "/api/admin/settings", "SITE_SETTING"),
     SITE_SETTING_PLACE("PATCH", "/api/admin/settings/{key}/place", "SITE_SETTING"),
+    /** A policy document's draft saved (seen only by administrators); target the document id. */
+    POLICY_DRAFT_SAVE("PUT", "/api/admin/policies/{id}", "POLICY"),
+    /** A policy document's draft published; detail {@code effective=now} or {@code effective=<yyyy-MM-dd>}. */
+    POLICY_PUBLISH("POST", "/api/admin/policies/{id}/publish", "POLICY"),
+    /** A typo fixed in a policy document's official text (same version and day; the text before is not kept). */
+    POLICY_TYPO_FIX("POST", "/api/admin/policies/{id}/typo", "POLICY"),
+    /** A policy document's scheduled version taken back before its day. */
+    POLICY_SCHEDULE_CANCEL("DELETE", "/api/admin/policies/{id}/scheduled", "POLICY"),
+    /** An earlier version of a policy document deleted; detail {@code version=<id>}. */
+    POLICY_VERSION_DELETE("DELETE", "/api/admin/policies/{id}/versions/{versionId}", "POLICY"),
     SITE_SETTING_GROUP_CREATE("POST", "/api/admin/settings/groups", "SITE_SETTING_GROUP"),
     SITE_SETTING_GROUP_UPDATE("PATCH", "/api/admin/settings/groups/{id}", "SITE_SETTING_GROUP"),
     SITE_SETTING_GROUP_DELETE("DELETE", "/api/admin/settings/groups/{id}", "SITE_SETTING_GROUP"),

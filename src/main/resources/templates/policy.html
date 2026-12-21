@@ -8,6 +8,15 @@
 <!--/* A policy document (PolicyDocuments) on its own page; the body is fragments/policy :: document. */-->
 <main id="content" class="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
     <article class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
+        <!--/* A version published to take effect later (PolicyHistory): the current page says from when, and links it. */-->
+        <div th:if="${upcomingDay != null}" class="policy-upcoming mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-slate-700">
+            <span>이 문서는 <strong class="font-semibold" th:text="${upcomingDay}">2027-01-01</strong>부터 바뀝니다.</span>
+            <a th:href="@{/legal/{id}/upcoming(id=${policy.id()})}" class="font-medium text-indigo-700 underline">새 문서 보기</a>
+        </div>
+        <div th:if="${upcomingPage}" class="policy-upcoming mb-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-slate-700">
+            <span><strong class="font-semibold" th:text="${policy.updatedAt()}">2027-01-01</strong>부터 시행될 문서입니다.</span>
+            <a th:href="@{/legal/{id}(id=${policy.id()})}" class="font-medium text-indigo-700 underline">지금 시행 중인 문서 보기</a>
+        </div>
         <h1 class="box-title" th:text="${policy.title()}">이용약관</h1>
         <div class="mt-6">
             <th:block th:replace="~{fragments/policy :: document(${policy})}"></th:block>

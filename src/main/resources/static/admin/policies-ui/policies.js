@@ -1,16 +1,42 @@
 "use strict";
 
-// The policies page: each document's form saves its text through PUT ../api/admin/policies/{id}, then updates the
-// "last saved" line and shows the shared notice. The counter shows the text's length as it is typed.
+// The policies page: each document's form saves its draft through PUT ../api/admin/policies/{id} (only administrators
+// see it) and "게시" publishes it (POST .../publish: at once or from a day), saving it first. Published and scheduled
+// versions are read in a dialog; the current one takes a typo fix (POST .../typo), an earlier one can be deleted and a
+// scheduled one taken back. The
+// counter shows the text's length as it is typed.
 const request = window.adminApi.client("../api/admin/policies");
+
+const publishDialog = document.querySelector("#publish-dialog");
+const publishForm = document.querySelector("#publish-form");
+const publishTitle = document.querySelector("#publish-title");
+const publishHelp = document.querySelector("#publish-help");
+const publishErrors = document.querySelector("#publish-errors");
+const publishConfirm = document.querySelector("#publish-confirm");
+let publishing = null;
+
+const publishHelpText = () => {
+    const when = publishForm.elements.when.value;
+    if (when === "day") {
+        const day = publishForm.elements.effectiveDate.value || "고른 날";
+        return `${day} 0시(사이트 시간대)까지는 지금 공식본이 그대로 보이고, 공개 화면 위에 바뀌는 날과 "새 문서 보기"가 붙어요. 그날이 되면 새 문서가 공식본이 되고 지금 공식본은 이전 버전으로 넘어가요. 변경 안내 공지 글은 따로 써 주세요.`;
+    }
+    return publishing.form.dataset.published === "true"
+        ? "초안이 바로 공식 문서가 되고, 지금 공식본은 이전 버전으로 남아요. 변경 안내 공지 글은 따로 써 주세요."
+        : "초안이 바로 공식 문서가 되어 공개 화면에 나와요.";
+};
+publishForm.addEventListener("change", () => {
+    publishHelp.textContent = publishHelpText();
+});
+
+const saveDraft = form => request(form.dataset.policyId, { method: "PUT", json: { content: form.elements.content.value } });
 
 for (const form of document.querySelectorAll(".policy-form")) {
     const id = form.dataset.policyId;
     const content = form.elements.content;
     const count = form.querySelector(".policy-count");
     const errors = document.querySelector(`#policy-${id}-errors`);
-    const updated = document.querySelector(`#policy-${id}-updated`);
-    const save = form.querySelector("button[type=submit]");
+    const save = form.querySelector(".policy-save");
 
     const showCount = () => {
         count.textContent = content.value.length.toLocaleString("ko-KR");
@@ -24,16 +50,115 @@ for (const form of document.querySelectorAll(".policy-form")) {
         errors.replaceChildren();
         errors.hidden = true;
         try {
-            const saved = await request(id, { method: "PUT", json: { content: content.value } });
-            updated.textContent = saved.updatedAt ? `최종 수정 ${saved.updatedAt}` : "아직 등록되지 않음";
-            window.adminNotice.show(`${saved.title}을 저장했습니다.`);
+            await saveDraft(form);
+            window.adminNotice.reloadWith(`${form.dataset.title} 초안을 저장했습니다. 공개 화면은 게시해야 바뀝니다.`);
         } catch (error) {
             window.adminApi.showErrors(errors, error, { content: "본문" });
-        } finally {
             save.disabled = false;
         }
     });
+
+    form.querySelector(".policy-publish").addEventListener("click", () => {
+        publishing = { form };
+        publishTitle.textContent = `${form.dataset.title} 게시`;
+        publishForm.reset();
+        publishHelp.textContent = publishHelpText();
+        publishErrors.replaceChildren();
+        publishErrors.hidden = true;
+        publishDialog.showModal();
+    });
 }
+
+publishForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const when = publishForm.elements.when.value;
+    const day = publishForm.elements.effectiveDate.value;
+    if (when === "day" && !day) {
+        window.adminApi.showErrors(publishErrors, { status: 400, message: "시행일을 고르세요." });
+        return;
+    }
+    publishConfirm.disabled = true;
+    publishErrors.hidden = true;
+    try {
+        await saveDraft(publishing.form);
+        await request(`${publishing.form.dataset.policyId}/publish`, {
+            method: "POST",
+            json: { effectiveDate: when === "day" ? day : null }
+        });
+        const title = publishing.form.dataset.title;
+        window.adminNotice.reloadWith(when === "day" ? `${title}을(를) ${day}부터 시행하도록 예약했습니다.`
+            : `${title}을(를) 게시했습니다.`);
+    } catch (error) {
+        window.adminApi.showErrors(publishErrors, error, { content: "본문", effectiveDate: "시행일" });
+        publishConfirm.disabled = false;
+    }
+});
+
+// A typo fix in the current official text: the editor's text is saved as the draft first.
+const typoDialog = document.querySelector("#typo-dialog");
+const typoForm = document.querySelector("#typo-form");
+const typoErrors = document.querySelector("#typo-errors");
+const typoConfirm = document.querySelector("#typo-confirm");
+let typoTarget = null;
+for (const button of document.querySelectorAll(".policy-typo")) {
+    button.addEventListener("click", () => {
+        typoTarget = button.dataset.id;
+        document.querySelector("#typo-name").textContent = button.dataset.name;
+        typoErrors.hidden = true;
+        typoDialog.showModal();
+    });
+}
+typoForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    typoConfirm.disabled = true;
+    typoErrors.hidden = true;
+    try {
+        const form = document.querySelector(`.policy-form[data-policy-id="${typoTarget}"]`);
+        await saveDraft(form);
+        await request(`${typoTarget}/typo`, { method: "POST" });
+        window.adminNotice.reloadWith(`${form.dataset.title}의 오타를 고쳤습니다.`);
+    } catch (error) {
+        window.adminApi.showErrors(typoErrors, error, { content: "본문" });
+        typoConfirm.disabled = false;
+    }
+});
+
+// A version's text in a dialog (earlier versions and the scheduled one).
+const versionDialog = document.querySelector("#version-dialog");
+for (const button of document.querySelectorAll(".policy-version-view")) {
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+            const version = await request(`${button.dataset.policyId}/versions/${button.dataset.id}`);
+            document.querySelector("#version-title").textContent = version.title;
+            document.querySelector("#version-period").textContent = version.until
+                ? `${version.from} ~ ${version.until} 시행` : `${version.from}부터 시행 (예약)`;
+            document.querySelector("#version-content").textContent = version.content || "(빈 본문)";
+            versionDialog.showModal();
+        } catch (error) {
+            window.adminNotice.show("버전을 불러오지 못했습니다. 다시 눌러 보세요.");
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
+window.adminDialogs.confirmDelete({
+    buttons: ".policy-version-delete",
+    action: id => request(id, { method: "DELETE" }),
+    doneMessage: name => `${name} 버전을 삭제했습니다.`
+});
+
+window.adminDialogs.confirmEach({
+    buttons: ".policy-schedule-cancel",
+    dialog: document.querySelector("#cancel-dialog"),
+    name: document.querySelector("#cancel-name"),
+    nameKey: "name",
+    errors: document.querySelector("#cancel-errors"),
+    confirm: document.querySelector("#cancel-confirm"),
+    action: id => request(`${id}/scheduled`, { method: "DELETE" }),
+    doneMessage: name => `${name}의 예약을 취소했습니다.`
+});
 
 // An optional agreement's "사용" switch is saved as soon as it changes; on failure it goes back.
 for (const box of document.querySelectorAll(".policy-enabled")) {
