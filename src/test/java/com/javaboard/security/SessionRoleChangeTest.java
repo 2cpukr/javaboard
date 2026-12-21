@@ -21,7 +21,7 @@ class SessionRoleChangeTest {
     }
 
     private static SessionAccount now(AdminRole role) {
-        return new SessionAccount("hash", role == null ? null : 7L, 2, "role-admin", null, false, role);
+        return new SessionAccount("hash", role == null ? null : 7L, 2, "role-admin", null, false, false, role);
     }
 
     @Test

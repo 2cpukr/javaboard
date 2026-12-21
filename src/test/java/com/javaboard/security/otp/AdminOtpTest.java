@@ -111,7 +111,7 @@ class AdminOtpTest extends WebIntegrationTest {
                 "class=\"text-red-600 line-through\">OTP</span>", ">미설정</span>");
         var enrolled = enroll(first, "/admin/otp");
         assertThat(otpEnabled("otp-admin")).isTrue();
-        assertThat(get(first, "/admin/dashboard").body()).contains("title=\"2단계 인증 사용 중\">OTP</a>")
+        assertThat(get(first, "/admin/dashboard").body()).contains("title=\"2단계 인증: OTP 사용 중\">OTP</a>")
                 .doesNotContain("otp-off", ">미설정</span>");
         assertThat(lastAudit("ADMIN_OTP_ENABLE").get("DETAIL").toString()).startsWith("username=otp-admin");
         var stored = userRepository.findByUsername("otp-admin").orElseThrow().getTotpSecretEnc();

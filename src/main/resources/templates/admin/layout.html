@@ -51,9 +51,12 @@
             <span class="sr-only">로그인 계정:</span>
             <span class="admin-name font-medium text-slate-800" th:text="${adminName}">admin</span>
         </span>
-        <a th:href="@{/admin/otp}" class="otp-link rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-           th:classappend="${adminOtpEnabled == false} ? 'otp-off' : ''"
-           th:title="${adminOtpEnabled == false} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증 사용 중'"><span th:if="${adminOtpEnabled == false}" class="text-red-600 line-through">OTP</span><span th:if="${adminOtpEnabled == false}" class="ml-1 text-xs text-red-600">미설정</span><th:block th:unless="${adminOtpEnabled == false}">OTP</th:block></a>
+        <!--/* The second sign-in steps (AdminSecondSteps): the one in use plain, the other struck through in gray; with
+               neither, both struck through in red with "미설정". Both open the "2단계 인증" screen. */-->
+        <th:block th:with="steps=${adminSecondSteps}">
+        <a th:replace="~{admin/layout :: secondStep('otp-link', 'OTP', ${steps.otp()}, ${steps.none()})}"></a>
+        <th:block th:if="${steps.githubShown()}"><a th:replace="~{admin/layout :: secondStep('github-link', 'GitHub', ${steps.github()}, ${steps.none()})}"></a></th:block>
+        </th:block>
         <form class="logout" method="post" th:action="@{/admin/logout}">
             <button type="submit"
                     class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
@@ -104,5 +107,12 @@
 
     <main id="content" th:replace="${content}"></main>
 </div>
+<th:block th:if="false">
+<!--/* One second sign-in step in the header (see above). */-->
+<a th:fragment="secondStep(kind, label, on, off)" th:href="@{/admin/otp}"
+   class="rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+   th:classappend="${kind} + (${off} ? ' otp-off' : '')"
+   th:title="${off} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증: ' + ${label} + (${on} ? ' 사용 중' : ' 안 씀')"><th:block th:if="${on}" th:text="${label}">OTP</th:block><span th:unless="${on}" th:class="${off} ? 'text-red-600 line-through' : 'text-slate-400 line-through'" th:text="${label}">OTP</span><span th:if="${off}" class="ml-1 text-xs text-red-600">미설정</span></a>
+</th:block>
 </body>
 </html>
