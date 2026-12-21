@@ -37,11 +37,13 @@ public class MessageBlockService {
     private final DisplayTime displayTime;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
+    private final BlockLimits limits;
 
     public MessageBlockService(MessageBlockRepository blocks, MemberRecords users, MemberLookup memberLookup,
                                MemberDisplayNames displayNames, DisplayTime displayTime, AuditRecorder auditRecorder,
-                               ApplicationEventPublisher events) {
+                               ApplicationEventPublisher events, BlockLimits limits) {
         this.events = events;
+        this.limits = limits;
         this.blocks = blocks;
         this.users = users;
         this.memberLookup = memberLookup;
@@ -69,7 +71,8 @@ public class MessageBlockService {
 
     /**
      * Blocks the active member with this nickname, with the blocker's reason ({@code null} for none; administrators
-     * see it); blocking someone already blocked changes nothing.
+     * see it); blocking someone already blocked changes nothing. Only as {@link BlockLimits} allows (who may block,
+     * how often, how many; never an administrator).
      */
     @Transactional
     public void block(Long userId, String nickname, String reason) {
@@ -83,6 +86,7 @@ public class MessageBlockService {
         if (blocks.existsById(new MessageBlockId(userId, target.getId()))) {
             return;
         }
+        limits.require(userId, target);
         var blocker = users.reference(userId);
         blocks.save(new MessageBlock(blocker, target, reason));
         auditRecorder.recordMemberAction(AuditAction.MESSAGE_BLOCK, blocker, "blocked=" + target.getId());
@@ -112,6 +116,15 @@ public class MessageBlockService {
     @Transactional(readOnly = true)
     public Set<Long> blockedEitherWay(Long userId, Collection<Long> others) {
         return others.isEmpty() ? Set.of() : new HashSet<>(blocks.blockedEitherWay(userId, others));
+    }
+
+    /**
+     * Whether {@code userId} may block {@code otherId} now ({@link BlockLimits}): not themselves, not one they already
+     * blocked, not an administrator, and only while they meet the rules.
+     */
+    @Transactional(readOnly = true)
+    public boolean blockable(Long userId, Long otherId) {
+        return otherId != null && !otherId.equals(userId) && !hasBlocked(userId, otherId) && limits.allows(userId, otherId);
     }
 
     /** Whether {@code userId} blocked {@code otherId} (not the other way round). */

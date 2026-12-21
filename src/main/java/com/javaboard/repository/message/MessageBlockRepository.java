@@ -18,6 +18,10 @@ public interface MessageBlockRepository extends JpaRepository<MessageBlock, Mess
     @Query("select b.blocked.publicId from MessageBlock b where b.id.blockerId = :blockerId")
     List<String> findBlockedPublicIds(Long blockerId);
 
+    /** How many members a member blocked now. */
+    @Query("select count(b) from MessageBlock b where b.id.blockerId = :blockerId")
+    long countByBlocker(Long blockerId);
+
     /** Among {@code others}, those who blocked {@code userId} or whom {@code userId} blocked. */
     @Query("select case when b.id.blockerId = :userId then b.id.blockedId else b.id.blockerId end from MessageBlock b "
             + "where (b.id.blockerId = :userId and b.id.blockedId in :others) "
