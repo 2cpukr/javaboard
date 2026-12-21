@@ -26,25 +26,8 @@ function byteSize(bytes) {
     return value.toFixed(1).replace(/\.0$/, "") + UNITS[unit];
 }
 
-/** A square picture of the image (cut to the middle), THUMB pixels wide; null when the browser cannot read it. */
-async function thumbnail(file) {
-    if (!IMAGE_TYPES.includes(file.type) || typeof createImageBitmap !== "function") {
-        return null;
-    }
-    try {
-        const bitmap = await createImageBitmap(file);
-        const side = Math.min(bitmap.width, bitmap.height);
-        const canvas = document.createElement("canvas");
-        canvas.width = THUMB;
-        canvas.height = THUMB;
-        canvas.getContext("2d").drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side,
-            0, 0, THUMB, THUMB);
-        bitmap.close();
-        return canvas.toDataURL("image/jpeg", 0.8);
-    } catch {
-        return null;
-    }
-}
+/** A square picture of the image, or null (site-ui/picture-thumb.js). */
+const thumbnail = (file) => window.javaboardPictureThumbnail(file, THUMB);
 
 function extensionOf(name) {
     return name.includes(".") ? name.split(".").pop().toLowerCase() : "";

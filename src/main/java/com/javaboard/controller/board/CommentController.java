@@ -6,6 +6,7 @@ import com.javaboard.dto.board.CommentForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.CommentMedia;
 import com.javaboard.service.board.CommentService;
 import jakarta.validation.Valid;
 import com.javaboard.dto.board.PostLinks;
@@ -94,7 +95,7 @@ public class CommentController {
             try {
                 return "redirect:" + PostLinks.comment(code, articleId, save.get());
             } catch (BusinessException e) {
-                if (!FormErrors.shownOnForm(e)) {
+                if (!FormErrors.shownOnForm(e) && !CommentMedia.shownOnForm(e)) {
                     throw e;
                 }
                 error = e.getMessage();

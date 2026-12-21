@@ -85,6 +85,14 @@ public class Board {
     @Column(name = "list_under_post", nullable = false)
     private Boolean listUnderPost = false;
 
+    /** Members may put one photo in a comment (게시판 설정 "댓글에 넣기"). */
+    @Column(name = "comment_photos", nullable = false)
+    private Boolean commentPhotos = false;
+
+    /** Members may put one video link (YouTube, TikTok, Instagram Reels) in a comment. */
+    @Column(name = "comment_videos", nullable = false)
+    private Boolean commentVideos = false;
+
     @Column(name = "use_attachment", nullable = false)
     private Boolean useAttachment = false;
 
@@ -286,6 +294,13 @@ public class Board {
     /** A post's page shows the board's list under it (게시판 설정 "글 아래 목록"). */
     public boolean listsUnderPost() { return Boolean.TRUE.equals(listUnderPost); }
     public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
+    public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }
+    public boolean allowsCommentVideos() { return Boolean.TRUE.equals(commentVideos); }
+    /** What new comments may carry; comments that already have a photo or video keep it. */
+    public void changeCommentMedia(boolean photos, boolean videos) {
+        this.commentPhotos = photos;
+        this.commentVideos = videos;
+    }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -11,16 +11,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 
-/** The board module's rows of a post copied onto its copy ({@link ArticleCopyService}): members' votes and comments. */
+/** The board module's rows of a post copied onto its copy ({@link ArticleCopyService}): members' votes and comments (with their photos). */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
 class ArticleRowsCopier {
 
     private final ArticleCommentRepository comments;
+    private final CommentMedia media;
     private final ArticleVoteRepository votes;
     private final EntityManager entityManager;
 
-    ArticleRowsCopier(ArticleCommentRepository comments, ArticleVoteRepository votes, EntityManager entityManager) {
+    ArticleRowsCopier(ArticleCommentRepository comments, ArticleVoteRepository votes, EntityManager entityManager,
+                      CommentMedia media) {
+        this.media = media;
         this.comments = comments;
         this.votes = votes;
         this.entityManager = entityManager;
@@ -37,7 +40,11 @@ class ArticleRowsCopier {
         var originals = comments.findByArticle(sourceBoardId, sourceId);
         for (var comment : originals) {
             var parent = comment.getParentId() == null ? null : copies.get(comment.getParentId());
-            copies.put(comment.getId(), comments.save(comment.copyTo(copy, parent)));
+            var copied = comment.copyTo(copy, parent);
+            if (comment.getImageId() != null) {
+                copied.attach(media.duplicate(comment.getImageId(), copy.getBoard().getAttachments().imageWidth()), null);
+            }
+            copies.put(comment.getId(), comments.save(copied));
         }
         // The originals are only read: on a move the post and its comments are deleted right after (in bulk), and a
         // comment left in the persistence context would still point at the deleted post when the move is flushed.

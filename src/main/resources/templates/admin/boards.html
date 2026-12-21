@@ -104,7 +104,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     th:attr="data-id=${board.id},data-name=${board.name}">삭제</button>
@@ -235,6 +235,22 @@
                             <input type="checkbox" name="showVotesInList" class="admin-checkbox mt-0.5">
                             <span><span class="font-medium text-slate-700">글 목록에 추천 수 표시</span>
                                 <span class="block text-xs text-slate-500">추천이나 비추천을 쓸 때만 목록에 칸이 생깁니다.</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset class="sm:col-span-2">
+                    <legend class="text-sm font-medium text-slate-700">댓글에 넣기</legend>
+                    <p class="mt-0.5 text-xs text-slate-500">켜면 댓글 입력칸 아래에 아이콘이 나옵니다. 댓글 하나에 사진 1장이나 동영상 링크 1개를 넣습니다(함께는 안 됨). 끄면 새로 넣는 것만 막고 이미 넣은 것은 그대로 보입니다.</p>
+                    <div class="mt-2 space-y-2 text-sm">
+                        <label class="flex items-start gap-2">
+                            <input type="checkbox" name="commentPhotos" class="admin-checkbox mt-0.5">
+                            <span><span class="font-medium text-slate-700">사진</span>
+                                <span class="block text-xs text-slate-500">크기는 첨부 파일 1개 크기까지, 하루 업로드 한도는 글 첨부와 함께 셉니다.</span></span>
+                        </label>
+                        <label class="flex items-start gap-2">
+                            <input type="checkbox" name="commentVideos" class="admin-checkbox mt-0.5">
+                            <span><span class="font-medium text-slate-700">동영상 링크</span>
+                                <span class="block text-xs text-slate-500">유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스. 댓글 안에서 재생되고 원래 주소 링크도 함께 보입니다.</span></span>
                         </label>
                     </div>
                 </fieldset>

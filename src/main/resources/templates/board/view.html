@@ -5,6 +5,8 @@
     <title th:text="${article.title} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}"></script>
+        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/picture-thumb.js}"></script>
+        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/comment-media.js}"></script>
         <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
@@ -235,6 +237,7 @@
                     <div th:unless="${comment.hidden or blockedComment}" class="comment-content mt-1 whitespace-pre-wrap break-words leading-relaxed text-slate-800"
                          ><span th:if="${comment.mention != null}" class="comment-mention mr-1 text-slate-400" th:text="${comment.mention}">@닉네임</span><th:block
                             th:text="${comment.afterMention()}">내용</th:block></div>
+                    <th:block th:unless="${comment.hidden or blockedComment}"><div th:replace="~{fragments/board :: commentMedia(${comment}, ${postUrl})}"></div></th:block>
                     <!--/* The skin's own part of a comment (BoardSkin.commentFragment, a fragment name set in code only). */-->
                     <th:block th:if="${skinComment != null}"><th:block th:replace="~{__${skinComment}__}"></th:block></th:block>
                     <p th:if="${reportMessage != null and reportedComment == comment.id}" role="status" data-toast

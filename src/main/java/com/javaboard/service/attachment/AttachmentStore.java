@@ -2,6 +2,7 @@ package com.javaboard.service.attachment;
 
 import com.javaboard.domain.attachment.StoredFile;
 import com.javaboard.domain.common.ImageType;
+import com.javaboard.service.storage.FileToSend;
 import com.javaboard.service.storage.ImageDimensions;
 import com.javaboard.service.storage.ImageReaders;
 import com.javaboard.service.storage.PhotoMetadata;
@@ -214,6 +215,24 @@ public class AttachmentStore {
     }
 
     /** The paths of a file and its copies, for deleting them. */
+    /**
+     * A stored picture to show inline: its smaller copy when {@code small} (or the picture itself when it has none),
+     * else the copy for pages; sent as {@code baseName} with the extension of its content. Empty when the file is gone
+     * or is not a picture.
+     */
+    public Optional<FileToSend> picture(String storedName, String thumbnailName, boolean small, String baseName) {
+        var path = small ? findSmall(storedName, thumbnailName) : findShown(storedName, thumbnailName);
+        try {
+            if (path.isEmpty()) {
+                return Optional.empty();
+            }
+            var file = path.get();
+            return imageType(file).map(type -> new FileToSend(file, baseName + "." + type.extension(), type.mediaType()));
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+    }
+
     public Path[] paths(String storedName, String thumbnailName) {
         var small = path(small(storedName));
         return thumbnailName == null ? new Path[] {path(storedName), small}

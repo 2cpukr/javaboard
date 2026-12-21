@@ -22,16 +22,23 @@ package com.javaboard.dto.board;
  *                    (site setting comment.max_replies): no reply button, a new comment instead
  * @param mention   a reply's leading "@닉네임" naming someone in its thread (the 답글 form fills it in), shown apart;
  *                  {@code null} for none. {@code content} still starts with it.
+ * @param imageId   its photo, shown from the post's comment photo address; {@code null} for none (or not the viewer's
+ *                  to see)
+ * @param video     its video link, {@code null} for none (or not the viewer's to see)
  */
 public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
                           String authorKey, boolean authorProfile, String authorIcon, boolean authorGone,
-                          boolean repliesFull, String mention) {
+                          boolean repliesFull, String mention, Long imageId, VideoLink video) {
 
-    /** This comment for a viewer who blocked the author: named "차단한 회원", its text replaced (BlockedMembers). */
+    /**
+     * This comment for a viewer who blocked the author: named "차단한 회원", its text replaced and its photo or video
+     * left out (BlockedMembers).
+     */
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
-                mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null);
+                mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null,
+                null, null);
     }
 
     /** The text after the leading "@닉네임" ({@link #mention()}), or the whole text. */

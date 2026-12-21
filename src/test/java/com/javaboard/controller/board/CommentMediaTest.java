@@ -1,0 +1,199 @@
+package com.javaboard.controller.board;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.repository.board.ArticleCommentRepository;
+import com.javaboard.repository.board.CommentImageRepository;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * A comment's photo or video link (게시판 설정 "댓글에 넣기"): icon buttons only on boards that take them, one photo or
+ * one link per comment, the photo shown to those who see the comment and gone with it, videos playing in their site's
+ * player with the address under them. Usernames start with "cm-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class CommentMediaTest extends BoardWebTest {
+
+    private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
+
+    @Autowired
+    private CommentImageRepository images;
+
+    @Autowired
+    private ArticleCommentRepository comments;
+
+    private Board media;
+    private Board plain;
+
+    @BeforeAll
+    void seed() {
+        members(Map.of("cm-writer", "사진댓글러", "cm-other", "사진구경꾼", "cm-manager", "사진지기"));
+        var group = openGroup("cm_group", "댓글 사진 그룹");
+        media = board(group, "cm_media", "사진 댓글", true);
+        media.changeCommentMedia(true, true);
+        media = boardRepository.save(media);
+        grantDefaults("BOARD", media.getId());
+        plain = board(group, "cm_plain", "글자 댓글", true);
+        grantDefaults("BOARD", plain.getId());
+        for (var board : List.of(media, plain)) {
+            allow("BOARD", board.getId(), com.javaboard.domain.security.AclPermission.MANAGE,
+                    com.javaboard.domain.security.AclSubjectType.USER, userId("cm-manager"));
+        }
+    }
+
+    private static String post(Board board, long id) {
+        return "/boards/" + board.getCode() + "/" + id;
+    }
+
+    private HttpResponse<String> comment(HttpClient client, Board board, long article, Map<String, String> fields,
+                                         List<Part> parts) throws Exception {
+        return submitMultipart(client, post(board, article), post(board, article) + "/comments", fields, parts);
+    }
+
+    private static long commentId(HttpResponse<String> response) {
+        var matcher = COMMENT_ID.matcher(location(response));
+        assertThat(matcher.find()).as(location(response)).isTrue();
+        return Long.parseLong(matcher.group(1));
+    }
+
+    private static Part photo() throws Exception {
+        return new Part("photo", "사진.png", "image/png", png(900, 600));
+    }
+
+    /** The error shown on the post page after a refused comment. */
+    private String refusal(HttpClient client, HttpResponse<String> response) throws Exception {
+        assertThat(response.statusCode()).isEqualTo(302);
+        return page(client, location(response).replaceFirst("#.*$", ""));
+    }
+
+    @Test
+    void onlyBoardsThatTakeThemShowTheIconsAndTheFormSendsFiles() throws Exception {
+        var writer = member("cm-writer");
+        long onMedia = write(writer, media, "아이콘 보이는 글", "본문입니다");
+        long onPlain = write(writer, plain, "아이콘 없는 글", "본문입니다");
+        var page = page(writer, post(media, onMedia));
+        assertThat(page).contains("enctype=\"multipart/form-data\"", "aria-label=\"사진 넣기\"",
+                "aria-label=\"동영상 링크 넣기\"", "name=\"videoUrl\"", "/site-ui/comment-media");
+        assertThat(page(writer, post(plain, onPlain))).doesNotContain("comment-media", "multipart/form-data");
+    }
+
+    @Test
+    void aPhotoIsShownToReadersAndGoesWithItsComment() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "사진 댓글 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "랙 사진입니다"), List.of(photo())));
+        var imageId = comments.findById(id).orElseThrow().getImageId();
+        assertThat(imageId).isNotNull();
+        var address = post(media, article) + "/comment-images/" + imageId;
+        assertThat(page(member("cm-other"), post(media, article))).contains(address + "?size=small", "alt=\"댓글 사진\"");
+        var small = get(browser(), address + "?size=small");
+        assertThat(small.statusCode()).isEqualTo(200);
+        assertThat(small.headers().firstValue("Content-Type").orElse("")).startsWith("image/");
+        assertThat(get(browser(), post(media, article + 999) + "/comment-images/" + imageId).statusCode()).isEqualTo(404);
+
+        var delete = submitForm(writer, post(media, article), post(media, article) + "/comments/" + id + "/delete", Map.of());
+        assertThat(delete.statusCode()).isEqualTo(302);
+        assertThat(images.findById(imageId)).isEmpty();
+        assertThat(get(browser(), address).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void deletingThePostDeletesItsCommentsPhotos() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "지울 글", "본문입니다");
+        long id = commentId(comment(writer, media, article, Map.of("content", "지울 사진입니다"), List.of(photo())));
+        var imageId = comments.findById(id).orElseThrow().getImageId();
+        var deleted = submitForm(writer, post(media, article), post(media, article) + "/delete", Map.of());
+        assertThat(deleted.statusCode()).as(deleted.body()).isEqualTo(302);
+        assertThat(images.findById(imageId)).isEmpty();
+    }
+
+    @Test
+    void videosPlayInTheirSitesPlayerWithTheAddressUnder() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "동영상 댓글 글", "본문입니다");
+        comment(writer, media, article, Map.of("content", "유튜브 영상입니다",
+                "videoUrl", "https://youtu.be/dQw4w9WgXcQ?si=zzq9track"), List.of());
+        comment(writer, media, article, Map.of("content", "틱톡 영상입니다",
+                "videoUrl", "https://www.tiktok.com/@some.user/video/7234567890123456789?lang=ko"), List.of());
+        comment(writer, media, article, Map.of("content", "릴스 영상입니다",
+                "videoUrl", "https://www.instagram.com/reel/C9xAbCdEf12/?igsh=abc"), List.of());
+        var response = get(member("cm-other"), post(media, article));
+        assertThat(response.body()).contains(
+                "src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"",
+                "href=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\"", "유튜브에서 보기",
+                "src=\"https://www.tiktok.com/player/v1/7234567890123456789\"",
+                "href=\"https://www.tiktok.com/@some.user/video/7234567890123456789\"", "틱톡에서 보기",
+                "src=\"https://www.instagram.com/reel/C9xAbCdEf12/embed/\"", "인스타그램에서 보기")
+                .doesNotContain("zzq9track", "igsh=");
+        assertThat(response.headers().firstValue("Content-Security-Policy").orElse(""))
+                .contains("https://www.tiktok.com", "https://www.instagram.com");
+    }
+
+    @Test
+    void oneThingPerCommentFromKnownSitesOnBoardsThatTakeIt() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "거절 글", "본문입니다");
+        var both = comment(writer, media, article, Map.of("content", "둘 다 넣기",
+                "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of(photo()));
+        assertThat(refusal(writer, both)).contains("사진과 동영상 링크는 함께 넣을 수 없습니다");
+        var other = comment(writer, media, article, Map.of("content", "다른 사이트",
+                "videoUrl", "https://evil.example/watch?v=dQw4w9WgXcQ"), List.of());
+        assertThat(refusal(writer, other)).contains("동영상 주소만 넣을 수 있습니다");
+        var notPicture = comment(writer, media, article, Map.of("content", "가짜 사진"),
+                List.of(new Part("photo", "가짜.png", "image/png", "그림 아님".getBytes())));
+        assertThat(refusal(writer, notPicture)).contains("이미지 파일(PNG, JPEG, GIF, WebP)만");
+
+        long onPlain = write(writer, plain, "안 받는 게시판 글", "본문입니다");
+        var photoRefused = comment(writer, plain, onPlain, Map.of("content", "사진 안 됨"), List.of(photo()));
+        assertThat(refusal(writer, photoRefused)).contains("이 게시판 댓글에는 사진을 넣을 수 없습니다");
+        var videoRefused = comment(writer, plain, onPlain, Map.of("content", "영상 안 됨",
+                "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of());
+        assertThat(refusal(writer, videoRefused)).contains("이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다");
+        assertThat(comments.findByArticle(plain.getId(), onPlain)).isEmpty();
+    }
+
+    @Test
+    void aSecretCommentsPhotoIsOnlyForThoseWhoSeeIt() throws Exception {
+        var secretBoard = board(openGroup("cm_secret_group", "비밀 사진 그룹"), "cm_secret", "비밀 사진", true);
+        secretBoard.changeCommentMedia(true, false);
+        secretBoard = boardRepository.save(secretBoard);
+        jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", secretBoard.getId());
+        grantDefaults("BOARD", secretBoard.getId());
+        var writer = member("cm-writer");
+        long article = write(writer, secretBoard, "비밀 댓글 글", "본문입니다");
+        long id = commentId(comment(writer, secretBoard, article, Map.of("content", "비밀 사진입니다", "secret", "true"),
+                List.of(photo())));
+        var address = post(secretBoard, article) + "/comment-images/" + comments.findById(id).orElseThrow().getImageId();
+        assertThat(get(writer, address).statusCode()).isEqualTo(200);
+        assertThat(get(member("cm-other"), address).statusCode()).isEqualTo(404);
+        assertThat(page(member("cm-other"), post(secretBoard, article))).doesNotContain("/comment-images/");
+    }
+
+    @Test
+    void aMovedPostKeepsItsCommentsPhotosAndVideos() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "옮길 글", "본문입니다");
+        long photoComment = commentId(comment(writer, media, article, Map.of("content", "옮길 사진입니다"), List.of(photo())));
+        comment(writer, media, article, Map.of("content", "옮길 영상입니다", "videoUrl", "https://youtu.be/dQw4w9WgXcQ"), List.of());
+        var original = comments.findById(photoComment).orElseThrow().getImageId();
+        var path = post(media, article) + "/copy";
+        var moved = submitForm(member("cm-manager"), path, path, Map.of("target", plain.getCode(), "move", "true"));
+        long copy = postId(moved);
+        assertThat(images.findById(original)).isEmpty();
+        var copied = comments.findByArticle(plain.getId(), copy);
+        var photoCopy = copied.stream().filter(c -> c.getImageId() != null).findFirst().orElseThrow().getImageId();
+        assertThat(copied).anySatisfy(c -> assertThat(c.getVideoUrl()).isEqualTo("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assertThat(get(member("cm-other"), post(plain, copy) + "/comment-images/" + photoCopy).statusCode()).isEqualTo(200);
+    }
+}
