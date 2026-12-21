@@ -49,7 +49,7 @@ class WordScanSecretSecurityTest extends BoardWebTest {
                     AclSubjectType.ADMIN, String.valueOf(wordsAdmin.getId())));
         }
         admin(SUPER_ADMIN, AdminRole.SUPER_ADMIN);
-        members(Map.of("scansec-writer", "비밀글쓴이"));
+        members(Map.of("scansec-writer", "단어찾기비밀쓴이"));
         var group = openGroup("scansec_group", "비밀 찾기 그룹");
         var shared = board(group, "scansec_free", "자유", true);
         inquiry = board(group, "scansec_inquiry", "1:1 문의", true);
