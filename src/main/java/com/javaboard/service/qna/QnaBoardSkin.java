@@ -71,6 +71,12 @@ public class QnaBoardSkin implements BoardSkin {
         return "board/skins/basic :: list";
     }
 
+    /** A comment is an answer: it would lock the question's reward and deletion and stop the refund. */
+    @Override
+    public boolean siteComments() {
+        return false;
+    }
+
     @Override
     public List<SkinField> fields() {
         return List.of(REWARD_FIELD);
