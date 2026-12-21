@@ -12,7 +12,7 @@ on:
       - 'src/main/java/com/javaboard/controller/**'
       - 'src/main/java/com/javaboard/config/**'
       - 'src/test/java/com/javaboard/browser/**'
-      - 'src/test/java/com/javaboard/support/BrowserTestSupport.java'
+      - 'src/testFixtures/java/com/javaboard/support/BrowserTestSupport.java'
       - 'build.gradle'
       - '.github/workflows/browser-tests.yml'
   schedule:

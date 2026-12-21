@@ -3,6 +3,8 @@ package com.javaboard.db;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.UUID;
 
 /**
@@ -25,12 +27,30 @@ final class PostgresTestSchema {
 
     static void register(DynamicPropertyRegistry registry, String schema) {
         String url = System.getenv("JAVABOARD_PG_TEST_URL");
+        sharedExtension(url);
         registry.add("spring.datasource.url", () -> url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema);
         registry.add("spring.datasource.username", () -> System.getenv("JAVABOARD_PG_TEST_USERNAME"));
         registry.add("spring.datasource.password", () -> System.getenv().getOrDefault("JAVABOARD_PG_TEST_PASSWORD", ""));
         registry.add("spring.flyway.default-schema", () -> schema);
         registry.add("spring.flyway.schemas", () -> schema);
         registry.add("spring.jpa.properties.hibernate.default_schema", () -> schema);
+    }
+
+    /**
+     * pg_trgm goes into {@code public} before any migration runs. Otherwise V35 creates it in the schema of the test
+     * that runs first, and dropping that schema takes the extension and the search indexes of the tests still running
+     * (their searches then fail or deadlock with the drop). The advisory lock keeps two test processes from creating
+     * it at once.
+     */
+    private static void sharedExtension(String url) {
+        try (var connection = DriverManager.getConnection(url, System.getenv("JAVABOARD_PG_TEST_USERNAME"),
+                System.getenv().getOrDefault("JAVABOARD_PG_TEST_PASSWORD", ""));
+             var statement = connection.createStatement()) {
+            statement.execute("SELECT pg_advisory_lock(7235001)");
+            statement.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public");
+        } catch (SQLException failed) {
+            throw new IllegalStateException("pg_trgm could not be created in the test database", failed);
+        }
     }
 
     static void drop(JdbcTemplate jdbc, String schema) {

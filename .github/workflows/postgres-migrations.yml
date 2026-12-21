@@ -1,16 +1,14 @@
-# Applies every Flyway migration to a real PostgreSQL and checks the entities against it (PostgresFlywayMigrationTest),
-# on each pull request that can change the schema. The other tests use H2, so SQL only PostgreSQL runs (the monthly
-# partitions, db/vendor/postgresql) is checked here before it reaches a server. The database lives only in this job.
+# Runs the tests that need a real PostgreSQL (com.javaboard.db.Postgres*) on each pull request that changes the code:
+# every Flyway migration is applied and the entities checked against it (PostgresFlywayMigrationTest), posts are
+# written, listed and searched, the monthly partitions made and dropped, counters written from many requests at once
+# (PostgresFeaturesTest), and the statement and lock limits (PostgresDatabaseTimeoutsTest). The other tests use H2, so
+# SQL only PostgreSQL runs is checked here before it reaches a server. The database lives only in this job.
 name: PostgreSQL migrations
 
 on:
   pull_request:
     paths:
-      - 'src/main/resources/db/**'
-      - 'src/main/java/com/javaboard/domain/**'
-      - 'src/test/java/com/javaboard/db/**'
-      - 'src/main/java/com/javaboard/config/DatabaseTimeouts.java'
-      - 'src/main/java/com/javaboard/service/system/DatabaseTimeoutSettings.java'
+      - 'src/**'
       - 'build.gradle'
       - '.github/workflows/postgres-migrations.yml'
   push:
@@ -49,7 +47,7 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Migrate a real PostgreSQL and compare with the entities
+      - name: Run the tests that need a real PostgreSQL
         env:
           JAVABOARD_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/app_db
           JAVABOARD_PG_TEST_USERNAME: ci
