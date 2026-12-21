@@ -471,6 +471,59 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aNewBoardTakesAnotherBoardsSettingsWithItsPermissionsAndPoints() {
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("copy_source");
+        board.locator("input[name=name]").fill("복사 원본");
+        board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '복사 원본'을(를) 만들었습니다.");
+        var source = page.locator("tr.board-row:has-text('copy_source')");
+        source.locator(".edit-points").click();
+        var points = page.locator("#points-dialog");
+        points.locator("input[name=enabled]").check();
+        points.locator("input[name=write]").fill("7");
+        page.locator("#points-submit").click();
+        expectNotice("'복사 원본' 포인트를 저장했습니다.");
+        source.locator(".edit-acl").click();
+        var acl = page.locator("#acl-dialog");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        page.locator("#acl-save").click();
+        expectNotice("'복사 원본' 권한을 저장했습니다.");
+
+        // Picking the board fills the form and names what changed; nothing is saved yet.
+        page.locator("#open-create").click();
+        board.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
+        assertThat(board.locator("#copy-summary")).containsText("삭제된 댓글 표시");
+        assertThat(board.locator("input[name=code]")).hasValue("");
+        board.locator("input[name=copyAcl]").check();
+        board.locator("input[name=copyPoints]").check();
+        board.locator("input[name=code]").fill("copy_target");
+        board.locator("input[name=name]").fill("복사 대상");
+        screenshot("admin-board-copy");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '복사 대상'을(를) 만들었습니다.");
+
+        var target = page.locator("tr.board-row:has-text('copy_target')");
+        assertThat(target.locator(".comment-display")).hasText("숨김");
+        assertThat(target.locator(".acl-state")).hasText("게시판 권한");
+        target.locator(".edit-acl").click();
+        assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("2");
+        acl.locator("[data-close]").click();
+        target.locator(".edit-points").click();
+        assertThat(points.locator("input[name=write]")).hasValue("7");
+        points.locator("[data-close]").click();
+        // The board's own edit form offers the others, not itself.
+        target.locator(".edit-board").click();
+        assertThat(board.locator("#copy-from option")).not().containsText(new String[]{"복사 대상 (copy_target)"});
+        assertThat(board.locator("#copy-summary")).isHidden();
+        board.locator("[data-close]").first().click();
+    }
+
+    @Test
     void choosingABoardSkinFillsTheSettingsItSuggests() {
         page.navigate("/admin/boards");
         page.locator(".edit-board").first().click();

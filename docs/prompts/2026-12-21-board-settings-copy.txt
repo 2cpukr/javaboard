@@ -1,0 +1,22 @@
+관리자 화면 수정 모음 스레드 작업
+
+다른 게시판의 설정을 copy 할 수 있게 하는 것은 어때? 설정복사
+진행해줘
+설정복사 좋아
+
+사용자 결정
+- 게시판 만들기·수정 창에 "다른 게시판 설정 가져오기". 그룹·코드·이름·설명·정렬 순서·활성은 그대로, 나머지 설정을 복사. 저장 전에 바뀐 값을 확인.
+- 권한·포인트·양식·안내문·스킨 설정은 체크로 골라 함께 복사.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- admin/boards.html: 창 위 "다른 게시판 설정 가져오기" 상자(#copy-from, 함께 복사 체크 4개, 바뀐 설정 안내 #copy-summary).
+- boards-ui/boards.js: 설정 칸 목록 SETTINGS와 fillSettings(수정 창 채우기와 복사가 같이 씀), 고르면 칸을 채우고 바뀐 칸 이름을 보여 줌(가져오지 않음으로 되돌리면 원래 값). 저장 뒤 체크한 것을 각 화면 API로 원본 GET → 대상 PUT(권한은 보이는 허용만, 원본이 그룹을 따르면 대상도; 스킨 설정은 같은 스킨일 때만). 서버 코드·게시판 설정 구조는 그대로(코드 구조 리뷰 R02와 겹치지 않게).
+- 문서: FEATURES(게시판과 그룹), manual/boards.md.
+
+테스트
+- AdminScreensBrowserTest.aNewBoardTakesAnotherBoardsSettingsWithItsPermissionsAndPoints(원본 만들고 포인트·권한 저장 → 새 게시판이 설정·권한·포인트를 가져감, 자기 자신은 목록에 없음) 포함 41개, TemplateContentSecurityPolicyTest, RequiredFieldMarkTest 통과.
+
+남은 일
+- 없음.
