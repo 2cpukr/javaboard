@@ -1,6 +1,6 @@
 # 검색 노출과 외부 링크 공유 (설계 검토 21)
 
-- 상태: 구현 완료([#361](https://github.com/2cpukr/javaboard/pull/361), 2cpu-custom 개선 PR)
+- 상태: 구현 완료([#361](https://github.com/2cpukr/javaboard/pull/361), 2cpu-custom [#51](https://github.com/2cpukr/2cpu-custom/pull/51))
 - 기준 코드: javaboard [`f5c46596`](https://github.com/2cpukr/javaboard/tree/f5c46596), 2cpu-custom [`5cb7d63a`](https://github.com/2cpukr/2cpu-custom/tree/5cb7d63a)
 - 목표: 공개 게시판의 글은 검색엔진에 정확하게 나오고, 비밀글·회원 전용 글·개인정보는 나오지 않게 한다. 검색 노출을 늘리려고 접근 권한이나 개인정보 보호 정책을 약하게 하지 않는다.
 - 앞선 점검: 2026-12-20 SEO 점검. 그때 정한 것은 아래에서 "결정됨"으로만 적고 다시 제안하지 않는다.
@@ -154,6 +154,6 @@
 ## 구현·검증 결과
 
 - javaboard [#361](https://github.com/2cpukr/javaboard/pull/361)(0.2.25): `service/mail/SiteAddress`(사이트 주소 공통, `McpAddresses`·`PostShares`가 씀), `PostShares.editorImage`, `FileResponses.send`의 `X-Robots-Tag: noindex`, `AttachmentFileService.record`(로봇은 수에서 뺌), `fragments/attachment.html` `rel="nofollow"`, `board/closed.html` noindex, `board/list.html` 2쪽부터 제목. 문서 INSTALL 8.4(대표 주소·네이버 확인 파일), FAQ "검색엔진에는 무엇이 나오나요?", manual/boards.md, FEATURES, COMMON_CODE, README. 작업 기록 `docs/prompts/2026-12-21-search-and-link-sharing.txt`.
-- 2cpu-custom 개선 PR: `LegacyUrls` 옮기지 않은 글·없는 글 번호는 404, MANUAL.
+- 2cpu-custom [#51](https://github.com/2cpukr/2cpu-custom/pull/51): `LegacyUrls` 옮기지 않은 글·없는 글 번호는 404, MANUAL.
 - 테스트: javaboard `scripts/test-changed.py`가 전체를 골라 1,311개(1,207 통과, 104 건너뜀, 실패 0) — 새로 `PostShareTest.theSetSiteAddressIsThePostsCanonicalAddress`, `PostSharesTest`(2), `AttachmentTest.aSearchEnginesDownloadIsRecordedButNotCounted`, `AttachmentTest`·`JobBoardTest`에 검사 추가. 2cpu-custom `LegacyImportWebTest`·`TwoCpuScreensWebTest` 통과.
 - 운영자 할 일(2cpu): 사이트 설정 "사이트 주소"를 `https://www.<도메인>`으로, nginx에서 www 없는 주소를 www로 301(INSTALL 8.4).
