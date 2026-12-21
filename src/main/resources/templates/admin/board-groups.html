@@ -14,7 +14,7 @@
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <h1 class="admin-title">게시판 그룹</h1>
-                <p class="mt-1 text-sm text-slate-500">게시판을 묶는 그룹과 그 권한을 관리합니다. 자기 권한이 없는 게시판은 그룹의 권한을 따릅니다.</p>
+                <p class="mt-1 text-sm text-slate-500">게시판을 묶는 그룹과 그 권한, 게시판 순서를 관리합니다. 자기 권한이 없는 게시판은 그룹의 권한을 따릅니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
@@ -23,61 +23,58 @@
             </button>
         </header>
 
-        <section class="admin-card" aria-labelledby="list-title">
-            <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="list-title" class="text-base font-semibold text-slate-900">게시판 그룹 목록</h2>
-                <p class="mt-0.5 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
-                    정렬 순서가 작은 그룹이 먼저 보이고, 게시판이 있는 그룹은 삭제할 수 없습니다.</p>
-            </div>
-            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 그룹 목록 표">
-                <table class="admin-table">
-                    <thead class="admin-table-head">
-                    <tr>
-                        <th scope="col" class="px-4 py-3 text-right">순서</th>
-                        <th scope="col" class="px-4 py-3">코드</th>
-                        <th scope="col" class="px-4 py-3">이름</th>
-                        <th scope="col" class="px-4 py-3 text-right">게시판 수</th>
-                        <th scope="col" class="px-4 py-3">상태</th>
-                        <th scope="col" class="px-4 py-3">등록일</th>
-                        <th scope="col" class="px-4 py-3 text-right">관리</th>
-                    </tr>
-                    </thead>
-                    <tbody id="board-groups" class="divide-y divide-slate-100">
-                    <tr th:each="group : ${groups}" class="board-group-row" th:attr="data-id=${group.id}">
-                        <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${group.sortOrder}">0</td>
-                        <td class="px-4 py-3 font-mono text-xs font-medium text-slate-900" th:text="${group.code}">community</td>
-                        <td class="px-4 py-3 text-slate-800" th:text="${group.name}">커뮤니티</td>
-                        <td class="board-count px-4 py-3 text-right tabular-nums text-slate-700" th:text="${group.boardCount}">0</td>
-                        <td class="px-4 py-3"><th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block></td>
-                        <td class="px-4 py-3 whitespace-nowrap text-slate-600" th:text="${group.createdAt} ?: '-'">2026-01-01 00:00:00</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
-                            <button type="button"
-                                    class="edit-acl mr-1 inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-type='BOARD_GROUP',data-key=${group.id},data-name=${group.name}">권한</button>
-                            <button data-manage type="button"
-                                    class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-sort-order=${group.sortOrder},data-active=${group.active}">수정</button>
-                            <button data-manage type="button"
-                                    class="delete-group inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
-                                    th:attr="data-id=${group.id},data-name=${group.name}"
-                                    th:disabled="${group.boardCount > 0}"
-                                    th:title="${group.boardCount > 0} ? '게시판이 있어 삭제할 수 없습니다.' : null">삭제</button>
-                        </td>
-                    </tr>
-                    <tr th:if="${#lists.isEmpty(groups)}">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">등록된 게시판 그룹이 없습니다. '그룹 등록'으로 추가하세요.</td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        <p class="mb-4 text-sm text-slate-500">총 <span class="group-count" th:text="${#lists.size(groups)}">0</span>개.
+            그룹과 그 안의 게시판은 ▲▼로 정한 순서대로 사이트 메뉴와 게시판 목록에 보입니다(누르면 바로 저장). 게시판이 있는 그룹은 삭제할 수 없습니다.</p>
+        <div id="board-groups" class="space-y-4">
+            <section th:each="group, stat : ${groups}" class="board-group-row admin-card" th:attr="data-id=${group.id}"
+                     th:aria-labelledby="|group-${group.id}|">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 th:id="|group-${group.id}|" class="text-base font-semibold text-slate-900" th:text="${group.name}">커뮤니티</h2>
+                        <span class="font-mono text-xs text-slate-500" th:text="${group.code}">community</span>
+                        <th:block th:replace="~{admin/badges :: active(${group.active})}"></th:block>
+                        <span class="board-count text-xs text-slate-500" th:text="|게시판 ${group.boardCount}개|">게시판 0개</span>
+                    </div>
+                    <div class="flex items-center gap-1 whitespace-nowrap">
+                        <button data-manage type="button" class="move-group rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 disabled:opacity-30" data-direction="UP"
+                                th:disabled="${stat.first}" th:aria-label="|${group.name} 그룹 위로|">▲</button>
+                        <button data-manage type="button" class="move-group mr-1 rounded-md px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 disabled:opacity-30" data-direction="DOWN"
+                                th:disabled="${stat.last}" th:aria-label="|${group.name} 그룹 아래로|">▼</button>
+                        <button type="button"
+                                class="edit-acl mr-1 inline-flex items-center rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                th:attr="data-type='BOARD_GROUP',data-key=${group.id},data-name=${group.name}">권한</button>
+                        <button data-manage type="button"
+                                class="edit-group mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                th:attr="data-id=${group.id},data-code=${group.code},data-name=${group.name},data-active=${group.active}">수정</button>
+                        <button data-manage type="button"
+                                class="delete-group inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+                                th:attr="data-id=${group.id},data-name=${group.name}"
+                                th:disabled="${group.boardCount > 0}"
+                                th:title="${group.boardCount > 0} ? '게시판이 있어 삭제할 수 없습니다.' : null">삭제</button>
+                    </div>
+                </div>
+                <ul th:with="groupBoards=${boardsByGroup.get(group.id)}" class="divide-y divide-slate-100 text-sm">
+                    <li th:each="board, place : ${groupBoards}" class="board-order-row flex items-center justify-between gap-3 px-5 py-2.5"
+                        th:attr="data-id=${board.id()}">
+                        <span class="min-w-0">
+                            <span class="font-medium text-slate-900" th:text="${board.name()}">자유게시판</span>
+                            <span class="ml-1 font-mono text-xs text-slate-500" th:text="${board.code()}">free</span>
+                            <span th:unless="${board.open()}" class="ml-1 text-xs text-slate-400">(안 보임)</span>
+                        </span>
+                        <span class="whitespace-nowrap"><th:block th:replace="~{admin/groups :: moveButtons(${board.name()}, ${place.first}, ${place.last})}"></th:block></span>
+                    </li>
+                    <li th:if="${groupBoards == null}" class="px-5 py-3 text-slate-500">게시판이 없습니다. <a th:href="@{/admin/boards}" class="font-medium text-indigo-600 hover:text-indigo-500">게시판 관리</a>에서 만드세요.</li>
+                </ul>
+            </section>
+            <p th:if="${#lists.isEmpty(groups)}" class="admin-card px-5 py-8 text-center text-slate-500">등록된 게시판 그룹이 없습니다. '그룹 등록'으로 추가하세요.</p>
+        </div>
     </div>
 
     <dialog id="group-dialog" aria-labelledby="group-title"
             class="w-full max-w-md admin-dialog">
         <form id="group-form" method="dialog" novalidate class="p-6">
             <h2 id="group-title" class="text-lg font-semibold text-slate-900">그룹 등록</h2>
-            <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다. 새 그룹은 모든 방문자 읽기, 모든 회원 글쓰기·답글·댓글 권한으로 시작합니다.</p>
+            <p class="mt-1 text-sm text-slate-500">코드는 등록 후 바꿀 수 없습니다. 새 그룹은 맨 아래에 붙고, 모든 방문자 읽기, 모든 회원 글쓰기·답글·댓글 권한으로 시작합니다.</p>
             <div th:replace="~{admin/dialogs :: errors('group-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label class="block">
@@ -90,12 +87,6 @@
                     <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="name" required autocomplete="off" maxlength="100"
                            class="admin-input">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="sortOrder" type="number" required min="0" max="9999" value="0"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">작을수록 먼저 보입니다.</span>
                 </label>
                 <label class="flex items-start gap-2 text-sm">
                     <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">

@@ -175,6 +175,7 @@ public class Board {
 
     public Board(BoardGroup group, String code, BoardSettings settings) {
         this.code = code;
+        this.sortOrder = settings.sortOrder();
         change(group, settings);
     }
 
@@ -188,14 +189,13 @@ public class Board {
         updatedAt = Instant.now();
     }
 
-    /** Everything but the code, which never changes. */
+    /** Everything but the code, which never changes, and its place in the group ({@link #place}). */
     public void change(BoardGroup group, BoardSettings settings) {
         this.group = group;
         this.name = settings.name();
         this.description = settings.description();
         this.pageRows = settings.pageRows();
         this.deletedCommentDisplay = settings.deletedCommentDisplay();
-        this.sortOrder = settings.sortOrder();
         this.active = settings.active();
         this.useRecommend = settings.voting().recommend();
         this.useDisrecommend = settings.voting().disrecommend();
@@ -250,6 +250,11 @@ public class Board {
     public int getPageRows() { return pageRows; }
     public DeletedCommentDisplay getDeletedCommentDisplay() { return deletedCommentDisplay; }
     public int getSortOrder() { return sortOrder; }
+
+    /** Its place within its group (written by the ▲▼ on the 게시판 그룹 screen, and at the end when it joins a group). */
+    public void place(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
     public boolean isActive() { return Boolean.TRUE.equals(active); }
     public BoardVoting getVoting() {
         return new BoardVoting(Boolean.TRUE.equals(useRecommend), Boolean.TRUE.equals(useDisrecommend),

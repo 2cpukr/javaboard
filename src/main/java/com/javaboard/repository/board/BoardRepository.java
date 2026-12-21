@@ -31,6 +31,13 @@ public interface BoardRepository extends JpaRepository<Board, Long> {
             + "g.name, g.active, b.mcpOpen) from Board b join b.group g order by g.sortOrder, g.id, b.sortOrder, b.id")
     List<BoardEntry> findEntries();
 
+    /** A group's boards in their order there (for the ▲▼ on the 게시판 그룹 screen). */
+    List<Board> findByGroup_IdOrderBySortOrderAscIdAsc(Long groupId);
+
+    /** The place after the group's last board (0 for an empty group). */
+    @Query("select coalesce(max(b.sortOrder) + 1, 0) from Board b where b.group.id = :groupId")
+    int nextSortOrder(Long groupId);
+
     /** Number of boards per group id. */
     @Query("select b.group.id, count(b) from Board b group by b.group.id")
     List<Object[]> countByGroup();

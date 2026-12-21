@@ -15,7 +15,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.javaboard.repository.board.BoardEntry;
+
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Board groups ({@code board_groups}), on the admin menu {@value #MENU}. The code is fixed once created. A new group
@@ -42,6 +46,12 @@ public class BoardGroupAdminService {
         this.displayTime = displayTime;
     }
 
+    /** Each group's boards (id, code, name, active) in their order there, by group id, for the 게시판 그룹 screen. */
+    @Transactional(readOnly = true)
+    public Map<Long, List<BoardEntry>> boardsByGroup() {
+        return boards.findEntries().stream().collect(Collectors.groupingBy(BoardEntry::groupId, Collectors.toList()));
+    }
+
     /** Every group in display order, with its number of boards. */
     @Transactional(readOnly = true)
     public List<BoardGroupAdminView> findAll() {
@@ -58,7 +68,7 @@ public class BoardGroupAdminService {
         if (groups.existsByCode(request.code())) {
             throw new BusinessException(HttpStatus.CONFLICT, "code", "이미 사용 중인 그룹 코드입니다.");
         }
-        var group = groups.saveAndFlush(new BoardGroup(request.code(), request.name(), request.sortOrder(), request.active()));
+        var group = groups.saveAndFlush(new BoardGroup(request.code(), request.name(), groups.nextSortOrder(), request.active()));
         aclRules.replace(BoardAcl.group(group.getId()), BoardAcl.NEW_GROUP_GRANTS);
         auditRecorder.recordAdminAction(AuditAction.BOARD_GROUP_CREATE, String.valueOf(group.getId()));
         return toView(group, 0);
@@ -67,7 +77,7 @@ public class BoardGroupAdminService {
     @Transactional
     public BoardGroupAdminView update(Long id, BoardGroupRequest request) {
         var group = find(id);
-        group.change(request.name(), request.sortOrder(), request.active());
+        group.change(request.name(), request.active());
         auditRecorder.recordAdminAction(AuditAction.BOARD_GROUP_UPDATE, String.valueOf(id));
         return toView(group, boards.countByGroup().stream().filter(row -> id.equals(row[0]))
                 .mapToLong(row -> (Long) row[1]).findFirst().orElse(0L));

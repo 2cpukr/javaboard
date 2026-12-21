@@ -152,5 +152,23 @@
         });
     }
 
-    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, saveForm };
+    // ▲▼ buttons (data-direction UP·DOWN) inside rows carrying data-id: PATCH {direction} to path(id) through request,
+    // then the screen again in its new order.
+    function moveButtons(request, { buttons, row, path }) {
+        for (const button of document.querySelectorAll(buttons)) {
+            button.addEventListener("click", async () => {
+                const id = encodeURIComponent(button.closest(row).dataset.id);
+                button.disabled = true;
+                try {
+                    await request(path(id), { method: "PATCH", json: { direction: button.dataset.direction } });
+                    window.location.reload();
+                } catch (error) {
+                    button.disabled = false;
+                    window.adminNotice.show(error.message);
+                }
+            });
+        }
+    }
+
+    window.adminApi = { client, csrfToken, showErrors, connectionError, imageUpload, saveForm, moveButtons };
 })();

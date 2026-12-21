@@ -117,9 +117,12 @@ public enum AuditAction implements AuditActionType {
 
     BOARD_GROUP_CREATE("POST", "/api/admin/board-groups", "BOARD_GROUP"),
     BOARD_GROUP_UPDATE("PUT", "/api/admin/board-groups/{id}", "BOARD_GROUP"),
+    BOARD_GROUP_PLACE("PATCH", "/api/admin/board-groups/{id}/place", "BOARD_GROUP"),
     BOARD_GROUP_DELETE("DELETE", "/api/admin/board-groups/{id}", "BOARD_GROUP"),
     BOARD_CREATE("POST", "/api/admin/boards", "BOARD"),
     BOARD_UPDATE("PUT", "/api/admin/boards/{id}", "BOARD"),
+    /** A board one place up or down within its group (게시판 그룹 화면 ▲▼). */
+    BOARD_PLACE("PATCH", "/api/admin/board-groups/boards/{id}/place", "BOARD"),
     BOARD_DELETE("DELETE", "/api/admin/boards/{id}", "BOARD"),
     /** Detail {@code enabled=<bool>} and the five scores. */
     BOARD_POINT_UPDATE("PUT", "/api/admin/boards/{id}/points", "BOARD"),

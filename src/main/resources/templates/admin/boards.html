@@ -32,14 +32,13 @@
         <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">게시판 목록</h2>
-                <p class="mt-0.5 text-sm text-slate-500">총 <span class="board-count" th:text="${#lists.size(boards)}">0</span>개. 그룹 순서, 그룹 안 정렬 순서대로 보입니다.</p>
+                <p class="mt-0.5 text-sm text-slate-500">총 <span class="board-count" th:text="${#lists.size(boards)}">0</span>개. 게시판 그룹 화면에서 ▲▼로 정한 순서대로 보입니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 목록 표">
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">그룹</th>
-                        <th scope="col" class="px-4 py-3 text-right">순서</th>
                         <th scope="col" class="px-4 py-3">코드 · 이름</th>
                         <th scope="col" class="px-4 py-3 text-right">목록 글 수</th>
                         <th scope="col" class="px-4 py-3">삭제된 댓글</th>
@@ -52,7 +51,6 @@
                     <tbody id="boards" class="divide-y divide-slate-100">
                     <tr th:each="board : ${boards}" class="board-row" th:attr="data-id=${board.id}">
                         <td class="px-4 py-3 whitespace-nowrap text-slate-700" th:text="${board.groupName}">커뮤니티</td>
-                        <td class="px-4 py-3 text-right tabular-nums text-slate-600" th:text="${board.sortOrder}">0</td>
                         <td class="px-4 py-3 min-w-[12rem]">
                             <span class="block font-medium text-slate-900" th:text="${board.name}">자유게시판</span>
                             <span class="block font-mono text-xs text-slate-500" th:text="${board.code}">free</span>
@@ -104,7 +102,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board mr-1 inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-sort-order=${board.sortOrder},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     th:attr="data-id=${board.id},data-name=${board.name}">삭제</button>
@@ -189,12 +187,6 @@
                                 class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                             <option th:each="skin : ${latestSkins}" th:value="${skin.id()}" th:text="${skin.label()}">기본</option>
                         </select>
-                    </label>
-                    <label class="block">
-                        <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                        <input name="sortOrder" type="number" required min="0" max="9999" value="0"
-                               class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <span class="mt-1 block text-xs text-slate-500">그룹 안에서 작을수록 먼저</span>
                     </label>
                     <label class="flex items-start gap-2 text-sm sm:col-span-2">
                         <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
@@ -451,7 +443,7 @@
             </label>
             <fieldset class="mt-4">
                 <legend class="text-sm font-medium text-slate-700">가져올 묶음</legend>
-                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·코드·이름·설명·정렬 순서·활성은 그대로).</span>
+                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·코드·이름·설명·활성은 그대로).</span>
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="basic" checked class="admin-checkbox"><span>기본</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>

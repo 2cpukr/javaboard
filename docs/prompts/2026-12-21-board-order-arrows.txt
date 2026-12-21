@@ -1,0 +1,15 @@
+관리자 화면 수정 모음 스레드 작업
+
+게시판 설정에 정렬순서가 있는데, 게시판 그룹에서의 순서쟎아. 이거를 게시판 그룹에서 바꾸게 하면 사용자가 입력할 필요도 없고 알아야 할 필요도 없쟎아?
+(시안 A안·B안 중) B안: 그룹 카드 안에 게시판
+
+사용자 결정
+- 게시판 설정 창과 그룹 창의 "정렬 순서" 숫자 칸을 없앰.
+- 게시판 그룹 화면을 그룹마다 카드로, 카드 안에 그 그룹의 게시판 목록. 그룹과 게시판 모두 ▲▼로 순서를 바꾸고 누르면 바로 저장.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- service/board/BoardOrderService(moveGroup·moveBoard, MoveDirection.move), PATCH /api/admin/board-groups/{id}/place·/api/admin/board-groups/boards/{id}/place(메뉴 board-groups), 감사 BOARD_GROUP_PLACE·BOARD_PLACE.
+- 새 그룹·게시판은 맨 뒤(BoardGroupRepository·BoardRepository.nextSortOrder), 다른 그룹으로 옮긴 게시판은 그 그룹 맨 뒤, 수정은 자리 그대로(Board.change는 순서를 안 바꿈, Board·BoardGroup.place).
+- BoardRequest·BoardGroupRequest에서 sortOrder를 뺌(보내도 무시). 게시판 관리 표의 "순서" 칸도 뺌.
+- 요청 본문 dto/common/MoveRequest(회원그룹과 함께), 화면 버튼 adminApi.moveButtons(회원그룹·게시판 그룹 함께).
+- 테스트: BoardAdminTest 순서 테스트, AdminScreensBrowserTest ▲▼. FEATURES·COMMON_CODE·manual/boards.md, 매뉴얼 사진 2장.

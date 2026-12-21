@@ -39,7 +39,8 @@ public class BoardGroup {
 
     public BoardGroup(String code, String name, int sortOrder, boolean active) {
         this.code = code;
-        change(name, sortOrder, active);
+        this.sortOrder = sortOrder;
+        change(name, active);
     }
 
     @PrePersist
@@ -52,10 +53,14 @@ public class BoardGroup {
         updatedAt = Instant.now();
     }
 
-    public void change(String name, int sortOrder, boolean active) {
+    public void change(String name, boolean active) {
         this.name = name;
-        this.sortOrder = sortOrder;
         this.active = active;
+    }
+
+    /** Its place among the groups (written by the ▲▼ on the 게시판 그룹 screen). */
+    public void place(int sortOrder) {
+        this.sortOrder = sortOrder;
     }
 
     public Long getId() { return id; }

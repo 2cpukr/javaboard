@@ -73,7 +73,9 @@ public class BoardAdminService {
             throw new BusinessException(HttpStatus.CONFLICT, "code", "이미 사용 중인 게시판 코드입니다.");
         }
         skins.require(request.settings());
-        var board = new Board(group(request), request.code(), request.settings());
+        var group = group(request);
+        var board = new Board(group, request.code(), request.settings());
+        board.place(boards.nextSortOrder(group.getId()));
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
@@ -88,7 +90,12 @@ public class BoardAdminService {
     public BoardAdminView update(Long id, BoardRequest request) {
         var board = find(id);
         skins.require(request.settings());
-        board.change(group(request), request.settings());
+        var group = group(request);
+        boolean joins = !group.getId().equals(board.getGroup().getId());
+        board.change(group, request.settings());
+        if (joins) {
+            board.place(boards.nextSortOrder(group.getId()));
+        }
         board.changeShowGlobalNotices(request.showGlobalNotices());
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());

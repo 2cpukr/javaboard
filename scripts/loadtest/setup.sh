@@ -39,13 +39,13 @@ curl -s -c "$jar" -b "$jar" -o /dev/null "$ADMIN_BASE/api/admin/board-groups" # 
 
 group=$(psql -Atqc "SELECT id FROM board_groups WHERE code = 'loadtest'")
 if [ -z "$group" ]; then
-    group=$(admin POST /api/admin/board-groups '{"code":"loadtest","name":"부하 테스트","sortOrder":9999}' \
+    group=$(admin POST /api/admin/board-groups '{"code":"loadtest","name":"부하 테스트"}' \
         | sed -E 's/.*"id":([0-9]+).*/\1/')
 fi
 for code in ${BOARDS//,/ }; do
     if [ -z "$(psql -Atqc "SELECT id FROM boards WHERE code = '$code'")" ]; then
         admin POST /api/admin/boards "{\"groupId\":$group,\"code\":\"$code\",\"name\":\"$code\",\"pageRows\":20,
-            \"deletedCommentDisplay\":\"SHOW_TEXT\",\"sortOrder\":0,\"useRecommend\":true,\"useReport\":true,
+            \"deletedCommentDisplay\":\"SHOW_TEXT\",\"useRecommend\":true,\"useReport\":true,
             \"useScrap\":true}" > /dev/null
         echo "게시판 $code 만듦"
     fi

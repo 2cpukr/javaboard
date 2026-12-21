@@ -1,11 +1,15 @@
 package com.javaboard.controller.admin.board;
 
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.repository.member.UserGroupRepository;
 import com.javaboard.repository.member.UserRepository;
@@ -64,6 +68,12 @@ class BoardAdminTest extends WebIntegrationTest {
     @Autowired
     private DatabaseUserDetailsService userDetailsService;
 
+    @Autowired
+    private BoardRepository boardRepository;
+
+    @Autowired
+    private BoardGroupRepository boardGroupRepository;
+
     @BeforeAll
     void seed() {
         var hash = passwordEncoder.encode(PASSWORD);
@@ -79,7 +89,7 @@ class BoardAdminTest extends WebIntegrationTest {
     }
 
     private long createGroup(String code, String name) throws Exception {
-        var response = call("POST", GROUPS, "{\"code\":\"" + code + "\",\"name\":\"" + name + "\",\"sortOrder\":1}");
+        var response = call("POST", GROUPS, "{\"code\":\"" + code + "\",\"name\":\"" + name + "\"}");
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return JsonPath.parse(response.body()).read("$.id", Long.class);
     }
@@ -93,7 +103,7 @@ class BoardAdminTest extends WebIntegrationTest {
     private static String board(long groupId, String code, int pageRows, String display) {
         return """
                 {"groupId":%d,"code":"%s","name":"게시판 %s","description":" ","pageRows":%d,
-                 "deletedCommentDisplay":"%s","sortOrder":0}
+                 "deletedCommentDisplay":"%s"}
                 """.formatted(groupId, code, code, pageRows, display);
     }
 
@@ -114,7 +124,7 @@ class BoardAdminTest extends WebIntegrationTest {
 
     @Test
     void aNewGroupStartsUsableAndCanBeChangedAndDeleted() throws Exception {
-        var response = call("POST", GROUPS, "{\"code\":\" Community \",\"name\":\" 커뮤니티 \",\"sortOrder\":3}");
+        var response = call("POST", GROUPS, "{\"code\":\" Community \",\"name\":\" 커뮤니티 \"}");
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         var json = JsonPath.parse(response.body());
         long id = json.read("$.id", Long.class);
@@ -131,18 +141,17 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(can("board-member", "BOARD_GROUP", id, AclPermission.WRITE)).isTrue();
         assertThat(can("board-member", "BOARD_GROUP", id, AclPermission.MANAGE)).isFalse();
 
-        var duplicate = call("POST", GROUPS, "{\"code\":\"community\",\"name\":\"다른 이름\",\"sortOrder\":0}");
+        var duplicate = call("POST", GROUPS, "{\"code\":\"community\",\"name\":\"다른 이름\"}");
         assertProblem(duplicate, 409, GROUPS, "이미 사용 중인 그룹 코드입니다.");
-        assertProblem(call("POST", GROUPS, "{\"name\":\"코드 없음\",\"sortOrder\":0}"), 400, GROUPS, "그룹 코드를 입력하세요.");
-        assertThat(call("POST", GROUPS, "{\"code\":\"9bad\",\"name\":\"x\",\"sortOrder\":0}").statusCode()).isEqualTo(400);
-        assertThat(call("POST", GROUPS, "{\"code\":\"neg\",\"name\":\"x\",\"sortOrder\":-1}").statusCode()).isEqualTo(400);
+        assertProblem(call("POST", GROUPS, "{\"name\":\"코드 없음\"}"), 400, GROUPS, "그룹 코드를 입력하세요.");
+        assertThat(call("POST", GROUPS, "{\"code\":\"9bad\",\"name\":\"x\"}").statusCode()).isEqualTo(400);
 
-        var updated = call("PUT", GROUPS + "/" + id, "{\"code\":\"ignored\",\"name\":\"모임\",\"sortOrder\":7,\"active\":false}");
+        var updated = call("PUT", GROUPS + "/" + id, "{\"code\":\"ignored\",\"name\":\"모임\",\"active\":false}");
         assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
         assertThat(JsonPath.parse(updated.body()).read("$.code", String.class)).isEqualTo("community");
         assertThat(JsonPath.parse(updated.body()).read("$.active", Boolean.class)).isFalse();
         assertThat(lastAudit("BOARD_GROUP_UPDATE")).containsEntry("target_id", String.valueOf(id));
-        assertProblemAt(call("PUT", GROUPS + "/999999", "{\"name\":\"x\",\"sortOrder\":0}"), 404, GROUPS + "/999999");
+        assertProblemAt(call("PUT", GROUPS + "/999999", "{\"name\":\"x\"}"), 404, GROUPS + "/999999");
 
         long boardId = createBoard(id, "community_free");
         assertProblem(call("DELETE", GROUPS + "/" + id, ""), 409, GROUPS + "/" + id,
@@ -151,6 +160,53 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(call("DELETE", GROUPS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(rules("BOARD_GROUP", id)).as("the group's rules go with it").isEmpty();
         assertThat(lastAudit("BOARD_GROUP_DELETE")).containsEntry("target_id", String.valueOf(id));
+    }
+
+    private List<Long> boardsIn(long groupId) {
+        return boardRepository.findByGroup_IdOrderBySortOrderAscIdAsc(groupId).stream().map(Board::getId).toList();
+    }
+
+    private List<Long> groupsAmong(long... ids) {
+        var wanted = java.util.Arrays.stream(ids).boxed().toList();
+        return boardGroupRepository.findAllByOrderBySortOrderAscIdAsc().stream().map(BoardGroup::getId)
+                .filter(wanted::contains).toList();
+    }
+
+    @Test
+    void groupsAndBoardsJoinAtTheEndAndMoveWithTheArrows() throws Exception {
+        long first = createGroup("order_first", "순서 하나");
+        long second = createGroup("order_second", "순서 둘");
+        assertThat(groupsAmong(first, second)).as("a new group goes last").containsExactly(first, second);
+        long a = createBoard(first, "order_a");
+        long b = createBoard(first, "order_b");
+        long c = createBoard(second, "order_c");
+        assertThat(boardsIn(first)).as("a new board goes last in its group").containsExactly(a, b);
+
+        var up = "{\"direction\":\"UP\"}";
+        assertThat(call("PATCH", GROUPS + "/boards/" + b + "/place", up).statusCode()).isEqualTo(204);
+        assertThat(boardsIn(first)).containsExactly(b, a);
+        assertThat(lastAudit("BOARD_PLACE")).containsEntry("target_id", String.valueOf(b))
+                .containsEntry("path", GROUPS + "/boards/{id}/place");
+        assertThat(call("PATCH", GROUPS + "/boards/" + b + "/place", up).statusCode()).as("already first").isEqualTo(204);
+        assertThat(boardsIn(first)).containsExactly(b, a);
+
+        var edited = call("PUT", BOARDS + "/" + b, board(first, "order_b", 30, "SHOW_TEXT"));
+        assertThat(edited.statusCode()).as(edited.body()).isEqualTo(200);
+        assertThat(boardsIn(first)).as("editing keeps its place").containsExactly(b, a);
+        var moved = call("PUT", BOARDS + "/" + b, board(second, "order_b", 30, "SHOW_TEXT"));
+        assertThat(moved.statusCode()).as(moved.body()).isEqualTo(200);
+        assertThat(boardsIn(second)).as("another group takes it at the end").containsExactly(c, b);
+
+        assertThat(call("PATCH", GROUPS + "/" + second + "/place", up).statusCode()).isEqualTo(204);
+        assertThat(groupsAmong(first, second)).containsExactly(second, first);
+        assertThat(lastAudit("BOARD_GROUP_PLACE")).containsEntry("target_id", String.valueOf(second))
+                .containsEntry("path", GROUPS + "/{id}/place");
+        var renamed = call("PUT", GROUPS + "/" + second, "{\"name\":\"순서 둘\",\"active\":true}");
+        assertThat(renamed.statusCode()).as(renamed.body()).isEqualTo(200);
+        assertThat(groupsAmong(first, second)).as("editing keeps its place").containsExactly(second, first);
+
+        assertProblemAt(call("PATCH", GROUPS + "/" + first + "/place", "{}"), 400, GROUPS + "/" + first + "/place");
+        assertProblemAt(call("PATCH", GROUPS + "/boards/999999/place", up), 404, GROUPS + "/boards/999999/place");
     }
 
     @Test
@@ -197,7 +253,7 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT secret_mode FROM boards WHERE id = ?", String.class, id)).isEqualTo("OFF");
 
         var saved = call("PUT", BOARDS + "/" + id, """
-                {"groupId":%d,"name":"추천 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT","sortOrder":0,
+                {"groupId":%d,"name":"추천 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"useRecommend":true,"useDisrecommend":false,"showVotesInList":true,"useReport":true,
                  "useScrap":true,"secretMode":"OPTIONAL"}
                 """.formatted(group));
@@ -224,7 +280,7 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT new_mark_hours FROM boards WHERE id = ?", Integer.class, id))
                 .as("24 hours by default").isEqualTo(24);
         var body = """
-                {"groupId":%d,"name":"새 글 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT","sortOrder":0,
+                {"groupId":%d,"name":"새 글 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"newMarkHours":%d}
                 """;
         var saved = call("PUT", BOARDS + "/" + id, body.formatted(group, 72));
@@ -246,7 +302,7 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT skin FROM boards WHERE id = ?", String.class, id))
                 .as("basic by default").isEqualTo("basic");
         var body = """
-                {"groupId":%d,"name":"스킨 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT","sortOrder":0,
+                {"groupId":%d,"name":"스킨 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"skin":"%s"}
                 """;
         var saved = call("PUT", BOARDS + "/" + id, body.formatted(group, "gallery"));
@@ -262,7 +318,7 @@ class BoardAdminTest extends WebIntegrationTest {
                 "<option value=\"gallery\">갤러리</option>", "data-skin=\"gallery\"");
 
         var latest = """
-                {"groupId":%d,"name":"스킨 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT","sortOrder":0,
+                {"groupId":%d,"name":"스킨 게시판","pageRows":20,"deletedCommentDisplay":"SHOW_TEXT",
                  "active":true,"skin":"gallery","latestSkin":"%s"}
                 """;
         var latestSaved = call("PUT", BOARDS + "/" + id, latest.formatted(group, "gallery"));
@@ -330,10 +386,10 @@ class BoardAdminTest extends WebIntegrationTest {
             assertThat(send(request(path, "board-no-menu", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE))
                     .statusCode()).as(path).isEqualTo(403);
         }
-        assertThat(sendJson("POST", GROUPS, "board-no-menu", PASSWORD, "{\"code\":\"nope\",\"name\":\"x\",\"sortOrder\":0}")
+        assertThat(sendJson("POST", GROUPS, "board-no-menu", PASSWORD, "{\"code\":\"nope\",\"name\":\"x\"}")
                 .statusCode()).isEqualTo(403);
         assertThat(send(request("/api/admin/acl/BOARD/" + id, "board-no-menu", PASSWORD)).statusCode()).isEqualTo(403);
-        assertThat(sendJson("POST", GROUPS, "board-member", PASSWORD, "{\"code\":\"nope\",\"name\":\"x\",\"sortOrder\":0}")
+        assertThat(sendJson("POST", GROUPS, "board-member", PASSWORD, "{\"code\":\"nope\",\"name\":\"x\"}")
                 .statusCode()).isEqualTo(403);
     }
 
