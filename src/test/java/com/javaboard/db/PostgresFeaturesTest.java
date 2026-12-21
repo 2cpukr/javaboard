@@ -7,6 +7,7 @@ import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import com.javaboard.service.partition.MonthlyPartitions;
 import com.javaboard.service.partition.PartitionedTables;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -23,12 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -136,31 +132,17 @@ class PostgresFeaturesTest extends BoardWebTest {
     }
 
     @Test
-    void countsFromManyRequestsAtOnceEndInOneRow() throws Exception {
+    void countsFromRequestsInParallelEndInOneRow() throws Exception {
         int writers = 8;
         var ip = "203.0.113.77";
         // A month that has a partition: this one (the table is partitioned by month).
         var month = monthly.currentMonth().atDay(1);
-        var start = new CountDownLatch(1);
-        var pool = Executors.newFixedThreadPool(writers);
-        try {
-            var results = new ArrayList<Future<Boolean>>();
-            for (int i = 0; i < writers; i++) {
-                results.add(pool.submit(() -> {
-                    start.await();
-                    var now = Instant.now();
-                    return updateOrInsert.apply(
-                            () -> notFoundLogs.addHits(ip, month, 1, "/pgf-missing", "pgf-agent", now),
-                            () -> new NotFoundLog(ip, month, 1, "/pgf-missing", "pgf-agent", now, now));
-                }));
-            }
-            start.countDown();
-            for (var result : results) {
-                assertThat(result.get(30, TimeUnit.SECONDS)).isTrue();
-            }
-        } finally {
-            pool.shutdownNow();
-        }
+        assertThat(InParallel.run(writers, n -> {
+            var now = Instant.now();
+            return updateOrInsert.apply(
+                    () -> notFoundLogs.addHits(ip, month, 1, "/pgf-missing", "pgf-agent", now),
+                    () -> new NotFoundLog(ip, month, 1, "/pgf-missing", "pgf-agent", now, now));
+        })).containsOnly(true);
 
         assertThat(jdbcTemplate.queryForList(
                 "SELECT hit_count FROM not_found_logs WHERE ip_address = ? AND month_start = ?", Long.class, ip, month))

@@ -10,6 +10,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.qna.QnaRefunds;
 import com.javaboard.service.qna.QnaBoardSkin;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -19,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -162,6 +164,22 @@ class QnaBoardTest extends BoardWebTest {
 
     private HttpResponse<String> skinOptions(String method, Board board, String body) throws Exception {
         return sendJson(method, "/api/admin/boards/" + board.getId() + "/skin-options", ADMIN, PASSWORD, body);
+    }
+
+    @Test
+    void anAnswerChosenInParallelIsPaidOnce() throws Exception {
+        // Signed in first: the day's sign-in points come before the balances are set.
+        var browsers = List.of(member("qna-asker"), member("qna-asker"), member("qna-asker"), member("qna-asker"));
+        var helper = member("qna-helper");
+        var third = member("qna-third");
+        balance("qna-asker", 1000);
+        balance("qna-helper", 0);
+        balance("qna-third", 0);
+        long id = ask(browsers.get(0), qna, "두 번 누른 채택", "100");
+        long first = answer(helper, id, "답변 하나");
+        long second = answer(third, id, "답변 둘");
+        InParallel.run(browsers.size(), n -> choose(browsers.get(n), id, n % 2 == 0 ? first : second));
+        assertThat(balance("qna-helper") + balance("qna-third")).as("the reward less the board's 10% fee, once").isEqualTo(90);
     }
 
     @Test

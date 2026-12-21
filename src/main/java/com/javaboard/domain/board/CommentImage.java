@@ -11,7 +11,8 @@ import java.time.Instant;
  * is stored like an attachment, under a random name outside the web folders, and goes with its comment.
  */
 @Entity
-@Table(name = "comment_images")
+@Table(name = "comment_images", uniqueConstraints =
+        @UniqueConstraint(name = "uk_comment_images_stored", columnNames = "stored_name"))
 public class CommentImage {
 
     @Id

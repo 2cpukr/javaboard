@@ -56,6 +56,7 @@ class RankingTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
+        siteSettings().set("point.enabled", "false");   // no sign-in points beside the ones given below
         members(Map.of("rank-a", "순위가", "rank-b", "순위나", "rank-c", "순위다", "rank-boss", "순위관리", "rank-back", "순위제자리"));
         Board board = board(openGroup("rank_group", "순위 그룹"), "rank_board", "순위 게시판", true);
         var a = confirmedMember("rank-a");
@@ -75,12 +76,13 @@ class RankingTest extends BoardWebTest {
         var path = "/boards/rank_board/" + first;
         submitForm(b, path, path + "/comments", Map.of("content", "나 댓글"));
         submitForm(b, path, path + "/comments", Map.of("content", "나 댓글2"));
-        give("rank-c", PointEntryType.EARN, 5000);
-        give("rank-c", PointEntryType.ADJUST, 3000);
-        give("rank-a", PointEntryType.EARN, 2000);
-        give("rank-a", PointEntryType.USE, -10000);
-        give("rank-b", PointEntryType.EARN, 4000);
-        give("rank-b", PointEntryType.CANCEL, -2000);
+        // Far more than any other class gives: the database is shared, and these members take the first places.
+        give("rank-c", PointEntryType.EARN, 5_000_000);
+        give("rank-c", PointEntryType.ADJUST, 3_000_000);
+        give("rank-a", PointEntryType.EARN, 2_000_000);
+        give("rank-a", PointEntryType.USE, -10_000_000);
+        give("rank-b", PointEntryType.EARN, 4_000_000);
+        give("rank-b", PointEntryType.CANCEL, -2_000_000);
         // Nothing earned: a question's reward held and given back, a mini game's bets and pay, a gift, a market refund.
         give("rank-back", PointEntryType.EARN, 10);
         give("rank-back", PointEntryType.USE, -10000, PointReason.QNA_HOLD);
@@ -129,7 +131,7 @@ class RankingTest extends BoardWebTest {
         assertThat(page).contains("id=\"ranking-dates\"", thisWeek().toString(), "id=\"ranking-link\"");
         // The shortcut is closed: an open <a> makes the browser copy its box into the menu below.
         assertThat(page).containsPattern("<span>회원 순위</span>\\s*</a>");
-        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000점");
+        assertThat(between(page, "id=\"ranking-points\"", "id=\"ranking-articles\"")).contains("1위", "순위다", "8,000,000점");
         assertThat(between(page, "id=\"ranking-comments\"", null)).contains("순위나", "2개");
 
         // Other test classes share the database, so the places are checked for this class's members only.
@@ -137,9 +139,9 @@ class RankingTest extends BoardWebTest {
         assertThat(app.statusCode()).as(app.body()).isEqualTo(200);
         assertThat((String) JsonPath.read(app.body(), "$.from")).isEqualTo(thisWeek().toString());
         var points = places(app.body(), "points");
-        assertThat(points.get("순위다")).as("earned and granted").containsExactly(1, 8000);
-        assertThat(points.get("순위나")).as("earned less taken back").containsExactly(2, 2000);
-        assertThat(points.get("순위가")).as("spending does not count; a tie shares the place").containsExactly(2, 2000);
+        assertThat(points.get("순위다")).as("earned and granted").containsExactly(1, 8_000_000);
+        assertThat(points.get("순위나")).as("earned less taken back").containsExactly(2, 2_000_000);
+        assertThat(points.get("순위가")).as("spending does not count; a tie shares the place").containsExactly(2, 2_000_000);
         assertThat(points.get("순위제자리").get(1)).as("what comes back or is won or given is not earned").isEqualTo(10);
         var posts = places(app.body(), "articles");
         assertThat(posts).doesNotContainKey("순위관리");

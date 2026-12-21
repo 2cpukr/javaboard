@@ -1,0 +1,27 @@
+웹 앱 모두 태스트를 기능 성능 화면 처럼 분류를 나눠서 진행해주고, 각 분류마다 개선사항이 있는지 체크를 항상해줘
+보안 데이터도 추가해줘
+
+사용자 결정:
+- 테스트는 기능·성능·화면·보안·데이터 다섯 분류로 나눔(웹과 앱이 같은 이름).
+- 작업마다 분류별로 개선사항이 있는지 늘 확인.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 분류: gradle/test-groups.properties에 performance·screen·security·data 목록, 나머지는 모두 feature. `./gradlew test -Pgroups=<분류>`로 하나만 돌림. 동시에 보내는 테스트는 메서드 이름의 `InParallel`로 데이터 분류.
+- CI(tests.yml): 다섯 검사가 따로 돌고(데이터는 실제 PostgreSQL 18, 화면은 화면·스크립트가 바뀐 PR과 매일 브라우저) 실행 요약에 분류별 표. browser-tests.yml·postgres-migrations.yml은 여기로 합침.
+- 규칙: AGENTS.md "분류마다 개선사항 확인", docs/TEST_SCENARIOS.md "다섯 분류"(분류마다 볼 물음), PR 양식의 분류별 줄.
+- 새 화면·주소가 저절로 들어가는 테스트: 모든 화면을 PC·휴대폰 폭으로 열기(AllScreensBrowserTest), 화면마다 쿼리 20개 이하(ScreenQueriesTest), 로그인하지 않은 방문자에게 열린 주소(VisitorAccessTest). 바탕 클래스는 src/testFixtures에 있어 사이트 저장소도 상속(2cpu-custom).
+- 고친 문제: 포인트 선물을 동시에 여러 번 보내면 횟수 한도를 넘었음(한도 1번에 6번) → 한도를 세기 전에 MemberWriteGate로 회원마다 한 번에 하나씩.
+- 테스트 DB(H2)에 없던 유일 키 20개를 엔티티 @Table에 적음(운영 DB에는 마이그레이션으로 이미 있음). FlywayMigrationTest가 앞으로 빠진 것을 잡음.
+- RankingTest: 다른 클래스가 준 포인트가 많으면 순위가 밀려 실패하던 것을 고침.
+
+재사용한 공통 코드: MemberWriteGate, WebIntegrationTest, BrowserTestSupport, SqlLog(testFixtures로 옮김)
+새로 분리한 공통 코드: support/InParallel, support/SiteAddresses, 바탕 클래스 AllScreensBrowserTestSupport·ScreenQueriesTestSupport·VisitorAccessTestSupport
+
+테스트(로컬, Java 25)
+- 기능 810(순위 1개 실패 → 고친 뒤 RankingTest 4 PASS), 성능 65, 화면 151(브라우저 포함), 보안 246, 데이터 85(PostgreSQL 16) PASS.
+- 2cpu-custom과 합친 빌드 29 PASS(브라우저 포함).
+
+남은 일
+- 없음

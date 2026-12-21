@@ -12,7 +12,8 @@ import java.time.Instant;
  * The file is stored like an attachment, under a random name outside the web folders.
  */
 @Entity
-@Table(name = "editor_images")
+@Table(name = "editor_images", uniqueConstraints =
+        @UniqueConstraint(name = "uk_editor_images_stored", columnNames = "stored_name"))
 public class EditorImage {
 
     @Id

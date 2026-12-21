@@ -10,6 +10,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.poll.PollCloseNotices;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -138,6 +139,17 @@ class PollTest extends BoardWebTest {
         // Anonymous: the counts show, never who chose what.
         assertThat(page(browser(), post(polls, article))).contains("1표 (100%)", "로그인</a>하면 투표할 수 있습니다.")
                 .doesNotContain("투표한이");
+    }
+
+    @Test
+    void aMembersVotesSentInParallelCountOnce() throws Exception {
+        long article = postWithPoll("동시 투표", List.of("가", "나"), 1, "ALWAYS");
+        var options = optionIds(article);
+        var browsers = List.of(member("poll-voter"), member("poll-voter"), member("poll-voter"), member("poll-voter"));
+        for (var answer : InParallel.run(browsers.size(), n -> vote(browsers.get(n), article, List.of(options.get(n % 2))))) {
+            assertThat(answer.statusCode()).as("never a server error").isLessThan(500);
+        }
+        assertThat(votes(article)).isEqualTo(1);
     }
 
     @Test

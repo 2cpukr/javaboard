@@ -13,6 +13,7 @@ import com.javaboard.service.message.MessageService;
 import com.javaboard.service.partition.PartitionedTable;
 import com.javaboard.service.point.PointExpiry;
 import com.javaboard.service.point.PointRetention;
+import com.javaboard.support.InParallel;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -392,41 +393,25 @@ class PointTest extends BoardWebTest {
      * each change, so the balance is the sum of the history, never below zero for a charge that must be paid.
      */
     @Test
-    void grantsAndChargesAtOnceKeepTheBalanceAndHistoryTogether(@Autowired com.javaboard.service.point.PointLedger ledger)
+    void grantsAndChargesInParallelKeepTheBalanceAndHistoryTogether(@Autowired com.javaboard.service.point.PointLedger ledger)
             throws Exception {
         long user = Long.parseLong(userId("pt-race"));
-        var start = new java.util.concurrent.CountDownLatch(1);
-        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
         var refused = new java.util.concurrent.atomic.AtomicInteger();
-        try {
-            var done = new java.util.ArrayList<java.util.concurrent.Future<?>>();
-            for (int i = 0; i < 20; i++) {
-                var ref = String.valueOf(i);
-                done.add(pool.submit(() -> {
-                    start.await();
-                    transactionTemplate.executeWithoutResult(status -> ledger.apply(com.javaboard.service.point.PointChange
-                            .once(user, 10, com.javaboard.domain.point.PointReason.ADMIN_GRANT, "race-" + ref, null)));
-                    return null;
-                }));
-                done.add(pool.submit(() -> {
-                    start.await();
-                    try {
-                        transactionTemplate.executeWithoutResult(status -> ledger.apply(com.javaboard.service.point.PointChange
-                                .once(user, -15, com.javaboard.domain.point.PointReason.ARTICLE_READ, "race-" + ref, null)
-                                .payable()));
-                    } catch (com.javaboard.exception.BusinessException notEnough) {
-                        refused.incrementAndGet();
-                    }
-                    return null;
-                }));
+        InParallel.run(8, thread -> {
+            for (int i = thread; i < 40; i += 8) {
+                var ref = "race-" + i / 2;
+                var grant = i % 2 == 0;
+                var change = com.javaboard.service.point.PointChange.once(user, grant ? 10 : -15,
+                        grant ? com.javaboard.domain.point.PointReason.ADMIN_GRANT : com.javaboard.domain.point.PointReason.ARTICLE_READ,
+                        ref, null);
+                try {
+                    transactionTemplate.executeWithoutResult(status -> ledger.apply(grant ? change : change.payable()));
+                } catch (com.javaboard.exception.BusinessException notEnough) {
+                    refused.incrementAndGet();
+                }
             }
-            start.countDown();
-            for (var task : done) {
-                task.get(60, java.util.concurrent.TimeUnit.SECONDS);
-            }
-        } finally {
-            pool.shutdownNow();
-        }
+            return null;
+        });
         long balance = jdbcTemplate.queryForObject("SELECT points FROM users WHERE id = ?", Long.class, user);
         long history = jdbcTemplate.queryForObject("SELECT COALESCE(SUM(delta_points), 0) FROM point_histories WHERE user_id = ?",
                 Long.class, user);
