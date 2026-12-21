@@ -159,8 +159,9 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(state("evf-change")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
                 .containsEntry("EMAIL_VERIFIED", false);
         assertThat(get(client, "/my/profile").body()).contains("id=\"email-verification\"");
-        var mail = RecordingMail.SENT.getFirst();
-        assertThat(mail.getTo()).containsExactly("evf-change2@example.test");
+        var mail = RecordingMail.to("evf-change2@example.test");
+        assertThat(RecordingMail.to("evf-change@example.test").getSubject()).as("the old address is told")
+                .contains("이메일 주소가 변경되었습니다");
 
         assertThat(changeEmail(client, "evf-change-닉", "evf-change3@example.test")).isEqualTo("/my/profile/edit?updated");
         assertThat(confirm(mail)).as("the link of the old address").isNull();
@@ -176,7 +177,7 @@ class EmailVerificationTest extends BoardWebTest {
         var client = confirmedMember("evf-held");
         changeEmail(client, "evf-held-닉", "evf-held2@example.test");
 
-        confirm(RecordingMail.SENT.getFirst());
+        confirm(RecordingMail.to("evf-held2@example.test"));
         assertThat(state("evf-held")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
                 .containsEntry("EMAIL_VERIFIED", true);
         assertThat(lastAudit("MEMBER_EMAIL_VERIFY").get("DETAIL")).asString().doesNotContain("level=");
