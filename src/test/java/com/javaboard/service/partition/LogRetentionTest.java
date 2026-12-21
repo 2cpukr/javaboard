@@ -1,9 +1,8 @@
 package com.javaboard.service.partition;
 
 import com.javaboard.config.StorageTimeZone;
-import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.service.settings.StoredSettings;
 import com.javaboard.repository.common.NewTransaction;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.system.AdminAlerts;
 import org.junit.jupiter.api.Test;
 
@@ -75,7 +74,7 @@ class LogRetentionTest {
 
     private final PartitionedTables tables = mock(PartitionedTables.class);
     private final MonthlyPartitions monthly = mock(MonthlyPartitions.class);
-    private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
+    private final StoredSettings settings = mock(StoredSettings.class);
     private final NewTransaction transaction = mock(NewTransaction.class);
     private final PartitionDropGuard guard = mock(PartitionDropGuard.class);
     private final AdminAlerts alerts = mock(AdminAlerts.class);
@@ -84,7 +83,7 @@ class LogRetentionTest {
             "log.test_retention_months", List.of("test_logs"), 6, 1, "test"))));
 
     LogRetentionTest() {
-        when(settings.findById(anyString())).thenReturn(Optional.empty());
+        when(settings.value(anyString())).thenReturn(Optional.empty());
         when(guard.refusal(any(), anyString())).thenReturn(Optional.empty());
         when(tables.exists(anyString())).thenReturn(true);
         doAnswer(invocation -> {
@@ -133,10 +132,10 @@ class LogRetentionTest {
 
     @Test
     void followsTheSettingAndItsLeastValue() {
-        var access = setting("3");
-        var admin = setting("1");
-        when(settings.findById(LogRetention.ACCESS_KEY)).thenReturn(Optional.of(access));
-        when(settings.findById(LogRetention.ADMIN_KEY)).thenReturn(Optional.of(admin));
+        var access = "3";
+        var admin = "1";
+        when(settings.value(LogRetention.ACCESS_KEY)).thenReturn(Optional.of(access));
+        when(settings.value(LogRetention.ADMIN_KEY)).thenReturn(Optional.of(admin));
 
         assertThat(retention.months(LogRetention.ACCESS_KEY)).isEqualTo(3);
         assertThat(retention.months(LogRetention.ADMIN_KEY)).isEqualTo(12);
@@ -166,11 +165,5 @@ class LogRetentionTest {
     private static List<PartitionedTables.Partition> partitions(String table, String... months) {
         return java.util.Arrays.stream(months).map(month -> new PartitionedTables.Partition(table + "_p" + month, 10, 8192))
                 .toList();
-    }
-
-    private static SiteSetting setting(String value) {
-        var setting = mock(SiteSetting.class);
-        when(setting.getSettingValue()).thenReturn(value);
-        return setting;
     }
 }

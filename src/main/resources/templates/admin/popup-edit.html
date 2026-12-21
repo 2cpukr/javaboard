@@ -17,7 +17,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page-form space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900" th:text="${popup.id} ? '팝업 수정' : '팝업 등록'">팝업 등록</h1>
+            <h1 class="admin-title" th:text="${popup.id} ? '팝업 수정' : '팝업 등록'">팝업 등록</h1>
             <a th:if="${popup.id}" th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
                class="preview-popup inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">미리보기</a>
         </header>

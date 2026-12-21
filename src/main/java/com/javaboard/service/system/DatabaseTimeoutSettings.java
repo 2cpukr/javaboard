@@ -8,7 +8,6 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -37,11 +36,10 @@ public class DatabaseTimeoutSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> statement;
     private final CachedSetting<Integer> lock;
 
-    public DatabaseTimeoutSettings(DatabaseTimeouts timeouts, SettingCache settings,
-                                   @Value("${javaboard.db.settings-cache-ttl:30s}") Duration ttl) {
+    public DatabaseTimeoutSettings(DatabaseTimeouts timeouts, SettingCache settings) {
         this.timeouts = timeouts;
-        this.statement = settings.number(STATEMENT, ttl);
-        this.lock = settings.number(LOCK, ttl);
+        this.statement = settings.number(STATEMENT);
+        this.lock = settings.number(LOCK);
     }
 
     @Override

@@ -5,11 +5,9 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -18,7 +16,7 @@ import java.util.regex.Pattern;
  * The site icon (파비콘, setting {@code site.icon}): the file name of the 192px PNG the administrator uploaded on the
  * site settings screen ({@link SiteIconService}), empty for the bundled javaboard icon. Every page's head reads it as
  * {@code ${@siteIcon.url()}} ({@code fragments/site-icon :: links}), kept in memory for
- * {@code javaboard.site.icon-cache-ttl} (default 60s) and dropped as soon as the setting is saved.
+ * {@code javaboard.settings.cache-ttl} (default 60s) and dropped as soon as the setting is saved.
  */
 @Component("siteIcon")
 public class SiteIcon implements SiteSettingDefinitions {
@@ -31,10 +29,9 @@ public class SiteIcon implements SiteSettingDefinitions {
     private final CachedSetting<String> setting;
     private final SiteIconStore store;
 
-    public SiteIcon(SettingCache cache, SiteIconStore store,
-                    @Value("${javaboard.site.icon-cache-ttl:60s}") Duration cacheTtl) {
+    public SiteIcon(SettingCache cache, SiteIconStore store) {
         this.store = store;
-        this.setting = cache.of(KEY, value -> Optional.of(value.strip()), "", cacheTtl);
+        this.setting = cache.of(KEY, value -> Optional.of(value.strip()), "");
     }
 
     @Override

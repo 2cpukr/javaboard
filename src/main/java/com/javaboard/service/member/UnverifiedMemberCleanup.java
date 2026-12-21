@@ -12,7 +12,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -47,14 +46,13 @@ public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
     private final CachedSetting<Integer> days;
 
     public UnverifiedMemberCleanup(UserRepository users, UserProfileRepository profiles, MemberPurgeService purges,
-                                   EmailVerificationService verification, SettingCache settings,
-                                   @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
+                                   EmailVerificationService verification, SettingCache settings) {
         this.users = users;
         this.profiles = profiles;
         this.purges = purges;
         this.verification = verification;
         this.days = settings.of(DAYS_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS, ttl);
+                .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS);
     }
 
     @Override

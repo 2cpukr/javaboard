@@ -12,7 +12,7 @@
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">정기 작업 결과</h1>
+                <h1 class="admin-title">정기 작업 결과</h1>
                 <p class="mt-1 text-sm text-slate-500">날짜·시각이 정해진 정기 작업(로그 보관 정리 등)이 돈 결과입니다. 실패하거나 안 돈 작업은 관리자 알림으로도 갑니다.</p>
             </div>
             <a th:href="@{/admin/system-status}" class="text-sm font-medium text-indigo-700 hover:underline">시스템 상태 →</a>
@@ -30,7 +30,7 @@
                th:classappend="${view == 'missed'} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">안 돈 작업</a>
         </nav>
 
-        <section th:unless="${view == 'missed'}" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="runs-title">
+        <section th:unless="${view == 'missed'}" class="admin-card" aria-labelledby="runs-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="runs-title" class="text-base font-semibold text-slate-900" th:text="${view == 'failed'} ? '실패한 실행' : '모든 실행'">모든 실행</h2>
                 <p class="mt-0.5 text-sm text-slate-500">
@@ -39,7 +39,7 @@
                 </p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="정기 작업 실행 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">작업</th>
@@ -71,7 +71,7 @@
             </div>
         </section>
 
-        <section th:if="${view == 'missed'}" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="missed-title">
+        <section th:if="${view == 'missed'}" class="admin-card" aria-labelledby="missed-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="missed-title" class="text-base font-semibold text-slate-900">제때 안 돈 작업</h2>
                 <p class="mt-0.5 text-sm text-slate-500">

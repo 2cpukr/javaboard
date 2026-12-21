@@ -55,8 +55,7 @@ class MemberIconTest extends BoardWebTest {
     }
 
     private void set(String key, String value) {
-        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key))
-                .isEqualTo(1);
+        siteSettings().set(key, value);
         settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 

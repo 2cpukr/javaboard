@@ -18,13 +18,13 @@
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <a th:href="@{/admin/boards}" class="text-sm font-medium text-indigo-700 hover:underline">게시판 관리</a>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900"><span th:text="${board.name}">게시판</span> 공지</h1>
+                <h1 class="mt-1 admin-title"><span th:text="${board.name}">게시판</span> 공지</h1>
             </div>
             <a th:href="@{/boards/{code}(code=${board.code})}" target="_blank" rel="noopener"
                class="text-sm font-medium text-slate-600 hover:underline" th:text="|/boards/${board.code}|">/boards/code</a>
         </header>
 
-        <section id="board-notices" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title"
+        <section id="board-notices" class="admin-card" aria-labelledby="list-title"
                  th:attr="data-api=@{/api/admin/boards/{id}/articles(id=${board.id})}">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">
@@ -45,7 +45,7 @@
                 </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="글 목록">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">번호</th>
@@ -79,7 +79,7 @@
 
     <!--/* 전체 공지: its start and end (blank: at once, until taken down), and taking it down. */-->
     <dialog id="site-notice-dialog" aria-labelledby="site-notice-title"
-            class="w-full max-w-lg rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-lg admin-dialog">
         <form id="site-notice-form" method="dialog" novalidate class="p-6">
             <h2 id="site-notice-title" class="text-lg font-semibold text-slate-900">전체 공지</h2>
             <p class="mt-1 truncate text-sm text-slate-500" id="site-notice-article">글 제목</p>

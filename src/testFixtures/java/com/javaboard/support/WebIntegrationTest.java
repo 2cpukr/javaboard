@@ -5,16 +5,19 @@ import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AclPolicyRepository;
+import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuLevel;
 import com.javaboard.security.menu.AdminMenuRegistry;
 import java.util.stream.Collectors;
 import com.jayway.jsonpath.DocumentContext;
 import com.jayway.jsonpath.JsonPath;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -66,6 +69,40 @@ public abstract class WebIntegrationTest {
 
     @Autowired
     private AdminMenuRegistry adminMenuRegistry;
+
+    @Autowired
+    private ApplicationContext applicationContext;
+
+    private TestMembers members;
+    /** The settings the running test class changed; one class runs at a time in a test JVM. */
+    private static TestSettings siteSettings;
+
+    /** Members and administrators in one line ({@link TestMembers}). */
+    protected TestMembers members() {
+        if (members == null) {
+            members = new TestMembers(applicationContext);
+        }
+        return members;
+    }
+
+    /**
+     * Site settings this test class changes; put back after the class ({@link TestSettings}), so a class may set
+     * them once for all its tests.
+     */
+    protected TestSettings siteSettings() {
+        if (siteSettings == null) {
+            siteSettings = new TestSettings(applicationContext.getBean(SiteSettingRepository.class));
+        }
+        return siteSettings;
+    }
+
+    @AfterAll
+    static void restoreSiteSettings() {
+        if (siteSettings != null) {
+            siteSettings.restore();
+            siteSettings = null;
+        }
+    }
 
     /**
      * Gives an administrator view and change on every admin menu (what the V5 seed gave the administrators of the

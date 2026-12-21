@@ -1,5 +1,6 @@
 package com.javaboard.service.system;
 
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.system.AdminAlertRepository;
 import com.javaboard.repository.system.JobRunRepository;
 import com.javaboard.service.settings.AdminListSettings;
@@ -60,7 +61,7 @@ public class JobRunQueryService {
     }
 
     private PageRequest request(int page) {
-        return PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize());
+        return PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
     }
 
     /** "0.4초", "12초", "3분 5초". */

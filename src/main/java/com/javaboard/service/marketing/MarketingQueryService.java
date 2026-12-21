@@ -19,6 +19,7 @@ import com.javaboard.service.editor.RichDocuments;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberGroupAdminService;
 import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,7 +36,6 @@ import java.util.stream.Collectors;
 @Service
 public class MarketingQueryService {
 
-    private static final int PAGE_SIZE = 20;
     /** Editor features a mailing cannot use: images are kept by the post or popup they belong to. */
     private static final List<String> LEFT_OUT = List.of("image");
 
@@ -48,11 +48,12 @@ public class MarketingQueryService {
     private final EditorFeatures features;
     private final RichDocuments documents;
     private final DisplayTime displayTime;
+    private final AdminListSettings listSettings;
 
     public MarketingQueryService(MarketingCampaignRepository campaigns, MarketingFailureRepository failures,
                                  MarketingSenders senders, MemberLevels levels, MemberGroupAdminService groups,
                                  MemberDisplayNames names, EditorFeatures features, RichDocuments documents,
-                                 DisplayTime displayTime) {
+                                 DisplayTime displayTime, AdminListSettings listSettings) {
         this.campaigns = campaigns;
         this.failures = failures;
         this.senders = senders;
@@ -62,11 +63,12 @@ public class MarketingQueryService {
         this.features = features;
         this.documents = documents;
         this.displayTime = displayTime;
+        this.listSettings = listSettings;
     }
 
     @Transactional(readOnly = true)
     public MarketingViews.CampaignPage list(int page) {
-        var result = campaigns.findRows(PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE));
+        var result = campaigns.findRows(PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
         var groupNames = groupNames();
         var items = result.getContent().stream().map(row -> view(row, groupNames)).toList();
         return new MarketingViews.CampaignPage(items, navigation(result), totals());
@@ -99,7 +101,7 @@ public class MarketingQueryService {
     /** Failures of one mailing, or of every mailing when {@code campaignId} is null, newest first. */
     @Transactional(readOnly = true)
     public MarketingViews.FailurePage failures(Long campaignId, int page) {
-        var pageable = PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE);
+        var pageable = PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
         var result = campaignId == null ? failures.findRows(pageable) : failures.findRows(campaignId, pageable);
         var members = names.of(result.getContent().stream().map(MarketingFailureRow::userId).distinct().toList());
         var items = result.getContent().stream().map(row -> new MarketingViews.Failure(row.campaignId(), row.title(),

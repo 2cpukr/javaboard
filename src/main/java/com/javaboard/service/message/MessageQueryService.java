@@ -70,7 +70,7 @@ public class MessageQueryService {
      */
     @Transactional(readOnly = true)
     public MessagePage page(Long userId, MessageBox box, int page, MessageSearch search) {
-        int requested = Math.max(page, 1) - 1;
+        int requested = PageNavigation.index(page);
         Specification<MessageSummary> where = inBox(userId, box);
         if (search.active()) {
             where = where.and(search.field() == MessageSearch.Field.NICKNAME

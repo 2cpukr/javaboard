@@ -18,7 +18,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -79,20 +78,19 @@ public class WebRateLimit implements SiteSettingDefinitions {
 
     @Autowired
     public WebRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
-                        @Value("${javaboard.web.default-rate-limits:true}") boolean defaultLimits,
-                        @Value("${javaboard.web.settings-cache-ttl:30s}") Duration cacheTtl) {
+                        @Value("${javaboard.web.default-rate-limits:true}") boolean defaultLimits) {
         this(cache, problems, recorder, defaultLimits ? DEFAULT_ALL : "", defaultLimits ? DEFAULT_WRITE : "",
-                defaultLimits ? DEFAULT_NOT_FOUND : "", cacheTtl, Clock.systemUTC());
+                defaultLimits ? DEFAULT_NOT_FOUND : "", Clock.systemUTC());
     }
 
     WebRateLimit(SettingCache cache, SecurityProblemWriter problems, RateLimitRecorder recorder,
-                 String defaultAll, String defaultWrite, String defaultNotFound, Duration cacheTtl, Clock clock) {
+                 String defaultAll, String defaultWrite, String defaultNotFound, Clock clock) {
         this.recorder = recorder;
         this.defaultAll = defaultAll;
         this.defaultWrite = defaultWrite;
         this.defaultNotFound = defaultNotFound;
         this.problems = problems;
-        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, clock);
+        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, clock);
         this.all = limiter.limit(ALL_KEY, defaultAll);
         this.write = limiter.limit(WRITE_KEY, defaultWrite);
         this.notFound = limiter.limit(NOT_FOUND_KEY, defaultNotFound);

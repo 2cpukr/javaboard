@@ -5,7 +5,6 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -28,11 +27,9 @@ public class EditedMark implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> days;
 
-    public EditedMark(SettingCache settings,
-                      @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public EditedMark(SettingCache settings) {
         this.days = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
     }
 
     @Override

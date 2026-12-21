@@ -11,7 +11,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">느린 쿼리 기록</h1>
+            <h1 class="admin-title">느린 쿼리 기록</h1>
             <a th:href="@{/admin/settings}" class="slow-query-settings text-sm font-medium text-indigo-700 hover:underline">시간 제한 설정 →</a>
         </header>
 
@@ -30,7 +30,7 @@
                th:text="|느림 (${counts.slow()})|">느림 (0)</a>
         </nav>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="queries-title">
+        <section class="admin-card" aria-labelledby="queries-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="queries-title" class="text-base font-semibold text-slate-900">시간이 오래 걸린 쿼리</h2>
                 <p class="mt-0.5 text-sm text-slate-500">
@@ -41,7 +41,7 @@
                 </p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="느린 쿼리 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">시각</th>

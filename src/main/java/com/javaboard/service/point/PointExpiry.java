@@ -6,7 +6,6 @@ import com.javaboard.repository.point.PointHistoryRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
@@ -25,10 +24,10 @@ public class PointExpiry {
     private final PointLedger ledger;
     private final TransactionTemplate transactions;
 
-    public PointExpiry(PointHistoryRepository histories, PointLedger ledger, PlatformTransactionManager transactionManager) {
+    public PointExpiry(PointHistoryRepository histories, PointLedger ledger, TransactionTemplate transactions) {
         this.histories = histories;
         this.ledger = ledger;
-        this.transactions = new TransactionTemplate(transactionManager);
+        this.transactions = transactions;
     }
 
     @JobLabel("포인트 만료")

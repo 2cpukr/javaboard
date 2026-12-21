@@ -1,10 +1,8 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
-import com.javaboard.service.board.HomeCache;
-import com.javaboard.service.board.HomeLayout;
+import com.javaboard.service.board.home.HomeCache;
+import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -27,9 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @WithSqlCounts
 class HomeQueriesTest extends BoardWebTest {
-
-    @Autowired
-    private SiteSettingRepository settings;
 
     @Autowired
     private HomeCache homeCache;
@@ -58,9 +53,7 @@ class HomeQueriesTest extends BoardWebTest {
     }
 
     private void set(String key, String value) {
-        var setting = settings.findById(key).orElseGet(() -> new SiteSetting(key, value, "STRING", null));
-        setting.setSettingValue(value);
-        settings.save(setting);
+        siteSettings().put(key, value);
     }
 
     /** The statements that read a board's newest posts (ArticleSummaryRepository.findRecent). */

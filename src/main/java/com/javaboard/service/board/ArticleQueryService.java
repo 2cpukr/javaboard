@@ -1,5 +1,6 @@
 package com.javaboard.service.board;
 
+import com.javaboard.service.board.notice.WideNotice;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.ArticleSummary;

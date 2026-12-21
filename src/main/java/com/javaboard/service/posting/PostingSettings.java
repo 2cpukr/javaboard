@@ -66,22 +66,21 @@ public class PostingSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> newMemberMessages;
 
     public PostingSettings(SettingCache cache,
-                           @Value("${javaboard.posting.default-limits:true}") boolean defaultLimits,
-                           @Value("${javaboard.posting.settings-cache-ttl:60s}") Duration cacheTtl) {
+                           @Value("${javaboard.posting.default-limits:true}") boolean defaultLimits) {
         defaultNewMemberDays = defaultLimits ? 3 : 0;
         for (var entry : SEEDED_RULES.entrySet()) {
             defaultRules.put(entry.getKey(), defaultLimits ? entry.getValue() : "");
             rules.put(entry.getKey(), cache.of(entry.getKey(), RateRule::parse,
-                    RateRule.parse(defaultRules.get(entry.getKey())).orElseThrow(), cacheTtl));
+                    RateRule.parse(defaultRules.get(entry.getKey())).orElseThrow()));
         }
         for (var kind : PostingKind.values()) {
-            waits.put(waitKey(kind), cache.of(waitKey(kind), DurationText::parse, Duration.ZERO, cacheTtl));
+            waits.put(waitKey(kind), cache.of(waitKey(kind), DurationText::parse, Duration.ZERO));
         }
         newMemberDays = cache.of(NEW_MEMBER_DAYS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_NEW_MEMBER_DAYS, defaultNewMemberDays)),
-                defaultNewMemberDays, cacheTtl);
+                defaultNewMemberDays);
         newMemberMessages = cache.of(NEW_MEMBER_MESSAGES_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, MAX_MESSAGES, 5)), 5, cacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, MAX_MESSAGES, 5)), 5);
     }
 
     public static String rulesKey(PostingKind kind, Audience audience) {

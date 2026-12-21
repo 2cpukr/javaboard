@@ -2,6 +2,7 @@ package com.javaboard.service.slowquery;
 
 import com.javaboard.domain.slowquery.SlowQuery;
 import com.javaboard.domain.slowquery.SlowQueryKind;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.slowquery.SlowQueryRepository;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -73,7 +74,7 @@ public class SlowQueryQueryService {
     @Transactional(readOnly = true)
     public Page<SlowQueryView> page(View view, int page) {
         var rows = queries.findByKindInOrderByCreatedAtDescIdDesc(view.kinds,
-                PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
+                PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
         var people = names.of(rows.getContent().stream().map(SlowQuery::getUserId).filter(Objects::nonNull).toList());
         return rows.map(row -> new SlowQueryView(displayTime.format(row.getCreatedAt()), row.getKind().label(),
                 row.getKind().detail(), row.getKind().cancelled(), seconds(row.getDurationMs()), row.getOrigin(),

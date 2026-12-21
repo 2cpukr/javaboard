@@ -1,5 +1,6 @@
 package com.javaboard.service.attachment;
 
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.service.partition.LogRetention;
 
 import com.javaboard.domain.attachment.AttachmentDownload;
@@ -68,7 +69,7 @@ public class DownloadLogQueryService {
     /** One page (1-based), of one board or all ({@code boardId} null). */
     @Transactional(readOnly = true)
     public Page<DownloadLogView> page(Long boardId, int page) {
-        var request = PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize());
+        var request = PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
         var rows = boardId == null ? downloads.findAllByOrderByCreatedAtDescIdDesc(request)
                 : downloads.findByBoardIdOrderByCreatedAtDescIdDesc(boardId, request);
         var list = rows.getContent();

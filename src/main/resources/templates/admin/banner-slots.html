@@ -10,17 +10,17 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
         <header class="mb-6">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">배너 위치</h1>
+            <h1 class="admin-title">배너 위치</h1>
             <p class="mt-1 text-sm text-slate-500">배너가 나올 수 있는 위치와 거기에 둔 배너 그룹입니다. 그룹은 <a th:href="@{/admin/banner-groups}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 그룹</a>에서, 배너는 <a th:href="@{/admin/banners}" class="font-medium text-indigo-600 hover:text-indigo-500">배너 관리</a>에서 바꿉니다.</p>
         </header>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">위치 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span th:text="${#lists.size(slots)}">6</span>곳. "게시 중"은 지금 사이트에 보이는 배너 수입니다(기간·활성 기준).</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="배너 위치 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">위치</th>

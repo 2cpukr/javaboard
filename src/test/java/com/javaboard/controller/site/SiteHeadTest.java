@@ -83,7 +83,7 @@ class SiteHeadTest extends WebIntegrationTest {
 
     @Test
     void googlesSnippetIsReducedToItsMeasurementId() {
-        var definition = new SiteAnalytics(new SettingCache(null), java.time.Duration.ZERO).siteSettings().getFirst();
+        var definition = new SiteAnalytics(new SettingCache(null, java.time.Duration.ZERO)).siteSettings().getFirst();
         assertThat(definition.normalizer().apply(SNIPPET)).hasValue("G-AB12CD34EF");
         assertThat(definition.normalizer().apply(" G-XY98ZW76 ")).hasValue("G-XY98ZW76");
         assertThat(definition.normalizer().apply("")).hasValue("");

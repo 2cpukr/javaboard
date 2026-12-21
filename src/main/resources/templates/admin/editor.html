@@ -11,7 +11,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">웹편집기</h1>
+            <h1 class="admin-title">웹편집기</h1>
             <p class="mt-1 text-sm text-slate-500">웹편집기(Tiptap)를 쓰는 게시판에서 무엇을 허용할지 정합니다. 게시판마다 웹편집기를 쓸지는
                 <a th:href="@{/admin/boards}" class="font-medium text-indigo-600 hover:underline">게시판 관리</a>에서 고릅니다.
                 글은 편집기 문서(JSON)로 저장되고, 화면의 HTML은 서버가 아래에서 허용한 것만으로 다시 만듭니다.
@@ -19,13 +19,13 @@
         </header>
 
         <!--/* editor.js saves the checked features through PUT /api/admin/editor. */-->
-        <form id="editor-policy-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="features-title">
+        <form id="editor-policy-form" class="admin-card" aria-labelledby="features-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="features-title" class="text-base font-semibold text-slate-900">허용할 기능</h2>
                 <p class="mt-1 text-xs text-slate-500">체크한 기능만 편집기 도구 막대에 나오고 저장됩니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="웹편집기 기능 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                     <tr>
                         <th scope="col" class="px-4 py-2">허용</th>
@@ -62,7 +62,7 @@
         <noscript><p class="text-sm text-red-700">웹편집기 설정을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="always-allowed-title">
+            <section class="admin-card" aria-labelledby="always-allowed-title">
                 <h2 id="always-allowed-title" class="border-b border-slate-200 px-5 py-4 text-base font-semibold text-emerald-800">언제나 허용</h2>
                 <ul class="divide-y divide-slate-100 text-sm">
                     <li th:each="rule : ${policy.alwaysAllowed()}" class="always-allowed px-5 py-3">
@@ -71,7 +71,7 @@
                     </li>
                 </ul>
             </section>
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="always-forbidden-title">
+            <section class="admin-card" aria-labelledby="always-forbidden-title">
                 <h2 id="always-forbidden-title" class="border-b border-slate-200 px-5 py-4 text-base font-semibold text-rose-800">언제나 금지</h2>
                 <ul class="divide-y divide-slate-100 text-sm">
                     <li th:each="rule : ${policy.alwaysForbidden()}" class="always-forbidden px-5 py-3">

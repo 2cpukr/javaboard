@@ -9,13 +9,13 @@
       th:with="month=${stats.shown().month()}">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">User-Agent 통계</h1>
+            <h1 class="admin-title">User-Agent 통계</h1>
             <p class="mt-1 text-sm text-slate-500">공개 화면 요청을 브라우저·봇이 보낸 User-Agent별로 셉니다(정적 파일·관리자 화면 제외, 1분마다 반영, 날짜는 저장 시간대 기준).
                 많이 오는 봇은 <a th:href="@{/admin/bot-block}" class="font-medium text-indigo-600 hover:underline">봇 차단</a>에서 막을 수 있습니다.</p>
         </header>
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="days-title">
+            <section class="admin-card" aria-labelledby="days-title">
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
                     <h2 id="days-title" class="text-base font-semibold text-slate-900" th:text="|${month} 일별|">일별</h2>
                     <nav class="flex items-center gap-1 text-sm" aria-label="달 이동">
@@ -25,7 +25,7 @@
                 </div>
                 <div th:replace="~{admin/agent-stats :: totalsTable(${stats.days()}, ${stats.monthTotal()}, ${stats.dayMax()}, '날짜', 'day-row', '일별 요청 표', true)}"></div>
             </section>
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="months-title">
+            <section class="admin-card" aria-labelledby="months-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="months-title" class="text-base font-semibold text-slate-900" th:text="|${month.getYear()}년 월별|">월별</h2>
                 </div>
@@ -33,7 +33,7 @@
             </section>
         </div>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="agents-title">
+        <section class="admin-card" aria-labelledby="agents-title">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
                 <div>
                     <h2 id="agents-title" class="text-base font-semibold text-slate-900"
@@ -44,7 +44,7 @@
                    class="agents-month rounded-md border border-slate-300 px-2.5 py-1 text-sm text-slate-700 hover:bg-slate-50">달 전체 보기</a>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="User-Agent 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                     <tr>
                         <th scope="col" class="px-4 py-2">User-Agent</th>
@@ -75,7 +75,7 @@
 
 <!--/* One table of rows (days or months): label (a day links to its top list), requests with a bar, blocked, User-Agents. */-->
 <div th:fragment="totalsTable(rows, total, max, labelTitle, rowClass, tableLabel, dayLinks)" class="overflow-x-auto" tabindex="0" role="region" th:aria-label="${tableLabel}">
-    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+    <table class="admin-table">
         <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
         <tr>
             <th scope="col" class="px-4 py-2" th:text="${labelTitle}">날짜</th>

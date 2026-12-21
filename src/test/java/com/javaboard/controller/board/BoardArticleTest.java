@@ -364,9 +364,9 @@ class BoardArticleTest extends BoardWebTest {
         // Only a board visitors may not read: no empty menu and no 메뉴 button (design review 02, R08), and no fallback
         // to every board either, since the administrator arranged the menu.
         var before = jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
-                com.javaboard.service.board.SiteMenu.KEY);
+                com.javaboard.service.board.home.SiteMenu.KEY);
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'art_secret' WHERE setting_key = ?",
-                com.javaboard.service.board.SiteMenu.KEY);
+                com.javaboard.service.board.home.SiteMenu.KEY);
         try {
             var home = page(browser(), "/");
             assertThat(home).doesNotContain("id=\"board-menu-toggle\"", "id=\"board-menu\"", "href=\"/boards/art_secret\"");
@@ -374,7 +374,7 @@ class BoardArticleTest extends BoardWebTest {
                     .contains("id=\"board-menu-toggle\"", "href=\"/boards/art_secret\"");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", before,
-                    com.javaboard.service.board.SiteMenu.KEY);
+                    com.javaboard.service.board.home.SiteMenu.KEY);
         }
     }
 

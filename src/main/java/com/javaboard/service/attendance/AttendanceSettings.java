@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -59,18 +57,17 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> streakBonus;
     private final CachedSetting<Integer> pageSize;
 
-    public AttendanceSettings(SettingCache cache,
-                              @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), true, ttl);
-        this.minPoints = number(cache, MIN_POINTS_KEY, 0, MAX_POINTS, 1, ttl);
-        this.maxPoints = number(cache, MAX_POINTS_KEY, 0, MAX_POINTS, 10, ttl);
-        this.greetingLength = number(cache, GREETING_LENGTH_KEY, 1, MAX_GREETING_LENGTH, 20, ttl);
-        this.multiplier = number(cache, MULTIPLIER_KEY, 1, MAX_MULTIPLIER, 5, ttl);
+    public AttendanceSettings(SettingCache cache) {
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), true);
+        this.minPoints = number(cache, MIN_POINTS_KEY, 0, MAX_POINTS, 1);
+        this.maxPoints = number(cache, MAX_POINTS_KEY, 0, MAX_POINTS, 10);
+        this.greetingLength = number(cache, GREETING_LENGTH_KEY, 1, MAX_GREETING_LENGTH, 20);
+        this.multiplier = number(cache, MULTIPLIER_KEY, 1, MAX_MULTIPLIER, 5);
         this.arrivalBonuses = cache.of(ARRIVAL_BONUSES_KEY, AttendanceSettings::parseBonuses,
-                parseBonuses(DEFAULT_ARRIVAL_BONUSES).orElseThrow(), ttl);
-        this.streakDays = number(cache, STREAK_DAYS_KEY, 0, MAX_STREAK_DAYS, 7, ttl);
-        this.streakBonus = number(cache, STREAK_BONUS_KEY, 0, MAX_POINTS, 50, ttl);
-        this.pageSize = number(cache, PAGE_SIZE_KEY, 1, MAX_PAGE_SIZE, 20, ttl);
+                parseBonuses(DEFAULT_ARRIVAL_BONUSES).orElseThrow());
+        this.streakDays = number(cache, STREAK_DAYS_KEY, 0, MAX_STREAK_DAYS, 7);
+        this.streakBonus = number(cache, STREAK_BONUS_KEY, 0, MAX_POINTS, 50);
+        this.pageSize = number(cache, PAGE_SIZE_KEY, 1, MAX_PAGE_SIZE, 20);
     }
 
     @Override
@@ -176,8 +173,8 @@ public class AttendanceSettings implements SiteSettingDefinitions {
     }
 
     private static CachedSetting<Integer> number(SettingCache cache, String key, int min, int max,
-                                                 int defaultValue, Duration ttl) {
+                                                 int defaultValue) {
         return cache.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue, ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue);
     }
 }

@@ -12,7 +12,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">이메일 도메인 차단</h1>
+                <h1 class="admin-title">이메일 도메인 차단</h1>
                 <p class="mt-1 text-sm text-slate-500">회원이 가입·SNS 가입·내 정보에서 쓸 수 없는 이메일 도메인입니다. 하위 도메인까지 막습니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
@@ -22,13 +22,13 @@
             </button>
         </header>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">차단 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="block-count" th:text="${#lists.size(blocks)}">0</span>개</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="이메일 도메인 차단 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">도메인</th>
@@ -71,7 +71,7 @@
     </div>
 
     <dialog id="block-dialog" aria-labelledby="block-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="block-form" method="dialog" novalidate class="p-6">
             <h2 id="block-title" class="text-lg font-semibold text-slate-900">도메인 등록</h2>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
@@ -99,7 +99,7 @@
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">이메일 도메인 차단 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-mono font-semibold text-slate-900"></strong> 차단을 풀까요?</p>

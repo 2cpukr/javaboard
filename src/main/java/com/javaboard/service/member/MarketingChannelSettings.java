@@ -1,11 +1,10 @@
 package com.javaboard.service.member;
 
 import com.javaboard.domain.member.MarketingChannel;
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,9 +26,9 @@ public class MarketingChannelSettings implements SiteSettingDefinitions {
     public static final String KEY = "marketing.channels";
     static final String DEFAULT = "notification,message";
 
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
 
-    public MarketingChannelSettings(SiteSettingRepository settings) {
+    public MarketingChannelSettings(StoredSettings settings) {
         this.settings = settings;
     }
 
@@ -53,7 +52,7 @@ public class MarketingChannelSettings implements SiteSettingDefinitions {
     /** The ways offered now, in their usual order. */
     @Transactional(readOnly = true)
     public List<MarketingChannel> inUse() {
-        var stored = settings.findById(KEY).map(SiteSetting::getSettingValue).flatMap(MarketingChannelSettings::normalize)
+        var stored = settings.value(KEY).flatMap(MarketingChannelSettings::normalize)
                 .orElse(DEFAULT);
         return parse(stored);
     }

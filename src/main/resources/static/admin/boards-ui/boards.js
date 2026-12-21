@@ -14,26 +14,85 @@ const labels = {
 };
 
 // The settings a board can take from another (everything but its group, code, name, description, place and state),
-// as [field, data-* key of the edit button, kind].
+// as [field, data-* key of the edit button, kind, group]; the group is the tag (board-setting-tabs) the field is under,
+// and the 가져올 묶음 box that copies it.
 const SETTINGS = [
-    ["pageRows", "pageRows"], ["deletedCommentDisplay", "commentDisplay"],
-    ["useRecommend", "useRecommend", "check"], ["useDisrecommend", "useDisrecommend", "check"],
-    ["showVotesInList", "showVotesInList", "check"], ["useReport", "useReport", "check"], ["usePoll", "usePoll", "check"],
-    ["useGiveaway", "useGiveaway", "check"], ["listUnderPost", "listUnderPost", "check"],
-    ["commentPhotos", "commentPhotos", "check"], ["commentVideos", "commentVideos", "check"],
-    ["useScrap", "useScrap", "check"], ["secretMode", "secretMode"], ["listScope", "listScope"],
-    ["useAttachment", "useAttachment", "check"], ["attachmentMaxCount", "attachmentMaxCount"],
-    ["attachmentMaxMb", "attachmentMaxMb"], ["attachmentExtensions", "attachmentExtensions"],
-    ["attachmentImagesOnly", "attachmentImagesOnly", "check"], ["attachmentImagePosition", "attachmentImagePosition"],
-    ["attachmentImageWidth", "attachmentImageWidth"], ["attachmentOriginalView", "attachmentOriginalView", "check"],
-    ["contentEditor", "contentEditor"], ["editorImageMaxMb", "editorImageMaxMb"], ["newMarkHours", "newMarkHours"],
-    ["skin", "skin"], ["latestSkin", "latestSkin"], ["popularEnabled", "popularEnabled", "check"],
-    ["popularMinRecommends", "popularMinRecommends"], ["popularMinViews", "popularMinViews"],
-    ["showGlobalNotices", "showGlobalNotices", "notices"]
+    ["skin", "skin", "", "basic"], ["latestSkin", "latestSkin", "", "basic"],
+    ["pageRows", "pageRows", "", "list"], ["newMarkHours", "newMarkHours", "", "list"],
+    ["showGlobalNotices", "showGlobalNotices", "notices", "list"], ["listScope", "listScope", "", "list"],
+    ["listUnderPost", "listUnderPost", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
+    ["popularMinRecommends", "popularMinRecommends", "", "list"], ["popularMinViews", "popularMinViews", "", "list"],
+    ["secretMode", "secretMode", "", "write"], ["contentEditor", "contentEditor", "", "write"],
+    ["editorImageMaxMb", "editorImageMaxMb", "", "write"], ["usePoll", "usePoll", "check", "write"],
+    ["useGiveaway", "useGiveaway", "check", "write"],
+    ["useAttachment", "useAttachment", "check", "files"], ["attachmentMaxCount", "attachmentMaxCount", "", "files"],
+    ["attachmentMaxMb", "attachmentMaxMb", "", "files"], ["attachmentExtensions", "attachmentExtensions", "", "files"],
+    ["attachmentImagesOnly", "attachmentImagesOnly", "check", "files"],
+    ["attachmentImagePosition", "attachmentImagePosition", "", "files"],
+    ["attachmentImageWidth", "attachmentImageWidth", "", "files"],
+    ["attachmentOriginalView", "attachmentOriginalView", "check", "files"],
+    ["deletedCommentDisplay", "commentDisplay", "", "comments"], ["commentPhotos", "commentPhotos", "check", "comments"],
+    ["commentVideos", "commentVideos", "check", "comments"], ["useRecommend", "useRecommend", "check", "comments"],
+    ["useDisrecommend", "useDisrecommend", "check", "comments"],
+    ["showVotesInList", "showVotesInList", "check", "comments"], ["useReport", "useReport", "check", "comments"],
+    ["useScrap", "useScrap", "check", "comments"]
 ];
 
-function fillSettings(fields, data) {
-    for (const [name, key, kind] of SETTINGS) {
+// The setting groups of the board form: the tags at its top show one group at a time, so the long form needs no
+// scrolling. Without JavaScript the tags stay hidden and every group shows.
+const settingGroups = (() => {
+    const nav = document.querySelector("#board-setting-tabs");
+    const tabs = [...nav.querySelectorAll(".board-setting-tab")];
+    const groups = [...document.querySelectorAll(".board-setting-group")];
+
+    function show(id) {
+        for (const tab of tabs) {
+            tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
+        }
+        for (const group of groups) {
+            group.hidden = group.dataset.group !== id;
+        }
+    }
+
+    for (const tab of tabs) {
+        tab.addEventListener("click", () => show(tab.dataset.tab));
+    }
+
+    // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons beside the
+    // tags close this dialog and open that one, for a board that is already saved.
+    let boardId = null;
+    const extras = [...nav.querySelectorAll(".board-extra")];
+    const rowButton = open => boardId === null ? null : document.querySelector(
+        `.edit-board[data-id="${CSS.escape(boardId)}"]`)?.closest("tr")?.querySelector(`.${open}`);
+    for (const extra of extras) {
+        extra.addEventListener("click", () => {
+            const target = rowButton(extra.dataset.open);
+            if (target) {
+                extra.closest("dialog").close();
+                target.click();
+            }
+        });
+    }
+
+    function open(id) {
+        boardId = id;
+        for (const extra of extras) {
+            // A board's skin without settings has no 스킨 설정; a new board has none of them until it is saved.
+            extra.disabled = !rowButton(extra.dataset.open);
+        }
+        show("basic");
+    }
+
+    nav.hidden = false;
+    show("basic");
+    return { show, open };
+})();
+
+function fillSettings(fields, data, groups = null) {
+    for (const [name, key, kind, group] of SETTINGS) {
+        if (groups && !groups.includes(group)) {
+            continue;
+        }
         if (kind === "check") {
             fields[name].checked = data[key] === "true";
         } else if (kind === "notices") {
@@ -48,78 +107,97 @@ function settingValues(fields) {
     return SETTINGS.map(([name, , kind]) => kind === "check" ? fields[name].checked : fields[name].value);
 }
 
-// 다른 게시판 설정 가져오기: picking a board fills the settings from its edit button (nothing is saved until 저장) and
-// names what changed; the checked extras (권한·포인트·양식·안내문·스킨 설정) are copied through their own screens'
-// APIs after the board is saved.
+// 다른 게시판 설정 복사: the button above the tags opens a dialog to pick a board and the groups to take (the names of
+// the tags); 적용 fills those settings of the board form from that board's edit button and names what changed (nothing
+// is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정) are copied through their own screens' APIs
+// after the board is saved.
 const copy = (() => {
-    const from = document.querySelector("#copy-from");
+    const dialog = document.querySelector("#copy-dialog");
+    const form = document.querySelector("#copy-form");
+    const from = form.querySelector("#copy-from");
+    const errors = document.querySelector("#copy-errors");
     const summary = document.querySelector("#copy-summary");
     const extraFields = ["copyAcl", "copyPoints", "copyWriteTexts", "copySkinOptions"];
     let before = null;
     let fieldsInUse = null;
+    let ownId = null;
+    // What 적용 took: the board's id and skin, and the extras to copy on saving.
+    let chosen = null;
 
-    function source() {
-        return from.value ? document.querySelector(`.edit-board[data-id="${CSS.escape(from.value)}"]`)?.dataset : null;
+    const sourceOf = id => id ? document.querySelector(`.edit-board[data-id="${CSS.escape(id)}"]`)?.dataset : null;
+
+    function reset(fields, id) {
+        fieldsInUse = fields;
+        ownId = id;
+        before = null;
+        chosen = null;
+        summary.hidden = true;
     }
 
-    function reset(fields, ownId) {
-        fieldsInUse = fields;
-        before = null;
-        from.replaceChildren(new Option("가져오지 않음", ""));
+    document.querySelector("#open-copy").addEventListener("click", () => {
+        form.reset();
+        errors.hidden = true;
+        from.replaceChildren(new Option("게시판을 고르세요", ""));
         for (const button of document.querySelectorAll(".edit-board")) {
             if (button.dataset.id !== String(ownId ?? "")) {
                 from.append(new Option(`${button.dataset.name} (${button.dataset.code})`, button.dataset.id));
             }
         }
-        for (const name of extraFields) {
-            fields[name].checked = false;
-        }
-        summary.hidden = true;
-    }
+        dialog.showModal();
+    });
 
-    from.addEventListener("change", () => {
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        const data = sourceOf(from.value);
+        if (!data) {
+            window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요." });
+            return;
+        }
         const fields = fieldsInUse;
         before ??= settingValues(fields);
-        const data = source();
-        if (data) {
-            fillSettings(fields, data);
-        } else {
-            SETTINGS.forEach(([name, , kind], index) => {
-                fields[name][kind === "check" ? "checked" : "value"] = before[index];
-            });
+        SETTINGS.forEach(([name, , kind], index) => {
+            fields[name][kind === "check" ? "checked" : "value"] = before[index];
+        });
+        const groups = [...form.querySelectorAll("input[name=copyGroup]:checked")].map(box => box.value);
+        fillSettings(fields, data, groups);
+        chosen = { id: from.value, skin: data.skin };
+        for (const name of extraFields) {
+            chosen[name] = form.elements[name].checked;
         }
         const now = settingValues(fields);
-        const changed = SETTINGS.filter((setting, index) => now[index] !== before[index])
-            .map(([name]) => labels[name]);
-        summary.textContent = !data ? "" : changed.length
-            ? `바뀐 설정 ${changed.length}개: ${changed.join(", ")}. 저장해야 적용됩니다.`
-            : "바뀐 설정이 없습니다.";
-        summary.hidden = !data;
+        const changed = SETTINGS.filter((setting, index) => now[index] !== before[index]).map(([name]) => labels[name]);
+        const extras = extraFields.filter(name => chosen[name])
+            .map(name => form.elements[name].closest("label").textContent.trim());
+        summary.textContent = `'${data.name}' 설정을 가져왔습니다. `
+            + (changed.length ? `바뀐 설정 ${changed.length}개: ${changed.join(", ")}. ` : "바뀐 설정이 없습니다. ")
+            + (extras.length ? `저장할 때 함께 복사: ${extras.join(", ")}. ` : "") + "저장해야 적용됩니다.";
+        summary.hidden = false;
+        dialog.close();
     });
 
     async function copyOne(path, target, transform = value => value) {
-        const value = await request(`${encodeURIComponent(from.value)}/${path}`);
+        const value = await request(`${encodeURIComponent(chosen.id)}/${path}`);
         await request(`${encodeURIComponent(target)}/${path}`, { method: "PUT", json: transform(value) });
     }
 
     async function copyExtras(target, fields) {
-        if (!from.value || !target) {
+        if (!chosen || !target) {
             return;
         }
-        if (fields.copyPoints.checked) {
+        if (chosen.copyPoints) {
             await copyOne("points", target);
         }
-        if (fields.copyWriteTexts.checked) {
+        if (chosen.copyWriteTexts) {
             await copyOne("write-texts", target);
         }
-        if (fields.copySkinOptions.checked && fields.skin.value === source()?.skin) {
+        if (chosen.copySkinOptions && fields.skin.value === chosen.skin) {
             await copyOne("skin-options", target, view => ({
                 values: Object.fromEntries(view.options.map(option => [option.name, option.value]))
             }));
         }
-        if (fields.copyAcl.checked) {
+        if (chosen.copyAcl) {
             const acl = window.adminApi.client("../api/admin/acl/BOARD");
-            const matrix = await acl(encodeURIComponent(from.value));
+            const matrix = await acl(encodeURIComponent(chosen.id));
             const grants = matrix.inherited ? [] : matrix.rows.flatMap(row => [...row.granted].map(permission =>
                 ({ subjectType: row.subjectType, subjectKey: row.subjectKey, permission })));
             await acl(encodeURIComponent(target), { method: "PUT", json: { grants } });
@@ -150,6 +228,7 @@ window.adminDialogs.editor({
             fillSettings(fields, data);
         }
         copy.reset(fields, data?.id ?? null);
+        settingGroups.open(data?.id ?? null);
     },
     async save(id, fields) {
         const saved = await request(id ? encodeURIComponent(id) : "", {

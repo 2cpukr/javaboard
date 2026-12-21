@@ -26,23 +26,19 @@ document.querySelector("#open-create").addEventListener("click", () => {
     createDialog.showModal();
 });
 
-createForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const fields = createForm.elements;
-    createSubmit.disabled = true;
-    try {
-        await request("", {
+window.adminApi.saveForm(createForm, {
+    button: createSubmit,
+    errors: createErrors,
+    labels: fieldLabels,
+    send: () => {
+        const fields = createForm.elements;
+        return request("", {
             method: "POST",
             json: { username: fields.username.value, email: fields.email.value, password: fields.password.value,
                 otpExempt: fields.otpExempt.checked }
         });
-        fields.password.value = "";
-        reloadWith(`관리자 '${fields.username.value.trim().toLowerCase()}' 계정을 추가했습니다.`);
-    } catch (error) {
-        showErrors(createErrors, error);
-    } finally {
-        createSubmit.disabled = false;
-    }
+    },
+    done: () => `관리자 '${createForm.elements.username.value.trim().toLowerCase()}' 계정을 추가했습니다.`
 });
 
 for (const button of document.querySelectorAll(".edit-user")) {

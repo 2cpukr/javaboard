@@ -5,7 +5,6 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,23 +37,22 @@ public class PointSettings implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final Map<String, CachedSetting<Integer>> numbers;
 
-    public PointSettings(SettingCache cache,
-                         @Value("${javaboard.point.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public PointSettings(SettingCache cache) {
         this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false, cacheTtl);
+                false);
         this.numbers = Map.of(
-                LOGIN_KEY, number(cache, LOGIN_KEY, -MAX_POINTS, MAX_POINTS, 10, cacheTtl),
-                MESSAGE_KEY, number(cache, MESSAGE_KEY, -MAX_POINTS, MAX_POINTS, 1, cacheTtl),
-                MESSAGE_DAILY_LIMIT_KEY, number(cache, MESSAGE_DAILY_LIMIT_KEY, 0, MAX_DAILY_LIMIT, 10, cacheTtl),
-                EXPIRE_DAYS_KEY, number(cache, EXPIRE_DAYS_KEY, 0, MAX_EXPIRE_DAYS, 0, cacheTtl),
+                LOGIN_KEY, number(cache, LOGIN_KEY, -MAX_POINTS, MAX_POINTS, 10),
+                MESSAGE_KEY, number(cache, MESSAGE_KEY, -MAX_POINTS, MAX_POINTS, 1),
+                MESSAGE_DAILY_LIMIT_KEY, number(cache, MESSAGE_DAILY_LIMIT_KEY, 0, MAX_DAILY_LIMIT, 10),
+                EXPIRE_DAYS_KEY, number(cache, EXPIRE_DAYS_KEY, 0, MAX_EXPIRE_DAYS, 0),
                 COMMENT_ARTICLE_DAYS_KEY, number(cache, COMMENT_ARTICLE_DAYS_KEY, 0, MAX_EXPIRE_DAYS,
-                        DEFAULT_COMMENT_ARTICLE_DAYS, cacheTtl));
+                        DEFAULT_COMMENT_ARTICLE_DAYS));
     }
 
     private static CachedSetting<Integer> number(SettingCache cache, String key, int min, int max,
-                                                 int fallback, Duration ttl) {
+                                                 int fallback) {
         return cache.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback, ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback);
     }
 
     @Override

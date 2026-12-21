@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,14 +30,13 @@ public class GiveawaySettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> feePercent;
     private final CachedSetting<Integer> maxCost;
 
-    public GiveawaySettings(SettingCache settings,
-                            @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public GiveawaySettings(SettingCache settings) {
         this.feePercent = settings.of(FEE_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, 100, DEFAULT_FEE_PERCENT)),
-                DEFAULT_FEE_PERCENT, cacheTtl);
+                DEFAULT_FEE_PERCENT);
         this.maxCost = settings.of(MAX_COST_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COST_LIMIT, DEFAULT_MAX_COST)),
-                DEFAULT_MAX_COST, cacheTtl);
+                DEFAULT_MAX_COST);
     }
 
     @Override

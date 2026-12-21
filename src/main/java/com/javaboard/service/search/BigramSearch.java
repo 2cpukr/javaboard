@@ -6,7 +6,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -60,11 +59,10 @@ public class BigramSearch implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final AtomicReference<Check> last = new AtomicReference<>();
 
-    public BigramSearch(JdbcTemplate jdbc, SettingCache settings,
-                        @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public BigramSearch(JdbcTemplate jdbc, SettingCache settings) {
         this.jdbc = jdbc;
         this.enabled = settings.of(KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false, settingsCacheTtl);
+                false);
     }
 
     @Override

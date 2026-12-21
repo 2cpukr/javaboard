@@ -45,8 +45,7 @@ public class LoginLimitSettings implements SiteSettingDefinitions {
                               @Value("${javaboard.security.login.default-lock-minutes:15}") int lock,
                               @Value("${javaboard.security.login.default-max-failures-per-account-ip:5}") int perAccountAndIp,
                               @Value("${javaboard.security.login.default-max-failures-per-ip:20}") int perIp,
-                              @Value("${javaboard.security.login.default-max-failures-per-account:30}") int perAccount,
-                              @Value("${javaboard.security.login.settings-cache-ttl:60s}") Duration cacheTtl) {
+                              @Value("${javaboard.security.login.default-max-failures-per-account:30}") int perAccount) {
         this.limits = List.of(
                 new Limit(WINDOW_KEY, window, 1, 1440, "로그인 실패를 세는 시간(분): 이 시간 안의 실패 횟수로 차단을 정함", "실패를 세는 시간"),
                 new Limit(LOCK_KEY, lock, 1, 1440,
@@ -61,7 +60,7 @@ public class LoginLimitSettings implements SiteSettingDefinitions {
         for (var limit : limits) {
             values.put(limit.key(), cache.of(limit.key(),
                     value -> Optional.of(SiteSettingDefinition.clampedNumber(value, limit.min(), limit.max(), limit.defaultValue())),
-                    limit.defaultValue(), cacheTtl));
+                    limit.defaultValue()));
         }
     }
 

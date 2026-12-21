@@ -7,12 +7,10 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.settings.SiteSettingService;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,12 +30,11 @@ public class BannerSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> flushSeconds;
     private final SiteSettingService settings;
 
-    public BannerSettings(SettingCache cache, @Lazy SiteSettingService settings,
-                          @Value("${javaboard.banner.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public BannerSettings(SettingCache cache, @Lazy SiteSettingService settings) {
         this.settings = settings;
         this.flushSeconds = cache.of(FLUSH_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FLUSH_SECONDS, MAX_FLUSH_SECONDS,
-                        DEFAULT_FLUSH_SECONDS)), DEFAULT_FLUSH_SECONDS, cacheTtl);
+                        DEFAULT_FLUSH_SECONDS)), DEFAULT_FLUSH_SECONDS);
     }
 
     @Override

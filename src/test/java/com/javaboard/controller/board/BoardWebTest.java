@@ -5,7 +5,6 @@ import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.User;
-import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
@@ -61,9 +60,7 @@ public abstract class BoardWebTest extends WebIntegrationTest {
 
     /** Members with profiles: username → nickname. */
     protected void members(Map<String, String> nicknames) {
-        var hash = passwordEncoder.encode(PASSWORD);
-        transactionTemplate.executeWithoutResult(status -> nicknames.forEach((username, nickname) ->
-                entityManager.persist(new UserProfile(userRepository.save(new User(username, hash)), nickname))));
+        members().members(PASSWORD, nicknames);
     }
 
     /** An active group whose boards everyone reads and members write, reply to and comment on. */

@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 class FooterExtrasTest {
 
     private final SiteSettingRepository settings = mock(SiteSettingRepository.class);
-    private final FooterExtras extras = new FooterExtras(new SettingCache(settings), Duration.ZERO);
+    private final FooterExtras extras = new FooterExtras(new SettingCache(settings, Duration.ZERO));
 
     private void set(String key, String value) {
         when(settings.findById(key)).thenReturn(Optional.of(new SiteSetting(key, value, "STRING", "")));

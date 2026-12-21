@@ -6,6 +6,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.RowBadge;
 
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,14 @@ public interface BoardSkin extends Skin {
 
     /** What the fragment needs besides the list (e.g. pictures); added to the page's model. */
     default Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
+        return Map.of();
+    }
+
+    /**
+     * The marks after posts' titles in the list (e.g. a Q&A question's reward), by post id; the web list and the app
+     * API both show them.
+     */
+    default Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         return Map.of();
     }
 

@@ -23,15 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
-        "javaboard.mcp.settings-cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s",
-        "javaboard.acl.rules-cache-ttl=60s", "javaboard.site.time-zone-cache-ttl=60s",
-        "javaboard.site.language-cache-ttl=60s", "javaboard.search.settings-cache-ttl=60s",
-        "javaboard.member.settings-cache-ttl=60s", "javaboard.app.settings-cache-ttl=60s",
-        "javaboard.point.settings-cache-ttl=60s", "javaboard.bot-block.cache-ttl=60s",
-        "javaboard.turnstile.cache-ttl=60s", "javaboard.presence.settings-cache-ttl=60s",
-        "javaboard.visit.settings-cache-ttl=60s", "javaboard.otp.settings-cache-ttl=60s",
-        "javaboard.agent-stats.settings-cache-ttl=60s", "javaboard.social.settings-cache-ttl=60s",
-        "javaboard.security.login.settings-cache-ttl=60s"})
+        "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s",
+        "javaboard.acl.rules-cache-ttl=60s", "javaboard.member.settings-cache-ttl=60s"})
 class McpQueriesTest extends McpTestSupport {
 
     private long post;

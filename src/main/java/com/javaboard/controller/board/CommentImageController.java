@@ -2,7 +2,7 @@ package com.javaboard.controller.board;
 
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
-import com.javaboard.service.board.CommentMedia;
+import com.javaboard.service.board.comment.CommentMedia;
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;

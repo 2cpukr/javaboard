@@ -42,14 +42,13 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
     private final boolean scheduled;
 
     public RateLimitBurstAlert(EmergencyAlerts alerts, RateLimitLogRepository logs, SettingCache settings,
-                               @Value("${javaboard.emergency.settings-cache-ttl:60s}") Duration ttl,
                                @Value("${javaboard.emergency.scheduled:true}") boolean scheduled) {
         this.alerts = alerts;
         this.logs = logs;
         this.scheduled = scheduled;
-        this.rules = settings.of(RULES_KEY, RateRule::parse, RateRule.parse(DEFAULT_RULES).orElseThrow(), ttl);
+        this.rules = settings.of(RULES_KEY, RateRule::parse, RateRule.parse(DEFAULT_RULES).orElseThrow());
         this.repeat = settings.of(REPEAT_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, 1, MAX_REPEAT, DEFAULT_REPEAT)), DEFAULT_REPEAT, ttl);
+                SiteSettingDefinition.clampedNumber(value, 1, MAX_REPEAT, DEFAULT_REPEAT)), DEFAULT_REPEAT);
     }
 
     @Override

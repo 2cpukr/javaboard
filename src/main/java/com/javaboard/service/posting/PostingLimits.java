@@ -6,7 +6,7 @@ import com.javaboard.service.settings.DurationText;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.audit.BoardAuditLogRepository;
 import com.javaboard.service.member.MemberRecords;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.posting.PostingSettings.Audience;
 import org.springframework.data.domain.PageRequest;
@@ -35,12 +35,12 @@ public class PostingLimits {
     private final PostingSettings settings;
     private final BoardAuditLogRepository logs;
     private final MemberRecords users;
-    private final AdminUserRepository admins;
+    private final AdminAccounts admins;
     private final MemberLevelGuard levels;
     private final MemberWriteGate gate;
 
     public PostingLimits(PostingSettings settings, BoardAuditLogRepository logs, MemberRecords users,
-                         AdminUserRepository admins, MemberLevelGuard levels, MemberWriteGate gate) {
+                         AdminAccounts admins, MemberLevelGuard levels, MemberWriteGate gate) {
         this.gate = gate;
         this.levels = levels;
         this.settings = settings;
@@ -71,7 +71,7 @@ public class PostingLimits {
                             + " 뒤에 다시 시도해 주세요.");
             return;
         }
-        if (admins.findByUser_Id(memberId).isPresent()) {
+        if (admins.of(memberId).isPresent()) {
             return;
         }
         // The member's requests at the same moment are counted one after another (call it in the saving transaction).
@@ -97,7 +97,7 @@ public class PostingLimits {
     @Transactional
     public void requireMessageWaited(Long memberId) {
         gate.hold(memberId);
-        if (admins.findByUser_Id(memberId).isEmpty()) {
+        if (admins.of(memberId).isEmpty()) {
             levels.requireMember(memberId);
             requireWaited(PostingKind.MESSAGE, joinedAt(memberId));
         }
@@ -112,7 +112,7 @@ public class PostingLimits {
      */
     @Transactional(readOnly = true)
     public int messageLimit(Long memberId, int limit) {
-        if (admins.findByUser_Id(memberId).filter(admin -> Boolean.TRUE.equals(admin.getIsActive())).isPresent()) {
+        if (admins.of(memberId).filter(admin -> Boolean.TRUE.equals(admin.getIsActive())).isPresent()) {
             return NO_MESSAGE_LIMIT;
         }
         if (!isNew(joinedAt(memberId))) {

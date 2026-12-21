@@ -1,10 +1,8 @@
 package com.javaboard.service.settings;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.IllformedLocaleException;
 import java.util.Locale;
 import java.util.List;
@@ -14,7 +12,7 @@ import java.util.Set;
 /**
  * The language of the site's pages ({@code site_settings.site.language}), written into every page as
  * {@code <html lang="...">} so screen readers, translation and fonts pick the right language. Templates read it as
- * {@code ${@siteLanguage.tag()}}. Kept in memory for {@code javaboard.site.language-cache-ttl} (default 60s) and
+ * {@code ${@siteLanguage.tag()}}. Kept in memory for {@code javaboard.settings.cache-ttl} (default 60s) and
  * dropped as soon as the setting is saved ({@link SiteSettingChangedEvent}).
  */
 @Component("siteLanguage")
@@ -27,9 +25,8 @@ public class SiteLanguage implements SiteSettingDefinitions {
 
     private final CachedSetting<String> setting;
 
-    public SiteLanguage(SettingCache cache,
-                        @Value("${javaboard.site.language-cache-ttl:60s}") Duration cacheTtl) {
-        this.setting = cache.of(KEY, SiteLanguage::parse, DEFAULT, cacheTtl);
+    public SiteLanguage(SettingCache cache) {
+        this.setting = cache.of(KEY, SiteLanguage::parse, DEFAULT);
     }
 
     @Override

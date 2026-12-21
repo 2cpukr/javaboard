@@ -6,7 +6,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -34,14 +33,14 @@ public class SecurityCooldown implements SiteSettingDefinitions {
     private final ConcurrentHashMap<String, Instant> until = new ConcurrentHashMap<>();
 
     @Autowired
-    public SecurityCooldown(SettingCache settings, @Value("${javaboard.bot-block.cache-ttl:60s}") Duration ttl) {
-        this(settings, ttl, Clock.systemUTC());
+    public SecurityCooldown(SettingCache settings) {
+        this(settings, Clock.systemUTC());
     }
 
-    SecurityCooldown(SettingCache settings, Duration ttl, Clock clock) {
+    SecurityCooldown(SettingCache settings, Clock clock) {
         this.clock = clock;
         this.minutes = settings.of(MINUTES_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_MINUTES)), DEFAULT_MINUTES, ttl);
+                SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_MINUTES)), DEFAULT_MINUTES);
     }
 
     @Override

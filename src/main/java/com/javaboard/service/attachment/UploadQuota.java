@@ -12,12 +12,10 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -51,18 +49,17 @@ public class UploadQuota implements SiteSettingDefinitions {
     private final CachedSetting<Integer> maxMegabytes;
 
     public UploadQuota(UploadUsageRepository usage, UpdateOrInsert updateOrInsert, NewTransaction transaction,
-                       StorageTimeZone storageTimeZone, SettingCache settings,
-                       @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+                       StorageTimeZone storageTimeZone, SettingCache settings) {
         this.usage = usage;
         this.updateOrInsert = updateOrInsert;
         this.transaction = transaction;
         this.storageTimeZone = storageTimeZone;
         this.maxCount = settings.of(COUNT_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_COUNT, DEFAULT_COUNT)),
-                DEFAULT_COUNT, settingsCacheTtl);
+                DEFAULT_COUNT);
         this.maxMegabytes = settings.of(MEGABYTES_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_MEGABYTES, DEFAULT_MEGABYTES)),
-                DEFAULT_MEGABYTES, settingsCacheTtl);
+                DEFAULT_MEGABYTES);
     }
 
     @Override

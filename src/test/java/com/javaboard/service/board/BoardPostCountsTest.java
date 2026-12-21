@@ -16,7 +16,7 @@ import static org.mockito.Mockito.when;
 /** A board's post count is counted once, then follows new and deleted posts until it is counted again. */
 class BoardPostCountsTest {
 
-    private final BoardPostCounts counts = new BoardPostCounts(new SettingCache(mock(SiteSettingRepository.class)), Duration.ZERO);
+    private final BoardPostCounts counts = new BoardPostCounts(new SettingCache(mock(SiteSettingRepository.class), Duration.ZERO));
     private final AtomicInteger counted = new AtomicInteger();
 
     private long count(long boardId, long total) {

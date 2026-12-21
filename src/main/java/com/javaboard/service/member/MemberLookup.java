@@ -8,7 +8,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
@@ -28,15 +28,15 @@ import java.util.stream.Collectors;
 public class MemberLookup {
 
     private final UserRepository userRepository;
-    private final AdminUserRepository adminUserRepository;
+    private final AdminAccounts adminAccounts;
     private final UserProfileRepository profileRepository;
     private final EntityManager entityManager;
 
-    public MemberLookup(UserRepository userRepository, AdminUserRepository adminUserRepository,
+    public MemberLookup(UserRepository userRepository, AdminAccounts adminAccounts,
                         UserProfileRepository profileRepository, EntityManager entityManager) {
         this.entityManager = entityManager;
         this.userRepository = userRepository;
-        this.adminUserRepository = adminUserRepository;
+        this.adminAccounts = adminAccounts;
         this.profileRepository = profileRepository;
     }
 
@@ -75,7 +75,7 @@ public class MemberLookup {
      */
     public User require(Long memberId) {
         return userRepository.findById(memberId)
-                .filter(candidate -> adminUserRepository.findByUser_Id(candidate.getId())
+                .filter(candidate -> adminAccounts.of(candidate.getId())
                         .map(AdminUser::managedAsMember).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
     }
@@ -108,7 +108,7 @@ public class MemberLookup {
      */
     public User requireActive(Long memberId) {
         var user = userRepository.findById(memberId)
-                .filter(candidate -> adminUserRepository.findByUser_Id(candidate.getId())
+                .filter(candidate -> adminAccounts.of(candidate.getId())
                         .map(AdminUser::memberSide).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         if (user.getStatus() != MemberStatus.ACTIVE) {

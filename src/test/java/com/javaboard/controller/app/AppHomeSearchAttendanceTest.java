@@ -4,7 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.attendance.AttendanceSettings;
-import com.javaboard.service.board.AppHomeLayout;
+import com.javaboard.service.board.home.AppHomeLayout;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;

@@ -1,17 +1,15 @@
 package com.javaboard.service.settings;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Reads admin list options from {@code site_settings}.
  * Reads the settings directly because {@link SiteSettingService} already depends on the audit service.
- * The page size is kept in memory for {@code javaboard.admin.page-size-cache-ttl} (default 60s), and dropped as soon
+ * The page size is kept in memory for {@code javaboard.settings.cache-ttl} (default 60s), and dropped as soon
  * as the setting is saved ({@link SiteSettingChangedEvent}); another server instance sees a change within the TTL.
  */
 @Component
@@ -24,10 +22,9 @@ public class AdminListSettings implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> setting;
 
-    public AdminListSettings(SettingCache cache,
-                             @Value("${javaboard.admin.page-size-cache-ttl:60s}") Duration cacheTtl) {
+    public AdminListSettings(SettingCache cache) {
         this.setting = cache.of(PAGE_SIZE_KEY,
-                value -> Optional.of(parsePageSize(value)), DEFAULT_PAGE_SIZE, cacheTtl);
+                value -> Optional.of(parsePageSize(value)), DEFAULT_PAGE_SIZE);
     }
 
     @Override

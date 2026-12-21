@@ -10,18 +10,18 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">팝업 통계</h1>
+            <h1 class="admin-title">팝업 통계</h1>
         </header>
 
         <form th:replace="~{admin/stats :: periodForm('/admin/popup-stats', ${stats.from}, ${stats.to}, 'popup', ${stats.selectedId})}"></form>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="totals-title">
+        <section class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="totals-title" class="text-base font-semibold text-slate-900">팝업별 합계</h2>
                 <p class="mt-0.5 text-sm text-slate-500" th:text="|${stats.from} ~ ${stats.to}|">기간</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="팝업별 합계 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">팝업</th>
@@ -57,12 +57,12 @@
             </div>
         </section>
 
-        <section th:if="${stats.selectedId}" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="daily-title">
+        <section th:if="${stats.selectedId}" class="admin-card" aria-labelledby="daily-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="daily-title" class="text-base font-semibold text-slate-900" th:text="|'${stats.selectedName}' 일별|">일별</h2>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="일별 노출·클릭·다시 보지 않기 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">날짜</th>

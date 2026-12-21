@@ -8,10 +8,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -35,10 +33,9 @@ public class AttachmentLimits implements SiteSettingDefinitions {
     private final CachedSetting<Integer> fileMb;
     private final CachedSetting<Integer> requestMb;
 
-    public AttachmentLimits(SettingCache settings,
-                            @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
-        this.fileMb = settings.number(FILE, settingsCacheTtl);
-        this.requestMb = settings.number(REQUEST, settingsCacheTtl);
+    public AttachmentLimits(SettingCache settings) {
+        this.fileMb = settings.number(FILE);
+        this.requestMb = settings.number(REQUEST);
     }
 
     @Override

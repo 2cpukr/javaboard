@@ -3,7 +3,7 @@ package com.javaboard.service.attachment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.CommentImage;
 import com.javaboard.repository.board.CommentImageRepository;
-import com.javaboard.service.board.CommentPhotoStore;
+import com.javaboard.service.board.comment.CommentPhotoStore;
 import com.javaboard.service.storage.FileToSend;
 import com.javaboard.service.storage.LocalFiles;
 import org.springframework.stereotype.Component;

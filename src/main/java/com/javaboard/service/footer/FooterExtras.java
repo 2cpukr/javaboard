@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -42,10 +40,10 @@ public class FooterExtras implements FooterLinkSource, SiteSettingDefinitions {
     private final CachedSetting<List<String>> text;
     private final CachedSetting<List<String>> top;
 
-    public FooterExtras(SettingCache settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
-        this.links = settings.of(LINKS, value -> Optional.of(linkLines(value)), linkLines(DEFAULT_LINKS), ttl);
-        this.text = settings.of(TEXT, value -> Optional.of(lines(value)), List.of(), ttl);
-        this.top = settings.of(TOP, value -> Optional.of(lines(value)), List.of(), ttl);
+    public FooterExtras(SettingCache settings) {
+        this.links = settings.of(LINKS, value -> Optional.of(linkLines(value)), linkLines(DEFAULT_LINKS));
+        this.text = settings.of(TEXT, value -> Optional.of(lines(value)), List.of());
+        this.top = settings.of(TOP, value -> Optional.of(lines(value)), List.of());
     }
 
     @Override

@@ -1,8 +1,8 @@
 package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppHomeView;
-import com.javaboard.service.board.AppHomeLayout;
-import com.javaboard.service.board.BoardHomeService;
+import com.javaboard.service.board.home.AppHomeLayout;
+import com.javaboard.service.board.home.BoardHomeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.MediaType;

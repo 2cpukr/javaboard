@@ -12,14 +12,14 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page-form">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">메뉴 관리</h1>
+            <h1 class="admin-title">메뉴 관리</h1>
             <button data-manage type="button" id="new-group"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">그룹 추가</button>
         </header>
 
         <!--/* The sidebar in order: the menus above the groups (미분류), then each group. AdminSidebar.sections(). */-->
         <div class="space-y-6" th:with="groups=${sections.subList(1, sections.size())}">
-            <section th:each="section, sectionStat : ${sections}" class="setting-group rounded-xl border border-slate-200 bg-white shadow-sm"
+            <section th:each="section, sectionStat : ${sections}" class="setting-group admin-card"
                      th:attr="data-group-id=${section.groupId()},data-group-name=${section.name()}"
                      th:aria-labelledby="${section.groupId() == null} ? 'group-none' : |group-${section.groupId()}|">
                 <th:block th:if="${section.groupId() == null}">

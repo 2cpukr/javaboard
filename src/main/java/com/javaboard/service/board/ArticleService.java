@@ -60,9 +60,7 @@ public class ArticleService {
         var author = authorId == null ? null : member(authorId);
         limits.check(PostingKind.ARTICLE, authorId, permissions.manage());
         var article = Article.post(board, author, form.getTitle(), form.getContent(), form.isNotice() && permissions.manage());
-        // Notices are for everyone: an always-secret board (1:1 문의) does not lock them; the author may still choose.
-        article.markSecret(article.isNotice() ? board.getSecretMode().authorChooses() && form.isSecret()
-                : board.getSecretMode().secret(form.isSecret()));
+        article.markSecret(board.getSecretMode().newPost(article.isNotice(), form.isSecret()));
         article = articles.saveAndFlush(article);
         article.startThread();
         events.publishEvent(new ArticleSavedEvent(board, article.getId(), authorId, form, true));
@@ -112,9 +110,7 @@ public class ArticleService {
         var article = query.lock(board, id);
         requireEditable(board, article, editorId);
         article.edit(form.getTitle(), form.getContent());
-        if (board.getSecretMode().authorChooses()) {
-            article.markSecret(form.isSecret());
-        }
+        article.markSecret(board.getSecretMode().edited(article.isSecret(), form.isSecret()));
         if (permissions.manage()) {
             article.markNotice(form.isNotice());
         }

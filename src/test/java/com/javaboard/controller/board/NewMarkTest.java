@@ -1,7 +1,7 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.service.board.HomeCache;
+import com.javaboard.service.board.home.HomeCache;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;

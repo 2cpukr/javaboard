@@ -1,12 +1,11 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
-import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.service.board.ArticleQueryService;
-import com.javaboard.service.board.GlobalNotices;
+import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
+import com.javaboard.service.post.PostLister;
 import com.javaboard.service.search.SearchQueries;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -19,32 +18,32 @@ import org.springframework.ui.Model;
 @Component
 public class BoardListModel {
 
-    private final ArticleQueryService articles;
+    private final PostLister lister;
     private final SearchQueries searchQueries;
     private final GlobalNotices globalNotices;
     private final BoardSkins skins;
 
-    public BoardListModel(ArticleQueryService articles, SearchQueries searchQueries, GlobalNotices globalNotices,
+    public BoardListModel(PostLister lister, SearchQueries searchQueries, GlobalNotices globalNotices,
                           BoardSkins skins) {
-        this.articles = articles;
+        this.lister = lister;
         this.searchQueries = searchQueries;
         this.globalNotices = globalNotices;
         this.skins = skins;
     }
 
     /** Adds the list at this page and search to the model and returns it. */
-    public ArticleListView add(Model model, Board board, BoardPermissions permissions, int page,
-                               ArticleSearch.Field field, String q, Long viewerId, Authentication authentication) {
-        var checked = searchQueries.board(field, q);
-        var search = checked.search();
-        model.addAttribute("searchRefusal", checked.refusal());
-        var list = articles.list(board, page, search, viewerId, permissions.manage());
+    public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
+                                 ArticleSearch.Field field, String q, Long viewerId, Authentication authentication) {
+        var listed = lister.list(board, permissions, page, searchQueries.board(field, q), viewerId);
+        var list = listed.list();
+        model.addAttribute("searchRefusal", listed.refusal());
         model.addAttribute("list", list);
-        model.addAttribute("globalNotices", globalNotices.on(board, authentication, search.active()));
+        model.addAttribute("rowBadges", listed.badges());
+        model.addAttribute("globalNotices", globalNotices.on(board, authentication, list.search().active()));
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinList", skin.listFragment());
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
         model.addAllAttributes(skin.listExtras(board, list, permissions));
-        return list;
+        return listed;
     }
 }

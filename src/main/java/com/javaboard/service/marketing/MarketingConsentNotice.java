@@ -1,13 +1,12 @@
 package com.javaboard.service.marketing;
 
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.common.Placeholders;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.settings.GeneralSiteSettings;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,10 +43,10 @@ public class MarketingConsentNotice implements SiteSettingDefinitions {
     public record Text(String subject, String body) {
     }
 
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
     private final GeneralSiteSettings site;
 
-    public MarketingConsentNotice(SiteSettingRepository settings, GeneralSiteSettings site) {
+    public MarketingConsentNotice(StoredSettings settings, GeneralSiteSettings site) {
         this.settings = settings;
         this.site = site;
     }
@@ -96,6 +95,6 @@ public class MarketingConsentNotice implements SiteSettingDefinitions {
     }
 
     private Optional<String> saved(String key) {
-        return settings.findById(key).map(SiteSetting::getSettingValue);
+        return settings.value(key);
     }
 }

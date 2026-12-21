@@ -2,6 +2,7 @@ package com.javaboard.service.attendance;
 
 import com.javaboard.domain.attendance.AttendanceCheck;
 import com.javaboard.dto.attendance.AttendancePage;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.attendance.AttendanceCheckRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
@@ -70,7 +71,7 @@ public class AttendanceQueryService {
         var attend = userId == null ? null : new AttendancePage.Attend(mine == null, result(mine));
         var game = games.current();
         var greetingRows = checks.findByCheckDateAndDeletedAtIsNullOrderByArrivalRankAsc(listed,
-                PageRequest.of(Math.max(page, 1) - 1, settings.pageSize()));
+                PageRequest.of(PageNavigation.index(page), settings.pageSize()));
         var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         var rankRows = game.ranksByRuns() ? bestRuns(monday, game) : checks.ranking(monday, monday.plusDays(6),
                 PageRequest.of(0, RANKING_SIZE));

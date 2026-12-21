@@ -9,21 +9,8 @@
 //   any other answer (the form again with its errors, where nothing was saved) the browser sends the form itself and
 //   shows that answer. Without files, or without this script, the form is sent as before.
 (() => {
-    const UNITS = ["KB", "MB", "GB", "TB"];
-
-    /** The same text as the server's ByteSizes, with one decimal for megabytes and up: "512B", "340KB", "5.4MB". */
-    function byteSize(bytes) {
-        if (bytes < 1024) {
-            return bytes + "B";
-        }
-        let value = bytes;
-        let unit = -1;
-        while (value >= 1024 && unit < UNITS.length - 1) {
-            value /= 1024;
-            unit++;
-        }
-        return (unit === 0 ? String(Math.round(value)) : value.toFixed(1)) + UNITS[unit];
-    }
+    /** Steady while the count grows: "340KB", "5.4MB" (site-ui/byte-size.js). */
+    const byteSize = (bytes) => window.javaboardByteSize(bytes, true);
 
     function upload(url, body, near, headers) {
         const toast = window.javaboardProgressToast ? window.javaboardProgressToast(near) : null;

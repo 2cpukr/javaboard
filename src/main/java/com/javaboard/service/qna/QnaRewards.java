@@ -8,8 +8,8 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleCopiedEvent;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
-import com.javaboard.service.board.CommentDeletingEvent;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentDeletingEvent;
+import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
@@ -44,7 +44,7 @@ public class QnaRewards {
 
     /** After the skin's fields are stored ({@link SkinFields}), so the reward is the one just typed. */
     @EventListener
-    @Order(SkinFields.ORDER + 1)
+    @Order(ArticleSavedEvent.AFTER_FIELDS)
     public void onSaved(ArticleSavedEvent event) {
         if (!QnaBoardSkin.ID.equals(event.board().getSkin())) {
             return;

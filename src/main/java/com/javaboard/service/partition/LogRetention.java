@@ -2,14 +2,13 @@ package com.javaboard.service.partition;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.config.StorageTimeZone;
-import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.common.NewTransaction;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.partition.RetainedLogs.Period;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.settings.StoredSettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -67,14 +66,14 @@ public class LogRetention implements SiteSettingDefinitions {
     private final PartitionedTables tables;
     private final MonthlyPartitions monthly;
     private final List<PartitionDropGuard> guards;
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
     private final NewTransaction transaction;
     private final StorageTimeZone storageTimeZone;
     private final AdminAlerts alerts;
     private final List<RetainedLogs> others;
 
     public LogRetention(PartitionedTables tables, MonthlyPartitions monthly, List<PartitionDropGuard> guards,
-                        SiteSettingRepository settings, NewTransaction transaction,
+                        StoredSettings settings, NewTransaction transaction,
                         StorageTimeZone storageTimeZone, AdminAlerts alerts,
                         List<RetainedLogs> others) {
         this.tables = tables;
@@ -109,7 +108,7 @@ public class LogRetention implements SiteSettingDefinitions {
     /** The months kept for a setting ({@link #ADMIN_KEY} and so on). */
     public int months(String key) {
         var period = periods().stream().filter(candidate -> candidate.key().equals(key)).findFirst().orElseThrow();
-        return settings.findById(key).map(SiteSetting::getSettingValue)
+        return settings.value(key)
                 .map(value -> SiteSettingDefinition.clampedNumber(value, period.minMonths(), MAX_MONTHS,
                         period.defaultMonths()))
                 .orElse(period.defaultMonths());

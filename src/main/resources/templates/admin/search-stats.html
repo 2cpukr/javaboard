@@ -8,7 +8,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">검색어 통계</h1>
+            <h1 class="admin-title">검색어 통계</h1>
             <p id="search-stats-note" class="mt-1 text-sm text-slate-500"
                th:text="|게시판 목록에서 검색한 내역입니다(쪽지함 검색은 기록하지 않음). 인기 검색어는 같은 사람이 같은 날 같은 게시판에서 같은 검색어를 여러 번 찾아도 1명으로 세며(대소문자·띄어쓰기 수 무시, 글쓴이 검색 제외), 날짜는 저장 시간대 기준입니다. 검색 기록은 ${stats.retentionMonths()}개월 동안 보관하고 매월 15일에 지난 달을 지웁니다(사이트 설정 log.search_retention_months).|">게시판 목록에서 검색한 내역입니다.</p>
         </header>
@@ -31,13 +31,13 @@
         </form>
 
         <div class="grid gap-6 lg:grid-cols-2">
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="popular-title">
+            <section class="admin-card" aria-labelledby="popular-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="popular-title" class="text-base font-semibold text-slate-900">인기 검색어</h2>
                     <p class="mt-0.5 text-sm text-slate-500" th:text="|${stats.from()} ~ ${stats.to()}, 상위 50개|">기간</p>
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="인기 검색어 표">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <table class="admin-table">
                         <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                         <tr>
                             <th scope="col" class="px-4 py-2 text-right">순위</th>
@@ -64,12 +64,12 @@
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm lg:order-3" aria-labelledby="missing-title">
+            <section class="admin-card lg:order-3" aria-labelledby="missing-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="missing-title" class="text-base font-semibold text-slate-900">결과가 없는 검색어</h2>
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="결과가 없는 검색어 표">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <table class="admin-table">
                         <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                         <tr>
                             <th scope="col" class="px-4 py-2 text-right">순위</th>
@@ -91,14 +91,14 @@
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="recent-title">
+            <section class="admin-card" aria-labelledby="recent-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="recent-title" class="text-base font-semibold text-slate-900">최근 검색</h2>
                     <p id="search-total" class="mt-0.5 text-sm text-slate-500"
                        th:text="|이 기간 검색 ${#numbers.formatInteger(stats.searches(), 1, 'COMMA')}회 중 최근 50건|">최근 검색</p>
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="최근 검색 표">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <table class="admin-table">
                         <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
                         <tr>
                             <th scope="col" class="px-4 py-2">일시</th>

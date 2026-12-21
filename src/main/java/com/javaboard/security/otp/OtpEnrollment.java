@@ -1,6 +1,6 @@
 package com.javaboard.security.otp;
 
-import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.StoredSettings;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
@@ -30,9 +30,9 @@ public class OtpEnrollment {
 
     private final TotpCodes totp;
     private final OtpSecretCipher cipher;
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
 
-    public OtpEnrollment(TotpCodes totp, OtpSecretCipher cipher, SiteSettingRepository settings) {
+    public OtpEnrollment(TotpCodes totp, OtpSecretCipher cipher, StoredSettings settings) {
         this.totp = totp;
         this.cipher = cipher;
         this.settings = settings;
@@ -69,7 +69,7 @@ public class OtpEnrollment {
     }
 
     private String issuer() {
-        return settings.findById(SITE_TITLE_KEY).map(setting -> setting.getSettingValue())
+        return settings.value(SITE_TITLE_KEY)
                 .filter(title -> title != null && !title.isBlank()).map(String::strip).orElse("Javaboard");
     }
 }

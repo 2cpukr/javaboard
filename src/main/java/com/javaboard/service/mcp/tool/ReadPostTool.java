@@ -8,7 +8,7 @@ import com.javaboard.dto.board.PostLinks;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleReading;
-import com.javaboard.service.board.CommentQueryService;
+import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.mcp.McpArguments;
 import com.javaboard.service.mcp.McpBoards;

@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -30,8 +28,8 @@ public class RobotsTxt implements SiteSettingDefinitions {
 
     private final CachedSetting<String> text;
 
-    public RobotsTxt(SettingCache cache, @Value("${javaboard.bot-block.cache-ttl:30s}") Duration cacheTtl) {
-        this.text = cache.of(KEY, RobotsTxt::normalize, DEFAULT, cacheTtl);
+    public RobotsTxt(SettingCache cache) {
+        this.text = cache.of(KEY, RobotsTxt::normalize, DEFAULT);
     }
 
     /** Lines with trailing spaces removed and line breaks as {@code \n}; empty when too long. */

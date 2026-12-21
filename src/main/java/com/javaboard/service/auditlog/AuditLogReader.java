@@ -3,6 +3,7 @@ package com.javaboard.service.auditlog;
 import com.javaboard.domain.audit.AuditLogEntry;
 import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.repository.audit.AuditLogRepository;
@@ -62,7 +63,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
      */
     @Transactional(readOnly = true)
     public Page<AuditLogView> findPage(AuditLogFilter filter, int page) {
-        var pageable = PageRequest.of(Math.max(page, 1) - 1, paging.listSettings.pageSize(), NEWEST_FIRST);
+        var pageable = PageRequest.of(PageNavigation.index(page), paging.listSettings.pageSize(), NEWEST_FIRST);
         if (filter.isEmpty()) {
             var rows = repository.findPageContentBy(pageable);
             return new PageImpl<>(named(views(rows), rows), pageable, countAll());

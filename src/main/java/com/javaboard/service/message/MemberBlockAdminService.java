@@ -1,5 +1,6 @@
 package com.javaboard.service.message;
 
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.message.MessageBlockRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
@@ -45,7 +46,7 @@ public class MemberBlockAdminService {
     /** One page (1-based) of blocked members, most blocked first. */
     @Transactional(readOnly = true)
     public Page<Blocked> page(int page) {
-        var rows = blocks.mostBlocked(PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
+        var rows = blocks.mostBlocked(PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
         var people = names.of(rows.getContent().stream().map(row -> (Long) row[0]).toList());
         return rows.map(row -> new Blocked((Long) row[0], MemberDisplayNames.nameOf(people, (Long) row[0]),
                 ((Number) row[1]).longValue(), displayTime.format((Instant) row[2])));
@@ -60,7 +61,7 @@ public class MemberBlockAdminService {
     /** One page (1-based) of the blocks of {@code userId}, newest first. */
     @Transactional(readOnly = true)
     public Page<Entry> entries(Long userId, int page) {
-        return blocks.reasonsFor(userId, PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()))
+        return blocks.reasonsFor(userId, PageRequest.of(PageNavigation.index(page), listSettings.pageSize()))
                 .map(row -> new Entry(displayTime.format((Instant) row[0]), (String) row[1]));
     }
 }

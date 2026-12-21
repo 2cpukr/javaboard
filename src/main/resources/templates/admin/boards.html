@@ -16,7 +16,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">게시판 관리</h1>
+                <h1 class="admin-title">게시판 관리</h1>
                 <p class="mt-1 text-sm text-slate-500">게시판을 만들고 설정과 권한을 관리합니다. 새 게시판은 그룹의 권한을 따릅니다.</p>
             </div>
             <button data-manage type="button" id="open-create" th:disabled="${#lists.isEmpty(groups)}"
@@ -29,13 +29,13 @@
         <p th:if="${#lists.isEmpty(groups)}" class="no-groups mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             게시판 그룹이 없습니다. <a th:href="@{/admin/board-groups}" class="font-semibold underline">게시판 그룹</a>을 먼저 등록하세요.</p>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">게시판 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="board-count" th:text="${#lists.size(boards)}">0</span>개. 그룹 순서, 그룹 안 정렬 순서대로 보입니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">그룹</th>
@@ -120,301 +120,363 @@
     </div>
 
     <dialog id="board-dialog" aria-labelledby="board-title"
-            class="w-full max-w-lg rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-lg admin-dialog">
         <form id="board-form" method="dialog" novalidate class="p-6">
-            <h2 id="board-title" class="text-lg font-semibold text-slate-900">게시판 만들기</h2>
-            <p class="mt-1 text-sm text-slate-500">코드는 게시판 주소(/boards/코드)이며 만든 뒤 바꿀 수 없습니다.</p>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
+            <div class="flex items-center gap-3">
+                <h2 id="board-title" class="text-lg font-semibold text-slate-900">게시판 만들기</h2>
+                <button type="button" id="open-copy"
+                        class="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75"/></svg>
+                    다른 게시판 설정 복사</button>
+            </div>
+            <p id="copy-summary" class="mt-2 text-xs font-medium text-amber-700" role="status" hidden></p>
             <div th:replace="~{admin/dialogs :: errors('board-errors')}"></div>
-            <fieldset id="copy-settings" class="mt-4 rounded-md border border-slate-200 bg-slate-50 p-3">
-                <legend class="sr-only">다른 게시판 설정 가져오기</legend>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">다른 게시판 설정 가져오기</span>
-                    <select id="copy-from" class="admin-input"><option value="">가져오지 않음</option></select>
-                    <span class="mt-1 block text-xs text-slate-500">그룹·코드·이름·설명·정렬 순서·활성은 그대로 두고 나머지 설정을 아래 칸에 채웁니다. 저장해야 적용됩니다.</span>
-                </label>
+            <!--/* Setting groups (boards-ui/boards.js shows one at a time from the tags; without JavaScript the
+                   tags stay hidden and every group shows). The same names choose what 다른 게시판 설정 복사 (#copy-dialog) copies. */-->
+            <nav id="board-setting-tabs" hidden aria-label="게시판 설정 묶음" class="mt-4">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="basic">기본</button>
+                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="list">목록</button>
+                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="write">글쓰기</button>
+                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="files">첨부 파일</button>
+                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="comments">댓글·반응</button>
+                    <span class="self-center text-slate-300" aria-hidden="true">|</span>
+                    <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-acl">권한 <span aria-hidden="true">↗</span></button>
+                    <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-points">포인트 <span aria-hidden="true">↗</span></button>
+                    <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-write-texts">양식·안내문 <span aria-hidden="true">↗</span></button>
+                    <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-skin-options">스킨 설정 <span aria-hidden="true">↗</span></button>
+                </div>
+                <p id="board-extra-note" class="mt-1 text-xs text-slate-500">↗ 표시는 따로 열리는 창입니다(이 창은 닫힘). 새 게시판은 저장한 뒤 열 수 있습니다.</p>
+            </nav>
+            <section class="board-setting-group" data-group="basic" aria-label="기본">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label class="block sm:col-span-2">
+                        <span class="text-sm font-medium text-slate-700">게시판 그룹<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <select name="groupId" required
+                                class="admin-input">
+                            <option th:each="group : ${groups}" th:value="${group.id}"
+                                    th:text="${group.active} ? ${group.name} : ${group.name} + ' (비활성)'">커뮤니티</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="code" required autocomplete="off" maxlength="30"
+                               class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <span class="mt-1 block text-xs text-slate-500">게시판 주소(/boards/코드)가 되며 만든 뒤 바꿀 수 없습니다. 영문 소문자로 시작, 2~30자. 예: free</span>
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="name" required autocomplete="off" maxlength="100"
+                               class="admin-input">
+                    </label>
+                    <label class="block sm:col-span-2">
+                        <span class="text-sm font-medium text-slate-700">설명</span>
+                        <input name="description" autocomplete="off" maxlength="255"
+                               class="admin-input">
+                        <span class="mt-1 block text-xs text-slate-500">게시판 목록 위에 보입니다.</span>
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">스킨</span>
+                        <select name="skin"
+                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option th:each="skin : ${skins}" th:value="${skin.id()}" th:text="${skin.label()}"
+                                    th:attr="data-settings=${skin.suggestedSettings()}">기본</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">최신글 스킨</span>
+                        <select name="latestSkin"
+                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                            <option th:each="skin : ${latestSkins}" th:value="${skin.id()}" th:text="${skin.label()}">기본</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="sortOrder" type="number" required min="0" max="9999" value="0"
+                               class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <span class="mt-1 block text-xs text-slate-500">그룹 안에서 작을수록 먼저</span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">활성</span>
+                            <span class="block text-xs text-slate-500">해제하면 게시판이 화면에 보이지 않습니다(글은 그대로).</span></span>
+                    </label>
+                </div>
+            </section>
+            <section class="board-setting-group" data-group="list" aria-label="목록">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">목록 글 수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="pageRows" type="number" required min="5" max="100" value="20"
+                               class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <span class="mt-1 block text-xs text-slate-500">한 페이지에 보이는 글 수 (5~100)</span>
+                    </label>
+                    <label class="block">
+                        <span class="text-sm font-medium text-slate-700">새 글 표시(시간)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                        <input name="newMarkHours" type="number" required min="0" max="8760" value="24"
+                               class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <span class="mt-1 block text-xs text-slate-500">0이면 표시 안 함</span>
+                    </label>
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">그룹·전체 공지</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">글 화면에서 그룹 공지·전체 공지로 올린 글을 이 게시판 목록 맨 위(게시판 공지 위)에 보일지 정합니다.</p>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label class="flex items-start gap-2">
+                                <input type="radio" name="showGlobalNotices" value="true" checked
+                                       class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="font-medium text-slate-700">허용(보임)</span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="radio" name="showGlobalNotices" value="false"
+                                       class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span class="font-medium text-slate-700">허용 안 함(숨김)</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="text-sm sm:col-span-2">
+                        <legend class="font-medium text-slate-700">목록 범위</legend>
+                        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <label th:replace="~{fragments/form :: adminRadio('listScope', 'ALL', '전체', true)}"></label>
+                            <label th:replace="~{fragments/form :: adminRadio('listScope', 'OWN', '본인 글만', false)}"></label>
+                        </div>
+                        <span class="mt-1 block text-xs text-slate-500">본인 글만이면 회원은 자기 글만 보고(1:1 문의), 관리자·게시판 관리자는 모두 봅니다.</span>
+                    </fieldset>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="listUnderPost" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">글 아래 목록</span>
+                            <span class="block text-xs text-slate-500">글 보기 화면의 댓글 아래에 이전 글·다음 글 대신 이 게시판의 글 목록을 보입니다. 목록에서 보던 쪽과 검색이 그대로 이어집니다.</span></span>
+                    </label>
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">인기글</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">추천 수나 조회 수가 기준에 닿는 즉시 인기글로 등록합니다(0이면 그 기준은 안 씀). 비밀글·공지글·목록 범위가 본인 글만인 게시판의 글은 등록하지 않습니다.</p>
+                        <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+                            <label class="flex items-start gap-2 sm:col-span-2">
+                                <input type="checkbox" name="popularEnabled" class="admin-checkbox mt-0.5">
+                                <span class="font-medium text-slate-700">인기글 선정</span>
+                            </label>
+                            <label class="block">
+                                <span class="font-medium text-slate-700">추천 수</span>
+                                <input type="number" name="popularMinRecommends" min="0" max="1000000000" value="0"
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            </label>
+                            <label class="block">
+                                <span class="font-medium text-slate-700">조회 수</span>
+                                <input type="number" name="popularMinViews" min="0" max="1000000000" value="0"
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+            </section>
+            <section class="board-setting-group" data-group="write" aria-label="글쓰기">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <fieldset class="text-sm sm:col-span-2">
+                        <legend class="font-medium text-slate-700">비밀글</legend>
+                        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OFF', '안 씀', true)}"></label>
+                            <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OPTIONAL', '작성자 선택', false)}"></label>
+                            <label th:replace="~{fragments/form :: adminRadio('secretMode', 'ALWAYS', '항상 비밀글', false)}"></label>
+                        </div>
+                        <span class="mt-1 block text-xs text-slate-500">비밀글·비밀 댓글은 쓴 사람, 관리자, 게시판 관리자만 봅니다. 게시판 관리자는 설정과 관계없이 비밀로 바꿀 수 있습니다.</span>
+                    </fieldset>
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">본문 입력</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">웹편집기는 관리자 "웹편집기" 메뉴에서 허용한 서식·이미지·유튜브 동영상만 받고, 화면에 보이는 HTML은 서버가 다시 만듭니다.
+                            텍스트로 바꾸면 이미 쓴 웹편집기 글은 그대로 보이고, 수정할 때 텍스트로 바뀝니다.</p>
+                        <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+                            <fieldset class="block">
+                                <legend class="font-medium text-slate-700">본문 입력 방식</legend>
+                                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                    <label th:replace="~{fragments/form :: adminRadio('contentEditor', 'TEXT', '텍스트만', true)}"></label>
+                                    <label th:replace="~{fragments/form :: adminRadio('contentEditor', 'RICH', '웹편집기', false)}"></label>
+                                </div>
+                            </fieldset>
+                            <label class="block">
+                                <span class="font-medium text-slate-700">편집기 이미지 최대 크기(MB)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                                <input type="number" name="editorImageMaxMb" min="1" max="100" value="5" required
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <span class="mt-0.5 block text-xs text-slate-500" th:text="|PNG·JPEG·GIF·WebP만 받습니다. 서버 한도 ${attachmentServerMax}를 넘으면 서버 한도까지만 받습니다.|">서버 한도</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="usePoll" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">투표 사용</span>
+                            <span class="block text-xs text-slate-500">글쓴이가 자기 글에 투표를 하나 만들 수 있습니다. 끄면 새 투표만 막고 이미 만든 투표는 그대로입니다.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="useGiveaway" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">나눔 신청 사용</span>
+                            <span class="block text-xs text-slate-500">글쓴이가 자기 글에 나눔 신청(선착순·추첨, 인원, 기간, 차감 포인트, 신청 조건)을 붙일 수 있습니다. 끄면 새 나눔만 막고 이미 만든 나눔은 그대로(신청·추첨 포함)입니다.</span></span>
+                    </label>
+                </div>
+            </section>
+            <section class="board-setting-group" data-group="files" aria-label="첨부 파일">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">첨부 파일</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">파일은 웹 경로 밖에 저장되고 권한을 확인한 뒤에만 내려줍니다. 받으려면 게시판 권한의 "다운로드"가 필요하고, 받을 때마다 다운로드 기록에 남습니다.
+                            끄면 새 첨부만 막고 이미 올린 파일은 그대로입니다.</p>
+                        <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+                            <label class="flex items-start gap-2 sm:col-span-2">
+                                <input type="checkbox" name="useAttachment" class="admin-checkbox mt-0.5">
+                                <span class="font-medium text-slate-700">첨부 사용</span>
+                            </label>
+                            <label class="block">
+                                <span class="font-medium text-slate-700">글당 파일 수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                                <input type="number" name="attachmentMaxCount" min="1" max="20" value="5" required
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                            </label>
+                            <label class="block">
+                                <span class="font-medium text-slate-700">파일당 최대 크기(MB)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                                <input type="number" name="attachmentMaxMb" min="1" max="100" value="5" required
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <span class="mt-0.5 block text-xs text-slate-500" th:text="|서버 한도 ${attachmentServerMax}를 넘으면 서버 한도까지만 받습니다.|">서버 한도</span>
+                            </label>
+                            <label class="block sm:col-span-2">
+                                <span class="font-medium text-slate-700">허용 확장자</span>
+                                <input type="text" name="attachmentExtensions" maxlength="500" placeholder="예: pdf, zip, hwp, xlsx"
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <span class="mt-0.5 block text-xs text-slate-500">쉼표로 구분합니다. 비우면 모든 파일을 받습니다(받은 파일은 언제나 다운로드로만 내려주고 브라우저에서 실행되지 않습니다).</span>
+                            </label>
+                            <label class="flex items-start gap-2 sm:col-span-2">
+                                <input type="checkbox" name="attachmentImagesOnly" class="admin-checkbox mt-0.5">
+                                <span><span class="font-medium text-slate-700">이미지만 첨부</span>
+                                    <span class="block text-xs text-slate-500">PNG·JPEG·GIF·WebP만 받습니다(파일 내용으로 확인). 다른 파일은 알림을 띄우고 첨부하지 않습니다.</span></span>
+                            </label>
+                            <fieldset class="block">
+                                <legend class="font-medium text-slate-700">이미지 표시 위치</legend>
+                                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                                    <label th:replace="~{fragments/form :: adminRadio('attachmentImagePosition', 'TOP', '본문 위', true)}"></label>
+                                    <label th:replace="~{fragments/form :: adminRadio('attachmentImagePosition', 'BOTTOM', '본문 아래', false)}"></label>
+                                </div>
+                            </fieldset>
+                            <label class="block">
+                                <span class="font-medium text-slate-700">이미지 최대 너비(px)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                                <input type="number" name="attachmentImageWidth" min="100" max="2000" value="800" required
+                                       class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <span class="mt-0.5 block text-xs text-slate-500">더 넓은 이미지는 올릴 때 이 너비로 줄인 사본을 만들어 보여 줍니다.</span>
+                            </label>
+                            <label class="flex items-start gap-2 sm:col-span-2">
+                                <input type="checkbox" name="attachmentOriginalView" class="admin-checkbox mt-0.5">
+                                <span><span class="font-medium text-slate-700">원본 보기 허용</span>
+                                    <span class="block text-xs text-slate-500">글의 이미지와 첨부 목록에 "원본 보기"가 생깁니다(다운로드 권한이 있는 사람만, 다운로드 기록에 남음).</span></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+            </section>
+            <section class="board-setting-group" data-group="comments" aria-label="댓글·반응">
+                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">삭제된 댓글 표시<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
+                        <p class="mt-0.5 text-xs text-slate-500">답글이 달린 댓글을 지웠을 때 보이는 방법입니다. 답글이 없는 댓글은 바로 지워집니다.</p>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label class="flex items-start gap-2">
+                                <input type="radio" name="deletedCommentDisplay" value="SHOW_TEXT" checked required
+                                       class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span><span class="font-medium text-slate-700">'삭제된 댓글입니다' 문구 표시</span>
+                                    <span class="block text-xs text-slate-500">지운 댓글 자리에 문구를 남기고 그 아래 답글을 보여 줍니다.</span></span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="radio" name="deletedCommentDisplay" value="HIDE"
+                                       class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                <span><span class="font-medium text-slate-700">흔적 없이 숨김</span>
+                                    <span class="block text-xs text-slate-500">지운 댓글은 보이지 않고, 다른 회원이 단 답글은 그대로 보입니다.</span></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">추천·비추천</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">회원이 글보기에서 누릅니다. 같은 버튼을 다시 누르면 취소되고, 자기 글에는 누를 수 없습니다.</p>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="useRecommend" class="admin-checkbox mt-0.5">
+                                <span class="font-medium text-slate-700">추천 사용</span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="useDisrecommend" class="admin-checkbox mt-0.5">
+                                <span class="font-medium text-slate-700">비추천 사용</span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="showVotesInList" class="admin-checkbox mt-0.5">
+                                <span><span class="font-medium text-slate-700">글 목록에 추천 수 표시</span>
+                                    <span class="block text-xs text-slate-500">추천이나 비추천을 쓸 때만 목록에 칸이 생깁니다.</span></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <fieldset class="sm:col-span-2">
+                        <legend class="text-sm font-medium text-slate-700">댓글에 넣기</legend>
+                        <p class="mt-0.5 text-xs text-slate-500">켜면 댓글 입력칸 아래에 아이콘이 나옵니다. 댓글 하나에 사진 1장이나 동영상 링크 1개를 넣습니다(함께는 안 됨). 끄면 새로 넣는 것만 막고 이미 넣은 것은 그대로 보입니다.</p>
+                        <div class="mt-2 space-y-2 text-sm">
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="commentPhotos" class="admin-checkbox mt-0.5">
+                                <span><span class="font-medium text-slate-700">사진</span>
+                                    <span class="block text-xs text-slate-500">크기는 첨부 파일 1개 크기까지, 하루 업로드 한도는 글 첨부와 함께 셉니다.</span></span>
+                            </label>
+                            <label class="flex items-start gap-2">
+                                <input type="checkbox" name="commentVideos" class="admin-checkbox mt-0.5">
+                                <span><span class="font-medium text-slate-700">동영상 링크</span>
+                                    <span class="block text-xs text-slate-500">유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스. 댓글 안에서 재생되고 원래 주소 링크도 함께 보입니다.</span></span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="useReport" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">신고 사용</span>
+                            <span class="block text-xs text-slate-500">회원이 글·댓글을 신고할 수 있습니다. 신고 항목과 내역은 "신고 관리"에서 봅니다.</span></span>
+                    </label>
+                    <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                        <input type="checkbox" name="useScrap" class="admin-checkbox mt-0.5">
+                        <span><span class="font-medium text-slate-700">스크랩 가능</span>
+                            <span class="block text-xs text-slate-500">끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.</span></span>
+                    </label>
+                </div>
+            </section>
+            <div class="mt-5"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
+            <div th:replace="~{admin/dialogs :: formActions('board-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <!--/* 다른 게시판 설정 복사 (opened from the board form): 적용 fills the board form's settings of the checked groups;
+           the other checks are copied through their own screens when the board is saved. */-->
+    <dialog id="copy-dialog" aria-labelledby="copy-title"
+            class="w-full max-w-md admin-dialog">
+        <form id="copy-form" method="dialog" novalidate class="p-6">
+            <h2 id="copy-title" class="text-lg font-semibold text-slate-900">다른 게시판 설정 복사</h2>
+            <p class="mt-1 text-sm text-slate-500">적용하면 게시판 설정 칸이 고른 게시판의 값으로 바뀝니다. 저장해야 반영됩니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('copy-errors')}"></div>
+            <label class="mt-4 block">
+                <span class="text-sm font-medium text-slate-700">가져올 게시판</span>
+                <select id="copy-from" name="from" class="admin-input"></select>
+            </label>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-slate-700">가져올 묶음</legend>
+                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·코드·이름·설명·정렬 순서·활성은 그대로).</span>
                 <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <span class="text-sm text-slate-700">함께 복사:</span>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="basic" checked class="admin-checkbox"><span>기본</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글·반응</span></label>
+                </div>
+            </fieldset>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-slate-700">저장할 때 함께 복사</legend>
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyAcl" class="admin-checkbox"><span>권한</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyPoints" class="admin-checkbox"><span>포인트</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyWriteTexts" class="admin-checkbox"><span>양식·안내문</span></label>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copySkinOptions" class="admin-checkbox"><span>스킨 설정</span></label>
                 </div>
-                <p id="copy-summary" class="mt-2 text-xs font-medium text-amber-700" role="status" hidden></p>
+                <span class="mt-1 block text-xs text-slate-500">스킨 설정은 두 게시판의 스킨이 같을 때만 복사합니다.</span>
             </fieldset>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <label class="block sm:col-span-2">
-                    <span class="text-sm font-medium text-slate-700">게시판 그룹<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <select name="groupId" required
-                            class="admin-input">
-                        <option th:each="group : ${groups}" th:value="${group.id}"
-                                th:text="${group.active} ? ${group.name} : ${group.name} + ' (비활성)'">커뮤니티</option>
-                    </select>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="code" required autocomplete="off" maxlength="30"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">영문 소문자로 시작, 2~30자. 예: free</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="name" required autocomplete="off" maxlength="100"
-                           class="admin-input">
-                </label>
-                <label class="block sm:col-span-2">
-                    <span class="text-sm font-medium text-slate-700">설명</span>
-                    <input name="description" autocomplete="off" maxlength="255"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">게시판 목록 위에 보입니다.</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">스킨</span>
-                    <select name="skin"
-                            class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option th:each="skin : ${skins}" th:value="${skin.id()}" th:text="${skin.label()}"
-                                th:attr="data-settings=${skin.suggestedSettings()}">기본</option>
-                    </select>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">최신글 스킨</span>
-                    <select name="latestSkin"
-                            class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <option th:each="skin : ${latestSkins}" th:value="${skin.id()}" th:text="${skin.label()}">기본</option>
-                    </select>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">목록 글 수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="pageRows" type="number" required min="5" max="100" value="20"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">한 페이지에 보이는 글 수 (5~100)</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">새 글 표시(시간)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="newMarkHours" type="number" required min="0" max="8760" value="24"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">0이면 표시 안 함</span>
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">정렬 순서<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="sortOrder" type="number" required min="0" max="9999" value="0"
-                           class="mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                    <span class="mt-1 block text-xs text-slate-500">그룹 안에서 작을수록 먼저</span>
-                </label>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">삭제된 댓글 표시<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
-                    <p class="mt-0.5 text-xs text-slate-500">답글이 달린 댓글을 지웠을 때 보이는 방법입니다. 답글이 없는 댓글은 바로 지워집니다.</p>
-                    <div class="mt-2 space-y-2 text-sm">
-                        <label class="flex items-start gap-2">
-                            <input type="radio" name="deletedCommentDisplay" value="SHOW_TEXT" checked required
-                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span><span class="font-medium text-slate-700">'삭제된 댓글입니다' 문구 표시</span>
-                                <span class="block text-xs text-slate-500">지운 댓글 자리에 문구를 남기고 그 아래 답글을 보여 줍니다.</span></span>
-                        </label>
-                        <label class="flex items-start gap-2">
-                            <input type="radio" name="deletedCommentDisplay" value="HIDE"
-                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span><span class="font-medium text-slate-700">흔적 없이 숨김</span>
-                                <span class="block text-xs text-slate-500">지운 댓글은 보이지 않고, 다른 회원이 단 답글은 그대로 보입니다.</span></span>
-                        </label>
-                    </div>
-                </fieldset>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">그룹·전체 공지</legend>
-                    <p class="mt-0.5 text-xs text-slate-500">글 화면에서 그룹 공지·전체 공지로 올린 글을 이 게시판 목록 맨 위(게시판 공지 위)에 보일지 정합니다.</p>
-                    <div class="mt-2 space-y-2 text-sm">
-                        <label class="flex items-start gap-2">
-                            <input type="radio" name="showGlobalNotices" value="true" checked
-                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span class="font-medium text-slate-700">허용(보임)</span>
-                        </label>
-                        <label class="flex items-start gap-2">
-                            <input type="radio" name="showGlobalNotices" value="false"
-                                   class="mt-0.5 h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span class="font-medium text-slate-700">허용 안 함(숨김)</span>
-                        </label>
-                    </div>
-                </fieldset>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">추천·비추천</legend>
-                    <p class="mt-0.5 text-xs text-slate-500">회원이 글보기에서 누릅니다. 같은 버튼을 다시 누르면 취소되고, 자기 글에는 누를 수 없습니다.</p>
-                    <div class="mt-2 space-y-2 text-sm">
-                        <label class="flex items-start gap-2">
-                            <input type="checkbox" name="useRecommend" class="admin-checkbox mt-0.5">
-                            <span class="font-medium text-slate-700">추천 사용</span>
-                        </label>
-                        <label class="flex items-start gap-2">
-                            <input type="checkbox" name="useDisrecommend" class="admin-checkbox mt-0.5">
-                            <span class="font-medium text-slate-700">비추천 사용</span>
-                        </label>
-                        <label class="flex items-start gap-2">
-                            <input type="checkbox" name="showVotesInList" class="admin-checkbox mt-0.5">
-                            <span><span class="font-medium text-slate-700">글 목록에 추천 수 표시</span>
-                                <span class="block text-xs text-slate-500">추천이나 비추천을 쓸 때만 목록에 칸이 생깁니다.</span></span>
-                        </label>
-                    </div>
-                </fieldset>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">댓글에 넣기</legend>
-                    <p class="mt-0.5 text-xs text-slate-500">켜면 댓글 입력칸 아래에 아이콘이 나옵니다. 댓글 하나에 사진 1장이나 동영상 링크 1개를 넣습니다(함께는 안 됨). 끄면 새로 넣는 것만 막고 이미 넣은 것은 그대로 보입니다.</p>
-                    <div class="mt-2 space-y-2 text-sm">
-                        <label class="flex items-start gap-2">
-                            <input type="checkbox" name="commentPhotos" class="admin-checkbox mt-0.5">
-                            <span><span class="font-medium text-slate-700">사진</span>
-                                <span class="block text-xs text-slate-500">크기는 첨부 파일 1개 크기까지, 하루 업로드 한도는 글 첨부와 함께 셉니다.</span></span>
-                        </label>
-                        <label class="flex items-start gap-2">
-                            <input type="checkbox" name="commentVideos" class="admin-checkbox mt-0.5">
-                            <span><span class="font-medium text-slate-700">동영상 링크</span>
-                                <span class="block text-xs text-slate-500">유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스. 댓글 안에서 재생되고 원래 주소 링크도 함께 보입니다.</span></span>
-                        </label>
-                    </div>
-                </fieldset>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="useReport" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">신고 사용</span>
-                        <span class="block text-xs text-slate-500">회원이 글·댓글을 신고할 수 있습니다. 신고 항목과 내역은 "신고 관리"에서 봅니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="usePoll" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">투표 사용</span>
-                        <span class="block text-xs text-slate-500">글쓴이가 자기 글에 투표를 하나 만들 수 있습니다. 끄면 새 투표만 막고 이미 만든 투표는 그대로입니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="useGiveaway" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">나눔 신청 사용</span>
-                        <span class="block text-xs text-slate-500">글쓴이가 자기 글에 나눔 신청(선착순·추첨, 인원, 기간, 차감 포인트, 신청 조건)을 붙일 수 있습니다. 끄면 새 나눔만 막고 이미 만든 나눔은 그대로(신청·추첨 포함)입니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="listUnderPost" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">글 아래 목록</span>
-                        <span class="block text-xs text-slate-500">글 보기 화면의 댓글 아래에 이전 글·다음 글 대신 이 게시판의 글 목록을 보입니다. 목록에서 보던 쪽과 검색이 그대로 이어집니다.</span></span>
-                </label>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="useScrap" class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">스크랩 가능</span>
-                        <span class="block text-xs text-slate-500">끄면 새 스크랩만 막고 이미 한 스크랩은 그대로입니다.</span></span>
-                </label>
-                <fieldset class="text-sm sm:col-span-2">
-                    <legend class="font-medium text-slate-700">비밀글</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OFF', '안 씀', true)}"></label>
-                        <label th:replace="~{fragments/form :: adminRadio('secretMode', 'OPTIONAL', '작성자 선택', false)}"></label>
-                        <label th:replace="~{fragments/form :: adminRadio('secretMode', 'ALWAYS', '항상 비밀글', false)}"></label>
-                    </div>
-                    <span class="mt-1 block text-xs text-slate-500">비밀글·비밀 댓글은 쓴 사람, 관리자, 게시판 관리자만 봅니다. 게시판 관리자는 설정과 관계없이 비밀로 바꿀 수 있습니다.</span>
-                </fieldset>
-                <fieldset class="text-sm sm:col-span-2">
-                    <legend class="font-medium text-slate-700">목록 범위</legend>
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <label th:replace="~{fragments/form :: adminRadio('listScope', 'ALL', '전체', true)}"></label>
-                        <label th:replace="~{fragments/form :: adminRadio('listScope', 'OWN', '본인 글만', false)}"></label>
-                    </div>
-                    <span class="mt-1 block text-xs text-slate-500">본인 글만이면 회원은 자기 글만 보고(1:1 문의), 관리자·게시판 관리자는 모두 봅니다.</span>
-                </fieldset>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">인기글</legend>
-                    <p class="mt-0.5 text-xs text-slate-500">추천 수나 조회 수가 기준에 닿는 즉시 인기글로 등록합니다(0이면 그 기준은 안 씀). 비밀글·공지글·목록 범위가 본인 글만인 게시판의 글은 등록하지 않습니다.</p>
-                    <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
-                        <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="popularEnabled" class="admin-checkbox mt-0.5">
-                            <span class="font-medium text-slate-700">인기글 선정</span>
-                        </label>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">추천 수</span>
-                            <input type="number" name="popularMinRecommends" min="0" max="1000000000" value="0"
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                        </label>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">조회 수</span>
-                            <input type="number" name="popularMinViews" min="0" max="1000000000" value="0"
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                        </label>
-                    </div>
-                </fieldset>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">첨부 파일</legend>
-                    <p class="mt-0.5 text-xs text-slate-500">파일은 웹 경로 밖에 저장되고 권한을 확인한 뒤에만 내려줍니다. 받으려면 게시판 권한의 "다운로드"가 필요하고, 받을 때마다 다운로드 기록에 남습니다.
-                        끄면 새 첨부만 막고 이미 올린 파일은 그대로입니다.</p>
-                    <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
-                        <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="useAttachment" class="admin-checkbox mt-0.5">
-                            <span class="font-medium text-slate-700">첨부 사용</span>
-                        </label>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">글당 파일 수<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                            <input type="number" name="attachmentMaxCount" min="1" max="20" value="5" required
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                        </label>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">파일당 최대 크기(MB)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                            <input type="number" name="attachmentMaxMb" min="1" max="100" value="5" required
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                            <span class="mt-0.5 block text-xs text-slate-500" th:text="|서버 한도 ${attachmentServerMax}를 넘으면 서버 한도까지만 받습니다.|">서버 한도</span>
-                        </label>
-                        <label class="block sm:col-span-2">
-                            <span class="font-medium text-slate-700">허용 확장자</span>
-                            <input type="text" name="attachmentExtensions" maxlength="500" placeholder="예: pdf, zip, hwp, xlsx"
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                            <span class="mt-0.5 block text-xs text-slate-500">쉼표로 구분합니다. 비우면 모든 파일을 받습니다(받은 파일은 언제나 다운로드로만 내려주고 브라우저에서 실행되지 않습니다).</span>
-                        </label>
-                        <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="attachmentImagesOnly" class="admin-checkbox mt-0.5">
-                            <span><span class="font-medium text-slate-700">이미지만 첨부</span>
-                                <span class="block text-xs text-slate-500">PNG·JPEG·GIF·WebP만 받습니다(파일 내용으로 확인). 다른 파일은 알림을 띄우고 첨부하지 않습니다.</span></span>
-                        </label>
-                        <fieldset class="block">
-                            <legend class="font-medium text-slate-700">이미지 표시 위치</legend>
-                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                                <label th:replace="~{fragments/form :: adminRadio('attachmentImagePosition', 'TOP', '본문 위', true)}"></label>
-                                <label th:replace="~{fragments/form :: adminRadio('attachmentImagePosition', 'BOTTOM', '본문 아래', false)}"></label>
-                            </div>
-                        </fieldset>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">이미지 최대 너비(px)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                            <input type="number" name="attachmentImageWidth" min="100" max="2000" value="800" required
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                            <span class="mt-0.5 block text-xs text-slate-500">더 넓은 이미지는 올릴 때 이 너비로 줄인 사본을 만들어 보여 줍니다.</span>
-                        </label>
-                        <label class="flex items-start gap-2 sm:col-span-2">
-                            <input type="checkbox" name="attachmentOriginalView" class="admin-checkbox mt-0.5">
-                            <span><span class="font-medium text-slate-700">원본 보기 허용</span>
-                                <span class="block text-xs text-slate-500">글의 이미지와 첨부 목록에 "원본 보기"가 생깁니다(다운로드 권한이 있는 사람만, 다운로드 기록에 남음).</span></span>
-                        </label>
-                    </div>
-                </fieldset>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-sm font-medium text-slate-700">본문 입력</legend>
-                    <p class="mt-0.5 text-xs text-slate-500">웹편집기는 관리자 "웹편집기" 메뉴에서 허용한 서식·이미지·유튜브 동영상만 받고, 화면에 보이는 HTML은 서버가 다시 만듭니다.
-                        텍스트로 바꾸면 이미 쓴 웹편집기 글은 그대로 보이고, 수정할 때 텍스트로 바뀝니다.</p>
-                    <div class="mt-2 grid gap-3 text-sm sm:grid-cols-2">
-                        <fieldset class="block">
-                            <legend class="font-medium text-slate-700">본문 입력 방식</legend>
-                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                                <label th:replace="~{fragments/form :: adminRadio('contentEditor', 'TEXT', '텍스트만', true)}"></label>
-                                <label th:replace="~{fragments/form :: adminRadio('contentEditor', 'RICH', '웹편집기', false)}"></label>
-                            </div>
-                        </fieldset>
-                        <label class="block">
-                            <span class="font-medium text-slate-700">편집기 이미지 최대 크기(MB)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                            <input type="number" name="editorImageMaxMb" min="1" max="100" value="5" required
-                                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                            <span class="mt-0.5 block text-xs text-slate-500" th:text="|PNG·JPEG·GIF·WebP만 받습니다. 서버 한도 ${attachmentServerMax}를 넘으면 서버 한도까지만 받습니다.|">서버 한도</span>
-                        </label>
-                    </div>
-                </fieldset>
-                <label class="flex items-start gap-2 text-sm sm:col-span-2">
-                    <input type="checkbox" name="active" checked class="admin-checkbox mt-0.5">
-                    <span><span class="font-medium text-slate-700">활성</span>
-                        <span class="block text-xs text-slate-500">해제하면 게시판이 화면에 보이지 않습니다(글은 그대로).</span></span>
-                </label>
-            </div>
-            <div th:replace="~{admin/dialogs :: formActions('board-submit', '저장')}"></div>
+            <div th:replace="~{admin/dialogs :: formActions('copy-apply', '적용')}"></div>
         </form>
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">게시판 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 게시판과 그 권한을 삭제할까요? 되돌릴 수 없습니다.</p>
@@ -427,7 +489,7 @@
 
     <!--/* A board's points (board-points.js): negative numbers are taken from the member. */-->
     <dialog id="points-dialog" aria-labelledby="points-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="points-form" method="dialog" novalidate class="p-6">
             <h2 id="points-title" class="text-lg font-semibold text-slate-900">게시판 포인트</h2>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
@@ -452,7 +514,7 @@
     <!--/* A board's skin settings (board-skin-options.js): one number box per setting the board's skin declares
            (SkinOption), cloned from the template below with its limits. */-->
     <dialog id="skin-options-dialog" aria-labelledby="skin-options-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="skin-options-form" method="dialog" novalidate class="p-6">
             <h2 id="skin-options-title" class="text-lg font-semibold text-slate-900">스킨 설정</h2>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
@@ -472,7 +534,7 @@
     <!--/* A board's write template (put into a new post's text box while switched on) and post notice (shown on its
            posts, not stored in them, where the position says), board-write-texts.js. */-->
     <dialog id="write-texts-dialog" aria-labelledby="write-texts-title"
-            class="w-full max-w-2xl rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-2xl admin-dialog">
         <form id="write-texts-form" method="dialog" novalidate class="p-6">
             <h2 id="write-texts-title" class="text-lg font-semibold text-slate-900">양식·안내문</h2>
             <div th:replace="~{admin/dialogs :: errors('write-texts-errors')}"></div>

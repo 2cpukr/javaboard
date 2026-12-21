@@ -2,7 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AdminRole;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.acl.MemberAclService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +18,12 @@ import java.util.stream.Collectors;
 @Component
 public class ManagedBoards {
 
-    private final AdminUserRepository adminUsers;
+    private final AdminAccounts adminAccounts;
     private final MemberAclService acl;
     private final BoardDirectory directory;
 
-    public ManagedBoards(AdminUserRepository adminUsers, MemberAclService acl, BoardDirectory directory) {
-        this.adminUsers = adminUsers;
+    public ManagedBoards(AdminAccounts adminAccounts, MemberAclService acl, BoardDirectory directory) {
+        this.adminAccounts = adminAccounts;
         this.acl = acl;
         this.directory = directory;
     }
@@ -34,7 +34,7 @@ public class ManagedBoards {
         if (setterId == null) {
             return Set.of();
         }
-        var top = adminUsers.findByUser_Id(setterId).filter(admin -> admin.getAdminRole() == AdminRole.SUPER_ADMIN);
+        var top = adminAccounts.of(setterId).filter(admin -> admin.getAdminRole() == AdminRole.SUPER_ADMIN);
         if (top.isPresent()) {
             return null;
         }

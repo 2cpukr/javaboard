@@ -79,7 +79,6 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     public DailyVisitors(VisitRecorder recorder, DailyVisitStatRepository stats, StorageTimeZone storageTimeZone,
                          SettingCache settings, UpdateOrInsert updateOrInsert,
-                         @Value("${javaboard.visit.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                          @Value("${javaboard.visit.count-cache:10s}") Duration countCache,
                          @Value("${javaboard.visit.scheduled-flush:true}") boolean scheduled) {
         this.recorder = recorder;
@@ -89,7 +88,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
         this.stats = stats;
         this.storageTimeZone = storageTimeZone;
         this.showInSidebar = settings.of(SIDEBAR_KEY, value -> Optional.of("true".equals(value)),
-                false, settingsCacheTtl);
+                false);
     }
 
     @Override

@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,11 +24,10 @@ public class RankingSettings implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> size;
 
-    public RankingSettings(SettingCache settings,
-                           @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public RankingSettings(SettingCache settings) {
         this.size = settings.of(SIZE_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_SIZE, DEFAULT_SIZE)),
-                DEFAULT_SIZE, cacheTtl);
+                DEFAULT_SIZE);
     }
 
     @Override

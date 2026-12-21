@@ -25,6 +25,27 @@
         @apply h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500;
     }
 
+    /* A white box around a part of an admin screen (a table, a form section); the white is the theme's page colour. */
+    .admin-card {
+        @apply rounded-xl border border-slate-200 shadow-sm;
+        background-color: var(--jb-page);
+    }
+
+    /* The title of an admin screen (its h1). */
+    .admin-title {
+        @apply text-2xl font-bold tracking-tight text-slate-900;
+    }
+
+    /* A list table on an admin screen. */
+    .admin-table {
+        @apply min-w-full divide-y divide-slate-200 text-left text-sm;
+    }
+
+    /* An admin dialog (its width stays on the element: max-w-sm, max-w-lg ...). */
+    .admin-dialog {
+        @apply rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50;
+    }
+
     /* The main button of an admin form (저장 and the like). */
     .admin-button {
         @apply rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;

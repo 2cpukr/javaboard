@@ -3,6 +3,7 @@ package com.javaboard.service.report;
 import com.javaboard.domain.report.BoardReport;
 import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.report.BoardReportView;
 import com.javaboard.repository.board.ArticleCommentRepository;
@@ -76,7 +77,7 @@ public class BoardReportQueryService {
     @Transactional(readOnly = true)
     public Page<BoardReportView> page(Long boardId, ReportStatus status, int page) {
         var rows = reports.page(boardId, status,
-                PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize(), NEWEST_FIRST));
+                PageRequest.of(PageNavigation.index(page), listSettings.pageSize(), NEWEST_FIRST));
         var list = rows.getContent();
         Map<Long, BoardEntry> boardsById = boards().stream()
                 .collect(Collectors.toMap(BoardEntry::id, Function.identity()));

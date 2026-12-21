@@ -83,7 +83,8 @@ class SlowQueryTest extends WebIntegrationTest {
         everythingIsSlow();
         jdbcTemplate.queryForList("select setting_key from site_settings where setting_value = 'secret text' and setting_key = ?", "x");
 
-        assertThat(written()).filteredOn(query -> query.getStatement().contains("site_settings")).singleElement()
+        // Only this statement: reading the threshold setting itself (tests read settings without a cache) is kept too.
+        assertThat(written()).filteredOn(query -> query.getStatement().contains("where setting_value =")).singleElement()
                 .satisfies(query -> {
                     assertThat(query.getKind()).isEqualTo(SlowQueryKind.SLOW);
                     assertThat(query.getOrigin()).isEqualTo("서버 내부 작업");

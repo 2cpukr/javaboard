@@ -9,7 +9,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -69,24 +68,23 @@ public class TurnstileSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> failOpenMinutes;
 
     public TurnstileSettings(SettingCache cache,
-                             @Value("${javaboard.turnstile.disabled:false}") boolean disabledOnServer,
-                             @Value("${javaboard.turnstile.cache-ttl:30s}") Duration ttl) {
+                             @Value("${javaboard.turnstile.disabled:false}") boolean disabledOnServer) {
         this.disabledOnServer = disabledOnServer;
-        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
-        this.siteKey = cache.of(SITE_KEY_KEY, TurnstileSettings::key, "", ttl);
-        this.secretKey = cache.of(SECRET_KEY_KEY, TurnstileSettings::key, "", ttl);
+        this.enabled = cache.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
+        this.siteKey = cache.of(SITE_KEY_KEY, TurnstileSettings::key, "");
+        this.secretKey = cache.of(SECRET_KEY_KEY, TurnstileSettings::key, "");
         this.places = cache.of(PLACES_KEY, value -> Optional.of(parsePlaces(value)),
-                parsePlaces(DEFAULT_PLACES), ttl);
+                parsePlaces(DEFAULT_PLACES));
         this.passHours = cache.of(PASS_HOURS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
-                DEFAULT_HOURS, ttl);
+                DEFAULT_HOURS);
         this.exemptAgents = cache.of(EXEMPT_AGENTS_KEY, TurnstileSettings::parseAgents,
-                parseAgents(DEFAULT_AGENTS).orElseThrow(), ttl);
+                parseAgents(DEFAULT_AGENTS).orElseThrow());
         this.failOpenPlaces = cache.of(FAIL_OPEN_PLACES_KEY, value -> Optional.of(parsePlaces(value)),
-                parsePlaces(DEFAULT_FAIL_OPEN_PLACES), ttl);
+                parsePlaces(DEFAULT_FAIL_OPEN_PLACES));
         this.failOpenMinutes = cache.of(FAIL_OPEN_MINUTES_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_FAIL_OPEN_MINUTES, MAX_FAIL_OPEN_MINUTES,
-                        DEFAULT_FAIL_OPEN_MINUTES)), DEFAULT_FAIL_OPEN_MINUTES, ttl);
+                        DEFAULT_FAIL_OPEN_MINUTES)), DEFAULT_FAIL_OPEN_MINUTES);
     }
 
     @Override

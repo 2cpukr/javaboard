@@ -9,7 +9,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -57,12 +56,11 @@ public class MinimumLengths implements SiteSettingDefinitions {
      *                    one so their short sample texts are taken, and {@code MinimumLengthTest} sets them
      */
     public MinimumLengths(SettingCache cache,
-                          @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl,
                           @Value("${javaboard.board.minimum-lengths-on-by-default:true}") boolean onByDefault) {
         this.fallback = onByDefault ? DEFAULT : 0;
         for (var kind : Kind.values()) {
             settings.put(kind, cache.of(kind.key,
-                    value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, fallback)), fallback, cacheTtl));
+                    value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, fallback)), fallback));
         }
     }
 

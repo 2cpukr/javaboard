@@ -2,6 +2,7 @@ package com.javaboard.service.attachment;
 
 import com.javaboard.domain.attachment.UploadUsage;
 import com.javaboard.dto.attachment.UploadUsageView;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.attachment.UploadUsageRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
@@ -62,7 +63,7 @@ public class UploadUsageQueryService {
     @Transactional(readOnly = true)
     public Page<UploadUsageView> page(LocalDate day, int page) {
         var rows = usage.findByUsageDateOrderByUploadBytesDescIdAsc(day,
-                PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
+                PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
         var people = names.of(rows.getContent().stream().map(UploadUsage::getUserId).toList());
         return rows.map(row -> new UploadUsageView(MemberDisplayNames.nameOf(people, row.getUserId()),
                 row.getUploadCount(), row.getUploadBytes(), AttachmentNames.size(row.getUploadBytes())));

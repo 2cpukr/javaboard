@@ -15,7 +15,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">회원 관리</h1>
+                <h1 class="admin-title">회원 관리</h1>
                 <p class="mt-1 text-sm text-slate-500">회원을 등록하고 회원그룹과 상태를 관리합니다. 삭제한 회원은 탈퇴 회원 메뉴로 옮겨지고, 관리자 계정은 관리자 관리 메뉴에서 다룹니다.</p>
             </div>
             <button data-manage type="button" id="open-create"
@@ -25,7 +25,7 @@
             </button>
         </header>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
                     <h2 id="list-title" class="text-base font-semibold text-slate-900">회원 목록</h2>
@@ -58,7 +58,7 @@
                 </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="w-16 whitespace-nowrap px-4 py-3">ID</th>
@@ -159,35 +159,21 @@
     </div>
 
     <dialog id="create-dialog" aria-labelledby="create-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="create-form" method="dialog" novalidate class="p-6">
             <h2 id="create-title" class="text-lg font-semibold text-slate-900">신규 회원 등록</h2>
             <p class="mt-1 text-sm text-slate-500">회원그룹은 선택하지 않아도 됩니다.</p>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('create-errors')}"></div>
             <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">아이디<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="username" required autocomplete="off" maxlength="50"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">영문 소문자·숫자로 시작, 4~50자 (소문자, 숫자, . _ -)</span>
-                </label>
+                <label th:replace="~{admin/account-fields :: username}"></label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
                            class="admin-input">
                 </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이메일<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="email" type="email" required autocomplete="off" maxlength="120"
-                           class="admin-input">
-                </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">비밀번호<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="password" type="password" required autocomplete="new-password" maxlength="72"
-                           class="admin-input">
-                    <span class="mt-1 block text-xs text-slate-500">8~72자, 공백 없이 영문·숫자·특수문자 각 1자 이상</span>
-                </label>
+                <label th:replace="~{admin/account-fields :: email}"></label>
+                <label th:replace="~{admin/account-fields :: password}"></label>
                 <fieldset>
                     <legend class="text-sm font-medium text-slate-700">회원그룹</legend>
                     <div class="mt-2 grid grid-cols-2 gap-2">
@@ -207,7 +193,7 @@
     </dialog>
 
     <dialog id="info-dialog" aria-labelledby="info-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="info-form" method="dialog" novalidate class="p-6">
             <h2 id="info-title" class="text-lg font-semibold text-slate-900">회원 정보 수정 <span id="info-username" class="font-mono text-sm font-normal text-slate-500"></span></h2>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
@@ -218,11 +204,7 @@
                     <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
                            class="admin-input">
                 </label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">이메일<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="email" type="email" required autocomplete="off" maxlength="120"
-                           class="admin-input">
-                </label>
+                <label th:replace="~{admin/account-fields :: email}"></label>
                 <!--/* Email verified (member-account.js fills it on opening and sends it on saving when changed). A changed
                        email is saved first and becomes unverified, so the box is sent only when the administrator
                        changed it. */-->
@@ -287,7 +269,7 @@
     </dialog>
 
     <dialog id="groups-dialog" aria-labelledby="groups-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="groups-form" method="dialog" novalidate class="p-6">
             <h2 id="groups-title" class="text-lg font-semibold text-slate-900">회원그룹 수정</h2>
             <p class="mt-1 text-sm text-slate-500"><strong id="groups-username" class="font-semibold text-slate-900"></strong> 회원의 그룹을 선택하세요. 모두 해제해도 됩니다. 비활성 그룹은 여기 표시되지 않고 그대로 유지됩니다.</p>
@@ -306,7 +288,7 @@
         </form>
     </dialog>
     <dialog id="bulk-level-dialog" aria-labelledby="bulk-level-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="bulk-level-form" method="dialog" novalidate class="p-6">
             <h2 id="bulk-level-title" class="text-lg font-semibold text-slate-900">레벨 일괄 변경</h2>
             <div th:replace="~{admin/dialogs :: errors('bulk-level-errors')}"></div>
@@ -326,7 +308,7 @@
         </form>
     </dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">회원 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-username" class="font-semibold text-slate-900"></strong> 회원을 삭제할까요?</p>

@@ -1,9 +1,9 @@
 package com.javaboard.service.minigame;
 
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.SettingChanges;
 import com.javaboard.service.settings.SiteSettingDefinition;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,10 +36,10 @@ public class MiniGameAdminService {
     }
 
     private final List<MiniGameSettings> games;
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
     private final SettingChanges changes;
 
-    public MiniGameAdminService(List<MiniGameSettings> games, SiteSettingRepository settings, SettingChanges changes) {
+    public MiniGameAdminService(List<MiniGameSettings> games, StoredSettings settings, SettingChanges changes) {
         this.games = games.stream().sorted(Comparator.comparingInt(MiniGameSettings::gameOrder)
                 .thenComparing(MiniGameSettings::gameKey)).toList();
         this.settings = settings;
@@ -77,6 +77,6 @@ public class MiniGameAdminService {
     }
 
     private String current(SiteSettingDefinition definition) {
-        return settings.findById(definition.key()).map(setting -> setting.getSettingValue()).orElse(definition.defaultValue());
+        return settings.value(definition.key()).orElse(definition.defaultValue());
     }
 }
