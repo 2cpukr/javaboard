@@ -74,7 +74,8 @@ public class PostWordScans {
                 }
                 count += WordScanPages.scan(page, PostText::id, row -> new WordScanItem(row.text(), row.title(),
                         row.boardName(), "/boards/" + row.boardCode() + "/" + row.articleId()
-                        + (anchor.isEmpty() ? "" : anchor + row.id()), row.createdAt()), watched);
+                        + (anchor.isEmpty() ? "" : anchor + row.id()), row.createdAt(),
+                        row.closed() ? row.boardId() : null), watched);
             }
             return count;
         }

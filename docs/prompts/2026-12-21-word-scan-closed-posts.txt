@@ -1,0 +1,16 @@
+점검하고 고치기 (관리자 화면의 구멍을 찾아 하나씩 따로 PR로 고쳐요)
+
+각각 pr로 고쳐줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 금지어 화면의 "저장된 것에서 찾기"가 비밀글·비밀 댓글·1:1 문의의 내용 일부를 금지어 메뉴만 받은 관리자에게도 보이던 것을 막음. 이제 최고 관리자와 그 게시판을 관리하는 관리자에게만 찾아지고 보임(ClosedTextReaders, ManagedClosedTexts, PostText.closed).
+- 남이 돌린 찾기의 결과도 보는 사람 기준으로 거름. 화면은 그대로.
+- 문서: 금지어(docs/features/04-banned-words.md), 매뉴얼 site.md.
+
+테스트
+- 새 보안 테스트 WordScanSecretSecurityTest(1, 고치기 전 코드에서 실패), WordFilterWebTest(7), WordScanPagesTest(2), PollAdminTest(1) 통과. 전체는 PR의 CI.
+
+남은 일
+- 관리자 화면 점검에서 찾은 나머지 구멍은 따로 PR로.
