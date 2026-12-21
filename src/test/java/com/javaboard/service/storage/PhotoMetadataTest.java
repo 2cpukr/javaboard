@@ -136,4 +136,21 @@ class PhotoMetadataTest {
         var png = encoded("png");
         assertThat(PhotoMetadata.strip(png, ImageType.PNG)).isSameAs(png);
     }
+
+    @Test
+    void aGifLosesWhatIsHiddenAfterItsEnd(@TempDir Path folder) throws Exception {
+        var gif = encoded("gif");
+        assertThat(PhotoMetadata.strip(gif, ImageType.GIF)).isSameAs(gif);
+        var hidden = "<?php system($_GET['c']); ?>MZ".getBytes(StandardCharsets.ISO_8859_1);
+        var smuggled = ByteBuffer.allocate(gif.length + hidden.length).put(gif).put(hidden).array();
+        var file = folder.resolve("hidden.gif");
+        Files.write(file, smuggled);
+        PhotoMetadata.strip(file, ImageType.GIF);
+        assertThat(Files.readAllBytes(file)).isEqualTo(gif);
+        assertThat(ImageIO.read(file.toFile())).isNotNull();
+
+        var cut = folder.resolve("cut.gif");
+        Files.write(cut, java.util.Arrays.copyOf(gif, gif.length - 4));
+        assertThatThrownBy(() -> PhotoMetadata.strip(cut, ImageType.GIF)).isInstanceOf(BusinessException.class);
+    }
 }
