@@ -22,6 +22,7 @@
 - 회원 완전 삭제: `users`를 가리키는 엔티티를 새로 만들면 그 모듈에 `MemberDataCleaner` 구현을 추가(삭제, 연결 끊기, 또는 빈 옛 회원을 그대로 가리키게 둠 — `users` 행은 남음). 빠지면 `MemberDataCleanerCoverageTest`가 실패
 - 로그인한 회원의 등급·아이디·닉네임(이 요청의 세션 확인이 읽은 값): `security/CheckedAccount.of(userId)`, 같은 쿼리가 읽은 포인트·안 읽은 알림·쪽지 수(화면 머리말용): `CheckedAccount.countersOf(userId)`, 회원의 활성 그룹(요청마다 한 번): `service/member/ActiveGroups`
 - 방문자: 검색 로봇·모바일 판단은 `service/visitor/VisitorAgent`(배너·현재 접속자 공용), 방문자 한 명을 가리키는 해시 키(회원 id 또는 비회원 IP+브라우저, 로봇은 없음)는 `service/visitor/VisitorIdentity`(현재 접속자·일별 방문자 공용), 현재 접속자 수는 `service/presence/CurrentVisitors`(저장소는 `PresenceStore` 구현 — DB·Redis, `javaboard.presence.store`로 선택), 일별 방문자 집계·사이드바 표시는 `service/analytics/DailyVisitors`, 관리자 통계 조회는 `VisitStatsQueryService`, 게시판 검색 기록·인기 검색어 집계는 `service/search/BoardSearchLogs`(관리자 조회 `SearchStatsQueryService`)
+- 누르기 전에 브라우저가 미리 받는 요청인지: `controller/site/PrefetchRequest.is(request)`(이때는 아무것도 바꾸지 않음), 미리 줄 수 없으면 `refuse(response)`
 - 올린 작은 그림을 다시 그리기(닉네임 아이콘·사이트 아이콘): `service/storage/UploadedPicture`(`read` — 종류·크기·변 길이 검사와 400 문구, `fit` — 비율 유지해 투명 캔버스 가운데, `png`)
 - User-Agent를 사람이 읽는 짧은 이름("Chrome · Windows")으로: `service/member/signin/UserAgentSummary.of`(마이페이지 최근 로그인 기록)
 - 봇 차단: User-Agent 차단 규칙·일치 판단은 `service/block/UserAgentRules`(`match`, 통계 화면용 `matching`), 규칙별 차단 횟수(메모리) `BlockedAgentCounts`, robots.txt `RobotsTxt`, 관리자 저장 `BotBlockAdminService`, 필터 `security/UserAgentFilter`, 관리자 영역 판단(차단 필터·관리자 문 공용) `security/AdminArea`, User-Agent별 요청 집계 `service/analytics/UserAgentCounter`(조회 `UserAgentStatsQueryService`)

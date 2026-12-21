@@ -14,6 +14,7 @@
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
+- Spring 빌드 때 준비(Spring AOT)로 기동 시간 더 줄이기(2026-12-21-first-response.txt).
 - 앱(javaboard-flutter): 이름 메뉴의 "차단하기"를 `GET /api/v1/messages/blocks/allowed?member=`로 물어 보이고, 쪽지 화면은 `blockable`로(2026-12-21-block-rules.txt). 지금은 서버가 거부만 함.
 - 앱 API 남은 것: 갤러리 썸네일을 앱 목록에 싣기(2026-12-21-app-skin-actions-api.txt), 목록에 사진 있는 글 표시(2026-12-21-app-banners-popups-api.txt).
 
@@ -23,6 +24,7 @@
 - AI 연결(MCP): 문서 찾기·읽기 도구(jar 안 INSTALL·FAQ·manual·docs, 기본 끔). javaboard 공식 사이트를 만들지 정한 뒤에(2026-12-21-ask-ai-docs.txt)
 
 ### 2.3 실제 서버·계정이 있어야 확인되는 것
+- 빠른 첫 반응: 운영 서버에서 `javaboard-start.sh --prepare`로 업데이트, 실제 휴대폰 크롬의 글 미리 받기(2026-12-21-first-response.txt).
 - 릴리스: 머지 뒤 GitHub에서 `release.yml`이 실제로 릴리스(jar·SHA-256)를 만드는지, Windows·macOS에서 체험판 jar가 켜지는지(2026-12-21-release-jar-trial.txt).
 - AI 연결(MCP): 실제 Claude·ChatGPT 연결 확인, 서버 여러 대면 사용 중 표시·호출 한도를 공유 저장소로
 - 회원 앱 API: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인, 실제 Firebase 푸시, 앱에서 로그인 알림 설정, 서버 여러 대면 요청 한도를 Redis로, 실제 SNS에서 앱 주소로 돌아가기
