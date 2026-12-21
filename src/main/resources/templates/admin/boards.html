@@ -126,29 +126,13 @@
             <p class="mt-1 text-sm text-slate-500">코드는 게시판 주소(/boards/코드)이며 만든 뒤 바꿀 수 없습니다.</p>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: errors('board-errors')}"></div>
-            <fieldset id="copy-settings" class="mt-4 rounded-md border border-slate-200 bg-slate-50 p-3">
-                <legend class="sr-only">다른 게시판 설정 가져오기</legend>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">다른 게시판 설정 가져오기</span>
-                    <select id="copy-from" class="admin-input"><option value="">가져오지 않음</option></select>
-                    <span class="mt-1 block text-xs text-slate-500">고른 묶음의 설정을 아래 칸에 채웁니다(기본 묶음은 스킨만, 그룹·코드·이름·설명·정렬 순서·활성은 그대로). 권한·포인트·양식·안내문·스킨 설정은 저장할 때 함께 복사합니다. 저장해야 적용됩니다.</span>
-                </label>
-                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    <span class="text-sm text-slate-700">가져올 묶음:</span>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="basic" checked class="admin-checkbox"><span>기본</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글·반응</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyAcl" class="admin-checkbox"><span>권한</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyPoints" class="admin-checkbox"><span>포인트</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyWriteTexts" class="admin-checkbox"><span>양식·안내문</span></label>
-                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copySkinOptions" class="admin-checkbox"><span>스킨 설정</span></label>
-                </div>
+            <div class="mt-4">
+                <button type="button" id="open-copy"
+                        class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">다른 게시판 설정 복사</button>
                 <p id="copy-summary" class="mt-2 text-xs font-medium text-amber-700" role="status" hidden></p>
-            </fieldset>
+            </div>
             <!--/* Setting groups (boards-ui/boards.js shows one at a time from the tags; without JavaScript the
-                   tags stay hidden and every group shows). The same names choose what 다른 게시판 설정 가져오기 copies. */-->
+                   tags stay hidden and every group shows). The same names choose what 다른 게시판 설정 복사 (#copy-dialog) copies. */-->
             <nav id="board-setting-tabs" hidden aria-label="게시판 설정 묶음" class="mt-4">
                 <div class="flex flex-wrap gap-2">
                     <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="basic">기본</button>
@@ -450,6 +434,43 @@
                 </div>
             </section>
             <div th:replace="~{admin/dialogs :: formActions('board-submit', '저장')}"></div>
+        </form>
+    </dialog>
+
+    <!--/* 다른 게시판 설정 복사 (opened from the board form): 적용 fills the board form's settings of the checked groups;
+           the other checks are copied through their own screens when the board is saved. */-->
+    <dialog id="copy-dialog" aria-labelledby="copy-title"
+            class="w-full max-w-md admin-dialog">
+        <form id="copy-form" method="dialog" novalidate class="p-6">
+            <h2 id="copy-title" class="text-lg font-semibold text-slate-900">다른 게시판 설정 복사</h2>
+            <p class="mt-1 text-sm text-slate-500">적용하면 게시판 설정 칸이 고른 게시판의 값으로 바뀝니다. 저장해야 반영됩니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('copy-errors')}"></div>
+            <label class="mt-4 block">
+                <span class="text-sm font-medium text-slate-700">가져올 게시판</span>
+                <select id="copy-from" name="from" class="admin-input"></select>
+            </label>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-slate-700">가져올 묶음</legend>
+                <span class="block text-xs text-slate-500">위쪽 태그와 같은 묶음입니다. 기본 묶음은 스킨만 가져옵니다(그룹·코드·이름·설명·정렬 순서·활성은 그대로).</span>
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="basic" checked class="admin-checkbox"><span>기본</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="list" checked class="admin-checkbox"><span>목록</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="write" checked class="admin-checkbox"><span>글쓰기</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="files" checked class="admin-checkbox"><span>첨부 파일</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyGroup" value="comments" checked class="admin-checkbox"><span>댓글·반응</span></label>
+                </div>
+            </fieldset>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-slate-700">저장할 때 함께 복사</legend>
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyAcl" class="admin-checkbox"><span>권한</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyPoints" class="admin-checkbox"><span>포인트</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copyWriteTexts" class="admin-checkbox"><span>양식·안내문</span></label>
+                    <label class="inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="copySkinOptions" class="admin-checkbox"><span>스킨 설정</span></label>
+                </div>
+                <span class="mt-1 block text-xs text-slate-500">스킨 설정은 두 게시판의 스킨이 같을 때만 복사합니다.</span>
+            </fieldset>
+            <div th:replace="~{admin/dialogs :: formActions('copy-apply', '적용')}"></div>
         </form>
     </dialog>
 

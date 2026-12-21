@@ -190,4 +190,4 @@
 | R11 | 채택 | 관리자 부품 클래스 `admin-card`(82곳)·`admin-title`(55)·`admin-table`(57)·`admin-dialog`(52), 계정 입력칸 조각 `admin/account-fields`, 회원·관리자 만들기는 `adminApi.saveForm`, 파일 크기 글자 `site-ui/byte-size.js`. 관리자 화면 53장 전후 사진이 시각·무작위 값 말고 같음 |
 | R12 | 일부 | `COMMON_CODE.md`·`FEATURES.md`의 긴 줄을 문장·항목마다 하위 줄로 나눔(내용 그대로, COMMON_CODE 한 줄 최대 1,925자 → 661자). FEATURES의 결정 이력은 그 기능의 이유라 그 자리에 둠 |
 | R13 | 채택 | 코어 `ReplyPath.segment(번호)` 공개, 2cpu-custom `LegacyReplyPath`가 씀(2cpu-custom PR 52) |
-| R02 | 채택(시안 승인) | 게시판 설정 창 위 묶음 태그 5개(기본·목록·글쓰기·첨부 파일·댓글·반응, 한 묶음만 보임), "다른 게시판 설정 가져오기"는 같은 이름의 묶음을 체크로 고름, 태그 옆에 권한·포인트·양식·스킨 설정 창을 여는 버튼. DB 칸·API는 그대로(설정 값은 이미 `BoardVoting`·`BoardAttachments`·`BoardEditor`·`BoardPopular` 같은 묶음 값) |
+| R02 | 채택(시안 승인) | 게시판 설정 창 위 묶음 태그 5개(기본·목록·글쓰기·첨부 파일·댓글·반응, 한 묶음만 보임), "다른 게시판 설정 복사"는 버튼 하나(누르면 창에서 게시판과 같은 이름의 묶음을 체크로 고르고 적용하면 아래 칸이 바뀜, 저장은 따로), 태그 옆에 권한·포인트·양식·스킨 설정 창을 여는 버튼. DB 칸·API는 그대로(설정 값은 이미 `BoardVoting`·`BoardAttachments`·`BoardEditor`·`BoardPopular` 같은 묶음 값) |

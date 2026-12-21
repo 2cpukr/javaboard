@@ -107,89 +107,97 @@ function settingValues(fields) {
     return SETTINGS.map(([name, , kind]) => kind === "check" ? fields[name].checked : fields[name].value);
 }
 
-// 다른 게시판 설정 가져오기: picking a board fills the settings of the checked groups (가져올 묶음, the names of the tags)
-// from its edit button (nothing is saved until 저장) and names what changed; the checked extras (권한·포인트·양식·안내문·스킨 설정) are copied through their own screens'
-// APIs after the board is saved.
+// 다른 게시판 설정 복사: the button above the tags opens a dialog to pick a board and the groups to take (the names of
+// the tags); 적용 fills those settings of the board form from that board's edit button and names what changed (nothing
+// is saved until 저장). The checked extras (권한·포인트·양식·안내문·스킨 설정) are copied through their own screens' APIs
+// after the board is saved.
 const copy = (() => {
-    const from = document.querySelector("#copy-from");
+    const dialog = document.querySelector("#copy-dialog");
+    const form = document.querySelector("#copy-form");
+    const from = form.querySelector("#copy-from");
+    const errors = document.querySelector("#copy-errors");
     const summary = document.querySelector("#copy-summary");
     const extraFields = ["copyAcl", "copyPoints", "copyWriteTexts", "copySkinOptions"];
     let before = null;
     let fieldsInUse = null;
+    let ownId = null;
+    // What 적용 took: the board's id and skin, and the extras to copy on saving.
+    let chosen = null;
 
-    function source() {
-        return from.value ? document.querySelector(`.edit-board[data-id="${CSS.escape(from.value)}"]`)?.dataset : null;
+    const sourceOf = id => id ? document.querySelector(`.edit-board[data-id="${CSS.escape(id)}"]`)?.dataset : null;
+
+    function reset(fields, id) {
+        fieldsInUse = fields;
+        ownId = id;
+        before = null;
+        chosen = null;
+        summary.hidden = true;
     }
 
-    function reset(fields, ownId) {
-        fieldsInUse = fields;
-        before = null;
-        from.replaceChildren(new Option("가져오지 않음", ""));
+    document.querySelector("#open-copy").addEventListener("click", () => {
+        form.reset();
+        errors.hidden = true;
+        from.replaceChildren(new Option("게시판을 고르세요", ""));
         for (const button of document.querySelectorAll(".edit-board")) {
             if (button.dataset.id !== String(ownId ?? "")) {
                 from.append(new Option(`${button.dataset.name} (${button.dataset.code})`, button.dataset.id));
             }
         }
-        for (const name of extraFields) {
-            fields[name].checked = false;
-        }
-        for (const box of groupBoxes()) {
-            box.checked = true;
-        }
-        summary.hidden = true;
-    }
+        dialog.showModal();
+    });
 
-    function groupBoxes() {
-        return [...document.querySelectorAll("#copy-settings input[name=copyGroup]")];
-    }
-
-    function apply() {
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        const data = sourceOf(from.value);
+        if (!data) {
+            window.adminApi.showErrors(errors, { status: 400, message: "가져올 게시판을 고르세요." });
+            return;
+        }
         const fields = fieldsInUse;
         before ??= settingValues(fields);
-        const data = source();
         SETTINGS.forEach(([name, , kind], index) => {
             fields[name][kind === "check" ? "checked" : "value"] = before[index];
         });
-        if (data) {
-            fillSettings(fields, data, groupBoxes().filter(box => box.checked).map(box => box.value));
+        const groups = [...form.querySelectorAll("input[name=copyGroup]:checked")].map(box => box.value);
+        fillSettings(fields, data, groups);
+        chosen = { id: from.value, skin: data.skin };
+        for (const name of extraFields) {
+            chosen[name] = form.elements[name].checked;
         }
         const now = settingValues(fields);
-        const changed = SETTINGS.filter((setting, index) => now[index] !== before[index])
-            .map(([name]) => labels[name]);
-        summary.textContent = !data ? "" : changed.length
-            ? `바뀐 설정 ${changed.length}개: ${changed.join(", ")}. 저장해야 적용됩니다.`
-            : "바뀐 설정이 없습니다.";
-        summary.hidden = !data;
-    }
-
-    from.addEventListener("change", apply);
-    for (const box of document.querySelectorAll("#copy-settings input[name=copyGroup]")) {
-        box.addEventListener("change", () => from.value && apply());
-    }
+        const changed = SETTINGS.filter((setting, index) => now[index] !== before[index]).map(([name]) => labels[name]);
+        const extras = extraFields.filter(name => chosen[name])
+            .map(name => form.elements[name].closest("label").textContent.trim());
+        summary.textContent = `'${data.name}' 설정을 가져왔습니다. `
+            + (changed.length ? `바뀐 설정 ${changed.length}개: ${changed.join(", ")}. ` : "바뀐 설정이 없습니다. ")
+            + (extras.length ? `저장할 때 함께 복사: ${extras.join(", ")}. ` : "") + "저장해야 적용됩니다.";
+        summary.hidden = false;
+        dialog.close();
+    });
 
     async function copyOne(path, target, transform = value => value) {
-        const value = await request(`${encodeURIComponent(from.value)}/${path}`);
+        const value = await request(`${encodeURIComponent(chosen.id)}/${path}`);
         await request(`${encodeURIComponent(target)}/${path}`, { method: "PUT", json: transform(value) });
     }
 
     async function copyExtras(target, fields) {
-        if (!from.value || !target) {
+        if (!chosen || !target) {
             return;
         }
-        if (fields.copyPoints.checked) {
+        if (chosen.copyPoints) {
             await copyOne("points", target);
         }
-        if (fields.copyWriteTexts.checked) {
+        if (chosen.copyWriteTexts) {
             await copyOne("write-texts", target);
         }
-        if (fields.copySkinOptions.checked && fields.skin.value === source()?.skin) {
+        if (chosen.copySkinOptions && fields.skin.value === chosen.skin) {
             await copyOne("skin-options", target, view => ({
                 values: Object.fromEntries(view.options.map(option => [option.name, option.value]))
             }));
         }
-        if (fields.copyAcl.checked) {
+        if (chosen.copyAcl) {
             const acl = window.adminApi.client("../api/admin/acl/BOARD");
-            const matrix = await acl(encodeURIComponent(from.value));
+            const matrix = await acl(encodeURIComponent(chosen.id));
             const grants = matrix.inherited ? [] : matrix.rows.flatMap(row => [...row.granted].map(permission =>
                 ({ subjectType: row.subjectType, subjectKey: row.subjectKey, permission })));
             await acl(encodeURIComponent(target), { method: "PUT", json: { grants } });
