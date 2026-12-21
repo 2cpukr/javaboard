@@ -39,9 +39,12 @@ public class SignInForms {
     private final AuditRecorder auditRecorder;
     private final SessionAccountGuard sessionAccountGuard;
     private final OtpSignIn otpSignIn;
+    private final KeepSignedIn keepSignedIn;
 
     public SignInForms(SecurityFailureAuditor auditor, LastLoginService lastLoginService, AuditRecorder auditRecorder,
-                       SessionAccountGuard sessionAccountGuard, OtpSignIn otpSignIn) {
+                       SessionAccountGuard sessionAccountGuard, OtpSignIn otpSignIn,
+                       KeepSignedIn keepSignedIn) {
+        this.keepSignedIn = keepSignedIn;
         this.auditor = auditor;
         this.lastLoginService = lastLoginService;
         this.auditRecorder = auditRecorder;
@@ -57,8 +60,10 @@ public class SignInForms {
         var failure = auditor.formLogin(kind.loginPage(), failureRedirect);
         // A sign-in whose session cannot remember the password fingerprint fails like a bad password.
         // Accounts that must use OTP stop at the OTP page; the rest of the sign-in runs after the code.
-        var success = sessionAccountGuard.rememberOnLogin(otpSignIn.gate(kind, new LastLoginSuccessHandler(lastLoginService,
+        var signedIn = sessionAccountGuard.rememberOnLogin(otpSignIn.gate(kind, new LastLoginSuccessHandler(lastLoginService,
                 auditRecorder, kind.loginAudit(), new LandingPageSuccessHandler())), failure);
+        // Members may ask to stay signed in on this browser ("로그인 유지"); administrators are never offered it.
+        var success = kind == AccountKind.MEMBER ? keepSignedIn.onLogin(signedIn) : signedIn;
         return form -> form
                 .loginPage(kind.loginPage())
                 .authenticationDetailsSource(SignInDetails.source(kind))
