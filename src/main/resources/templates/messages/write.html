@@ -55,10 +55,12 @@
                 <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
             </ul>
         </div>
-        <p th:replace="~{fragments/form :: requiredNote}"></p>
-        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
-            <a th:href="@{/messages/inbox}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
-            <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">보내기</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
+            <div class="ml-auto flex gap-2">
+                <a th:href="@{/messages/inbox}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
+                <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">보내기</button>
+            </div>
         </div>
         <p th:if="${!#strings.isEmpty(composeNotice)}" id="message-notice" th:text="${composeNotice}"
            class="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200">안내</p>

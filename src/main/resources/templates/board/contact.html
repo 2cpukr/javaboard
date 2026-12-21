@@ -36,12 +36,14 @@
                 <input type="text" id="website" th:field="*{website}" tabindex="-1" autocomplete="off">
             </div>
             <div th:replace="~{fragments/form :: consentItem('agreeInquiry', ${consent})}"></div>
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
             <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <a th:if="${visitor}" th:href="@{/boards/{code}/contact/mine(code=${board.code})}"
                    class="inquiry-mine-link text-sm text-indigo-700 underline hover:text-indigo-600">보낸 문의 고치기·지우기</a>
                 <span th:unless="${visitor}"></span>
-                <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">문의하기</button>
+                <div class="flex flex-wrap items-center gap-3">
+                    <p th:replace="~{fragments/form :: requiredNote}"></p>
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">문의하기</button>
+                </div>
             </div>
         </form>
     </section>

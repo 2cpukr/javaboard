@@ -63,10 +63,12 @@
             <p class="text-xs text-slate-500">신청한 사람이 누구인지는 글쓴이를 포함해 아무에게도 보이지 않고, 신청한 사람 수만 보입니다.
                 당첨자는 글에 닉네임이 보이고 알림을 받습니다. 주소 같은 정보는 쪽지로 주고받으세요. 내가 차단한 회원은 신청할 수 없습니다.</p>
 
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
-            <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
-                <a th:href="${postUrl + '#giveaway'}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
-                <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">만들기</button>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div class="ml-auto flex gap-2">
+                    <a th:href="${postUrl + '#giveaway'}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500">만들기</button>
+                </div>
             </div>
         </form>
     </section>

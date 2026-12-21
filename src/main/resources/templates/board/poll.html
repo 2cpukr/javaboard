@@ -83,11 +83,13 @@
                     참여한 회원이 생기면 마감 일시만 바꿀 수 있습니다.</p>
             </th:block>
 
-            <p th:replace="~{fragments/form :: requiredNote}"></p>
-            <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
-                <a th:href="${postUrl + '#poll'}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
-                <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500"
-                        th:text="${editing} ? '수정하기' : '만들기'">만들기</button>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
+                <p th:replace="~{fragments/form :: requiredNote}"></p>
+                <div class="ml-auto flex gap-2">
+                    <a th:href="${postUrl + '#poll'}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-6 py-3 text-sm font-bold text-white hover:bg-indigo-500"
+                            th:text="${editing} ? '수정하기' : '만들기'">만들기</button>
+                </div>
             </div>
         </form>
     </section>
