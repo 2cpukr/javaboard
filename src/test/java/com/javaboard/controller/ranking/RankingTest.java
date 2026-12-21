@@ -57,7 +57,7 @@ class RankingTest extends BoardWebTest {
     @BeforeAll
     void seed() throws Exception {
         siteSettings().set("point.enabled", "false");   // no sign-in points beside the ones given below
-        members(Map.of("rank-a", "순위가", "rank-b", "순위나", "rank-c", "순위다", "rank-boss", "순위관리"));
+        members(Map.of("rank-a", "순위가", "rank-b", "순위나", "rank-c", "순위다", "rank-boss", "순위관리", "rank-back", "순위제자리"));
         Board board = board(openGroup("rank_group", "순위 그룹"), "rank_board", "순위 게시판", true);
         var a = confirmedMember("rank-a");
         var b = confirmedMember("rank-b");
@@ -83,11 +83,25 @@ class RankingTest extends BoardWebTest {
         give("rank-a", PointEntryType.USE, -10_000_000);
         give("rank-b", PointEntryType.EARN, 4_000_000);
         give("rank-b", PointEntryType.CANCEL, -2_000_000);
+        // Nothing earned: a question's reward held and given back, a mini game's bets and pay, a gift, a market refund.
+        give("rank-back", PointEntryType.EARN, 10);
+        give("rank-back", PointEntryType.USE, -10000, PointReason.QNA_HOLD);
+        give("rank-back", PointEntryType.CANCEL, 10000, PointReason.QNA_HOLD);
+        give("rank-back", PointEntryType.USE, -100, PointReason.ARTICLE_WRITE);
+        give("rank-back", PointEntryType.CANCEL, 100, PointReason.ARTICLE_WRITE);
+        give("rank-back", PointEntryType.USE, -1000, PointReason.MINIGAME);
+        give("rank-back", PointEntryType.EARN, 3000, PointReason.MINIGAME);
+        give("rank-back", PointEntryType.EARN, 5000, PointReason.GIFT_RECEIVE);
+        give("rank-back", PointEntryType.EARN, 500, PointReason.MARKET_REFUND);
     }
 
     private void give(String username, PointEntryType type, long delta) {
+        give(username, type, delta, PointReason.LOGIN);
+    }
+
+    private void give(String username, PointEntryType type, long delta, PointReason reason) {
         var user = userRepository.findByUsername(username).orElseThrow();
-        points.save(new PointHistory(user, type, delta, 0, 0, "순위 시험", PointReason.LOGIN, null, null, null));
+        points.save(new PointHistory(user, type, delta, 0, 0, "순위 시험", reason, null, null, null));
     }
 
     private LocalDate thisWeek() {
@@ -128,6 +142,7 @@ class RankingTest extends BoardWebTest {
         assertThat(points.get("순위다")).as("earned and granted").containsExactly(1, 8_000_000);
         assertThat(points.get("순위나")).as("earned less taken back").containsExactly(2, 2_000_000);
         assertThat(points.get("순위가")).as("spending does not count; a tie shares the place").containsExactly(2, 2_000_000);
+        assertThat(points.get("순위제자리").get(1)).as("what comes back or is won or given is not earned").isEqualTo(10);
         var posts = places(app.body(), "articles");
         assertThat(posts).doesNotContainKey("순위관리");
         assertThat(posts.get("순위가").get(1)).isEqualTo(2);

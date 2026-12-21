@@ -2,7 +2,9 @@
 
 // Dialog behavior shared by admin pages. Buttons marked data-close close their dialog.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
-// confirming runs action(id), then reloads the page with doneMessage(name) in the header notice.
+// confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. With typed (an input),
+// confirm stays off until what is typed there matches the row button's data-confirm-text (for steps that cannot be
+// undone).
 // adminDialogs.editor({...}) runs one form dialog for adding (createButton) and changing (editButtons, whose data-*
 // attributes fill the form): fill(fields, data) gets null data when adding, save(id, fields) gets a null id when
 // adding, and doneMessage(fields, adding, saved) (saved: what save resolved to) is shown after the page reloads. Fields named in readonlyWhenEditing are
@@ -17,8 +19,15 @@
         button.addEventListener("click", () => button.closest("dialog").close());
     }
 
-    function confirmEach({ buttons, dialog, name, nameKey, errors, confirm, action, doneMessage }) {
+    function confirmEach({ buttons, dialog, name, nameKey, errors, confirm, action, doneMessage, typed = null }) {
         let targetId = null;
+        let expected = null;
+        const matches = () => typed.value.trim() === expected;
+        if (typed) {
+            typed.addEventListener("input", () => {
+                confirm.disabled = !matches();
+            });
+        }
         for (const button of document.querySelectorAll(buttons)) {
             button.addEventListener("click", () => {
                 if (button.disabled) {
@@ -27,11 +36,16 @@
                 targetId = button.dataset.id;
                 name.textContent = button.dataset[nameKey];
                 errors.hidden = true;
+                if (typed) {
+                    expected = button.dataset.confirmText;
+                    typed.value = "";
+                    confirm.disabled = true;
+                }
                 dialog.showModal();
             });
         }
         confirm.addEventListener("click", async () => {
-            if (!targetId) {
+            if (!targetId || (typed && !matches())) {
                 return;
             }
             confirm.disabled = true;
@@ -41,7 +55,7 @@
             } catch (error) {
                 window.adminApi.showErrors(errors, error);
             } finally {
-                confirm.disabled = false;
+                confirm.disabled = typed ? !matches() : false;
             }
         });
     }

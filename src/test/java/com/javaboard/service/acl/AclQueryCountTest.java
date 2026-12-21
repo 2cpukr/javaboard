@@ -14,8 +14,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.DatabaseUserDetailsService;
 import com.javaboard.support.WebIntegrationTest;
-import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
+import org.hibernate.resource.jdbc.spi.StatementInspector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,6 +32,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,13 +44,25 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Import(MemberAclTest.Resources.class)
-@TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@TestPropertySource(properties = "spring.jpa.properties.hibernate.session_factory.statement_inspector="
+        + "com.javaboard.service.acl.AclQueryCountTest$Counter")
 class AclQueryCountTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Count!pass1";
 
-    @Autowired
-    private EntityManagerFactory entityManagerFactory;
+    /** Counts the statements of pages and calls; the scheduled jobs run beside them on their own threads. */
+    public static class Counter implements StatementInspector {
+
+        private static final AtomicLong COUNT = new AtomicLong();
+
+        @Override
+        public String inspect(String sql) {
+            if (!Thread.currentThread().getName().startsWith("scheduling-")) {
+                COUNT.incrementAndGet();
+            }
+            return sql;
+        }
+    }
 
     @Autowired
     private UserRepository userRepository;
@@ -100,10 +112,9 @@ class AclQueryCountTest extends WebIntegrationTest {
     }
 
     private long statements(Action action) throws Exception {
-        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
+        long before = Counter.COUNT.get();
         action.run();
-        return statistics.getPrepareStatementCount();
+        return Counter.COUNT.get() - before;
     }
 
     private Authentication signedIn(String username) {

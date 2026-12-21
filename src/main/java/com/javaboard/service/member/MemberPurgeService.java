@@ -8,6 +8,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,8 @@ public class MemberPurgeService {
     public void purge(Long memberId) {
         currentAdmin.require();
         var user = members.require(memberId);
+        // Locked: a restore of the same member at the same moment goes first or not at all.
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
         if (user.getStatus() != MemberStatus.WITHDRAWN || user.getPurgedAt() != null) {
             throw new BusinessException(HttpStatus.CONFLICT, "탈퇴 처리된 회원만 완전 삭제할 수 있습니다. 먼저 회원 관리에서 삭제하세요.");
         }
@@ -59,7 +62,7 @@ public class MemberPurgeService {
     /** Purged by the server once the waiting days have passed; false when the member is not (or no longer) due. */
     @Transactional
     public boolean purgeWithdrawnBefore(Long memberId, Instant withdrawnBefore) {
-        var user = entityManager.find(User.class, memberId);
+        var user = entityManager.find(User.class, memberId, LockModeType.PESSIMISTIC_WRITE);
         if (user == null || user.getStatus() != MemberStatus.WITHDRAWN || user.getPurgedAt() != null
                 || user.getWithdrawnAt() == null || !user.getWithdrawnAt().isBefore(withdrawnBefore)) {
             return false;

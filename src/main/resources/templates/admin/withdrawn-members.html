@@ -13,7 +13,7 @@
     <div class="admin-page">
         <header class="mb-6">
             <h1 class="admin-title">탈퇴 회원</h1>
-            <p class="mt-1 text-sm text-slate-500">회원 관리에서 삭제한 회원입니다. 이 상태에서는 같은 아이디·이메일·닉네임으로 다시 가입할 수 없고, 완전 삭제하면 DB에서 지워집니다.</p>
+            <p class="mt-1 text-sm text-slate-500">회원 관리에서 삭제했거나 본인이 탈퇴한 회원입니다. 이 상태에서는 같은 아이디·이메일·닉네임으로 다시 가입할 수 없습니다. 완전 삭제 전에는 "복구"로 되돌릴 수 있고, 완전 삭제하면 개인정보가 지워져 되돌릴 수 없습니다.</p>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -31,7 +31,7 @@
                         <th scope="col" class="w-16 whitespace-nowrap px-4 py-3">ID</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">닉네임 · 아이디 · 이메일</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">로그인 IP</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">탈퇴 · 로그인 · 가입일</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">탈퇴 · 완전 삭제 예정 · 로그인 · 가입일</th>
                         <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">관리</th>
                     </tr>
                     </thead>
@@ -55,6 +55,8 @@
                             <div class="withdrawn-at font-medium text-slate-700"
                                  th:text="${member.withdrawnAt} ? '탈퇴 ' + ${#strings.substring(member.withdrawnAt, 0, 16)} : '탈퇴일 없음'"
                                  th:title="${member.withdrawnAt}">탈퇴 2026-01-02 00:00</div>
+                            <div th:if="${member.purgeDay}" class="purge-day mt-1 text-rose-700"
+                                 th:text="|완전 삭제 예정 ${member.purgeDay}|">완전 삭제 예정 2026-02-01</div>
                             <div class="last-login mt-1 text-slate-600"
                                  th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
                                 <th:block th:if="${member.lastLoginAt}">로그인 <span th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
@@ -66,8 +68,11 @@
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             <button data-manage type="button"
-                                    class="purge-member inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                                    th:attr="data-id=${member.id},data-username=${member.username}">완전 삭제</button>
+                                    class="restore-member inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                    th:attr="data-id=${member.id},data-username=${member.username}">복구</button>
+                            <button data-manage type="button"
+                                    class="purge-member ml-1 inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                                    th:attr="data-id=${member.id},data-username=${member.username},data-confirm-text=${member.id}">완전 삭제</button>
                         </td>
                     </tr>
                     <tr th:if="${members.content.isEmpty()}">
@@ -83,6 +88,22 @@
         </section>
     </div>
 
+    <dialog id="restore-dialog" aria-labelledby="restore-title"
+            class="w-full max-w-md admin-dialog">
+        <div class="p-6">
+            <h2 id="restore-title" class="text-lg font-semibold text-slate-900">탈퇴 회원 복구</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="restore-username" class="font-semibold text-slate-900"></strong> 회원을 다시 정상 회원으로 되돌릴까요?</p>
+            <ul class="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
+                <li>돌아오는 것: 아이디·비밀번호·이메일·닉네임, 회원그룹, 포인트, 글·댓글의 이름, SNS 연동, 동의 기록, 쪽지</li>
+                <li>돌아오지 않는 것: 탈퇴해 있던 동안 받지 못한 알림과 포인트</li>
+                <li>이용 정지였던 회원도 정상 회원으로 돌아오니 필요하면 다시 정지하세요. 관리자였던 계정은 회원으로만 돌아옵니다.</li>
+                <li>복구는 감사 로그에 남습니다.</li>
+            </ul>
+            <div th:replace="~{admin/dialogs :: errors('restore-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: formActions('restore-confirm', '복구')}"></div>
+        </div>
+    </dialog>
+
     <dialog id="purge-dialog" aria-labelledby="purge-title"
             class="w-full max-w-md admin-dialog">
         <div class="p-6">
@@ -91,8 +112,11 @@
             <ul class="mt-2 list-disc space-y-0.5 pl-5 text-xs text-slate-500">
                 <li>프로필, 회원그룹 소속, 이메일 인증, 동의, OAuth 연결, 포인트 기록이 함께 삭제됩니다.</li>
                 <li>감사 로그와 방문 기록은 남고, 회원 연결만 끊깁니다.</li>
-                <li>삭제 후에는 같은 아이디·이메일·닉네임으로 다시 가입할 수 있습니다.</li>
+                <li>삭제 후에는 같은 아이디·이메일로 다시 가입할 수 있습니다.</li>
             </ul>
+            <label for="purge-typed" class="mt-4 block text-sm font-medium text-slate-700">확인을 위해 목록의 회원 번호(ID)를 입력하세요</label>
+            <input id="purge-typed" type="text" inputmode="numeric" autocomplete="off"
+                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             <div th:replace="~{admin/dialogs :: errors('purge-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('purge-confirm', '완전 삭제')}"></div>
         </div>
