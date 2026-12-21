@@ -29,6 +29,8 @@ javaboard:
       max-failures-per-ip-per-minute: 100000
   # Tests change settings and audit rows directly and check the effect at once.
   admin:
+    # Tests add administrators and look at member menus at once (AdministratorKeys).
+    keys-cache-ttl: 0s
     audit-total-cache-ttl: 0s
   # Current visitor tests count exactly what they just did.
   presence:
@@ -42,6 +44,11 @@ javaboard:
     # Search tests read the counts and records of what they just did (BoardSearchLogs.flush).
     count-cache: 0s
     scheduled-flush: false
+  block:
+    # Blocking tests block freely; BlockRulesTest turns the rules on (site settings block.*).
+    rules-on-by-default: false
+    # Rule tests change the settings and look again at once.
+    cache-ttl: 0s
   report:
     # Reporting tests report freely; ReportRulesTest turns the rules on (site settings report.*).
     rules-on-by-default: false

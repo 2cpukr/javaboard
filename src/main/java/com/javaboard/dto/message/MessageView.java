@@ -11,7 +11,7 @@ package com.javaboard.dto.message;
  */
 public record MessageView(Long id, MessageBox box, String counterpart, String counterpartNickname, String title,
                           String content, String sentAt, String readAt, boolean counterpartBlocked, boolean toSelf,
-                          String mailingUrl, boolean kept, boolean fromSite) {
+                          String mailingUrl, boolean kept, boolean fromSite, boolean blockable) {
 
     public boolean received() {
         return box == MessageBox.INBOX;

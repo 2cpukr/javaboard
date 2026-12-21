@@ -3,6 +3,7 @@ package com.javaboard.controller.app;
 import com.javaboard.dto.message.BlockForm;
 import com.javaboard.dto.message.BlockView;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.message.BlockLimits;
 import com.javaboard.service.message.MessageBlockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,7 +24,8 @@ import java.util.List;
 
 /**
  * The member's message block list in the app, the same as the web's (/my/blocks, 차단 관리): a blocked member cannot send
- * this member messages, and neither can this member send to them.
+ * this member messages, and neither can this member send to them. Blocking follows the site's block rules
+ * ({@link BlockLimits}); the app asks {@code /allowed} before offering "차단하기".
  */
 @RestController
 @RequestMapping(value = "/api/v1/messages/blocks", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -30,11 +33,27 @@ import java.util.List;
 public class AppMessageBlockController {
 
     private final MessageBlockService blocks;
+    private final BlockLimits limits;
     private final AppForms forms;
 
-    public AppMessageBlockController(MessageBlockService blocks, AppForms forms) {
+    public AppMessageBlockController(MessageBlockService blocks, BlockLimits limits, AppForms forms) {
         this.blocks = blocks;
+        this.limits = limits;
         this.forms = forms;
+    }
+
+    /** Whether the member may block now (and that member, when given), with the rules to show. */
+    public record Allowed(boolean allowed, List<String> rules) {
+    }
+
+    @GetMapping("/allowed")
+    @Operation(summary = "지금 차단할 수 있는지", description = "member(회원 공개 ID)를 주면 그 회원도 따짐(관리자는 안 됨). "
+            + "rules는 차단 조건 문구")
+    public Allowed allowed(@RequestParam(required = false) String member,
+                           @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        var userId = principal.getUserId();
+        boolean allowed = member == null ? limits.allows(userId) : limits.allows(userId, member);
+        return new Allowed(allowed, limits.ruleLines());
     }
 
     @GetMapping
@@ -45,7 +64,8 @@ public class AppMessageBlockController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "쪽지 차단", description = "{\"nickname\": \"...\"}; 이미 차단했으면 그대로. 없는 닉네임·자기 자신은 400")
+    @Operation(summary = "쪽지 차단", description = "{\"nickname\": \"...\"}; 이미 차단했으면 그대로. 없는 닉네임·자기 자신·관리자는 400, "
+            + "차단 조건을 못 채우면 403")
     public List<BlockView> block(@RequestBody BlockForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         var checked = forms.checked(form);
         blocks.block(principal.getUserId(), checked.getNickname(), checked.getReason());

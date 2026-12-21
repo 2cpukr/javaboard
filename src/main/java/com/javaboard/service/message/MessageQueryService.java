@@ -136,11 +136,13 @@ public class MessageQueryService {
         String name = fromSite ? site.title() : MemberDisplayNames.nameOf(displayNames.of(otherId == null ? List.of()
                 : List.of(otherId)), otherId);
         String nickname = fromSite || MemberDisplayNames.GONE.equals(name) ? null : name;
+        boolean blockable = received && !fromSite && nickname != null
+                && blocks.blockable(userId, otherId);
         return new MessageView(message.getId(), box, name, nickname, message.getTitle(), message.getContent(),
                 displayTime.format(message.getCreatedAt()), displayTime.format(message.getReadAt()),
                 otherId != null && blocks.hasBlocked(userId, otherId), userId.equals(otherId),
                 box == MessageBox.INBOX ? message.getMailingUrl() : null,
-                received ? message.isReceiverKept() : message.isSenderKept(), fromSite);
+                received ? message.isReceiverKept() : message.isSenderKept(), fromSite, blockable);
     }
 
     /** A message {@code userId} received and keeps (for reporting it); 404 otherwise, without marking it read. */

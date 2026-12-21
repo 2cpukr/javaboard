@@ -40,7 +40,7 @@
             <div class="flex flex-wrap gap-2">
                 <a th:if="${message.canAnswer()}" th:href="@{/messages/write(to=${message.counterpartNickname()},reply=${message.id()})}"
                    class="message-answer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
-                <form th:if="${message.received() and message.counterpartNickname() != null and !message.counterpartBlocked() and !message.toSelf()}"
+                <form th:if="${message.blockable()}"
                       th:action="@{/my/blocks(message=${message.id()})}" method="post"
                       data-confirm="이 회원을 차단할까요? 서로 쪽지를 보낼 수 없게 됩니다.">
                     <input type="hidden" name="nickname" th:value="${message.counterpartNickname()}">

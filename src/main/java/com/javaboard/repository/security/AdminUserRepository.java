@@ -28,6 +28,11 @@ public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
             + "and a.user.status <> com.javaboard.domain.member.MemberStatus.WITHDRAWN")
     List<Long> findLiveUserIds(Collection<Long> userIds);
 
+    /** {@code [userId, publicId]} of the active administrator accounts that are not deleted (members cannot block them). */
+    @Query("select a.user.id, a.user.publicId from AdminUser a where a.isActive = true "
+            + "and a.user.status <> com.javaboard.domain.member.MemberStatus.WITHDRAWN")
+    List<Object[]> findActiveUserKeys();
+
     boolean existsByIdAndUser_IdAndIsActiveTrueAndUser_StatusAndAdminRoleIn(
             Long id, Long userId, MemberStatus userStatus, Collection<AdminRole> adminRoles);
 }

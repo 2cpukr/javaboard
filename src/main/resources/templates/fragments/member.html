@@ -12,12 +12,13 @@
        icon: the member's nickname icon shown instead of the name (null for none).
        A member the viewer blocked (blockedKeys, BlockedMembersAdvice) is named "차단한 회원", without icon, profile or
        "쪽지 보내기"; signed-in accounts with messages get "차단하기" (GET /members/{key}/block, the block form in the
-       message window) or, for one they blocked, "차단 풀기" (the block list).
+       message window) only while they may block (blockAllowed, BlockLimits) and not on an administrator's name
+       (unblockableKeys), or, for one they blocked, "차단 풀기" (the block list).
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,
        because list rows wrap it in their link; the script keeps a click from following that link. */-->
 <th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
         shownName=${blocked} ? '차단한 회원' : ${name}, shownIcon=${blocked} ? null : ${icon},
-        sends=${messaging and !blocked}, shows=${profile and !blocked}, blocks=${key != null and messaging and unreadMessages != null},
+        sends=${messaging and !blocked}, shows=${profile and !blocked}, blocks=${key != null and messaging and unreadMessages != null and (blocked or (blockAllowed == true and unblockableKeys != null and !unblockableKeys.contains(key)))},
         menu=${siteMember != null and (gone or (key != null and (sends or boardCode != null or shows or blocks)))}"><span
         th:if="${menu}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
