@@ -20,7 +20,7 @@
   - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
   - 글 대표 그림은 `service/board/ArticleThumbnails.of(board, 글 id들)`(모듈마다 `ArticleThumbnailSource` 빈: 첨부 `AttachmentThumbnails` → 편집기 `EditorThumbnails`, 페이지당 소스별 쿼리 1번).
   - 목록 제목 뒤 댓글 수·N 표시는 `fragments/board :: marks(row)`(댓글 수만은 `commentMark(row)`, 홈 최근 글·기본 위젯), 글 4:3 그림(없으면 빈 그림)은 `fragments/board :: picture(src)`.
-  - 글 화면 없이 목록에서 쓰고 고치는 스킨은 `BoardSkin.postPages()`를 false로(글쓰기·답글·수정 화면 404, 글 주소는 목록의 `#line-<id>`로, 목록 행의 `ArticleRow.mine`으로 본인 글 버튼).
+  - 글 화면 없이 목록에서 쓰고 고치는 스킨은 `BoardSkin.postPages()`를 false로(글쓰기·답글·수정 화면 404, 글 주소는 목록의 `#line-<id>`로, 목록 행의 `ArticleRow.mine`으로 본인 글 버튼). 사이트가 스스로 다는 댓글(댓글 봇)을 받지 않는 스킨은 `siteComments()`를 false로(기본은 `postPages()`와 같음).
   - 자기 글쓰기 화면을 쓰는 스킨은 `BoardSkin.writeForm()`(목록 글쓰기 링크 `writePath`, 기본 글쓰기·답글·수정 화면 404 `usesPostForm`), 저장할 게시판 설정 제한은 `requireSettings`, 비회원 글쓴이 이름은 `guestName`.
   - 글 화면 머리 아래 스킨 조각은 `BoardSkin.postFragment()`, 비밀글을 더 보여 줄 사람은 `showsSecretTo`, 비밀글이 아니어도 내용을 닫을 때는 `closedNotice`(다른 사람에게는 `board/closed.html`에 안내만; 같은 조건을 쿼리로 `openPosts`에도 써야 검색에서 본문이 새지 않음), 새 글 폼의 스킨 칸 시작값은 `startingExtras`(글 열람 검사는 `SecretReaders`로: `ArticleQueryService.findVisible`·편집기 그림·사이트 검색 요약).
   - 글 본문 입력 칸은 `fragments/board :: contentBox(editor)`(편집기 없으면 null)
