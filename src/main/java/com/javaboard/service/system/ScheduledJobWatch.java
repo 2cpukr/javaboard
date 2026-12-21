@@ -41,13 +41,15 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
     @Override
     public void onStart(ScheduledTaskObservationContext context) {
         context.put(STARTED, Instant.now());
+        RunningJob.set(label(context));
     }
 
     @Override
     public void onStop(ScheduledTaskObservationContext context) {
+        RunningJob.clear();
         var method = context.getMethod();
-        var key = context.getTargetClass().getSimpleName() + "." + method.getName();
-        var label = method.isAnnotationPresent(JobLabel.class) ? method.getAnnotation(JobLabel.class).value() : key;
+        var key = key(context);
+        var label = label(context);
         var error = context.getError();
         var message = error == null ? null : error.getClass().getSimpleName() + ": " + error.getMessage();
         if (error != null) {
@@ -58,6 +60,15 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
             Instant started = context.getOrDefault(STARTED, Instant.now());
             runs.record(key, label, started, Instant.now(), error == null, message);
         }
+    }
+
+    private static String key(ScheduledTaskObservationContext context) {
+        return context.getTargetClass().getSimpleName() + "." + context.getMethod().getName();
+    }
+
+    private static String label(ScheduledTaskObservationContext context) {
+        var method = context.getMethod();
+        return method.isAnnotationPresent(JobLabel.class) ? method.getAnnotation(JobLabel.class).value() : key(context);
     }
 
     @Override

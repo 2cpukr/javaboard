@@ -9,6 +9,7 @@
 - 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
+- 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
 - 회원 앱 로그인(V49): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
@@ -127,6 +128,8 @@
 - V106: `visit_logs`의 `ip_address`·`path`·`referer`·`user_agent` 칸을 지움(한 번도 쓰지 않던 칸, 방문 기록은 날짜·키·회원 연결만).
 - V107: `users.privacy_agreed_at` 칸을 지움(개인정보 수집·이용 동의는 `user_consents` 행, 이 칸은 쓰지도 읽지도 않음).
 - V108: `popular_articles.blocked_by`와 외래 키 `fk_popular_articles_blocked_by`를 지움(누가 막았는지는 관리자 감사 로그 `POPULAR_ARTICLE_BLOCK`에 있고, 이 칸은 읽지 않음).
+- V109: 느린 쿼리 기록(테이블 1개 추가). `slow_query_logs`(`id` IDENTITY, `kind` VARCHAR(20)(`STATEMENT_TIMEOUT`·`LOCK_TIMEOUT`·`SLOW`), `duration_ms` BIGINT, `origin` VARCHAR(300)(요청의 메서드와 쿼리 문자열 없는 경로, 또는 정기 작업 이름), `statement` VARCHAR(2000)(값 없는 쿼리 문장), `user_id` FK `fk_slow_query_logs_user`(없을 수 있음, 회원 파기 때 비움), `created_at`(쿼리가 끝난 시각)), 인덱스 `idx_slow_query_logs_created`·`idx_slow_query_logs_kind_created`·`idx_slow_query_logs_user`.
+- V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V90: 옮긴 글 `article_moves`(id, `old_article_id` BIGINT 유일, `new_article_id`·`new_board_id` BIGINT, `created_at`, 인덱스 `idx_article_moves_new`): 다른 게시판으로 옮긴 글의 옛 주소가 새 글로 이어지게 함(다시 옮기면 앞 항목도 새 글로 바꾸고, 새 글이 지워지면 항목도 지움). 글 번호와 게시판만 있고 회원 정보는 없음
 - V92: 게시판 "글 아래 목록" `boards.list_under_post` BOOLEAN NOT NULL DEFAULT FALSE(기본 꺼짐)
@@ -158,7 +161,7 @@
   - 게시판을 만들 때 같은 트랜잭션에서 만들고(`BoardCreatedEvent`), 지울 때 떼어 내고 삭제(`BoardDeletingEvent`, 글이 있는 게시판은 지울 수 없어 비어 있음). 서버 시작 때 기존 게시판 파티션 확인(`service/partition/BoardPartitions`)
   - 조회 규칙: 이 테이블들을 읽고 고치는 쿼리는 글·댓글 id와 함께 `board_id`를 조건에 넣음. 그래야 PostgreSQL이 한 게시판 파티션만 읽음(파티션 프루닝; 게시판 50개에서 글의 댓글 수 세기가 50곳 → 1곳, EXPLAIN에서 "Subplans Removed: 49"). 댓글·추천·첨부 저장소의 글 단위 쿼리는 모두 게시판을 받음. 추천 엔티티(`ArticleVote.boardId`)는 Hibernate `@PartitionKey`로 저장·삭제에도 넣음(댓글·첨부는 자기 참조·다른 테이블 외래 키 때문에 `@PartitionKey`를 쓸 수 없어 삭제는 `board_id`를 넣은 JPQL로). 글 하나는 `ArticleRepository.findOnBoard(게시판 id, 글 id)`로 찾음(`ArticleQueryService.find`, 편집기 그림; 게시판 3개에서 읽는 블록 13 → 4). 아직 id만으로 찾는 곳: 글 저장 직후 같은 트랜잭션의 `findById`(이미 메모리에 있어 쿼리 없음), 조회수·추천 수 갱신, 신고 목록의 댓글, 알림의 댓글 제목, 엔티티 변경 감지의 UPDATE
   - 월별로 더 나누지 않음: 글 주소에 작성 월이 없어 글 보기·최신순 목록이 여러 파티션을 읽게 되고 파티션 수만 늘어남
-- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`)
+- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110)
   - 달마다 `<테이블>_pYYYYMM`. 서버가 시작할 때와 매일 03시(저장 시간대)에 이번 달부터 12개월 뒤까지 없는 달만 만듦(`service/partition/MonthlyPartitions`). 기록하는 코드는 파티션을 모름
   - 기본 파티션은 두지 않음(기본 파티션에 그달 행이 들어가면 그달 파티션을 만들 수 없음)
   - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블·`search_logs`·`attachment_downloads`는 매월 15일(못 돌면 다음 날)에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)
