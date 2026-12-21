@@ -1,0 +1,28 @@
+관리자 화면 수정 모음 스레드 작업
+
+관리자에서 금지어를 검색하는게 있는데, 이것은 필요가 없어. 모든 것에 대해서 다 돌리니 문제도 있고. 이것을 관리자가 입력하는 단어만 검색하게 수정해줘
+글은 제목 + 내용, 2개를 분리해줘. 검색 조건에서
+ㅇㅇ. 이렇게 만들어줘
+아, 이거에 덕담도 넣어야지
+또 다른 사용자가 입력할만한게 있나?
+권하는 4가지 모두 다 넣어줘
+
+사용자 결정
+- "이미 저장된 글·댓글·닉네임에서 찾기"는 금지어 목록을 쓰지 않고 관리자가 입력한 단어만 찾음(쉼표·줄바꿈으로 여러 개).
+- 찾을 곳 9가지: 글 제목, 글 내용, 글 추가 칸, 첨부 파일 이름, 댓글, 투표(질문·항목), 닉네임, 자기소개·서명, 덕담.
+- 쪽지·신고 사유·검색어는 넣지 않음(제안하지 않음: 쪽지는 회원 공간, 나머지는 관리자 화면에서 이미 봄).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- WordScanRequest(words, kinds): 단어 1~10개, 단어마다 2~50자, 비면 "찾을 단어를 입력하세요."(400 words). 결과에 찾은 단어(words) 표시.
+- WordScanService: WordFilter 의존을 없애고 WordMatcher.of(입력 단어, 허용 없음)로 찾음(NFKC·대소문자 무시는 그대로). 뒤에서 500개씩·쪽 사이 20ms 나눠 찾는 방식 그대로.
+- WordScanSource 빈 추가: 글 제목·글 내용·글 추가 칸(PostWordScans.source 공통), 첨부 파일 이름(AttachmentWordScan), 투표(PollWordScan), 자기소개·서명(BioWordScan), 덕담(AttendanceWordScan, 출석부 날짜로 연결). 리포지토리는 쓰는 칸만 고르는 쿼리(GreetingText·BioText 투영).
+- 화면 admin/word-filter.html·word-filter.js: 찾을 단어 입력 칸(도움말에 개수·글자 수), 체크 상자는 이름만, 표 머리 "찾은 단어".
+- 문서: FEATURES(금지어 찾기), manual/site.md와 사진 word-filter.png, COMMON_CODE.
+
+테스트
+- WordFilterWebTest(9가지 모두 엔티티로 만들어 찾기, 입력 검사), AdminScreensBrowserTest(찾기 단계 추가), ListColumnsTest, TemplateContentSecurityPolicyTest, AdminPageQueriesTest, FlywayMigrationTest, WordScanPagesTest 통과. 전체 테스트는 PR CI.
+
+남은 일
+- 없음.

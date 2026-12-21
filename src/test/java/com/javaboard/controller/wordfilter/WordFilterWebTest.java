@@ -3,6 +3,19 @@ package com.javaboard.controller.wordfilter;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.attachment.ArticleAttachment;
+import com.javaboard.domain.attachment.StoredFile;
+import com.javaboard.domain.attendance.AttendanceCheck;
+import com.javaboard.domain.attendance.AttendancePoints;
+import com.javaboard.domain.board.ExtraColumn;
+import com.javaboard.domain.member.MemberBio;
+import com.javaboard.domain.poll.Poll;
+import com.javaboard.domain.poll.PollResultVisibility;
+import com.javaboard.domain.poll.PollSettings;
+import com.javaboard.repository.attachment.ArticleAttachmentRepository;
+import com.javaboard.repository.attendance.AttendanceCheckRepository;
+import com.javaboard.repository.member.MemberBioRepository;
+import com.javaboard.repository.poll.PollRepository;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
@@ -20,6 +33,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +64,12 @@ class WordFilterWebTest extends BoardWebTest {
 
     @Autowired
     private WordFilter wordFilter;
+
+    @Autowired private com.javaboard.repository.board.ArticleRepository articleRepository;
+    @Autowired private ArticleAttachmentRepository attachments;
+    @Autowired private PollRepository polls;
+    @Autowired private MemberBioRepository bios;
+    @Autowired private AttendanceCheckRepository checks;
 
     private Board board;
 
@@ -265,57 +286,92 @@ class WordFilterWebTest extends BoardWebTest {
     }
 
     @Test
-    void administratorsFindBannedWordsInWhatIsAlreadySavedWithoutChangingIt() throws Exception {
-        var scanBoard = board(openGroup("wf_scan_group", "찾기 그룹"), "wf_scan", "금지어 찾기", true);
+    void administratorsFindTheWordsTheyTypeInWhatIsAlreadySavedWithoutChangingIt() throws Exception {
+        var scanBoard = board(openGroup("wf_scan_group", "찾기 그룹"), "wf_scan", "단어 찾기", true);
         var writer = confirmedMember("wf-writer");
         long clean = write(writer, scanBoard, "깨끗한 글", "아무 문제 없는 본문");
-        long dirty = write(writer, scanBoard, "평범한 제목", "앞쪽 이야기가 아주 길게 길게 계속해서 끝없이 이어지다가 멍 청.이씨 라는 말이 나오고 뒤쪽 이야기도 아주 길게 길게 계속해서 끝없이 이어집니다");
-        long allowedOnly = write(writer, scanBoard, "허용 글", "멍청이씨앗을 심었습니다");
+        long inText = write(writer, scanBoard, "평범한 제목", "앞쪽 이야기가 아주 길게 길게 계속해서 끝없이 이어지다가 참외 장.수 라는 말이 나오고 뒤쪽 이야기도 아주 길게 길게 계속해서 끝없이 이어집니다");
+        long inTitle = write(writer, scanBoard, "참외장수 모집", "본문은 평범합니다");
         var postPath = "/boards/wf_scan/" + clean;
         var reader = confirmedMember("wf-reader");
-        submitForm(reader, postPath, postPath + "/comments", Map.of("content", "댓글에도 멍청이씨"));
+        submitForm(reader, postPath, postPath + "/comments", Map.of("content", "댓글에도 참외장수"));
         var commentId = jdbcTemplate.queryForObject("SELECT MAX(id) FROM article_comments WHERE article_id = ?",
                 Long.class, clean);
-        lists("멍청이씨", "멍청이씨앗");
+        var post = articleRepository.findById(clean).orElseThrow();
+        post.useExtras(post.getExtras().with(Map.of(ExtraColumn.TEXT_2, "참외장수 직거래")));
+        articleRepository.save(post);
+        attachments.save(new ArticleAttachment(scanBoard.getId(), clean, 0,
+                new StoredFile("stored-wf", "참외장수.png", 1, null, null, null, null)));
+        var now = Instant.now();
+        var poll = new Poll(scanBoard.getId(), clean, new PollSettings("좋아하는 과일", now, now, 1, PollResultVisibility.ALWAYS));
+        poll.addOptions(List.of("사과", "참외장수 추천"));
+        polls.save(poll);
+        var writerAccount = userRepository.findByUsername("wf-writer").orElseThrow();
+        var bio = new MemberBio(writerAccount.getId());
+        bio.change("안녕하세요", true);
+        bio.changeSignature("참외장수 문의");
+        bios.save(bio);
+        confirmedMember("wf-greeter");
+        checks.save(new AttendanceCheck(userRepository.findByUsername("wf-greeter").orElseThrow(), LocalDate.of(2026, 12, 1),
+                "greeting", "참외장수 출석합니다", new AttendancePoints(9, 0, 1, 1, 1, 0, 1, 0)));
+        // The banned-word lists play no part: "참외장수" is not banned, and the allowed list does not hide it.
+        lists("", "참외장수씨앗");
+        try {
+            var found = scan("참외장수, 금지어독자", "[\"article-title\",\"article-content\",\"article-extras\","
+                    + "\"attachment\",\"comment\",\"poll\",\"nickname\",\"bio\",\"greeting\"]");
+            var json = JsonPath.parse(found);
+            assertThat(json.read("$.words", String.class)).isEqualTo("참외장수, 금지어독자");
+            assertThat(json.read("$.looked[*].label", List.class)).containsExactly("글 제목", "글 내용", "글 추가 칸",
+                    "첨부 파일 이름", "댓글", "투표", "닉네임", "자기소개·서명", "덕담");
+            assertThat(json.read("$.full", Boolean.class)).isFalse();
+            assertThat(json.read("$.failure", String.class)).isNull();
+            assertThat(json.read("$.hits[?(@.kind=='글 제목')].link", List.class)).containsExactly("/boards/wf_scan/" + inTitle);
+            assertThat(json.read("$.hits[?(@.kind=='글 내용')].link", List.class)).containsExactly("/boards/wf_scan/" + inText);
+            assertThat(json.read("$.hits[?(@.kind=='글 내용')].title", List.class)).containsExactly("평범한 제목");
+            assertThat(json.read("$.hits[?(@.kind=='글 내용')].found", List.class)).containsExactly("참외 장.수");
+            assertThat(json.read("$.hits[?(@.kind=='글 내용')].word", List.class)).containsExactly("참외장수");
+            assertThat(json.read("$.hits[?(@.kind=='글 내용')].before", List.class).getFirst().toString()).startsWith("…");
+            assertThat(json.read("$.hits[?(@.kind=='글 추가 칸')].link", List.class)).containsExactly(postPath);
+            assertThat(json.read("$.hits[?(@.kind=='첨부 파일 이름')].link", List.class)).containsExactly(postPath);
+            assertThat(json.read("$.hits[?(@.kind=='댓글')].link", List.class))
+                    .containsExactly(postPath + "#comment-" + commentId);
+            assertThat(json.read("$.hits[?(@.kind=='댓글')].place", List.class)).containsExactly("단어 찾기");
+            assertThat(json.read("$.hits[?(@.kind=='투표')].found", List.class)).containsExactly("참외장수");
+            assertThat(json.read("$.hits[?(@.kind=='닉네임')].title", List.class)).containsExactly("금지어독자");
+            assertThat(json.read("$.hits[?(@.kind=='자기소개·서명')].found", List.class)).containsExactly("참외장수");
+            assertThat(json.read("$.hits[?(@.kind=='덕담')].title", List.class)).containsExactly("금지어덕담");
+            assertThat(json.read("$.hits[?(@.kind=='덕담')].link", List.class).getFirst().toString()).startsWith("/attendance?date=");
 
-        var found = scan("[\"article\",\"comment\",\"nickname\"]");
-        var json = JsonPath.parse(found);
-        assertThat(json.read("$.looked[*].label", List.class)).containsExactly("글", "댓글", "닉네임");
-        assertThat(json.read("$.full", Boolean.class)).isFalse();
-        assertThat(json.read("$.failure", String.class)).isNull();
-        assertThat(json.read("$.hits[?(@.kind=='글')].link", List.class)).containsExactly("/boards/wf_scan/" + dirty);
-        assertThat(json.read("$.hits[?(@.kind=='글')].title", List.class)).containsExactly("평범한 제목");
-        assertThat(json.read("$.hits[?(@.kind=='글')].found", List.class)).containsExactly("멍 청.이씨");
-        assertThat(json.read("$.hits[?(@.kind=='글')].before", List.class).getFirst().toString()).startsWith("…").endsWith(" ");
-        assertThat(json.read("$.hits[?(@.kind=='글')].after", List.class).getFirst().toString()).endsWith("…");
-        assertThat(json.read("$.hits[?(@.kind=='댓글')].link", List.class))
-                .containsExactly("/boards/wf_scan/" + clean + "#comment-" + commentId);
-        assertThat(json.read("$.hits[?(@.kind=='댓글')].place", List.class)).containsExactly("금지어 찾기");
-        assertThat(json.read("$.hits[?(@.kind=='닉네임')].title", List.class)).contains("옛관리자");
-        assertThat(json.read("$.hits[?(@.kind=='닉네임')].word", List.class)).contains("관리자");
-        assertThat(found).doesNotContain("/boards/wf_scan/" + allowedOnly + "\"");
+            var onlyTitles = JsonPath.parse(scan("참외장수", "[\"article-title\"]"));
+            assertThat(onlyTitles.read("$.looked[*].label", List.class)).containsExactly("글 제목");
+            assertThat(onlyTitles.read("$.hits[*].kind", List.class)).containsOnly("글 제목");
+            assertThat(jdbcTemplate.queryForObject("SELECT content FROM articles WHERE id = ?", String.class, inText))
+                    .contains("참외 장.수");
+        } finally {
+            jdbcTemplate.update("DELETE FROM attendance_checks WHERE user_id = (SELECT id FROM users WHERE username = 'wf-greeter')");
+            bios.deleteById(writerAccount.getId());
+        }
 
-        var onlyNicknames = JsonPath.parse(scan("[\"nickname\"]"));
-        assertThat(onlyNicknames.read("$.looked[*].label", List.class)).containsExactly("닉네임");
-        assertThat(onlyNicknames.read("$.hits[*].kind", List.class)).containsOnly("닉네임");
-        assertThat(jdbcTemplate.queryForObject("SELECT content FROM articles WHERE id = ?", String.class, dirty))
-                .contains("멍 청.이씨");
-
-        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"kinds\":[]}"), 400, API + "/scan");
-        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"kinds\":[\"message\"]}"), 400,
+        var kinds = "\"kinds\":[\"comment\"]";
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"words\":\" , \"," + kinds + "}"), 400, API + "/scan");
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"words\":\"참\"," + kinds + "}"), 400, API + "/scan");
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD,
+                "{\"words\":\"가가,나나,다다,라라,마마,바바,사사,아아,자자,차차,카카\"," + kinds + "}"), 400, API + "/scan");
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"words\":\"참외\",\"kinds\":[]}"), 400, API + "/scan");
+        assertProblemAt(sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"words\":\"참외\",\"kinds\":[\"message\"]}"), 400,
                 API + "/scan");
-        assertThat(sendJson("POST", API + "/scan", "wf-no-menu", PASSWORD, "{\"kinds\":[\"article\"]}").statusCode())
+        assertThat(sendJson("POST", API + "/scan", "wf-no-menu", PASSWORD, "{\"words\":\"참외\"," + kinds + "}").statusCode())
                 .isEqualTo(403);
         assertThat(send(request(API + "/scan", "wf-no-menu", PASSWORD).GET()).statusCode()).isEqualTo(403);
         var admin = browser();
         login(admin, "wf-admin", PASSWORD);
-        assertThat(page(admin, "/admin/word-filter")).contains("이미 저장된 글·댓글·닉네임에서 찾기", "value=\"article\"",
-                "value=\"comment\"", "value=\"nickname\"");
+        assertThat(page(admin, "/admin/word-filter")).contains("이미 저장된 글·댓글·닉네임에서 찾기", "name=\"words\"",
+                "value=\"article-title\"", "value=\"article-content\"", "value=\"greeting\"", "찾은 단어");
     }
 
-    /** Starts a banned-word search of the given kinds (a JSON array) and waits until it is done; its last state. */
-    private String scan(String kinds) throws Exception {
-        var started = sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"kinds\":" + kinds + "}");
+    /** Starts a search for the words in the given kinds (a JSON array) and waits until it is done; its last state. */
+    private String scan(String words, String kinds) throws Exception {
+        var started = sendJson("POST", API + "/scan", "wf-admin", PASSWORD, "{\"words\":" + json(words) + ",\"kinds\":" + kinds + "}");
         assertThat(started.statusCode()).as(started.body()).isEqualTo(202);
         for (var tries = 0; tries < 100; tries++) {
             var status = send(request(API + "/scan", "wf-admin", PASSWORD).GET());

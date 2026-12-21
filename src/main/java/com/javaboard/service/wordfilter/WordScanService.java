@@ -17,8 +17,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
- * Searches everything already saved (posts, comments, nicknames; {@link WordScanSource} beans) for the banned words now
- * listed, so the administrator can see what was written before a word was added. It runs in the background, one search
+ * Searches everything already saved (post titles and texts, comments, nicknames, greetings; {@link WordScanSource}
+ * beans) for the words the administrator types (at most {@value #MAX_WORDS}, each at least {@value #MIN_WORD_LENGTH}
+ * characters, compared like banned words: case and width ignored), not the banned-word lists. It runs in the background, one search
  * at a time, reading a page at a time ({@link WordScanPages}); the admin screen asks for its progress. It only finds:
  * nothing is changed, and the result is kept in memory until the next search (or a restart), not stored.
  */
@@ -27,35 +28,40 @@ public class WordScanService {
 
     /** The most hits shown; the search stops there. */
     public static final int MAX_HITS = 200;
+    /** The most words one search may have. */
+    public static final int MAX_WORDS = 10;
+    /** The fewest characters a word may have. */
+    public static final int MIN_WORD_LENGTH = 2;
+    /** The most characters a word may have. */
+    static final int MAX_WORD_LENGTH = 50;
 
     private static final Logger log = LoggerFactory.getLogger(WordScanService.class);
 
     private final List<WordScanSource> sources;
-    private final WordFilter wordFilter;
     private final DisplayTime displayTime;
     private Run current;
 
-    public WordScanService(List<WordScanSource> sources, WordFilter wordFilter, DisplayTime displayTime) {
+    public WordScanService(List<WordScanSource> sources, DisplayTime displayTime) {
         this.sources = sources.stream().sorted(Comparator.comparingInt(WordScanSource::order)).toList();
-        this.wordFilter = wordFilter;
         this.displayTime = displayTime;
     }
 
     /** The kinds that can be searched, in the screen's order. */
     public List<WordScanKind> kinds() {
-        return sources.stream().map(source -> new WordScanKind(source.kind(), source.label(), source.list().title())).toList();
+        return sources.stream().map(source -> new WordScanKind(source.kind(), source.label())).toList();
     }
 
     /**
-     * Starts a search of the chosen kinds in the background (400 when none or an unknown one is chosen, 409 while
-     * another search runs) and returns how it stands.
+     * Starts a search of the chosen kinds for the typed words in the background (400 on {@code words} or {@code kinds}
+     * when they do not fit, 409 while another search runs) and returns how it stands.
      */
-    public synchronized WordScanResult start(Collection<String> kinds) {
+    public synchronized WordScanResult start(String typed, Collection<String> kinds) {
+        var words = words(typed);
         var chosen = chosen(kinds);
         if (current != null && current.running) {
             throw new BusinessException(HttpStatus.CONFLICT, "다른 찾기가 진행 중입니다. 끝난 뒤에 다시 해 주세요.");
         }
-        var run = new Run(chosen, Instant.now());
+        var run = new Run(chosen, words, Instant.now());
         current = run;
         Thread.ofVirtual().name("word-scan").start(() -> scan(run));
         return run.result();
@@ -63,21 +69,18 @@ public class WordScanService {
 
     /** How the last search stands (not running, nothing found, when there has been none). */
     public synchronized WordScanResult status() {
-        return current == null ? new WordScanResult(false, List.of(), List.of(), false, "", null) : current.result();
+        return current == null ? new WordScanResult(false, "", List.of(), List.of(), false, "", null) : current.result();
     }
 
     private void scan(Run run) {
         try {
-            var allowed = wordFilter.words(WordFilterList.ALLOWED);
+            var matcher = WordMatcher.of(run.words, List.of());
             for (var source : run.sources) {
-                var matcher = WordMatcher.of(wordFilter.words(source.list()), allowed);
                 var index = run.begin(source);
-                if (!matcher.banned().isEmpty()) {
-                    source.scan(item -> {
-                        var hit = matcher.locate(item.text()).map(found -> hit(source, item, found)).orElse(null);
-                        return run.looked(index, hit);
-                    });
-                }
+                source.scan(item -> {
+                    var hit = matcher.locate(item.text()).map(found -> hit(source, item, found)).orElse(null);
+                    return run.looked(index, hit);
+                });
                 if (run.isFull()) {
                     break;
                 }
@@ -87,6 +90,30 @@ public class WordScanService {
             log.warn("Word scan failed", e);
             run.finish("찾는 중에 오류가 났습니다. 잠시 뒤에 다시 해 주세요.");
         }
+    }
+
+    /** The typed words (comma or line separated), trimmed and without repeats. */
+    private static List<String> words(String typed) {
+        var words = new LinkedHashSet<String>();
+        for (var word : (typed == null ? "" : typed).split("[,\\n]")) {
+            var trimmed = word.strip();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (trimmed.codePointCount(0, trimmed.length()) < MIN_WORD_LENGTH
+                    || trimmed.codePointCount(0, trimmed.length()) > MAX_WORD_LENGTH) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "words",
+                        "단어는 " + MIN_WORD_LENGTH + "~" + MAX_WORD_LENGTH + "글자로 입력하세요: " + trimmed);
+            }
+            words.add(trimmed);
+        }
+        if (words.isEmpty()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "words", "찾을 단어를 입력하세요.");
+        }
+        if (words.size() > MAX_WORDS) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "words", "단어는 " + MAX_WORDS + "개까지 찾을 수 있습니다.");
+        }
+        return List.copyOf(words);
     }
 
     private List<WordScanSource> chosen(Collection<String> kinds) {
@@ -111,6 +138,7 @@ public class WordScanService {
     private final class Run {
 
         private final List<WordScanSource> sources;
+        private final List<String> words;
         private final Instant startedAt;
         private final List<String> labels = new ArrayList<>();
         private final List<Integer> counts = new ArrayList<>();
@@ -118,8 +146,9 @@ public class WordScanService {
         private volatile boolean running = true;
         private String failure;
 
-        Run(List<WordScanSource> sources, Instant startedAt) {
+        Run(List<WordScanSource> sources, List<String> words, Instant startedAt) {
             this.sources = sources;
+            this.words = words;
             this.startedAt = startedAt;
         }
 
@@ -152,7 +181,7 @@ public class WordScanService {
             for (var i = 0; i < labels.size(); i++) {
                 looked.add(new WordScanResult.Looked(labels.get(i), counts.get(i)));
             }
-            return new WordScanResult(running, looked, List.copyOf(hits), hits.size() >= MAX_HITS,
+            return new WordScanResult(running, String.join(", ", words), looked, List.copyOf(hits), hits.size() >= MAX_HITS,
                     displayTime.formatMinutes(startedAt), failure);
         }
     }
