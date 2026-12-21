@@ -41,6 +41,7 @@ import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
 import com.javaboard.controller.app.AppSignupFormController;
 import com.javaboard.controller.app.AppSearchController;
+import com.javaboard.controller.app.AppSiteNoticeController;
 import com.javaboard.security.app.AppGate;
 import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpOAuthChallenge;
@@ -179,7 +180,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
-                                AppHomeController.PATH, AppAttendanceController.PATH).permitAll()
+                                AppHomeController.PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,
+                                AppSiteNoticeController.POPUPS_PATH).permitAll()
                         .requestMatchers(HttpMethod.GET, AppMiniGameController.READ_PATHS).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

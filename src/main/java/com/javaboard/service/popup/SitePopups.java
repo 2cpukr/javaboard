@@ -64,7 +64,12 @@ public class SitePopups {
     @Transactional(readOnly = true)
     public List<ShownPopup> show() {
         var request = currentRequest();
-        boolean home = request.map(r -> (r.getContextPath() + "/").equals(r.getRequestURI())).orElse(false);
+        return show(request.map(r -> (r.getContextPath() + "/").equals(r.getRequestURI())).orElse(false));
+    }
+
+    /** The popups a screen may open for this visitor, now: every page's, plus the home page's when {@code home}. */
+    @Transactional(readOnly = true)
+    public List<ShownPopup> show(boolean home) {
         boolean signedIn = signedIn();
         var now = Instant.now();
         return live().stream()

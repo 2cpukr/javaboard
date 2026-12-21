@@ -532,3 +532,4 @@
 - [x] 앱 API: 게시판 스킨 값(skin·fields·badges)과 스킨 동작(답변 채택, 거래 상태, 구인 마감, 한줄 쓰기) (2026-12-21-app-skin-actions-api.txt)
 - [x] 회원 로그인 화면 "로그인 유지" 선택(사이트 설정 login.keep_enabled 기본 켬, login.keep_days 기본 30일, 관리자 로그인에는 없음) (2026-12-21-keep-signed-in.txt)
 - [x] 파일·이미지 올리기 진행 표시: "파일 추가" 버튼 아래 토스트에 퍼센트·크기·막대, 등록 버튼 잠금(글쓰기 첨부, 웹편집기 이미지) (2026-12-21-upload-progress-toast.txt)
+- [x] 앱 API: 배너(`GET /api/v1/banners?slot=`)와 팝업 공지(`GET /api/v1/popups`), 집계는 웹 주소 그대로 (2026-12-21-app-banners-popups-api.txt)
