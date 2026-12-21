@@ -264,6 +264,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
         board.locator("input[name=code]").fill("browser_free");
         board.locator("input[name=name]").fill("브라우저 자유");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
         board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
         screenshot("admin-board-create");
         page.locator("#board-submit").click();
@@ -477,6 +478,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         var board = page.locator("#board-dialog");
         board.locator("input[name=code]").fill("copy_source");
         board.locator("input[name=name]").fill("복사 원본");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
         board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
         page.locator("#board-submit").click();
         expectNotice("게시판 '복사 원본'을(를) 만들었습니다.");
@@ -498,7 +500,15 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         board.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
         assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
         assertThat(board.locator("#copy-summary")).containsText("삭제된 댓글 표시");
+        // Only the checked groups (the names of the tags) are copied.
+        board.locator("#copy-settings input[name=copyGroup][value=comments]").uncheck();
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=SHOW_TEXT]")).isChecked();
+        assertThat(board.locator("#copy-summary")).hasText("바뀐 설정이 없습니다.");
+        board.locator("#copy-settings input[name=copyGroup][value=comments]").check();
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
         assertThat(board.locator("input[name=code]")).hasValue("");
+        // A new board has no 권한·포인트 dialogs of its own yet.
+        assertThat(board.locator(".board-extra[data-open=edit-points]")).isDisabled();
         board.locator("input[name=copyAcl]").check();
         board.locator("input[name=copyPoints]").check();
         board.locator("input[name=code]").fill("copy_target");
@@ -520,7 +530,11 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         target.locator(".edit-board").click();
         assertThat(board.locator("#copy-from option")).not().containsText(new String[]{"복사 대상 (copy_target)"});
         assertThat(board.locator("#copy-summary")).isHidden();
-        board.locator("[data-close]").first().click();
+        // The buttons beside the tags open the board's own dialogs.
+        board.locator(".board-extra[data-open=edit-points]").click();
+        assertThat(board).isHidden();
+        assertThat(points.locator("input[name=write]")).hasValue("7");
+        points.locator("[data-close]").click();
     }
 
     @Test
@@ -1237,6 +1251,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
                 + "VALUES (?, 1, '', false, false, '브라우저 인기글', '본문', 'TEXT', 150, 0, 0, ?, ?)", boardId, now, now);
 
         page.locator("tr.board-row:has-text('popular_browser') .edit-board").click();
+        board.locator("#board-setting-tabs [data-tab=list]").click();
         board.locator("input[name=popularEnabled]").check();
         page.locator("#board-submit").click();
         assertThat(page.locator("#board-errors")).containsText("인기글 추천 수나 조회 수를 하나 이상 입력하세요.");

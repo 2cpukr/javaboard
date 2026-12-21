@@ -1,6 +1,6 @@
 # 코드 구조·중복·유지보수성 재검토 (설계 검토 08)
 
-- 상태: 결정 완료(R01~R14 모두 고침), 구현 중
+- 상태: 구현 완료([#362](https://github.com/2cpukr/javaboard/pull/362), 2cpu-custom [#52](https://github.com/2cpukr/2cpu-custom/pull/52))
 - 기준 코드: javaboard [`44212c7a`](https://github.com/2cpukr/javaboard/tree/44212c7a) (0.2.26-beta), 2cpu-custom [`a278d2a0`](https://github.com/2cpukr/2cpu-custom/tree/a278d2a0)
 - 목표: 기능을 계속 더해도 고칠 곳이 한 곳에 모이고, 한 기능을 바꿀 때 다른 기능을 건드리지 않게 한다. 한 번에 큰 리팩터링을 하지 않고 기능별 작은 PR로 나눈다.
 - 앞선 검토: 2026-12-20~21 구조 리뷰(PR 317·322·323·336), 큰 클래스 리뷰(PR 324·325·327·328), 복잡성 리뷰(PR 318~321). 그때 고친 것과 하지 않기로 한 것은 아래에서 "결정됨"으로만 적고 다시 제안하지 않는다.
@@ -184,4 +184,10 @@
 | R08 | 채택 | `SecretMode.newPost`·`edited`·`newComment`, 검색 캐시는 `SecretAccess`, `PageNavigation.index` 22곳, 마케팅 관리자 목록이 `admin.page_size`를 따름 |
 | R09 | 채택 | `NewTransaction` 2곳, `TransactionTemplate` 빈 주입 5곳, `new TransactionTemplate` 금지(검사) |
 | R14 | 정정 | `withStrength`는 testFixtures가 써서 그대로 |
-| R02·R06·R07·R10·R11·R12·R13 | 채택 | 다음 PR에서 |
+| R06 | 채택(셋만) | `service/board`의 하위 패키지 `home`(홈·메뉴 6개)·`notice`(공지 4개)·`comment`(댓글 10개). 나머지(member의 마케팅 수신 방법, settings의 시간 도우미, dto/common, security 필터)는 옮기지 않고 새 파일부터 맞는 곳에 |
+| R07 | 채택 | `service/post/PostLister`(검사한 검색어로 목록·제목 뒤 표시·검색 통계, 1:1 문의 비로그인 확인)를 웹 `BoardListModel`과 앱이 함께 씀. 스킨의 제목 뒤 표시는 형식 있는 `BoardSkin.rowBadges`(문자열 키 없앰), `ArticleListView.ids()` |
+| R10 | 채택 | testFixtures `TestMembers`(`members()`)·`TestSettings`(`siteSettings()`, 저장소로 바꾸고 테스트 클래스가 끝나면 되돌림). 설정을 SQL로 바꾸던 테스트 15개 옮김, 남은 52개 파일은 모듈별로 천천히(`TestHelperUsageTest`가 늘지 않게 막음) |
+| R11 | 채택 | 관리자 부품 클래스 `admin-card`(82곳)·`admin-title`(55)·`admin-table`(57)·`admin-dialog`(52), 계정 입력칸 조각 `admin/account-fields`, 회원·관리자 만들기는 `adminApi.saveForm`, 파일 크기 글자 `site-ui/byte-size.js`. 관리자 화면 53장 전후 사진이 시각·무작위 값 말고 같음 |
+| R12 | 일부 | `COMMON_CODE.md`·`FEATURES.md`의 긴 줄을 문장·항목마다 하위 줄로 나눔(내용 그대로, COMMON_CODE 한 줄 최대 1,925자 → 661자). FEATURES의 결정 이력은 그 기능의 이유라 그 자리에 둠 |
+| R13 | 채택 | 코어 `ReplyPath.segment(번호)` 공개, 2cpu-custom `LegacyReplyPath`가 씀(2cpu-custom PR 52) |
+| R02 | 채택(시안 승인) | 게시판 설정 창 위 묶음 태그 5개(기본·목록·글쓰기·첨부 파일·댓글·반응, 한 묶음만 보임), "다른 게시판 설정 가져오기"는 같은 이름의 묶음을 체크로 고름, 태그 옆에 권한·포인트·양식·스킨 설정 창을 여는 버튼. DB 칸·API는 그대로(설정 값은 이미 `BoardVoting`·`BoardAttachments`·`BoardEditor`·`BoardPopular` 같은 묶음 값) |

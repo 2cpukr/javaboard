@@ -4,7 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
-| 2026-12-21 | [코드 구조·중복·유지보수성 재검토](2026-12-21-code-structure-maintainability.md) | 결정 완료, 구현 중([#362](https://github.com/2cpukr/javaboard/pull/362)) |
+| 2026-12-21 | [코드 구조·중복·유지보수성 재검토](2026-12-21-code-structure-maintainability.md) | 구현 완료([#362](https://github.com/2cpukr/javaboard/pull/362)) |
 | 2026-12-21 | [검색 노출과 외부 링크 공유](2026-12-21-search-and-link-sharing.md) | 구현 완료([#361](https://github.com/2cpukr/javaboard/pull/361), 2cpu-custom [#51](https://github.com/2cpukr/2cpu-custom/pull/51)) |
 | 2026-12-20 | [라이선스와 외부 배포 준비](2026-12-20-license-distribution.md) | 구현 완료(2cpu-custom #48, 릴리스·jar 라이선스 문서·체험판은 javaboard 개선 PR) |
 | 2026-12-21 | [테스트 시나리오와 리뷰 순서](2026-12-21-test-scenarios.md) | 결정 완료, [시나리오 문서](../TEST_SCENARIOS.md)에 반영(리뷰 PR #326은 닫음) |
