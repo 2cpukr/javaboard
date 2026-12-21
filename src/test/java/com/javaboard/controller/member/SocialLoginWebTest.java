@@ -13,6 +13,7 @@ import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.security.social.SocialLoginSettings;
 import com.javaboard.service.member.SignupGroups;
 import com.javaboard.service.settings.SiteSettingRegistry;
+import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.support.FakeSocialServer;
 import com.javaboard.support.SocialWebTest;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,9 @@ class SocialLoginWebTest extends SocialWebTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private AccountRecoveryService accountRecovery;
 
     @Autowired
     private SiteSettingRepository settings;
@@ -257,6 +261,14 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(emailVerified(userByEmail("google.vouched@example.com"))).isTrue();
         assertThat(signUpWith(browser(), "naver", user("naver-2103", "own.mailbox@naver.com", "네이버메일함"))).isEqualTo("/");
         assertThat(emailVerified(userByEmail("own.mailbox@naver.com"))).isTrue();
+
+        // Another SNS with that email cannot link without a password; the page points to recovery while mail works.
+        var other = browser();
+        assertThat(signInWith(other, "google", user("google-2105", "kakao.vouched@example.com", "구글같은메일")))
+                .isEqualTo("/login/social/link");
+        var refused = get(other, "/login/social/link").body();
+        assertThat(refused).contains("id=\"link-refused\"");
+        assertThat(refused.contains("id=\"link-recover\"")).isEqualTo(accountRecovery.available());
 
         var browser = browser();
         assertThat(signInWith(browser, "google", user("google-2104", "shared@example.com", "구글다른메일"))).isEqualTo("/register/social");
