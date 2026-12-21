@@ -520,3 +520,4 @@
 - [x] 서비스 패키지 서로 참조 8쌍 풀기(감사 로그 조회 `service/auditlog` 분리 등), `ModuleBoundaryTest`는 서로 참조 0 (2026-12-21-service-cycles.txt)
 - [x] 앱 API: 첫 화면(/api/v1/home), 통합 검색(/api/v1/search), 출석체크(/api/v1/attendance), 내 신고 내역(/api/v1/me/reports) (2026-12-21-app-home-search-attendance-api.txt)
 - [x] DB 쿼리 시간 제한(30초)·잠금 대기 제한(10초)을 연결마다 걸기(PostgreSQL, 마이그레이션 제외, 사이트 설정 db.statement_timeout_seconds·db.lock_timeout_seconds) (2026-12-21-database-timeouts.txt)
+- [x] 첨부 이어받기·나눠 받기(Range)·HEAD 요청은 다운로드 한 번으로 세기(기록·다운로드 수·하루 한도) (2026-12-21-partial-download-count.txt)
