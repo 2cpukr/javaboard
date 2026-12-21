@@ -46,6 +46,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * Whether the site may comment on members' posts by itself (the comment bot): not where posts have no page to show
+     * the comment on, nor where another member's comment decides something (a Q&A question's reward and deletion).
+     */
+    default boolean siteComments() {
+        return postPages();
+    }
+
+    /**
      * The path segment of this skin's own write page ({@code /boards/<code>/<segment>}, e.g. a 상담 문의 board's form
      * that visitors use too), linked from the list in place of the usual post form; the usual write, reply and edit
      * pages are not there. {@code null} for the usual forms.
