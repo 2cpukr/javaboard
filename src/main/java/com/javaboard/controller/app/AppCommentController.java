@@ -24,8 +24,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Comments under a post for the member app, with the rules of the comment forms ({@link CommentService}). */
 @RestController
@@ -38,10 +40,12 @@ public class AppCommentController {
     private final CommentQueryService comments;
     private final CommentService service;
     private final AppBoardViews views;
+    private final AppForms forms;
 
     public AppCommentController(BoardAccess access, ArticleQueryService articles, CommentQueryService comments,
-                                CommentService service, AppBoardViews views) {
+                                CommentService service, AppBoardViews views, AppForms forms) {
         this.views = views;
+        this.forms = forms;
         this.access = access;
         this.articles = articles;
         this.comments = comments;
@@ -64,9 +68,30 @@ public class AppCommentController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "댓글 쓰기", description = "content, parentId(답글일 때), secret")
+    @Operation(summary = "댓글 쓰기", description = "content, parentId(답글일 때), secret, videoUrl(게시판이 동영상 링크를 "
+            + "받을 때: 유튜브·쇼츠·틱톡·인스타그램 릴스 주소)")
     public AppCreated write(@PathVariable String code, @PathVariable Long id, @Valid @RequestBody CommentForm form,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        form.setPhoto(null);
+        return written(code, id, form, principal, authentication);
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "댓글 쓰기(사진과 함께)", description = "multipart: comment(JSON, 댓글 쓰기와 같은 칸)와 photo(사진 "
+            + "한 장, 게시판이 댓글 사진을 받을 때). 사진과 동영상 링크는 함께 넣을 수 없습니다. 사진의 위치 정보(GPS)는 지워서 "
+            + "저장합니다.")
+    public AppCreated writeWithPhoto(@PathVariable String code, @PathVariable Long id,
+                                     @RequestPart("comment") CommentForm form,
+                                     @RequestPart(value = "photo", required = false) MultipartFile photo,
+                                     @AuthenticationPrincipal DatabaseUserPrincipal principal,
+                                     Authentication authentication) {
+        form.setPhoto(photo);
+        return written(code, id, forms.checked(form), principal, authentication);
+    }
+
+    private AppCreated written(String code, Long id, CommentForm form, DatabaseUserPrincipal principal,
+                               Authentication authentication) {
         var board = access.openReadable(code, authentication);
         var permissions = access.permissions(authentication, board);
         return new AppCreated(service.write(board, id, principal.getUserId(), form, permissions, permissions.manage()));
