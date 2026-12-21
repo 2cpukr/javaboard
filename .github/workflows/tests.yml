@@ -1,6 +1,8 @@
 # Runs the whole test suite (H2, ./gradlew test) on every pull request and on main, so a change that breaks a test of
 # another feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
 # AGENTS.md "5"). The browser tests run in browser-tests.yml, the real PostgreSQL check in postgres-migrations.yml.
+# The "site" job builds the example site repository (2cpu-custom) with this change and runs its tests, so a change of
+# the core that breaks a site (a fragment, a model value, a migration, the test fixtures) is seen before the merge.
 # A change of documents only (*.md outside src/, docs/, manual/, and the version line of build.gradle) skips the tests:
 # no test reads them, and a skipped job counts as passed, so a required "tests" check does not hold the merge.
 name: Tests
@@ -74,4 +76,55 @@ jobs:
         with:
           name: test-reports
           path: build/reports/tests/test
+          retention-days: 7
+  site:
+    # Only where the site repository belongs to the same owner; a fork of javaboard skips it.
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && github.repository == '2cpukr/javaboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_REPOSITORY: 2cpukr/2cpu-custom
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: javaboard
+      - name: Site branch
+        id: site
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          # A change of the core that needs a change of the site comes as two pull requests from branches of the
+          # same name: then the site's branch is built, otherwise its main.
+          ref=main
+          if [ -n "$BRANCH" ] && git ls-remote --exit-code --heads "https://github.com/$SITE_REPOSITORY" "refs/heads/$BRANCH" > /dev/null; then
+            ref=$BRANCH
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.SITE_REPOSITORY }}
+          ref: ${{ steps.site.outputs.ref }}
+          path: site
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the site with this javaboard and test
+        working-directory: site
+        env:
+          JAVABOARD_DIR: ${{ github.workspace }}/javaboard
+        run: ./gradlew build
+      - name: Site commit
+        if: always()
+        env:
+          SITE_REF: ${{ steps.site.outputs.ref }}
+        run: echo "$SITE_REPOSITORY $SITE_REF $(git -C site rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-test-reports
+          path: site/build/reports/tests/test
           retention-days: 7
