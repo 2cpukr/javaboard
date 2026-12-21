@@ -16,3 +16,6 @@ INSTALL 8.4의 nginx 예는 proxy_pass만 있어, nginx 1.29.7 전 버전에서�
 확인: 이 작업 환경의 nginx 1.24와 작은 시험용 서버로 설정 문법(nginx -t)과 동작을 봤다. 예전 설정은 요청 4번에 연결 4개(HTTP/1.0, Connection: close), 새 설정은 요청 5번에 연결 1개(HTTP/1.1). 정적 파일 보관은 같은 파일 요청 3번에 뒤 서버로 1번만 가고, gzip을 받는 브라우저에는 압축해(Vary: Accept-Encoding) 보냈다.
 확인하지 못한 것: 실제 javaboard 앱과 운영 서버(Ubuntu 26.04의 nginx)에서는 돌려 보지 않았다. 앱이 /site-ui/ 응답에 쿠키를 붙이면 nginx는 그 응답을 보관하지 않으므로(해는 없고 효과만 없음), 적용 뒤 응답 헤더에 X-Cache-Status를 잠깐 달아 HIT인지 확인하는 것이 좋다.
 변경 파일: INSTALL.md, FAQ.md, README.md. 테스트: 문서만 바꿔 돌리지 않음.
+
+--- 추가(머지 전 CI)
+이 PR의 실제 PostgreSQL 검사(postgres-migrations.yml)가 한 번 실패했습니다. 이 PR의 변경과는 관계없고, 테스트 클래스 두 개가 동시에(포크 2개) 마이그레이션을 돌리다 `CREATE EXTENSION IF NOT EXISTS pg_trgm`가 겹쳐 PostgreSQL이 한쪽에 "duplicate key ... pg_extension_name_index"를 낸 것입니다(가끔 실패). 그 검사만 포크 1개(`-PtestForks=1`)로 돌리게 고쳤습니다.
