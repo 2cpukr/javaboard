@@ -5,6 +5,8 @@
 // element that was pressed (near), it shows right below that element (above it when there is no room below), otherwise
 // at the bottom of the screen. A page element with data-toast (a server's "저장했습니다." and the like) becomes a toast when the page
 // loads and is hidden; without scripts it simply stays on the page. Errors stay on the page, never as toasts.
+// window.javaboardProgressToast(near) is the same box for work that takes a while (sending files): it stays, with a
+// bar, until its close() — show(fraction, message) moves the bar (fraction 0..1, or null while the amount is unknown).
 (() => {
     const SHOWN_MS = 2500;
     const FADE_MS = 300;
@@ -31,10 +33,7 @@
         box.style.top = `${top}px`;
     }
 
-    function toast(message, near) {
-        if (!message) {
-            return;
-        }
+    function open(message, near) {
         if (!box) {
             box = document.createElement("div");
             box.className = "site-toast";
@@ -47,6 +46,13 @@
         box.hidden = false;
         delete box.dataset.leaving;
         place(near);
+    }
+
+    function toast(message, near) {
+        if (!message) {
+            return;
+        }
+        open(message, near);
         timer = setTimeout(() => {
             box.dataset.leaving = "true";
             timer = setTimeout(() => {
@@ -56,6 +62,37 @@
     }
 
     window.javaboardToast = toast;
+
+    window.javaboardProgressToast = near => {
+        const bar = document.createElement("progress");
+        bar.className = "site-toast-bar";
+        bar.max = 1;
+        let shown = false;
+        return {
+            show(fraction, message) {
+                // Another toast took the box meanwhile: take it back, the work is still going on.
+                if (!shown || !bar.isConnected) {
+                    open(message, near);
+                    box.append(bar);
+                    shown = true;
+                } else {
+                    box.firstChild.textContent = message;
+                }
+                if (fraction === null) {
+                    bar.removeAttribute("value");
+                } else {
+                    bar.value = fraction;
+                }
+                place(near);
+            },
+            close() {
+                if (shown && bar.isConnected) {
+                    box.hidden = true;
+                }
+                shown = false;
+            }
+        };
+    };
 
     function start() {
         const notes = [...document.querySelectorAll("[data-toast]")];
