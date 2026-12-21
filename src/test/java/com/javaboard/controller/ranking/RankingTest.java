@@ -56,6 +56,7 @@ class RankingTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
+        siteSettings().set("point.enabled", "false");   // no sign-in points beside the ones given below
         members(Map.of("rank-a", "순위가", "rank-b", "순위나", "rank-c", "순위다", "rank-boss", "순위관리"));
         Board board = board(openGroup("rank_group", "순위 그룹"), "rank_board", "순위 게시판", true);
         var a = confirmedMember("rank-a");
