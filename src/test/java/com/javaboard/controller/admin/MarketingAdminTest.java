@@ -53,7 +53,7 @@ class MarketingAdminTest extends BoardWebTest {
     @BeforeAll
     void seed() throws Exception {
         members(Map.of("mkt-sender", "운영자mkt", "mkt-one", "마케팅하나", "mkt-two", "마케팅둘",
-                "mkt-three", "마케팅셋", "mkt-none", "마케팅없음", "mkt-four", "마케팅넷"));
+                "mkt-three", "마케팅셋", "mkt-none", "마케팅없음", "mkt-four", "마케팅넷", "mkt-five", "마케팅닷"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN)));
         transactionTemplate.executeWithoutResult(status -> {
@@ -182,6 +182,42 @@ class MarketingAdminTest extends BoardWebTest {
         assertThat(lastAudit("MARKETING_CANCEL")).containsEntry("TARGET_ID", String.valueOf(id));
         assertThat(sendJson("DELETE", "/api/admin/marketing/" + id, ADMIN, PASSWORD, "").statusCode()).isEqualTo(204);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM marketing_campaigns WHERE id = ?", Integer.class, id)).isZero();
+    }
+
+    @Test
+    void aMemberWhoCouldNotBeReachedIsKeptAsAFailureAndTheRestStillGetIt() throws Exception {
+        var created = create("""
+                {"channel":"MESSAGE","audience":"GROUP","groupId":%d,"title":"실패가 남는 쪽지","contentDoc":%s}"""
+                .formatted(jdbcTemplate.queryForObject("SELECT id FROM user_groups WHERE name = 'mkt-group'", Long.class),
+                        doc("실패 본문")));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        var id = campaignId("실패가 남는 쪽지");
+        // As a mailing sent from a member's account (the site's own mailings have no sender): mkt-five, who takes
+        // marketing by message and joins the group here, blocked that account, so theirs is refused; mkt-four gets it.
+        transactionTemplate.executeWithoutResult(status -> {
+            var user = userRepository.findByUsername("mkt-five").orElseThrow();
+            entityManager.persist(new UserConsent(user, "marketing", true));
+            entityManager.persist(new UserConsent(user, "marketing.message", true));
+        });
+        jdbcTemplate.update("INSERT INTO user_group_members (group_id, user_id, assigned_at) SELECT g.id, u.id, ? "
+                + "FROM user_groups g, users u WHERE g.name = 'mkt-group' AND u.username = 'mkt-five'",
+                java.sql.Timestamp.from(java.time.Instant.now()));
+        blocks.block(Long.valueOf(userId("mkt-five")), "운영자mkt");
+        jdbcTemplate.update("UPDATE marketing_campaigns SET sender_id = ? WHERE id = ?", Long.valueOf(userId("mkt-sender")), id);
+        int before = mailingMessages(id);
+
+        worker.work();
+
+        assertThat(jdbcTemplate.queryForMap("SELECT status, sent_count, failed_count FROM marketing_campaigns WHERE id = ?", id))
+                .containsEntry("STATUS", "DONE").containsEntry("SENT_COUNT", 1).containsEntry("FAILED_COUNT", 1);
+        assertThat(mailingMessages(id) - before).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForList("SELECT u.username, f.reason FROM marketing_failures f JOIN users u "
+                + "ON u.id = f.user_id WHERE f.campaign_id = ?", id)).singleElement().satisfies(row ->
+                assertThat(row).containsEntry("USERNAME", "mkt-five").containsEntry("REASON", "보내는 회원과 차단 관계"));
+        assertThat(html("/admin/marketing/" + id).body()).contains("마케팅닷", "보내는 회원과 차단 관계");
+        // Back to a member who takes no marketing and is in no group, as the other tests count on.
+        jdbcTemplate.update("DELETE FROM user_group_members WHERE user_id = ?", Long.valueOf(userId("mkt-five")));
+        jdbcTemplate.update("DELETE FROM user_consents WHERE user_id = ?", Long.valueOf(userId("mkt-five")));
     }
 
     @Test

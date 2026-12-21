@@ -166,6 +166,37 @@ class AccountRecoveryTest extends BoardWebTest {
     }
 
     @Test
+    void theAppAsksForTheUsernameAndAResetLinkWithTheSameAnswerForEveryone() throws Exception {
+        waitOver("rcv-member");
+        waitOver("rcv-reset");
+        var found = appCall("POST", "/api/v1/auth/find-username", null, "{\"email\":\"rcv-member@example.test\"}");
+        assertThat(found.statusCode()).as(found.body()).isEqualTo(202);
+        assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
+            assertThat(mail.getTo()).containsExactly("rcv-member@example.test");
+            assertThat(mail.getText()).contains("아이디: rcv-member");
+        });
+        assertThat(appCall("POST", "/api/v1/auth/find-username", null, "{\"email\":\"nobody@example.test\"}").statusCode())
+                .as("a stranger gets the same answer").isEqualTo(202);
+        assertThat(appCall("POST", "/api/v1/auth/find-username", null, "{\"email\":\"not-an-email\"}").statusCode())
+                .isEqualTo(400);
+        assertThat(RecordingMail.SENT).hasSize(1);
+
+        RecordingMail.clear();
+        assertThat(appCall("POST", "/api/v1/auth/find-password", null,
+                "{\"username\":\"rcv-reset\",\"email\":\"rcv-member@example.test\"}").statusCode())
+                .as("username and email of different accounts").isEqualTo(202);
+        assertThat(RecordingMail.SENT).isEmpty();
+        assertThat(appCall("POST", "/api/v1/auth/find-password", null,
+                "{\"username\":\"rcv-reset\",\"email\":\"rcv-reset@example.test\"}").statusCode()).isEqualTo(202);
+        assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
+            assertThat(mail.getTo()).containsExactly("rcv-reset@example.test");
+            resetPath(mail);
+        });
+        assertThat(appCall("POST", "/api/v1/auth/find-password", null, "{\"username\":\"\",\"email\":\"\"}").statusCode())
+                .isEqualTo(400);
+    }
+
+    @Test
     void onlyTheNewestUnexpiredLinkWorks() throws Exception {
         assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
         var first = resetPath(RecordingMail.SENT.getFirst());

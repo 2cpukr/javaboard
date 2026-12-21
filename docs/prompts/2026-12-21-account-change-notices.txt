@@ -1,0 +1,14 @@
+(조정 요청) 웹 개선점 리뷰 4번: 비밀번호·이메일이 바뀌어도 알림 메일이 가지 않음. 고쳐 주세요.
+(사용자) 4번 개선이 필요
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+변경: 새 service/member/verification/AccountChangeNotices. AccountService.changePassword(본인 변경, 재설정 링크, 관리자 변경, SNS 계정의 첫 비밀번호)가 계정의 이메일로 "비밀번호가 변경되었습니다"를, changeEmail(본인, 관리자)이 바뀌기 전 주소로 "이메일 주소가 변경되었습니다"를 보낸다.
+- 인증된 주소에만 보낸다(인증 안 된 주소는 잘못 쓴 남의 주소일 수 있음). 그래서 새 주소를 인증하기 전에 한 번 더 바꾸면 알림이 없다.
+- 메일에는 아이디, 새 이메일, 비밀번호를 쓰지 않는다. 사이트 이름과 무엇을 해야 하는지만 쓴다. 문구는 고정(관리자 화면에 칸을 더하지 않음).
+- 변경과 같은 트랜잭션에서 메일 큐(MailService)에 넣으므로 변경이 취소되면 가지 않고, 메일이 설정되지 않았으면 보내지 않는다.
+새로 모으는 정보 없음.
+재사용한 공통 코드: MailService(큐), EmailVerificationSettings.withSiteName.
+새로 분리한 공통 코드: 테스트 RecordingMail.to(주소)(한 요청에 메일이 여러 통일 때 받는 주소로 고름).
+문서: FEATURES(회원정보 수정 앞), manual/site.md "메일 설정", FAQ 보안.
+테스트: AccountChangeNoticeTest 4 PASS, EmailVerificationTest(옛 주소 알림 확인 추가, 메일을 받는 주소로 고르게 고침) 포함 scripts/test-changed.py(전체) 통과.
+남은 일·확인하지 못한 것: 실제 SMTP로는 보내 보지 않음.
