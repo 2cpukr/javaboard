@@ -84,7 +84,7 @@ public class ArticleVoteService {
         var existing = votes.findOneForUpdate(board.getId(), id);
         if (existing.isEmpty()) {
             votes.saveAndFlush(new ArticleVote(board.getId(), articleId, memberId, type));
-            count(articleId, type, 1);
+            count(board, articleId, type, 1);
             voted(board, article, memberId, null, type);
             return type.label() + "했습니다.";
         }
@@ -93,14 +93,14 @@ public class ArticleVoteService {
         if (before == type) {
             votes.delete(vote);
             votes.flush();
-            count(articleId, type, -1);
+            count(board, articleId, type, -1);
             voted(board, article, memberId, type, null);
             return type.label() + "을 취소했습니다.";
         }
         vote.change(type);
         votes.flush();
-        count(articleId, before, -1);
-        count(articleId, type, 1);
+        count(board, articleId, before, -1);
+        count(board, articleId, type, 1);
         voted(board, article, memberId, before, type);
         return before.label() + "을 " + type.label() + "으로 바꿨습니다.";
     }
@@ -111,8 +111,8 @@ public class ArticleVoteService {
                 memberId, before, after));
     }
 
-    private void count(Long articleId, VoteType type, int change) {
-        articles.addVotes(articleId, type == VoteType.UP ? change : 0, type == VoteType.DOWN ? change : 0);
+    private void count(Board board, Long articleId, VoteType type, int change) {
+        articles.addVotes(board.getId(), articleId, type == VoteType.UP ? change : 0, type == VoteType.DOWN ? change : 0);
         events.publishEvent(new ArticleCountedEvent(articleId));
     }
 }

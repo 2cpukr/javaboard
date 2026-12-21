@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.domain.board.Board;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -24,12 +25,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PageQueriesTest extends BoardWebTest {
 
     private String post;
+    private Board board;
 
     @BeforeAll
     void seed() throws Exception {
         members(Map.of("pageq-writer", "쿼리글쓴이", "pageq-second", "쿼리둘째", "pageq-third", "쿼리셋째",
                 "pageq-reader", "쿼리독자"));
-        var board = board(openGroup("pageq_group", "쿼리 그룹"), "pageq_board", "쿼리 게시판", true);
+        board = board(openGroup("pageq_group", "쿼리 그룹"), "pageq_board", "쿼리 게시판", true);
         var writer = member("pageq-writer");
         write(writer, board, "첫 글", "첫 본문");
         post = "/boards/pageq_board/" + write(writer, board, "둘째 글", "둘째 본문");
@@ -126,5 +128,15 @@ class PageQueriesTest extends BoardWebTest {
         // The post's author also wrote the comment: names are read once.
         assertThat(statements.stream().filter(sql -> sql.contains("up1_0.nickname")).count()).isEqualTo(1);
         assertThat(page(visitor, post)).contains("쿼리 댓글");
+    }
+
+    /** The posts table is partitioned by board: what finds or changes a thread's posts names the board. */
+    @Test
+    void aReplyLooksForItsThreadOnItsBoardOnly() throws Exception {
+        var writer = member("pageq-writer");
+        long parent = Long.parseLong(post.substring(post.lastIndexOf('/') + 1));
+        var statements = SqlLog.during(() -> reply(writer, board, parent, "쿼리 답글"));
+        var onThread = statements.stream().filter(sql -> sql.contains(" articles ") && sql.contains("thread_no=")).toList();
+        assertThat(onThread).isNotEmpty().allMatch(sql -> sql.contains("board_id=?"));
     }
 }
