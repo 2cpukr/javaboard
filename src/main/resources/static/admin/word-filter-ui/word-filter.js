@@ -43,7 +43,8 @@ form.addEventListener("submit", async event => {
     }
 });
 
-// The search of everything saved (posts, comments, nicknames): POST ../api/admin/word-filter/scan starts it on the
+// The search of everything saved for the typed words (post titles and texts, comments, nicknames, greetings): POST
+// ../api/admin/word-filter/scan starts it on the
 // server with the ticked kinds, then GET tells how it stands every second until it is done. The last result is shown
 // again when the page is opened. Every value is set as text (posts are members' writing).
 const scanForm = document.querySelector("#word-scan-form");
@@ -96,13 +97,13 @@ function summary(result) {
     if (result.running) {
         return `찾는 중입니다… ${looked}를 살펴 ${found}건을 찾았습니다.`;
     }
-    const when = `(${result.startedAt}에 시작한 찾기) `;
+    const when = `(${result.startedAt}에 시작한 찾기, "${result.words}") `;
     if (result.failure) {
         return when + result.failure;
     }
     return when + (result.hits.length
         ? `${looked}를 모두 살펴 ${found}건을 찾았습니다.` + (result.full ? " 결과가 많아 여기까지만 보입니다." : "")
-        : `${looked}를 모두 살펴보았고, 금지어가 든 것은 없습니다.`);
+        : `${looked}를 모두 살펴보았고, 그 단어가 든 것은 없습니다.`);
 }
 
 function show(result) {
@@ -136,10 +137,11 @@ scanForm.addEventListener("submit", async event => {
     scanErrors.hidden = true;
     scanButton.disabled = true;
     try {
-        show(await request("scan", { method: "POST", json: { kinds: new FormData(scanForm).getAll("kinds") } }));
+        const form = new FormData(scanForm);
+        show(await request("scan", { method: "POST", json: { words: form.get("words"), kinds: form.getAll("kinds") } }));
     } catch (error) {
         scanButton.disabled = false;
-        window.adminApi.showErrors(scanErrors, error, { kinds: "찾을 곳" });
+        window.adminApi.showErrors(scanErrors, error, { words: "찾을 단어", kinds: "찾을 곳" });
         if (error.status === 409) {
             follow();
         }

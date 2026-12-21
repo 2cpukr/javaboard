@@ -1,6 +1,8 @@
 package com.javaboard.repository.poll;
 
 import com.javaboard.domain.poll.Poll;
+import com.javaboard.repository.board.PostText;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -39,4 +41,15 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
     Page<PollRow> findAdminRows(@Param("everyBoard") boolean everyBoard, @Param("boards") Collection<Long> boards,
                                 @Param("board") Long board, @Param("state") String state, @Param("now") Instant now,
                                 Pageable pageable);
+
+    /** Polls below an id, newest first, with their questions as the text, for the administrator's word search. */
+    @Query("select new com.javaboard.repository.board.PostText(p.id, p.title, a.id, a.title, b.code, b.name, p.createdAt) "
+            + "from Poll p join Article a on a.id = p.articleId join a.board b where p.id < :before order by p.id desc")
+    List<PostText> findQuestionsBefore(@Param("before") Long before, Limit limit);
+
+    /** Poll choices below an id, newest first, with their labels as the text, for the administrator's word search. */
+    @Query("select new com.javaboard.repository.board.PostText(o.id, o.label, a.id, a.title, b.code, b.name, p.createdAt) "
+            + "from PollOption o join o.poll p join Article a on a.id = p.articleId join a.board b where o.id < :before "
+            + "order by o.id desc")
+    List<PostText> findChoicesBefore(@Param("before") Long before, Limit limit);
 }

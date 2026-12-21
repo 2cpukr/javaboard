@@ -1,6 +1,8 @@
 package com.javaboard.repository.attachment;
 
 import com.javaboard.domain.attachment.ArticleAttachment;
+import com.javaboard.repository.board.PostText;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -36,4 +38,9 @@ public interface ArticleAttachmentRepository extends JpaRepository<ArticleAttach
     @Modifying
     @Query("update ArticleAttachment a set a.thumbnailName = :name where a.id = :id and a.thumbnailName is null")
     int attachThumbnail(@Param("id") Long id, @Param("name") String name);
+
+    /** Attachments below an id, newest first, with their file names as the text, for the administrator's word search. */
+    @Query("select new com.javaboard.repository.board.PostText(f.id, f.originalName, a.id, a.title, b.code, b.name, a.createdAt) "
+            + "from ArticleAttachment f join Article a on a.id = f.articleId join a.board b where f.id < :before order by f.id desc")
+    List<PostText> findNamesBefore(@Param("before") Long before, Limit limit);
 }
