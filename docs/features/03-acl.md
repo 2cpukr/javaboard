@@ -1,0 +1,6 @@
+# 규칙과 판정 (ACL)
+
+- 새 테이블 없이 V1 `acl_policies`를 씁니다. 한 행 = 한 규칙: 대상(`resource_type`+`resource_key`, 예: `BOARD`+`12`, `ADMIN_MENU`+`members`) × 주체(`subject_type`+`subject_key`) × 작업(`action`, `AclPermission`: `LIST`, `READ`, `WRITE`, `REPLY`, `COMMENT`, `DELETE`, `DOWNLOAD`, `MANAGE`)에 대한 허용·거부(`effect`, `AclEffect`)와 우선순위(`priority`, 작을수록 먼저, 기본 100). 주체 종류(`AclSubjectType`): `USER`(회원 id), `GROUP`(그룹 코드), `LEVEL`(키 n = 레벨 n 이상, 1 = 비회원 포함 모두), `ADMIN`(관리자 id, 메뉴 권한).
+- 판정: 요청자에게 해당하는 규칙 중 우선순위가 가장 작은 것들로 정하고, 같은 우선순위면 `DENY`가 이깁니다. 해당 규칙이 없으면 거부. 대상에 규칙이 하나도 없으면 상위 대상(`AclResourceType.parentOf`, 예: 게시판 → 게시판 그룹, 최대 8단계)을 따르고, 하나라도 있으면 그 대상 규칙만으로 모든 작업을 판정합니다(규칙 없는 작업은 거부 — 체크하지 않은 칸이 상위 권한으로 열리지 않게).
+- 관리자 화면은 기본 우선순위의 `ALLOW`만 보여 주고 바꿉니다(`AclPolicy.isDefaultAllow`, 저장은 그 대상의 기본 허용 규칙 전체를 바꾸는 `AclPolicyRepository.replaceDefaultAllow`, 빈 목록이면 상위를 따름; 없어진 주체의 규칙은 `deleteBySubject`). `DENY`·다른 우선순위 규칙과 표에 행이 없는 주체(없어진 그룹 코드 등)의 규칙은 저장해도 남고, 겹치는 체크를 이기며 `hiddenRules` 개수로 보입니다.
+- 같은 대상·작업·주체에는 규칙 하나(`uq_acl_rule`). 주체 기준 조회·삭제는 `idx_acl_subject`(V6). `subject_type`·`action`·`effect`에는 CHECK 제약(V7)이 있어 새 상수를 더하면 제약을 넓히는 마이그레이션이 필요합니다(`V7AclValueChecksTest`). V1 설계의 `ROLE` 주체와 `EXECUTE` 작업은 쓰지 않아 뺐습니다.

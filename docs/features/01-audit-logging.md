@@ -1,0 +1,37 @@
+# 감사 로그 (Audit Logging)
+
+- 목적별 네 테이블(V11)이고, `AuditAction.kind()`(`AuditLogKind`)로 고릅니다. `AuditRecorder`는 다른 메서드로 넘어온 작업을 거부합니다.
+  - `admin_audit_logs`: 관리자 변경(`recordAdminAction`)
+  - `member_audit_logs`: 회원 본인 계정 작업(가입·정보 수정·탈퇴·아이디 변경·SNS 연결, `recordMemberAction`)
+  - `board_audit_logs`: 글·댓글(`board_id` 포함, `recordBoardAction`)
+  - `security_audit_logs`: 로그인 성공과 거부된 요청(`path`, `success`)
+- 감사 로그 목록은 행만 읽고 계정은 쪽 전체의 아이디만 한 쿼리로 읽습니다(`AuditLogReader.named`, `MemberRecords.usernames`; 회원 행 전체를 함께 읽지 않음).
+- 관리자 화면 쿼리(`AdminPageQueriesTest`): 사이트 설정 화면은 설정을 한 번에 읽어 그룹별로 나누고(그룹마다 한 번 읽지 않음), 약관·방침 문서는 본문·사용 여부를 한 쿼리로, 포인트·인기글·신고·검색 통계·게시판 감사 로그의 게시판 이름은 메모리의 게시판 목록(`BoardDirectory.all`, `labels`)에서, 인기글·신고 목록은 글 본문을 읽지 않고(`ArticleSummary`, 남아 있는지는 id만 `findExistingIds`·`findLiveIds`), 대시보드의 24시간 로그인 성공·실패 수는 한 쿼리(`countBySuccessSince`)로 읽습니다.
+- 엔티티는 `AuditLogEntry`/`AuditOrigin`을 공유하고, 테이블마다 읽기 클래스(`AuditLogReader` 하위, 전체 건수 30초 캐시 `javaboard.admin.audit-total-cache-ttl` — 페이지 번호와 대시보드 수는 최대 30초 늦을 수 있고 행 자체는 늘 최신)와 관리자 화면·메뉴가 있습니다(`/admin/audit-logs`, `/admin/member-audit-logs`, `/admin/board-audit-logs`, `/admin/security-logs`; 템플릿 하나 `AuditLogScreen`, 메뉴마다 컨트롤러).
+- 감사 로그 화면 필터(`AuditLogFilter`, `?q=&from=&to=&outcome=`): 단어마다 아이디·IP·작업 이름·(관리자·보안 로그) 주소 중 하나에 들어 있는 행(`TextMatch.everyWord`), 서비스 시간대의 날짜(양 끝 포함, 한쪽만도 됨, 앞뒤가 바뀌면 바로잡음), 보안 로그는 성공만·실패만, `action`(작업 이름 하나와 같음; 선택 칸은 `AuditLogScreen.actions()` = 그 표 종류의 `AuditAction`, 배지는 `filter.withAction` 링크), `hours`(지금부터 최근 N시간, 1~720, 폼에 숨은 칸과 "최근 N시간" 표시). 거른 화면은 건수를 매번 셉니다(캐시 없음). 게시판 감사 로그는 작업 아래에 `그룹 › 게시판 · ARTICLE #12`를 보여 줍니다(`BoardAdminService.labels()`, 페이지마다 한 번, 지운 게시판은 `게시판 #3`).
+- 줄마다 "더보기"(`<details class="audit-more">`, `admin/audit-logs-ui/audit-logs.js`): 펼칠 때 `GET /api/admin/<메뉴>/{id}/details`(각 감사 로그 컨트롤러, 그 메뉴의 READ)로 `AuditLogReader.details` — `[{label, value}]`, 관리자 감사 로그는 HTTP 방식·대상, 그다음 User-Agent·상세(비면 `—`). 목록 HTML에는 넣지 않습니다. 내용은 그 행 다음의 숨은 행 `tr.audit-more-row`(작업 구분~실행 일시를 합친 칸)에 보여 원래 행 너비·높이가 바뀌지 않고(내용은 `w-0 min-w-full` 상자 안이라 긴 User-Agent는 줄바꿈되고 표의 열 폭 계산에 들어가지 않음), 펼치면 "접기". Referer·쿼리 문자열은 저장하지 않습니다(사용자 결정).
+- 작업 이름·주소·대상 종류는 `AuditAction` 상수이고, 새 작업마다 상수(종류 포함)와 `AuditActionBadges` 색을 더합니다. 사이트 저장소는 코어를 고치지 않고 `AuditActionType`을 구현한 자기 enum을 `AuditActionSource` 빈으로 더합니다(`AuditActions`가 코어 것 다음에 모음: 이름은 겹치면 기동 실패, 60자 이하, 보안 작업은 불가). `AuditRecorder`는 `AuditActions`가 모르는 작업을 거부하고, 감사 로그 화면의 "작업 구분"은 `@auditActions.names(kind)`, 사이트 작업 배지는 그 작업의 `badgeClasses()`(없으면 회색)입니다. 역할 이름과 `@PreAuthorize` 식은 `AdminRoles`, 회원 상태 값은 `MemberStatus`.
+- 관리자 변경, 회원 본인 작업(`MEMBER_REGISTER`, `MEMBER_UPDATE`, `MEMBER_WITHDRAW`, `MEMBER_USERNAME_CHANGE`, `MEMBER_SOCIAL_REGISTER`/`LINK`/`UNLINK` 상세 `provider=<id>`), 글·댓글(`ARTICLE_*`, `COMMENT_*`)은 업무와 같은 트랜잭션(`MANDATORY`)에 기록해 함께 롤백됩니다.
+- 인증·인가 실패와 로그인 성공(`LOGIN_SUCCESS` 회원, `ADMIN_LOGIN_SUCCESS` 관리자, `SOCIAL_LOGIN_SUCCESS` SNS — 계정·IP·User-Agent)은 별도 트랜잭션(`REQUIRES_NEW`)이고, 기록 실패가 로그인을 막지 않습니다. HTTP Basic 요청은 기록하지 않습니다.
+- 로그인 실패(`LOGIN_FAILURE`)는 시도한 아이디의 계정이 있으면 그 계정(`user_id`)을 함께 남깁니다(폼은 입력한 아이디를 `UserRepository.findIdByUsername`으로 찾음 — 저장할 때만 조회, 앱·본인 확인·SNS 연결 확인·OTP는 아는 계정). 없는 아이디와 다른 실패는 계정 없음. 회원은 마이페이지 "최근 로그인 기록"에서 봅니다.
+- 보안 실패(`LOGIN_FAILURE`, `ACCESS_DENIED`, 수신거부 링크 `MARKETING_LINK_REFUSED`, Turnstile 실패 — `SecurityFailureAuditor.recordFailure`)는 IP마다 1분에 30건까지만 저장하고, 넘으면 애플리케이션 로그에 한 번 경고하고 스로틀링 기록(`SECURITY_LOG`)을 남깁니다(`javaboard.security.audit.max-failures-per-ip-per-minute`). 넘은 IP는 쿨링 타임(사용자 결정 2026-12-19, `security/SecurityCooldown`): 설정 `security.failure_cooldown_minutes`(기본 10, 0~1440, 0이면 끔, 그룹 "요청 한도") 동안 관리자 영역 밖 모든 요청을 `IpBlockFilter`가 429(`Retry-After`)로 거절, 시간이 지나면 저절로 풀림(서버 메모리, 서버마다). 오래 막을지는 관리자가 판단해 IP 차단.
+- 스로틀링 기록(사용자 결정 2026-12-19, 보안 로그와 따로): V82 `rate_limit_logs`(area `APP`·`MCP`·`SECURITY_LOG`, IP, 로그인했으면 `user_id`, 시각 — 최소 수집; PostgreSQL 월 파티션 vendor V83).
+  - `service/ratelimit/RateLimitRecorder.wentOver`가 넘을 때 한 번만 씀(`RateLimiter.refusal`의 `started`: 막힘이 새로 시작되거나 그 기간에 처음 넘은 요청; 막힌 동안 거절된 요청은 안 씀), 자기 트랜잭션·예외 없음.
+  - 넘으면 바로 관리자 알림(`AdminAlerts.raise`, kind `RATE_LIMIT`, key `ip:<IP>`), 같은 IP는 `security.rate_limit_alert_minutes`(기본 10, 0~1440, 그룹 "요청 한도") 동안 다시 알리지 않고 횟수만 모아 다음 알림 내용에 붙임(서버 메모리, 서버마다).
+  - 보관 `log.rate_limit_retention_months`(기본 12, 1~120, `RetainedLogs`).
+  - 관리자 "스로틀링 기록"(`/admin/rate-limits`, 메뉴 `rate-limits`, 그룹 감사 기록, IP 찾기, `RateLimitLogQueryService`).
+- 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
+- 보관 기간(`service/partition/LogRetention`, 그룹 "로그 보관", 개월): 설정 `log.admin_retention_months`(`admin_audit_logs`, 기본 36, 12~120 — 접속기록 법정 하한 1년), `log.access_retention_months`(`security_audit_logs`, 기본 12, 3~120 — 마이페이지 최근 로그인 90일보다 짧지 않게), `log.audit_retention_months`(`member_audit_logs`·`board_audit_logs`, 기본 12, 1~120), `log.search_retention_months`(`search_logs`, 기본 12, 1~120), `log.download_retention_months`(`attachment_downloads`, 기본 12, 1~120), `log.mcp_usage_retention_months`(`mcp_usage`, 기본 12, 1~120, `service/mcp/McpUsageRetention`), `log.error_retention_months`(`error_logs`·`not_found_logs`, 기본 12, `ErrorLogRetention`), `log.point_retention_months`(`point_histories`, 기본 24, 1~120, `service/point/PointRetention`), `log.attendance_retention_months`(`attendance_checks`, 기본 12, 2~120 — 연속 출석·이번·지난달 순위가 쓰는 날이 늘 남게, `service/attendance/AttendanceRetention`; PostgreSQL은 V100이 `check_date` 월 파티션으로 바꿈).
+  - 지우기 전에 `RetainedLogs.beforeDrop(표, 파티션)`을 트랜잭션 밖에서 부르고(모듈이 자기 트랜잭션), 예외면 그 파티션을 남기고 `JOB_FAILED` 알림.
+  - `PointRetention.beforeDrop`은 그 달 항목 중 `remaining_points > 0`인 것을 회원마다 한 트랜잭션에 `PointLedger.retire`로 끝냄(남은 포인트는 `EXPIRE` 항목 "보관 기간이 지나 소멸"로 잔액에서 빠짐, 사용자 결정 "기간이 지나면 삭제되고 그만큼 포인트가 줄어야") — 그래서 `PointHistoryPartitionGuard`가 막지 않음.
+  - 날짜별 검색어 집계(`daily_search_stats`)는 파티션이 없어 따로 `log.search_stats_retention_months`(기본 24, "Search statistics" 절)가 매일 행 단위로 지웁니다.
+  - 다른 모듈은 `RetainedLogs` 빈(`Period` 목록)으로 표를 더합니다(`LogRetention`을 고치지 않음).
+  - 예전 일 단위 설정 `search.log_retention_days`·`attachment.download_log_retention_days`와 6시간마다 행 단위 삭제는 없앴습니다(남은 설정 행은 V86이 지움).
+  - 매일 04:30(저장 시간대, `javaboard.log.retention-cron`)과 기동 때 돌지만 한 달은 15일부터 차례가 됩니다(`dueMonth`: 15일부터는 이번 달, 그 전은 지난달).
+  - 차례가 된 달에서 기간보다 오래된 월 파티션만(`month < 차례 달 - N개월`) 파티션마다 별도 트랜잭션으로 `MonthlyPartitions.drop`(DETACH 뒤 DROP). 15일 작업이 못 돌았으면(서버 꺼짐·실패) 다음 날(또는 기동 때) 같은 달을 지우고 "did not run on … caught up" 경고와 관리자 알림 `JOB_MISSED`를 남깁니다(파티션을 못 지우면 `JOB_FAILED`).
+  - 다음 달로 미루지 않고, 15일 전에 미리 지우지도 않습니다(사용자 결정).
+  - 행 단위 DELETE는 하지 않습니다(성능, 사용자 결정).
+  - `PartitionDropGuard` 거부는 남기고, 지운 파티션·실패는 애플리케이션 로그에 남깁니다(관리자 행위가 아니라 감사 로그에는 없음).
+  - 파티션이 없는 DB(H2·MariaDB)는 지우지 않습니다.
+  - 서버 두 대가 함께 돌아 다른 서버가 먼저 지운 파티션은 실패로 보지 않고 넘어갑니다(알림 없음).
+- 구성: 감사 로그(`domain/audit`, `repository/audit`, `service/audit`(기록), `service/auditlog`(조회·회원 삭제 정리), `controller/admin/audit`): 목적별 4개 테이블(관리자·회원·게시판·보안, `AuditLogKind`)마다 엔티티(공통 `AuditLogEntry`)·리포지토리(공통 `AuditLogRepository`)·조회(`AuditLogReader` 하위 클래스)·관리자 화면 컨트롤러(`@AdminMenu` 메뉴별, 공통 `AuditLogScreen` + `admin/audit-logs.html`). 기록은 `AuditRecorder` 하나가 작업 상수의 `kind()`를 확인하고 해당 테이블에 씀

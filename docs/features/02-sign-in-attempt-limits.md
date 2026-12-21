@@ -1,0 +1,21 @@
+# 로그인 시도 제한과 세션 (Sign-in attempt limits)
+
+- 폼 로그인과 SNS 연동 비밀번호 확인에 똑같이 적용합니다(`LoginAttemptLimiter`). 설정 `login.*`(`LoginLimitSettings`, 일반 설정 화면, 바로 적용, `SITE_SETTING_UPDATE`; 새 DB는 `javaboard.security.login.default-*`에서 시작, 테스트는 높임). "실패를 세는 시간" `login.failure_window_minutes`(기본 15분) 안에서 세 가지로 셉니다.
+  - IP+아이디(`login.max_failures_per_account_ip`, 기본 5회): 그 IP에서 그 아이디만 막음 — 공격자가 남의 계정을 잠가도 본인은 다른 곳에서 로그인 가능(메모리)
+  - IP(`login.max_failures_per_ip`, 기본 20회): 그 IP의 모든 로그인(메모리)
+  - 계정(`login.max_failures_per_account`, 기본 30회, 여러 IP의 분산 공격): `users.failed_login_count`/`login_failed_since`(V19)/`locked_until`(`AccountLockService`, DB라 재시작·여러 서버에서도 유지)
+- 차단 시간 `login.lock_minutes`(기본 15분), 24시간 안에 같은 대상이 다시 막히면 두 배씩 최대 24시간(`LoginLimits`). 막힌 동안은 맞는 비밀번호도 `SignInLockedException`으로 거부하고 `LOGIN_FAILURE`(`ACCOUNT_LOCKED`). 화면은 "로그인 오류가 과도하게 발생하여 N분 동안 로그인이 차단되었습니다. 잠시 후 다시 시도하세요."(`?error=locked&minutes=N`, `LockPeriod`, `fragments/form :: loginLocked`). 성공하면 그 IP+아이디와 계정의 실패 수를 지웁니다.
+- 세션: 로그인 때 비밀번호 해시의 SHA-256 지문을 세션에 두고 요청마다 DB와 비교해, 비밀번호가 바뀌면 그 계정의 다른 세션은 다음 요청에서 끊깁니다(본인이 바꾼 화면의 세션만 유지). 지문을 저장하지 못하면 로그인 실패로, 지문 없는 세션은 끊습니다. 계정이 `ACTIVE`가 아니게 되어도(차단·탈퇴) 다음 요청에서 끊깁니다(관리자·회원 공통).
+- 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
+- 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP를 가립니다(`service/member/MemberMask`: 닉네임 첫 글자, 아이디 두 글자, 이메일 `@` 앞 두 글자+도메인, IP 앞 세 칸, 나머지 `*` 둘 이상; `MemberViews`가 만드는 `MemberView`·`WithdrawnMemberView`, 관리자 API 응답도 같음).
+  - 전체 값은 "정보 조회" `POST /api/admin/members/{id}/info`·`/api/admin/withdrawn-members/{id}/info`(`MemberInfoViewService` → `MemberPrivateInfo`)로만 주고, 부를 때마다 관리자 감사 로그 `MEMBER_INFO_VIEW`·`WITHDRAWN_MEMBER_INFO_VIEW`(대상 회원 번호만, 값은 안 남김)를 남깁니다.
+  - POST라 그 메뉴의 MANAGE와 CSRF가 필요하고(READ만 있는 관리자는 가려진 목록만), 각 주소는 자기 목록의 회원만(회원 목록은 탈퇴 아님, 탈퇴 목록은 탈퇴, 관리자 계정은 404).
+  - 화면은 `admin/member-info`(버튼·안내 줄) + `admin/members-ui/member-info.js`, 정보 수정 창도 이 주소로 읽음(사용자 결정 2026-12-20).
+  - 검색은 전체 값으로 되고 결과는 가린 채로.
+- 관리자 회원 정보 수정 창의 계정 부분(`MemberAccountApiController`, 메뉴 `members`, 사용자 결정 2026-12-20): `GET /api/admin/members/{id}/account`(`MemberAccountAdminService`: 이메일 인증 여부·시각, 비밀번호 유무, `SocialAccountQueryService.links` — SNS 이메일은 저장 때부터 가린 값).
+  - "이메일 인증됨" 칸은 저장 때 바뀐 경우만 `PUT .../email-verified`(감사 `MEMBER_EMAIL_VERIFIED_SET`, `verified=`만; 같은 값이면 기록 없음, 끄면 인증 시각도 지움; 이메일을 함께 바꾸면 정보 수정이 먼저 미인증으로 만든 뒤 칸 값을 씀).
+  - SNS "해제"는 바로 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 회원 본인 해제와 같은 규칙 — 비밀번호 없는 회원의 마지막 SNS는 400, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`).
+  - 회원에게 알리지 않음.
+  - 로그인 기록은 따로 만들지 않고 "로그인 기록 보기"(보안 로그 메뉴를 볼 수 있을 때만)가 `GET /admin/security-logs/members/{id}`로 보안 로그를 그 아이디로 찾은 화면으로 보냄(`controller/admin/MemberUsernameLinks`, 포인트 링크와 같은 방식).
+  - 화면 `admin/members-ui/member-account.js`.
+- 구성: 로그인 실패 차단(`security/LoginAttemptLimiter`): 비밀번호 확인 앞의 `ThrottledAuthenticationProvider`와 SNS 연동 비밀번호 확인(`SocialLinkConfirmService`)이 같이 씀. 기준은 사이트 설정 `login.*`(`LoginLimitSettings` → `LoginLimits`, 차단 시간 두 배 계산 포함), IP·아이디별과 IP별은 메모리(`FailureLock`, `WindowedCounter`), 계정별은 DB(`service/member/AccountLockService`, V19 `users.login_failed_since`). 차단되면 `SignInLockedException` → 로그인 화면 `?error=locked&minutes=N` → `LockPeriod.message`

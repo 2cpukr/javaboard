@@ -1,0 +1,28 @@
+# 배너 (Banners)
+
+- V12 `banner_groups`/`banners`/`banner_daily_stats`, `domain|service|controller/admin/banner`, 사이트 `controller/banner`.
+- 배너 위치(`/admin/banner-slots`, 메뉴 `banner-slots`, 보기 전용, `BannerSlotPageController`·`BannerSlotOverview`, `admin/banner-slots.html`): `BannerSlot` 모두(빈 위치도)를 상수 순서로, 위치마다 보이는 곳(`BannerSlot.where`), 머리글 위치 안내(`siteHeaderOnly`), 놓인 그룹(비활성 표시)과 그룹·위치별 게시 중(`ShowingStatus.LIVE`)/전체 배너 수. 그룹·배너 목록 두 쿼리(사용자 요청 2026-12-20).
+- 배너 그룹(`/admin/banner-groups`, 메뉴 `banner-groups`): 코드(등록 뒤 변경 불가, 게시판 코드와 같은 규칙)·이름·표시 위치(`BannerSlot`: HOME_TOP 홈 상단, SIDEBAR_BOTTOM 사이드바 하단, BOARD_TOP 게시판 상단, COMMENTS_BOTTOM 글 보기 댓글 아래(댓글 상자 다음, 이전·다음 글 위; 본문과 댓글 사이는 읽는 데 방해라 두지 않음, 사용자 결정 2026-12-20), HEADER_SMALL·HEADER_LARGE 머리글 작은·큰 배너 — 기본 머리글에는 없고 사이트 저장소의 `fragments/header.html`이 놓음, 그룹 등록 창의 `#slot-header-note`가 이것을 안내)·순서·활성. 같은 위치에 여러 그룹을 두면 순서대로 보이고, 배너가 있는 그룹은 지울 수 없습니다. 새 위치는 상수와 템플릿의 `fragments/banner :: slot('NAME')`입니다.
+- 배너(`/admin/banners`, 메뉴 `banners`):
+  - 이미지(IMAGE): 업로드(`POST /api/admin/banners/images`, `BannerImageStore`가 내용으로 PNG·JPEG·GIF·WebP 확인 — SVG·HTML 거부, 2MB 이하, 서버가 무작위 이름, 폴더 `javaboard.banner.upload-dir`/`JAVABOARD_BANNER_UPLOAD_DIR`, `/site-images/{name}`에서 1년 공개 캐시·`nosniff`; 예전 `/banner-images/`도 응답; 올리고 저장하지 않은 이미지는 하루 뒤 밤 04:40에 지움 — `BannerImageCleanup`, 같은 폴더를 쓰는 모듈이 `BannerFolderUse` 빈으로 쓰는 이름을 알림(배너·팝업)), 대체 텍스트, 선택 링크(http/https 전체 주소만, 새 창 여부)
+  - 애드센스(ADSENSE): 게시자 ID(`ca-pub-숫자`)와 광고 단위 ID(숫자)만 받고 광고 태그는 사이트가 씁니다(붙여넣은 HTML·스크립트를 저장하거나 실행하지 않음)
+  - 게시 기간(서비스 시간대, 시작을 비우면 바로·종료를 비우면 계속, 종료 시각부터 안 보임), 기기(모두·PC·모바일, User-Agent로), 순서, 활성. 상태: 게시 중·예정·종료·꺼짐. 이미지를 바꾸거나 배너를 지우면 이전 파일을 지우고, 지우면 통계도 지웁니다.
+- 보이기: `SiteBanners`(빈 `siteBanners`, 게시 중 목록을 `javaboard.banner.cache-ttl` 캐시, `BannersChangedEvent`로 비움)가 위치를 그립니다.
+  - 노출은 그릴 때가 아니라 브라우저가 알릴 때 셉니다(설계 검토 03 R08): `site-ui/slots.js`가 화면에 자리를 차지한(폭이 있고 `display:none`이 아닌) 배너만 모아 페이지당 한 번 `sendBeacon`으로 `POST /go/seen?i=1,2`(CSRF 없음, 웹 요청 한도 제외, 한 번에 20개까지)에 보내고, 창 폭이 바뀌면 새로 보인 것만 한 번 더 보냅니다.
+  - 그래서 화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 로봇은 세지 않고, 304로 받은 화면은 셉니다.
+  - 애드센스 칸도 보일 때만 채웁니다(숨은 칸은 구글이 크기를 알 수 없음).
+  - `GET /go/{id}`(예전 `/banners/{id}/click`도 응답)가 클릭을 세고 링크로 보냅니다.
+  - 광고 차단기: 사이트 배너의 주소·class·data 속성에는 필터 목록이 숨기는 낱말(banner, ad, sponsor 등)을 쓰지 않습니다 — 주소 `/go/`·`/site-images/`, 조각 `fragments/banner`의 `site-slot`·`slot-item`·`data-item`, 스크립트 `site-ui/slots.js`(`BannerSiteTest`가 검사). 2026-12-16 EasyList·AdGuard 기본·uBlock 필터·List-KR(한국) 일반 규칙으로 실제 화면을 확인했고 숨겨지는 것 없음.
+  - 애드센스는 구글 주소라 차단을 피할 수 없습니다.
+  - 새 위치·조각을 더할 때도 이 이름 규칙을 지킵니다.
+- 통계(`/admin/banner-stats`, 메뉴 `banner-stats`): 배너별·날짜별(저장 시간대) 노출·클릭·클릭률, 조회 기간 최대 366일. 노출은 브라우저가 보였다고 알린 것만, 클릭은 같은 IP·배너·날에 한 번, 검색 로봇·User-Agent 없는 요청은 세지 않음. `BannerCounter`가 메모리에 모았다가 설정 `banner.stats_flush_seconds`(5~3600, 기본 60, 배너 화면에서 정함)마다와 정상 종료 때 `BannerStatsWriter`로 씁니다(갱신 후 없으면 삽입, 방언 upsert 없음). 그래서 화면 수는 최대 한 주기 늦고, 서버가 갑자기 멈추면 아직 쓰지 않은 수는 빠집니다.
+- 사이트 머리(`controller/site/SiteHeadAdvice`, `@SitePage` 화면만, 사용자 요청 2026-12-19): `site.description`(`GeneralSiteSettings`, 300자까지, 비우면 없음)을 `<meta name="description">`으로(글 화면은 글의 미리보기 설명을 쓰므로 넣지 않음).
+  - 구글 애널리틱스 `analytics.script`(`service/analytics/SiteAnalytics`): 구글 코드를 그대로 붙이거나 측정 ID만 넣으면 `G-…` ID만 저장(없으면 저장 거부), 머리에 구글 `gtag.js`(async)와 인라인 부분을 옮긴 `site-ui/analytics.js`(`data-id`)를 넣고, 그 화면의 CSP에 `https://*.googletagmanager.com`(script)·`*.google-analytics.com`·`*.analytics.google.com`(connect·img)을 더합니다(`PageContentSecurityPolicy.allowAnalytics`, 인라인 스크립트는 여전히 막음).
+  - 공개 화면에만(설계 검토 04 S10, 사용자 결정 2026-12-20): 핸들러나 컨트롤러에 `@AnalyticsPage`(`controller/site/AnalyticsPage`)가 붙은 화면 — 첫 화면, 게시판 목록·글 보기, 약관·방침·포인트 정책·신고 정책 — 에만 넣고, 로그인·가입·찾기·재설정·인증, 마이페이지·쪽지·알림·스크랩, 검색, 입력 화면, 오류 화면, 관리자 화면·`/challenge`에는 넣지 않습니다(`SiteHeadTest`).
+  - `analytics.js`는 `page_location`·`page_referrer`에서 `?`·`#` 뒤를 빼고 보냅니다(검색어·링크 토큰이 Google로 가지 않게).
+  - 글 제목은 설정 `analytics.public_titles`(비회원이 읽는 게시판, 기본 켬)·`analytics.member_titles`(비회원이 못 읽는 게시판 `access.permissions(null, board).read()` 거짓, 기본 끔)이 꺼져 있거나 비밀글이면 보내지 않고 게시판 이름을 `page_title`로 보냅니다(`BoardReadController`의 `analyticsBoard`·`analyticsPost` → `SiteAnalytics.sendsTitle` → `analytics.js`의 `data-title`; 사용자 결정 2026-12-20).
+  - 사이트 저장소는 자기 공개 화면에 같은 애너테이션을 붙입니다.
+- CSP: 애드센스 배너가 게시 중일 때만 공개 화면(`@AnalyticsPage`, 구글 애널리틱스와 같은 화면: 첫 화면, 게시판 목록·글 보기, 약관·방침·정책)에 `PageContentSecurityPolicy.AD_PAGE_POLICY`(구글 광고 주소, 인라인 스타일; `BannerPageAdvice`, 판단은 `controller/site/PublicPages`). 그 밖의 화면(로그인·가입·찾기·재설정·인증·수신거부 링크, 마이페이지·쪽지·알림, 검색, 입력·오류 화면)은 엄격한 정책을 받고 `SiteBanners.show`가 애드센스 칸을 그리지 않습니다(머리글·사이드바 위치라도). 그래서 링크 토큰·검색어·회원 화면 주소가 구글로 가지 않습니다(사용자 결정 2026-12-20). 직접 올린 이미지 배너는 모든 화면에 그대로 보입니다. 관리자 화면·API는 늘 엄격합니다.
+- 감사: `BANNER_GROUP_*`, `BANNER_*`(상세 `type=`), 주기 변경 `SITE_SETTING_UPDATE`, 같은 트랜잭션.
+- 구성: 배너(`domain/banner`, `repository/banner`, `service/banner`, `controller/admin/banner`, 공개 `controller/banner`): 관리는 `BannerGroupAdminService`·`BannerAdminService`, 이미지 저장·검사는 `BannerImageStore`(디스크 `javaboard.banner.upload-dir`, 내용으로 형식 확인), 화면 표시는 `SiteBanners`(빈 이름 `siteBanners`, 살아 있는 배너 목록 캐시 + `BannersChangedEvent`로 비움, 템플릿 `fragments/banner :: slot('위치')`), 노출·클릭 집계는 `BannerCounter`(메모리에 모았다가 관리자가 정한 주기 `banner.stats_flush_seconds`마다 `BannerStatsWriter`가 DB 방언 없는 갱신→없으면 추가 방식으로 씀, `config/SchedulingConfig`), 통계 조회 `BannerStatsQueryService`, 설정 `BannerSettings`.
+  - 애드센스가 보이는 동안만 공개 화면(`@AnalyticsPage`)이 구글 광고 주소를 허용하는 CSP를 받음(`config/PageContentSecurityPolicy` + `controller/site/BannerPageAdvice`)

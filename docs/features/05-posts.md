@@ -1,0 +1,50 @@
+# 글 (Posts)
+
+- V9 `articles`, `controller/board`, 템플릿 `board/` + `fragments/board.html`, 확인 창 `form[data-confirm]`(`site-ui/common.js`).
+- `GET /boards/{code}`(페이지, `field`, `q`)와 `/boards/{code}/{id}`는 누구나 열고 게시판 READ로 정합니다. 쓰기(`GET /boards/*/write`, `/boards/*/*/reply`, `/boards/*/*/edit`, 모든 `POST /boards/**`)는 로그인한 계정(비로그인은 `/login`)과 WRITE/REPLY, 수정은 작성자만, 삭제는 작성자나 MANAGE(답글이 있으면 409 — 먼저 답글을 지움). 다른 회원의 살아 있는 댓글이 있는 글은 작성자가 지울 수 없고(관리자는 가능, 댓글도 함께), 본인 댓글만 있으면 함께 지웁니다.
+- 목록: 공지 → 최신 스레드 순, 답글은 원글 아래 들여쓰기·"답글" 표시. 페이지 범위를 넘으면 마지막 페이지. 답글 순서는 그누보드식 `(thread_no, reply_path)`(`ReplyPath`: 단계마다 36진수 2자, 최대 10단계, 글마다 답글 1296개, 한 단계는 `ReplyPath.segment(번호)`로 사이트 저장소의 옛 게시판 변환기도 씀; 새 답글은 스레드 첫 글을 잠금). 답글 제목 기본값 "Re: 원글 제목".
+- 내용: 제목은 한 줄(줄바꿈·탭 불가), 본문은 일반 텍스트로 사이트 설정 `article.max_content_length`(기본 20,000자 = 한 줄 100자로 약 200줄, 1,000~200,000)까지(HTML은 글자로 보임, 웹편집기 게시판은 아래 "웹편집기").
+  - 한도는 `ArticleForm`의 `@WithinContentLimit`(`service/board/ArticleContentLimit`, 검사기는 Spring이 만들어 설정을 주입)로 웹·앱 모두 폼 검사에서 거부("내용은 20,000자(약 200줄) 이하로 입력하세요. 지금 N자입니다."), 쓰기 화면 안내도 그 값(`@articleContentLimit`).
+  - 글·댓글·쪽지 입력창 아래에는 "1,842 / 20,000자" 글자 수(`fragments/form :: charCount`, `site-ui/char-count.js`, 모든 사이트 화면에 실림; 90%부터 주황, 넘으면 빨강).
+  - 세는 법은 서버와 같습니다(`TextLengthLimit.count`: 줄바꿈 1자 — 브라우저가 보내는 `\r\n`도 1자, 이모지는 Java·JS 모두 2).
+  - 웹편집기는 편집기가 바뀔 때마다 보이는 글자(`getText`, 이미지 "[이미지]")를 숨은 `content` 칸에 넣고 `input`을 알려 그 칸을 셉니다(서식은 세지 않음; 서버는 문서에서 같은 규칙으로 글자를 뽑되 빈 줄 3개 이상과 줄 끝 공백을 줄이므로 화면 숫자가 같거나 조금 큼).
+  - 한도 종류는 `service/settings/TextLengthLimit` 하위 빈 하나와 `@WithinContentLimit(limit = ...)`로 더합니다.
+  - 이미지는 세지 않습니다(첨부·편집기 이미지는 파일이라 따로 제한, 편집기 문서는 이미지를 id로만 가리키고 base64 인라인 이미지는 받지 않음).
+  - 아주 큰 붙여넣기는 이 한도 전에 요청 크기 한도(multipart는 사이트 설정 `attachment.max_request_mb`, 일반 폼은 Tomcat 기본 2MB)에서도 막힙니다.
+  - 화면은 이스케이프, 제어 문자는 `@PlainText`로 폼 오류.
+  - 모든 POST는 CSRF 토큰(없으면 403).
+- 글 아래 목록(V92 `boards.list_under_post`, 게시판 대화상자 "글 아래 목록", 기본 끔): 켜면 목록을 볼 수 있는(LIST) 사람의 글 화면 댓글 아래에 그 게시판의 목록 상자(`board/list-box :: box`, 목록 화면과 같은 조각)를 글 주소의 `page`·`field`·`q`대로 보이고, 이전·다음 글은 보이지도 읽지도 않습니다(`ArticleViewQuery`). 목록은 목록 화면과 같은 `BoardListModel`(본문 없는 요약, 비회원은 방문자 캐시)이고 검색어 통계는 남기지 않습니다.
+- 글 화면의 이전·다음 글은 목록 순서(`thread_no`, `reply_path`)로 바로 앞·뒤 글입니다(`ArticleSummaryRepository.findBefore`·`findAfter`, 본문 없이). 조건에 `thread_no <=`(`>=`) 경계를 함께 써서 목록 인덱스가 그 글에서 시작하게 합니다(없으면 PostgreSQL이 게시판 인덱스를 반대쪽 끝부터 읽음, 부하 테스트에서 글 10만 개 게시판의 최근 글마다 0.14초).
+- 조회수는 읽는 사람마다 하루 한 번(회원은 계정, 비회원은 IP+브라우저 `VisitorIdentity`, 앱은 로그인 또는 IP), 검색 로봇과 글쓴이 본인(로그인한 계정이 작성자)은 세지 않습니다(이미 읽은 글의 작성자로 판단해 쿼리를 더하지 않음, `ArticleViews.count`).
+  - 서버 메모리에 모았다가 10초마다(`javaboard.board.view-flush-seconds`) 글마다 한 번의 UPDATE로, 그사이 읽힌 글을 모두 한 트랜잭션에 묶어 쓰고(커밋 한 번, `DailyCounter.Together`; 실패하면 그 묶음 전체를 되돌리고 다음에 다시 씀), 서버가 멈출 때도 씁니다(`service/board/ArticleViews`, `DailyCounter`; 비정상 종료 때 아직 안 쓴 수는 사라짐).
+  - UPDATE에는 게시판 번호를 함께 줘 그 게시판 파티션만 찾고(`ArticleRepository.addViewsOnBoard`, 그사이 옮긴 글은 글 번호로), 인기글 검사는 묶음마다 쿼리 한 번입니다(`ArticleCountedEvent`가 글 번호 여러 개, `PopularArticleRepository.candidatesAmong`; 예전에는 읽힌 글마다 트랜잭션 2개).
+  - 글 화면은 아직 안 쓴 수를 더해 보여 줍니다.
+  - 글 보기에 세션을 만들지 않습니다(부하 테스트: 비회원·로봇의 글 보기마다 DB 세션 행을 만들고 고쳐 썼음).
+  - 글 화면 데이터(이전·다음 글 포함)는 `ArticleViewQuery.view`.
+  - 글 화면(웹·앱)은 글을 한 번만 읽습니다: `ArticleReading.openPage`(권한·비밀글 확인)가 연 글을 화면 데이터와 스킨 값(`postExtras`)에 그대로 넘기고(예전에는 세 번), 조회수는 그때 읽은 수에 아직 안 쓴 수를 더합니다(`ArticleViews.shown`).
+  - 본문을 쓰지 않는 곳은 본문을 읽지 않습니다(사용자 요청 2026-12-20, 설계 검토 03 R05): 비로그인 방문자의 글 화면은 요약(`ArticleSummary`)으로만 권한을 확인하고, 캐시(`VisitorCache`)에 있으면 본문을 읽지 않으며, 없을 때만 본문까지 한 번 읽습니다.
+  - 스킨 값은 그 스킨이 `postExtras`를 구현할 때만(`BoardSkin.hasPostExtras`) 읽습니다.
+  - 회원·관리자는 화면에 늘 본문이 있으므로 글을 한 번 읽습니다.
+  - 추천 칸, 투표·나눔의 글쓴이 확인, 댓글 수정·삭제의 글 확인, 공지·비밀글 지정, 답글 화면 제목, 글 복사 화면도 요약만 읽습니다(`ArticleQueryService.head`; `PostTextQueriesTest`).
+  - 글 하나는 게시판과 함께 찾습니다(`ArticleRepository.findOnBoard`, 파티션 하나만).
+  - 글을 고치거나 스레드를 찾는 쿼리도 게시판 번호를 함께 줍니다(추천 수 `addVotes`, 비밀글·공지·그룹·전체 공지 지정 `markSecret`·`markNotice`·`markWideNotice`, 답글 자리 `lockThread`·`findReplyPaths`, 답글 있는지 확인; 스레드는 한 게시판 안에만 있음; `PageQueriesTest`).
+  - 글 번호만 주면 PostgreSQL이 게시판 수만큼 파티션을 모두 찾습니다.
+- 수정 표시(웹·앱): 글은 작성일 옆 수정 시각, 댓글은 "수정됨". 작성 뒤 1초 넘게 지나 바뀌었고, 바뀐 지 사이트 설정 `board.edited_mark_days`(그룹 "게시판·검색", 기본 3일, 0이면 보이지 않음, 0~3650) 안일 때만 보입니다(`service/board/EditedMark`, 설정은 메모리에 두어 쿼리 없음). 그 뒤에는 원래 글처럼 읽히므로 표시하지 않습니다(사용자 결정). 공지 지정·관리자 비밀 전환·조회수·댓글 수·추천은 수정 시각을 바꾸지 않습니다.
+- 검색 없는 목록의 글 수(쪽 번호·글 번호용, 공지 제외)는 서버 메모리에 두고(`service/board/BoardPostCounts`) 사이트 설정 `board.count_cache_minutes`(기본 60, 0이면 매번)마다 다시 셉니다. 그사이 새 글은 +1, 지운 글은 -1, 새 공지·복사·이동·공지 변경·게시판 삭제·설정 변경은 다시 셈. 정확하지 않아도 되는 수라 수정으로 공지가 된 글 등은 다음 셀 때 맞춰집니다. 쪽 끝을 넘은 요청은 다시 셉니다. 검색·본인 글만 목록은 늘 셉니다(부하 테스트: 글 10만 개 게시판에서 목록마다 61ms, DB 시간의 85%). 서버 여러 대면 서버마다 따로 둡니다.
+- 깊은 쪽(검색 없는 목록, 200번째 글 뒤부터)은 그 쪽 글 번호만 먼저 읽고(`ArticleSummaryRepository.findPlainListIds`, V70 인덱스 `idx_articles_plain_list`만 읽음) 그 글들을 번호로 가져옵니다(`service/board/BoardListPages`). OFFSET이 건너뛰는 행을 표에서 읽지 않아, 글 많은 게시판의 뒤쪽 쪽에서 DB 읽기가 크게 줄어듭니다(PostgreSQL 16, 글 20만 개, 15만 번째: 약 40,000 블록 142ms → 약 1,100 블록 28ms; 캐시에 다 올라온 뒤에는 둘 다 약 12ms). 앞쪽 쪽은 예전처럼 한 번에 읽습니다.
+- 비로그인 화면 짧은 캐시(`service/board/VisitorCache`): 로그인하지 않은 사람의 검색 없는 글 목록, 글 화면 데이터, 댓글 목록은 설정 `javaboard.board.visitor-cache`(기본 5초, 0s면 끔) 동안 서버 메모리에 두고 같이 씁니다(최대 2,000개). 그래서 비회원에게는 새 글·수정·삭제·조회수가 최대 그 시간만큼 늦게 보입니다. 로그인한 회원, 검색, 게시판 관리자는 늘 새로 읽습니다. 캐시가 빈 때 같은 화면 요청이 겹치면 하나만 읽고 나머지는 그 결과를 기다립니다(최대 5초, 읽기가 실패하거나 늦으면 각자 읽음; 다른 화면은 기다리지 않음, 설계 검토 03 R03). 사람에 관한 값은 두지 않습니다(누구에게나 같은 화면 데이터만). 조회수 세기는 캐시와 상관없이 그대로 됩니다. 서버 여러 대면 서버마다 따로 둡니다.
+- 공유(`service/board/share`, `fragments/share.html`, `site-ui/share.js`): 글 정보 줄(글쓴이·날짜·조회) 오른쪽 끝의 "URL 복사" 링크 아이콘(이름·툴팁 "URL 복사", 사용자 요청 2026-12-19: 목록 옆 글자 버튼이 아니라 아이콘으로; 클립보드 API, http에서는 `execCommand` 대신, 결과는 잠깐 보이고 사라지는 토스트 `site-ui/toast.js`). 웹은 URL 복사만 두고 카카오톡 같은 SNS 공유·폰 공유창은 두지 않음(사용자 결정, 외부 SDK 없이 CSP 그대로; SNS 공유는 나중에 앱에서). 새 공유 방식은 `ShareTarget` 빈 하나(키·이름·순서·켜짐·아이콘 조각 `icon()`(없으면 글자 버튼), 필요하면 `/site-ui/share/<키>.js`가 `window.javaboardShare.register(키, handler)`)만 더하면 버튼이 생김(`PostShares`가 순서대로 모음).
+- 링크 미리보기(Open Graph, `fragments/share :: meta`): `og:title`·`og:url`(절대 주소: 사이트 주소 `mail.site_url`이 있으면 그 주소(`service/mail/SiteAddress`, MCP 주소와 공유, 설계 검토 21 R02 — `www`가 붙든 IP로 오든 대표 주소 하나), 없으면 요청 주소(운영은 forwarded 헤더 기준))·`og:image`(글의 첫 첨부 이미지, 없으면 웹편집기 본문의 첫 사진 `PostShares.editorImage`(설계 검토 21 R09), 둘 다 없으면 사이트 아이콘)·`og:site_name`(`site.title`)·`og:description`(본문 앞 120자 한 줄)과 `canonical`. 비밀글은 제목 "비밀글입니다"만, 비회원이 읽을 수 없는 게시판의 글은 제목만(설명·이미지 없음) — 미리보기는 회원이 아닌 사람에게도 보이므로. 주소를 카카오톡 등에 붙여넣으면 이 미리보기가 나옴.
+- 추천·비추천(V16 `article_votes`, 글+회원 PK, `vote_type` UP/DOWN CHECK; 수는 `articles.recommend_count`/`disrecommend_count`에 같은 트랜잭션으로): 게시판마다 따로 켜고(`use_recommend`/`use_disrecommend`, `BoardVoting`, 기본 끔) 목록에 수를 보일지(`show_votes_in_list`) 정합니다.
+  - `POST /boards/{code}/{id}/vote`(`ArticleVoteController`, `ArticleVoteService`)는 READ가 있는 로그인 회원, 자기 글은 불가.
+  - 같은 버튼을 다시 누르면 취소, 다른 버튼이면 바뀜(`voteMessage`/`voteError` 플래시, `#votes`로).
+  - 회원의 글 화면은 `site-ui/board.js`가 같은 폼을 `Accept: application/json`으로 보내 새로고침 없이 버튼 모양(`data-on`/`data-off`)·`aria-pressed`·수를 바꾸고 결과는 토스트, 거절은 버튼 아래(`voteInPlace`, 답 `{message, votes, error}`, 거절은 409; 같은 회원의 다른 요청이 먼저 처리된 409에는 지금 버튼 상태 `votes`도 담아 화면이 맞는 수를 보임).
+  - 화면은 답을 받기 전의 클릭을 무시합니다.
+  - 비로그인은 수만 보임.
+  - 감사 없음(테이블이 기록).
+  - 글을 지우면 투표도 지우고, 완전 삭제된 회원의 것은 지우며 수를 줄입니다(`ArticleVoteMemberCleaner`).
+- 동시 변경: 글 수정은 글 행을 잠그고 읽어(`ArticleQueryService.lock`, 비회원 상담 문의 수정·삭제도) 수정하는 사이에 들어온 추천·조회수, Q&A 채택, 장터 거래 완료를 기다렸다가 읽고, 글은 바뀐 칸만 저장합니다(`Article`의 `@DynamicUpdate`; 수·채택·거래 상태를 옛 값으로 덮지 않음, `ConcurrentEditTest`).
+- 글쓴이는 `MemberDisplayNames`로. 탈퇴·완전 삭제한 회원도 글·댓글·목록·사이트 검색·출석에는 그때 닉네임으로 보이고(`Author.gone`, 레벨·공개 ID·아이콘 없음), 이름을 누르면 회원 메뉴에 "탈퇴한 회원입니다"만(`fragments/member :: name`의 `gone` → `data-member-gone`, `site-ui/common.js`; `ArticleView`·`ArticleRow`·`CommentView`의 `authorGone`). 이름만 쓰는 곳(`MemberDisplayNames.of`: 쪽지, 알림, 신고 등)은 그대로 "탈퇴한 회원"(사용자 결정).
+- 오류 화면은 `BoardErrorAdvice`(`board/message`): 권한 없음 403(비로그인이면 로그인 링크), 없는 게시판·글·비활성 게시판 404.
+- 감사(`recordBoardAction`, `board_audit_logs`, 같은 트랜잭션, 회원이 행위자): `ARTICLE_CREATE`/`REPLY`/`UPDATE`/`DELETE`/`NOTICE`(게시판·글 id, 관리자가 남의 글을 지우면 `moderated=true`). 제목·내용은 기록하지 않습니다.
+- 구성: 공개 게시판 화면(`/boards/<코드>`, 글 보기·쓰기·답글·수정·삭제): `com.javaboard.controller.board`(`BoardReadController`(글 보기의 열기·조회수·본문은 `service/post/PostReader`, 아래 댓글·첨부·추천·스크랩·투표·나눔은 `service/post/PostPanels`; 앱 `AppArticleViewer`도 같은 둘을 씀), `ArticleWriteController`, 댓글 `CommentController`, 추천·비추천 `ArticleVoteController`(서비스 `service/board/ArticleVoteService`), 신고 `ReportController`(서비스 `com.javaboard.service.report`, 관리자 `controller/admin/report`), 오류 화면 `BoardErrorAdvice`), 템플릿 `board/`와 조각 `fragments/board.html`, 확인 창은 공통 `site-ui/common.js`(`form[data-confirm]`), 댓글 폼 여닫기 `site-ui/board.js`

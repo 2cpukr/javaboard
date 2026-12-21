@@ -1,0 +1,21 @@
+# 사이트 화면 (Site pages)
+
+- 홈 `GET /`, `GET/POST /register`, 게시판 읽기 `GET /boards/**`는 누구나. `/my/**`는 로그인한 회원만(관리자 아님, `MemberAuthorizationManager`).
+- 사이트 화면 컨트롤러에는 `@SitePage`를 붙입니다(`SiteLayoutAdvice`가 로그인 카드 `siteMember`, 서비스 시간대, 저작권 연도를 넣음). 레이아웃은 `layouts/default.html`(헤더·본문·오른쪽 사이드바·푸터) 또는 `layouts/narrow.html`(폼, 사이드바 없음), 조각은 `templates/fragments/`(`head`, `header`, `sidebar`, `footer`, `form`). 레이아웃 격자는 고정 id `#site-columns`·`#site-main-column`·`#site-sidebar-column`(사이트 CSS가 열 폭을 정할 때 씀). 사이드바는 배치(`sidebar.html`)와 부품(`sidebar-parts.html`: `loginCard`·`profileCard`·`menu`·`stats`)이 따로이고, 프로필 이름 줄은 `profile-name.html`, 바닥글 링크 목록은 `footer-links.html`(`list(links)`)이라 사이트 저장소가 배치·이름 줄만 바꿔도 나머지는 코어 것을 씁니다(DEVELOPMENT "4" 호환 약속).
+- 바닥글 내용만 받기: `GET /site-footer`(`SiteFooterController`, 누구나) — `fragments/footer :: content`. 휴대폰 요청(`PhoneRequest`, 빈 `phoneRequest`)의 쪽에는 바닥글이 없고(`fragments/footer`), 메뉴 안 "사이트 정보"(`sidebar-parts :: siteInfo`)를 누를 때 받아 펼침(`common.js`의 `data-fold-src`). `@SitePage`가 아니라 회원 카드·메뉴를 읽지 않고 방문으로 세지 않음. 넓은 화면의 쪽에는 바닥글이 늘 들어 있음.
+- 메뉴바·첫 화면 배치(관리자 사이트 설정, 쿼리 없음): `SiteMenu`(`site.menu`, 빈 `siteMenu`) — 줄 순서대로 게시판 코드, `이름 | 링크`(경로 또는 http(s)), `# 그룹` 줄 아래 묶음.
+  - 보는 사람이 읽을 수 있는 게시판만, 적지 않은 게시판은 메뉴바에서 빠지고, 비우면 그룹별 모든 게시판(기본).
+  - 메뉴바를 쓰면 출석체크 아이콘은 숨김(항목으로 넣음).
+  - 넓은 화면은 메뉴가 늘 보이고, 휴대폰은 처음부터 접혀 있다가(화면 흔들림 없음) `lg:hidden` "메뉴" 버튼(`#board-menu-toggle`, `aria-controls="board-menu"`·`aria-expanded`)으로 엶 — `site-ui/common.js`가 버튼을 보이고 `hidden` 클래스만 바꾸므로 휴대폰에서 닫은 뒤 넓혀도 보임.
+  - 스크립트가 돌지 않으면 휴대폰은 예전처럼 메뉴 없음(사용자 결정 2026-12-19, docs/review 01 R05).
+  - 메뉴바를 정했는데 이 방문자가 볼 항목이 없으면 버튼과 메뉴를 모두 숨김(기본 게시판 목록으로 돌아가지 않음, docs/review 02 R08).
+  - `HomeLayout`(`home.left`·`home.right`, 빈 `homeLayout`) — 첫 화면 두 칸에 `recent`(맨 위 최근 글), `popular`(인기글 위젯, 아래)나 게시판 위젯을 줄 순서대로, 이미 만든 홈 위젯에서 고르므로 쿼리가 늘지 않음, 둘 다 비우면 기본 첫 화면.
+- 사이드바(모바일은 맨 위): 비로그인이면 로그인 카드(로그인·회원가입; 헤더에는 로그인·가입 링크 없음), 로그인하면 사이드바에 프로필 카드(헤더에는 계정 링크 없음 — 카드와 겹쳐 2026-12-16에 뺌; 사이드바가 없는 좁은 화면에서는 로고로 홈에 가서 카드를 씀)(닉네임·아이디·활성 회원그룹, 쪽지·알림 버튼 — 관리자 계정은 쪽지만, 최고 관리자는 둘 다 없음, 마이페이지 또는 관리자 포털, 로그아웃). 프로필이 없는 계정은 닉네임 대신 아이디.
+- 서버 폼은 폼 DTO와 Bean Validation, `BusinessException`의 칸 오류는 `FormErrors`로 보여 줍니다.
+  - 입력 글(제목·본문·댓글)에는 `@PlainText`(`dto/common`: NUL 같은 제어 문자 거부 — PostgreSQL이 저장하지 못함; `multiline`은 줄바꿈·탭 허용).
+  - 꼭 넣는 글(글 제목·본문, 댓글, 쪽지 제목·본문, 투표 제목, 마케팅 제목)은 `@NotBlank` 대신 `@VisibleText`: 전각·줄바꿈 없는 공백, 폭 없는 글자, 한글 채움 문자(ㅤ)처럼 보이지 않는 글자만 있어도 빈 것으로 보고 "…을 입력하세요"(`HiddenCharacters.showsNothing`, 닉네임과 같은 숨은 글자 기준; 사용자 결정 2026-12-20).
+  - 편집기 글은 문서에서 뽑은 글자로, 한줄 게시판은 줄 검사에서 같은 기준.
+  - 최소 글자 수(사용자 결정 2026-12-20): 사이트 설정 `article.min_title_length`·`article.min_content_length`·`comment.min_length`(게시판·검색 그룹, 0~100, 기본 각 5, 0이면 없음; `MinimumLengths`, `@LongEnough`)는 보이는 글자만 셉니다(공백·줄바꿈·보이지 않는 글자 제외, 이모지 하나는 1자).
+  - 모자라면 "제목은 5자 이상 입력하세요."처럼 그 칸 옆에(웹·앱, 편집기 글은 문서의 글자, 수정 때도).
+  - 한줄 게시판의 줄은 제목으로 저장되므로 제목 최소를 따릅니다.
+  - 테스트는 0에서 시작(`javaboard.board.minimum-lengths-on-by-default: false`).

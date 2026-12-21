@@ -27,7 +27,7 @@
 - 서비스: `com.javaboard.service.{acl,admin,analytics,app,attachment,attendance,audit,auditlog,banner,block,board,common,editor,errorlog,mail,market,marketing,member,message,minigame,notification,partition,point,policy,poll,popular,popup,post,posting,presence,qna,report,search,settings,storage,visitor,wordfilter}` 기능별 패키지(게시판: 그룹·게시판 관리 `BoardGroupAdminService`·`BoardAdminService`, ACL 대상 종류 `BoardGroupAclType`·`BoardAclType`, 이름·권한 목록 `BoardAcl`, 공개 화면용 게시판 열기·권한·메뉴 `BoardAccess`, 글 조회 `ArticleQueryService`·변경 `ArticleService`, 댓글 조회 `CommentQueryService`·변경 `CommentService`(하위 패키지 `service.board.comment`), 홈·메뉴 `BoardHomeService`·`HomeLayout`·`SiteMenu`(`service.board.home`), 그룹·전체 공지 `GlobalNotices`(`service.board.notice`); 글쓴이 이름은 `service.member.MemberDisplayNames`), 조회(`*QueryService`)와 변경 서비스를 나눔. 포인트처럼 다른 기능을 쓰는 게시판 스킨은 자기 패키지에 둠(`service.qna`, `service.market`). 글 보기 화면처럼 여러 기능(게시판·투표·나눔·첨부)을 모아 보이는 것은 그것들을 쓰기만 하는 패키지에 둠(`service.post`: 웹 `BoardReadController`와 앱 `AppArticleViewer`가 같이 씀). 감사 로그는 기록(`service.audit`, 모든 기능이 씀)과 관리자 화면 조회(`service.auditlog`)를 나눔. 서비스 패키지끼리 서로 import하지 않음(`ModuleBoundaryTest`, 고리는 몇 단계든). 새 파일은 처음부터 맞는 하위 패키지에 둠
 - 세션 테이블(`SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`): V1 마이그레이션이 만들고 Spring Session JDBC가 사용하며(쿠키 이름 `SESSION`, 30분 유휴 만료), 별도 JPA 엔티티를 두지 않음. 세션이 DB에 있으므로 재시작 후에도 로그인이 유지되고 여러 서버가 세션을 공유함
 
-- 기능마다의 패키지·클래스는 `docs/FEATURES.md`의 그 기능 절("구성" 줄)에 있습니다.
+- 기능마다의 패키지·클래스는 `docs/features/`의 그 기능 파일("구성" 줄)에 있습니다(목차 `docs/FEATURES.md`).
 
 ## 모듈 연결 방식
 - 다른 기능은 공개된 서비스 메서드로만 부르고, 내부 저장소를 직접 쓰지 않습니다.

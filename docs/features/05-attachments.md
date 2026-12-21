@@ -1,0 +1,50 @@
+# 첨부 파일 (Attachments)
+
+- V22 `article_attachments`/`attachment_downloads`, 게시판 칸 `use_attachment`·`attachment_*`; `domain|repository|dto|service/attachment`, `AttachmentController`, `fragments/attachment :: images|list|form`, `site-ui/attachments.js`, 관리자 `/admin/attachment-downloads`(메뉴 `attachment-downloads` "다운로드 기록").
+- 게시판마다(`BoardAttachments`): 사용(기본 끔, 끄면 새 첨부만 막음), 최대 개수(1~20), 파일 하나의 크기(MB, 서버 한도인 사이트 설정 `attachment.max_file_mb` 기본 20MB(1~100) 이하, `AttachmentLimits`; 요청 전체 `attachment.max_request_mb` 기본 100MB(1~2048). 넘는 요청은 `security/UploadSizeFilter`가 어느 화면보다 먼저 413(길이를 밝히지 않은 multipart는 411), 오류 기록 없음. application.yml의 multipart 값(100MB·2048MB)은 바깥 고정 상한일 뿐이고, nginx `client_max_body_size`는 따로 맞춤), 허용 확장자(쉼표, 비우면 모두 — 관리자가 exe 등을 올려야 할 수 있어 일괄 위험 확장자 차단은 두지 않음, 사용자 결정), 이미지만(내용으로 PNG·JPEG·GIF·WebP, `domain/common/ImageType`), 이미지 위치 TOP/BOTTOM(`ImagePosition`), 표시 너비(100~2000), 원본 보기.
+- 글 폼은 multipart(`ArticleForm.files`/`removeFiles`, 수정 때 기존 파일 삭제 선택).
+  - 폼 화면(`fragments/attachment :: form`): "첨부 파일 n/최대", 파일마다 작은 사진(이미지)·이름·크기·[×], "파일 추가".
+  - 새로 고른 파일의 사진은 브라우저가 그 파일로 96px 사각형을 그려 `data:` 주소로 보이고(서버로 가지 않음, CSP는 `blob:`을 허용하지 않아 data), [×]로 하나씩 빼며, 더 고르면 앞의 선택에 더합니다.
+  - 수정 때 남은 이미지는 글의 `/files/{id}/image` 사진을 작게 보이고, 삭제 상자는 스크립트가 [×]/"되돌리기"로 바꿉니다(스크립트가 없으면 파일 입력과 상자 그대로).
+  - 화면이 먼저 규칙을 알리고(파일을 빼고 안내), `ArticleService`가 트랜잭션 안에서 `ArticleSavedEvent`를 내면 `AttachmentService`가 다시 검사하고 저장합니다(거부는 `files` 칸 409, 폼에 글이 남음; 롤백된 저장의 파일은 지움 `service/storage/LocalFiles`).
+  - 파일을 쓴 뒤 저장 전에 서버가 꺼져 남은 파일은 매주 일요일 04:50 `AttachmentFolderCleanup`(`javaboard.attachment.folder-cleanup-cron`)이 지웁니다: 하루 넘게 그대로인 파일 중 첨부·편집기 이미지 어느 행에도 없는 이름(사본 `-t`·`-s` 포함)과 덜 쓴 `upload-*.part`.
+  - 사이트가 붙이지 않은 이름의 파일은 건드리지 않고, 같은 폴더를 쓰는 모듈은 `AttachmentFolderUse` 빈으로 쓰는 이름을 알립니다.
+  - 글 복사 때 사본의 작은 사진도 `<새 이름>-t`.
+- 파일은 웹 폴더 밖(`javaboard.attachment.upload-dir`/`JAVABOARD_ATTACHMENT_UPLOAD_DIR`, 무작위 32자리 16진 이름, `AttachmentStore`; 올린 이름은 받을 때 파일명으로만)에 두고 `AttachmentController`만 보냅니다(`/boards/{code}/{id}/files/{fileId}` 받기, `/image`, `/original`; `nosniff`, `sandbox` CSP, `no-store`, 받기는 늘 `attachment`).
+- 이미지는 글 위나 아래에 게시판 너비까지.
+  - 더 넓은 그림은 올릴 때 작은 사본(`<name>-t`)을, 400px보다 넓으면(게시판 너비가 400px보다 넓을 때) 목록·작은 화면용 사본(`<name>-s`, `AttachmentStore.SMALL_WIDTH`)도 한 번 풀어서 함께 만듭니다.
+  - 사본은 WebP(손실 압축 품질 0.8, 투명 유지; `com.github.usefulness:webp-imageio`, libwebp가 jar에 들어 있음)이고, 그 서버에서 WebP 쓰기 도구를 못 쓰면 JPEG(투명하면 PNG)입니다.
+  - 이미 있던 JPEG 사본은 그대로 둡니다.
+  - `?size=small`(`/files/{id}/image`, 편집기 `/boards/{code}/images/{id}`, 앱 주소도)은 `-s`, 없으면 `-t`, 없으면 원본을 보냅니다(`AttachmentStore.findSmall`).
+  - 갤러리 목록·홈 갤러리 위젯 그림은 `?size=small`과 `srcset`(400w/800w), 글 안 첨부·편집기 그림은 표시 너비가 400px보다 크면 `srcset`·`sizes`로 작은 화면이 작은 사본을 고르게 합니다(첫 그림 — 편집기 본문의 첫 그림과 글 위에 놓인 첨부의 첫 그림 — 은 `fetchpriority="high"`로 바로, 나머지는 `loading="lazy"`; `RenderContext.firstImage`, `fragments/attachment :: images(attachments, top)`; 공유 링크로 처음 여는 글의 큰 그림이 빨리 뜨게).
+  - WebP는 TwelveMonkeys `imageio-webp`로 읽습니다(`AttachmentStore`가 `ImageIO.scanForPlugins()`로 jar 안 읽기 도구를 찾음).
+  - 사본을 만들지 않고 너비·높이 속성만 주는 것은 2억 5천만 화소가 넘는 PNG·JPEG·GIF와 1,600만 화소가 넘는 WebP뿐입니다(`AttachmentStore.copiable`; WebP는 통째로 풀어 메모리를 더 씀).
+  - 작은 사본은 원본을 통째로 풀지 않고 사본 너비의 약 2배 이상으로 줄여 읽은 뒤(`service/storage/ImageReaders.readScaled`, 행·열 건너뛰기 subsampling) 부드럽게 줄입니다.
+  - 동시에 만드는 사본 수는 사이트 설정 `attachment.thumbnail_concurrency`(기본 0 = CPU 수, 0~64, `ThumbnailSlots`)까지.
+    - 넘친 업로드는 `javaboard.attachment.thumbnail-wait`(5초)까지 기다리고, 그래도 자리가 없으면 사본 없이 저장하고(그동안 원본을 게시판 너비로 보여 줌) 같은 트랜잭션에서 V58 `thumbnail_jobs`에 넣습니다(`ThumbnailQueue.later`, 대상은 `ThumbnailTarget` 빈: 첨부 `AttachmentThumbnailTarget`, 편집기 `EditorThumbnailTarget`; 복사한 글도).
+    - 예약 작업(`javaboard.attachment.thumbnail-queue-interval` 30초)이 오래된 것부터 자리가 빌 때만(`ThumbnailSlots.tryRun`, 업로드보다 먼저 자리를 차지하지 않음) 사본을 만들어 행에 붙이고 작업을 지웁니다.
+    - DB 표라 재시작에도 남고 서버 여러 대가 나눠 처리합니다(먼저 `claimed_at`을 잡은 서버, 10분 지나면 다시 잡음).
+    - 풀 수 없는 그림이나 3번 실패한 것은 버립니다(원본으로 보임).
+    - 남은 수는 시스템 상태의 "미뤄 둔 사진 사본".
+    - 편집기 이미지도 같습니다.
+- 권한: `/image`는 READ, 받기와 원본은 READ + DOWNLOAD(`BoardPermissions.download`; V22가 READ가 있던 곳에 DOWNLOAD를 줌), 원본은 게시판 설정도.
+- 받기·원본 보기마다 `attachment_downloads`(종류, 회원, IP, User-Agent `VisitorAgent.forStorage`, 파일 이름; 글·파일 FK 없음)에 남기고 `download_count`를 올립니다(검색 로봇 `VisitorAgent.isRobot`은 기록·하루 한도는 같지만 수는 올리지 않음 — User-Agent는 꾸밀 수 있어 기록·한도는 빼지 않음). 받기·원본 보기 응답에는 `X-Robots-Tag: noindex`(`FileResponses.send`; 글 화면이 검색되고 파일은 검색에 안 나옴, 글 안 사진 `/image`는 그대로), 파일 이름·원본 보기 링크는 `rel="nofollow"`(설계 검토 21 R13). 설정 `log.download_retention_months`(기본 12, 1~120)가 지난 달은 매월 15일에 월 파티션째 지웁니다(`LogRetention`). 관리자는 게시판별로 봅니다.
+- 글을 지우면(`ArticleDeletingEvent`) 첨부 행을, 커밋 뒤 파일을 지우고 다운로드 기록은 남깁니다. 완전 삭제된 회원은 `user_id`를 NULL로(`AttachmentDownloadMemberCleaner`).
+- 한 파일을 여러 요청으로 받는 것은 다운로드 한 번(`AttachmentFileService.Asked`): 파일의 처음부터 받는 요청만 기록·다운로드 수·하루 한도에 셉니다. `HEAD`(크기만 물음)는 세지 않고, 중간부터 받는 요청(`Range: bytes=500-`, 이어받기·나눠 받기)은 그 회원(비회원은 IP)이 24시간 안에 그 파일을 받은 기록이 있으면 같은 다운로드로 봅니다. 기록이 없으면 다운로드로 셉니다(첫 바이트만 건너뛰어 한도를 피할 수 없게).
+- 하루 다운로드 한도(`DownloadQuota`): 사이트 설정 `attachment.daily_download_count`·`attachment.daily_download_mb`(기본 0 = 없음). 받기·원본 보기를 기록하기 전에 그날(저장 시간대) `attachment_downloads`를 회원(비회원은 IP)별로 세고 크기는 첨부 행을 붙여 더해(`AttachmentDownloadRepository.totalsOfMember`/`totalsOfVisitor`, 새 표 없음) 넘으면 429. 글 안 사진(`/image`)은 세지 않고, 관리자·게시판 관리자(`Requester.staff`)는 제한 없음. 동시에 받으면 한두 개 넘을 수 있음. 크기는 지금 남은 첨부 행으로 더하므로, 받은 뒤 글이 지워진 파일은 그날 용량에서 빠짐(새 칸을 두지 않는 느슨한 한도, 설계 검토 02 R05).
+- 회원별 하루 업로드 한도(`UploadQuota`, V54 `upload_usage` 회원·날짜별 파일 수·바이트): 사이트 설정 `attachment.daily_upload_count`(기본 100개)와 `attachment.daily_upload_mb`(기본 200MB), 0이면 그 한도 없음.
+  - 웹편집기 이미지(`EditorImageService.upload`, 앱 `POST /api/v1/boards/{code}/images`도)와 첨부 파일(`AttachmentService`, 웹·앱 글쓰기·수정)을 합해 세고, 글에 남았는지와 상관없이 올린 것을 셉니다(글에서 지워도 줄지 않음).
+  - 날짜는 저장 시간대 기준.
+  - 파일을 쓰기 전 별도 트랜잭션의 UPDATE 한 번(한도 조건 포함, 동시에 올려도 넘지 않음)으로 더하고, 넘으면 429(`files` 칸, "오늘 올릴 수 있는 파일 수(100개)를 모두 썼습니다…", 용량이면 남은 용량)로 거부합니다.
+  - 비회원 업로드는 세지 않습니다.
+  - 등급별 차등·누적 총량·저장소 전체 한도는 두지 않음(사용자 결정). 30일 지난 행은 `javaboard.attachment.usage-cleanup-interval`(6시간)마다 지움, 완전 삭제 회원은 `UploadUsageMemberCleaner`.
+  - 관리자 `/admin/upload-usage`(메뉴 `upload-usage` "업로드 사용량", `UploadUsageQueryService`): 날짜를 골라 회원별 파일 수·용량(많은 순).
+- multipart 한도를 넘는 요청은 CSRF를 읽기 전에 실패하므로(403) `attachments.js`가 먼저 막습니다. 감사 없음(기록 테이블이 기록).
+- 올리기 진행 표시(사용자 결정 2026-12-21, `site-ui/upload-progress.js`): 새로 고른 파일이 있는 글쓰기 폼은 스크립트가 보내며, "파일 추가" 버튼 바로 아래 토스트에 "파일 올리는 중 45% · 5.4MB / 12.0MB"와 막대를 보이고 등록 버튼을 "올리는 중…"으로 잠급니다. 다 올리면 "저장하는 중…", 서버가 글로 넘기면 그 주소로 갑니다(로그인·확인 화면으로 넘겨도 따라감). 넘기지 않은 답(입력 오류로 다시 보이는 폼, 아무것도 저장되지 않음)이면 브라우저가 폼을 보통 방식으로 다시 보내 그 화면을 보입니다. 파일이 없거나 스크립트가 없으면 전과 같습니다. 웹편집기에 넣는 이미지도 도구 줄 아래 같은 토스트를 보입니다(`BoardFeaturesBrowserTest`).
+- 구성: 첨부 파일(`domain/attachment`, `repository/attachment`, `dto/attachment`, `service/attachment`, `service/storage/LocalFiles`, 공개 `controller/board/AttachmentController`, 관리자 `controller/admin/attachment`): 게시판별 규칙은 `domain/board/BoardAttachments`(게시판 설정의 일부).
+  - 글 모듈은 저장 때 `ArticleSavedEvent`, 삭제 때 `ArticleDeletingEvent`만 발행하고 첨부 모듈이 같은 트랜잭션에서 파일 검사·저장·삭제(`AttachmentService`, 실패하면 글 저장도 롤백, 롤백된 파일은 지움).
+  - 보관 `AttachmentStore`(웹 폴더 밖, 무작위 이름, 작은 사본), 보내기·다운로드 기록 `AttachmentFileService`·`AttachmentDownloadLog`(보관 기간 설정·주기 삭제), 화면 `AttachmentQueryService`, 관리자 다운로드 기록 `DownloadLogQueryService`, 회원 완전 삭제 `AttachmentDownloadMemberCleaner`.
+  - 이미지 형식 판단 `domain/common/ImageType`은 배너 업로드와 공용
+
+- 파일 요청(사진·내려받기·원본)은 글을 요약으로 한 번만 읽습니다(`ArticleReading.openFile`: READ, 비밀글, 읽기 포인트 — 글 본문은 읽지 않음). 사진 20장인 글도 본문을 다시 읽지 않습니다.
+- 글 사진(`/files/{id}/image`)은 방금 확인한 것을 다시 묻지 않습니다(`service/attachment/ShownPictures`, 설정 `javaboard.attachment.picture-cache` 기본 60초, 0s면 끔, 서버 메모리 최대 5,000개씩): 사진이 어느 파일인지(누구에게나 같음)와, 읽는 사람이 그 글을 열었다는 것(READ·비밀글·읽기 포인트 통과; 비회원은 글마다 하나를 함께 쓰고 회원·관리자는 각자)을 기억합니다. 그래서 비회원이 이미 연 사진은 다음 비회원에게 쿼리 0번, 회원이 연 글의 다른 사진은 첨부 행 1번만 읽습니다(글·권한(그룹)을 다시 읽지 않음, `PictureQueriesTest`). 글을 비밀글로 바꾸거나 지우거나 권한을 빼면 사진에는 최대 그 시간만큼 늦게 반영되고(권한 규칙 캐시 60초와 같은 정도), 지운 파일은 보내지 않습니다. 내려받기·원본은 늘 확인하고 기록합니다.

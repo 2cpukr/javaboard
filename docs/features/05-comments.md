@@ -1,0 +1,30 @@
+# 댓글 (Comments)
+
+- 댓글 쿼리(`ArticleCommentRepository`)는 모두 게시판 id를 함께 받습니다(PostgreSQL 게시판별 파티션 하나만 읽게, DB_DESIGN "조회 규칙"). 추천·첨부도 같습니다(`ArticleCopiedEvent.sourceBoardId`).
+- V10 `article_comments`, `CommentController`(`/boards/{code}/{id}/comments[/{commentId}/edit|delete]`), `CommentService`/`CommentQueryService`.
+- 댓글을 쓰는 사이 글이 지워지면: 글을 다시 찾으니 보통은 404입니다. 아주 같은 순간에 겹치면 외래키(댓글→글)가 막아 고아 행은 생기지 않고, 진 쪽은 쉬운 말의 409로 끝납니다(같은 트랜잭션이라 포인트·알림·댓글 수·감사도 함께 취소): 댓글은 "글이 지워지거나 다른 게시판으로 옮겨져 댓글을 달 수 없습니다."(`CommentService`가 바로 flush), 글 삭제는 "그 사이 이 글에 댓글이 달려 지우지 못했습니다. 다시 눌러 주세요."(`ArticleService.remove`가 바로 flush). 글 이동은 원래 글을 먼저 잠가(`ArticleRepository.lockOnBoard`, 이동 때만) 그 사이 쓰던 댓글은 이동이 끝날 때까지 기다려 위 409로 끝나고, 먼저 쓴 댓글은 복사에 들어갑니다(복사와 삭제 사이에 댓글이 끼어 복사 없이 지워지던 틈을 막음).
+- 댓글 수(`articles.comment_count`)는 DB에서 바로 더하고 빼므로(`addComments`, +1/-1) 여러 회원이 동시에 써도 맞습니다. 같은 댓글을 동시에 두 번 지우면(두 번 누름, 글쓴이와 관리자) 댓글 행을 잠가(`ArticleCommentRepository.lockOne`) 두 번째는 404로 끝나고 수를 한 번만 뺍니다. 첫 화면 목록의 댓글 수는 홈 캐시 시간만큼 늦을 수 있습니다(`HomeCache`).
+- 페이지: 글 화면은 답글이 아닌 댓글을 사이트 설정 `comment.page_size`(기본 50, 5~500, `CommentPageSize`)개씩, 사이트 설정 `comment.order`(그룹 게시판, 라디오: `oldest` 먼저 쓴 댓글부터(기본)·`newest` 최근 쓴 댓글부터, `CommentOrder`; 모든 게시판·앱 공통) 순서로, 각 댓글의 답글(늘 오래된 것부터)과 함께 보입니다(`CommentQueryService.of(…, page)`: 그 페이지 댓글 `findThreads` + 그 댓글들의 답글 `findReplies`만 읽음; 페이지가 여럿이면 댓글 수는 `countLiveOf`로 따로). 아래에 페이지 번호(`fragments/board :: pagination`, 링크는 `CommentPageLinks` — 글 목록의 `page`·`field`·`q`를 지키고 `cpage=N#comments`).
+  - 댓글 하나를 가리키는 주소는 `?comment=<id>#comment-<id>`(`dto/board/PostLinks.comment`): 그 댓글(답글이면 부모)이 있는 페이지를 엽니다(`pageOf`). 댓글 쓰기·수정·비밀 전환 뒤, 알림, 내 댓글, 신고, 질문 채택이 이 주소를 씁니다. 예전 알림처럼 `#comment-<id>`만 있는 주소는 그 댓글이 이 페이지에 없으면 `site-ui/board.js`가 `?comment=`로 다시 엽니다(`data-comment-pages`).
+- 2단계(`parent_id`; 답글에 단 답글도 같은 댓글 아래, `ArticleComment.replyTo`).
+  - 답글의 "답글" 입력칸은 "@닉네임 "으로 시작하고(차단한 회원은 빼고, `site-ui/board.js`가 커서를 끝에), 답글이 그 묶음에 쓴 사람의 "@닉네임"으로 시작하면 화면은 그 이름을 흐린 글자로 조금 띄워 보입니다(`CommentView.mention`, `.comment-mention`; 앱 응답 `mention`, 없으면 null).
+  - 저장·알림은 그대로입니다(사용자 결정 2026-12-20).
+  - 댓글 하나에 달 수 있는 답글 수는 사이트 설정 `comment.max_replies`(기본 30, 1~1000, 모든 게시판 공통, `CommentReplyLimit`; 지우지 않은 답글을 셈).
+  - 다 차면 웹·앱 모두 409 "이 댓글에는 답글이 가득 찼습니다(최대 N개).
+  - 새 댓글로 써 주세요.", 화면은 답글 버튼만 사라지고(따로 안내 없음), 앱 응답은 `repliesFull`(`CommentView`).
+  - 답글은 이 수로 묶이므로 페이지를 나누지 않습니다.
+  - 읽기 READ, 쓰기·답글 COMMENT(로그인), 수정은 작성자, 삭제는 작성자나 MANAGE. 일반 텍스트, 사이트 설정 `comment.max_length`(기본 2,000자, 100~20,000, 그룹 게시판, `CommentContentLimit`, 웹·앱 `CommentForm`의 `@WithinContentLimit`, 입력창 아래 글자 수).
+  - 삭제된 댓글에는 답글을 달 수 없습니다.
+- 답글이 있는 댓글을 지우면 `is_deleted`로 남기고 내용을 비워 "삭제된 댓글입니다."(SHOW_TEXT) 또는 흔적 없이 숨기고 답글은 보이게(HIDE) — 게시판 설정 `boards.deleted_comment_display`. 답글이 없으면 행을 지우고, 삭제된 댓글의 마지막 답글이 지워지면 그 댓글도 지웁니다.
+- 목록은 삭제되지 않은 댓글 수 "[N]". 수는 글에 저장합니다(V57 `articles.comment_count`): 댓글을 쓰면 +1, 지우면 -1(답글 때문에 "삭제된 댓글입니다."로 남아도 빠짐), 복사·이동한 글은 옮긴 댓글을 한 번 셉니다(`ArticleRepository.addComments`·`recountComments`; 엔티티 저장으로는 바뀌지 않게 `updatable = false`). 그래서 목록·홈·마이페이지·사이트 검색은 댓글을 세지 않습니다(`CommentCountTest`). 거부된 폼은 플래시(`commentError`, `commentDraft`, `commentParent`, `commentEditing`)로 글로 돌아갑니다. 댓글 폼은 `fragments/board :: commentForm`, `site-ui/board.js`의 `button[data-toggle]`로 엽니다.
+- 댓글 사진·동영상 링크(V111, 사용자 결정 2026-12-21): 게시판 설정 "댓글에 넣기"의 **사진**(`boards.comment_photos`)·**동영상 링크**(`boards.comment_videos`), 둘 다 기본 끔. 켠 것만 새 댓글·답글 입력칸 아래에 아이콘 버튼(글자 없음)으로 나오고(`fragments/board :: commentMediaInput`, `site-ui/comment-media.js`, 고른 사진의 작은 그림은 `site-ui/picture-thumb.js`), 폼은 파일 업로드(multipart)로 갑니다. 댓글 하나에 사진 1장 **또는** 링크 1개(함께는 400, `CommentForm.isOneMedia`), 수정은 글자만 바꿉니다. 끄면 새로 넣는 것만 막고 이미 넣은 것은 그대로 보입니다. 포인트는 일반 댓글과 같습니다.
+  - 사진: `comment_images` 표(`CommentImage`, 댓글이 `article_comments.image_id`로 가리킴), 보관은 첨부 모듈의 `CommentPhotoStore` 구현(`service/attachment/CommentPhotos`, 첨부처럼 웹 밖 무작위 이름·촬영 정보 삭제·게시판 너비와 작은 사본, `CommentThumbnailTarget`·`CommentImagesInUse`).
+    - 올리기 검사는 편집기 이미지와 같은 `ImageUploads`(PNG·JPEG·GIF·WebP 내용 확인, 크기는 게시판 첨부 파일 1개 크기까지, 하루 업로드 한도에 셈, 필드 `photo`).
+    - 화면은 작은 사본(누르면 게시판 너비 사본), 주소 `/boards/{code}/{id}/comment-images/{imageId}[?size=small]`(앱은 `/api/v1` 앞붙임, `CommentImageController`): 글을 열 수 있고 그 댓글을 볼 수 있는 사람만(비밀 댓글은 글쓴이·관리자만, 삭제된 댓글은 404).
+    - 댓글을 지우면(답글 때문에 행이 남아도) 사진도 지우고, 글을 지우면 댓글 사진을 먼저 지웁니다(`CommentMedia.onArticleDeleting`), 글 복사·이동은 사진 파일도 복사합니다(`ArticleRowsCopier`).
+    - 차단한 회원의 댓글은 사진·동영상도 보이지 않습니다.
+  - 동영상 링크: 유튜브(일반·쇼츠·라이브, `youtu.be`), 틱톡(`/@계정/video/번호`, 짧은 주소 `vm.tiktok.com`은 안 됨), 인스타그램 릴스(`/reel/`·`/reels/`·`/p/`)만(`dto/board/VideoLink`, 그 밖은 400 필드 `videoUrl`).
+    - 영상 번호만 읽어 한 가지 모양의 주소로 저장하므로(`article_comments.video_url`) 추적 값 같은 나머지는 남지 않습니다.
+    - 댓글 안에서 그 사이트의 플레이어로 재생하고(유튜브 `youtube-nocookie.com/embed`, 틱톡 `tiktok.com/player/v1`, 인스타그램 `/reel/…/embed/`, sandbox iframe, 세로 영상은 9:16) 아래에 "○○에서 보기 ↗" 원래 주소 링크를 둡니다.
+    - 그래서 페이지 CSP `frame-src`에 `https://www.tiktok.com`·`https://www.instagram.com`이 더해졌습니다(`SecurityConfig.VIDEO_FRAMES`): 그 영상이 있는 글을 열면 보는 사람의 IP 등이 그 회사로 갑니다(사용자 승인 2026-12-21, "어쩔 수 없는 것").
+- 감사 `COMMENT_CREATE`/`UPDATE`/`DELETE`(대상 댓글 id, `article=`, `parent=`, 행이 남으면 `kept=replies`, 관리자 삭제 `moderated=true`). 내용은 기록하지 않습니다.

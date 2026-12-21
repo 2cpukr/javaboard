@@ -1,0 +1,28 @@
+# 사이트 기능 (마이페이지·쪽지·알림·배너·메일·MCP·앱 API)
+
+- 마이페이지 첫 화면 카드: `controller/member/MyHomeSection` 구현 빈(`show(userId, model)`)만 더하면 `MyPageController.home`이 부름(최근 로그인 기록 `SignInHistorySection`, AI 앱 `MyAiController.Section`)
+- AI 연결(MCP) 도구: `service/mcp/McpTool` 구현 빈(이름·설명·입력 스키마·`call`, 회원만이면 `membersOnly`), 게시판 열기·권한은 `McpBoards`, 인자는 `McpArguments`, 글 자르기 `McpTexts`
+- 사이트가 회원에게 보내는 쪽지(보낸 사람 없이 사이트 이름, 답장·차단·신고 없음): `MessageService.sendFromSite(받는 회원, 제목, 본문, 링크)`(마케팅 쪽지, 마케팅 동의 2년 안내)
+- DB 파티션(PostgreSQL): 파티션 테이블 목록·DDL 실행은 `service/partition/PartitionedTables`(카탈로그에서 읽음, H2에서는 빈 목록), 게시판 파티션 `BoardPartitions`, 월 파티션 `MonthlyPartitions`(이름↔달 `partition`·`month`, 지난 달 삭제 `drop`), 파티션 목록·크기 `PartitionedTables.partitions`, 모듈별로 지우면 안 되는 달 막기는 `PartitionDropGuard` 빈 추가.
+  - 보관 기간이 지난 로그(감사·검색·다운로드) 달 자동 삭제는 `LogRetention`, 다른 모듈의 로그 표는 `RetainedLogs` 빈 추가(지우기 전에 행이 가진 것을 정리해야 하면 `beforeDrop`, 예: `PointRetention`이 남은 포인트 소멸).
+  - 사이트 저장소의 감사 작업 종류는 `AuditActionType` enum + `AuditActionSource` 빈(기록은 코어와 같은 `AuditRecorder`).
+  - 관리자가 봐야 할 일(작업 실패, 요청 한도 등) 알리기는 `service/system/AdminAlerts.raise(kind, key, title, message)`(머리글 알림·시스템 상태에서 확인).
+  - 예약 작업 실패 알림과 달력 작업 실행 기록은 `ScheduledJobWatch`가 모든 `@Scheduled`에 자동 새 파티션 테이블은 마이그레이션만 추가
+- 배너: 화면 자리는 `fragments/banner :: slot('위치')` 한 줄(새 위치는 `domain/banner/BannerSlot` 상수 + 템플릿 한 줄), 표시·클릭은 `service/banner/SiteBanners`, 집계는 `BannerCounter`(메모리 → 주기 반영), 업로드 이미지는 `BannerImageStore`(공용 `service/storage/PublicImageStore` 상속 — 내용으로 형식 확인·무작위 이름·공개 주소, 보내기는 `controller/support/PublicImageResponses`, 회원 레벨 아이콘·닉네임 아이콘 `LevelIconStore`도 같음, 서버가 만든 그림은 `store(bytes, 형식)`; 배너 폴더를 함께 쓰는 새 이미지는 `BannerFolderUse` 빈을 더해야 밤 정리 `BannerImageCleanup`이 지우지 않음), 배너가 바뀌면 `BannersChangedEvent`
+- 팝업 공지: 화면에는 `fragments/popup :: popups`(두 사이트 레이아웃에 있음), 표시·보고 `service/popup/SitePopups`, 팝업 창·레이어 공용 안쪽은 `fragments/popup :: box(popup)`
+- 알림: 만들기·읽음·삭제 `service/notification/NotificationService`(쪽지·포인트는 이벤트만 발행 — `MessageSentEvent`·`PointGrantedEvent`, 받는 쪽은 `NotificationEventListener`; 게시판은 자기 이벤트 `CommentWrittenEvent`·`ArticleRepliedEvent`·게시판 관리자에게 알릴 일 `BoardManagersToldEvent`(`BoardManagers.tell`)만 발행하고 `service/notification/PostNotifications`가 받아 `NotificationService.notify`를 부름 — 게시판은 알림 모듈을 모름),
+  - 목록·안 읽은 수 `NotificationQueryService`, 알려 주는 방법(로그인 알림, 이후 웹·앱 푸시) `NotificationChannelService`·`NotificationChannel`, 새 알림 훅 `NotificationCreatedEvent`, 회수한 것의 알림 지우기 `NotificationRemoval`(안 읽은 수도 뺌, 쪽지는 `MessagesRecalledEvent`), 한꺼번에 지운 것의 안 읽은 수 빼기 `UnreadCounters.removed(종류, 회원 id 목록)`,
+  - 화면 조각 `fragments/notification :: link(클래스)`·`loginAlert`(`NotificationAdvice`가 `unreadNotifications`·`loginAlert` 제공).
+  - 기록에 남기는 제목·본문 앞부분은 `domain/common/Summary.of(글, 최대 길이)`
+- 쪽지: 보내기·삭제 `service/message/MessageService`, 쪽지함(검색 포함)·읽기·안 읽은 수 `MessageQueryService`, 차단 `MessageBlockService`(차단한 회원의 글·댓글 가리기는 `BlockedMembers`: 차단한 공개 ID 메모리 목록, 화면은 `blockedKeys`와 `fragments/member :: name`·`plain`, 앱은 `service/app/AppBoardViews`), 닉네임으로 활성 회원 찾기(관리자 제외)는 `MemberLookup.activeByNickname`
+- 금지어: 회원이 쓰는 글(제목·본문·댓글·쪽지 등) 필드에는 `@NoBannedWords`(`service/wordfilter`, 글·쪽지 금지어 + 허용어), 닉네임은 `WordFilter.requireAllowedNickname`(닉네임 금지어만, 글 금지어는 적용 안 함), 사이트 검색어는 `service/search/SearchQueries`(검색 금지어 검사 + 검색어 기록, 거부 문구는 `fragments/search :: refused`).
+  - 비교 규칙은 `WordFilterText.normalize`(글자·숫자만, 소문자), 새 목록은 `WordFilterList` 상수.
+  - 관리자 "저장된 것에서 단어 찾기"(입력한 단어만)에 새 종류를 더하려면 그 모듈에 `WordScanSource` 빈을 더함(id 역순 쪽 읽기는 `WordScanPages.scan`, 글에 딸린 글자는 `PostWordScans.source`)
+- 긴급 알림(텔레그램): 새 종류는 `service/emergency/EmergencyAlertKind` 빈(id·이름·설명·순서)을 더하고 일이 생기면 `EmergencyAlerts.send(종류, dedupeKey, 제목, 내용)`(같은 dedupeKey는 한 번만, 고른 사람에게만, 던지지 않음). 관리자 알림에 붙으려면 `AdminAlertRaised` 이벤트(`first`: 새로 열린 알림)를 `@EventListener`로 받음.
+- 메일 보내기: `service/mail/MailService.send(받는 사람, 제목, 본문)`(일반 텍스트, 백그라운드 발송, 설정 전에는 아무것도 안 함), 기다려서 결과를 받는 `sendNow`, 사용 가능 여부 `available()`, 메일 안 링크는 `link(경로)`(메일 설정의 사이트 주소 기준, 요청 Host를 쓰지 않음).
+  - 화면에 절대 주소가 필요하면 `service/mail/SiteAddress`(`of(request)`·`current()`: 사이트 주소 `mail.site_url`, 없으면 요청 주소, 끝 `/` 없음; 글 canonical·미리보기 `PostShares`, MCP `McpAddresses`).
+  - 실제 발송은 `MailTransport` 빈(`SmtpMailTransport`)
+- 회원 앱 API: 요청 회원은 `@AuthenticationPrincipal DatabaseUserPrincipal`(웹과 같음), 그 요청의 앱 로그인은 `AppTokenAuthentication.sessionId(request)`(꼭 있어야 하면 `requireSessionId`, 없으면 401), 앱 작업 결과(문구 + 바뀐 상태)는 `dto/app/AppDone`, 웹 폼 객체로 바꾼 앱 요청은 `controller/app/AppForms.checked`로 폼과 같은 검사(400),
+  - 앱 설정 값은 `service/app/AppSettings.current()`, 사이트 주소(메일 링크·앱 공유)는 `MailSettings.siteUrl()`, 버전 비교는 `AppVersion`, 앱에 주는 무작위 비밀 값과 그 해시는 `service/app/AppSecrets`(토큰·SNS 코드), 이미 확인된 회원에게 앱 토큰 주기는 `AppSignIn.signUp`·`handedOver`, 앱이 시작한 SNS 로그인의 끝(앱 주소로 코드·오류)은 `security/app/AppHandoff.route`·`finish`,
+  - 앱이 시작한 SNS 연동은 티켓 `AppSignInCodeService.issueLink`·`takeLink`와 `AppHandoff.startLink`·`routeLink`, 앱 비밀번호 변경 뒤 이 기기 유지는 `AppSessionService.keepAfterPasswordChange`, 앱 글 보기는 `service/app/AppArticleViewer`, 쪽지 답장 제목은 `MessageQueryService.replyTitle`(웹 쓰기 화면과 앱이 같이 씀),
+  - 알림 링크를 앱 화면 값으로는 `dto/app/AppDestination.of`, 웹 파일 주소를 앱에도 열 때는 같은 매핑에 `AttachmentController.APP` 주소를 더함, 사진의 촬영 위치 지우기는 `service/storage/PhotoMetadata.strip`(`AttachmentStore.store`가 부름)

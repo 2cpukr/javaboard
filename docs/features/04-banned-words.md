@@ -1,0 +1,27 @@
+# 금지어 (Banned words)
+
+- `service/wordfilter`, 관리자 `/admin/word-filter`(메뉴 `word-filter`, `GET/PUT /api/admin/word-filter`), 테이블 없이 사이트 설정의 목록 6개(`WordFilterList`; 한 줄 하나 또는 쉼표, 단어 50자·목록 1,000개, 같은 단어는 합침):
+  - `word_filter.content`: 글 제목·본문, 댓글, 쪽지 제목·본문, 출석 덕담(`@NoBannedWords`). 닉네임에는 적용하지 않음
+  - `word_filter.nickname`: 닉네임에만(기본 admin, administrator, webmaster, sysop, 관리자, 운영자, 운영진, 운영팀). 글·쪽지에서는 쓸 수 있음
+  - `word_filter.search`: 게시판·사이트 검색어에만. 글쓰기에는 적용하지 않고, 다른 두 목록은 검색어에 적용하지 않음
+  - `word_filter.search_hidden`(검색 결과 숨김어): 막지 않고 감춤. 제목·본문에 이 단어가 든 글(소문자, 글자 그대로 포함)은 게시판 검색·사이트 검색(웹·앱) 결과와 결과 수에서 빠짐(`ArticleTextMatch.noneOf`, 게시판은 `BoardListPages.matching`, 사이트는 `SiteSearchService`). 글은 그대로이고 목록·링크로 보임. 사이트 검색 결과 캐시(2분) 동안은 바뀐 목록이 늦게 반영될 수 있음
+  - `word_filter.popular_hidden`(인기 검색어 숨김어): 이 단어가 든 검색어는 검색 화면 인기 검색어에서 빠짐(검색 금지어도 빠짐, `WordFilter.shownAsPopular`)
+- 인기 검색어(`service/search/PopularSearches`): 검색 화면(`/search`) 검색창 아래. 최근 7일 사이트 전체 검색 통계(`daily_search_stats`, 모든 게시판)에서 3명 이상이 찾은 검색어만(드문 검색어로 개인정보가 드러나지 않게), 숨김어·검색 금지어 제외, 설정 `search.popular_size`(기본 0 = 꺼짐, 관리자가 수를 넣어야 보임, 최대 30). 10분 캐시(`javaboard.search.popular-cache`), 관련 설정을 저장하면 비움. 화면에는 순위 숫자 없이 검색어만. 앱 API `GET /api/v1/search/popular`(`AppSearchController`, 로그인 없이): `{keywords:[...]}` 같은 목록, 꺼져 있으면 빈 목록
+  - `word_filter.allowed`: 예외(예: "시발점", "badminton"), 모든 목록에 적용
+- 판정: 단어가 들어 있기만 하면 걸립니다("병신" → "개병신"). 문자·숫자만 소문자 NFKC로 비교해 띄어쓰기·특수문자·대소문자·전각을 무시하고("병 신", "병.신", "ＡＤＭＩＮ"; `WordFilterText.normalize`), 허용어 부분은 먼저 지웁니다(`WordMatcher`).
+- 걸리면 저장하지 않고 칸 옆에 어느 단어인지 알리며 폼에 글이 남습니다. 이미 저장된 글은 고치지 않습니다(수정 때 다시 검사).
+- 저장된 것에서 단어 찾기(`WordScanService`, 시작 `POST /api/admin/word-filter/scan` `{"words":"상품권, 카톡문의","kinds":["article-title","article-content","comment"]}` → 202, 진행·결과 `GET /api/admin/word-filter/scan`): 관리자 금지어 화면 아래에서 **관리자가 입력한 단어**(쉼표·줄로 나눠 10개까지, 2~50글자, `MAX_WORDS`)를 찾을 곳을 체크로 골라 **전체**에서 찾습니다(사용자 결정 2026-12-21: 금지어 목록 전체로 돌리던 것을 바꿈, 금지어·허용어 목록은 쓰지 않음, 비교는 금지어와 같이 `WordFilterText.normalize`).
+  - 찾을 곳: 글 제목, 글 내용, 글 추가 칸(스킨의 `extra_1~5`), 첨부 파일 이름, 지우지 않은 댓글, 투표 질문·항목, 완전 삭제 안 된 회원 닉네임, 자기소개·서명, 지우지 않은 출석 덕담(사용자 결정 2026-12-21; 쪽지·신고 사유·검색어는 넣지 않음).
+  - 요청을 붙잡지 않게 뒤(가상 스레드)에서 돌고 화면은 1초마다 진행을 묻습니다.
+  - 한 번에 한 찾기만(진행 중이면 409), 다른 화면으로 가도 계속 돌고 화면을 다시 열면 마지막 결과(찾은 단어 포함)가 보입니다.
+  - 부하를 줄이려고 id 역순 500개씩 읽고(`WordScanPages`, OFFSET 없음, 필요한 칸만) 쪽 사이에 20ms 쉽니다.
+  - 찾기만 하고 고치지 않으며, 결과는 다음 찾기나 재시작까지 메모리에만(DB·감사 로그에 남기지 않음).
+  - 결과는 200건까지(`MAX_HITS`, 넘으면 `full`로 멈춤).
+  - 찾은 곳 앞뒤 30자(`WordExcerpt`), 글·글 추가 칸·첨부·투표는 `/boards/<code>/<id>`, 댓글은 `#comment-<id>`, 닉네임·자기소개는 관리자 회원 목록 검색, 덕담은 그날 `/attendance?date=`로 연결.
+  - 화면은 값을 모두 글자(textContent)로 넣습니다.
+  - 읽을 거리는 모듈마다 `WordScanSource` 빈(게시판 `PostWordScans`(다른 모듈도 `PostWordScans.source`로 글에 딸린 글자를 더함), 첨부 `AttachmentWordScan`, 투표 `PollWordScan`, 회원 `NicknameWordScan`·`BioWordScan`, 출석 `AttendanceWordScan`).
+  - 변형(“병1신”) 잡는 규칙은 만들지 않음(사용자 결정: 변형은 그때그때 목록에 넣음).
+- 닉네임은 `WordFilter.requireAllowedNickname`(닉네임 목록만)으로 가입·SNS 가입·닉네임 변경 때만 검사합니다. 이미 쓰던 닉네임이 나중에 금지어가 되어도 다른 변경은 됩니다. SNS 닉네임이 금지어면 미리 채우지 않습니다. 관리자가 만드는 계정은 검사하지 않습니다.
+- 검색: 게시판 목록·사이트 검색은 `service/search/SearchQueries`(`WordFilter.findInSearch`, 검색 목록만)를 거칩니다. 걸린 검색어는 검색하지도 기록하지도 않고, 게시판은 전체 목록·사이트 검색은 결과 없음과 `fragments/search :: refused` "검색할 수 없는 단어가 들어 있습니다: <단어>"(모델 `searchRefusal`). 쪽지함 검색(사용자 결정 2026-12-20)과 관리자 공지 목록은 검사하지 않습니다.
+- 저장은 `SiteSettingService`(`SITE_SETTING_UPDATE`, 단어는 기록하지 않음). `WordFilter`가 목록을 캐시하고(`javaboard.settings.cache-ttl`) `SiteSettingChangedEvent`에 비웁니다.
+- 구성: 금지어(`service/wordfilter`, `dto/wordfilter`, `controller/admin/wordfilter`, 테이블 없음 — 사이트 설정 6개): 목록 정의 `WordFilterList`, 비교 규칙 `WordFilterText`(글자·숫자만 남기고 소문자), 찾기 `WordMatcher`(허용어를 먼저 지우고 포함 여부), 캐시와 검사 `WordFilter`, 글 필드 검사 애너테이션 `@NoBannedWords`(검사기는 Spring이 `WordFilter`를 넣어 만듦), 관리자 저장 `WordFilterAdminService`(`SiteSettingService`로 저장·감사), 저장된 것에서 찾기 `WordScanService`(읽을 거리는 `WordScanSource` 빈). 게시판·전체 검색어는 `service/search/SearchQueries`가 검색 금지어로 검사하고 기록

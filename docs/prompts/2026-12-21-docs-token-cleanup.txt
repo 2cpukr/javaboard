@@ -1,0 +1,19 @@
+문서와 md들을 다시 정리해줘. 많은 것들이 달라졌쟎아
+md는 토큰 최적화와 성능 최적화를 우선해줘
+
+사용자 결정:
+- AI가 읽는 md는 토큰을 적게 쓰게(짧게, 필요한 부분만 읽게) 정리한다.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+결과 요약
+- docs/FEATURES.md(395KB 한 파일)를 기능마다 파일 하나(docs/features/<절 번호>-<영어 이름>.md, 86개)로 나누고 FEATURES.md는 목차(7KB)만 남김. 내용은 그대로 옮김(줄 단위 비교로 빠진 줄 없음 확인). 코드 주석·문서의 FEATURES "이름" 참조는 목차의 영어 이름으로 그대로 찾아짐.
+- docs/COMMON_CODE.md(65KB)를 영역 파일 6개(docs/common-code/base·member·board·site·screens·tests.md)로 나누고 COMMON_CODE.md는 영역 표만 둠. Java 칸에 섞여 있던 화면 스크립트 항목은 screens.md로, 쿼리 확인 테스트는 tests.md로 옮김.
+- AGENTS.md(매 작업에 읽힘) 14.7KB → 약 10.6KB: 규칙은 그대로 두고 문장을 줄이고, TEST_SCENARIOS.md와 겹치던 테스트 명령(PostgreSQL·브라우저 테스트 실행법, 그룹 고르기)은 그 문서를 가리키게 함. "작업 과정 메모를 문서에 남기지 않음" 규칙을 6절에 더함.
+- DOCS_GUIDE·README·ARCHITECTURE: 새 파일 구조(기능·공통 코드는 그 파일만 읽고 고침, 15KB쯤 넘으면 나눔)를 반영.
+- 바뀐 기능과 어긋난 곳: INSTALL 10.1의 "메일을 .env로만 설정한 설치는 그대로 동작" → 메일 서버·업로드 한도·경고 기준은 화면에서(PR 359), 문제 해결 표의 "화면 또는 .env" → 메일 설정 화면. DEVELOPMENT 7의 없는 예시(TwoCpuAdminController) → 메뉴 키 예시. docs/prompts/README 현재 마이그레이션 번호(V111, PostgreSQL 전용 V110). 리뷰 문서의 FEATURES 앵커 링크 하나를 새 파일로.
+- 함께: javaboard-flutter README(아래 메뉴 5개·홈 탭·필수 표시, 작업 과정 메모 지움)와 AGENTS.md·CLAUDE.md 새로 둠, 2cpu-custom README(아직 없는 관리자 화면 폴더 표시).
+
+재사용한 공통 코드: 없음(문서만). 새로 분리한 공통 코드: 없음.
+테스트: 문서만 바꿔 돌리지 않음(PR CI가 문서만 바뀐 것을 판단).
+남은 일: 없음.

@@ -1,0 +1,7 @@
+# 작성 제한 (Writing limits)
+
+- 도배 방지. 설정 그룹 작성 제한(`service/posting/PostingSettings`)을 `PostingLimits`가 글·답글·댓글·쪽지 저장 전에 확인하고, 넘으면 429와 걸린 규칙·기다릴 시간으로 거부하며 폼에 쓰던 내용을 남깁니다(`FormErrors.shownOnForm`). 게시판 관리자(그 게시판)와 관리자 계정은 제한하지 않습니다.
+- 여러 시간 창 규칙을 한 줄에 하나 "기간 개수"로 적고 모두 함께 적용합니다(`RateRule`, 단위 초·분·시간·일 `service/settings/DurationText`, 최대 10개, 1초~30일, 비우면 없음). 글(답글 포함)과 댓글을 따로: `posting.<article|comment>_limits`(회원, 회원 id 기준으로 모든 게시판 합산), `_new_member_limits`(새 회원, 회원 규칙에 더해), `_visitor_limits`(비회원 IP마다), `_visitor_total_limits`(비회원 전체, IP를 바꾸는 공격 대비).
+- `board_audit_logs`(V31 인덱스)로 세므로 지운 글도 세고, 다시 로그인하거나 서버가 여러 대여도 같습니다. 같은 회원이 한꺼번에 보낸 요청(창 여러 개, 스크립트)은 회원 잠금 `service/member/MemberWriteGate`(회원 프로필 행을 저장 트랜잭션 끝까지 잠금)에서 차례로 세어 넘지 못합니다(글·답글·댓글·쪽지·신고; 다른 회원은 기다리지 않음). 회원 계정 행이 아니라 프로필 행을 잠가, 포인트·안 읽은 수(다른 회원의 계정 행도 잠금)와 서로 기다리다 막히지 않습니다. 비회원 규칙(IP)은 잠글 행이 없어 그대로입니다. 완전 삭제된 회원의 행(회원 없음, 상세 "username=…")은 비회원으로 세지 않습니다. 비회원 규칙은 비회원이 쓸 수 있는 곳(상담 문의 등)에 적용됩니다.
+- 새 회원: `posting.new_member_days`(가입 뒤 새 회원인 일수, 0 = 없음; 관리자가 등록한 회원도). 가입 뒤 쓰기까지 기다림: `posting.article_wait`, `posting.comment_wait`, `posting.message_wait`("0" = 바로, 예: "30분", "1일"). 새 회원의 24시간 쪽지: `posting.new_member_message_daily_limit`(이 값과 `message.daily_send_limit` 중 작은 것).
+- 처음 값: 회원 글 `1분 3`·`1시간 20`·`1일 50`, 댓글 `1분 10`·`1일 200`; 새 회원(3일) 글 `10분 1`·`1일 5`, 댓글 `1분 3`·`1일 30`, 쪽지 5; 비회원 IP마다 글 `10분 1`·`1일 5`, 댓글 `1분 2`·`1일 20`; 비회원 전체 글 `1시간 30`, 댓글 `1시간 100`; 기다림 없음. 테스트는 제한 없이 시작합니다(`javaboard.posting.default-limits=false`).

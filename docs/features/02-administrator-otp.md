@@ -1,0 +1,22 @@
+# 관리자 OTP (Administrator OTP)
+
+- `security/otp`.
+  - 관리자 로그인 2단계: 비밀번호 다음에 인증 앱의 6자리 코드(TOTP: RFC 6238, SHA-1, 30초, 앞뒤 한 단계 허용; `TotpCodes`, 코드·등록 주소는 라이브러리 otp-java, 등록 QR은 ZXing core로 그려 JDK `ImageIO`로 PNG; 앞뒤 한 단계 허용·재사용 방지는 `TotpCodes`가 직접. 설계 검토 05에서 멈춘 java-totp를 바꿨고 같은 비밀 키는 같은 코드라 다시 등록하지 않음; SHA-1은 otp-java가 사용 중단 표시를 했지만 인증 앱 호환과 기존 등록 때문에 그대로; 라이브러리가 서버 기본 지역으로 숫자를 써서 아랍어·페르시아어 등에서는 다른 숫자가 나오므로 `TotpCodes.code`가 ASCII 숫자로 되돌림, 설계 검토 06).
+  - 복구 코드는 없습니다(사용자 결정 2026-12-20 "저장하면 해킹에 쓰임, 다 잃어버린 거면 OTP 초기화가 맞음"; V96이 V46의 `user_recovery_codes`를 지움).
+  - 설치할 때는 꺼져 있습니다.
+  - 테이블: V1 `users.totp_enabled`/`totp_secret_enc`, V46 `users.totp_last_step`.
+- 누구에게(`OtpPolicy.asksFor`): 설정 `security.admin_otp_required`(그룹 로그인, 기본 끔)가 켜져 있으면 "OTP 없이 로그인"(V69 `admin_users.otp_exempt`, `OtpPolicy.requiredFor`)이 아닌 모든 관리자, 꺼져 있어도 OTP를 등록한 관리자. "OTP 없이 로그인"은 슈퍼 관리자가 관리자 관리의 등록·수정·지정 창에서 관리자마다 고릅니다(신고 처리처럼 맡긴 메뉴가 적은 관리자용, 사용자 결정 2026-12-19). 슈퍼 관리자에게는 줄 수 없고(400), 면제된 관리자는 필수여도 자기 OTP를 끌 수 있습니다. 켜려면 서버에 키가 있고 켜는 관리자 본인 OTP가 등록되어 있어야 합니다(아니면 400, `SiteSettingService`의 `SiteSettingChangeCheck`; 혼자 켜서 모두 잠기는 일 방지).
+- 비밀값은 AES-256-GCM으로 사용자 id에 묶어 암호화해 DB에(`OtpSecretCipher`, `v1:`+Base64), 키는 환경변수에만(`JAVABOARD_OTP_ENCRYPTION_KEY`, 32바이트 Base64; 형식이 틀리면 기동 실패, 없으면 OTP를 켤 수 없음).
+- 로그인: 비밀번호가 맞으면(`OtpSignIn.gate`, `SignInForms` 안) 통과한 로그인을 세션에 5분 두고 브라우저는 로그아웃 상태로 둡니다. `/admin/login/otp`가 앱 코드를 받습니다(`OtpCredentials.verify`, 사용자 행 잠금). 코드의 단계는 `totp_last_step`보다 뒤여야 해서 같은 코드는 한 번만 받습니다. 복호화되지 않는 비밀값(다른 키)은 틀린 코드로 보고 경고를 남깁니다. 맞으면 새 세션 id로 로그인하고 마지막 로그인과 `ADMIN_LOGIN_SUCCESS`(상세 `otp=code`/`setup`)를 기록합니다.
+- 틀린 코드는 로그인 실패(`LoginAttemptLimiter`, 차단 적용, `LOGIN_FAILURE` 사유 `OTP_INVALID`)이고, 5번 틀리면 비밀번호부터 다시(`/admin/login?error=true`, `OtpSignInAttempts`).
+- 등록해야 하는데 안 한 관리자는 `/admin/login/otp-setup`(QR을 `data:` 이미지로, 비밀값을 글자로; `OtpEnrollment`가 새 비밀값을 암호화해 세션에)에서 등록하고 바로 로그인합니다. OTP를 써야 하는 계정은 HTTP Basic이 비밀번호가 틀린 것처럼 거부합니다(`ThrottledAuthenticationProvider`). HTTP Basic 자체도 기본으로 꺼져 있습니다(위 "관리자 주소 보호").
+- 본인 화면 `/admin/otp`("2단계 인증", 헤더 링크 "OTP", 메뉴 `dashboard`, `AdminOtpController`; 1안 OTP 앱과 2안 GitHub 계정 중 하나를 고름; 둘 다 없는 관리자에게는 헤더 링크가 빨간 가운뎃줄 "OTP" + "미설정"으로 보임 — `AdminLayoutAdvice.adminOtpEnabled`, 값은 요청마다 도는 세션 계정 쿼리(`SessionAccount`·`CheckedAccount.otpEnabled`)가 함께 읽어 추가 쿼리 없음): 등록, 잃었을 때 안내(최고 관리자에게 2단계 인증 초기화), 필수가 아닐 때 현재 코드로 해제(필수면 409).
+- 잃어버리면 슈퍼 관리자가 관리자 관리에서 "2단계 인증 초기화"(`DELETE /api/admin/users/{id}/otp`, `OtpCredentials.clearAll`이 OTP와 GitHub 연결을 함께 지움, 목록에 OTP·GitHub 배지). 아무도 들어갈 수 없으면 서버 비상 설정 `JAVABOARD_OTP_DISABLED=true`(모든 OTP 확인 건너뜀, 기동 때 로그, 해결 뒤 지움).
+- GitHub 계정으로 확인(2안, 사용자 결정 2026-12-20): `security/github`. 관리자마다 OTP 앱 대신 GitHub 계정을 2단계로 쓸 수 있습니다(둘 중 하나만; `User.linkGithub`는 OTP를 지우고 `enableTotp`는 GitHub 연결을 지움). V97 `users.github_id`(유일, GitHub 계정 번호)·`github_login`만 저장하고 토큰은 저장하지 않습니다(받자마자 GitHub에 취소 요청). OAuth 앱(`GithubAccounts`, 권한 `read:user`)의 `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`·`_SECRET`이 없으면 2안은 화면에서 숨고 로그인도 막힘. 콜백은 `<사이트>[/<관리자 비밀 경로>]/admin/login/github/callback`(`GithubFlows.CALLBACK`, 보안 체인·메뉴 검사에서 이 주소와 `POST /admin/login/github`만 열림).
+  - 왕복(`GithubFlows`): 떠날 때 세션에 무작위 state·목적·계정 id(10분, 한 번만, 상수 시간 비교). 목적은 로그인 확인, 로그인 때 처음 연결(필수인데 아무것도 없을 때), 연결, 해제, OTP로 바꾸기, 다른 계정으로 바꾸기.
+  - GitHub 계정 자체의 2단계 인증(`two_factor_authentication`)이 켜져 있어야 연결·로그인됩니다(`NO_TWO_FACTOR`). 한 GitHub 계정은 관리자 한 명에게만(`TAKEN`).
+  - 로그인: OTP 단계(`/admin/login/otp`)가 연결한 계정이면 "GitHub로 확인"(`admin/github-login.html`)을 보이고, 같은 계정 번호일 때만 로그인(`ADMIN_LOGIN_SUCCESS` 상세 `otp=github`, 처음 연결은 `otp=github-setup`). 다른 계정·2단계 없는 계정은 틀린 OTP 코드와 똑같이 셉니다(`OtpSignInAttempts`).
+  - 바꾸기는 지금 방법으로 먼저 확인: OTP → GitHub는 현재 OTP 코드, GitHub → OTP·해제·다른 계정은 연결한 GitHub로 다시 확인. 필수 설정이 켜져 있으면 해제는 안 되고(`REQUIRED`) 바꾸기만 됩니다.
+  - 필수 설정·헤더 "미설정"·OTP 단계 대상(`OtpPolicy`, 세션 계정 쿼리)은 OTP나 GitHub 중 하나가 있으면 등록한 것으로 봅니다. `JAVABOARD_OTP_DISABLED`는 둘 다 건너뜁니다.
+- 감사 `ADMIN_OTP_ENABLE`, `ADMIN_OTP_DISABLE`, `ADMIN_OTP_RESET`, `ADMIN_GITHUB_LINK`, `ADMIN_GITHUB_UNLINK`. 화면: `admin/sign-in.html`(로그인 화면과 같은 카드), `admin/otp-login.html`, `admin/github-login.html`, `admin/otp-setup.html`, `admin/otp.html`, 조각 `admin/sign-in-parts.html`.
+- 아직 없음: 게시판 관리자(회원)의 2단계와 그 설정.
