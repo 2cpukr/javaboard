@@ -98,12 +98,10 @@ public class SiteSearchService {
             return SiteSearchView.empty(search);
         }
         var words = search.words();
-        Specification<Article> onReadable = (root, query, cb) -> root.get("board").get("id").in(readable.keySet());
         var principal = authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal user ? user : null;
         boolean staff = principal != null && principal.getAdminUserId() != null;
         Long viewerId = principal == null || staff ? null : principal.getUserId();
         var shared = readable.values().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
-        var where = matching(onReadable, words, viewerId, staff, readable.keySet(), shared);
         int limit = countLimit.get();
         var key = new CountKey(words, readable.keySet().stream().sorted().toList(), viewerId, staff, limit);
         var cached = countCache.get(key);
@@ -112,7 +110,8 @@ public class SiteSearchService {
             counted = cached.get();
         } else {
             counted = Map.copyOf(limit > 0 ? countUpTo(key.boards(), words, viewerId, staff, shared, limit)
-                    : articles.countByBoard(where));
+                    : articles.countByBoard(scope(readable.keySet(), words, viewerId, staff, shared)
+                            .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, readable.keySet()))));
             countCache.put(key, counted);
         }
         // A board counted one past the limit has "more than" the limit: shown as limit+, paged up to the limit.
@@ -126,14 +125,14 @@ public class SiteSearchService {
 
         var board = search.board() != null && counts.containsKey(search.board()) ? search.board() : null;
         var shown = board == null ? search.onBoard(null) : search;
-        if (board != null) {
-            where = where.and((root, query, cb) -> cb.equal(root.get("board").get("id"), board));
-        }
+        var searched = board == null ? readable.keySet() : List.of(board);
         long matching = board == null ? total : counts.get(board);
         int pages = (int) ((matching + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.max(1, Math.min(page, Math.max(pages, 1)));
         boolean byRelevance = search.sort() == SiteSearch.Sort.RELEVANCE;
-        var found = matching == 0 ? List.<Article>of() : page(new PageKey(key, board, byRelevance, current), where, words)
+        var found = matching == 0 ? List.<Article>of() : page(new PageKey(key, board, byRelevance, current),
+                        scope(searched, words, viewerId, staff, shared), field -> ArticleTextMatch.of(field, words, viewerId, staff, searched), words,
+                        capped ? Long.MAX_VALUE : matching)
                 .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
 
         var authors = names.authors(found.stream().map(Article::getAuthorId).toList());
@@ -155,11 +154,14 @@ public class SiteSearchService {
         return new SiteSearchView(shown, total, capped, tabs, List.copyOf(results), PageNavigation.of(current, pages));
     }
 
-    /** Also leaves out posts with a search-hidden word (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}). */
-    private Specification<Article> matching(Specification<Article> onBoards, SearchWords words, Long viewerId,
-                                            boolean staff, Collection<Long> boardIds, List<Long> shared) {
-        return onBoards.and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, boardIds))
-                .and(ArticleTextMatch.visibleTo(viewerId, staff, shared))
+    /**
+     * The posts of these boards the viewer may find with these words, wherever they are. Also leaves out posts with a search-hidden word
+     * (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}).
+     */
+    private Specification<Article> scope(Collection<Long> boardIds, SearchWords words, Long viewerId, boolean staff,
+                                         List<Long> shared) {
+        Specification<Article> onBoards = (root, query, cb) -> root.get("board").get("id").in(boardIds);
+        return onBoards.and(ArticleTextMatch.visibleTo(viewerId, staff, shared))
                 .and(secretReaders.searchable(words, viewerId, staff))
                 .and(ArticleTextMatch.noneOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN)));
     }
@@ -172,8 +174,9 @@ public class SiteSearchService {
                                       List<Long> shared, int limit) {
         var counts = new java.util.HashMap<Long, Long>();
         for (var boardId : boardIds) {
-            Specification<Article> onBoard = (root, query, cb) -> cb.equal(root.get("board").get("id"), boardId);
-            long count = articles.countUpTo(matching(onBoard, words, viewerId, staff, List.of(boardId), shared), limit);
+            var onBoard = List.of(boardId);
+            long count = articles.countUpTo(scope(onBoard, words, viewerId, staff, shared)
+                    .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, onBoard)), limit);
             if (count > 0) {
                 counts.put(boardId, count);
             }
@@ -196,10 +199,13 @@ public class SiteSearchService {
     }
 
     /** The posts of the page, found again only when the page is not kept; a post deleted meanwhile is left out. */
-    private List<Article> page(PageKey key, Specification<Article> where, SearchWords words) {
+    private List<Article> page(PageKey key, Specification<Article> scope, ArticleSearchRepository.TextPlaces text,
+                               SearchWords words, long matching) {
         var ids = pageCache.get(key);
         if (ids.isEmpty()) {
-            var found = articles.find(where, words, key.byRelevance(), (key.page() - 1) * PAGE_SIZE, PAGE_SIZE);
+            int offset = (key.page() - 1) * PAGE_SIZE;
+            var found = key.byRelevance() ? articles.findRelevant(scope, text, words, matching, offset, PAGE_SIZE)
+                    : articles.findNewest(scope.and(text.in(ArticleSearch.Field.ALL)), offset, PAGE_SIZE);
             pageCache.put(key, found.stream().map(Article::getId).toList());
             return found;
         }

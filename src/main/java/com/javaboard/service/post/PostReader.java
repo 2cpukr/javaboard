@@ -7,8 +7,10 @@ import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.ArticleViewQuery;
 import com.javaboard.service.board.ArticleViews;
 import com.javaboard.service.board.ClosedPostException;
+import com.javaboard.service.board.OpeningCharge;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -26,8 +28,10 @@ public class PostReader {
     private final ArticleReading reading;
     private final ArticleViews views;
     private final ArticleViewQuery articles;
+    private final List<OpeningCharge> charges;
 
-    public PostReader(ArticleReading reading, ArticleViews views, ArticleViewQuery articles) {
+    public PostReader(ArticleReading reading, ArticleViews views, ArticleViewQuery articles, List<OpeningCharge> charges) {
+        this.charges = charges;
         this.reading = reading;
         this.views = views;
         this.articles = articles;
@@ -42,6 +46,21 @@ public class PostReader {
         var opened = reading.openPage(board, id, viewerId, staff, permissions);
         readerKey.ifPresent(reader -> views.count(reader, opened.head(), viewerId));
         return new Opened(opened, articles.view(board, opened, viewerId, permissions));
+    }
+
+    /**
+     * Whether a browser may fetch the board's posts before its reader clicked (the page is then opened without a
+     * reader key and reported by {@link #seen} once shown): not where opening a post takes or gives points.
+     */
+    public boolean fetchableAhead(Board board) {
+        return charges.stream().noneMatch(charge -> charge.chargesOn(board.getId()));
+    }
+
+    /** Counts the view of a post whose page was fetched ahead and is now shown to its reader. */
+    public void seen(Board board, Long id, Long viewerId, boolean staff, BoardPermissions permissions, String readerKey) {
+        if (fetchableAhead(board)) {
+            views.count(readerKey, reading.checkHead(board, id, viewerId, staff, permissions), viewerId);
+        }
     }
 
     /** A post closed to this viewer: shown for its title and the notice only. */
