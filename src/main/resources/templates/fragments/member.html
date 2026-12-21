@@ -3,7 +3,8 @@
 <body>
 <!--/* A member's name that opens the member menu (site-ui/common.js builds it from the data-member-* links): Only for signed-in accounts (siteMember): to a
        visitor every name is plain text (user decision 2026-12-19). "쪽지 보내기" when messaging (messageMenu: anyone but
-       the top administrator, and not on their own name), "작성글 보기" on the board boardCode
+       the top administrator, and not on their own name), "포인트 선물하기" beside it while gifting is on (pointGifts,
+       PointAdvice), "작성글 보기" on the board boardCode
        (null for none) and "프로필 보기" when profile (the member shows a profile text; the popup reads it only when
        opened, MemberMenuController). The member is pointed at only by key, their random public id (MemberMenuController), never by
        username or numeric id. gone: the member has withdrawn (name is the nickname they had, no key); the menu then
@@ -25,6 +26,7 @@
         th:attr="data-member-name=${shownName},
                  data-member-gone=${gone} ? 'true' : null,
                  data-member-message=${key != null and sends} ? @{/members/{key}/message(key=${key})} : null,
+                 data-member-gift=${key != null and sends and pointGifts != null} ? @{/members/{key}/gift(key=${key})} : null,
                  data-member-posts=${key != null and boardCode != null} ? @{/members/{key}/posts(key=${key},board=${boardCode})} : null,
                  data-member-profile=${key != null and shows} ? @{/members/{key}/profile(key=${key})} : null,
                  data-member-block=${blocks} ? (${blocked} ? @{/my/blocks} : @{/members/{key}/block(key=${key})}) : null,

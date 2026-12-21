@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="'포인트 선물하기 | ' + ${@generalSiteSettings.title()}">포인트 선물하기 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/point-gift.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* 포인트 선물하기 (PointGiftController): the giver's balance and the rules (PointGiftSettings), then the form. The
+       giver pays the gift and its fee; the receiver gets the gift at once. A message, when written, goes as a message
+       from the giver. site-ui/point-gift.js shows what the giver will pay as they type. */-->
+<main id="content" class="space-y-4">
+    <form th:action="@{/my/points/gift}" th:object="${giftForm}" method="post" novalidate
+          class="point-gift space-y-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200 sm:px-6"
+          th:attr="data-fee-percent=${rules.feePercent()}, data-message-cost=${rules.messageCost()}, data-balance=${balance}">
+        <div>
+            <h1 class="box-title">포인트 선물하기</h1>
+            <p class="mt-1 text-sm text-slate-500">내 포인트를 다른 회원에게 선물합니다. 받는 회원에게 바로 들어가고 되돌릴 수 없습니다.</p>
+        </div>
+        <dl class="point-gift-rules grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-slate-200 text-sm sm:grid-cols-4">
+            <div class="bg-slate-50 px-3 py-2">
+                <dt class="text-xs text-slate-500">내 포인트</dt>
+                <dd class="point-gift-balance font-semibold tabular-nums text-slate-900" th:text="|${#numbers.formatInteger(balance, 1, 'COMMA')}점|">12,000점</dd>
+            </div>
+            <div class="bg-slate-50 px-3 py-2">
+                <dt class="text-xs text-slate-500">한 번에</dt>
+                <dd class="font-semibold tabular-nums text-slate-900" th:text="|${#numbers.formatInteger(rules.min(), 1, 'COMMA')}~${#numbers.formatInteger(rules.max(), 1, 'COMMA')}점|">1,000~50,000점</dd>
+            </div>
+            <div class="bg-slate-50 px-3 py-2">
+                <dt class="text-xs text-slate-500">수수료(내가 더 냄)</dt>
+                <dd class="font-semibold tabular-nums text-slate-900" th:text="${rules.feePercent() > 0} ? |${rules.feePercent()}%| : '없음'">10%</dd>
+            </div>
+            <div class="bg-slate-50 px-3 py-2">
+                <dt class="text-xs text-slate-500">보낼 수 있는 횟수</dt>
+                <dd class="point-gift-left font-semibold tabular-nums text-slate-900"
+                    th:text="${giftsLeft < 0} ? '제한 없음' : |${rules.limitText()} (남은 ${giftsLeft}번)|">3일에 1번 (남은 1번)</dd>
+            </div>
+        </dl>
+        <div th:replace="~{fragments/form :: globalErrors}"></div>
+        <div th:replace="~{fragments/form :: field('nickname', '받는 회원 닉네임', 'text', 'off', true, '선물받을 회원의 닉네임을 정확히 입력하세요.')}"></div>
+        <div th:replace="~{fragments/form :: field('points', '선물할 포인트', 'number', 'off', true, null)}"></div>
+        <p class="point-gift-total -mt-2 text-sm text-slate-600" aria-live="polite" hidden></p>
+        <div th:replace="~{fragments/form :: field('message', '메시지', 'text', 'off', false, ${rules.messageCost() > 0} ? |쓰면 선물과 함께 내 이름으로 쪽지를 보냅니다(100자까지). 쪽지 비용 ${#numbers.formatInteger(rules.messageCost(), 1, 'COMMA')}점이 더 듭니다.| : '쓰면 선물과 함께 내 이름으로 쪽지를 보냅니다(100자까지).')}"></div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p th:replace="~{fragments/form :: requiredNote}"></p>
+            <div class="flex gap-2">
+                <a th:href="@{/my/points}" class="rounded-lg border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</a>
+                <button type="submit" class="point-gift-submit rounded-lg bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-500">선물하기</button>
+            </div>
+        </div>
+    </form>
+</main>
+</body>
+</html>

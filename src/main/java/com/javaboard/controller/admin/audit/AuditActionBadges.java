@@ -110,6 +110,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.REPORT_STATUS_UPDATE, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.REPORT_FALSE_MARK, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.POINT_GRANT, "bg-amber-50 text-amber-700 ring-amber-200");
+        CLASSES.put(AuditAction.POINT_GIFT, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.BOARD_DELETE, "bg-pink-50 text-pink-700 ring-pink-200");
         CLASSES.put(AuditAction.IP_BLOCK_CREATE, "bg-red-50 text-red-700 ring-red-200");
         CLASSES.put(AuditAction.IP_BLOCK_UPDATE, "bg-red-50 text-red-700 ring-red-200");

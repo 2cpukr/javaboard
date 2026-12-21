@@ -6,20 +6,26 @@ import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.point.PointSettings;
 import com.javaboard.service.point.PointQueryService;
+import com.javaboard.service.point.gift.PointGiftSettings;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-/** For signed-in members on site pages while the point system is on: their points ({@code memberPoints}). */
+/**
+ * For signed-in members on site pages while the point system is on: their points ({@code memberPoints}), and whether
+ * they may gift points ({@code pointGifts}, for the member menu's "포인트 선물하기", read once per page).
+ */
 @ControllerAdvice(annotations = SitePage.class)
 public class PointAdvice {
 
     private final PointSettings settings;
+    private final PointGiftSettings gifts;
     private final PointQueryService points;
 
-    public PointAdvice(PointSettings settings, PointQueryService points) {
+    public PointAdvice(PointSettings settings, PointGiftSettings gifts, PointQueryService points) {
         this.settings = settings;
+        this.gifts = gifts;
         this.points = points;
     }
 
@@ -31,6 +37,9 @@ public class PointAdvice {
             CheckedAccount.countersOf(principal.getUserId()).map(SessionAccount.Counters::points)
                     .or(() -> points.balance(principal.getUserId()))
                     .ifPresent(balance -> model.addAttribute("memberPoints", balance));
+            if (gifts.open()) {
+                model.addAttribute("pointGifts", true);
+            }
         }
     }
 }

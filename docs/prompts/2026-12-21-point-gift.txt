@@ -1,0 +1,30 @@
+포인트 선물하기
+
+사용자:
+https://sir.kr/account/points/gift 그누보드의 포인트 선물하기야. 이것도 만들고 싶어. 관리자가 환경설정에서 포인트 선물하기 기능을 on 했고, 포인트 시스템이 on이면, 사용자가 다른 사용자에게 포인트를 주는거지
+(정할 것 추천: 수수료·한도·레벨·받는 사람·차단·수락·메시지·내역·알림·유효기간·캐시·앱)
+수수료는 10% (관리자가 수수료율 지정 가능) 하루 포인트 선물 횟수 3회 (관리자가 횟수 지정 가능) 포인트 선물 범위 1,000(하한) - 50,000 (상한)
+메시지칸 있으면 안될까? / ㅇㅇ. 쪽지로 보낸다? 아주 좋네
+포인트 선물 횟수 제한은 지금은 1일 / 3회 이런데, 관리자가 3일 / 1회 이런식으로 선택이 가능하게 해줘
+기본값을 3일 1회로 해줘
+선물 가능한 포인트는 나의 보유 포인트 전부? (수수료는 보내는 사람이 따로 냄) ㅇㅇ. 굿. 이게 좋네.
+그리고 쪽지로 보내는거니 쪽지 발신 포인트가 필요하면 그것도 더해야 하겠지
+
+사용자 결정:
+- 관리자 설정 point.gift_enabled(기본 끔), 포인트 시스템이 켜져 있을 때만.
+- 수수료 기본 10%(관리자 지정), 보내는 사람이 선물 위에 더 내고 사라짐. 10,000점 선물 → 받는 사람 10,000, 보내는 사람 11,000.
+- 횟수 제한은 "N일에 M번"(기본 3일에 1번, 0번이면 제한 없음), 한 번에 1,000~50,000점(관리자 지정).
+- 메시지 칸(선택, 100자): 보낸 사람 이름의 쪽지로 보내고 쪽지 규칙·비용을 그대로 따름. 필요한 포인트 = 선물 + 수수료 + 쪽지 비용, 화면에 미리 보여 줌.
+- 추천대로: 보낼 수 있는 최저 레벨 설정(기본 2), 닉네임 입력+이름 메뉴, 서로 차단하면 못 보냄, 수락 단계·되돌리기 없음, 내역·알림, 받은 날부터 새 유효기간, 캐시(산 포인트)가 생기면 선물에서 뺌, 앱 화면은 javaboard-flutter에서 따로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 설정 PointGiftSettings(포인트 그룹), 서비스 PointGiftService(service/point/gift): PointLedger로 보내는 사람 USE(GIFT_SEND)·받는 사람 EARN(GIFT_RECEIVE)을 같은 트랜잭션에, 두 회원 행은 id 순으로 잠금. 횟수는 point_histories의 GIFT_SEND 수(기존 countSince).
+- 받는 사람은 MemberLookup.activeByNickname, 차단은 MessageBlockService.blockedEitherWay(쪽지와 같은 규칙, 같은 거부 문구). 메시지는 MessageService.send로(금지어·하루 한도·쪽지 포인트 그대로, 거부되면 선물도 취소).
+- 웹 /my/points/gift(PointGiftController, my/point-gift.html, site-ui/point-gift.js), 내 포인트 "선물하기" 버튼·토스트, 이름 메뉴 "포인트 선물하기"(MemberMenuController /members/{key}/gift, PointAdvice의 pointGifts로 페이지당 한 번 읽음).
+- 알림 NotificationType.POINT_GIFT(V113 CHECK 확장), 감사 AuditAction.POINT_GIFT(회원 감사), 포인트 정책 절 GiftPointPolicy, 앱 API AppPointGiftController(/api/v1/me/points/gift).
+- 회원 순위 얻은 포인트에서 GIFT_RECEIVE 제외(서로 밀어주기 방지).
+- 재사용한 공통 코드: PointLedger, PointChange, MemberLookup, MessageBlockService, MessageService, FormErrors, fragments/form, AppForms, PointPolicySection. 새 공통 코드 없음.
+- Tailwind 클래스가 늘어 scripts/build-admin-css.sh로 site.css를 다시 만듦.
+- 문서: docs/features/07-points.md·04-notifications.md·07-member-rankings.md, DB_DESIGN, manual/members.md·site.md, README.
+- 테스트: PointGiftTest 6 PASS, PointGiftBrowserTest 2 PASS(클라우드에서 Chromium 경로를 잠시 바꿔 돌리고 되돌림), SiteSettingAdminControllerTest 목록에 새 설정. 함께 PointTest·Ranking·Notification·MemberMenu·AuditAction·PointPolicy·Template·FlywayMigration 관련 테스트 PASS.
+- 남은 일: 앱(javaboard-flutter) 선물 화면.

@@ -2,6 +2,7 @@ package com.javaboard.service.ranking;
 
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.point.PointEntryType;
+import com.javaboard.domain.point.PointReason;
 import com.javaboard.domain.ranking.RankingCategory;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Component;
@@ -34,7 +35,8 @@ class RankingScores {
     List<Object[]> of(RankingCategory category, Instant from, Instant to) {
         var query = entityManager.createQuery(switch (category) {
             case POINTS -> "select u.id, sum(h.deltaPoints) from PointHistory h join h.user u "
-                    + "where h.createdAt >= :from and h.createdAt < :to and h.entryType in :kinds" + MEMBER
+                    + "where h.createdAt >= :from and h.createdAt < :to and h.entryType in :kinds"
+                    + " and (h.refAction is null or h.refAction <> :gift)" + MEMBER
                     + " group by u.id having sum(h.deltaPoints) > 0 order by sum(h.deltaPoints) desc, u.id";
             case ARTICLES -> "select u.id, count(a) from Article a join a.author u "
                     + "where a.createdAt >= :from and a.createdAt < :to and a.secret = false" + MEMBER
@@ -47,6 +49,8 @@ class RankingScores {
         if (category == RankingCategory.POINTS) {
             query.setParameter("kinds", List.of(PointEntryType.EARN.name(), PointEntryType.ADJUST.name(),
                     PointEntryType.CANCEL.name()));
+            // A gift from another member is not earned; counting it would let members push one another up.
+            query.setParameter("gift", PointReason.GIFT_RECEIVE.name());
         }
         return query.setMaxResults(ROWS).getResultList();
     }

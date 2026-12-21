@@ -16,7 +16,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 /**
  * The member menu's links ({@code fragments/member :: name}, opened by clicking a member's name): they point at a
  * member only by public id, never by username or numeric id, and lead to the pages that already take a nickname
- * (which the page shows anyway): writing them a message, blocking them, and their posts on a board, and their profile text for the
+ * (which the page shows anyway): writing them a message, giving them points, blocking them, and their posts on a board, and their profile text for the
  * "프로필 보기" popup (JSON, read only when opened; empty when they show none). An unknown or withdrawn member is not
  * found.
  */
@@ -43,6 +43,13 @@ public class MemberMenuController {
     @GetMapping("/message")
     public String message(@PathVariable String publicId) {
         return "redirect:" + UriComponentsBuilder.fromPath("/messages/write")
+                .queryParam("to", nickname(publicId)).build().encode().toUriString();
+    }
+
+    /** Giving the member points: the gift form, filled in (it asks to sign in first; 404 while gifting is off). */
+    @GetMapping("/gift")
+    public String gift(@PathVariable String publicId) {
+        return "redirect:" + UriComponentsBuilder.fromPath("/my/points/gift")
                 .queryParam("to", nickname(publicId)).build().encode().toUriString();
     }
 

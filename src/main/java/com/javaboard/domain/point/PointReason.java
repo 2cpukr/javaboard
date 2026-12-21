@@ -33,6 +33,10 @@ public enum PointReason {
     COMMENT_BOT("댓글 봇", "ARTICLE"),
     /** What a member pays to block another (target: the member they blocked). */
     BLOCK("회원 차단", "MEMBER"),
+    /** A gift to another member, with its fee (negative; target: the receiver's id). */
+    GIFT_SEND("포인트 선물", "MEMBER"),
+    /** A gift from another member (target: the giver's id). */
+    GIFT_RECEIVE("포인트 선물 받기", "MEMBER"),
     EXPIRE("유효기간 만료", "POINT");
 
     private final String label;

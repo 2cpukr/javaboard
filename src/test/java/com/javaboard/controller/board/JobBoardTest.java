@@ -119,19 +119,20 @@ class JobBoardTest extends BoardWebTest {
 
     @Test
     void aPostPastItsDateIsClosedToOthersAndLeftOutOfSearchSnippets() throws Exception {
-        long id = post("기한 지난 공고", "비밀 연락처 abc", today().plusDays(3));
+        // "xyz", not hex letters: the page links scripts by content hash (e.g. common-…abc….js).
+        long id = post("기한 지난 공고", "비밀 연락처 xyz", today().plusDays(3));
         jdbcTemplate.update("UPDATE articles SET extra_date_1 = ? WHERE id = ?", java.sql.Date.valueOf(today().minusDays(1)), id);
         var other = member("job-other");
         assertThat(page(other, path(id))).contains(JobBoardSkin.EXPIRED_NOTICE).doesNotContain("비밀 연락처");
         assertThat(page(other, LIST)).contains("기간 만료");
         var search = "/search?q=" + URLEncoder.encode("연락처", StandardCharsets.UTF_8);
-        assertThat(page(other, search)).contains("기한 지난 공고").doesNotContain("abc");
-        assertThat(page(member("job-poster"), path(id))).contains("비밀 연락처 abc", "기간 만료").doesNotContain("job-close\"");
+        assertThat(page(other, search)).contains("기한 지난 공고").doesNotContain("xyz");
+        assertThat(page(member("job-poster"), path(id))).contains("비밀 연락처 xyz", "기간 만료").doesNotContain("job-close\"");
 
         var edit = path(id) + "/edit";
         var poster = member("job-poster");
-        assertThat(location(submitForm(poster, edit, edit, job("기한 연장", "비밀 연락처 abc", today().plusDays(7)))))
+        assertThat(location(submitForm(poster, edit, edit, job("기한 연장", "비밀 연락처 xyz", today().plusDays(7)))))
                 .isEqualTo(path(id));
-        assertThat(page(other, path(id))).contains("비밀 연락처 abc");
+        assertThat(page(other, path(id))).contains("비밀 연락처 xyz");
     }
 }
