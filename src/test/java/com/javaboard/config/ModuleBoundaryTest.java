@@ -48,6 +48,16 @@ class ModuleBoundaryTest {
         assertThat(found).isEmpty();
     }
 
+    /** Whether an account is an administrator is asked through AdminAccounts, outside authentication and admin. */
+    @Test
+    void otherFeaturesAskAboutAdministratorsThroughAdminAccounts() throws IOException {
+        var rule = List.of(new Rule("reads administrator accounts directly (use AdminAccounts)",
+                "^import com\\.javaboard\\.repository\\.security\\.AdminUserRepository;"));
+        var found = violations(MAIN_JAVA.resolve("service"), ".java", rule).stream()
+                .filter(line -> !line.contains("service/admin/")).toList();
+        assertThat(found).isEmpty();
+    }
+
     /** Settings are read through SettingCache (cached) or StoredSettings (read now); only the settings module saves them. */
     @Test
     void otherFeaturesReadSettingsThroughTheSettingsModule() throws IOException {

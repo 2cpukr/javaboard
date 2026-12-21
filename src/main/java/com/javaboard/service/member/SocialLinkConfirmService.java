@@ -5,7 +5,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.dto.member.SocialLinkCandidate;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.security.social.SocialProviders;
 import org.springframework.http.HttpStatus;
@@ -27,16 +27,16 @@ public class SocialLinkConfirmService {
     public static final String NO_PASSWORD = "이 계정은 비밀번호가 없습니다. 연동된 SNS로 로그인한 뒤 마이페이지에서 연동하세요.";
 
     private final UserRepository userRepository;
-    private final AdminUserRepository adminUserRepository;
+    private final AdminAccounts adminAccounts;
     private final PasswordAttempts passwordAttempts;
     private final MemberSocialService memberSocialService;
     private final SocialProviders providers;
 
-    public SocialLinkConfirmService(UserRepository userRepository, AdminUserRepository adminUserRepository,
+    public SocialLinkConfirmService(UserRepository userRepository, AdminAccounts adminAccounts,
                                     PasswordAttempts passwordAttempts, MemberSocialService memberSocialService,
                                     SocialProviders providers) {
         this.userRepository = userRepository;
-        this.adminUserRepository = adminUserRepository;
+        this.adminAccounts = adminAccounts;
         this.passwordAttempts = passwordAttempts;
         this.memberSocialService = memberSocialService;
         this.providers = providers;
@@ -75,7 +75,7 @@ public class SocialLinkConfirmService {
 
     private boolean isAdmin(User user) {
         // An administrator that is also a member links SNS for its member side (SNS never signs in to the admin area).
-        return adminUserRepository.findByUser_Id(user.getId()).map(admin -> !admin.memberSide()).orElse(false);
+        return adminAccounts.of(user.getId()).map(admin -> !admin.memberSide()).orElse(false);
     }
 
 }

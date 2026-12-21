@@ -8,7 +8,7 @@ import com.javaboard.dto.point.PointGrantRequest;
 import com.javaboard.dto.point.PointGrantResult;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import org.springframework.context.ApplicationEventPublisher;
@@ -25,13 +25,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class PointAdminService {
 
     private final UserRepository users;
-    private final AdminUserRepository admins;
+    private final AdminAccounts admins;
     private final PointLedger ledger;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
 
-    public PointAdminService(UserRepository users, AdminUserRepository admins, PointLedger ledger,
+    public PointAdminService(UserRepository users, AdminAccounts admins, PointLedger ledger,
                              CurrentAdmin currentAdmin, AuditRecorder auditRecorder, ApplicationEventPublisher events) {
         this.users = users;
         this.admins = admins;
@@ -48,7 +48,7 @@ public class PointAdminService {
         }
         var member = users.findByUsername(request.username().strip())
                 .filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
-                .filter(user -> admins.findByUser_Id(user.getId()).map(admin -> admin.memberSide()).orElse(true))
+                .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "username", "회원을 찾을 수 없습니다."));
         var admin = currentAdmin.require();
         var reason = request.reason().strip();

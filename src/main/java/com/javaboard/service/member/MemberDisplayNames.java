@@ -5,7 +5,7 @@ import com.javaboard.domain.member.MemberPublicId;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.repository.member.UserProfileRepository;
-import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.member.level.MemberLevels;
@@ -86,12 +86,12 @@ public class MemberDisplayNames {
 
     private final UserProfileRepository profiles;
     private final MemberLevels levels;
-    private final AdminUserRepository admins;
+    private final AdminAccounts admins;
     private final MemberBioSwitch bioSwitch;
     private final MemberIconSettings iconSettings;
     private final LevelIconStore iconFiles;
 
-    public MemberDisplayNames(UserProfileRepository profiles, MemberLevels levels, AdminUserRepository admins,
+    public MemberDisplayNames(UserProfileRepository profiles, MemberLevels levels, AdminAccounts admins,
                               MemberBioSwitch bioSwitch, MemberIconSettings iconSettings, LevelIconStore iconFiles) {
         this.bioSwitch = bioSwitch;
         this.iconSettings = iconSettings;
@@ -138,7 +138,7 @@ public class MemberDisplayNames {
             }
             var missing = ids.stream().filter(id -> !authors.containsKey(id)).toList();
             if (!missing.isEmpty()) {
-                admins.findLiveUserIds(missing).forEach(id -> authors.put(id, new Author(ADMINISTRATOR, levels.highest(), null)));
+                admins.liveUserIds(missing).forEach(id -> authors.put(id, new Author(ADMINISTRATOR, levels.highest(), null)));
             }
             ids.forEach(id -> known.put(id, Optional.ofNullable(authors.get(id))));
         }
