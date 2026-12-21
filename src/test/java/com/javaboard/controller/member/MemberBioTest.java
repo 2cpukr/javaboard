@@ -152,6 +152,7 @@ class MemberBioTest extends BoardWebTest {
 
     @Test
     void anUnknownMemberIsNotFound() throws Exception {
-        assertThat(getJson(confirmedMember("bio-reader"), "/members/x" + key().substring(1) + "/profile").statusCode()).isEqualTo(404);
+        // Another first letter: a key that starts with "x" would otherwise stay the writer's own.
+        assertThat(getJson(confirmedMember("bio-reader"), "/members/" + (key().startsWith("x") ? "y" : "x") + key().substring(1) + "/profile").statusCode()).isEqualTo(404);
     }
 }

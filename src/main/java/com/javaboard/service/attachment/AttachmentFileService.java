@@ -96,6 +96,25 @@ public class AttachmentFileService {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         var file = image(attachment(board, articleId, fileId));
         open(board, articleId, permissions, requester);
+        return shown(file, small);
+    }
+
+    /**
+     * {@link #image} without opening the post, for a reader who opened it a moment ago ({@link ShownPictures}).
+     */
+    @Transactional(readOnly = true)
+    public FileToSend shownFile(Board board, Long articleId, Long fileId, boolean small) {
+        return shown(image(attachment(board, articleId, fileId)), small);
+    }
+
+    /** The checks of {@link #image} for a picture whose file is already known ({@link ShownPictures}). */
+    @Transactional
+    public void openForPicture(Board board, Long articleId, BoardPermissions permissions, Requester requester) {
+        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        open(board, articleId, permissions, requester);
+    }
+
+    private FileToSend shown(ArticleAttachment file, boolean small) {
         var path = (small ? store.findSmall(file.getStoredName(), file.getThumbnailName())
                 : store.findShown(file.getStoredName(), file.getThumbnailName())).orElseThrow(AttachmentFileService::missing);
         return new FileToSend(path, file.getOriginalName(), mediaType(path, file));

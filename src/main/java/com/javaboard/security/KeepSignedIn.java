@@ -1,0 +1,80 @@
+package com.javaboard.security;
+
+import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.NumberSetting;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SettingGroups;
+import com.javaboard.service.settings.SiteSettingDefinition;
+import com.javaboard.service.settings.SiteSettingDefinitions;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.List;
+
+/**
+ * "로그인 유지" on the member login page: a member who ticks it stays signed in on that browser for
+ * {@value #DAYS_KEY} days after their last visit (30), instead of the usual session that ends 30 minutes after the
+ * last request or when the browser closes. Site setting {@value #ENABLED_KEY} (on by default) shows or hides the box;
+ * while it is off the parameter is ignored. Members only: the administrators' login never offers it.
+ * <p>
+ * It is the same session, only kept longer (its row's idle time, and a session cookie that outlives the browser,
+ * which Spring Session writes for a request carrying its remember-me attribute): no second token is stored, and
+ * everything that ends a session still ends it (logout, a changed password, a blocked or withdrawn account,
+ * {@link SessionAccountGuard}).
+ */
+@Component("keepSignedIn")
+public class KeepSignedIn implements SiteSettingDefinitions {
+
+    public static final String ENABLED_KEY = "login.keep_enabled";
+    public static final String DAYS_KEY = "login.keep_days";
+    /** The login form's check box. */
+    public static final String PARAMETER = "keep";
+    static final NumberSetting DAYS = new NumberSetting(DAYS_KEY, 30, 1, 365);
+    private static final SiteSettingDefinition ENABLED = SiteSettingDefinition.bool(ENABLED_KEY, true,
+            "회원 로그인 화면에 \"로그인 유지\" 선택 표시 — 선택하고 로그인하면 그 브라우저에서 아래 기간 동안 로그인이 유지됩니다(끄면 "
+                    + "모든 로그인은 30분 동안 쓰지 않거나 브라우저를 닫으면 풀림). 관리자 로그인에는 없습니다");
+
+    private final CachedSetting<Boolean> enabled;
+    private final CachedSetting<Integer> days;
+
+    public KeepSignedIn(SettingCache settings, @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
+        this.enabled = settings.flag(ENABLED, cacheTtl);
+        this.days = settings.number(DAYS, cacheTtl);
+    }
+
+    @Override
+    public String settingGroup() {
+        return SettingGroups.LOGIN;
+    }
+
+    @Override
+    public List<SiteSettingDefinition> siteSettings() {
+        return List.of(ENABLED, DAYS.definition("로그인 유지 기간(일, 1~365): \"로그인 유지\"를 선택한 로그인은 마지막으로 쓴 뒤 이 기간이 "
+                + "지나면 풀립니다. 쓸 때마다 다시 이 기간만큼 늘어납니다", "로그인 유지 기간은 1~365 사이의 정수(일)로 입력하세요."));
+    }
+
+    /** Whether the login page shows the box. */
+    public boolean enabled() {
+        return enabled.get();
+    }
+
+    /** Before {@code next}: keeps the new session when the member asked for it and the site offers it. */
+    public AuthenticationSuccessHandler onLogin(AuthenticationSuccessHandler next) {
+        return (request, response, authentication) -> {
+            keep(request);
+            next.onAuthenticationSuccess(request, response, authentication);
+        };
+    }
+
+    void keep(HttpServletRequest request) {
+        var session = request.getSession(false);
+        if (session != null && request.getParameter(PARAMETER) != null && enabled()) {
+            session.setMaxInactiveInterval((int) Duration.ofDays(days.get()).toSeconds());
+            request.setAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR, true);
+        }
+    }
+}

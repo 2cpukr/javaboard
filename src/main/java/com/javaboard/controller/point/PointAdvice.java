@@ -1,6 +1,8 @@
 package com.javaboard.controller.point;
 
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.repository.member.SessionAccount;
+import com.javaboard.security.CheckedAccount;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.point.PointSettings;
 import com.javaboard.service.point.PointQueryService;
@@ -25,7 +27,10 @@ public class PointAdvice {
     public void points(Authentication authentication, Model model) {
         if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
                 && settings.enabled()) {
-            points.balance(principal.getUserId()).ifPresent(balance -> model.addAttribute("memberPoints", balance));
+            // The session check already read the member's row (CheckedAccount); the app and others ask for it.
+            CheckedAccount.countersOf(principal.getUserId()).map(SessionAccount.Counters::points)
+                    .or(() -> points.balance(principal.getUserId()))
+                    .ifPresent(balance -> model.addAttribute("memberPoints", balance));
         }
     }
 }
