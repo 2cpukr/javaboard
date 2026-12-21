@@ -52,9 +52,7 @@ public class HomeLayout implements SiteSettingDefinitions {
     }
 
     private static SiteSettingDefinition column(String key, String description) {
-        return new SiteSettingDefinition(key, "STRING", "", description,
-                value -> SiteMenu.lines(value).stream().allMatch(line -> SiteMenu.CODE.matcher(line).matches())
-                        ? Optional.of(String.join("\n", SiteMenu.lines(value))) : Optional.empty(),
+        return new SiteSettingDefinition(key, "STRING", "", description, SiteMenu::codeLines,
                 "줄마다 recent, popular나 게시판 코드를 쓰세요.");
     }
 

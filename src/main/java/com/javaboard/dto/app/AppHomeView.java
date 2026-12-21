@@ -10,9 +10,9 @@ import java.util.List;
 /** The home page for the app: the newest posts, the popular posts and the board widgets, without the web's template parts. */
 @Schema(description = "첫 화면: 최근 글, 인기글, 게시판별 최근 글")
 public record AppHomeView(
-        @Schema(description = "읽을 수 있는 게시판의 최근 글(관리자가 첫 화면에서 빼면 빈 목록)") List<RecentArticle> recent,
-        @Schema(description = "인기글(관리자가 첫 화면에 놓았을 때만)") List<RecentArticle> popular,
-        @Schema(description = "게시판 그룹마다 첫 화면에 놓인 게시판과 그 최근 글") List<Group> groups) {
+        @Schema(description = "읽을 수 있는 게시판의 최근 글") List<RecentArticle> recent,
+        @Schema(description = "인기글") List<RecentArticle> popular,
+        @Schema(description = "게시판 그룹마다 앱 설정의 게시판(비우면 웹 첫 화면의 게시판)과 그 최근 글(앱 설정 수만큼)") List<Group> groups) {
 
     public record Group(String groupName, List<Board> boards) {
     }
