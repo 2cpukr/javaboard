@@ -10,7 +10,11 @@ import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.service.point.PointChange;
+import com.javaboard.service.point.PointLedger;
 import com.javaboard.service.point.PointSettings;
+import com.javaboard.domain.point.PointEntryType;
+import com.javaboard.domain.point.PointReason;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -25,7 +29,8 @@ import java.time.Instant;
  * Whether a member may block someone now, by {@link BlockRules}, and whom: never themselves or an administrator
  * ({@link AdministratorKeys}). Pages ask {@link #allows} for every name's member menu, so the answer is kept per member
  * for a minute ({@code javaboard.block.cache-ttl}) and forgotten when their blocks change; {@link #require} checks again for real when a block is saved.
- * A refused member is told only that they cannot block now; the block page shows the rules.
+ * A refused member is told only that they cannot block now; the block page shows the rules. Lifting a block costs
+ * too ({@link #payForUnblock}): some days after blocking, and some points.
  */
 @Component
 public class BlockLimits {
@@ -40,11 +45,13 @@ public class BlockLimits {
     private final MemberAuditLogReader memberLogs;
     private final AdministratorKeys administrators;
     private final MemberWriteGate gate;
+    private final PointLedger ledger;
     private final RecentCache<Long, Boolean> answers;
 
     public BlockLimits(BlockRules rules, MessageBlockRepository blocks, MemberRecords users, PointSettings pointSettings,
                        MemberAuditLogReader memberLogs, AdministratorKeys administrators, MemberWriteGate gate,
-                       @Value("${javaboard.block.cache-ttl:1m}") Duration cacheTtl) {
+                       PointLedger ledger, @Value("${javaboard.block.cache-ttl:1m}") Duration cacheTtl) {
+        this.ledger = ledger;
         this.answers = new RecentCache<>(10_000, cacheTtl);
         this.rules = rules;
         this.blocks = blocks;
@@ -101,6 +108,31 @@ public class BlockLimits {
         }
     }
 
+    /** The points lifting a block costs now (0 when free or points are off). */
+    @Transactional(readOnly = true)
+    public int unblockCost() {
+        return pointSettings.enabled() ? rules.unblockPoints() : 0;
+    }
+
+    /** When a block made then may be lifted (the block page shows it while it is still ahead). */
+    public Instant unblockFrom(Instant blockedAt) {
+        return blockedAt.plus(Duration.ofDays(rules.unblockDays()));
+    }
+
+    /**
+     * Lifting a block costs: 403 before {@link #unblockFrom}, and the unblock points are paid (403 when the member has
+     * too few; nothing when points are off). In the transaction that deletes the block.
+     */
+    public void payForUnblock(Long memberId, Long blockedId, Instant blockedAt) {
+        if (unblockFrom(blockedAt).isAfter(Instant.now())) {
+            throw new BusinessException(HttpStatus.FORBIDDEN, "차단하고 " + rules.unblockDays() + "일이 지나야 풀 수 있습니다.");
+        }
+        if (unblockCost() > 0) {
+            ledger.apply(new PointChange(memberId, PointEntryType.USE, -unblockCost(), PointReason.UNBLOCK,
+                    String.valueOf(blockedId), null, null, false, true));
+        }
+    }
+
     private boolean check(Long memberId) {
         var member = users.find(memberId).orElse(null);
         if (member == null) {
@@ -141,6 +173,12 @@ public class BlockLimits {
             lines.add("한 번에 " + rules.maxBlocks() + "명까지");
         }
         lines.add("관리자는 차단할 수 없음");
+        if (rules.unblockDays() > 0) {
+            lines.add("차단하고 " + rules.unblockDays() + "일이 지나야 풀 수 있음");
+        }
+        if (unblockCost() > 0) {
+            lines.add("차단을 풀 때 포인트 " + String.format("%,d", unblockCost()) + "점");
+        }
         return java.util.List.copyOf(lines);
     }
 

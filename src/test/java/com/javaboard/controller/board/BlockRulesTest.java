@@ -48,7 +48,7 @@ class BlockRulesTest extends BoardWebTest {
         jdbcTemplate.update("DELETE FROM message_blocks WHERE blocker_id IN (SELECT id FROM users WHERE username LIKE 'brl-%')");
         jdbcTemplate.update("DELETE FROM member_audit_logs WHERE action = 'MESSAGE_BLOCK' "
                 + "AND user_id IN (SELECT id FROM users WHERE username LIKE 'brl-%')");
-        jdbcTemplate.update("UPDATE users SET created_at = ?, member_level = 2 WHERE username = 'brl-blocker'",
+        jdbcTemplate.update("UPDATE users SET created_at = ?, member_level = 2, points = 0 WHERE username = 'brl-blocker'",
                 Timestamp.from(Instant.now()));
     }
 
@@ -136,5 +136,35 @@ class BlockRulesTest extends BoardWebTest {
                 .contains("\"allowed\":false");
         assertThat(appCall("GET", "/api/v1/messages/blocks/allowed?member=" + key("brl-b"), token, null).body())
                 .contains("\"allowed\":true");
+    }
+
+    @Test
+    void liftingABlockWaitsSomeDaysAndCostsPoints() throws Exception {
+        siteSettings().set(BlockRules.UNBLOCK_DAYS_KEY, 7);
+        var blocker = member("brl-blocker");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙가"))))
+                .isEqualTo("/my/blocks?blocked");
+        var key = key("brl-a");
+        assertThat(page(blocker, "/my/blocks")).contains("차단하고 7일이 지나야 풀 수 있음", "부터 풀 수 있음")
+                .doesNotContain("/my/blocks/" + key + "/delete");
+        assertThat(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of()).body())
+                .contains("차단하고 7일이 지나야 풀 수 있습니다.");
+        assertThat(appCall("DELETE", "/api/v1/messages/blocks/" + key, appToken("brl-blocker", PASSWORD), null).statusCode())
+                .isEqualTo(403);
+
+        jdbcTemplate.update("UPDATE message_blocks SET created_at = ? WHERE blocked_id = (SELECT id FROM users WHERE username = 'brl-a')",
+                Timestamp.from(Instant.now().minusSeconds(8L * 24 * 3600)));
+        siteSettings().set(PointSettings.ENABLED_KEY, true);
+        siteSettings().set(BlockRules.UNBLOCK_POINTS_KEY, 100);
+        jdbcTemplate.update("UPDATE users SET points = 50 WHERE username = 'brl-blocker'");
+        var list = page(blocker, "/my/blocks");
+        assertThat(list).contains("차단을 풀 때 포인트 100점", "/my/blocks/" + key + "/delete", "포인트 100점이 빠집니다.");
+        assertThat(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of()).body())
+                .as("too few points").contains("포인트가 부족합니다.");
+        jdbcTemplate.update("UPDATE users SET points = 150 WHERE username = 'brl-blocker'");
+        assertThat(location(submitForm(blocker, "/my/blocks", "/my/blocks/" + key + "/delete", Map.of())))
+                .isEqualTo("/my/blocks?unblocked");
+        assertThat(jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = 'brl-blocker'", Long.class))
+                .isEqualTo(50L);
     }
 }

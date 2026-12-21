@@ -7,7 +7,8 @@
 <body>
 <!--/* 차단 관리 (MessageBlockController, linked from the member page): the members the viewer blocked: neither side can send the other a message, and their posts and comments are
        covered for the viewer (BlockedMembers). The blocked member is not told. The block rules (BlockLimits) are listed; the
-       form shows only while the viewer meets them (blockAllowed). */-->
+       form shows only while the viewer meets them (blockAllowed). Lifting a block waits some days after blocking (the row
+       says from when) and costs some points (unblockCost, asked before). */-->
 <main id="content" class="space-y-4">
     <section class="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6">
         <div>
@@ -17,6 +18,7 @@
         <nav th:replace="~{fragments/my :: tabs('blocks')}"></nav>
     </section>
     <p th:if="${param.blocked}" role="status" class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단했습니다. 서로 쪽지를 보낼 수 없고, 그 회원의 글·댓글은 가려집니다.</p>
+    <p th:if="${unblockError}" role="alert" class="block-unblock-error rounded-lg bg-rose-50 px-4 py-3 text-sm text-rose-700" th:text="${unblockError}">차단하고 7일이 지나야 풀 수 있습니다.</p>
     <p th:if="${param.unblocked}" role="status" data-toast class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <form th:action="@{/my/blocks}" th:object="${blockForm}" method="post" novalidate
           class="space-y-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
@@ -46,7 +48,9 @@
                     <p class="block-name truncate text-sm font-medium text-slate-900" th:text="${block.name()}">닉네임</p>
                     <p class="text-xs text-slate-500" th:text="|${block.since()}부터|">2026-12-05부터</p>
                 </div>
-                <form th:action="@{/my/blocks/{member}/delete(member=${block.key()})}" method="post">
+                <p th:if="${block.unblockFrom()}" class="block-wait shrink-0 text-xs text-slate-500" th:text="|${block.unblockFrom()}부터 풀 수 있음|">2026-12-28부터 풀 수 있음</p>
+                <form th:unless="${block.unblockFrom()}" th:action="@{/my/blocks/{member}/delete(member=${block.key()})}" method="post"
+                      th:attr="data-confirm=${unblockCost > 0} ? |차단을 풀까요? 포인트 ${#numbers.formatInteger(unblockCost, 1, 'COMMA')}점이 빠집니다.| : null">
                     <button type="submit" class="block-remove shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">차단 풀기</button>
                 </form>
             </li>
