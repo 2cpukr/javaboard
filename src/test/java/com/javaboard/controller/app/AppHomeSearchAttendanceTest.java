@@ -4,6 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.attendance.AttendanceSettings;
+import com.javaboard.service.board.AppHomeLayout;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -41,6 +42,7 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
         var writer = member("apphs-writer");
         open = write(writer, everyone, "딸기우유 앱 첫 화면 글", "누구나 보는 내용");
         hidden = write(writer, members, "딸기우유 회원만 보는 글", "회원 내용");
+        write(writer, everyone, "앱 상자 두 번째 글", "누구나 보는 내용");
         set("point.enabled", "true");
         set(AttendanceSettings.ENABLED_KEY, "true");
         set(AttendanceSettings.MIN_POINTS_KEY, "3");
@@ -78,6 +80,21 @@ class AppHomeSearchAttendanceTest extends BoardWebTest {
 
         var member = appCall("GET", "/api/v1/home", appToken("apphs-writer", PASSWORD), null);
         assertThat(ids(member.body(), "$.recent[*].article.id")).contains((int) open, (int) hidden);
+    }
+
+    @Test
+    void theAppBoardTabFollowsItsOwnSettings() throws Exception {
+        set(AppHomeLayout.BOARDS_KEY, "apphs_open");
+        set(AppHomeLayout.POSTS_KEY, "1");
+        try {
+            var body = appCall("GET", "/api/v1/home", null, null).body();
+            assertThat((List<String>) JsonPath.read(body, "$.groups[*].boards[*].code")).containsExactly("apphs_open");
+            assertThat((List<?>) JsonPath.read(body, "$.groups[0].boards[0].articles")).hasSize(1);
+            assertThat((List<?>) JsonPath.read(body, "$.popular")).isNotNull();
+        } finally {
+            set(AppHomeLayout.BOARDS_KEY, "");
+            set(AppHomeLayout.POSTS_KEY, "3");
+        }
     }
 
     @Test

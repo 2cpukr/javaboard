@@ -1,0 +1,23 @@
+app의 화면을 다시 만들려고 해. 어떻게 처음 화면을 만들면 좋을지 추천해줘.
+(시안 A·B·C 중 "A 수정"을 고름: 아래 메뉴, 첫 화면은 인기·최근·내 게시판 탭, 아래 메뉴 "게시판"은 게시판마다 최근 글 상자)
+밑에 게시판을 어떤 것을 몇개 넣을지, 관리자가 정할 수 있어?
+앱은 따로 정하고 싶어. 폰과 앱의 디자인이나 사용법이 다르니
+
+사용자 결정:
+- 앱 게시판 탭의 상자는 웹 첫 화면 배치와 따로, 관리자 설정 "앱" 그룹에서 정한다.
+- 앱은 회원 기능만(관리자 기능 없음).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+반영한 것: 앱 게시판 탭에 둘 게시판과 글 수를 정하는 관리자 설정 두 개와, 그것을 따르는 앱 첫 화면 API.
+- 설정(AppHomeLayout, 그룹 "앱"): app.home_boards(게시판 코드 한 줄에 하나, 메뉴 순서로 보임, 비우면 웹 첫 화면 배치의 게시판, 배치도 없으면 메뉴 앞 12개), app.home_posts(상자마다 글 수 1~10, 기본 3). 새 표·마이그레이션 없음(설정 선언으로 씨앗 값이 들어감).
+- GET /api/v1/home: BoardHomeService.appHome으로 바뀜. groups는 위 설정의 게시판과 글 수, 스킨 부가 값(웹 위젯용)은 만들지 않음. 인기글은 웹 배치와 상관없이 늘 준다(앱 첫 화면에 인기 탭이 있음, 인기글은 5분 캐시라 부담 작음). JSON 모양은 그대로.
+- 웹 첫 화면(BoardHomeService.home)은 그대로.
+
+재사용한 공통 코드: BoardHomeService(첫 화면 캐시 HomeCache), HomePopularPosts, NumberSetting, SettingCache.
+새로 분리한 공통 코드: SiteMenu.codeLines(한 줄에 코드 하나인 설정 값 확인) — HomeLayout과 AppHomeLayout이 함께 씀.
+
+변경 파일: service/board/AppHomeLayout(새 파일), BoardHomeService, HomeLayout, SiteMenu, controller/app/AppHomeController, dto/app/AppHomeView, docs/FEATURES.md, manual/site.md, 테스트 AppHomeSearchAttendanceTest, SiteSettingAdminControllerTest.
+
+테스트: AppHomeSearchAttendanceTest 4 PASS, SiteSettingAdminControllerTest 20 PASS, SiteSettingLayoutTest·SiteSettingErrorHandlingTest·SiteSettingInitializerTest·SiteSettingRegistryTest PASS.
+
+남은 일: 앱 화면(아래 메뉴, 첫 화면 탭, 게시판 상자, 게시판 목록·글 보기 새 모양)은 javaboard-flutter에서 만든다.

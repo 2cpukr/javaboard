@@ -77,11 +77,34 @@ public class BoardHomeService {
 
     @Transactional(readOnly = true)
     public Home home(Authentication authentication) {
+        return build(authentication, layout.placement(), null);
+    }
+
+    /**
+     * The app's home: always the newest and the popular posts, and the newest {@code rows} posts (at most
+     * {@value #RECENT}) of the given boards, or of the web home page's boards when none is given. No skin extras.
+     */
+    @Transactional(readOnly = true)
+    public Home appHome(Authentication authentication, Set<String> boardCodes, int rows) {
+        var web = layout.placement();
+        var placement = !boardCodes.isEmpty() ? new HomeLayout.Placement(boardCodes, true, true)
+                : web != null ? new HomeLayout.Placement(web.boards(), true, true) : null;
+        var home = build(authentication, placement, Math.min(rows, RECENT));
+        if (placement != null) {
+            return home;
+        }
+        // The default web home page has no popular posts; the app always shows them.
+        var listed = access.menu(authentication).stream().flatMap(group -> group.boards().stream())
+                .map(BoardMenu.Item::id).collect(Collectors.toSet());
+        return new Home(home.recent(), home.groups(), popular.on(listed));
+    }
+
+    /** The home page for this placement (null: the default one); {@code appRows} set: that many posts, no extras. */
+    private Home build(Authentication authentication, HomeLayout.Placement placement, Integer appRows) {
         // Before any post is read: what is read is kept only if no board changed meanwhile (HomeCache.generation).
         var generation = cache.generation();
         var menu = access.menu(authentication);
         var listed = menu.stream().flatMap(group -> group.boards().stream()).toList();
-        var placement = layout.placement();
         var widgetIds = (placement == null ? listed.stream().limit(WIDGETS)
                 : listed.stream().filter(board -> placement.boards().contains(board.code())))
                 .map(BoardMenu.Item::id).collect(Collectors.toCollection(LinkedHashSet::new));
@@ -92,7 +115,7 @@ public class BoardHomeService {
         }
         var entities = new Entities();
         var posts = posts(needed, entities, generation);
-        var widgets = widgets(widgetIds, posts, entities, authentication, generation);
+        var widgets = widgets(widgetIds, posts, entities, authentication, generation, appRows);
         var groups = new ArrayList<GroupWidgets>();
         for (var group : menu) {
             var shown = group.boards().stream().filter(board -> widgets.containsKey(board.id()))
@@ -146,16 +169,22 @@ public class BoardHomeService {
 
     /** The widgets of these boards, with what their skins add (kept per board and whether the visitor may read it). */
     private Map<Long, Built> widgets(Set<Long> ids, Map<Long, HomeCache.BoardPosts> posts, Entities entities,
-                                      Authentication authentication, long generation) {
+                                      Authentication authentication, long generation, Integer appRows) {
         var widgets = new HashMap<Long, Built>();
         var shown = ids.stream().filter(id -> posts.containsKey(id) && posts.get(id).everyone()).toList();
         if (shown.isEmpty()) {
             return widgets;
         }
-        var readable = readableIds(authentication);
+        var readable = appRows != null ? Set.<Long>of() : readableIds(authentication);
         for (var id : shown) {
             var kept = posts.get(id);
             var skin = skins.of(kept.latestSkin());
+            if (appRows != null) {
+                // The app draws its own boxes: no skin fragment or extras.
+                widgets.put(id, new Built(kept.posts().stream().limit(appRows).map(post -> post.post().article())
+                        .toList(), null, Map.of()));
+                continue;
+            }
             var rows = kept.posts().stream().limit(skin.posts()).map(post -> post.post().article()).toList();
             var key = new HomeCache.ExtrasKey(id, readable.contains(id));
             var extras = cache.extras(key).orElse(null);
