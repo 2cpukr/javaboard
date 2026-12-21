@@ -31,6 +31,10 @@ public enum PointReason {
     MINIGAME("미니 게임", "MINIGAME"),
     /** What the comment bot gave a post's author (target: the post), taken back when the author deletes it. */
     COMMENT_BOT("댓글 봇", "ARTICLE"),
+    /** A gift to another member, with its fee (negative; target: the receiver's id). */
+    GIFT_SEND("포인트 선물", "MEMBER"),
+    /** A gift from another member (target: the giver's id). */
+    GIFT_RECEIVE("포인트 선물 받기", "MEMBER"),
     EXPIRE("유효기간 만료", "POINT");
 
     private final String label;

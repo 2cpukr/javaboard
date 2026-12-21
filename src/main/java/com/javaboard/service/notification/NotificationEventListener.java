@@ -4,6 +4,7 @@ import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.service.message.MessageOpenedEvent;
 import com.javaboard.service.message.MessageSentEvent;
 import com.javaboard.service.point.PointGrantedEvent;
+import com.javaboard.service.point.gift.PointGiftedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -11,7 +12,7 @@ import com.javaboard.service.member.level.MemberLevelGuard;
 
 /**
  * Turns what happens in messages and points into notifications, in the same transaction (a notification goes with
- * the message that caused it): a received message; points an administrator gave. Comments and reply posts are told by
+ * the message that caused it): a received message; points an administrator gave; points another member gave. Comments and reply posts are told by
  * the board module ({@code service.board.PostNotifications}). Opening a received message marks its notification read.
  * A level-1 member, who may not open messages, gets no notification (or push) of one; the message waits in the inbox.
  */
@@ -44,5 +45,11 @@ public class NotificationEventListener {
     public void onPointGranted(PointGrantedEvent event) {
         notifications.notify(event.userId(), NotificationType.POINT, event.adminUserId(), event.historyId(), "/my/points",
                 (event.points() > 0 ? "+" : "") + event.points() + "점 · " + event.reason());
+    }
+
+    @EventListener
+    public void onPointGifted(PointGiftedEvent event) {
+        notifications.notify(event.receiverId(), NotificationType.POINT_GIFT, event.giverId(), event.historyId(),
+                "/my/points", String.format("+%,d점", event.points()));
     }
 }

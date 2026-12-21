@@ -96,7 +96,7 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
     link.addEventListener("click", event => openInMessageWindow(link, event));
 }
 
-// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 보내기 and 차단하기 or
+// Clicking a member's name (fragments/member :: name) opens a small menu under it: 쪽지 보내기, 포인트 선물하기 and 차단하기 or
 // 차단 풀기 (in the message window) and 작성글 보기, from its data-member-* links, which name the member only by public id (a withdrawn member's
 // name, data-member-gone, says only "탈퇴한 회원입니다"). One menu for the
 // page, closed by clicking elsewhere, Escape or scrolling. The name sits in a list row's link, so a click on it never
@@ -196,6 +196,9 @@ for (const link of document.querySelectorAll("a[data-popup]")) {
         }
         if (name.dataset.memberMessage) {
             menu.append(item("쪽지 보내기", name.dataset.memberMessage, true));
+        }
+        if (name.dataset.memberGift) {
+            menu.append(item("포인트 선물하기", name.dataset.memberGift, false));
         }
         if (name.dataset.memberPosts) {
             menu.append(item("작성글 보기", name.dataset.memberPosts, false));

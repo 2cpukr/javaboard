@@ -551,3 +551,4 @@
 - [x] 관리자 머리글에 OTP 옆 GitHub 표시(쓰는 쪽 그대로, 안 쓰는 쪽 회색 가운뎃줄) (2026-12-21-admin-header-second-steps.txt)
 - [x] 문서 토큰 정리: FEATURES를 기능별 파일 86개로, COMMON_CODE를 영역 파일 6개로, AGENTS.md 줄임, .env 메일 안내 등 어긋난 곳 고침 (2026-12-21-docs-token-cleanup.txt)
 - [x] 약관 공개 주소 /policies → /legal(포인트 정책 포함, 옛 주소 넘기기 없음) (2026-12-21-legal-url.txt)
+- [x] 포인트 선물하기(기본 끔, 수수료 10%·3일에 1번·1,000~50,000점 관리자 설정, 메시지는 쪽지로, 알림·정책·앱 API) (2026-12-21-point-gift.txt)

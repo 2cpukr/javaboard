@@ -109,6 +109,8 @@ public enum AuditAction implements AuditActionType {
     MESSAGE_SEND(AuditLogKind.MEMBER, "POST", "/messages/write", "MESSAGE"),
     MESSAGE_BLOCK(AuditLogKind.MEMBER, "POST", "/my/blocks", "MEMBER"),
     MESSAGE_UNBLOCK(AuditLogKind.MEMBER, "POST", "/my/blocks/{member}/delete", "MEMBER"),
+    /** The member gave points to another member (detail {@code points=<n>,fee=<n>}; who received is in the point history). */
+    POINT_GIFT(AuditLogKind.MEMBER, "POST", "/my/points/gift", "MEMBER"),
 
     GROUP_CREATE("POST", "/api/admin/member-groups", "MEMBER_GROUP"),
     GROUP_UPDATE("PUT", "/api/admin/member-groups/{id}", "MEMBER_GROUP"),
