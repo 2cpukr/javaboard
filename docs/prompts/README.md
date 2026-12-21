@@ -20,6 +20,7 @@
 ### 2.2 미결 (결정이 먼저 필요한 것)
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)
 - AI 연결(MCP): 쓰기 도구
+- AI 연결(MCP): 문서 찾기·읽기 도구(jar 안 INSTALL·FAQ·manual·docs, 기본 끔). javaboard 공식 사이트를 만들지 정한 뒤에(2026-12-21-ask-ai-docs.txt)
 
 ### 2.3 실제 서버·계정이 있어야 확인되는 것
 - 릴리스: 머지 뒤 GitHub에서 `release.yml`이 실제로 릴리스(jar·SHA-256)를 만드는지, Windows·macOS에서 체험판 jar가 켜지는지(2026-12-21-release-jar-trial.txt).
@@ -28,6 +29,7 @@
 - 확인: 실제 PostgreSQL + pg_bigm에서 BigramSearch 쿼리(파티션 표 색인), Ubuntu 26.04 + PostgreSQL 18 기동·마이그레이션·pg_bigm 빌드, 운영 복원 연습으로 탈퇴·파기 기록 재반영(설계 검토 04), 사용자 서버에서 `deploy/javaboard-start.sh` 시간·메모리
 
 ### 2.4 하지 않기로 한 것 (다시 제안하지 않음)
+- AI 안내(2026-12-21): llms.txt, DeepWiki 배지.
 - 라이선스·배포(2026-12-21): DCO·CLA, SBOM, 허용 라이선스 목록 검사·PR 라이선스 검사, jar로 `.env` 만드는 `--setup`(체험판으로 대신), 체험판의 두 글자 검색·파티션 정리 따로 처리.
 - 가입·메일(2026-12-20): 메일이 끊긴 동안 가입한 회원 따로 처리(인증 안 한 가입은 30일 뒤 자동 취소로 충분), 개발용 가짜 메일함(개발 때 메일 서버 설정으로 확인)
 - 탈퇴 때 SNS 연동 바로 지우기(다른 회원 정보처럼 30일 뒤 함께 지움, 2026-12-20)
