@@ -13,6 +13,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.board.inquiry.GuestInquiryRetention;
 import com.javaboard.service.board.skin.BoardSkinChoices;
+import com.javaboard.service.board.inquiry.GuestInquiryFinder;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -293,5 +294,29 @@ class GuestInquiryTest extends BoardWebTest {
                 Long.class, answered)).isZero();
         assertThat(page(owner, MINE)).contains("배송 날짜 문의").doesNotContain("환불 문의");
         assertThat(lastAudit("ARTICLE_DELETE").get("USER_ID")).isNull();
+    }
+
+    @Test
+    void wrongPasswordsLockTheContactForTheSetTime() throws Exception {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = '3' WHERE setting_key = ?",
+                GuestInquiryFinder.FAILURES_KEY);
+        try {
+            submitForm(browser(), FORM, FORM, inquiry("잠금 문의", "홍잠금", "lock-test@example.com", true));
+            var guesser = browser();
+            for (int i = 0; i < 3; i++) {
+                var wrong = submitForm(guesser, MINE, MINE, Map.of("contact", "lock-test@example.com", "password", "wrong-" + i));
+                assertThat(wrong.body()).as("try %d", i).contains(i < 2 ? "inquiry-not-found" : "inquiry-locked");
+            }
+            // Locked for the contact, from any address and even with the right password; other contacts are not.
+            var owner = browser();
+            var locked = submitForm(owner, MINE, MINE, Map.of("contact", "LOCK-TEST@example.com ", "password", PASSWORD));
+            assertThat(locked.statusCode()).isEqualTo(200);
+            assertThat(locked.body()).contains("inquiry-locked", "15분 뒤에 다시").doesNotContain("잠금 문의");
+            var other = submitForm(owner, MINE, MINE, Map.of("contact", "someone-else@example.com", "password", PASSWORD));
+            assertThat(other.body()).contains("inquiry-not-found").doesNotContain("inquiry-locked");
+        } finally {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '5' WHERE setting_key = ?",
+                    GuestInquiryFinder.FAILURES_KEY);
+        }
     }
 }

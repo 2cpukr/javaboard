@@ -533,3 +533,4 @@
 - [x] 회원 로그인 화면 "로그인 유지" 선택(사이트 설정 login.keep_enabled 기본 켬, login.keep_days 기본 30일, 관리자 로그인에는 없음) (2026-12-21-keep-signed-in.txt)
 - [x] 파일·이미지 올리기 진행 표시: "파일 추가" 버튼 아래 토스트에 퍼센트·크기·막대, 등록 버튼 잠금(글쓰기 첨부, 웹편집기 이미지) (2026-12-21-upload-progress-toast.txt)
 - [x] 앱 API: 배너(`GET /api/v1/banners?slot=`)와 팝업 공지(`GET /api/v1/popups`), 집계는 웹 주소 그대로 (2026-12-21-app-banners-popups-api.txt)
+- [x] 상담 문의 보낸 문의 찾기에 틀린 비밀번호 잠금(관리자 설정 횟수·시간), 남의 번호 조회 점검 (2026-12-21-inquiry-lookup-lock.txt)
