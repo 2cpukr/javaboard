@@ -8,6 +8,7 @@ import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.GuestInquiryLookup;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.inquiry.GuestInquiryFinder;
 import com.javaboard.service.board.inquiry.GuestInquiryMine;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
@@ -41,8 +42,11 @@ public class GuestInquiryMineController {
     private final BoardAccess access;
     private final BoardSkins skins;
     private final GuestInquiryMine mine;
+    private final GuestInquiryFinder finder;
 
-    public GuestInquiryMineController(BoardAccess access, BoardSkins skins, GuestInquiryMine mine) {
+    public GuestInquiryMineController(BoardAccess access, BoardSkins skins, GuestInquiryMine mine,
+                                      GuestInquiryFinder finder) {
+        this.finder = finder;
         this.access = access;
         this.skins = skins;
         this.mine = mine;
@@ -67,10 +71,12 @@ public class GuestInquiryMineController {
     public String find(@PathVariable String code, @ModelAttribute("lookup") GuestInquiryLookup lookup,
                        Authentication authentication, HttpSession session, Model model) {
         var board = board(code, authentication);
-        var ids = mine.find(board, lookup.getContact(), lookup.getPassword());
+        var found = finder.find(board, lookup.getContact(), lookup.getPassword());
+        var ids = found.ids();
         if (ids.isEmpty()) {
             model.addAttribute("rows", null);
-            model.addAttribute("notFound", true);
+            model.addAttribute("notFound", found.locked().isEmpty());
+            found.locked().ifPresent(left -> model.addAttribute("lockedMinutes", Math.max(1, (left.toSeconds() + 59) / 60)));
             lookup.setPassword(null);
             return page(model, board, PAGE);
         }
