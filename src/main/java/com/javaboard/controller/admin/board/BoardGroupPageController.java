@@ -24,6 +24,7 @@ public class BoardGroupPageController {
     @GetMapping(value = "/admin/board-groups", produces = MediaType.TEXT_HTML_VALUE)
     public String boardGroups(Model model) {
         model.addAttribute("groups", service.findAll());
+        model.addAttribute("boardsByGroup", service.boardsByGroup());
         return "admin/board-groups";
     }
 }

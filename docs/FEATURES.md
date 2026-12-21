@@ -711,6 +711,7 @@
 
 ### 게시판과 그룹 (Boards)
 - V8, `domain/board`, `service/board`, `controller/admin/board`. 게시판 그룹(`/admin/board-groups`, 메뉴 `board-groups`)과 게시판(`/admin/boards`, 메뉴 `boards`)은 관리자가 등록·수정·삭제합니다. 코드는 `^[a-z][a-z0-9_]{1,29}$`이고 등록 뒤 바꿀 수 없습니다(`dto/common/Codes`, 주소 `/boards/<코드>`). 게시판은 다른 그룹으로 옮길 수 있습니다. 감사 `BOARD_GROUP_*`/`BOARD_*`, 같은 트랜잭션.
+- 순서(사용자 요청 2026-12-21, 시안 B안): 숫자로 적는 "정렬 순서" 칸은 없음. 게시판 그룹 화면이 그룹마다 카드에 그 게시판들을 보이고, 그룹과 게시판 모두 ▲▼로 한 칸씩 옮김(누르면 바로 저장, `service/board/BoardOrderService`, `PATCH /api/admin/board-groups/{id}/place`·`/api/admin/board-groups/boards/{id}/place`, 감사 `BOARD_GROUP_PLACE`·`BOARD_PLACE`). 새 그룹·게시판은 맨 뒤(`nextSortOrder`), 다른 그룹으로 옮긴 게시판은 그 그룹 맨 뒤, 수정은 자리를 그대로 둠.
 - 설정 묶음(설계 검토 08 R02): 게시판 만들기·수정 창의 설정 칸은 `admin/boards.html`의 `.board-setting-group` 다섯(기본·목록·글쓰기·첨부 파일·댓글·반응), 위쪽 태그(`#board-setting-tabs`)가 한 묶음만 보임(스크립트 없으면 모두). 태그 옆 `.board-extra` 버튼은 그 게시판 줄의 권한·포인트·양식·스킨 설정 버튼을 눌러 따로 창을 엶(이 창은 닫힘, 저장한 게시판만). DB 칸·API는 그대로.
 - 설정 복사(사용자 요청 2026-12-21): 게시판 만들기·수정 창 위 "다른 게시판 설정 복사" 버튼(`#open-copy`)이 여는 창(`#copy-dialog`, 사용자 요청: 버튼 → 창에서 고름 → 적용; `boards-ui/boards.js`의 `SETTINGS`·`copy`)에서 적용을 누르면 고른 게시판의 수정 버튼 data-*로 그룹·코드·이름·설명·정렬 순서·활성을 뺀 설정 칸을 채우고 바뀐 칸 이름을 보여 줍니다(저장해야 적용). "가져올 묶음" 체크는 설정 묶음(태그와 같은 이름, `SETTINGS`의 넷째 값) 중 고른 것만 채우고, 권한·포인트·양식·안내문·스킨 설정 체크는 게시판을 저장한 뒤 각 화면의 API로 옮깁니다(원본 GET → 대상 PUT, 각각의 감사 기록; 권한은 표에 보이는 허용만, 원본이 그룹을 따르면 대상도 그룹 따름; 스킨 설정은 두 스킨이 같을 때만). 서버 쪽 새 API는 없습니다.
 - 게시판이 있는 그룹, 글이 있는 게시판은 지울 수 없습니다(비활성으로 숨김). 지우면 그 권한 규칙도 지웁니다(`AclRuleService.forget`). 비활성 그룹·게시판은 화면에 보이지 않고 주소로 열면 404.

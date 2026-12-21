@@ -46,10 +46,6 @@ public record BoardRequest(
         @Schema(description = "답글이 달린 댓글을 지웠을 때: SHOW_TEXT(\"삭제된 댓글입니다.\" 표시) 또는 HIDE(흔적 없이 숨기고 답글은 표시)",
                 example = "SHOW_TEXT")
         DeletedCommentDisplay deletedCommentDisplay,
-        @NotNull(message = "정렬 순서를 입력하세요.") @Min(value = 0, message = "정렬 순서는 0~9999여야 합니다.")
-        @Max(value = 9999, message = "정렬 순서는 0~9999여야 합니다.")
-        @Schema(description = "그룹 안에서 작을수록 먼저", example = "0")
-        Integer sortOrder,
         @Schema(description = "false면 화면에 보이지 않습니다. 없으면 true.", example = "true")
         Boolean active,
         @Schema(description = "글 추천 사용. 없으면 false.", example = "true")
@@ -171,7 +167,7 @@ public record BoardRequest(
     }
 
     public BoardSettings settings() {
-        return new BoardSettings(name, description, pageRows, deletedCommentDisplay, sortOrder, active,
+        return new BoardSettings(name, description, pageRows, deletedCommentDisplay, 0, active,
                 new BoardVoting(useRecommend, useDisrecommend, showVotesInList), useReport, usePoll,
                 new BoardAttachments(useAttachment, attachmentMaxCount, attachmentMaxMb * 1024, attachmentExtensions,
                         attachmentImagesOnly, attachmentImagePosition, attachmentImageWidth, attachmentOriginalView),

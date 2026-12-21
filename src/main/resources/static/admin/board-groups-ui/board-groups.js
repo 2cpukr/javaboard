@@ -10,19 +10,18 @@ window.adminDialogs.editor({
     editButtons: ".edit-group",
     errors: document.querySelector("#group-errors"),
     submit: document.querySelector("#group-submit"),
-    labels: { code: "코드", name: "이름", sortOrder: "정렬 순서", active: "활성" },
+    labels: { code: "코드", name: "이름", active: "활성" },
     readonlyWhenEditing: ["code"],
     fill(fields, data) {
         if (data) {
             fields.code.value = data.code;
             fields.name.value = data.name;
-            fields.sortOrder.value = data.sortOrder;
             fields.active.checked = data.active === "true";
         }
     },
     save: (id, fields) => request(id ? encodeURIComponent(id) : "", {
         method: id ? "PUT" : "POST",
-        json: { code: fields.code.value, name: fields.name.value, sortOrder: fields.sortOrder.value, active: fields.active.checked }
+        json: { code: fields.code.value, name: fields.name.value, active: fields.active.checked }
     }),
     doneMessage: (fields, adding) => `게시판 그룹 '${fields.name.value.trim()}'을(를) ${adding ? "등록" : "수정"}했습니다.`
 });
@@ -34,3 +33,7 @@ window.adminDialogs.confirmDelete({
 });
 
 window.adminAcl.attach(".edit-acl");
+
+// ▲▼ on a group or on a board in it: one place up or down, saved at once.
+window.adminApi.moveButtons(request, { buttons: ".move-group", row: ".board-group-row", path: id => `${id}/place` });
+window.adminApi.moveButtons(request, { buttons: ".board-order-row .move-item", row: ".board-order-row", path: id => `boards/${id}/place` });

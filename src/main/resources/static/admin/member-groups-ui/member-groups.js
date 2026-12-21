@@ -41,16 +41,4 @@ window.adminDialogs.confirmDelete({
 });
 
 // ▲▼: one place up or down, then the list again in its new order.
-for (const button of document.querySelectorAll(".group-row .move-item")) {
-    button.addEventListener("click", async () => {
-        const id = button.closest(".group-row").dataset.id;
-        button.disabled = true;
-        try {
-            await request(`${encodeURIComponent(id)}/place`, { method: "PATCH", json: { direction: button.dataset.direction } });
-            window.location.reload();
-        } catch (error) {
-            button.disabled = false;
-            window.adminNotice.show(error.message);
-        }
-    });
-}
+window.adminApi.moveButtons(request, { buttons: ".group-row .move-item", row: ".group-row", path: id => `${id}/place` });

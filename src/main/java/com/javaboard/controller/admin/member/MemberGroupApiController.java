@@ -16,8 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.prepost.PreAuthorize;
-import com.javaboard.dto.common.MoveDirection;
-import jakarta.validation.constraints.NotNull;
+import com.javaboard.dto.common.MoveRequest;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -78,9 +77,6 @@ public class MemberGroupApiController {
         service.move(id, request.direction());
     }
 
-    /** One place up or down in the group list. */
-    public record MoveRequest(@NotNull(message = "옮길 방향(UP·DOWN)을 정하세요.") MoveDirection direction) {
-    }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

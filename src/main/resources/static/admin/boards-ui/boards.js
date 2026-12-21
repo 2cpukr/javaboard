@@ -4,7 +4,7 @@ const request = window.adminApi.client("../api/admin/boards");
 
 const labels = {
     groupId: "게시판 그룹", code: "코드", name: "이름", description: "설명", pageRows: "목록 글 수",
-    deletedCommentDisplay: "삭제된 댓글 표시", sortOrder: "정렬 순서", active: "활성",
+    deletedCommentDisplay: "삭제된 댓글 표시", active: "활성",
     useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useScrap: "스크랩 가능", secretMode: "비밀글", listScope: "목록 범위",
     useAttachment: "첨부 사용", attachmentMaxCount: "글당 파일 수", attachmentMaxMb: "파일당 최대 크기",
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
@@ -223,7 +223,6 @@ window.adminDialogs.editor({
             fields.code.value = data.code;
             fields.name.value = data.name;
             fields.description.value = data.description ?? "";
-            fields.sortOrder.value = data.sortOrder;
             fields.active.checked = data.active === "true";
             fillSettings(fields, data);
         }
@@ -236,7 +235,7 @@ window.adminDialogs.editor({
             json: {
                 groupId: fields.groupId.value, code: fields.code.value, name: fields.name.value,
                 description: fields.description.value, pageRows: fields.pageRows.value,
-                deletedCommentDisplay: fields.deletedCommentDisplay.value, sortOrder: fields.sortOrder.value,
+                deletedCommentDisplay: fields.deletedCommentDisplay.value,
                 active: fields.active.checked, useRecommend: fields.useRecommend.checked,
                 useDisrecommend: fields.useDisrecommend.checked, showVotesInList: fields.showVotesInList.checked,
                 useReport: fields.useReport.checked, usePoll: fields.usePoll.checked, useScrap: fields.useScrap.checked, secretMode: fields.secretMode.value, listScope: fields.listScope.value,

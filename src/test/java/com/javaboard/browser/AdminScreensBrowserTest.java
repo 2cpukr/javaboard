@@ -240,14 +240,14 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.navigate("/admin/board-groups");
         page.locator("#open-create").click();
         var group = page.locator("#group-dialog");
-        assertThat(group.locator(".required-mark")).hasCount(3);
+        assertThat(group.locator(".required-mark")).hasCount(2);
         group.locator("input[name=code]").fill("browser_group");
         group.locator("input[name=name]").fill("브라우저 그룹");
         page.locator("#group-submit").click();
         expectNotice("게시판 그룹 '브라우저 그룹'을(를) 등록했습니다.");
 
         // A new group starts with everyone reading and members writing, replying and commenting.
-        page.locator("tr.board-group-row:has-text('browser_group') .edit-acl").click();
+        page.locator(".board-group-row:has-text('browser_group') .edit-acl").click();
         var acl = page.locator("#acl-dialog");
         assertThat(acl.locator("#acl-title")).hasText("브라우저 그룹 권한");
         assertThat(acl.locator("select.acl-level[data-permission=LIST]")).hasValue("1");
@@ -365,12 +365,31 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(writeTexts.locator("textarea[name=template]")).hasValue("■ 상품명:\n■ 가격:");
         assertThat(writeTexts.locator("input[name=noticePosition][value=BOTTOM]")).isChecked();
         writeTexts.locator("[data-close]").click();
+
+        // The order is set on the group screen with ▲▼ (saved at once): the group's boards are listed in its card.
+        page.locator("#open-create").click();
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
+        board.locator("input[name=code]").fill("browser_second");
+        board.locator("input[name=name]").fill("브라우저 둘째");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '브라우저 둘째'을(를) 만들었습니다.");
+        page.navigate("/admin/board-groups");
+        var card = page.locator(".board-group-row:has-text('browser_group')");
+        assertThat(card.locator(".board-order-row")).hasCount(2);
+        assertThat(card.locator(".board-order-row").first()).containsText("브라우저 자유");
+        card.locator(".board-order-row:has-text('browser_second') .move-item[data-direction=UP]").click();
+        assertThat(card.locator(".board-order-row").first()).containsText("브라우저 둘째");
+        assertThat(card.locator(".board-order-row").first().locator(".move-item[data-direction=UP]")).isDisabled();
+        page.navigate("/admin/boards");
+        page.locator("tr.board-row:has-text('browser_second') .delete-board").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("게시판 '브라우저 둘째'을(를) 삭제했습니다.");
         page.locator("tr.board-row:has-text('browser_free') .delete-board").click();
         page.locator("#delete-confirm").click();
         expectNotice("게시판 '브라우저 자유'을(를) 삭제했습니다.");
 
         page.navigate("/admin/board-groups");
-        page.locator("tr.board-group-row:has-text('browser_group') .delete-group").click();
+        page.locator(".board-group-row:has-text('browser_group') .delete-group").click();
         page.locator("#delete-confirm").click();
         expectNotice("게시판 그룹 '브라우저 그룹'을(를) 삭제했습니다.");
     }
