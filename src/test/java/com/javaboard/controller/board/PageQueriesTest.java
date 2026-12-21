@@ -101,6 +101,9 @@ class PageQueriesTest extends BoardWebTest {
             assertThat(statements).as(path).noneMatch(sql -> sql.contains("u1_0.failed_login_count"));
             assertThat(statements.stream().filter(sql -> sql.contains("password_hash")).count()).as(path).isEqualTo(1);
             assertThat(statements.stream().filter(sql -> sql.contains("user_group_members")).count()).as(path).isEqualTo(1);
+            // The header's unread counts and points come with that one read of the member's row.
+            assertThat(statements.stream().filter(sql -> sql.contains("unread_notifications")).count()).as(path).isEqualTo(1);
+            assertThat(statements.stream().filter(sql -> sql.contains("u1_0.points")).count()).as(path).isEqualTo(1);
         }
     }
 
