@@ -18,10 +18,10 @@ import java.util.Optional;
 
 /**
  * The SMTP server the site's mails go through, edited on the admin screen 메일 설정 (site settings {@code mail.*}): host,
- * port, account, connection security, sender address and the site's public address for links. A value left empty
- * there falls back to the environment ({@code JAVABOARD_MAIL_*}, {@code JAVABOARD_SITE_URL}); the SMTP password is
- * only ever read from the environment ({@code JAVABOARD_MAIL_PASSWORD}). Mail is on when a host, a valid sender
- * address and a valid site address are known.
+ * port (0 = {@value #DEFAULT_PORT}), account, connection security (empty = STARTTLS), sender address and the site's
+ * public address for links. Only the SMTP password is read from the environment ({@code JAVABOARD_MAIL_PASSWORD}, a
+ * secret kept out of the database); the rest is set on the screen alone (사용자 요청 2026-12-21: .env 예비값 없앰).
+ * Mail is on when a host, a valid sender address and a valid site address are saved.
  */
 @Component
 public class MailSettings implements SiteSettingDefinitions {
@@ -35,17 +35,12 @@ public class MailSettings implements SiteSettingDefinitions {
     public static final int MAX_HOST_LENGTH = 253;
     public static final int MAX_USERNAME_LENGTH = 200;
     public static final String INVALID_HOST = "메일 서버 주소를 다시 입력하세요.";
-    public static final String INVALID_PORT = "포트는 1~65535여야 합니다(0이면 서버 환경설정).";
+    public static final int DEFAULT_PORT = 587;
+    public static final String INVALID_PORT = "포트는 1~65535여야 합니다(0이면 587).";
     public static final String INVALID_USERNAME = "아이디는 " + MAX_USERNAME_LENGTH + "자 이내로, 공백 없이 입력하세요.";
     public static final String INVALID_FROM = "보내는 주소는 이메일 주소여야 합니다(예: Javaboard <no-reply@example.com>).";
     public static final String INVALID_SITE_URL = "사이트 주소는 http:// 또는 https://로 시작하고 경로가 없어야 합니다.";
 
-    /** What the environment gives for values left empty on the screen. */
-    public record Environment(String host, int port, String username, MailSecurity security, String from,
-                              String siteUrl, boolean hasPassword) {
-    }
-
-    private final Environment environment;
     private final String password;
     private final CachedSetting<String> host;
     private final CachedSetting<Integer> port;
@@ -55,20 +50,9 @@ public class MailSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> siteUrl;
 
     public MailSettings(SettingCache cache,
-                        @Value("${javaboard.mail.host:}") String envHost,
-                        @Value("${javaboard.mail.port:587}") int envPort,
-                        @Value("${javaboard.mail.username:}") String envUsername,
                         @Value("${javaboard.mail.password:}") String password,
-                        @Value("${javaboard.mail.starttls:true}") boolean envStarttls,
-                        @Value("${javaboard.mail.ssl:false}") boolean envSsl,
-                        @Value("${javaboard.mail.from:}") String envFrom,
-                        @Value("${javaboard.site-url:}") String envSiteUrl,
                         @Value("${javaboard.mail.cache-ttl:30s}") Duration ttl) {
         this.password = password == null ? "" : password;
-        this.environment = new Environment(host(envHost).orElse(""), envPort,
-                username(envUsername).orElse(""), envSsl ? MailSecurity.SSL : envStarttls ? MailSecurity.STARTTLS : MailSecurity.NONE,
-                Optional.ofNullable(sender(envFrom)).orElse(""), Optional.ofNullable(siteUrl(envSiteUrl)).orElse(""),
-                !this.password.isEmpty());
         this.host = cache.of(HOST_KEY, MailSettings::host, "", ttl);
         this.port = cache.of(PORT_KEY,
                 value -> SiteSettingDefinition.wholeNumber(value, 0, 65535).map(Integer::valueOf), 0, ttl);
@@ -92,34 +76,34 @@ public class MailSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                new SiteSettingDefinition(HOST_KEY, "STRING", "", "메일(SMTP) 서버 주소 (관리자 > 메일 설정 화면에서 수정, 비우면 서버 환경설정)",
+                new SiteSettingDefinition(HOST_KEY, "STRING", "", "메일(SMTP) 서버 주소 (관리자 > 메일 설정 화면에서 수정, 비우면 메일을 보내지 않음)",
                         MailSettings::host, INVALID_HOST),
-                SiteSettingDefinition.number(PORT_KEY, 0, 0, 65535, "메일 서버 포트 (0이면 서버 환경설정)", INVALID_PORT),
+                SiteSettingDefinition.number(PORT_KEY, 0, 0, 65535, "메일 서버 포트 (0이면 587)", INVALID_PORT),
                 new SiteSettingDefinition(USERNAME_KEY, "STRING", "", "메일 서버 아이디 (비밀번호는 서버 환경설정 JAVABOARD_MAIL_PASSWORD)",
                         MailSettings::username, INVALID_USERNAME),
-                new SiteSettingDefinition(SECURITY_KEY, "STRING", "", "메일 서버 연결 보안: STARTTLS, SSL, NONE (비우면 서버 환경설정)",
+                new SiteSettingDefinition(SECURITY_KEY, "STRING", "", "메일 서버 연결 보안: STARTTLS, SSL, NONE (비우면 STARTTLS)",
                         value -> Optional.of(security(value).map(Enum::name).orElse("")), null),
-                new SiteSettingDefinition(FROM_KEY, "STRING", "", "보내는 주소 (비우면 서버 환경설정)",
+                new SiteSettingDefinition(FROM_KEY, "STRING", "", "보내는 주소 (비우면 메일을 보내지 않음)",
                         value -> Optional.ofNullable(optionalSender(value)), INVALID_FROM),
-                new SiteSettingDefinition(SITE_URL_KEY, "STRING", "", "메일 안 링크의 사이트 주소 (비우면 서버 환경설정)",
+                new SiteSettingDefinition(SITE_URL_KEY, "STRING", "", "사이트 주소: 메일 안 링크, 앱·MCP 안내에 씀 (비우면 메일을 보내지 않음)",
                         value -> Optional.ofNullable(optionalSiteUrl(value)), INVALID_SITE_URL));
     }
 
     /** The server in use, when complete. Call inside a read-only transaction. */
     public Optional<MailServer> server() {
-        var hostName = or(host.get(), environment.host());
-        var sender = or(from.get(), environment.from());
-        var site = or(siteUrl.get(), environment.siteUrl());
+        var hostName = host.get();
+        var sender = from.get();
+        var site = siteUrl.get();
         if (hostName.isEmpty() || sender.isEmpty() || site.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new MailServer(hostName, port.get() > 0 ? port.get() : environment.port(),
-                or(username.get(), environment.username()), security.get().orElse(environment.security()), sender, site));
+        return Optional.of(new MailServer(hostName, port.get() > 0 ? port.get() : DEFAULT_PORT,
+                username.get(), security.get().orElse(MailSecurity.STARTTLS), sender, site));
     }
 
-    /** The site's address in use ({@code https://example.com}, no path), "" when neither the screen nor the environment sets it. */
+    /** The site's address ({@code https://example.com}, no path), "" when not saved. */
     public String siteUrl() {
-        return or(siteUrl.get(), environment.siteUrl());
+        return siteUrl.get();
     }
 
     public boolean configured() {
@@ -131,21 +115,18 @@ public class MailSettings implements SiteSettingDefinitions {
         return password;
     }
 
-    public Environment environment() {
-        return environment;
+    /** Whether the server has the SMTP password (it is never shown). */
+    public boolean hasPassword() {
+        return !password.isEmpty();
     }
 
-    /** The values saved on the screen ("" or 0 where the environment is used). */
+    /** The values saved on the screen ("" or 0 where the default is used). */
     public String savedHost() { return host.get(); }
     public int savedPort() { return port.get(); }
     public String savedUsername() { return username.get(); }
     public Optional<MailSecurity> savedSecurity() { return security.get(); }
     public String savedFrom() { return from.get(); }
     public String savedSiteUrl() { return siteUrl.get(); }
-
-    private static String or(String value, String fallback) {
-        return value.isEmpty() ? fallback : value;
-    }
 
     /** A host name or IP address as stored (trimmed, lower case); empty for "" and refused when not a host. */
     public static Optional<String> host(String value) {
