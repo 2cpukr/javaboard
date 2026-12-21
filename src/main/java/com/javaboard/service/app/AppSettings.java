@@ -1,6 +1,8 @@
 package com.javaboard.service.app;
 
 import com.javaboard.service.attendance.AttendanceSettings;
+import com.javaboard.service.message.BlockLimits;
+import com.javaboard.service.point.gift.PointGiftSettings;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.dto.app.AppInfoView;
 import com.javaboard.dto.app.AppSocialProviderView;
@@ -77,13 +79,18 @@ public class AppSettings implements SiteSettingDefinitions {
     private final MailSettings mail;
     private final MiniGames miniGames;
     private final AttendanceSettings attendance;
+    private final PointGiftSettings pointGift;
+    private final BlockLimits blocks;
 
     public AppSettings(SettingCache cache, MailSettings mail, PasswordRevealSetting passwordReveal,
-                       MiniGames miniGames, AttendanceSettings attendance) {
+                       MiniGames miniGames, AttendanceSettings attendance, PointGiftSettings pointGift,
+                       BlockLimits blocks) {
         this.mail = mail;
         this.passwordReveal = passwordReveal;
         this.miniGames = miniGames;
         this.attendance = attendance;
+        this.pointGift = pointGift;
+        this.blocks = blocks;
         this.keepDays = cache.number(KEEP_DAYS);
         this.accessMinutes = cache.number(ACCESS_MINUTES);
         this.maintenance = cache.flag(MAINTENANCE);
@@ -151,7 +158,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),
-                miniGames.anyEnabled(), attendance.enabled());
+                miniGames.anyEnabled(), attendance.enabled(), pointGift.open(), blocks.enabled());
     }
 
     /** An app address ({@code scheme://path}, no query or fragment); blank means the default. */

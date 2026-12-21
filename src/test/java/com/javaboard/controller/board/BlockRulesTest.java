@@ -159,6 +159,8 @@ class BlockRulesTest extends BoardWebTest {
                 .isEqualTo("/my/blocks?unblocked");
         assertThat(jdbcTemplate.queryForObject("SELECT points FROM users WHERE username = 'brl-blocker'", Long.class))
                 .as("lifting is free").isEqualTo(50L);
+        assertThat(appCall("GET", "/api/v1/messages/blocks/allowed", appToken("brl-blocker", PASSWORD), null).body())
+                .as("the app asks before blocking").contains("\"enabled\":true", "\"cost\":100");
     }
 
     @Test
@@ -175,6 +177,9 @@ class BlockRulesTest extends BoardWebTest {
                 .doesNotContain("name=\"nickname\"", "차단 규칙");
         assertThat(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙가")).body())
                 .contains(BlockLimits.OFF);
+        assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"memberBlocks\":false");
+        assertThat(appCall("GET", "/api/v1/messages/blocks/allowed", appToken("brl-blocker", PASSWORD), null).body())
+                .contains("\"enabled\":false", "\"allowed\":false");
         assertThat(page(member("brl-c"), "/my/profile")).as("nobody to lift").doesNotContain("my-blocks-link");
         long other = write(member("brl-a"), board, "가의 다른 글", "본문");
         assertThat(page(blocker, "/boards/brl_free/" + other)).doesNotContain("data-member-block=\"/members/");

@@ -1,0 +1,13 @@
+앱에 포인트 선물·차단 조건 넣기 스레드 작업
+
+앱에도 포인트 선물하기 넣고,저건안되는 사람에게 차단버튼 숨기기도 넣어줘
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- GET /api/v1/app에 pointGift(PointGiftSettings.open: 포인트 시스템과 선물하기가 모두 켜짐)와 memberBlocks(BlockLimits.enabled)를 더함. 앱이 이름 메뉴·내 포인트의 선물하기를 두고, 차단이 꺼졌으면 차단 확인을 묻지 않고 차단하기를 숨김.
+- GET /api/v1/messages/blocks/allowed에 enabled(차단 기능이 켜졌는지)와 cost(한 명 차단에 빠지는 포인트, 0이면 없음)를 더함. 앱이 차단 관리 화면을 웹처럼(꺼짐 안내, 규칙, 못 채움 안내) 그리고 차단 전에 "포인트 n점이 빠집니다"를 물음.
+- 기존 칸은 그대로(더하기만).
+- 테스트: BlockRulesTest(cost·enabled, 꺼지면 memberBlocks false), PointGiftTest(pointGift 켜짐·꺼짐).
+- 문서: features/04-messages, 07-points, 11-member-app-api.
+- 앱 화면은 javaboard-flutter에서 함께 만듦.

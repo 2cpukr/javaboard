@@ -42,18 +42,21 @@ public class AppMessageBlockController {
         this.forms = forms;
     }
 
-    /** Whether the member may block now (and that member, when given), with the rules to show. */
-    public record Allowed(boolean allowed, List<String> rules) {
+    /**
+     * Whether blocking is on at all, whether the member may block now (and that member, when given), the points a block
+     * costs (0 when free) and the rules to show.
+     */
+    public record Allowed(boolean enabled, boolean allowed, int cost, List<String> rules) {
     }
 
     @GetMapping("/allowed")
     @Operation(summary = "지금 차단할 수 있는지", description = "member(회원 공개 ID)를 주면 그 회원도 따짐(관리자는 안 됨). "
-            + "rules는 차단 조건 문구")
+            + "enabled는 차단 기능이 켜졌는지, cost는 한 명을 차단할 때 빠지는 포인트(0이면 없음), rules는 차단 조건 문구")
     public Allowed allowed(@RequestParam(required = false) String member,
                            @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         var userId = principal.getUserId();
         boolean allowed = member == null ? limits.allows(userId) : limits.allows(userId, member);
-        return new Allowed(allowed, limits.ruleLines());
+        return new Allowed(limits.enabled(), allowed, limits.cost(), limits.ruleLines());
     }
 
     @GetMapping

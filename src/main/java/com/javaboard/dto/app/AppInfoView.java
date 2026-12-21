@@ -42,5 +42,7 @@ public record AppInfoView(
         @Schema(description = "닉네임 최대 글자 수(사이트 설정 member.nickname_max_length, 기본 30, 최소는 2)", example = "30")
         int maxNicknameLength,
         @Schema(description = "켜진 미니 게임이 있음(GET /api/v1/games): 앱이 첫 화면에 게임 버튼을 둠") boolean miniGames,
-        @Schema(description = "출석체크가 켜져 있음(GET /api/v1/attendance): 앱이 첫 화면에 출석체크 버튼을 둠") boolean attendance) {
+        @Schema(description = "출석체크가 켜져 있음(GET /api/v1/attendance): 앱이 첫 화면에 출석체크 버튼을 둠") boolean attendance,
+        @Schema(description = "포인트 선물하기가 켜져 있음(GET /api/v1/me/points/gift): 앱이 이름 메뉴·내 포인트에 선물하기를 둠") boolean pointGift,
+        @Schema(description = "회원 차단이 켜져 있음: 꺼지면 앱이 차단하기를 묻지 않고 숨김(이미 차단한 회원은 풀 수 있음)") boolean memberBlocks) {
 }
