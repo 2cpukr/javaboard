@@ -41,6 +41,7 @@ public class User {
      * Whether the member signed up while emails had to be verified and still has to do it (V114): only such a sign-up is
      * cancelled when it is never verified, not a member put on level 1 later.
      */
+    @org.hibernate.annotations.ColumnDefault("false")
     @Column(name = "signup_pending", nullable = false)
     private Boolean signupPending = false;
 
