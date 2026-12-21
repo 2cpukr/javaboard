@@ -1,0 +1,18 @@
+(성능 개선점 5개 리뷰 뒤) 1-5 모두 적용해서 수정해줘. 각각을 pr로 만들고
+(이 기록은 5번: nginx가 요청마다 앱과 새로 연결하는 것)
+
+사용자 결정:
+- 리뷰에서 찾은 다섯 가지를 모두 고치고, 하나씩 따로 PR로 올린다.
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+INSTALL 8.4의 nginx 예는 proxy_pass만 있어, nginx 1.29.7 전 버전에서는 요청 하나마다 앱(8080)과 HTTP/1.0으로 새로 연결하고 끊었다. nginx 1.29.7(2026-03)부터는 HTTP/1.1과 연결 유지가 기본값이지만, 배포판의 nginx는 그보다 낮을 수 있다.
+
+변경(문서만):
+- INSTALL 8.4 운영 예: upstream javaboard(keepalive 32, keepalive_timeout 30s — 앱의 60초보다 먼저 닫음)를 두고 location /에 proxy_http_version 1.1과 Connection ""을 넣음. "앱과의 연결 재사용" 설명 추가.
+- INSTALL 8.4 "정적 파일 보관(선택)": /site-ui/(CSS·JS·아이콘, 누구에게나 같고 이름에 내용 해시)를 nginx proxy_cache로 받아 두고 직접 보내는 예. 압축하지 않은 것을 받아 두고 nginx가 gzip으로 보냄. 화면(HTML)과 글 사진은 보관하지 않음.
+- FAQ "사이트를 빠르게 하는 nginx 설정" 표에 두 줄, README 운영 서버 요약에 한 마디.
+- 시험 서버(80번, SSL 없음) 예는 간단히 두려고 그대로 뒀다.
+
+확인: 이 작업 환경의 nginx 1.24와 작은 시험용 서버로 설정 문법(nginx -t)과 동작을 봤다. 예전 설정은 요청 4번에 연결 4개(HTTP/1.0, Connection: close), 새 설정은 요청 5번에 연결 1개(HTTP/1.1). 정적 파일 보관은 같은 파일 요청 3번에 뒤 서버로 1번만 가고, gzip을 받는 브라우저에는 압축해(Vary: Accept-Encoding) 보냈다.
+확인하지 못한 것: 실제 javaboard 앱과 운영 서버(Ubuntu 26.04의 nginx)에서는 돌려 보지 않았다. 앱이 /site-ui/ 응답에 쿠키를 붙이면 nginx는 그 응답을 보관하지 않으므로(해는 없고 효과만 없음), 적용 뒤 응답 헤더에 X-Cache-Status를 잠깐 달아 HIT인지 확인하는 것이 좋다.
+변경 파일: INSTALL.md, FAQ.md, README.md. 테스트: 문서만 바꿔 돌리지 않음.
