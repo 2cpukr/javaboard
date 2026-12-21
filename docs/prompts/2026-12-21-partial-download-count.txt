@@ -1,0 +1,10 @@
+(조정 요청) 웹 개선점 리뷰 2번: 이어받기·나눠 받기(Range)·HEAD 요청이 매번 다운로드 한 번으로 세어짐. 고쳐 주세요.
+(사용자) 2번 개선이 필요
+
+--- 답변, Claude Fable 5.2 (Claude Code)
+원인: AttachmentController의 받기·원본 보기는 요청마다 AttachmentFileService가 하루 한도 확인, 다운로드 수 +1, 다운로드 기록 저장을 했다. 다운로드 프로그램의 나눠 받기, 끊긴 뒤 이어받기, 크기만 묻는 HEAD는 한 파일에 요청을 여러 번 보내므로 한 번 받은 파일이 여러 번으로 세어지고, 하루 한도를 켠 사이트에서는 멀쩡한 회원이 막힐 수 있었다.
+변경: 요청이 무엇을 묻는지(AttachmentFileService.Asked: WHOLE·REST·HEADERS)를 컨트롤러가 메서드와 Range 머리글로 정해 넘긴다. HEAD는 세지 않는다. 중간부터 받는 요청(bytes=500-, bytes=-500)은 그 회원(비회원은 IP)이 24시간 안에 그 파일을 받은 기록이 있으면 같은 다운로드로 보고 세지 않는다. 기록이 없으면 다운로드로 센다(첫 바이트만 건너뛰어 기록과 한도를 피하지 못하게). 처음부터 받는 요청(Range 없음, bytes=0-)은 지금처럼 매번 센다. 권한 확인과 글 열기 규칙은 모든 요청에 그대로 적용한다.
+새 칸·기록 없음(있던 다운로드 기록을 한 번 더 읽음: attachment_id 색인).
+문서: FEATURES 첨부 절, manual/boards.md "다운로드 기록".
+테스트: AttachmentTest 11 PASS(새 resumingOrTakingAFileInPartsIsOneDownload 포함), AskedTest 12 PASS.
+남은 일·확인하지 못한 것: 실제 다운로드 프로그램·휴대폰 브라우저로는 확인하지 않음(HTTP 요청으로만 확인).

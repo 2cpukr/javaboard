@@ -73,6 +73,7 @@ public class AttachmentController {
 
     private static AttachmentFileService.Requester requester(DatabaseUserPrincipal principal, HttpServletRequest request) {
         return new AttachmentFileService.Requester(principal == null ? null : principal.getUserId(),
-                request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT), BoardPages.isAdministrator(principal));
+                request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT), BoardPages.isAdministrator(principal),
+                AttachmentFileService.Asked.of(request.getMethod(), request.getHeader(HttpHeaders.RANGE)));
     }
 }

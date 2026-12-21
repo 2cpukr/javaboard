@@ -26,6 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import javax.imageio.ImageIO;
 import java.io.ByteArrayInputStream;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -73,7 +74,7 @@ class AttachmentTest extends BoardWebTest {
     void seed() {
         uploadDir = (Path) ReflectionTestUtils.getField(store, "directory");
         members(Map.of("att-writer", "첨부쓴이", "att-reader", "첨부읽은이", "att-leaver", "첨부떠날이", "att-taker", "첨부받는이",
-                "att-other", "첨부다른이"));
+                "att-other", "첨부다른이", "att-resumer", "첨부이어받는이", "att-resumer2", "첨부나눠받는이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("att-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("att_group", "첨부 그룹");
@@ -274,6 +275,39 @@ class AttachmentTest extends BoardWebTest {
         var folder = uploadDir.resolve(stored.substring(0, 2));
         assertThat(folder.resolve(stored + "-s")).exists();
         assertThat(folder.resolve(stored + "-t")).exists();
+    }
+
+    @Test
+    void resumingOrTakingAFileInPartsIsOneDownload() throws Exception {
+        long article = postWith(files, "이어받기", List.of(text("긴.txt", "0123456789")));
+        long file = fileIds(article).get(0);
+        String address = post(files, article) + "/files/" + file;
+        var member = member("att-resumer");
+        // Asking for the size first counts nothing.
+        var head = member.send(request(address).method("HEAD", HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.discarding());
+        assertThat(head.statusCode()).isEqualTo(200);
+        assertThat(downloads(file, "DOWNLOAD")).isZero();
+        // The rest of a file never taken is a download (skipping the first byte does not avoid the history).
+        var rest = ranged(member, address, "bytes=1-");
+        assertThat(rest.statusCode()).isEqualTo(206);
+        assertThat(new String(rest.body(), StandardCharsets.UTF_8)).isEqualTo("123456789");
+        assertThat(downloads(file, "DOWNLOAD")).isEqualTo(1);
+        // Later parts of it are the same download, the file from its start again is a new one.
+        assertThat(ranged(member, address, "bytes=5-").statusCode()).isEqualTo(206);
+        assertThat(ranged(member, address, "bytes=-3").statusCode()).isEqualTo(206);
+        assertThat(downloads(file, "DOWNLOAD")).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT download_count FROM article_attachments WHERE id = ?", Integer.class, file))
+                .isEqualTo(1);
+        assertThat(ranged(member, address, "bytes=0-4").statusCode()).isEqualTo(206);
+        assertThat(downloads(file, "DOWNLOAD")).isEqualTo(2);
+        // Another member's part is their own download.
+        assertThat(ranged(member("att-resumer2"), address, "bytes=5-").statusCode()).isEqualTo(206);
+        assertThat(downloads(file, "DOWNLOAD")).isEqualTo(3);
+    }
+
+    private HttpResponse<byte[]> ranged(HttpClient client, String path, String range) throws Exception {
+        return client.send(request(path).header(HttpHeaders.RANGE, range).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
     @Test
