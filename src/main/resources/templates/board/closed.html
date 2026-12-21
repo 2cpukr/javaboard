@@ -3,7 +3,8 @@
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="${post.title()} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글 | Javaboard</title>
-    <th:block th:fragment="assets"></th:block>
+    <!--/* Only a title is left (e.g. a closed job post): not for search engines (design review 21, R06). */-->
+    <th:block th:fragment="assets"><meta name="robots" content="noindex"></th:block>
 </head>
 <body>
 <!--/* A post whose content is closed to the viewer (BoardSkin.closedNotice, e.g. 마감된 공고입니다.): its title, author

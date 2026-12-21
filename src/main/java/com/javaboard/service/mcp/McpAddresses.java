@@ -1,9 +1,8 @@
 package com.javaboard.service.mcp;
 
-import com.javaboard.service.mail.MailSettings;
+import com.javaboard.service.mail.SiteAddress;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
  * The absolute addresses of the MCP connector: the site address set for mails ({@code mail.site_url}) when there is
@@ -21,18 +20,15 @@ public class McpAddresses {
     public static final String TOKEN = "/oauth/token";
     public static final String REGISTER = "/oauth/register";
 
-    private final MailSettings mail;
+    private final SiteAddress address;
 
-    public McpAddresses(MailSettings mail) {
-        this.mail = mail;
+    public McpAddresses(SiteAddress address) {
+        this.address = address;
     }
 
-    /** The site's address, without a trailing slash. */
+    /** The site's address, without a trailing slash ({@link SiteAddress}). */
     public String site(HttpServletRequest request) {
-        var configured = mail.siteUrl();
-        var base = configured == null || configured.isBlank()
-                ? ServletUriComponentsBuilder.fromContextPath(request).build().toUriString() : configured;
-        return base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+        return address.of(request);
     }
 
     /** A path of the site as an absolute address. */
