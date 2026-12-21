@@ -23,11 +23,12 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Cancels sign-ups never finished: members at level 1 with an email who have not verified any email {@value #DAYS_KEY} days after
- * joining, while sign-up email verification is on and mail works ({@link EmailVerificationService#active}). They are
+ * Cancels sign-ups never finished: members who signed up while emails had to be verified and still wait for it
+ * ({@code signup_pending}) {@value #DAYS_KEY} days after joining, while sign-up email verification is on and mail works
+ * ({@link EmailVerificationService#active}). They are
  * purged like withdrawn members, nickname included ({@link MemberPurgeService#cancelUnverified}), once a day, a hundred
- * at a time, each in its own transaction. 0 turns it off. A member who verified once and then changed the email is
- * never cancelled ({@code email_verified_at} stays).
+ * at a time, each in its own transaction. 0 turns it off. A member who joined before verification was on, or who
+ * verified once, is never cancelled, whatever happens to their email or level later.
  */
 @Component
 public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
@@ -78,7 +79,7 @@ public class UnverifiedMemberCleanup implements SiteSettingDefinitions {
     @Transactional(readOnly = true)
     public Optional<Instant> cancelsAt(Long userId) {
         return days().flatMap(wait -> users.findById(userId)
-                .filter(user -> user.getMemberLevel() == 1 && user.getPurgedAt() == null)
+                .filter(user -> user.isSignupPending() && user.getMemberLevel() == 1 && user.getPurgedAt() == null)
                 .filter(user -> profiles.findById(userId).map(profile -> profile.getEmail() != null && !Boolean.TRUE.equals(profile.getEmailVerified())
                         && profile.getEmailVerifiedAt() == null).orElse(false))
                 .map(user -> user.getCreatedAt().plus(Duration.ofDays(wait))));

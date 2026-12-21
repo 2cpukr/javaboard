@@ -79,7 +79,7 @@ public class MemberPurgeService {
         var user = entityManager.find(User.class, memberId);
         var profile = entityManager.find(UserProfile.class, memberId);
         if (user == null || profile == null || user.getStatus() != MemberStatus.ACTIVE || user.getPurgedAt() != null
-                || user.getMemberLevel() != 1 || profile.getEmail() == null || Boolean.TRUE.equals(profile.getEmailVerified())
+                || !user.isSignupPending() || user.getMemberLevel() != 1 || profile.getEmail() == null || Boolean.TRUE.equals(profile.getEmailVerified())
                 || profile.getEmailVerifiedAt() != null || !user.getCreatedAt().isBefore(joinedBefore)) {
             return false;
         }

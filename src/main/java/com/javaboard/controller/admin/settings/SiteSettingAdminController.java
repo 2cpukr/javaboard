@@ -4,6 +4,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.settings.SiteSettingResponse;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
+import com.javaboard.service.settings.SettingScreenAccess;
 import com.javaboard.service.settings.SiteSettingService;
 import com.javaboard.service.settings.SiteSettingWarnings;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,10 +34,13 @@ public class SiteSettingAdminController {
 
     private final SiteSettingService service;
     private final SiteSettingWarnings warnings;
+    private final SettingScreenAccess screens;
 
-    public SiteSettingAdminController(SiteSettingService service, SiteSettingWarnings warnings) {
+    public SiteSettingAdminController(SiteSettingService service, SiteSettingWarnings warnings,
+                                      SettingScreenAccess screens) {
         this.service = service;
         this.warnings = warnings;
+        this.screens = screens;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -62,7 +66,8 @@ public class SiteSettingAdminController {
 
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "사이트 설정 수정 또는 등록",
-            description = "설정 키가 있으면 갱신하고 없으면 등록합니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.",
+            description = "설정 키가 있으면 갱신하고 없으면 등록합니다. 다른 관리자 화면에서 바꾸는 설정(page)은 그 메뉴의 관리 권한도 "
+                    + "있어야 합니다. 쓰기 요청에는 CSRF 토큰이 필요합니다.",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = SiteSettingUpdateRequest.class))))
@@ -83,6 +88,7 @@ public class SiteSettingAdminController {
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
     public SiteSettingResponse updateSetting(@Valid @RequestBody SiteSettingUpdateRequest request) {
+        screens.requireChange(request.settingKey());
         return service.updateSetting(request);
     }
 }
