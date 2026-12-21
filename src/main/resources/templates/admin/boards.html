@@ -122,15 +122,13 @@
     <dialog id="board-dialog" aria-labelledby="board-title"
             class="w-full max-w-lg admin-dialog">
         <form id="board-form" method="dialog" novalidate class="p-6">
-            <h2 id="board-title" class="text-lg font-semibold text-slate-900">게시판 만들기</h2>
-            <p class="mt-1 text-sm text-slate-500">코드는 게시판 주소(/boards/코드)이며 만든 뒤 바꿀 수 없습니다.</p>
-            <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
-            <div th:replace="~{admin/dialogs :: errors('board-errors')}"></div>
-            <div class="mt-4">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 id="board-title" class="text-lg font-semibold text-slate-900">게시판 만들기</h2>
                 <button type="button" id="open-copy"
-                        class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">다른 게시판 설정 복사</button>
-                <p id="copy-summary" class="mt-2 text-xs font-medium text-amber-700" role="status" hidden></p>
+                        class="shrink-0 text-xs text-slate-500 underline hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">다른 게시판 설정 복사</button>
             </div>
+            <p id="copy-summary" class="mt-2 text-xs font-medium text-amber-700" role="status" hidden></p>
+            <div th:replace="~{admin/dialogs :: errors('board-errors')}"></div>
             <!--/* Setting groups (boards-ui/boards.js shows one at a time from the tags; without JavaScript the
                    tags stay hidden and every group shows). The same names choose what 다른 게시판 설정 복사 (#copy-dialog) copies. */-->
             <nav id="board-setting-tabs" hidden aria-label="게시판 설정 묶음" class="mt-4">
@@ -162,7 +160,7 @@
                         <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                         <input name="code" required autocomplete="off" maxlength="30"
                                class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm read-only:cursor-not-allowed read-only:bg-slate-100 read-only:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <span class="mt-1 block text-xs text-slate-500">영문 소문자로 시작, 2~30자. 예: free</span>
+                        <span class="mt-1 block text-xs text-slate-500">게시판 주소(/boards/코드)가 되며 만든 뒤 바꿀 수 없습니다. 영문 소문자로 시작, 2~30자. 예: free</span>
                     </label>
                     <label class="block">
                         <span class="text-sm font-medium text-slate-700">이름<span th:replace="~{fragments/form :: requiredMark}"></span></span>
@@ -433,6 +431,7 @@
                     </label>
                 </div>
             </section>
+            <div class="mt-5"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             <div th:replace="~{admin/dialogs :: formActions('board-submit', '저장')}"></div>
         </form>
     </dialog>
