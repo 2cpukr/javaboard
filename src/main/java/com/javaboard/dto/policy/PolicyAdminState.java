@@ -15,11 +15,11 @@ public record PolicyAdminState(String id, String draft, String draftSavedAt, boo
     }
 
     /**
-     * A version official from {@code from} until {@code until} ({@code null} for the current one); {@code id} is
+     * A version published (official) on {@code from}, until {@code until} ({@code null} for the current one); {@code id} is
      * {@code null} for the official text published before versions were kept, {@code publishedBy} empty when not
      * recorded.
      */
-    public record Published(Long id, String from, String until, String publishedBy, int length) {
+    public record Published(Long id, String from, String until, String publishedBy) {
 
         public boolean current() {
             return until == null;

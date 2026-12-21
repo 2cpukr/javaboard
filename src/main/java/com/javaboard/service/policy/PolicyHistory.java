@@ -60,11 +60,11 @@ public class PolicyHistory {
         var versions = new ArrayList<PolicyAdminState.Published>();
         if (view.written()) {
             versions.add(official.map(version -> new PolicyAdminState.Published(version.getId(), since, null,
-                            publisher(version.getPublishedBy()), version.getContentLength()))
-                    .orElseGet(() -> new PolicyAdminState.Published(null, since, null, "", view.content().length())));
+                            publisher(version.getPublishedBy())))
+                    .orElseGet(() -> new PolicyAdminState.Published(null, since, null, "")));
         }
         earlier.forEach(version -> versions.add(new PolicyAdminState.Published(version.id(), day(version.effectiveAt()),
-                day(version.retiredAt()), publisher(version.publishedBy()), version.contentLength())));
+                day(version.retiredAt()), publisher(version.publishedBy()))));
         return new PolicyAdminState(view.id(), draft.map(PolicyDraft::getContent).orElse(view.content()),
                 draft.map(PolicyDraft::getUpdatedAt).map(displayTime::formatMinutes).orElse(null),
                 draft.filter(saved -> !saved.getContent().equals(latest)).isPresent(), since, scheduled,
@@ -98,7 +98,7 @@ public class PolicyHistory {
 
     private PolicyVersionContent content(PolicyDocument document, PolicyVersion version) {
         return new PolicyVersionContent(document.title(), version.getContent(), day(version.getEffectiveAt()),
-                version.getRetiredAt() == null ? null : day(version.getRetiredAt()));
+                version.scheduled());
     }
 
     private String day(Instant time) {

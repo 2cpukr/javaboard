@@ -131,8 +131,8 @@ for (const button of document.querySelectorAll(".policy-version-view")) {
         try {
             const version = await request(`${button.dataset.policyId}/versions/${button.dataset.id}`);
             document.querySelector("#version-title").textContent = version.title;
-            document.querySelector("#version-period").textContent = version.until
-                ? `${version.from} ~ ${version.until} 시행` : `${version.from}부터 시행 (예약)`;
+            document.querySelector("#version-period").textContent = version.scheduled
+                ? `${version.from}부터 시행 (예약)` : `게시일 ${version.from}`;
             document.querySelector("#version-content").textContent = version.content || "(빈 본문)";
             versionDialog.showModal();
         } catch (error) {
