@@ -38,7 +38,18 @@ public final class ReplyPath {
         if (next >= MAX_CHILDREN) {
             return Optional.empty();
         }
-        var segment = Integer.toString(next, 36);
-        return Optional.of(parent + "0".repeat(WIDTH - segment.length()) + segment);
+        return Optional.of(parent + segment(next));
+    }
+
+    /**
+     * One level of a path: the {@code index}-th reply (0 to {@value #MAX_CHILDREN} - 1) as two base-36 characters,
+     * e.g. 0 → {@code "00"}, 37 → {@code "11"}. A site importing another board's threads builds paths from these.
+     */
+    public static String segment(int index) {
+        if (index < 0 || index >= MAX_CHILDREN) {
+            throw new IllegalArgumentException("reply index out of range: " + index);
+        }
+        var segment = Integer.toString(index, 36);
+        return "0".repeat(WIDTH - segment.length()) + segment;
     }
 }

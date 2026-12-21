@@ -27,4 +27,14 @@ class ReplyPathTest {
         assertThat(ReplyPath.nextChild("00".repeat(ReplyPath.MAX_DEPTH - 1), List.of())).isPresent();
         assertThat(ReplyPath.nextChild("", List.of("zz"))).isEmpty();
     }
+
+    @Test
+    void aSegmentIsTwoBase36Characters() {
+        assertThat(ReplyPath.segment(0)).isEqualTo("00");
+        assertThat(ReplyPath.segment(35)).isEqualTo("0z");
+        assertThat(ReplyPath.segment(37)).isEqualTo("11");
+        assertThat(ReplyPath.segment(ReplyPath.MAX_CHILDREN - 1)).isEqualTo("zz");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ReplyPath.segment(ReplyPath.MAX_CHILDREN))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }
