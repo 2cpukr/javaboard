@@ -12,6 +12,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 ## 목차
 
 - [기술 스택](#기술-스택)
+- [체험판](#체험판)
 - [설치](#설치)
 - [환경변수](#환경변수)
 - [주요 기능](#주요-기능)
@@ -34,6 +35,23 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 선택: Redis(현재 접속자, 서버 여러 대), Cloudflare Turnstile, SMTP 메일
 
 DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQL 이관을 고려합니다. 다만 PostgreSQL 전용 기능이 있어 이관할 때는 대체가 필요합니다: 게시글·로그 테이블 파티션(V26, V30, AI 연결 호출 통계 V64)과 검색용 `pg_trgm` 인덱스(V35)는 `db/vendor/postgresql`에만 있습니다.
+
+## 체험판
+
+PostgreSQL 없이 jar 하나로 바로 켜 볼 수 있습니다. Java 25만 있으면 됩니다.
+
+```bash
+mkdir javaboard-trial && cd javaboard-trial
+curl -LO https://github.com/2cpukr/javaboard/releases/latest/download/javaboard.jar
+java -jar javaboard.jar
+```
+
+- 처음 켜면 첫 최고 관리자의 아이디와 비밀번호를 묻고 바로 사이트를 켭니다. http://localhost:8080 이 사이트, `/admin/login`이 관리자 화면입니다. 끄려면 Ctrl+C, 다시 켜면 관리자를 묻지 않습니다.
+- 글과 회원은 그 폴더의 `javaboard-trial.mv.db` 파일 하나(H2 내장 DB)에, 올린 파일은 `data/`에 저장됩니다. 지우면 처음부터 다시 시작합니다. 화면 맨 위에 "체험판" 안내 줄이 보입니다.
+- 이 컴퓨터에서만 열립니다. 다른 PC에서 보려면 `java -jar javaboard.jar --server.address=0.0.0.0`.
+- 체험용입니다. 두 글자 검색(pg_bigm)과 로그 자동 정리(DB 파티션)는 되지 않고, 속도도 운영과 다릅니다. 실제 운영은 아래 "설치"대로 PostgreSQL로 합니다.
+- DB 설정(`SPRING_DATASOURCE_URL` 등)이나 그 폴더의 `.env`가 있거나 운영 모드(`prod`)이면 체험판으로 켜지지 않습니다. 운영 서버가 설정을 잃어도 체험판으로 바뀌지 않고 지금처럼 멈춥니다.
+- 릴리스는 main에 머지될 때마다 전체 테스트를 통과한 커밋으로 만들어집니다([Releases](https://github.com/2cpukr/javaboard/releases), 체크섬 `javaboard.jar.sha256` 함께).
 
 ## 설치
 
@@ -155,7 +173,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 - 게시판 그룹·게시판, 게시판마다 권한(목록·읽기·쓰기·댓글·다운로드 등, 레벨·그룹 기준), 공지, 그룹·전체 공지(그룹 관리자는 그룹, 관리자는 관리하는 게시판, 최고 관리자는 모든 게시판 맨 위, 시작·끝 일시 예약, 게시판마다 허용 선택), 댓글 정렬(사이트 설정), 비밀글
 - 게시판 스킨 8종: 기본, 갤러리, Q&A(포인트 걸고 답변 채택, 정한 기간 댓글이 없는 질문은 포인트 돌려줌), 1:1 문의(본인 글만, 게시판 관리자에게 답변 대기 목록), 상담 문의(비회원 문의 폼, 연락처·비밀번호로 보낸 문의 수정·삭제), 중고장터(판매중·보류·완료), 구인(마감일), 한줄. 첫 화면 최신글 위젯 스킨(기본·갤러리)은 따로 고릅니다. 관리자가 메뉴바(게시판·이름+링크 항목, 그룹, 순서, 숨길 게시판; 휴대폰은 머리글의 메뉴 버튼으로 열고, 로그인·프로필과 약관 같은 사이트 정보도 그 안에 있음)와 첫 화면 두 칸 배치, 바닥글 항목(링크·글자 줄)을 정할 수 있음
 - 글쓰기: 텍스트 또는 웹편집기(Tiptap, 표·형광펜·체크 목록·접기 포함, 허용 기능은 관리자가 정함), 첨부 파일(게시판별 개수·크기·확장자, 이미지 작은 사본), 글쓰기 서식·안내문, 등록하지 못한 글 되살리기
-- 댓글·대댓글(답글에 답하면 "@닉네임" 자동 입력, 게시판마다 켜면 댓글에 사진 1장이나 동영상 링크 1개 — 유튜브·쇼츠·틱톡·릴스, 댓글 안에서 재생, 최상위 댓글 기준 페이지 나눔, 쪽당 수는 관리자 설정, 댓글 하나의 답글 수 제한 기본 30), 추천·비추천, 투표, 나눔 신청(선착순·추첨, 신청 조건, 당첨자만 공개, 게시판마다 켬)·사다리 타기(글쓴이가 결과 칸을 정하고 서버가 사다리를 그림, 포인트 없음), 신고, 스크랩, 인기글(추천·조회 기준), 글 아래 목록(게시판마다 켬), 글 복사·이동(이동한 글의 스크랩은 따라가고 옛 주소는 새 글로 연결), 새 글 "N" 표시, "수정됨" 표시(고친 뒤 기간은 관리자 설정, 기본 3일), 글 주소 복사(공유 미리보기 Open Graph)
+- 댓글·대댓글(답글에 답하면 "@닉네임" 자동 입력, 최상위 댓글 기준 페이지 나눔, 쪽당 수는 관리자 설정, 댓글 하나의 답글 수 제한 기본 30), 추천·비추천, 투표, 나눔 신청(선착순·추첨, 신청 조건, 당첨자만 공개, 게시판마다 켬)·사다리 타기(글쓴이가 결과 칸을 정하고 서버가 사다리를 그림, 포인트 없음), 신고, 스크랩, 인기글(추천·조회 기준), 글 아래 목록(게시판마다 켬), 글 복사·이동(이동한 글의 스크랩은 따라가고 옛 주소는 새 글로 연결), 새 글 "N" 표시, "수정됨" 표시(고친 뒤 기간은 관리자 설정, 기본 3일), 글 주소 복사(공유 미리보기 Open Graph)
 - 글자 수 한도: 본문(기본 20,000자)·댓글(2,000자)·쪽지(5,000자), 입력창 아래에 남은 글자 표시
 - 첨부 칸 미리보기(사진·이름·크기, 파일 추가), 사진은 WebP 작은 사본을 만들어 목록·본문에 씀(업로드가 몰리면 줄을 세워 나중에), 사진의 위치 정보(GPS)는 지우고 저장
 - 신고 처리: 관리자·게시판 관리자가 신고마다 미처리·처리 완료·조치 불필요·보류로 기록, 관리자는 허위신고 표시(신고자 경고)
@@ -298,5 +316,5 @@ javaboard는 [Apache License 2.0](LICENSE)으로 배포됩니다. javaboard가 �
 - 상업적 사용, 수정, 재배포가 자유롭습니다. 재배포할 때는 라이선스 사본을 함께 두고, 고친 파일에는 고쳤다는 표시를 남깁니다.
 - 기여자의 특허 사용 허락이 포함되어 있습니다. 상표(javaboard 이름) 사용 허락은 포함되지 않습니다.
 - 소프트웨어는 "있는 그대로" 제공되며 보증하지 않습니다.
-- 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를 포함합니다.
-- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar에 들어가는 라이브러리와 라이선스 목록은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다(의존성을 바꾸면 `scripts/list-licenses.sh`로 다시 만듦).
+- 함께 들어 있는 웹편집기 번들(`src/main/resources/static/site-ui/editor.js`)은 Tiptap·ProseMirror(MIT 라이선스)를, 템플릿의 아이콘은 Heroicons(MIT)를, 사진 저장의 네이티브 라이브러리는 libwebp(BSD-3-Clause)를 포함합니다.
+- 사이트 테마(`site.css`)는 [daisyUI](https://github.com/saadeghi/daisyui)(MIT, Copyright (c) 2020 Pouya Saadeghi)의 테마를 포함하고, [Flowbite](https://github.com/themesberg/flowbite)(MIT, Copyright (c) 2023 Bergside Inc.), [TailAdmin Free](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)(MIT, Copyright (c) 2023 TailAdmin), [HyperUI](https://github.com/markmead/hyperui)(MIT, Copyright (c) Mark Mead), [Meraki UI](https://github.com/merakiuilabs/merakiui)(MIT, Copyright (c) 2021 Khatab Wedaa)의 색과 모양을 본뜬 예제 테마가 있습니다(`src/main/tailwind/daisyui-themes.css`·`themes.css`). 그 밖의 라이브러리는 각자의 라이선스를 따릅니다. 배포 jar의 `META-INF`에 javaboard의 `LICENSE`·`NOTICE`와 제3자 라이선스 문서(`THIRD-PARTY-NOTICES.txt`는 빌드 때 자동, `BUNDLED-NOTICES.txt`는 손으로)가 들어 있어 jar 하나로 재배포할 수 있습니다. 자세한 것은 [docs/LICENSES.md](docs/LICENSES.md)에 있습니다.

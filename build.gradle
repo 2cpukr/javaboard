@@ -5,6 +5,8 @@ plugins {
     id 'java-test-fixtures'
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
+    // Licenses of the libraries in the release jar: THIRD-PARTY-NOTICES in the jar, checkLicense on every pull request.
+    id 'com.github.jk1.dependency-license-report' version '3.1.6'
 }
 
 group = 'com.javaboard'
@@ -84,6 +86,8 @@ dependencies {
     // Writes the shown copies of pictures as WebP (libwebp bundled for Linux, macOS and Windows; JPEG if it cannot load).
     implementation 'com.github.usefulness:webp-imageio:0.11.0'
     runtimeOnly 'org.postgresql:postgresql'
+    // The trial database of a plain java -jar javaboard.jar (one file in the run folder, com.javaboard.trial.TrialMode).
+    runtimeOnly 'com.h2database:h2'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -104,9 +108,28 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// Licenses of the libraries in the release jar (runtimeClasspath), written into the jar as THIRD-PARTY-NOTICES.txt
+// with LICENSE and NOTICE (docs/LICENSES.md). Code bundled into the screen files (editor.js, site.css, icons) is not a
+// Gradle library and is listed by hand in src/main/licenses/BUNDLED-NOTICES.txt.
+licenseReport {
+    configurations = ['runtimeClasspath']
+    renderers = [new com.github.jk1.license.render.TextReportRenderer('THIRD-PARTY-NOTICES.txt')]
+}
+
+def licenseFiles = { spec ->
+    spec.from('LICENSE', 'NOTICE', 'src/main/licenses/BUNDLED-NOTICES.txt')
+    spec.from(tasks.named('generateLicenseReport')) { include 'THIRD-PARTY-NOTICES.txt' }
+}
+
 // The jar's name stays the same whatever the version, so the install and update commands do not change.
 tasks.named('bootJar') {
     archiveFileName = 'javaboard.jar'
+    metaInf { licenseFiles(it) }
+}
+
+// The plain jar is what a site repository builds into its own jar (2cpu-custom), so it carries the same files.
+tasks.named('jar') {
+    metaInf { licenseFiles(it) }
 }
 
 tasks.named('test') {
