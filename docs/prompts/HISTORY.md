@@ -519,4 +519,5 @@
 - [x] 할 일 목록 정리: 끝난 2cpu-custom 테스트 개선(2cpu-custom #47) 지움, 예약 작업 수 고침, 버전 0.1.99 다음은 0.2.00(사용자 결정, AGENTS "5")
 - [x] 서비스 패키지 서로 참조 8쌍 풀기(감사 로그 조회 `service/auditlog` 분리 등), `ModuleBoundaryTest`는 서로 참조 0 (2026-12-21-service-cycles.txt)
 - [x] 앱 API: 첫 화면(/api/v1/home), 통합 검색(/api/v1/search), 출석체크(/api/v1/attendance), 내 신고 내역(/api/v1/me/reports) (2026-12-21-app-home-search-attendance-api.txt)
+- [x] DB 쿼리 시간 제한(30초)·잠금 대기 제한(10초)을 연결마다 걸기(PostgreSQL, 마이그레이션 제외, 사이트 설정 db.statement_timeout_seconds·db.lock_timeout_seconds) (2026-12-21-database-timeouts.txt)
 - [x] 앱 API: 게시판 스킨 값(skin·fields·badges)과 스킨 동작(답변 채택, 거래 상태, 구인 마감, 한줄 쓰기) (2026-12-21-app-skin-actions-api.txt)

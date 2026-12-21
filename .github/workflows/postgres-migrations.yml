@@ -9,6 +9,8 @@ on:
       - 'src/main/resources/db/**'
       - 'src/main/java/com/javaboard/domain/**'
       - 'src/test/java/com/javaboard/db/**'
+      - 'src/main/java/com/javaboard/config/DatabaseTimeouts.java'
+      - 'src/main/java/com/javaboard/service/system/DatabaseTimeoutSettings.java'
       - 'build.gradle'
       - '.github/workflows/postgres-migrations.yml'
   push:
@@ -52,4 +54,4 @@ jobs:
           JAVABOARD_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/app_db
           JAVABOARD_PG_TEST_USERNAME: ci
           JAVABOARD_PG_TEST_PASSWORD: ci-only
-        run: ./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest
+        run: ./gradlew test --tests 'com.javaboard.db.Postgres*'

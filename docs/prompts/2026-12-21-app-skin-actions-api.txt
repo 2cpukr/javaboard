@@ -14,7 +14,7 @@
 재사용한 공통 코드: BoardAccess.openReadable, BoardSkins, 각 스킨의 서비스(QnaAnswerService, MarketTrades, JobPostings), ArticleService.
 새로 분리한 공통 코드: service/board/skin/OneLinePosts(한 줄 규칙 확인과 한줄 게시판 확인). 웹 OneLineController에 있던 것을 옮겨 웹과 앱이 함께 쓴다(COMMON_CODE에 더함).
 
-변경 파일: controller/app/AppSkinActionController(새 파일), AppBoardController, controller/board/OneLineController, service/board/skin/OneLinePosts(새 파일), service/app/AppArticleViewer, AppBoardViews, dto/app/AppBoardView, AppArticleView, AppArticlePage, docs/FEATURES.md, docs/COMMON_CODE.md, build.gradle·README(0.2.03-beta), 테스트 AppSkinActionTest(새 파일).
+변경 파일: controller/app/AppSkinActionController(새 파일), AppBoardController, controller/board/OneLineController, service/board/skin/OneLinePosts(새 파일), service/app/AppArticleViewer, AppBoardViews, dto/app/AppBoardView, AppArticleView, AppArticlePage, docs/FEATURES.md, docs/COMMON_CODE.md, build.gradle·README(0.2.04-beta), 테스트 AppSkinActionTest(새 파일).
 
 테스트: AppSkinActionTest 4 PASS, OneLineBoardTest PASS, scripts/test-changed.py 통과.
 
