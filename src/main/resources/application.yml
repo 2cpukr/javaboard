@@ -97,6 +97,10 @@ javaboard:
   # the shipped ones of the same path (admin screens excepted), so updates never touch them. Read at startup.
   custom:
     dir: ${JAVABOARD_CUSTOM_DIR:./custom}
+  # Right after a start the server opens its own home page, a few boards and posts once, so the first visitors do not
+  # wait for the first use of each page (config/WarmUp).
+  warm-up:
+    enabled: true
   # The admin sidebar's "도움말" links (each opens in a new tab), "이름|주소" comma separated; empty hides them. A site
   # repository may list its own manual too in its custom/application.yml (AdminHelpLinks).
   admin:

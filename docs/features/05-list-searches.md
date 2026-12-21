@@ -10,6 +10,7 @@
   - 쿼리 모양은 그대로(`LIKE`), 색인 고르기는 DB가 함.
 - 사이트 검색 `GET /search?q=&board=&sort=RELEVANCE|RECENT&page=`(`SiteSearchController`, `service/search/SiteSearchService`, `search/results.html`, 헤더와 화면의 `fragments/site-search :: form`, 누구나): 보는 사람이 READ할 수 있는 열린 게시판의 글(`BoardAccess.readable`) 20개씩 한 목록, 게시판별 탭과 수, 정확도순(`ArticleSearchRepository`: 단어가 제목에 있으면 3, 내용에 1, 다음은 최신) 또는 최신순.
   - 게시판별 수는 사이트 설정 `search.count_limit`(기본 1000, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `SearchCountLimit`)까지만 셉니다: 게시판마다 따로 그 게시판의 글·댓글에서 상한+1개까지 id를 읽고(`ArticleSearchRepository.countUpTo`, PostgreSQL은 그 게시판 파티션만), 넘으면 탭과 전체 수가 "1000+"(`SiteSearchView.Tab.label`, `totalLabel`), 쪽은 상한까지(부하 테스트 DB 글 30만에서 흔한 낱말 수 세기 0.81초 → 0.42초). 0이면 예전처럼 한 번에 묶어 셉니다(`countByBoard`).
+  - 한 쪽의 글은 id만 순서대로 고른 뒤 그 글들만 읽습니다. 정확도순에서 낱말이 하나면 제목·본문에 있는 글이 늘 앞이므로(댓글에서만 찾은 글은 0점) 그 글들만 먼저 찾고, 그것으로 쪽이 차지 않고 아직 못 찾은 글이 있을 때만 댓글을 찾습니다(`ArticleSearchRepository.findRelevant`, 순서는 `ArticleSearchRepositoryTest`). 낱말이 여럿이면 글과 댓글에 나뉘어 있을 수 있어 늘 함께 찾습니다(글 15만 개, 흔한 낱말의 둘째 쪽: 화면 0.26초에서 0.16초로).
   - 게시판별 수는 같은 검색 단어·같은 읽을 수 있는 게시판 묶음·같은 보는 사람(회원은 자기 비밀글·댓글이 세어지므로 회원마다, 비회원은 모두 함께, 관리자 계정은 관리자끼리)이면 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 두고 다시 씁니다(`service/common/RecentCache`, 최대 1만 개).
   - 다음 페이지·게시판 탭·정렬을 바꾸면 목록만 읽고, 그 사이 새 글은 수에 늦게 들어갑니다.
   - 한 쪽의 글(id 순서)도 같은 열쇠에 탭·정렬·쪽을 더해 같은 시간 동안 두어, 같은 검색을 다시 하면 그 글들만 id로 읽습니다(`ArticleSearchRepository.findAllInOrder`; 부하 테스트에서 두 글자 낱말은 trigram 인덱스를 못 써 검색마다 수 초).

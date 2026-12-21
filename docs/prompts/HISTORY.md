@@ -561,4 +561,5 @@
 - [x] 가입 인증 자동 취소는 인증을 기다리는 가입만: 인증을 켜기 전에 가입한 회원이 이메일을 바꾸거나 레벨 1이 돼도 삭제되지 않게 (V114 signup_pending) (2026-12-21-signup-pending.txt)
 - [x] 댓글 봇은 Q&A·한줄 게시판에 댓글을 달지 않음(BoardSkin.siteComments): 질문 포인트 수정·삭제·반환과 자기 줄 지우기가 막히지 않게 (2026-12-21-comment-bot-boards.txt)
 - [x] 사이트 설정 메뉴만 받은 관리자가 메일 서버 등 다른 메뉴의 설정을 바꾸지 못하게, 보안 테스트 7개 (2026-12-21-settings-screen-permission.txt)
+- [x] 부팅·클릭 반응 속도: 글 미리 받기, 업데이트 전 기동 캐시 만들기, 사이트 검색 정확도순 쿼리, 켜진 직후 예열 (2026-12-21-first-response.txt)
 - [x] 앱의 최소·최신 버전을 안드로이드와 iOS로 나눔(X-App-Platform) (2026-12-21-app-version-per-platform.txt)
