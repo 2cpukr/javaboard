@@ -15,7 +15,7 @@ public final class SettingGroups {
     public static final String BOARD = "게시판·검색";
     public static final String ATTACHMENT = "첨부·이미지";
     public static final String POSTING = "작성 제한·금지어";
-    public static final String REPORT = "신고";
+    public static final String REPORT = "신고·차단";
     public static final String MEMBER = "회원";
     public static final String MESSAGE = "쪽지·알림";
     public static final String POINT = "포인트";

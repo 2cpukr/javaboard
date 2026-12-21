@@ -2,12 +2,13 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* The member's own pages share these tabs (마이페이지, 내 글, 내 댓글, 스크랩, 차단 관리, and 신고 내역 while some board
-       takes reports, MyReports); current is home, articles, comments, scraps, blocks or reports. On a phone they stay on
+       takes reports, MyReports; 차단 관리 while blocking is on or the member has blocks to lift); current is home, articles, comments, scraps, blocks or reports. On a phone they stay on
        one line and scroll sideways if the screen is too narrow. */-->
 <nav th:fragment="tabs(current)" class="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 text-sm" aria-label="내 활동">
     <a th:each="tab : ${ {{'home','/my/profile','마이페이지','my-home-link'}, {'articles','/my/articles','내 글','my-articles-link'},
                           {'comments','/my/comments','내 댓글','my-comments-link'}, {'scraps','/my/scraps','스크랩','my-scraps-link'},
                           {'blocks','/my/blocks','차단 관리','my-blocks-link'}} }"
+       th:if="${tab[0] != 'blocks' or blockEnabled == true or (blockedKeys != null and !blockedKeys.isEmpty())}"
        th:id="${tab[3]}" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:aria-current="${current == tab[0]} ? 'page'"
        class="shrink-0 whitespace-nowrap rounded-lg px-3 py-2 font-medium"
        th:classappend="${current == tab[0]} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">내 글</a>

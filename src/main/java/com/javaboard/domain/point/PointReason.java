@@ -31,6 +31,8 @@ public enum PointReason {
     MINIGAME("미니 게임", "MINIGAME"),
     /** What the comment bot gave a post's author (target: the post), taken back when the author deletes it. */
     COMMENT_BOT("댓글 봇", "ARTICLE"),
+    /** What a member pays to block another (target: the member they blocked). */
+    BLOCK("회원 차단", "MEMBER"),
     /** A gift to another member, with its fee (negative; target: the receiver's id). */
     GIFT_SEND("포인트 선물", "MEMBER"),
     /** A gift from another member (target: the giver's id). */
