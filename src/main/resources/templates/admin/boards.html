@@ -16,7 +16,7 @@
     <div class="admin-page">
         <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">게시판 관리</h1>
+                <h1 class="admin-title">게시판 관리</h1>
                 <p class="mt-1 text-sm text-slate-500">게시판을 만들고 설정과 권한을 관리합니다. 새 게시판은 그룹의 권한을 따릅니다.</p>
             </div>
             <button data-manage type="button" id="open-create" th:disabled="${#lists.isEmpty(groups)}"
@@ -29,13 +29,13 @@
         <p th:if="${#lists.isEmpty(groups)}" class="no-groups mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             게시판 그룹이 없습니다. <a th:href="@{/admin/board-groups}" class="font-semibold underline">게시판 그룹</a>을 먼저 등록하세요.</p>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">게시판 목록</h2>
                 <p class="mt-0.5 text-sm text-slate-500">총 <span class="board-count" th:text="${#lists.size(boards)}">0</span>개. 그룹 순서, 그룹 안 정렬 순서대로 보입니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판 목록 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">그룹</th>
@@ -120,7 +120,7 @@
     </div>
 
     <dialog id="board-dialog" aria-labelledby="board-title"
-            class="w-full max-w-lg rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-lg admin-dialog">
         <form id="board-form" method="dialog" novalidate class="p-6">
             <h2 id="board-title" class="text-lg font-semibold text-slate-900">게시판 만들기</h2>
             <p class="mt-1 text-sm text-slate-500">코드는 게시판 주소(/boards/코드)이며 만든 뒤 바꿀 수 없습니다.</p>
@@ -414,7 +414,7 @@
     </dialog>
 
     <dialog id="delete-dialog" aria-labelledby="delete-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="delete-title" class="text-lg font-semibold text-slate-900">게시판 삭제</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 게시판과 그 권한을 삭제할까요? 되돌릴 수 없습니다.</p>
@@ -427,7 +427,7 @@
 
     <!--/* A board's points (board-points.js): negative numbers are taken from the member. */-->
     <dialog id="points-dialog" aria-labelledby="points-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="points-form" method="dialog" novalidate class="p-6">
             <h2 id="points-title" class="text-lg font-semibold text-slate-900">게시판 포인트</h2>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
@@ -452,7 +452,7 @@
     <!--/* A board's skin settings (board-skin-options.js): one number box per setting the board's skin declares
            (SkinOption), cloned from the template below with its limits. */-->
     <dialog id="skin-options-dialog" aria-labelledby="skin-options-title"
-            class="w-full max-w-md rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-md admin-dialog">
         <form id="skin-options-form" method="dialog" novalidate class="p-6">
             <h2 id="skin-options-title" class="text-lg font-semibold text-slate-900">스킨 설정</h2>
             <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
@@ -472,7 +472,7 @@
     <!--/* A board's write template (put into a new post's text box while switched on) and post notice (shown on its
            posts, not stored in them, where the position says), board-write-texts.js. */-->
     <dialog id="write-texts-dialog" aria-labelledby="write-texts-title"
-            class="w-full max-w-2xl rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-2xl admin-dialog">
         <form id="write-texts-form" method="dialog" novalidate class="p-6">
             <h2 id="write-texts-title" class="text-lg font-semibold text-slate-900">양식·안내문</h2>
             <div th:replace="~{admin/dialogs :: errors('write-texts-errors')}"></div>

@@ -10,21 +10,8 @@
 // Pictures are data: URLs (the page's Content-Security-Policy allows data: images, not blob:).
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 const THUMB = 96;
-const UNITS = ["KB", "MB", "GB", "TB"];
-
-/** The same text as the server's ByteSizes: "512B", "12.3KB", "4.5MB". */
-function byteSize(bytes) {
-    if (bytes < 1024) {
-        return bytes + "B";
-    }
-    let value = bytes;
-    let unit = -1;
-    while (value >= 1024 && unit < UNITS.length - 1) {
-        value /= 1024;
-        unit++;
-    }
-    return value.toFixed(1).replace(/\.0$/, "") + UNITS[unit];
-}
+/** The same text as the server's ByteSizes (site-ui/byte-size.js). */
+const byteSize = (bytes) => window.javaboardByteSize(bytes);
 
 /** A square picture of the image, or null (site-ui/picture-thumb.js). */
 const thumbnail = (file) => window.javaboardPictureThumbnail(file, THUMB);

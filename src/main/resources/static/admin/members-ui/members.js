@@ -47,12 +47,13 @@ document.querySelector("#open-create").addEventListener("click", () => {
     createDialog.showModal();
 });
 
-createForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const fields = createForm.elements;
-    createSubmit.disabled = true;
-    try {
-        await request("", {
+window.adminApi.saveForm(createForm, {
+    button: createSubmit,
+    errors: createErrors,
+    labels: fieldLabels,
+    send: () => {
+        const fields = createForm.elements;
+        return request("", {
             method: "POST",
             json: {
                 username: fields.username.value,
@@ -62,13 +63,8 @@ createForm.addEventListener("submit", async event => {
                 groupCodes: checkedGroups(createForm)
             }
         });
-        fields.password.value = "";
-        reloadWith(`회원 '${fields.username.value.trim().toLowerCase()}'을(를) 등록했습니다.`);
-    } catch (error) {
-        showErrors(createErrors, error);
-    } finally {
-        createSubmit.disabled = false;
-    }
+    },
+    done: () => `회원 '${createForm.elements.username.value.trim().toLowerCase()}'을(를) 등록했습니다.`
 });
 
 for (const button of document.querySelectorAll(".edit-info")) {

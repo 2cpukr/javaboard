@@ -13,7 +13,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="break-words text-2xl font-bold tracking-tight text-slate-900"><span th:replace="~{admin/marketing :: kind(${campaign})}"></span>
+            <h1 class="break-words admin-title"><span th:replace="~{admin/marketing :: kind(${campaign})}"></span>
                 <span class="campaign-title" th:text="${campaign.title()}">연말 이벤트</span></h1>
             <a th:href="@{/admin/marketing}"
                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">발송 목록</a>

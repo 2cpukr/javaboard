@@ -9,7 +9,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">발송 실패 모아 보기</h1>
+            <h1 class="admin-title">발송 실패 모아 보기</h1>
             <a th:href="@{/admin/marketing}"
                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">발송 목록</a>
         </header>
@@ -20,12 +20,12 @@
 </main>
 
 <!--/* The failures table; withMailing adds the mailing's title (the page of one mailing leaves it out). */-->
-<section th:fragment="table(failures, withMailing)" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="실패 목록">
+<section th:fragment="table(failures, withMailing)" class="admin-card" aria-label="실패 목록">
     <div class="border-b border-slate-200 px-5 py-4">
         <h2 class="text-base font-semibold text-slate-900">실패 <span class="failure-total tabular-nums" th:text="${failures.total()}">0</span>건</h2>
     </div>
     <div class="overflow-x-auto" tabindex="0" role="region" aria-label="실패 목록 표">
-        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <table class="admin-table">
             <thead class="admin-table-head">
             <tr>
                 <th th:if="${withMailing}" scope="col" class="px-4 py-3">발송</th>

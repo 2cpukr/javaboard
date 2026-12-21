@@ -16,7 +16,7 @@
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <a th:href="@{${back}}" class="text-sm font-medium text-indigo-700 hover:underline" th:text="${backLabel}">회원 관리</a>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+                <h1 class="mt-1 admin-title">
                     <span class="author-name" th:text="${author.name}">회원</span>의 글·댓글
                 </h1>
                 <p class="mt-1 text-sm text-slate-500">사이트 전체 게시판에서 이 회원이 쓴 글이나 댓글을 새것부터 봅니다(지운 글·댓글은 빠짐).</p>
@@ -30,7 +30,7 @@
                th:attr="aria-current=${choice == author.kind} ? 'page' : null" th:text="${choice.label()}">글</a>
         </nav>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="list-title">
+        <section class="admin-card" aria-labelledby="list-title">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">
                     <span th:text="${author.kind.label()}">글</span>
@@ -48,7 +48,7 @@
                 </div>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" th:aria-label="${author.kind.label()} + ' 목록'">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="whitespace-nowrap px-4 py-3">게시판</th>

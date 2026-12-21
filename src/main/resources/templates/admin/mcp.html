@@ -11,7 +11,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">AI 연결 (MCP)</h1>
+            <h1 class="admin-title">AI 연결 (MCP)</h1>
             <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트의 글을 읽게 합니다(읽기만, 사진·파일 없음).
                 비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다.
                 켜고 끄기와 본문 글자 수·댓글 수는 <a th:href="@{/admin/settings}" class="font-medium text-indigo-600 hover:text-indigo-500">환경설정</a>의
@@ -48,13 +48,13 @@
         </dl>
 
         <!--/* mcp.js saves the switches through PUT /api/admin/mcp/boards. */-->
-        <form id="mcp-boards-form" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <form id="mcp-boards-form" class="admin-card">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 class="text-base font-semibold text-slate-900">게시판별 AI 허용</h2>
                 <p class="mt-0.5 text-sm text-slate-500">끈 게시판은 AI 앱이 목록·검색·글 읽기 모두 못 합니다. 켜도 웹에서 그 사람이 읽을 수 없는 글은 주지 않습니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 AI 허용 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="w-0 whitespace-nowrap px-4 py-3">AI 허용</th>
@@ -91,13 +91,13 @@
         </form>
 
         <!--/* mcp.js ends a connection through DELETE /api/admin/mcp/connections/{id}. */-->
-        <section th:if="${memberEnabled}" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-connections-title">
+        <section th:if="${memberEnabled}" class="admin-card" aria-labelledby="mcp-connections-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="mcp-connections-title" class="text-base font-semibold text-slate-900">회원이 연결한 AI 앱</h2>
                 <p class="mt-0.5 text-sm text-slate-500">최근 사용 순, <span th:text="${connectionsShown}">100</span>개까지. [끊기]를 누르면 그 앱은 바로 못 읽고, 회원이 다시 허용해야 합니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원이 연결한 AI 앱 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">회원</th>
@@ -146,13 +146,13 @@
         </form>
 
         <div class="grid gap-6 xl:grid-cols-2">
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-members-title">
+            <section class="admin-card" aria-labelledby="mcp-members-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="mcp-members-title" class="text-base font-semibold text-slate-900">회원별</h2>
                     <p class="mt-0.5 text-sm text-slate-500">많이 부른 순, 상위 <span th:text="${top}">100</span>명</p>
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원별 MCP 호출 표">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <table class="admin-table">
                         <thead class="admin-table-head">
                         <tr>
                             <th scope="col" class="px-4 py-3">회원</th>
@@ -172,13 +172,13 @@
                 </div>
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-addresses-title">
+            <section class="admin-card" aria-labelledby="mcp-addresses-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="mcp-addresses-title" class="text-base font-semibold text-slate-900">비회원 IP별</h2>
                     <p class="mt-0.5 text-sm text-slate-500">많이 부른 순, 상위 <span th:text="${top}">100</span>개. 긁어 가는 IP는 [차단]으로 IP 차단 화면에 넣을 수 있습니다.</p>
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="비회원 IP별 MCP 호출 표">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                    <table class="admin-table">
                         <thead class="admin-table-head">
                         <tr>
                             <th scope="col" class="px-4 py-3">IP</th>
@@ -204,13 +204,13 @@
             </section>
         </div>
 
-        <section class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mcp-boards-calls-title">
+        <section class="admin-card" aria-labelledby="mcp-boards-calls-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="mcp-boards-calls-title" class="text-base font-semibold text-slate-900">게시판별</h2>
                 <p class="mt-0.5 text-sm text-slate-500">많이 부른 순. 게시판을 정하지 않은 호출(게시판 목록, 전체 검색, 내 알림)은 "게시판 없음"에 셉니다.</p>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="게시판별 MCP 호출 표">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
                         <th scope="col" class="px-4 py-3">게시판</th>
@@ -235,7 +235,7 @@
         </section>
     </div>
     <dialog id="mcp-end-dialog" aria-labelledby="mcp-end-title"
-            class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50">
+            class="w-full max-w-sm admin-dialog">
         <div class="p-6">
             <h2 id="mcp-end-title" class="text-lg font-semibold text-slate-900">AI 앱 연결 끊기</h2>
             <p class="mt-2 text-sm text-slate-600"><strong id="mcp-end-name" class="font-semibold text-slate-900"></strong> 연결을 끊을까요? 그 앱은 회원이 다시 허용할 때까지 글을 읽지 못합니다.</p>
