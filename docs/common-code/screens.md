@@ -1,0 +1,47 @@
+# 화면 (템플릿·CSS·스크립트)
+
+## 사이트 화면 스크립트·표시
+- 짧은 알림(복사함·저장함 등): 화면 아래에 잠깐 보이고 사라지는 토스트 `window.javaboardToast(문구, 누른 요소)(요소를 주면 그 바로 아래, 없으면 화면 아래)`(`site-ui/toast.js`, 모든 사이트 화면이 불러옴, 모양 `.site-toast`). 서버가 그린 확인 문구는 요소에 `data-toast`를 붙이면 토스트로 바뀌고 숨겨짐(스크립트 없으면 그대로 보임). 오류는 토스트로 하지 않고 화면에 남김
+- 파일 올리기 진행 표시: `site-ui/upload-progress.js`의 `window.javaboardUpload(주소, FormData, 가까이 둘 요소, 헤더)`(XMLHttpRequest로 보내며 막대가 있는 토스트 `window.javaboardProgressToast(요소)`(`toast.js`, `.site-toast-bar`)에 "파일 올리는 중 45% · 5.4MB / 12.0MB"를 보임, `{status, url, text}`를 돌려줌).
+  - 글쓰기 폼의 첨부와 웹편집기 이미지가 씁니다.
+  - 파일을 보내는 새 화면도 이것을 씁니다.
+- 상자(카드) 제목: 사이트 화면의 화면·상자 제목(h1~h3)은 모두 `box-title`(작은 옅은 회색, 보통 굵기, `src/main/tailwind/site.css`). 글 제목·쪽지 제목 등 내용 제목은 쓰지 않음. 글 보기·게시판 목록의 게시판 이름은 상자 밖 위
+- 관리자(게시판 "관리" 권한)만 보는 버튼 표시: 버튼 글자 앞에 `fragments/board :: adminMark`(작은 방패, 툴팁·화면 낭독 "관리자 전용"). 조건(`th:if`)은 감싸는 `th:block`에 둠(같은 요소의 `th:replace`가 먼저 돎). 댓글 메뉴는 이름·날짜 줄 오른쪽 끝 아이콘 버튼 `fragments/comment-actions :: actions`
+- 파일 크기 글자(사이트 JS): `site-ui/byte-size.js`의 `window.javaboardByteSize(bytes)`(서버 `ByteSizes`와 같은 글자, 올리는 중처럼 계속 바뀌는 수는 `(bytes, true)`)
+
+
+## 템플릿
+- 관리자 폼 부품 클래스(`src/main/tailwind/admin.css`의 `@layer components`): 입력칸 `admin-input`, 체크박스·라디오 `admin-checkbox`, 표 머리 `thead`에 `admin-table-head`, 폼의 주 버튼 `admin-button`, 흰 상자 `admin-card`, 화면 제목 `admin-title`, 목록 표 `admin-table`, 대화상자 `admin-dialog`(너비 `max-w-*`는 요소에).
+  - 회원·관리자 계정 입력칸(아이디·이메일·비밀번호)은 `admin/account-fields :: username|email|password`.
+  - 같은 유틸리티 줄을 화면마다 적지 않고 이 클래스를 쓰며, 다르게 할 것만 유틸리티로 더함(예: `admin-checkbox mt-0.5`).
+- 관리자 화면 폭: `<main>` 바로 안의 `div`에 `admin-page`(표가 있는 화면, 왼쪽 정렬 최대 1400px, 표는 `min-w-full`로 꽉 참) 또는 `admin-page-form`(입력 폼만 있는 화면, 같은 자리에서 최대 900px).
+  - 최소 폭은 `admin/layout.html`의 `body.admin-body`(md 이상 1264px, 넘치면 가로 스크롤).
+  - `mx-auto`·`max-w-*`를 따로 쓰지 않음(`src/main/tailwind/admin.css`, `AdminPageWidthTest`)
+- 공통 레이아웃: `admin/layout.html`(관리자), `layouts/default.html`(공개 화면: 헤더·본문·우측 사이드바·푸터), `layouts/narrow.html`(폼 화면: 사이드바 없음), `layouts/popup.html`(쪽지 창: 탭과 본문만); 회원 내 활동 탭(마이페이지·내 글·내 댓글·스크랩)은 `fragments/my :: tabs(current)`(`home`·`articles`·`comments`·`scraps`), 로그인 기록 한 줄은 `fragments/my :: signIn(entry)`(마이페이지·전체 보기)
+- 공개·회원 화면 조각: `fragments/social.html`(SNS 버튼), `fragments/head.html`, `header.html`(로고=홈과 사이트 검색; 계정 링크는 사이드바 프로필 카드에만), `header-actions.html`(휴대폰 머리글 아이콘 `actions`: 로그인 또는 쪽지·알림, 메뉴 버튼 `#board-menu-toggle` — 사이트가 `header.html`을 바꿔도 이것을 씀), `sidebar.html`(사이드바 배치만),
+  - `sidebar-parts.html`(사이드바 부품 `loginCard`·`profileCard`·`menuNav`·`menu`·`siteInfo`(휴대폰 메뉴 안 "사이트 정보")·`stats` — 사이트가 `sidebar.html`을 바꿔도 이것을 씀, 휴대폰에서 여닫기는 `site-ui/common.js`와 `site.css`), `profile-name.html`(프로필 카드 이름 줄 `name`, 사이트가 이 줄만 바꿀 때 덮어씀),
+  - `attendance.html`(출석 화면 카드 `calendarCard`·`todayCard`·`rankingCard`·`rulesCard` — 사이트가 `templates/attendance.html`로 배치만 바꿔도 이것을 씀; 카드 안 게임 부분은 `attendance-games/<게임>.html`의 `form(view)`·`result(view)`·`rules(view)`, 출석 게임은 `service/attendance/AttendanceGame` 빈),
+  - `footer.html`(링크는 `FooterLinkSource` 빈 → `@siteFooter.links()`를 `footer-links.html`의 `list(links)`로 그림 — 사이트 바닥글도 이것을 쓰고 일부만 넘길 수 있음), `message.html`(쪽지 창 탭 `tabs(현재)`, 안 읽은 수 `badge`, ✉ 링크 `link(클래스)`, 이름 옆 "쪽지" `sendTo(닉네임)` — 모두 `data-popup`으로 쪽지 창에 열림),
+  - `board.html`(게시판 탭 `tabs`, 목록 행 `row(row, href)`, 제목 `title(row)`, 페이지 `pagination(nav, base, search)`, 댓글 폼 `commentForm(id, action, parentId, content, 버튼, 접힘)` — 여닫기는 `site-ui/board.js`의 `button[data-toggle]`), `policy.html`(약관·방침 본문 `document(policy)` — 공개 화면과 가입 팝업 공용),
+  - `banner.html`(배너 자리 `slot(위치)`),
+  - `form.html`(`field(이름, 라벨, 유형, autocomplete, 필수 여부, 도움말)` — 필수 항목은 라벨 옆 빨간 `*`, 폼 아래 버튼 줄 왼쪽(폭 가득한 버튼은 바로 위, 관리자 창은 `admin/dialogs :: requiredActions`)에 `requiredNote`; 관리자 폼은 `required` 입력의 라벨에 `requiredMark`를 직접 넣음(`RequiredFieldMarkTest`가 검사, 선택 항목에 "(선택)" 문구 금지); `globalErrors`, `policyConsent`(가입 약관 동의), `submit`, 관리자 폼의 정해진 선택지 하나 `adminRadio(name, value, label, checked)` — 값이 몇 개로 정해진 칸은 선택 상자·글자 칸 대신 이것을 `fieldset`에 늘어놓음, 스크립트는 `form.elements[name].value`로 그대로 읽고 씀) 여러 게시판에 걸친 목록의 게시판 탭(전체·게시판별 개수)은 `fragments/board :: boardTabs(base, filter, total, tabs, label)`(사이트 검색·내 글·내 댓글·스크랩, filter는 `board()`·`onBoard(id).link(page)`).
+- 조각: `admin/nav.html`(관리자 메뉴 항목), `admin/pagination.html`, `admin/badges.html`(활성/비활성 `active`, 게시 상태 `showing` 포함), `admin/stats.html`(기간 입력 `period`, 기간 조회 폼 `periodForm`), `admin/dialogs.html`(대화상자 오류 상자 `errors`, 버튼 줄 `formActions`·`confirmActions`), `admin/member-info.html`(회원 목록의 "정보 조회" 버튼 `reveal(url)`과 안내 줄 `note`, 스크립트 `admin/members-ui/member-info.js`의 `window.memberInfo.fetch`)
+
+## 정적 파일·사이트 스크립트
+- 사용자 화면 덮어쓰기: `config/custom/CustomFiles`(custom 폴더 위치와 jar 안 `custom/`(`packagedTemplates`·`packagedSiteAssets`), `isProtected`·`isProtectedAsset`, 사이트 관리자 화면 `isNewAdmin`, `hasStyle`·`hasScript`), 모든 사이트 화면 머리의 `custom.css`·`custom.js`는 `fragments/custom :: assets`(head를 직접 쓰는 화면도 이것을 넣음)
+- 테마 색 공유: Tailwind 색·모서리 대응 `tailwind.theme.js`(사이트·관리자 두 빌드가 함께 씀), 변수 `src/main/tailwind/theme-variables.css`, 사이트 테마 변수만 관리자에 전하는 `config/custom/AdminThemeVariables`.
+- 웹편집기 스타일: `static/site-ui/rich.css`(한 곳에만 둠: `site.css`가 가져오고, 관리자 팝업 폼은 직접 불러옴)
+- 공개·회원 화면 스크립트: `static/site-ui/common.js`(모든 공개 화면이 불러옴: `form[data-confirm]` 확인 창, `a[data-popup]`을 쪽지 창으로 열기, 쪽지 창에서 원래 화면 ✉ 뱃지 갱신), 등록하지 못한 글 지키기는 `static/site-ui/post-keep.js`(모든 공개 화면, 폼에 `data-keep-post`를 붙이면 보낼 때 이 탭에 보관하고 돌아오면 되살림),
+  - 폼 뒤 다른 사이트로 넘어가기(CSP form-action 때문에 리다이렉트 대신 같은 사이트 화면의 `a[data-follow-link]`를 바로 따라감)는 `static/site-ui/follow-link.js`(AI 앱으로 돌아가기 `oauth/return.html`, SNS로 가기 `social/continue.html` — Java 쪽은 `security/social/SocialStart.page`),
+  - 비밀번호 칸 눈 버튼은 `static/site-ui/password-reveal.js`(사이트·관리자 공통, 설정 `@passwordReveal.enabled()`일 때만 불러옴; 새 비밀번호 칸은 `type="password"`면 자동), 글자 복사(클립보드, 안 되면 선택 후 복사)는 `static/site-ui/copy-text.js`(`window.javaboardCopy(글자)`, 버튼에 `data-copy`·`data-copy-status`; 글 공유 `share.js`·마이페이지 AI 연결 주소),
+  - 화면별 스크립트(`board.js`, `messages.js` 등)는 그 화면에만
+
+## 관리자 스크립트
+- `static/admin/common-ui/`의 공통 파일(레이아웃이 모든 관리자 화면에 불러옴)
+  - `api.js`: `adminApi.client(경로)`(요청·CSRF·오류 변환), `adminApi.showErrors`, 설정 폼 저장 `adminApi.saveForm`(버튼 끄기·오류 칸 비우기·보내기·완료 문구로 새로고침, 예: 출석·봇 차단·편집기·미니 게임), 이미지 바로 올리기·미리보기 `adminApi.imageUpload`(배너·팝업 배경)
+  - `dialogs.js`: 닫기 버튼, `adminDialogs.confirmEach`(행 버튼 → 확인 대화상자 → 요청 → 새로고침), 화면의 표준 삭제 대화상자 `#delete-dialog`를 쓰면 `adminDialogs.confirmDelete`(버튼·요청·완료 문구만)), `adminDialogs.editor`(등록·수정 겸용 폼 대화상자: 채우기·저장·완료 문구만 넘김, 완료 문구는 저장 응답도 받음, 수정 때 읽기 전용 칸), `adminDialogs.loaded`(행마다 서버에서 읽어 채우고 저장하는 설정 대화상자: 게시판 포인트·스킨 설정·양식·안내문, 새로고침 없이 완료 문구)
+  - `read-only.js`(레이아웃이 보기만 있는 메뉴에서만 넣음): 저장하는 폼(`action` 없음)의 칸 잠그기·제출 버튼 숨기기. 변경을 시작하는 버튼·링크에는 `data-manage`(관리자 CSS가 `.admin-read-only` 아래에서 숨김)
+  - `acl.js`(권한 표가 필요한 화면만 불러옴): `adminAcl.attach(버튼)`
+  - `notice.js`: `adminNotice.show`/`reloadWith`/`goWith(주소, 문구)`(다른 화면으로 가서 알림)
+  - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤
+- 화면 공통 기능은 여기에 두고 각 화면 스크립트는 그것을 씁니다.

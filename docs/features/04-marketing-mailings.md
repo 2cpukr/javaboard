@@ -1,0 +1,40 @@
+# 마케팅·공지 발송 (Marketing mailings)
+
+- 사용자 요청·결정 2026-12-19. V72 `marketing_campaigns`/`marketing_failures`, `messages.mailing_url`, `ck_notifications_type`에 MARKETING. `domain|repository|dto|service/marketing`, `controller/admin/marketing`(관리자 "마케팅·공지 발송" `/admin/marketing`, 메뉴 `marketing`, 그룹 회원; 새 발송 `/admin/marketing/new`, 한 발송과 그 실패 `/admin/marketing/{id}`, 실패 모아 보기 `/admin/marketing/failures`; 저장 `POST /api/admin/marketing`, 취소 `POST /api/admin/marketing/{id}/cancel`, 삭제 `DELETE /api/admin/marketing/{id}`, 공통 문구 `PUT /api/admin/marketing/footer`), 공개 `controller/marketing`(`/marketing/{id}/{token}`).
+- 보낼 방법(`MarketingChannel`): 이메일·SMS·알림·쪽지 중 하나.
+  - 보내는 빈(`MarketingSender`, 방법마다 하나)이 있는 방법만 고를 수 있고, 없는 방법은 "(준비 중)"으로 막힘.
+  - javaboard는 알림(`NotificationMarketingSender`, 종류 MARKETING, "<사이트 이름>에서 소식을 보냈습니다: 제목", 누르면 소식 화면)과 쪽지(`MessageMarketingSender`, 보낸 회원 없이 사이트가 보냄 — `MessageService.sendFromSite`, 본문 텍스트 + 공통 문구, 하루 한도·차단과 무관; V98 전에 만든 발송만 그때 고른 회원 계정으로)만 있음.
+  - 사이트가 보낸 쪽지(사용자 결정 2026-12-20, 공지용 계정을 따로 만들 필요 없게)는 `messages.from_site`, 보낸 사람 자리에 사이트 이름과 "사이트" 표시, 답장·차단·신고 없음("사이트에서 보낸 쪽지라 답장할 수 없습니다."), 알림 종류 SITE_MESSAGE("<사이트 이름>에서 쪽지를 보냈습니다."), 쪽지 보내기 포인트 없음, 앱 쪽지 API에 `fromSite`.
+  - 이메일·SMS는 메뉴만(사용자 결정), 사이트 저장소가 `MarketingSender` 빈을 더하면 바로 쓰임.
+- 공지(사용자 결정 2026-12-20, V99 `marketing_campaigns.kind` MARKETING/NOTICE·`expires_at`, `MarketingKind`): 새 발송에서 종류 "공지"를 고르면 알림·쪽지만(회수할 수 있는 방법), 마케팅 동의·알림 설정과 상관없이 대상의 모든 ACTIVE 회원(`MemberAudience.activeMemberIds`, 최고 관리자 빼고)에게 사이트 이름으로 감(수신거부 불가).
+  - 공통 아래 문구·수신거부 없음, 약관·방침의 마케팅 동의가 꺼져도 보낼 수 있음.
+  - 알림 종류 NOTICE("<사이트 이름>에서 공지를 보냈습니다."), 쪽지·알림의 화면은 `/notice/{id}/{토큰}`(본문만, `/marketing/` 주소로는 열리지 않음), 쪽지 링크는 "웹에서 보기"(`MessageView.notice`).
+  - 유효기간(선택): 관리자가 고른 날의 다음 날 0시(서비스 시간대)가 `expires_at`, 그때가 지나면 `MarketingRecaller`가 회수와 똑같이 지움(`MarketingCampaignRepository.expire`, 보관한 쪽지도; 목록 "기간 끝나 지움 · N건"), 지난 뒤 공지 화면은 404, 그때까지 못 보낸 공지는 취소(`cancelExpired`).
+  - 유효기간은 보낼 날 이후여야 함.
+  - 목록·발송 화면에 종류 표시와 "~ 날짜까지".
+- 받는 사람(마케팅): `MarketingRecipients.activeMemberIds`(개인정보 쪽, ACTIVE이고 마케팅 수신 동의 + 그 방법을 고른 회원, id 순)에서 대상(`MarketingAudience`: 전체, 회원 레벨 N 이상, 회원 그룹 — `MemberAudience`가 id만 읽어 거름)만. 약관·방침에서 마케팅 동의(`policy.marketing.enabled`)가 꺼져 있으면 마케팅은 만들 수 없고, 꺼진 동안 시각이 된 마케팅 발송은 STOPPED(중단).
+- 큐: 저장한 요청에서는 보내지 않습니다. `MarketingWorker`가 `javaboard.marketing.interval`(1분)마다 보낼 시각이 된 발송을 잡아(`claim`, 10분 넘은 잡음은 다른 서버가 이어 받음) 500명씩 회원 id 순으로 보내고, 회원마다 보내기와 진행(`last_user_id`, 성공·실패 수)을 한 트랜잭션에 씀(서버가 멈춰도 이어서, 두 번 가지 않음). `javaboard.marketing.scheduled=false`면 정기 실행 없음(테스트). 보낼 시각은 서비스 시간대, 비우면 바로, 야간 제한 없음(사용자 결정: 운영자 책임). 상태 SCHEDULED(예약)·SENDING·DONE·CANCELED(시작 전만 취소)·STOPPED, 끝난 것만 삭제(실패 기록·링크도 함께 끝남).
+- 중지·회수(사용자 요청 2026-12-19, 리뷰 후속): 보내는 중(SENDING)인 발송은 "중지"(`MarketingCampaignRepository.stop`, STOPPED·`claimed_at` 비움).
+  - 워커는 회원마다 진행을 쓸 때 상태가 SENDING일 때만 쓰므로(`advance`), 중지 뒤 다음 회원에서 0이 나와 그 회원에게 보낸 것을 되돌리고 멈춤(이어 보내기 없음).
+  - 끝났거나 중지한(DONE·STOPPED) 알림·쪽지 발송은 한 번 "회수"(V81 `recall_requested_at`·`recalled_at`·`recalled_count`): 요청에서는 표시만 하고 `MarketingRecaller`(같은 간격·같은 `scheduled` 설정, 정기 작업 "마케팅 발송 회수")가 `claimed_at`으로 한 서버만 잡아 500개씩 지움.
+  - 확장 지점 `MarketingSender.recallable()`·`recall(MarketingRecall, limit)`(기본 회수 불가, 이메일·SMS는 회수 없음).
+  - 알림은 `NotificationRemoval.removeMailing`(MARKETING이나 NOTICE, target_id=발송, 색인 `idx_notifications_target`), 쪽지는 `MessageMarketingSender.recall`(보낸 계정 `sender_id`와 `mailing_url` 접두어 `/marketing/{id}/`·`/notice/{id}/`(`MarketingLinks.prefix`)로 찾아 양쪽 쪽지함에서 삭제, `MessagesRecalledEvent`로 그 쪽지 알림도 지움).
+  - 안 읽은 것은 회원의 안 읽은 수에서 뺌(`UnreadCounters.removed`).
+  - 회수 중에는 삭제 불가.
+  - 목록 상태 아래 "회수 중 · N건"/"회수함 · N건".
+- 기록과 통계: 받은 회원은 남기지 않고 수만 셈(최소 수집). 실패만 회원·이유(100자)와 함께 `marketing_failures`에 남고 발송을 지우면 지워짐. 목록 위 전체 통계(발송 수, 성공, 실패, 성공률), 실패 모아 보기(최신순, 발송 제목·방법·회원 닉네임·이유).
+- 본문: 관리자 웹편집기(이미지 없음, 10,000자 이하, `RichDocuments`로 검사). "(광고)"는 자동으로 붙이지 않음(광고·공지는 관리자가 제목에 직접, 사용자 결정). 공통 아래 문구 `marketing.footer`(텍스트, 1,000자, 기본은 수신 동의 안내·수신거부 안내 표준 문구, 발송 목록 화면에서 고침, `SITE_SETTING_UPDATE`)가 쪽지 본문 뒤와 소식 화면 본문 아래에 붙음.
+- 소식 화면·수신거부(`MarketingPageService`, 로그인 없이): 주소 `/marketing/{발송}/{토큰}`, 토큰은 회원 id를 그 발송의 무작위 열쇠(`unsubscribe_key`)로 AES-GCM 봉인한 것(`MarketingLinks`; 회원 정보가 드러나지 않고, 다른 회원·발송·방법으로 바꿀 수 없음).
+  - 화면은 제목·본문·공통 문구와 "<방법> 수신거부" 버튼만(회원 정보 없음).
+  - 여는 것만으로는 바뀌지 않고(링크 검사기 대비) 버튼(POST, CSRF)을 누르면 그 방법만 거부(`MemberConsentService.refuseMarketing`, 회원 감사 `MEMBER_CONSENT_UPDATE` `marketing.<방법>=withdrawn`).
+  - 쪽지 화면은 받은 쪽지에 `mailing_url`이 있으면 "웹에서 보기 · 수신거부" 링크를 보임.
+  - 틀린 토큰·없는 발송은 404이고 보안 로그 `MARKETING_LINK_REFUSED`(경로는 토큰 없이 `/marketing/{id}`)에 남음.
+  - 이 기록은 로그인 실패와 같은 공통 한도(`SecurityFailureAuditor.recordFailure`, IP마다 1분 30건, `javaboard.security.audit.max-failures-per-ip-per-minute`) 안에서만 남아 틀린 토큰을 쏟아도 보안 로그가 넘치지 않음(봇 확인 Turnstile 실패 기록도 같음).
+  - 따로 IP 한도는 두지 않음(사용자 결정: 사이트 공통 제한만, 공격 기록은 공통 보안 로그에서 봄).
+- 마케팅 동의 2년 안내(정보통신망법, 사용자 결정 2026-12-20): 매월 15일(서비스 시간대) 그 달에 마케팅 동의가 2년·4년·6년…이 되는(마지막으로 동의한 달 기준, 다시 동의하면 그날부터 셈) ACTIVE 회원에게 한 번(`MarketingConsentReminders`, 정기 작업 "마케팅 동의 2년 안내", 매일 10시 `javaboard.marketing.consent-reminder-cron`, 15일에 못 돌면 그 달 남은 날에 이어서, V98 `user_consents.noticed_at`으로 같은 달 두 번 안 보냄, 회원마다 한 트랜잭션, 그 회원 동의 행을 잠그고(`findLockedByUserId`) 다시 확인해 서버 두 대가 함께 돌아도 한 번).
+  - 약관·방침에서 마케팅 동의를 켠 동안만.
+  - 받는 방법 중 알림 → 쪽지 순으로 하나만(`MarketingConsentReminder`, 각 방법의 `MarketingSender.remindConsent`로 보냄): 알림은 종류 MARKETING_CONSENT("<사이트 이름>에서 보낸 안내입니다.", 요약은 제목, 누르면 `/my/marketing-notice`가 지금 기준으로 채운 본문과 "선택 동의 바꾸기"), 쪽지는 사이트가 보낸 쪽지.
+  - 이메일로는 보내지 않음(사용자 결정: 항의 우려).
+  - 알림·쪽지를 모두 끈(이메일·SMS만 고른) 회원은 마케팅 동의와 모든 방법을 철회(`MemberConsentService.withdrawMarketingUnreachable`, 회원 감사 `MEMBER_CONSENT_UPDATE` `marketing=withdrawn, …, reason=consent_notice`).
+  - 문구는 관리자가 목록 화면 맨 아래 "마케팅 동의 2년 안내"에서 씀(`MarketingConsentNotice`, 설정 `marketing.consent_notice_subject`·`_body`, `PUT /api/admin/marketing/consent-notice` — `MarketingConsentNoticeAdmin`, `SITE_SETTING_UPDATE`): 치환어 `{사이트이름}`·`{동의날짜}`(필수, `DisplayTime.formatDate`)·`{받는방법}`·`{그만받는곳}`(필수, "마이페이지 > 내 정보의 \"선택 동의\"").
+- 감사(같은 트랜잭션): `MARKETING_CREATE`(상세 `kind=`, `channel=`, `audience=`; 유효기간이 지나 지우는 것은 서버 작업이라 감사 없음), `MARKETING_CANCEL`, `MARKETING_STOP`, `MARKETING_RECALL`, `MARKETING_DELETE`.

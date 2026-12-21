@@ -1,0 +1,17 @@
+# SNS 로그인 (SNS sign-in)
+
+- 네이버·카카오·구글·애플(Spring Security OAuth2 Client). SNS마다 `security/social`의 `SocialProvider` 빈 하나, 키는 `JAVABOARD_OAUTH_*`. 키가 있고 설정 `social.<id>.enabled`(`SocialLoginSettings`, 기본 켬)가 켜진 SNS만 로그인·가입 화면에 버튼이 나옵니다(사이드바 로그인 카드에는 "로그인" 버튼만). 꺼진 SNS로는 로그인·가입·연동을 시작할 수 없고(이미 연동된 것은 해제만), 그 SNS로만 로그인하던 회원은 다시 켤 때까지 로그인할 수 없습니다. 그래서 설정 창에서 지금 쓰는 SNS를 `false`로 고르면 그런 회원 수를 노란 상자로 알려 줍니다(`SocialLoginOffWarning`: 활동 중, 비밀번호 없음, 지금 켜진 다른 SNS 연결 없음; 저장은 막지 않음, 사용자 결정 2026-12-20 할 일 23-3).
+- 돌아오면(`SocialLoginHandler`): ① 연동된 계정이면 폼 로그인처럼 로그인(`SessionSignIn`, `SOCIAL_LOGIN_SUCCESS`, 마지막 로그인 갱신) ② 같은 이메일의 계정이 있으면 `/login/social/link`에서 그 계정 비밀번호를 확인한 뒤 연동(이메일만 같다고 자동 연동하지 않음, 폼 로그인과 같은 시도 제한·`LOGIN_FAILURE`).
+  - 그 계정에 비밀번호가 없으면 연동하지 않고, 원래 SNS를 쓸 수 없는 회원을 위해 메일이 설정된 사이트에서는 아이디·비밀번호 찾기(`/find-id`) 링크를 함께 보임 ③ 처음이면 늘 `/register/social`에서 SNS가 준 닉네임·이메일(없거나 쓰이고 있으면 빈칸)을 확인하고 약관에 동의해야 가입.
+  - SNS가 확인했다고 한 이메일(`SocialProfile.emailVerified`: 구글·애플 `email_verified`, 카카오 `is_email_valid`·`is_email_verified`, 네이버는 확인 표시가 없어 계정 자체 메일함인 `@naver.com`만)을 고치지 않고 가입하면 처음부터 인증된 이메일로 저장해(인증 메일·레벨 1 없음) SNS를 탈퇴해도 아이디·비밀번호 찾기로 되찾을 수 있습니다(사용자 결정 2026-12-21).
+  - 대기 중인 SNS 정보는 세션에 사이트 설정 `social.signup_wait_minutes`(`SocialSignupWait`, 기본 30분, 5~1440; 약관을 읽느라 오래 두는 사람이 많음)만큼, 세션도 그동안은 끝나지 않고(가입·취소 뒤 원래 유휴 시간으로) 앱에서 시작한 가입은 앱 표시도 그만큼 늘어남(`AppHandoff.keep`).
+  - 연동·본인 재확인으로 SNS에 다녀오는 요청은 10분.
+- SNS 가입 회원: `ACTIVE`, 가입 그룹 소속, 비밀번호 없음(`users.password_hash` NULL), 아이디는 `<SNS>_` + 영문 소문자·숫자 8자로 자동 생성하고 한 번 바꿀 수 있음(`username_generated`, `MEMBER_USERNAME_CHANGE`). 비밀번호가 없으면 아이디 로그인이 안 되고, 마이페이지에서 비밀번호를 정하면 됩니다.
+- 본인 재확인(`service/member/reauth/ReauthService`): 비밀번호 없는 계정이 이메일을 바꾸거나 비밀번호를 처음 정하거나 탈퇴할 때(닉네임만은 필요 없음) 탈취된 로그인만으로는 안 되게 다시 확인합니다. ① 연동된(켜진) SNS로 다시 로그인 — 웹 `POST /my/reauth/sns/{provider}`(`SocialSession.requestReauth` → `SocialLoginHandler`가 그 회원에게 연동된 SNS 계정인지 보고 회원 로그인으로 되돌림, 아니면 `?reauthError=mismatch`) ② SNS를 쓸 수 없으면 **인증된 이메일**로 8자 확인 코드(`EmailTokens.issueCode`, `email_verifications` 목적 `REAUTH`, 10분·한 번·1분에 한 통, 대소문자·하이픈 무시) — 웹 `POST /my/reauth/email`, `/my/reauth/email/confirm` ③ 둘 다 없으면 "관리자에게 문의" 안내.
+  - 확인은 웹에서는 그 브라우저 세션에 10분(`security/ReauthSession`), 앱에서는 한 번 쓰는 티켓(`service/app/AppReauthTickets`, `app_sign_in_codes` 종류 `reauth`, 10분).
+  - 서비스는 `ReauthProof`로 확인 여부만 묻습니다(`MemberSelfService.updateProfile`·`withdraw`, 없으면 400 `ReauthService.REQUIRED`).
+  - 예전의 "아이디 다시 입력" 확인은 없앴습니다.
+- 관리자 계정은 SNS로 로그인·연동할 수 없고, 차단·탈퇴 회원도 안 됩니다(`/login?error=social-unavailable`). 탈퇴해도 연동 정보는 완전 삭제 전까지 남아 같은 SNS 계정으로 재가입할 수 없습니다. SNS 계정 하나는 회원 하나에만, 회원은 SNS마다 하나만. 액세스 토큰은 저장하지 않습니다.
+- 마이페이지 연동: 연동하기는 SNS 로그인을 거쳐 지금 회원에 연결(폼 POST는 SNS로 리다이렉트하지 않고 같은 사이트 화면 `social/continue.html`을 보낸 뒤 `follow-link.js`가 링크를 따라감 — CSP `form-action 'self'`가 리다이렉트 끝 주소까지 막기 때문, `security/social/SocialStart`; 본인 재확인 "네이버로 확인"도 같음), 해제는 다른 로그인 방법(비밀번호나 다른 SNS)이 남을 때만. 감사 `MEMBER_SOCIAL_REGISTER`/`LINK`/`UNLINK`(`provider=<SNS>`).
+- 테스트는 `support/FakeSocialServer`, 개발은 `./gradlew bootRunFakeSns`(가짜 네 SNS, 127.0.0.1:8089).
+- 구성: SNS 로그인(OAuth2 Client): `com.javaboard.security.social` — SNS마다 `SocialProvider` 구현 빈(`NaverProvider` 등, `ConfiguredSocialProvider` 상속)을 추가하면 `SocialProviders`(ClientRegistrationRepository)가 키가 설정되고 관리자 설정 `social.<id>.enabled`가 켜진 것만 연결(설정 정의·값 읽기는 `SocialLoginSettings`, SNS마다 자동 생성). 돌아온 뒤 처리는 `SocialLoginHandler`, 애플의 cross-site POST 콜백은 `FormPostCallbackBridge`가 GET으로 바꿈. 회원 쪽 처리는 `service.member`의 `MemberSocialService`(가입·연동·해제), `SocialLinkConfirmService`(같은 이메일 계정 비밀번호 확인 연동), `SocialAccountQueryService`(마이페이지 목록)

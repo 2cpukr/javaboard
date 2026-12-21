@@ -1,0 +1,19 @@
+# 게시판과 그룹 (Boards)
+
+- V8, `domain/board`, `service/board`, `controller/admin/board`. 게시판 그룹(`/admin/board-groups`, 메뉴 `board-groups`)과 게시판(`/admin/boards`, 메뉴 `boards`)은 관리자가 등록·수정·삭제합니다. 코드는 `^[a-z][a-z0-9_]{1,29}$`이고 등록 뒤 바꿀 수 없습니다(`dto/common/Codes`, 주소 `/boards/<코드>`). 게시판은 다른 그룹으로 옮길 수 있습니다. 감사 `BOARD_GROUP_*`/`BOARD_*`, 같은 트랜잭션.
+- 순서(사용자 요청 2026-12-21, 시안 B안): 숫자로 적는 "정렬 순서" 칸은 없음. 게시판 그룹 화면이 그룹마다 카드에 그 게시판들을 보이고, 그룹과 게시판 모두 ▲▼로 한 칸씩 옮김(누르면 바로 저장, `service/board/BoardOrderService`, `PATCH /api/admin/board-groups/{id}/place`·`/api/admin/board-groups/boards/{id}/place`, 감사 `BOARD_GROUP_PLACE`·`BOARD_PLACE`). 새 그룹·게시판은 맨 뒤(`nextSortOrder`), 다른 그룹으로 옮긴 게시판은 그 그룹 맨 뒤, 수정은 자리를 그대로 둠.
+- 설정 묶음(설계 검토 08 R02): 게시판 만들기·수정 창의 설정 칸은 `admin/boards.html`의 `.board-setting-group` 다섯(기본·목록·글쓰기·첨부 파일·댓글·반응), 위쪽 태그(`#board-setting-tabs`)가 한 묶음만 보임(스크립트 없으면 모두). 태그 옆 `.board-extra` 버튼은 그 게시판 줄의 권한·포인트·양식·스킨 설정 버튼을 눌러 따로 창을 엶(이 창은 닫힘, 저장한 게시판만). DB 칸·API는 그대로.
+- 설정 복사(사용자 요청 2026-12-21): 게시판 만들기·수정 창 위 "다른 게시판 설정 복사" 버튼(`#open-copy`)이 여는 창(`#copy-dialog`, 사용자 요청: 버튼 → 창에서 고름 → 적용; `boards-ui/boards.js`의 `SETTINGS`·`copy`)에서 적용을 누르면 고른 게시판의 수정 버튼 data-*로 그룹·코드·이름·설명·정렬 순서·활성을 뺀 설정 칸을 채우고 바뀐 칸 이름을 보여 줍니다(저장해야 적용). "가져올 묶음" 체크는 설정 묶음(태그와 같은 이름, `SETTINGS`의 넷째 값) 중 고른 것만 채우고, 권한·포인트·양식·안내문·스킨 설정 체크는 게시판을 저장한 뒤 각 화면의 API로 옮깁니다(원본 GET → 대상 PUT, 각각의 감사 기록; 권한은 표에 보이는 허용만, 원본이 그룹을 따르면 대상도 그룹 따름; 스킨 설정은 두 스킨이 같을 때만). 서버 쪽 새 API는 없습니다.
+- 게시판이 있는 그룹, 글이 있는 게시판은 지울 수 없습니다(비활성으로 숨김). 지우면 그 권한 규칙도 지웁니다(`AclRuleService.forget`). 비활성 그룹·게시판은 화면에 보이지 않고 주소로 열면 404.
+- 관리자 화면은 권한을 공유 대화상자 `admin/acl :: dialog`(`common-ui/acl.js`)로, 추가·수정은 `adminDialogs.editor`로 합니다.
+- 새 글 표시 "N"(V24 `boards.new_mark_hours`, 쓴 뒤 몇 시간, 기본 24, 0 = 안 함, CHECK 0~8760; `domain/board/NewMark`, 대화상자 "새 글 표시(시간)"): 글은 제목 뒤(목록·홈, `ArticleRow.fresh`), 댓글은 시각 뒤(`CommentView.fresh`), 표시는 `fragments/board :: newMark`.
+- 목록은 본문을 읽지 않습니다: 게시판 목록·공지·게시판 검색, 글 화면의 이전·다음 글, 홈 최신글, 마이페이지 내 글·댓글·스크랩은 `domain/board/ArticleSummary`(같은 `articles` 표를 본문 `content`·`content_doc` 없이 읽는 읽기 전용 엔티티, `ArticleSummaryRepository`)로 읽습니다. 행을 그리는 코드는 `ArticleHead`(Article과 ArticleSummary 공통 인터페이스)를 받습니다. 본문을 보는 검색은 `Article`에서 맞는 id를 찾는 하위 쿼리로 목록을 거릅니다(`repository/common/MatchingIds`). 본문 요약을 보여 주는 사이트 검색만 `Article`을 읽습니다(`ListColumnsTest`).
+- 게시판 목록(id·코드·이름·목록 범위·활성·그룹)은 서버 메모리에 둡니다(`BoardDirectory`, `repository/board/BoardEntry`, `javaboard.board.settings-cache-ttl` 기본 60초, 0이면 매번 읽음). 사이드바 메뉴, 읽을 수 있는 게시판, 권한의 상위 그룹 찾기(`BoardAclType.parentsOf`)가 요청마다 3~5번 읽던 것입니다. 게시판·그룹을 JPA로 저장·삭제하면 바로, 그리고 트랜잭션이 끝날 때 다시 잊습니다(`repository/common/EntityChanges`). 서버가 여러 대면 다른 서버는 그 시간 안에 반영합니다. 게시판 설정 자체(`BoardAccess.open`)는 요청마다 코드로 한 번 읽습니다(`PageQueriesTest`).
+- 글 본문이 필요 없는 곳은 요약으로 읽습니다: Q&A·중고장터·구인 목록의 배지(`rowBadges`), 본문 이미지 요청의 비밀글 확인(`EditorImageService.send`, `ArticleSummaryRepository.findOnBoard`; `SecretReaders`와 스킨의 `closedNotice`·`showsSecretTo`는 `ArticleHead`를 받음), 관리자 다운로드 기록·신고의 "글이 남아 있는지"(`findExistingIds`). 머리말 포인트는 `findPointsById`, 출석 인사 목록은 계정을 함께 읽지 않습니다.
+- 홈: 읽을 수 있는 게시판의 최근 글 10개와 그룹별 게시판 위젯(기본 첫 화면은 메뉴 앞 12개, 관리자가 `home.left`·`home.right`로 배치하면 메뉴 순서와 상관없이 적은 게시판만, 글 수는 최신글 스킨에 따라).
+  - 최근 글과 기본 위젯 제목 뒤에 댓글 수(`fragments/board :: commentMark`, 0이면 없음).
+  - 최근 글·인기글 목록(`index :: postList`)은 글쓴이 앞에 회원 레벨을 보이지 않습니다(사용자 결정 2026-12-20).
+  - 인기글 위젯(`service/popular/PopularHomeArticles`, `home.left`·`home.right`에 `popular`를 넣을 때만): 모든 게시판의 인기글(`popular_articles`, 막힌 것 제외) 중 보는 사람이 읽을 수 있는 게시판 것을 인기글이 된 순서(최신 먼저)로 10개, 인기글이 된 뒤 공지·비밀글로 바뀐 글은 뺌(`PopularArticleRepository.shownOnHome`, 목록 칸만).
+  - 목록은 모두에게 같아 서버 메모리에 `javaboard.popular.home-cache`(기본 5분) 두므로 막거나 바꾼 것은 그만큼 늦게 반영.
+  - 사이드바(넓은 화면)와 게시판 화면 위 탭에 읽을 수 있는 게시판 목록(`siteBoards`).
+  - 목록·홈·글 보기(작성·수정 시각)·댓글 날짜는 `DisplayTime.formatShort`(오늘은 시:분, 올해는 월-일, 그 전은 연-월-일; 초는 없음, 사용자 지적 2026-12-19로 글 보기도 같게, 앱 글 보기 `writtenAt`도 같음).

@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.31-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.32-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -155,7 +155,7 @@ java -jar javaboard.jar
 
 ## 주요 기능
 
-각 기능의 자세한 규칙(테이블·주소·클래스)은 [docs/FEATURES.md](docs/FEATURES.md)에 있습니다. 아래 주소의 `localhost:8080`은 개발 서버 기준입니다.
+각 기능의 자세한 규칙(테이블·주소·클래스)은 [docs/FEATURES.md](docs/FEATURES.md) 목차의 기능별 파일에 있습니다. 아래 주소의 `localhost:8080`은 개발 서버 기준입니다.
 
 ### 회원
 
@@ -289,7 +289,7 @@ python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 �
 | [DEVELOPMENT.md](DEVELOPMENT.md) | 받아서 내 사이트로 고치는 사람 | `custom/` 화면 폴더, 내 사이트 저장소와 합친 빌드, 화면 규칙(CSP), 업데이트 때 바뀐 원본 확인, Java 확장, AI 코딩 도구로 고칠 때 주의할 점 |
 | [docs/policies](docs/policies/README.md) | 사이트를 운영하는 관리자 | 커뮤니티 사이트용 이용약관·개인정보처리방침·개인정보 수집·이용 동의 등 견본(게시글 AI 활용 조항 포함, 관리자 화면 "약관·방침"에 붙여 넣고 고쳐 씀, 법률 자문 아님) |
 | [관리자 매뉴얼](https://2cpukr.github.io/javaboard/) (`manual/`) | 사이트를 운영하는 관리자 | 관리자 화면 메뉴별 사용법과 화면 사진 (GitHub Pages) |
-| [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스) |
+| [docs/FEATURES.md](docs/FEATURES.md) | 기능을 고치는 개발자 | 기능별 정책과 구현(테이블·주소·클래스), 목차와 기능마다 파일 하나 |
 | [docs/COMMON_CODE.md](docs/COMMON_CODE.md) | 개발자 | 새 코드를 쓰기 전에 먼저 찾아볼 공통 코드 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DB_DESIGN.md](docs/DB_DESIGN.md) | 개발자 | 패키지 구조와 모듈 연결, 테이블·마이그레이션 이력과 DB 이관 기준 |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | 개발자·AI 코딩 도구 | 늘 지킬 작업 규칙(코어와 사이트 저장소의 구분 포함, 원본은 AGENTS.md, CLAUDE.md는 그것을 불러오고 Claude Code 전용 몇 줄만) |

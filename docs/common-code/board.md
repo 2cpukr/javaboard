@@ -1,0 +1,48 @@
+# 게시판·글·댓글·첨부·포인트
+
+- 글 복사: 다른 모듈의 글 데이터는 `ArticleCopiedEvent`를 받아 각 모듈이 복사(첨부·편집기 이미지·설문). 저장된 파일 복사는 `AttachmentStore.duplicate`(새 이름, 롤백 시 삭제), 편집기 문서의 이미지 번호 바꾸기는 `RichDocuments.renumberImages`, 관리하는 게시판 목록은 `BoardAccess.managed`, 글 삭제 공통 처리는 `ArticleService.remove`·`requireNoReplies`
+- 포인트: 회원 포인트를 바꾸는 일은 모두 `service/point/PointLedger`(`apply(PointChange)`·여러 회원을 한 번에 `applyAll`(잠금·사용할 포인트를 묶어 읽음, 추첨처럼 많은 회원)·`takeBack`·`expire`, 회원 행 잠금·한 번만·잔액 검사·사용 순서·유효기간). 여러 회원 잔액은 `PointQueryService.balances`. 새 적립 사유는 `PointReason` 상수와 이벤트 리스너만 추가
+- 미니 게임: 새 게임은 `service/minigame/MiniGame` 빈(게임 목록 `/games`·사이드바 아이콘이 따라옴), 그 설정은 `MiniGameSettings` 빈(관리자 "미니 게임" 화면에 카드로 붙음), 회원별 하루 판 수는 `MiniGamePlays.take`(업무 트랜잭션 안에서 잠가 셈)·`left`
+- 글 열기(글 화면·첨부 파일): `service/board/ArticleReading.open`(READ 확인 후 `ArticleOpeningEvent` 발행 — 읽기에 조건을 거는 모듈은 이 이벤트를 받음), 글 화면은 `openPage`(방문자는 요약만 확인하고 본문은 `VisitorCache`에 없을 때만 읽음, `ArticleViewQuery.view(board, opened, …)`), 글의 파일(사진·첨부)은 `openHead`(같은 규칙, 요약만 읽어 본문을 읽지 않음)
+- 본문이 필요 없는 글 확인(글쓴이·첫 글·제목·존재): `ArticleQueryService.head(board, id)`(`ArticleSummary`, 없으면 404). 본문을 고치거나 엔티티로 다룰 때만 `find`, 글 전체를 바꾸는 변경(수정)은 다른 변경과 겹치지 않게 `lock(board, id)`(행 잠금, 트랜잭션에서 먼저 부름). 스킨이 글 화면에 값을 더하면(`BoardSkin.postExtras`를 구현) 그때만 글 화면이 본문까지 읽음(`hasPostExtras`)
+- 비밀글: 글에 무엇이든 하기 전에 `ArticleQueryService.findVisible(board, id, viewerId, moderator)`(볼 수 없는 비밀글 403), 누가 보는지는 `service/board/SecretAccess.sees`(글·댓글, 캐시한 목록을 다시 거를 때도), 새 글·답글·수정·댓글의 비밀 여부는 `SecretMode.newPost`·`secret`·`edited`·`newComment`, 검색 조건은 `repository/board/ArticleTextMatch.visibleTo(viewerId, moderator, 공유 게시판 id)`, 화면 표시는 `fragments/board :: secretMark`
+- 게시판 요청자: 로그인한 계정 id(관리자 포함) `BoardPages.userId`, 회원만 `BoardPages.memberId`(스크랩), 관리자 계정은 `BoardAccess.permissions`가 모든 권한. 1:1 문의(본인 글만) 여부는 `Board.getListScope()`·`ListScope.ownOnly(moderator)`, 답변 여부 `CommentQueryService.answered`, 수정 가능 확인 `ArticleService.requireEditable`, 답글 가능 `ArticleQueryService.canReply(board, article, permissions)`.
+  - 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
+- 게시판 이름 목록(`그룹 › 게시판`, id별)은 `BoardAdminService.labels()`(포인트 내역, 게시판 감사 로그)
+- 게시판 공개 화면: 게시판 열기(비활성 404)·요청자 권한 `BoardPermissions`·읽을 수 있는 게시판 메뉴(요청당 1번)는 `service/board/BoardAccess`(권한 없음 403은 `BoardAccess.require`),
+  - 글 조회 `ArticleQueryService`(글 화면 `ArticleViewQuery`, 목록 글 수 `BoardPostCounts`, 깊은 쪽 목록 `BoardListPages`, 비로그인 화면 짧은 캐시 `VisitorCache.get(종류, 읽기, 키...)`(같은 키를 동시에 읽으면 한 번만 읽고 나머지는 기다림; 첫 화면 게시판별 캐시 `HomeCache.posts`도 같음), 글·댓글 "수정됨" 표시 기간 `EditedMark`), 글 변경 `ArticleService`,
+  - 댓글 조회·개수 `CommentQueryService`, 댓글 변경 `CommentService`(사이트가 회원 이름으로 다는 댓글은 `writeBySite`, 예: 댓글 봇), 답글 경로 `domain/board/ReplyPath`, 추천·비추천 `ArticleVoteService`(게시판별 사용 여부 `domain/board/BoardVoting`),
+  - 투표 `service/poll`(만들기·수정·마감·삭제 `PollService`, 투표 `PollVoteService`, 화면 `PollQueryService`, 글 삭제 때 정리는 `ArticleDeletingEvent`, 화면 조각 `fragments/poll :: panel`, 날짜 입력칸 변환 `DisplayTime.fromInput`·`toInput`),
+  - 글·댓글 신고 `service/report/BoardReportService`(신고 항목 `ReportReasons`, 저장 `ReportReasonAdminService`, 관리자·게시판 관리자 목록 `BoardReportQueryService`, 처리 상태 `ReportHandlingService`, 상태 거르기 `dto/report/ReportStatusFilter`), 글 주소 `BoardPages.postPath`, 오류 화면 `controller/board/BoardErrorAdvice`.
+  - 글쓴이 이름(탈퇴는 "탈퇴한 회원")은 `service/member/MemberDisplayNames.of(ids)`로 한 번에, 목록용 짧은 날짜는 `DisplayTime.formatShort`
+- 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 형식 있는 `rowBadges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
+  - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
+  - 글 대표 그림은 `service/board/ArticleThumbnails.of(board, 글 id들)`(모듈마다 `ArticleThumbnailSource` 빈: 첨부 `AttachmentThumbnails` → 편집기 `EditorThumbnails`, 페이지당 소스별 쿼리 1번).
+  - 목록 제목 뒤 댓글 수·N 표시는 `fragments/board :: marks(row)`(댓글 수만은 `commentMark(row)`, 홈 최근 글·기본 위젯), 글 4:3 그림(없으면 빈 그림)은 `fragments/board :: picture(src)`.
+  - 글 화면 없이 목록에서 쓰고 고치는 스킨은 `BoardSkin.postPages()`를 false로(글쓰기·답글·수정 화면 404, 글 주소는 목록의 `#line-<id>`로, 목록 행의 `ArticleRow.mine`으로 본인 글 버튼).
+  - 자기 글쓰기 화면을 쓰는 스킨은 `BoardSkin.writeForm()`(목록 글쓰기 링크 `writePath`, 기본 글쓰기·답글·수정 화면 404 `usesPostForm`), 저장할 게시판 설정 제한은 `requireSettings`, 비회원 글쓴이 이름은 `guestName`.
+  - 글 화면 머리 아래 스킨 조각은 `BoardSkin.postFragment()`, 비밀글을 더 보여 줄 사람은 `showsSecretTo`, 비밀글이 아니어도 내용을 닫을 때는 `closedNotice`(다른 사람에게는 `board/closed.html`에 안내만), 새 글 폼의 스킨 칸 시작값은 `startingExtras`(글 열람 검사는 `SecretReaders`로: `ArticleQueryService.findVisible`·편집기 그림·사이트 검색 요약).
+  - 글 본문 입력 칸은 `fragments/board :: contentBox(editor)`(편집기 없으면 null)
+- 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴.
+  - 칸 추가보다 여분 칸(`articles.extra_*`) 먼저.
+  - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).
+  - 게시판 목록 제목 뒤 표시는 `listExtras`의 `rowBadges`(`RowBadge`), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`·`postExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
+  - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
+  - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`.
+  - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
+  - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)
+- 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppSkinActionController`가 함께 씀).
+- 최신글 스킨: 새 스킨은 `LatestSkin` 구현 빈(id·이름·위젯 조각 이름, 글 수 `posts`, 화면 데이터 `widgetExtras`) + `templates/board/latest/<id>.html`의 `widget` 조각만 추가(`LatestSkins`). 스킨 종류가 늘면 `Skin` + `SkinRegistry<T>`(선택 순서·없는 값은 기본·저장 검사 400)를 상속해 레지스트리를 만듦
+- 글자 수 한도: 회원이 쓰는 글 종류마다 `service/settings/TextLengthLimit` 하위 빈(설정 하나, `count` 줄바꿈 1자, `tooLong` 문구) + 폼 칸의 `@WithinContentLimit(limit = ...)`, 화면은 입력창 아래 `fragments/form :: charCount(입력창 id, 한도)`(`site-ui/char-count.js`).
+  - 지금: 글 `ArticleContentLimit`, 댓글 `CommentContentLimit`, 쪽지 `MessageContentLimit`, 닉네임 `NicknameLengthLimit`(글자 수 2~N, 폼 칸 대신 `MemberAccountRules`가 확인).
+- 첨부 파일: 게시판별 규칙 `domain/board/BoardAttachments`, 글 저장 때 파일 검사·저장은 `ArticleSavedEvent`를 받는 `service/attachment/AttachmentService`(글 모듈은 이벤트만 발행), 보관 `AttachmentStore`(웹 밖 무작위 이름·작은 사본), 보내기·기록 `AttachmentFileService`, 글 사진을 방금 확인한 대로 다시 보내기 `ShownPictures.image`(파일·글 열림을 잠깐 기억), 화면 `AttachmentQueryService` + `fragments/attachment :: images|list|form` + `site-ui/attachments.js`.
+  - 내용으로 이미지 형식 판단은 `domain/common/ImageType`(배너와 공용), 업로드 파일 쓰기(임시 파일 → 이동, 바이트는 `write(bytes, 대상)`)·무작위 이름·커밋 후/롤백 때 삭제는 `service/storage/LocalFiles`, 업로드 이름 정리·크기 표시는 `AttachmentNames`, 저장할 User-Agent 정리는 `VisitorAgent.forStorage`,
+  - 관리자 목록의 게시판 고르기는 `admin/stats :: boardFilter(주소, id, boards, boardId)`(목록의 다른 조건 하나를 같이 보내려면 `boardFilterKeeping(…, 이름, 값)`), 권한 확인 뒤 파일 보내기(`nosniff`·sandbox CSP·`no-store`)는 `controller/board/FileResponses.send` + `service/storage/FileToSend`, WebP 가로·세로 읽기는 `ImageType.webpSize`,
+  - 회원이 따로 올리는 사진 하나(편집기 이미지·댓글 사진)의 검사·한도·저장은 `service/attachment/ImageUploads.store`, 저장한 사진 보내기(작은 사본·화면 사본)는 `AttachmentStore.picture`, 고른 사진의 작은 그림(data: 주소)은 `site-ui/picture-thumb.js`의 `javaboardPictureThumbnail`, 동영상 주소 읽기(유튜브·틱톡·인스타그램)는 `dto/board/VideoLink`
+- 웹편집기(Tiptap): 게시판별 텍스트/웹편집기 `domain/board/BoardEditor`(`ContentFormat`), 문서 검사·HTML 만들기 `service/editor/RichDocuments`(브라우저가 보낸 HTML은 절대 쓰지 않음, 출력은 `Html`로만),
+  - 문서 요소는 `service/editor/parts`의 `DocumentNode`·`DocumentMark` 빈(레지스트리 `DocumentSchema`, 새 요소는 빈 하나 + 관리자 허용 기능 `EditorFeature` 선언 — 관리자 "웹편집기" 화면에 자동 표시; 정해진 자식만 담는 요소는 `Content.CHILDREN`+`childTypes`·`maxChildren`, 부모 안에서만 뜻이 있는 요소는 `standalone()` false — `SimpleNode` 생성자·`SimpleNode.part`),
+  - 허용 기능 설정 `EditorFeatures`(`editor.features`), 관리자 저장 `EditorPolicyAdminService`, 글 저장 때 처리 `EditorContentService`(`ArticleSavedEvent`·`ArticleDeletingEvent`), 이미지 올리기·보내기 `EditorImageService`, 정리 `EditorImageCleaner`, 글 본문 HTML 연결점은 게시판 모듈의 `service/board/ArticleBodyRenderer` 인터페이스,
+  - 게시판 삭제 알림 `BoardDeletingEvent`, 화면 조각 `fragments/editor :: box(editor)` + `site-ui/editor.js`(원본 `src/main/editor`, `scripts/build-editor.sh`로 빌드해 커밋)
+- 게시판 열기와 읽기 권한을 한 번에: `BoardAccess.openReadable(code, authentication)`(없으면 404, 읽기 권한 없으면 403; 글 화면과 앱 API), 글 폼을 쓰는 게시판인지는 `BoardSkins.requirePostForm(board)`(아니면 404)
+- 글 보기 화면 채우기(웹·앱 같이): 글 열기·조회수·보이는 글 `service/post/PostReader.open`(닫힌 글은 `closed`), 글 아래 댓글 한 쪽·첨부·추천·스크랩·투표·나눔 `service/post/PostPanels.of`
+- 게시판 목록 채우기(웹·앱 같이): 검사한 검색어로 목록·제목 뒤 표시 `service/post/PostLister.list`, 검색 통계 `record`, 1:1 문의 비로그인 확인 `PostLister.signInFirst`(게시판 열기·목록 권한은 부르는 쪽)

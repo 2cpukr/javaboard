@@ -1,0 +1,12 @@
+# 가입 이메일 인증 (Email verification)
+
+- `service/member/verification`, 새 테이블 없음: `email_verifications` 행, 목적 `SIGNUP`(레벨 2로 올림) 또는 `EMAIL`(인증만).
+- 설정 `member.email_verification`(기본 끔, 켜려면 메일 필요), 링크 유효 `member.email_verification_hours`(1~168, 기본 24), 메일 양식 `mail.verification_subject`/`mail.verification_body`(일반 텍스트, 자리 표시는 {사이트이름}, {인증링크}(필수), {유효시간}만; 회원이 입력한 것은 메일에 넣지 않아 가입으로 스팸을 보낼 수 없음).
+- 켜져 있고 메일이 되면: 새 회원(폼·SNS, `MemberRegisteredEvent`)은 레벨 2에서 1로 내려가고 `SIGNUP` 링크를 받습니다(SNS가 확인한 이메일로 SNS 가입해 이미 인증된 회원은 빼고). 내 정보에서 이메일을 바꾼 회원(`MemberEmailChangedEvent`)도 레벨 2면 1로 내려가고, 다른 레벨이면 인증만 하는 `EMAIL` 링크를 받습니다(관리자가 레벨 1로 둔 회원은 스스로 올릴 수 없음). 가입 뒤 `/login?registered&verify`가 메일을 열라고 안내합니다.
+- `GET /verify-email?token=`(누구나, `noindex`, `no-referrer`)은 "인증하기" 버튼만 보여 주고, `POST /verify-email`이 인증합니다(`user_profiles.email_verified`/`email_verified_at`, `SIGNUP` 링크의 레벨 1 회원을 2로, `MEMBER_EMAIL_VERIFY`, 올렸으면 `level=2`). 메일 검사기가 링크를 열어도 인증되지 않습니다.
+- 링크: 무작위 32바이트, SHA-256 저장, 한 번, 가장 최근 것만, 이메일이 아직 그 회원 것이고 활동 중일 때만.
+- 내 정보에 "이메일 인증 전입니다."와 "인증 메일 다시 보내기"(`POST /my/email-verification`, 1분에 한 번, 회원마다 하루 5통 — 새 이메일의 메일은 바로 가지만 셈).
+- 인증 안 한 가입 취소(`service/member/UnverifiedMemberCleanup`, 설정 `member.unverified_purge_days` 기본 30, 0 = 안 함, 사용자 결정 2026-12-20): 인증이 켜져 있고 메일이 될 때(`EmailVerificationService.active`)만, 매일 04:25(`javaboard.member.unverified-purge-cron`) 가입하고 그 날 수가 지나도록 한 번도 인증하지 않은 회원 — 활성, 레벨 1, 이메일 있음, `email_verified_at` 없음, 관리자 계정 아님(`UserRepository.findUnverifiedSince`) — 을 100명씩 따로 트랜잭션으로 완전 삭제합니다(`MemberPurgeService.cancelUnverified`: 탈퇴 처리 뒤 완전 삭제와 같음, 감사 `MEMBER_PURGE` `unverified=true`).
+  - 이런 회원은 닉네임도 가명으로 바꿔 풀어 줍니다(탈퇴 회원은 닉네임을 남김).
+  - `email_verified_at`은 마지막으로 인증한 시각이라 이메일을 바꿔도 지우지 않으므로(`AccountService.changeEmail`), 한 번이라도 인증한 회원은 이메일을 바꾸고 인증하지 않아도 취소되지 않습니다.
+  - 마이페이지 인증 안내에 "YYYY-MM-DD까지 인증하지 않으면 가입이 취소됩니다."(`SignupDeadlineSection`, 모델 `signupCancelDate`, 서비스 시간대 날짜).

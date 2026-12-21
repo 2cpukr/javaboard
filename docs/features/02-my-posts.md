@@ -1,0 +1,3 @@
+# 내 글·내 댓글 (My posts)
+
+- `/my/articles`, `/my/comments`(회원만; `MyBoardActivityController`, `service/board/MyBoardActivityService`, `my/activity.html`, 마이페이지와 같은 탭 `fragments/my :: tabs`): 본인이 쓴 글과 지우지 않은 댓글을 최신순 20개씩. 지금 READ할 수 있는 열린 게시판 것만(사이트 검색과 같음, 권한이 없어진 게시판은 빠짐), 게시판별 탭과 개수(`?board=`, `fragments/board :: boardTabs`, 사이트 검색과 공유). 댓글은 본문과 글 제목을 보이고 `?comment=<id>#comment-<id>`로 링크합니다(그 댓글의 페이지). `author_id` 인덱스(V9, V10, 게시판 파티션마다 유지)를 씁니다.

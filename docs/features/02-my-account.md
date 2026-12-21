@@ -1,0 +1,27 @@
+# 내 정보와 탈퇴
+
+- 마이페이지(`/my/profile`, `my/home.html`): 사이드바가 있는 기본 틀(`layouts/default`)에 머리 카드(아이디·가입일, 포인트·알림 링크)와 내 활동 탭(`fragments/my :: tabs` — 마이페이지·내 글·내 댓글·스크랩, `my/activity.html`과 공유, 휴대폰에서도 한 줄이고 좁으면 옆으로 밀림), 넓은 화면에서 2단(계정 요약·최근 로그인 기록) 카드.
+  - 계정 요약(아이디·닉네임·이메일·로그인 방법), 이메일 인증 안내와 **회원 정보 수정**(`/my/profile/edit`)·**회원 탈퇴**(`/my/withdraw`) 버튼.
+  - 수정·탈퇴 화면은 들어가기 전에 본인 확인을 한 번 더 합니다(`MyReauthPage`, 확인 전에는 `my/confirm.html`): 비밀번호가 있으면 비밀번호(`POST /my/reauth/password`, `PasswordReauth`; 로그인과 같은 실패 횟수 잠금 `LoginAttemptLimiter`, 틀리면 보안 로그 로그인 실패).
+  - 회원 정보 수정의 현재 비밀번호·탈퇴 비밀번호·SNS 연결 확인도 같은 규칙(`service/member/PasswordAttempts`, 보안 로그 경로 `/my/profile/edit`·`/my/withdraw`·`/login/social/link`), 없으면 아래 "본인 재확인"의 SNS·메일 코드.
+  - 확인은 그 세션에 10분(`ReauthSession`), 확인 뒤 어느 화면으로 돌아갈지는 `target`(`ReauthTarget`: `edit`·`withdraw`).
+  - 계정을 바꾸는 `/my` POST(정보·아이디·프로필·선택 동의·아이콘·SNS 연동·탈퇴)는 `@ReauthRequired`가 붙어 `ReauthRequiredInterceptor`가 확인이 없거나 지났으면 그 화면의 `?reauthExpired`로 돌려보냅니다.
+  - 새 POST를 더하면 이 애너테이션을 붙입니다.
+  - 앱 API는 그대로(토큰·`reauthTicket`).
+- 로그인 뒤 돌아오기: 사이트의 로그인 링크(사이드바, "로그인하면 …" 안내)를 누르면 `site-ui/common.js`가 지금 주소를 `/login?next=`로 붙이고(화면 HTML은 방문자마다 같음), `LoginPageController`가 이 사이트 주소일 때만(`/`로 시작, `//`·`\`·제어 문자 없음, 로그인·가입·아이디 찾기·관리자 주소 아님) 세션에 기억해 로그인(폼·SNS) 뒤 그리로 보냅니다(`LandingPageSuccessHandler.returnAfterSignIn`·`takeReturn`, 한 번만). 다른 사이트 주소는 무시하고 첫 화면으로. 로그인 링크를 누르지 않고 로그인 화면으로 보내진 방문자도 같습니다(`SignInForms`의 회원 로그인 진입점): 로그인이 필요한 화면을 열었으면(GET) 그 주소를, 글 보기의 추천·스크랩·신고처럼 로그인이 필요한 버튼을 눌렀으면(POST 등) 이 사이트의 Referer 화면을 `?next=`로 붙입니다. 관리자 로그인 화면은 붙이지 않습니다.
+- 최근 로그인 기록(마이페이지 `#sign-in-history`, `service/member/signin/SignInHistory`): 보안 로그에서 내 계정의 로그인 성공(아이디·관리자·SNS·앱)과 실패(비밀번호·OTP 틀림, 막힘; 로그인 화면·앱·본인 확인·SNS 연결 확인)를 최근 90일 중 10개, 시각·결과·방법·IP·브라우저(`UserAgentSummary`가 User-Agent를 "Chrome · Windows"처럼 줄임).
+  - 쿼리 1번: V62 `idx_security_audit_logs_user (user_id, created_at)`, 보이는 칸만(`SignInRecord`), 90일 조건으로 오래된 월 파티션 제외.
+  - 아래 "전체 보기"(`#sign-ins-all`) → `/my/sign-ins?page=`(`MySignInsController`, `my/sign-ins.html`): 90일 전체를 새것부터 20개씩(`SignInHistory.page`, `PAGE_SIZE`), 첫 쪽이 20개 미만이면 세지 않음(아니면 count 1번 더).
+  - 행 모양은 `fragments/my :: signIn(entry)`로 공유.
+  - 앱 `GET /api/v1/me/sign-ins?page=`(`AppSignInPage`: `rows[time, success, method, result, ipAddress, browser]`, `total`, `page`, `totalPages`).
+- 계정 변경 알림 메일(`service/member/verification/AccountChangeNotices`, `AccountService.changePassword`·`changeEmail`이 부름): 비밀번호가 바뀌면(본인, 재설정 링크, 관리자) 계정의 이메일로, 이메일이 바뀌면 바뀌기 전 주소로 알립니다. 인증된 주소에만 보내고(인증 안 된 주소는 남의 것일 수 있음), 메일에는 아이디·새 이메일·비밀번호를 쓰지 않습니다. 문구는 고정이고 변경과 같은 트랜잭션에서 메일 큐에 넣습니다(메일이 꺼져 있으면 보내지 않음).
+- 회원정보 수정(`/my/profile/edit`, `my/profile.html`): 닉네임·이메일·비밀번호. 어떤 변경이든 현재 비밀번호(없는 계정은 아이디) 확인. 새 비밀번호를 비우면 그대로. 이메일을 바꾸면 미인증으로. 바뀐 것이 없으면 감사 없음, 있으면 `MEMBER_UPDATE`.
+- 닉네임 글자 수(Nickname length): 설정 `member.nickname_max_length`(그룹 회원, 기본 30, 2~80 — DB 칸이 80자). 닉네임은 2자 이상 이 값 이하입니다(`NicknameLengthLimit`, `TextLengthLimit` 하위 빈 `nicknameLengthLimit`). 가입·SNS 가입·내 정보·관리자 회원 등록·정보 수정·앱이 같은 `MemberAccountRules`를 거치고, 넘으면 닉네임 칸에 "닉네임은 2~N자여야 합니다."(400). 폼 애너테이션 `@NicknameField`는 칸 크기(2~80)만 봅니다. 화면 안내("2~N자")와 관리자 입력창 `maxlength`는 설정을 따릅니다. 한도를 줄여도 이미 쓰는 긴 닉네임은 그대로이고, 바꿀 때만 새 한도를 봅니다. SNS 가입 화면은 한도를 넘는 SNS 닉네임을 미리 채우지 않습니다. 앱은 `GET /api/v1/app`의 `maxNicknameLength`.
+- 닉네임 변경 대기(Nickname change wait): 설정 `member.nickname_change_wait`(그룹 회원, "30일"·"12시간" 같은 기간 `DurationText`, "0" = 없음이 기본). 마지막 닉네임 변경(`user_profiles.nickname_changed_at`, 본인이나 관리자)부터 그 기간이 지나야 본인이 다시 바꿀 수 있습니다(`NicknameChangeLimit`, `MemberSelfService.updateProfile`). 가입 뒤 첫 변경은 바로 가능, 기다리는 동안 회원 정보 수정의 닉네임 칸 아래에 "닉네임은 2027-01-14 10:33부터 바꿀 수 있습니다."를 미리 보이고(`NicknameChangeLimit.nextChange`, `MemberProfileView.nicknameChangeableAt`, 0이면 안 보임), 막히면 닉네임 칸에 가능해지는 시각을 보이고, 닉네임을 그대로 두면 다른 변경은 저장됩니다. 관리자의 수정은 제한하지 않습니다.
+- 닉네임 흉내 막기(Look-alike nicknames, 보안 점검 2026-12-20): `dto/common/NicknameLook`. ① 보이지 않는 글자(폭 없는 글자·방향 바꿈 같은 형식 문자, 보통 공백이 아닌 공백, 한글 채움 문자·점자 공백처럼 빈칸으로 보이는 글자)가 있거나 보이는 글자가 하나도 없는 닉네임은 닉네임 칸에 "닉네임에 보이지 않는 글자나 특수 공백은 쓸 수 없습니다."(400, `MemberAccountRules.requireAllowedNickname` — 길이·금지어와 같은 곳이라 가입·SNS 가입·내 정보·관리자 회원 등록·수정·앱이 같음, 바꿀 때만 봄). ② 중복 검사는 글자 그대로가 아니라 `NicknameLook.key`(NFKC → 소문자 → 공백·덧붙은 기호(악센트 등)·숨은 글자 뺌)로 비교합니다(`user_profiles.nickname_key`, V91, 유일; `AccountService.requireNicknameFree`).
+  - 그래서 Tester/tester, 전각 ａｌｉｃｅ/alice, "앨 리스"/"앨리스"는 같은 닉네임이고 "이미 사용 중인 닉네임입니다."(409)입니다.
+  - 본인 닉네임의 대소문자·띄어쓰기만 바꾸는 것은 됩니다.
+  - 키는 `UserProfile.setNickname`이 함께 쓰고, V91 전의 행은 기동 때 `NicknameKeyInitializer`가 채웁니다(이미 서로 같게 읽히는 옛 닉네임 둘은 뒤쪽이 키 없이 남아 둘 다 그대로 쓰고, 새로 가져갈 수는 없음).
+  - 완전 삭제된 회원의 닉네임도 행이 남아 계속 막힙니다.
+  - 다른 문자 체계의 닮은 글자(라틴 a와 키릴 а)는 구별하지 않습니다(하지 않기로 함: 한글 사이트에서 드물고, 막으려면 닮은 글자 표가 필요).
+- 탈퇴(`/my/withdraw`, `my/withdraw.html`): 비밀번호(없으면 본인 재확인) 확인 뒤 `WITHDRAWN`·`withdrawn_at`(소프트 삭제), 로그아웃하고 세션 삭제, 다른 세션도 다음 요청에서 끊김(`MEMBER_WITHDRAW`). 이후 로그인 불가, 관리자 화면에서는 탈퇴 회원 목록에 보입니다.

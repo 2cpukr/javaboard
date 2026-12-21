@@ -21,7 +21,7 @@ DB, 파일, 로그, 백업 중 하나를 권한 없는 사람이 읽게 됐을 �
 
 ### S01. 오류 기록에 필요한 정보와 보관 기간
 
-[오류 기록 정책](../FEATURES.md#오류-기록-error-records)에 따르면 쿼리 문자열을 제외하지만 예외 상세와 요청 정보가 함께 남을 수 있다. DB와 애플리케이션 로그 모두에 적용할 최소 항목을 정한다. 오류 종류와 발생 위치로 진단할 수 있는지, 상세 열람 권한과 자동 만료를 분리할지 검토한다. 가상 개인정보를 사용해 두 기록에서 모두 불필요한 값이 빠지는지 검사한다. [OWASP 로그 관리 지침](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)을 참고한다.
+[오류 기록 정책](../features/01-error-records.md)에 따르면 쿼리 문자열을 제외하지만 예외 상세와 요청 정보가 함께 남을 수 있다. DB와 애플리케이션 로그 모두에 적용할 최소 항목을 정한다. 오류 종류와 발생 위치로 진단할 수 있는지, 상세 열람 권한과 자동 만료를 분리할지 검토한다. 가상 개인정보를 사용해 두 기록에서 모두 불필요한 값이 빠지는지 검사한다. [OWASP 로그 관리 지침](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)을 참고한다.
 
 ### S03. 발송 대기 중인 메일
 

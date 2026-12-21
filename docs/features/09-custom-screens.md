@@ -1,0 +1,37 @@
+# 사용자 화면 폴더 (Custom screens)
+
+- `config/custom`: `CustomFiles`(폴더 `javaboard.custom.dir` = `JAVABOARD_CUSTOM_DIR`, 기본 `./custom`, 기동 때 읽음 — 바꾸면 재시작), `CustomScreensConfig`, `ProtectedTemplates`. 받아 쓰는 사람의 매뉴얼은 `DEVELOPMENT.md`이고, `/custom/`은 git에서 뺍니다.
+- 사이트 저장소(합친 빌드, `DEVELOPMENT.md` "4", 예: 2cpukr/2cpu-custom): javaboard를 Gradle 복합 빌드(`includeBuild`, 의존성 `com.javaboard:javaboard`)로 함께 빌드한 jar 안의 classpath `custom/`(`javaboard.custom.packaged`, 기본 `custom`, 테스트만 바꿈)도 같은 규칙으로 읽습니다. 순서는 폴더 → jar → 기본 파일. `custom/application.yml`은 `spring.config.import: optional:classpath:custom/application.yml`로 기본 `application.yml` 위에 얹힙니다(프로필 파일·환경변수가 우선). 사이트 코드는 `com.javaboard.sites.<사이트>`(기본 스캔 범위), 실행 클래스는 `JavaboardApplication` 그대로.
+- 화면은 다 그린 뒤에 보냅니다(`spring.thymeleaf.servlet.produce-partial-output-while-processing: false`): 그리는 도중 오류(없는 조각, 잘못된 값)는 상태 200의 잘린 화면이 아니라 500 오류 화면이 되어, 감시·배포 확인·결합 테스트가 상태로 잡습니다(docs/review 02 A1, `CustomFilesTest`).
+- 템플릿: 폴더 `custom/templates/`의 `FileTemplateResolver`(순서 0)와 jar `custom/templates/`의 `ClassLoaderTemplateResolver`(순서 1, 둘 다 `checkExistence`, 캐시는 `spring.thymeleaf.cache`)가 기본 classpath 리졸버(`spring.thymeleaf.template-resolver-order: 2`)보다 먼저 물어, 같은 이름의 화면·조각이 기본 것을 대신하고 나머지는 기본으로 돌아갑니다.
+  - 거기서 찾지 않는 것(`CustomFiles.isProtected`): `admin/`으로 시작하는 이름, `..`이 든 이름, 관리자 템플릿이 직접 또는 다른 조각을 거쳐 쓰는 사이트 조각(기동 때 기본 템플릿의 `~{name` 참조에서 찾음: `fragments/form`, `fragments/editor`, `fragments/policy`).
+  - 예외로 jar의 리졸버만 기본에 없는 새 `admin/` 이름(`CustomFiles.isNewAdmin`, 사이트 저장소의 `@AdminMenu` 메뉴 화면)을 찾습니다(기본 관리자 화면은 여전히 바꿀 수 없고, 폴더 리졸버는 `admin/`을 찾지 않음).
+  - 관리자 화면 로고(사용자 요청 2026-12-19): `admin/layout`·`admin/sign-in`은 jar에 `admin/site-brand`(조각 `brand(dark)`)가 있으면(`AdminBrand.custom`, 기동 때 한 번 확인) "javaboard Admin" 대신 그것을 넣습니다(`th:insert`는 `th:if`보다 먼저 처리되므로 `th:block`을 겹쳐 씀).
+- 정적 파일: `/site-ui/**`는 폴더 `custom/static/site-ui/`, jar `classpath:/custom/static/site-ui/`, `classpath:/static/site-ui/` 순서로 보내며 `/**`와 같은 내용 해시 주소(`VersionResourceResolver`)와 1년 public 캐시를 씁니다. 관리자 템플릿이 불러오는 `/site-ui/` 파일(`editor.js`, `rich.css`, `CustomFiles.isProtectedAsset`)은 늘 기본 파일, `/admin/**` 파일은 폴더·jar의 custom에서 가져오지 않습니다.
+- `custom/static/site-ui/custom.css`·`custom.js`가 기동 때 폴더나 jar에 있으면 모든 사이트 화면 머리 끝에 붙습니다(`fragments/custom :: assets`, `fragments/head.html`·`challenge.html`·`popup/window.html`에서).
+- 사이트 이름: 설정 `site.title`(`GeneralSiteSettings.title()`·`initial()`, 비면 "Javaboard")이 모든 화면의 탭 제목(`<title th:text="'화면 이름 | ' + ${@generalSiteSettings.title()}">`), 기본 머리글 로고 글자와 이름, 바닥글 저작권 줄, 쪽지 창에 쓰입니다. 관리자 화면 왼쪽 위 로고는 `AdminBrand` 그대로입니다.
+- 사이트 테마(설정 `site.theme`, 사이트 기본 그룹, `SiteTheme`): 모든 사이트 화면의 `<html data-theme>`(`layouts/default`·`narrow`·`popup`, `challenge`, `popup/window`, `SiteThemeTest`).
+  - 기본 테마 `javaboard`, daisyUI `dark`·`dim`·`corporate`·`nord`·`winter`·`emerald`·`cupcake`, 예제 모양 `flowbite`·`tailadmin`·`hyperui`·`merakiui`(`SiteTheme.BUILT_IN`, 색은 `scripts/site-themes/tailwind.config.js`), 사이트 저장소는 `javaboard.site.themes`("아이디|이름", 쉼표)로 자기 테마를 더하고 `javaboard.site.default-theme`으로 처음 값을 정합니다(잘못된 아이디는 기동 실패).
+  - 색: 사이트 CSS의 `slate`·`gray`·`indigo`·`emerald`·`green`·`rose`·`red`·`amber`·`blue`·`sky` 클래스는 CSS 변수(`--jb-slate-*`, `--brand-*`, `--jb-success-*` 등, 아무 CSS 색)를 `color-mix`로 읽고(`tailwind.site.config.js`), 그 변수는 daisyUI 테마 변수(`--b1`~`--b3`, `--bc`, `--p`, `--su` 등, `src/main/tailwind/daisyui-themes.css`, `scripts/build-site-themes.sh`로 생성)에서 만듭니다(`site.css`의 `:where(:root, [data-theme])`, 0 특이성이라 `custom.css`가 이김).
+  - `bg-white`는 테마의 `--jb-page`, `text-white`는 흰색 그대로.
+  - 모서리 `rounded-md`~`2xl`은 테마의 `--rounded-btn`·`--rounded-box`.
+  - Flowbite·TailAdmin·HyperUI·Meraki UI 부품 모양은 `src/main/tailwind/themes.css`(카드 `.rounded-2xl.ring-1`, `.board-pagination`, `.article-row`, `#board-menu`, 입력칸 `.border-slate-300`).
+  - daisyUI 컴포넌트 클래스는 만들지 않음(`styled`·`utils` 끔).
+  - `rich.css`도 같은 변수(관리자 화면에서는 기본색).
+  - 관리자 화면 CSS는 따로라 바뀌지 않습니다.
+- 관리자 화면의 테마: `admin/layout`·`admin/sign-in`도 `<html data-theme>`을 쓰고, 관리자 CSS(`tailwind.config.js`)가 사이트 CSS와 같은 색·모서리 대응(`tailwind.theme.js`)과 변수(`src/main/tailwind/theme-variables.css`, `daisyui-themes.css`)를 읽습니다.
+  - 배치·부품 모양(`themes.css`)은 관리자에 적용하지 않습니다.
+  - 왼쪽 메뉴는 밝은 바탕(`bg-white`, 고른 메뉴 `bg-indigo-50 text-indigo-700`)이고, 어두운 바탕(로그인 화면 `admin-ink-bg`, 오류 스택 `admin-ink`)은 테마의 중립색(`--jb-ink`, 기본 daisyUI neutral)이라 밝은·어두운 테마 모두에서 어둡습니다.
+  - 사이트 저장소의 `custom.css`는 관리자 화면에 읽히지 않고, 테마 선택자(`[data-theme="..."]`, `:root`)만 있는 규칙의 변수 선언만 뽑아 `/site-ui/admin-theme.css`로 보냅니다(`AdminThemeVariables`, `AdminThemeController`, 누구나 읽음, `url(` 값 제외; `AdminThemeVariablesTest`, `AdminThemeTest`).
+- 휴대폰(1024px 미만, 사용자 결정 2026-12-20 "화면마다 필요한 것만"): 쪽이 머리글 바로 아래 본문으로 시작합니다.
+  - 머리글 오른쪽에 아이콘(`fragments/header-actions :: actions`, 넓은 화면에서는 숨김) — 비회원은 로그인, 회원은 쪽지·알림(안 읽은 수 뱃지), 그리고 메뉴 버튼(`#board-menu-toggle`, 열 메뉴가 없으면 없음).
+  - 사이드바의 로그인·프로필 카드, 바로가기 아이콘, "사이트 정보"(`sidebar-parts :: siteInfo`)는 메뉴와 함께 접혀 있다가 메뉴 버튼으로 열리고, 연 동안에는 본문을 숨겨 메뉴만 보입니다(`site.css`의 `:has(#board-menu.hidden)`, 스크립트는 `common.js`가 `#board-menu`의 `hidden`만 바꿈).
+  - 메뉴 안 프로필 카드는 이름과 "마이페이지"·"로그아웃"(글자 보임)만(포인트·쪽지·알림 줄, 회원그룹 빠짐), 접속 통계·사이드바 배너는 넓은 화면에서만.
+  - 휴대폰 요청(`PhoneRequest`)의 쪽에는 바닥글이 없고, "사이트 정보"를 누르면 바닥글 내용(관리자 바닥글 설정 그대로)을 `/site-footer`에서 받아 메뉴 안에서 아래로 펼칩니다.
+  - 게시판 탭 줄이 있는 화면은 그 위의 게시판 이름 줄을 감춥니다(탭에 있음).
+  - 메뉴가 없으면(읽을 게시판 없음) 카드는 전처럼 본문 위에 보입니다.
+  - 좁은 틀(로그인·가입 등)에는 메뉴가 없어 휴대폰에서 약관 링크가 보이지 않습니다.
+- 머리글 배너 자리: 기본 머리글(`fragments/header.html`)이 검색 줄 아래에 `HEADER_SMALL`(234px)·`HEADER_LARGE`(468px, 1024px 이상) 자리를 둡니다(768px 이상, 배너가 없으면 자리도 없음).
+- 기동 로그: jar의 custom(있을 때)과 폴더, 템플릿·파일마다 "기본 파일을 대신함"/"추가됨", 보호되어 무시한 것마다 경고.
+- `scripts/custom-changes.sh <commit>`이 그 커밋 뒤 기본 원본이 바뀐 사용자 파일과 diff를 보여 줍니다(업데이트 절차 `INSTALL.md` "10.1").
+- 사용자 템플릿도 같은 CSP 규칙을 지켜야 합니다(`TemplateContentSecurityPolicyTest`는 기본 템플릿만 검사). `site.css`에 없는 Tailwind 클래스는 스타일이 없으니 사이트 클래스는 `custom.css`에 둡니다.

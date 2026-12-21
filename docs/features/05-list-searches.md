@@ -1,0 +1,21 @@
+# 목록 검색과 사이트 검색 (List searches, Search)
+
+- 목록 검색(게시판, 쪽지함) 공통: `dto/common/TextSearch` 레코드(`field`, 50자로 자른 `q`, 페이지 링크에 유지하는 `link(page)`, 칸은 이름이 있는 `SearchField` enum), 조건은 `repository/common/TextMatch`(검색어를 `dto/common/SearchWords`로 단어 최대 5개로 나누고 모든 단어가 어느 한 곳에 있어야 함 `everyWord(words, places)`; `lower(...)` `LIKE`, `%`·`_`는 글자로 찾음, 모든 DB의 표준 SQL), 폼과 "검색 결과 N건 · 전체 목록"은 `fragments/search :: form(action, search, classes)` / `result(search, total, all)`. 새 검색 목록은 폼을 더 만들지 않고 `TextSearch` 레코드를 더합니다. 검색어는 SQL 파라미터로만 넘깁니다.
+- 게시판 검색 대상(`ArticleSearch.Field`): 제목+내용+댓글(`ALL`, 기본), 제목+내용, 제목, 내용, 댓글(`COMMENT`), 글쓴이(닉네임). 삭제된 댓글은 찾지 않습니다(`repository/board/ArticleTextMatch`). 댓글까지 찾을 때는 "제목·내용에 낱말이 있는 글 id" `UNION` "그 낱말이 있는 댓글의 글 id"를 `IN`으로 씁니다(둘 다 검색하는 게시판으로 한정). `OR`+댓글 `EXISTS`로 쓰면 PostgreSQL이 trigram 인덱스를 못 쓰고 게시판 글을 모두 읽었습니다(부하 테스트: 글 30만·댓글 179만에서 9초 → 0.4초). 검색 중에는 공지도 일반 행처럼 찾습니다.
+- 검색어 길이(`BigramSearch`, `SearchQueries`가 게시판 목록·사이트 검색·앱 `GET /api/v1/boards/{code}/articles?q=` 모두에 적용): 낱말마다 3글자 이상(`codePointCount`), 짧으면 검색하지 않고 기록하지 않으며 "검색어는 낱말마다 3글자 이상 입력하세요."(웹은 금지어 거절과 같은 자리, 앱은 400).
+  - 글쓴이 검색(`AUTHOR`, 닉네임 찾기)은 길이 제한 없음.
+  - 사이트 설정 `search.bigram_enabled`(그룹 "게시판·검색", 기본 꺼짐)를 켜고 서버가 DB에서 `pg_bigm` 확장과 V56 색인 세 개(`idx_articles_title_bigm`, `idx_articles_content_bigm`, `idx_article_comments_content_bigm`)를 찾으면 2글자부터.
+  - 확인은 `pg_extension`·`pg_indexes` 두 쿼리, 10분 보관, 설정 저장 때 다시(PostgreSQL이 아니면 늘 없음).
+  - 결과는 시스템 상태의 "두 글자 검색 (pg_bigm)" 줄(`BigramSearchGauge`, 켰는데 없으면 빨강).
+  - 쿼리 모양은 그대로(`LIKE`), 색인 고르기는 DB가 함.
+- 사이트 검색 `GET /search?q=&board=&sort=RELEVANCE|RECENT&page=`(`SiteSearchController`, `service/search/SiteSearchService`, `search/results.html`, 헤더와 화면의 `fragments/site-search :: form`, 누구나): 보는 사람이 READ할 수 있는 열린 게시판의 글(`BoardAccess.readable`) 20개씩 한 목록, 게시판별 탭과 수, 정확도순(`ArticleSearchRepository`: 단어가 제목에 있으면 3, 내용에 1, 다음은 최신) 또는 최신순.
+  - 게시판별 수는 사이트 설정 `search.count_limit`(기본 1000, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `SearchCountLimit`)까지만 셉니다: 게시판마다 따로 그 게시판의 글·댓글에서 상한+1개까지 id를 읽고(`ArticleSearchRepository.countUpTo`, PostgreSQL은 그 게시판 파티션만), 넘으면 탭과 전체 수가 "1000+"(`SiteSearchView.Tab.label`, `totalLabel`), 쪽은 상한까지(부하 테스트 DB 글 30만에서 흔한 낱말 수 세기 0.81초 → 0.42초). 0이면 예전처럼 한 번에 묶어 셉니다(`countByBoard`).
+  - 게시판별 수는 같은 검색 단어·같은 읽을 수 있는 게시판 묶음·같은 보는 사람(회원은 자기 비밀글·댓글이 세어지므로 회원마다, 비회원은 모두 함께, 관리자 계정은 관리자끼리)이면 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 두고 다시 씁니다(`service/common/RecentCache`, 최대 1만 개).
+  - 다음 페이지·게시판 탭·정렬을 바꾸면 목록만 읽고, 그 사이 새 글은 수에 늦게 들어갑니다.
+  - 한 쪽의 글(id 순서)도 같은 열쇠에 탭·정렬·쪽을 더해 같은 시간 동안 두어, 같은 검색을 다시 하면 그 글들만 id로 읽습니다(`ArticleSearchRepository.findAllInOrder`; 부하 테스트에서 두 글자 낱말은 trigram 인덱스를 못 써 검색마다 수 초).
+  - 둔 쪽을 다시 보일 때도 지금 볼 수 있는 게시판인지·비밀글인지를 다시 확인하므로(그 사이 옮겨지거나 비밀글이 된 글, 지운 글은 빠짐) 늦어지는 것은 제목·새 글뿐입니다.
+  - 결과마다 게시판, 제목, 첫 단어 둘레 약 160자 본문(검색어 표시 `SearchHighlighter`, 조각은 `th:text`, `utext` 아님), 레벨, 글쓴이, 날짜, 댓글 수, 댓글에서만 찾았으면 "댓글에서 찾음".
+- 사이트 검색도 게시판 검색처럼 기록합니다(`BoardSearchLogs.recordSite`, 첫 페이지·기본 정렬·전체 게시판만, `board_id` 0, 대상 `SITE` — V34가 `ck_search_logs_field`를 넓힘; 통계 화면 이름 "사이트 전체").
+- PostgreSQL은 `lower(title)`, `lower(content)`, `lower(article_comments.content)`의 pg_trgm GIN 인덱스로 `LIKE`를 빠르게 합니다(V35, `db/vendor/postgresql`; 한국어는 UTF-8 `LC_CTYPE` 필요, INSTALL.md). pg_trgm은 두 글자 이하 검색어에 인덱스를 못 쓰므로, 서버에 `pg_bigm`이 있으면 V56이 같은 식의 pg_bigm 인덱스(`*_bigm`, 모든 길이)로 바꿉니다(없으면 그대로, 나중에 설치하면 `scripts/search-bigram-indexes.sql`; INSTALL 3.2). 검색 SQL은 같습니다.
+- 아직 없음: 벡터(pgvector)·하이브리드(RRF) 검색.
+- 구성: 목록 검색 공통: 검색 값 `dto/common/TextSearch`(+ 대상 `SearchField`), 조건 `repository/common/TextMatch`, 화면 `fragments/search.html` — 게시판 `ArticleSearch`, 쪽지함 `MessageSearch`
