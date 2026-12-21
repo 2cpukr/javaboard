@@ -24,10 +24,11 @@ python3 scripts/test-report.py
 | 쪽지·알림·앱 | `./gradlew test -Pgroups=message,notification,app,quick` | 수신자, 읽음 상태와 알림 내용 |
 | DB 변경 | `python3 scripts/test-changed.py`(마이그레이션이 바뀌면 전체) | 실제 PostgreSQL은 아래 CI |
 | 공통 기반·전체 회귀 | `./gradlew test` | [전체 테스트 CI](../.github/workflows/tests.yml) 결과 확인 |
-| 코어의 공개 조각·모델 값·마이그레이션 | 위 명령 + 사이트 저장소(2cpu-custom)에서 `./gradlew build` | 사이트 저장소 CI(PR마다·매일 javaboard main과 합쳐 빌드), 새 마이그레이션이면 2cpu-custom `LegacyImportWebTest` |
+| 코어의 공개 조각·모델 값·마이그레이션 | 위 명령 + 사이트 저장소(2cpu-custom)에서 `./gradlew build` | javaboard PR의 `site` 검사(이 변경과 합쳐 빌드)와 사이트 저장소 CI(PR마다·매일 javaboard main과 합쳐 빌드), 새 마이그레이션이면 2cpu-custom `LegacyImportWebTest` |
 
 PR에서 자동으로 도는 검사:
 - `tests`: 모든 PR과 main에서 전체 테스트(H2). 머지 판정 기준이다. 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 건너뛰고 통과로 친다.
+- `site`([tests.yml](../.github/workflows/tests.yml)): `tests`가 도는 PR과 main에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트를 돌린다. 2cpu-custom에 PR과 같은 이름의 브랜치가 있으면 그 브랜치와, 없으면 main과 합친다(코어와 사이트를 함께 고치는 PR 쌍). 실패하면 머지하지 않는다.
 - `browser`([browser-tests.yml](../.github/workflows/browser-tests.yml)): 템플릿·정적 파일·편집기·컨트롤러·설정을 바꾼 PR과 매일 한 번. 콘솔 오류와 CSP 위반도 실패다.
 - `migrations`([postgres-migrations.yml](../.github/workflows/postgres-migrations.yml)): `db/**`·`domain/**`·`build.gradle`을 바꾼 PR에서 실제 PostgreSQL에 마이그레이션을 적용해 엔티티와 대조한다.
 

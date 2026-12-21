@@ -130,6 +130,34 @@ class AppBoardActionsTest extends BoardWebTest {
     }
 
     @Test
+    void aReplyIsWrittenUnderAPostAndAPollNobodyVotedOnIsDeleted() throws Exception {
+        var writer = appToken("appact-writer", PASSWORD);
+        var reader = appToken("appact-reader", PASSWORD);
+        long id = post(writer, "{\"title\":\"답글 받을 글\",\"content\":\"내용\"}");
+
+        var replied = appCall("POST", articles() + "/" + id + "/replies", reader, "{\"title\":\"앱 답글\",\"content\":\"답\"}");
+        assertThat(replied.statusCode()).as(replied.body()).isEqualTo(201);
+        long reply = ((Number) JsonPath.read(replied.body(), "$.id")).longValue();
+        assertThat(jdbcTemplate.queryForMap("SELECT thread_no, reply_path FROM articles WHERE id = ?", reply))
+                .as("in the thread of the post, below it")
+                .containsEntry("THREAD_NO", jdbcTemplate.queryForObject("SELECT thread_no FROM articles WHERE id = ?", Long.class, id))
+                .satisfies(row -> assertThat(String.valueOf(row.get("REPLY_PATH"))).isNotEmpty());
+        assertThat(appCall("POST", articles() + "/" + id + "/replies", null, "{\"title\":\"x\",\"content\":\"y\"}").statusCode())
+                .isEqualTo(401);
+        assertThat(appCall("POST", articles() + "/" + id + "/replies", reader, "{\"title\":\"\",\"content\":\"답\"}").statusCode())
+                .as("a title is needed").isEqualTo(400);
+
+        var poll = articles() + "/" + id + "/poll";
+        assertThat(appCall("GET", poll, reader, null).statusCode()).as("none yet").isEqualTo(404);
+        var form = "{\"title\":\"지울 투표\",\"options\":[\"a\",\"b\"],\"endsAt\":\"" + inDays(3) + "\",\"resultVisibility\":\"ALWAYS\"}";
+        assertThat(appCall("POST", poll, writer, form).statusCode()).isEqualTo(201);
+        assertThat(appCall("POST", poll, writer, form).statusCode()).as("one per post").isEqualTo(409);
+        assertThat(appCall("DELETE", poll, reader, null).statusCode()).as("not the author").isEqualTo(403);
+        assertThat(appCall("DELETE", poll, writer, null).statusCode()).isEqualTo(204);
+        assertThat(appCall("GET", poll, reader, null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void anEditorPostCarriesAPictureUploadedFromTheApp() throws Exception {
         var writer = appToken("appact-writer", PASSWORD);
         var uploaded = appMultipart("POST", "/api/v1/boards/" + board.getCode() + "/images", writer,
