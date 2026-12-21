@@ -38,7 +38,8 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 /**
  * Board features in headless Chromium: a post's poll (made by its writer, voted by another member), attached files,
  * secret posts (the writer chooses, others are refused), a 1:1 문의 board (only one's own questions, waiting for an
- * answer) and a 상담 문의 board's visitor form on a phone (consent text, sent notice). Usernames start with
+ * answer), a 상담 문의 board's visitor form on a phone (consent text, sent notice) and comments with a photo or a
+ * video link (one at a time, chosen with the icon buttons). Usernames start with
  * "browser-feat-".
  */
 @BrowserTest
@@ -86,13 +87,14 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             settings.save(consent);
         });
         var group = groupRepository.save(new BoardGroup("brf_group", "기능 그룹", 0, true));
-        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder"}) {
+        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder", "brf_media"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("기능 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(false, false, false), false)));
         }
         jdbcTemplate.update("UPDATE boards SET use_poll = true WHERE code = 'brf_poll'");
         jdbcTemplate.update("UPDATE boards SET use_giveaway = true WHERE code = 'brf_ladder'");
+        jdbcTemplate.update("UPDATE boards SET comment_photos = true, comment_videos = true WHERE code = 'brf_media'");
         jdbcTemplate.update("UPDATE users SET created_at = ? WHERE username LIKE 'browser-feat-%'",
                 java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(3))));
         jdbcTemplate.update("UPDATE boards SET use_attachment = true, attachment_extensions = 'txt,png' WHERE code = 'brf_files'");
@@ -175,6 +177,44 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.waitForTimeout(2000);
         expectNoSidewaysScroll("ladder-mobile");
         screenshot("ladder-mobile");
+    }
+
+    @Test
+    void aCommentTakesAPhotoOrAVideoLink() throws Exception {
+        open("browser-feat-writer", false);
+        page.context().route("https://www.youtube-nocookie.com/**", route -> route.fulfill(
+                new com.microsoft.playwright.Route.FulfillOptions().setStatus(200).setContentType("text/html").setBody("")));
+        var post = write("brf_media", "댓글 사진 글", false);
+        var form = page.locator("#comment-form");
+        form.locator("textarea").fill("랙 사진입니다");
+        var picture = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(40, 30, java.awt.image.BufferedImage.TYPE_INT_RGB),
+                "png", picture);
+        form.locator(".comment-media-file").setInputFiles(new FilePayload("rack.png", "image/png", picture.toByteArray()));
+        assertThat(form.locator(".comment-media-name")).hasText("사진 1장");
+        assertThat(form.locator(".comment-media-video")).isDisabled();
+        screenshot("comment-photo-chosen");
+        form.locator("button[type=submit]").click();
+        page.waitForURL("**#comment-*");
+        assertThat(page.locator(".comment-photo img")).isVisible();
+
+        form = page.locator("#comment-form");
+        form.locator("textarea").fill("영상 참고하세요");
+        form.locator(".comment-media-video").click();
+        form.locator("input[name=videoUrl]").fill("https://youtu.be/dQw4w9WgXcQ");
+        form.locator(".comment-media-add").click();
+        assertThat(form.locator(".comment-media-name")).hasText("▶ 유튜브 동영상");
+        assertThat(form.locator(".comment-media-photo")).isDisabled();
+        form.locator(".comment-media-clear").click();
+        assertThat(form.locator(".comment-media-photo")).isEnabled();
+        form.locator(".comment-media-video").click();
+        form.locator("input[name=videoUrl]").fill("https://youtu.be/dQw4w9WgXcQ");
+        form.locator(".comment-media-add").click();
+        form.locator("button[type=submit]").click();
+        page.waitForURL("**#comment-*");
+        assertThat(page.locator(".comment-video iframe")).hasAttribute("src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+        assertThat(page.locator(".comment-video-link")).hasText("유튜브에서 보기 ↗");
+        screenshot("comment-media");
     }
 
     @Test

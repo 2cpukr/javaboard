@@ -26,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * board manager). A comment deleted while it has replies stays as a deleted row; otherwise it is removed, and so is
  * a deleted comment whose last reply goes. New comments are limited against spam ({@link PostingLimits}). Every change is audited in the same transaction with the member as actor.
  * A comment is secret as the board's {@link com.javaboard.domain.board.SecretMode} says; a reply does not take its
- * parent's secrecy, and nobody replies to a secret comment they cannot see.
+ * parent's secrecy, and nobody replies to a secret comment they cannot see. A new comment may carry a photo or a
+ * video link ({@link CommentMedia}); an edit changes only the text.
  */
 @Service
 public class CommentService {
@@ -39,10 +40,12 @@ public class CommentService {
     private final ApplicationEventPublisher events;
     private final PostingLimits limits;
     private final ArticleRepository posts;
+    private final CommentMedia media;
 
     public CommentService(ArticleCommentRepository comments, CommentQueryService query, ArticleQueryService articles,
                           MemberRecords users, AuditRecorder auditRecorder, ApplicationEventPublisher events,
-                          PostingLimits limits, ArticleRepository posts) {
+                          PostingLimits limits, ArticleRepository posts, CommentMedia media) {
+        this.media = media;
         this.posts = posts;
         this.limits = limits;
         this.comments = comments;
@@ -76,6 +79,7 @@ public class CommentService {
         }
         // On a 1:1 문의 board the question is seen only by its author and moderators already, so answers stay readable.
         comment.markSecret(board.getListScope() == ListScope.ALL && board.getSecretMode().secret(form.isSecret()));
+        media.attach(board, authorId, form, comment);
         return save(board, article, comment, to);
     }
 
@@ -145,8 +149,10 @@ public class CommentService {
         events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(), own));
         boolean kept = comments.hasReplies(board.getId(), commentId);
         posts.addComments(board.getId(), articleId, -1); // a parent removed below was deleted already: not counted
+        var photo = comment.getImageId();
         if (kept) {
             comment.markDeleted();
+            comments.flush();
         } else {
             var parent = comment.getParent();
             comments.deleteOne(board.getId(), comment.getId());
@@ -154,6 +160,7 @@ public class CommentService {
                 comments.deleteOne(board.getId(), parent.getId());
             }
         }
+        media.drop(photo); // after the comment no longer points at it
         auditRecorder.recordBoardAction(AuditAction.COMMENT_DELETE, member(memberId), board.getId(), commentId, detail(board, articleId)
                 + (kept ? ", kept=replies" : "") + (own ? "" : ", moderated=true"));
     }

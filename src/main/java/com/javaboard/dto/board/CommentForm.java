@@ -7,6 +7,8 @@ import com.javaboard.service.wordfilter.NoBannedWords;
 import com.javaboard.dto.common.PlainText;
 import com.javaboard.service.board.CommentContentLimit;
 import com.javaboard.service.board.WithinContentLimit;
+import jakarta.validation.constraints.AssertTrue;
+import org.springframework.web.multipart.MultipartFile;
 
 
 /** The comment form under a post: a new comment, a reply ({@code parentId}) or an edit. */
@@ -23,6 +25,31 @@ public class CommentForm {
 
     /** Asked for by the author; counts only where the board lets authors choose ({@code SecretMode}). */
     private boolean secret;
+
+    /** A photo for a new comment or reply, where the board takes them (게시판 설정 "댓글에 넣기"). */
+    private MultipartFile photo;
+
+    /** A video link for a new comment or reply ({@link VideoLink}), where the board takes them. */
+    private String videoUrl;
+
+    @AssertTrue(message = "사진과 동영상 링크는 함께 넣을 수 없습니다. 하나만 넣어 주세요.")
+    public boolean isOneMedia() {
+        return !hasPhoto() || video().isEmpty();
+    }
+
+    @AssertTrue(message = "유튜브(쇼츠 포함), 틱톡, 인스타그램 릴스 동영상 주소만 넣을 수 있습니다.")
+    public boolean isKnownVideo() {
+        return videoUrl == null || VideoLink.parse(videoUrl).isPresent();
+    }
+
+    public boolean hasPhoto() { return photo != null && !photo.isEmpty(); }
+    /** The video link, when one was given and is one of the sites'. */
+    public java.util.Optional<VideoLink> video() { return VideoLink.parse(videoUrl); }
+
+    public MultipartFile getPhoto() { return photo; }
+    public void setPhoto(MultipartFile photo) { this.photo = photo; }
+    public String getVideoUrl() { return videoUrl; }
+    public void setVideoUrl(String videoUrl) { this.videoUrl = videoUrl == null || videoUrl.isBlank() ? null : videoUrl.strip(); }
 
     public boolean isSecret() { return secret; }
     public void setSecret(boolean secret) { this.secret = secret; }

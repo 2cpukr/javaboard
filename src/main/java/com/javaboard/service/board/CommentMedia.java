@@ -1,0 +1,105 @@
+package com.javaboard.service.board;
+
+import com.javaboard.domain.board.ArticleComment;
+import com.javaboard.domain.board.Board;
+import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.CommentForm;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.ArticleCommentRepository;
+import com.javaboard.service.storage.FileToSend;
+import org.springframework.context.event.EventListener;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * What a comment carries besides its text: one photo or one video link ({@link com.javaboard.dto.board.VideoLink}),
+ * each only where the board takes it (게시판 설정 "댓글에 넣기"; turning it off keeps what comments already have). A
+ * photo ({@link CommentPhotoStore}) counts against the member's daily upload quota, is shown to those who may see its
+ * comment, goes with its comment (deleted, or its post deleted) and is copied with it (a copied or moved post). Earns
+ * no points of its own.
+ */
+@Service
+public class CommentMedia {
+
+    /** The form's fields a refusal names; shown on the form with what was typed. */
+    static final Set<String> FIELDS = Set.of("photo", "videoUrl");
+
+    private final CommentPhotoStore photos;
+    private final ArticleCommentRepository comments;
+    private final ArticleReading reading;
+
+    public CommentMedia(CommentPhotoStore photos, ArticleCommentRepository comments, ArticleReading reading) {
+        this.photos = photos;
+        this.comments = comments;
+        this.reading = reading;
+    }
+
+    /** Whether a refusal belongs on the comment form (a photo or video link the board or the rules refused). */
+    public static boolean shownOnForm(BusinessException error) {
+        return error.getField() != null && FIELDS.contains(error.getField());
+    }
+
+    /** Puts the form's photo or video link (the form allows one at most) on a new comment. */
+    void attach(Board board, Long memberId, CommentForm form, ArticleComment comment) {
+        if (form.hasPhoto()) {
+            require(board.allowsCommentPhotos(), "photo", "이 게시판 댓글에는 사진을 넣을 수 없습니다.");
+            comment.attach(photos.store(board, memberId, form.getPhoto()), null);
+        } else {
+            form.video().ifPresent(video -> {
+                require(board.allowsCommentVideos(), "videoUrl", "이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다.");
+                comment.attach(null, video.url());
+            });
+        }
+    }
+
+    /** Deletes a photo no comment points at any more. */
+    void drop(Long imageId) {
+        if (imageId != null) {
+            photos.delete(List.of(imageId));
+        }
+    }
+
+    /** A copy of a comment's photo for its copy; null when it has none or its file is missing. */
+    Long duplicate(Long imageId, int imageWidth) {
+        return imageId == null ? null : photos.duplicate(imageId, imageWidth);
+    }
+
+    /**
+     * A comment's photo, to those who may open the post ({@link ArticleReading#openHead}) and see the comment (a secret
+     * comment's only to its author and moderators); its small copy when {@code small}.
+     */
+    @Transactional
+    public FileToSend send(Board board, Long articleId, Long imageId, boolean small, Long viewerId, boolean staff,
+                           BoardPermissions permissions) {
+        reading.openHead(board, articleId, viewerId, staff, permissions);
+        var comment = comments.findWithImage(board.getId(), articleId, imageId)
+                .filter(found -> !found.isDeleted())
+                .filter(found -> SecretAccess.sees(found, viewerId, staff || permissions.manage()))
+                .orElseThrow(CommentMedia::missing);
+        return photos.send(imageId, small, "comment-" + comment.getId()).orElseThrow(CommentMedia::missing);
+    }
+
+    /** A post's comments go with it: their photos first. */
+    @EventListener
+    public void onArticleDeleting(ArticleDeletingEvent event) {
+        var gone = comments.findImageIdsOf(event.boardId(), event.articleId());
+        if (!gone.isEmpty()) {
+            comments.clearImagesOf(event.boardId(), event.articleId());
+            photos.delete(gone);
+        }
+    }
+
+    private static void require(boolean allowed, String field, String message) {
+        if (!allowed) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, field, message);
+        }
+    }
+
+    private static BusinessException missing() {
+        return new BusinessException(HttpStatus.NOT_FOUND, "사진을 찾을 수 없습니다.");
+    }
+}

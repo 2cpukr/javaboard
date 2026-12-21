@@ -10,6 +10,7 @@
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
+- 댓글 사진·동영상 링크(V111): `comment_images`, `article_comments.image_id`·`video_url`, `boards.comment_photos`·`comment_videos`
 - 회원 앱 로그인(V49): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
@@ -129,6 +130,7 @@
 - V107: `users.privacy_agreed_at` 칸을 지움(개인정보 수집·이용 동의는 `user_consents` 행, 이 칸은 쓰지도 읽지도 않음).
 - V108: `popular_articles.blocked_by`와 외래 키 `fk_popular_articles_blocked_by`를 지움(누가 막았는지는 관리자 감사 로그 `POPULAR_ARTICLE_BLOCK`에 있고, 이 칸은 읽지 않음).
 - V109: 느린 쿼리 기록(테이블 1개 추가). `slow_query_logs`(`id` IDENTITY, `kind` VARCHAR(20)(`STATEMENT_TIMEOUT`·`LOCK_TIMEOUT`·`SLOW`), `duration_ms` BIGINT, `origin` VARCHAR(300)(요청의 메서드와 쿼리 문자열 없는 경로, 또는 정기 작업 이름), `statement` VARCHAR(2000)(값 없는 쿼리 문장), `user_id` FK `fk_slow_query_logs_user`(없을 수 있음, 회원 파기 때 비움), `created_at`(쿼리가 끝난 시각)), 인덱스 `idx_slow_query_logs_created`·`idx_slow_query_logs_kind_created`·`idx_slow_query_logs_user`.
+- V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
 - V90: 옮긴 글 `article_moves`(id, `old_article_id` BIGINT 유일, `new_article_id`·`new_board_id` BIGINT, `created_at`, 인덱스 `idx_article_moves_new`): 다른 게시판으로 옮긴 글의 옛 주소가 새 글로 이어지게 함(다시 옮기면 앞 항목도 새 글로 바꾸고, 새 글이 지워지면 항목도 지움). 글 번호와 게시판만 있고 회원 정보는 없음

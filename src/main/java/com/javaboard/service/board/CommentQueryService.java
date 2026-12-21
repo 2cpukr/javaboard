@@ -6,6 +6,7 @@ import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.dto.board.ArticleComments;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CommentView;
+import com.javaboard.dto.board.VideoLink;
 import com.javaboard.dto.common.PageNavigation;
 import org.springframework.data.domain.PageRequest;
 import com.javaboard.exception.BusinessException;
@@ -197,7 +198,7 @@ public class CommentQueryService {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull, null);
+                    false, false, null, false, null, false, repliesFull, null, null, null);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
@@ -205,6 +206,8 @@ public class CommentQueryService {
                 fresh, edited, hidden ? null : comment.getContent(), mine, !hidden && !repliesFull && permissions.comment(),
                 mine || permissions.manage(), comment.isSecret(), hidden, author.key(),
                 author.showsProfile(), author.icon(), author.gone(), repliesFull,
-                hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames));
+                hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames),
+                hidden ? null : comment.getImageId(),
+                hidden ? null : VideoLink.parse(comment.getVideoUrl()).orElse(null));
     }
 }

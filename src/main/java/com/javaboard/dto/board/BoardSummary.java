@@ -12,16 +12,24 @@ import com.javaboard.domain.board.BoardVoting;
  * @param polls   authors may add a poll to their posts
  * @param giveaways authors may add a giveaway (나눔 신청) to their posts
  * @param listUnderPost a post's page shows the board's list under it
+ * @param commentPhotos new comments may carry a photo
+ * @param commentVideos new comments may carry a video link
  */
 public record BoardSummary(Long id, String code, String name, String description, Long groupId, String groupName,
                            BoardVoting voting, boolean reports, boolean polls, SecretMode secretMode,
-                           ListScope listScope, boolean giveaways, boolean listUnderPost) {
+                           ListScope listScope, boolean giveaways, boolean listUnderPost,
+                           boolean commentPhotos, boolean commentVideos) {
+
+    /** New comments may carry a photo or a video link: the comment form is sent as a file upload. */
+    public boolean commentMedia() {
+        return commentPhotos || commentVideos;
+    }
 
     /** Needs the board's group loaded. */
     public static BoardSummary of(Board board) {
         return new BoardSummary(board.getId(), board.getCode(), board.getName(), board.getDescription(),
                 board.getGroup().getId(), board.getGroup().getName(), board.getVoting(),
                 board.isReportable(), board.allowsPolls(), board.getSecretMode(), board.getListScope(),
-                board.allowsGiveaways(), board.listsUnderPost());
+                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos());
     }
 }
