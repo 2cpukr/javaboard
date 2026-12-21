@@ -9,6 +9,7 @@ import com.javaboard.dto.app.AppCreated;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.RowBadge;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
@@ -39,7 +40,9 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Boards and posts for the member app. The same rules as the board pages: the member ACL per board, secret posts,
@@ -83,8 +86,9 @@ public class AppBoardController {
     @Operation(summary = "게시판 정보", description = "게시판 설정과 내 권한(글쓰기·댓글 버튼을 보일지). postForm이 false면 앱에서 글을 쓸 수 없는 게시판")
     public AppBoardView board(@PathVariable String code, Authentication authentication) {
         var board = access.open(code);
-        return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board),
-                skins.of(board.getSkin()).usesPostForm());
+        var skin = skins.of(board.getSkin());
+        return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board), skin.usesPostForm(),
+                board.getSkin(), skin.fields(board, true).stream().map(AppBoardView.Field::of).toList());
     }
 
     @GetMapping("/{code}/articles")
@@ -109,7 +113,9 @@ public class AppBoardController {
         }
         var list = articles.list(board, page, checked.search(), userId(principal), permissions.manage());
         searchQueries.recordBoard(board.getId(), checked.search(), page, list.total(), request, authentication);
-        return views.page(board, authentication, checked.search().active(), list, userId(principal));
+        var badges = skins.of(board.getSkin()).listExtras(board, list, permissions).get("rowBadges");
+        var shown = views.page(board, authentication, checked.search().active(), list, userId(principal));
+        return badges instanceof Map<?, ?> marks ? shown.withBadges(rowBadges(marks)) : shown;
     }
 
     @GetMapping("/{code}/articles/{id}")
@@ -211,5 +217,16 @@ public class AppBoardController {
 
     private static Long userId(DatabaseUserPrincipal principal) {
         return principal == null ? null : principal.getUserId();
+    }
+
+    /** The skin's list marks ({@code rowBadges} of its list extras), by post id. */
+    private static Map<Long, RowBadge> rowBadges(Map<?, ?> shown) {
+        var badges = new LinkedHashMap<Long, RowBadge>();
+        shown.forEach((id, badge) -> {
+            if (id instanceof Long post && badge instanceof RowBadge mark) {
+                badges.put(post, mark);
+            }
+        });
+        return badges;
     }
 }
