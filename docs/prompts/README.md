@@ -14,6 +14,7 @@
 
 ### 2.1 할 일 (결정됨, 진행 중)
 사용자가 하기로 정한 것입니다. 구현은 따로 스레드에서 나눠 진행합니다.
+- 앱(javaboard-flutter): 이름 메뉴의 "차단하기"를 `GET /api/v1/messages/blocks/allowed?member=`로 물어 보이고, 쪽지 화면은 `blockable`로(2026-12-21-block-rules.txt). 지금은 서버가 거부만 함.
 - 앱 API 남은 것: 갤러리 썸네일을 앱 목록에 싣기(2026-12-21-app-skin-actions-api.txt), 목록에 사진 있는 글 표시(2026-12-21-app-banners-popups-api.txt).
 
 ### 2.2 미결 (결정이 먼저 필요한 것)

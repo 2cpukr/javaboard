@@ -58,6 +58,26 @@ public class MemberRecords {
         return users.findIdByPublicId(publicId);
     }
 
+    /** When the member joined, their level and points, read without the rest of the account. */
+    public record Standing(Instant joinedAt, int level, long points) {
+    }
+
+    /**
+     * {@link Standing} of the member: on a page the level and points come from this request's session check
+     * ({@link com.javaboard.security.CheckedAccount}) and only the join time is read; otherwise one small query.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Standing> standing(Long id) {
+        var checked = com.javaboard.security.CheckedAccount.of(id)
+                .filter(account -> account.counters() != null && account.counters().points() != null);
+        if (checked.isPresent()) {
+            var account = checked.get();
+            return joinedAt(id).map(joined -> new Standing(joined, account.memberLevel(), account.counters().points()));
+        }
+        return users.findStandingById(id).stream().findFirst().map(row -> new Standing((Instant) row[0],
+                ((Number) row[1]).intValue(), row[2] == null ? 0 : ((Number) row[2]).longValue()));
+    }
+
     /** When the member joined, read without the rest of the account. */
     @Transactional(readOnly = true)
     public Optional<Instant> joinedAt(Long id) {

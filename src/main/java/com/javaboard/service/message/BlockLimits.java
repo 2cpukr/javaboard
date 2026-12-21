@@ -133,18 +133,18 @@ public class BlockLimits {
         if (!rules.enabled()) {
             return false;
         }
-        var member = users.find(memberId).orElse(null);
+        var member = users.standing(memberId).orElse(null);
         if (member == null) {
             return false;
         }
         var now = Instant.now();
-        if (rules.memberDays() > 0 && member.getCreatedAt().isAfter(daysBefore(now, rules.memberDays()))) {
+        if (rules.memberDays() > 0 && member.joinedAt().isAfter(daysBefore(now, rules.memberDays()))) {
             return false;
         }
-        if (member.getMemberLevel() < Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER)) {
+        if (member.level() < Math.max(rules.minLevel(), MemberLevels.NEW_MEMBER)) {
             return false;
         }
-        if (pointSettings.enabled() && member.getPoints() < Math.max(rules.minPoints(), cost())) {
+        if (pointSettings.enabled() && member.points() < Math.max(rules.minPoints(), cost())) {
             return false;
         }
         if (rules.maxBlocks() > 0 && blocks.countByBlocker(memberId) >= rules.maxBlocks()) {
