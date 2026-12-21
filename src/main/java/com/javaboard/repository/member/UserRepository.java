@@ -162,13 +162,13 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
                                 @Param("afterId") Long afterId, Pageable pageable);
 
     /**
-     * Active members (not administrators) at level 1 who joined before {@code before} and have an email they never verified
-     * ({@code email_verified_at} stays null only until the first verification), after {@code afterId}, by id: sign-ups
-     * that were never finished.
+     * Active members (not administrators) whose sign-up still waits for its email to be verified ({@code signup_pending},
+     * at level 1) and who joined before {@code before}, after {@code afterId}, by id: sign-ups that were never finished.
+     * A member who joined without that wait and came to level 1 later is not one of them.
      */
     @Query("select u.id from User u, UserProfile p where p.user = u "
             + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE and u.purgedAt is null "
-            + "and u.memberLevel = 1 and p.email is not null and p.emailVerified = false and p.emailVerifiedAt is null "
+            + "and u.signupPending = true and u.memberLevel = 1 and p.email is not null and p.emailVerified = false and p.emailVerifiedAt is null "
             + "and u.createdAt < :before and u.id > :afterId "
             + "and not exists (select 1 from AdminUser a where a.user = u) order by u.id")
     List<Long> findUnverifiedSince(@Param("before") Instant before, @Param("afterId") Long afterId, Pageable pageable);
@@ -199,7 +199,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     /** Moves every member (not administrators, withdrawn ones included) at {@code from} or above to {@code to}. */
     @Modifying
-    @Query("update User u set u.memberLevel = :to, u.updatedAt = :now where u.memberLevel >= :from "
+    @Query("update User u set u.memberLevel = :to, u.signupPending = false, u.updatedAt = :now where u.memberLevel >= :from "
             + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     int changeMemberLevels(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
 

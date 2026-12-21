@@ -1,6 +1,8 @@
 package com.javaboard.controller.member;
 
 import com.javaboard.controller.board.BoardWebTest;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.service.member.UnverifiedMemberCleanup;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.settings.DisplayTime;
@@ -19,10 +21,10 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Sign-ups never finished are cancelled: with email verification on, a level-1 member with an email that was never
- * verified is purged 30 days after joining, nickname included, so others can take it. Members who joined lately, who
- * verified once and then changed the email, who are at level 2 or who have no email stay; 마이페이지 tells an
- * unverified member the day. Usernames start with "uvs-".
+ * Sign-ups never finished are cancelled: with email verification on, a member who still waits to finish the sign-up
+ * ({@code signup_pending}) is purged 30 days after joining, nickname included, so others can take it. Members who joined
+ * lately, who verified once and then changed the email, who are at level 2 or who have no email stay, and so do members
+ * from before verification was on, whatever put them on level 1 later; 마이페이지 tells an unverified member the day. Usernames start with "uvs-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @WithRecordedMail
@@ -30,6 +32,12 @@ class UnverifiedSignupTest extends BoardWebTest {
 
     @Autowired
     private UnverifiedMemberCleanup cleanup;
+
+    @Autowired
+    private MemberPurgeService purge;
+
+    @Autowired
+    private UserRepository users;
 
     @Autowired
     private DisplayTime displayTime;
@@ -48,6 +56,7 @@ class UnverifiedSignupTest extends BoardWebTest {
                 Timestamp.from(Instant.now().minus(Duration.ofDays(31))));
         jdbcTemplate.update("UPDATE users SET member_level = 1, created_at = ? WHERE username = 'uvs-new'",
                 Timestamp.from(Instant.now().minus(Duration.ofDays(10))));
+        jdbcTemplate.update("UPDATE users SET signup_pending = true WHERE username IN ('uvs-old', 'uvs-new')");
         jdbcTemplate.update("UPDATE users SET member_level = 2 WHERE username = 'uvs-level2'");
     }
 
@@ -64,6 +73,45 @@ class UnverifiedSignupTest extends BoardWebTest {
         return jdbcTemplate.queryForMap("SELECT u.id, u.username, u.status, u.purged_at, p.nickname FROM users u "
                 + "JOIN user_profiles p ON p.user_id = u.id WHERE u.id = (SELECT user_id FROM user_profiles WHERE nickname = ?)",
                 nickname);
+    }
+
+    /** A member from two years ago, before verification was on: at level 2 with an email nobody ever verified. */
+    private Long memberFromBefore(String username, String nickname) {
+        members(Map.of(username, nickname));
+        var id = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = ?", Long.class, username);
+        jdbcTemplate.update("UPDATE user_profiles SET email = ?, email_verified = false WHERE user_id = ?",
+                username + "@example.test", id);
+        jdbcTemplate.update("UPDATE users SET member_level = 2, created_at = ? WHERE id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(730))), id);
+        return id;
+    }
+
+    private void assertKeptAtLevelOne(Long id) {
+        assertThat(cleanup.cancelsAt(id)).as("no day is announced").isEmpty();
+        purge.cancelUnverified(id, Instant.now());
+        assertThat(jdbcTemplate.queryForMap("SELECT member_level, status, purged_at FROM users WHERE id = ?", id))
+                .containsEntry("MEMBER_LEVEL", 1).containsEntry("STATUS", "ACTIVE").containsEntry("PURGED_AT", null);
+    }
+
+    @Test
+    void aMemberFromBeforeVerificationWhoChangesTheEmailIsKept() throws Exception {
+        var id = memberFromBefore("uvs-before", "옛날회원");
+        var client = confirmedMember("uvs-before");
+        submitForm(client, "/my/profile/edit", "/my/profile", Map.of("nickname", "옛날회원",
+                "email", "uvs-before2@example.test", "newPassword", "", "newPasswordConfirm", "", "currentPassword", PASSWORD));
+
+        assertKeptAtLevelOne(id);
+        assertThat(page(client, "/my/profile")).contains("이메일 인증 전입니다.").doesNotContain("signup-cancel-date");
+    }
+
+    @Test
+    void aMemberAnAdministratorPutsOnLevelOneIsKept() {
+        var id = memberFromBefore("uvs-lowered", "내려간회원");
+        users.findById(id).ifPresent(user -> {
+            user.changeMemberLevel(1);
+            users.save(user);
+        });
+        assertKeptAtLevelOne(id);
     }
 
     @Test
