@@ -39,7 +39,9 @@ import java.util.Map;
  * place. Then the points move (user decision 2026-12-19): each winner pays the cost, which is gone; each other
  * applicant pays the fee fixed on the giveaway (what they still hold at most), and the author earns what was paid.
  * Winners get a notification; the post shows their names. A ladder (사다리 타기) instead gives every entrant one of its
- * results by a ladder drawn here, without points, and tells every entrant.
+ * results by a ladder drawn here, without points, and tells every entrant. When its author has withdrawn or is blocked,
+ * or its post has become secret, there is nobody to give and nothing the applicants can read: it is called off instead,
+ * without moving any points.
  */
 @Service
 public class GiveawayDraw {
@@ -81,13 +83,24 @@ public class GiveawayDraw {
                 transactions.executeWithoutResult(status -> giveaways.lock(id).ifPresent(giveaway -> {
                     var now = Instant.now();
                     if (giveaway.getStatus() == GiveawayStatus.OPEN && !now.isBefore(giveaway.getEndsAt())) {
-                        draw(giveaway, now);
+                        if (giveaways.isOffered(giveaway)) {
+                            draw(giveaway, now);
+                        } else {
+                            callOff(giveaway);
+                        }
                     }
                 }));
             } catch (RuntimeException e) {
                 log.warn("Giveaway {} could not be drawn: {}", id, e.toString());
             }
         }
+    }
+
+    /** Calls a locked, open giveaway off: its applications go and nothing is charged; in the caller's transaction. */
+    @Transactional
+    public void callOff(Giveaway giveaway) {
+        entries.deleteByGiveaway(giveaway.getId());
+        giveaway.cancel();
     }
 
     /** Picks the winners of a locked, open giveaway and moves the points; in the caller's transaction. */

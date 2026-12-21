@@ -44,9 +44,11 @@ public class GiveawayService {
     private final InputPeriods periods;
     private final PointSettings points;
     private final GiveawaySettings settings;
+    private final GiveawayDraw draw;
 
     public GiveawayService(GiveawayRepository giveaways, GiveawayEntryRepository entries, ArticleQueryService articles,
-                           InputPeriods periods, PointSettings points, GiveawaySettings settings) {
+                           InputPeriods periods, PointSettings points, GiveawaySettings settings, GiveawayDraw draw) {
+        this.draw = draw;
         this.giveaways = giveaways;
         this.entries = entries;
         this.articles = articles;
@@ -90,8 +92,7 @@ public class GiveawayService {
             giveaways.delete(giveaway);
             return;
         }
-        entries.deleteByGiveaway(giveaway.getId());
-        giveaway.cancel();
+        draw.callOff(giveaway);
     }
 
     /** A deleted post takes its giveaway and applications; nothing is refunded. */

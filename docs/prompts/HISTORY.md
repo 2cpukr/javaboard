@@ -569,3 +569,4 @@
 - [x] 금지어 찾기 결과의 비밀글·비밀 댓글·1:1 문의는 최고 관리자와 그 게시판을 관리하는 관리자에게만 (2026-12-21-word-scan-closed-posts.txt)
 - [x] 기동 속도: Spring이 빌드 때 빈과 리포지토리를 준비(org.springframework.boot.aot, config/PreparedStart), 완성된 jar를 켜 보는 검사 scripts/check-jar.sh (2026-12-21-spring-aot.txt)
 - [x] 차단한 회원을 알림(웹·앱·푸시)과 사이트 검색에서도 이름과 내용을 가림 (2026-12-21-block-notifications-search.txt)
+- [x] 글쓴이가 탈퇴·차단됐거나 비밀글이 된 나눔·사다리는 추첨하지 않고 취소, 포인트는 빠지지 않음 (2026-12-21-giveaway-call-off.txt)

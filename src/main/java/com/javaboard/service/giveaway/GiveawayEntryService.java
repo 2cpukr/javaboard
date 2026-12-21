@@ -62,6 +62,9 @@ public class GiveawayEntryService {
         if (entries.findByGiveawayIdAndUserId(giveaway.getId(), memberId).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, ALREADY_APPLIED);
         }
+        if (!giveaways.isOffered(giveaway)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "글쓴이가 없는 나눔이라 신청할 수 없습니다.");
+        }
         if (blocks.hasBlocked(giveaway.getAuthorId(), memberId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "이 나눔에는 신청할 수 없습니다.");
         }
