@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  * address the same way and is recorded as {@link RateLimitArea#WEB_NOT_FOUND}.
  * <p>
  * Not counted: files (styles, scripts, banner and icon images, the pictures of a post — a page with twenty pictures is
- * one request), the popup and banner reports a browser sends by itself, and the admin area, so a limit never shuts
+ * one request), the popup, banner and post-shown reports a browser sends by itself, and the admin area, so a limit never shuts
  * administrators out. The member app and the MCP connector have their own limits ({@code AppRateLimit},
  * {@code McpRateLimit}). Counted in memory per server instance. Tests start without limits
  * ({@code javaboard.web.default-rate-limits=false}).
@@ -58,8 +58,9 @@ public class WebRateLimit implements SiteSettingDefinitions {
     /** Files a page loads: site assets, banner, popup, level and site icon images, a post's pictures. */
     private static final Pattern FILES = Pattern.compile("^/(?:site-ui|site-images|banner-images|popup-images|level-icons"
             + "|site-icons)/.*|^/boards/[^/]+/images/[^/]+$|^/boards/[^/]+/[^/]+/files/[^/]+/image$|^/favicon\\.ico$");
-    /** What a browser reports by itself about a popup notice or the banners it showed (sendBeacon). */
-    private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/seen$");
+    /** What a browser reports by itself about a popup notice, the banners or the post it showed (sendBeacon). */
+    private static final Pattern REPORTS = Pattern.compile("^/popups/[^/]+/(?:seen|hidden)$|^/go/seen$"
+            + "|^/boards/[^/]+/[^/]+/seen$");
 
     private static final String PAGE = """
             <!doctype html><html lang="ko"><head><meta charset="utf-8"><title>잠시 후 다시 시도하세요</title></head>

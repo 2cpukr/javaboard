@@ -1,0 +1,33 @@
+부팅·클릭 반응 속도 개선
+
+지금까지 만든 시스템을 성능 관점에서, 부팅시간, 사용자들이 클릭했을때 반응시간 등, 리뷰해서 개선방안을 5개만 찾아줘
+(측정해서 5가지를 제안: 1 글 미리 받기, 2 업데이트 전에 기동 캐시 만들기, 3 Spring 빌드 때 준비, 4 사이트 검색 쿼리, 5 켜진 직후 예열)
+높음으로 작업해줘. 모두 다 고쳐줘. 1.2.3.4.5
+
+사용자 결정
+- 다섯 가지를 모두 고침. 3번(Spring 빌드 때 준비)은 빌드 방식이 바뀌어 따로 PR.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 1 글 미리 받기: 사이트 화면이 Speculation-Rules 헤더로 규칙 파일(PC는 마우스를 0.2초 올리면, 휴대폰은 누르는 순간)을 알림. 미리 받은 요청은 조회수를 세지 않고, 화면이 보이면 board.js가 POST /boards/{code}/{id}/seen으로 알림. 읽기 포인트가 있는 게시판(OpeningCharge)과 볼 수 없는 글은 503. 설정 site.prefetch_posts(화면 구성, 기본 켬).
+- 2 기동 캐시 미리 만들기: deploy/javaboard-start.sh --prepare <새 jar>. 빈 메모리 DB로 포트를 열기 직전까지 켜 AOT 캐시를 app.next/에 만들고, 새 jar의 첫 기동이 넘겨받음.
+- 4 사이트 검색 정확도순: id만 고른 뒤 그 쪽의 글만 읽음. 낱말이 하나면 제목·본문에 있는 글만 먼저 찾고, 모자랄 때만 댓글에서 찾음. 게시판 탭을 고르면 그 게시판에서만 찾음.
+- 5 예열: 켜지면 서버가 첫 화면·로그인·게시판 3개와 글을 스스로 한 번 엶(config/WarmUp, javaboard.warm-up.enabled).
+- 새 공통 코드: controller/site/PrefetchRequest, service/board/OpeningCharge, ArticleReading.checkHead.
+- 문서: features/01-first-response.md(새 파일)·05-posts·05-list-searches·01-web-request-limits, common-code, INSTALL 8.3·10.1, FAQ, README, DEVELOPMENT, manual/site.md.
+- 바뀐 기본 템플릿: board/view.html(board.js 줄의 th:data-seen).
+
+측정(4코어 한 대, PostgreSQL 16, 글 15만·댓글 45만)
+- 누른 뒤 글이 보일 때까지(왕복 80ms 흉내, 크롬): 약 170ms → 약 60ms.
+- 업데이트 뒤 첫 기동: 26초 → 11초(캐시 만드는 데 약 40초).
+- 사이트 검색 정확도순 둘째 쪽(흔한 낱말 16개의 가운데 값): 0.26초 → 0.16초, 첫 쪽 0.32초 → 0.25초. 최신순과 낱말이 여럿인 검색은 그대로. 검색 화면 180쪽의 결과·순서가 예전과 같음.
+- 켠 직후 첫 화면 0.78초 → 0.07초, 첫 목록 0.25초 → 0.05초.
+
+테스트
+- 전체 테스트와 브라우저 테스트를 한 번 돌려 1,356개 중 4개 실패, 모두 고치고 그 4개를 다시 돌려 통과: SiteSettingAdminControllerTest(새 설정), McpQueriesTest(회원 검색 쿼리 5 → 6, 번호를 고르고 글을 읽는 두 단계), ArticleSearchRepositoryTest(새 테스트의 게시판 코드가 다른 테스트와 겹침), AttachmentTest(다른 테스트가 같은 폴더에 남긴 파일 때문에 실패할 수 있던 검사를, 거절된 파일이 새로 남지 않았는지만 보게).
+- 새 테스트: PostPrefetchTest 5, PostPrefetchBrowserTest 1(실제 크롬에서 미리 받아 열리고 조회수가 한 번만 늚), ArticleSearchRepositoryTest 1(모든 쪽이 전체 순서의 그 부분과 같음), StartScriptTest 3, WarmUpTest 2 PASS.
+
+남은 일·확인하지 못한 것
+- 3번 Spring 빌드 때 준비는 다음 PR.
+- 실제 서버에서 --prepare(systemd, 다른 메모리 크기)와 실제 휴대폰 크롬의 미리 받기.
