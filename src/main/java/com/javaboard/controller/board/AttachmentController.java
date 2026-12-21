@@ -4,6 +4,7 @@ import com.javaboard.service.app.AppApi;
 import com.javaboard.security.DatabaseUserPrincipal;
 import io.swagger.v3.oas.annotations.Hidden;
 import com.javaboard.service.attachment.AttachmentFileService;
+import com.javaboard.service.attachment.ShownPictures;
 import com.javaboard.service.board.BoardAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.Resource;
@@ -36,10 +37,12 @@ public class AttachmentController {
 
     private final BoardAccess access;
     private final AttachmentFileService files;
+    private final ShownPictures pictures;
 
-    public AttachmentController(BoardAccess access, AttachmentFileService files) {
+    public AttachmentController(BoardAccess access, AttachmentFileService files, ShownPictures pictures) {
         this.access = access;
         this.files = files;
+        this.pictures = pictures;
     }
 
     @GetMapping({"/boards/{code}/{id}/files/{fileId}/image", APP + "/boards/{code}/{id}/files/{fileId}/image"})
@@ -48,7 +51,7 @@ public class AttachmentController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication, HttpServletRequest request) {
         var board = access.open(code);
-        var file = files.image(board, id, fileId, SMALL.equals(size), access.permissions(authentication, board),
+        var file = pictures.image(board, id, fileId, SMALL.equals(size), () -> access.permissions(authentication, board),
                 requester(principal, request));
         return FileResponses.shown(file);
     }

@@ -49,7 +49,7 @@ public class AppBoardViews {
                 ? new RecentArticle(notice.boardId(), notice.boardCode(), notice.boardName(), notice.article().blocked(BlockedMembers.NAME))
                 : notice).toList();
         return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.page(),
-                page.totalPages());
+                page.totalPages(), page.badges());
     }
 
     /** One post as the viewer sees it ({@link AppArticleViewer#view}). */
@@ -62,10 +62,10 @@ public class AppBoardViews {
         var comments = comments(view.comments(), blocked);
         if (!BlockedMembers.hides(blocked, view.article().authorKey())) {
             return new AppArticleView(view.article(), view.permissions(), comments, view.attachments(), view.votes(),
-                    view.scrapped(), view.poll(), view.giveaway());
+                    view.scrapped(), view.poll(), view.giveaway(), view.skin());
         }
         return new AppArticleView(view.article().blocked(BlockedMembers.NAME, BlockedMembers.POST), view.permissions(),
-                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null, null);
+                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null, null, view.skin());
     }
 
     /** A page of a post's comments as the viewer sees it. */

@@ -18,6 +18,7 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -28,6 +29,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Re-checks the account behind every signed-in session request with one query, and
@@ -41,9 +43,9 @@ import java.util.Optional;
  * At sign-in the session keeps a fingerprint (SHA-256) of the user's password hash; every later request made
  * with that session compares it with the current hash in the database. When they differ, the session is
  * invalidated and the request continues unauthenticated, so pages redirect to the login form and APIs answer 401.
- * It works with any session store because it relies only on a session attribute. The admin page scripts
- * ({@code GET /admin/*-ui/**}) skip the check to spare a query per file; a stale session can still load them,
- * but cannot act.
+ * It works with any session store because it relies only on a session attribute. The page scripts, styles and
+ * public images ({@code GET /admin/*-ui/**}, {@code /site-ui/**}, banner and icon images) skip the check to spare the
+ * session and account queries per file; a stale session can still load them, but cannot act.
  */
 @Component
 public class SessionAccountGuard {
@@ -54,9 +56,15 @@ public class SessionAccountGuard {
     static final String PENDING_FINGERPRINT_ATTRIBUTE = "javaboard.session.PENDING_PASSWORD_FINGERPRINT";
     /** Request attribute: whether the session's user is still an active administrator, set after a passed check. */
     private static final String ADMIN_ACCESS_ATTRIBUTE = SessionAccountGuard.class.getName() + ".ADMIN_ACCESS";
-    /** Where the admin page scripts are served from (src/main/resources/static/admin/*-ui/). */
-    private static final RequestMatcher STATIC_RESOURCES =
-            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/admin/*-ui/**");
+    /**
+     * Files that hold nothing of an account: the admin page scripts (src/main/resources/static/admin/*-ui/), and the
+     * site's styles, scripts and public images, which every visitor may load.
+     */
+    private static final RequestMatcher STATIC_RESOURCES = new OrRequestMatcher(
+            Stream.of("/admin/*-ui/**", "/site-ui/**", "/site-images/*", "/banner-images/*", "/popup-images/*",
+                            "/level-icons/*", "/site-icons/*")
+                    .map(pattern -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, pattern))
+                    .toList());
     /** Where the session keeps a form sign-in; a signed-in session without a fingerprint is ended. */
     private static final String SESSION_CONTEXT_ATTRIBUTE =
             HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY;
