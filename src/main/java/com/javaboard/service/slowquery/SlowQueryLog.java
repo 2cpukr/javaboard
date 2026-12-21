@@ -21,7 +21,6 @@ import com.javaboard.service.system.RunningJob;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -70,11 +69,11 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
     private final CachedSetting<Integer> slow;
 
     public SlowQueryLog(StatementWatch watch, SlowQueryRepository queries, NewTransaction transaction,
-                        SettingCache settings, @Value("${javaboard.db.settings-cache-ttl:30s}") Duration ttl) {
+                        SettingCache settings) {
         this.watch = watch;
         this.queries = queries;
         this.transaction = transaction;
-        this.slow = settings.number(SLOW, ttl);
+        this.slow = settings.number(SLOW);
     }
 
     @Override

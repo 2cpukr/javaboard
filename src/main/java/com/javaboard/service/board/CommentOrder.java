@@ -5,11 +5,9 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,10 +24,9 @@ public class CommentOrder implements SiteSettingDefinitions {
 
     private final CachedSetting<Boolean> newestFirst;
 
-    public CommentOrder(SettingCache settings,
-                        @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public CommentOrder(SettingCache settings) {
         this.newestFirst = settings.of(KEY,
-                value -> Optional.of(NEWEST.equalsIgnoreCase(value.strip())), false, settingsCacheTtl);
+                value -> Optional.of(NEWEST.equalsIgnoreCase(value.strip())), false);
     }
 
     @Override

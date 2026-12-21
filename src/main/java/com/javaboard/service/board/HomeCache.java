@@ -8,7 +8,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -67,11 +66,9 @@ public class HomeCache implements SiteSettingDefinitions {
     /** Counts the boards forgotten so far ({@link #generation()}). */
     private long generation;
 
-    public HomeCache(SettingCache settings,
-                     @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public HomeCache(SettingCache settings) {
         this.minutes = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
     }
 
     @Override

@@ -5,11 +5,9 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -45,13 +43,12 @@ public class SiteAnalytics implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> publicTitles;
     private final CachedSetting<Boolean> memberTitles;
 
-    public SiteAnalytics(SettingCache cache,
-                         @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.id = cache.of(KEY, SiteAnalytics::measurementId, "", cacheTtl);
+    public SiteAnalytics(SettingCache cache) {
+        this.id = cache.of(KEY, SiteAnalytics::measurementId, "");
         this.publicTitles = cache.of(PUBLIC_TITLES_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), true, cacheTtl);
+                value -> Optional.of(Boolean.parseBoolean(value)), true);
         this.memberTitles = cache.of(MEMBER_TITLES_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), false, cacheTtl);
+                value -> Optional.of(Boolean.parseBoolean(value)), false);
     }
 
     @Override

@@ -23,7 +23,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +77,6 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     public UserAgentCounter(UserAgentDailyStatRepository stats, UpdateOrInsert updateOrInsert,
                             StorageTimeZone storageTimeZone, NewTransaction transaction,
                             SettingCache settings,
-                            @Value("${javaboard.agent-stats.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                             @Value("${javaboard.agent-stats.scheduled-flush:true}") boolean scheduled,
                             @Value("${javaboard.agent-stats.batch-size:200}") int batchSize) {
         this.stats = stats;
@@ -87,7 +85,7 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
         this.transaction = transaction;
         this.retentionDays = settings.of(RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
-                DEFAULT_RETENTION_DAYS, settingsCacheTtl);
+                DEFAULT_RETENTION_DAYS);
         this.scheduled = scheduled;
         this.batchSize = Math.max(1, batchSize);
     }

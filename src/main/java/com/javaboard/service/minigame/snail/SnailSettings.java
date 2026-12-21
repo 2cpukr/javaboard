@@ -5,10 +5,8 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingDefinition;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 
 /**
@@ -53,15 +51,15 @@ public class SnailSettings implements MiniGameSettings {
     private final CachedSetting<Integer> thirdPoints;
     private final CachedSetting<Integer> dailyPlays;
 
-    public SnailSettings(SettingCache cache, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
-        this.enabled = cache.flag(ENABLED, ttl);
-        this.snails = cache.number(SNAILS, ttl);
-        this.minBet = cache.number(MIN_BET, ttl);
-        this.maxBet = cache.number(MAX_BET_SETTING, ttl);
-        this.firstTimes = cache.number(FIRST_TIMES, ttl);
-        this.secondTimes = cache.number(SECOND_TIMES, ttl);
-        this.thirdPoints = cache.number(THIRD_POINTS, ttl);
-        this.dailyPlays = cache.number(DAILY_PLAYS, ttl);
+    public SnailSettings(SettingCache cache) {
+        this.enabled = cache.flag(ENABLED);
+        this.snails = cache.number(SNAILS);
+        this.minBet = cache.number(MIN_BET);
+        this.maxBet = cache.number(MAX_BET_SETTING);
+        this.firstTimes = cache.number(FIRST_TIMES);
+        this.secondTimes = cache.number(SECOND_TIMES);
+        this.thirdPoints = cache.number(THIRD_POINTS);
+        this.dailyPlays = cache.number(DAILY_PLAYS);
     }
 
     @Override

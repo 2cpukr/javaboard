@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -35,9 +33,9 @@ public class HomeLayout implements SiteSettingDefinitions {
     private final CachedSetting<List<String>> left;
     private final CachedSetting<List<String>> right;
 
-    public HomeLayout(SettingCache settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
-        this.left = settings.of(LEFT, value -> Optional.of(SiteMenu.lines(value)), List.of(), ttl);
-        this.right = settings.of(RIGHT, value -> Optional.of(SiteMenu.lines(value)), List.of(), ttl);
+    public HomeLayout(SettingCache settings) {
+        this.left = settings.of(LEFT, value -> Optional.of(SiteMenu.lines(value)), List.of());
+        this.right = settings.of(RIGHT, value -> Optional.of(SiteMenu.lines(value)), List.of());
     }
 
     @Override

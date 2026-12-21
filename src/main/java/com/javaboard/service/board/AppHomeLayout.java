@@ -6,10 +6,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -32,9 +30,9 @@ public class AppHomeLayout implements SiteSettingDefinitions {
     private final CachedSetting<List<String>> boards;
     private final CachedSetting<Integer> posts;
 
-    public AppHomeLayout(SettingCache cache, @Value("${javaboard.app.settings-cache-ttl:30s}") Duration cacheTtl) {
-        this.boards = cache.of(BOARDS_KEY, value -> Optional.of(SiteMenu.lines(value)), List.of(), cacheTtl);
-        this.posts = cache.number(POSTS, cacheTtl);
+    public AppHomeLayout(SettingCache cache) {
+        this.boards = cache.of(BOARDS_KEY, value -> Optional.of(SiteMenu.lines(value)), List.of());
+        this.posts = cache.number(POSTS);
     }
 
     @Override

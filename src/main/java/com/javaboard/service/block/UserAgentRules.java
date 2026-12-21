@@ -8,10 +8,8 @@ import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -40,11 +38,10 @@ public class UserAgentRules implements SiteSettingDefinitions {
     private final CachedSetting<List<String>> rules;
     private final CachedSetting<Boolean> blockEmpty;
 
-    public UserAgentRules(SettingCache repository,
-                          @Value("${javaboard.bot-block.cache-ttl:30s}") Duration cacheTtl) {
-        this.rules = repository.of(RULES_KEY, UserAgentRules::parse, List.of(), cacheTtl);
+    public UserAgentRules(SettingCache repository) {
+        this.rules = repository.of(RULES_KEY, UserAgentRules::parse, List.of());
         this.blockEmpty = repository.of(BLOCK_EMPTY_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value)), false, cacheTtl);
+                value -> Optional.of(Boolean.parseBoolean(value)), false);
     }
 
     /** The rules of a typed list: trimmed, in order, repeats (ignoring case) merged; empty when one is too short or long. */

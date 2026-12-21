@@ -40,12 +40,11 @@ public class McpRateLimit implements SiteSettingDefinitions {
     private final RateLimitRecorder recorder;
 
     public McpRateLimit(SettingCache cache, RateLimitRecorder recorder,
-                        @Value("${javaboard.mcp.default-rate-limits:true}") boolean defaultLimits,
-                        @Value("${javaboard.mcp.settings-cache-ttl:30s}") Duration cacheTtl) {
+                        @Value("${javaboard.mcp.default-rate-limits:true}") boolean defaultLimits) {
         this.recorder = recorder;
         this.defaultGuest = defaultLimits ? DEFAULT_GUEST : "";
         this.defaultMember = defaultLimits ? DEFAULT_MEMBER : "";
-        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, cacheTtl, Clock.systemUTC());
+        this.limiter = new RateLimiter(cache, BLOCK_KEY, DEFAULT_BLOCK_MINUTES, Clock.systemUTC());
         this.guest = limiter.limit(GUEST_KEY, defaultGuest);
         this.member = limiter.limit(MEMBER_KEY, defaultMember);
     }

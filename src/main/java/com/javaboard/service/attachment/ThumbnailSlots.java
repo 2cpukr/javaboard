@@ -38,11 +38,9 @@ public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {
     private volatile Slots slots = new Slots(0, new Semaphore(0));
 
     public ThumbnailSlots(SettingCache settings,
-                          @Value("${javaboard.attachment.settings-cache-ttl:60s}") Duration settingsCacheTtl,
                           @Value("${javaboard.attachment.thumbnail-wait:5s}") Duration wait) {
         this.setting = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
         this.wait = wait;
     }
 

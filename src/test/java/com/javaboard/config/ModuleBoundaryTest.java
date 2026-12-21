@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Module boundaries that the code keeps (AGENTS.md "3"): services do not reach into the web layer, member accounts are
  * read through the member module ({@code MemberRecords}), and settings are read through {@code SettingCache}, which
- * empties every cached value once a setting is saved. No two service packages import each other; a board skin that
+ * empties every cached value once a setting is saved. No service packages import each other in a loop, however long; a board skin that
  * pays points lives in its own package ({@code service.qna}, {@code service.market}) and marketing reaches members by
  * the {@code MarketingSender} beans.
  */
@@ -55,8 +56,9 @@ class ModuleBoundaryTest {
         assertThat(found).isEmpty();
     }
 
+    /** No loop of any length between service packages (a→b→a, a→b→c→a, ...): each feature can be read on its own. */
     @Test
-    void servicePackagesDoNotImportEachOther() throws IOException {
+    void servicePackagesFormNoLoop() throws IOException {
         Map<String, Set<String>> imports = new TreeMap<>();
         var services = MAIN_JAVA.resolve("service");
         try (var files = Files.walk(services)) {
@@ -74,11 +76,50 @@ class ModuleBoundaryTest {
                 }
             }
         }
-        var cycles = new TreeSet<String>();
-        imports.forEach((from, targets) -> targets.stream()
-                .filter(to -> from.compareTo(to) < 0 && imports.getOrDefault(to, Set.of()).contains(from))
-                .forEach(to -> cycles.add(from + "-" + to)));
-        assertThat(cycles).isEmpty();
+        assertThat(loop(imports)).isEmpty();
+    }
+
+    /** One loop among the packages (its packages in order, the first again at the end), or empty when there is none. */
+    static List<String> loop(Map<String, Set<String>> imports) {
+        var done = new TreeSet<String>();
+        for (var start : imports.keySet()) {
+            var path = new ArrayList<String>();
+            var found = loopFrom(start, imports, path, new TreeSet<>(), done);
+            if (!found.isEmpty()) {
+                return found;
+            }
+        }
+        return List.of();
+    }
+
+    private static List<String> loopFrom(String at, Map<String, Set<String>> imports, List<String> path,
+                                         Set<String> onPath, Set<String> done) {
+        if (onPath.contains(at)) {
+            var loop = new ArrayList<>(path.subList(path.indexOf(at), path.size()));
+            loop.add(at);
+            return loop;
+        }
+        if (!done.add(at)) {
+            return List.of();
+        }
+        path.add(at);
+        onPath.add(at);
+        for (var next : imports.getOrDefault(at, Set.of())) {
+            var found = loopFrom(next, imports, path, onPath, done);
+            if (!found.isEmpty()) {
+                return found;
+            }
+        }
+        path.removeLast();
+        onPath.remove(at);
+        return List.of();
+    }
+
+    @Test
+    void theLoopCheckFindsLongLoops() {
+        assertThat(loop(new TreeMap<>(Map.of("a", Set.of("b"), "b", Set.of("c"), "c", Set.of("a"))))).containsExactly("a", "b", "c", "a");
+        assertThat(loop(new TreeMap<>(Map.of("a", Set.of("b"), "b", Set.of("a"))))).containsExactly("a", "b", "a");
+        assertThat(loop(new TreeMap<>(Map.of("a", Set.of("b", "c"), "b", Set.of("c"))))).isEmpty();
     }
 
     @Test

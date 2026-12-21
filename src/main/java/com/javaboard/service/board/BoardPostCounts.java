@@ -7,7 +7,6 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -37,11 +36,9 @@ public class BoardPostCounts implements SiteSettingDefinitions {
     private final CachedSetting<Integer> minutes;
     private final RecentCache<Long, AtomicLong> counts = new RecentCache<>(MAX_BOARDS, RecentCache.FOREVER);
 
-    public BoardPostCounts(SettingCache settings,
-                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public BoardPostCounts(SettingCache settings) {
         this.minutes = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
     }
 
     @Override

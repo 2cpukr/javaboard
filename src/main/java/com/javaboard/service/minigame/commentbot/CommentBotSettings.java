@@ -5,10 +5,8 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingDefinition;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -58,15 +56,15 @@ public class CommentBotSettings implements MiniGameSettings {
     private final CachedSetting<String> boards;
     private final CachedSetting<String> message;
 
-    public CommentBotSettings(SettingCache cache, @Value("${javaboard.minigame.cache-ttl:30s}") Duration ttl) {
-        this.enabled = cache.flag(ENABLED, ttl);
-        this.member = cache.text(MEMBER, ttl);
-        this.percent = cache.number(PERCENT, ttl);
-        this.minPoints = cache.number(MIN_POINTS, ttl);
-        this.maxPoints = cache.number(MAX_POINTS_SETTING, ttl);
-        this.daily = cache.number(DAILY, ttl);
-        this.boards = cache.text(BOARDS, ttl);
-        this.message = cache.text(MESSAGE, ttl);
+    public CommentBotSettings(SettingCache cache) {
+        this.enabled = cache.flag(ENABLED);
+        this.member = cache.text(MEMBER);
+        this.percent = cache.number(PERCENT);
+        this.minPoints = cache.number(MIN_POINTS);
+        this.maxPoints = cache.number(MAX_POINTS_SETTING);
+        this.daily = cache.number(DAILY);
+        this.boards = cache.text(BOARDS);
+        this.message = cache.text(MESSAGE);
     }
 
     @Override

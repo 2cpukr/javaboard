@@ -8,11 +8,9 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,12 +30,10 @@ public class CommentReplyLimit implements SiteSettingDefinitions {
     private final ArticleCommentRepository comments;
     private final CachedSetting<Integer> setting;
 
-    public CommentReplyLimit(ArticleCommentRepository comments, SettingCache settings,
-                             @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public CommentReplyLimit(ArticleCommentRepository comments, SettingCache settings) {
         this.comments = comments;
         this.setting = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN, MAX, DEFAULT)), DEFAULT);
     }
 
     @Override

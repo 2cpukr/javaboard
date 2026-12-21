@@ -6,10 +6,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,8 +31,8 @@ public class SiteMenu implements SiteSettingDefinitions {
 
     private final CachedSetting<List<String>> lines;
 
-    public SiteMenu(SettingCache settings, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
-        this.lines = settings.of(KEY, value -> Optional.of(lines(value)), List.of(), ttl);
+    public SiteMenu(SettingCache settings) {
+        this.lines = settings.of(KEY, value -> Optional.of(lines(value)), List.of());
     }
 
     @Override

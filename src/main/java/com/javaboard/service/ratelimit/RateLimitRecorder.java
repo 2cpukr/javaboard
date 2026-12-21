@@ -14,7 +14,6 @@ import com.javaboard.service.system.AdminAlerts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -55,19 +54,18 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
 
     @Autowired
     public RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
-                             SettingCache settings,
-                             @Value("${javaboard.bot-block.cache-ttl:60s}") Duration ttl) {
-        this(logs, transaction, alerts, settings, ttl, Clock.systemUTC());
+                             SettingCache settings) {
+        this(logs, transaction, alerts, settings, Clock.systemUTC());
     }
 
     RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
-                      SettingCache settings, Duration ttl, Clock clock) {
+                      SettingCache settings, Clock clock) {
         this.logs = logs;
         this.transaction = transaction;
         this.alerts = alerts;
         this.clock = clock;
         this.alertMinutes = settings.of(ALERT_MINUTES_KEY, value -> Optional.of(
-                SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_ALERT_MINUTES)), DEFAULT_ALERT_MINUTES, ttl);
+                SiteSettingDefinition.clampedNumber(value, 0, 1440, DEFAULT_ALERT_MINUTES)), DEFAULT_ALERT_MINUTES);
     }
 
     @Override

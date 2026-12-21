@@ -1,6 +1,5 @@
 package com.javaboard.service.settings;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,7 +22,7 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
     private final String description;
     private final CachedSetting<Integer> setting;
 
-    protected TextLengthLimit(SettingCache settings, Duration cacheTtl, String key, int defaultValue, int min,
+    protected TextLengthLimit(SettingCache settings, String key, int defaultValue, int min,
                               int max, String group, String description) {
         this.key = key;
         this.defaultValue = defaultValue;
@@ -32,8 +31,7 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
         this.group = group;
         this.description = description;
         this.setting = settings.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue,
-                cacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, defaultValue)), defaultValue);
     }
 
     /** The characters of {@code text} as the page counts them: each line break is one. */

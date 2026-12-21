@@ -30,7 +30,7 @@ public class WriteTemplates {
 
     /** Runs after the editor has set the post's text from its document. */
     @EventListener
-    @Order(ArticleSavedEvent.TEXT_ORDER + 1)
+    @Order(ArticleSavedEvent.AFTER_TEXT)
     public void onArticleSaved(ArticleSavedEvent event) {
         var template = startingContent(event.board());
         if (!event.created() || template.isEmpty()) {

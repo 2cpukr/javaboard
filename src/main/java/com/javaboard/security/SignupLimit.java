@@ -41,14 +41,13 @@ public class SignupLimit implements SiteSettingDefinitions {
 
     @Autowired
     public SignupLimit(SettingCache cache,
-                       @Value("${javaboard.member.default-signup-limits:true}") boolean defaultLimits,
-                       @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this(cache, defaultLimits ? DEFAULT_RULES : "", cacheTtl, Clock.systemUTC());
+                       @Value("${javaboard.member.default-signup-limits:true}") boolean defaultLimits) {
+        this(cache, defaultLimits ? DEFAULT_RULES : "", Clock.systemUTC());
     }
 
-    SignupLimit(SettingCache cache, String defaultRules, Duration cacheTtl, Clock clock) {
+    SignupLimit(SettingCache cache, String defaultRules, Clock clock) {
         this.defaultRules = defaultRules;
-        this.rules = cache.of(KEY, RateRule::parse, RateRule.parse(defaultRules).orElseThrow(), cacheTtl);
+        this.rules = cache.of(KEY, RateRule::parse, RateRule.parse(defaultRules).orElseThrow());
         this.clock = clock;
     }
 

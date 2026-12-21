@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,11 +24,9 @@ public class SearchCountLimit implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> limit;
 
-    public SearchCountLimit(SettingCache settings,
-                            @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public SearchCountLimit(SettingCache settings) {
         this.limit = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX, DEFAULT)), DEFAULT);
     }
 
     @Override

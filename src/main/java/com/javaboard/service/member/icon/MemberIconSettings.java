@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -32,19 +30,18 @@ public class MemberIconSettings implements SiteSettingDefinitions {
     private final CachedSetting<Integer> height;
     private final CachedSetting<Integer> maxWidth;
 
-    public MemberIconSettings(SettingCache settings,
-                              @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public MemberIconSettings(SettingCache settings) {
         this.enabled = settings.of(ENABLED_KEY, value -> Optional.of(Boolean.parseBoolean(value.trim())),
-                false, cacheTtl);
-        this.maxKb = number(settings, cacheTtl, MAX_KB_KEY, 50, 5, 1_000);
-        this.height = number(settings, cacheTtl, HEIGHT_KEY, 20, 12, 64);
-        this.maxWidth = number(settings, cacheTtl, MAX_WIDTH_KEY, 80, 20, 320);
+                false);
+        this.maxKb = number(settings, MAX_KB_KEY, 50, 5, 1_000);
+        this.height = number(settings, HEIGHT_KEY, 20, 12, 64);
+        this.maxWidth = number(settings, MAX_WIDTH_KEY, 80, 20, 320);
     }
 
-    private static CachedSetting<Integer> number(SettingCache settings, Duration ttl, String key, int fallback,
+    private static CachedSetting<Integer> number(SettingCache settings, String key, int fallback,
                                                  int min, int max) {
         return settings.of(key,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback, ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, min, max, fallback)), fallback);
     }
 
     @Override

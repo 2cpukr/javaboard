@@ -5,10 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,11 +21,9 @@ public class CommentPageSize implements SiteSettingDefinitions {
 
     private final CachedSetting<Integer> setting;
 
-    public CommentPageSize(SettingCache settings,
-                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+    public CommentPageSize(SettingCache settings) {
         this.setting = settings.of(KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN, MAX, DEFAULT)), DEFAULT,
-                settingsCacheTtl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN, MAX, DEFAULT)), DEFAULT);
     }
 
     @Override

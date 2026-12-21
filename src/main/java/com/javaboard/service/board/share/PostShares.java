@@ -8,10 +8,8 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.siteicon.SiteIcon;
 import com.javaboard.service.mail.SiteAddress;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -41,14 +39,13 @@ public class PostShares {
     private final SiteAddress address;
 
     public PostShares(List<ShareTarget> targets, BoardAccess access, SettingCache settings, SiteIcon siteIcon,
-                      SiteAddress address, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+                      SiteAddress address) {
         this.siteIcon = siteIcon;
         this.address = address;
         this.targets = targets.stream().sorted(Comparator.comparingInt(ShareTarget::order)).toList();
         this.access = access;
         this.siteTitle = settings.of(SITE_TITLE,
-                value -> Optional.ofNullable(value).map(String::strip).filter(title -> !title.isEmpty()), "Javaboard",
-                settingsCacheTtl);
+                value -> Optional.ofNullable(value).map(String::strip).filter(title -> !title.isEmpty()), "Javaboard");
     }
 
     /** The targets the post page shows now. */

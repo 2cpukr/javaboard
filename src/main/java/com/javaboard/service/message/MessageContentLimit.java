@@ -3,10 +3,8 @@ package com.javaboard.service.message;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.TextLengthLimit;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 
 /**
  * How long a message's text may be: site setting {@value #KEY}, default {@value #DEFAULT} characters (the old fixed
@@ -18,9 +16,8 @@ public class MessageContentLimit extends TextLengthLimit {
     public static final String KEY = "message.max_length";
     public static final int DEFAULT = 5_000;
 
-    public MessageContentLimit(SettingCache settings,
-                               @Value("${javaboard.message.settings-cache-ttl:60s}") Duration cacheTtl) {
-        super(settings, cacheTtl, KEY, DEFAULT, 100, 50_000, SettingGroups.MESSAGE, "쪽지 최대 글자 수");
+    public MessageContentLimit(SettingCache settings) {
+        super(settings, KEY, DEFAULT, 100, 50_000, SettingGroups.MESSAGE, "쪽지 최대 글자 수");
     }
 
     @Override

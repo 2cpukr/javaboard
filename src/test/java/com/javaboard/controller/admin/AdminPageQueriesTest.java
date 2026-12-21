@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
-        "javaboard.board.settings-cache-ttl=60s"})
+        "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s"})
 class AdminPageQueriesTest extends AdminWebTestSupport {
 
     @Test

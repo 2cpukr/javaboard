@@ -5,10 +5,8 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,8 +30,7 @@ public class AttendanceGames implements SiteSettingDefinitions {
     private final AttendanceGame fallback;
     private final CachedSetting<String> mode;
 
-    public AttendanceGames(List<AttendanceGame> found, GreetingGame greeting, SettingCache cache,
-                           @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
+    public AttendanceGames(List<AttendanceGame> found, GreetingGame greeting, SettingCache cache) {
         found.stream().sorted(Comparator.comparingInt(AttendanceGame::order).thenComparing(AttendanceGame::key))
                 .forEach(game -> {
                     if (!KEY.matcher(game.key()).matches()) {
@@ -45,7 +42,7 @@ public class AttendanceGames implements SiteSettingDefinitions {
                     }
                 });
         this.fallback = greeting;
-        this.mode = cache.of(MODE_KEY, this::parse, greeting.key(), ttl);
+        this.mode = cache.of(MODE_KEY, this::parse, greeting.key());
     }
 
     @Override

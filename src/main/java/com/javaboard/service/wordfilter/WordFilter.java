@@ -6,12 +6,10 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -30,11 +28,10 @@ public class WordFilter implements SiteSettingDefinitions {
 
     private final Map<WordFilterList, CachedSetting<List<String>>> lists = new EnumMap<>(WordFilterList.class);
 
-    public WordFilter(SettingCache repository,
-                      @Value("${javaboard.word-filter.cache-ttl:30s}") Duration cacheTtl) {
+    public WordFilter(SettingCache repository) {
         for (var list : WordFilterList.values()) {
             lists.put(list, repository.of(list.settingKey(), WordFilter::words,
-                    words(list.defaultWords()).orElseThrow(), cacheTtl));
+                    words(list.defaultWords()).orElseThrow()));
         }
     }
 

@@ -44,7 +44,7 @@ public class QnaRewards {
 
     /** After the skin's fields are stored ({@link SkinFields}), so the reward is the one just typed. */
     @EventListener
-    @Order(SkinFields.ORDER + 1)
+    @Order(ArticleSavedEvent.AFTER_FIELDS)
     public void onSaved(ArticleSavedEvent event) {
         if (!QnaBoardSkin.ID.equals(event.board().getSkin())) {
             return;

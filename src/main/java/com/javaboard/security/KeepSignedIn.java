@@ -7,7 +7,6 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.stereotype.Component;
@@ -41,9 +40,9 @@ public class KeepSignedIn implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> days;
 
-    public KeepSignedIn(SettingCache settings, @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.enabled = settings.flag(ENABLED, cacheTtl);
-        this.days = settings.number(DAYS, cacheTtl);
+    public KeepSignedIn(SettingCache settings) {
+        this.enabled = settings.flag(ENABLED);
+        this.days = settings.number(DAYS);
     }
 
     @Override

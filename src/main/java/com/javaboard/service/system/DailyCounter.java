@@ -1,7 +1,5 @@
-package com.javaboard.service.common;
+package com.javaboard.service.system;
 
-import com.javaboard.service.system.QueueActivity;
-import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -9,7 +9,6 @@ import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.DurationText;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -30,9 +29,8 @@ public class NicknameChangeLimit implements SiteSettingDefinitions {
     private final CachedSetting<Duration> wait;
     private final DisplayTime displayTime;
 
-    public NicknameChangeLimit(SettingCache cache, DisplayTime displayTime,
-                               @Value("${javaboard.member.settings-cache-ttl:60s}") Duration cacheTtl) {
-        this.wait = cache.of(KEY, DurationText::parse, Duration.ZERO, cacheTtl);
+    public NicknameChangeLimit(SettingCache cache, DisplayTime displayTime) {
+        this.wait = cache.of(KEY, DurationText::parse, Duration.ZERO);
         this.displayTime = displayTime;
     }
 

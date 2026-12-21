@@ -10,7 +10,6 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -41,12 +40,11 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
     private final MemberPurgeService purges;
     private final CachedSetting<Integer> days;
 
-    public MemberAutoPurge(UserRepository users, MemberPurgeService purges, SettingCache settings,
-                           @Value("${javaboard.member.settings-cache-ttl:60s}") Duration ttl) {
+    public MemberAutoPurge(UserRepository users, MemberPurgeService purges, SettingCache settings) {
         this.users = users;
         this.purges = purges;
         this.days = settings.of(DAYS_KEY, value -> Optional.of(SiteSettingDefinition
-                .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS, ttl);
+                .clampedNumber(value, MIN_DAYS, MAX_DAYS, DEFAULT_DAYS)), DEFAULT_DAYS);
     }
 
     @Override

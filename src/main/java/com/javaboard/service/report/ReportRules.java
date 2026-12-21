@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,16 +57,15 @@ public class ReportRules implements SiteSettingDefinitions {
      *                   off so reporting tests do not run into each other, and the rule tests turn them on
      */
     public ReportRules(SettingCache cache,
-                       @Value("${javaboard.report.rules-cache-ttl:60s}") Duration cacheTtl,
                        @Value("${javaboard.report.rules-on-by-default:true}") boolean defaultsOn) {
         this.defaultsOn = defaultsOn;
         this.messages = cache.of(MESSAGES_KEY,
-                value -> Optional.of(Boolean.parseBoolean(value.trim())), true, cacheTtl);
+                value -> Optional.of(Boolean.parseBoolean(value.trim())), true);
         for (var rule : RULES) {
             int fallback = fallback(rule);
             numbers.put(rule.key(), cache.of(rule.key(),
                     value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, rule.max(), fallback)),
-                    fallback, cacheTtl));
+                    fallback));
         }
     }
 

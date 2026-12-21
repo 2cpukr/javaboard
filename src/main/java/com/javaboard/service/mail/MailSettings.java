@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
-import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -50,17 +49,16 @@ public class MailSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> siteUrl;
 
     public MailSettings(SettingCache cache,
-                        @Value("${javaboard.mail.password:}") String password,
-                        @Value("${javaboard.mail.cache-ttl:30s}") Duration ttl) {
+                        @Value("${javaboard.mail.password:}") String password) {
         this.password = password == null ? "" : password;
-        this.host = cache.of(HOST_KEY, MailSettings::host, "", ttl);
+        this.host = cache.of(HOST_KEY, MailSettings::host, "");
         this.port = cache.of(PORT_KEY,
-                value -> SiteSettingDefinition.wholeNumber(value, 0, 65535).map(Integer::valueOf), 0, ttl);
-        this.username = cache.of(USERNAME_KEY, MailSettings::username, "", ttl);
+                value -> SiteSettingDefinition.wholeNumber(value, 0, 65535).map(Integer::valueOf), 0);
+        this.username = cache.of(USERNAME_KEY, MailSettings::username, "");
         this.security = cache.of(SECURITY_KEY, value -> Optional.of(security(value)),
-                Optional.empty(), ttl);
-        this.from = cache.of(FROM_KEY, value -> Optional.ofNullable(optionalSender(value)), "", ttl);
-        this.siteUrl = cache.of(SITE_URL_KEY, value -> Optional.ofNullable(optionalSiteUrl(value)), "", ttl);
+                Optional.empty());
+        this.from = cache.of(FROM_KEY, value -> Optional.ofNullable(optionalSender(value)), "");
+        this.siteUrl = cache.of(SITE_URL_KEY, value -> Optional.ofNullable(optionalSiteUrl(value)), "");
     }
 
     @Override

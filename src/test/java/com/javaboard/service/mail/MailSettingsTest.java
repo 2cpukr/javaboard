@@ -21,7 +21,7 @@ class MailSettingsTest {
         var repository = mock(SiteSettingRepository.class);
         when(repository.findById(anyString())).thenAnswer(call -> Optional.ofNullable(saved.get((String) call.getArgument(0)))
                 .map(value -> new SiteSetting(call.getArgument(0), value, "STRING", "")));
-        return new MailSettings(new SettingCache(repository), "", Duration.ZERO);
+        return new MailSettings(new SettingCache(repository, Duration.ZERO), "");
     }
 
     private static MailSettings settings(String host, String from, String siteUrl) {

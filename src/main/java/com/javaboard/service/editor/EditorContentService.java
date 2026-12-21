@@ -50,10 +50,9 @@ public class EditorContentService {
     }
 
     /** When this sets a saved post's text from its document; listeners reading the text run after it. */
-    public static final int ORDER = ArticleSavedEvent.TEXT_ORDER;
 
     @EventListener
-    @Order(ORDER)
+    @Order(ArticleSavedEvent.TEXT_ORDER)
     public void onArticleSaved(ArticleSavedEvent event) {
         var board = event.board();
         var article = articles.find(board, event.articleId());

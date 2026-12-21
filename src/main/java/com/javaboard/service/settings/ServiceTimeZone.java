@@ -1,11 +1,9 @@
 package com.javaboard.service.settings;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DateTimeException;
-import java.time.Duration;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -13,7 +11,7 @@ import java.util.Optional;
 /**
  * The service's time zone ({@code site_settings.site.time_zone}), in which times are shown to people. It is separate
  * from the server's own time zone, so the service can run on a server set to UTC (or anything else).
- * Kept in memory for {@code javaboard.site.time-zone-cache-ttl} (default 60s) and dropped as soon as the setting is
+ * Kept in memory for {@code javaboard.settings.cache-ttl} (default 60s) and dropped as soon as the setting is
  * saved ({@link SiteSettingChangedEvent}); another server instance sees a change within the TTL.
  */
 @Component
@@ -24,9 +22,8 @@ public class ServiceTimeZone implements SiteSettingDefinitions {
 
     private final CachedSetting<ZoneId> setting;
 
-    public ServiceTimeZone(SettingCache cache,
-                           @Value("${javaboard.site.time-zone-cache-ttl:60s}") Duration cacheTtl) {
-        this.setting = cache.of(KEY, ServiceTimeZone::parse, DEFAULT, cacheTtl);
+    public ServiceTimeZone(SettingCache cache) {
+        this.setting = cache.of(KEY, ServiceTimeZone::parse, DEFAULT);
     }
 
     @Override

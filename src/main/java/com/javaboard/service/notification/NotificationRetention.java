@@ -10,7 +10,6 @@ import com.javaboard.service.member.unread.UnreadKind;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -37,14 +36,13 @@ public class NotificationRetention implements SiteSettingDefinitions {
     private final CachedSetting<Integer> retentionDays;
 
     public NotificationRetention(NotificationRepository notifications, UnreadCounters counters, NewTransaction transaction,
-                                 SettingCache settings,
-                                 @Value("${javaboard.notification.settings-cache-ttl:60s}") Duration ttl) {
+                                 SettingCache settings) {
         this.notifications = notifications;
         this.counters = counters;
         this.transaction = transaction;
         this.retentionDays = settings.of(RETENTION_KEY, value -> Optional.of(SiteSettingDefinition
                 .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
-                DEFAULT_RETENTION_DAYS, ttl);
+                DEFAULT_RETENTION_DAYS);
     }
 
     @Override

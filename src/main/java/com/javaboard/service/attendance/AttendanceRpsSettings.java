@@ -6,10 +6,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -77,22 +75,21 @@ public class AttendanceRpsSettings implements SiteSettingDefinitions {
     private final CachedSetting<Boolean> ipOnce;
     private final CachedSetting<Optional<Hours>> hours;
 
-    public AttendanceRpsSettings(SettingCache cache,
-                                 @Value("${javaboard.attendance.cache-ttl:30s}") Duration ttl) {
+    public AttendanceRpsSettings(SettingCache cache) {
         for (var result : RpsResult.values()) {
             points.put(result, cache.of(pointsKey(result), AttendanceRpsSettings::parseRange,
-                    parseRange(DEFAULT_POINTS).orElseThrow(), ttl));
+                    parseRange(DEFAULT_POINTS).orElseThrow()));
             bonuses.put(result, cache.of(bonusKey(result), AttendanceRpsSettings::parseBonus,
-                    parseBonus(DEFAULT_BONUS).orElseThrow(), ttl));
+                    parseBonus(DEFAULT_BONUS).orElseThrow()));
         }
-        this.phrases = cache.of(PHRASES_KEY, value -> Optional.of(lines(value)), List.of(), ttl);
+        this.phrases = cache.of(PHRASES_KEY, value -> Optional.of(lines(value)), List.of());
         this.minLength = cache.of(MIN_LENGTH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 10)), 10, ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 10)), 10);
         this.maxLength = cache.of(MAX_LENGTH_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 100)), 100, ttl);
-        this.ipOnce = cache.of(IP_ONCE_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false, ttl);
+                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 1, AttendanceSettings.MAX_GREETING_LENGTH, 100)), 100);
+        this.ipOnce = cache.of(IP_ONCE_KEY, value -> Optional.of(Boolean.parseBoolean(value)), false);
         this.hours = cache.of(HOURS_KEY, value -> parseHours(value).map(Optional::of)
-                .or(() -> Optional.of(Optional.empty())), Optional.empty(), ttl);
+                .or(() -> Optional.of(Optional.empty())), Optional.empty());
     }
 
     @Override

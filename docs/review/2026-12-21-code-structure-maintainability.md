@@ -41,7 +41,7 @@
 - **공통 모듈(질문 12)**: `service/common`은 9개 작은 도우미뿐. `service/system`은 다른 모듈 28곳이 쓰지만 44번이 `@JobLabel` 애너테이션이라 문제 아님. 집중은 `service/settings` 한 곳(R06).
 - **컨트롤러가 저장소를 쓰지 않음**, 서비스가 컨트롤러를 쓰지 않음(`ModuleBoundaryTest`).
 - **2cpu-custom(질문 0)**: 코어를 쓰는 import 11개가 모두 확장 지점(`AuditActionSource`, `SitePublicPages`, `MigratedPasswordEncoder`)이나 공개 값(`ReplyPath`, `MemberStatus` 등). 중복 0, 덮어쓴 코어 조각 4개는 각 20~30줄로 작다.
-- **안 쓰는 코드(질문 10)**: 아래 "안 쓰는 코드로 잘못 보지 않은 것"을 빼면 실제로 안 쓰는 것은 메서드 1개(R14).
+- **안 쓰는 코드(질문 10)**: 아래 "안 쓰는 코드로 잘못 보지 않은 것"을 빼면 실제로 안 쓰는 것은 없다(R14).
 
 ## 검토 항목
 
@@ -118,7 +118,7 @@
 - 덮어쓴 코어 조각 4개(`header`·`sidebar`·`footer`·`profile-name`)는 작고 `TwoCpuScreensWebTest`가 지키므로 그대로.
 
 ### R14 실제로 안 쓰는 코드 — 낮음 (정리)
-- `MigratedPasswordEncoder.withStrength`: 테스트(`MigratedPasswordEncoderTest`)에서만 부른다. 지난 리뷰의 두 개처럼 지우거나 테스트 전용임을 적는다.
+- `MigratedPasswordEncoder.withStrength`: main 코드에서는 부르지 않지만 testFixtures의 `CheapPasswordHashing`이 모든 테스트의 비밀번호 해시를 싸게 만들 때 쓴다(다른 소스 묶음이라 처음 검색에서 빠졌음). 테스트 전용이라고 주석에 적혀 있으므로 그대로 둔다.
 - 그 밖에 안 쓰는 클래스·공개 메서드·템플릿·정적 파일·`application.yml`의 `javaboard.*` 설정(32개 모두 읽힘)은 없다.
 
 ## 안 쓰는 코드로 잘못 보지 않은 것
@@ -129,6 +129,7 @@
 - 템플릿: 스킨 템플릿 7개(`board/skins/*`, `board/latest/*`)는 `"board/skins/" + id`처럼 문자열을 이어 부르므로 이름 검색에 안 걸려도 쓰인다. 템플릿의 `${@bean.method()}` 호출과 게터(`get*`/`is*`)는 템플릿에서 프로퍼티로 읽힌다.
 - 저장소: 스프링 데이터 메서드 이름 쿼리와 `default` 메서드 안에서 부르는 상속 메서드(`AclPolicyRepository.deleteAllByIdInBatch`).
 - 2cpu-custom이 쓰는 코어 공개 API(위 11개 import)와 `custom/` 템플릿이 부르는 코어 조각.
+- testFixtures(`src/testFixtures`)가 부르는 main 메서드(`MigratedPasswordEncoder.withStrength`).
 
 ## 15개 질문별 답
 
@@ -143,7 +144,7 @@
 | 7 패키지 불일치 | R06 |
 | 8 다른 기능 저장소 직접 사용 | `AdminUserRepository` 16곳(R05), `SiteSettingRepository` 10곳(R04) |
 | 9 흩어진 업무 규칙 | 비밀글 보기 3벌·저장 4곳, 쪽 번호 22곳(R08), 게시판 설정 7곳(R02) |
-| 10 안 쓰는 코드 | 메서드 1개(R14) |
+| 10 안 쓰는 코드 | 없음(R14, testFixtures가 쓰는 메서드 1개) |
 | 11 상속·추상화 | 문제 없음 |
 | 12 공통 모듈 집중 | `service/settings`에 시간·글자 도우미(R06) |
 | 13 Java·JS·템플릿·CSS·테스트 중복 | 테스트 준비(R10)가 가장 큼, 화면(R11), CSS는 생성 파일(`daisyui-themes.css`) 말고 없음 |

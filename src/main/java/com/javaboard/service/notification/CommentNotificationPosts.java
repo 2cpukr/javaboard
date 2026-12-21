@@ -1,8 +1,7 @@
-package com.javaboard.service.board;
+package com.javaboard.service.notification;
 
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.repository.board.ArticleCommentRepository;
-import com.javaboard.service.notification.NotificationPosts;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;

@@ -6,11 +6,9 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingLines;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,9 +31,8 @@ public class ReportReasons implements SiteSettingDefinitions {
 
     private final CachedSetting<List<String>> reasons;
 
-    public ReportReasons(SettingCache cache,
-                         @Value("${javaboard.report.reasons-cache-ttl:60s}") Duration cacheTtl) {
-        this.reasons = cache.of(KEY, ReportReasons::parse, parse(DEFAULTS).orElseThrow(), cacheTtl);
+    public ReportReasons(SettingCache cache) {
+        this.reasons = cache.of(KEY, ReportReasons::parse, parse(DEFAULTS).orElseThrow());
     }
 
     /**

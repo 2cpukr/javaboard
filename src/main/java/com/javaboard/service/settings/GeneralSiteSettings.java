@@ -1,10 +1,8 @@
 package com.javaboard.service.settings;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,7 +10,7 @@ import java.util.Optional;
  * The site's name and description. The name ({@link #title()}, setting "사이트 제목") is what every page shows as the
  * site: the browser tab title, the header logo's name and letter, the footer's copyright line. The description is every site page's {@code <meta name="description">} (search
  * engines show it under the link; a post's page uses its own text instead). It is kept in memory for
- * {@code javaboard.board.settings-cache-ttl} and dropped as soon as it is saved.
+ * {@code javaboard.settings.cache-ttl} and dropped as soon as it is saved.
  */
 @Component
 public class GeneralSiteSettings implements SiteSettingDefinitions {
@@ -27,12 +25,10 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
     private final CachedSetting<String> title;
     private final CachedSetting<String> description;
 
-    public GeneralSiteSettings(SettingCache cache,
-                               @Value("${javaboard.board.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public GeneralSiteSettings(SettingCache cache) {
         this.title = cache.of(TITLE_KEY,
-                value -> Optional.of(value.strip()).filter(text -> !text.isEmpty()), DEFAULT_TITLE, cacheTtl);
-        this.description = cache.of(DESCRIPTION_KEY, value -> Optional.of(value.strip()), DEFAULT_DESCRIPTION,
-                cacheTtl);
+                value -> Optional.of(value.strip()).filter(text -> !text.isEmpty()), DEFAULT_TITLE);
+        this.description = cache.of(DESCRIPTION_KEY, value -> Optional.of(value.strip()), DEFAULT_DESCRIPTION);
     }
 
     @Override

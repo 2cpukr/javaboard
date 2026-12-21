@@ -6,7 +6,7 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.acl.AclRuleStore;
 import com.javaboard.service.acl.MemberAclService;
-import com.javaboard.service.notification.NotificationService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,23 +27,25 @@ public class BoardManagers {
     private final BoardDirectory directory;
     private final AclRuleStore rules;
     private final MemberAclService acl;
-    private final NotificationService notifications;
+    private final ApplicationEventPublisher events;
 
     public BoardManagers(BoardDirectory directory, AclRuleStore rules, MemberAclService acl,
-                         NotificationService notifications) {
-        this.notifications = notifications;
+                         ApplicationEventPublisher events) {
+        this.events = events;
         this.directory = directory;
         this.rules = rules;
         this.acl = acl;
     }
 
-    /** Tells each of the board's managers, except {@code actorId} (who caused it), in the caller's transaction. */
+    /**
+     * Tells each of the board's managers, except {@code actorId} (who caused it), in the caller's transaction
+     * ({@link BoardManagersToldEvent}, made into notifications by the notification module).
+     */
     @Transactional
     public void tell(Long boardId, NotificationType type, Long actorId, Long targetId, String link, String summary) {
-        for (var managerId : of(boardId)) {
-            if (!managerId.equals(actorId)) {
-                notifications.notify(managerId, type, null, targetId, link, summary);
-            }
+        var managers = of(boardId).stream().filter(managerId -> !managerId.equals(actorId)).toList();
+        if (!managers.isEmpty()) {
+            events.publishEvent(new BoardManagersToldEvent(managers, type, targetId, link, summary));
         }
     }
 

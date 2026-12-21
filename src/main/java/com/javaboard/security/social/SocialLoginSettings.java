@@ -6,11 +6,9 @@ import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -19,7 +17,7 @@ import java.util.stream.Collectors;
  * Which SNS providers administrators allow: one setting {@code social.<id>.enabled} per {@link SocialProvider} bean,
  * edited on the admin settings screen (true/false) and on by default, so a provider with credentials stays offered
  * until it is turned off. A provider is offered only when it is both configured (credentials in {@code .env}) and
- * allowed here. Each value is kept in memory for {@code javaboard.social.settings-cache-ttl} (default 60s) and
+ * allowed here. Each value is kept in memory for {@code javaboard.settings.cache-ttl} (default 60s) and
  * dropped as soon as it is saved ({@link SiteSettingChangedEvent}).
  */
 @Component
@@ -30,14 +28,13 @@ public class SocialLoginSettings implements SiteSettingDefinitions {
     private final Map<String, SiteSettingDefinition> definitions;
     private final Map<String, CachedSetting<Boolean>> settings;
 
-    public SocialLoginSettings(List<SocialProvider> providers, SettingCache cache,
-                               @Value("${javaboard.social.settings-cache-ttl:60s}") Duration cacheTtl) {
+    public SocialLoginSettings(List<SocialProvider> providers, SettingCache cache) {
         this.definitions = providers.stream().collect(Collectors.toUnmodifiableMap(SocialProvider::id,
                 provider -> SiteSettingDefinition.bool(key(provider.id()), DEFAULT,
                         provider.label() + " 로그인·가입 사용 여부 (.env에 키가 있어야 버튼이 나옴)")));
         this.settings = definitions.values().stream().collect(Collectors.toUnmodifiableMap(SiteSettingDefinition::key,
                 definition -> cache.of(definition.key(),
-                        value -> definition.normalize(value).map(Boolean::parseBoolean), DEFAULT, cacheTtl)));
+                        value -> definition.normalize(value).map(Boolean::parseBoolean), DEFAULT)));
     }
 
     /** The setting key for a provider id, e.g. {@code social.naver.enabled}. */
