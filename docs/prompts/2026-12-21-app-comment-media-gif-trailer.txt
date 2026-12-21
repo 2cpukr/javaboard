@@ -1,0 +1,21 @@
+(댓글 사진·동영상 링크 앱 부분) 앱에도 추가. 앱 시안(사진·동영상 아이콘만, 하나만, 댓글 안에서 재생 + 원래 주소 링크) 승인 "이대로 만들기".
+사진을 올릴때 사람들이 사진이 아닌 php 프로그램이나 .exe 실행프로그램을 확장자만 바꿔서 올리면 어떻게 해?
+그림으로 열리는 .exe가 있거나, gif 뒤에 프로그램을 숨기는 경우는 없어?
+문서나 실행 화일은 몰라도 사진 파일은 사진파일인지 체크를 해야 하는거 아닌지 궁금해서
+FAQ에 사진 대신 해킹 파일을 업로드 하면 어떻게 하나요? 이런 식으로 제목 만들고, 이런 대응 방법을 기록해줘
+
+사용자 결정:
+- GIF도 끝 뒤에 붙은 데이터를 잘라서 저장("잘라서 저장").
+- 화소가 아주 큰 사진(1억 화소 넘음)을 거절하는 것은 안 함("지금대로").
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+앱이 댓글에 사진 한 장이나 동영상 링크를 넣을 수 있게 앱 API를 더했다. 업로드 검사는 이미 이름이 아니라 내용으로 하고 있어(이름만 바꾼 exe·php 거절), GIF만 그림 끝 뒤의 데이터가 남던 것을 고쳤다.
+
+변경:
+- 앱 댓글 쓰기 POST /api/v1/boards/{code}/articles/{id}/comments에 multipart(comment JSON + photo)를 더함. JSON 쓰기는 videoUrl을 받음(사진 칸은 무시). 검사는 웹 폼과 같음(AppForms.checked, CommentMedia).
+- 댓글의 video JSON에 url·embedUrl·linkText를 더함(VideoLink의 메서드에 @JsonProperty). 게시판 정보의 commentPhotos·commentVideos는 이미 있었음.
+- PhotoMetadata: GIF를 블록 길이대로 따라가 끝(0x3B) 뒤를 버림. 구조를 따라갈 수 없는 GIF는 400. JPEG(EOI)·PNG(IEND)는 원래 자름.
+- FAQ "사진 대신 해킹 파일을 업로드하면 어떻게 하나요?"를 더함. FEATURES 사진 정보 지우기·앱 댓글 API 줄을 고침.
+
+재사용한 공통 코드: AppForms.checked, CommentService.write, PhotoMetadata.strip.
+테스트: CommentMediaTest(앱 사진·영상 댓글, 함께 넣기 거절, 사진 안 받는 게시판 거절, 이름만 바꾼 exe·php 거절), PhotoMetadataTest(GIF 뒤 숨긴 코드 잘림, 잘린 GIF 거절) PASS, test-changed.py PASS.
