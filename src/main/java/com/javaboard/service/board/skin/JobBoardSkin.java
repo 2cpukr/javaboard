@@ -5,8 +5,6 @@ import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.dto.board.ArticleListView;
-import com.javaboard.dto.board.ArticleRow;
-import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
@@ -20,7 +18,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 /**
  * 구인: each post has a closing date ({@link #DEADLINE}, starting the board's {@link #DEFAULT_DAYS} ahead), and its
@@ -97,10 +94,9 @@ public class JobBoardSkin implements BoardSkin {
     }
 
     @Override
-    public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        var ids = Stream.concat(list.notices().stream(), list.rows().stream()).map(ArticleRow::id).toList();
+    public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : summaries.findAllById(ids)) {
+        for (var article : summaries.findAllById(list.ids())) {
             var job = job(article, null);
             if (job.closed()) {
                 badges.put(article.getId(), new RowBadge("마감", true));
@@ -110,7 +106,7 @@ public class JobBoardSkin implements BoardSkin {
                 badges.put(article.getId(), new RowBadge("~" + job.deadline().format(SHORT), false));
             }
         }
-        return Map.of("rowBadges", badges);
+        return badges;
     }
 
     @Override

@@ -8,8 +8,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.domain.point.PointReason;
 import com.javaboard.dto.board.ArticleListView;
-import com.javaboard.dto.board.ArticleRow;
-import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleRepository;
@@ -23,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 /**
  * 중고장터: posts in the basic list marked with their trade status; the author (or a board manager) switches it on the
@@ -87,16 +84,15 @@ public class MarketBoardSkin implements BoardSkin {
     }
 
     @Override
-    public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        var ids = Stream.concat(list.notices().stream(), list.rows().stream()).map(ArticleRow::id).toList();
+    public Map<Long, RowBadge> rowBadges(Board board, ArticleListView list) {
         var badges = new HashMap<Long, RowBadge>();
-        for (var article : summaries.findAllById(ids)) {
+        for (var article : summaries.findAllById(list.ids())) {
             var status = status(article);
             if (status != MarketStatus.SELLING) {
                 badges.put(article.getId(), new RowBadge(status.label(), status.closed()));
             }
         }
-        return Map.of("rowBadges", badges);
+        return badges;
     }
 
     /** Read in one transaction: the refund adds up the post's point history ({@link PointLedger#total}). */
