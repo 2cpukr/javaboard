@@ -47,13 +47,17 @@ public class MemberLedgerReplay {
 
     /** Withdraws and purges again the members the ledger notes but the database does not; returns how many. */
     public int replay() {
-        // The latest line per member: a purge after a withdrawal covers both.
+        // The latest line per member: a purge covers everything before it and stays, a restore undoes the withdrawal
+        // before it, and a withdrawal after a restore counts again.
         var last = new LinkedHashMap<Long, MemberLedger.Entry>();
         for (var entry : ledger.entries()) {
-            last.merge(entry.memberId(), entry, (before, after) -> after.kind() == MemberLedger.Kind.PURGED ? after : before);
+            last.merge(entry.memberId(), entry, (before, after) -> before.kind() == MemberLedger.Kind.PURGED ? before : after);
         }
         int redone = 0;
         for (var entry : last.values()) {
+            if (entry.kind() == MemberLedger.Kind.RESTORED) {
+                continue;
+            }
             try {
                 if (transaction.get(() -> purges.redo(entry.memberId(), entry.at(), entry.kind() == MemberLedger.Kind.PURGED))) {
                     redone++;

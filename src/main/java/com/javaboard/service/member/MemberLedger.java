@@ -28,7 +28,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * A file outside the database ({@code javaboard.member.ledger-file}) that notes each withdrawal and purge: only the
+ * A file outside the database ({@code javaboard.member.ledger-file}) that notes each withdrawal, restore and purge: only the
  * member's number, which of the two and when (design review 04 S11). A database restored from a backup has members
  * who withdrew or were purged after that backup back as they were; on start-up {@link MemberLedgerReplay} reads this
  * file and does it again. Lines older than the backups ({@code javaboard.member.ledger-days}, 30) are dropped, so the
@@ -41,7 +41,7 @@ import java.util.List;
 public class MemberLedger {
 
     /** What happened to the member. */
-    public enum Kind { WITHDRAWN, PURGED }
+    public enum Kind { WITHDRAWN, PURGED, RESTORED }
 
     /** One line: the member's number, what happened, when. */
     public record Entry(Instant at, long memberId, Kind kind) {
@@ -161,6 +161,9 @@ public class MemberLedger {
             } else if (status >= 0 && oldState[status] != MemberStatus.WITHDRAWN && user.getStatus() == MemberStatus.WITHDRAWN) {
                 var at = user.getWithdrawnAt() != null ? user.getWithdrawnAt() : Instant.now();
                 afterCommit(new Entry(at, user.getId(), Kind.WITHDRAWN));
+            } else if (status >= 0 && oldState[status] == MemberStatus.WITHDRAWN && user.getStatus() != MemberStatus.WITHDRAWN) {
+                // Restored before its purge: a later start-up must not withdraw the member again.
+                afterCommit(new Entry(Instant.now(), user.getId(), Kind.RESTORED));
             }
         }
 
