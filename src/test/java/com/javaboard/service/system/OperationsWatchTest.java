@@ -25,10 +25,10 @@ class OperationsWatchTest {
 
     @Test
     void aDiskShortOfSpaceIsToldOnceAndAnAmpleOneNot(@TempDir Path folder) {
-        assertThat(new DiskSpaceCheck(folder, folder.resolve("missing/banners"), 0, alerts).check()).isEmpty();
+        assertThat(new DiskSpaceCheck(folder, folder.resolve("missing/banners"), () -> 0, alerts).check()).isEmpty();
         verify(alerts, never()).raise(any(), any(), any(), any());
 
-        var low = new DiskSpaceCheck(folder, folder.resolve("missing/banners"), 101, alerts).check();
+        var low = new DiskSpaceCheck(folder, folder.resolve("missing/banners"), () -> 101, alerts).check();
         assertThat(low).isNotEmpty();
         verify(alerts, times(low.size())).raise(eq(DiskSpaceCheck.KIND), startsWith("disk:"), eq("디스크 공간 부족"), any());
     }
@@ -36,7 +36,7 @@ class OperationsWatchTest {
     @Test
     void requestsWaitingForAConnectionForAMinuteRaiseOncePerSpell() {
         var gauge = mock(DatabasePoolGauge.class);
-        var watch = new DatabasePoolWatch(gauge, alerts, Duration.ofMinutes(1));
+        var watch = new DatabasePoolWatch(gauge, alerts, () -> Duration.ofMinutes(1));
         var start = Instant.parse("2026-12-20T00:00:00Z");
         var waiting = Optional.of(new DatabasePoolGauge.Usage(10, 10, 3));
         when(gauge.usage()).thenReturn(waiting);

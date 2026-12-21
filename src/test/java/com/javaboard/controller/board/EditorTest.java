@@ -12,6 +12,7 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.attachment.AttachmentLimits;
 import com.javaboard.service.editor.EditorFeatures;
 import com.javaboard.service.editor.EditorImageCleaner;
 import com.javaboard.service.editor.EditorImageMemberCleaner;
@@ -177,13 +178,44 @@ class EditorTest extends BoardWebTest {
 
     @Test
     void aFileOverTheServersLimitIsRefusedInPlainWords() throws Exception {
-        // Over javaboard.attachment.max-file-size (20MB): refused before any page, without an error record (other
-        // classes of this context may have left theirs, so only a new one counts).
+        // Over the site setting attachment.max_file_mb (20MB): refused before any page, without an error record
+        // (other classes of this context may have left theirs, so only a new one counts).
         var errorsBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class);
         var big = upload(member("ed-writer"), rich, new Part("file", "큰.png", "image/png", new byte[21 * 1024 * 1024]));
         assertThat(big.statusCode()).isEqualTo(413);
         assertThat(big.body()).contains("파일이 너무 큽니다. 파일 1개는 20MB까지 올릴 수 있습니다.");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class)).isEqualTo(errorsBefore);
+    }
+
+    @Test
+    void theUploadCeilingsAreSiteSettingsThatApplyWhenSaved() throws Exception {
+        try {
+            uploadCeilings("2", "1");
+            var errorsBefore = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class);
+            var overRequest = upload(member("ed-writer"), rich,
+                    new Part("file", "큰.png", "image/png", new byte[1024 * 1024 + 1]));
+            assertThat(overRequest.statusCode()).isEqualTo(413);
+            assertThat(overRequest.body()).contains("한 번에 올리는 파일이 너무 큽니다. 모두 합쳐 1MB까지 올릴 수 있습니다.");
+
+            uploadCeilings("1", "100");
+            var overFile = upload(member("ed-writer"), rich,
+                    new Part("file", "큰.png", "image/png", new byte[1024 * 1024 + 1]));
+            assertThat(overFile.statusCode()).isEqualTo(413);
+            assertThat(overFile.body()).contains("파일이 너무 큽니다. 파일 1개는 1MB까지 올릴 수 있습니다.");
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM error_logs", Long.class)).isEqualTo(errorsBefore);
+            assertThat(upload(member("ed-writer"), rich, new Part("file", "사진.png", "image/png", png(2, 2))).statusCode())
+                    .isEqualTo(200);
+        } finally {
+            uploadCeilings("20", "100");
+        }
+    }
+
+    private void uploadCeilings(String fileMb, String requestMb) {
+        for (var setting : Map.of(AttachmentLimits.FILE_KEY, fileMb, AttachmentLimits.REQUEST_KEY, requestMb).entrySet()) {
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", setting.getValue(),
+                    setting.getKey());
+            settingCache.onSaved(new SiteSettingChangedEvent(setting.getKey()));
+        }
     }
 
     @Test

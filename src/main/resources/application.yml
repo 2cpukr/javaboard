@@ -78,10 +78,10 @@ spring:
       hibernate.query.in_clause_parameter_padding: true
   servlet:
     multipart:
-      # One uploaded file at most the attachment ceiling (banner images are checked against their own 2MB); a post form
-      # with several files at most max-request-size. Larger requests are refused before they reach a page.
-      max-file-size: ${javaboard.attachment.max-file-size}
-      max-request-size: ${JAVABOARD_UPLOAD_MAX_REQUEST_SIZE:100MB}
+      # Fixed outer tops only: the ceilings administrators set (site settings attachment.max_file_mb and
+      # attachment.max_request_mb, AttachmentLimits) are checked below them by UploadSizeFilter before any page.
+      max-file-size: 100MB
+      max-request-size: 2048MB
   session:
     timeout: 30m
     jdbc:
@@ -122,21 +122,10 @@ javaboard:
   site:
     themes: ""
     default-theme: javaboard
-  # This site's public address (https://example.com), used for links in mails; taken from here, never from the
-  # request's Host header, which a visitor controls.
-  site-url: ${JAVABOARD_SITE_URL:}
-  # Mail (MailSettings): the SMTP server is set on the admin screen 메일 설정; these are used for what is left empty
-  # there. Nothing is sent until a host, a sender address and the site address are known. The SMTP password is only
-  # read from here: keep it in .env.
+  # Mail (MailSettings): the SMTP server and the site's public address are set on the admin screen 메일 설정 only.
+  # The SMTP password, a secret, is only read from here: keep it in .env.
   mail:
-    host: ${JAVABOARD_MAIL_HOST:}
-    port: ${JAVABOARD_MAIL_PORT:587}
-    username: ${JAVABOARD_MAIL_USERNAME:}
     password: ${JAVABOARD_MAIL_PASSWORD:}
-    starttls: ${JAVABOARD_MAIL_STARTTLS:true}
-    ssl: ${JAVABOARD_MAIL_SSL:false}
-    # The sender address of the site's mails, e.g. "Javaboard <no-reply@example.com>".
-    from: ${JAVABOARD_MAIL_FROM:}
   # 긴급 알림 (service/emergency): the site's Telegram bot token from BotFather. Only read from here (keep it in .env);
   # without it no emergency alert is sent. Recipients and alert kinds are set on the admin screen 긴급 알림.
   telegram:
@@ -154,8 +143,6 @@ javaboard:
     # Where post attachments are kept: outside the deployed files and the web folders (no URL reaches them; the
     # application sends them after checking permissions). Back it up with the database.
     upload-dir: ${JAVABOARD_ATTACHMENT_UPLOAD_DIR:./data/attachments}
-    # The server's ceiling for one file, above any board's own limit (also spring.servlet.multipart.max-file-size).
-    max-file-size: ${JAVABOARD_ATTACHMENT_MAX_FILE_SIZE:20MB}
   banner:
     # Where uploaded banner images are kept (served at /site-images/<name>). Keep it outside the deployed files and
     # back it up with the database.

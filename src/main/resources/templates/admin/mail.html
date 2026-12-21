@@ -10,8 +10,7 @@
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
       th:with="input='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
-               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50',
-               env=${mail.environment()}">
+               button='rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50'">
     <div class="admin-page-form space-y-6">
         <header class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">메일 설정</h1>
@@ -22,26 +21,25 @@
         <form id="server-form" class="rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="server-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="server-title" class="text-base font-semibold text-slate-900">메일 서버(SMTP)</h2>
-                <p class="mt-0.5 text-xs text-slate-500">비워 두면 서버 환경설정 값을 씁니다. 비밀번호는 서버 환경설정 <code>JAVABOARD_MAIL_PASSWORD</code>에만 둡니다.</p>
+                <p class="mt-0.5 text-xs text-slate-500">서버 주소·보내는 주소·사이트 주소가 있어야 메일을 보냅니다. 비밀번호는 서버 환경설정 <code>JAVABOARD_MAIL_PASSWORD</code>에만 둡니다.</p>
             </div>
             <div class="grid gap-4 px-5 py-5 sm:grid-cols-2">
                 <label class="block text-sm"><span class="font-medium text-slate-700">서버 주소</span>
-                    <input name="host" maxlength="253" autocomplete="off" spellcheck="false" th:value="${mail.host()}" th:placeholder="${env.host()}" th:class="${input}"></label>
+                    <input name="host" maxlength="253" autocomplete="off" spellcheck="false" th:value="${mail.host()}" placeholder="smtp.example.com" th:class="${input}"></label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">포트</span>
-                    <input name="port" type="number" min="0" max="65535" th:value="${mail.port() == 0 ? '' : mail.port()}" th:placeholder="${env.port()}" th:class="${input}"></label>
+                    <input name="port" type="number" min="0" max="65535" th:value="${mail.port() == 0 ? '' : mail.port()}" placeholder="587" th:class="${input}"></label>
                 <label class="block text-sm"><span class="font-medium text-slate-700">아이디</span>
-                    <input name="username" maxlength="200" autocomplete="off" spellcheck="false" th:value="${mail.username()}" th:placeholder="${env.username()}" th:class="${input}"></label>
+                    <input name="username" maxlength="200" autocomplete="off" spellcheck="false" th:value="${mail.username()}" th:class="${input}"></label>
                 <div class="block text-sm"><span class="font-medium text-slate-700">비밀번호</span>
-                    <p id="password-state" class="mt-1 py-2 text-slate-600" th:text="${env.hasPassword()} ? '서버 환경설정에 있음' : '서버 환경설정에 없음'">서버 환경설정에 있음</p></div>
+                    <p id="password-state" class="mt-1 py-2 text-slate-600" th:text="${mail.hasPassword()} ? '서버 환경설정에 있음' : '서버 환경설정에 없음'">서버 환경설정에 있음</p></div>
                 <fieldset class="block text-sm"><legend class="font-medium text-slate-700">연결 보안</legend>
                     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                        <label th:replace="~{fragments/form :: adminRadio('security', '', |서버 환경설정 (${env.security().label()})|, ${#strings.isEmpty(mail.security())})}"></label>
-                        <th:block th:each="choice : ${mail.securities()}"><label th:replace="~{fragments/form :: adminRadio('security', ${choice.name()}, ${choice.label()}, ${choice.name() == mail.security()})}"></label></th:block>
+                        <th:block th:each="choice : ${mail.securities()}"><label th:replace="~{fragments/form :: adminRadio('security', ${choice.name()}, ${choice.label()}, ${choice.name() == (#strings.isEmpty(mail.security()) ? 'STARTTLS' : mail.security())})}"></label></th:block>
                     </div></fieldset>
                 <label class="block text-sm"><span class="font-medium text-slate-700">보내는 주소</span>
-                    <input name="from" maxlength="320" autocomplete="off" th:value="${mail.from()}" th:placeholder="${env.from()}" th:class="${input}"></label>
-                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">사이트 주소(메일 안 링크)</span>
-                    <input name="siteUrl" maxlength="300" autocomplete="off" spellcheck="false" th:value="${mail.siteUrl()}" th:placeholder="${env.siteUrl()}" th:class="${input}"></label>
+                    <input name="from" maxlength="320" autocomplete="off" th:value="${mail.from()}" placeholder="Javaboard &lt;no-reply@example.com&gt;" th:class="${input}"></label>
+                <label class="block text-sm sm:col-span-2"><span class="font-medium text-slate-700">사이트 주소(메일 안 링크, 앱·MCP 안내)</span>
+                    <input name="siteUrl" maxlength="300" autocomplete="off" spellcheck="false" th:value="${mail.siteUrl()}" placeholder="https://example.com" th:class="${input}"></label>
             </div>
             <div class="space-y-3 border-t border-slate-200 px-5 py-4">
                 <div th:replace="~{admin/dialogs :: errors('server-errors')}"></div>

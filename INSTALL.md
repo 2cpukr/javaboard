@@ -383,20 +383,13 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
 | `JAVABOARD_MEMBER_LEDGER_FILE` | `./member-ledger.tsv` | 탈퇴·파기 기록 파일(회원 번호·종류·시각만, 30일). DB를 백업에서 되살리면 서버가 켜질 때 이 기록대로 다시 탈퇴·파기합니다. 백업·복원하는 폴더(`data`) **밖에** 둡니다(8.7) |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
-| `JAVABOARD_ATTACHMENT_MAX_FILE_SIZE` | `20MB` | 첨부 파일 하나의 서버 한도 |
-| `JAVABOARD_UPLOAD_MAX_REQUEST_SIZE` | `100MB` | 한 번에 올리는 전체 크기 한도 |
 | `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 모두 쓰이면 다음 요청은 빈 연결을 기다립니다(최대 30초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
 | `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(부록 E) |
 | `JAVABOARD_FCM_CREDENTIALS_FILE` | | 회원 앱 푸시 알림. Firebase 콘솔(프로젝트 설정 → 서비스 계정 → 새 비공개 키)에서 받은 JSON 키 파일의 경로. 비우면 푸시는 없고 알림은 앱 목록에만 쌓입니다. 경로가 틀리면 서버가 시작하지 않습니다. 키 파일은 `.p8`처럼 서버에만 두고 따로 백업합니다 |
-| `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다 |
-| `JAVABOARD_MAIL_HOST` / `_PORT` | / `587` | 메일(SMTP) 서버. 관리자 **메일 설정** 화면에서 넣는 것이 기본이고, 화면에서 비워 둔 값만 이 값을 씁니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감) |
-| `JAVABOARD_MAIL_USERNAME` | | SMTP 아이디(화면에서 비워 둘 때). 아이디가 있으면 SMTP 인증을 씁니다 |
-| `JAVABOARD_MAIL_FROM` | | 보내는 주소(화면에서 비워 둘 때, 예: `Javaboard <no-reply@example.com>`). SMTP 계정이 보낼 수 있는 주소여야 합니다 |
-| `JAVABOARD_MAIL_STARTTLS` / `_SSL` | `true` / `false` | 연결 보안(화면에서 비워 둘 때). 587 포트는 STARTTLS(기본), 465 포트는 `JAVABOARD_MAIL_SSL=true` |
+| `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
-| `JAVABOARD_SITE_URL` | | 사이트 주소(화면에서 비워 둘 때, 예: `https://example.com`, 경로 없이). 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에 씁니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 숨습니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 슈퍼 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
@@ -624,7 +617,7 @@ server {
     server_name example.com;
     # ssl_certificate / ssl_certificate_key 설정 (Let's Encrypt 등)
 
-    client_max_body_size 100m;   # JAVABOARD_UPLOAD_MAX_REQUEST_SIZE 이상
+    client_max_body_size 100m;   # 관리자 사이트 설정 attachment.max_request_mb(기본 100MB) 이상
 
     # 장애·정비 화면: 앱이 응답하지 않으면(502·504) 장애 화면, 점검 중(503)이면 정비 화면
     root /var/www/javaboard-pages;
@@ -789,7 +782,7 @@ server {
     listen 80 default_server;
     server_name _;
 
-    client_max_body_size 100m;   # JAVABOARD_UPLOAD_MAX_REQUEST_SIZE 이상
+    client_max_body_size 100m;   # 관리자 사이트 설정 attachment.max_request_mb(기본 100MB) 이상
 
     location / {
         proxy_pass http://127.0.0.1:8080;
@@ -853,7 +846,7 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 
 #### 장애 알림과 외부 감시
 
-서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 텔레그램 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB 연결을 1분 넘게 기다림). 기준은 `.env`의 `JAVABOARD_MONITOR_DISK_MIN_FREE_PERCENT`(기본 10), `JAVABOARD_MONITOR_DB_POOL_WAIT`(기본 `1m`)로 바꿉니다.
+서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 텔레그램 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB 연결을 1분 넘게 기다림). 기준은 관리자 사이트 설정 "긴급 알림"의 `alert.disk_min_free_percent`(기본 10%), `alert.db_pool_wait_seconds`(기본 60초)로 바꿉니다.
 
 서버가 통째로 멈추면 스스로 알릴 수 없습니다. 바깥의 감시 서비스(예: UptimeRobot 무료, 5분 간격)에 `https://<사이트 주소>/healthz`를 등록해 응답이 없거나 200이 아니면 메일·텔레그램으로 받게 하세요. `/healthz`는 DB에 가장 작은 쿼리 하나만 보내고 `ok`를 답합니다(DB가 안 되면 503). 봇 차단에 걸리지 않고 방문 통계에도 세지 않습니다. 긴급 알림의 **서버 시작**을 받으면 직접 재시작하지 않았는데 서버가 다시 켜진 것(죽었다 살아남)도 알 수 있습니다.
 
@@ -970,7 +963,7 @@ sudo systemctl start javaboard
 - [ ] 저장 시간대 `JAVABOARD_STORAGE_TIME_ZONE` 확정. **데이터가 생긴 뒤에는 바꿀 수 없습니다**
 - [ ] SNS 로그인 **실제 키** 발급, 각 SNS 콘솔에 운영 도메인 콜백 등록(부록 E). 앱 검수나 비즈 앱 전환이 필요한 SNS는 미리 신청
 - [ ] Turnstile을 쓰면 Cloudflare에 운영 도메인을 등록하고 키를 받음
-- [ ] 메일: 보내는 도메인에 SPF·DKIM·DMARC, 메일 설정 화면의 사이트 주소(또는 `JAVABOARD_SITE_URL`)를 운영 주소로
+- [ ] 메일: 보내는 도메인에 SPF·DKIM·DMARC, 메일 설정 화면의 사이트 주소를 운영 주소로
 - [ ] 운영 DB를 새로 시작할지, 시험하던 DB를 그대로 쓸지 결정. 그대로 쓰면 시험 글·회원·관리자 계정·배너·팝업을 무엇을 지울지 목록을 만듦
 - [ ] 백업 스크립트와 복원 순서 준비(8.7), 문제가 생겼을 때 되돌릴 기준 결정(예: 로그인이 10분 넘게 안 되면 되돌림)
 
@@ -1122,7 +1115,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 관리자 로그인이 안 됨 | `/admin/login`으로 들어갔는지, `users.status='ACTIVE'`, `admin_users.is_active=TRUE`, 해시를 그대로 넣었는지. 여러 번 틀리면 잠시 차단됩니다(기본 15분) |
 | 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지 |
 | `http://` 주소에서 로그인해도 다시 로그인 화면이 나옴 | `prod` 프로필은 HTTPS 전용입니다. HTTPS로 열거나, 내부망 시험 서버면 `prod`를 끕니다(8.4 "시험 서버") |
-| 큰 파일 업로드 실패 | nginx `client_max_body_size`, `JAVABOARD_UPLOAD_MAX_REQUEST_SIZE`, 게시판의 첨부 크기 |
+| 큰 파일 업로드 실패 | nginx `client_max_body_size`, 관리자 사이트 설정 "첨부·이미지"의 `attachment.max_file_mb`·`attachment.max_request_mb`, 게시판의 첨부 크기 |
 | 업로드·저장 때 권한 오류(`AccessDenied`, `Permission denied`) | 업로드 폴더가 실행 계정(`javaboard`) 소유인지, 경로가 절대 경로인지 |
 | 화면이 예전 모양이거나 CSS가 깨짐 | `custom/` 파일을 바꾼 뒤 재시작했는지, 시작 로그의 `Custom screens` 줄, 브라우저 개발자 도구 콘솔의 CSP 오류([DEVELOPMENT.md](DEVELOPMENT.md) "3") |
 | Turnstile 키를 잘못 넣어 로그인할 수 없음 | `.env`에 `JAVABOARD_TURNSTILE_DISABLED=true`를 넣고 재시작 → 관리자 로그인 → 봇 차단에서 키를 고치거나 "사용"을 끈 뒤 그 줄을 지우고 다시 재시작 |

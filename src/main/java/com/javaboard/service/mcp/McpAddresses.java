@@ -6,8 +6,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
- * The absolute addresses of the MCP connector: the site address set for mails ({@code mail.site_url} or
- * {@code JAVABOARD_SITE_URL}) when there is one, otherwise the address the request came to (behind a proxy, the
+ * The absolute addresses of the MCP connector: the site address set for mails ({@code mail.site_url}) when there is
+ * one, otherwise the address the request came to (behind a proxy, the
  * forwarded one). AI apps compare them exactly (OAuth issuer, protected resource), so they never end with a slash.
  */
 @Component

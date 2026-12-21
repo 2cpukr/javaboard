@@ -541,3 +541,4 @@
 - [x] 댓글에 사진 1장 또는 동영상 링크 1개(유튜브·쇼츠·틱톡·릴스, 댓글 안에서 재생 + 원래 링크), 게시판마다 켬, 아이콘 버튼 (2026-12-21-comment-photos-videos.txt)
 - [x] SNS가 확인한 이메일로 SNS 가입하면 처음부터 인증됨(네이버는 @naver.com만), 찾기는 메일만 설정되면 열림(인증된 이메일로만) — SNS를 탈퇴한 회원도 되찾기 (2026-12-21-sns-verified-email-recovery.txt)
 - [x] 앱 댓글 사진·동영상 링크 API(multipart comment+photo, video url·embedUrl), GIF 끝 뒤 데이터 자르기, FAQ 해킹 파일 업로드 (2026-12-21-app-comment-media-gif-trailer.txt)
+- [x] .env 설정을 관리자 설정으로: 업로드 한도(파일 1개·한 번에 올리는 전체, 넘으면 화면 전에 413), 운영 경고 기준(디스크·DB 연결 대기), 메일 서버·사이트 주소의 .env 예비값 없앰(비밀번호만 .env) (2026-12-21-env-to-admin-settings.txt)

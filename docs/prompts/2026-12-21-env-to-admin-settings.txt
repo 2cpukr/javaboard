@@ -1,0 +1,31 @@
+관리자 화면 수정 모음 스레드 작업
+
+JAVABOARD_ATTACHMENT_MAX_FILE_SIZE=50MB
+JAVABOARD_UPLOAD_MAX_REQUEST_SIZE=200MB
+이거를 관리자 환경 설정으로 바꿀 수 있어?
+그러면 관리자 환경설정으로 바꿔줘
+이거는 .env가 부절절 한 것 같아
+.env에 있는 설정중에, 관리자 환경설정으로 옮기면 편한 것이 있을까?
+2개를 관리자 환경설정으로 올려줘
+ok.진행해줘
+
+사용자 결정
+- 업로드 한도 두 가지는 .env에서 없애고 관리자 사이트 설정으로만 둠(.env를 상한으로 남기지 않음).
+- 운영 경고 기준(디스크 남은 공간, DB 연결 대기)도 관리자 설정으로.
+- 메일 서버·사이트 주소의 .env 예비값을 없애고 메일 설정 화면 한 곳으로(비밀번호만 .env).
+- .env에 남김: DB 접속·연결 수·Redis·프로필·프록시 헤더(DB 전에 필요), 저장 시간대, 폴더 경로·탈퇴 기록 파일, 비밀값, 관리자 비밀 경로·허용 IP·OTP 끄기·Turnstile 끄기(비상 수단).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- service/attachment/AttachmentLimits: 사이트 설정 attachment.max_file_mb(20, 1~100), attachment.max_request_mb(100, 1~2048), 그룹 첨부·이미지. 413 문구 fileTooLarge·requestTooLarge.
+- security/UploadSizeFilter(UncaughtErrorFilter 바로 다음): multipart 요청의 길이가 전체 한도를 넘으면 읽지 않고 413, 파일 하나가 한도를 넘으면 413, 길이를 밝히지 않으면 411. 오류 기록 없음. application.yml의 multipart 값은 고정 바깥 상한(100MB·2048MB).
+- service/system/OperationsAlertSettings: alert.disk_min_free_percent(10, 1~90), alert.db_pool_wait_seconds(60, 20~3600), 그룹 긴급 알림. DiskSpaceCheck·DatabasePoolWatch가 읽음.
+- MailSettings: 환경변수 예비값(JAVABOARD_MAIL_HOST·PORT·USERNAME·FROM·STARTTLS·SSL, JAVABOARD_SITE_URL) 없앰, 포트 0=587, 보안 비우면 STARTTLS. 메일 설정 화면은 예시 자리 표시, 연결 보안은 세 가지 중 하나.
+- 문서: .env.bak, INSTALL(환경변수 표·nginx 주석·문제 해결), FAQ, FEATURES, manual/site.md와 사진 mail.png.
+
+테스트
+- EditorTest(설정 바꾸면 바로 적용되는 413), MailAdminTest·MailSettingsTest(테스트 메일 서버는 RecordingMail.TEST_SERVER를 설정으로 저장), OperationsWatchTest, SiteSettingAdminControllerTest. 전체 테스트 1,305개 통과.
+
+남은 일
+- 운영 서버: 업데이트 뒤 관리자 화면에 업로드 한도와 메일 서버를 다시 넣고 .env의 옛 줄은 지움. 200MB로 올리면 nginx client_max_body_size도 함께.
