@@ -522,3 +522,4 @@
 - [x] DB 쿼리 시간 제한(30초)·잠금 대기 제한(10초)을 연결마다 걸기(PostgreSQL, 마이그레이션 제외, 사이트 설정 db.statement_timeout_seconds·db.lock_timeout_seconds) (2026-12-21-database-timeouts.txt)
 - [x] 첨부 이어받기·나눠 받기(Range)·HEAD 요청은 다운로드 한 번으로 세기(기록·다운로드 수·하루 한도) (2026-12-21-partial-download-count.txt)
 - [x] 비밀번호·이메일 변경 알림 메일(비밀번호는 계정 이메일로, 이메일은 바뀌기 전 주소로, 인증된 주소만) (2026-12-21-account-change-notices.txt)
+- [x] 회원 로그인 화면 "로그인 유지" 선택(사이트 설정 login.keep_enabled 기본 켬, login.keep_days 기본 30일, 관리자 로그인에는 없음) (2026-12-21-keep-signed-in.txt)
