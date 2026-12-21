@@ -3,6 +3,7 @@ package com.javaboard.browser;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.javaboard.support.FakeSocialServer;
+import com.jayway.jsonpath.JsonPath;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
@@ -110,5 +111,19 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         PROVIDERS.nextUser("kakao", new FakeSocialServer.User("4004", "kakao.browser@example.com", "브라우저회원"));
         page.locator("#social-kakao button.social-link").click();
         assertThat(page.locator("#social-kakao button.social-unlink")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
+    }
+
+    @Test
+    void theAppsLinkPageNamesTheMemberAndGoesOnToTheProvider() throws Exception {
+        appCall("POST", "/api/v1/auth/register", null, """
+                {"username":"applink-screen","password":"Member!pass1","passwordConfirm":"Member!pass1","nickname":"컴퓨터좋아",
+                 "email":"applink-screen@example.com","agreeTerms":true,"agreeCollection":true,"over14":true}""");
+        String path = JsonPath.read(appCall("POST", "/api/v1/me/social/naver/link", appToken("applink-screen", "Member!pass1"),
+                "{\"password\":\"Member!pass1\"}").body(), "$.path");
+        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        page.navigate(path);
+        assertThat(page.locator("#link-nickname")).hasText("컴퓨터좋아");
+        expectNoSidewaysScroll(page.url());
+        screenshot("app-social-link-mobile");
     }
 }

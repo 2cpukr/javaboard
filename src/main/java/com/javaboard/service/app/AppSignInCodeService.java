@@ -80,6 +80,13 @@ public class AppSignInCodeService {
         return issueTicket(userId, LINK + provider, Duration.ofMinutes(MINUTES));
     }
 
+    /** The member a link ticket was issued for, without using it up: the page that asks before linking names them. */
+    @Transactional(readOnly = true)
+    public Long linkMember(String ticket, String provider) {
+        return find(ticket).filter(found -> good(found, LINK + provider)).map(AppSignInCode::getUserId)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, LINK_EXPIRED));
+    }
+
     /** The member a link ticket was issued for, for this provider; used up either way. */
     @Transactional(noRollbackFor = BusinessException.class)
     public Long takeLink(String ticket, String provider) {
@@ -101,13 +108,17 @@ public class AppSignInCodeService {
     /** The member a ticket of this kind was issued for while it has not run out; a found ticket is used up either way. */
     @Transactional(noRollbackFor = BusinessException.class)
     public Optional<Long> takeTicket(String ticket, String kind) {
-        var found = ticket == null || ticket.isBlank() ? null : codes.findByCodeHash(AppSecrets.hash(ticket)).orElse(null);
-        if (found == null) {
-            return Optional.empty();
-        }
-        codes.delete(found);
-        return Instant.now().isBefore(found.getExpiresAt()) && found.getChallenge().equals(kind)
-                ? Optional.of(found.getUserId()) : Optional.empty();
+        var found = find(ticket);
+        found.ifPresent(codes::delete);
+        return found.filter(code -> good(code, kind)).map(AppSignInCode::getUserId);
+    }
+
+    private Optional<AppSignInCode> find(String ticket) {
+        return ticket == null || ticket.isBlank() ? Optional.empty() : codes.findByCodeHash(AppSecrets.hash(ticket));
+    }
+
+    private static boolean good(AppSignInCode code, String kind) {
+        return Instant.now().isBefore(code.getExpiresAt()) && code.getChallenge().equals(kind);
     }
 
     /** Drops codes nobody traded. */
