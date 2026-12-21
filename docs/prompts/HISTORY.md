@@ -526,6 +526,7 @@
 - [x] 조회수 쓰기를 한 트랜잭션으로 묶기: 글마다 트랜잭션 2개 → 묶음마다 2개, UPDATE에 게시판 번호(파티션 하나), 인기글 검사는 묶음마다 쿼리 한 번 (2026-12-21-view-count-batch.txt)
 - [x] 조회수 쓰기를 한 트랜잭션으로 묶기: 글마다 트랜잭션 2개 → 묶음마다 2개, UPDATE에 게시판 번호(파티션 하나), 인기글 검사는 묶음마다 쿼리 한 번 (2026-12-21-view-count-batch.txt)
 - [x] 글 번호·스레드 번호 쿼리에 게시판 번호 주기(추천 수, 비밀글·공지 지정, 답글 자리): 게시판 파티션 하나만 찾음 (2026-12-21-article-queries-on-board.txt)
+- [x] nginx가 앱과 맺은 연결을 다시 쓰게(upstream keepalive), /site-ui/ 정적 파일 보관(선택) 문서 (2026-12-21-nginx-upstream-keepalive.txt)
 - [x] 비밀번호·이메일 변경 알림 메일(비밀번호는 계정 이메일로, 이메일은 바뀌기 전 주소로, 인증된 주소만) (2026-12-21-account-change-notices.txt)
 - [x] 테스트 개선: javaboard PR 검사에 사이트 저장소(2cpu-custom)와 합친 빌드(`site` 작업), 테스트가 지나가지 않던 곳(앱 나눔·답글·투표 삭제·아이디 찾기, 나눔 조건·글 옮기기·삭제, 발송 실패 기록) 테스트 (2026-12-21-test-gaps-site-build.txt)
 - [x] 앱 API: 게시판 스킨 값(skin·fields·badges)과 스킨 동작(답변 채택, 거래 상태, 구인 마감, 한줄 쓰기) (2026-12-21-app-skin-actions-api.txt)

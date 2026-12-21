@@ -54,4 +54,6 @@ jobs:
           JAVABOARD_PG_TEST_URL: jdbc:postgresql://127.0.0.1:5432/app_db
           JAVABOARD_PG_TEST_USERNAME: ci
           JAVABOARD_PG_TEST_PASSWORD: ci-only
-        run: ./gradlew test --tests 'com.javaboard.db.Postgres*'
+        # One fork: two test classes migrating at once both run CREATE EXTENSION IF NOT EXISTS pg_trgm,
+        # and PostgreSQL lets one of them fail with a duplicate key on pg_extension.
+        run: ./gradlew test -PtestForks=1 --tests 'com.javaboard.db.Postgres*'

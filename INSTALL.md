@@ -609,6 +609,13 @@ geo $javaboard_admin_ip {
     203.0.113.10 1;
 }
 
+# 앱과 맺은 연결을 열어 두고 다시 씀(요청마다 새로 연결하지 않음)
+upstream javaboard {
+    server 127.0.0.1:8080;
+    keepalive 32;                # 쉬는 연결을 32개까지 열어 둠
+    keepalive_timeout 30s;       # 앱(60초)보다 먼저 닫아, 앱이 막 닫은 연결로 보내는 일이 없게
+}
+
 server {
     listen 443 ssl;
     http2 on;                    # HTTP/2 (nginx 1.25.1부터. 그 전 버전은 이 줄 대신 listen 443 ssl http2;)
@@ -631,7 +638,9 @@ server {
         if ($javaboard_admin_ip) { set $javaboard_maintenance ""; }
         if ($javaboard_maintenance) { return 503; }
 
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://javaboard;
+        proxy_http_version 1.1;          # 연결 재사용에 필요(nginx 1.29.7부터는 기본값이라 없어도 됨)
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -674,6 +683,31 @@ server {
   ```
 
   Cloudflare처럼 nginx 앞에 다른 프록시가 있으면 `real_ip` 설정을 해야 방문자 IP마다 셉니다(부록 D). 큰 DDoS는 서버 앞단(Cloudflare 등)에서 막습니다.
+- 앱과의 연결 재사용: nginx 1.29.7 전 버전은 따로 정하지 않으면 요청 하나마다 앱(8080)과 새로 연결하고 끊습니다. 화면 하나에 CSS·JS·사진까지 수십 번 요청이 오므로, 위 예처럼 `upstream`에 `keepalive`를 두고 `location`에 `proxy_http_version 1.1;`과 `proxy_set_header Connection "";`을 넣어 열어 둔 연결을 다시 씁니다. 앱의 포트를 바꿨으면 `upstream`의 `server` 줄을 맞춥니다. 버전은 `nginx -v`로 봅니다(1.29.7부터는 두 줄이 기본값이지만 그대로 둬도 됩니다).
+- 정적 파일 보관(선택): 사이트의 CSS·JS·아이콘(`/site-ui/`)은 누구에게나 같고 파일 이름에 내용 해시가 들어 있어, nginx가 한 번 받아 두고 직접 보내게 할 수 있습니다. 처음 온 방문자의 파일 요청이 앱까지 가지 않습니다. 화면(HTML)과 글 사진은 사람마다 볼 수 있는 것이 달라 보관하지 않습니다.
+
+  ```nginx
+  # http { } 안 (예: /etc/nginx/conf.d/javaboard-cache.conf): 보관할 곳, 최대 200MB
+  proxy_cache_path /var/cache/nginx/javaboard levels=1:2 keys_zone=javaboard_static:10m max_size=200m inactive=30d use_temp_path=off;
+
+  # 위 server 안, location / 앞에
+  location /site-ui/ {
+      proxy_pass http://javaboard;
+      proxy_http_version 1.1;
+      proxy_set_header Connection "";
+      proxy_set_header Host $host;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto $scheme;
+      proxy_set_header Accept-Encoding "";   # 압축하지 않은 것을 받아 두고, 보낼 때 nginx가 압축
+      proxy_cache javaboard_static;
+      proxy_cache_key $uri;
+      proxy_cache_valid 200 30d;
+      gzip on;
+      gzip_vary on;
+      gzip_types text/css application/javascript text/javascript image/svg+xml;
+  }
+  ```
+  앱을 업데이트하면 바뀐 파일은 이름(해시)이 달라져 새로 받으므로 보관한 것을 지울 필요가 없습니다. `custom/static/site-ui/`의 파일을 같은 이름으로 바꿨는데 예전 것이 보이면 `sudo rm -rf /var/cache/nginx/javaboard/*`로 비웁니다.
 - 압축: 앱이 1KB가 넘는 화면·CSS·JS·JSON을 gzip으로 보내므로(nginx가 그대로 전달, 로그인하지 않은 방문자 화면 포함) 따로 할 일은 없습니다. 더 작게 보내려면 nginx의 brotli(gzip보다 보통 15~20% 작음)를 씁니다. `sudo apt install libnginx-mod-http-brotli-filter`로 설치하고, 위 `location /`에 아래를 더해 앱은 압축하지 않은 채 보내고 nginx가 브라우저에 맞춰 brotli나 gzip으로 압축하게 합니다:
 
   ```nginx
