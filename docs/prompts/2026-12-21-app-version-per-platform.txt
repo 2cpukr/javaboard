@@ -1,0 +1,24 @@
+앱마다 자기 버전 보내게 고치기 스레드 작업(javaboard-flutter, 2cpu-flutter와 함께)
+
+앱의 경우 버젼 정보를 앱마다 부여하고, 특정버젼 이하는 업데이트 안하면 접속 못하게 하는 것은 어때?
+(최소 버전 설정은 이미 있지만 앱이 보내는 버전이 0.1.0으로 고정돼 있어 앱마다 자기 버전을 보내게 고치기를 추천)
+ㅇㅇ 고쳐줘
+앱이 안드로이드 ios 각각 출시가 다를 수 있어. 버젼 제어를 안드로이드 앱, ios 앱 다르게 해줘
+
+사용자 결정
+- 앱의 최소·최신 버전은 안드로이드와 iOS를 따로 정함.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 설정 app.min_version·app.latest_version을 app.android_min_version·app.android_latest_version·app.ios_min_version·app.ios_latest_version으로 나눔(출시 전이라 옛 값은 옮기지 않음, 모두 빈 값 = 제한 없음).
+- 새 AppPlatform(android·ios): 설정 키와 이름, 요청 헤더 X-App-Platform 해석.
+- AppGate: X-App-Version을 X-App-Platform의 최소 버전과 비교해 낮으면 426. 두 헤더 가운데 하나라도 없거나 모르는 플랫폼이면 버전은 보지 않음.
+- GET /api/v1/app의 minVersion·latestVersion·updateRequired·updateAvailable은 보낸 플랫폼의 것(칸 이름은 그대로).
+- 문서: docs/features/11-member-app-api.md, manual/site.md.
+
+테스트
+- AppApiTest 10 PASS(새 androidAndIosHaveTheirOwnMinimumVersion 포함), SiteSettingAdminControllerTest 20 PASS, 나머지 controller.app·service.app 테스트와 ServerTimeZoneUsageTest 통과. 전체 테스트는 PR CI.
+
+남은 일
+- 앱을 출시할 때 관리자 환경설정 "앱"에 스토어 주소를 넣고, 새 앱이 그 스토어에 나온 뒤 그 플랫폼의 최소 버전을 올림.

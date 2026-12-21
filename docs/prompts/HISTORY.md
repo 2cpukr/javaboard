@@ -562,4 +562,5 @@
 - [x] 댓글 봇은 Q&A·한줄 게시판에 댓글을 달지 않음(BoardSkin.siteComments): 질문 포인트 수정·삭제·반환과 자기 줄 지우기가 막히지 않게 (2026-12-21-comment-bot-boards.txt)
 - [x] 사이트 설정 메뉴만 받은 관리자가 메일 서버 등 다른 메뉴의 설정을 바꾸지 못하게, 보안 테스트 7개 (2026-12-21-settings-screen-permission.txt)
 - [x] 부팅·클릭 반응 속도: 글 미리 받기, 업데이트 전 기동 캐시 만들기, 사이트 검색 정확도순 쿼리, 켜진 직후 예열 (2026-12-21-first-response.txt)
+- [x] 앱의 최소·최신 버전을 안드로이드와 iOS로 나눔(X-App-Platform) (2026-12-21-app-version-per-platform.txt)
 - [x] 탈퇴 회원 복구(완전 삭제 전, 관리자 삭제·본인 탈퇴 모두)와 바로 완전 삭제 때 회원 번호 입력 (2026-12-21-member-restore.txt)

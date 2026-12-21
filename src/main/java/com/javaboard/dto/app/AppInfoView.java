@@ -7,14 +7,15 @@ import java.util.List;
 /**
  * What the app reads when it starts (always answered, even during maintenance).
  *
- * @param updateRequired the version in {@code X-App-Version} is older than {@code minVersion}: only offer the update
+ * @param updateRequired the version in {@code X-App-Version} is older than {@code minVersion}, both of the
+ *                       platform in {@code X-App-Platform}: only offer the update
  * @param updateAvailable it is older than {@code latestVersion}: suggest the update
  * @param socialProviders the SNS sign-ins enabled now, in the web's order
  */
 @Schema(description = "앱 시작 정보: 버전, 점검, 약관 주소")
 public record AppInfoView(
-        @Schema(description = "최소 버전(없으면 null)") String minVersion,
-        @Schema(description = "최신 버전(없으면 null)") String latestVersion,
+        @Schema(description = "보낸 플랫폼의 최소 버전(없으면 null)") String minVersion,
+        @Schema(description = "보낸 플랫폼의 최신 버전(없으면 null)") String latestVersion,
         @Schema(description = "보낸 버전이 최소 버전보다 낮음: 강제 업데이트") boolean updateRequired,
         @Schema(description = "보낸 버전이 최신 버전보다 낮음: 업데이트 권장") boolean updateAvailable,
         @Schema(description = "점검 중") boolean maintenance,
