@@ -1,6 +1,6 @@
 # 코드 구조·중복·유지보수성 재검토 (설계 검토 08)
 
-- 상태: 메인테이너 결정 대기
+- 상태: 결정 완료(R01~R14 모두 고침), 구현 중
 - 기준 코드: javaboard [`44212c7a`](https://github.com/2cpukr/javaboard/tree/44212c7a) (0.2.26-beta), 2cpu-custom [`a278d2a0`](https://github.com/2cpukr/2cpu-custom/tree/a278d2a0)
 - 목표: 기능을 계속 더해도 고칠 곳이 한 곳에 모이고, 한 기능을 바꿀 때 다른 기능을 건드리지 않게 한다. 한 번에 큰 리팩터링을 하지 않고 기능별 작은 PR로 나눈다.
 - 앞선 검토: 2026-12-20~21 구조 리뷰(PR 317·322·323·336), 큰 클래스 리뷰(PR 324·325·327·328), 복잡성 리뷰(PR 318~321). 그때 고친 것과 하지 않기로 한 것은 아래에서 "결정됨"으로만 적고 다시 제안하지 않는다.
@@ -173,4 +173,15 @@
 
 ## 최종 결정
 
-(메인테이너 결정 후 항목별로 채움)
+메인테이너 결정(2026-12-21): **R01~R14 모두 고친다**("다 고쳐줘. 낮음 11개까지"). R02는 "게시판 설정 칸은 그룹화": 코드에서 설정 칸을 기능별 묶음으로 나누고(DB 칸은 그대로), 관리자 게시판 설정 창은 관리자 환경설정처럼 위에 묶음 이름을 태그로 늘어놓아 스크롤하지 않게 한다(화면이 바뀌므로 시안 승인 뒤).
+
+| 항목 | 결정 | 구현 |
+|---|---|---|
+| R01 | 고리를 기록만 하지 않고 푼다 | 게시판이 알림을 부르지 않음(알림 모듈이 `CommentWrittenEvent`·`ArticleRepliedEvent`·새 `BoardManagersToldEvent`를 받음, `PostNotifications` 등 4개를 `service/notification`으로), `DailyCounter`를 `service/system`으로. `ModuleBoundaryTest`가 길이와 상관없는 고리를 찾음(지금 0). 글 저장 순서 상수는 `ArticleSavedEvent`(`TEXT_ORDER`·`AFTER_TEXT`·`FIELDS_ORDER`·`AFTER_FIELDS`) 한 곳 |
+| R03 | 채택 | `SettingCache`가 `javaboard.settings.cache-ttl`(기본 60초) 하나를 가짐, 기능 클래스의 `@Value` 캐시 시간 인자 72곳 없앰. 30초였던 설정(메일·출석·앱·MCP 등)도 60초(저장한 서버는 바로, 다른 서버만 최대 60초) |
+| R04 | 채택 | `service/settings/StoredSettings`(캐시 없이 지금 값), 10곳 교체, 설정 저장소는 settings 모듈만(검사) |
+| R05 | 채택 | `security/AdminAccounts`, 7곳 교체, 인증·`service/admin`만 저장소(검사) |
+| R08 | 채택 | `SecretMode.newPost`·`edited`·`newComment`, 검색 캐시는 `SecretAccess`, `PageNavigation.index` 22곳, 마케팅 관리자 목록이 `admin.page_size`를 따름 |
+| R09 | 채택 | `NewTransaction` 2곳, `TransactionTemplate` 빈 주입 5곳, `new TransactionTemplate` 금지(검사) |
+| R14 | 정정 | `withStrength`는 testFixtures가 써서 그대로 |
+| R02·R06·R07·R10·R11·R12·R13 | 채택 | 다음 PR에서 |
