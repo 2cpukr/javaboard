@@ -5,8 +5,6 @@ plugins {
     id 'java-test-fixtures'
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
-    // SBOM (CycloneDX) of the release jar; the Spring Boot plugin puts it in the jar (META-INF/sbom).
-    id 'org.cyclonedx.bom' version '3.6.1'
     // Licenses of the libraries in the release jar: THIRD-PARTY-NOTICES in the jar, checkLicense on every pull request.
     id 'com.github.jk1.dependency-license-report' version '3.1.6'
 }

@@ -211,8 +211,8 @@ javaboard는 Apache-2.0이고, jar에 들어가는 라이브러리는 모두 Apa
 |---|---|---|
 | 2cpu-custom 라이선스(G) | 채택 | 코드는 Apache-2.0, 2cpu 로고·이름·브랜드 제외(2cpu-custom #48, 2026-12-20 머지) |
 | jar 안 LICENSE·NOTICE·제3자 문서(A~F) | 채택(2026-12-21) | GitHub 릴리스에 jar를 올려 누구나 받게 하기로 해서 함께 함. NOTICE 저작권자는 "The javaboard contributors" |
-| 라이선스 목록·SBOM 자동 생성(I) | 채택(간단하게) | `dependency-license-report`로 `THIRD-PARTY-NOTICES.txt`, `org.cyclonedx.bom`으로 SBOM. `list-licenses.sh`·`license-rows.py`는 지움(빠지던 3개 문제도 사라짐). 허용 라이선스 검사·PR 라이선스 검사(dependency-review)는 하지 않음("복잡하게 안 해도") |
-| 릴리스 | 채택 | main 머지마다 테스트 통과 커밋으로 `v<version>` 릴리스(jar, SHA-256, SBOM) |
+| 라이선스 목록·SBOM 자동 생성(I) | 라이선스 목록만 채택(간단하게) | `dependency-license-report`로 `THIRD-PARTY-NOTICES.txt`. SBOM은 넣지 않음("복잡하게 안 해도"). `list-licenses.sh`·`license-rows.py`는 지움(빠지던 3개 문제도 사라짐). 허용 라이선스 검사·PR 라이선스 검사(dependency-review)는 하지 않음("복잡하게 안 해도") |
+| 릴리스 | 채택 | main 머지마다 테스트 통과 커밋으로 `v<version>` 릴리스(jar, SHA-256) |
 | 체험판 | 채택(새 요청) | DB 설정·`.env`·prod 없이 jar를 켜면 H2 파일로, 첫 관리자만 묻고 바로 사이트. 체험판 코드는 `com.javaboard.trial` 한 곳, 지우는 법은 그 `package-info.java`. 두 글자 검색·파티션 정리는 따로 처리하지 않음 |
 | DCO·CLA(13) | 하지 않음 | 지금은 Apache-2.0 5조(CONTRIBUTING 안내)로 충분 |
 | `--setup`(.env 만들기) | 하지 않음 | 체험판으로 바꿈("postgres 설정도 필요 없고") |
@@ -221,4 +221,4 @@ javaboard는 Apache-2.0이고, jar에 들어가는 라이브러리는 모두 Apa
 ## 구현·검증 결과
 
 - 개선 PR: javaboard (이 작업의 PR), 작업 기록 `docs/prompts/2026-12-21-release-jar-trial.txt`.
-- 확인: `bootJar`로 만든 jar에 `META-INF/LICENSE`·`NOTICE`·`THIRD-PARTY-NOTICES.txt`(라이브러리 153개, PostgreSQL JDBC·webp-imageio 포함)·`BUNDLED-NOTICES.txt`·`sbom/application.cdx.json`이 있음. 빈 폴더에서 `java -jar javaboard.jar`로 체험판이 켜지고 관리자를 만든 뒤 관리자 화면에 로그인됨(OTP 없음), 사이트 화면 콘솔 오류 없음.
+- 확인: `bootJar`로 만든 jar에 `META-INF/LICENSE`·`NOTICE`·`THIRD-PARTY-NOTICES.txt`(라이브러리 153개, PostgreSQL JDBC·webp-imageio 포함)·`BUNDLED-NOTICES.txt`가 있음. 빈 폴더에서 `java -jar javaboard.jar`로 체험판이 켜지고 관리자를 만든 뒤 관리자 화면에 로그인됨(OTP 없음), 사이트 화면 콘솔 오류 없음.

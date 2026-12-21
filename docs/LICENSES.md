@@ -8,7 +8,6 @@ javaboard 자체는 [Apache License 2.0](../LICENSE)이고, 저작권 표시는 
 | `META-INF/NOTICE` | javaboard 저작권 표시 | 저장소의 `NOTICE` |
 | `META-INF/THIRD-PARTY-NOTICES.txt` | jar에 들어가는 Java 라이브러리(`runtimeClasspath`)마다 버전·라이선스·라이브러리 안의 라이선스 원문 | 빌드 때 자동(`com.github.jk1.dependency-license-report`, `./gradlew generateLicenseReport`로 `build/reports/dependency-license/`에도) |
 | `META-INF/BUNDLED-NOTICES.txt` | Gradle 라이브러리가 아닌 것: 웹편집기 번들, CSS, 아이콘, 네이티브 WebP, 두 라이선스 중 고른 것 | 손으로: [src/main/licenses/BUNDLED-NOTICES.txt](../src/main/licenses/BUNDLED-NOTICES.txt) |
-| `META-INF/sbom/application.cdx.json` | SBOM(CycloneDX, 라이브러리와 버전 목록) | 빌드 때 자동(`org.cyclonedx.bom`, Spring Boot가 jar에 넣음). 릴리스에도 따로 올림 |
 
 - 사이트 저장소(예: 2cpu-custom)가 만드는 합친 jar에는 javaboard jar가 통째로 들어가므로 같은 파일이 그 안에 있습니다. 사이트 저장소가 더하는 라이브러리는 그 저장소에서 따로 적습니다.
 - `build.gradle`의 의존성을 바꾸면 `THIRD-PARTY-NOTICES.txt`는 저절로 바뀝니다. 웹편집기(`src/main/editor`)·사이트 테마(`scripts/site-themes`)의 npm 패키지 버전을 바꾸거나, 다른 곳의 아이콘·코드·그림을 넣거나, 네이티브 라이브러리가 바뀌면 `BUNDLED-NOTICES.txt`를 함께 고칩니다.

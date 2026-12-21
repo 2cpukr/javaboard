@@ -1,5 +1,5 @@
 # Publishes the release jar on GitHub Releases after every merge to main: when the whole test suite (Tests) has passed
-# on that commit, the jar is built from it and released as v<build.gradle version> with its SHA-256 and SBOM. The
+# on that commit, the jar is built from it and released as v<build.gradle version> with its SHA-256. The
 # version goes up with every pull request (AGENTS.md "5"), so each merge makes one release; a version that already has
 # a release is skipped. Anyone can download javaboard.jar from
 # https://github.com/2cpukr/javaboard/releases/latest/download/javaboard.jar and run it (README "체험판").
@@ -55,12 +55,12 @@ jobs:
       - name: Build the jar (tested by Tests on this commit)
         if: steps.exists.outputs.release != 'yes'
         run: ./gradlew bootJar
-      - name: Check the jar carries its licenses and SBOM
+      - name: Check the jar carries its licenses
         if: steps.exists.outputs.release != 'yes'
         run: |
           listing=$(unzip -l build/libs/javaboard.jar)
           for entry in META-INF/LICENSE META-INF/NOTICE META-INF/THIRD-PARTY-NOTICES.txt \
-              META-INF/BUNDLED-NOTICES.txt META-INF/sbom/application.cdx.json; do
+              META-INF/BUNDLED-NOTICES.txt; do
             grep -q " $entry\$" <<< "$listing" || { echo "missing $entry"; exit 1; }
           done
       - name: Release
@@ -73,7 +73,6 @@ jobs:
         run: |
           mkdir release
           cp build/libs/javaboard.jar release/
-          cp build/reports/cyclonedx/application.cdx.json "release/javaboard-$VERSION.cdx.json"
           (cd release && sha256sum javaboard.jar > javaboard.jar.sha256)
           cat > notes.md <<NOTES
           javaboard $VERSION (beta).
