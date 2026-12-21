@@ -12,6 +12,7 @@ import com.javaboard.dto.notification.NotificationView;
 import com.javaboard.repository.notification.NotificationRepository;
 import com.javaboard.service.member.unread.UnreadCounters;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.message.BlockedMembers;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,11 +25,13 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * A member's notifications page (one names query, and one post-title query per kind that names a post
- * ({@link NotificationPosts}), per page) and unread count.
+ * ({@link NotificationPosts}), per page) and unread count. For a member who blocked someone, by the same rule as a post's
+ * page ({@link BlockedMembers}): the blocked member is not named and their comment's text is covered, in pushes too.
  */
 @Service
 public class NotificationQueryService {
@@ -41,10 +44,13 @@ public class NotificationQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final GeneralSiteSettings site;
+    private final BlockedMembers blockedMembers;
     private final Map<NotificationType, NotificationPosts> posts = new EnumMap<>(NotificationType.class);
 
     public NotificationQueryService(NotificationRepository notifications, MemberDisplayNames names, DisplayTime displayTime,
-                                    List<NotificationPosts> posts, UnreadCounters counters, GeneralSiteSettings site) {
+                                    List<NotificationPosts> posts, UnreadCounters counters, GeneralSiteSettings site,
+                                    BlockedMembers blockedMembers) {
+        this.blockedMembers = blockedMembers;
         this.site = site;
         this.counters = counters;
         this.notifications = notifications;
@@ -60,7 +66,7 @@ public class NotificationQueryService {
         if (result.getTotalPages() > 0 && result.getNumber() >= result.getTotalPages()) {
             result = find(memberId, filter, PageRequest.of(result.getTotalPages() - 1, PAGE_SIZE, NEWEST_FIRST));
         }
-        var actors = names.of(result.getContent().stream().map(Notification::getActorId).toList());
+        var actors = actors(memberId, result.getContent());
         var titles = postTitles(result.getContent());
         var items = result.getContent().stream().map(notification -> view(notification, actors, titles)).toList();
         var total = filter.unreadOnly() ? notifications.countByUserId(memberId) : result.getTotalElements();
@@ -80,7 +86,7 @@ public class NotificationQueryService {
     @Transactional(readOnly = true)
     public Optional<NotificationPush> push(Long notificationId) {
         return notifications.findById(notificationId).map(notification -> {
-            var view = view(notification, names.of(java.util.Arrays.asList(notification.getActorId())),
+            var view = view(notification, actors(notification.getUserId(), List.of(notification)),
                     postTitles(List.of(notification)));
             var about = view.post() != null ? view.post() : view.summary();
             return new NotificationPush(notification.getId(), notification.getUserId(), view.label(),
@@ -89,12 +95,25 @@ public class NotificationQueryService {
         });
     }
 
-    private NotificationView view(Notification notification, Map<Long, String> actors,
+    /** The names of a page's actors, and which of them the member blocked. */
+    private record Actors(Map<Long, String> names, Set<Long> blocked) {
+    }
+
+    private Actors actors(Long memberId, List<Notification> page) {
+        var ids = page.stream().map(Notification::getActorId).toList();
+        var blocked = blockedMembers.keysOf(memberId);
+        return new Actors(names.of(ids), blocked.isEmpty() ? Set.of() : names.authors(ids).entrySet().stream()
+                .filter(author -> BlockedMembers.hides(blocked, author.getValue().key())).map(Map.Entry::getKey)
+                .collect(Collectors.toSet()));
+    }
+
+    private NotificationView view(Notification notification, Actors actors,
                                   Map<NotificationType, Map<Long, String>> titles) {
+        boolean covered = notification.getType().quotesComment() && byBlocked(notification, actors);
         return new NotificationView(notification.getId(), notification.getType().name(), notification.getType().label(),
                 actorOf(notification, actors), notification.getType().sentence(),
                 titles.getOrDefault(notification.getType(), Map.of()).get(notification.getTargetId()),
-                notification.getSummary(), notification.getType().opensInMessageWindow(), notification.isRead(),
+                covered ? BlockedMembers.COMMENT : notification.getSummary(), notification.getType().opensInMessageWindow(), notification.isRead(),
                 displayTime.formatShort(notification.getCreatedAt()));
     }
 
@@ -109,12 +128,20 @@ public class NotificationQueryService {
         return titles;
     }
 
-    private String actorOf(Notification notification, Map<Long, String> actors) {
+    private static boolean byBlocked(Notification notification, Actors actors) {
+        return notification.getActorId() != null && actors.blocked().contains(notification.getActorId());
+    }
+
+    private String actorOf(Notification notification, Actors actors) {
         if (notification.getType().fromSite()) {
             return site.title();
         }
         var label = notification.getType().actorLabel();
-        return label != null ? label : MemberDisplayNames.nameOf(actors, notification.getActorId());
+        if (label != null) {
+            return label;
+        }
+        return byBlocked(notification, actors) ? BlockedMembers.NAME
+                : MemberDisplayNames.nameOf(actors.names(), notification.getActorId());
     }
 
     /** The member's unread count as kept on their account (not counted). */

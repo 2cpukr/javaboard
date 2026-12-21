@@ -565,3 +565,4 @@
 - [x] 앱의 최소·최신 버전을 안드로이드와 iOS로 나눔(X-App-Platform) (2026-12-21-app-version-per-platform.txt)
 - [x] 탈퇴 회원 복구(완전 삭제 전, 관리자 삭제·본인 탈퇴 모두)와 바로 완전 삭제 때 회원 번호 입력 (2026-12-21-member-restore.txt)
 - [x] 회원 순위의 얻은 포인트에서 돌려받은 포인트(Q&A에 건 것, 낸 글 값, 중고장터 환급)와 미니 게임 포인트를 뺌 (2026-12-21-ranking-earned-points.txt)
+- [x] 차단한 회원을 알림(웹·앱·푸시)과 사이트 검색에서도 이름과 내용을 가림 (2026-12-21-block-notifications-search.txt)
