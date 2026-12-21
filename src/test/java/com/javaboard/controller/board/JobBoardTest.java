@@ -103,6 +103,7 @@ class JobBoardTest extends BoardWebTest {
 
         var closed = page(other, path(id));
         assertThat(closed).contains("개발자 구합니다", JobBoardSkin.CLOSED_NOTICE, "closed-notice")
+                .as("only a title is left: not for search engines").contains("<meta name=\"robots\" content=\"noindex\">")
                 .doesNotContain("010-0000-0000", "지원합니다");
         assertThat(page(browser(), path(id))).contains(JobBoardSkin.CLOSED_NOTICE).doesNotContain("010-0000-0000");
         assertThat(submitForm(other, LIST, path(id) + "/comments", Map.of("content", "저도요")).statusCode()).isEqualTo(403);

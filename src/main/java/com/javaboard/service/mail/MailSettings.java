@@ -85,7 +85,7 @@ public class MailSettings implements SiteSettingDefinitions {
                         value -> Optional.of(security(value).map(Enum::name).orElse("")), null),
                 new SiteSettingDefinition(FROM_KEY, "STRING", "", "보내는 주소 (비우면 메일을 보내지 않음)",
                         value -> Optional.ofNullable(optionalSender(value)), INVALID_FROM),
-                new SiteSettingDefinition(SITE_URL_KEY, "STRING", "", "사이트 주소: 메일 안 링크, 앱·MCP 안내에 씀 (비우면 메일을 보내지 않음)",
+                new SiteSettingDefinition(SITE_URL_KEY, "STRING", "", "사이트 주소: 메일 안 링크, 앱·MCP 안내, 글의 대표 주소(canonical)에 씀 (비우면 메일을 보내지 않음)",
                         value -> Optional.ofNullable(optionalSiteUrl(value)), INVALID_SITE_URL));
     }
 

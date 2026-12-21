@@ -74,7 +74,7 @@ class AttachmentTest extends BoardWebTest {
     void seed() {
         uploadDir = (Path) ReflectionTestUtils.getField(store, "directory");
         members(Map.of("att-writer", "첨부쓴이", "att-reader", "첨부읽은이", "att-leaver", "첨부떠날이", "att-taker", "첨부받는이",
-                "att-other", "첨부다른이", "att-resumer", "첨부이어받는이", "att-resumer2", "첨부나눠받는이"));
+                "att-other", "첨부다른이", "att-resumer", "첨부이어받는이", "att-resumer2", "첨부나눠받는이", "att-robot", "첨부로봇"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("att-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("att_group", "첨부 그룹");
@@ -163,6 +163,8 @@ class AttachmentTest extends BoardWebTest {
         assertThat(download.headers().firstValue(HttpHeaders.CONTENT_DISPOSITION).orElseThrow()).startsWith("attachment");
         assertThat(download.headers().firstValue("Content-Security-Policy").orElseThrow()).contains("sandbox");
         assertThat(download.headers().firstValue(HttpHeaders.CACHE_CONTROL).orElseThrow()).contains("no-store");
+        assertThat(download.headers().firstValue("X-Robots-Tag")).as("the post is searched, not its files").hasValue("noindex");
+        assertThat(image.headers().firstValue("X-Robots-Tag")).as("pictures in a public post may be searched").isEmpty();
         var row = jdbcTemplate.queryForMap("SELECT * FROM attachment_downloads WHERE attachment_id = ?", ids.get(0));
         assertThat(row).containsEntry("ACCESS_TYPE", "DOWNLOAD").containsEntry("FILE_NAME", "메모.txt")
                 .containsEntry("USER_ID", Long.valueOf(userId("att-reader"))).containsEntry("USER_AGENT", USER_AGENT)
@@ -177,6 +179,9 @@ class AttachmentTest extends BoardWebTest {
         assertThat(original.statusCode()).isEqualTo(200);
         assertThat(ImageIO.read(new ByteArrayInputStream(original.body())).getWidth()).isEqualTo(400);
         assertThat(downloads(ids.get(1), "ORIGINAL")).isEqualTo(1);
+        assertThat(original.headers().firstValue("X-Robots-Tag")).hasValue("noindex");
+        assertThat(html).as("search engines are not sent to the files").contains("download rel=\"nofollow\"")
+                .contains("rel=\"nofollow noopener\"");
 
         // Visitors see the files but must sign in to take them; the stored names are not web addresses.
         var visitor = browser();
@@ -275,6 +280,21 @@ class AttachmentTest extends BoardWebTest {
         var folder = uploadDir.resolve(stored.substring(0, 2));
         assertThat(folder.resolve(stored + "-s")).exists();
         assertThat(folder.resolve(stored + "-t")).exists();
+    }
+
+    /** A search engine's download is recorded and limited (its User-Agent is easy to fake) but not counted on the post. */
+    @Test
+    void aSearchEnginesDownloadIsRecordedButNotCounted() throws Exception {
+        long article = postWith(files, "로봇 받기", List.of(text("로봇.txt", "bot")));
+        long file = fileIds(article).get(0);
+        var robot = member("att-robot");
+        var response = robot.send(request(post(files, article) + "/files/" + file)
+                .setHeader("User-Agent", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+                .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(downloads(file, "DOWNLOAD")).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT download_count FROM article_attachments WHERE id = ?", Integer.class,
+                file)).isZero();
     }
 
     @Test

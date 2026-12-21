@@ -12,7 +12,7 @@
              th:height="${image.displayHeight()}" th:attr="loading=${top and at.first} ? null : 'lazy', decoding=${top and at.first} ? null : 'async', fetchpriority=${top and at.first} ? 'high' : null"
              class="block h-auto max-w-full rounded-lg ring-1 ring-slate-200">
         <figcaption th:if="${image.originalUrl() != null}" class="mt-1 text-xs">
-            <a th:href="@{${image.originalUrl()}}" target="_blank" rel="noopener"
+            <a th:href="@{${image.originalUrl()}}" target="_blank" rel="nofollow noopener"
                class="original-link font-medium text-indigo-600 hover:underline">원본 보기</a>
         </figcaption>
     </figure>
@@ -24,11 +24,11 @@
     <h2 id="files-title" class="box-title">첨부 파일 <span class="tabular-nums text-indigo-600" th:text="${#lists.size(attachments.files())}">1</span></h2>
     <ul class="mt-2 space-y-1.5 text-sm">
         <li th:each="file : ${attachments.files()}" class="attachment-file flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a th:if="${file.downloadUrl() != null}" th:href="@{${file.downloadUrl()}}" download
+            <a th:if="${file.downloadUrl() != null}" th:href="@{${file.downloadUrl()}}" download rel="nofollow"
                class="attachment-download break-all font-medium text-indigo-700 hover:underline" th:text="${file.name()}">파일.pdf</a>
             <span th:unless="${file.downloadUrl() != null}" class="break-all font-medium text-slate-700" th:text="${file.name()}">파일.pdf</span>
             <span class="text-xs text-slate-500" th:text="|${file.size()} · 다운로드 ${file.downloads()}회|">1KB</span>
-            <a th:if="${file.originalUrl() != null}" th:href="@{${file.originalUrl()}}" target="_blank" rel="noopener"
+            <a th:if="${file.originalUrl() != null}" th:href="@{${file.originalUrl()}}" target="_blank" rel="nofollow noopener"
                class="original-link rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-100">원본 보기</a>
         </li>
     </ul>

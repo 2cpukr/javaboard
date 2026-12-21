@@ -7,15 +7,16 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.siteicon.SiteIcon;
+import com.javaboard.service.mail.SiteAddress;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Builds a post page's {@link ShareView}: the enabled {@link ShareTarget}s in order, and the post's address, title,
@@ -30,15 +31,19 @@ public class PostShares {
     static final String SECRET_TITLE = "비밀글입니다";
     static final String SITE_TITLE = "site.title";
     static final String ICON = "/site-ui/icons/favicon-192.png";
+    /** An editor picture as the site writes it: {@code <img src="/boards/<code>/images/<id>" ...>}. */
+    private static final Pattern EDITOR_IMAGE = Pattern.compile("<img src=\"(/boards/[^/\"]+/images/\\d+)\"");
 
     private final List<ShareTarget> targets;
     private final BoardAccess access;
     private final CachedSetting<String> siteTitle;
     private final SiteIcon siteIcon;
+    private final SiteAddress address;
 
     public PostShares(List<ShareTarget> targets, BoardAccess access, SettingCache settings, SiteIcon siteIcon,
-                      @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
+                      SiteAddress address, @Value("${javaboard.board.settings-cache-ttl:60s}") Duration settingsCacheTtl) {
         this.siteIcon = siteIcon;
+        this.address = address;
         this.targets = targets.stream().sorted(Comparator.comparingInt(ShareTarget::order)).toList();
         this.access = access;
         this.siteTitle = settings.of(SITE_TITLE,
@@ -52,20 +57,31 @@ public class PostShares {
     }
 
     public ShareView of(Board board, ArticleView article, PostAttachments attachments) {
-        var base = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        // The set site address when there is one, so a post has one canonical address however it was reached.
+        var base = address.current();
         var url = base + "/boards/" + board.getCode() + "/" + article.id();
         boolean open = !article.secret() && access.permissions(null, board).read();
         var title = article.secret() ? SECRET_TITLE : article.title();
         var description = open ? excerpt(article.content()) : "";
         // No picture of its own (or not one to show): the site icon, the uploaded one when there is one.
         var icon = Optional.ofNullable(siteIcon.url()).orElse(ICON);
+        // Its first attached picture, else the first picture in the web editor's text (design review 21, R09).
         var image = base + (open ? attachments.images().stream().map(view -> view.imageUrl()).filter(Objects::nonNull)
-                .findFirst().orElse(icon) : icon);
+                .findFirst().or(() -> editorImage(article.contentHtml())).orElse(icon) : icon);
         var shown = enabled();
         var buttons = shown.stream().map(target -> new ShareView.Button(target.key(), target.label(), target.icon()))
                 .toList();
         var scripts = shown.stream().map(ShareTarget::script).filter(Objects::nonNull).distinct().toList();
         return new ShareView(url, title, description, image, siteTitle.get(), buttons, scripts);
+    }
+
+    /** The address of the first picture in a web editor post's HTML (made by the site, ImageNode), if any. */
+    static Optional<String> editorImage(String contentHtml) {
+        if (contentHtml == null) {
+            return Optional.empty();
+        }
+        var found = EDITOR_IMAGE.matcher(contentHtml);
+        return found.find() ? Optional.of(found.group(1)) : Optional.empty();
     }
 
     /** The start of the post's text on one line, at most {@value #DESCRIPTION} characters. */
