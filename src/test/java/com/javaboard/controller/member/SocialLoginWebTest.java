@@ -202,7 +202,7 @@ class SocialLoginWebTest extends SocialWebTest {
         assertThat(signInWith(browser, "naver", naver)).isEqualTo("/register/social");
         var page = get(browser, "/register/social").body();
         assertThat(page).contains("value=\"naver.new@example.com\"", "value=\"네이버새회원\"", "id=\"agreeAll\"",
-                "id=\"agreeTerms\"", "id=\"agreeCollection\"", "href=\"/policies/terms\"", "href=\"/policies/privacy\"");
+                "id=\"agreeTerms\"", "id=\"agreeCollection\"", "href=\"/legal/terms\"", "href=\"/legal/privacy\"");
         var withoutAgreements = new LinkedHashMap<String, String>();
         withoutAgreements.put("nickname", "네이버새회원");
         withoutAgreements.put("email", "naver.new@example.com");

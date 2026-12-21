@@ -550,3 +550,4 @@
 - [x] 게시판 순서를 게시판 그룹 화면 ▲▼로(그룹 카드 안에 게시판), 정렬 순서 숫자 칸 없앰 (2026-12-21-board-order-arrows.txt)
 - [x] 관리자 머리글에 OTP 옆 GitHub 표시(쓰는 쪽 그대로, 안 쓰는 쪽 회색 가운뎃줄) (2026-12-21-admin-header-second-steps.txt)
 - [x] 문서 토큰 정리: FEATURES를 기능별 파일 86개로, COMMON_CODE를 영역 파일 6개로, AGENTS.md 줄임, .env 메일 안내 등 어긋난 곳 고침 (2026-12-21-docs-token-cleanup.txt)
+- [x] 약관 공개 주소 /policies → /legal(포인트 정책 포함, 옛 주소 넘기기 없음) (2026-12-21-legal-url.txt)

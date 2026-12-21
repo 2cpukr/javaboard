@@ -11,7 +11,7 @@
 - 만료: `PointExpiry`가 저장 시간대 매일 00:05(`javaboard.point.expire-cron`)에 회원마다 한 트랜잭션으로 기한이 된 항목을 만료 처리하고 남은 양을 `EXPIRE` 항목으로 뺍니다.
 - 관리자 "포인트"(`/admin/points`, 메뉴 `points`, 그룹 회원): 모두의 내역 최신순, 정확한 아이디·게시판 필터, 준·뺀 합계와 회원 잔액. 회원 관리 목록의 "포인트"(포인트 메뉴를 볼 수 있는 관리자에게만, `@adminMenuAccess.canRead('points')`)는 `GET /admin/points/members/{id}`(포인트 메뉴 권한)로 그 회원의 아이디 필터 화면으로 보냅니다(목록이 가린 아이디를 링크에 싣지 않으려고 회원 번호로, `MemberUsernameLinks`; 사용자 결정 2026-12-20: 닉네임 검색 대신 링크). "포인트 지급"은 한 회원에게 사유와 함께 줍니다(음수는 뺌; `POST /api/admin/points/grants`, 감사 `POINT_GRANT`는 `points=<n>`만, 사유는 기록하지 않음). 회원에게 알림이 갑니다(`NotificationType.POINT`, "관리자", 링크 `/my/points`).
 - 회원 쪽: `/my/points`(잔액, 30일 안에 만료될 양, 내역; 관리자 계정도 여는 유일한 `/my` 화면, `SecurityConfig`), 사이드바 카드와 마이페이지의 잔액 링크(`fragments/point :: link`, `PointAdvice`의 `memberPoints`, 포인트가 켜졌을 때만).
-- 포인트 정책(`/policies/points`, `PointPolicyPage`, `PointPolicyPageController`, 템플릿 `point-policy.html`): 포인트가 켜졌을 때만 푸터에 "포인트 정책" 링크가 붙고, 꺼지면 링크가 없고 404입니다.
+- 포인트 정책(`/legal/points`, `PointPolicyPage`, `PointPolicyPageController`, 템플릿 `point-policy.html`): 포인트가 켜졌을 때만 푸터에 "포인트 정책" 링크가 붙고, 꺼지면 링크가 없고 404입니다.
   - 내용은 지금 설정에서 바로 만듭니다(따로 쓰는 글 없음).
   - 절은 `service/point/policy`의 `PointPolicySection` 빈(`order` 순): 기본(`EverydayPointPolicy`: 로그인, 쪽지, 만료, 관리자 지급), 게시판(`BoardPointPolicy`: 보는 사람이 목록을 볼 수 있는 게시판 중 포인트를 켠 곳의 0이 아닌 항목만, `BoardPointSettingsService.allRules`; 댓글 적립이 있는 게시판이 있고 `point.comment_article_days`가 0이 아니면 오래된 글 댓글 안내 한 줄), 출석체크(`service/attendance/AttendancePointPolicy`, 출석체크가 켜졌을 때만, 지금 출석 게임의 `ruleLines`), 미니 게임(`SnailPointPolicy` 달팽이 경주, `CommentBotPointPolicy` 댓글 봇, 각각 켜졌을 때만).
   - 앱은 `GET /api/v1/points/policy`로 같은 절을 받습니다.

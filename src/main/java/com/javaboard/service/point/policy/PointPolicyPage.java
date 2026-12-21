@@ -18,7 +18,7 @@ import java.util.Optional;
 @Service
 public class PointPolicyPage implements FooterLinkSource {
 
-    public static final String PATH = "/policies/points";
+    public static final String PATH = "/legal/points";
     public static final String TITLE = "포인트 정책";
 
     private final PointSettings settings;

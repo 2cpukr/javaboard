@@ -120,9 +120,9 @@
 </fieldset>
 
 <!--/* "보기" for a policy document (PolicyDocumentView): opens it in a popup on the page (site-ui/consent.js); without
-       the script it is a plain link to /policies/<id>. */-->
+       the script it is a plain link to /legal/<id>. */-->
 <th:block th:fragment="policyView(policy)">
-    <a th:href="@{/policies/{id}(id=${policy.id()})}" th:data-policy-dialog="|policy-dialog-${policy.id()}|"
+    <a th:href="@{/legal/{id}(id=${policy.id()})}" th:data-policy-dialog="|policy-dialog-${policy.id()}|"
        aria-haspopup="dialog" th:attr="aria-label=|${policy.title()} 보기|"
        class="inline-flex min-h-11 shrink-0 items-center px-1 text-sm text-slate-500 underline hover:text-slate-800">보기</a>
     <dialog th:id="|policy-dialog-${policy.id()}|" th:attr="aria-labelledby=|policy-dialog-${policy.id()}-title|"

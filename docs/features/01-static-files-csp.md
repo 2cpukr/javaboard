@@ -1,6 +1,6 @@
 # 정적 파일, CSP, 운영 프로필
 
-- 로그인하지 않은 방문자의 공개 화면(홈, 게시판 목록·글, 사이트 검색, 약관 등 `/policies/*`)은 ETag(화면 MD5)와 `Cache-Control: private, no-cache`를 붙이고, `If-None-Match`가 같으면 304로 본문 없이 답합니다.
+- 로그인하지 않은 방문자의 공개 화면(홈, 게시판 목록·글, 사이트 검색, 약관 등 `/legal/*`)은 ETag(화면 MD5)와 `Cache-Control: private, no-cache`를 붙이고, `If-None-Match`가 같으면 304로 본문 없이 답합니다.
   - ETag는 약한 값(`W/"..."`): 강한 ETag가 붙은 응답은 Tomcat이 압축하지 않기 때문이고, 비교도 약한 비교(`VisitorPageEtags.matches`, `W/` 유무·목록·`*`)(`config/VisitorPageEtags`, 보안 필터 안쪽에서 돌아 로그인 여부를 알고, 보안 헤더가 쓰이기 전에 캐시 헤더를 정함).
   - 화면은 늘 새로 만들므로(조회수·권한 그대로) 줄어드는 것은 전송량뿐입니다.
   - 회원 화면은 `no-store` 그대로.

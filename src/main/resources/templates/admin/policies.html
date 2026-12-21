@@ -29,7 +29,7 @@
                         <p th:id="|policy-${policy.id()}-updated|" class="policy-updated mt-0.5 text-sm text-slate-500"
                            th:text="${policy.updatedAt() != null} ? |최종 수정 ${policy.updatedAt()}| : '아직 등록되지 않음'">아직 등록되지 않음</p>
                     </div>
-                    <a th:href="@{/policies/{id}(id=${policy.id()})}" target="_blank" rel="noopener"
+                    <a th:href="@{/legal/{id}(id=${policy.id()})}" target="_blank" rel="noopener"
                        class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                         공개 화면 보기
                     </a>

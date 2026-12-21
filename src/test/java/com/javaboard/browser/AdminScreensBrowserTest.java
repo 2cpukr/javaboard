@@ -1149,13 +1149,13 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^최종 수정 \\d{4}-\\d{2}-\\d{2}$"));
             screenshot("admin-policies");
 
-            page.navigate("/policies/terms");
+            page.navigate("/legal/terms");
             var content = page.locator(".policy-content");
             assertThat(content).hasText("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
             assertThat(content.locator("b")).hasCount(0);
             assertThat(((Number) content.evaluate("element => element.getBoundingClientRect().height")).doubleValue())
                     .as("two lines").isGreaterThan(40);
-            assertThat(page.locator("#site-footer a[href='/policies/privacy']")).hasText("개인정보처리방침");
+            assertThat(page.locator("#site-footer a[href='/legal/privacy']")).hasText("개인정보처리방침");
         } finally {
             var terms = settingRepository.findById("policy.terms").orElseThrow();
             terms.setSettingValue("");

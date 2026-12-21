@@ -147,7 +147,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 AppVersion.olderThan(version, current.minVersion()), AppVersion.olderThan(version, current.latestVersion()),
                 current.maintenance(), current.maintenance() ? current.maintenanceMessage() : null,
                 current.androidStoreUrl(), current.iosStoreUrl(),
-                "/policies/" + PolicyDocuments.TERMS, "/policies/" + PolicyDocuments.PRIVACY,
+                PolicyDocuments.page(PolicyDocuments.TERMS), PolicyDocuments.page(PolicyDocuments.PRIVACY),
                 List.copyOf(socialProviders), current.signInCallback(), accountRecovery, textLimits.content(),
                 textLimits.comment(), textLimits.message(), textLimits.searchWord(),
                 mail.siteUrl().isBlank() ? null : mail.siteUrl(), SHARE_PATH, passwordReveal.enabled(), textLimits.nickname(),

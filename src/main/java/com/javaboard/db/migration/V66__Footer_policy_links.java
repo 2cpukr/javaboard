@@ -1,6 +1,7 @@
 package com.javaboard.db.migration;
 
 import com.javaboard.service.footer.FooterExtras;
+import com.javaboard.service.policy.PolicyDocuments;
 import org.flywaydb.core.api.migration.BaseJavaMigration;
 import org.flywaydb.core.api.migration.Context;
 import org.springframework.stereotype.Component;
@@ -40,7 +41,7 @@ public class V66__Footer_policy_links extends BaseJavaMigration {
     static String migrated(String current) {
         var lines = new ArrayList<>(FooterExtras.DEFAULT_LINKS.lines().toList());
         if (current.contains("무단수집")) {
-            lines.removeIf(line -> line.contains("/policies/email_refusal"));
+            lines.removeIf(line -> line.contains("/" + PolicyDocuments.EMAIL_REFUSAL));
         }
         if (!current.isEmpty()) {
             lines.add(current);

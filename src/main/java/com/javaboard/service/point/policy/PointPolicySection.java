@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * One part of the point policy page (/policies/points), made from the current settings of a module that gives or
+ * One part of the point policy page (/legal/points), made from the current settings of a module that gives or
  * takes points (everyday points, boards, attendance, …). A module adds its part with one more bean; empty leaves it
  * out (nothing set, or the feature off).
  */

@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The terms of service and privacy policy: written by administrators on /admin/policies (through the policies API),
- * shown to everyone at /policies/{id} as plain text and linked from every site page's footer.
+ * shown to everyone at /legal/{id} as plain text and linked from every site page's footer.
  */
 class PolicyDocumentWebTest extends AdminWebTestSupport {
 
@@ -63,15 +63,15 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
         for (var path : new String[] {"/", "/login", "/register"}) {
             var html = page(path);
             var footer = html.substring(html.indexOf("id=\"site-footer\""));
-            assertThat(footer).as(path).satisfies(inOrder("href=\"/policies/terms\"", ">이용약관<",
-                    "href=\"/policies/privacy\"", ">개인정보처리방침<", "href=\"/policies/email_refusal\"", ">이메일무단수집거부<"))
+            assertThat(footer).as(path).satisfies(inOrder("href=\"/legal/terms\"", ">이용약관<",
+                    "href=\"/legal/privacy\"", ">개인정보처리방침<", "href=\"/legal/email_refusal\"", ">이메일무단수집거부<"))
                     .doesNotContain("준비 중");
         }
-        var terms = send(htmlRequest("/policies/terms").GET());
+        var terms = send(htmlRequest("/legal/terms").GET());
         assertThat(terms.statusCode()).as("open to everyone").isEqualTo(200);
         assertThat(terms.body()).contains("<h1", "이용약관", "아직 등록되지 않았습니다.").doesNotContain("policy-updated");
-        assertThat(send(htmlRequest("/policies/unknown").GET()).statusCode()).isEqualTo(404);
-        assertThat(page("/policies/email_refusal")).as("a new site starts with the customary notice")
+        assertThat(send(htmlRequest("/legal/unknown").GET()).statusCode()).isEqualTo(404);
+        assertThat(page("/legal/email_refusal")).as("a new site starts with the customary notice")
                 .contains("<h1", "이메일무단수집거부", "전자우편 수집 프로그램").doesNotContain("아직 등록되지 않았습니다.");
     }
 
@@ -88,12 +88,12 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
         assertThat(auditLogsFor("policy.terms")).singleElement()
                 .satisfies(log -> assertThat(log.getAction()).isEqualTo(AuditAction.SITE_SETTING_UPDATE.name()));
 
-        var html = page("/policies/terms");
+        var html = page("/legal/terms");
         assertThat(html).as("the last-saved day comes after the text").satisfies(inOrder("<h1", "policy-content", "policy-updated"));
         assertThat(html).containsPattern("최종 수정 <span>\\d{4}-\\d{2}-\\d{2}</span>").contains("whitespace-pre-wrap", "policy-updated",
                 "제1조 (목적)\n이 약관은 &lt;b&gt;서비스&lt;/b&gt; 이용 조건을 정합니다.\n\n제2조 &amp; 정의")
                 .doesNotContain("<b>서비스</b>", "아직 등록되지 않았습니다.");
-        assertThat(page("/policies/privacy")).as("the other document is untouched").contains("아직 등록되지 않았습니다.");
+        assertThat(page("/legal/privacy")).as("the other document is untouched").contains("아직 등록되지 않았습니다.");
     }
 
     @Test
@@ -107,7 +107,7 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
         var member = request(API + "terms", "test-member").header("Content-Type", "application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString("{\"content\":\"x\"}"));
         assertThat(send(member).statusCode()).isIn(401, 403);
-        assertThat(page("/policies/terms")).contains("아직 등록되지 않았습니다.");
+        assertThat(page("/legal/terms")).contains("아직 등록되지 않았습니다.");
     }
 
     @Test
@@ -119,7 +119,7 @@ class PolicyDocumentWebTest extends AdminWebTestSupport {
             var html = unversioned(client.send(htmlRequest("/admin/policies").build(), HttpResponse.BodyHandlers.ofString()).body());
             assertThat(html).contains("약관·방침 관리", "/admin/policies-ui/policies.js", "data-policy-id=\"terms\"",
                     "data-policy-id=\"privacy\"", "maxlength=\"30000\"", "개인정보 수집 항목: 이메일", "아직 등록되지 않음",
-                    "href=\"/policies/privacy\"");
+                    "href=\"/legal/privacy\"");
             assertThat(html).containsPattern("aria-current=\"page\"[^>]*>|class=\"[^\"]*active[^\"]*\"[^>]*href=\"/admin/policies\"|href=\"/admin/policies\"[^>]*active");
         }
     }

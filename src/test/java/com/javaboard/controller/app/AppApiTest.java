@@ -168,7 +168,7 @@ class AppApiTest extends BoardWebTest {
         assertThat(old.statusCode()).isEqualTo(200);
         assertThat((Boolean) JsonPath.read(old.body(), "$.updateRequired")).isTrue();
         assertThat((Boolean) JsonPath.read(old.body(), "$.updateAvailable")).isTrue();
-        assertThat((String) JsonPath.read(old.body(), "$.termsUrl")).isEqualTo("/policies/terms");
+        assertThat((String) JsonPath.read(old.body(), "$.termsUrl")).isEqualTo("/legal/terms");
         var current = send(request("/api/v1/app").header("X-App-Version", "1.5.0"));
         assertThat((Boolean) JsonPath.read(current.body(), "$.updateRequired")).isFalse();
         assertThat((Boolean) JsonPath.read(current.body(), "$.updateAvailable")).isFalse();

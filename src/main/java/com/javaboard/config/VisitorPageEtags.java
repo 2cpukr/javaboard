@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 public class VisitorPageEtags {
 
     /** The public read pages: home, board lists and posts, site search, policies. */
-    static final Pattern PAGES = Pattern.compile("^/(boards/[^/]+(/\\d+)?|search|policies/[^/]+)?$");
+    static final Pattern PAGES = Pattern.compile("^/(boards/[^/]+(/\\d+)?|search|legal/[^/]+)?$");
 
     @Bean
     FilterRegistrationBean<Filter> visitorPageEtagFilter() {

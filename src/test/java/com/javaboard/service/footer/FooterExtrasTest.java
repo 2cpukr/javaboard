@@ -35,8 +35,8 @@ class FooterExtrasTest {
     @Test
     void boldNamesAndEmptyLinesBetweenRows() {
         var saved = extras.siteSettings().getFirst().normalizer()
-                .apply("\n이용약관 | /policies/terms\n**개인정보처리방침** | /policies/privacy\n\n\n 법적고지 | /boards/notice/2 \n\n");
-        assertThat(saved).contains("이용약관 | /policies/terms\n**개인정보처리방침** | /policies/privacy\n\n법적고지 | /boards/notice/2");
+                .apply("\n이용약관 | /legal/terms\n**개인정보처리방침** | /legal/privacy\n\n\n 법적고지 | /boards/notice/2 \n\n");
+        assertThat(saved).contains("이용약관 | /legal/terms\n**개인정보처리방침** | /legal/privacy\n\n법적고지 | /boards/notice/2");
         set(FooterExtras.LINKS, saved.orElseThrow());
         assertThat(extras.footerLinks()).extracting(FooterLink::title, FooterLink::emphasized, FooterLink::newRow).containsExactly(
                 tuple("이용약관", false, false), tuple("개인정보처리방침", true, false), tuple("법적고지", false, true));
@@ -47,7 +47,7 @@ class FooterExtrasTest {
         assertThat(extras.siteSettings().getFirst().defaultValue()).isEqualTo(FooterExtras.DEFAULT_LINKS);
         set(FooterExtras.LINKS, FooterExtras.DEFAULT_LINKS);
         assertThat(extras.footerLinks()).extracting(FooterLink::href, FooterLink::emphasized).containsExactly(
-                tuple("/policies/terms", false), tuple("/policies/privacy", true), tuple("/policies/email_refusal", false));
+                tuple("/legal/terms", false), tuple("/legal/privacy", true), tuple("/legal/email_refusal", false));
     }
 
     @Test

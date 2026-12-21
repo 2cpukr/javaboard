@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The point policy page (/policies/points) and its footer link exist only while points are on, and say what the
+ * The point policy page (/legal/points) and its footer link exist only while points are on, and say what the
  * current settings give and take: everyday points, each board the viewer may see, attendance. Usernames start with
  * "ppol-".
  */
@@ -74,8 +74,8 @@ class PointPolicyPageTest extends BoardWebTest {
     void whilePointsAreOffThereIsNoPageAndNoLink() throws Exception {
         set("point.enabled", "false");
         var visitor = browser();
-        assertThat(get(visitor, "/policies/points").statusCode()).isEqualTo(404);
-        assertThat(page(visitor, "/policies/terms")).contains("이용약관").doesNotContain("포인트 정책");
+        assertThat(get(visitor, "/legal/points").statusCode()).isEqualTo(404);
+        assertThat(page(visitor, "/legal/terms")).contains("이용약관").doesNotContain("포인트 정책");
     }
 
     @Test
@@ -86,9 +86,9 @@ class PointPolicyPageTest extends BoardWebTest {
         set("point.expire_days", "365");
         set("attendance.enabled", "false");
         var visitor = browser();
-        assertThat(page(visitor, "/policies/terms")).contains("href=\"/policies/points\"", ">포인트 정책<");
+        assertThat(page(visitor, "/legal/terms")).contains("href=\"/legal/points\"", ">포인트 정책<");
 
-        var html = page(visitor, "/policies/points");
+        var html = page(visitor, "/legal/points");
         assertThat(html).contains("<title>포인트 정책 | Javaboard</title>", "<h1",
                 "하루 한 번 로그인하면 10점을 받습니다.",
                 "쪽지를 보낼 때 받는 사람마다 3점을 씁니다.",
@@ -102,18 +102,18 @@ class PointPolicyPageTest extends BoardWebTest {
         assertThat(html).as("attendance off").doesNotContain("출석체크 하기");
 
         set("point.comment_article_days", "0");
-        assertThat(page(visitor, "/policies/points")).as("no limit").doesNotContain("지난 글에 댓글을 달면");
+        assertThat(page(visitor, "/legal/points")).as("no limit").doesNotContain("지난 글에 댓글을 달면");
 
         set("attendance.enabled", "true");
-        assertThat(page(visitor, "/policies/points")).contains("point-policy-attendance", "덕담을 쓰고 출석하면");
+        assertThat(page(visitor, "/legal/points")).contains("point-policy-attendance", "덕담을 쓰고 출석하면");
 
         // Mini games: each while it is on.
         set("minigame.snail.enabled", "false");
         set("minigame.comment_bot.enabled", "false");
-        assertThat(page(visitor, "/policies/points")).doesNotContain("달팽이 경주", "댓글 봇");
+        assertThat(page(visitor, "/legal/points")).doesNotContain("달팽이 경주", "댓글 봇");
         set("minigame.snail.enabled", "true");
         set("minigame.comment_bot.enabled", "true");
-        assertThat(page(visitor, "/policies/points")).contains("point-policy-minigame-snail", "1등이면 건 포인트의",
+        assertThat(page(visitor, "/legal/points")).contains("point-policy-minigame-snail", "1등이면 건 포인트의",
                 "달팽이 경주 하기", "point-policy-minigame-comment-bot", "봇 댓글이 달린 글은 지울 수 없습니다.");
     }
 

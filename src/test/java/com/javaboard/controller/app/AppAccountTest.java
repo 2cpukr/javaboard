@@ -50,9 +50,9 @@ class AppAccountTest extends WebIntegrationTest {
         assertThat((List<String>) JsonPath.read(form.body(), "$.consents[?(@.required == true)].id"))
                 .containsExactly("terms", "collection");
         assertThat((List<String>) JsonPath.read(form.body(), "$.consents[?(@.id == 'marketing')].url"))
-                .containsExactly("/policies/marketing");
+                .containsExactly("/legal/marketing");
         assertThat((List<String>) JsonPath.read(form.body(), "$.channels[*].id")).isNotEmpty();
-        assertThat((String) JsonPath.read(form.body(), "$.privacyUrl")).isEqualTo("/policies/privacy");
+        assertThat((String) JsonPath.read(form.body(), "$.privacyUrl")).isEqualTo("/legal/privacy");
     }
 
     @Test
