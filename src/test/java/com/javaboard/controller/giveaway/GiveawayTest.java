@@ -9,6 +9,7 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.service.giveaway.GiveawayDraw;
 import com.javaboard.service.message.MessageBlockService;
+import com.javaboard.support.InParallel;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,20 @@ class GiveawayTest extends BoardWebTest {
     private int giveawayNotices(String username) {
         return jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notifications n JOIN users u ON u.id = n.user_id "
                 + "WHERE u.username = ? AND n.notification_type = 'GIVEAWAY'", Integer.class, username);
+    }
+
+    /** The last place applied for by several at the same moment (and twice by one): one winner, charged once. */
+    @Test
+    void applicationsInParallelNeverGiveMoreThanTheWinners() throws Exception {
+        long article = postWithGiveaway("FIRST_COME", 1, 100);
+        var names = List.of("ga-a", "ga-b", "ga-c");
+        // Signed in first: the day's sign-in points come before the balances are read.
+        var clients = List.of(member("ga-a"), member("ga-b"), member("ga-c"), member("ga-a"));
+        long before = names.stream().mapToLong(this::points).sum();
+        InParallel.run(clients.size(), n -> act(clients.get(n), article, "apply"));
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM giveaway_entries e JOIN giveaways g ON g.id = e.giveaway_id "
+                + "WHERE g.article_id = ?", Integer.class, article)).isEqualTo(1);
+        assertThat(names.stream().mapToLong(this::points).sum()).isEqualTo(before - 100);
     }
 
     @Test

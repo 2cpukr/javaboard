@@ -7,12 +7,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
 /** A post a member keeps (V38 {@code article_scraps}), listed on their my page; one per member and post. */
 @Entity
-@Table(name = "article_scraps")
+@Table(name = "article_scraps", uniqueConstraints =
+        @UniqueConstraint(name = "uq_article_scraps_user_article", columnNames = {"user_id", "article_id"}))
 public class ArticleScrap {
 
     @Id

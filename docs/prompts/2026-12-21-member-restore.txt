@@ -1,0 +1,20 @@
+탈퇴 회원 복구(완전 삭제 전)와 바로 완전 삭제 확인
+
+사용자:
+비밀의 치트키로 관리자만 탈퇴 삭세한 회원의 복구 기능을 넣어야 할까?
+실수삭제가 걱정되어서 그래
+데이터 이전 했다가 강제삭제되는 계정들 나올까봐
+
+사용자 결정:
+- 숨긴 기능 대신 탈퇴 회원 메뉴의 정식 "복구" 버튼(2026-12-20 "탈퇴 복구 안 둠" 결정을 바꿈).
+- 완전 삭제 전이면 관리자가 삭제한 회원과 본인이 탈퇴한 회원 모두 복구(카드 "본인 탈퇴도 복구").
+- 시안 /mnt/project-files/member-restore/ r1~r3대로, 탈퇴 방식 표시는 뺌(DB 칸 추가 없음).
+- 바로 완전 삭제는 확인 입력을 해야 버튼이 켜짐.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- MemberRestoreService: WITHDRAWN이고 완전 삭제 전인 회원을 ACTIVE로, withdrawn_at 비움, 감사 MEMBER_RESTORE. POST /api/admin/withdrawn-members/{id}/restore.
+- 복구와 완전 삭제(관리자·자동)는 회원 행을 잠그고 다시 확인해 동시에 둘 다 되지 않음.
+- MemberLedger에 RESTORED 줄, MemberLedgerReplay는 회원마다 마지막 줄만(완전 삭제는 유지) 다시 해서 복구한 회원이 서버를 다시 켤 때 탈퇴되지 않음.
+- 탈퇴 회원 목록: 복구 버튼·확인 창, "완전 삭제 예정" 날짜, 완전 삭제는 회원 번호(ID)를 입력해야 켜짐(목록의 아이디는 가려져 있어 시안의 아이디 대신 번호). adminDialogs.confirmEach에 typed 추가.
+- 완전 삭제는 개인정보를 지우므로 자동 삭제·가입 취소·탈퇴 기록 재적용으로 지워진 회원은 복구할 수 없음(막는 것은 PR 379 등).
+- 테스트: MemberManagementTest 복구, MemberLedgerTest 복구 뒤 재기동, 관리자 브라우저 테스트(복구 → 다시 삭제 → 번호 입력 뒤 완전 삭제). 문서: manual/members.md, docs/features/02-member-management.md, docs/prompts/README.md "안 하는 것"에서 뺌.

@@ -10,6 +10,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
+import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.message.MessageBlockService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.point.PointChange;
@@ -30,6 +31,7 @@ import java.util.List;
  * all refused with the same words. A message written with the gift goes as an ordinary message from the giver
  * ({@link MessageService#send}, with its limits, banned words, blocks and cost); when it is refused, so is the gift.
  * The giver needs the gift, the fee and, with a message, the message's cost, checked before anything is written.
+ * Gifts one member sends at the same moment wait for one another ({@link MemberWriteGate}), so the limit counts them all.
  * The two members' rows are locked in id order, so two members gifting each other at once never deadlock.
  */
 @Service
@@ -43,6 +45,7 @@ public class PointGiftService {
     private final PointHistoryRepository histories;
     private final MemberLookup memberLookup;
     private final MemberRecords users;
+    private final MemberWriteGate gate;
     private final MemberDisplayNames names;
     private final MessageBlockService blocks;
     private final MessageService messages;
@@ -50,13 +53,14 @@ public class PointGiftService {
     private final ApplicationEventPublisher events;
 
     public PointGiftService(PointGiftSettings settings, PointLedger ledger, PointHistoryRepository histories,
-                            MemberLookup memberLookup, MemberRecords users, MemberDisplayNames names, MessageBlockService blocks,
+                            MemberLookup memberLookup, MemberRecords users, MemberWriteGate gate, MemberDisplayNames names, MessageBlockService blocks,
                             MessageService messages, AuditRecorder auditRecorder, ApplicationEventPublisher events) {
         this.settings = settings;
         this.ledger = ledger;
         this.histories = histories;
         this.memberLookup = memberLookup;
         this.users = users;
+        this.gate = gate;
         this.names = names;
         this.blocks = blocks;
         this.messages = messages;
@@ -85,6 +89,7 @@ public class PointGiftService {
     @Transactional
     public Result give(Long giverId, String nickname, long points, String message) {
         var rules = requireOpen();
+        gate.hold(giverId);
         var giver = users.find(giverId).orElseThrow();
         if (giver.getMemberLevel() == null || giver.getMemberLevel() < rules.minLevel()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "레벨 " + rules.minLevel() + " 이상 회원만 포인트를 선물할 수 있습니다.");

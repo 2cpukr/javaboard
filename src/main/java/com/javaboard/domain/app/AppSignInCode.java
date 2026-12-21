@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -16,7 +17,8 @@ import java.time.Instant;
  * go with {@code AppSessionMemberCleaner}.
  */
 @Entity
-@Table(name = "app_sign_in_codes")
+@Table(name = "app_sign_in_codes", uniqueConstraints =
+        @UniqueConstraint(name = "uq_app_sign_in_codes_code", columnNames = "code_hash"))
 public class AppSignInCode {
 
     @Id

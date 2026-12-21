@@ -15,26 +15,41 @@ python3 scripts/test-changed.py
 python3 scripts/test-report.py
 ```
 
-여러 영역을 직접 고를 때는 한 번의 Gradle 실행에 쉼표로 묶는다. [그룹 정의](../gradle/test-groups.properties)의 quick, rules, performance, browser 말고는 패키지 이름이 그룹이다. 패키지 그룹은 `com.javaboard.*.<이름>.*`이라 생각보다 넓다(예: `admin`은 관리자 하위 기능 테스트 약 50개 클래스 전부). 좁게 보려면 `*`가 든 클래스 패턴을 섞는다.
+여러 영역을 직접 고를 때는 한 번의 Gradle 실행에 쉼표로 묶는다. [그룹 정의](../gradle/test-groups.properties)의 quick, rules, browser와 [다섯 분류](#다섯-분류) 말고는 패키지 이름이 그룹이다. 패키지 그룹은 `com.javaboard.*.<이름>.*`이라 생각보다 넓다(예: `admin`은 관리자 하위 기능 테스트 약 50개 클래스 전부). 좁게 보려면 `*`가 든 클래스 패턴을 섞는다.
 
 | 작업 | 실행 예시 | 추가 확인 |
 |---|---|---|
 | 게시판·검색 | `./gradlew test -Pgroups=board,search,performance,quick` | 비공개 글과 게시판별 건수 |
 | 회원·관리자 인증 | `./gradlew test -Pgroups=security,rules,quick,*AdminSecurityFailureTest,*AdminDashboardAndAuditLogTest,*MemberSelfServiceWebTest` | 로그인 화면 분리, 관리자 2단계 인증 |
 | 쪽지·알림·앱 | `./gradlew test -Pgroups=message,notification,app,quick` | 수신자, 읽음 상태와 알림 내용 |
+| 한 분류만 | `./gradlew test -Pgroups=data`(feature, performance, screen, security, data) | 분류별 개수·시간은 `python3 scripts/test-report.py` |
 | DB 변경 | `python3 scripts/test-changed.py`(마이그레이션이 바뀌면 전체) | 실제 PostgreSQL은 아래 CI |
 | 공통 기반·전체 회귀 | `./gradlew test` | [전체 테스트 CI](../.github/workflows/tests.yml) 결과 확인 |
 | 코어의 공개 조각·모델 값·마이그레이션 | 위 명령 + 사이트 저장소(2cpu-custom)에서 `./gradlew build` | javaboard PR의 `site` 검사(이 변경과 합쳐 빌드)와 사이트 저장소 CI(PR마다·매일 javaboard main과 합쳐 빌드), 새 마이그레이션이면 2cpu-custom `LegacyImportWebTest` |
 
 PR에서 자동으로 도는 검사:
-- `tests`: 모든 PR과 main에서 전체 테스트(H2). 머지 판정 기준이다. 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 건너뛰고 통과로 친다.
-- `site`([tests.yml](../.github/workflows/tests.yml)): `tests`가 도는 PR과 main에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트를 돌린다. 2cpu-custom에 PR과 같은 이름의 브랜치가 있으면 그 브랜치와, 없으면 main과 합친다(코어와 사이트를 함께 고치는 PR 쌍). 실패하면 머지하지 않는다.
-- `browser`([browser-tests.yml](../.github/workflows/browser-tests.yml)): 템플릿·정적 파일·편집기·컨트롤러·설정을 바꾼 PR과 매일 한 번. 콘솔 오류와 CSP 위반도 실패다.
-- `migrations`([postgres-migrations.yml](../.github/workflows/postgres-migrations.yml)): `src/**`·`build.gradle`을 바꾼 PR에서 실제 PostgreSQL이 필요한 테스트(`com.javaboard.db.Postgres*`)를 돌린다. 마이그레이션을 적용해 엔티티와 대조하고(`PostgresFlywayMigrationTest`), 글 쓰기·목록·검색, 월 파티션 만들기·삭제, 여러 요청이 한꺼번에 쓰는 횟수 행(`PostgresFeaturesTest`), 쿼리·잠금 시간 제한(`PostgresDatabaseTimeoutsTest`)을 확인한다.
+- `기능`·`성능`·`화면`·`보안`·`데이터`([tests.yml](../.github/workflows/tests.yml)): 모든 PR과 main에서 전체 테스트를 분류마다 한 검사로 나눠 돌린다. 다섯 개 모두가 머지 판정 기준이다. `성능`은 완성된 jar를 켜서 화면도 열어 본다(`scripts/check-jar.sh`, 사이트 jar는 `site`에서). 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 건너뛰고 통과로 친다.
+  - `화면`은 템플릿·정적 파일·편집기·컨트롤러·설정을 바꾼 PR과 매일 한 번 브라우저 테스트까지 돌린다. 콘솔 오류와 CSP 위반도 실패다.
+  - `데이터`는 실제 PostgreSQL도 띄워 `com.javaboard.db.Postgres*`를 함께 돌린다: 마이그레이션을 적용해 엔티티와 대조하고(`PostgresFlywayMigrationTest`), 글 쓰기·목록·검색, 월 파티션 만들기·삭제, 여러 요청이 한꺼번에 쓰는 횟수 행(`PostgresFeaturesTest`), 쿼리·잠금 시간 제한(`PostgresDatabaseTimeoutsTest`)을 확인한다.
+- `site`([tests.yml](../.github/workflows/tests.yml)): 위 검사가 도는 PR과 main에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트를 돌린다. 2cpu-custom에 PR과 같은 이름의 브랜치가 있으면 그 브랜치와, 없으면 main과 합친다(코어와 사이트를 함께 고치는 PR 쌍). 실패하면 머지하지 않는다.
 
 로컬에서 화면을 확인할 때는 최초 1회 `./gradlew playwrightInstall` 후 `python3 scripts/test-changed.py --browser`, 전체 화면 검사는 `JAVABOARD_BROWSER_TESTS=true ./gradlew test -Pgroups=browser`. 로컬 실제 PostgreSQL 검사는 전용 시험 DB를 만들고 `JAVABOARD_PG_TEST_URL`·`JAVABOARD_PG_TEST_USERNAME`·`JAVABOARD_PG_TEST_PASSWORD`를 주어 `./gradlew test --tests com.javaboard.db.PostgresFlywayMigrationTest`(임시 스키마를 만들고 지움).
 
 CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색과 파티션 색인, 실제 메일·푸시 도착, 실기기 화면, 서버 여러 대. 기본 전체 테스트 성공만으로 이것들을 통과 처리하지 않는다.
+
+## 다섯 분류
+
+모든 테스트는 한 분류에만 든다. 기능이 기본이고, 나머지 넷은 [그룹 정의](../gradle/test-groups.properties)에 적는다(두 분류에 들면 `TestGroupsTest`가 실패). 앱(javaboard-flutter)도 같은 이름을 쓴다. **코드를 바꾼 작업은 끝내기 전에 아래 물음을 분류마다 확인하고**, PR 본문과 결과 요약에 분류마다 한 줄씩 적는다.
+
+| 분류(그룹) | 보는 것 | 늘 자동으로 보는 것(새 화면·주소도) | 개선사항을 찾는 물음 |
+|---|---|---|---|
+| 기능(`feature`) | 화면과 API가 규칙대로 되는지, 앱과 서버가 서로 맞는지 | | 새 동작과 거절되는 경우마다 테스트가 있나? 웹에서 되는 것이 앱 API에서도 같은 규칙인가? 설정을 껐을 때는? |
+| 성능(`performance`) | 쿼리 수, 목록이 읽는 칸, 기억해 두는 것 | 모든 화면의 쿼리 20개 이하(`ScreenQueriesTest`) | 글·회원이 늘어도 쿼리 수가 같은가? 목록이 본문까지 읽지 않나? 자주 오는 요청이 매번 DB를 읽지 않나? |
+| 화면(`screen`) | 브라우저에서 열리고 눌리는지, 접근성, 템플릿·테마 규칙 | 모든 화면을 PC와 휴대폰 폭으로 열어 옆으로 밀림, 스크립트 오류, 이름 없는 버튼·입력 칸·사진(`AllScreensBrowserTest`) | 휴대폰에서 누르기 쉬운가? 긴 닉네임·빈 목록은? 새 버튼을 눌러 보는 테스트가 있나? |
+| 보안(`security`) | 권한, 로그인, 요청 한도, 올린 것 거르기 | 로그인하지 않은 방문자에게 열린 모든 주소는 목록에 있는 것뿐(`VisitorAccessTest`), 관리자 메뉴 권한(`AdminMenuPermissionTest`) | 다른 회원의 번호를 넣으면 거절하나? 권한이 모자란 관리자는? 응답·기록에 개인정보가 새지 않나? |
+| 데이터(`data`) | 동시에 눌러도 맞는 수, DB 업데이트, 탈퇴·보관 | 마이그레이션과 엔티티의 칸·타입·중복 방지 키가 같음(`FlywayMigrationTest`), 회원 데이터 삭제(`MemberDataCleanerCoverageTest`) | 두 번 누르거나 두 창에서 동시에 보내면? 세고 나서 저장하는 한도는 잠그고 세나? 중간에 실패하면 되돌아가나? |
+
+동시에 보내는 테스트는 `support/InParallel.run`을 쓰고 메서드 이름에 `InParallel`을 넣는다. 그러면 기능 테스트 클래스 안에 있어도 데이터 분류로 돈다.
 
 ## 기본 시나리오
 
@@ -85,7 +100,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 | 12 보안 출시 점검 | 설계 검토 04와 보안 점검에서 다룬 테스트 목록을 모아, 공격 경로마다 테스트가 있는지 대조한다. | 로그인·관리자 2단계를 건너뛰는 경로, CSRF, 업로드(확장자·크기·SVG·이미지 폭탄), 편집기 HTML 정리(XSS), 웹 요청 한도 중 테스트가 없는 경로와 그 영향을 적어 주세요. 전체를 다시 리뷰하지 않습니다. |
 | 13 API 계약·앱 호환 | 웹·앱 API·MCP에서 같은 회원이 같은 글을 조회한다. 배포된 앱 버전(javaboard-flutter, 2cpu-flutter)으로 새 서버에 붙는다. | 권한과 공개 칸이 정책에 맞는지, 옛 앱이 응답을 그대로 읽는지 확인해 주세요. 응답 형식 변경은 협의 대상입니다(AGENTS "1"). |
 | 14 개인정보 수명주기 | 보관 기간이 지난 시험 데이터를 넣고 정리 작업을 돌린다(매월 15일 파티션 삭제, 쪽지 2년·보관함 제외, 검색 통계 24개월, 백업 30일). | 실제 PostgreSQL에서 기간이 지난 것만 지워지고 남길 것(보관한 쪽지)은 남는지 확인해 주세요. |
-| 15 정합성 남은 빈칸 | 마이그레이션의 유일 키 목록과 엔티티 `@Table(uniqueConstraints)`를 비교한다. 동시성 테스트 몇 개를 실제 PostgreSQL에서 돌린다. | H2 테스트 스키마에 빠진 유일 키(출석에서 실제로 있었음, #307)와 PostgreSQL에서만 다른 잠금·충돌 동작을 찾아 주세요. `FlywayMigrationTest`는 칸·타입만 대조합니다. |
+| 15 정합성 남은 빈칸 | (유일 키 비교는 `FlywayMigrationTest`가 함) 동시성 테스트 몇 개를 실제 PostgreSQL에서 돌린다. | PostgreSQL에서만 다른 잠금·충돌 동작을 찾아 주세요. `FlywayMigrationTest`는 칸·타입과 유일 키를 대조합니다. |
 | 16 2cpu 옛 DB 리허설 | (2cpu-custom) 실제 옛 DB 덤프로 변환기를 돌리고, 중간에 멈춘 뒤 다시 돌린다. | 건수, 부모 관계, 옛 주소 301, 읽기 권한, 중복을 대조하고 실행하지 못한 단계는 표시해 주세요. 대댓글·포인트 내역의 알려진 한계는 결정된 사항입니다. |
 | 17 라이선스 | jar 안 `META-INF/THIRD-PARTY-NOTICES.txt`(빌드가 만듦)·`BUNDLED-NOTICES.txt`, JS·CSS 번들, 폰트·이미지 목록을 [라이선스 문서](LICENSES.md)와 비교한다. | 실제 포함 버전별 출처와 고지 파일을 확인하고, 대조를 CI로 옮길 수 있는지 적어 주세요. |
 | 18 출시 판단 | 출시 후보 커밋의 CI, 기본 시나리오, 08~17 결과, 미결 사항과 복원 기록을 모은다. | 배포 전 해결할 문제, 조건부 허용할 문제, 미검증 항목을 구분하고 배포 권고와 근거를 적어 주세요. |
@@ -108,7 +123,6 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 - 17 라이선스: 릴리스 워크플로(`release.yml`)가 jar에 라이선스 파일이 있는지 확인함. 번들(`BUNDLED-NOTICES.txt`)과 실제 번들 버전의 대조는 아직 손으로.
 - 09 신규 설치: 빈 PostgreSQL에 첫 관리자를 만들고 기동·재기동하는 CI 작업.
 - 08 업데이트: 이전 태그의 스키마와 데이터에 현재 마이그레이션을 적용(PostgreSQL CI 확장).
-- 15 유일 키: 마이그레이션과 엔티티의 유일 키 이름 대조 테스트.
 
 ## 리뷰 요청과 결과 기록
 

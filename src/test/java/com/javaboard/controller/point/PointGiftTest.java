@@ -2,9 +2,12 @@ package com.javaboard.controller.point;
 
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointReason;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.service.message.MessageBlockService;
 import com.javaboard.service.point.PointChange;
 import com.javaboard.service.point.PointLedger;
+import com.javaboard.service.point.gift.PointGiftService;
+import com.javaboard.support.InParallel;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,12 +43,16 @@ class PointGiftTest extends WebIntegrationTest {
     @Autowired
     private MessageBlockService blocks;
 
+    @Autowired
+    private PointGiftService gifts;
+
     private int next;
 
     @BeforeAll
     void seed() {
         members().members(PASSWORD, Map.of("pg-give", "선물주는이", "pg-take", "선물받는이", "pg-limit", "선물한도",
-                "pg-poor", "선물가난", "pg-block", "선물차단", "pg-app", "선물앱", "pg-msg", "선물쪽지"));
+                "pg-poor", "선물가난", "pg-block", "선물차단", "pg-app", "선물앱", "pg-msg", "선물쪽지", "pg-rush", "선물동시",
+                "pg-swap", "선물맞교환"));
         siteSettings().set("point.enabled", "true");
         siteSettings().set("point.gift_enabled", "true");
     }
@@ -159,6 +166,42 @@ class PointGiftTest extends WebIntegrationTest {
         assertThat(get(client, GIFT).body()).contains("3일에 1번 (남은 0번)");
         assertThat(gift(client, "선물받는이", 1_000, null).body()).contains("선물은 3일에 1번까지 보낼 수 있습니다.");
         assertThat(points("pg-limit")).isEqualTo(8_900);
+    }
+
+    /** The same member pressing twice (two tabs, the app): the limit counts the gift sent just before. */
+    @Test
+    void giftsSentInParallelStillKeepTheLimitAndTheBalance() throws Exception {
+        long giver = members().id("pg-rush");
+        give("pg-rush", 10_000);
+        siteSettings().set("point.gift_limit_count", "1");
+        assertThat(giftsInParallel(giver)).as("one gift in the days").isEqualTo(1);
+        assertThat(points("pg-rush")).isEqualTo(8_900);
+
+        siteSettings().set("point.gift_limit_count", "0");
+        assertThat(giftsInParallel(giver)).as("8,900 points pay eight gifts of 1,100").isEqualTo(8);
+        assertThat(points("pg-rush")).isEqualTo(100);
+    }
+
+    private long giftsInParallel(long giver) throws Exception {
+        return InParallel.run(10, n -> {
+            try {
+                gifts.give(giver, "선물받는이", 1_000, null);
+                return true;
+            } catch (BusinessException refused) {
+                return false;
+            }
+        }).stream().filter(sent -> sent).count();
+    }
+
+    /** Two members gifting each other at the same moment wait for one another, never for ever. */
+    @Test
+    void membersGiftingEachOtherInParallelBothGoThrough() throws Exception {
+        give("pg-swap", 20_000);
+        give("pg-give", 20_000);
+        long both = points("pg-swap") + points("pg-give");
+        InParallel.run(10, n -> n % 2 == 0 ? gifts.give(members().id("pg-swap"), "선물주는이", 1_000, null)
+                : gifts.give(members().id("pg-give"), "선물맞교환", 1_000, null));
+        assertThat(points("pg-swap") + points("pg-give")).as("only the fees are gone").isEqualTo(both - 1_000);
     }
 
     @Test

@@ -6,12 +6,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 
 /** Requests of one User-Agent on one day (V21 {@code user_agent_daily_stats}); counts are only ever added to. */
 @Entity
-@Table(name = "user_agent_daily_stats")
+@Table(name = "user_agent_daily_stats", uniqueConstraints =
+        @UniqueConstraint(name = "uk_user_agent_daily_stats", columnNames = {"stat_date", "agent_hash"}))
 public class UserAgentDailyStat {
 
     @Id

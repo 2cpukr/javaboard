@@ -2,6 +2,7 @@ package com.javaboard.controller.admin;
 
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.service.member.MemberRestoreService;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
@@ -509,12 +510,45 @@ class MemberManagementTest extends WebIntegrationTest {
     }
 
     @Test
+    void aWithdrawnMemberIsRestoredWholeBeforeThePurge() throws Exception {
+        Long id = createMember("restore-member");
+        var restoreApi = WITHDRAWN_API + "/" + id + "/restore";
+        assertProblem(send(withCsrf(request(restoreApi, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.noBody()),
+                "members-admin")), 409, restoreApi, MemberRestoreService.NOT_WITHDRAWN);
+
+        assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
+        assertThat(page(WITHDRAWN_PAGE)).as("purged by itself after the waiting days")
+                .contains("완전 삭제 예정 ", "data-confirm-text=\"" + id + "\"");
+        assertThat(send(request(restoreApi, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.noBody())).statusCode())
+                .as("without CSRF").isEqualTo(403);
+
+        var restored = send(withCsrf(request(restoreApi, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.noBody()),
+                "members-admin"));
+
+        assertThat(restored.statusCode()).as(restored.body()).isEqualTo(204);
+        var user = userRepository.findById(id).orElseThrow();
+        assertThat(user.getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        assertThat(user.getWithdrawnAt()).isNull();
+        assertThat(user.getUsername()).isEqualTo("restore-member");
+        assertThat(profileRepository.findById(id).orElseThrow().getEmail()).isEqualTo("restore-member@example.com");
+        var log = auditFor("MEMBER_RESTORE", id);
+        assertThat(log.getPath()).isEqualTo("/api/admin/withdrawn-members/{id}/restore");
+        assertThat(log.getAdminUser().getId()).isEqualTo(admin.getId());
+
+        // A purged member cannot come back.
+        assertThat(delete(API + "/" + id, true).statusCode()).isEqualTo(204);
+        assertThat(delete(WITHDRAWN_API + "/" + id, true).statusCode()).isEqualTo(204);
+        assertProblem(send(withCsrf(request(restoreApi, "members-admin", PASSWORD).POST(HttpRequest.BodyPublishers.noBody()),
+                "members-admin")), 409, restoreApi, MemberRestoreService.NOT_WITHDRAWN);
+    }
+
+    @Test
     void withdrawnMembersPageHasSidebarEntryAndPurgeDialog() throws Exception {
         String html = page(WITHDRAWN_PAGE);
 
         assertThat(html).contains("<title>탈퇴 회원 | Javaboard</title>", "withdrawn-members-ui/withdrawn-members.js",
-                "id=\"purge-dialog\"", "되돌릴 수 없습니다.");
-        assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">탈퇴 · 로그인 · 가입일</th>", ">관리</th>"));
+                "id=\"purge-dialog\"", "되돌릴 수 없습니다.", "id=\"restore-dialog\"", "id=\"purge-typed\"");
+        assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">탈퇴 · 완전 삭제 예정 · 로그인 · 가입일</th>", ">관리</th>"));
         assertThat(html).satisfies(inOrder("href=\"/admin/members\"", "href=\"/admin/member-groups\"",
                 "href=\"/admin/withdrawn-members\"", "탈퇴 회원", "href=\"/admin/users\"", "href=\"/admin/audit-logs\""));
         assertThat(html).containsPattern("<a href=\"/admin/withdrawn-members\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
@@ -524,7 +558,7 @@ class MemberManagementTest extends WebIntegrationTest {
             var script = client.send(request("/admin/withdrawn-members-ui/withdrawn-members.js", "members-admin", PASSWORD).build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(script.statusCode()).isEqualTo(200);
-            assertThat(script.body()).contains("adminApi.client", "../api/admin/withdrawn-members", "DELETE");
+            assertThat(script.body()).contains("adminApi.client", "../api/admin/withdrawn-members", "DELETE", "/restore");
         }
         var plain = send(htmlRequest(WITHDRAWN_PAGE).header(HttpHeaders.AUTHORIZATION, "Basic "
                 + Base64.getEncoder().encodeToString(("members-plain:" + PASSWORD).getBytes(StandardCharsets.UTF_8))));
