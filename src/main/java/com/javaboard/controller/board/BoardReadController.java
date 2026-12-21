@@ -4,6 +4,7 @@ import com.javaboard.service.board.share.PostShares;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.controller.site.AnalyticsPage;
 import com.javaboard.service.analytics.SiteAnalytics;
+import com.javaboard.controller.site.PrefetchRequest;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.board.ClosedPostView;
 import com.javaboard.dto.board.PostNotice;
@@ -20,21 +21,29 @@ import com.javaboard.service.post.PostLister;
 import com.javaboard.service.post.PostReader;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 
 /**
  * A board's list ({@code /boards/<code>}, with paging and search) and its posts ({@code /boards/<code>/<id>}), open
  * to whoever may READ the board, with its comments. A post's views are counted once a day per reader
- * ({@link ArticleViews}); reading needs no session.
+ * ({@link ArticleViews}); reading needs no session. A post page the browser fetches before the click
+ * ({@link PrefetchRequest}) counts no view; the page reports itself to {@link #SEEN_PATH} once it is shown.
  */
 @SitePage
 public class BoardReadController {
+
+    /** Where a post page fetched ahead of the click reports that it is shown (site-ui/board.js, sendBeacon). */
+    public static final String SEEN_PATH = "/boards/{code}/{id}/seen";
 
     private final BoardAccess access;
     private final PostReader posts;
@@ -86,8 +95,12 @@ public class BoardReadController {
                        @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
                        @RequestParam(defaultValue = "1") int cpage, @RequestParam(required = false) Long comment,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
-                       HttpServletRequest request, Model model) {
+                       HttpServletRequest request, HttpServletResponse response, Model model) {
         var board = access.open(code);
+        boolean ahead = PrefetchRequest.is(request);
+        if (ahead && !posts.fetchableAhead(board)) {
+            return PrefetchRequest.refuse(response);
+        }
         // Google Analytics may get the board's name instead of the post's title (SiteAnalytics.sendsTitle).
         model.addAttribute("analyticsBoard", board.getName());
         model.addAttribute("analyticsPost", access.permissions(null, board).read()
@@ -104,7 +117,7 @@ public class BoardReadController {
         PostReader.Opened opened;
         try {
             opened = posts.open(board, id, viewerId, administrator, permissions,
-                    VisitorIdentity.of(request, authentication).map(VisitorIdentity::key));
+                    VisitorIdentity.of(request, authentication).filter(visitor -> !ahead).map(VisitorIdentity::key));
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
             model.addAttribute("board", BoardSummary.of(board));
@@ -116,6 +129,7 @@ public class BoardReadController {
         model.addAttribute("permissions", permissions);
         var article = opened.article();
         model.addAttribute("article", article);
+        model.addAttribute("reportSeen", ahead);
         if (article.secret()) {
             model.addAttribute("analyticsPost", SiteAnalytics.PostKind.SECRET);
         }
@@ -149,5 +163,16 @@ public class BoardReadController {
         }
         model.addAttribute("tabs", BoardPages.tabs(access.menu(authentication), board));
         return "board/view";
+    }
+
+    /** A post page fetched ahead of the click is shown now: its view counts like any other. */
+    @PostMapping(SEEN_PATH)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void seen(@PathVariable String code, @PathVariable Long id,
+                     @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
+                     HttpServletRequest request) {
+        var board = access.open(code);
+        VisitorIdentity.of(request, authentication).ifPresent(visitor -> posts.seen(board, id, BoardPages.userId(principal),
+                BoardPages.isAdministrator(principal), access.permissions(authentication, board), visitor.key()));
     }
 }

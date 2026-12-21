@@ -111,3 +111,18 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         }
     });
 })();
+
+// A post page the browser fetched before the click (PrefetchRules) was drawn without counting its view: it says so
+// with data-seen, the address told once the page is really shown (scripts run only then; a prerendered page waits).
+(() => {
+    const address = document.querySelector("script[data-seen]")?.dataset.seen;
+    if (!address || !navigator.sendBeacon) {
+        return;
+    }
+    const report = () => navigator.sendBeacon(address);
+    if (document.prerendering) {
+        document.addEventListener("prerenderingchange", report, { once: true });
+    } else {
+        report();
+    }
+})();

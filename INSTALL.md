@@ -570,7 +570,7 @@ WantedBy=multi-user.target
 - `-XX:+ExitOnOutOfMemoryError`는 메모리가 모자라면 앱을 바로 끝내, 반쯤 멈춘 채로 남지 않고 `Restart=on-failure`로 다시 켜지게 합니다.
 - 가비지 정리 방식은 기본(G1)이 이 앱에 맞습니다. 다른 방식이나 스레드 수 옵션은 부하 테스트([scripts/loadtest/README.md](scripts/loadtest/README.md))로 차이를 잰 뒤에만 바꿉니다.
 - `javaboard-start.sh`는 jar를 Java 25의 AOT 캐시와 함께 켜서, 재시작할 때 켜지는 시간을 40% 정도 줄입니다(시험한 2cpu jar: 약 14초 → 8초). 앱이 하는 일은 같고 java 옵션도 그대로 넘깁니다.
-  - jar를 옆의 `/opt/javaboard/app/`에 풀어 두고, 새 jar(또는 Java·옵션이 바뀜) 뒤 첫 기동은 평소처럼 켜면서 쓰는 클래스를 기록합니다. 캐시는 앱을 **멈출 때** 만들어지므로(10~20초 더 걸림) `TimeoutStopSec=120`으로 기다리게 합니다. 그다음 기동부터 빨라집니다.
+  - jar를 옆의 `/opt/javaboard/app/`에 풀어 두고, 새 jar(또는 Java·옵션이 바뀜) 뒤 첫 기동은 평소처럼 켜면서 쓰는 클래스를 기록합니다. 캐시는 앱을 **멈출 때** 만들어지므로(10~20초 더 걸림) `TimeoutStopSec=120`으로 기다리게 합니다. 그다음 기동부터 빨라집니다. 업데이트할 때는 멈추기 전에 캐시를 미리 만들어 첫 기동부터 빠르게 할 수 있습니다(10.1의 `--prepare`).
   - 맞지 않는 캐시는 Java가 무시하고 그냥 켜므로 기동이 막히지 않습니다. 이상하면 `/opt/javaboard/app/`을 지우면 처음부터 다시 만듭니다. 캐시 없이 켜려면 `ExecStart`를 `/usr/bin/java ... -jar /opt/javaboard/javaboard.jar`로 바꿉니다.
 - `EnvironmentFile`은 4.1의 systemd 규칙으로 읽습니다.
 - 비밀값(DB 비밀번호, OTP 키, SNS·메일 비밀번호)은 `/opt/javaboard/.env`에만 둡니다. 다음 곳에는 넣지 않습니다.
@@ -1055,6 +1055,17 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 ./gradlew bootJar
 ```
 
+새 jar의 기동 캐시를 미리 만듭니다(선택, 약 40초~1분). 사이트가 켜져 있는 동안 합니다. 새 jar를 빈 메모리 DB로 포트를 열기 직전까지만 켜 보고 끄므로 운영 DB와 `/opt/javaboard/.env`는 쓰지 않습니다. 업데이트 뒤 첫 기동이 절반 이하로 줄어, 멈춰 있는 시간이 짧아집니다(시험: 26초 → 11초).
+
+```bash
+/opt/javaboard/javaboard-start.sh --prepare build/libs/javaboard.jar
+```
+
+- `/opt/javaboard/app.next/`에 만들어 두면 새 jar의 첫 기동이 알아서 씁니다. java 옵션은 지금 켜진 사이트의 것을 따릅니다(`ExecStart`의 옵션을 함께 바꿀 때는 jar 뒤에 새 옵션을 적음).
+- 그동안 메모리를 1GB쯤 더 씁니다. 여유가 없거나 실패하면 건너뛰어도 됩니다. 사이트에는 영향이 없고 첫 기동만 예전처럼 걸립니다.
+- 빌드한 jar와 옮긴 jar가 같아야 합니다. 이 뒤에 다시 빌드하면 이 단계도 다시 합니다.
+- `/opt/javaboard/javaboard-start.sh`가 예전 파일이면 `--prepare`가 없습니다. 아래 "`deploy/javaboard-start.sh`가 바뀌었으면"대로 먼저 복사합니다.
+
 앱을 멈추고 **멈춘 상태에서** 백업합니다(백업 뒤에 쓰인 데이터가 없게). 이전 jar도 남겨 둡니다.
 
 방문자에게 점검 화면을 보이려면 멈추기 전에 점검 스위치를 켜고(`sudo touch /var/www/javaboard-pages/maintenance.on`), 기동을 확인한 뒤 끕니다(`sudo rm /var/www/javaboard-pages/maintenance.on`). 관리자 IP에서는 점검 중에도 사이트가 열립니다(8.4 "장애·정비 화면"). 켜지 않으면 멈춘 동안 장애 화면이 보입니다.
@@ -1074,7 +1085,7 @@ sudo cp /home/javaboard/javaboard/build/libs/javaboard.jar /opt/javaboard/javabo
 ```
 
 - 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4). `deploy/javaboard-start.sh`가 바뀌었으면 `/opt/javaboard/`에도 다시 복사합니다(8.2).
-- 새 jar의 첫 기동은 캐시를 다시 기록하느라 평소 속도이고, 그다음 재시작부터 빨라집니다(8.3).
+- 위에서 `--prepare`를 했으면 새 jar의 첫 기동부터 빠릅니다. 하지 않았으면 첫 기동은 캐시를 다시 기록하느라 평소 속도이고, 그다음 재시작부터 빨라집니다(8.3).
 - 기동할 때 새 마이그레이션이 자동으로 적용됩니다. `journalctl -u javaboard -f`로 `Started JavaboardApplication`까지 확인합니다.
 - 이미 적용된 마이그레이션 파일은 고치지 않습니다. 고치면 기동이 실패합니다.
 - [javaboard] 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.
