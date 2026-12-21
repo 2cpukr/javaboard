@@ -20,6 +20,7 @@
   - UPDATE에는 게시판 번호를 함께 줘 그 게시판 파티션만 찾고(`ArticleRepository.addViewsOnBoard`, 그사이 옮긴 글은 글 번호로), 인기글 검사는 묶음마다 쿼리 한 번입니다(`ArticleCountedEvent`가 글 번호 여러 개, `PopularArticleRepository.candidatesAmong`; 예전에는 읽힌 글마다 트랜잭션 2개).
   - 글 화면은 아직 안 쓴 수를 더해 보여 줍니다.
   - 글 보기에 세션을 만들지 않습니다(부하 테스트: 비회원·로봇의 글 보기마다 DB 세션 행을 만들고 고쳐 썼음).
+  - 누르기 전에 미리 받은 글(`Sec-Purpose: prefetch`)은 화면이 실제로 보였을 때 셉니다([빠른 첫 반응](01-first-response.md)).
   - 글 화면 데이터(이전·다음 글 포함)는 `ArticleViewQuery.view`.
   - 글 화면(웹·앱)은 글을 한 번만 읽습니다: `ArticleReading.openPage`(권한·비밀글 확인)가 연 글을 화면 데이터와 스킨 값(`postExtras`)에 그대로 넘기고(예전에는 세 번), 조회수는 그때 읽은 수에 아직 안 쓴 수를 더합니다(`ArticleViews.shown`).
   - 본문을 쓰지 않는 곳은 본문을 읽지 않습니다(사용자 요청 2026-12-20, 설계 검토 03 R05): 비로그인 방문자의 글 화면은 요약(`ArticleSummary`)으로만 권한을 확인하고, 캐시(`VisitorCache`)에 있으면 본문을 읽지 않으며, 없을 때만 본문까지 한 번 읽습니다.

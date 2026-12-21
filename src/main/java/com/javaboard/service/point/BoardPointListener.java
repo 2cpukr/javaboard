@@ -6,6 +6,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleDeletingEvent;
 import com.javaboard.service.board.ArticleOpeningEvent;
 import com.javaboard.service.board.ArticleSavedEvent;
+import com.javaboard.service.board.OpeningCharge;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
@@ -24,7 +25,7 @@ import java.util.Optional;
  * score applies. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
  */
 @Component
-public class BoardPointListener {
+public class BoardPointListener implements OpeningCharge {
 
     private final PointLedger ledger;
     private final PointSettings settings;
@@ -54,6 +55,12 @@ public class BoardPointListener {
                 .filter(rules -> rules.comment() < 0 || !settings.tooOldToEarnByComment(event.articleCreatedAt()))
                 .ifPresent(rules -> ledger.apply(PointChange.once(event.authorId(), rules.comment(),
                         PointReason.COMMENT_WRITE, String.valueOf(event.commentId()), event.boardId()).payable()));
+    }
+
+    /** Whether reading a post of the board takes or gives points. */
+    @Override
+    public boolean chargesOn(Long boardId) {
+        return active(boardId).filter(rules -> rules.read() != 0).isPresent();
     }
 
     @EventListener
