@@ -165,8 +165,10 @@ class PointGiftTest extends WebIntegrationTest {
     void nothingIsOpenWhileGiftingOrThePointSystemIsOff() throws Exception {
         var client = signedIn("pg-give");
         assertThat(get(client, "/my/points").body()).contains("point-gift-link");
+        assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"pointGift\":true");
         siteSettings().set("point.gift_enabled", "false");
         assertThat(get(client, GIFT).statusCode()).isEqualTo(404);
+        assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"pointGift\":false");
         assertThat(get(client, "/my/points").body()).doesNotContain("point-gift-link");
         siteSettings().set("point.gift_enabled", "true");
         siteSettings().set("point.enabled", "false");
