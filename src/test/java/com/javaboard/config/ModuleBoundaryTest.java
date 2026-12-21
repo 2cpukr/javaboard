@@ -48,6 +48,17 @@ class ModuleBoundaryTest {
         assertThat(found).isEmpty();
     }
 
+    /** Settings are read through SettingCache (cached) or StoredSettings (read now); only the settings module saves them. */
+    @Test
+    void otherFeaturesReadSettingsThroughTheSettingsModule() throws IOException {
+        var rule = List.of(new Rule("reads site settings directly (use SettingCache or StoredSettings)",
+                "^import com\\.javaboard\\.repository\\.settings\\.SiteSettingRepository;"));
+        var found = violations(MAIN_JAVA, ".java", rule).stream()
+                .filter(line -> !line.contains("service/settings/") && !line.contains("initializer/settings/")
+                        && !line.contains("repository/settings/")).toList();
+        assertThat(found).isEmpty();
+    }
+
     @Test
     void settingsAreCachedThroughTheSettingCache() throws IOException {
         var rule = List.of(new Rule("makes its own CachedSetting (use SettingCache)", "new CachedSetting<"));

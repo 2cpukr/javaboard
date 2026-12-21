@@ -1,10 +1,9 @@
 package com.javaboard.service.marketing;
 
 import com.javaboard.service.settings.SettingGroups;
-import com.javaboard.domain.settings.SiteSetting;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,9 +23,9 @@ public class MarketingFooter implements SiteSettingDefinitions {
             본 메시지는 마케팅 정보 수신에 동의하신 회원님께 보내 드리는 안내입니다.
             더 이상 받기를 원하지 않으시면 수신거부를 눌러 주세요. 받는 방법은 마이페이지에서 언제든 바꿀 수 있습니다.""";
 
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
 
-    public MarketingFooter(SiteSettingRepository settings) {
+    public MarketingFooter(StoredSettings settings) {
         this.settings = settings;
     }
 
@@ -47,7 +46,7 @@ public class MarketingFooter implements SiteSettingDefinitions {
 
     @Transactional(readOnly = true)
     public String text() {
-        return settings.findById(KEY).map(SiteSetting::getSettingValue).orElse(DEFAULT).strip();
+        return settings.value(KEY).orElse(DEFAULT).strip();
     }
 
     /** The text of a message: the body, then the footer. */

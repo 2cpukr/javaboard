@@ -4,16 +4,14 @@ import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.policy.PolicyDocumentView;
 import com.javaboard.dto.settings.SiteSettingUpdateRequest;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.SiteSettingService;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
-import java.util.function.Function;
 import java.util.Map;
 import java.util.Collection;
 import java.util.ArrayList;
@@ -30,11 +28,11 @@ public class PolicyDocumentService {
     public static final String NOT_FOUND = "약관·방침 문서를 찾을 수 없습니다.";
 
     private final PolicyDocuments documents;
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
     private final SiteSettingService siteSettingService;
     private final DisplayTime displayTime;
 
-    public PolicyDocumentService(PolicyDocuments documents, SiteSettingRepository settings,
+    public PolicyDocumentService(PolicyDocuments documents, StoredSettings settings,
                                  SiteSettingService siteSettingService, DisplayTime displayTime) {
         this.documents = documents;
         this.settings = settings;
@@ -106,8 +104,7 @@ public class PolicyDocumentService {
                 keys.add(document.enabledKey());
             }
         }
-        return settings.findAllById(keys).stream()
-                .collect(Collectors.toMap(SiteSetting::getSettingKey, Function.identity()));
+        return settings.rows(keys);
     }
 
     private PolicyDocumentView view(PolicyDocument document, Map<String, SiteSetting> stored) {

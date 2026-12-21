@@ -5,10 +5,10 @@ import com.javaboard.domain.emergency.EmergencyAlertSend;
 import com.javaboard.domain.emergency.TelegramRecipient;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.emergency.TelegramRecipientRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.SettingChanges;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,14 +60,14 @@ public class EmergencyAlertAdminService {
     private final EmergencyAlerts alerts;
     private final TelegramSender sender;
     private final SettingChanges changes;
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
     public EmergencyAlertAdminService(TelegramRecipientRepository recipients, EmergencyAlertKinds kinds,
                                       EmergencyAlerts alerts, TelegramSender sender, SettingChanges changes,
-                                      SiteSettingRepository settings, AuditRecorder auditRecorder,
+                                      StoredSettings settings, AuditRecorder auditRecorder,
                                       DisplayTime displayTime) {
         this.displayTime = displayTime;
         this.recipients = recipients;
@@ -160,7 +160,7 @@ public class EmergencyAlertAdminService {
     }
 
     private String setting(String key, String fallback) {
-        return settings.findById(key).map(setting -> setting.getSettingValue()).orElse(fallback);
+        return settings.value(key).orElse(fallback);
     }
 
     private String label(String id) {

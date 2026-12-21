@@ -2,12 +2,11 @@ package com.javaboard.service.search;
 
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.search.DailySearchStatRepository;
-import com.javaboard.repository.settings.SiteSettingRepository;
-import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
+import com.javaboard.service.settings.StoredSettings;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,10 +30,10 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
     static final int MAX_MONTHS = 120;
 
     private final DailySearchStatRepository stats;
-    private final SiteSettingRepository settings;
+    private final StoredSettings settings;
     private final StorageTimeZone storageTimeZone;
 
-    public SearchStatsRetention(DailySearchStatRepository stats, SiteSettingRepository settings,
+    public SearchStatsRetention(DailySearchStatRepository stats, StoredSettings settings,
                                 StorageTimeZone storageTimeZone) {
         this.stats = stats;
         this.settings = settings;
@@ -67,7 +66,7 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
     }
 
     int months() {
-        return settings.findById(KEY).map(SiteSetting::getSettingValue)
+        return settings.value(KEY)
                 .map(value -> SiteSettingDefinition.clampedNumber(value, MIN_MONTHS, MAX_MONTHS, DEFAULT_MONTHS))
                 .orElse(DEFAULT_MONTHS);
     }
