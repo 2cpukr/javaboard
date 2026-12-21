@@ -35,7 +35,7 @@ public enum NotificationType {
     MARKETING_CONSENT("안내", Site.LABEL, "에서 보낸 안내입니다."),
     /** A notice (공지) the site sent to every member of its audience (V99; target: the mailing; summary: its title). */
     NOTICE("공지", Site.LABEL, "에서 공지를 보냈습니다."),
-    /** Another member gave the member points (V112; target: the point history entry, actor: the giver). */
+    /** Another member gave the member points (V113; target: the point history entry, actor: the giver). */
     POINT_GIFT("포인트", "님이 포인트를 선물했습니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */

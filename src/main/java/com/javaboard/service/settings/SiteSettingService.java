@@ -12,6 +12,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.util.List;
 
@@ -73,9 +75,26 @@ public class SiteSettingService {
             // The screen only ever had the mask: keep the stored secret.
             return toResponse(existing.get());
         }
-        String value = definition.normalize(request.settingValue()).orElseThrow(() ->
+        SiteSetting saved = store(definition, existing, request.settingValue());
+        auditRecorder.recordAdminAction(AuditAction.SITE_SETTING_UPDATE, saved.getSettingKey());
+        return toResponse(saved);
+    }
+
+    /**
+     * Saves a declared setting's value as {@link #updateSetting} does but without its {@code SITE_SETTING_UPDATE} row:
+     * for a feature that records its own action, or a scheduled job (a policy version taking effect).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void storeValue(String key, String value) {
+        var definition = registry.find(key).orElseThrow(() ->
+                new BusinessException(HttpStatus.BAD_REQUEST, "settingKey", UNKNOWN_SETTING));
+        store(definition, repository.findById(key), value);
+    }
+
+    private SiteSetting store(SiteSettingDefinition definition, Optional<SiteSetting> existing, String requested) {
+        String value = definition.normalize(requested).orElseThrow(() ->
                 new BusinessException(HttpStatus.BAD_REQUEST, definition.invalidMessage()));
-        checks.forEach(check -> check.check(request.settingKey(), value));
+        checks.forEach(check -> check.check(definition.key(), value));
         SiteSetting setting = existing.orElseGet(() ->
                 new SiteSetting(definition.key(), value, definition.valueType(), definition.description()));
         setting.setSettingValue(value);
@@ -84,9 +103,8 @@ public class SiteSettingService {
             placement.placeNewSystemSetting(setting);
         }
         SiteSetting saved = repository.saveAndFlush(setting);
-        auditRecorder.recordAdminAction(AuditAction.SITE_SETTING_UPDATE, saved.getSettingKey());
         events.publishEvent(new SiteSettingChangedEvent(saved.getSettingKey()));
-        return toResponse(saved);
+        return saved;
     }
 
     /** A saved secret when the screen sends back the mask or nothing (keep it). */

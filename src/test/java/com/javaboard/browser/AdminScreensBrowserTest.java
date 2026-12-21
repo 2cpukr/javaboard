@@ -1132,21 +1132,33 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void thePolicyTextIsWrittenOnItsAdminScreenAndShownOnThePublicPageWithItsLineBreaks() {
+    void thePolicyTextIsSavedAsADraftPublishedAndShownOnThePublicPageWithItsLineBreaks() {
         try {
             page.navigate("/admin/dashboard");
             page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/policies']").click();
             page.waitForURL("**/admin/policies");
             assertThat(page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/policies']")).hasAttribute("aria-current", "page");
-            assertThat(page.locator("#policy-terms-updated")).hasText("아직 등록되지 않음");
+            assertThat(page.locator("#policy-terms-updated")).hasText("아직 게시되지 않음");
 
             var terms = page.locator("#policy-terms-content");
             terms.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
             assertThat(page.locator("#policy-terms .policy-count")).hasText("38");
             page.locator("#policy-terms button[type=submit]").click();
 
-            expectNotice("이용약관을 저장했습니다.");
-            assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^최종 수정 \\d{4}-\\d{2}-\\d{2}$"));
+            expectNotice("이용약관 초안을 저장했습니다. 공개 화면은 게시해야 바뀝니다.");
+            assertThat(page.locator("#policy-terms-updated")).hasText("아직 게시되지 않음");
+            assertThat(page.locator("#policy-terms .policy-pending")).containsText("게시 안 된 초안 있음");
+
+            page.locator("#policy-terms .policy-publish").click();
+            assertThat(page.locator("#publish-dialog")).isVisible();
+            assertThat(page.locator("#publish-help")).hasText("초안이 바로 공식 문서가 되어 공개 화면에 나와요.");
+            page.locator("#publish-confirm").click();
+
+            expectNotice("이용약관을(를) 게시했습니다.");
+            assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^공식본 \\d{4}-\\d{2}-\\d{2}부터 시행$"));
+            assertThat(page.locator("#policy-terms .policy-pending")).hasCount(0);
+            page.locator("#policy-terms .policy-versions summary").click();
+            assertThat(page.locator("#policy-terms .policy-version-current")).containsText("현재");
             screenshot("admin-policies");
 
             page.navigate("/legal/terms");
@@ -1157,6 +1169,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
                     .as("two lines").isGreaterThan(40);
             assertThat(page.locator("#site-footer a[href='/legal/privacy']")).hasText("개인정보처리방침");
         } finally {
+            jdbc.update("DELETE FROM policy_versions");
+            jdbc.update("DELETE FROM policy_drafts");
             var terms = settingRepository.findById("policy.terms").orElseThrow();
             terms.setSettingValue("");
             settingRepository.save(terms);

@@ -97,6 +97,11 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.BOARD_CREATE, "bg-pink-50 text-pink-700 ring-pink-200");
         CLASSES.put(AuditAction.BOARD_UPDATE, "bg-pink-50 text-pink-700 ring-pink-200");
         CLASSES.put(AuditAction.BOARD_PLACE, "bg-slate-50 text-slate-700 ring-slate-200");
+        CLASSES.put(AuditAction.POLICY_DRAFT_SAVE, "bg-slate-50 text-slate-700 ring-slate-200");
+        CLASSES.put(AuditAction.POLICY_PUBLISH, "bg-sky-50 text-sky-700 ring-sky-200");
+        CLASSES.put(AuditAction.POLICY_TYPO_FIX, "bg-slate-50 text-slate-700 ring-slate-200");
+        CLASSES.put(AuditAction.POLICY_SCHEDULE_CANCEL, "bg-amber-50 text-amber-800 ring-amber-200");
+        CLASSES.put(AuditAction.POLICY_VERSION_DELETE, "bg-rose-50 text-rose-700 ring-rose-200");
         CLASSES.put(AuditAction.BOARD_POINT_UPDATE, "bg-pink-50 text-pink-700 ring-pink-200");
         CLASSES.put(AuditAction.BOARD_SKIN_OPTIONS_UPDATE, "bg-pink-50 text-pink-700 ring-pink-200");
         CLASSES.put(AuditAction.BOARD_WRITE_TEXTS_UPDATE, "bg-pink-50 text-pink-700 ring-pink-200");
