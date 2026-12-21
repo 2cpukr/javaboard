@@ -211,17 +211,22 @@ function start(box) {
         const body = new FormData();
         body.append('file', file);
         body.append('_csrf', form.querySelector('input[name=_csrf]').value);
+        // Sent with a progress toast at the editor's toolbar (site-ui/upload-progress.js).
         let answer;
         try {
-            answer = await fetch(box.dataset.uploadUrl, { method: 'POST', body, credentials: 'same-origin',
-                headers: { Accept: 'application/json' } });
+            answer = await window.javaboardUpload(box.dataset.uploadUrl, body, toolbar,
+                { Accept: 'application/json' });
         } catch (e) {
             tell('이미지를 올리지 못했습니다. 잠시 후 다시 시도하세요.');
             return;
         }
-        const result = await answer.json().catch(() => ({}));
-        if (!answer.ok) {
+        let result = {};
+        try {
+            result = JSON.parse(answer.text);
+        } catch (e) {
             // A 413 from the web server in front (nginx) has no JSON detail.
+        }
+        if (answer.status < 200 || answer.status >= 300) {
             tell(result.detail || (answer.status === 413 ? file.name + ': 파일이 너무 큽니다.' : '이미지를 올리지 못했습니다.'));
             return;
         }
