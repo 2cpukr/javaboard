@@ -1,5 +1,6 @@
 package com.javaboard.controller.board;
 
+import com.javaboard.controller.site.PrefetchRequest;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleMoves;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +21,8 @@ import java.util.Map;
  * Shows why a board page cannot be used (no permission, no such board or post, a post that cannot be deleted) on a
  * page of its own with the matching status, offering to sign in when a visitor was refused. A post page that is not
  * found at the address of a post since moved to another board answers with a permanent redirect to it
- * ({@link ArticleMoves}).
+ * ({@link ArticleMoves}). A page the browser only fetches ahead of a click ({@link PrefetchRequest}) is refused without
+ * a page; the click itself then shows the reason.
  */
 @ControllerAdvice(assignableTypes = {BoardReadController.class, ArticleWriteController.class, CommentController.class})
 class BoardErrorAdvice {
@@ -48,6 +50,9 @@ class BoardErrorAdvice {
                 redirect.setExpandUriTemplateVariables(false);
                 return new ModelAndView(redirect);
             }
+        }
+        if (PrefetchRequest.is(request)) {
+            return PrefetchRequest.refuse(response);
         }
         return show(error.getStatus().value(), error.getMessage(), authentication, response, model);
     }

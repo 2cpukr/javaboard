@@ -32,6 +32,7 @@ import com.javaboard.security.otp.OtpPolicy;
 import com.javaboard.security.password.MigratedPasswordEncoder;
 import com.javaboard.security.password.MigratedPasswordHash;
 import com.javaboard.security.password.MigratedPasswordUpgrade;
+import com.javaboard.controller.board.BoardReadController;
 import com.javaboard.controller.app.AppAttendanceController;
 import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppHomeController;
@@ -329,10 +330,11 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/popup-images/*"), paths.matcher(HttpMethod.GET, "/level-icons/*"),
                 paths.matcher(HttpMethod.GET, "/site-icons/*"));
         // Popup notices: the popup window page and link clicks, and what the browser reports it showed or hid; with them
-        // the banners the browser showed (/go/seen). The reports only add to counts (nothing of an account), so they
+        // the banners the browser showed (/go/seen) and a post page fetched ahead of the click that is shown now. The reports only add to counts (nothing of an account), so they
         // take no CSRF token (sent by sendBeacon).
         RequestMatcher popupReports = new OrRequestMatcher(paths.matcher(HttpMethod.POST, "/popups/*/seen"),
-                paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH));
+                paths.matcher(HttpMethod.POST, "/popups/*/hidden"), paths.matcher(HttpMethod.POST, SiteBanners.SEEN_PATH),
+                paths.matcher(HttpMethod.POST, BoardReadController.SEEN_PATH));
         RequestMatcher popups = new OrRequestMatcher(paths.matcher(HttpMethod.GET, "/popups/*"),
                 paths.matcher(HttpMethod.GET, "/popups/*/click"), popupReports);
         // Writing on boards (form pages and every board POST) is for signed-in accounts, administrators included;

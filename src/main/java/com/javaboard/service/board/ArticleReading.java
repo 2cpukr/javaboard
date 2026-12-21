@@ -73,13 +73,19 @@ public class ArticleReading {
      */
     @Transactional
     public ArticleHead openHead(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
+        var article = checkHead(board, id, readerId, staff, permissions);
+        events.publishEvent(new ArticleOpeningEvent(board.getId(), id, readerId,
+                staff || permissions.manage() || article.isWrittenBy(readerId)));
+        return article;
+    }
+
+    /** The post's summary when the reader may open it, without opening it: nothing is charged ({@link OpeningCharge}). */
+    @Transactional(readOnly = true)
+    public ArticleHead checkHead(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         var article = summaries.findOnBoard(board.getId(), id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
-        boolean moderator = staff || permissions.manage();
-        secretReaders.require(board, article, readerId, moderator);
-        events.publishEvent(new ArticleOpeningEvent(board.getId(), id, readerId,
-                moderator || article.isWrittenBy(readerId)));
+        secretReaders.require(board, article, readerId, staff || permissions.manage());
         return article;
     }
 }

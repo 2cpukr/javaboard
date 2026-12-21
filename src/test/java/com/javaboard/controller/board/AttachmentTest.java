@@ -36,8 +36,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -355,6 +357,7 @@ class AttachmentTest extends BoardWebTest {
 
     @Test
     void eachBoardsRulesRefuseFilesAndKeepTheForm() throws Exception {
+        var before = storedNames();
         var writer = member("att-writer");
         var tooMany = writeWith(writer, files, "너무 많음", List.of(text("a.txt", "a"), text("b.txt", "b"),
                 text("c.txt", "c"), text("d.txt", "d")));
@@ -378,13 +381,7 @@ class AttachmentTest extends BoardWebTest {
 
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE title IN ('너무 많음', '너무 큼', '형식', "
                 + "'가짜 이미지', '꺼진 게시판')", Integer.class)).isZero();
-        try (var stored = Files.list(uploadDir)) {
-            // Editor images (EditorTest, same context) live in the same folder.
-            var names = jdbcTemplate.queryForList("SELECT stored_name FROM article_attachments UNION ALL "
-                    + "SELECT stored_name FROM editor_images", String.class);
-            assertThat(stored.filter(Files::isDirectory).flatMap(AttachmentTest::list)
-                    .map(path -> path.getFileName().toString().replaceAll("-[ts]$", ""))).allMatch(names::contains);
-        }
+        assertThat(storedNames()).as("no refused file is kept").isEqualTo(before);
 
         // A small image on an images-only board: shown above the text at its own size, no original view.
         long article = postWith(images, "작은 이미지", List.of(new Part("files", "small.png", "image/png", png(120, 60))));
@@ -393,6 +390,17 @@ class AttachmentTest extends BoardWebTest {
                 .doesNotContain("원본 보기");
         assertThat(fetch(writer, post(images, article) + "/files/" + fileIds(article).get(0) + "/original").statusCode())
                 .isEqualTo(404);
+    }
+
+    /**
+     * The files in the upload folder without their smaller copies (made a little later). Other tests of the same server
+     * keep theirs here too, some without their rows any more, so only what a test adds can be told.
+     */
+    private Set<String> storedNames() throws java.io.IOException {
+        try (var folders = Files.list(uploadDir)) {
+            return folders.filter(Files::isDirectory).flatMap(AttachmentTest::list)
+                    .map(path -> path.getFileName().toString().replaceAll("-[ts]$", "")).collect(Collectors.toSet());
+        }
     }
 
     private static java.util.stream.Stream<Path> list(Path directory) {
