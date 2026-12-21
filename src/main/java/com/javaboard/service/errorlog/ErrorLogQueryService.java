@@ -1,6 +1,7 @@
 package com.javaboard.service.errorlog;
 
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.dto.common.StatsMonth;
 import com.javaboard.dto.errorlog.NotFoundView;
@@ -88,7 +89,7 @@ public class ErrorLogQueryService {
     }
 
     private PageRequest request(int page) {
-        return PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize());
+        return PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
     }
 
     private static String simpleName(String className) {

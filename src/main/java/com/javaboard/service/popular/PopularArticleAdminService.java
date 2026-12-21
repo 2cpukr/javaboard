@@ -3,6 +3,7 @@ package com.javaboard.service.popular;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.popular.PopularArticle;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.popular.PopularArticleView;
 import com.javaboard.exception.BusinessException;
@@ -74,7 +75,7 @@ public class PopularArticleAdminService {
     /** One page (1-based), of one board or all ({@code boardId} null). */
     @Transactional(readOnly = true)
     public Page<PopularArticleView> page(Long boardId, Status status, int page) {
-        var rows = popular.page(boardId, status.blocked, PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize()));
+        var rows = popular.page(boardId, status.blocked, PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
         Map<Long, ArticleSummary> posts = articles.findAllById(rows.getContent().stream().map(PopularArticle::getArticleId).toList())
                 .stream().collect(Collectors.toMap(ArticleSummary::getId, Function.identity()));
         Map<Long, BoardEntry> boardsById = boards().stream()

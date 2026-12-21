@@ -2,6 +2,7 @@ package com.javaboard.service.point;
 
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.dto.point.MemberPoints;
 import com.javaboard.dto.point.PointFilter;
@@ -67,7 +68,7 @@ public class PointQueryService {
     /** One page (1-based) for administrators, newest first. */
     @Transactional(readOnly = true)
     public Page<PointHistoryView> adminPage(PointFilter filter, int page) {
-        var request = PageRequest.of(Math.max(page, 1) - 1, listSettings.pageSize());
+        var request = PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
         if (filter.unknown()) {
             return Page.empty(request);
         }
@@ -107,7 +108,7 @@ public class PointQueryService {
     @Transactional(readOnly = true)
     public MemberPoints memberPage(Long userId, int page) {
         var user = users.findById(userId).orElseThrow();
-        var rows = histories.search(userId, null, PageRequest.of(Math.max(page, 1) - 1, MEMBER_PAGE_SIZE));
+        var rows = histories.search(userId, null, PageRequest.of(PageNavigation.index(page), MEMBER_PAGE_SIZE));
         if (rows.getTotalPages() > 0 && rows.getNumber() >= rows.getTotalPages()) {
             rows = histories.search(userId, null, PageRequest.of(rows.getTotalPages() - 1, MEMBER_PAGE_SIZE));
         }

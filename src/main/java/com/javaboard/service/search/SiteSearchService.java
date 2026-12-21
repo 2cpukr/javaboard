@@ -17,6 +17,7 @@ import com.javaboard.repository.board.ArticleSearchRepository;
 import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.SecretAccess;
 import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
@@ -188,7 +189,9 @@ public class SiteSearchService {
         if (item == null) {
             return false;
         }
-        return staff || (!article.isSecret() && item.everyPost()) || (viewerId != null && article.isWrittenBy(viewerId));
+        // The secret rule is SecretAccess's; a 1:1 문의 board (not everyPost) shows only one's own posts.
+        boolean own = viewerId != null && article.isWrittenBy(viewerId);
+        return SecretAccess.sees(article, viewerId, staff) && (staff || own || item.everyPost());
     }
 
     /** The posts of the page, found again only when the page is not kept; a post deleted meanwhile is left out. */

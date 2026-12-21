@@ -2,6 +2,7 @@ package com.javaboard.service.report;
 
 import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.settings.DisplayTime;
@@ -46,7 +47,7 @@ public class MyReports {
     /** The member's reports, newest first, a page (1-based) at a time. */
     @Transactional(readOnly = true)
     public Page<Row> page(Long userId, int page) {
-        var rows = reports.findByReporter(userId, PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE));
+        var rows = reports.findByReporter(userId, PageRequest.of(PageNavigation.index(page), PAGE_SIZE));
         if (rows.getTotalPages() > 0 && rows.getNumber() >= rows.getTotalPages()) {
             rows = reports.findByReporter(userId, PageRequest.of(rows.getTotalPages() - 1, PAGE_SIZE));
         }
