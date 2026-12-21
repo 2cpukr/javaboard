@@ -69,7 +69,7 @@ class EmailVerificationTest extends BoardWebTest {
     }
 
     private Map<String, Object> state(String username) {
-        return jdbcTemplate.queryForMap("SELECT u.member_level, p.email_verified, p.email_verified_at FROM users u "
+        return jdbcTemplate.queryForMap("SELECT u.member_level, u.signup_pending, p.email_verified, p.email_verified_at FROM users u "
                 + "JOIN user_profiles p ON p.user_id = u.id WHERE u.username = ?", username);
     }
 
@@ -119,7 +119,7 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(register("evf-new")).isEqualTo("/login?registered&verify");
         assertThat(get(browser(), "/login?registered&verify").body()).contains("인증 링크를 열어 인증하세요.");
         assertThat(state("evf-new")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
-                .containsEntry("EMAIL_VERIFIED", false);
+                .containsEntry("EMAIL_VERIFIED", false).containsEntry("SIGNUP_PENDING", true);
         assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
             assertThat(mail.getTo()).containsExactly("evf-new@example.test");
             assertThat(mail.getSubject()).isEqualTo("[Javaboard] 메일 확인");
@@ -135,6 +135,7 @@ class EmailVerificationTest extends BoardWebTest {
 
         assertThat(confirm(mail)).isEqualTo("/verify-email?done");
         assertThat(state("evf-new")).containsEntry("MEMBER_LEVEL", MemberLevels.NEW_MEMBER)
+                .containsEntry("SIGNUP_PENDING", false)
                 .containsEntry("EMAIL_VERIFIED", true);
         assertThat(state("evf-new").get("EMAIL_VERIFIED_AT")).isNotNull();
         assertThat(lastAudit("MEMBER_EMAIL_VERIFY")).extractingByKey("DETAIL").asString().contains("level=2");
@@ -156,7 +157,7 @@ class EmailVerificationTest extends BoardWebTest {
 
         assertThat(changeEmail(client, "evf-change-닉", "evf-change2@example.test")).isEqualTo("/my/profile/edit?updated");
         assertThat(state("evf-change")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
-                .containsEntry("EMAIL_VERIFIED", false);
+                .containsEntry("EMAIL_VERIFIED", false).containsEntry("SIGNUP_PENDING", false);
         assertThat(get(client, "/my/profile").body()).contains("id=\"email-verification\"");
         var mail = RecordingMail.to("evf-change2@example.test");
         assertThat(RecordingMail.to("evf-change@example.test").getSubject()).as("the old address is told")
@@ -165,6 +166,18 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(changeEmail(client, "evf-change-닉", "evf-change3@example.test")).isEqualTo("/my/profile/edit?updated");
         assertThat(confirm(mail)).as("the link of the old address").isNull();
         assertThat(state("evf-change")).containsEntry("EMAIL_VERIFIED", false);
+    }
+
+    @Test
+    void aNewMemberWhoCorrectsAMistypedEmailStillFinishesTheSignUp() throws Exception {
+        register("evf-typo");
+        RecordingMail.clear();
+        changeEmail(confirmedMember("evf-typo"), "evf-typo-닉", "evf-typo2@example.test");
+        assertThat(state("evf-typo")).containsEntry("SIGNUP_PENDING", true);
+
+        confirm(RecordingMail.to("evf-typo2@example.test"));
+        assertThat(state("evf-typo")).containsEntry("MEMBER_LEVEL", MemberLevels.NEW_MEMBER)
+                .containsEntry("EMAIL_VERIFIED", true).containsEntry("SIGNUP_PENDING", false);
     }
 
     @Test

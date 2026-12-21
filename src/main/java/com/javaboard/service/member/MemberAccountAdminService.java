@@ -52,6 +52,9 @@ public class MemberAccountAdminService {
         if (Boolean.TRUE.equals(profile.getEmailVerified()) != verified) {
             profile.setEmailVerified(verified);
             profile.setEmailVerifiedAt(verified ? Instant.now() : null);
+            if (verified) {
+                user.finishSignup();
+            }
             auditRecorder.recordAdminAction(AuditAction.MEMBER_EMAIL_VERIFIED_SET, String.valueOf(user.getId()),
                     "verified=" + verified);
         }
