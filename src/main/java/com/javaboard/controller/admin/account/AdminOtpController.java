@@ -6,6 +6,7 @@ import com.javaboard.security.github.GithubFlows;
 import com.javaboard.security.github.GithubSecondFactor;
 
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.otp.OtpAccounts;
@@ -20,6 +21,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
  * Every administrator's own second sign-in step ({@code /admin/otp}, "2단계 인증", linked from the header): an OTP app
@@ -130,6 +132,13 @@ public class AdminOtpController {
         model.addAttribute("enabled", enabled);
         model.addAttribute("githubLogin", githubLogin);
         model.addAttribute("githubAvailable", github.available());
+        if (!github.available()) {
+            // How to set the server up, for the administrator who may; the others are told whom to ask.
+            model.addAttribute("githubSetup", principal.getAuthorities().stream()
+                    .anyMatch(granted -> AdminRole.SUPER_ADMIN.authority().equals(granted.getAuthority())));
+            model.addAttribute("githubCallback", flows.callback(request));
+            model.addAttribute("siteUrl", ServletUriComponentsBuilder.fromContextPath(request).build().toUriString());
+        }
         model.addAttribute("required", policy.requiredFor(principal.getAdminUserId()));
         model.addAttribute("available", enrollment.available());
         if (!enabled && enrollment.available() && mayEnrollOtp(principal, request)) {

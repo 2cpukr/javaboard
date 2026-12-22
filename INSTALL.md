@@ -395,7 +395,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
-| `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 숨습니다 |
+| `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 쓸 수 없고, 관리자 화면 위의 **GitHub**를 누르면 최고 관리자에게 설정 순서가 나옵니다 |
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 슈퍼 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
 | `JAVABOARD_ADMIN_PATH` | | 관리자 주소를 숨기는 비밀 경로(영문·숫자·`-`·`_` 8~64자). 넣으면 관리자 화면(과 화면이 쓰는 `/api/admin` 요청)이 `/<값>/` 아래에서만 열리고 원래 `/admin`은 404입니다. 관리자 주소는 `/<값>/admin`(로그인 전이면 `/<값>/admin/login`으로 감)입니다(부록 B) |
 | `JAVABOARD_ADMIN_ALLOWED_IPS` | | 관리자 주소에 들어올 수 있는 IPv4 주소·대역, 쉼표로 구분(예: `203.0.113.7, 198.51.100.0/24`). 그 밖의 주소는 404. 비우면 모든 주소(부록 B) |
@@ -1321,7 +1321,7 @@ sudo systemctl restart javaboard
 
 OTP 앱 대신 GitHub 계정으로 2단계를 할 수 있습니다. 관리자마다 OTP 앱과 GitHub 중 하나를 고르고, 필수 설정이 켜져 있으면 둘 중 하나가 있어야 합니다.
 
-1. GitHub에서 **Settings → Developer settings → OAuth Apps → New OAuth App**으로 앱을 만듭니다.
+1. GitHub에서 **Settings → Developer settings → OAuth Apps → New OAuth App**([바로 가기](https://github.com/settings/applications/new))으로 앱을 만듭니다. 넣을 두 주소는 최고 관리자로 로그인해 화면 위의 **GitHub**를 누르면 내 사이트에 맞게 나옵니다.
    - Homepage URL: 사이트 주소(예: `https://example.com`)
    - Authorization callback URL: `https://example.com/admin/login/github/callback`(관리자 비밀 경로를 쓰면 `https://example.com/<비밀 경로>/admin/login/github/callback`)
 2. 만든 앱의 Client ID와 새로 만든 Client secret을 `.env`에 넣고 재시작합니다(값은 문서·채팅·커밋에 적지 않음).
@@ -1329,7 +1329,7 @@ OTP 앱 대신 GitHub 계정으로 2단계를 할 수 있습니다. 관리자마
    JAVABOARD_ADMIN_GITHUB_CLIENT_ID=여기에_Client_ID
    JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET=여기에_Client_secret
    ```
-3. 관리자마다 화면 위 **OTP**(2단계 인증 화면)의 **2안 GitHub 계정**에서 **GitHub 계정 연결**을 누르고 GitHub에서 로그인합니다. OTP를 쓰던 관리자는 지금 OTP 코드를 넣어야 바꿀 수 있습니다.
+3. 관리자마다 화면 위 **GitHub**(2단계 인증 화면)의 **2안 GitHub 계정**에서 **GitHub 계정 연결**을 누르고 GitHub에서 로그인합니다. OTP를 쓰던 관리자는 지금 OTP 코드를 넣어야 바꿀 수 있습니다.
 
 - GitHub 계정에 **GitHub 자체의 2단계 인증**이 켜져 있어야 연결되고 로그인됩니다. 한 GitHub 계정은 관리자 한 명에게만 연결됩니다.
 - 저장하는 것은 GitHub 계정 번호와 아이디뿐이고 토큰은 저장하지 않습니다.

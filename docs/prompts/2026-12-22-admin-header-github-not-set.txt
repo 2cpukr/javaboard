@@ -1,0 +1,12 @@
+관리자 머리글에 GitHub를 설정 전에도 보이고 설정 안내로 연결
+
+--- 요청, 2cpukr
+관리자 화면을 보는데, 위에 github도 나와야 하지 않아? 아직 둘 다 미적용인데?
+설정전에도github을 보여주고, 그것이 안되느거 알려주고, 누르면 github 설정 페이지로 가게 하는 것이 맞을 것 같아
+(시안을 본 뒤) ㅇㅇ. 그대로 만들어줘. 쓰다가 불편하면 다시 고칠게
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 서버에 GitHub 앱 설정이 없어도 머리글에 GitHub를 OTP와 같은 규칙으로 보임(둘 다 없으면 빨간 줄과 "미설정"). OTP·GitHub를 누르면 2단계 인증 화면의 자기 상자로 감.
+- 설정 전 GitHub 상자: "아직 쓸 수 없습니다". 최고 관리자에게는 설정 순서(GitHub 앱 만들기 링크와 넣을 주소 두 개, .env에 넣을 이름, 다시 켜기), 다른 관리자에게는 최고 관리자에게 부탁하라는 안내.
+- 휴대폰 폭에서도 머리글이 넘치지 않게 표시 여백을 줄임.
+- 테스트: AdminOtpTest, GithubSecondFactorTest, GithubSecondFactorBrowserTest, AdminScreensBrowserTest PASS.

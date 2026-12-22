@@ -1,0 +1,10 @@
+MCP 화면에서 닫힘을 푸는 곳(사이트 설정의 MCP 그룹)으로 바로 가기
+
+--- 요청, 2cpukr
+관리자 mcp 설정인데, 닫힌 설정을 풀려면? 순간 당황함. 여기서 설정을 바꿀 수 있게 해주거나 (중복된 기능이지만) 환경설정 mcp 그룹으로 이동하게 하거나 해줘
+(시안 둘 중 B안 "사이트 설정으로 이동"을 고름)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 비회원·회원 MCP 상자에 "설정 바꾸기 →". 누르면 사이트 설정의 MCP 그룹 탭이 열림(SettingLinks). 사이트 설정 메뉴를 볼 수 없는 관리자에게는 안 보임.
+- 설명글의 "환경설정"을 메뉴 이름대로 "사이트 설정"으로 바꾸고, 그 링크도 MCP 그룹을 바로 엶.
+- 테스트: McpAdminTest, AdminScreensBrowserTest(MCP 화면), ModuleBoundaryTest PASS. 매뉴얼 사진(mcp.png) 다시 찍음.

@@ -72,7 +72,7 @@ public class AdminLayoutAdvice {
         }
         return CheckedAccount.of(principal.getUserId())
                 .map(account -> new AdminSecondSteps(account.otpEnabled(), account.githubLinked(),
-                        github.available() || account.githubLinked()))
+                        github.available()))
                 .orElseGet(AdminSecondSteps::unknown);
     }
 
