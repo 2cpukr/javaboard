@@ -1,0 +1,12 @@
+빌드할 때 테스트 화면의 필요 없는 글 없애기
+
+(2cpu-custom의 ./update-build.sh 테스트 단계 화면: 시험용 서버가 꺼지는 INFO 글과 "Sharing is only supported for boot loader classes")
+build를 할때, 빨간 내용들 출력할 필요 있는거야?
+ㅇㅇ. 저거도 필요 없고, 저거 출력에 은근히 시간이 더 걸려
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+- 원인: 시험용 서버는 마지막 테스트가 끝난 뒤에 꺼지고, 그때 나오는 로그는 테스트 결과에 담기지 않고 화면에 그대로 나옴. JVM 경고는 Mockito 에이전트와 JDK 공유 클래스 저장소를 함께 쓸 수 없다는 글.
+- src/test/resources/config/application.yml: 꺼질 때 글을 쓰는 세 로거(GracefulShutdown, LocalContainerEntityManagerFactoryBean, HikariDataSource)를 WARN으로. build.gradle: 테스트 JVM에 -Xshare:off. 2cpu-custom도 같음(따로 PR). 테스트에만 해당하고 사이트를 켤 때의 로그는 그대로.
+- 시간: 2cpu-custom 테스트 66초 가운데 꺼지는 구간은 0.4초. 나머지는 시험용 서버 네 개를 켜고 화면을 여는 시간. 테스트를 둘로 나눠 돌리기와 JIT 단계 줄이기는 재 보니 더 빨라지지 않아 넣지 않음.
+- 확인: 처음부터(clean) 돌린 update-build.sh 화면에 진행 줄만 남음. 일부러 실패시킨 테스트는 이름, 예외, 줄 번호가 그대로 나옴.
