@@ -44,6 +44,11 @@ abstract class PolicyWebTestSupport extends AdminWebTestSupport {
                 day == null ? "{}" : "{\"effectiveDate\":\"" + day + "\"}");
     }
 
+    /** Fixes a typo: {@code content} is the official text as corrected. */
+    protected HttpResponse<String> fixTypo(String id, String content) throws IOException, InterruptedException {
+        return sendJson("POST", API + id + "/typo", ADMIN, "test-password", "{\"content\":" + json(content) + "}");
+    }
+
     protected HttpResponse<String> call(String method, String path) throws IOException, InterruptedException {
         return sendJson(method, API + path, ADMIN, "test-password", "{}");
     }

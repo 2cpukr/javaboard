@@ -11,6 +11,8 @@ import com.javaboard.dto.policy.PolicyVersionContent;
 import com.javaboard.service.policy.PolicyDocumentService;
 import com.javaboard.service.policy.PolicyHistory;
 import com.javaboard.service.policy.PolicyPublishing;
+import com.javaboard.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -84,15 +86,26 @@ public class PolicyAdminController {
         return state(id);
     }
 
-    @PostMapping(value = "/{id}/typo", produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "약관·방침 오타 수정",
-            description = "저장된 초안으로 지금 공식본을 고칩니다. 시행일·버전은 그대로이고 이전 버전을 남기지 않으며, 감사 로그에 누가·언제만 남습니다.")
-    @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "저장된 초안이 없거나, 게시된 문서가 없거나, 공식본과 같음",
+    @GetMapping(value = "/{id}/official", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "약관·방침 지금 공식본 조회", description = "오타 수정 칸에 불러올 지금 공식본입니다(초안이 아님).")
+    @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "404", description = "없는 문서",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                     schema = @Schema(implementation = ProblemDetail.class)))
-    public PolicyAdminState fixTypo(@PathVariable String id) {
-        publishing.fixTypo(id);
+    public PolicyDocumentView official(@PathVariable String id) {
+        return policies.find(id).orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, PolicyDocumentService.NOT_FOUND));
+    }
+
+    @PostMapping(value = "/{id}/typo", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "약관·방침 오타 수정",
+            description = "버전 목록의 현재 줄 아래에서 고친 지금 공식본으로 공식본을 바로 고칩니다. 초안은 그대로입니다. 시행일·버전은 그대로이고 "
+                    + "이전 버전을 남기지 않으며, 감사 로그에 누가·언제만 남습니다.")
+    @ApiResponse(responseCode = "200", description = "수정 성공", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "게시된 문서가 없거나, 고친 곳이 없거나, 본문이 너무 김",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                    schema = @Schema(implementation = ProblemDetail.class)))
+    public PolicyAdminState fixTypo(@PathVariable String id, @Valid @RequestBody PolicyUpdateRequest request) {
+        publishing.fixTypo(id, request.content());
         return state(id);
     }
 

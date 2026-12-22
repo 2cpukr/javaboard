@@ -100,44 +100,22 @@ public class PolicyPublishing {
 
     /**
      * Fixes a typo in the official text (사용자 결정 2026-12-22): {@code content} is the official text as the
-     * administrator corrected it, not the draft, and replaces it in place, keeping its version and the day it took
-     * effect; the text before is not kept (only the audit log records who fixed it and when). With {@code toDraft}
-     * the changed lines are fixed in the saved draft too, where it still holds them ({@link PolicyTypoPatch}).
+     * administrator corrected it below the version list, not the draft, which stays as it is. It replaces the official
+     * text in place, keeping its version and the day it took effect; the text before is not kept (only the audit log
+     * records who fixed it and when).
      */
     @Transactional
-    public TypoFix fixTypo(String id, String content, boolean toDraft) {
+    public void fixTypo(String id, String content) {
         var document = document(id);
         var text = normalize(content);
         var official = live(document).stream().filter(version -> !version.scheduled()).findFirst()
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NOTHING_PUBLISHED));
-        var before = official.getContent();
-        if (text.equals(before)) {
+        if (text.equals(official.getContent())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, NO_TYPO);
-        }
-        var fix = new TypoFix(0, 0);
-        if (toDraft) {
-            var draft = drafts.findById(document.id());
-            if (draft.isPresent()) {
-                var patched = PolicyTypoPatch.apply(before, text, draft.get().getContent());
-                draft.get().change(patched.draft());
-                fix = new TypoFix(patched.fixed(), patched.missed());
-            }
         }
         official.correct(text);
         siteSettings.storeValue(document.settingKey(), text);
-        auditRecorder.recordAdminAction(AuditAction.POLICY_TYPO_FIX, document.id(),
-                toDraft ? "draft_fixed=" + fix.draftFixed() + ", draft_missed=" + fix.draftMissed() : null);
-        return fix;
-    }
-
-    /** What a typo fix did to the draft: changed runs of lines carried over, and those the draft no longer held. */
-    public record TypoFix(int draftFixed, int draftMissed) {
-    }
-
-    /** The official text now, for fixing a typo in it (empty before anything was published or written). */
-    @Transactional(readOnly = true)
-    public String officialText(String id) {
-        return official(document(id));
+        auditRecorder.recordAdminAction(AuditAction.POLICY_TYPO_FIX, document.id());
     }
 
     private static String normalize(String content) {

@@ -570,3 +570,4 @@
 - [x] 기동 속도: Spring이 빌드 때 빈과 리포지토리를 준비(org.springframework.boot.aot, config/PreparedStart), 완성된 jar를 켜 보는 검사 scripts/check-jar.sh (2026-12-21-spring-aot.txt)
 - [x] 차단한 회원을 알림(웹·앱·푸시)과 사이트 검색에서도 이름과 내용을 가림 (2026-12-21-block-notifications-search.txt)
 - [x] 관리자 2단계 인증 필수·앱 로그인이 끝나는 주소 설정은 최고 관리자만 바꿈 (2026-12-21-super-admin-security-settings.txt)
+- [x] 약관 오타 수정을 게시된 문서를 현재 줄 아래로 펼쳐 고치는 방식으로(초안은 그대로) (2026-12-22-policy-typo-fix.txt)
