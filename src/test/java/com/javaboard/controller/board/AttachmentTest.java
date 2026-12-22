@@ -198,29 +198,48 @@ class AttachmentTest extends BoardWebTest {
         assertThat(fetch(reader, post(files, other) + "/files/" + ids.get(0)).statusCode()).isEqualTo(404);
     }
 
+    /** One copy at a time, and its slot taken until closed. */
+    private class BusySlot implements AutoCloseable {
+
+        private final CountDownLatch finish = new CountDownLatch(1);
+        private final Thread worker;
+
+        BusySlot() throws InterruptedException {
+            assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = '1' WHERE setting_key = ?",
+                    ThumbnailSlots.KEY)).isEqualTo(1);
+            var started = new CountDownLatch(1);
+            worker = new Thread(() -> slots.run(() -> {
+                started.countDown();
+                try {
+                    finish.await(30, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return "busy";
+            }));
+            worker.start();
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+        }
+
+        @Override
+        public void close() throws InterruptedException {
+            finish.countDown();
+            worker.join(5000);
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", ThumbnailSlots.KEY);
+        }
+    }
+
     @Test
     void aPictureUploadedWhileTheServerIsBusyGetsItsSmallerCopyLater() throws Exception {
-        assertThat(jdbcTemplate.update("UPDATE site_settings SET setting_value = '1' WHERE setting_key = ?",
-                ThumbnailSlots.KEY)).isEqualTo(1);
-        var started = new CountDownLatch(1);
-        var finish = new CountDownLatch(1);
-        var busy = new Thread(() -> slots.run(() -> {
-            started.countDown();
-            try {
-                finish.await(30, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            return "busy";
-        }));
         long article;
-        try {
-            busy.start();
-            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+        try (var busy = new BusySlot()) {
             article = postWith(files, "바쁠 때 올린 사진", List.of(new Part("files", "바쁜.png", "image/png", png(400, 100))));
             long fileId = fileIds(article).get(0);
+            var asUploaded = fetch(member("att-reader"), post(files, article) + "/files/" + fileId + "/image");
+            assertThat(ImageIO.read(new ByteArrayInputStream(asUploaded.body())).getWidth())
+                    .as("no slot freed in time: shown as uploaded").isEqualTo(400);
             assertThat(jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
-                    String.class, fileId)).as("no slot freed in time").isNull();
+                    String.class, fileId)).isNull();
             assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs WHERE kind = 'ATTACHMENT' "
                     + "AND file_id = ?", Integer.class, fileId)).isEqualTo(1);
 
@@ -228,10 +247,6 @@ class AttachmentTest extends BoardWebTest {
             thumbnailQueue.work();
             assertThat(jdbcTemplate.queryForObject("SELECT attempts FROM thumbnail_jobs WHERE file_id = ?",
                     Integer.class, fileId)).isZero();
-        } finally {
-            finish.countDown();
-            busy.join(5000);
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", ThumbnailSlots.KEY);
         }
         long fileId = fileIds(article).get(0);
         thumbnailQueue.work();
@@ -245,6 +260,44 @@ class AttachmentTest extends BoardWebTest {
         assertThat(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth()).isEqualTo(200);
     }
 
+    @Test
+    void severalPicturesAreSavedFirstAndEachIsSentOnceItsCopyIsMade() throws Exception {
+        long article = postWith(files, "사진 여러 장", List.of(new Part("files", "하나.png", "image/png", png(400, 100)),
+                new Part("files", "둘.png", "image/png", png(600, 300)), new Part("files", "작은.png", "image/png", png(100, 50))));
+        var ids = fileIds(article);
+        var reader = member("att-reader");
+        var widths = new java.util.ArrayList<Integer>();
+        for (var id : ids) {
+            var image = fetch(reader, post(files, article) + "/files/" + id + "/image");
+            widths.add(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth());
+        }
+        assertThat(widths).as("the board's width, a narrower one as it is").containsExactly(200, 200, 100);
+        assertThat(jdbcTemplate.queryForList("SELECT thumbnail_name FROM article_attachments WHERE article_id = ? "
+                + "ORDER BY position", String.class, article)).satisfiesExactly(
+                name -> assertThat(name).endsWith("-t"), name -> assertThat(name).endsWith("-t"), name -> assertThat(name).isNull());
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs WHERE file_id IN (?, ?, ?)",
+                Integer.class, ids.get(0), ids.get(1), ids.get(2))).isZero();
+    }
+
+    @Test
+    void aPostDeletedBeforeItsCopiesAreMadeLeavesNoFiles() throws Exception {
+        long article;
+        String stored;
+        try (var busy = new BusySlot()) {
+            article = postWith(files, "바로 지운 글", List.of(new Part("files", "지운.png", "image/png", png(600, 300))));
+            stored = jdbcTemplate.queryForObject("SELECT stored_name FROM article_attachments WHERE article_id = ?",
+                    String.class, article);
+            assertThat(uploadDir.resolve(stored.substring(0, 2)).resolve(stored)).exists();
+            submitForm(member("att-writer"), post(files, article), post(files, article) + "/delete", Map.of());
+            assertThat(fileIds(article)).isEmpty();
+        }
+        thumbnailQueue.work();
+        for (var suffix : List.of("", "-t", "-s")) {
+            assertThat(uploadDir.resolve(stored.substring(0, 2)).resolve(stored + suffix)).doesNotExist();
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs", Integer.class)).isZero();
+    }
+
     /** A 1000x100 WebP picture (Java's own image readers cannot read WebP). */
     private static final byte[] WIDE_WEBP = java.util.Base64.getDecoder().decode(
             "UklGRlABAABXRUJQVlA4IEQBAAAwHACdASroA2QAPtFosVMoJiSioCgBABoJaW7hd2EMhDiAAAJ7APfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyI+E0Y3N+worY99D94DfX/S2/GyLrtqcIL61poX2E0Y3JyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99wAQPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfWAAA/v9oc//an0Z8TwH//G/ibzKJSGIxjcQAwboxuIAYN0Y3EAMG6MbiAGDdGNxADBujG4gBg3RjcQAwboxuJkXcIAABRAgAAYJQAAKN0CAACmBAAAAAAAAAAAA=");
@@ -253,10 +306,10 @@ class AttachmentTest extends BoardWebTest {
     void aWideWebpPictureIsShownAsASmallerCopy() throws Exception {
         long article = postWith(images, "WebP 사진", List.of(new Part("files", "넓은.webp", "image/webp", WIDE_WEBP)));
         long fileId = fileIds(article).get(0);
-        assertThat(jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
-                String.class, fileId)).endsWith("-t");
         var image = fetch(member("att-writer"), post(images, article) + "/files/" + fileId + "/image");
         assertThat(image.statusCode()).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
+                String.class, fileId)).endsWith("-t");
         assertThat(ImageIO.read(new ByteArrayInputStream(image.body())).getWidth()).isEqualTo(800);
     }
 

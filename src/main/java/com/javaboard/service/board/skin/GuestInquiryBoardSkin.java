@@ -23,7 +23,7 @@ import java.util.Map;
  * ({@value #FORM}, controller/board/GuestInquiryController): title, name, contact, text and the consent to collecting
  * them. Only board managers see the questions (always secret, each member's own listed to them, a visitor never sees
  * theirs again); the 1:1 문의 list. Name and contact are the post's {@link #NAME} and {@link #CONTACT} columns, the
- * consent record {@link #CONSENT}; posts older than the board's retention are deleted (service/board/inquiry).
+ * consent record {@link #CONSENT}; inquiries older than the board's retention are deleted (service/board/inquiry).
  */
 @Component
 @Order(60)
@@ -34,6 +34,8 @@ public class GuestInquiryBoardSkin implements BoardSkin {
     public static final ExtraColumn NAME = ExtraColumn.TEXT_1;
     public static final ExtraColumn CONTACT = ExtraColumn.TEXT_2;
     public static final ExtraColumn CONSENT = ExtraColumn.TEXT_3;
+    /** How the consent record starts; it tells an inquiry from a post the board had under another skin. */
+    public static final String CONSENT_PREFIX = "agreed=";
     public static final String RETENTION_DAYS = "retentionDays";
 
     private static final List<SkinField> FIELDS = List.of(
