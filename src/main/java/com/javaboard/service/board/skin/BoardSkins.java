@@ -32,6 +32,14 @@ public class BoardSkins extends SkinRegistry<BoardSkin> {
         return board;
     }
 
+    /** The board, when its skin writes posts through its own form {@code form} ({@link BoardSkin#writeForm}); otherwise 404. */
+    public Board requireWriteForm(Board board, String form) {
+        if (!form.equals(of(board.getSkin()).writeForm())) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "게시판을 찾을 수 없습니다.");
+        }
+        return board;
+    }
+
     /** The skins that keep settings per board (their boards get the 스킨 설정 button). */
     public java.util.Set<String> withOptions() {
         return all().stream().filter(skin -> !skin.options().isEmpty()).map(BoardSkin::id)

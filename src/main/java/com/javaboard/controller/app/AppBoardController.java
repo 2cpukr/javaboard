@@ -42,6 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -121,8 +122,10 @@ public class AppBoardController {
         }
         var listed = lister.list(board, permissions, page, checked, category, userId(principal));
         lister.record(board, listed, page, request, authentication);
+        var badges = new HashMap<>(listed.badges());
+        badges.putAll(skins.of(board.getSkin()).columnBadges(board, listed.list()));
         return views.page(board, authentication, permissions, checked.search().active(), listed.list(), userId(principal))
-                .withBadges(listed.badges());
+                .withBadges(badges);
     }
 
     @GetMapping("/{code}/articles/{id}")

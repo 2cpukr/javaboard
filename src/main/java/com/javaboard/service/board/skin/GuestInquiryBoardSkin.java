@@ -9,6 +9,7 @@ import com.javaboard.domain.board.SecretMode;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.RowBadge;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.comment.CommentQueryService;
 import org.springframework.core.annotation.Order;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 상담 문의: visitors (with the board's WRITE for level 1) and members ask through the board's own form
@@ -67,7 +69,16 @@ public class GuestInquiryBoardSkin implements BoardSkin {
 
     @Override
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
-        return Map.of("answered", comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList()));
+        return Map.of("answered", answered(board, list));
+    }
+
+    @Override
+    public Map<Long, RowBadge> columnBadges(Board board, ArticleListView list) {
+        return RowBadge.answers(list, answered(board, list));
+    }
+
+    private Set<Long> answered(Board board, ArticleListView list) {
+        return comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList());
     }
 
     @Override

@@ -634,3 +634,4 @@
 - [x] GitHub 릴리스에 jar를 자동으로 올리던 것과 받아 쓰는 안내 없앰(서버에서 빌드) (2026-12-22-remove-release-jar.txt)
 - [x] 앱 API에 더하기: 갤러리 목록의 사진, 쪽지 신고, 게시판 안내문·글쓰기 양식, 편집기로 쓴 글을 고칠 때의 문서 (2026-12-22-app-board-extras-api.txt)
 - [x] 앱에서 여는 편집기 화면 /app/editor: 웹과 같은 편집기, 사진 올리기와 저장은 앱이 함 (2026-12-22-app-editor-page.txt)
+- [x] 앱 API에 더하기: 상담 문의 보내기, 다른 기기 모두 로그아웃, AI 앱 연결 (2026-12-22-app-inquiry-ai-api.txt)

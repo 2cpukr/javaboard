@@ -13,7 +13,6 @@ import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
 import com.javaboard.service.board.skin.SkinFields;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
@@ -82,10 +81,7 @@ public class GuestInquiryController {
 
     /** A 상담 문의 board the viewer may write on; other boards have no such address (404). */
     static Board inquiryBoard(BoardAccess access, BoardSkins skins, String code, Authentication authentication) {
-        var board = access.open(code);
-        if (!GuestInquiryBoardSkin.FORM.equals(skins.of(board.getSkin()).writeForm())) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "게시판을 찾을 수 없습니다.");
-        }
+        var board = skins.requireWriteForm(access.open(code), GuestInquiryBoardSkin.FORM);
         BoardAccess.require(access.permissions(authentication, board).write(), "이 게시판에 글을 쓸 권한이 없습니다.");
         return board;
     }

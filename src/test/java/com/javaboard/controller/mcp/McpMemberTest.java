@@ -265,4 +265,28 @@ class McpMemberTest extends McpTestSupport {
         var path = "/boards/" + board + "/" + post;
         submitForm(writer, path, path + "/comments", fields);
     }
+
+    @Test
+    void theAppShowsAndEndsConnectionsToo() throws Exception {
+        var app = appToken("mcpm-other", PASSWORD);
+        assertThat(appCall("GET", "/api/v1/me/ai", app, null).statusCode()).as("closed to everyone").isEqualTo(404);
+        open();
+        var aiToken = accessToken("mcpm-other", "앱에서 끊을 앱");
+        var card = appCall("GET", "/api/v1/me/ai", app, null).body();
+        assertThat((String) JsonPath.read(card, "$.memberUrl")).endsWith("/mcp/member");
+        assertThat((Boolean) JsonPath.read(card, "$.hidden")).isFalse();
+        List<Integer> ids = JsonPath.read(card, "$.connected[?(@.name == '앱에서 끊을 앱')].id");
+        assertThat(ids).hasSize(1);
+
+        var stranger = appToken("mcpm-reader", PASSWORD);
+        assertThat(appCall("DELETE", "/api/v1/me/ai/apps/" + ids.getFirst(), stranger, null).statusCode())
+                .as("another member's").isEqualTo(404);
+        assertThat(appCall("DELETE", "/api/v1/me/ai/apps/" + ids.getFirst(), app, null).statusCode()).isEqualTo(204);
+        assertThat(post(MEMBER, aiToken, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}").statusCode()).isEqualTo(401);
+
+        assertThat(appCall("PUT", "/api/v1/me/ai", app, "{}").statusCode()).as("nothing said").isEqualTo(400);
+        assertThat(appCall("PUT", "/api/v1/me/ai", app, "{\"hide\":true}").statusCode()).isEqualTo(204);
+        assertThat((Boolean) JsonPath.read(appCall("GET", "/api/v1/me/ai", app, null).body(), "$.hidden")).isTrue();
+        assertThat(appCall("PUT", "/api/v1/me/ai", app, "{\"hide\":false}").statusCode()).isEqualTo(204);
+    }
 }

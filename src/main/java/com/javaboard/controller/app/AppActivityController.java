@@ -6,6 +6,8 @@ import com.javaboard.dto.app.AppReportPage;
 import com.javaboard.dto.app.AppSignInPage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.security.app.AppTokenAuthentication;
+import com.javaboard.service.app.OtherSignIns;
 import com.javaboard.service.board.ArticleScrapService;
 import com.javaboard.service.board.MyBoardActivityService;
 import com.javaboard.service.member.signin.SignInHistory;
@@ -13,6 +15,7 @@ import com.javaboard.service.point.PointQueryService;
 import com.javaboard.service.report.MyReports;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
@@ -20,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -27,7 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The member's own activity in the app, as the web's member pages: points (/my/points), posts, comments and scraps
- * (/my/articles, /my/comments, /my/scraps) on the boards the member may read now, and the sign-in history (/my/sign-ins).
+ * (/my/articles, /my/comments, /my/scraps) on the boards the member may read now, the sign-in history (/my/sign-ins)
+ * and signing the other devices out.
  */
 @RestController
 @RequestMapping(value = "/api/v1/me", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -39,9 +44,11 @@ public class AppActivityController {
     private final ArticleScrapService scraps;
     private final SignInHistory signIns;
     private final MyReports reports;
+    private final OtherSignIns others;
 
     public AppActivityController(PointQueryService points, MyBoardActivityService activity, ArticleScrapService scraps,
-                                 SignInHistory signIns, MyReports reports) {
+                                 SignInHistory signIns, MyReports reports, OtherSignIns others) {
+        this.others = others;
         this.reports = reports;
         this.points = points;
         this.activity = activity;
@@ -55,6 +62,13 @@ public class AppActivityController {
     public AppSignInPage signIns(@RequestParam(defaultValue = "1") int page,
                                  @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         return AppSignInPage.of(signIns.page(principal.getUserId(), page));
+    }
+
+    @PostMapping("/sign-ins/end-others")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "다른 기기 모두 로그아웃", description = "이 앱의 로그인만 남기고 다른 컴퓨터·휴대폰·앱의 로그인과 연결한 AI 앱을 모두 끊음")
+    public void endOtherSignIns(@AuthenticationPrincipal DatabaseUserPrincipal principal, HttpServletRequest request) {
+        others.endFromApp(principal.getUserId(), AppTokenAuthentication.requireSessionId(request));
     }
 
     @GetMapping("/reports")

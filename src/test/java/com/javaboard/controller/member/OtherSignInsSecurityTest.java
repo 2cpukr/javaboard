@@ -85,4 +85,24 @@ class OtherSignInsSecurityTest extends WebIntegrationTest {
         assertThat(postForm(here, END, Map.of("_csrf", "made-up")).statusCode()).isNotEqualTo(200);
         assertThat(home(elsewhere)).isEqualTo(200);
     }
+
+    @Test
+    void fromTheAppOnlyThatAppStaysSignedIn() throws Exception {
+        members().member("others-phone", PASSWORD, "다른기기폰");
+        members().member("others-mate", PASSWORD, "다른기기짝");
+        var browser = signedIn("others-phone");
+        var friend = signedIn("others-mate");
+        String here = JsonPath.read(appSignIn("others-phone", PASSWORD).body(), "$.tokens.accessToken");
+        String tablet = JsonPath.read(appSignIn("others-phone", PASSWORD).body(), "$.tokens.accessToken");
+        var path = "/api/v1/me/sign-ins/end-others";
+        assertThat(appCall("POST", path, null, null).statusCode()).as("signed in only").isEqualTo(401);
+
+        assertThat(appCall("POST", path, here, null).statusCode()).isEqualTo(204);
+
+        assertThat(appCall("GET", "/api/v1/me", here, null).statusCode()).as("the app in use").isEqualTo(200);
+        assertThat(appCall("GET", "/api/v1/me", tablet, null).statusCode()).as("another app").isEqualTo(401);
+        assertThat(home(browser)).as("a browser").isEqualTo(302);
+        assertThat(home(friend)).as("another member").isEqualTo(200);
+        assertThat(lastAudit("MEMBER_SIGN_OUT_OTHERS").get("detail").toString()).contains("others-phone");
+    }
 }
