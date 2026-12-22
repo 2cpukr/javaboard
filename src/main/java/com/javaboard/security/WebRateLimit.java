@@ -3,6 +3,8 @@ package com.javaboard.security;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -43,7 +45,7 @@ import java.util.regex.Pattern;
  * ({@code javaboard.web.default-rate-limits=false}).
  */
 @Component
-public class WebRateLimit implements SiteSettingDefinitions {
+public class WebRateLimit implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String ALL_KEY = "web.rate_limits";
     public static final String WRITE_KEY = "web.write_rate_limits";
@@ -110,6 +112,18 @@ public class WebRateLimit implements SiteSettingDefinitions {
                 RateLimiter.rulesSetting(NOT_FOUND_KEY, defaultNotFound, "없는 주소(404) 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 없는 주소를 훑는 봇을 막습니다. 404로 끝난 사이트 요청만 세고, 넘으면 아래 시간 동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
                         "웹 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 사이트 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        var outcome = limiter.outcome("사이트 요청");
+        return List.of(
+                AppliedLimit.throttle(10, "사이트 화면", "모든 요청(사진 같은 파일과 관리자 화면은 빼고)",
+                        AppliedLimit.PER_MEMBER_OR_ADDRESS, all.texts(), outcome, ALL_KEY),
+                AppliedLimit.throttle(11, "사이트 화면", "쓰기 요청(글·댓글·쪽지·추천·로그인)",
+                        AppliedLimit.PER_MEMBER_OR_ADDRESS, write.texts(), outcome, WRITE_KEY),
+                AppliedLimit.throttle(12, "사이트 화면", "없는 주소(404) 요청",
+                        AppliedLimit.PER_MEMBER_OR_ADDRESS, notFound.texts(), outcome, NOT_FOUND_KEY));
     }
 
     /** Whether the request is counted: not a file, a popup report or the admin area. */

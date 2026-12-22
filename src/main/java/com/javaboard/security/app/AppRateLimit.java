@@ -6,6 +6,8 @@ import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.security.SecurityProblemWriter;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import jakarta.servlet.FilterChain;
@@ -35,7 +37,7 @@ import java.util.Set;
  * ({@link AppGate#INFO}) is not counted. Tests start without limits ({@code javaboard.app.default-rate-limits=false}).
  */
 @Component
-public class AppRateLimit implements SiteSettingDefinitions {
+public class AppRateLimit implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String ALL_KEY = "app.rate_limits";
     public static final String WRITE_KEY = "app.write_rate_limits";
@@ -84,6 +86,15 @@ public class AppRateLimit implements SiteSettingDefinitions {
                 RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "앱 쓰기 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·가입처럼 무언가 바꾸는 요청만 셉니다. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
                         "앱 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 모든 앱 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        var outcome = limiter.outcome("앱 요청");
+        return List.of(
+                AppliedLimit.throttle(20, "앱", "모든 요청", AppliedLimit.PER_MEMBER_OR_ADDRESS, all.texts(), outcome, ALL_KEY),
+                AppliedLimit.throttle(21, "앱", "쓰기 요청(글·댓글·쪽지·추천·가입)", AppliedLimit.PER_MEMBER_OR_ADDRESS,
+                        write.texts(), outcome, WRITE_KEY));
     }
 
     /** Runs after the token check, so a signed-in member is counted by account. */

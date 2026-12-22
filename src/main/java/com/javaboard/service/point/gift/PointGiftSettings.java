@@ -1,6 +1,8 @@
 package com.javaboard.service.point.gift;
 
 import com.javaboard.service.point.PointSettings;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
@@ -18,7 +20,7 @@ import java.util.Optional;
  * days (e.g. 3 in 1 day or 1 in 3 days, counted back from now; 0 gifts = no limit), the smallest and largest gift, and the lowest member level that may give.
  */
 @Component
-public class PointGiftSettings implements SiteSettingDefinitions {
+public class PointGiftSettings implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String ENABLED_KEY = "point.gift_enabled";
     public static final String FEE_KEY = "point.gift_fee_percent";
@@ -75,6 +77,15 @@ public class PointGiftSettings implements SiteSettingDefinitions {
                         "포인트 선물 상한은 1~" + MAX_POINTS + " 사이의 정수여야 합니다."),
                 SiteSettingDefinition.number(LEVEL_KEY, 2, 2, 100, "포인트를 선물할 수 있는 가장 낮은 회원 레벨",
                         "포인트 선물 레벨은 2~100 사이의 정수여야 합니다."));
+    }
+
+    /** None while gifting is off. */
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        return open() ? List.of(AppliedLimit.feature(180, "포인트", "선물하기", AppliedLimit.PER_MEMBER,
+                AppliedLimit.most(days.get() + "일", count.get(), "번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS,
+                COUNT_KEY)) : List.of();
     }
 
     /** Whether members may gift points now: the point system and gifting are both on. */

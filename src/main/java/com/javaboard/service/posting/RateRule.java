@@ -61,6 +61,12 @@ public record RateRule(Duration window, int max) {
         return SettingLines.join(rules.stream().map(RateRule::text).toList());
     }
 
+    /** Each rule as administrators read it, e.g. "1분 3,000번". */
+    public static List<String> texts(List<RateRule> rules, String unit) {
+        return rules.stream().map(rule -> DurationText.format(rule.window()) + " "
+                + String.format("%,d", rule.max()) + unit).toList();
+    }
+
     public String text() {
         return DurationText.format(window) + " " + max;
     }

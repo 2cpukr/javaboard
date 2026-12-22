@@ -1,5 +1,7 @@
 package com.javaboard.service.message;
 
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -19,7 +21,7 @@ import java.util.Optional;
  * app, blank hides it). Edited on the site settings screen.
  */
 @Component
-public class MessageSettings implements SiteSettingDefinitions {
+public class MessageSettings implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String DAILY_LIMIT_KEY = "message.daily_send_limit";
     static final int DEFAULT_DAILY_LIMIT = 100;
@@ -71,6 +73,13 @@ public class MessageSettings implements SiteSettingDefinitions {
                         "쪽지함 목록 수는 " + MIN_PAGE_SIZE + "~" + MAX_PAGE_SIZE + " 사이의 정수여야 합니다."),
                 SiteSettingDefinition.text(NOTICE_KEY, DEFAULT_NOTICE,
                         "쪽지 쓰기 창(웹·앱)의 보내기 버튼 아래 안내 문구(비우면 숨김)"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.feature(150, "쪽지", "보내기", AppliedLimit.PER_MEMBER,
+                AppliedLimit.most("24시간", dailyLimit(), "통"), AppliedLimit.UNTIL_THE_PERIOD_ENDS, DAILY_LIMIT_KEY));
     }
 
     @Transactional(readOnly = true)

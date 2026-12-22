@@ -2,6 +2,8 @@ package com.javaboard.service.board.inquiry;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.security.GuessLimiter;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
@@ -22,7 +24,7 @@ import java.util.Optional;
  * lock the contact for how long ({@value #LOCK_KEY}, default 15 minutes, doubled for each further lock within a day).
  */
 @Service
-public class GuestInquiryFinder implements SiteSettingDefinitions {
+public class GuestInquiryFinder implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String FAILURES_KEY = "board.inquiry_lookup_failures";
     public static final String LOCK_KEY = "board.inquiry_lookup_lock_minutes";
@@ -35,11 +37,13 @@ public class GuestInquiryFinder implements SiteSettingDefinitions {
 
     private final GuestInquiryMine mine;
     private final GuessLimiter guesses;
+    private final CachedSetting<Integer> failures;
+    private final CachedSetting<Integer> lock;
 
     public GuestInquiryFinder(GuestInquiryMine mine, SettingCache settings) {
         this.mine = mine;
-        CachedSetting<Integer> failures = settings.number(FAILURES);
-        CachedSetting<Integer> lock = settings.number(LOCK);
+        this.failures = settings.number(FAILURES);
+        this.lock = settings.number(LOCK);
         this.guesses = new GuessLimiter(failures::get, () -> Duration.ofMinutes(lock.get()));
     }
 
@@ -55,6 +59,14 @@ public class GuestInquiryFinder implements SiteSettingDefinitions {
                         "상담 문의 비밀번호 틀린 횟수는 1~100 사이의 정수로 입력하세요."),
                 LOCK.definition("상담 문의 \"보낸 문의\" 찾기에서 연락처를 잠그는 시간(분, 1~1440). 하루 안에 다시 잠기면 두 배씩 늘어남",
                         "상담 문의 잠금 시간은 1~1440분 사이의 정수로 입력하세요."));
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        int minutes = lock.get();
+        return List.of(AppliedLimit.feature(190, "상담 문의", "보낸 문의 찾기의 비밀번호 실패", "연락처마다",
+                AppliedLimit.most(minutes + "분", failures.get(), "번"),
+                minutes + "분 차단(다시 걸리면 두 배, 최대 24시간)", FAILURES_KEY));
     }
 
     public Found find(Board board, String contact, String password) {

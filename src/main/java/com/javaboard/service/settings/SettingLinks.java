@@ -1,5 +1,6 @@
 package com.javaboard.service.settings;
 
+import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,10 @@ public class SettingLinks {
     /** The part after the screen's address: {@code #tab-<group id>}, empty when the setting is not stored. */
     public String tab(String key) {
         return repository.findById(key)
-                .map(setting -> "#tab-" + (setting.getGroupId() == null ? "none" : setting.getGroupId())).orElse("");
+                .map(SettingLinks::tabOf).orElse("");
+    }
+
+    static String tabOf(SiteSetting setting) {
+        return "#tab-" + (setting.getGroupId() == null ? "none" : setting.getGroupId());
     }
 }

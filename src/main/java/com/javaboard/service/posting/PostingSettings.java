@@ -1,5 +1,7 @@
 package com.javaboard.service.posting;
 
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -26,7 +28,7 @@ import java.util.Optional;
  * which write many posts quickly with brand-new members, start without limits and set the ones they check).
  */
 @Component
-public class PostingSettings implements SiteSettingDefinitions {
+public class PostingSettings implements SiteSettingDefinitions, AppliedLimits {
 
     /** Whose writing a list of rules limits. */
     public enum Audience {
@@ -118,6 +120,42 @@ public class PostingSettings implements SiteSettingDefinitions {
                 "새 회원이 24시간 동안 보낼 수 있는 쪽지 수(쪽지 하루 한도보다 크면 그 한도)",
                 "새 회원 쪽지 한도는 1~" + MAX_MESSAGES + " 사이의 정수여야 합니다."));
         return definitions;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        var limits = new ArrayList<AppliedLimit>();
+        int days = newMemberDays();
+        for (var kind : List.of(PostingKind.ARTICLE, PostingKind.COMMENT)) {
+            for (var audience : Audience.values()) {
+                if (audience == Audience.NEW_MEMBER && days == 0) {
+                    continue;
+                }
+                limits.add(AppliedLimit.feature(130 + 10 * kind.ordinal() + audience.ordinal(), kind.label() + " 쓰기",
+                        switch (audience) {
+                            case MEMBER -> "회원";
+                            case NEW_MEMBER -> newMember(days);
+                            case VISITOR_IP -> "비회원";
+                            case VISITORS -> "비회원 모두 합쳐";
+                        }, switch (audience) {
+                            case MEMBER, NEW_MEMBER -> AppliedLimit.PER_MEMBER;
+                            case VISITOR_IP -> AppliedLimit.PER_ADDRESS;
+                            case VISITORS -> AppliedLimit.WHOLE_SITE;
+                        }, RateRule.texts(rules(kind, audience), "개"), AppliedLimit.UNTIL_THE_PERIOD_ENDS,
+                        rulesKey(kind, audience)));
+            }
+        }
+        if (days > 0) {
+            limits.add(AppliedLimit.feature(151, "쪽지", newMember(days), AppliedLimit.PER_MEMBER,
+                    AppliedLimit.most("24시간", newMemberMessages(), "통"), AppliedLimit.UNTIL_THE_PERIOD_ENDS,
+                    NEW_MEMBER_MESSAGES_KEY));
+        }
+        return limits;
+    }
+
+    private static String newMember(int days) {
+        return "새 회원(가입 후 " + days + "일)";
     }
 
     @Transactional(readOnly = true)

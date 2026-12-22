@@ -9,11 +9,15 @@ import com.javaboard.security.AdminAccounts;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.verification.MailTemplates;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
+import com.javaboard.service.settings.DurationText;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -28,7 +32,7 @@ import java.util.Map;
  * stored; it works once, for {@link #RESET_LINK_LIFETIME}, and only the newest one does.
  */
 @Service("accountRecovery")
-public class AccountRecoveryService {
+public class AccountRecoveryService implements AppliedLimits {
 
     public static final String FIND_USERNAME = "FIND_USERNAME";
     public static final String PASSWORD_RESET = "PASSWORD_RESET";
@@ -52,6 +56,12 @@ public class AccountRecoveryService {
         this.adminAccounts = adminAccounts;
         this.tokens = tokens;
         this.mailService = mailService;
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.fixed(203, "메일", "아이디·비밀번호 찾기 메일", AppliedLimit.PER_MEMBER,
+                List.of(DurationText.format(RESEND_WAIT) + " 1번"), "그 기간에는 다시 보내지 않음"));
     }
 
     /** Whether the recovery pages work: mail is set up (only verified emails recover, {@link #recoversWith}). */

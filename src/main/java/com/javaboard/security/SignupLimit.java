@@ -4,6 +4,8 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.posting.RateRule;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
@@ -26,7 +28,7 @@ import java.util.stream.Collectors;
  * Tests start without limits ({@code javaboard.member.default-signup-limits=false}).
  */
 @Component
-public class SignupLimit implements SiteSettingDefinitions {
+public class SignupLimit implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String KEY = "member.signup_limits";
     public static final String DEFAULT_RULES = "1분 3\n1시간 10";
@@ -61,6 +63,12 @@ public class SignupLimit implements SiteSettingDefinitions {
         return List.of(new SiteSettingDefinition(KEY, "STRING", defaultRules,
                 "IP마다 회원가입 제출 제한(한 줄에 '기간 개수', 예: 1분 3, 비우면 제한 없음)",
                 value -> RateRule.parse(value).map(RateRule::join), RateRule.INVALID));
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.feature(120, "회원가입", "가입 제출", AppliedLimit.PER_ADDRESS,
+                RateRule.texts(rules.get(), "번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS, KEY));
     }
 
     /** Counts one sign-up submission from the address; 429 when it goes over any rule. */

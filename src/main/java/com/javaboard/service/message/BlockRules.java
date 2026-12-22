@@ -1,6 +1,8 @@
 package com.javaboard.service.message;
 
 import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
@@ -26,7 +28,7 @@ import java.util.Optional;
  * the app).
  */
 @Component
-public class BlockRules implements SiteSettingDefinitions {
+public class BlockRules implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String ENABLED_KEY = "block.enabled";
     public static final String MEMBER_DAYS_KEY = "block.member_days";
@@ -94,6 +96,15 @@ public class BlockRules implements SiteSettingDefinitions {
                     rule.min() + "~" + rule.max() + " 사이의 정수여야 합니다."));
         }
         return List.copyOf(list);
+    }
+
+    /** None while blocking is off. */
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        return enabled() ? List.of(AppliedLimit.feature(171, "회원 차단", "차단하기", AppliedLimit.PER_MEMBER,
+                AppliedLimit.most(periodDays() + "일", periodLimit(), "번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS,
+                PERIOD_LIMIT_KEY)) : List.of();
     }
 
     /** Whether members may block anyone now (off by default: turned on while disputes run high). */

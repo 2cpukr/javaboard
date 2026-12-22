@@ -11,11 +11,15 @@ import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.service.member.SocialAccountQueryService;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
+import com.javaboard.service.settings.DurationText;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -28,7 +32,7 @@ import java.util.Optional;
  * app as a one-time ticket the next request carries ({@code reauthTicket}, {@code service.app.AppReauthTickets}).
  */
 @Service
-public class ReauthService {
+public class ReauthService implements AppliedLimits {
 
     public static final Duration LIFETIME = Duration.ofMinutes(10);
     static final String CODE_PURPOSE = "REAUTH";
@@ -56,6 +60,12 @@ public class ReauthService {
         this.social = social;
         this.tokens = tokens;
         this.mail = mail;
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.fixed(202, "메일", "본인 확인 코드", AppliedLimit.PER_MEMBER,
+                List.of(DurationText.format(CODE_WAIT) + " 1번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS));
     }
 
     /** Whether the member needs it (no password) and the ways open to them: linked SNS that work, a verified email. */

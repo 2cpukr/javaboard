@@ -5,6 +5,8 @@ import com.javaboard.service.settings.SettingCache;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.security.RateLimiter;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,7 +24,7 @@ import java.util.Optional;
  * Tests start without limits ({@code javaboard.mcp.default-rate-limits=false}).
  */
 @Component
-public class McpRateLimit implements SiteSettingDefinitions {
+public class McpRateLimit implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String GUEST_KEY = "mcp.guest_rate_limits";
     public static final String MEMBER_KEY = "mcp.member_rate_limits";
@@ -63,6 +65,14 @@ public class McpRateLimit implements SiteSettingDefinitions {
                         "회원 MCP 호출 한도(계정마다, 한 줄에 '기간 개수', 예: 1분 60). 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
                         "MCP 호출 한도를 넘으면 막는 시간(분, 0~1440): 그동안 그 IP(또는 회원)의 MCP 호출을 모두 거절. 0이면 넘은 기간이 끝날 때까지만"));
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        var outcome = limiter.outcome("MCP 호출");
+        return List.of(
+                AppliedLimit.throttle(30, "MCP", "비회원 AI 앱 호출", AppliedLimit.PER_ADDRESS, guest.texts(), outcome, GUEST_KEY),
+                AppliedLimit.throttle(31, "MCP", "회원 AI 앱 호출", AppliedLimit.PER_MEMBER, member.texts(), outcome, MEMBER_KEY));
     }
 
     /** Counts one call of a visitor address; how long it must wait when refused. */
