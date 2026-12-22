@@ -1,5 +1,8 @@
 package com.javaboard.domain.banner;
 
+import java.util.Arrays;
+import java.util.Optional;
+
 /**
  * The places on the site where banner groups can be shown. A slot is placed in a template with
  * {@code fragments/banner :: slot('<NAME>')}; a new slot is a constant here plus that one line.
@@ -29,6 +32,11 @@ public enum BannerSlot {
     /** Where on the site the slot is, for the admin list of slots. */
     public String where() {
         return where;
+    }
+
+    /** The slot named {@code name}. */
+    public static Optional<BannerSlot> of(String name) {
+        return Arrays.stream(values()).filter(slot -> slot.name().equals(name)).findFirst();
     }
 
     /** Placed only by a site repository's own header ({@code fragments/header.html}), not by the shipped one. */

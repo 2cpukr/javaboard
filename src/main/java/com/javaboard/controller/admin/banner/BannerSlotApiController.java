@@ -1,0 +1,38 @@
+package com.javaboard.controller.admin.banner;
+
+import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.banner.BannerHoverRequest;
+import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.banner.BannerHoverAdmin;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@AdminMenu(BannerSlotPageController.MENU)
+@RestController
+@PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
+@Tag(name = "Admin - Banner Slots", description = "배너 위치 API")
+public class BannerSlotApiController {
+
+    private final BannerHoverAdmin hovers;
+
+    public BannerSlotApiController(BannerHoverAdmin hovers) {
+        this.hovers = hovers;
+    }
+
+    @PutMapping(value = "/api/admin/banner-slots/{slot}/hover", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "배너 위치의 마우스 효과 고르기",
+            description = "그 위치의 링크 있는 이미지 배너에 마우스를 올렸을 때의 효과를 정합니다. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
+    public void changeHover(@PathVariable String slot, @Valid @RequestBody BannerHoverRequest request) {
+        hovers.change(slot, request.hover());
+    }
+}

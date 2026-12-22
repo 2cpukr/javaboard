@@ -627,3 +627,4 @@
 - [x] 앱 API에 더하기: 오류 code·errors, 다시 보내도 한 번만(Idempotency-Key, V118), 추천 PUT·DELETE, 댓글·알림의 page·totalPages·ISO 시각, 닫힌 글 구분 (2026-12-22-app-api-additions.txt)
 - [x] 앱 API로 아이디를 바꿀 때도 웹처럼 본인 확인 (2026-12-22-app-username-confirmation.txt)
 - [x] 게시판 목록의 연도가 붙은 날짜를 태블릿·PC 폭에서 한 줄로 (2026-12-22-list-date-one-line.txt)
+- [x] 배너 위치마다 마우스를 올렸을 때의 효과 고르기(떠오르기·그림 커지기·테두리 색, 처음은 없음) (2026-12-22-banner-hover.txt)

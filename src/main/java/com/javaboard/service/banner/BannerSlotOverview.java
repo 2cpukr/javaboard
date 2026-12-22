@@ -21,10 +21,12 @@ public class BannerSlotOverview {
 
     private final BannerGroupAdminService groups;
     private final BannerAdminService banners;
+    private final BannerHoverSettings hovers;
 
-    public BannerSlotOverview(BannerGroupAdminService groups, BannerAdminService banners) {
+    public BannerSlotOverview(BannerGroupAdminService groups, BannerAdminService banners, BannerHoverSettings hovers) {
         this.groups = groups;
         this.banners = banners;
+        this.hovers = hovers;
     }
 
     @Transactional(readOnly = true)
@@ -39,7 +41,8 @@ public class BannerSlotOverview {
                     .map(group -> new BannerSlotView.Group(group.id(), group.code(), group.name(), group.active(),
                             live.getOrDefault(group.id(), 0L), group.bannerCount()))
                     .toList();
-            slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.siteHeaderOnly(), inSlot,
+            slots.add(new BannerSlotView(slot.name(), slot.label(), slot.where(), slot.siteHeaderOnly(),
+                    hovers.of(slot).id(), inSlot,
                     inSlot.stream().mapToLong(BannerSlotView.Group::live).sum(),
                     inSlot.stream().mapToLong(BannerSlotView.Group::total).sum()));
         }

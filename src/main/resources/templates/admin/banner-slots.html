@@ -3,10 +3,13 @@
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'banner-slots')}">
 <head>
     <title th:text="'배너 위치 | ' + ${@generalSiteSettings.title()}">배너 위치 | Javaboard</title>
-    <th:block th:fragment="assets"></th:block>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/banner-slots-ui/banner-slots.js}"></script>
+    </th:block>
 </head>
 <body>
-<!--/* Every banner slot with its groups (BannerSlotPageController), view only. */-->
+<!--/* Every banner slot with its groups (BannerSlotPageController) and its mouse effect, saved as soon as it is
+       chosen (banner-slots.js). */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page">
         <header class="mb-6">
@@ -26,6 +29,7 @@
                         <th scope="col" class="px-4 py-3">위치</th>
                         <th scope="col" class="px-4 py-3">보이는 곳</th>
                         <th scope="col" class="px-4 py-3">배너 그룹</th>
+                        <th scope="col" class="px-4 py-3">마우스 효과</th>
                         <th scope="col" class="px-4 py-3 text-right">게시 중</th>
                         <th scope="col" class="px-4 py-3 text-right">전체 배너</th>
                     </tr>
@@ -36,11 +40,11 @@
                             <span th:text="${slot.label}">홈 상단</span>
                             <span class="block font-mono text-xs font-normal text-slate-400" th:text="${slot.slot}">HOME_TOP</span>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">
+                        <td class="min-w-[10rem] px-4 py-3 text-slate-600">
                             <span th:text="${slot.where}">첫 화면 맨 위</span>
                             <span th:if="${slot.siteHeaderOnly}" class="site-header-only block text-xs text-amber-700">사이트 저장소의 머리글이 이 위치를 둘 때만 보입니다.</span>
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="min-w-[10rem] px-4 py-3">
                             <span th:if="${#lists.isEmpty(slot.groups)}" class="empty-slot text-slate-400">비어 있음</span>
                             <ul th:unless="${#lists.isEmpty(slot.groups)}" class="space-y-1">
                                 <li th:each="group : ${slot.groups}" class="slot-group flex flex-wrap items-center gap-2">
@@ -51,12 +55,36 @@
                                 </li>
                             </ul>
                         </td>
+                        <td class="px-4 py-3">
+                            <form class="slot-hover-form">
+                                <select name="hover" class="slot-hover rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                        autocomplete="off" th:aria-label="|${slot.label} 마우스 효과|" th:attr="data-slot=${slot.slot},data-name=${slot.label}">
+                                    <option th:each="hover : ${hovers}" th:value="${hover.id()}" th:text="${hover.label()}"
+                                            th:selected="${hover.id() == slot.hover}">없음</option>
+                                </select>
+                            </form>
+                        </td>
                         <td class="slot-live px-4 py-3 text-right tabular-nums font-semibold"
                             th:classappend="${slot.live > 0} ? 'text-emerald-700' : 'text-slate-400'" th:text="${slot.live}">1</td>
                         <td class="slot-total px-4 py-3 text-right tabular-nums text-slate-700" th:text="${slot.total}">2</td>
                     </tr>
                     </tbody>
                 </table>
+            </div>
+        </section>
+
+        <!--/* What each effect looks like: samples styled by the same rules as the site's banners (slot-hover.css). */-->
+        <section class="admin-card mt-6" aria-labelledby="hover-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="hover-title" class="text-base font-semibold text-slate-900">마우스 효과 견본</h2>
+                <p class="mt-0.5 text-sm text-slate-500">견본에 마우스를 올려 보세요. 링크가 있는 이미지 배너에만 나오고, 애드센스와 휴대폰에는 나오지 않습니다.</p>
+            </div>
+            <div class="grid gap-6 px-5 py-5 sm:grid-cols-3">
+                <div th:each="hover : ${hovers}" th:unless="${hover.id() == 'none'}" class="hover-sample site-slot" th:attr="data-hover=${hover.id()}">
+                    <a href="#hover-title" class="slot-item block overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
+                       th:aria-label="|${hover.label()} 견본|"><img th:src="@{/admin/banner-slots-ui/sample.svg}" alt="" class="block h-auto w-full"></a>
+                    <p class="mt-3 text-center text-sm font-medium text-slate-700" th:text="${hover.label()}">떠오르기</p>
+                </div>
             </div>
         </section>
     </div>

@@ -8,8 +8,8 @@
        <ins> filled by site-ui/slots.js once it shows. Addresses, classes and data attributes avoid words such as "banner", "ad" or "sponsor" that
        ad blockers' filter lists hide, so the site's own banners stay visible (AdSense itself is still blocked). Nothing is drawn when the slot has no banners. Place a slot with
        <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>. */-->
-<th:block th:fragment="slot(name)" th:with="banners=${@siteBanners.show(name)}">
-    <div th:unless="${#lists.isEmpty(banners)}" class="site-slot space-y-3" th:attr="data-slot=${name},data-seen=@{/go/seen}">
+<th:block th:fragment="slot(name)" th:with="banners=${@siteBanners.show(name)},hover=${@siteBanners.hover(name)}">
+    <div th:unless="${#lists.isEmpty(banners)}" class="site-slot space-y-3" th:attr="data-slot=${name},data-seen=@{/go/seen},data-hover=${hover}">
         <th:block th:each="banner : ${banners}">
             <a th:if="${banner.image and banner.clickUrl != null}" th:href="${banner.clickUrl}"
                th:target="${banner.newWindow} ? '_blank' : null" rel="nofollow sponsored noopener"
