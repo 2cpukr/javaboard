@@ -188,5 +188,32 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator("main button.message-keep").click();
         window.waitForURL("**/messages/kept?unkept=1");
         assertThat(window.locator(".message-row")).hasCount(0);
+
+        // An answer: the message answered goes under the text and comes out again (site-ui/quote-button.js).
+        window.navigate("/messages/inbox");
+        window.locator(".message-row a").first().click();
+        window.locator(".message-answer").click();
+        var body = window.locator("#message-body");
+        var quote = window.locator("#message-quote");
+        assertThat(quote).hasText("이전 내용 넣기");
+        body.fill("답장입니다");
+        quote.click();
+        assertThat(quote).hasText("이전 내용 빼기");
+        assertThat(body).hasValue(java.util.regex.Pattern.compile("^답장입니다\\n\\n----- 이전 쪽지 -----\\n(?s:.*)\\n\\n첫 줄\\n둘째 줄$"));
+        screenshot(screen + "-message-answer-quoted");
+        expectNoSidewaysScroll(screen + "-message-answer-quoted");
+        quote.click();
+        assertThat(body).hasValue("답장입니다");
+
+        // A new message: one tap adds a member lately heard from, and removing them brings the button back.
+        window.navigate("/messages/write");
+        var recent = window.locator(".message-recent[data-nickname='쪽지from" + screen + "']");
+        screenshot(screen + "-message-recent");
+        expectNoSidewaysScroll(screen + "-message-recent");
+        recent.click();
+        assertThat(window.locator(".recipient-chip")).containsText("쪽지from" + screen);
+        assertThat(recent).isHidden();
+        window.locator(".recipient-chip button").click();
+        assertThat(recent).isVisible();
     }
 }

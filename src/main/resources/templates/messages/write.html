@@ -3,7 +3,7 @@
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, 'write', ~{::main})}">
 <head>
     <title th:text="'쪽지 보내기 | ' + ${@generalSiteSettings.title()}">쪽지 보내기 | Javaboard</title>
-    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script></th:block>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/quote-button.js}"></script></th:block>
 </head>
 <body>
 <!--/* The message form. Receivers are exact nicknames, added one at a time and checked first (site-ui/messages.js);
@@ -13,6 +13,7 @@
     <form th:action="@{/messages/write}" th:object="${form}" method="post" novalidate
           class="space-y-5 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200">
         <h1 class="box-title">쪽지 보내기</h1>
+        <input th:if="${reply != null}" type="hidden" name="reply" th:value="${reply}">
         <div th:replace="~{fragments/form :: globalErrors}"></div>
         <div id="recipient-picker" class="space-y-1.5" th:attr="data-max=${maxRecipients},data-check-url=@{/messages/recipients/check}"
              th:with="hasError=${#fields.hasErrors('recipients')}">
@@ -35,6 +36,12 @@
             </div>
             <p id="recipients-hint" class="text-xs text-slate-500"
                th:text="|닉네임을 정확히 입력하고 '추가'를 누르세요. 한 번에 ${maxRecipients}명까지, 받는 사람끼리는 서로 보이지 않습니다.|">닉네임을 정확히 입력하세요.</p>
+            <!--/* Members lately written to or heard from; picking one adds them like a typed nickname. */-->
+            <div th:unless="${#lists.isEmpty(recent)}" id="recipient-recent" hidden role="group" aria-label="최근 주고받은 회원" class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs text-slate-500" aria-hidden="true">최근 주고받은 회원</span>
+                <button th:each="name : ${recent}" type="button" th:data-nickname="${name}" th:aria-label="|${name} 추가|" th:text="|+ ${name}|"
+                        class="message-recent max-w-full truncate rounded-full border border-slate-300 px-3 py-1 text-sm text-slate-700 hover:bg-slate-50">+ 닉네임</button>
+            </div>
             <p id="recipient-status" class="text-sm text-slate-500" role="status"></p>
             <ul th:if="${hasError}" id="recipients-error" class="space-y-0.5 text-sm text-rose-700">
                 <li th:each="message : ${#fields.errors('recipients')}" th:text="${message}">오류</li>
@@ -42,7 +49,13 @@
         </div>
         <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
         <div class="space-y-1.5" th:with="hasError=${#fields.hasErrors('content')}">
-            <label for="message-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+            <div class="flex items-center justify-between gap-2">
+                <label for="message-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+                <!--/* An answer: puts the message answered under the text, or takes it out again (site-ui/quote-button.js). */-->
+                <button th:unless="${#strings.isEmpty(quote)}" type="button" id="message-quote" hidden data-quote-for="message-body" th:data-quote="${quote}"
+                        data-quote-put="이전 내용 넣기" data-quote-take="이전 내용 빼기"
+                        class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">이전 내용 넣기</button>
+            </div>
             <textarea id="message-body" th:field="*{content}" rows="10"
                       th:attr="aria-required='true', aria-invalid=${hasError}, aria-describedby=${hasError} ? 'content-error' : 'content-hint'"
                       class="block w-full rounded-lg border px-3 py-3 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"

@@ -51,6 +51,19 @@ public interface MessageRepository extends JpaRepository<Message, Long>, JpaSpec
             + "and m.mailingUrl like :prefix order by m.id")
     List<Object[]> findMailingWithoutSender(String prefix, Limit limit);
 
+    /**
+     * {@code [id, senderId]} of the newest messages members sent this one and that are in their inbox (not the site's
+     * or its mailings), newest first (index {@code idx_messages_receiver}).
+     */
+    @Query("select m.id, m.sender.id from Message m where m.receiver.id = :userId and m.receiverDeleted = false "
+            + "and m.sender is not null and m.mailingUrl is null order by m.id desc")
+    List<Object[]> recentSenders(Long userId, Limit limit);
+
+    /** {@code [id, receiverId]} of the newest messages in the member's sent box, newest first (not mailings; index {@code idx_messages_sender}). */
+    @Query("select m.id, m.receiver.id from Message m where m.sender.id = :userId and m.senderDeleted = false "
+            + "and m.mailingUrl is null order by m.id desc")
+    List<Object[]> recentReceivers(Long userId, Limit limit);
+
     /** How many messages the member keeps past the retention period (received or sent). */
     @Query("select count(m) from Message m where (m.receiver.id = :userId and m.receiverKept = true and m.receiverDeleted = false) "
             + "or (m.sender.id = :userId and m.senderKept = true and m.senderDeleted = false)")
