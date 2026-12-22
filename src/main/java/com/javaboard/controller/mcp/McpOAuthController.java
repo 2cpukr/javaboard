@@ -2,6 +2,7 @@ package com.javaboard.controller.mcp;
 
 import com.javaboard.dto.app.AppTokens;
 import com.javaboard.service.mcp.McpAddresses;
+import com.javaboard.service.mcp.McpBlockedApps;
 import com.javaboard.service.mcp.McpAuthorizationService;
 import com.javaboard.service.mcp.McpClientService;
 import com.javaboard.service.mcp.McpOAuthChallenge;
@@ -47,14 +48,16 @@ public class McpOAuthController {
     private final McpAddresses addresses;
     private final McpClientService clients;
     private final McpAuthorizationService authorization;
+    private final McpBlockedApps blockedApps;
     private final JsonMapper json = JsonMapper.builder().build();
 
     public McpOAuthController(McpSettings settings, McpAddresses addresses, McpClientService clients,
-                              McpAuthorizationService authorization) {
+                              McpAuthorizationService authorization, McpBlockedApps blockedApps) {
         this.settings = settings;
         this.addresses = addresses;
         this.clients = clients;
         this.authorization = authorization;
+        this.blockedApps = blockedApps;
     }
 
     @GetMapping(value = {McpAddresses.PROTECTED_RESOURCE, McpAddresses.PROTECTED_RESOURCE + McpAddresses.MEMBER_PATH},
@@ -133,6 +136,9 @@ public class McpOAuthController {
         }
         var client = clients.find(form.getFirst("client_id"), request.getRemoteAddr())
                 .orElseThrow(() -> new McpOAuthException(HttpStatus.UNAUTHORIZED, "invalid_client", "등록되지 않은 앱입니다."));
+        if (blockedApps.blocks(client)) {
+            throw new McpOAuthException(HttpStatus.BAD_REQUEST, "unauthorized_client", "이 사이트는 이 AI 앱의 연결을 막았습니다.");
+        }
         var resource = form.getFirst("resource");
         if (resource != null && !resource.equals(addresses.of(request, McpAddresses.MEMBER_PATH))) {
             throw new McpOAuthException(HttpStatus.BAD_REQUEST, "invalid_target", "resource가 이 사이트의 MCP 주소가 아닙니다.");

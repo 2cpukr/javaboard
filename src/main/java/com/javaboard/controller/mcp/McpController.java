@@ -3,7 +3,9 @@ package com.javaboard.controller.mcp;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.RateLimiter;
 import com.javaboard.security.mcp.McpRateLimit;
+import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.mcp.McpAddresses;
+import com.javaboard.service.mcp.McpBlockedApps;
 import com.javaboard.service.mcp.McpCaller;
 import com.javaboard.service.mcp.McpOAuthChallenge;
 import com.javaboard.service.mcp.McpServer;
@@ -41,13 +43,16 @@ public class McpController {
     private final McpSettings settings;
     private final McpRateLimit rateLimit;
     private final McpAddresses addresses;
+    private final McpBlockedApps blockedApps;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public McpController(McpServer server, McpSettings settings, McpRateLimit rateLimit, McpAddresses addresses) {
+    public McpController(McpServer server, McpSettings settings, McpRateLimit rateLimit, McpAddresses addresses,
+                         McpBlockedApps blockedApps) {
         this.server = server;
         this.settings = settings;
         this.rateLimit = rateLimit;
         this.addresses = addresses;
+        this.blockedApps = blockedApps;
     }
 
     @PostMapping(value = McpAddresses.GUEST_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -69,6 +74,10 @@ public class McpController {
                     .header(HttpHeaders.WWW_AUTHENTICATE, McpOAuthChallenge.of(addresses, request))
                     .contentType(MediaType.APPLICATION_JSON)
                     .body("{\"error\":\"unauthorized\",\"error_description\":\"로그인이 필요합니다.\"}");
+        }
+        if (blockedApps.blocks(AppTokenAuthentication.mcpClientId(request).orElse(null))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"error\":\"forbidden\",\"error_description\":\"이 사이트는 이 AI 앱의 연결을 막았습니다.\"}");
         }
         return handle(body, request, authentication, principal.getUserId(), rateLimit.member(principal.getUserId(), request.getRemoteAddr()));
     }
