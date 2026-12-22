@@ -1,16 +1,12 @@
 package com.javaboard.service.board;
 
 import com.javaboard.service.common.RecentCache;
+import com.javaboard.service.common.SharedReads;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 /**
@@ -30,8 +26,7 @@ public class VisitorCache {
 
     private final RecentCache<Key, Object> entries;
     private final boolean on;
-    /** The reads under way, one per page: requests for the same page wait for it instead of reading too. */
-    private final ConcurrentHashMap<Key, CompletableFuture<Object>> reading = new ConcurrentHashMap<>();
+    private final SharedReads<Key> reads = new SharedReads<>(WAIT);
 
     public VisitorCache(@Value("${javaboard.board.visitor-cache:5s}") Duration timeToLive) {
         this.on = !timeToLive.isZero() && !timeToLive.isNegative();
@@ -45,48 +40,11 @@ public class VisitorCache {
             return load.get();
         }
         var key = new Key(kind, List.of(parts));
-        var kept = entries.get(key);
-        if (kept.isPresent()) {
-            return (T) kept.get();
-        }
-        var mine = new CompletableFuture<Object>();
-        var other = reading.putIfAbsent(key, mine);
-        if (other != null) {
-            return (T) waitFor(other, () -> {
-                var loaded = load.get();
-                entries.put(key, loaded);
-                return loaded;
-            });
-        }
-        try {
-            // Another request may have kept it between the look above and taking the read.
-            var value = entries.get(key).map(found -> (T) found).orElseGet(() -> {
-                var loaded = load.get();
-                entries.put(key, loaded);
-                return loaded;
-            });
-            mine.complete(value);
-            return value;
-        } catch (RuntimeException | Error e) {
-            mine.completeExceptionally(e);
-            throw e;
-        } finally {
-            reading.remove(key, mine);
-        }
-    }
-
-    /**
-     * What the other request read, or {@code load}'s (kept) when that read failed or did not end within {@link #WAIT}.
-     */
-    private static Object waitFor(CompletableFuture<Object> other, Supplier<?> load) {
-        try {
-            return other.get(WAIT.toMillis(), TimeUnit.MILLISECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return load.get();
-        } catch (ExecutionException | TimeoutException e) {
-            return load.get();
-        }
+        return reads.get(key, () -> entries.get(key).map(kept -> (T) kept), () -> {
+            var loaded = load.get();
+            entries.put(key, loaded);
+            return loaded;
+        });
     }
 
     private record Key(String kind, List<Object> parts) {

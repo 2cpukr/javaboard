@@ -4,10 +4,13 @@ import com.javaboard.security.SitePublicPages;
 import java.util.List;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.search.SiteSearch;
+import com.javaboard.dto.search.SiteSearchView;
+import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.search.PopularSearches;
 import com.javaboard.service.search.SearchQueries;
 import com.javaboard.service.search.SiteSearchService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
@@ -31,12 +34,20 @@ public class SiteSearchController implements SitePublicPages {
     @GetMapping(value = "/search", produces = MediaType.TEXT_HTML_VALUE)
     public String search(@RequestParam(required = false) String q, @RequestParam(required = false) Long board,
                          @RequestParam(required = false) SiteSearch.Sort sort, @RequestParam(defaultValue = "1") int page,
-                         Authentication authentication, HttpServletRequest request, Model model) {
+                         Authentication authentication, HttpServletRequest request, HttpServletResponse response, Model model) {
         var checked = searchQueries.site(q, board, sort);
-        var result = search.search(authentication, checked.search(), page);
+        model.addAttribute("popularSearches", popular.keywords());
+        SiteSearchView result;
+        try {
+            result = search.search(authentication, checked.search(), page);
+        } catch (SearchBusyException busy) {
+            response.setStatus(busy.getStatus().value());
+            model.addAttribute("searchRefusal", busy.getMessage());
+            model.addAttribute("result", SiteSearchView.empty(checked.search()));
+            return "search/results";
+        }
         model.addAttribute("searchRefusal", checked.refusal());
         model.addAttribute("result", result);
-        model.addAttribute("popularSearches", popular.keywords());
         searchQueries.recordSite(checked.search(), page, result.total(), request, authentication);
         return "search/results";
     }

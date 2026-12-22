@@ -54,12 +54,16 @@ public class PostLister {
     /**
      * The list at this page for this search ({@link SearchQueries#board}), not recorded, narrowed to a category of the
      * board ({@code null} or one the board does not have: all).
+     *
+     * @throws com.javaboard.exception.SearchBusyException too many searches run at once
      */
     public Listed list(Board board, BoardPermissions permissions, int page, SearchQueries.Checked<ArticleSearch> checked,
                        Long category, Long viewerId) {
         var offered = categories.of(board);
         var within = offered.stream().map(CategoryView::id).filter(id -> Objects.equals(id, category)).findFirst().orElse(null);
-        var list = articles.list(board, page, checked.search().in(within), viewerId, permissions.manage());
+        var search = checked.search().in(within);
+        var list = search.active() ? articles.searched(board, page, search, viewerId, permissions.manage())
+                : articles.list(board, page, search, viewerId, permissions.manage());
         return new Listed(list, checked.refusal(), skins.of(board.getSkin()).rowBadges(board, list), offered);
     }
 

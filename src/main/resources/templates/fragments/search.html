@@ -18,13 +18,18 @@
     <button type="submit" class="shrink-0 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">검색</button>
 </form>
 
-<!--/* "'words' 검색 결과 N건 · 전체 목록" above a searched list. all: the list's address without the search. */-->
+<!--/* "'words' 검색 결과 N건 · 전체 목록" above a searched list. total: a number or its label ("500+"); all: the list's address without the search. */-->
 <p th:fragment="result(search, total, all)" th:if="${search.active()}" role="status"
    class="search-result border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-sm text-slate-600">
     '<strong th:text="${search.query()}">검색어</strong>' 검색 결과 <span th:text="${total}">0</span>건
     · <a th:href="${all}" class="text-indigo-600 hover:underline">전체 목록</a>
 </p>
-<!--/* A search refused for a word of the search banned-word list (SearchQueries); nothing when message is null. */-->
+<!--/* On the last page of a search with more results than were counted (capped): a link to the page after it, which counts on. */-->
+<p th:fragment="more(capped, nav, base, search)" th:if="${capped and !nav.hasNext()}" class="search-more text-center text-sm">
+    <a th:href="${base + search.link(nav.current + 1)}" rel="next nofollow"
+       class="inline-flex h-10 items-center rounded-lg px-4 font-medium text-indigo-600 ring-1 ring-inset ring-slate-300 hover:bg-slate-50">더 찾기</a>
+</p>
+<!--/* A search refused for a word of the search banned-word list, or because too many run at once (SearchQueries, SearchRuns); nothing when message is null. */-->
 <p th:fragment="refused(message)" th:if="${message}" role="alert" th:text="${message}"
    class="search-refused border-b border-amber-100 bg-amber-50 px-5 py-2.5 text-sm text-amber-800">검색할 수 없는 단어가 들어 있습니다</p>
 </body>

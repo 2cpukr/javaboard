@@ -14,7 +14,7 @@
         <header class="space-y-3 border-b border-slate-200 px-4 py-4 sm:px-5">
             <h1 id="search-title" class="box-title">
                 <th:block th:if="${search.active()}">'<span th:text="${search.query()}">검색어</span>' 검색 결과
-                    <span class="search-total text-base font-medium text-slate-500" th:text="|${result.totalLabel()}건|">0건</span></th:block>
+                    <span th:if="${searchRefusal == null}" class="search-total text-base font-medium text-slate-500" th:text="|${result.totalLabel()}건|">0건</span></th:block>
                 <th:block th:unless="${search.active()}">검색</th:block>
             </h1>
             <form th:replace="~{fragments/site-search :: form('page-search-query', ${search.query()}, 'flex gap-2')}"></form>
@@ -55,11 +55,12 @@
                     </p>
                 </li>
             </ol>
-            <div class="border-t border-slate-200 px-4 py-4 sm:px-5">
+            <div class="space-y-4 border-t border-slate-200 px-4 py-4 sm:px-5">
                 <nav th:replace="~{fragments/board :: pagination(${result.navigation}, @{/search}, ${search})}"></nav>
+                <p th:replace="~{fragments/search :: more(${search.board() == null ? result.capped : result.boardCapped()}, ${result.navigation}, @{/search}, ${search})}"></p>
             </div>
         </th:block>
-        <p th:if="${search.active() and result.total == 0}" class="search-empty px-5 py-14 text-center text-slate-500">검색된 글이 없습니다.</p>
+        <p th:if="${search.active() and result.total == 0 and searchRefusal == null}" class="search-empty px-5 py-14 text-center text-slate-500">검색된 글이 없습니다.</p>
     </section>
 </main>
 </body>

@@ -53,6 +53,39 @@ public final class ArticleTextMatch {
     }
 
     /**
+     * The same posts as {@link #of} without the hidden words, found by reading each post (and its comments) instead of
+     * by the text indexes: for posts already narrowed down some other way, such as the newest ones.
+     */
+    public static Specification<Article> reading(ArticleSearch.Field field, SearchWords words, Long viewerId, boolean moderator) {
+        List<TextMatch.Place<Article>> places = switch (field) {
+            case ALL -> List.of(readIn("title", "content"), readInComments(viewerId, moderator));
+            case TITLE_CONTENT -> List.of(readIn("title", "content"));
+            case TITLE -> List.of(readIn("title"));
+            case CONTENT -> List.of(readIn("content"));
+            case COMMENT -> List.of(readInComments(viewerId, moderator));
+            case AUTHOR -> throw new IllegalArgumentException("Author searches look up the nickname");
+        };
+        return TextMatch.everyWord(words, places);
+    }
+
+    private static TextMatch.Place<Article> readIn(String... attributes) {
+        return (root, query, cb, pattern) -> cb.like(TextMatch.readText(root, cb, attributes), pattern, '\\');
+    }
+
+    /** Counted, so PostgreSQL reads the comments of the post at hand; an {@code EXISTS} let it read every comment with the word first. */
+    private static TextMatch.Place<Article> readInComments(Long viewerId, boolean moderator) {
+        return (root, query, cb, pattern) -> {
+            var count = query.subquery(Long.class);
+            var comment = count.from(ArticleComment.class);
+            count.select(cb.count(comment)).where(cb.equal(comment.get("article").get("id"), root.get("id")),
+                    cb.equal(comment.get("boardId"), root.get("board").get("id")), cb.isFalse(comment.get("deleted")),
+                    visible(cb, comment, viewerId, moderator),
+                    cb.like(TextMatch.readText(comment, cb, "content"), pattern, '\\'));
+            return cb.greaterThan(count, 0L);
+        };
+    }
+
+    /**
      * Posts the viewer may see: not secret and on a board that lists every post ({@code sharedBoardIds}, not one that
      * lists only one's own), or their own, or every post for a moderator.
      */
