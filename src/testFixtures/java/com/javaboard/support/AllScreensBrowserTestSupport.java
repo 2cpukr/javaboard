@@ -15,10 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Every screen that opens without choosing a thing first ({@link SiteAddresses#screens}), for a visitor, a member and
- * the top administrator, on a desktop and a phone: it fits the width, and every picture, link, button and field
- * says what it is to a screen reader. A script error or a CSP violation fails too ({@link BrowserTestSupport}). A new
- * screen is covered without a change here. A site repository extends it too (with {@link BrowserTest} on its class), so
- * its theme and templates are looked at. Usernames start with "every-".
+ * the top administrator, on a desktop and a phone: it fits the width, no link, button or field is cut off where nobody
+ * can scroll to it, and every picture, link, button and field says what it is to a screen reader. A script error or a
+ * CSP violation fails too ({@link BrowserTestSupport}). A new screen is covered without a change here. A site repository
+ * extends it too (with {@link BrowserTest} on its class), so its theme and templates are looked at. Usernames start with
+ * "every-".
  */
 public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
 
@@ -42,6 +43,22 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
               ].map(element => element.outerHTML.slice(0, 160));
             }""";
 
+    /** Links, buttons and fields past the right edge, outside every box that scrolls sideways; folded parts are opened. */
+    private static final String CUT_OFF = """
+            () => {
+              document.querySelectorAll('main details').forEach(folded => { folded.open = true; });
+              const scrolls = element => {
+                for (let box = element.parentElement; box; box = box.parentElement) {
+                  if (['auto', 'scroll'].includes(getComputedStyle(box).overflowX)) return true;
+                }
+                return false;
+              };
+              return [...document.querySelectorAll('main a[href], main button, main input, main select, main textarea')]
+                .filter(element => element.getClientRects().length > 0)
+                .filter(element => element.getBoundingClientRect().right > window.innerWidth + 1 && !scrolls(element))
+                .map(element => element.outerHTML.slice(0, 160));
+            }""";
+
     @Autowired
     private ApplicationContext application;
 
@@ -55,7 +72,7 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
     }
 
     @ParameterizedTest
-    @CsvSource({"visitor,1280", "visitor,360", "member,1280", "member,360", "admin,1280"})
+    @CsvSource({"visitor,1280", "visitor,360", "member,1280", "member,360", "admin,1280", "admin,360"})
     void everyScreenFitsAndNamesWhatItShows(String who, int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
         if (!who.equals("visitor")) {
@@ -79,6 +96,9 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
             }
             if (!(Boolean) page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")) {
                 problems.add(path + ": scrolls sideways");
+            }
+            for (var cutOff : (List<?>) page.evaluate(CUT_OFF)) {
+                problems.add(path + ": cut off: " + cutOff);
             }
             for (var nameless : (List<?>) page.evaluate(NAMELESS)) {
                 problems.add(path + ": no name: " + nameless);
