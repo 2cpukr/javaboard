@@ -20,8 +20,8 @@ public record AppArticleRequest(
         @Schema(description = "본문(일반 텍스트, 사이트 설정 article.max_content_length 이하, 기본 20,000자). 편집기 게시판에서 contentDoc을 보내면 그 문서의 글자") String content,
         @Schema(description = "편집기 게시판의 본문 문서(웹 편집기와 같은 JSON). 이미지는 POST /api/v1/boards/{code}/images가 준 id로 넣음. "
                 + "비우면 content의 문단으로 만듦. 편집기를 쓰지 않는 게시판은 무시") String contentDoc,
-        @Schema(description = "비밀글(작성자가 고를 수 있는 게시판에서만)") Boolean secret,
-        @Schema(description = "공지(게시판 관리자, 첫 글에서만)") Boolean notice,
+        @Schema(description = "비밀글(작성자가 고를 수 있는 게시판에서만). 수정에서 비우면 그대로 둠") Boolean secret,
+        @Schema(description = "공지(게시판 관리자, 첫 글에서만). 수정에서 비우면 그대로 둠") Boolean notice,
         @Schema(description = "게시판 스킨의 칸(예: price)") Map<String, String> extras,
         @Schema(description = "수정할 때 뗄 첨부 파일 id") List<Long> removeFiles) {
 
@@ -37,6 +37,7 @@ public record AppArticleRequest(
         form.setContentDoc(contentDoc);
         form.setSecret(Boolean.TRUE.equals(secret));
         form.setNotice(Boolean.TRUE.equals(notice));
+        form.leaveUnsaid(notice == null, secret == null);
         form.setExtras(extras);
         form.setFiles(files);
         form.setRemoveFiles(removeFiles == null ? List.of() : removeFiles);

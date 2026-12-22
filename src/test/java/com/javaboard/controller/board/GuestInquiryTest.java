@@ -232,6 +232,30 @@ class GuestInquiryTest extends BoardWebTest {
     }
 
     @Test
+    void postsTheBoardHadBeforeItBecameAnInquiryBoardAreKept() throws Exception {
+        submitForm(browser(), FORM, FORM, inquiry("지난 문의", "박고객", "010-6666-5555", true));
+        long inquiry = ((Number) last().get("ID")).longValue();
+        long plain = oldPost(null);
+        long otherSkin = oldPost("다른 스킨이 쓴 값");
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(400))), inquiry);
+
+        var board = boardRepository.findById(desk.getId()).orElseThrow();
+        assertThat(retention.removeExpired(board, Instant.now())).isOne();
+        assertThat(jdbcTemplate.queryForList("SELECT id FROM articles WHERE id IN (?, ?, ?) ORDER BY id", Long.class,
+                inquiry, plain, otherSkin)).containsExactly(plain, otherSkin);
+    }
+
+    /** A post 400 days old, as the board had them under another skin ({@code extra3}: a value that skin kept). */
+    private long oldPost(String extra3) throws Exception {
+        submitForm(browser(), FORM, FORM, inquiry("예전 자유 글", "박고객", "010-6666-5555", true));
+        long id = ((Number) last().get("ID")).longValue();
+        jdbcTemplate.update("UPDATE articles SET created_at = ?, extra_3 = ? WHERE id = ?",
+                java.sql.Timestamp.from(Instant.now().minus(Duration.ofDays(400))), extra3, id);
+        return id;
+    }
+
+    @Test
     void aVisitorNeedsAPasswordAndMembersAreNotAskedForOne() throws Exception {
         var visitor = browser();
         assertThat(page(visitor, FORM)).contains("name=\"password\"", "/contact/mine");

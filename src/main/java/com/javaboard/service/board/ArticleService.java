@@ -109,6 +109,7 @@ public class ArticleService {
     public void edit(Board board, Long id, Long editorId, ArticleForm form, BoardPermissions permissions) {
         var article = query.lock(board, id);
         requireEditable(board, article, editorId);
+        form.fillUnsaid(article.isNotice(), article.isSecret());
         article.edit(form.getTitle(), form.getContent());
         article.markSecret(board.getSecretMode().edited(article.isSecret(), form.isSecret()));
         if (permissions.manage()) {
