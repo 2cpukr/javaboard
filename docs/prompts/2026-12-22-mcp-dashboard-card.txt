@@ -1,0 +1,17 @@
+관리자 대시보드 MCP 카드: 회원·비회원 열림/닫힘 나눠 보이기
+
+--- 요청, 2cpukr
+관리자 랜딩페이지의 mcp 정보를 보면 사용중이라 되어 있는데, 실제는 다름. 비회원 mcp, 회원 mcp 허용을 다르게 표시해서 알려줘야 하지 않을까?
+박스 높이가 대쉬보드 옆의 박스의 높이와 항상 같게 만들어줘. 지금은 박스 높이가 항상 달라짐
+
+--- 사용자 결정
+- 제목 "AI 연결 (MCP)", 회원·비회원 줄마다 열림/닫힘 배지, 열린 쪽만 최근 접속 수(닫힌 쪽은 "—").
+- AI 연결 화면 세 번째 상자도 "최근 5분 접속 (열린 쪽만)", 닫힌 쪽은 "닫힘".
+- 카드 높이는 열림·닫힘·접속 수와 관계없이 옆 "현재 접속 회원" 카드와 같게(실제 화면 시안 승인).
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- McpStatus(열림 여부와 열린 쪽만 McpActiveCallers 수)를 대시보드와 AI 연결 화면이 함께 씀.
+- 열림/닫힘 배지와 수는 admin/mcp.html의 조각 state·count로 두 화면이 같이 씀.
+- 카드 줄 높이 고정(h-6), 아래 안내 한 줄("최근 5분 · AI 연결로 이동")로 옆 카드보다 높아지지 않게.
+- 테스트: McpAdminTest(열린 쪽만 수, 닫힌 쪽은 수 없음), AdminScreensBrowserTest(닫힘 표시, 옆 카드와 같은 높이).
+- 문서: manual/start.md, manual/boards.md, INSTALL.md, docs/features/04-current-visitors.md, 12-mcp-connector.md.
