@@ -16,7 +16,8 @@ import java.time.Instant;
 
 /**
  * A post's giveaway (V77 {@code giveaways}), at most one per post. Its rules never change once made; only its status
- * moves on: OPEN, then DRAWN (winners picked) or CANCELED (by its author, before the draw).
+ * moves on: OPEN, then DRAWN (winners picked) or CANCELED (before the draw: by its
+ * author, or at the draw when nobody offers it any more).
  */
 @Entity
 @Table(name = "giveaways", uniqueConstraints =
