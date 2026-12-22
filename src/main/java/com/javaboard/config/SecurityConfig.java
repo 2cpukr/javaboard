@@ -50,6 +50,7 @@ import com.javaboard.security.app.AppRateLimit;
 import com.javaboard.security.app.AppHandoff;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.security.social.FormPostCallbackBridge;
+import com.javaboard.security.social.SocialCalls;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProperties;
 import com.javaboard.security.social.SocialProviders;
@@ -312,6 +313,7 @@ public class SecurityConfig {
                                             SessionAccountGuard sessionAccountGuard,
                                             MemberAuthorizationManager memberAuthorization,
                                             MessageAuthorizationManager messageAuthorization, SocialProviders socialProviders,
+                                            SocialCalls socialCalls,
                                             SocialLoginHandler socialLoginHandler, SignInForms signInForms,
                                             TurnstileGate turnstile, UnknownAddresses unknownAddresses,
                                             WebRateLimit webRateLimit, List<SitePublicPages> sitePublicPages)
@@ -422,6 +424,9 @@ public class SecurityConfig {
                         .authorizedClientRepository(new NoStoredClients())
                         .authorizationEndpoint(authorization -> authorization
                                 .authorizationRequestResolver(authorizationRequests(socialProviders)))
+                        .tokenEndpoint(token -> token.accessTokenResponseClient(socialCalls.tokens()))
+                        .userInfoEndpoint(user -> user.userService(socialCalls.users())
+                                .oidcUserService(socialCalls.oidcUsers()))
                         .successHandler(socialLoginHandler)
                         .failureHandler(auditor.formLogin(AccountKind.MEMBER.loginPage(), socialLoginHandler)))
                 .addFilterBefore(new FormPostCallbackBridge(socialProviders), CsrfFilter.class)

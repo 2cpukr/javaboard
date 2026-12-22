@@ -138,13 +138,16 @@ public class MemberSelfService {
 
     /**
      * Replaces the username generated at SNS sign-up with one the member chose; allowed once, and only for such an
-     * account. The new username must be free (usernames of withdrawn accounts stay taken).
+     * account. The new username must be free (usernames of withdrawn accounts stay taken). Returns the old username,
+     * under which web sessions are still signed in ({@code UsernameChange} ends them).
      */
     @Transactional
-    public void changeUsername(Long userId, String username) {
+    public String changeUsername(Long userId, String username) {
         var user = members.requireActive(userId);
+        var old = user.getUsername();
         accountService.changeGeneratedUsername(user, username);
         auditRecorder.recordMemberAction(AuditAction.MEMBER_USERNAME_CHANGE, user);
+        return old;
     }
 
     /**

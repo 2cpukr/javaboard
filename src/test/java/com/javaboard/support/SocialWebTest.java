@@ -12,6 +12,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -26,8 +27,12 @@ public abstract class SocialWebTest extends WebIntegrationTest {
 
     protected static final FakeSocialServer PROVIDERS = FakeSocialServer.shared();
 
+    /** How long the site waits for a provider here ({@code javaboard.social.timeout}). */
+    protected static final Duration TIMEOUT = Duration.ofSeconds(3);
+
     @DynamicPropertySource
     static void providers(DynamicPropertyRegistry registry) {
+        registry.add("javaboard.social.timeout", TIMEOUT::toString);
         PROVIDERS.register(registry);
     }
 

@@ -22,6 +22,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
@@ -430,6 +431,21 @@ class SocialLoginWebTest extends SocialWebTest {
         submitForm(browser, "/my/profile/edit", "/my/social/google/link", Map.of());
         assertThat(finishAtProvider(browser, "/oauth2/authorization/google")).isEqualTo("/my/profile/edit?socialError=failed");
         assertThat(get(browser, "/my/profile/edit").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void aProviderThatDoesNotAnswerEndsTheSignInInsteadOfHoldingTheRequest() throws Exception {
+        for (var call : new String[][] {{"kakao", "token"}, {"naver", "userinfo"}, {"google", "userinfo"}}) {
+            PROVIDERS.nextUser(call[0], user("9900" + call[0].length(), null, "무응답"));
+            PROVIDERS.nextHang(call[0], call[1]);
+            var started = Instant.now();
+            assertThat(finishAtProvider(browser(), "/oauth2/authorization/" + call[0])).as(String.join(" ", call))
+                    .isEqualTo("/login?error=social");
+            assertThat(Duration.between(started, Instant.now())).as(String.join(" ", call))
+                    .isBetween(TIMEOUT.minusMillis(500), FakeSocialServer.HANG.minusSeconds(5));
+        }
+        assertThat(signInWith(browser(), "kakao", user("990099", null, "다시응답"))).as("answering again")
+                .isEqualTo("/register/social");
     }
 
     @Test

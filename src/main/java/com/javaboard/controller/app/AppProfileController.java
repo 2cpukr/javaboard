@@ -9,6 +9,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSessionService;
+import com.javaboard.service.app.UsernameChange;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.SocialAccountQueryService;
@@ -45,10 +46,13 @@ public class AppProfileController {
     private final AppSessionService sessions;
     private final AppForms forms;
     private final AppReauthTickets reauth;
+    private final UsernameChange usernameChange;
 
     public AppProfileController(MemberSelfService members, SocialAccountQueryService socialAccounts,
                                 MemberConsentService consents, EmailVerificationService verification,
-                                AppSessionService sessions, AppForms forms, AppReauthTickets reauth) {
+                                AppSessionService sessions, AppForms forms, AppReauthTickets reauth,
+                                UsernameChange usernameChange) {
+        this.usernameChange = usernameChange;
         this.reauth = reauth;
         this.members = members;
         this.socialAccounts = socialAccounts;
@@ -80,7 +84,7 @@ public class AppProfileController {
     @PutMapping(value = "/username", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "아이디 바꾸기", description = "SNS 가입 때 만들어진 아이디만, 한 번. {\"username\": \"...\"}")
     public AppProfileView username(@RequestBody UsernameForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        members.changeUsername(principal.getUserId(), forms.checked(form).getUsername());
+        usernameChange.change(principal.getUserId(), forms.checked(form).getUsername(), null);
         return view(principal.getUserId());
     }
 
