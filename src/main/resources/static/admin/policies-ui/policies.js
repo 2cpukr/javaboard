@@ -2,7 +2,7 @@
 
 // The policies page: each document's form saves its draft through PUT ../api/admin/policies/{id} (only administrators
 // see it) and "게시" publishes it (POST .../publish: at once or from a day), saving it first. Published and scheduled
-// versions are read in a dialog; the current one takes a typo fix (POST .../typo), an earlier one can be deleted and a
+// versions are read in a dialog; the current one takes a typo fix below its row (POST .../typo), an earlier one can be deleted and a
 // scheduled one taken back. The
 // counter shows the text's length as it is typed.
 const request = window.adminApi.client("../api/admin/policies");
@@ -94,34 +94,50 @@ publishForm.addEventListener("submit", async event => {
     }
 });
 
-// A typo fix in the current official text: the editor's text is saved as the draft first.
-const typoDialog = document.querySelector("#typo-dialog");
-const typoForm = document.querySelector("#typo-form");
-const typoErrors = document.querySelector("#typo-errors");
-const typoConfirm = document.querySelector("#typo-confirm");
-let typoTarget = null;
+// A typo fix: "오타 수정" opens the official text (GET .../official, not the draft) below the current version's row;
+// "오타 수정 저장" replaces the official text with it (POST .../typo). The draft above stays as it is.
 for (const button of document.querySelectorAll(".policy-typo")) {
-    button.addEventListener("click", () => {
-        typoTarget = button.dataset.id;
-        document.querySelector("#typo-name").textContent = button.dataset.name;
+    const typoForm = document.querySelector(`#${button.getAttribute("aria-controls")}`);
+    const typoText = typoForm.elements.content;
+    const typoErrors = typoForm.querySelector("[role=alert]");
+    const typoSave = typoForm.querySelector(".policy-typo-save");
+    const close = () => {
+        typoForm.hidden = true;
+        button.setAttribute("aria-expanded", "false");
+    };
+    button.addEventListener("click", async () => {
+        if (!typoForm.hidden) {
+            close();
+            return;
+        }
+        button.disabled = true;
+        try {
+            const official = await request(`${button.dataset.id}/official`);
+            typoText.value = official.content;
+            typoErrors.hidden = true;
+            typoForm.hidden = false;
+            button.setAttribute("aria-expanded", "true");
+            typoText.focus();
+        } catch (error) {
+            window.adminNotice.show("게시된 문서를 불러오지 못했습니다. 다시 눌러 보세요.");
+        } finally {
+            button.disabled = false;
+        }
+    });
+    typoForm.querySelector(".policy-typo-close").addEventListener("click", close);
+    typoForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        typoSave.disabled = true;
         typoErrors.hidden = true;
-        typoDialog.showModal();
+        try {
+            await request(`${button.dataset.id}/typo`, { method: "POST", json: { content: typoText.value } });
+            window.adminNotice.reloadWith(`${typoForm.dataset.title}의 오타를 고쳤습니다. 초안은 그대로입니다.`);
+        } catch (error) {
+            window.adminApi.showErrors(typoErrors, error, { content: "본문" });
+            typoSave.disabled = false;
+        }
     });
 }
-typoForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    typoConfirm.disabled = true;
-    typoErrors.hidden = true;
-    try {
-        const form = document.querySelector(`.policy-form[data-policy-id="${typoTarget}"]`);
-        await saveDraft(form);
-        await request(`${typoTarget}/typo`, { method: "POST" });
-        window.adminNotice.reloadWith(`${form.dataset.title}의 오타를 고쳤습니다.`);
-    } catch (error) {
-        window.adminApi.showErrors(typoErrors, error, { content: "본문" });
-        typoConfirm.disabled = false;
-    }
-});
 
 // A version's text in a dialog (earlier versions and the scheduled one).
 const versionDialog = document.querySelector("#version-dialog");

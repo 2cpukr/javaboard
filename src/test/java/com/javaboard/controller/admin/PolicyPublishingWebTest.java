@@ -2,6 +2,7 @@ package com.javaboard.controller.admin;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.policy.PolicyVersion;
+import com.javaboard.service.policy.PolicyDocuments;
 import com.javaboard.service.policy.PolicyPublishing;
 import com.javaboard.service.policy.PolicyScheduleJob;
 import com.jayway.jsonpath.JsonPath;
@@ -75,27 +76,31 @@ class PolicyPublishingWebTest extends PolicyWebTestSupport {
     }
 
     @Test
-    void aTypoIsFixedInTheOfficialTextWithoutANewVersion() throws Exception {
-        assertThat(call("POST", "terms/typo").body()).as("a draft first").contains(PolicyPublishing.NO_DRAFT);
-        save(ADMIN, "terms", "오타 있는 약곤");
-        assertThat(call("POST", "terms/typo").body()).as("nothing published yet").contains(PolicyPublishing.NOTHING_PUBLISHED);
-        publish("terms", null);
+    void aTypoIsFixedInTheOfficialTextAloneAndTheDraftStays() throws Exception {
+        assertThat(fixTypo("terms", "본문").body()).as("nothing published yet").contains(PolicyPublishing.NOTHING_PUBLISHED);
+        publishNow("terms", "제1조 오타 있는 약곤\n제2조 그대로");
         var day = versions.findLive().getFirst().getEffectiveAt();
-        save(ADMIN, "terms", "오타 고친 약관");
+        save(ADMIN, "terms", "제1조 오타 있는 약곤\n제2조 크게 고치는 중");
+        var official = call("GET", "terms/official");
+        assertThat(JsonPath.<String>read(official.body(), "$.content")).as("the official text, not the draft")
+                .isEqualTo("제1조 오타 있는 약곤\n제2조 그대로");
+        assertThat(fixTypo("terms", "제1조 오타 있는 약곤\n제2조 그대로").body()).contains(PolicyPublishing.NO_TYPO);
 
-        var fixed = call("POST", "terms/typo");
+        var fixed = fixTypo("terms", "제1조 오타 고친 약관\r\n제2조 그대로");
 
         assertThat(fixed.statusCode()).as(fixed.body()).isEqualTo(200);
         assertThat(JsonPath.<List<?>>read(fixed.body(), "$.versions")).hasSize(1);
+        assertThat(JsonPath.<String>read(fixed.body(), "$.draft")).as("the draft stays as it is")
+                .isEqualTo("제1조 오타 있는 약곤\n제2조 크게 고치는 중");
         assertThat(versions.findLive()).singleElement().satisfies(version -> {
-            assertThat(version.getContent()).isEqualTo("오타 고친 약관");
+            assertThat(version.getContent()).isEqualTo("제1조 오타 고친 약관\n제2조 그대로");
             assertThat(version.getEffectiveAt()).isEqualTo(day);
         });
         assertThat(versions.findEarlier()).as("the text before is not kept").isEmpty();
-        assertThat(page("/legal/terms")).contains("오타 고친 약관").doesNotContain("약곤");
+        assertThat(page("/legal/terms")).contains("제1조 오타 고친 약관").doesNotContain("약곤", "크게 고치는 중");
         assertThat(auditLogsFor("terms")).filteredOn(log -> log.getAction().equals(AuditAction.POLICY_TYPO_FIX.name()))
                 .singleElement().satisfies(log -> assertThat(log.getDetail()).doesNotContain("약관", "약곤"));
-        assertThat(call("POST", "terms/typo").body()).contains(PolicyPublishing.NOTHING_NEW);
+        assertThat(fixTypo("terms", "가".repeat(PolicyDocuments.MAX_LENGTH + 1)).statusCode()).isEqualTo(400);
     }
 
     @Test

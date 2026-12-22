@@ -1160,7 +1160,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#policy-terms-updated")).hasText("아직 게시되지 않음");
 
             var terms = page.locator("#policy-terms-content");
-            terms.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
+            terms.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
             assertThat(page.locator("#policy-terms .policy-count")).hasText("38");
             page.locator("#policy-terms button[type=submit]").click();
 
@@ -1178,7 +1178,17 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#policy-terms .policy-pending")).hasCount(0);
             page.locator("#policy-terms .policy-versions summary").click();
             assertThat(page.locator("#policy-terms .policy-version-current")).containsText("현재");
+
+            // A typo is fixed in the official text opened below the current row; the draft above stays.
+            terms.fill("제2조 크게 고치는 중");
+            page.locator("#policy-terms .policy-typo").click();
+            var typo = page.locator("#policy-terms-typo-content");
+            assertThat(typo).hasValue("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
             screenshot("admin-policies");
+            typo.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
+            page.locator("#policy-terms-typo .policy-typo-save").click();
+            expectNotice("이용약관의 오타를 고쳤습니다. 초안은 그대로입니다.");
+            assertThat(terms).hasValue("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
 
             page.navigate("/legal/terms");
             var content = page.locator(".policy-content");

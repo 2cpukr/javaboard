@@ -33,6 +33,7 @@ public class PolicyPublishing {
     public static final String NOTHING_NEW = "게시된 문서와 같은 초안입니다. 고친 뒤 저장하고 게시하세요.";
     public static final String NOT_SCHEDULED = "예약된 게시가 없습니다.";
     public static final String NOT_EARLIER = "이전 버전만 삭제할 수 있습니다.";
+    public static final String NO_TYPO = "고친 곳이 없습니다.";
     public static final String NOTHING_PUBLISHED = "게시된 문서가 없어 오타 수정을 할 수 없습니다. 먼저 게시하세요.";
     public static final String VERSION_NOT_FOUND = "버전을 찾을 수 없습니다.";
 
@@ -62,7 +63,7 @@ public class PolicyPublishing {
     @Transactional
     public void saveDraft(String id, String content) {
         var document = document(id);
-        var text = content.replace("\r\n", "\n").replace('\r', '\n');
+        var text = normalize(content);
         drafts.findById(document.id()).ifPresentOrElse(draft -> draft.change(text),
                 () -> drafts.save(new PolicyDraft(document.id(), text)));
         auditRecorder.recordAdminAction(AuditAction.POLICY_DRAFT_SAVE, document.id());
@@ -98,22 +99,27 @@ public class PolicyPublishing {
     }
 
     /**
-     * Fixes a typo: the saved draft replaces the official text in place, keeping its version and the day it took effect;
-     * the text before is not kept (사용자 결정 2026-12-21: only the audit log records who fixed it and when).
+     * Fixes a typo in the official text (사용자 결정 2026-12-22): {@code content} is the official text as the
+     * administrator corrected it below the version list, not the draft, which stays as it is. It replaces the official
+     * text in place, keeping its version and the day it took effect; the text before is not kept (only the audit log
+     * records who fixed it and when).
      */
     @Transactional
-    public void fixTypo(String id) {
+    public void fixTypo(String id, String content) {
         var document = document(id);
-        var draft = drafts.findById(document.id())
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NO_DRAFT));
+        var text = normalize(content);
         var official = live(document).stream().filter(version -> !version.scheduled()).findFirst()
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NOTHING_PUBLISHED));
-        if (draft.getContent().equals(official.getContent())) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, NOTHING_NEW);
+        if (text.equals(official.getContent())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, NO_TYPO);
         }
-        official.correct(draft.getContent());
-        siteSettings.storeValue(document.settingKey(), draft.getContent());
+        official.correct(text);
+        siteSettings.storeValue(document.settingKey(), text);
         auditRecorder.recordAdminAction(AuditAction.POLICY_TYPO_FIX, document.id());
+    }
+
+    private static String normalize(String content) {
+        return content.replace("\r\n", "\n").replace('\r', '\n');
     }
 
     /** Takes back the document's scheduled version; the official text stays. */

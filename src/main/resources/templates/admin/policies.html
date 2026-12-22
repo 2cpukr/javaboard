@@ -72,6 +72,7 @@
                 </div>
                 <!--/* "저장" overwrites the draft only administrators see; "게시" publishes it (policies.js). */-->
                 <form class="policy-form space-y-3 px-5 py-4" th:attr="data-policy-id=${policy.id()},data-title=${policy.title()},data-published=${policy.written()}">
+                    <p class="text-xs font-medium text-slate-500">작업 중인 초안</p>
                     <textarea th:id="|policy-${policy.id()}-content|" name="content" rows="16" th:maxlength="${maxLength}"
                               th:attr="aria-labelledby=|policy-${policy.id()}-title|, aria-describedby=|policy-${policy.id()}-help|" th:text="${state.draft()}"
                               class="block w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
@@ -109,13 +110,31 @@
                                 <button th:if="${version.id() != null}" type="button" class="policy-version-view font-medium text-indigo-600 hover:underline"
                                         th:attr="data-policy-id=${policy.id()},data-id=${version.id()}">보기</button>
                                 <button th:if="${version.current()}" type="button" class="policy-typo ml-3 font-medium text-slate-700 hover:underline" data-manage
-                                        th:attr="data-id=${policy.id()},data-name=${policy.title()}">오타 수정</button>
+                                        th:attr="data-id=${policy.id()},aria-controls=|policy-${policy.id()}-typo|" aria-expanded="false">오타 수정</button>
                                 <button th:unless="${version.current()}" type="button" class="policy-version-delete ml-3 font-medium text-rose-600 hover:underline" data-manage
                                         th:attr="data-id=|${policy.id()}/versions/${version.id()}|,data-name=|${policy.title()} ${version.from()}|">삭제</button>
                             </span>
                         </div>
+                        <!--/* The official text, opened below the current row by "오타 수정" (policies.js): fixed here, it replaces
+                               the official text only; the draft above stays as it is. */-->
+                        <form th:each="version : ${state.versions()}" th:if="${version.current()}" th:id="|policy-${policy.id()}-typo|"
+                              class="policy-typo-form border-t border-indigo-100 bg-indigo-50/40 px-4 py-3" hidden novalidate
+                              th:attr="data-policy-id=${policy.id()},data-title=${policy.title()}">
+                            <label th:for="|policy-${policy.id()}-typo-content|" class="text-xs font-medium text-slate-600"
+                                   th:text="|게시된 문서 (${version.from()}) — 여기서 고친 것은 공개 화면에만 바로 반영돼요. 위 초안은 그대로예요.|">게시된 문서</label>
+                            <textarea th:id="|policy-${policy.id()}-typo-content|" name="content" rows="12" th:maxlength="${maxLength}"
+                                      class="mt-2 block w-full resize-y rounded-md border border-indigo-300 bg-white px-3 py-2 text-sm leading-6 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                            <div th:replace="~{admin/dialogs :: errors(|policy-${policy.id()}-typo-errors|)}"></div>
+                            <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+                                <p class="text-xs text-slate-500">시행일·버전은 그대로이고 고치기 전 본문은 남지 않아요(감사 로그에 누가·언제만).</p>
+                                <div class="flex shrink-0 gap-2">
+                                    <button type="button" class="policy-typo-close rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">닫기</button>
+                                    <button type="submit" class="policy-typo-save admin-button" data-manage>오타 수정 저장</button>
+                                </div>
+                            </div>
+                        </form>
                     </div>
-                    <p class="mt-2 text-xs text-slate-500">게시할 때마다 그 전 공식본이 여기에 남아요(관리자만 봄). "오타 수정"은 저장한 초안으로 지금 공식본을 고치고, 시행일·버전은 그대로예요.</p>
+                    <p class="mt-2 text-xs text-slate-500">게시할 때마다 그 전 공식본이 여기에 남아요(관리자만 봄). "오타 수정"은 지금 공식본을 아래로 펼쳐 바로 고쳐요(초안은 그대로, 시행일·버전도 그대로).</p>
                 </details>
             </section>
         </div>
@@ -165,15 +184,6 @@
             <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
             <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '삭제')}"></div>
         </div>
-    </dialog>
-
-    <dialog id="typo-dialog" aria-labelledby="typo-title" class="w-full max-w-sm admin-dialog">
-        <form id="typo-form" method="dialog" novalidate class="p-6">
-            <h2 id="typo-title" class="text-lg font-semibold text-slate-900">오타 수정</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="typo-name" class="font-semibold text-slate-900"></strong>의 지금 공식본을 초안(고친 내용은 먼저 저장)으로 고칠까요? 시행일·버전은 그대로이고 고치기 전 본문은 남지 않아요.</p>
-            <div th:replace="~{admin/dialogs :: errors('typo-errors')}"></div>
-            <div th:replace="~{admin/dialogs :: formActions('typo-confirm', '오타 수정')}"></div>
-        </form>
     </dialog>
 
     <dialog id="cancel-dialog" aria-labelledby="cancel-title" class="w-full max-w-sm admin-dialog">
