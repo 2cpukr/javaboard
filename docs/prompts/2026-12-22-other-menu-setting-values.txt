@@ -1,0 +1,15 @@
+다른 메뉴 설정값 보는 것은 개선
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 바꾸는 화면이 따로 있는 설정(메일 서버, 약관·방침, 봇 차단, 금지어, 신고 항목 등)은 그 메뉴의 "보기" 권한이 있는 관리자에게만 사이트 설정 화면과 조회 API(GET /api/admin/settings)에 나옴(SettingScreenAccess.canSee, SiteSettingService.shown). 최고 관리자는 전처럼 모두 봄.
+- 모두 가려진 그룹은 탭도 나오지 않음. ▲▼는 가려진 설정을 건너뛰고, 가려진 설정은 옮길 수 없음(404).
+- 화면의 색·배치·부품은 그대로.
+- 문서: 사이트 설정 화면(docs/features/10-site-settings-screen.md), 매뉴얼 site.md.
+
+테스트
+- SettingScreenPermissionSecurityTest에 2개 추가(고치기 전 코드에서 값이 보이는 것을 확인). 모든 설정을 보는 기존 테스트 3곳은 최고 관리자로 보게 바꿈. 전체는 PR의 CI.
+
+남은 일
+- 없음.

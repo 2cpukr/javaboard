@@ -36,8 +36,9 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         return sendJson(method, path, "test-admin", "test-password", body);
     }
 
+    /** As a super administrator sees it: every setting (others see those of the menus they may open). */
     private String page() throws IOException, InterruptedException {
-        var response = send(request(PAGE, "test-admin").setHeader("Accept", "text/html"));
+        var response = send(request(PAGE, "test-super-admin").setHeader("Accept", "text/html"));
         assertThat(response.statusCode()).isEqualTo(200);
         return response.body();
     }
