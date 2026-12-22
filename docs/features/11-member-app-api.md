@@ -62,6 +62,7 @@
   - GIF는 EXIF가 없어 정보는 그대로 두고, 블록을 따라가 끝(`0x3B`) 뒤에 붙은 데이터만 버립니다(그림 뒤에 숨긴 프로그램·코드가 남지 않게, 사용자 결정 2026-12-21; JPEG `EOI`·PNG `IEND` 뒤도 같음).
   - 개발 중이라 이미 올린 사진은 다시 처리하지 않습니다.
 - 신고(`AppReportController`): `GET·POST /api/v1/boards/{code}/articles/{id}/report`, 댓글은 `.../comments/{commentId}/report`. `BoardReportService` 그대로(게시판 신고 사용, 회원·대상마다 한 번 — 409, 항목 또는 "기타"+사유). GET도 로그인 필요(`AppReportController.READ_PATHS`).
+- 쪽지 신고(`AppMessageReportController`): `GET·POST /api/v1/messages/{id}/report`. 웹과 같은 `MessageReportService`(사이트 설정 `report.messages`, 받은 쪽지만 — 남의 쪽지는 404, 쪽지마다 한 번 — 409). 신고 버튼은 쪽지 읽기의 `reportable`이 true일 때만 보입니다.
 - 알림(`AppNotificationController`, `/api/v1/notifications`): 목록(웹과 같은 `NotificationListView`, `?filter=unread`면 안 읽은 것만, 응답 `filter`는 `all`·`unread`), `unread-count`, `POST /{id}/open`(읽음 + 갈 곳 `AppDestination`: `ARTICLE`(게시판 코드·글·댓글 번호), `POINTS`, `MESSAGE`(쪽지 번호), `WEB`), `read-all`, 하나·전체 삭제. 쪽지 알림의 `messageId`로 앱이 쪽지 API(`GET /api/v1/messages/{id}`)를 엽니다.
 - 푸시(`service/app/push`): 기기 토큰은 앱 로그인 행 `app_sessions.push_token`(V51; 로그아웃·만료·비밀번호 변경 때 함께 사라지고, 같은 토큰을 다른 로그인이 등록하면 옮김).
   - `PUT·DELETE /api/v1/me/push/token`, 상태 `GET /api/v1/me/push`(`enabled`, `registered`, `available`), 켜기·끄기 `PUT /api/v1/me/push`(`enabled`) = 알림 방법 `APP_PUSH`(회원의 모든 기기, 웹 알림 설정과 같음).
@@ -94,6 +95,9 @@
     - 사이트가 더한 출석 게임은 `game.key`·`form`·`detail`이 그 게임 값이라 앱이 모르는 키면 웹에서 출석하도록 안내합니다(`AppHomeSearchAttendanceTest`).
 - 게시판 스킨(앱): 게시판 정보 `GET /api/v1/boards/{code}`에 `skin`(스킨 id)과 `fields`(글쓰기 때 스킨이 받는 칸 `[{name, label, kind(TEXT|NUMBER|DATE), required, maxLength, choices, min, max, example}]`, 글쓰기 요청의 `extras`에 넣음).
   - 글 목록에 `badges`(글 id → `{text, done}`, 스킨 `listExtras`의 `rowBadges`: 채택·거래 상태·마감), 글 보기에 `skin`(스킨 `postExtras` 그대로: `question`·`trade`·`job`, 없으면 빈 값).
+  - 사진 목록 스킨(`BoardSkin.pictures`, 갤러리)의 글 목록에는 `pictures`(글 id → 첫 사진의 앱 주소, 토큰으로 받고 `?size=small`이면 작은 사본). 읽기 권한이 없거나 비밀글·차단한 회원의 글이면 빠집니다(`AppBoardExtrasTest`).
+- 게시판 안내문·글쓰기 양식(V45): 글 보기의 `postNotice`(`{top, bottom, parts[{text, href}]}`, 쓰지 않으면 null), 게시판 정보의 `writeTemplate`(새 글 본문에 미리 넣을 글자, 답글에는 넣지 않음; 그대로 올리면 409).
+- 편집기로 글쓰기(`AppEditorController`): `GET /api/v1/boards/{code}/editor?article={id}`(로그인 필요)가 웹 글쓰기 화면과 같은 값(`EditorFormView`)을 줍니다: `enabled`, 시작할 문서 `doc`, 쓸 수 있는 도구 `features`, 글자색 `colors`, `uploadUrl`, `imageMaxBytes`. `article`을 주면 고칠 글의 문서이고 쓴 사람만 받습니다(403).
   - 스킨 동작(`AppSkinActionController`, 웹 버튼과 같은 서비스·규칙, 다른 스킨 게시판은 404): 답변 채택 `POST .../articles/{id}/answer {commentId}`(`QnaAnswerService.choose`), 거래 상태 `PUT .../articles/{id}/market-status {status}`(`MarketTrades.change`), 구인 마감 `POST .../articles/{id}/close`(`JobPostings.close`), 한 줄 쓰기 `POST /api/v1/boards/{code}/lines {text}`(201 `{id}`)·고치기 `PUT .../lines/{id}`(`OneLinePosts`가 웹 목록 입력 칸과 같은 규칙으로 확인, 거부 409).
   - 모두 204(쓰기만 201)이고 화면 값은 글 보기를 다시 읽음(`AppSkinActionTest`).
 - 스로틀링(`security/app/AppRateLimit`, 앱 보안 체인에서 토큰 확인 뒤 `AuthorizationFilter` 앞): 설정 그룹 "스로틀링"의 `app.rate_limits`(모든 요청, 기본 "1분 120 / 1시간 3000"), `app.write_rate_limits`(POST·PUT·PATCH·DELETE만, 기본 "1분 20 / 1시간 300"), 둘 다 `RateRule` "기간 개수" 줄, 비우면 제한 없음. 로그인한 회원은 계정마다(휴대폰은 통신사 IP를 여럿이 같이 쓰므로), 아니면 IP마다 셉니다(`WindowedCounter`, 서버 메모리, 서버마다 따로). 넘으면 `app.rate_block_minutes`(0~1440, 기본 5)분 동안 그 회원·IP의 모든 앱 요청을 429로 거절하고(0이면 넘은 기간이 끝날 때까지) `Retry-After` 헤더와 `retryAfterSeconds`를 줍니다. 앱 정보 `GET /api/v1/app`은 세지 않습니다. 테스트는 한도 없이 시작(`javaboard.app.default-rate-limits=false`).

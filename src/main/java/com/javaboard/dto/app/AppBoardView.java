@@ -14,7 +14,9 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                            @Schema(description = "게시판 스킨: basic, gallery, qna, market, jobs, oneline 등. oneline은 글 화면 없이 "
                                    + "목록에서 한 줄씩 씀(POST /api/v1/boards/{code}/lines)", example = "market") String skin,
                            @Schema(description = "글쓰기 때 스킨이 받는 칸(글쓰기 요청의 extras에 name으로 넣음). 없으면 빈 목록")
-                           List<Field> fields) {
+                           List<Field> fields,
+                           @Schema(description = "새 글(답글 아님)의 본문에 미리 넣을 글쓰기 양식(일반 텍스트). 없으면 빈 글자. "
+                                   + "양식 그대로 올리면 409(칸 content)") String writeTemplate) {
 
     /** A value the board's skin takes with a new post (a market price, a job's closing date). */
     public record Field(String name, String label, @Schema(description = "TEXT, NUMBER, DATE(yyyy-MM-dd)") ExtraColumn.Kind kind,

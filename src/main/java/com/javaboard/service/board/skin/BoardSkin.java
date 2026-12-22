@@ -30,6 +30,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * Each post's picture for a skin that lists pictures, by post id, as the site's address; the web list and the app
+     * API both show them. Only posts the viewer may read, never a secret one. Empty for skins without pictures.
+     */
+    default Map<Long, String> pictures(Board board, ArticleListView list, BoardPermissions permissions) {
+        return Map.of();
+    }
+
+    /**
      * The marks after posts' titles in the list (e.g. a Q&A question's reward), by post id; the web list and the app
      * API both show them.
      */

@@ -16,6 +16,7 @@
   - 투표 `service/poll`(만들기·수정·마감·삭제 `PollService`, 투표 `PollVoteService`, 화면 `PollQueryService`, 글 삭제 때 정리는 `ArticleDeletingEvent`, 화면 조각 `fragments/poll :: panel`, 날짜 입력칸 변환 `DisplayTime.fromInput`·`toInput`),
   - 글·댓글 신고 `service/report/BoardReportService`(신고 항목 `ReportReasons`, 저장 `ReportReasonAdminService`, 관리자·게시판 관리자 목록 `BoardReportQueryService`, 처리 상태 `ReportHandlingService`, 상태 거르기 `dto/report/ReportStatusFilter`), 글 주소 `BoardPages.postPath`, 오류 화면 `controller/board/BoardErrorAdvice`.
   - 글쓴이 이름(탈퇴는 "탈퇴한 회원")은 `service/member/MemberDisplayNames.of(ids)`로 한 번에, 목록용 짧은 날짜는 `DisplayTime.formatShort`
+- 사진 목록 스킨의 글마다 첫 사진: `BoardSkin.pictures`(웹 목록과 앱 API가 함께 씀, 사진은 `ArticleThumbnails`)
 - 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 형식 있는 `rowBadges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
   - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
   - 글 대표 그림은 `service/board/ArticleThumbnails.of(board, 글 id들)`(모듈마다 `ArticleThumbnailSource` 빈: 첨부 `AttachmentThumbnails` → 편집기 `EditorThumbnails`, 페이지당 소스별 쿼리 1번).

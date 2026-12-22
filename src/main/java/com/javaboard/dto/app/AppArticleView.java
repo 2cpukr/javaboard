@@ -5,6 +5,7 @@ import com.javaboard.dto.board.ArticleComments;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.ArticleVotes;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.PostNotice;
 import com.javaboard.dto.giveaway.GiveawayView;
 import com.javaboard.dto.poll.PollView;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -26,5 +27,8 @@ public record AppArticleView(ArticleView article, BoardPermissions permissions, 
                              @Schema(description = "나눔 신청(없거나 게시판이 쓰지 않으면 null)") GiveawayView giveaway,
                              @Schema(description = "게시판 스킨의 글 상태(없으면 빈 값): 질문답변 question{reward, chosenId, asker, "
                                      + "feePercent, payout}, 중고장터 trade{status, seller, refund}, 구인 job{deadline, closed, expired, poster}")
-                             Map<String, Object> skin) {
+                             Map<String, Object> skin,
+                             @Schema(description = "게시판 안내문(쓰지 않으면 null): 글 위(top)·아래(bottom)에 보일지와 글자 조각 parts[{text, href}], "
+                                     + "href가 있으면 링크")
+                             PostNotice postNotice) {
 }
