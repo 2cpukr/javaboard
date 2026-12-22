@@ -9,6 +9,8 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.NewMark;
 import com.javaboard.domain.board.ContentFormat;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,12 +37,38 @@ class AppBoardActionsTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("appact-writer", "앱기능쓴이", "appact-reader", "앱기능읽은이"));
+        members(Map.of("appact-writer", "앱기능쓴이", "appact-reader", "앱기능읽은이", "appact-manager", "앱기능관리자"));
         var group = openGroup("appact_group", "앱 기능 그룹");
         board = boardRepository.save(new Board(group, "appact_board", new BoardSettings("appact_board", null, 10,
                 DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(true, true, true), true, true,
                 BoardAttachments.OFF, new BoardEditor(ContentFormat.RICH, 1024), NewMark.DEFAULT,
                 BoardSettings.DEFAULT_SKIN, BoardSettings.DEFAULT_SKIN, true)));
+    }
+
+    /** The app has no notice field and older ones may leave out others: what an edit does not say stays. */
+    @Test
+    void anEditThatDoesNotSayNoticeOrSecretLeavesThem() throws Exception {
+        var optional = board(openGroup("appact_group2", "앱 수정 그룹"), "appact_edit", "앱 수정", true);
+        grantDefaults("BOARD", optional.getId());
+        allow("BOARD", optional.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("appact-manager"));
+        jdbcTemplate.update("UPDATE boards SET secret_mode = 'OPTIONAL' WHERE id = ?", optional.getId());
+        var articles = "/api/v1/boards/appact_edit/articles";
+        var manager = appToken("appact-manager", PASSWORD);
+        var created = appCall("POST", articles, manager,
+                "{\"title\":\"공지 글\",\"content\":\"내용\",\"notice\":true}");
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        long id = ((Number) JsonPath.read(created.body(), "$.id")).longValue();
+        jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", id);
+        var post = articles + "/" + id;
+
+        assertThat(appCall("PUT", post, manager, "{\"title\":\"고친 공지\",\"content\":\"내용\"}").statusCode()).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForMap("SELECT title, is_notice, is_secret FROM articles WHERE id = ?", id))
+                .containsEntry("TITLE", "고친 공지").containsEntry("IS_NOTICE", true).containsEntry("IS_SECRET", true);
+
+        assertThat(appCall("PUT", post, manager,
+                "{\"title\":\"고친 공지\",\"content\":\"내용\",\"notice\":false,\"secret\":false}").statusCode()).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForMap("SELECT is_notice, is_secret FROM articles WHERE id = ?", id))
+                .containsEntry("IS_NOTICE", false).containsEntry("IS_SECRET", false);
     }
 
     /** A poll time in the service time zone, as the app sends it. */
