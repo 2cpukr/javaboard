@@ -35,8 +35,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
 
     boolean existsByBoard_Id(Long boardId);
 
-    /** A board's posts written before this time, oldest first (a 상담 문의 board's posts past its retention). */
-    List<Article> findByBoardAndCreatedAtBeforeOrderByIdAsc(Board board, Instant before, Pageable limit);
+    /**
+     * The board's 상담 문의 written before this time, oldest first: only posts whose {@code extra_3} starts with the
+     * consent record ({@code GuestInquiryBoardSkin.CONSENT}), so ordinary posts of a board changed to that skin stay.
+     */
+    @Query("select a from Article a where a.board = :board and a.createdAt < :before "
+            + "and a.extras.text3 like concat(:consent, '%') order by a.id")
+    List<Article> findInquiriesBefore(Board board, Instant before, String consent, Pageable limit);
 
     // A thread stays on one board, and a post is changed on its board: these take the board (the partition key) so
     // PostgreSQL looks in that board's partition only, not in every board's.
