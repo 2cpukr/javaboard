@@ -7,12 +7,12 @@
   - 새로 고른 파일의 사진은 브라우저가 그 파일로 96px 사각형을 그려 `data:` 주소로 보이고(서버로 가지 않음, CSP는 `blob:`을 허용하지 않아 data), [×]로 하나씩 빼며, 더 고르면 앞의 선택에 더합니다.
   - 수정 때 남은 이미지는 글의 `/files/{id}/image` 사진을 작게 보이고, 삭제 상자는 스크립트가 [×]/"되돌리기"로 바꿉니다(스크립트가 없으면 파일 입력과 상자 그대로).
   - 화면이 먼저 규칙을 알리고(파일을 빼고 안내), `ArticleService`가 트랜잭션 안에서 `ArticleSavedEvent`를 내면 `AttachmentService`가 다시 검사하고 저장합니다(거부는 `files` 칸 409, 폼에 글이 남음; 롤백된 저장의 파일은 지움 `service/storage/LocalFiles`).
-  - 파일을 쓴 뒤 저장 전에 서버가 꺼져 남은 파일은 매주 일요일 04:50 `AttachmentFolderCleanup`(`javaboard.attachment.folder-cleanup-cron`)이 지웁니다: 하루 넘게 그대로인 파일 중 첨부·편집기 이미지 어느 행에도 없는 이름(사본 `-t`·`-s` 포함)과 덜 쓴 `upload-*.part`.
+  - 파일을 쓴 뒤 저장 전에 서버가 꺼져 남은 파일은 매주 일요일 04:50 `AttachmentFolderCleanup`(`javaboard.attachment.folder-cleanup-cron`)이 지웁니다: 하루 넘게 그대로인 파일 중 첨부·편집기 이미지 어느 행에도 없는 이름(사본 `-t`·`-s` 포함)과 덜 쓴 `upload-*.part`. 폴더를 다 본 뒤에 지우며, 지울 파일이 10개를 넘고 본 파일의 `javaboard.file-cleanup.max-percent`(`JAVABOARD_FILE_CLEANUP_MAX_PERCENT`, 기본 10%)보다 많으면 하나도 지우지 않고 관리자 알림 `FILE_CLEANUP_STOPPED`(`service/system/FileCleanupGuard`, 빈 DB나 옛 백업에 연결됐을 때). 한 번에 최대 5만 개.
   - 사이트가 붙이지 않은 이름의 파일은 건드리지 않고, 같은 폴더를 쓰는 모듈은 `AttachmentFolderUse` 빈으로 쓰는 이름을 알립니다.
   - 글 복사 때 사본의 작은 사진도 `<새 이름>-t`.
 - 파일은 웹 폴더 밖(`javaboard.attachment.upload-dir`/`JAVABOARD_ATTACHMENT_UPLOAD_DIR`, 무작위 32자리 16진 이름, `AttachmentStore`; 올린 이름은 받을 때 파일명으로만)에 두고 `AttachmentController`만 보냅니다(`/boards/{code}/{id}/files/{fileId}` 받기, `/image`, `/original`; `nosniff`, `sandbox` CSP, `no-store`, 받기는 늘 `attachment`).
 - 이미지는 글 위나 아래에 게시판 너비까지.
-  - 더 넓은 그림은 올릴 때 작은 사본(`<name>-t`)을, 400px보다 넓으면(게시판 너비가 400px보다 넓을 때) 목록·작은 화면용 사본(`<name>-s`, `AttachmentStore.SMALL_WIDTH`)도 한 번 풀어서 함께 만듭니다.
+  - 더 넓은 그림은 작은 사본(`<name>-t`)을, 400px보다 넓으면(게시판 너비가 400px보다 넓을 때) 목록·작은 화면용 사본(`<name>-s`, `AttachmentStore.SMALL_WIDTH`)도 한 번 풀어서 함께 만듭니다.
   - 사본은 WebP(손실 압축 품질 0.8, 투명 유지; `com.github.usefulness:webp-imageio`, libwebp가 jar에 들어 있음)이고, 그 서버에서 WebP 쓰기 도구를 못 쓰면 JPEG(투명하면 PNG)입니다.
   - 이미 있던 JPEG 사본은 그대로 둡니다.
   - `?size=small`(`/files/{id}/image`, 편집기 `/boards/{code}/images/{id}`, 앱 주소도)은 `-s`, 없으면 `-t`, 없으면 원본을 보냅니다(`AttachmentStore.findSmall`).
@@ -21,12 +21,12 @@
   - 사본을 만들지 않고 너비·높이 속성만 주는 것은 2억 5천만 화소가 넘는 PNG·JPEG·GIF와 1,600만 화소가 넘는 WebP뿐입니다(`AttachmentStore.copiable`; WebP는 통째로 풀어 메모리를 더 씀).
   - 작은 사본은 원본을 통째로 풀지 않고 사본 너비의 약 2배 이상으로 줄여 읽은 뒤(`service/storage/ImageReaders.readScaled`, 행·열 건너뛰기 subsampling) 부드럽게 줄입니다.
   - 동시에 만드는 사본 수는 사이트 설정 `attachment.thumbnail_concurrency`(기본 0 = CPU 수, 0~64, `ThumbnailSlots`)까지.
-    - 넘친 업로드는 `javaboard.attachment.thumbnail-wait`(5초)까지 기다리고, 그래도 자리가 없으면 사본 없이 저장하고(그동안 원본을 게시판 너비로 보여 줌) 같은 트랜잭션에서 V58 `thumbnail_jobs`에 넣습니다(`ThumbnailQueue.later`, 대상은 `ThumbnailTarget` 빈: 첨부 `AttachmentThumbnailTarget`, 편집기 `EditorThumbnailTarget`; 복사한 글도).
-    - 예약 작업(`javaboard.attachment.thumbnail-queue-interval` 30초)이 오래된 것부터 자리가 빌 때만(`ThumbnailSlots.tryRun`, 업로드보다 먼저 자리를 차지하지 않음) 사본을 만들어 행에 붙이고 작업을 지웁니다.
+    - 사본은 글(이미지·댓글)을 저장한 뒤에 만듭니다. 저장 트랜잭션은 파일을 쓰고 V58 `thumbnail_jobs`에 작업만 넣어(`ThumbnailQueue.later`, 대상은 `ThumbnailTarget` 빈: 첨부 `AttachmentThumbnailTarget`, 댓글 사진 `CommentThumbnailTarget`, 편집기 `EditorThumbnailTarget`; 복사한 글도) 사진을 줄이는 동안 DB 연결을 잡지 않습니다.
+    - 커밋되면 그 서버가 바로 여러 장을 함께(위의 수까지) 만들어 행에 붙이고 작업을 지웁니다. 그 사이 온 사진 요청은 사본이 될 때까지 `javaboard.attachment.thumbnail-wait`(5초)까지 기다리고(`ThumbnailQueue.await`, 트랜잭션을 열기 전), 넘으면 원본을 보냅니다.
+    - 남은 것(서버가 꺼졌거나 너무 바빴음)은 예약 작업(`javaboard.attachment.thumbnail-queue-interval` 30초)이 오래된 것부터 자리가 빌 때 만듭니다.
     - DB 표라 재시작에도 남고 서버 여러 대가 나눠 처리합니다(먼저 `claimed_at`을 잡은 서버, 10분 지나면 다시 잡음).
     - 풀 수 없는 그림이나 3번 실패한 것은 버립니다(원본으로 보임).
-    - 남은 수는 시스템 상태의 "미뤄 둔 사진 사본".
-    - 편집기 이미지도 같습니다.
+    - 1분이 지나도 남은 수는 시스템 상태의 "미뤄 둔 사진 사본".
 - 권한: `/image`는 READ, 받기와 원본은 READ + DOWNLOAD(`BoardPermissions.download`; V22가 READ가 있던 곳에 DOWNLOAD를 줌), 원본은 게시판 설정도.
 - 받기·원본 보기마다 `attachment_downloads`(종류, 회원, IP, User-Agent `VisitorAgent.forStorage`, 파일 이름; 글·파일 FK 없음)에 남기고 `download_count`를 올립니다(검색 로봇 `VisitorAgent.isRobot`은 기록·하루 한도는 같지만 수는 올리지 않음 — User-Agent는 꾸밀 수 있어 기록·한도는 빼지 않음). 받기·원본 보기 응답에는 `X-Robots-Tag: noindex`(`FileResponses.send`; 글 화면이 검색되고 파일은 검색에 안 나옴, 글 안 사진 `/image`는 그대로), 파일 이름·원본 보기 링크는 `rel="nofollow"`(설계 검토 21 R13). 설정 `log.download_retention_months`(기본 12, 1~120)가 지난 달은 매월 15일에 월 파티션째 지웁니다(`LogRetention`). 관리자는 게시판별로 봅니다.
 - 글을 지우면(`ArticleDeletingEvent`) 첨부 행을, 커밋 뒤 파일을 지우고 다운로드 기록은 남깁니다. 완전 삭제된 회원은 `user_id`를 NULL로(`AttachmentDownloadMemberCleaner`).

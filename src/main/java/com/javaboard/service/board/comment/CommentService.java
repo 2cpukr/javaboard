@@ -125,6 +125,7 @@ public class CommentService {
         BoardAccess.require(moderator || (comment.isWrittenBy(memberId) && board.getSecretMode().authorChooses()),
                 "이 댓글은 비밀 댓글로 바꿀 수 없습니다.");
         comments.markSecret(board.getId(), commentId, secret);
+        events.publishEvent(new CommentChangedEvent(board.getId(), articleId, commentId));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_SECRET, member(memberId), board.getId(), commentId,
                 detail(board, articleId) + ", secret=" + secret);
     }
@@ -135,17 +136,14 @@ public class CommentService {
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());
+        events.publishEvent(new CommentChangedEvent(board.getId(), articleId, commentId));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_UPDATE, member(editorId), board.getId(), commentId, detail(board, articleId));
     }
 
     @Transactional
     public void delete(Board board, Long articleId, Long commentId, Long memberId, BoardPermissions permissions) {
         articles.head(board, articleId);
-        // Locked: a second delete of the same comment (double click, author and manager at once) waits, then finds it
-        // gone (404) instead of taking one more off the post's comment count.
-        var comment = comments.lockOne(board.getId(), articleId, commentId)
-                .filter(found -> !found.isDeleted())
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."));
+        var comment = live(board, articleId, commentId);
         boolean own = comment.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 댓글만 삭제할 수 있습니다.");
         events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(), own));
@@ -167,12 +165,15 @@ public class CommentService {
                 + (kept ? ", kept=replies" : "") + (own ? "" : ", moderated=true"));
     }
 
+    /**
+     * The comment to change, locked until the transaction ends: changes of one comment take their turns. A second delete
+     * (double click, author and manager at once) finds it gone (404) instead of taking one more off the post's comment
+     * count, and an edit does not bring back a comment deleted, or open one made secret, at the same moment.
+     */
     private ArticleComment live(Board board, Long articleId, Long commentId) {
-        var comment = query.find(board.getId(), articleId, commentId);
-        if (comment.isDeleted()) {
-            throw new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다.");
-        }
-        return comment;
+        return comments.lockOne(board.getId(), articleId, commentId)
+                .filter(found -> !found.isDeleted())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."));
     }
 
     private User member(Long id) {

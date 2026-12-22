@@ -54,11 +54,13 @@ public class ArticleQueryService {
     private final SkinFields skinFields;
     private final SecretReaders secretReaders;
     private final BoardListPages listPages;
+    private final BoardSearchPages searchPages;
     private final VisitorCache visitorCache;
 
     public ArticleQueryService(ArticleRepository articles, ArticleSummaryRepository summaries, MemberDisplayNames names,
                                DisplayTime displayTime, SkinFields skinFields, SecretReaders secretReaders,
-                               BoardListPages listPages, VisitorCache visitorCache) {
+                               BoardListPages listPages, BoardSearchPages searchPages, VisitorCache visitorCache) {
+        this.searchPages = searchPages;
         this.listPages = listPages;
         this.visitorCache = visitorCache;
         this.secretReaders = secretReaders;
@@ -96,10 +98,9 @@ public class ArticleQueryService {
                     : cb.equal(root.get("author").get("id"), viewerId));
         }
         var requested = Math.max(page, 1);
-        boolean plain = !search.active() && !board.getListScope().ownOnly(moderator);
-        Page<ArticleSummary> result = page(board, where, plain, search.active(), requested - 1);
+        Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
-            result = page(board, where, plain, search.active(), result.getTotalPages() - 1);
+            result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);
         }
         return view(board, notices, result, viewerId, search);
     }
@@ -226,13 +227,17 @@ public class ArticleQueryService {
     }
 
     /**
-     * A page of the list. The plain list (no search, everyone's posts) takes its total from {@link BoardPostCounts}
+     * A page of the list; a search is {@link BoardSearchPages}'s. The plain list (no search, everyone's posts) takes its total from {@link BoardPostCounts}
      * instead of counting the board on every page.
      */
-    private Page<ArticleSummary> page(Board board, Specification<Article> where, boolean plain, boolean search, int index) {
+    private Page<ArticleSummary> page(Board board, Specification<Article> where, ArticleSearch search, Long viewerId,
+                                      boolean moderator, int index) {
         var pageable = PageRequest.of(index, board.getPageRows(), LIST_ORDER);
-        if (!plain) {
-            return listPages.matching(board, where, search, pageable);
+        if (search.active()) {
+            return searchPages.page(board, search, viewerId, moderator, where, pageable);
+        }
+        if (board.getListScope().ownOnly(moderator)) {
+            return listPages.matching(board, where, pageable);
         }
         return listPages.page(board, pageable);
     }

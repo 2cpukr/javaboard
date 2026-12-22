@@ -9,16 +9,19 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,6 +61,9 @@ class ConcurrentEditTest extends BoardWebTest {
             }
         }
     }
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     private Board plain;
 
@@ -135,6 +141,49 @@ class ConcurrentEditTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT extra_num_2 FROM articles WHERE id = ?", Long.class, id))
                 .as("the chosen answer").isEqualTo(comment);
         assertThat(jdbcTemplate.queryForObject("SELECT title FROM articles WHERE id = ?", String.class, id)).isEqualTo("고친 질문");
+    }
+
+    @Test
+    void aCommentMadeSecretDuringAnEditStaysSecret() throws Exception {
+        long id = commentEditedDuring("UPDATE article_comments SET is_secret = TRUE WHERE id = ?", 302);
+        assertThat(jdbcTemplate.queryForMap("SELECT content, is_secret FROM article_comments WHERE id = ?", id))
+                .containsEntry("CONTENT", "고친 댓글").containsEntry("IS_SECRET", true);
+    }
+
+    @Test
+    void aCommentDeletedDuringAnEditStaysDeleted() throws Exception {
+        long id = commentEditedDuring("UPDATE article_comments SET is_deleted = TRUE, content = '' WHERE id = ?", 404);
+        assertThat(jdbcTemplate.queryForMap("SELECT content, is_deleted FROM article_comments WHERE id = ?", id))
+                .containsEntry("CONTENT", "").containsEntry("IS_DELETED", true);
+    }
+
+    /** Edits a new comment while {@code change} of it is done but not committed yet; returns the comment's id. */
+    private long commentEditedDuring(String change, int answer) throws Exception {
+        var author = member("ce-asker");
+        var post = "/boards/ce_plain/" + write(author, plain, "댓글 경합", "내용");
+        var matcher = COMMENT_ID.matcher(location(submitForm(author, post, post + "/comments", Map.of("content", "댓글"))));
+        assertThat(matcher.find()).isTrue();
+        long id = Long.parseLong(matcher.group(1));
+        var editing = new AtomicReference<CompletableFuture<Integer>>();
+        transactions.executeWithoutResult(status -> {
+            jdbcTemplate.update(change, id);
+            editing.set(CompletableFuture.supplyAsync(() -> {
+                try {
+                    return submitForm(author, post, post + "/comments/" + id + "/edit", Map.of("content", "고친 댓글")).statusCode();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            }));
+            try {
+                // Long enough for the edit to have read the comment, had it not waited for the lock.
+                Thread.sleep(700);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+            assertThat(editing.get()).as("the edit waits").isNotDone();
+        });
+        assertThat(editing.get().get(10, TimeUnit.SECONDS)).isEqualTo(answer);
+        return id;
     }
 
     /** Starts {@code edit} in the background and returns once it is held. */
