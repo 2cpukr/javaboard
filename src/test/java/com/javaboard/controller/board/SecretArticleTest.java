@@ -44,7 +44,7 @@ class SecretArticleTest extends BoardWebTest {
         members(Map.of("secret-writer", "비밀글쓴이", "secret-other", "남의글보는이", "secret-manager", "비밀관리자",
                 "secret-commenter", "비밀댓글쓴이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
-                new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+                new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN)));
         var group = openGroup("secret_group", "비밀글 그룹");
         optional = board(group, "secret_optional", "비밀글 선택 게시판", true);
         always = board(group, "secret_always", "항상 비밀글 게시판", true);

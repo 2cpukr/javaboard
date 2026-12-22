@@ -51,7 +51,7 @@ public class AttachmentController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication, HttpServletRequest request) {
         var board = access.open(code);
-        var file = pictures.image(board, id, fileId, SMALL.equals(size), () -> access.permissions(authentication, board),
+        var file = pictures.image(board, id, fileId, SMALL.equals(size), () -> access.permissions(authentication, board, id),
                 requester(principal, request));
         return FileResponses.shown(file);
     }
@@ -61,7 +61,7 @@ public class AttachmentController {
                                              @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                              Authentication authentication, HttpServletRequest request) {
         var board = access.open(code);
-        var file = files.original(board, id, fileId, access.permissions(authentication, board), requester(principal, request));
+        var file = files.original(board, id, fileId, access.permissions(authentication, board, id), requester(principal, request));
         return FileResponses.send(file, ContentDisposition.inline());
     }
 
@@ -70,7 +70,7 @@ public class AttachmentController {
                                              @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                              Authentication authentication, HttpServletRequest request) {
         var board = access.open(code);
-        var file = files.download(board, id, fileId, access.permissions(authentication, board), requester(principal, request));
+        var file = files.download(board, id, fileId, access.permissions(authentication, board, id), requester(principal, request));
         return FileResponses.send(file, ContentDisposition.attachment());
     }
 
