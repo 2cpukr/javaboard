@@ -2,6 +2,7 @@
 
 (update-build.sh, update-switch.sh를 돌린 화면의 "Database JDBC URL [undefined/unknown] ... Database dialect: SpringDataJpaAotDialect ..." 부분)
 update-switch를 할때 이렇게 뜨는데, 뭐야?
+화면에 상당히 오래 떠 있어서 놀랐어
 
 --- 답변, Claude Opus 5.6 (Claude Code)
 
@@ -10,8 +11,9 @@ update-switch를 할때 이렇게 뜨는데, 뭐야?
 
 변경 내용
 - PreparedStart.buildSettings: 빌드 중의 준비에서만 배너를 끄고 로그를 경고 이상으로 함. 준비용 임시 dialect를 두고 나오는 Hibernate 경고 한 줄도 뺌. main에서 붙으므로 사이트 저장소(2cpu-custom) 빌드에도 그대로 적용됨. 사이트를 켤 때의 로그는 예전과 같음.
-- 문서: features/01-first-response.md.
+- update-build.sh: 테스트, jar, 기동 캐시를 하나씩 하면서 시작할 때마다 무엇을 하는지와 걸리는 시간을 한 줄로 알려 줌(그동안 Gradle이 아무것도 찍지 않아 멈춘 것처럼 보였음). 테스트가 실패하면 jar를 만들지 않고 멈춤.
+- 문서: features/01-first-response.md, INSTALL 8.0.
 
 확인
 - javaboard와 2cpu-custom의 bootJar 출력에 안내가 없음. 일부러 낸 오류는 까닭과 함께 보이고 빌드가 실패함.
-- PreparedStartTest PASS, 만든 jar를 scripts/check-jar.sh로 켜 봄(기본 설정, prod).
+- PreparedStartTest, UpdateScriptsTest PASS, 만든 jar를 scripts/check-jar.sh로 켜 봄(기본 설정, prod).
