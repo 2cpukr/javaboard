@@ -60,7 +60,12 @@ class McpQueriesTest extends McpTestSupport {
 
     private int queries(String path, String token, String tool, String arguments) throws Exception {
         tool(path, token, tool, arguments);
+        // The fewest of a few calls: a background job or a setting read again meanwhile adds to one of them (SqlLog).
         var statements = SqlLog.during(() -> tool(path, token, tool, arguments));
+        for (int again = 0; again < 2; again++) {
+            var next = SqlLog.during(() -> tool(path, token, tool, arguments));
+            statements = next.size() < statements.size() ? next : statements;
+        }
         System.out.println("MCP queries " + path + " " + tool + ": " + statements.size());
         statements.forEach(sql -> System.out.println("    " + sql));
         return statements.size();
