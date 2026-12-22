@@ -570,3 +570,4 @@
 - [x] 기동 속도: Spring이 빌드 때 빈과 리포지토리를 준비(org.springframework.boot.aot, config/PreparedStart), 완성된 jar를 켜 보는 검사 scripts/check-jar.sh (2026-12-21-spring-aot.txt)
 - [x] 차단한 회원을 알림(웹·앱·푸시)과 사이트 검색에서도 이름과 내용을 가림 (2026-12-21-block-notifications-search.txt)
 - [x] 관리자 2단계 인증 필수·앱 로그인이 끝나는 주소 설정은 최고 관리자만 바꿈 (2026-12-21-super-admin-security-settings.txt)
+- [x] 관리자 공지 화면에서 게시판 보기 권한만으로는 비밀글을 내용으로 찾거나 1:1 문의 목록을 보지 못하게 (2026-12-21-notice-screen-closed-posts.txt)
