@@ -132,7 +132,7 @@ public class NotificationQueryService {
                 actorOf(notification, actors), notification.getType().sentence(),
                 post == null ? null : post.title(),
                 covered ? BlockedMembers.COMMENT : notification.getSummary(), notification.getType().opensInMessageWindow(), notification.isRead(),
-                displayTime.formatShort(notification.getCreatedAt()));
+                displayTime.formatShort(notification.getCreatedAt()), notification.getCreatedAt());
     }
 
     private static NotificationPosts.Post post(Notification notification,

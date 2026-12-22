@@ -17,6 +17,7 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.post.PostLister;
+import com.javaboard.service.request.RequestKeys;
 import com.javaboard.service.search.SearchQueries;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -58,10 +60,12 @@ public class AppBoardController {
     private final SearchQueries searchQueries;
     private final MemberDisplayNames names;
     private final AppForms forms;
+    private final RequestKeys once;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, PostLister lister, ArticleService service,
                               AppBoardViews views, SearchQueries searchQueries, AppForms forms,
-                              MemberDisplayNames names) {
+                              MemberDisplayNames names, RequestKeys once) {
+        this.once = once;
         this.names = names;
         this.forms = forms;
         this.access = access;
@@ -126,38 +130,42 @@ public class AppBoardController {
 
     @PostMapping(value = "/{code}/articles", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "글쓰기", description = "title, content(일반 텍스트), secret, notice(게시판 관리자), extras(스킨 칸)")
+    @Operation(summary = "글쓰기", description = "title, content(일반 텍스트), secret, notice(게시판 관리자), extras(스킨 칸)." + RequestKeys.DOCS)
     public AppCreated write(@PathVariable String code, @RequestBody AppArticleRequest request,
+                            @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return write(code, request, List.of(), principal, authentication);
+        return write(code, request, List.of(), key, principal, authentication);
     }
 
     @PostMapping(value = "/{code}/articles", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "글쓰기(첨부 파일과 함께)", description = "multipart: article(JSON, 글쓰기와 같은 칸)와 files(여러 개). "
-            + "게시판의 첨부 규칙(개수·크기·종류)은 웹과 같고, 사진의 위치 정보(GPS)는 지워서 저장합니다.")
+            + "게시판의 첨부 규칙(개수·크기·종류)은 웹과 같고, 사진의 위치 정보(GPS)는 지워서 저장합니다." + RequestKeys.DOCS)
     public AppCreated writeWithFiles(@PathVariable String code, @RequestPart("article") AppArticleRequest request,
                                      @RequestPart(value = "files", required = false) List<MultipartFile> files,
+                                     @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                                      @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return write(code, request, files, principal, authentication);
+        return write(code, request, files, key, principal, authentication);
     }
 
     @PostMapping(value = "/{code}/articles/{id}/replies", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "답글 쓰기")
+    @Operation(summary = "답글 쓰기", description = "글쓰기와 같은 칸." + RequestKeys.DOCS)
     public AppCreated reply(@PathVariable String code, @PathVariable Long id, @RequestBody AppArticleRequest request,
+                            @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return reply(code, id, request, List.of(), principal, authentication);
+        return reply(code, id, request, List.of(), key, principal, authentication);
     }
 
     @PostMapping(value = "/{code}/articles/{id}/replies", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "답글 쓰기(첨부 파일과 함께)", description = "multipart: article(JSON)와 files")
+    @Operation(summary = "답글 쓰기(첨부 파일과 함께)", description = "multipart: article(JSON)와 files." + RequestKeys.DOCS)
     public AppCreated replyWithFiles(@PathVariable String code, @PathVariable Long id,
                                      @RequestPart("article") AppArticleRequest request,
                                      @RequestPart(value = "files", required = false) List<MultipartFile> files,
+                                     @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                                      @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
-        return reply(code, id, request, files, principal, authentication);
+        return reply(code, id, request, files, key, principal, authentication);
     }
 
     @PutMapping(value = "/{code}/articles/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -178,20 +186,24 @@ public class AppBoardController {
         edit(code, id, request, files, principal, authentication);
     }
 
-    private AppCreated write(String code, AppArticleRequest request, List<MultipartFile> files,
+    private AppCreated write(String code, AppArticleRequest request, List<MultipartFile> files, String key,
                              DatabaseUserPrincipal principal, Authentication authentication) {
         var board = skins.requirePostForm(access.open(code));
         var permissions = access.permissions(authentication, board);
         BoardAccess.require(permissions.write(), "이 게시판에 글을 쓸 권한이 없습니다.");
-        return new AppCreated(service.write(board, principal.getUserId(), forms.checked(request.toForm(files)), permissions));
+        var form = forms.checked(request.toForm(files));
+        return once.once(principal.getUserId(), key, "article:" + board.getCode(), AppCreated.class, () ->
+                new AppCreated(service.write(board, principal.getUserId(), form, permissions)));
     }
 
-    private AppCreated reply(String code, Long id, AppArticleRequest request, List<MultipartFile> files,
+    private AppCreated reply(String code, Long id, AppArticleRequest request, List<MultipartFile> files, String key,
                              DatabaseUserPrincipal principal, Authentication authentication) {
         var board = skins.requirePostForm(access.open(code));
         var permissions = access.permissions(authentication, board);
         BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
-        return new AppCreated(service.reply(board, id, principal.getUserId(), forms.checked(request.toForm(files)), permissions));
+        var form = forms.checked(request.toForm(files));
+        return once.once(principal.getUserId(), key, "reply:" + board.getCode() + ":" + id, AppCreated.class, () ->
+                new AppCreated(service.reply(board, id, principal.getUserId(), form, permissions)));
     }
 
     private void edit(String code, Long id, AppArticleRequest request, List<MultipartFile> files,

@@ -24,6 +24,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
@@ -49,6 +50,8 @@ public final class FakeSocialServer {
 
     public static final List<String> PROVIDERS = List.of("naver", "kakao", "google", "apple");
     public static final String CLIENT_SECRET = "test-client-secret";
+    /** Much longer than the site waits in tests ({@code SocialWebTest.TIMEOUT}). */
+    public static final Duration HANG = Duration.ofSeconds(20);
     private static final String APPLE_TEAM = "TEAMID1234";
     private static final String APPLE_KEY_ID = "KEYID12345";
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -66,6 +69,7 @@ public final class FakeSocialServer {
     private final Path appleKeyFile;
     private final Map<String, User> nextUsers = new ConcurrentHashMap<>();
     private final Map<String, String> nextErrors = new ConcurrentHashMap<>();
+    private final Map<String, String> nextHangs = new ConcurrentHashMap<>();
     private final Map<String, Grant> codes = new ConcurrentHashMap<>();
     private final Map<String, Grant> accessTokens = new ConcurrentHashMap<>();
     private final Map<String, Map<String, String>> lastAuthorizations = new ConcurrentHashMap<>();
@@ -155,6 +159,11 @@ public final class FakeSocialServer {
         nextErrors.put(provider, error);
     }
 
+    /** The provider's next call to {@code address} ({@code token} or {@code userinfo}) gets no answer for {@link #HANG}. */
+    public void nextHang(String provider, String address) {
+        nextHangs.put(provider, address);
+    }
+
     /** The query parameters of the provider's last authorization request. */
     public Map<String, String> lastAuthorization(String provider) {
         return lastAuthorizations.getOrDefault(provider, Map.of());
@@ -173,6 +182,10 @@ public final class FakeSocialServer {
                 return;
             }
             var provider = parts[1];
+            if (nextHangs.remove(provider, parts[2])) {
+                Thread.sleep(HANG);
+                return;
+            }
             switch (parts[2]) {
                 case "authorize" -> authorize(exchange, provider);
                 case "token" -> token(exchange, provider);

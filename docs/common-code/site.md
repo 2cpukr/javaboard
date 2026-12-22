@@ -15,7 +15,7 @@
   - 목록·안 읽은 수 `NotificationQueryService`, 알려 주는 방법(로그인 알림, 이후 웹·앱 푸시) `NotificationChannelService`·`NotificationChannel`, 새 알림 훅 `NotificationCreatedEvent`, 회수한 것의 알림 지우기 `NotificationRemoval`(안 읽은 수도 뺌, 쪽지는 `MessagesLeftInboxEvent`), 한꺼번에 지운 것의 안 읽은 수 빼기 `UnreadCounters.removed(종류, 회원 id 목록)`,
   - 화면 조각 `fragments/notification :: link(클래스)`·`loginAlert`(`NotificationAdvice`가 `unreadNotifications`·`loginAlert` 제공).
   - 기록에 남기는 제목·본문 앞부분은 `domain/common/Summary.of(글, 최대 길이)`
-- 쪽지: 보내기·삭제 `service/message/MessageService`, 쪽지함(검색 포함)·읽기·안 읽은 수 `MessageQueryService`, 차단 `MessageBlockService`(차단한 회원의 글·댓글 가리기는 `BlockedMembers`: 차단한 공개 ID 메모리 목록, 화면은 `blockedKeys`와 `fragments/member :: name`·`plain`, 앱은 `service/app/AppBoardViews`), 닉네임으로 활성 회원 찾기(관리자 제외)는 `MemberLookup.activeByNickname`
+- 쪽지: 보내기·삭제 `service/message/MessageService`, 쪽지함(검색 포함)·읽기·안 읽은 수 `MessageQueryService`, 차단 `MessageBlockService`(차단한 회원의 글·댓글 가리기는 `BlockedMembers`: 차단한 공개 ID 메모리 목록, 화면은 `blockedKeys`와 `fragments/member :: name`·`plain`, 앱은 `service/app/AppBoardViews`, AI 앱은 MCP 도구), 닉네임으로 활성 회원 찾기(관리자 제외)는 `MemberLookup.activeByNickname`
 - 금지어: 회원이 쓰는 글(제목·본문·댓글·쪽지 등) 필드에는 `@NoBannedWords`(`service/wordfilter`, 글·쪽지 금지어 + 허용어), 닉네임은 `WordFilter.requireAllowedNickname`(닉네임 금지어만, 글 금지어는 적용 안 함), 사이트 검색어는 `service/search/SearchQueries`(검색 금지어 검사 + 검색어 기록, 거부 문구는 `fragments/search :: refused`).
   - 비교 규칙은 `WordFilterText.normalize`(글자·숫자만, 소문자), 새 목록은 `WordFilterList` 상수.
   - 관리자 "저장된 것에서 단어 찾기"(입력한 단어만)에 새 종류를 더하려면 그 모듈에 `WordScanSource` 빈을 더함(id 역순 쪽 읽기는 `WordScanPages.scan`, 글에 딸린 글자는 `PostWordScans.source`)

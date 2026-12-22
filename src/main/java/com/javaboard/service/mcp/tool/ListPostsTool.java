@@ -4,12 +4,14 @@ import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.SecretAccess;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.mcp.McpArguments;
 import com.javaboard.service.mcp.McpBoards;
 import com.javaboard.service.mcp.McpCaller;
 import com.javaboard.service.mcp.McpHiddenMembers;
 import com.javaboard.service.mcp.McpTool;
 import com.javaboard.service.mcp.McpToolException;
+import com.javaboard.service.message.BlockedMembers;
 import com.javaboard.service.search.SearchQueries;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -20,7 +22,8 @@ import java.util.stream.Stream;
 
 /**
  * One page of a board's list, newest first, as the web shows it (notices on the first page), without the posts of
- * members who keep their writing away from AI apps. The same queries as the web list.
+ * members who keep their writing away from AI apps. Members the reader blocked are not named, as on the web
+ * ({@link BlockedMembers}). The same queries as the web list.
  */
 @Component
 @Order(2)
@@ -30,13 +33,17 @@ public class ListPostsTool implements McpTool {
     private final ArticleQueryService articles;
     private final SearchQueries searchQueries;
     private final McpHiddenMembers hidden;
+    private final BlockedMembers blockedMembers;
+    private final BoardSkins skins;
 
     public ListPostsTool(McpBoards boards, ArticleQueryService articles, SearchQueries searchQueries,
-                         McpHiddenMembers hidden) {
+                         McpHiddenMembers hidden, BlockedMembers blockedMembers, BoardSkins skins) {
         this.boards = boards;
         this.articles = articles;
         this.searchQueries = searchQueries;
         this.hidden = hidden;
+        this.blockedMembers = blockedMembers;
+        this.skins = skins;
     }
 
     @Override
@@ -76,13 +83,17 @@ public class ListPostsTool implements McpTool {
         int page = (int) arguments.number("page", 1, 1000, 1);
         var list = articles.list(board, page, searchQueries.board(null, null).search(), caller.userId(),
                 opened.permissions().manage());
+        var blocked = blockedMembers.keysOf(caller.userId());
+        boolean titleIsPost = !skins.of(board.getSkin()).postPages();
         var rows = Stream.concat(list.notices().stream(), list.rows().stream())
                 .filter(row -> !hidden.hiddenKey(row.authorKey()))
                 .map(row -> {
+                    boolean covered = BlockedMembers.hides(blocked, row.authorKey());
                     var item = new LinkedHashMap<String, Object>();
                     item.put("id", row.id());
-                    item.put("title", row.secret() && !row.mine() ? SecretAccess.HIDDEN_ARTICLE : row.title());
-                    item.put("author", row.author());
+                    item.put("title", row.secret() && !row.mine() ? SecretAccess.HIDDEN_ARTICLE
+                            : covered && titleIsPost ? BlockedMembers.POST : row.title());
+                    item.put("author", covered ? BlockedMembers.NAME : row.author());
                     item.put("date", row.date());
                     item.put("comments", row.comments());
                     if (row.notice()) {

@@ -54,7 +54,8 @@
 - 지금 도는 정기 작업 이름: `service/system/RunningJob.label()`(`ScheduledJobWatch`가 `@Scheduled` 실행 앞뒤로 넣고 지움, 요청·기동 스레드에서는 비어 있음). 요청의 메서드·경로(쿼리 문자열 없음)·계정은 `service/errorlog/RequestOrigin.of`. DB 문장 시간 재기는 `config/StatementWatch`(듣는 쪽 하나, 지금은 `service/slowquery/SlowQueryLog`).
 - 이미지 크기 읽기: `service/storage/ImageDimensions.of(경로)`(첨부·팝업 이미지), 이미지 리더 열기·줄여 읽기(작은 사본용)는 `service/storage/ImageReaders`(`withReader`, `readScaled`: 메모리에 4천만 화소 넘게 올려야 하면 읽지 않음), 웹편집기 폼(허용 기능·색·업로드 주소)은 `EditorFeatures.form(문서, 업로드 주소, 최대 크기)`(게시판·팝업)
 - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
-- 오류 응답: `BusinessException`(ProblemDetail로 변환, 입력 항목이 있으면 `field`), 서버 렌더링 폼에서는 `controller/FormErrors`로 항목 옆에 표시
+- 오류 응답: `BusinessException`(ProblemDetail로 변환, 입력 항목이 있으면 `field`; 앱이 구분해야 하는 거절이면 `getCode`를 바꾼 하위 클래스로, 이름은 `exception/ProblemCode`; 여러 칸이면 `InvalidFieldsException`), 서버 렌더링 폼에서는 `controller/FormErrors`로 항목 옆에 표시
+- 다시 보내도 한 번만 처리할 요청(글·포인트·주문처럼 두 번 되면 안 되는 것): `service/request/RequestKeys.once(회원, 머리글 값, 무슨 요청인지, 답 형식, 할 일)`. 컨트롤러가 `@RequestHeader(name = RequestKeys.HEADER, required = false) String key`(`Idempotency-Key`)를 받아 넘기고, 트랜잭션 밖에서 부름(할 일은 `once`가 연 트랜잭션에 들어감). 값이 없으면 그냥 하고, 거절·실패는 기억하지 않음. API 설명에는 `RequestKeys.DOCS`를 붙임
 - 보안 필터에서의 거부 응답(problem JSON, 더할 항목 포함): `security/SecurityProblemWriter.write(request, response, status, detail[, properties])`
 - 서버 설정(`.env`)에 따라 빈을 고르기: `@ConditionalOnProperty`·`@Profile`을 쓰지 않고 `@Bean` 메서드에서(예: `service/presence/PresenceStoreConfig`), 서로 부르는 서비스는 `@Lazy` 대신 `ObjectProvider`. jar의 빈은 빌드할 때 정해지기 때문(`config/PreparedStart`, `PreparedStartTest`)
 - 요청마다 읽는 값 하나를 메모리에 두기(TTL, 못 읽으면 이전 값, 읽는 동안 다른 요청은 이전 값): `service/common/KeptValue`(`CachedSetting`·`CachedBlocks`가 씀)

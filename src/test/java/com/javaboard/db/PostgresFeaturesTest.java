@@ -8,6 +8,7 @@ import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.partition.MonthlyPartitions;
 import com.javaboard.service.partition.PartitionedTables;
+import com.javaboard.service.request.RequestKeys;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.wordfilter.WordFilterList;
@@ -36,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The features whose SQL the H2 tests cannot show, on a real PostgreSQL with the real migrations: writing, listing
  * and searching posts through the web (the search indexes and the list queries as PostgreSQL plans them), the
  * monthly partitions made at startup and dropped with their rows, and counter rows written from many requests at
- * once ({@code UpdateOrInsert}: a lost insert aborts a PostgreSQL transaction). Opt-in like
+ * once ({@code UpdateOrInsert}, {@code RequestKeys}: a lost insert aborts a PostgreSQL transaction). Opt-in like
  * {@link PostgresFlywayMigrationTest} ({@code JAVABOARD_PG_TEST_URL}), in its own schema. Usernames start with
  * "pgf-".
  */
@@ -59,6 +60,9 @@ class PostgresFeaturesTest extends BoardWebTest {
 
     @Autowired
     private UpdateOrInsert updateOrInsert;
+
+    @Autowired
+    private RequestKeys requestKeys;
 
     @Autowired
     private NotFoundLogRepository notFoundLogs;
@@ -190,5 +194,17 @@ class PostgresFeaturesTest extends BoardWebTest {
                 "SELECT hit_count FROM not_found_logs WHERE ip_address = ? AND month_start = ?", Long.class, ip, month))
                 .as("one row with every hit, although the writers raced for the insert")
                 .containsExactly((long) writers);
+    }
+
+    /** A lost insert aborts a PostgreSQL transaction: the answer is read in a new one. */
+    @Test
+    void theSameAppRequestInParallelIsDoneOnce() throws Exception {
+        var member = members().id("pgf-writer");
+        var answers = InParallel.run(6, n -> requestKeys.once(member, "pgf-same-request-1", "test", Integer.class,
+                () -> jdbcTemplate.update("INSERT INTO article_scraps (user_id, board_id, article_id, created_at) "
+                        + "VALUES (?, ?, ?, CURRENT_TIMESTAMP)", member, board.getId(), first)));
+        assertThat(answers).containsOnly(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM article_scraps WHERE user_id = ?", Integer.class, member))
+                .isEqualTo(1);
     }
 }

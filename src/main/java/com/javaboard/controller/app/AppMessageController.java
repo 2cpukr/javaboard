@@ -13,6 +13,7 @@ import com.javaboard.service.message.MessageKeeping;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
+import com.javaboard.service.request.RequestKeys;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -44,17 +46,23 @@ public class AppMessageController {
     private final MessageService messages;
     private final MessageSettings settings;
     private final AppForms forms;
+    private final RequestKeys once;
     private final MemberDisplayNames names;
     private final MessageKeeping keeping;
 
     public AppMessageController(MessageQueryService queries, MessageService messages, MessageSettings settings,
-                                AppForms forms, MemberDisplayNames names, MessageKeeping keeping) {
+                                AppForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once) {
+        this.once = once;
         this.names = names;
         this.keeping = keeping;
         this.queries = queries;
         this.messages = messages;
         this.settings = settings;
         this.forms = forms;
+    }
+
+    /** How many messages were sent, one per recipient. */
+    public record Sent(int sent) {
     }
 
     @GetMapping
@@ -100,9 +108,13 @@ public class AppMessageController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "쪽지 보내기", description = "recipients(닉네임, 최대 10명, 사람마다 따로 1통), title, content. "
-            + "웹과 같은 검사(하루 한도 429, 금지어·길이 400, 받을 수 없는 닉네임 400)")
-    public Map<String, Integer> send(@RequestBody MessageForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        return Map.of("sent", messages.send(principal.getUserId(), forms.checked(form)));
+            + "웹과 같은 검사(하루 한도 429, 금지어·길이 400, 받을 수 없는 닉네임 400)." + RequestKeys.DOCS)
+    public Sent send(@RequestBody MessageForm form,
+                     @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
+                     @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        var checked = forms.checked(form);
+        return once.once(principal.getUserId(), key, "message", Sent.class,
+                () -> new Sent(messages.send(principal.getUserId(), checked)));
     }
 
     @GetMapping("/recipients/check")

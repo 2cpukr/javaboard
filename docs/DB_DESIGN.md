@@ -5,7 +5,7 @@
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
 - 그룹/권한/차단: `user_groups`, `user_group_members`, `admin_users`, `acl_policies`, `access_blocks`
-- 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
+- 포인트/감사/통계/설정: `point_histories`, `point_once`(V29), `board_point_settings`(V29), `attendance_checks`(V37, 가위바위보 V65), `minigame_plays`(V78), `request_keys`(V118), `visit_logs`, `daily_visit_stats`, `site_settings`, `site_setting_groups`(V27)
 - 관리자 메뉴 배치(V28): `admin_menu_groups`, `admin_menu_positions`
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
@@ -135,6 +135,7 @@
 - V115: `app_sessions.token_family_hash` VARCHAR(64) NULL(한 로그인의 유지 토큰이 모두 같이 쓰는 앞부분의 SHA-256, 유일 `uq_app_sessions_family`)과 `refreshed_at` TIMESTAMP NULL(토큰을 마지막으로 바꾼 때). 이미 쓴 토큰이 다시 오면 그 로그인을 찾아 끝냄. 예전 로그인은 다음 갱신 때 채워짐.
 - V116: `article_comments.is_note` BOOLEAN NOT NULL DEFAULT FALSE(글을 복사·이동할 때 저절로 달린 안내 댓글). 남의 댓글·답변이나 그 관리자가 쓴 댓글로 세지 않음. 이미 있던 댓글은 모두 FALSE.
 - V117: `users.email_change_pending` BOOLEAN NOT NULL DEFAULT FALSE(이메일을 바꿔 레벨 1로 내려가 새 이메일의 인증을 기다림, 인증하면 레벨 2로). 가입 취소와는 관계없음. 이미 있던 회원은 모두 FALSE.
+- V118: 앱이 다시 보낸 요청을 한 번만 처리하기. `request_keys`(PK `user_id`+`request_key` VARCHAR(64), `request` VARCHAR(200) 무슨 요청인지, `answer` VARCHAR(1000) 처음 답 JSON, `created_at`, FK `fk_request_keys_user` ON DELETE CASCADE). 하루 지난 행은 지웁니다.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")

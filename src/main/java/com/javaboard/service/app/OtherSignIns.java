@@ -42,10 +42,10 @@ public class OtherSignIns {
     }
 
     /**
-     * Ends the web sessions signed in as {@code username} but {@code keepSessionId}. Also called when the username
-     * changes: sessions under the old name could not be found by {@link #end} any more.
+     * Ends the web sessions signed in as {@code username} but {@code keepSessionId} ({@code null}: all of them). Also
+     * called when the username changes ({@link UsernameChange}).
      */
-    public void endWeb(String username, String keepSessionId) {
+    void endWeb(String username, String keepSessionId) {
         webSessions.findByPrincipalName(username).keySet().stream()
                 .filter(id -> !id.equals(keepSessionId))
                 .forEach(webSessions::deleteById);

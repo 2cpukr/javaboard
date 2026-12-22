@@ -1,0 +1,28 @@
+API·MCP 리뷰에서 고르신 다섯 가지: AI의 글 읽기 규칙, 아이디 바꾸기, SNS 로그인 대기 시간
+
+--- 요청, 2cpukr
+[설계 검토 17] 공개 API, 관리자 API, 앱 API, MCP의 일관성과 유지보수성을 리뷰해줘. (16개 항목)
+2는 바꿔야 하겠네
+2.4.5 수정해줘
+p1 p2 수정해줘
+
+사용자 결정:
+- P1: 읽을 때 포인트가 빠지는 글은 AI가 읽지 않고, 글 주소와 필요한 포인트만 안내함.
+- P2: 회원 차단을 AI의 글 읽기와 목록에도 웹·앱과 똑같이 적용함.
+- 쇼핑몰(javashop)은 이 리뷰의 범위가 아님.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+고친 것
+- 2: AI가 글 읽기를 거절당하면(AI에서 뺀 회원의 글, 없는 부분) 포인트가 그대로임. 거절할 조건을 글을 여는 것보다 먼저 봄(ArticleReading.openFree).
+- P1: MCP read_post는 포인트가 빠질 글을 열지 않고 필요한 포인트와 글 주소만 답함(OpeningCharge.price, PostPriceException). 이미 읽어 낸 글, 자기 글, 게시판 관리자는 읽음. 읽으면 포인트를 주는 게시판은 전처럼 줌.
+- P2: MCP list_posts·read_post에서 차단한 회원의 이름, 본문, 댓글을 가림(BlockedMembers). 제목은 웹처럼 그대로, 한줄 게시판은 줄도 가림. 가린 글은 포인트를 받지도 주지도 않음.
+- 4: 앱의 아이디 바꾸기를 웹과 같은 서비스로 맞춤(service/app/UsernameChange).
+- 5: SNS 로그인에서 SNS 서버를 부르는 두 요청(토큰, 회원 정보)에 연결 5초, 답까지 10초 제한(security/social/SocialCalls, javaboard.social.timeout). 넘으면 다른 SNS 로그인 실패처럼 로그인 화면으로 돌아감.
+
+바뀐 문구: AI에게 주는 답 "읽으면 포인트 N점이 빠지는 글이라 AI가 대신 읽지 않습니다. 회원이 직접 열어 보세요: <글 주소>"
+
+재사용한 공통 코드: ArticleReading, CoveredPosts, BlockedMembers, OtherSignIns, FakeSocialServer(답하지 않는 SNS 흉내 nextHang을 더함)
+
+테스트: scripts/test-changed.py(전체 1,521개, 브라우저·PostgreSQL 119개는 건너뜀) PASS. 새 검사 McpReadingRulesTest, OtherSignInsSecurityTest·SocialLoginWebTest에 하나씩.
+
+확인하지 못한 것: 실제 SNS 서버가 느릴 때. 구글·애플의 서명 키 읽기는 Spring Security의 제한(30초)을 그대로 따름.

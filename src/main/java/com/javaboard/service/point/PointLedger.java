@@ -137,6 +137,11 @@ public class PointLedger {
                 reason.label() + " 회수", false, false), () -> spendable(userId, held)));
     }
 
+    /** Whether the member already had their once-only change ({@link PointChange#once}) for this reason and target. */
+    public boolean had(Long userId, PointReason reason, String refId) {
+        return onces.existsById(new PointOnceId(userId, reason, refId));
+    }
+
     /** What one reason and target add up to for the member (e.g. a Q&A reward still held, negative). */
     public long total(Long userId, PointReason reason, String refId) {
         return histories.sumFor(userId, reason.refType(), refId, reason.name());

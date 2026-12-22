@@ -1,0 +1,10 @@
+앱 API로 아이디를 바꿀 때 본인 확인
+
+--- 요청, 2cpukr
+p3는 해줘. a7은 나중에 javashop이 끝난후에
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- PUT /api/v1/me/username이 웹의 아이디 변경처럼 본인 확인을 함: 지금 비밀번호(password), 비밀번호가 없는 SNS 계정은 본인 재확인 티켓(reauthTicket). 없거나 틀리면 400. 아이디가 거절되면 티켓은 그대로 남음(같은 트랜잭션).
+- 지금 앱(javaboard-flutter)에는 아이디 바꾸기 화면이 없어 막히는 앱이 없음. 유예나 최소 버전은 두지 않음.
+- 재사용한 공통 코드: MemberSelfService.requireConfirmed와 같은 확인, AppReauthTickets, UsernameChange.
+- 테스트: AppUsernameSecurityTest, AppSocialSignInTest(비밀번호 없는 계정).

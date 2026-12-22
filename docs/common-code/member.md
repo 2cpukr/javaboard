@@ -10,7 +10,8 @@
 - 마이페이지 본인 확인: 계정을 바꾸는 `/my` 화면 POST에는 `security/ReauthRequired`(돌아갈 화면 `ReauthTarget`)만 붙이면 `ReauthRequiredInterceptor`가 10분 안의 확인(`ReauthSession`)을 검사. 확인 화면은 `controller/member/MyReauthPage.passed`(아니면 `my/confirm.html`), 비밀번호 확인은 `service/member/reauth/PasswordReauth`
 - 화면을 방문자에게 열기(GET): `security/SitePublicPages` 빈(주소 패턴). 코어 기능은 그 컨트롤러가 구현(예: `SiteSearchController`, `MiniGamesController`), 사이트 저장소는 빈으로
 - 다른 게시판에서 옮겨 온 회원의 비밀번호: 저장 값은 `security/password/MigratedPasswordEncoder.migrated(종류, 옛 해시)`, 종류는 `MigratedPasswordHash` 빈(코어 `mysql`·`mysql-old`), 첫 로그인에 bcrypt로 바뀜(`MigratedPasswordUpgrade`)
-- SNS 로그인: 새 SNS는 `security/social`에 `ConfiguredSocialProvider` 구현 빈 + application.yml 설정 + `site.css`의 `.social-<id>` 색만 추가(관리자 사용 설정 `social.<id>.enabled`는 `SocialLoginSettings`가 자동 생성).
+- SNS 로그인: 새 SNS는 `security/social`에 `ConfiguredSocialProvider` 구현 빈 + application.yml 설정 + `site.css`의 `.social-<id>` 색만 추가(관리자 사용 설정 `social.<id>.enabled`는 `SocialLoginSettings`가 자동 생성). SNS 서버를 부르는 일은 `SocialCalls`(제한 시간 있음).
+- 회원이 아이디를 바꾸기(SNS 가입 때 만든 아이디, 한 번): 웹·앱 모두 `service/app/UsernameChange`(바꾼 뒤 옛 아이디의 웹 로그인 정리)
   - 화면 버튼은 `fragments/social :: buttons(동사)`(로그인·회원가입 화면에만, 사이드바 카드에는 없음), 비밀번호 없이 로그인시키기는 `security/SessionSignIn`, 회원 쪽 처리는 `MemberSocialService`·`SocialLinkConfirmService`·`SocialAccountQueryService`.
   - 일부만 보이게 가리기(아이디 `me*****`, 이메일 `ab****@gmail.com`)는 `domain/common/Masked`
 - 가입 약관 동의: 가입 폼 DTO는 `dto/member/PolicyConsentForm`을 상속(이용약관·개인정보 수집·이용 `@AssertTrue`, 필드 이름 `agree<문서 id>`, 선택 동의 `optionalConsents`), 화면은 `fragments/form :: policyConsent`(필수 `consentItem`, 선택 `optionalConsent(문서, 입력 이름, 체크 여부)`, "보기" 팝업 `policyView(문서)`) + 페이지 assets에 `site-ui/consent.js`("전체 동의", 팝업 열기·닫기), 저장·회원 정보 화면의 선택 동의 변경은 `service/member/MemberConsentService`(`user_consents`, 이용약관은 `User.agreeToTerms`), 마케팅을 받을 회원 고르기는 `service/member/MarketingRecipients`(방법 `MarketingChannel`)

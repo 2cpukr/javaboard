@@ -52,7 +52,7 @@ public class ArticleViewQuery {
     }
 
     /**
-     * The page of a post already read (by {@link ArticleReading#open}), so the post is not read again. What visitors
+     * The page of a post already read (by {@link ArticleReading#openPage}), so the post is not read again. What visitors
      * see is the same for all of them and kept a few seconds ({@link VisitorCache}).
      */
     @Transactional(readOnly = true)

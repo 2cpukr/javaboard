@@ -9,6 +9,7 @@ import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.comment.CommentService;
+import com.javaboard.service.request.RequestKeys;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -41,9 +43,11 @@ public class AppCommentController {
     private final CommentService service;
     private final AppBoardViews views;
     private final AppForms forms;
+    private final RequestKeys once;
 
     public AppCommentController(BoardAccess access, ArticleQueryService articles, CommentQueryService comments,
-                                CommentService service, AppBoardViews views, AppForms forms) {
+                                CommentService service, AppBoardViews views, AppForms forms, RequestKeys once) {
+        this.once = once;
         this.views = views;
         this.forms = forms;
         this.access = access;
@@ -69,32 +73,35 @@ public class AppCommentController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "댓글 쓰기", description = "content, parentId(답글일 때), secret, videoUrl(게시판이 동영상 링크를 "
-            + "받을 때: 유튜브·쇼츠·틱톡·인스타그램 릴스 주소)")
+            + "받을 때: 유튜브·쇼츠·틱톡·인스타그램 릴스 주소)." + RequestKeys.DOCS)
     public AppCreated write(@PathVariable String code, @PathVariable Long id, @Valid @RequestBody CommentForm form,
+                            @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         form.setPhoto(null);
-        return written(code, id, form, principal, authentication);
+        return written(code, id, form, key, principal, authentication);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "댓글 쓰기(사진과 함께)", description = "multipart: comment(JSON, 댓글 쓰기와 같은 칸)와 photo(사진 "
             + "한 장, 게시판이 댓글 사진을 받을 때). 사진과 동영상 링크는 함께 넣을 수 없습니다. 사진의 위치 정보(GPS)는 지워서 "
-            + "저장합니다.")
+            + "저장합니다." + RequestKeys.DOCS)
     public AppCreated writeWithPhoto(@PathVariable String code, @PathVariable Long id,
                                      @RequestPart("comment") CommentForm form,
                                      @RequestPart(value = "photo", required = false) MultipartFile photo,
+                                     @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                                      @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                      Authentication authentication) {
         form.setPhoto(photo);
-        return written(code, id, forms.checked(form), principal, authentication);
+        return written(code, id, forms.checked(form), key, principal, authentication);
     }
 
-    private AppCreated written(String code, Long id, CommentForm form, DatabaseUserPrincipal principal,
+    private AppCreated written(String code, Long id, CommentForm form, String key, DatabaseUserPrincipal principal,
                                Authentication authentication) {
         var board = access.openReadable(code, authentication);
         var permissions = access.permissions(authentication, board);
-        return new AppCreated(service.write(board, id, principal.getUserId(), form, permissions, permissions.manage()));
+        return once.once(principal.getUserId(), key, "comment:" + board.getCode() + ":" + id, AppCreated.class, () ->
+                new AppCreated(service.write(board, id, principal.getUserId(), form, permissions, permissions.manage())));
     }
 
     @PutMapping(value = "/{commentId}", consumes = MediaType.APPLICATION_JSON_VALUE)

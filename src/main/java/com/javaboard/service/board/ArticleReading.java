@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.function.SingletonSupplier;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -26,25 +27,44 @@ public class ArticleReading {
     private final ArticleSummaryRepository summaries;
     private final SecretReaders secretReaders;
     private final List<CoveredPosts> covers;
+    private final List<OpeningCharge> charges;
     private final ApplicationEventPublisher events;
 
     public ArticleReading(ArticleQueryService articles, ArticleSummaryRepository summaries, SecretReaders secretReaders,
-                          List<CoveredPosts> covers, ApplicationEventPublisher events) {
+                          List<CoveredPosts> covers, List<OpeningCharge> charges, ApplicationEventPublisher events) {
         this.articles = articles;
         this.summaries = summaries;
         this.secretReaders = secretReaders;
         this.covers = covers;
+        this.charges = charges;
         this.events = events;
     }
 
+    /** A post opened for an AI app: covered for its reader (its text is not to be shown), or not. */
+    public record FreePost(Article post, boolean covered) {
+    }
+
     /**
+     * Opening a post for an AI app, which cannot ask its reader about paying: a post that would take points now is not
+     * opened ({@link PostPriceException}).
+     *
      * @param readerId the member, or {@code null} for a visitor
+     * @param check    what else the caller requires of the post, run before it is opened: a post it refuses by
+     *                 throwing changes nothing for the reader
      */
     @Transactional
-    public Article open(Board board, Long id, Long readerId, BoardPermissions permissions) {
+    public FreePost openFree(Board board, Long id, Long readerId, BoardPermissions permissions, Consumer<Article> check) {
         var article = read(board, id, readerId, permissions);
-        opening(article, board, readerId, permissions, false);
-        return article;
+        check.accept(article);
+        boolean covered = covered(readerId, article);
+        if (!exempt(article, readerId, permissions, covered)) {
+            long price = charges.stream().mapToLong(charge -> charge.price(board.getId(), id, readerId)).sum();
+            if (price > 0) {
+                throw new PostPriceException(price);
+            }
+        }
+        opening(article, board, readerId, permissions, covered);
+        return new FreePost(article, covered);
     }
 
     private Article read(Board board, Long id, Long readerId, BoardPermissions permissions) {
@@ -74,8 +94,8 @@ public class ArticleReading {
 
     /**
      * Opening a post without reading its text: its page (the text comes from the visitors' copy or is read after,
-     * {@link ArticleViewQuery}) or one of its files (a picture in it, an attachment). The same rules as {@link #open},
-     * read from the post's summary.
+     * {@link ArticleViewQuery}) or one of its files (a picture in it, an attachment). The same rules as
+     * {@link #openPage}, read from the post's summary.
      */
     @Transactional
     public ArticleHead openHead(Board board, Long id, Long readerId, BoardPermissions permissions) {
@@ -99,8 +119,12 @@ public class ArticleReading {
     }
 
     private void opening(ArticleHead post, Board board, Long readerId, BoardPermissions permissions, boolean covered) {
-        boolean exempt = permissions.moderate() || post.isWrittenBy(readerId) || covered;
-        events.publishEvent(new ArticleOpeningEvent(board.getId(), post.getId(), readerId, exempt));
+        events.publishEvent(new ArticleOpeningEvent(board.getId(), post.getId(), readerId,
+                exempt(post, readerId, permissions, covered)));
+    }
+
+    private static boolean exempt(ArticleHead post, Long readerId, BoardPermissions permissions, boolean covered) {
+        return permissions.moderate() || post.isWrittenBy(readerId) || covered;
     }
 
     /** The post's summary when the reader may open it, without opening it: nothing is charged ({@link OpeningCharge}). */
