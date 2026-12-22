@@ -387,7 +387,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
 | `JAVABOARD_MEMBER_LEDGER_FILE` | `./member-ledger.tsv` | 탈퇴·파기 기록 파일(회원 번호·종류·시각만, 30일). DB를 백업에서 되살리면 서버가 켜질 때 이 기록대로 다시 탈퇴·파기합니다. 백업·복원하는 폴더(`data`) **밖에** 둡니다(8.7) |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
-| `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 모두 쓰이면 다음 요청은 빈 연결을 기다립니다(최대 30초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
+| `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 모두 쓰이면 다음 요청은 빈 연결을 기다립니다(최대 5초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |
 | `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(부록 E) |
@@ -939,9 +939,9 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 
 #### 장애 알림과 외부 감시
 
-서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 텔레그램 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB 연결을 1분 넘게 기다림). 기준은 관리자 사이트 설정 "긴급 알림"의 `alert.disk_min_free_percent`(기본 10%), `alert.db_pool_wait_seconds`(기본 60초)로 바꿉니다.
+서버가 스스로 알리는 것(관리자 화면 머리글의 빨간 줄과 텔레그램 [긴급 알림](manual/admins.md#긴급-알림)): 정기 작업 실패, 서버 오류(500), 스로틀링 급증, 서버 시작, 운영 경고(메일·푸시를 5번 실패해 포기, 디스크 남은 공간 10% 아래 — 매일 새벽 5시 확인, DB가 30초 넘게 답하지 않거나 쓰기를 받지 않음, DB 연결을 1분 넘게 기다림). 기준은 관리자 사이트 설정 "긴급 알림"의 `alert.disk_min_free_percent`(기본 10%), `alert.db_pool_wait_seconds`(기본 60초)로 바꿉니다. DB가 멈춘 동안에도 텔레그램은 갑니다: 받는 사람을 메모리에 1분마다 읽어 두고, DB는 따로 도는 스레드가 20초마다 확인합니다. 다시 정상이 되면 한 번 더 알리고, 그동안 DB에 적지 못한 관리자 알림을 모아 보여 줍니다.
 
-서버가 통째로 멈추면 스스로 알릴 수 없습니다. 바깥의 감시 서비스(예: UptimeRobot 무료, 5분 간격)에 `https://<사이트 주소>/healthz`를 등록해 응답이 없거나 200이 아니면 메일·텔레그램으로 받게 하세요. `/healthz`는 DB에 가장 작은 쿼리 하나만 보내고 `ok`를 답합니다(DB가 안 되면 503). 봇 차단에 걸리지 않고 방문 통계에도 세지 않습니다. 긴급 알림의 **서버 시작**을 받으면 직접 재시작하지 않았는데 서버가 다시 켜진 것(죽었다 살아남)도 알 수 있습니다.
+서버가 통째로 멈추면 스스로 알릴 수 없습니다. 바깥의 감시 서비스(예: UptimeRobot 무료, 5분 간격)에 `https://<사이트 주소>/healthz`를 등록해 응답이 없거나 200이 아니면 메일·텔레그램으로 받게 하세요. `/healthz`는 DB에 가장 작은 쿼리 하나만 보내고 `ok`를 답합니다(DB가 안 되면 5~10초 뒤 503이므로 감시 서비스의 응답 제한 시간은 10초보다 길게). 봇 차단에 걸리지 않고 방문 통계에도 세지 않습니다. 긴급 알림의 **서버 시작**을 받으면 직접 재시작하지 않았는데 서버가 다시 켜진 것(죽었다 살아남)도 알 수 있습니다.
 
 ### 8.7 백업과 복원
 

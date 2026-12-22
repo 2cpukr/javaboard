@@ -110,6 +110,8 @@ class IpBlockTest extends WebIntegrationTest {
         for (var path : new String[]{"/login", "/register", "/boards/none", "/site-ui/common.js", "/messages/inbox"}) {
             assertThat(siteStatus(path)).as(path).isEqualTo(403);
         }
+        // An outside watcher is still answered.
+        assertThat(siteStatus("/healthz")).isEqualTo(200);
         // The admin area stays open, sign-in included.
         assertThat(siteStatus("/admin/login")).isEqualTo(200);
         var page = get(admin, "/admin/ip-blocks");

@@ -29,7 +29,7 @@
 - 봇 차단: User-Agent 차단 규칙·일치 판단은 `service/block/UserAgentRules`(`match`, 통계 화면용 `matching`), 규칙별 차단 횟수(메모리) `BlockedAgentCounts`, robots.txt `RobotsTxt`, 관리자 저장 `BotBlockAdminService`, 필터 `security/UserAgentFilter`, 관리자 영역 판단(차단 필터·관리자 문 공용) `security/AdminArea`, User-Agent별 요청 집계 `service/analytics/UserAgentCounter`(조회 `UserAgentStatsQueryService`)
 - 관리자 주소 보호: 비밀 경로·허용 IP는 `security/admin/AdminAccess`(`prefix()`, `allows(ip)`), 관리자 주소에 비밀 경로 붙이기는 `AdminAccess.secret(url, contextPath, serverName)`(템플릿 링크 `AdminLinkBuilder`, 리다이렉트 `AdminLinks`가 씀)
 - IP 차단: IPv4 주소·대역 해석·포함 여부는 `service/block/IpRange`, 요청 IP가 막혔는지는 `BlockedAddresses.isBlocked`(캐시, 바뀌면 `AccessBlocksChangedEvent`), 관리자 변경은 `IpBlockAdminService`, 차단 응답은 `security/IpBlockFilter`
-- `access_blocks` 차단 종류 추가: 등록·수정·삭제·감사·캐시 갱신·종료일 표시는 `service/block/AccessBlockStore`(종류마다 `AccessBlockStore.Kind`), 규칙 캐시(TTL, 바뀌면 비우기, 읽기 실패 시 이전 규칙)는 `CachedBlocks`.
+- `access_blocks` 차단 종류 추가: 등록·수정·삭제·감사·캐시 갱신·종료일 표시는 `service/block/AccessBlockStore`(종류마다 `AccessBlockStore.Kind`), 규칙 캐시(TTL, 바뀌면 비우기, 읽기 실패 시 이전 규칙)는 `CachedBlocks`(값 두기는 `service/common/KeptValue`).
   - 이메일 도메인 해석·상위 도메인 순회는 `EmailDomain`, 막힌 도메인 검사는 `BlockedEmailDomains`, 회원이 직접 넣는 이메일 검사는 `MemberAccountRules.createOwn`·`changeOwn`·`requireOwnEmail`
 - 메일 링크 토큰: `service/member/EmailTokens`(`email_verifications` 행 발급 `issue(회원, 용도, 이메일, 유효 시간, 재발송 대기)` — 대기·사이트 하루 한도 검사, 최신 링크만 유효, 토큰 SHA-256만 저장; `usable`·`use`·`issuedSince`). 아이디·비밀번호 찾기와 이메일 인증이 함께 씀
 - 회원 가입·이메일 변경 뒤 처리: `MemberRegisteredEvent`(폼·SNS 가입), `MemberEmailChangedEvent`를 `@EventListener`로 받음(가입 그룹 `SignupGroups`, 이메일 인증 `EmailVerificationService`)

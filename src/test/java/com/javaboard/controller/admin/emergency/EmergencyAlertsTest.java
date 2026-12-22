@@ -13,6 +13,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.emergency.EmergencyAlertAdminService;
+import com.javaboard.service.emergency.EmergencyAlerts;
 import com.javaboard.service.emergency.JobFailureAlert;
 import com.javaboard.service.emergency.OperationsAlert;
 import com.javaboard.service.system.DiskSpaceCheck;
@@ -20,6 +21,7 @@ import com.javaboard.service.emergency.ServerErrorTelegramAlert;
 import com.javaboard.service.errorlog.ServerErrorAlerts;
 import com.javaboard.service.emergency.RateLimitBurstAlert;
 import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.service.system.UrgentNotice;
 import com.javaboard.support.WebIntegrationTest;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -79,6 +82,10 @@ class EmergencyAlertsTest extends WebIntegrationTest {
 
     @Autowired
     private EmergencyAlertAdminService alertAdmin;
+    @Autowired
+    private EmergencyAlerts emergencyAlerts;
+    @Autowired
+    private ApplicationEventPublisher events;
 
     @DynamicPropertySource
     static void telegramServer(DynamicPropertyRegistry registry) {
@@ -233,6 +240,21 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         adminAlerts.raise(DiskSpaceCheck.KIND, "disk:/emergency-test", "디스크 공간 부족", "남은 공간 1GB");
 
         assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"444\"", "긴급 알림: 디스크 공간 부족");
+    }
+
+    @Test
+    void aDatabaseInTroubleIsToldToTheRecipientsReadBefore() {
+        recipients.save(new TelegramRecipient("운영 담당", "444", List.of(OperationsAlert.ID)));
+        recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));
+        emergencyAlerts.remember();
+        // As if the database were gone: what is there now is not read.
+        recipients.deleteAll();
+
+        events.publishEvent(new UrgentNotice("DB 응답 없음", "DB 서버를 확인하세요."));
+
+        assertThat(MESSAGES).singleElement().asString()
+                .contains("\"chat_id\":\"444\"", "긴급 알림: DB 응답 없음", "DB 서버를 확인하세요.");
+        assertThat(sends.count()).isZero();
     }
 
     @Test

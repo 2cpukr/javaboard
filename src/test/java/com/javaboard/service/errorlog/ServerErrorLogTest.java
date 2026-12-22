@@ -2,9 +2,13 @@ package com.javaboard.service.errorlog;
 
 import com.javaboard.domain.errorlog.ServerError;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.io.IOException;
+import java.sql.SQLException;
+import java.sql.SQLTransientConnectionException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -52,6 +56,21 @@ class ServerErrorLogTest {
         log.record(request(), new IOException("Broken pipe"), 500);
         assertThat(saved).isEmpty();
         verify(alerts, never()).raise(any(), anyInt(), any(), any());
+    }
+
+    @Test
+    void anErrorForWantOfAConnectionDoesNotWaitForAnotherToBeRecorded() {
+        var log = new ServerErrorLog(writer, alerts, 10, Clock.systemUTC());
+        var noConnection = new CannotCreateTransactionException("Could not open JPA EntityManager for transaction",
+                new SQLTransientConnectionException("Connection is not available, request timed out after 5000ms"));
+        log.record(request(), noConnection, 500);
+        log.record(request(), new DataAccessResourceFailureException("broken", new SQLException("I/O error", "08006")), 500);
+        assertThat(saved).isEmpty();
+        verify(alerts, never()).raise(any(), anyInt(), any(), any());
+        verify(alerts).raiseLater(noConnection);
+
+        log.record(request(), new DataAccessResourceFailureException("other", new SQLException("no table", "42P01")), 500);
+        assertThat(saved).hasSize(1);
     }
 
     private static MockHttpServletRequest request() {

@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.controller.site.HealthController;
 import com.javaboard.service.block.BlockedAddresses;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -18,7 +19,8 @@ import java.nio.charset.StandardCharsets;
  * Refuses requests from addresses an administrator blocked (/admin/ip-blocks) with 403 and a short page, and those of
  * an address cooling down after too many security failures ({@link SecurityCooldown}) with 429, before any sign-in or
  * page work. The admin area ({@code /admin/**}, {@code /api/admin/**}) is never blocked, so a mistaken rule
- * cannot shut administrators out; its sign-in keeps its own attempt limits ({@link LoginAttemptLimiter}).
+ * cannot shut administrators out, nor is {@code /healthz}, which tells an outside watcher of a database in trouble
+ * and so must not read the rules from it; the admin sign-in keeps its own attempt limits ({@link LoginAttemptLimiter}).
  */
 @Component
 @Order(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 10)
@@ -44,7 +46,8 @@ public class IpBlockFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return AdminArea.contains(AdminArea.path(request));
+        var path = AdminArea.path(request);
+        return AdminArea.contains(path) || path.equals(HealthController.PATH);
     }
 
     @Override
