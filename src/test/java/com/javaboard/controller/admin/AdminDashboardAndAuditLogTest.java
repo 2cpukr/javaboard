@@ -74,7 +74,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             for (var entry : pages.entrySet()) {
                 var page = client.send(htmlRequest(entry.getKey()).build(), HttpResponse.BodyHandlers.ofString());
                 assertThat(page.statusCode()).isEqualTo(200);
-                assertThat(unversioned(page.body())).contains("/admin/common-ui/admin.css", "javaboard <span class=\"text-indigo-600\">Admin</span>",
+                assertThat(unversioned(page.body())).contains("/admin/common-ui/admin.css", "javaboard</span> <span class=\"text-indigo-600\">Admin</span>",
                         ">test-admin</span>",
                         "href=\"/admin/dashboard\"", "href=\"/admin/settings\"", "href=\"/admin/audit-logs\"");
                 var links = Pattern.compile("<a href=\"(/admin/[^\"]+)\"([^>]*)>").matcher(page.body());

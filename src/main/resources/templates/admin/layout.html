@@ -25,13 +25,13 @@
 <a href="#content"
    class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:shadow">본문으로 건너뛰기</a>
 
-<header class="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+<header class="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
     <a th:href="@{/admin/dashboard}" class="brand flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
         <!--/* A site build may ship its own brand (com.javaboard.config.custom.AdminBrand). */-->
         <th:block th:if="${@adminBrand.custom()}"><th:block th:insert="~{admin/site-brand :: brand(false)}"></th:block></th:block>
         <th:block th:unless="${@adminBrand.custom()}">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white">J</span>
-            <span>javaboard <span class="text-indigo-600">Admin</span></span>
+            <span><span class="hidden sm:inline">javaboard</span> <span class="text-indigo-600">Admin</span></span>
         </th:block>
     </a>
     <div class="flex min-w-0 flex-1 justify-start pl-2 sm:pl-6" role="status" aria-live="polite">
@@ -45,7 +45,7 @@
             </button>
         </div>
     </div>
-    <div class="flex shrink-0 items-center gap-3">
+    <div class="relative flex shrink-0 items-center gap-1 sm:gap-3">
         <span class="user hidden items-center gap-1.5 text-sm text-slate-600 sm:flex">
             <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
             <span class="sr-only">로그인 계정:</span>
@@ -61,9 +61,15 @@
             <button type="submit"
                     class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
-                로그아웃
+                <span class="sr-only sm:not-sr-only">로그아웃</span>
             </button>
         </form>
+        <!--/* Phones: the menu below is folded behind this button (common-ui/nav.js). */-->
+        <button type="button" id="admin-menu-toggle" aria-controls="admin-menu" aria-expanded="false" title="메뉴"
+                class="-mr-2 rounded-md p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 md:hidden">
+            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+            <span class="sr-only">메뉴</span>
+        </button>
     </div>
 </header>
 <!--/* Admin alerts not yet confirmed (AdminAlerts; only for administrators who may open the system status screen). */-->
@@ -75,14 +81,16 @@
 </div>
 
 <div class="md:flex">
-    <aside class="sidebar border-b border-slate-200 bg-white [scrollbar-width:thin] md:border-r md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:overflow-y-auto md:overscroll-contain md:border-b-0">
+    <!--/* Wide screens: beside the page. Phones: over the whole page under the header, opened by #admin-menu-toggle, two
+           menus a line under their group's name. */-->
+    <aside class="sidebar fixed inset-x-0 bottom-0 top-14 z-20 hidden overflow-y-auto overscroll-contain border-slate-200 bg-white [scrollbar-width:thin] md:sticky md:block md:h-[calc(100vh-3.5rem)] md:w-60 md:shrink-0 md:border-r" id="admin-menu">
         <nav aria-label="관리자 메뉴" class="p-2 md:p-3">
             <!--/* The sidebar as super administrators arranged it (메뉴 관리): menus above the groups, then each group
                    with a heading; only the menus this administrator may open (AdminSidebar.visible). */-->
-            <ul class="flex gap-1 overflow-x-auto md:flex-col">
+            <ul class="grid grid-cols-2 gap-1 md:flex md:flex-col">
                 <th:block th:each="section : ${@adminSidebar.visible()}">
                     <li th:if="${section.name() != null}" role="presentation"
-                        class="nav-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block" th:text="${section.name()}">사이트</li>
+                        class="nav-group col-span-2 px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500" th:text="${section.name()}">사이트</li>
                     <th:block th:each="menu : ${section.menus()}">
                         <li th:replace="~{admin/nav :: item(${menu}, ${active})}"></li>
                     </th:block>
@@ -90,10 +98,10 @@
                 <!--/* Help for every administrator (javaboard.admin.help-links: the manual, installing, FAQ), in a new tab. */-->
                 <th:block th:unless="${#lists.isEmpty(adminHelpLinks)}">
                     <li role="presentation"
-                        class="nav-group help-group hidden px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500 md:block">도움말</li>
+                        class="nav-group help-group col-span-2 px-3 pb-1 pt-4 text-xs font-semibold tracking-wide text-slate-500">도움말</li>
                     <li th:each="link : ${adminHelpLinks}" class="help-link">
                         <a th:href="${link.url()}" target="_blank" rel="noopener"
-                           class="flex items-center gap-3 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                           class="relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:whitespace-nowrap">
                             <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg>
                             <th:block th:text="${link.name()}">매뉴얼</th:block>
                             <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"/></svg>
@@ -110,9 +118,9 @@
 <th:block th:if="false">
 <!--/* One second sign-in step in the header (see above). */-->
 <a th:fragment="secondStep(kind, label, on, off)" th:href="@{/admin/otp}"
-   class="rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+   class="relative rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
    th:classappend="${kind} + (${off} ? ' otp-off' : '')"
-   th:title="${off} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증: ' + ${label} + (${on} ? ' 사용 중' : ' 안 씀')"><th:block th:if="${on}" th:text="${label}">OTP</th:block><span th:unless="${on}" th:class="${off} ? 'text-red-600 line-through' : 'text-slate-400 line-through'" th:text="${label}">OTP</span><span th:if="${off}" class="ml-1 text-xs text-red-600">미설정</span></a>
+   th:title="${off} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증: ' + ${label} + (${on} ? ' 사용 중' : ' 안 씀')"><th:block th:if="${on}" th:text="${label}">OTP</th:block><span th:unless="${on}" th:class="${off} ? 'text-red-600 line-through' : 'text-slate-400 line-through'" th:text="${label}">OTP</span><span th:if="${off}" class="sr-only text-xs text-red-600 sm:not-sr-only sm:ml-1">미설정</span></a>
 </th:block>
 </body>
 </html>
