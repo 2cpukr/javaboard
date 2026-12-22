@@ -125,7 +125,7 @@ class CurrentVisitorsTest extends WebIntegrationTest {
         var admin = browser();
         login(admin, "visitor-admin", PASSWORD);
         assertThat(get(admin, "/admin/dashboard").statusCode()).isEqualTo(200);
-        assertThat(get(admin, "/admin/settings").body()).doesNotContain("current-visitors");
+        assertThat(get(admin, "/admin/settings").body()).doesNotContain("id=\"current-visitors\"");
         assertThat(rows()).isZero();
     }
 

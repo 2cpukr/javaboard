@@ -1,5 +1,6 @@
 package com.javaboard.service.app;
 
+import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.message.BlockLimits;
 import com.javaboard.service.point.gift.PointGiftSettings;

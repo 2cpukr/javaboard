@@ -49,14 +49,16 @@ public class McpServer {
     private final Map<String, McpTool> tools;
     private final McpUsageCounter usage;
     private final McpActiveCallers active;
+    private final McpAgents agents;
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public McpServer(List<McpTool> tools, McpUsageCounter usage, McpActiveCallers active) {
+    public McpServer(List<McpTool> tools, McpUsageCounter usage, McpActiveCallers active, McpAgents agents) {
         this.tools = tools.stream().collect(Collectors.toMap(McpTool::name, Function.identity(),
                 (first, second) -> { throw new IllegalStateException("Two MCP tools named " + first.name()); },
                 LinkedHashMap::new));
         this.usage = usage;
         this.active = active;
+        this.agents = agents;
     }
 
     public Reply handle(JsonNode message, Headers headers, McpCaller caller) {
@@ -100,6 +102,7 @@ public class McpServer {
     }
 
     private ObjectNode initialize(JsonNode params, McpCaller caller) {
+        agents.introduce(caller, params);
         var asked = text(params.get("protocolVersion"));
         var result = NODES.objectNode();
         result.put("protocolVersion", asked != null && VERSIONS.contains(asked) && !LATEST.equals(asked) ? asked
@@ -157,7 +160,7 @@ public class McpServer {
             result.put("isError", true);
         } finally {
             usage.count(caller.userId(), caller.ipAddress(), boardId);
-            active.called(caller.userId(), caller.ipAddress());
+            active.called(caller.userId(), caller.ipAddress(), caller.clientId(), agents.of(caller, params));
         }
         return result(id, result, modern);
     }

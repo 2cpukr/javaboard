@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'popups')}">
 <head>
-    <title th:text="'팝업 공지 | ' + ${@generalSiteSettings.title()}">팝업 공지 | Javaboard</title>
+    <title th:text="'팝업 | ' + ${@generalSiteSettings.title()}">팝업 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/popups-ui/popups.js}"></script>
     </th:block>
@@ -13,7 +13,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
-            <h1 class="admin-title">팝업 공지</h1>
+            <h1 class="admin-title">팝업</h1>
             <a data-manage th:href="@{/admin/popups/new}" id="open-create"
                class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
                 <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>

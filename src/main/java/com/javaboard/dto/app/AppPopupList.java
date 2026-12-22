@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /** The popup notices the app may open now. */
-@Schema(description = "지금 열 팝업 공지")
+@Schema(description = "지금 열 팝업")
 public record AppPopupList(List<Item> popups) {
 
     @Schema(description = "팝업 하나. key는 팝업을 고치면 바뀜(기기에 둔 '보지 않기'를 key로 기억). 본문은 html(웹편집기) 또는 text. "

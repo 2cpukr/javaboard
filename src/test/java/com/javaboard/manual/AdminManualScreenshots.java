@@ -49,6 +49,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
     private static final List<String[]> MENUS = List.of(
             new String[]{"dashboard", "/admin/dashboard"},
             new String[]{"members", "/admin/members"},
+            new String[]{"current-visitors", "/admin/current-visitors"},
             new String[]{"member-groups", "/admin/member-groups"},
             new String[]{"member-levels", "/admin/member-levels"},
             new String[]{"withdrawn-members", "/admin/withdrawn-members"},
@@ -201,7 +202,8 @@ class AdminManualScreenshots extends BrowserTestSupport {
     }
 
     @Test
-    void captureTheAdminScreens() {
+    void captureTheAdminScreens() throws Exception {
+        visitNow();
         signIn();
         for (var menu : MENUS) {
             go(menu[1]);
@@ -225,6 +227,30 @@ class AdminManualScreenshots extends BrowserTestSupport {
             page.evaluate("window.scrollTo(0, 0)");
             shoot(tab[1]);
         }
+    }
+
+    /** People, a robot and an AI app on the site now, for the current visitors card and list. */
+    private void visitNow() throws Exception {
+        String windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
+        String galaxy = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0 Mobile Safari/537.36";
+        String iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+        String app = "Dart/3.10 (dart:io)";
+        visit(HttpClient.newHttpClient(), "/boards/free", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)");
+        visit(memberClient("jiwoo"), "/my/profile", galaxy);
+        visit(HttpClient.newHttpClient(), "/", iphone);
+        send(request("/mcp/guest").header("Content-Type", "application/json").setHeader("User-Agent", "claude/1.0")
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString("""
+                        {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_boards","arguments":{}}}""")));
+        visit(HttpClient.newHttpClient(), "/boards/free", windows);
+        send(request("/api/v1/home").setHeader("User-Agent", app).header("X-App-Platform", "android").GET());
+        send(request("/api/v1/messages").setHeader("User-Agent", app).header("X-App-Platform", "ios")
+                .header("Authorization", "Bearer " + appToken("minji", PASSWORD)).GET());
+        visit(memberClient("hong01"), "/", windows);
+    }
+
+    private void visit(HttpClient client, String path, String userAgent) throws Exception {
+        client.send(htmlRequest(path).setHeader("User-Agent", userAgent).GET().build(),
+                java.net.http.HttpResponse.BodyHandlers.discarding());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.javaboard.controller.site;
 
 import com.javaboard.service.presence.CurrentVisitors;
+import com.javaboard.service.presence.LiveVisitors;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -14,13 +15,16 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class CurrentVisitorsAdvice {
 
     private final CurrentVisitors currentVisitors;
+    private final LiveVisitors liveVisitors;
 
-    public CurrentVisitorsAdvice(CurrentVisitors currentVisitors) {
+    public CurrentVisitorsAdvice(CurrentVisitors currentVisitors, LiveVisitors liveVisitors) {
+        this.liveVisitors = liveVisitors;
         this.currentVisitors = currentVisitors;
     }
 
     @ModelAttribute("currentVisitors")
     public long currentVisitors(HttpServletRequest request, Authentication authentication) {
+        liveVisitors.visit(request, authentication);
         return currentVisitors.visit(request, authentication);
     }
 }

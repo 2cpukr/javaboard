@@ -1,7 +1,7 @@
 package com.javaboard.security.app;
 
 import com.javaboard.security.SecurityProblemWriter;
-import com.javaboard.service.app.AppPlatform;
+import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.service.app.AppSettings;
 import com.javaboard.service.app.AppVersion;
 import jakarta.servlet.FilterChain;
@@ -30,7 +30,7 @@ public class AppGate {
     /** The version of the app making the request ({@code 1.2.0}). */
     public static final String VERSION_HEADER = "X-App-Version";
     /** The platform it runs on ({@link AppPlatform}: {@code android}, {@code ios}). */
-    public static final String PLATFORM_HEADER = "X-App-Platform";
+    public static final String PLATFORM_HEADER = AppPlatform.HEADER;
     static final String UPDATE_REQUIRED = "새 버전으로 업데이트해야 이용할 수 있습니다.";
 
     private final AppSettings settings;

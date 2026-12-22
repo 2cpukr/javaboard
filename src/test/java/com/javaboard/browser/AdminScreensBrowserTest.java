@@ -473,6 +473,10 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(((Number) page.locator("#stat-mcp").evaluate("card => card.getBoundingClientRect().height")).doubleValue())
                 .as("as tall as the card beside it").isEqualTo(((Number) page.locator("#stat-online")
                         .evaluate("card => card.getBoundingClientRect().height")).doubleValue());
+        page.locator("#stat-online").click();
+        page.waitForURL("**/admin/current-visitors");
+        assertThat(page.locator("h1")).hasText("현재 접속자");
+        page.goBack();
         page.locator("#stat-mcp").click();
         page.waitForURL("**/admin/mcp");
         assertThat(page.locator("#mcp-active-members")).hasText("닫힘");

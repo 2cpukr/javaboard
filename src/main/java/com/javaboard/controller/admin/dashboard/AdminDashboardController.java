@@ -9,6 +9,7 @@ import com.javaboard.service.auditlog.AdminAuditLogReader;
 import com.javaboard.service.auditlog.SecurityAuditLogReader;
 import com.javaboard.service.mcp.McpStatus;
 import com.javaboard.service.mcp.McpAdminService;
+import com.javaboard.service.online.CurrentVisitorList;
 import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.settings.SiteSettingService;
 import org.springframework.http.MediaType;
@@ -42,10 +43,13 @@ public class AdminDashboardController {
     private final CurrentVisitors visitors;
     private final McpStatus mcpStatus;
     private final SiteActivity activity;
+    private final CurrentVisitorList visitorList;
 
     public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
                                     SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
-                                    CurrentVisitors visitors, McpStatus mcpStatus, SiteActivity activity) {
+                                    CurrentVisitors visitors, McpStatus mcpStatus, SiteActivity activity,
+                                    CurrentVisitorList visitorList) {
+        this.visitorList = visitorList;
         this.activity = activity;
         this.settingService = settingService;
         this.auditLogs = auditLogs;
@@ -70,10 +74,11 @@ public class AdminDashboardController {
         boolean audit = menuAccess.canRead("audit-logs");
         boolean security = menuAccess.canRead("security-logs");
         boolean mcp = menuAccess.canRead(McpAdminService.MENU);
-        model.addAttribute("currentVisitors", visitors.current());
-        model.addAttribute("currentMembers", visitors.currentMembers());
+        model.addAttribute("visitorCounts", visitorList.counts());
+        model.addAttribute("visitorKinds", CurrentVisitorList.Kind.values());
         model.addAttribute("visitorMinutes", visitors.window().toMinutes());
         model.addAttribute("activity", activity.now());
+        model.addAttribute("showOnline", menuAccess.canRead(CurrentVisitorList.MENU));
         model.addAttribute("showMcp", mcp);
         if (mcp) {
             model.addAttribute("mcpStatus", mcpStatus.now());
