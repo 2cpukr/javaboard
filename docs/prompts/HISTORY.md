@@ -580,4 +580,6 @@
 - [x] 약관 관리 "공개 화면 보기"를 시행일 옆·현재 줄로 옮기고 지난 버전마다 관리자 전용 공개 화면 (2026-12-22-policy-version-pages.txt)
 - [x] 처음 설치도 update-build.sh, update-switch.sh 두 개로: .env 복사, systemd 서비스, 백업 스크립트까지 만들어 켬 (2026-12-22-first-install.txt)
 - [x] update-switch.sh: /opt 설치 대신 소스 폴더에서 자기 계정으로 켜고 바꿈(sudo 없음, 바꾸기 전 DB 백업, --stop·--start), 빌드 끝의 configuration cache 안내 없앰 (2026-12-22-run-in-folder.txt)
+- [x] 상담 문의 보관 기간 정리는 문의 폼으로 받은 글만 지움(스킨을 바꾸기 전 일반 글은 남김) (2026-12-22-inquiry-retention-only-inquiries.txt)
+- [x] 백업에서 되살린 뒤 같은 번호를 받은 새 회원이 지난 탈퇴 기록으로 탈퇴 처리되지 않게 함 (2026-12-22-ledger-reused-number.txt)
 - [x] 쓰는 곳 없는 업로드 파일 청소는 지울 것이 너무 많으면 멈추고 관리자에게 알림(빈 DB·옛 백업에 연결됐을 때) (2026-12-22-file-cleanup-guard.txt)
