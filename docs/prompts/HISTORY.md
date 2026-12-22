@@ -605,3 +605,4 @@
 - [x] 휴대폰 브라우저의 관리자 메뉴: 한 줄로 늘어선 메뉴 52개 대신 메뉴 버튼으로 그룹별로 펼침 (2026-12-22-admin-phone-menu.txt)
 - [x] 테스트가 끝날 때 화면에 나오던 시험용 서버의 꺼지는 글과 JVM 경고를 안 나오게 함, 경고·오류와 실패한 테스트는 그대로 (2026-12-22-quiet-test-output.txt)
 - [x] 빌드 전에 받은 코드를 GitHub와 견주어 들어온 PR을 보여 주고, PR 없이 들어온 코드가 있으면 멈춤(deploy/check-source.sh, --anyway) (2026-12-22-check-source-before-build.txt)
+- [x] 금지어 화면의 찾기 카드 제목을 "금지어 찾기"로 바꾸고, 관리자 대시보드의 환영 문구를 지움 (2026-12-22-word-scan-title.txt)
