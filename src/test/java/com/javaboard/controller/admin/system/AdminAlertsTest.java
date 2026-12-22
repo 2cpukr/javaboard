@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.domain.system.AdminAlert;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.system.AdminAlertRepository;
@@ -20,6 +21,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.support.ScheduledTaskObservationContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Duration;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -87,6 +91,29 @@ class AdminAlertsTest extends WebIntegrationTest {
         alerts.raise("TEST", "test:repeat", "시험 알림 반복", "확인 뒤 다시");
         assertThat(repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull("TEST", "test:repeat").orElseThrow()
                 .getOccurrences()).isEqualTo(1);
+    }
+
+    @Test
+    void onlyConfirmedAlertsAreDeletedAfterNinetyDays() {
+        var now = Instant.now();
+        var old = now.minus(Duration.ofDays(200));
+        var expired = saved("test:expired", old, now.minus(Duration.ofDays(91)));
+        var kept = saved("test:kept", old, now.minus(Duration.ofDays(89)));
+        var open = saved("test:open", old, null);
+
+        alerts.raise("TEST", "test:opens-now", "시험 알림 정리", null);
+
+        assertThat(repository.findById(expired)).isEmpty();
+        assertThat(repository.findById(kept)).isPresent();
+        assertThat(repository.findById(open)).isPresent();
+    }
+
+    private Long saved(String key, Instant raised, Instant confirmed) {
+        var alert = new AdminAlert("TEST", key, "시험 알림 정리", null, raised);
+        if (confirmed != null) {
+            alert.confirm(confirmed);
+        }
+        return repository.save(alert).getId();
     }
 
     @Test
