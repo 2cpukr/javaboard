@@ -599,3 +599,4 @@
 - [x] 나눔·사다리 추첨에서 신청한 뒤 탈퇴·이용정지된 회원을 뺌(자리도 포인트도 없음) (2026-12-22-giveaway-active-applicants.txt)
 - [x] "로그인 유지" 중인 회원이 그날 처음 연 화면을 로그인으로 세어 로그인 포인트와 마지막 로그인 시각을 남김 (2026-12-22-kept-sign-in-day.txt)
 - [x] 빌드할 때 자동으로 만든 코드(AOT)의 "unchecked or unsafe operations" 참고 글을 안 보이게 함, 우리 코드의 글과 오류는 그대로 (2026-12-22-quiet-aot-compile.txt)
+- [x] 금지어 화면의 찾기 카드 제목을 "금지어 찾기"로 바꿈 (2026-12-22-word-scan-title.txt)
