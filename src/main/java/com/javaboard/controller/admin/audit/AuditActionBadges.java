@@ -79,6 +79,7 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.MEMBER_CONSENT_UPDATE, "bg-sky-50 text-sky-700 ring-sky-200");
         CLASSES.put(AuditAction.MEMBER_BIO_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
         CLASSES.put(AuditAction.MEMBER_ICON_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
+        CLASSES.put(AuditAction.MEMBER_SIGN_OUT_OTHERS, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_MCP_CONNECT, "bg-violet-50 text-violet-700 ring-violet-200");
         CLASSES.put(AuditAction.MEMBER_MCP_DISCONNECT, "bg-stone-100 text-stone-700 ring-stone-300");
         CLASSES.put(AuditAction.MEMBER_MCP_HIDDEN_UPDATE, "bg-blue-50 text-blue-700 ring-blue-200");
