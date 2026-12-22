@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.2.77-beta'
+version = '0.2.88-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -125,6 +125,11 @@ licenseReport {
 tasks.named('processAot') {
     environment = environment.findAll { !(it.key ==~ /(SPRING|SERVER|JAVABOARD|LOGGING)_.*/) }
 }
+// Spring's generated code makes javac add "uses unchecked or unsafe operations", which nobody here can act on. Only for
+// that code: notes about our own stay, and errors and warnings are printed as ever.
+tasks.named('compileAotJava') {
+    options.compilerArgs << '-XDsuppressNotes'
+}
 // The tests start the app the ordinary way; scripts/check-jar.sh starts the jar as it is delivered.
 ['processTestAot', 'compileAotTestJava', 'processAotTestResources'].each { name -> tasks.named(name) { enabled = false } }
 
@@ -155,6 +160,8 @@ tasks.named('test') {
     // Each cached Spring test context keeps an in-memory database and a web server; Gradle's default 512MB test heap
     // ran out with the contexts of the whole suite (see also src/test/resources/spring.properties).
     maxHeapSize = '1g'
+    // The JDK's shared class archive does not go with Mockito's agent; the JVM said so in every run.
+    jvmArgs '-Xshare:off'
     // The opt-in tests depend on these variables, so a change must not reuse an earlier, cached result.
     inputs.property('browserTests', System.getenv('JAVABOARD_BROWSER_TESTS') ?: '')
     inputs.property('postgresTests', System.getenv('JAVABOARD_PG_TEST_URL') ? 'on' : '')

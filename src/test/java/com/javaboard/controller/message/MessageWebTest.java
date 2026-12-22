@@ -105,6 +105,7 @@ class MessageWebTest extends WebIntegrationTest {
     @AfterEach
     void clear() {
         jdbcTemplate.update("DELETE FROM messages");
+        jdbcTemplate.update("DELETE FROM notifications WHERE notification_type = 'MESSAGE'");
         jdbcTemplate.update("DELETE FROM message_blocks");
         // Rows removed behind the application's back: the kept unread counts are counted again on the next page.
         jdbcTemplate.update("UPDATE users SET unread_synced_at = NULL");
@@ -593,6 +594,30 @@ class MessageWebTest extends WebIntegrationTest {
         settingCache.onSaved(new SiteSettingChangedEvent(MessageKeeping.LIMIT_KEY));
     }
 
+    /** The messages the member still has a notification of. */
+    private List<Long> notifiedMessages(String username) {
+        return jdbcTemplate.queryForList("SELECT target_id FROM notifications WHERE user_id = ? "
+                + "AND notification_type = 'MESSAGE' ORDER BY target_id", Long.class, id(username));
+    }
+
+    @Test
+    void aMessageTheReceiverRemovesTakesItsNotification() throws Exception {
+        var alice = member("msg-alice");
+        send(alice, List.of("밥"), "안 읽고 지울 쪽지");
+        send(alice, List.of("밥"), "보낸 쪽만 지울 쪽지");
+        long removed = messageTo("msg-bob", "안 읽고 지울 쪽지");
+        long left = messageTo("msg-bob", "보낸 쪽만 지울 쪽지");
+
+        submitForm(alice, "/messages/sent", "/messages/delete", Map.of("ids", String.valueOf(left), "box", "sent"));
+        assertThat(notifiedMessages("msg-bob")).containsExactly(removed, left);
+        submitForm(member("msg-bob"), "/messages/inbox", "/messages/delete",
+                Map.of("ids", String.valueOf(removed), "box", "inbox"));
+
+        assertThat(notifiedMessages("msg-bob")).containsExactly(left);
+        assertThat(jdbcTemplate.queryForMap("SELECT unread_messages, unread_notifications FROM users WHERE id = ?",
+                id("msg-bob"))).containsEntry("UNREAD_MESSAGES", 1).containsEntry("UNREAD_NOTIFICATIONS", 1);
+    }
+
     @Test
     void theRetentionPeriodTakesOldMessagesOutOfTheBoxesThatDidNotKeepThem() throws Exception {
         var alice = member("msg-alice");
@@ -606,6 +631,8 @@ class MessageWebTest extends WebIntegrationTest {
 
         assertThat(retention.removeBefore(Instant.parse("2021-01-01T00:00:00Z"))).isEqualTo(2);
         assertThat(count("title = ?", "오래된 쪽지")).as("neither side kept it").isZero();
+        assertThat(notifiedMessages("msg-bob")).as("the notification went with the message")
+                .containsExactly(kept, messageTo("msg-bob", "새 쪽지"));
         assertThat(count("title = ? AND sender_deleted = TRUE AND receiver_deleted = FALSE", "밥이 보관한 쪽지")).isEqualTo(1);
         assertThat(count("title = ? AND sender_deleted = FALSE", "새 쪽지")).isEqualTo(1);
         var bob = member("msg-bob");

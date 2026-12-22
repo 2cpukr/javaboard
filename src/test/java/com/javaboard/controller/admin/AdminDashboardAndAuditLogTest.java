@@ -74,7 +74,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
             for (var entry : pages.entrySet()) {
                 var page = client.send(htmlRequest(entry.getKey()).build(), HttpResponse.BodyHandlers.ofString());
                 assertThat(page.statusCode()).isEqualTo(200);
-                assertThat(unversioned(page.body())).contains("/admin/common-ui/admin.css", "javaboard <span class=\"text-indigo-600\">Admin</span>",
+                assertThat(unversioned(page.body())).contains("/admin/common-ui/admin.css", "javaboard</span> <span class=\"text-indigo-600\">Admin</span>",
                         ">test-admin</span>",
                         "href=\"/admin/dashboard\"", "href=\"/admin/settings\"", "href=\"/admin/audit-logs\"");
                 var links = Pattern.compile("<a href=\"(/admin/[^\"]+)\"([^>]*)>").matcher(page.body());
@@ -326,7 +326,7 @@ class AdminDashboardAndAuditLogTest extends AdminWebTestSupport {
 
             var dashboard = client.send(htmlRequest(location.getPath()).build(), HttpResponse.BodyHandlers.ofString());
             assertThat(dashboard.statusCode()).isEqualTo(200);
-            assertThat(dashboard.body()).contains("<title>대시보드 | Javaboard</title>", "님, 환영합니다.");
+            assertThat(dashboard.body()).contains("<title>대시보드 | Javaboard</title>", "id=\"site-summary\"");
 
             // Who signed in and from where, without credentials or request data.
             var audit = securityLogRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();

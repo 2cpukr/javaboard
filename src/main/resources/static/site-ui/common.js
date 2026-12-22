@@ -319,6 +319,17 @@ if (siteNow) {
     }
 }
 
+// A row of links that scrolls sideways on phones (a group's boards, 마이페이지's tabs, the search's boards) starts at the
+// current page's one when that would be out of sight. Only the row moves, not the page.
+for (const current of document.querySelectorAll('nav > a[aria-current="page"]')) {
+    const row = current.parentElement;
+    const area = row.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    if (row.scrollWidth > row.clientWidth && (item.left < area.left || item.right > area.right)) {
+        row.scrollLeft += item.left - area.left - (row.clientWidth - item.width) / 2;
+    }
+}
+
 // Login links (sidebar, "로그인하면 …" notes) bring the member back to this page once signed in: the address is added
 // as ?next= when the link is followed, so the page itself stays the same for every visitor. The server only takes a
 // page of this site (LoginPageController).

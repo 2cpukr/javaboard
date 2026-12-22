@@ -365,7 +365,7 @@ class WordFilterWebTest extends BoardWebTest {
         assertThat(send(request(API + "/scan", "wf-no-menu", PASSWORD).GET()).statusCode()).isEqualTo(403);
         var admin = browser();
         login(admin, "wf-admin", PASSWORD);
-        assertThat(page(admin, "/admin/word-filter")).contains("이미 저장된 글·댓글·닉네임에서 찾기", "name=\"words\"",
+        assertThat(page(admin, "/admin/word-filter")).contains(">금지어 찾기</h2>", "name=\"words\"",
                 "value=\"article-title\"", "value=\"article-content\"", "value=\"greeting\"", "찾은 단어");
     }
 

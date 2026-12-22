@@ -73,7 +73,7 @@ public class GiveawayEntryService {
         });
         entries.saveAndFlush(new GiveawayEntry(giveaway.getId(), memberId));
         if (giveaway.getMethod().drawnWhenFull()
-                && entries.countByGiveawayId(giveaway.getId()) >= giveaway.getWinners()) {
+                && entries.countActive(giveaway.getId()) >= giveaway.getWinners()) {
             draw.draw(giveaway, Instant.now());
             if (giveaway.getMethod() == GiveawayMethod.LADDER) {
                 return "참가했습니다. 자리가 다 차서 사다리를 탔습니다!";

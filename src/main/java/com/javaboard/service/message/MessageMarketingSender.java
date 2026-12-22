@@ -20,7 +20,7 @@ import java.util.ArrayList;
  * Marketing by message: the mailing's text (body and footer) from the site itself (no sender; mailings made before
  * V98 keep the member account the administrator chose). Taking
  * a mailing back (회수) deletes its messages from both boxes, with their message notifications
- * ({@link MessagesRecalledEvent}) and the receivers' unread counts.
+ * ({@link MessagesLeftInboxEvent}) and the receivers' unread counts.
  */
 @Component
 class MessageMarketingSender implements MarketingSender {
@@ -81,7 +81,7 @@ class MessageMarketingSender implements MarketingSender {
             }
         }
         counters.removed(UnreadKind.MESSAGE, unread);
-        events.publishEvent(new MessagesRecalledEvent(ids));
+        events.publishEvent(new MessagesLeftInboxEvent(ids));
         return repository.deleteByIds(ids);
     }
 }
