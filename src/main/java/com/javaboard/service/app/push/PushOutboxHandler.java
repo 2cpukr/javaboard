@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 class PushOutboxHandler implements OutboxHandler {
 
     static final String KIND = "PUSH";
+    /** Each is mostly waiting for Firebase's answer, holding no database connection meanwhile. */
+    static final int AT_ONCE = 8;
 
     private final AppPushService pushes;
 
@@ -18,6 +20,11 @@ class PushOutboxHandler implements OutboxHandler {
     @Override
     public String kind() {
         return KIND;
+    }
+
+    @Override
+    public int atOnce() {
+        return AT_ONCE;
     }
 
     @Override

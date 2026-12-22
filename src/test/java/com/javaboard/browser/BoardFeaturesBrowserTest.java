@@ -215,6 +215,16 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment-video iframe")).hasAttribute("src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
         assertThat(page.locator(".comment-video-link")).hasText("유튜브에서 보기 ↗");
         screenshot("comment-media");
+
+        // The buttons of a reply form work too, though the form is made only when "답글" is pressed.
+        var comment = page.locator(".comment").first();
+        comment.locator(".comment-reply-button").click();
+        form = comment.locator("form[id^='reply-form-']");
+        form.locator("textarea").fill("답글 사진");
+        form.locator(".comment-media-file").setInputFiles(new FilePayload("reply.png", "image/png", picture.toByteArray()));
+        assertThat(form.locator(".comment-media-name")).hasText("사진 1장");
+        form.locator("button[type=submit]").click();
+        assertThat(page.locator(".comment-reply .comment-photo img")).isVisible();
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.javaboard.repository.poll.PollRepository;
 import com.javaboard.repository.poll.PollVoteRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,11 +33,12 @@ public class PollVoteService {
     private final PollRepository polls;
     private final PollVoteRepository votes;
     private final ArticleQueryService articles;
-
     private final MemberLevelGuard levels;
+    private final ApplicationEventPublisher events;
 
     public PollVoteService(PollRepository polls, PollVoteRepository votes, ArticleQueryService articles,
-                           MemberLevelGuard levels) {
+                           MemberLevelGuard levels, ApplicationEventPublisher events) {
+        this.events = events;
         this.levels = levels;
         this.polls = polls;
         this.votes = votes;
@@ -74,6 +76,7 @@ public class PollVoteService {
                     ? "한 개만 선택할 수 있습니다." : "최대 " + poll.getMaxChoices() + "개까지 선택할 수 있습니다.");
         }
         votes.saveAndFlush(new PollVote(poll.getId(), memberId, chosen));
+        events.publishEvent(new PollVotedEvent(poll.getId()));
         return "투표했습니다.";
     }
 }

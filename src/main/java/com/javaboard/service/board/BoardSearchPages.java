@@ -6,7 +6,6 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.service.wordfilter.WordFilterList;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleSummaryRepository;
-import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.repository.common.MatchingIds;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentTextChangedEvent;
@@ -22,6 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -61,13 +61,18 @@ class BoardSearchPages {
         this.pages = new RecentCache<>(MAX_KEPT, timeToLive);
     }
 
+    /** The search-hidden words (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}): a search finds no post with one. */
+    Collection<String> hiddenWords() {
+        return wordFilter.words(WordFilterList.SEARCH_HIDDEN);
+    }
+
     /**
-     * A page of the posts {@code where} finds for this search and viewer on the board, counted. Posts with a
-     * search-hidden word (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}) are left out.
+     * A page of the posts {@code where} finds for this search and viewer on the board, counted. It leaves out the
+     * posts with one of the {@link #hiddenWords}.
      */
     Page<ArticleSummary> page(Board board, ArticleSearch search, Long viewerId, boolean moderator,
                               Specification<Article> where, Pageable page) {
-        var hidden = wordFilter.words(WordFilterList.SEARCH_HIDDEN);
+        var hidden = hiddenWords();
         var key = new Key(board.getId(), search, moderator ? null : viewerId, moderator, Set.copyOf(hidden));
         var pageKey = new PageKey(key, page.getPageSize(), page.getPageNumber());
         long readAt = generation();
@@ -83,7 +88,7 @@ class BoardSearchPages {
             return new PageImpl<>(kept, page, total.get());
         }
         Specification<ArticleSummary> onBoard = (root, query, cb) -> cb.equal(root.get("board"), board);
-        var matches = onBoard.and(MatchingIds.of(Article.class, where.and(ArticleTextMatch.noneOf(hidden))));
+        var matches = onBoard.and(MatchingIds.of(Article.class, where));
         Page<ArticleSummary> found = total.<Page<ArticleSummary>>map(count -> new PageImpl<>(
                         summaries.findBy(matches, posts -> posts.sortBy(page.getSort()).slice(page)).getContent(), page, count))
                 .orElseGet(() -> summaries.findAll(matches, page));

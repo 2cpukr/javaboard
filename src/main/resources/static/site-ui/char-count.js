@@ -32,8 +32,11 @@
         counter.hidden = false;
     }
 
+    /** Starts the counters in {@code part} of the page, e.g. a form added later. */
+    window.javaboardCharCount = part => part.querySelectorAll(".char-count[data-char-count-for]").forEach(start);
+
     function startAll() {
-        document.querySelectorAll(".char-count[data-char-count-for]").forEach(start);
+        window.javaboardCharCount(document);
     }
 
     if (document.readyState === "loading") {

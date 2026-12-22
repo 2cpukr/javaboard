@@ -83,10 +83,10 @@ public class AppPushService {
         channels.set(userId, NotificationChannel.APP_PUSH, enabled);
     }
 
-    /** Queues the push with the notification (sent once it is committed). */
+    /** Queues the push with the notification (sent once it is committed); a member without a device has nothing to queue. */
     @EventListener
     public void onNotificationCreated(NotificationCreatedEvent event) {
-        if (sender.configured()) {
+        if (sender.configured() && sessions.existsByUserIdAndPushTokenIsNotNull(event.userId())) {
             outbox.add(PushOutboxHandler.KIND, event.notificationId() + ":" + event.userId());
         }
     }

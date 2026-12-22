@@ -5,8 +5,12 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.errorlog.NotFoundLog;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
+import com.javaboard.repository.settings.SiteSettingRepository;
 import com.javaboard.service.partition.MonthlyPartitions;
 import com.javaboard.service.partition.PartitionedTables;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.wordfilter.WordFilterList;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -62,6 +66,12 @@ class PostgresFeaturesTest extends BoardWebTest {
     @Autowired
     private TransactionTemplate transactions;
 
+    @Autowired
+    private SiteSettingRepository settingRows;
+
+    @Autowired
+    private SettingCache settingCache;
+
     private Board board;
     private long first;
     private long second;
@@ -104,6 +114,38 @@ class PostgresFeaturesTest extends BoardWebTest {
         assertThat(page(browser(), "/search?q=" + q("고양이"))).contains("/boards/pgf_board/" + second + "\"");
         assertThat(page(browser(), "/boards/pgf_board?field=TITLE&q=" + q("포스트그레스")))
                 .contains("포스트그레스 파티션 이야기").doesNotContain("/boards/pgf_board/" + second + "\"");
+    }
+
+    /** Set directly: {@code siteSettings()} puts settings back after the class, when its schema is gone. */
+    private void hideFromSearch(String words) {
+        var key = WordFilterList.SEARCH_HIDDEN.settingKey();
+        var setting = settingRows.findById(key).orElseThrow();
+        setting.setSettingValue(words);
+        settingRows.saveAndFlush(setting);
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
+    }
+
+    @Test
+    void searchHiddenWordsLeavePostsOutWhereverTheSearchFoundThem() throws Exception {
+        var writer = member("pgf-writer");
+        long kept = write(writer, board, "살구나무 1000 할인", "보통 글");
+        long inTitle = write(writer, board, "살구나무 100%_할인", "보통 글");
+        long inContent = write(writer, board, "살구나무 상자", "본문에 [AD].Best \\d 있는 글");
+        for (long id : new long[] {kept, inTitle, inContent}) {
+            submitForm(writer, "/boards/pgf_board/" + id, "/boards/pgf_board/" + id + "/comments", Map.of("content", "자두파이 댓글"));
+        }
+        hideFromSearch("없는낱말\n100%_할인\n[ad].best \\d");
+        try {
+            for (var search : new String[] {"/search?q=" + q("살구나무"), "/search?q=" + q("자두파이"),
+                    "/boards/pgf_board?field=ALL&q=" + q("자두파이"), "/boards/pgf_board?field=COMMENT&q=" + q("자두파이"),
+                    "/boards/pgf_board?field=TITLE_CONTENT&q=" + q("살구나무"), "/boards/pgf_board?field=AUTHOR&q=" + q("피지쓴이")}) {
+                assertThat(page(browser(), search)).as(search).contains("/boards/pgf_board/" + kept)
+                        .doesNotContain("/boards/pgf_board/" + inTitle, "/boards/pgf_board/" + inContent);
+            }
+        } finally {
+            hideFromSearch("");
+        }
+        assertThat(page(browser(), "/search?q=" + q("자두파이"))).contains("/boards/pgf_board/" + inTitle, "/boards/pgf_board/" + inContent);
     }
 
     @Test

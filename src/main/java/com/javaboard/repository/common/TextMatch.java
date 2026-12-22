@@ -4,11 +4,18 @@ import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.common.TextSearch;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Query conditions for searches: every word of the search ({@link SearchWords}) found, ignoring case, in one of the
@@ -22,6 +29,8 @@ public final class TextMatch {
     public interface Place<T> {
         Predicate contains(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder cb, String likePattern);
     }
+
+    private static final Pattern NOT_A_LETTER = Pattern.compile("[\\p{ASCII}&&[^a-z0-9]]");
 
     private TextMatch() {
     }
@@ -46,6 +55,29 @@ public final class TextMatch {
 
     public static <T> Specification<T> contains(String attribute, TextSearch search) {
         return everyWord(search.words(), List.of(attribute(attribute)));
+    }
+
+    /**
+     * None of the words is in any of the attributes (ignoring case, anywhere in the text); no words, always true.
+     * One regular expression of all the words ({@code a|b|c}), so each text is read once however many words there are:
+     * a {@code LIKE} per word read it once for each (load test: 200 words, 75 s → 3.5 s for 50,000 posts).
+     */
+    public static Predicate noneOf(Collection<String> words, Path<?> item, CriteriaBuilder cb, String... attributes) {
+        if (words.isEmpty()) {
+            return cb.conjunction();
+        }
+        var anyWord = ((HibernateCriteriaBuilder) cb).value(anyOf(words));
+        return cb.and(Arrays.stream(attributes).map(name -> cb.isFalse(
+                cb.function("regexp_like", Boolean.class, cb.lower(item.get(name)), anyWord))).toArray(Predicate[]::new));
+    }
+
+    /**
+     * A regular expression that finds any of the words as they are (lower case). Everything in ASCII but letters and
+     * digits is escaped, which PostgreSQL, MySQL, MariaDB and H2 all read as the character itself.
+     */
+    static String anyOf(Collection<String> words) {
+        return words.stream().map(word -> NOT_A_LETTER.matcher(word.toLowerCase(Locale.ROOT)).replaceAll("\\\\$0"))
+                .collect(Collectors.joining("|"));
     }
 
     /** Every word in either attribute (e.g. title or content). */

@@ -2,14 +2,50 @@
 
 // Board pages (forms marked data-confirm ask first: site-ui/common.js).
 // Buttons marked data-toggle (a comment's "답글" and "수정", a one-line post's "수정" and "취소") open and close the form with that id.
+// A comment's reply form is not on the page until "답글" is pressed (one copy in template#reply-form instead of a hidden
+// form under every comment): it is made then, under that comment, and stays there with what was typed.
+const replyTemplate = document.getElementById("reply-form");
+
+/** The reply form of the button's comment (data-reply-to), closed; null when the page takes no replies. */
+function newReplyForm(button) {
+    const form = replyTemplate?.content.querySelector("form")?.cloneNode(true);
+    const comment = button.closest(".comment");
+    if (!form || !comment) {
+        return null;
+    }
+    for (const element of [form, ...form.querySelectorAll("*")]) {
+        for (const name of ["id", "for", "aria-controls", "data-char-count-for"]) {
+            const value = element.getAttribute(name);
+            if (value) {
+                element.setAttribute(name, value.replace("reply-form-new", button.dataset.toggle));
+            }
+        }
+    }
+    form.querySelector("input[name=parentId]").value = button.dataset.replyTo;
+    form.querySelector("textarea").value = button.dataset.replyStart ?? "";
+    form.hidden = true;
+    comment.append(form);
+    window.javaboardCharCount?.(form);
+    window.javaboardCommentMedia?.(form);
+    return form;
+}
+
 for (const button of document.querySelectorAll("button[data-toggle]")) {
-    const target = document.getElementById(button.dataset.toggle);
-    if (!target) {
+    let target = document.getElementById(button.dataset.toggle);
+    const made = Boolean(target);
+    if (!made && !(replyTemplate && button.dataset.replyTo)) {
         continue;
     }
-    button.setAttribute("aria-controls", target.id);
-    button.setAttribute("aria-expanded", String(!target.hidden));
+    if (made) {
+        button.setAttribute("aria-controls", target.id);
+    }
+    button.setAttribute("aria-expanded", String(made && !target.hidden));
     button.addEventListener("click", () => {
+        target ??= newReplyForm(button);
+        if (!target) {
+            return;
+        }
+        button.setAttribute("aria-controls", target.id);
         target.hidden = !target.hidden;
         button.setAttribute("aria-expanded", String(!target.hidden));
         if (!target.hidden) {

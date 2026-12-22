@@ -78,6 +78,25 @@ class SearchHidingTest extends BoardWebTest {
     }
 
     @Test
+    void everyWordOfAListHidesAsItIsTyped() throws Exception {
+        var board = boardRepository.findByCode("shid_board").orElseThrow();
+        var writer = member("shid-writer");
+        long kept = write(writer, board, "무화과 1000 할인", "보통 글 (광고 아님)");
+        long byTitle = write(writer, board, "무화과 100%_할인", "제목에 있는 글");
+        long byContent = write(writer, board, "무화과 상자", "본문에 [AD].Best 있는 글");
+        setList(WordFilterList.SEARCH_HIDDEN, "없는낱말\n100%_할인\n(광고)\n[ad].best");
+        try {
+            for (var path : java.util.List.of("/search?q=", "/boards/shid_board?q=")) {
+                assertThat(page(browser(), path + q("무화과"))).as(path).contains("/boards/shid_board/" + kept)
+                        .doesNotContain("/boards/shid_board/" + byTitle, "/boards/shid_board/" + byContent);
+            }
+        } finally {
+            setList(WordFilterList.SEARCH_HIDDEN, "");
+        }
+        assertThat(page(browser(), "/search?q=" + q("무화과"))).contains("/boards/shid_board/" + byTitle, "/boards/shid_board/" + byContent);
+    }
+
+    @Test
     void popularKeywordsAreCommonAndNotHidden() throws Exception {
         var today = LocalDate.now(storageTimeZone.zone());
         for (var row : Map.of("망고빙수", 90L, "옆집주소", 2L, "숨길키워드", 80L, "금지검색", 70L).entrySet()) {

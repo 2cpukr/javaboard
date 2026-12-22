@@ -13,7 +13,6 @@ import com.javaboard.repository.poll.PollVoteRepository;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.settings.DisplayTime;
-import com.javaboard.service.common.IdCounts;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,18 +23,21 @@ import java.util.Set;
 
 /**
  * Reading a post's poll: the panel on the post (counts only when its result setting allows, anonymous) and the
- * values for its edit form. A panel costs a fixed number of queries.
+ * values for its edit form. A panel costs a fixed number of queries; the counts are
+ * kept for a few seconds ({@link PollTallies}).
  */
 @Service
 public class PollQueryService {
 
     private final PollRepository polls;
     private final PollVoteRepository votes;
+    private final PollTallies tallies;
     private final ArticleQueryService articles;
     private final DisplayTime displayTime;
 
-    public PollQueryService(PollRepository polls, PollVoteRepository votes, ArticleQueryService articles,
-                            DisplayTime displayTime) {
+    public PollQueryService(PollRepository polls, PollVoteRepository votes, PollTallies tallies,
+                            ArticleQueryService articles, DisplayTime displayTime) {
+        this.tallies = tallies;
         this.polls = polls;
         this.votes = votes;
         this.articles = articles;
@@ -58,10 +60,11 @@ public class PollQueryService {
         Set<Long> mine = viewerId == null ? Set.of()
                 : votes.findByPollIdAndUserId(poll.getId(), viewerId).map(vote -> vote.getOptionIds()).orElse(Set.of());
         boolean voted = !mine.isEmpty();
-        long voters = votes.countByPollId(poll.getId());
+        var tally = tallies.of(poll.getId());
+        long voters = tally.voters();
         boolean closed = poll.isClosed(now);
         boolean shown = poll.getResultVisibility().shows(closed, voted);
-        Map<Long, Long> counts = shown ? counts(poll) : Map.of();
+        Map<Long, Long> counts = shown ? tally.byOption() : Map.of();
         var options = poll.getOptions().stream().map(option -> option(option, shown, counts, voters, mine)).toList();
         var state = closed ? "CLOSED" : poll.hasStarted(now) ? "OPEN" : "UPCOMING";
         boolean locked = voters > 0;
@@ -103,10 +106,6 @@ public class PollQueryService {
     @Transactional(readOnly = true)
     public boolean exists(Long articleId) {
         return polls.existsByArticleId(articleId);
-    }
-
-    private Map<Long, Long> counts(Poll poll) {
-        return IdCounts.of(votes.countByOption(poll.getId()));
     }
 
     private static PollView.Option option(PollOption option, boolean shown, Map<Long, Long> counts, long voters,

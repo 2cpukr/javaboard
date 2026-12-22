@@ -112,6 +112,8 @@ public class SiteSearchService {
         boolean staff = BoardAccess.topAdministrator(authentication);
         Long viewerId = principal == null || staff ? null : principal.getUserId();
         var shared = readable.values().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
+        // Posts with one of these words are never found (admin 금지어).
+        var hidden = wordFilter.words(WordFilterList.SEARCH_HIDDEN);
         int limit = countLimit.get();
         var key = new CountKey(words, readable.keySet().stream().sorted().toList(), viewerId, staff, limit);
         var cached = countCache.get(key);
@@ -119,9 +121,9 @@ public class SiteSearchService {
         if (cached.isPresent()) {
             counted = cached.get();
         } else {
-            counted = Map.copyOf(limit > 0 ? countUpTo(key.boards(), words, viewerId, staff, shared, limit)
+            counted = Map.copyOf(limit > 0 ? countUpTo(key.boards(), words, viewerId, staff, shared, hidden, limit)
                     : articles.countByBoard(scope(readable.keySet(), words, viewerId, staff, shared)
-                            .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, readable.keySet()))));
+                            .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, readable.keySet(), hidden))));
             countCache.put(key, counted);
         }
         // A board counted one past the limit has "more than" the limit: shown as limit+, paged up to the limit.
@@ -141,7 +143,8 @@ public class SiteSearchService {
         int current = Math.max(1, Math.min(page, Math.max(pages, 1)));
         boolean byRelevance = search.sort() == SiteSearch.Sort.RELEVANCE;
         var found = matching == 0 ? List.<Article>of() : page(new PageKey(key, board, byRelevance, current),
-                        scope(searched, words, viewerId, staff, shared), field -> ArticleTextMatch.of(field, words, viewerId, staff, searched), words,
+                        scope(searched, words, viewerId, staff, shared), field -> ArticleTextMatch.of(field, words, viewerId, staff, searched, hidden),
+                        words,
                         capped ? Long.MAX_VALUE : matching)
                 .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
 
@@ -170,15 +173,13 @@ public class SiteSearchService {
     }
 
     /**
-     * The posts of these boards the viewer may find with these words, wherever they are. Also leaves out posts with a search-hidden word
-     * (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}).
+     * The posts of these boards the viewer may find with these words, wherever they are.
      */
     private Specification<Article> scope(Collection<Long> boardIds, SearchWords words, Long viewerId, boolean staff,
                                          List<Long> shared) {
         Specification<Article> onBoards = (root, query, cb) -> root.get("board").get("id").in(boardIds);
         return onBoards.and(ArticleTextMatch.visibleTo(viewerId, staff, shared))
-                .and(secretReaders.searchable(words, viewerId, staff))
-                .and(ArticleTextMatch.noneOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN)));
+                .and(secretReaders.searchable(words, viewerId, staff));
     }
 
     /**
@@ -186,12 +187,12 @@ public class SiteSearchService {
      * comments) and stops there.
      */
     private Map<Long, Long> countUpTo(List<Long> boardIds, SearchWords words, Long viewerId, boolean staff,
-                                      List<Long> shared, int limit) {
+                                      List<Long> shared, Collection<String> hidden, int limit) {
         var counts = new java.util.HashMap<Long, Long>();
         for (var boardId : boardIds) {
             var onBoard = List.of(boardId);
             long count = articles.countUpTo(scope(onBoard, words, viewerId, staff, shared)
-                    .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, onBoard)), limit);
+                    .and(ArticleTextMatch.of(ArticleSearch.Field.ALL, words, viewerId, staff, onBoard, hidden)), limit);
             if (count > 0) {
                 counts.put(boardId, count);
             }

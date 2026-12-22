@@ -164,9 +164,11 @@ class BoardCommentTest extends BoardWebTest {
         long reply = replyTo(other, shown, article, parent, "첫 답");
         var page = page(writer, post(shown, article));
         assertThat(page).as("a reply's 답글 form names whom it answers, a comment's does not")
-                .contains("id=\"reply-form-" + reply + "-content\"")
-                .satisfies(inOrder("id=\"reply-form-" + reply + "-content\"", ">@다른댓글러 </textarea>"))
-                .satisfies(inOrder("id=\"reply-form-" + parent + "-content\"", "></textarea>", "comment-" + reply));
+                .contains("data-toggle=\"reply-form-" + reply + "\"", "data-toggle=\"reply-form-" + parent + "\"",
+                        "data-reply-to=\"" + reply + "\" data-reply-start=\"@다른댓글러 \"", "data-reply-to=\"" + parent + "\" title=")
+                .as("one form for every comment's answer, made where 답글 is pressed (site-ui/board.js)")
+                .containsOnlyOnce("<template id=\"reply-form\"").containsOnlyOnce("name=\"parentId\"")
+                .satisfies(inOrder("<template id=\"reply-form\"", "id=\"reply-form-new\"", "name=\"_csrf\"", "name=\"parentId\"", "</template>"));
 
         replyTo(writer, shown, article, reply, "@다른댓글러 고마워요");
         replyTo(writer, shown, article, reply, "@없는사람 안녕");
@@ -177,6 +179,20 @@ class BoardCommentTest extends BoardWebTest {
         var token = appToken("cmt-other", PASSWORD);
         assertThat(appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments", token, null).body())
                 .contains("\"mention\":\"@다른댓글러\"", "\"mention\":null");
+    }
+
+    @Test
+    void aRefusedReplyComesBackOpenUnderItsCommentWithWhatWasTyped() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "거절된 답글 글", "본문");
+        long parent = comment(writer, shown, article, "답글을 받을 댓글");
+        long last = comment(writer, shown, article, "다음 댓글");
+        var refused = send(writer, shown, article, "/comments",
+                Map.of("content", "너무긴답글" + "가".repeat(3_000), "parentId", String.valueOf(parent)));
+        assertThat(page(writer, location(refused).replaceFirst("#.*$", ""))).contains("class=\"comment-error")
+                .satisfies(inOrder("id=\"comment-" + parent + "\"", "id=\"reply-form-" + parent + "\"",
+                        "name=\"parentId\" value=\"" + parent + "\"", ">너무긴답글가", "id=\"comment-" + last + "\"",
+                        "<template id=\"reply-form\""));
     }
 
     @Test

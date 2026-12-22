@@ -22,18 +22,19 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * Messages to other servers (mails, app pushes) kept in the database (V59 {@code outbox_jobs}) until sent, so a slow
  * or failing mail or push server never holds a request, and nothing is lost when it fails or this server restarts.
  * {@link #add} writes the message in the caller's transaction (a message about something that was rolled back is
- * never sent); after the commit a background thread sends what is due ({@link #work}), and a scheduled task
- * ({@code javaboard.outbox.interval}) sends what is left. A failed message is tried again after 1, 2, 4 and 8 minutes
+ * never sent); after the commit a background thread sends what is due, and a scheduled task
+ * ({@code javaboard.outbox.interval}, {@link #work}) sends what is left. Each kind has a line of its own ({@link Lane}),
+ * so a password reset mail never waits for the pushes of a notice to every member. A failed message is tried again after 1, 2, 4 and 8 minutes
  * and dropped after {@value #MAX_ATTEMPTS} tries (admin alert {@value #DROPPED_ALERT}). Servers share the queue: a server claims a message first, and a claim
  * older than {@link #CLAIM_FOR} (the server stopped) is taken again. Property {@code javaboard.outbox.async=false}
  * sends in the committing thread (tests).
@@ -50,12 +51,11 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
 
     private final OutboxJobRepository jobs;
     private final ObjectProvider<OutboxHandler> handlerBeans;
-    private volatile Map<String, OutboxHandler> handlers;
+    private volatile Map<String, Lane> lanes;
     private final TransactionTemplate transaction;
     private final AdminAlerts alerts;
     private final NewTransaction separate;
-    private final ExecutorService sender;
-    private final AtomicBoolean again = new AtomicBoolean();
+    private final boolean async;
 
     /** The senders are looked up on first use: they may themselves queue messages (a push sender uses this queue). */
     public OutboxQueue(OutboxJobRepository jobs, ObjectProvider<OutboxHandler> handlers,
@@ -66,12 +66,13 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
         this.handlerBeans = handlers;
         this.transaction = transaction;
         this.separate = separate;
-        this.sender = async ? Executors.newSingleThreadExecutor(Thread.ofVirtual().name("outbox-", 0).factory()) : null;
+        this.async = async;
     }
 
     /** Queues a message (in the caller's transaction, when there is one); it is sent once that commits. */
     public void add(String kind, String payload) {
-        if (!handlers().containsKey(kind)) {
+        var lane = lanes().get(kind);
+        if (lane == null) {
             throw new IllegalArgumentException("No sender for " + kind);
         }
         transaction.executeWithoutResult(status -> jobs.save(new OutboxJob(kind, payload)));
@@ -79,69 +80,107 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    kick();
+                    lane.kick();
                 }
             });
         } else {
-            kick();
+            lane.kick();
         }
-    }
-
-    /** Sends what is due now, in the background (one sender thread; a kick while it runs makes it look again). */
-    private void kick() {
-        if (sender == null) {
-            separate.run(this::work);
-            return;
-        }
-        if (again.getAndSet(true)) {
-            return;
-        }
-        sender.execute(() -> {
-            while (again.getAndSet(false)) {
-                try {
-                    work();
-                } catch (RuntimeException e) {
-                    log.warn("Sending queued messages failed: {}", e.toString());
-                }
-            }
-        });
     }
 
     @JobLabel("보낼 메일·푸시 다시 보내기")
     @Scheduled(fixedDelayString = "${javaboard.outbox.interval:30s}")
     public void work() {
-        while (true) {
-            var now = Instant.now();
-            var due = jobs.findDue(now, now.minus(CLAIM_FOR), Limit.of(BATCH));
-            for (var job : due) {
-                send(job);
-            }
-            if (due.size() < BATCH) {
+        var lanes = lanes();
+        if (!lanes.isEmpty()) {
+            transaction.executeWithoutResult(status -> jobs.deleteOtherKinds(lanes.keySet()));
+            lanes.values().forEach(Lane::kick);
+        }
+    }
+
+    /** The messages of one kind, oldest first, as many on the way at once as its {@link OutboxHandler#atOnce} says. */
+    private final class Lane implements AutoCloseable {
+
+        private final OutboxHandler handler;
+        /** Looks for what is due and hands it out (one thread; a kick while it works makes it look again). */
+        private final ExecutorService worker;
+        private final ExecutorService senders;
+        private final AtomicBoolean again = new AtomicBoolean();
+
+        private Lane(OutboxHandler handler) {
+            this.handler = handler;
+            var threads = Thread.ofVirtual().name("outbox-" + handler.kind() + "-", 0).factory();
+            this.worker = async ? Executors.newSingleThreadExecutor(threads) : null;
+            this.senders = async && handler.atOnce() > 1 ? Executors.newFixedThreadPool(handler.atOnce(), threads) : null;
+        }
+
+        /** Sends what is due now, in the background (in this thread when not {@code async}). */
+        private void kick() {
+            if (worker == null) {
+                separate.run(this::sendDue);
                 return;
+            }
+            if (again.getAndSet(true)) {
+                return;
+            }
+            worker.execute(() -> {
+                while (again.getAndSet(false)) {
+                    try {
+                        sendDue();
+                    } catch (RuntimeException e) {
+                        log.warn("Sending queued messages failed: {}", e.toString());
+                    }
+                }
+            });
+        }
+
+        private void sendDue() {
+            while (true) {
+                var now = Instant.now();
+                var due = jobs.findDue(handler.kind(), now, now.minus(CLAIM_FOR), Limit.of(BATCH));
+                if (senders == null) {
+                    due.forEach(job -> send(handler, job));
+                } else {
+                    CompletableFuture.allOf(due.stream()
+                            .map(job -> CompletableFuture.runAsync(() -> send(handler, job), senders))
+                            .toArray(CompletableFuture[]::new)).join();
+                }
+                if (due.size() < BATCH) {
+                    return;
+                }
+            }
+        }
+
+        @Override
+        public void close() {
+            if (worker != null) {
+                worker.shutdown();
+            }
+            if (senders != null) {
+                senders.shutdown();
             }
         }
     }
 
-    private void send(OutboxJob job) {
+    private void send(OutboxHandler handler, OutboxJob job) {
         var now = Instant.now();
         Integer claimed = transaction.execute(status -> jobs.claim(job.getId(), now, now.minus(CLAIM_FOR)));
         if (claimed == null || claimed == 0) {
             return;
         }
         int attempt = job.getAttempts() + 1;
-        var handler = handlers().get(job.getKind());
         try {
-            if (handler != null) {
-                handler.send(job.getPayload());
-            }
+            handler.send(job.getPayload());
             transaction.executeWithoutResult(status -> jobs.deleteJob(job.getId()));
         } catch (RuntimeException e) {
             if (attempt >= MAX_ATTEMPTS) {
                 log.warn("Dropping a {} message after {} tries: {}", job.getKind(), attempt, e.getClass().getSimpleName());
                 transaction.executeWithoutResult(status -> jobs.deleteJob(job.getId()));
                 // One open alert per kind (repeats counted on it): the mail or push server is likely down.
-                alerts.raise(DROPPED_ALERT, "outbox:" + job.getKind(), "보내기 포기: " + job.getKind(),
-                        MAX_ATTEMPTS + "번 실패해 버렸습니다(" + e.getClass().getSimpleName() + "). 메일·푸시 서버 설정과 앱 로그를 확인하세요.");
+                synchronized (alerts) {
+                    alerts.raise(DROPPED_ALERT, "outbox:" + job.getKind(), "보내기 포기: " + job.getKind(),
+                            MAX_ATTEMPTS + "번 실패해 버렸습니다(" + e.getClass().getSimpleName() + "). 메일·푸시 서버 설정과 앱 로그를 확인하세요.");
+                }
             } else {
                 log.info("Sending a {} message failed ({}), trying again later", job.getKind(), e.getClass().getSimpleName());
                 var next = Instant.now().plus(Duration.ofMinutes(1L << (attempt - 1)));
@@ -150,12 +189,17 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
         }
     }
 
-    private Map<String, OutboxHandler> handlers() {
-        var known = handlers;
+    private Map<String, Lane> lanes() {
+        var known = lanes;
         if (known == null) {
-            known = handlerBeans.orderedStream()
-                    .collect(Collectors.toUnmodifiableMap(OutboxHandler::kind, Function.identity()));
-            handlers = known;
+            synchronized (this) {
+                known = lanes;
+                if (known == null) {
+                    known = handlerBeans.orderedStream()
+                            .collect(Collectors.toUnmodifiableMap(OutboxHandler::kind, Lane::new));
+                    lanes = known;
+                }
+            }
         }
         return known;
     }
@@ -169,8 +213,9 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
 
     @Override
     public void destroy() {
-        if (sender != null) {
-            sender.shutdown();
+        var known = lanes;
+        if (known != null) {
+            known.values().forEach(Lane::close);
         }
     }
 }

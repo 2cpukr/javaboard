@@ -74,6 +74,13 @@ class AppPushTest extends BoardWebTest {
         assertThat(appCall("GET", "/api/v1/me/push", writer, null).body()).contains("\"registered\":true");
         assertThat(appCall("PUT", "/api/v1/me/push/token", writer, "{\"token\":\"bad token\"}").statusCode()).isEqualTo(400);
 
+        // Nothing waits in the queue for a member without a device.
+        var reader = post(token("apppush-reader"));
+        assertThat(appCall("POST", "/api/v1/boards/" + board.getCode() + "/articles/" + reader + "/comments", writer,
+                "{\"content\":\"기기 없는 회원에게\"}").statusCode()).isEqualTo(201);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM outbox_jobs WHERE payload LIKE CONCAT('%:', ?)",
+                Integer.class, userId("apppush-reader"))).isZero();
+
         long id = post(writer);
         int before = FCM.messages.size();
         comment(id);
