@@ -36,7 +36,7 @@ class CommentPhotos implements CommentPhotoStore {
     @Override
     public Long store(Board board, Long memberId, MultipartFile file) {
         int width = board.getAttachments().imageWidth();
-        var stored = uploads.store(file, memberId, limits.maxBytes(board.getAttachments()), width, "photo");
+        var stored = uploads.store(file, memberId, limits.maxBytes(board.getAttachments()), "photo");
         return keep(new CommentImage(stored), width);
     }
 
@@ -66,10 +66,10 @@ class CommentPhotos implements CommentPhotoStore {
                 .flatMap(image -> store.picture(image.getStoredName(), image.getThumbnailName(), small, baseName));
     }
 
-    /** Saves the photo's row; one saved without its smaller copy (the server was busy) gets it later. */
+    /** Saves the photo's row; its smaller copies are made once the comment is saved. */
     private Long keep(CommentImage image, int width) {
         var saved = images.save(image);
-        thumbnails.later(CommentThumbnailTarget.KIND, saved.getId(), saved.storedFile(), width);
+        thumbnails.later(ThumbnailTarget.COMMENT, saved.getId(), saved.storedFile(), width);
         return saved.getId();
     }
 }

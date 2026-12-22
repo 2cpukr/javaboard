@@ -587,3 +587,4 @@
 - [x] update-switch.sh: 처음 켤 때도 DB에 내용이 있으면 백업, 매일 백업용 --backup(DB와 올린 파일) (2026-12-22-folder-backup.txt)
 - [x] 댓글을 지우면 그 알림도 지우고, 비밀로 바꾸거나 고치면 알림에 적힌 내용도 바꿈 (2026-12-22-comment-notification-text.txt)
 - [x] 최고 관리자가 아닌 관리자는 게시판에서 자기 회원 계정의 권한만, 신고 담당 관리자는 신고된 글 보기와 비밀로 바꾸기까지 (2026-12-22-admin-board-rights.txt)
+- [x] 사진 여러 장 올리기: 글을 먼저 저장하고 작은 사본은 커밋 뒤에 여러 장 함께 만들어 DB 연결을 오래 잡지 않음 (2026-12-22-photo-copies-after-save.txt)

@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
  * and GIF are decoded at about twice the copy's width while reading ({@link ImageReaders#readScaled}), so even a very
  * large photo takes little memory (at most {@value #MAX_PIXELS} pixels, so a tiny file cannot make the server work on
  * an enormous picture); WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
- * {@link ThumbnailSlots} copies are made at once.
+ * {@link ThumbnailSlots} copies are made at once, by {@link ThumbnailQueue} once the upload is saved.
  */
 @Component
 public class AttachmentStore {
@@ -56,14 +56,11 @@ public class AttachmentStore {
     private static final Logger log = LoggerFactory.getLogger(AttachmentStore.class);
 
     private final Path directory;
-    private final ThumbnailSlots slots;
     /** Whether copies are written as WebP (false once the WebP writer failed to load on this server). */
     private volatile boolean webp;
 
-    public AttachmentStore(@Value("${javaboard.attachment.upload-dir:./data/attachments}") Path directory,
-                           ThumbnailSlots slots) {
+    public AttachmentStore(@Value("${javaboard.attachment.upload-dir:./data/attachments}") Path directory) {
         this.directory = directory.toAbsolutePath().normalize();
-        this.slots = slots;
         // Image readers in the application's own jars (WebP) are found only once Java looks for them there.
         ImageIO.scanForPlugins();
         this.webp = ImageIO.getImageWritersByFormatName("webp").hasNext();
@@ -77,11 +74,11 @@ public class AttachmentStore {
     }
 
     /**
-     * Writes an upload under a new name, with a smaller copy of an image wider than {@code maxWidth}. The caller has
-     * checked its size and type; {@code originalName} is the cleaned name it is downloaded as. A picture keeps only its orientation
-     * ({@link PhotoMetadata}).
+     * Writes an upload under a new name. The caller has checked its size and type; {@code originalName} is the cleaned
+     * name it is downloaded as. A picture keeps only its orientation ({@link PhotoMetadata}); its smaller copies are made
+     * after the upload is saved ({@link ThumbnailQueue#later}), so the save holds no database connection for them.
      */
-    public StoredFile store(MultipartFile file, String originalName, int maxWidth) throws IOException {
+    public StoredFile store(MultipartFile file, String originalName) throws IOException {
         var name = LocalFiles.randomName();
         var target = path(name);
         LocalFiles.write(file, target);
@@ -90,12 +87,8 @@ public class AttachmentStore {
             // Only the orientation of a photo is kept: no place, camera or owner (web and app uploads alike).
             PhotoMetadata.strip(target, type);
             Dimension size = type == null ? null : ImageDimensions.of(target).orElse(null);
-            String thumbnail = null;
-            if (size != null && size.width > Math.min(maxWidth, SMALL_WIDTH) && copiable(type, size.width, size.height)) {
-                thumbnail = slots.run(() -> makeCopies(target, name, maxWidth, size)).orElse(null);
-            }
             return new StoredFile(name, originalName, Files.size(target), type,
-                    size == null ? null : size.width, size == null ? null : size.height, thumbnail);
+                    size == null ? null : size.width, size == null ? null : size.height, null);
         } catch (IOException | RuntimeException e) {
             LocalFiles.delete(target);
             throw e;
@@ -103,13 +96,16 @@ public class AttachmentStore {
     }
 
     /**
-     * Whether a stored picture should have a smaller copy for {@code maxWidth} and has none (it was uploaded while every
-     * copy slot was busy, see {@link ThumbnailQueue}).
+     * Whether a stored picture should have a copy for {@code maxWidth} or a small one, and has none yet (just uploaded,
+     * see {@link ThumbnailQueue}).
      */
-    public boolean wantsThumbnail(StoredFile file, int maxWidth) {
-        return file.thumbnailName() == null && file.imageType() != null && file.width() != null
-                && file.height() != null && file.width() > maxWidth
-                && copiable(file.imageType(), file.width(), file.height());
+    public boolean wantsCopies(StoredFile file, int maxWidth) {
+        if (file.imageType() == null || file.width() == null || file.height() == null
+                || !copiable(file.imageType(), file.width(), file.height())) {
+            return false;
+        }
+        return file.width() > maxWidth ? file.thumbnailName() == null
+                : file.width() > SMALL_WIDTH && find(small(file.storedName())).isEmpty();
     }
 
     /** Whether a picture of this type and size may be decoded for a smaller copy. */
@@ -119,16 +115,16 @@ public class AttachmentStore {
     }
 
     /**
-     * Makes the smaller copy of a stored picture if a copy slot is free now (for {@link ThumbnailQueue}): not
-     * {@code ran} when none was, a null value when the picture is gone or cannot be decoded.
+     * Makes the smaller copies of a stored picture (the caller holds a copy slot, {@link ThumbnailSlots}); empty when the
+     * picture is gone or cannot be decoded.
      */
-    public ThumbnailSlots.Attempt<String> thumbnailNow(StoredFile file, int maxWidth) {
-        var source = find(file.storedName());
-        if (source.isEmpty()) {
-            return new ThumbnailSlots.Attempt<>(true, null);
-        }
-        return slots.tryRun(() -> makeCopies(source.get(), file.storedName(), maxWidth,
+    public Optional<Copies> makeCopies(StoredFile file, int maxWidth) {
+        return find(file.storedName()).flatMap(source -> makeCopies(source, file.storedName(), maxWidth,
                 new Dimension(file.width(), file.height())));
+    }
+
+    /** The copies made of a picture: the board-width one's name, null when only the small one was needed. */
+    public record Copies(String thumbnailName) {
     }
 
     /** Where a stored file is; empty for a name the store never gives or a missing file. */
@@ -214,7 +210,6 @@ public class AttachmentStore {
         }
     }
 
-    /** The paths of a file and its copies, for deleting them. */
     /**
      * A stored picture to show inline: its smaller copy when {@code small} (or the picture itself when it has none),
      * else the copy for pages; sent as {@code baseName} with the extension of its content. Empty when the file is gone
@@ -233,6 +228,7 @@ public class AttachmentStore {
         }
     }
 
+    /** The paths of a file and its copies, for deleting them. */
     public Path[] paths(String storedName, String thumbnailName) {
         var small = path(small(storedName));
         return thumbnailName == null ? new Path[] {path(storedName), small}
@@ -269,17 +265,17 @@ public class AttachmentStore {
 
     /**
      * Writes the copies of a picture from one decoding: {@code <name>-t} at {@code width} when wider, and {@code
-     * <name>-s} at {@value #SMALL_WIDTH} when wider than that and the board's width. Returns the {@code -t} name, or
-     * null when it was not needed or failed (a picture that cannot be decoded is shown as it is).
+     * <name>-s} at {@value #SMALL_WIDTH} when wider than that and the board's width. Empty when it failed (a picture that
+     * cannot be decoded is shown as it is).
      */
-    private String makeCopies(Path source, String name, int width, Dimension size) {
+    private Optional<Copies> makeCopies(Path source, String name, int width, Dimension size) {
         String thumbnail = null;
         try {
             int decodeWidth = Math.min(size.width, Math.max(width, SMALL_WIDTH));
             BufferedImage image = ImageReaders.readScaled(source, decodeWidth).orElse(null);
             if (image == null) {
                 log.debug("No smaller copy of an image: it could not be decoded");
-                return null;
+                return Optional.empty();
             }
             boolean transparent = image.getColorModel().hasAlpha();
             if (size.width > width) {
@@ -288,11 +284,11 @@ public class AttachmentStore {
             if (size.width > SMALL_WIDTH && width > SMALL_WIDTH) {
                 writeCopy(image, small(name), SMALL_WIDTH, size, transparent);
             }
-            return thumbnail;
+            return Optional.of(new Copies(thumbnail));
         } catch (IOException | RuntimeException e) {
             log.warn("Could not make a smaller copy of an image: {}", e.toString());
             LocalFiles.delete(path(name + "-t"), path(small(name)));
-            return null;
+            return Optional.empty();
         }
     }
 

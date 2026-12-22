@@ -11,8 +11,6 @@ import java.util.Optional;
 @Component
 class AttachmentThumbnailTarget implements ThumbnailTarget {
 
-    static final String KIND = "ATTACHMENT";
-
     private final ArticleAttachmentRepository attachments;
 
     AttachmentThumbnailTarget(ArticleAttachmentRepository attachments) {
@@ -21,7 +19,7 @@ class AttachmentThumbnailTarget implements ThumbnailTarget {
 
     @Override
     public String kind() {
-        return KIND;
+        return ATTACHMENT;
     }
 
     @Override
