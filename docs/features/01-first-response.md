@@ -23,6 +23,7 @@
 - 효과: 업데이트 뒤 첫 기동 26초에서 11초로, 아래 "빌드할 때 빈 정해 두기"까지 하면 8초로(만드는 데 약 40초). 실패하면 `app.next/`를 남기지 않고, 업데이트는 예전처럼 됩니다.
 
 - 운영 업데이트 스크립트(소스 폴더, 2cpu-custom은 짧은 같은 이름 스크립트가 `JAVABOARD_SITE_DIR`로 부름): `update-build.sh`는 빌드와 `--prepare`까지 하고 통과한 jar를 `build/update-ready`(cksum)에 적으며, `update-switch.sh`는 그 jar만 받아 점검 화면·멈춤·백업·교체·기동 확인(`/healthz`)을 합니다. 앱 계정으로만 돌고(root 거부) root가 필요한 명령은 `/etc/sudoers.d/javaboard`에 적힌 것만 씁니다. 백업이 실패하면 바꾸지 않고, 새 버전이 안 켜지면 되돌리지 않고 알립니다(INSTALL 10.1).
+- 빌드 전 코드 확인 `deploy/check-source.sh`(Gradle보다 먼저, 코어와 사이트 폴더마다): origin의 기본 브랜치에 있는 커밋인지, 폴더에서만 바뀐 파일이 없는지, main의 첫 부모 커밋이 모두 머지된 PR의 `merge_commit_sha`인지(리베이스 머지는 커밋마다 물음), `tests.yml` push 실행의 결과를 봅니다. 로그인 없이 GitHub API를 한 폴더에 두세 번 부르고 git·curl만 씁니다. 문제가 있거나 답을 못 받으면 멈추고 `--anyway`로 넘어갑니다. 빌드한 커밋은 그 폴더의 git ref `refs/javaboard/built`에 두어 다음 확인이 거기서 시작합니다(답을 못 받은 채 빌드하면 옮기지 않음).
 - 이 계정이 쓸 수 있는 설치된 사이트(`JAVABOARD_HOME/javaboard.jar`)가 없으면 `update-switch.sh`가 `deploy/run-here.sh`를 읽어 소스 폴더에서 이 계정으로 켭니다(INSTALL 8.0, sudo·systemd 없음). 작업 폴더와 `.env`는 bootRun과 같고, 쓰는 jar·이전 jar·로그·DB 백업·프로세스 번호는 `run/`(권한 700, 스스로 git 제외)에 둡니다. 바꿀 때 멈춤, `pg_dump`, jar 교체, 켜기 순서이고 백업이 실패하면 이전 버전을 다시 켭니다. 처음 켤 때는 `psql`로 DB에 표가 있는지 보고 있으면 똑같이 백업합니다(확인하지 못하면 켜지 않음). `--backup`은 켜 둔 채 DB(30일)와 올린 파일 폴더(7일)를 `run/backup/`에 둡니다(cron용). 사이트 저장소는 jar 안의 화면을 쓰게 `JAVABOARD_CUSTOM_DIR`를 없는 폴더로 둡니다(`git pull`만으로 켜진 사이트의 화면이 바뀌지 않게).
 
 ## 빌드할 때 빈 정해 두기 (Spring AOT)
@@ -32,4 +33,4 @@
 - 테스트는 이 코드를 거치지 않으므로, CI와 릴리스는 만든 jar를 그대로 켜 봅니다(`scripts/check-jar.sh <jar>`: 기본 설정, 그리고 `prod`+Redis 설정으로 켜서 주요 화면을 엶).
 - 효과: 기동 캐시와 함께 11초에서 8초로.
 
-- 테스트: `StartScriptTest`, `UpdateScriptsTest`, `PostPrefetchTest`, `PostPrefetchBrowserTest`, `WarmUpTest`, `PreparedStartTest`, `scripts/check-jar.sh`.
+- 테스트: `StartScriptTest`, `UpdateScriptsTest`, `CheckSourceTest`, `PostPrefetchTest`, `PostPrefetchBrowserTest`, `WarmUpTest`, `PreparedStartTest`, `scripts/check-jar.sh`.

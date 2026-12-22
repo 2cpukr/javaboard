@@ -77,6 +77,8 @@ class UpdateScriptsTest {
     @TempDir
     private Path temp;
 
+    /** The scripts under test, away from this checkout: update-build.sh looks at the code of the folder it is in. */
+    private Path core;
     private Path source;
     private Path home;
     private Path pages;
@@ -85,6 +87,14 @@ class UpdateScriptsTest {
 
     @BeforeEach
     void install() throws IOException {
+        core = Files.createDirectory(temp.resolve("core"));
+        for (var script : List.of("update-build.sh", "update-switch.sh")) {
+            Files.copy(Path.of(script), core.resolve(script), StandardCopyOption.COPY_ATTRIBUTES);
+        }
+        FileSystemUtils.copyRecursively(Path.of("deploy"), core.resolve("deploy"));
+        try (var scripts = Files.newDirectoryStream(core.resolve("deploy"), "*.sh")) {
+            scripts.forEach(script -> assertThat(script.toFile().setExecutable(true)).isTrue());
+        }
         source = Files.createDirectory(temp.resolve("my site"));
         home = Files.createDirectory(temp.resolve("home"));
         pages = Files.createDirectory(temp.resolve("pages"));
@@ -377,7 +387,7 @@ class UpdateScriptsTest {
 
     /** Runs the core's script for that folder, as the site's own script of the same name does; what it printed. */
     private String run(int expectedExit, String script, String... options) throws Exception {
-        var command = new ArrayList<>(List.of("sh", Path.of(script).toAbsolutePath().toString()));
+        var command = new ArrayList<>(List.of("sh", core.resolve(script).toString()));
         command.addAll(List.of(options));
         var process = new ProcessBuilder(command).redirectErrorStream(true);
         var environment = process.environment();

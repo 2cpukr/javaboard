@@ -2,7 +2,8 @@
 # Builds the new version while the site keeps running (INSTALL.md 10.1): after git pull, run this in the source folder
 # as the account that owns it, then update-switch.sh to put the new version in place.
 #
-#   ./update-build.sh
+#   ./update-build.sh            check the code (deploy/check-source.sh), then build
+#   ./update-build.sh --anyway   build also when the check finds something: after looking at it, or without internet
 #
 # It makes the jar and, for a site that the server's administrator installed (JAVABOARD_HOME, /opt/javaboard), its
 # start-up cache in app.next/, so that the first start is already fast. The running site, its database and its .env are not touched.
@@ -13,10 +14,26 @@ set -eu
 core=$(cd "$(dirname "$0")" && pwd)
 site=${JAVABOARD_SITE_DIR:-$core}
 home=${JAVABOARD_HOME:-/opt/javaboard}
+anyway=
+case ${1:-} in
+    '') ;;
+    --anyway) anyway=yes ;;
+    *) echo "사용법: $0 [--anyway]" >&2; exit 1 ;;
+esac
 cd "$site"
 
 # update-switch.sh takes only the jar noted here, so never one of a build that failed.
 rm -f build/update-ready
+
+# Before Gradle runs any of it. The core and the site are one folder without a site repository.
+if [ "$core" = "$(pwd)" ]; then set -- "$core"; else set -- "$core" "$(pwd)"; fi
+echo "== 빌드할 코드를 GitHub와 견주어 봅니다."
+if ! "$core/deploy/check-source.sh" "$@" && [ -z "$anyway" ]; then
+    echo
+    echo "빌드하지 않았습니다. 위 내용을 확인했고 그대로 빌드하려면: $site/update-build.sh --anyway" >&2
+    exit 1
+fi
+
 # The license report in the jar does not support the configuration cache, which ~/.gradle/gradle.properties may turn on:
 # without it Gradle does not end with a problem that is none.
 # One task at a time, each said first: Gradle prints nothing for a minute or more and looked as if it had stopped.
@@ -33,6 +50,7 @@ done
 # shellcheck disable=SC2012
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
 cksum "$jar" > build/update-ready
+"$core/deploy/check-source.sh" --built "$@"
 
 if [ ! -f "$home/javaboard.jar" ] || [ ! -w "$home" ]; then
     echo "새 jar를 만들었습니다: $site/$jar"
