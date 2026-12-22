@@ -53,7 +53,7 @@ public class AppArticleViewer {
         var opened = posts.open(board, id, viewerId, permissions, Optional.of(readerKey));
         var article = appImages(board, opened.article());
         // Administrators cannot sign in to the app, so the scrap state is a member's.
-        var shown = panels.of(board, id, article.mine(), viewerId, false, permissions,
+        var shown = panels.of(board, id, opened.post().head().getAuthorId(), article.mine(), viewerId, false, permissions,
                 "/api/v1/boards/" + board.getCode() + "/" + id, null, 1);
         return new AppArticleView(article, permissions, shown.comments(), shown.attachments(), shown.votes(),
                 shown.scrapped(), shown.poll(), shown.giveaway(), skinState(board, opened, viewerId),

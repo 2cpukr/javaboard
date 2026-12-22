@@ -180,7 +180,7 @@ public class ReadPostTool implements McpTool {
         long wanted = (long) page * max + 1;
         var shown = new ArrayList<CommentView>();
         for (int webPage = 1; ; webPage++) {
-            var read = comments.of(board, article.getId(), caller.userId(), permissions.manage(), permissions, webPage);
+            var read = comments.of(board, article.getId(), article.getAuthorId(), caller.userId(), permissions.manage(), permissions, webPage);
             read.items().stream().map(comment -> BlockedMembers.hides(blocked, comment.authorKey())
                     ? comment.blocked(BlockedMembers.NAME, BlockedMembers.COMMENT) : comment).filter(comment -> !comment.deleted() && !comment.hidden()).forEach(shown::add);
             if (shown.size() >= wanted || webPage >= read.pages().total()) {
