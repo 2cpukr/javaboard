@@ -55,12 +55,12 @@ public class PostPanels {
     /**
      * The panels of post {@code id}. {@code postUrl} is where the attachment links start ({@code /boards/...} or the
      * app's {@code /api/v1/boards/...}). The comment page is the one holding {@code commentId} when given (a link to a
-     * comment), else {@code commentPage}. {@code administrator}: an administrator account (scraps are members' own).
+     * comment), else {@code commentPage}. {@code writerId}: the post's author, {@code null} for none. {@code administrator}: an administrator account (scraps are members' own).
      */
-    public Panels of(Board board, Long id, boolean author, Long viewerId, boolean administrator,
+    public Panels of(Board board, Long id, Long writerId, boolean author, Long viewerId, boolean administrator,
                      BoardPermissions permissions, String postUrl, Long commentId, int commentPage) {
         int page = commentId != null ? comments.pageOf(board, id, commentId) : commentPage;
-        return new Panels(comments.of(board, id, viewerId, permissions.moderate(), permissions, page),
+        return new Panels(comments.of(board, id, writerId, viewerId, permissions.moderate(), permissions, page),
                 attachments.ofPost(board, id, postUrl, permissions),
                 board.getVoting().any() ? votes.panel(board, id, viewerId) : null,
                 scraps.state(board, id, viewerId, administrator),

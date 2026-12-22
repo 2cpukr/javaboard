@@ -28,13 +28,14 @@ import java.time.Instant;
  *                  to see)
  * @param video     its video link, {@code null} for none (or not the viewer's to see)
  * @param note      the site's note on a copied or moved post, not an answer to choose
+ * @param byWriter  written by the post's own author: a dot after the name (never for one the viewer blocked)
  * @param writtenTime the moment of {@code writtenAt} for apps (ISO 8601, UTC), {@code null} when deleted
  */
 public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
                           String authorKey, boolean authorProfile, String authorIcon, boolean authorGone,
                           boolean repliesFull, String mention, Long imageId, VideoLink video, boolean note,
-                          Instant writtenTime) {
+                          boolean byWriter, Instant writtenTime) {
 
     /**
      * This comment for a viewer who blocked the author: named "차단한 회원", its text replaced and its photo or video
@@ -43,7 +44,7 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
                 mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null,
-                null, null, note, writtenTime);
+                null, null, note, false, writtenTime);
     }
 
     /** The text after the leading "@닉네임" ({@link #mention()}), or the whole text. */

@@ -66,8 +66,8 @@ public class AppCommentController {
         var board = access.openReadable(code, authentication);
         var permissions = access.permissions(authentication, board);
         var viewerId = principal == null ? null : principal.getUserId();
-        articles.findVisible(board, id, viewerId, permissions.manage());
-        return views.comments(comments.of(board, id, viewerId, permissions.manage(), permissions, page), viewerId);
+        var article = articles.findVisible(board, id, viewerId, permissions.manage());
+        return views.comments(comments.of(board, id, article.getAuthorId(), viewerId, permissions.manage(), permissions, page), viewerId);
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)

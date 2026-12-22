@@ -63,19 +63,19 @@ public class CommentQueryService {
      * Page {@code page} of the post's comments (clamped to the pages there are): {@link CommentPageSize} comments that
      * are not replies, in {@link CommentOrder} (oldest first by default), each followed by its replies (oldest first).
      * Only that page's rows are read. What visitors see is the same for all of them and kept a few seconds
-     * ({@link VisitorCache}).
+     * ({@link VisitorCache}). {@code writerId}: the post's author ({@code null} for none), whose own comments are marked.
      */
     @Transactional(readOnly = true)
-    public ArticleComments of(Board board, Long articleId, Long viewerId, boolean moderator, BoardPermissions permissions,
+    public ArticleComments of(Board board, Long articleId, Long writerId, Long viewerId, boolean moderator, BoardPermissions permissions,
                               int page) {
         if (viewerId == null && !moderator) {
-            return visitorCache.get("comments", () -> read(board, articleId, null, false, permissions, page), articleId, page);
+            return visitorCache.get("comments", () -> read(board, articleId, writerId, null, false, permissions, page), articleId, page);
         }
-        return read(board, articleId, viewerId, moderator, permissions, page);
+        return read(board, articleId, writerId, viewerId, moderator, permissions, page);
     }
 
-    private ArticleComments read(Board board, Long articleId, Long viewerId, boolean moderator, BoardPermissions permissions,
-                                 int page) {
+    private ArticleComments read(Board board, Long articleId, Long writerId, Long viewerId, boolean moderator,
+                                 BoardPermissions permissions, int page) {
         int size = pageSize.get();
         var sort = order.threads();
         // The first page is read first: when it is not full it holds every thread, so they need no count.
@@ -101,7 +101,7 @@ public class CommentQueryService {
         var now = Instant.now();
         for (var comment : inDisplayOrder(all)) {
             if (!(comment.isDeleted() && hideDeleted)) {
-                items.add(view(comment, authors, viewerId, moderator, permissions,
+                items.add(view(comment, authors, writerId, viewerId, moderator, permissions,
                         board.getNewMark().shows(comment.getCreatedAt(), now),
                         editedMark.shows(comment.getCreatedAt(), comment.getUpdatedAt(), now),
                         full.contains(root(comment)), names.getOrDefault(root(comment), java.util.Set.of())));
@@ -195,13 +195,13 @@ public class CommentQueryService {
         return threads.values().stream().flatMap(List::stream).toList();
     }
 
-    private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long viewerId, boolean moderator,
-                             BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull,
+    private CommentView view(ArticleComment comment, Map<Long, MemberDisplayNames.Author> authors, Long writerId, Long viewerId,
+                             boolean moderator, BoardPermissions permissions, boolean fresh, boolean edited, boolean repliesFull,
                              java.util.Set<String> threadNames) {
         boolean mine = viewerId != null && comment.isWrittenBy(viewerId);
         if (comment.isDeleted()) {
             return new CommentView(comment.getId(), false, true, null, null, null, false, false, null, false, false, false,
-                    false, false, null, false, null, false, repliesFull, null, null, null, false, null);
+                    false, false, null, false, null, false, repliesFull, null, null, null, false, false, null);
         }
         var author = MemberDisplayNames.Author.of(authors, comment.getAuthorId());
         boolean hidden = !SecretAccess.sees(comment, viewerId, moderator);
@@ -212,6 +212,6 @@ public class CommentQueryService {
                 hidden || comment.getParentId() == null ? null : mention(comment.getContent(), threadNames),
                 hidden ? null : comment.getImageId(),
                 hidden ? null : VideoLink.parse(comment.getVideoUrl()).orElse(null), comment.isNote(),
-                comment.getCreatedAt());
+                writerId != null && comment.isWrittenBy(writerId), comment.getCreatedAt());
     }
 }

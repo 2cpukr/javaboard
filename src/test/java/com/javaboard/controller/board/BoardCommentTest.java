@@ -11,6 +11,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -468,6 +469,26 @@ class BoardCommentTest extends BoardWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT author_id FROM article_comments WHERE id = ?", Long.class, comment))
                 .isEqualTo(leaver.getId());
         assertThat(page(member("cmt-other"), post(shown, article))).contains("떠나도 남는 댓글", "떠날댓글러", "data-member-gone=\"true\"");
+    }
+
+    @Test
+    void thePostsOwnAuthorIsMarkedOnTheirCommentsAndRepliesOnly() throws Exception {
+        var writer = member("cmt-writer");
+        var other = member("cmt-other");
+        long article = write(writer, shown, "글쓴이 표시 글", "본문");
+        long others = comment(other, shown, article, "다른 회원 댓글");
+        long reply = replyTo(writer, shown, article, others, "글쓴이 답글");
+        long own = comment(writer, shown, article, "글쓴이 댓글");
+        for (var viewer : new HttpClient[]{browser(), other, writer}) {
+            var page = page(viewer, post(shown, article));
+            assertThat(page.split("class=\"writer-mark", -1)).as("a mark on each of the author's two").hasSize(3);
+            assertThat(page).satisfies(inOrder("id=\"comment-" + others + "\"", "id=\"comment-" + reply + "\"", "aria-label=\"글쓴이\"",
+                    "글쓴이 답글", "id=\"comment-" + own + "\"", "aria-label=\"글쓴이\"", "글쓴이 댓글"));
+        }
+
+        var comments = appCall("GET", "/api/v1/boards/cmt_shown/articles/" + article + "/comments",
+                appToken("cmt-other", PASSWORD), null).body();
+        assertThat(JsonPath.<java.util.List<Boolean>>read(comments, "$.items[*].byWriter")).containsExactly(false, true, true);
     }
 
     /** Invisible characters only (full-width or no-break space, zero-width space, Hangul filler) are an empty comment. */
