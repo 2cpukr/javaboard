@@ -1,0 +1,10 @@
+사이트 설정 MCP 그룹의 기본 순서
+
+--- 요청, 2cpukr
+사이트 설정 -> mcp 그룹은 이것을 기본 순서로 설정해줘. 사람들이 바로 볼 수 있는 순서
+(그림: guest_enabled, member_enabled, comment_max, content_max_chars, allowed_app_hosts, blocked_app_hosts)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 설정 소유자가 startsInListedOrder()를 켜면 그룹 안 처음 순서가 siteSettings()에 적은 순서가 됨. McpSettings만 켜고 그림 순서로 적음. 다른 그룹은 그대로 키 이름순.
+- 새로 설치한 사이트의 처음 순서임. 이미 있는 사이트의 순서는 바꾸지 않고, 나중에 더해지는 설정은 지금처럼 그룹 끝으로 감.
+- 테스트: SiteSettingInitializerTest(처음 순서, 나중에 더할 때, 관리자가 바꾼 순서 유지).

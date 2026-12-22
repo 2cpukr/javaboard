@@ -55,6 +55,12 @@ public class McpSettings implements SiteSettingDefinitions {
         return SettingGroups.MCP;
     }
 
+    /** The switches first, then the limits, then the app lists (user decision 2026-12-22). */
+    @Override
+    public boolean startsInListedOrder() {
+        return true;
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
@@ -62,11 +68,11 @@ public class McpSettings implements SiteSettingDefinitions {
                         "비회원 MCP 열기: AI 앱이 로그인 없이 /mcp/guest 주소로 비회원이 볼 수 있는 글을 읽음 (읽기만)"),
                 SiteSettingDefinition.bool(MEMBER_KEY, false,
                         "회원 MCP 열기: 회원이 AI 앱을 허락하면(OAuth 로그인) /mcp/member 주소로 그 회원이 볼 수 있는 글을 읽음 (읽기만). 끄면 연결된 AI 앱도 바로 막힘"),
+                SiteSettingDefinition.number(COMMENTS_KEY, DEFAULT_COMMENTS, 0, 100,
+                        "MCP 글 읽기에 한 번에 주는 댓글 수(0~100, AI 앱은 다음 쪽을 다시 불러 읽음)", "0~100 사이의 정수여야 합니다."),
                 SiteSettingDefinition.number(CONTENT_KEY, DEFAULT_CONTENT, 200, 20000,
                         "MCP 글 본문 최대 글자 수(200~20000): 넘는 부분은 잘라서 주고 글 주소를 함께 줌",
                         "200~20000 사이의 정수여야 합니다."),
-                SiteSettingDefinition.number(COMMENTS_KEY, DEFAULT_COMMENTS, 0, 100,
-                        "MCP 글 읽기에 한 번에 주는 댓글 수(0~100, AI 앱은 다음 쪽을 다시 불러 읽음)", "0~100 사이의 정수여야 합니다."),
                 new SiteSettingDefinition(APPS_KEY, "STRING", "",
                         "회원이 연결할 수 있는 AI 앱 (한 줄에 하나, 예: claude.ai — 하위 도메인 포함; 앱이 돌아갈 주소나 CIMD 앱 문서의 주소로 봄). 비우면 모든 앱",
                         value -> HostList.parse(value).map(SettingLines::join),

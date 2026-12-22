@@ -58,11 +58,11 @@ public class SiteSettingPlacement {
 
     /**
      * Groups every system setting by its starting group: the groups in {@link SettingGroups#ORDER} (a site's own after
-     * them, by name), the settings in key order.
+     * them, by name), the settings in {@link SiteSettingRegistry#startingOrder}.
      */
     public void groupSystemSettings() {
         var system = settings.findAll().stream().filter(setting -> registry.isSystem(setting.getSettingKey()))
-                .sorted(Comparator.comparing(SiteSetting::getSettingKey)).toList();
+                .sorted(Comparator.comparing(SiteSetting::getSettingKey, registry.startingOrder())).toList();
         system.stream().map(setting -> registry.startingGroup(setting.getSettingKey()).orElseThrow()).distinct()
                 .sorted(Comparator.comparingInt(SettingGroups::rank).thenComparing(Comparator.naturalOrder()))
                 .forEach(this::group);
