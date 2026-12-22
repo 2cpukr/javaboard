@@ -352,7 +352,10 @@ class BoardArticleTest extends BoardWebTest {
                 .containsPattern("board-name-link[^>]*>[^<]+</a>\\s*<article");
         assertThat(page(admin, "/boards/art_free/" + byAdmin)).as("administrators write and own their posts")
                 .contains("관리자 본문", "/boards/art_free/" + byAdmin + "/edit");
-        assertThat(page(admin, "/boards/art_secret")).as("and manage every board").contains("글 비밀");
+        assertThat(get(admin, "/boards/art_secret").statusCode()).as("by their member account's rules").isEqualTo(403);
+        var top = browser();
+        login(top, "art-top", PASSWORD);
+        assertThat(page(top, "/boards/art_secret")).as("a top administrator manages every board").contains("글 비밀");
         var commented = submitForm(admin, "/boards/art_free/" + byAdmin, "/boards/art_free/" + byAdmin + "/comments",
                 java.util.Map.of("content", "관리자 댓글"));
         assertThat(location(commented)).startsWith("/boards/art_free/" + byAdmin + "?comment=");

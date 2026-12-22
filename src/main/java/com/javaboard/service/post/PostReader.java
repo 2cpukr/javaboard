@@ -41,9 +41,9 @@ public class PostReader {
      * Opens the post; {@code readerKey} tells readers apart for the view count (none: not counted). Throws
      * {@link ClosedPostException} for a post closed to this viewer, whose page is {@link #closed}.
      */
-    public Opened open(Board board, Long id, Long viewerId, boolean staff, BoardPermissions permissions,
+    public Opened open(Board board, Long id, Long viewerId, BoardPermissions permissions,
                        Optional<String> readerKey) {
-        var opened = reading.openPage(board, id, viewerId, staff, permissions);
+        var opened = reading.openPage(board, id, viewerId, permissions);
         readerKey.ifPresent(reader -> views.count(reader, opened.head(), viewerId));
         return new Opened(opened, articles.view(board, opened, viewerId, permissions));
     }
@@ -57,9 +57,9 @@ public class PostReader {
     }
 
     /** Counts the view of a post whose page was fetched ahead and is now shown to its reader. */
-    public void seen(Board board, Long id, Long viewerId, boolean staff, BoardPermissions permissions, String readerKey) {
+    public void seen(Board board, Long id, Long viewerId, BoardPermissions permissions, String readerKey) {
         if (fetchableAhead(board)) {
-            views.count(readerKey, reading.checkHead(board, id, viewerId, staff, permissions), viewerId);
+            views.count(readerKey, reading.checkHead(board, id, viewerId, permissions), viewerId);
         }
     }
 

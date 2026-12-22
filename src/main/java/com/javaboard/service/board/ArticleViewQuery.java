@@ -85,7 +85,7 @@ public class ArticleViewQuery {
         // Others' questions on a 1:1 문의 board are never pointed to, not even as the previous or next post. A board that
         // shows its list under the post (게시판 설정 "글 아래 목록") needs no previous and next: the list has them.
         boolean neighbours = !board.getListScope().ownOnly(permissions.manage())
-                && !(board.listsUnderPost() && permissions.list());
+                && permissions.list() && !board.listsUnderPost();
         var previous = neighbours ? articles.findBefore(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()
                 : Optional.<ArticleSummary>empty();
         var next = neighbours ? articles.findAfter(board, article.getThreadNo(), article.getReplyPath(), limit).stream().findFirst()

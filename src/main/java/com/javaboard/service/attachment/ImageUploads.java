@@ -13,8 +13,8 @@ import java.io.UncheckedIOException;
 /**
  * One picture a member puts in a post or comment by itself (a web editor image, a comment's photo): only PNG, JPEG,
  * GIF and WebP recognized by their content, at most {@code maxBytes}, counted against the member's daily upload quota
- * ({@link UploadQuota}), stored like an attachment ({@link AttachmentStore}: random name, no camera or place data, a
- * smaller copy of wide ones) and deleted again if the transaction rolls back. Refusals are 400s on {@code field}.
+ * ({@link UploadQuota}), stored like an attachment ({@link AttachmentStore}: random name, no camera or place data, its
+ * smaller copies made once it is saved, {@link ThumbnailQueue}) and deleted again if the transaction rolls back. Refusals are 400s on {@code field}.
  */
 @Component
 public class ImageUploads {
@@ -28,7 +28,7 @@ public class ImageUploads {
     }
 
     /** The stored picture, with its width and height known. */
-    public StoredFile store(MultipartFile file, Long memberId, long maxBytes, int maxWidth, String field) {
+    public StoredFile store(MultipartFile file, Long memberId, long maxBytes, String field) {
         if (file == null || file.isEmpty()) {
             throw refused(field, "이미지 파일을 고르세요.");
         }
@@ -40,7 +40,7 @@ public class ImageUploads {
                 throw refused(field, "이미지 파일(PNG, JPEG, GIF, WebP)만 올릴 수 있습니다.");
             }
             quota.use(memberId, 1, file.getSize());
-            var stored = store.store(file, "image", maxWidth);
+            var stored = store.store(file, "image");
             var paths = store.paths(stored.storedName(), stored.thumbnailName());
             if (stored.width() == null || stored.height() == null) {
                 LocalFiles.delete(paths);

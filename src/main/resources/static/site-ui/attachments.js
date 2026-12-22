@@ -149,7 +149,8 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
             tell(messages);
         });
         // The list shows what is chosen, so the input itself steps aside for the "파일 추가" button.
-        input.classList.add("sr-only");
+        // Only this class: with the full width kept, the hidden input would let the page scroll sideways.
+        input.className = "sr-only";
         input.tabIndex = -1;
         input.setAttribute("aria-hidden", "true");
         add.hidden = false;

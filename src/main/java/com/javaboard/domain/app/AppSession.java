@@ -20,7 +20,8 @@ import java.time.Instant;
 @Entity
 @Table(name = "app_sessions", uniqueConstraints = {
         @UniqueConstraint(name = "uq_app_sessions_access", columnNames = "access_token_hash"),
-        @UniqueConstraint(name = "uq_app_sessions_refresh", columnNames = "refresh_token_hash")})
+        @UniqueConstraint(name = "uq_app_sessions_refresh", columnNames = "refresh_token_hash"),
+        @UniqueConstraint(name = "uq_app_sessions_family", columnNames = "token_family_hash")})
 public class AppSession {
 
     @Id
@@ -35,6 +36,14 @@ public class AppSession {
 
     @Column(name = "refresh_token_hash", nullable = false, length = 64)
     private String refreshTokenHash;
+
+    /** The part every refresh token of this sign-in shares (V115), to recognize one used before. */
+    @Column(name = "token_family_hash", length = 64)
+    private String tokenFamilyHash;
+
+    /** When the tokens last changed (V115). */
+    @Column(name = "refreshed_at")
+    private Instant refreshedAt;
 
     @Column(name = "password_fingerprint", nullable = false, length = 64)
     private String passwordFingerprint;
@@ -87,8 +96,10 @@ public class AppSession {
     }
 
     /** New tokens (their hashes) and when each runs out; the old tokens stop working. */
-    public void renew(String accessTokenHash, Instant accessExpiresAt, String refreshTokenHash, Instant refreshExpiresAt,
-                      String ipAddress, String userAgent) {
+    public void renew(String accessTokenHash, Instant accessExpiresAt, String refreshTokenHash, String tokenFamilyHash,
+                      Instant refreshExpiresAt, String ipAddress, String userAgent) {
+        this.tokenFamilyHash = tokenFamilyHash;
+        this.refreshedAt = Instant.now();
         this.accessTokenHash = accessTokenHash;
         this.accessExpiresAt = accessExpiresAt;
         this.refreshTokenHash = refreshTokenHash;
@@ -120,6 +131,7 @@ public class AppSession {
     public Long getUserId() { return userId; }
     public String getAccessTokenHash() { return accessTokenHash; }
     public String getRefreshTokenHash() { return refreshTokenHash; }
+    public Instant getRefreshedAt() { return refreshedAt; }
     public String getPasswordFingerprint() { return passwordFingerprint; }
     public Instant getAccessExpiresAt() { return accessExpiresAt; }
     public Instant getRefreshExpiresAt() { return refreshExpiresAt; }

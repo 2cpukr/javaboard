@@ -36,13 +36,12 @@ public class ArticleReading {
 
     /**
      * @param readerId the member, or {@code null} for a visitor
-     * @param staff    whether the reader is an administrator
      */
     @Transactional
-    public Article open(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
+    public Article open(Board board, Long id, Long readerId, BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        var article = articles.findVisible(board, id, readerId, staff || permissions.manage());
-        boolean exempt = staff || permissions.manage() || (readerId != null && article.isWrittenBy(readerId));
+        var article = articles.findVisible(board, id, readerId, permissions.moderate());
+        boolean exempt = permissions.moderate() || (readerId != null && article.isWrittenBy(readerId));
         events.publishEvent(new ArticleOpeningEvent(board.getId(), id, readerId, exempt));
         return article;
     }
@@ -57,12 +56,12 @@ public class ArticleReading {
      * text, so the whole post is read once.
      */
     @Transactional
-    public OpenedPost openPage(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
+    public OpenedPost openPage(Board board, Long id, Long readerId, BoardPermissions permissions) {
         if (ArticleViewQuery.keptForVisitors(readerId, permissions)) {
-            var head = openHead(board, id, readerId, staff, permissions);
+            var head = openHead(board, id, readerId, permissions);
             return new OpenedPost(head, SingletonSupplier.of(() -> articles.find(board, id)));
         }
-        var post = open(board, id, readerId, staff, permissions);
+        var post = open(board, id, readerId, permissions);
         return new OpenedPost(post, () -> post);
     }
 
@@ -72,20 +71,20 @@ public class ArticleReading {
      * read from the post's summary.
      */
     @Transactional
-    public ArticleHead openHead(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
-        var article = checkHead(board, id, readerId, staff, permissions);
+    public ArticleHead openHead(Board board, Long id, Long readerId, BoardPermissions permissions) {
+        var article = checkHead(board, id, readerId, permissions);
         events.publishEvent(new ArticleOpeningEvent(board.getId(), id, readerId,
-                staff || permissions.manage() || article.isWrittenBy(readerId)));
+                permissions.moderate() || article.isWrittenBy(readerId)));
         return article;
     }
 
     /** The post's summary when the reader may open it, without opening it: nothing is charged ({@link OpeningCharge}). */
     @Transactional(readOnly = true)
-    public ArticleHead checkHead(Board board, Long id, Long readerId, boolean staff, BoardPermissions permissions) {
+    public ArticleHead checkHead(Board board, Long id, Long readerId, BoardPermissions permissions) {
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         var article = summaries.findOnBoard(board.getId(), id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다."));
-        secretReaders.require(board, article, readerId, staff || permissions.manage());
+        secretReaders.require(board, article, readerId, permissions.moderate());
         return article;
     }
 }
