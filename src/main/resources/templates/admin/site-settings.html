@@ -5,7 +5,7 @@
     <title th:text="'사이트 설정 관리 | ' + ${@generalSiteSettings.title()}">사이트 설정 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/groups.js}"></script>
-        <script defer th:src="@{/admin/settings-ui/setting-tabs.js}"></script>
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/settings-ui/settings.js}"></script>
         <script defer th:src="@{/admin/settings-ui/site-icon.js}"></script>
     </th:block>
@@ -21,14 +21,14 @@
             </div>
         </header>
 
-        <!--/* One tab per group (setting-tabs.js shows only the chosen group); hidden without JavaScript, when every group shows. */-->
+        <!--/* One tab per group (common-ui/tabs.js shows only the chosen group); hidden without JavaScript, when every group shows. */-->
         <nav id="setting-tabs" hidden aria-label="설정 그룹" class="mb-6">
             <div class="flex flex-wrap gap-2">
                 <th:block th:each="group : ${view.groups()}">
-                    <button th:replace="~{admin/site-settings :: settingTab(${group.id()}, ${group.name()}, ${group.settings().size()})}"></button>
+                    <button th:replace="~{admin/tabs :: tab(${group.id()}, ${group.name()}, ~{admin/tabs :: note(${group.settings().size()})})}"></button>
                 </th:block>
                 <th:block th:unless="${view.ungrouped().isEmpty()}">
-                    <button th:replace="~{admin/site-settings :: settingTab('', '미분류', ${view.ungrouped().size()})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('', '미분류', ~{admin/tabs :: note(${view.ungrouped().size()})})}"></button>
                 </th:block>
             </div>
         </nav>
@@ -53,12 +53,6 @@
 
     <!--/* One group's settings. Only included, never shown here. */-->
     <th:block th:if="${false}">
-    <!--/* One group's tab: its name and how many settings it has; aria-pressed marks the shown group. */-->
-    <button th:fragment="settingTab(tabId, name, count)" type="button" aria-pressed="false" th:attr="data-tab=${tabId},data-name=${name}"
-            class="setting-tab group inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">
-        <span th:text="${name}">회원</span>
-        <span class="text-xs text-slate-500 group-aria-pressed:text-indigo-200" th:text="${count}">14</span>
-    </button>
     <div th:fragment="settingsTable(settings, groupName)" class="overflow-x-auto" tabindex="0" role="region" th:aria-label="|${groupName} 설정 표|">
         <table class="min-w-full divide-y divide-slate-100 text-left text-sm">
             <tbody class="divide-y divide-slate-100">

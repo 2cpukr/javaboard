@@ -7,6 +7,35 @@
 // counter shows the text's length as it is typed.
 const request = window.adminApi.client("../api/admin/policies");
 
+// One document at a time, chosen by the tabs.
+const policyTabs = window.adminTabs.attach({
+    nav: document.querySelector("#policy-tabs"),
+    sections: document.querySelectorAll(".policy-document"),
+    idOf: section => section.dataset.policyId,
+    address: true
+});
+
+// Text typed but not saved survives the reload after a save of another document (or of anything else here): it is
+// kept in this browser tab while the page goes away and put back once.
+const unsavedKey = "policy-unsaved";
+const unsaved = (() => {
+    const kept = JSON.parse(sessionStorage.getItem(unsavedKey) ?? "{}");
+    sessionStorage.removeItem(unsavedKey);
+    return kept;
+})();
+const savedTexts = new Map();
+window.addEventListener("pagehide", () => {
+    const texts = {};
+    for (const [content, saved] of savedTexts) {
+        if (content.value !== saved) {
+            texts[content.form.dataset.policyId] = content.value;
+        }
+    }
+    if (Object.keys(texts).length > 0) {
+        sessionStorage.setItem(unsavedKey, JSON.stringify(texts));
+    }
+});
+
 const publishDialog = document.querySelector("#publish-dialog");
 const publishForm = document.querySelector("#publish-form");
 const publishTitle = document.querySelector("#publish-title");
@@ -29,7 +58,12 @@ publishForm.addEventListener("change", () => {
     publishHelp.textContent = publishHelpText();
 });
 
-const saveDraft = form => request(form.dataset.policyId, { method: "PUT", json: { content: form.elements.content.value } });
+const saveDraft = async form => {
+    const content = form.elements.content;
+    const text = content.value;
+    await request(form.dataset.policyId, { method: "PUT", json: { content: text } });
+    savedTexts.set(content, text);
+};
 
 for (const form of document.querySelectorAll(".policy-form")) {
     const id = form.dataset.policyId;
@@ -38,11 +72,18 @@ for (const form of document.querySelectorAll(".policy-form")) {
     const errors = document.querySelector(`#policy-${id}-errors`);
     const save = form.querySelector(".policy-save");
 
-    const showCount = () => {
+    const mark = policyTabs.tab(id).querySelector(".policy-tab-unsaved");
+    savedTexts.set(content, content.value);
+    if (typeof unsaved[id] === "string") {
+        content.value = unsaved[id];
+    }
+
+    const showState = () => {
         count.textContent = content.value.length.toLocaleString("ko-KR");
+        mark.hidden = content.value === savedTexts.get(content);
     };
-    content.addEventListener("input", showCount);
-    showCount();
+    content.addEventListener("input", showState);
+    showState();
 
     form.addEventListener("submit", async event => {
         event.preventDefault();

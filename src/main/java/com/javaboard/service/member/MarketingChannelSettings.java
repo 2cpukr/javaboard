@@ -39,7 +39,7 @@ public class MarketingChannelSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingsPage() {
-        return "/admin/policies";
+        return "/admin/policies#tab-marketing";
     }
 
     @Override

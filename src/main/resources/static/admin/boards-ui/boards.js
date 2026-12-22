@@ -42,21 +42,11 @@ const SETTINGS = [
 // scrolling. Without JavaScript the tags stay hidden and every group shows.
 const settingGroups = (() => {
     const nav = document.querySelector("#board-setting-tabs");
-    const tabs = [...nav.querySelectorAll(".board-setting-tab")];
-    const groups = [...document.querySelectorAll(".board-setting-group")];
-
-    function show(id) {
-        for (const tab of tabs) {
-            tab.setAttribute("aria-pressed", String(tab.dataset.tab === id));
-        }
-        for (const group of groups) {
-            group.hidden = group.dataset.group !== id;
-        }
-    }
-
-    for (const tab of tabs) {
-        tab.addEventListener("click", () => show(tab.dataset.tab));
-    }
+    const { show } = window.adminTabs.attach({
+        nav,
+        sections: document.querySelectorAll(".board-setting-group"),
+        idOf: group => group.dataset.group
+    });
 
     // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons beside the
     // tags close this dialog and open that one, for a board that is already saved.
@@ -83,8 +73,6 @@ const settingGroups = (() => {
         show("basic");
     }
 
-    nav.hidden = false;
-    show("basic");
     return { show, open };
 })();
 
