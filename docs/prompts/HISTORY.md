@@ -602,3 +602,4 @@
 - [x] 빌드할 때 자동으로 만든 코드(AOT)의 "unchecked or unsafe operations" 참고 글을 안 보이게 함, 우리 코드의 글과 오류는 그대로 (2026-12-22-quiet-aot-compile.txt)
 - [x] 받은 쪽지를 지우거나 보관 기간이 지나 지워지면 그 쪽지 알림도 지움 (2026-12-22-removed-message-notification.txt)
 - [x] 관리자 회원·게시판 목록: 노트북 폭에서도 버튼이 모두 보이고, 게시판 목록은 켠 기능만 짧게 보임 (2026-12-22-admin-list-buttons.txt)
+- [x] 휴대폰 브라우저의 관리자 메뉴: 한 줄로 늘어선 메뉴 52개 대신 메뉴 버튼으로 그룹별로 펼침 (2026-12-22-admin-phone-menu.txt)
