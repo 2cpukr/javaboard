@@ -110,6 +110,8 @@ public enum AuditAction implements AuditActionType {
     MEMBER_BIO_UPDATE(AuditLogKind.MEMBER, "POST", "/my/bio", "MEMBER"),
     /** The member uploaded a nickname icon, or took it away (detail {@code removed}). */
     MEMBER_ICON_UPDATE(AuditLogKind.MEMBER, "POST", "/my/icon", "MEMBER"),
+    /** The member ended every sign-in but the one in use (other browsers, the app, AI apps). */
+    MEMBER_SIGN_OUT_OTHERS(AuditLogKind.MEMBER, "POST", "/my/sign-ins/end-others", "MEMBER"),
     /** The member allowed an AI app to read the site as them (MCP connector; detail {@code app=<name>}). */
     MEMBER_MCP_CONNECT(AuditLogKind.MEMBER, "POST", "/oauth/authorize", "MEMBER"),
     /** The member ended an AI app's access (detail {@code app=<name>}). */

@@ -1,0 +1,24 @@
+마이페이지에 "다른 기기 모두 로그아웃" 버튼
+
+(훔친 앱 로그인이 살아 있는 문제를 고치면서 버튼 시안 2개를 보여 드림)
+뭐를 고칠까 고민하지 말고, 다 고치자. 각각 1개의 PR로 만들어서 모두 수정하고, 수정에 의견이 필요하면 물어봐줘
+
+(nginx를 건너뛰고 방문자 IP를 속이는 길 막기를 머지한 뒤)
+FAQ에도 넣어줘
+
+사용자 결정:
+- "B안: 마이페이지 로그인 기록 상자"(시안에서 고름).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 마이페이지 "최근 로그인 기록" 상자의 "전체 보기" 옆에 버튼. 누르면 한 번 더 묻고, 지금 브라우저만 남기고 다른 웹 세션, 앱 로그인, AI 앱 연결을 바로 끊음(service/app/OtherSignIns). 회원 감사 로그 MEMBER_SIGN_OUT_OTHERS.
+- 웹 세션은 아이디로 찾으므로, SNS 가입 회원이 아이디를 바꾸면 옛 아이디로 로그인한 다른 브라우저도 그때 끊음.
+- FAQ "업데이트 뒤 502(장애 화면)가 나오거나 다른 컴퓨터에서 접속이 안 돼요": 운영은 같은 컴퓨터에서만 받는 것, SERVER_ADDRESS와 방화벽, JAVABOARD_PROXY_SECRET.
+- 문서: features/02-my-account.md, README, FAQ.
+
+확인
+- OtherSignInsSecurityTest 2(새 테스트), 바뀐 곳에 걸리는 테스트(scripts/test-changed.py) PASS.
+
+남은 일·확인하지 못한 것
+- 앱(javaboard-flutter) 화면에는 버튼이 없음(웹에서 누르면 앱 로그인도 끊김).
