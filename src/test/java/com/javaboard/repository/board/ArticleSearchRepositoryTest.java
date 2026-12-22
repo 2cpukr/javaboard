@@ -65,6 +65,7 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
                 int comment = i % 5 * 7 % 4;
                 var post = Article.post(board, writer, "제목 " + text(title), "본문 " + text(content), false);
                 entityManager.persist(post);
+                post.startThread();
                 entityManager.persist(ArticleComment.on(post, writer, "댓글 " + text(comment)));
                 // A second comment with the same words: the post is still listed once.
                 entityManager.persist(ArticleComment.on(post, writer, "또 " + text(comment)));
