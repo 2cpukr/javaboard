@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org">
+<!--/* The web editor alone, for the member app's post form (AppEditorPageController): the app opens it in a web view and
+       hands over the tools and the document through site-ui/app-editor.js. It holds nothing of a member or a board, so
+       it is open to everyone and does nothing in a browser. */-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title th:text="'본문 쓰기 | ' + ${@generalSiteSettings.title()}">본문 쓰기 | Javaboard</title>
+    <th:block th:replace="~{fragments/site-icon :: links}"></th:block>
+    <link rel="stylesheet" th:href="@{/site-ui/site.css}">
+    <script defer th:src="@{/site-ui/editor.js}"></script>
+    <script defer th:src="@{/site-ui/app-editor.js}"></script>
+    <th:block th:replace="~{fragments/custom :: assets}"></th:block>
+</head>
+<body class="app-editor bg-white text-slate-800 antialiased">
+<main id="content">
+    <h1 class="sr-only">본문 쓰기</h1>
+    <form>
+        <div class="rich-editor" data-app-editor>
+            <input type="hidden" name="contentDoc">
+            <div class="rich-tools">
+                <div class="rich-toolbar" role="toolbar" aria-label="서식"></div>
+            </div>
+            <div class="rich-surface"></div>
+            <p class="rich-notice" role="alert" hidden></p>
+        </div>
+        <textarea name="content" hidden aria-label="본문"></textarea>
+    </form>
+</main>
+</body>
+</html>

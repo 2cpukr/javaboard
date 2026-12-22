@@ -5,6 +5,9 @@
 // (RichDocuments), so this script only offers those tools. Nothing here writes a style attribute or an inline style
 // tag: alignment and colors are classes, the editor's CSS lives in site.css (injectCSS off), so the page keeps its
 // Content-Security-Policy. Images are uploaded to this site and kept by number; videos by their YouTube id.
+//
+// The member app shows the same editor in a web view (site-ui/app-editor.js): it starts it itself
+// (window.javaboardRichEditor.start) and gives a host, because there the app picks, uploads and fetches the pictures.
 import { Editor, Extension, Mark, Node } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
@@ -72,8 +75,8 @@ function textColor(colors) {
     });
 }
 
-/** An image uploaded to this site, kept as its number; shown from the board's image address. */
-function editorImage(baseUrl) {
+/** An image uploaded to this site, kept as its number; {@code addressOf} gives the address it is shown from. */
+function editorImage(addressOf) {
     return Node.create({
         name: 'image',
         group: 'block',
@@ -89,7 +92,7 @@ function editorImage(baseUrl) {
             return [{ tag: 'img[data-editor-image-id]' }];
         },
         renderHTML({ HTMLAttributes }) {
-            return ['img', { src: baseUrl + '/' + encodeURIComponent(HTMLAttributes.id), alt: HTMLAttributes.alt || '',
+            return ['img', { src: addressOf(HTMLAttributes.id), alt: HTMLAttributes.alt || '',
                 'data-editor-image-id': HTMLAttributes.id, class: 'rich-image' }];
         },
     });
@@ -135,7 +138,11 @@ export function youtubeId(address) {
     return id && YOUTUBE_ID.test(id) ? id : null;
 }
 
-function start(box) {
+/**
+ * Starts the editor in the box. The host is given by the app only: {@code imageAddress(id)} is where a picture is shown
+ * from, {@code pickImages()} is the image button (the app then calls {@code insertImage}).
+ */
+function start(box, host = null) {
     const form = box.closest('form');
     const allowed = new Set((box.dataset.features || '').split(',').filter(Boolean));
     const colors = (box.dataset.colors || '').split(',').filter(Boolean).map((pair) => pair.split(':'));
@@ -181,7 +188,7 @@ function start(box) {
     ];
     if (has('textAlign')) extensions.push(TextAlign);
     if (has('textColor')) extensions.push(textColor(colorKeys));
-    if (has('image')) extensions.push(editorImage(box.dataset.uploadUrl));
+    if (has('image')) extensions.push(editorImage(host ? host.imageAddress : (id) => box.dataset.uploadUrl + '/' + encodeURIComponent(id)));
     if (has('youtube')) extensions.push(Youtube);
     // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
     if (has('table')) extensions.push(TableKit.configure({ table: { resizable: false } }));
@@ -231,7 +238,17 @@ function start(box) {
             tell(result.detail || (answer.status === 413 ? file.name + ': 파일이 너무 큽니다.' : '이미지를 올리지 못했습니다.'));
             return;
         }
-        editor.chain().focus().insertContent({ type: 'image', attrs: { id: result.id, alt: file.name.replace(/\.[^.]+$/, '') } }).run();
+        insertImage(result.id, file.name);
+    }
+
+    function insertImage(id, fileName) {
+        editor.chain().focus().insertContent({ type: 'image', attrs: { id, alt: fileName.replace(/\.[^.]+$/, '') } }).run();
+    }
+
+    function addFiles(files) {
+        if (!has('image')) tell('이 게시판의 웹편집기에는 이미지를 넣을 수 없습니다.');
+        else if (host) tell('사진은 이미지 버튼으로 넣어 주세요.');
+        else files.forEach(upload);
     }
 
     function filesOf(transfer) {
@@ -256,13 +273,13 @@ function start(box) {
             handlePaste: (view, event) => {
                 const files = filesOf(event.clipboardData);
                 if (!files.length) return false;
-                if (has('image')) files.forEach(upload); else tell('이 게시판의 웹편집기에는 이미지를 넣을 수 없습니다.');
+                addFiles(files);
                 return true;
             },
             handleDrop: (view, event, slice, moved) => {
                 const files = moved ? [] : filesOf(event.dataTransfer);
                 if (!files.length) return false;
-                if (has('image')) files.forEach(upload); else tell('이 게시판의 웹편집기에는 이미지를 넣을 수 없습니다.');
+                addFiles(files);
                 return true;
             },
         },
@@ -392,7 +409,9 @@ function start(box) {
         button('첫 줄 머리글', '첫 줄을 머리글로', () => chain().toggleHeaderRow().run(), null, tableTools);
         button('표 지우기', '표 지우기', () => chain().deleteTable().run(), null, tableTools);
     }
-    if (has('image')) {
+    if (has('image') && host) {
+        button('이미지', '이미지 넣기', () => host.pickImages());
+    } else if (has('image')) {
         const picker = document.createElement('input');
         picker.type = 'file';
         picker.accept = IMAGE_TYPES.join(',');
@@ -456,6 +475,8 @@ function start(box) {
     textInput.required = false;
     syncText();
     textInput.dispatchEvent(new Event('input'));
+    return { editor, insertImage, syncText };
 }
 
-document.querySelectorAll('[data-rich-editor]').forEach(start);
+window.javaboardRichEditor = { start };
+document.querySelectorAll('[data-rich-editor]').forEach((box) => start(box));

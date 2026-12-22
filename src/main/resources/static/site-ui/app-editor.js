@@ -1,0 +1,64 @@
+// The web editor inside the member app (templates/app/editor.html, opened in the app's web view). The page knows no
+// member and gets no token: the app hands over the allowed tools and the document, uploads and fetches the pictures
+// itself with its own token, and takes the finished document back.
+//
+// The app calls window.javaboardApp (open, insertImage, showImage, send); the page answers through the JavaboardApp
+// channel with JSON: ready, opened {doc}, pickImages, needImage {id}, value {doc, text, html}.
+(() => {
+    const box = document.querySelector('[data-app-editor]');
+    const tell = (type, more = {}) => {
+        if (window.JavaboardApp) window.JavaboardApp.postMessage(JSON.stringify({ type, ...more }));
+    };
+    /** The pictures the app has handed over, by number, as data: addresses. */
+    const pictures = new Map();
+    const asked = new Set();
+    let uploadUrl = '';
+    let exporting = false;
+    let started = null;
+
+    function imageAddress(id) {
+        if (exporting) return uploadUrl + '/' + encodeURIComponent(id);
+        const key = String(id);
+        if (!pictures.has(key) && !asked.has(key)) {
+            asked.add(key);
+            tell('needImage', { id: Number(id) });
+        }
+        // An empty picture until the app hands it over.
+        return pictures.get(key) || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    }
+
+    window.javaboardApp = {
+        /** Starts the editor once: {features, colors, uploadUrl, doc} as GET /api/v1/boards/{code}/editor gives them. */
+        open(form) {
+            if (started) return;
+            uploadUrl = form.uploadUrl || '';
+            box.dataset.features = (form.features || []).join(',');
+            box.dataset.colors = (form.colors || []).join(',');
+            box.querySelector('input[name=contentDoc]').value = form.doc || '';
+            started = window.javaboardRichEditor.start(box, { imageAddress, pickImages: () => tell('pickImages') });
+            tell('opened', { doc: JSON.stringify(started.editor.getJSON()) });
+        },
+        /** Puts an uploaded picture at the cursor. */
+        insertImage(id, fileName, address) {
+            pictures.set(String(id), address);
+            started.insertImage(id, fileName);
+        },
+        /** Shows a picture of the document the page asked for (needImage). */
+        showImage(id, address) {
+            if (!address.startsWith('data:image/')) return;
+            pictures.set(String(id), address);
+            box.querySelectorAll('img[data-editor-image-id]').forEach((image) => {
+                if (image.dataset.editorImageId === String(id)) image.src = address;
+            });
+        },
+        /** Answers with the document, its text (as the server counts it) and HTML for the app's preview. */
+        send() {
+            started.syncText();
+            exporting = true;
+            const html = started.editor.getHTML();
+            exporting = false;
+            tell('value', { doc: JSON.stringify(started.editor.getJSON()), text: box.closest('form').querySelector('textarea[name=content]').value, html });
+        },
+    };
+    tell('ready');
+})();

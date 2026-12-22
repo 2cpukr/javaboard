@@ -129,6 +129,7 @@ class AppBoardExtrasTest extends BoardWebTest {
         var writer = token("appx-writer");
         var post = editorPost(writer, "고칠 편집기 글");
 
+        assertThat((Boolean) JsonPath.read(get("", writer).body(), "$.editor")).isTrue();
         var fresh = get("/editor", writer);
         assertThat(fresh.statusCode()).as(fresh.body()).isEqualTo(200);
         assertThat((Boolean) JsonPath.read(fresh.body(), "$.enabled")).isTrue();

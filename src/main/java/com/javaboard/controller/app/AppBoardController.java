@@ -93,7 +93,8 @@ public class AppBoardController {
         var skin = skins.of(board.getSkin());
         return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board), skin.usesPostForm(),
                 board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
-                categories.of(board), WriteTemplates.startingContent(board));
+                categories.of(board), WriteTemplates.startingContent(board),
+                board.getEditor().isRich());
     }
 
     @GetMapping("/{code}/articles")

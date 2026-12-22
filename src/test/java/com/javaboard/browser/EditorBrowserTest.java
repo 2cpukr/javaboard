@@ -285,4 +285,47 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(fold.locator("p", new com.microsoft.playwright.Locator.LocatorOptions().setHasText("CPU 8코어"))).isVisible();
         screenshot("desktop-editor-extras-view");
     }
+
+    /**
+     * The app's own page: the app (played here by the page's channel) hands over the tools and a document, gives the
+     * pictures the page asks for and gets the finished document back. No upload or sign-in happens in the page.
+     */
+    @org.junit.jupiter.api.Test
+    void theAppOpensTheEditorAlone() {
+        openPage(new Browser.NewContextOptions().setViewportSize(390, 700).setIsMobile(true).setHasTouch(true));
+        page.addInitScript("window.told = []; window.JavaboardApp = { postMessage: (text) => window.told.push(JSON.parse(text)) };");
+        page.navigate("/app/editor");
+        page.waitForFunction("() => told.some((message) => message.type === 'ready')");
+        assertThat(page.locator(".rich-editor.rich-ready")).hasCount(0);
+        page.evaluate("""
+                () => javaboardApp.open({ features: ['bold', 'image', 'textColor'], colors: ['red:빨강'],
+                    uploadUrl: '/api/v1/boards/free/images', doc: JSON.stringify({ type: 'doc', content: [
+                        { type: 'paragraph', content: [{ type: 'text', text: '굵은 글', marks: [{ type: 'bold' }] }] },
+                        { type: 'image', attrs: { id: 7, alt: '사진' } }] }) })""");
+        var surface = page.locator(".rich-ready .ProseMirror");
+        assertThat(surface.locator("strong")).hasText("굵은 글");
+        assertThat(page.locator("button[aria-label='유튜브 동영상 넣기']")).hasCount(0);
+
+        // The picture of the document comes from the app, and so does a new one.
+        page.waitForFunction("() => told.some((message) => message.type === 'needImage' && message.id === 7)");
+        var picture = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'/%3E";
+        page.evaluate("(address) => javaboardApp.showImage(7, address)", picture);
+        page.waitForFunction("() => document.querySelector('.ProseMirror img').naturalWidth === 20");
+        surface.locator("strong").click();
+        page.keyboard().press("End");
+        page.locator("button[aria-label='이미지 넣기']").click();
+        page.waitForFunction("() => told.some((message) => message.type === 'pickImages')");
+        page.evaluate("(address) => javaboardApp.insertImage(8, 'cat.png', address)", picture);
+        assertThat(surface.locator("img")).hasCount(2);
+        screenshot("mobile-app-editor");
+        expectNoSidewaysScroll("mobile-app-editor");
+
+        page.evaluate("() => javaboardApp.send()");
+        var answer = (java.util.Map<?, ?>) page.evaluate("() => told.find((message) => message.type === 'value')");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("doc")).contains("\"id\":7", "\"id\":8", "\"alt\":\"cat\"")
+                .doesNotContain("data:image");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("text")).contains("굵은 글", "[이미지]");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("html"))
+                .contains("src=\"/api/v1/boards/free/images/7\"").doesNotContain("data:image");
+    }
 }
