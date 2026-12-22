@@ -4,6 +4,8 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
@@ -39,15 +41,18 @@ class NotificationTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         var members = new LinkedHashMap<String, String>();
-        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "gone")) {
+        for (var name : List.of("msg", "cmt", "rep", "art", "page", "unr", "alert", "off", "gone", "quote")) {
             members.put("ntf-" + name + "-a", "알림" + name + "가");
             members.put("ntf-" + name + "-b", "알림" + name + "나");
         }
         members.put("ntf-third", "알림셋째");
+        members.put("ntf-quote-m", "알림지기");
         members(members);
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("ntf-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         board = board(openGroup("ntf_group", "알림 그룹"), "ntf_board", "알림 게시판", true);
+        allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("ntf-quote-m"));
+        grantDefaults("BOARD", board.getId());
     }
 
     private long userIdOf(String username) {
@@ -143,6 +148,42 @@ class NotificationTest extends BoardWebTest {
         // Each names the post it is on, besides the comment's text.
         assertThat(posts(page(member("ntf-cmt-a"), "/notifications"))).containsOnly("알림 받을 글").hasSize(3);
         assertThat(posts(page(member("ntf-cmt-b"), "/notifications"))).containsExactly("알림 받을 글", "알림 받을 글");
+    }
+
+    /** What a notification quotes of a comment is never more than the comment itself shows. */
+    @Test
+    void aNotificationFollowsItsCommentWhenItIsEditedHiddenOrDeleted() throws Exception {
+        var writer = member("ntf-quote-a");
+        long article = write(writer, board, "댓글을 고칠 글", "본문");
+        var other = member("ntf-quote-b");
+        var comments = "/boards/ntf_board/" + article + "/comments/";
+        var post = "/boards/ntf_board/" + article;
+        long first = comment(other, article, "잘못 쓴 전화번호", null);
+        long kept = comment(other, article, "그대로 둔 댓글", null);
+        long answered = comment(writer, article, "글쓴이 댓글", null);
+        long reply = comment(other, article, "지울 답글", answered);
+        assertThat(unread("ntf-quote-a")).isEqualTo(3);
+
+        submitForm(other, post, comments + first + "/edit", Map.of("content", "고친 댓글"));
+        assertThat(page(writer, "/notifications")).contains("고친 댓글", "그대로 둔 댓글", "지울 답글")
+                .doesNotContain("잘못 쓴 전화번호");
+
+        var manager = member("ntf-quote-m");
+        submitForm(manager, post, comments + first + "/secret", Map.of("secret", "true"));
+        assertThat(page(writer, "/notifications")).contains("비밀 댓글입니다.").doesNotContain("고친 댓글");
+        assertThat(appCall("GET", "/api/v1/notifications", appToken("ntf-quote-a", PASSWORD), null).body())
+                .contains("비밀 댓글입니다.").doesNotContain("고친 댓글");
+        submitForm(other, post, comments + first + "/edit", Map.of("content", "비밀로 다시 고침", "secret", "true"));
+        assertThat(page(writer, "/notifications")).contains("비밀 댓글입니다.").doesNotContain("비밀로 다시 고침");
+        submitForm(manager, post, comments + first + "/secret", Map.of("secret", "false"));
+        assertThat(page(writer, "/notifications")).contains("비밀로 다시 고침");
+
+        submitForm(other, post, comments + first + "/delete", Map.of());
+        submitForm(other, post, comments + reply + "/delete", Map.of());
+        assertThat(notifications("ntf-quote-a")).singleElement()
+                .satisfies(row -> assertThat(row).containsEntry("TARGET_ID", kept));
+        assertThat(jdbcTemplate.queryForObject("SELECT unread_notifications FROM users WHERE id = ?", Integer.class,
+                userIdOf("ntf-quote-a"))).as("the kept unread count").isEqualTo(1);
     }
 
     /** The post titles shown on a notifications page, top to bottom. */
