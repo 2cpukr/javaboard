@@ -12,8 +12,6 @@ import java.util.Optional;
 @Component
 class EditorThumbnailTarget implements ThumbnailTarget {
 
-    static final String KIND = "EDITOR";
-
     private final EditorImageRepository images;
 
     EditorThumbnailTarget(EditorImageRepository images) {
@@ -22,7 +20,7 @@ class EditorThumbnailTarget implements ThumbnailTarget {
 
     @Override
     public String kind() {
-        return KIND;
+        return EDITOR;
     }
 
     @Override

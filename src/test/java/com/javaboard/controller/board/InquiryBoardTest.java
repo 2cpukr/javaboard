@@ -37,7 +37,7 @@ class InquiryBoardTest extends BoardWebTest {
     void seed() {
         members(Map.of("inq-asker", "문의하는이", "inq-other", "다른문의자", "inq-manager", "문의담당"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
-                new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+                new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN)));
         var group = openGroup("inq_group", "문의 그룹");
         inquiry = board(group, "inq_board", "1:1 문의", true);
         grantDefaults("BOARD", inquiry.getId());

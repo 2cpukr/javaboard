@@ -78,10 +78,10 @@ public class CommentController {
                          @RequestParam boolean secret, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                          Authentication authentication) {
         var board = access.open(code);
-        var permissions = access.permissions(authentication, board);
+        var permissions = access.permissions(authentication, board, id);
         BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
         service.markSecret(board, id, commentId, principal.getUserId(), secret,
-                permissions.manage());
+                permissions.moderate());
         return "redirect:" + PostLinks.comment(code, id, commentId);
     }
 

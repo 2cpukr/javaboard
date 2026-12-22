@@ -25,11 +25,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * The member's own posts and comments (마이페이지 내 글·내 댓글) and the posts they scrapped (스크랩), newest first, on the open boards they may read now
  * (like site search: a board they can no longer read is left out, and the post page checks the permission again).
- * Deleted comments are left out; deleted posts are gone with their comments.
+ * Deleted comments are left out; deleted posts are gone with their comments. An administrator looking at someone else's
+ * ({@link #articlesOf}, {@link #commentsOf}) sees no more than on the boards themselves: nothing of a 1:1 문의 board they
+ * do not manage, and no text of a secret comment there.
  */
 @Service
 public class MyBoardActivityService {
@@ -54,14 +57,35 @@ public class MyBoardActivityService {
 
     @Transactional(readOnly = true)
     public MyBoardActivity articles(Authentication authentication, Long userId, Long board, int page) {
-        return list(authentication, new MyBoardActivity.Filter(board), page, ids -> articles.countByAuthor(userId, ids),
+        return articles(own(authentication), userId, board, page);
+    }
+
+    /** Another member's posts, as this viewer may see them. */
+    @Transactional(readOnly = true)
+    public MyBoardActivity articlesOf(Authentication viewer, Long userId, Long board, int page) {
+        return articles(others(viewer), userId, board, page);
+    }
+
+    private MyBoardActivity articles(Shown shown, Long userId, Long board, int page) {
+        return list(shown, new MyBoardActivity.Filter(board), page, ids -> articles.countByAuthor(userId, ids),
                 (ids, pageable) -> articles.findByAuthor(userId, ids, pageable), this::articleRows);
     }
 
     @Transactional(readOnly = true)
     public MyBoardActivity comments(Authentication authentication, Long userId, Long board, int page) {
-        return list(authentication, new MyBoardActivity.Filter(board), page, ids -> comments.countByAuthor(userId, ids),
-                (ids, pageable) -> comments.findByAuthor(userId, ids, pageable), this::commentRows);
+        return comments(own(authentication), userId, board, page);
+    }
+
+    /** Another member's comments, as this viewer may see them. */
+    @Transactional(readOnly = true)
+    public MyBoardActivity commentsOf(Authentication viewer, Long userId, Long board, int page) {
+        return comments(others(viewer), userId, board, page);
+    }
+
+    private MyBoardActivity comments(Shown shown, Long userId, Long board, int page) {
+        return list(shown, new MyBoardActivity.Filter(board), page, ids -> comments.countByAuthor(userId, ids),
+                (ids, pageable) -> comments.findByAuthor(userId, ids, pageable),
+                (found, readable) -> commentRows(found, readable, shown.secretsOn()));
     }
 
     /**
@@ -72,16 +96,36 @@ public class MyBoardActivityService {
     public MyBoardActivity scraps(Authentication authentication, Long userId, Long board, String q, int page) {
         var filter = new MyBoardActivity.Filter(board, q);
         var words = filter.words();
-        return list(authentication, filter, page, ids -> scraps.countByBoard(userId, ids, words),
+        return list(own(authentication), filter, page, ids -> scraps.countByBoard(userId, ids, words),
                 (ids, pageable) -> scraps.find(userId, ids, words, pageable), this::scrapRows);
     }
 
-    private <T> MyBoardActivity list(Authentication authentication, MyBoardActivity.Filter filter, int page,
+    /** The boards a list covers, and on which of them the viewer reads secret comments. */
+    private record Shown(Map<Long, BoardMenu.Item> boards, Predicate<Long> secretsOn) {
+    }
+
+    private Shown own(Authentication authentication) {
+        return new Shown(items(boards.readable(authentication)), boardId -> true);
+    }
+
+    private Shown others(Authentication viewer) {
+        var managed = items(boards.managed(viewer)).keySet();
+        var shown = items(boards.readable(viewer));
+        shown.values().removeIf(item -> !item.everyPost() && !managed.contains(item.id()));
+        return new Shown(shown, managed::contains);
+    }
+
+    private static Map<Long, BoardMenu.Item> items(List<BoardMenu> menu) {
+        var items = new LinkedHashMap<Long, BoardMenu.Item>();
+        menu.forEach(group -> group.boards().forEach(item -> items.put(item.id(), item)));
+        return items;
+    }
+
+    private <T> MyBoardActivity list(Shown on, MyBoardActivity.Filter filter, int page,
                                      Function<Collection<Long>, List<Object[]>> count,
                                      BiFunction<Collection<Long>, Pageable, List<T>> find,
                                      BiFunction<List<T>, Map<Long, BoardMenu.Item>, List<MyBoardActivity.Row>> rows) {
-        var readable = new LinkedHashMap<Long, BoardMenu.Item>();
-        boards.readable(authentication).forEach(group -> group.boards().forEach(item -> readable.put(item.id(), item)));
+        var readable = on.boards();
         if (readable.isEmpty()) {
             return new MyBoardActivity(filter.onBoard(null), 0, List.of(), List.of(), PageNavigation.of(1, 0));
         }
@@ -121,13 +165,15 @@ public class MyBoardActivityService {
         return rows;
     }
 
-    private List<MyBoardActivity.Row> commentRows(List<Object[]> found, Map<Long, BoardMenu.Item> readable) {
+    private List<MyBoardActivity.Row> commentRows(List<Object[]> found, Map<Long, BoardMenu.Item> readable,
+                                                    Predicate<Long> secretsOn) {
         return found.stream().map(row -> {
             var comment = (ArticleComment) row[0];
             var article = (ArticleHead) row[1];
             var item = readable.get(article.getBoard().getId());
             return new MyBoardActivity.Row(item.code(), item.name(), article.getId(), comment.getId(), article.getTitle(),
-                    comment.getContent(), displayTime.formatShort(comment.getCreatedAt()), 0, 0, null);
+                    comment.isSecret() && !secretsOn.test(item.id()) ? SecretAccess.HIDDEN_COMMENT : comment.getContent(),
+                    displayTime.formatShort(comment.getCreatedAt()), 0, 0, null);
         }).toList();
     }
 }

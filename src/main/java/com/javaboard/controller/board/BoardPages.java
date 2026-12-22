@@ -30,7 +30,7 @@ final class BoardPages {
         return "/boards/" + code + "/" + articleId;
     }
 
-    /** Signed in with an administrator account. */
+    /** Signed in with an administrator account (no member-only things; what they may do is in their permissions). */
     static boolean isAdministrator(DatabaseUserPrincipal principal) {
         return principal != null && principal.getAdminUserId() != null;
     }

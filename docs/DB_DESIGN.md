@@ -11,7 +11,7 @@
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
 - 댓글 사진·동영상 링크(V111): `comment_images`, `article_comments.image_id`·`video_url`, `boards.comment_photos`·`comment_videos`
-- 회원 앱 로그인(V49): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
+- 회원 앱 로그인(V49, V115): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
 - 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10)
@@ -132,7 +132,8 @@
 - V109: 느린 쿼리 기록(테이블 1개 추가). `slow_query_logs`(`id` IDENTITY, `kind` VARCHAR(20)(`STATEMENT_TIMEOUT`·`LOCK_TIMEOUT`·`SLOW`), `duration_ms` BIGINT, `origin` VARCHAR(300)(요청의 메서드와 쿼리 문자열 없는 경로, 또는 정기 작업 이름), `statement` VARCHAR(2000)(값 없는 쿼리 문장), `user_id` FK `fk_slow_query_logs_user`(없을 수 있음, 회원 파기 때 비움), `created_at`(쿼리가 끝난 시각)), 인덱스 `idx_slow_query_logs_created`·`idx_slow_query_logs_kind_created`·`idx_slow_query_logs_user`.
 - V113: `ck_notifications_type`에 POINT_GIFT(다른 회원이 포인트를 선물함, `target_id` = 받은 회원의 포인트 내역 id). 포인트 내역 `point_histories.ref_action`에 GIFT_SEND·GIFT_RECEIVE(칸 바뀜 없음).
 - V114: `users.signup_pending` BOOLEAN NOT NULL DEFAULT FALSE(가입 이메일 인증이 켜진 채 가입해 아직 인증을 기다림). 이 칸이 켜진 회원만 인증 안 한 가입으로 취소됨. 이미 있던 회원은 모두 FALSE.
-- V115: `article_comments.is_note` BOOLEAN NOT NULL DEFAULT FALSE(글을 복사·이동할 때 저절로 달린 안내 댓글). 남의 댓글·답변이나 그 관리자가 쓴 댓글로 세지 않음. 이미 있던 댓글은 모두 FALSE.
+- V115: `app_sessions.token_family_hash` VARCHAR(64) NULL(한 로그인의 유지 토큰이 모두 같이 쓰는 앞부분의 SHA-256, 유일 `uq_app_sessions_family`)과 `refreshed_at` TIMESTAMP NULL(토큰을 마지막으로 바꾼 때). 이미 쓴 토큰이 다시 오면 그 로그인을 찾아 끝냄. 예전 로그인은 다음 갱신 때 채워짐.
+- V116: `article_comments.is_note` BOOLEAN NOT NULL DEFAULT FALSE(글을 복사·이동할 때 저절로 달린 안내 댓글). 남의 댓글·답변이나 그 관리자가 쓴 댓글로 세지 않음. 이미 있던 댓글은 모두 FALSE.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
@@ -150,7 +151,7 @@
 - V67: 완전 삭제한 회원. `users.purged_at` TIMESTAMP NULL(완전 삭제한 때, 그 전은 NULL). 행은 빈 옛 회원으로 남아 글·댓글·감사 로그가 계속 가리킴(아이디는 가명 `삭제된 회원$xxxx`, 닉네임만 남김; FEATURES "회원 관리").
 - V65: 가위바위보 출석. `attendance_checks`에 `rps_hand`·`rps_server`·`rps_result` VARCHAR(10) NULL(덕담 출석은 NULL, 가위바위보면 `streak_days`는 같은 결과가 이어진 날수), `ip_hash` VARCHAR(64) NULL(설정 `attendance.ip_once`일 때 그날 날짜와 IP의 SHA-256, IP 자체는 저장하지 않고 다음 날 `AttendanceIpPurge`가 NULL로 지움). 유일 `uq_attendance_checks_date_ip (check_date, ip_hash)`(NULL은 겹쳐도 됨)
 - V59: 보낼 메일·푸시. `outbox_jobs`(id, `kind` VARCHAR(16)(MAIL·PUSH), `payload` TEXT(메일: 주소·제목·본문 JSON, 푸시: `<알림 id>:<회원 id>`), `attempts` INT, `next_try_at` TIMESTAMP, `claimed_at` TIMESTAMP NULL, `created_at`, 인덱스 `idx_outbox_jobs_next_try`). 원인과 같은 트랜잭션에 쓰고 커밋 뒤 보내며 보내면 행을 지움. 실패는 1·2·4·8분 뒤 다시, 5번이면 버림. 서버 여러 대가 `claimed_at`으로 나눠 보냄(10분 지나면 다시 잡음)
-- V58: 미뤄 둔 사진 사본. `thumbnail_jobs`(id, `kind` VARCHAR(16)(ATTACHMENT·EDITOR), `file_id` BIGINT(FK 없음, 파일이 없어지면 작업을 버림), `max_width` INT, `attempts` INT, `claimed_at` TIMESTAMP NULL, `created_at`, UNIQUE `uk_thumbnail_jobs_file (kind, file_id)`). 업로드가 몰려 작은 사본을 못 만든 사진을 예약 작업이 나중에 만들고 행을 지움. 서버 여러 대가 함께 쓰며 먼저 `claimed_at`을 잡은 서버가 처리(10분 지나면 다시 잡음), 3번 실패하면 버림
+- V58: 미뤄 둔 사진 사본. `thumbnail_jobs`(id, `kind` VARCHAR(16)(ATTACHMENT·COMMENT·EDITOR), `file_id` BIGINT(FK 없음, 파일이 없어지면 작업을 버림), `max_width` INT, `attempts` INT, `claimed_at` TIMESTAMP NULL, `created_at`, UNIQUE `uk_thumbnail_jobs_file (kind, file_id)`). 사진을 저장할 때 넣고, 커밋 뒤 작은 사본을 만들면 지움(남은 것은 예약 작업이). 서버 여러 대가 함께 쓰며 먼저 `claimed_at`을 잡은 서버가 처리(10분 지나면 다시 잡음), 3번 실패하면 버림
 - V55: 신고 처리 상태. `board_reports.status` VARCHAR(10) NOT NULL DEFAULT 'OPEN'(CHECK `ck_board_reports_status` OPEN·DONE·NO_ACTION·ON_HOLD), `handled_by` FK `fk_board_reports_handled_by` NULL 허용, `handled_at` TIMESTAMP NULL; 인덱스 `(status, created_at)`, `(board_id, status, created_at)`, `(target_type, target_id)`, `handled_by`. 같은 글·댓글의 신고는 함께 처리(UPDATE 한 번), 회원 완전 삭제 때 `handled_by`는 NULL로
 - V54: 업로드 사용량. `upload_usage`(id, `user_id` FK `fk_upload_usage_user`, `usage_date` DATE(저장 시간대 날짜), `upload_count` INT, `upload_bytes` BIGINT, UNIQUE `uk_upload_usage_day (user_id, usage_date)`, 인덱스 `idx_upload_usage_date`). 회원별 하루 업로드 한도(사이트 설정 `attachment.daily_upload_count`·`attachment.daily_upload_mb`)를 세는 표로, 한도 조건을 붙인 UPDATE 한 번으로 더함. 30일 지난 행 삭제, 회원 완전 삭제 때 `UploadUsageMemberCleaner`가 지움
 - V52: 회원 공개 ID. `users.public_id` VARCHAR(22) NULL, 유일 제약 `uk_users_public_id`(NULL 여러 개 허용 — PostgreSQL·H2·MariaDB 모두). 값은 애플리케이션이 채움(새 계정은 저장 때, 기존 계정은 기동 때 `MemberPublicIdInitializer`). 방언 함수 없이 옮길 수 있게 SQL에서 무작위 값을 만들지 않음
