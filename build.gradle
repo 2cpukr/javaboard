@@ -125,6 +125,11 @@ licenseReport {
 tasks.named('processAot') {
     environment = environment.findAll { !(it.key ==~ /(SPRING|SERVER|JAVABOARD|LOGGING)_.*/) }
 }
+// Spring's generated code makes javac add "uses unchecked or unsafe operations", which nobody here can act on. Only for
+// that code: notes about our own stay, and errors and warnings are printed as ever.
+tasks.named('compileAotJava') {
+    options.compilerArgs << '-XDsuppressNotes'
+}
 // The tests start the app the ordinary way; scripts/check-jar.sh starts the jar as it is delivered.
 ['processTestAot', 'compileAotTestJava', 'processAotTestResources'].each { name -> tasks.named(name) { enabled = false } }
 
