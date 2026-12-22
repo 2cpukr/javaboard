@@ -627,3 +627,4 @@
 - [x] API·MCP 리뷰의 다섯 가지: AI는 포인트가 빠지는 글을 읽지 않고 거절된 읽기는 포인트 그대로, 차단한 회원을 AI에도 가림, 아이디 바꾸기를 웹·앱 같은 서비스로, SNS 로그인 호출에 제한 시간 (2026-12-22-ai-reading-rules-sns-timeout.txt)
 - [x] 앱 API에 더하기: 오류 code·errors, 다시 보내도 한 번만(Idempotency-Key, V118), 추천 PUT·DELETE, 댓글·알림의 page·totalPages·ISO 시각, 닫힌 글 구분 (2026-12-22-app-api-additions.txt)
 - [x] 앱 API로 아이디를 바꿀 때도 웹처럼 본인 확인 (2026-12-22-app-username-confirmation.txt)
+- [x] 게시판 목록의 연도가 붙은 날짜를 태블릿·PC 폭에서 한 줄로 (2026-12-22-list-date-one-line.txt)

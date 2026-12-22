@@ -89,7 +89,7 @@
             th:replace="~{fragments/member :: name(${row.author}, ${row.authorKey}, ${messageMenu and !row.mine}, ${board.code}, 'article-author', false, ${row.authorIcon}, ${row.authorGone})}"></th:block>
             <span class="md:hidden"> · <span th:text="${row.date}">날짜</span> · 조회 <span th:text="${row.views}">0</span><th:block
                 th:if="${voting.listed()}"> · <span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></th:block></span></span>
-        <span class="hidden text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
+        <span class="hidden whitespace-nowrap text-center text-sm text-slate-500 md:block" th:text="${row.date}">날짜</span>
         <span class="hidden text-center text-sm tabular-nums text-slate-500 md:block" th:text="${row.views}">0</span>
         <span th:if="${voting.listed()}" class="hidden text-center text-sm md:block"><span th:replace="~{fragments/board :: votes(${row}, ${voting})}"></span></span>
     </a>
