@@ -1,0 +1,10 @@
+글쓰기 화면이 옆으로 밀리는 것 고치기 (화면 리뷰 2026-12-22의 3번)
+
+--- 요청, 2cpukr
+뭐를 고칠까 고민하지 말고, 다 고치자. 각각 1개의 PR로 만들어서 모두 수정하고, 수정에 의견이 필요하면 물어봐줘
+(화면 리뷰 3번: 첨부를 켠 게시판의 글쓰기 화면이 PC와 휴대폰 모두 옆으로 밀리고 오른쪽에 빈 칸이 생김)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 원인: site-ui/attachments.js가 숨기는 파일 칸(#article-files)에 sr-only를 더하기만 해서 전체 폭(w-full)이 남음. 보이지 않는 칸이 화면 밖까지 자리를 차지함.
+- 고침: 숨길 때 클래스를 sr-only 하나로 바꿈. 보이는 모양은 그대로.
+- 테스트: BoardFeaturesBrowserTest.theWritingScreenWithFilesFitsTheWidth(폭 1280·360) 추가, 이 클래스 전체 PASS.
