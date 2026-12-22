@@ -7,13 +7,13 @@ plugins {
     // Works out the beans while building, so the jar starts faster (processAot below, com.javaboard.config.PreparedStart).
     id 'org.springframework.boot.aot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
-    // Licenses of the libraries in the release jar: THIRD-PARTY-NOTICES in the jar, checkLicense on every pull request.
+    // Licenses of the libraries in the built jar: THIRD-PARTY-NOTICES in the jar, checkLicense on every pull request.
     id 'com.github.jk1.dependency-license-report' version '3.1.6'
 }
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.3.10-beta'
+version = '0.3.11-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -111,7 +111,7 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// Licenses of the libraries in the release jar (runtimeClasspath), written into the jar as THIRD-PARTY-NOTICES.txt
+// Licenses of the libraries in the built jar (runtimeClasspath), written into the jar as THIRD-PARTY-NOTICES.txt
 // with LICENSE and NOTICE (docs/LICENSES.md). Code bundled into the screen files (editor.js, site.css, icons) is not a
 // Gradle library and is listed by hand in src/main/licenses/BUNDLED-NOTICES.txt.
 licenseReport {
