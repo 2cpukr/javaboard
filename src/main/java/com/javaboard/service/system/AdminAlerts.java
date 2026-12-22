@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Alerts for administrators (V80 {@code admin_alerts}). {@link #raise} writes in its own transaction and never throws,
@@ -36,12 +38,14 @@ public class AdminAlerts {
     public static final String JOB_FAILED = "JOB_FAILED";
     static final long COUNT_CACHE_SECONDS = 30;
     private static final int CONFIRMED_SHOWN = 20;
+    private static final int MISSED_KEPT = 100;
     private static final Logger log = LoggerFactory.getLogger(AdminAlerts.class);
 
     private final AdminAlertRepository alerts;
     private final NewTransaction transaction;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
+    private final Set<String> missed = new LinkedHashSet<>();
     private volatile long openCount = -1;
     private volatile Instant countedAt = Instant.EPOCH;
 
@@ -56,8 +60,9 @@ public class AdminAlerts {
     /**
      * Raises an alert of {@code kind} about {@code key} (e.g. a job, an IP address), or counts it on the open one.
      * {@code title} and {@code message} are shown to administrators: no secrets, no more personal data than needed.
+     * Returns whether it was written; one that was not is told by its title later ({@link #missed}).
      */
-    public void raise(String kind, String key, String title, String message) {
+    public boolean raise(String kind, String key, String title, String message) {
         log.error("Admin alert {} {} ({}): {}", kind, key, title, message);
         try {
             var now = Instant.now();
@@ -71,10 +76,31 @@ public class AdminAlerts {
                     .orElseGet(() -> new AdminAlertRaised(alerts.save(new AdminAlert(kind, key, title, message, now)).getId(),
                             kind, key, title, message, true)));
             events.publishEvent(raised);
+            return true;
         } catch (RuntimeException e) {
             log.error("Admin alert {} {} not recorded: {}", kind, key, e.getMessage());
+            missed(title);
+            return false;
         } finally {
             openCount = -1;
+        }
+    }
+
+    /** Keeps the title of something administrators should hear of once the database can be written again. */
+    public void missed(String title) {
+        synchronized (missed) {
+            if (missed.size() < MISSED_KEPT) {
+                missed.add(title);
+            }
+        }
+    }
+
+    /** The titles kept by {@link #missed}, each once, and forgets them ({@link DatabaseWatch} tells them). */
+    public Set<String> takeMissed() {
+        synchronized (missed) {
+            var taken = new LinkedHashSet<>(missed);
+            missed.clear();
+            return taken;
         }
     }
 

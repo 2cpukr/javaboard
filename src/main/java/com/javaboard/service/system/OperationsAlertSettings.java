@@ -14,7 +14,7 @@ import java.util.List;
 /**
  * When the operations watches raise their admin alerts, changed on the settings screen (사용자 요청 2026-12-21: .env
  * 말고 관리자 설정): {@value #DISK_KEY} (percent of a disk left free, 10) for {@link DiskSpaceCheck} and
- * {@value #POOL_WAIT_KEY} (seconds requests wait for a database connection, 60) for {@link DatabasePoolWatch}.
+ * {@value #POOL_WAIT_KEY} (seconds requests wait for a database connection, 60) for {@link DatabaseWatch}.
  */
 @Component
 public class OperationsAlertSettings implements SiteSettingDefinitions {

@@ -53,6 +53,11 @@ public class ServerErrorAlerts {
                 status + " " + method + " " + path + "\n" + key + "\n관리자 화면 '오류 기록'에서 자세히 확인하세요.");
     }
 
+    /** The same for an error that a missing database connection caused: told by its title once the database is back. */
+    public void raiseLater(Throwable error) {
+        alerts.missed("서버 오류: " + error.getClass().getSimpleName());
+    }
+
     private synchronized boolean due(String key) {
         var now = clock.instant();
         var last = lastRaised.get(key);

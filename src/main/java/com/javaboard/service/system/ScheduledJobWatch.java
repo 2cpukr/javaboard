@@ -14,7 +14,8 @@ import java.time.Instant;
 /**
  * Watches every {@code @Scheduled} method, so a new scheduled job is watched without code of its own: Spring observes
  * each run of one ({@link ScheduledTaskObservationContext}). A run that ends in an exception raises a
- * {@link AdminAlerts#JOB_FAILED} alert named by the method's {@link JobLabel}; every run of a job on a calendar
+ * {@link AdminAlerts#JOB_FAILED} alert named by the method's {@link JobLabel}
+ * (one that failed for want of a database connection is told with the database's trouble, {@link DatabaseWatch}); every run of a job on a calendar
  * ({@code cron}) is also written to {@link JobRuns} with how it ended. Runs started otherwise (startup events) are not
  * observed.
  */
@@ -53,7 +54,12 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
         var error = context.getError();
         var message = error == null ? null : error.getClass().getSimpleName() + ": " + error.getMessage();
         if (error != null) {
-            alerts.raise(AdminAlerts.JOB_FAILED, key, "예약 작업 실패: " + label, message);
+            var title = "예약 작업 실패: " + label;
+            if (DatabaseErrors.noConnection(error)) {
+                alerts.missed(title);
+            } else {
+                alerts.raise(AdminAlerts.JOB_FAILED, key, title, message);
+            }
         }
         var scheduled = method.getAnnotation(Scheduled.class);
         if (scheduled != null && !scheduled.cron().isEmpty()) {

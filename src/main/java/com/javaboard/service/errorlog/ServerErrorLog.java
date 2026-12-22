@@ -1,6 +1,7 @@
 package com.javaboard.service.errorlog;
 
 import com.javaboard.domain.errorlog.ServerError;
+import com.javaboard.service.system.DatabaseErrors;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,7 +22,8 @@ import java.time.Instant;
  * places see the error; past {@code javaboard.error-log.max-per-minute} records a minute (a broken page hit by every
  * visitor) only the application log gets them. A browser that went away mid-answer is not an error. Recording never
  * fails the request. A 5xx error also raises the admin alert {@link ServerErrorAlerts#KIND} (the same error at most once
- * per ten minutes).
+ * per ten minutes). An error for want of a database connection goes to the application log only: writing it would wait
+ * for the same connection, holding the request twice as long.
  */
 @Component
 public class ServerErrorLog {
@@ -57,6 +59,10 @@ public class ServerErrorLog {
         var origin = RequestOrigin.of(request, ServerError.MAX_PATH, ServerError.MAX_USER_AGENT);
         log.error("서버 오류 {}: {} {} user={} ip={}", status, origin.method(), origin.path(), origin.userId(),
                 origin.ipAddress(), error);
+        if (DatabaseErrors.noConnection(error)) {
+            alerts.raiseLater(error);
+            return;
+        }
         if (status >= 500) {
             alerts.raise(error, status, origin.method(), origin.path());
         }

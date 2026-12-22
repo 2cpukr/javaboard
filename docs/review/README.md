@@ -4,6 +4,7 @@
 
 | 날짜 | 검토 주제 | 상태 |
 |---|---|---|
+| 2026-12-22 | [운영 모니터링과 장애 진단](2026-12-22-monitoring.md) | 결정 완료, 구현 중(1·2번 개선 PR, 3~6·9번은 다음 PR) |
 | 2026-12-21 | [코드 구조·중복·유지보수성 재검토](2026-12-21-code-structure-maintainability.md) | 구현 완료([#362](https://github.com/2cpukr/javaboard/pull/362)) |
 | 2026-12-21 | [검색 노출과 외부 링크 공유](2026-12-21-search-and-link-sharing.md) | 구현 완료([#361](https://github.com/2cpukr/javaboard/pull/361), 2cpu-custom [#51](https://github.com/2cpukr/2cpu-custom/pull/51)) |
 | 2026-12-20 | [라이선스와 외부 배포 준비](2026-12-20-license-distribution.md) | 구현 완료(2cpu-custom #48, 릴리스·jar 라이선스 문서는 javaboard 개선 PR, 체험판은 2026-12-22 없앰) |

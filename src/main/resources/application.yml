@@ -47,6 +47,11 @@ spring:
       # DB connections the server keeps. Each request holding one while it waits on a slow query is what stops a busy
       # site first (load test, scripts/loadtest); more connections only help when the database has spare CPU.
       maximum-pool-size: ${JAVABOARD_DB_POOL_SIZE:10}
+      # How long a request waits for one of them (ms) before it ends in an error. A page may wait more than once, so
+      # the driver's own 30 seconds held every page and /healthz for a minute or more when the database stopped.
+      # Checking a kept connection before use must take less than that.
+      connection-timeout: 5000
+      validation-timeout: 3000
   sql:
     init:
       mode: never

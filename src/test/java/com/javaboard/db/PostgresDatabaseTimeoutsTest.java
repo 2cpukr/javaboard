@@ -7,6 +7,7 @@ import com.javaboard.repository.slowquery.SlowQueryRepository;
 import com.javaboard.service.slowquery.SlowQueryLog;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.system.DatabaseTimeoutSettings;
+import com.javaboard.service.system.HealthCheck;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -73,6 +75,17 @@ class PostgresDatabaseTimeoutsTest {
     private SlowQuery recorded(SlowQueryKind kind) {
         slowQueries.flush();
         return slowQueryRows.findAll().stream().filter(row -> row.getKind() == kind).reduce((first, last) -> last).orElseThrow();
+    }
+
+    @Test
+    void aDatabaseThatRefusesWritesIsToldFromOneThatTakesThem() throws Exception {
+        try (var connection = dataSource.getConnection()) {
+            var one = new HealthCheck(new JdbcTemplate(new SingleConnectionDataSource(connection, true)));
+            assertThat(one.database()).isEqualTo(HealthCheck.Database.OK);
+            new JdbcTemplate(new SingleConnectionDataSource(connection, true)).execute("SET default_transaction_read_only = on");
+            assertThat(one.database()).isEqualTo(HealthCheck.Database.READ_ONLY);
+            new JdbcTemplate(new SingleConnectionDataSource(connection, true)).execute("RESET default_transaction_read_only");
+        }
     }
 
     @Test

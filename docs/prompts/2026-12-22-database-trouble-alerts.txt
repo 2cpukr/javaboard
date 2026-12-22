@@ -1,0 +1,26 @@
+설계 검토 14(운영 모니터링과 장애 진단)의 1·2번: DB 장애 때도 긴급 알림, DB 연결 대기 줄이기
+
+--- 요청, 2cpukr
+[설계 검토 14] 운영 모니터링과 장애 진단 기능을 리뷰해줘. (15개 항목, 결과는 docs/review/2026-12-22-monitoring.md)
+(어디까지 고칠지 물음) 1~6번 먼저
+9번만 추가로 하고, 나머지는 모두 다 굳이? 하는 것들이라서 안함
+
+사용자 결정:
+- 1~6번과 9번만 고침. 7·8·10·11·12·13번은 하지 않음.
+- 이 기록은 1·2번. 3~6번과 9번은 다음 PR.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 1번: DB 상태를 자기 스레드 하나에서 20초마다 확인(`DatabaseWatch`, 예전 `DatabasePoolWatch`를 대신함). 답하지 않음·쓰기 거부는 30초, 연결 부족은 사이트 설정 `alert.db_pool_wait_seconds`(그대로 60초) 넘게 이어지면 한 번, 끝나면 "DB 다시 정상" 한 번. 텔레그램은 메모리에 읽어 둔 받는 사람에게 DB 없이 보냄(`EmergencyAlerts.sendWithoutDatabase`).
+- DB에 쓰지 못한 관리자 알림은 예전에는 앱 로그에만 남았음. 이제 제목을 모아 두었다가 DB가 정상이 되면 한 번에 알림.
+- 2번: DB 연결 대기 30초 → 5초. 요청마다 읽는 사이트 설정과 차단 규칙은 못 읽으면 이전 값을 쓰고 10초 뒤에 다시 읽음(`KeptValue`). 연결이 없어 난 오류는 오류 기록을 쓰려고 또 기다리지 않음. `/healthz`는 IP 차단 규칙을 읽지 않고, DB가 매달려 있어도 10초쯤 안에 503.
+- 바뀐 동작: DB 연결을 5초 넘게 기다린 요청은 오류로 끝남(예전 30초). 관리자 알림 종류 `DB_POOL_WAIT`는 `DB_TROUBLE`로 바뀜.
+- 화면 모양 변화 없음(긴급 알림 화면의 "운영 경고" 설명 문구만 바뀜). 마이그레이션 없음.
+- 확인(시험 서버, PostgreSQL 16, 고치기 전 → 뒤):
+  - DB를 65초 끊음: 알림 0통 → 끊긴 지 약 50초에 1통, 살아난 뒤 "DB 다시 정상"과 못 적은 알림 목록. 화면은 100초 동안 답 없음 → 평균 5~7초(가장 긴 것 30초)에 오류 화면, `/healthz`는 60초 동안 답 없음 → 평균 6초, 최대 10초에 503.
+  - DB 쓰기를 막음: 0통 → 51초에 1통.
+  - 테이블을 잠그고 접속 40여 개(알림 기준 20초로 줄임): 잠긴 동안 0통 → "DB 연결 부족" 1통. `/healthz` 15~40초 → 최대 8초.
+- 새 공통 코드: `service/common/KeptValue`, `service/system/DatabaseErrors`.
+- 테스트: 새로 DatabaseWatchTest, HealthCheckTest, KeptValueTest, DatabaseWatchThreadTest. EmergencyAlertsTest, ServerErrorLogTest, IpBlockTest, PostgresDatabaseTimeoutsTest(실제 PostgreSQL)에 더함. OperationsWatchTest는 디스크 검사만 남아 DiskSpaceCheckTest로 이름을 바꿈.
+- 돌린 테스트: 전체 테스트와 실제 PostgreSQL 검사(`./gradlew test`, 1432개, 실패 0). 브라우저 테스트는 화면을 바꾸지 않아 PR의 검사에 맡김.
+- 분류마다: 기능 — 장애 중 알림과 다시 정상 알림. 성능 — 요청이 DB를 기다리는 시간, 설정을 한 요청만 다시 읽음. 화면 — 없음. 보안 — 알림에 오류 메시지·개인정보 없음, 막은 IP도 `/healthz`는 볼 수 있음(DB 상태만 답함). 데이터 — 확인용 UPDATE는 행을 고치지 않음.
+- 남은 일: 3~6번과 9번(다음 PR).

@@ -57,3 +57,4 @@
 - 오류 응답: `BusinessException`(ProblemDetail로 변환, 입력 항목이 있으면 `field`), 서버 렌더링 폼에서는 `controller/FormErrors`로 항목 옆에 표시
 - 보안 필터에서의 거부 응답(problem JSON, 더할 항목 포함): `security/SecurityProblemWriter.write(request, response, status, detail[, properties])`
 - 서버 설정(`.env`)에 따라 빈을 고르기: `@ConditionalOnProperty`·`@Profile`을 쓰지 않고 `@Bean` 메서드에서(예: `service/presence/PresenceStoreConfig`), 서로 부르는 서비스는 `@Lazy` 대신 `ObjectProvider`. jar의 빈은 빌드할 때 정해지기 때문(`config/PreparedStart`, `PreparedStartTest`)
+- 요청마다 읽는 값 하나를 메모리에 두기(TTL, 못 읽으면 이전 값, 읽는 동안 다른 요청은 이전 값): `service/common/KeptValue`(`CachedSetting`·`CachedBlocks`가 씀)
