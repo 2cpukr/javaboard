@@ -2,37 +2,51 @@
 # Builds the new version while the site keeps running (INSTALL.md 10.1): after git pull, run this in the source folder
 # as the account that owns it, then update-switch.sh to put the new version in place.
 #
-#   ./update-build.sh
+#   ./update-build.sh            check the code (deploy/check-source.sh), then build
+#   ./update-build.sh --anyway   build also when the check finds something: after looking at it, or without internet
 #
 # It makes the jar and, for a site that the server's administrator installed (JAVABOARD_HOME, /opt/javaboard), its
 # start-up cache in app.next/, so that the first start is already fast. The running site, its database and its .env are not touched.
 # A site repository (2cpu-custom) has a short script of the same name that calls this one with JAVABOARD_SITE_DIR set
-# to its folder and JAVABOARD_BUILD_TASKS to what it builds.
+# to its folder. No tests here: GitHub ran them on this very code, and the check below says so when it did not.
 set -eu
 
 core=$(cd "$(dirname "$0")" && pwd)
 site=${JAVABOARD_SITE_DIR:-$core}
 home=${JAVABOARD_HOME:-/opt/javaboard}
+anyway=
+case ${1:-} in
+    '') ;;
+    --anyway) anyway=yes ;;
+    *) echo "사용법: $0 [--anyway]" >&2; exit 1 ;;
+esac
 cd "$site"
 
 # update-switch.sh takes only the jar noted here, so never one of a build that failed.
 rm -f build/update-ready
+
+# Before Gradle runs any of it. The core and the site are one folder without a site repository.
+if [ "$core" = "$(pwd)" ]; then set -- "$core"; else set -- "$core" "$(pwd)"; fi
+echo "== 빌드할 코드를 GitHub와 견주어 봅니다."
+if ! "$core/deploy/check-source.sh" "$@"; then
+    echo
+    if [ -z "$anyway" ]; then
+        echo "빌드하지 않았습니다. 위 내용을 확인했고 그대로 빌드하려면: $site/update-build.sh --anyway" >&2
+        exit 1
+    fi
+    echo "--anyway로 그대로 빌드합니다. GitHub 테스트를 통과하지 않은 코드일 수 있습니다."
+fi
+
 # The license report in the jar does not support the configuration cache, which ~/.gradle/gradle.properties may turn on:
 # without it Gradle does not end with a problem that is none.
-# One task at a time, each said first: Gradle prints nothing for a minute or more and looked as if it had stopped.
-for task in ${JAVABOARD_BUILD_TASKS:-bootJar}; do
-    case $task in
-        test) step="테스트를 돌립니다" ;;
-        bootJar) step="새 jar를 만듭니다" ;;
-        *) step="$task 작업을 합니다" ;;
-    esac
-    echo
-    echo "== $step. 보통 1~3분 걸리고, 처음이면 더 걸립니다. 화면이 멈춘 듯해도 진행 중이니 기다려 주세요."
-    JAVABOARD_DIR=$core ./gradlew --no-configuration-cache "$task"
-done
+# Said first: Gradle prints nothing for a minute or more and looked as if it had stopped.
+echo
+echo "== 새 jar를 만듭니다. 보통 1~3분 걸리고, 처음이면 더 걸립니다. 화면이 멈춘 듯해도 진행 중이니 기다려 주세요."
+JAVABOARD_DIR=$core ./gradlew --no-configuration-cache bootJar
 # shellcheck disable=SC2012
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
 cksum "$jar" > build/update-ready
+"$core/deploy/check-source.sh" --built "$@"
 
 if [ ! -f "$home/javaboard.jar" ] || [ ! -w "$home" ]; then
     echo "새 jar를 만들었습니다: $site/$jar"

@@ -77,14 +77,22 @@ class UpdateScriptsTest {
     @TempDir
     private Path temp;
 
+    /** The scripts under test, away from this checkout: update-build.sh looks at the code of the folder it is in. */
+    private Path core;
     private Path source;
     private Path home;
     private Path pages;
-    /** What the short script of a site repository asks for (2cpu-custom); null for the core itself. */
-    private String buildTasks;
 
     @BeforeEach
     void install() throws IOException {
+        core = Files.createDirectory(temp.resolve("core"));
+        for (var script : List.of("update-build.sh", "update-switch.sh")) {
+            Files.copy(Path.of(script), core.resolve(script), StandardCopyOption.COPY_ATTRIBUTES);
+        }
+        FileSystemUtils.copyRecursively(Path.of("deploy"), core.resolve("deploy"));
+        try (var scripts = Files.newDirectoryStream(core.resolve("deploy"), "*.sh")) {
+            scripts.forEach(script -> assertThat(script.toFile().setExecutable(true)).isTrue());
+        }
         source = Files.createDirectory(temp.resolve("my site"));
         home = Files.createDirectory(temp.resolve("home"));
         pages = Files.createDirectory(temp.resolve("pages"));
@@ -193,12 +201,11 @@ class UpdateScriptsTest {
     @Test
     void theBuildSaysWhatTakesLongAndStopsAtTheFirstFailure() throws Exception {
         notInstalled();
-        buildTasks = "test bootJar";
-        assertThat(run(0, "update-build.sh")).satisfies(inOrder("테스트를 돌립니다", "새 jar를 만듭니다", "새 jar를 만들었습니다"));
-        assertThat(calls()).containsExactly("gradlew --no-configuration-cache test", "gradlew --no-configuration-cache bootJar");
+        assertThat(run(0, "update-build.sh")).satisfies(inOrder("새 jar를 만듭니다", "새 jar를 만들었습니다"));
+        assertThat(calls()).as("no tests: GitHub ran them").containsExactly("gradlew --no-configuration-cache bootJar");
 
         Files.writeString(source.resolve("fail"), "");
-        assertThat(run(1, "update-build.sh")).contains("테스트를 돌립니다").doesNotContain("새 jar를 만듭니다");
+        assertThat(run(1, "update-build.sh")).contains("새 jar를 만듭니다").doesNotContain("새 jar를 만들었습니다");
     }
 
     @Test
@@ -377,7 +384,7 @@ class UpdateScriptsTest {
 
     /** Runs the core's script for that folder, as the site's own script of the same name does; what it printed. */
     private String run(int expectedExit, String script, String... options) throws Exception {
-        var command = new ArrayList<>(List.of("sh", Path.of(script).toAbsolutePath().toString()));
+        var command = new ArrayList<>(List.of("sh", core.resolve(script).toString()));
         command.addAll(List.of(options));
         var process = new ProcessBuilder(command).redirectErrorStream(true);
         var environment = process.environment();
@@ -388,9 +395,6 @@ class UpdateScriptsTest {
         environment.put("JAVABOARD_PAGES_DIR", pages.toString());
         environment.put("JAVABOARD_START_WAIT", "60");
         environment.remove("JAVA");
-        if (buildTasks != null) {
-            environment.put("JAVABOARD_BUILD_TASKS", buildTasks);
-        }
         var running = process.start();
         var output = new String(running.getInputStream().readAllBytes());
         assertThat(running.waitFor()).as(output).isEqualTo(expectedExit);
