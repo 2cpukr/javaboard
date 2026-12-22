@@ -581,11 +581,11 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
 
     @Test
     void administratorsSetUpABoardsCategories() {
-        boardGroups.save(new BoardGroup("cat_browser_group", "분류 그룹", 0, true));
+        boardGroups.save(new BoardGroup("category_setup", "분류 그룹", 0, true));
         page.navigate("/admin/boards");
         page.locator("#open-create").click();
         var board = page.locator("#board-dialog");
-        board.locator("input[name=code]").fill("cat_browser");
+        board.locator("input[name=code]").fill("category_board");
         board.locator("input[name=name]").fill("분류 게시판");
         board.locator("#board-setting-tabs [data-tab=write]").click();
         var typed = board.locator("#new-category");
@@ -612,7 +612,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#board-submit").click();
         expectNotice("게시판 '분류 게시판'을(를) 만들었습니다.");
 
-        var row = page.locator("tr.board-row:has-text('cat_browser')");
+        var row = page.locator("tr.board-row:has-text('category_board')");
         assertThat(row.locator(".category-setting")).hasText("카테고리 4개(필수)");
         row.locator(".edit-board").click();
         board.locator("#board-setting-tabs [data-tab=write]").click();
@@ -626,7 +626,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#open-create").click();
         board.locator("#open-copy").click();
         var copy = page.locator("#copy-dialog");
-        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("분류 게시판 (cat_browser)"));
+        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("분류 게시판 (category_board)"));
         copy.locator("#copy-apply").click();
         board.locator("#board-setting-tabs [data-tab=write]").click();
         assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크"});
