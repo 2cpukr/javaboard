@@ -61,7 +61,7 @@ nav_order: 3
 | `site.theme` | 사이트 테마: 회원·방문자 화면의 색과 부품 모양(기본, daisyUI 테마 7가지, Flowbite·TailAdmin·HyperUI·Meraki UI 모양, 사이트 저장소가 더한 사이트 테마). 배치는 그대로이고 관리자 화면도 같은 테마의 색·모서리를 따름 |
 | `admin.page_size` | 관리자 목록 한 쪽의 건수 |
 | `login.*` | 로그인 실패를 세는 시간, 막는 횟수와 시간, 비밀번호 칸 눈 아이콘(`login.password_reveal`, 기본 켬 — 웹과 앱), 회원 로그인 화면의 "로그인 유지" 선택(`login.keep_enabled`, 기본 켬)과 유지 기간(`login.keep_days`, 기본 30일) |
-| `security.admin_otp_required` | 모든 관리자에게 2단계 인증(OTP나 GitHub) 요구 ([OTP](start.html#otp-2단계-로그인)) |
+| `security.admin_otp_required` | 모든 관리자에게 2단계 인증(OTP나 GitHub) 요구, 최고 관리자만 바꿈 ([OTP](start.html#otp-2단계-로그인)) |
 | `posting.*` | 작성 제한: 회원·새 회원·비회원이 일정 시간에 쓸 수 있는 글·댓글 수와, 가입 뒤 쓰기까지 기다릴 시간 |
 | `point.*` | [포인트](members.html#포인트) 사용 여부와 적립·만료, 포인트 선물하기(`point.gift_*`) |
 | `ranking.size` | 회원 순위(사이드바 트로피 아이콘, `/rankings`)에 보일 등수(기본 30, 최대 100). 0이면 회원 순위를 끕니다. 순위는 지난주(월~일)·지난달만, `site.time_zone` 기준으로 기간이 끝난 뒤 한 번 세어 둡니다(얻은 포인트·글·댓글, 관리자와 탈퇴 회원 제외, 비밀글 제외). 돌려받은 포인트(Q&A에 걸었던 것 등), 미니 게임에서 받은 포인트, 선물받은 포인트는 얻은 포인트에 넣지 않습니다. 로그인한 회원만 봅니다 |

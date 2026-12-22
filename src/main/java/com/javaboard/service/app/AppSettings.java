@@ -153,7 +153,7 @@ public class AppSettings implements SiteSettingDefinitions {
                 SiteSettingDefinition.text(ANDROID_STORE_KEY, "", "안드로이드 앱 업데이트 주소(Play 스토어)"),
                 SiteSettingDefinition.text(IOS_STORE_KEY, "", "iOS 앱 업데이트 주소(App Store)"),
                 new SiteSettingDefinition(SIGN_IN_CALLBACK_KEY, "STRING", DEFAULT_SIGN_IN_CALLBACK,
-                        "앱 SNS 로그인 돌아갈 주소(예: javaboard://auth): SNS 로그인을 마친 브라우저가 이 주소로 앱을 엽니다. 앱에 등록한 주소와 같아야 합니다",
+                        "앱 SNS 로그인 돌아갈 주소(예: javaboard://auth): SNS 로그인을 마친 브라우저가 이 주소로 앱을 엽니다. 앱에 등록한 주소와 같아야 합니다(최고 관리자만 바꿈)",
                         AppSettings::normalizeCallback, "돌아갈 주소는 javaboard://auth처럼 앱 주소(또는 https 주소) 형식이어야 하고 ?와 #는 쓸 수 없습니다.")));
         for (var platform : AppPlatform.values()) {
             settings.add(version(minVersionKey(platform), platform.label()
