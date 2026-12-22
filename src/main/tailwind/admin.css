@@ -25,9 +25,10 @@
         @apply h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500;
     }
 
-    /* A white box around a part of an admin screen (a table, a form section); the white is the theme's page colour. */
+    /* A white box around a part of an admin screen (a table, a form section); the white is the theme's page colour.
+       In a grid it stays as narrow as its column (min-w-0): a wide table scrolls inside it, not the page. */
     .admin-card {
-        @apply rounded-xl border border-slate-200 shadow-sm;
+        @apply min-w-0 rounded-xl border border-slate-200 shadow-sm;
         background-color: var(--jb-page);
     }
 
@@ -70,6 +71,12 @@
 /* White surfaces (cards, the header) are the theme's page colour; text-white stays white, on the main colour.
    After the utilities, so it wins over Tailwind's own bg-white. */
 .bg-white { background-color: var(--jb-page); }
+
+/* The sr-only texts of a table that scrolls sideways (hidden column heads) scroll with it; placed against the page they
+   would widen the page on phones. */
+.overflow-x-auto {
+    position: relative;
+}
 
 /* Tailwind's "flex" would override the hidden attribute, so the empty notice must be forced out. */
 #admin-notice[hidden] {
