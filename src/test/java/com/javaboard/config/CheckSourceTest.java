@@ -95,7 +95,7 @@ class CheckSourceTest {
         assertThat(source.resolve("build/update-ready")).as("update-switch.sh takes no older jar").doesNotExist();
         assertThat(build(1)).as("still not looked at").contains("tidy up");
 
-        assertThat(build(0, "--anyway")).contains("tidy up", "새 jar를 만들었습니다");
+        assertThat(build(0, "--anyway")).contains("tidy up", "통과하지 않은 코드일 수 있습니다", "새 jar를 만들었습니다");
         assertThat(build(0)).doesNotContain("tidy up");
     }
 
@@ -143,7 +143,7 @@ class CheckSourceTest {
         tests("failure");
         assertThat(build(1)).contains("GitHub 테스트가 실패한 코드입니다");
         answer(testsOf(git(github, "rev-parse", "HEAD")), "{\"workflow_runs\": [{\"conclusion\": null}]}");
-        assertThat(build(0)).contains("아직 돌고 있습니다");
+        assertThat(build(0)).contains("아직 끝나지 않은 코드입니다");
         answer(testsOf(git(github, "rev-parse", "HEAD")), "{\"workflow_runs\": []}");
         assertThat(build(0)).contains("테스트 기록은 없습니다");
     }
@@ -254,7 +254,6 @@ class CheckSourceTest {
         environment.put("GIT_CONFIG_GLOBAL", "/dev/null");
         environment.put("GIT_CONFIG_NOSYSTEM", "1");
         environment.remove("JAVABOARD_SITE_DIR");
-        environment.remove("JAVABOARD_BUILD_TASKS");
         var running = process.start();
         var output = new String(running.getInputStream().readAllBytes());
         assertThat(running.waitFor()).as(output).isEqualTo(expectedExit);

@@ -159,7 +159,7 @@ check() {
     esac
     case $result in
         success) tests="GitHub 테스트를 통과했습니다" ;;
-        null) tests="GitHub 테스트는 아직 돌고 있습니다" ;;
+        null) tests="GitHub 테스트가 아직 끝나지 않은 코드입니다" ;;
         '') tests="GitHub 테스트 기록은 없습니다" ;;
         cancelled | skipped) tests="GitHub 테스트는 끝까지 돌지 않았습니다" ;;
         *)
