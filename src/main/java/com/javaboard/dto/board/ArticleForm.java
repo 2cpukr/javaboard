@@ -45,6 +45,10 @@ public class ArticleForm {
     /** Asked for by the author; counts only where the board lets authors choose ({@code SecretMode}). */
     private boolean secret;
 
+    /** Not said by the sender (an app that does not know the field), so an edit leaves the post's own. */
+    private boolean noticeUnsaid;
+    private boolean secretUnsaid;
+
     private List<MultipartFile> files = new ArrayList<>();
 
     private List<Long> removeFiles = new ArrayList<>();
@@ -71,6 +75,16 @@ public class ArticleForm {
     public boolean isSecret() { return secret; }
     public void setSecret(boolean secret) { this.secret = secret; }
     public void setNotice(boolean notice) { this.notice = notice; }
+    /** Marks what the sender did not say; no setters, so a web form cannot send these. */
+    public void leaveUnsaid(boolean notice, boolean secret) {
+        this.noticeUnsaid = notice;
+        this.secretUnsaid = secret;
+    }
+    /** On an edit, what was not said becomes what the post has now. */
+    public void fillUnsaid(boolean postNotice, boolean postSecret) {
+        this.notice = noticeUnsaid ? postNotice : notice;
+        this.secret = secretUnsaid ? postSecret : secret;
+    }
     /** The new files actually chosen. */
     public List<MultipartFile> getFiles() {
         return files.stream().filter(file -> file != null && !file.isEmpty()).toList();

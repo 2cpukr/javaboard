@@ -1,5 +1,8 @@
 package com.javaboard.domain.notification;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * What a notification is about ({@code notifications.notification_type}, CHECK constraint in V18; a new type needs a
  * migration widening it). {@code target_id} is a message for {@link #MESSAGE}, a comment for {@link #COMMENT} and
@@ -74,7 +77,12 @@ public enum NotificationType {
 
     /** Its summary is the start of the comment its actor wrote (covered for a member who blocked them). */
     public boolean quotesComment() {
-        return this == COMMENT || this == COMMENT_REPLY;
+        return quotingComments().contains(this);
+    }
+
+    /** The kinds that {@link #quotesComment() quote a comment} ({@code target_id}). */
+    public static Set<NotificationType> quotingComments() {
+        return EnumSet.of(COMMENT, COMMENT_REPLY);
     }
 
     /** Opens in the message window rather than the page. */
