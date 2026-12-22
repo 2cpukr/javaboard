@@ -3,6 +3,8 @@ package com.javaboard.service.admin.menu;
 import com.javaboard.dto.admin.AdminMenuSection;
 import com.javaboard.repository.menu.AdminMenuGroupRepository;
 import com.javaboard.repository.menu.AdminMenuPositionRepository;
+import com.javaboard.security.admin.AdminEntrance;
+import com.javaboard.security.admin.AdminEntrances;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuRegistry;
 import org.springframework.stereotype.Component;
@@ -34,14 +36,16 @@ public class AdminSidebar {
     private final AdminMenuPositionRepository positions;
     private final AdminMenuRegistry registry;
     private final AdminMenuAccess access;
+    private final AdminEntrances entrances;
     private volatile Snapshot cached;
 
     public AdminSidebar(AdminMenuGroupRepository groups, AdminMenuPositionRepository positions,
-                        AdminMenuRegistry registry, AdminMenuAccess access) {
+                        AdminMenuRegistry registry, AdminMenuAccess access, AdminEntrances entrances) {
         this.groups = groups;
         this.positions = positions;
         this.registry = registry;
         this.access = access;
+        this.entrances = entrances;
     }
 
     /** Every section with every menu; the first is the one above the groups (it may be empty). */
@@ -56,9 +60,18 @@ public class AdminSidebar {
         return sections;
     }
 
-    /** The sections with the menus the signed-in administrator may open; empty groups are left out. */
+    /**
+     * The sections with the menus the signed-in administrator may open at the door this page was reached by
+     * ({@link AdminEntrances}); empty groups are left out.
+     */
     public List<AdminMenuSection> visible() {
-        return sections().stream().map(section -> section.only(menu -> access.canRead(menu.key())))
+        return visibleAt(entrances.current());
+    }
+
+    /** {@link #visible()} at a door: its own menus at a module door, the menus no door owns at {@code /admin}. */
+    public List<AdminMenuSection> visibleAt(Optional<AdminEntrance> door) {
+        return sections().stream()
+                .map(section -> section.only(menu -> entrances.shows(door, menu.key()) && access.canRead(menu.key())))
                 .filter(section -> !section.menus().isEmpty()).toList();
     }
 

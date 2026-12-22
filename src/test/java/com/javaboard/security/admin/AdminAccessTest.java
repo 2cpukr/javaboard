@@ -56,7 +56,7 @@ class AdminAccessTest {
     void redirectsAndLocationHeadersCarryTheSecretPath() throws Exception {
         var request = new MockHttpServletRequest();
         var response = new MockHttpServletResponse();
-        var links = new AdminLinks(response, request, new AdminAccess("door-1234", ""));
+        var links = new AdminLinks(response, request, new AdminAccess("door-1234", ""), new AdminEntrances(java.util.List.of(), null));
         links.sendRedirect("/admin/login");
         assertThat(response.getRedirectedUrl()).isEqualTo("/door-1234/admin/login");
         links.setHeader("Location", "/api/admin/boards/3");

@@ -18,7 +18,9 @@ import java.util.Objects;
  * With a secret path ({@link AdminAccess#prefix()}) it serves {@code /<secret>/admin/**} as {@code /admin/**}
  * ({@link AdminPathRequest}), writes the secret into redirects ({@link AdminLinks}) and page links ({@link AdminLinkBuilder}),
  * and answers the plain {@code /admin/**} and {@code /api/admin/**} with 404, as if there were no admin area. A client
- * outside the allowed addresses gets the same 404. The check uses the decoded, normalised path, so
+ * outside the allowed addresses gets the same 404. A module door ({@link AdminEntrance}, {@code /<door>/...}) is served
+ * the same way as {@code /admin/...}, marked with its door; a page that opens at another door is sent there (GET) or
+ * answered with 404 ({@link AdminEntrances}). The check uses the decoded, normalised path, so
  * {@code /%61dmin} or {@code /x/../admin} cannot slip past it.
  */
 @Component
@@ -26,9 +28,11 @@ import java.util.Objects;
 public class AdminGateFilter extends OncePerRequestFilter {
 
     private final AdminAccess access;
+    private final AdminEntrances entrances;
 
-    public AdminGateFilter(AdminAccess access) {
+    public AdminGateFilter(AdminAccess access, AdminEntrances entrances) {
         this.access = access;
+        this.entrances = entrances;
     }
 
     @Override
@@ -36,23 +40,49 @@ public class AdminGateFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var prefix = access.prefix();
         HttpServletRequest served = request;
-        HttpServletResponse answer = response;
         if (!prefix.isEmpty()) {
-            answer = new AdminLinks(response, request, access);
             var path = decodedPath(request);
             if (path.startsWith(prefix + "/") && AdminArea.path(request).startsWith(prefix + "/")) {
                 served = new AdminPathRequest(request, prefix);
-                if (!AdminArea.contains(decodedPath(served))) {
+                if (!entrances.adminArea(decodedPath(served))) {
                     response.sendError(HttpServletResponse.SC_NOT_FOUND);
                     return;
                 }
-            } else if (AdminArea.contains(path)) {
+            } else if (entrances.adminArea(path)) {
                 response.sendError(HttpServletResponse.SC_NOT_FOUND);
                 return;
             }
         }
-        if (AdminArea.contains(decodedPath(served)) && !access.allows(request.getRemoteAddr())) {
+        var door = entrances.at(decodedPath(served));
+        if (door.isPresent()) {
+            var doorPath = "/" + door.get().path();
+            if (!AdminArea.path(served).startsWith(doorPath)) {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                return;
+            }
+            served = new AdminPathRequest(served, doorPath, "/admin");
+            served.setAttribute(AdminEntrances.ATTRIBUTE, door.get());
+        }
+        var answer = prefix.isEmpty() && door.isEmpty() ? response : new AdminLinks(response, served, access, entrances);
+        var servedPath = decodedPath(served);
+        if (!AdminArea.contains(servedPath)) {
+            chain.doFilter(served, answer);
+            return;
+        }
+        if (!access.allows(request.getRemoteAddr())) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+        var segment = AdminEntrances.segment(servedPath);
+        if (entrances.elsewhere(door, segment)) {
+            var owner = entrances.owner(segment);
+            if (door.isEmpty() && owner.isPresent() && "GET".equals(request.getMethod())) {
+                var query = request.getQueryString();
+                response.sendRedirect(entrances.address(access, request.getContextPath() + servedPath
+                        + (query == null ? "" : "?" + query), request.getContextPath(), request.getServerName(), owner));
+            } else {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND);
+            }
             return;
         }
         chain.doFilter(served, answer);

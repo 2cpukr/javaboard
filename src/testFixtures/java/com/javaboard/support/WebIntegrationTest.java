@@ -73,6 +73,9 @@ public abstract class WebIntegrationTest {
     @Autowired
     private ApplicationContext applicationContext;
 
+    @Autowired
+    private com.javaboard.security.admin.AdminEntrances adminEntrances;
+
     private TestMembers members;
     /** The settings the running test class changed; one class runs at a time in a test JVM. */
     private static TestSettings siteSettings;
@@ -184,12 +187,16 @@ public abstract class WebIntegrationTest {
     }
 
     /**
-     * {@code SESSION=...} of the account signed in on the admin sign-in form, then the members' form (admin paths;
+     * {@code SESSION=...} of the account signed in on the admin sign-in form (a module door's own for its paths), then
+     * the members' form (admin paths;
      * a member's session there is refused with 403 as before), or the other way round (other API paths); empty when it does not sign in. Kept for the rest of the test.
      */
     private java.util.Optional<String> sessionCookie(String path, String username, String password) {
         var prefix = adminPrefix(path);
-        var forms = prefix != null ? java.util.List.of(prefix + ADMIN_LOGIN, MEMBER_LOGIN)
+        var door = adminEntrances.all().stream().map(entrance -> "/" + entrance.path())
+                .filter(at -> path.equals(at) || path.startsWith(at + "/") || path.startsWith(at + "?")).findFirst();
+        var forms = door.isPresent() ? java.util.List.of(door.get() + "/login", MEMBER_LOGIN)
+                : prefix != null ? java.util.List.of(prefix + ADMIN_LOGIN, MEMBER_LOGIN)
                 : java.util.List.of(MEMBER_LOGIN, ADMIN_LOGIN);
         return sessions.computeIfAbsent(String.join("\n", forms) + "\n" + username + "\n" + password, key -> {
             for (var form : forms) {

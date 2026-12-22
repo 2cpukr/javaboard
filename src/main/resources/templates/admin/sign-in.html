@@ -18,10 +18,12 @@
 <body class="flex min-h-screen flex-col items-center justify-center admin-ink-bg px-4 py-10 text-slate-800 antialiased">
 <main id="content" class="w-full max-w-sm">
     <div class="mb-6 flex items-center justify-center gap-2 text-lg font-bold tracking-tight text-white">
-        <th:block th:if="${@adminBrand.custom()}"><th:block th:insert="~{admin/site-brand :: brand(true)}"></th:block></th:block>
+        <!--/* At a module door (AdminDoors, e.g. /shop-admin) its name stands for "Admin". */-->
+        <th:block th:if="${@adminBrand.custom()}"><th:block th:insert="~{admin/site-brand :: brand(true)}"></th:block>
+            <span th:if="${@adminDoors.label() != null}" class="text-indigo-300" th:text="${@adminDoors.label()}">쇼핑몰 관리</span></th:block>
         <th:block th:unless="${@adminBrand.custom()}">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white">J</span>
-            <span>javaboard <span class="text-indigo-300">Admin</span></span>
+            <span>javaboard <span class="text-indigo-300" th:text="${@adminDoors.label() ?: 'Admin'}">Admin</span></span>
         </th:block>
     </div>
     <div class="rounded-2xl bg-white p-6 shadow-xl sm:p-8">

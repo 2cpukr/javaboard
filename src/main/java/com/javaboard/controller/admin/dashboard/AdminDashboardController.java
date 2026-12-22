@@ -5,6 +5,7 @@ import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.admin.dashboard.SiteActivity;
+import com.javaboard.service.admin.menu.AdminDoors;
 import com.javaboard.service.auditlog.AdminAuditLogReader;
 import com.javaboard.service.auditlog.SecurityAuditLogReader;
 import com.javaboard.service.mcp.McpStatus;
@@ -44,11 +45,13 @@ public class AdminDashboardController {
     private final McpStatus mcpStatus;
     private final SiteActivity activity;
     private final CurrentVisitorList visitorList;
+    private final AdminDoors doors;
 
     public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
                                     SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
                                     CurrentVisitors visitors, McpStatus mcpStatus, SiteActivity activity,
-                                    CurrentVisitorList visitorList) {
+                                    CurrentVisitorList visitorList, AdminDoors doors) {
+        this.doors = doors;
         this.visitorList = visitorList;
         this.activity = activity;
         this.settingService = settingService;
@@ -70,14 +73,29 @@ public class AdminDashboardController {
 
     @GetMapping(value = "/admin/dashboard", produces = MediaType.TEXT_HTML_VALUE)
     public String dashboard(Model model) {
-        boolean settings = menuAccess.canRead("settings");
-        boolean audit = menuAccess.canRead("audit-logs");
-        boolean security = menuAccess.canRead("security-logs");
-        boolean mcp = menuAccess.canRead(McpAdminService.MENU);
+        var door = doors.current();
+        var first = doors.firstMenu(door);
+        if (door.isPresent() && first.isPresent()) {
+            return "redirect:/admin/" + first.get(); // a module door opens at its first menu
+        }
+        if (door.isEmpty() && first.isEmpty()) {
+            // An administrator with menus only at a module door (a shop manager) is sent there.
+            var elsewhere = doors.switches().stream().findFirst();
+            if (elsewhere.isPresent()) {
+                return "redirect:" + elsewhere.get().href();
+            }
+        }
         model.addAttribute("visitorCounts", visitorList.counts());
         model.addAttribute("visitorKinds", CurrentVisitorList.Kind.values());
         model.addAttribute("visitorMinutes", visitors.window().toMinutes());
         model.addAttribute("activity", activity.now());
+        if (door.isPresent()) {
+            return "admin/dashboard"; // no menu of this door: the page says there is none
+        }
+        boolean settings = menuAccess.canRead("settings");
+        boolean audit = menuAccess.canRead("audit-logs");
+        boolean security = menuAccess.canRead("security-logs");
+        boolean mcp = menuAccess.canRead(McpAdminService.MENU);
         model.addAttribute("showOnline", menuAccess.canRead(CurrentVisitorList.MENU));
         model.addAttribute("showMcp", mcp);
         if (mcp) {
