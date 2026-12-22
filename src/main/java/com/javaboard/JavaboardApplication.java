@@ -1,8 +1,8 @@
 package com.javaboard;
 
+import com.javaboard.config.DatabaseSettings;
 import com.javaboard.config.PreparedStart;
 import com.javaboard.initializer.admin.FirstAdminCommand;
-import com.javaboard.trial.TrialMode;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -11,18 +11,23 @@ public class JavaboardApplication {
 
     public static void main(String[] args) {
         useIpv4Stack();
-        // A downloaded jar run with no database settings: an H2 file and the first administrator's questions.
-        TrialMode.startIfApplies(args);
         PreparedStart.useIfPresent();
         if (FirstAdminCommand.requested(args)) {
             // --create-admin: migrate, ask for the first super administrator, and exit. server.port -1 keeps the
             // web application (its beans need it) but opens no port, so it runs beside a running site.
-            var app = new SpringApplication(JavaboardApplication.class);
+            var app = application();
             app.setDefaultProperties(java.util.Map.of("server.port", "-1"));
             var context = app.run(args);
             System.exit(SpringApplication.exit(context, context.getBean(FirstAdminCommand.class)));
         }
-        SpringApplication.run(JavaboardApplication.class, args);
+        application().run(args);
+    }
+
+    /** The site, which does not start without a database set ({@link DatabaseSettings}). */
+    public static SpringApplication application() {
+        var app = new SpringApplication(JavaboardApplication.class);
+        app.addInitializers(new DatabaseSettings());
+        return app;
     }
 
     /**

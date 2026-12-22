@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.2.59-beta'
+version = '0.2.60-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -88,7 +88,8 @@ dependencies {
     // Writes the shown copies of pictures as WebP (libwebp bundled for Linux, macOS and Windows; JPEG if it cannot load).
     implementation 'com.github.usefulness:webp-imageio:0.11.0'
     runtimeOnly 'org.postgresql:postgresql'
-    // The trial database of a plain java -jar javaboard.jar (one file in the run folder, com.javaboard.trial.TrialMode).
+    // Only for starting a new jar on an empty in-memory database ahead of an update (deploy/javaboard-start.sh --prepare)
+    // and for scripts/check-jar.sh. A site never starts on it by itself (config/DatabaseSettings).
     runtimeOnly 'com.h2database:h2'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
     testFixturesImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
