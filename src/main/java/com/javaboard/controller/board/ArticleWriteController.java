@@ -147,7 +147,7 @@ public class ArticleWriteController {
                          @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.open(code);
         service.markSecret(board, id, principal.getUserId(), secret,
-                access.permissions(authentication, board).manage());
+                access.permissions(authentication, board, id).moderate());
         return "redirect:/boards/" + board.getCode() + "/" + id;
     }
 
