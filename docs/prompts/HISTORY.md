@@ -611,3 +611,4 @@
 - [x] 관리자 MCP: 막을 AI 앱 설정 mcp.blocked_app_hosts(연결된 앱도 바로 막힘, 비회원은 해당 없음) (2026-12-22-mcp-blocked-apps.txt)
 - [x] AI 연결(MCP) 화면의 상자에서 사이트 설정의 MCP 그룹으로 바로 가는 "설정 바꾸기" (2026-12-22-mcp-settings-link.txt)
 - [x] 관리자 머리글에 GitHub를 서버 설정 전에도 보이고, 누르면 2단계 인증 화면에서 설정 순서를 안내 (2026-12-22-admin-header-github-not-set.txt)
+- [x] 사이트 설정 MCP 그룹의 기본 순서를 켜기, 길이, 앱 목록 순서로(새 사이트, 이미 있는 순서는 그대로) (2026-12-22-mcp-setting-order.txt)

@@ -3,6 +3,8 @@ package com.javaboard.service.settings;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +18,7 @@ public class SiteSettingRegistry {
     private final Map<String, SiteSettingDefinition> definitions;
     private final Map<String, String> groups;
     private final Map<String, String> pages;
+    private final Map<String, Integer> listedPlaces = new HashMap<>();
 
     public SiteSettingRegistry(List<SiteSettingDefinitions> owners) {
         this.definitions = owners.stream().flatMap(owner -> owner.siteSettings().stream())
@@ -28,6 +31,19 @@ public class SiteSettingRegistry {
         this.pages = owners.stream().filter(owner -> owner.settingsPage() != null)
                 .flatMap(owner -> owner.siteSettings().stream().map(definition -> Map.entry(definition.key(), owner.settingsPage())))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+        owners.stream().filter(SiteSettingDefinitions::startsInListedOrder).forEach(owner -> {
+            for (var definition : owner.siteSettings()) {
+                listedPlaces.put(definition.key(), listedPlaces.size());
+            }
+        });
+    }
+
+    /**
+     * The order keys start in within their group: key order, or the owner's own order
+     * ({@link SiteSettingDefinitions#startsInListedOrder}).
+     */
+    public Comparator<String> startingOrder() {
+        return Comparator.<String>comparingInt(key -> listedPlaces.getOrDefault(key, -1)).thenComparing(Comparator.naturalOrder());
     }
 
     /** The admin screen where a system setting is changed, when it has one ({@link SiteSettingDefinitions#settingsPage}). */

@@ -19,6 +19,14 @@ public interface SiteSettingDefinitions {
     }
 
     /**
+     * Whether these settings start on the settings screen in the order {@link #siteSettings} lists them, instead of key
+     * order. Only the starting order: administrators may move them, and moved ones stay where they are.
+     */
+    default boolean startsInListedOrder() {
+        return false;
+    }
+
+    /**
      * The admin screen where these settings are changed (e.g. {@code /admin/editor}), or {@code null} when only the
      * settings screen changes them; its "수정" then opens that screen.
      */

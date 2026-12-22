@@ -53,7 +53,7 @@ public class SiteSettingInitializer implements ApplicationRunner {
         if (firstGrouping) {
             placement.groupSystemSettings();
         } else {
-            seeded.sort(Comparator.comparing(SiteSetting::getSettingKey));
+            seeded.sort(Comparator.comparing(SiteSetting::getSettingKey, registry.startingOrder()));
             seeded.forEach(placement::placeNewSystemSetting);
         }
     }
