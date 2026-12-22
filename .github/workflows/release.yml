@@ -54,7 +54,7 @@ jobs:
           fi
       - name: Build the jar (tested by Tests on this commit)
         if: steps.exists.outputs.release != 'yes'
-        run: ./gradlew bootJar
+        run: ./gradlew bootJar && scripts/check-jar.sh build/libs/javaboard.jar
       - name: Check the jar carries its licenses
         if: steps.exists.outputs.release != 'yes'
         run: |

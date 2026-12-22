@@ -1,16 +1,22 @@
-# Runs the whole test suite (H2, ./gradlew test) on every pull request and on main, so a change that breaks a test of
-# another feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
-# AGENTS.md "5"). The browser tests run in browser-tests.yml, the real PostgreSQL check in postgres-migrations.yml.
+# Runs the whole test suite on every pull request and on main, one check per kind of test (gradle/test-groups.properties):
+# 기능 (feature), 성능 (performance), 화면 (screen), 보안 (security), 데이터 (data). So a change that breaks a test of another
+# feature is seen before the merge: locally only the tests of the changed area are run (scripts/test-changed.py,
+# AGENTS.md "5"). The tests use H2; the data check also has a real PostgreSQL, where every Flyway migration is applied
+# and the entities checked against it (com.javaboard.db.Postgres*).
+# The screen check opens the browser tests (headless Chromium) only when a screen, a script or a controller changed,
+# and once a day on main for whatever else changed screens indirectly; its other tests always run.
 # The "site" job builds the example site repository (2cpu-custom) with this change and runs its tests, so a change of
 # the core that breaks a site (a fragment, a model value, a migration, the test fixtures) is seen before the merge.
 # A change of documents only (*.md outside src/, docs/, manual/, and the version line of build.gradle) skips the tests:
-# no test reads them, and a skipped job counts as passed, so a required "tests" check does not hold the merge.
+# no test reads them, and a skipped job counts as passed.
 name: Tests
 
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +24,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,6 +32,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.files.outputs.code }}
+      kinds: ${{ steps.files.outputs.kinds }}
+      browser: ${{ steps.files.outputs.browser }}
     steps:
       - id: files
         env:
@@ -52,12 +60,45 @@ jobs:
           if grep -vxF build.gradle files.txt | awk '!(/^(docs|manual)\// || (/\.md$/ && !/^src\//)) {code=1} END {exit !code}'; then code=true; fi
           if grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; then code=true; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          # The browser tests: a pull request that changes what a screen is made of, the daily run, and a run by hand.
+          browser=false
+          case "$EVENT" in
+            pull_request) if grep -qE '^(src/main/resources/(templates|static)/|src/main/editor/|src/main/java/com/javaboard/(controller|config)/|src/test/java/com/javaboard/browser/|src/testFixtures/|gradle/test-groups\.properties$|\.github/workflows/tests\.yml$)' files.txt || { grep -qxF build.gradle files.txt && [ "$version_only" != "0" ]; }; then browser=true; fi ;;
+            schedule|workflow_dispatch) browser=true ;;
+          esac
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          kinds='["feature","performance","screen","security","data"]'
+          if [ "$EVENT" = schedule ]; then kinds='["screen"]'; fi
+          echo "kinds=$kinds" >> "$GITHUB_OUTPUT"
           echo "Changed files: $(wc -l < files.txt). Tests needed: $code" >> "$GITHUB_STEP_SUMMARY"
   tests:
+    # One check per kind (gradle/test-groups.properties); together they run every test once.
     needs: changes
     if: needs.changes.outputs.code == 'true'
+    name: ${{ fromJSON('{"feature":"기능","performance":"성능","screen":"화면","security":"보안","data":"데이터"}')[matrix.kind] }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      # A failure of one kind does not hide those of the others.
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJSON(needs.changes.outputs.kinds) }}
+    services:
+      postgres:
+        # Only for the data kind; an empty image starts no service. The database lives only in this job.
+        image: ${{ matrix.kind == 'data' && 'postgres:18' || '' }}
+        env:
+          POSTGRES_DB: app_db
+          POSTGRES_USER: ci
+          # Only for this throwaway database inside the job; not a secret.
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d app_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -65,8 +106,25 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Every test
-        run: ./gradlew test
+      - name: Headless Chromium and the libraries it needs
+        if: matrix.kind == 'screen' && needs.changes.outputs.browser == 'true'
+        run: |
+          ./gradlew playwrightInstall
+          ./gradlew playwrightInstall -PplaywrightArgs='install-deps chromium'
+          echo "JAVABOARD_BROWSER_TESTS=true" >> "$GITHUB_ENV"
+      - name: A real PostgreSQL
+        if: matrix.kind == 'data'
+        run: |
+          echo "JAVABOARD_PG_TEST_URL=jdbc:postgresql://127.0.0.1:5432/app_db" >> "$GITHUB_ENV"
+          echo "JAVABOARD_PG_TEST_USERNAME=ci" >> "$GITHUB_ENV"
+          echo "JAVABOARD_PG_TEST_PASSWORD=ci-only" >> "$GITHUB_ENV"
+      - name: Tests of this kind
+        # One fork for data: two test classes migrating at once both run CREATE EXTENSION IF NOT EXISTS pg_trgm,
+        # and PostgreSQL lets one of them fail with a duplicate key on pg_extension.
+        run: ./gradlew test -Pgroups=${{ matrix.kind }} -PtestForks=${{ matrix.kind == 'data' && 1 || 2 }}
+      - name: The jar as delivered starts and opens its pages
+        if: matrix.kind == 'performance'
+        run: ./gradlew bootJar && scripts/check-jar.sh build/libs/javaboard.jar
       - name: Slowest tests and Spring starts
         if: always()
         run: python3 scripts/test-report.py --top 15 >> "$GITHUB_STEP_SUMMARY"
@@ -74,13 +132,15 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: build/reports/tests/test
+          name: test-reports-${{ matrix.kind }}
+          path: |
+            build/reports/tests/test
+            build/browser-screenshots
           retention-days: 7
   site:
     # Only where the site repository belongs to the same owner; a fork of javaboard skips it.
     needs: changes
-    if: needs.changes.outputs.code == 'true' && github.repository == '2cpukr/javaboard'
+    if: needs.changes.outputs.code == 'true' && github.event_name != 'schedule' && github.repository == '2cpukr/javaboard'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -115,7 +175,7 @@ jobs:
         working-directory: site
         env:
           JAVABOARD_DIR: ${{ github.workspace }}/javaboard
-        run: ./gradlew build
+        run: ./gradlew build && "$JAVABOARD_DIR/scripts/check-jar.sh" build/libs/2cpu-javaboard.jar
       - name: Site commit
         if: always()
         env:

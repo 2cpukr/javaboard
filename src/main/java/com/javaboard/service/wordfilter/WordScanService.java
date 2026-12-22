@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Searches everything already saved (post titles and texts, comments, nicknames, greetings; {@link WordScanSource}
@@ -39,11 +40,13 @@ public class WordScanService {
 
     private final List<WordScanSource> sources;
     private final DisplayTime displayTime;
+    private final ClosedTextReaders readers;
     private Run current;
 
-    public WordScanService(List<WordScanSource> sources, DisplayTime displayTime) {
+    public WordScanService(List<WordScanSource> sources, DisplayTime displayTime, ClosedTextReaders readers) {
         this.sources = sources.stream().sorted(Comparator.comparingInt(WordScanSource::order)).toList();
         this.displayTime = displayTime;
+        this.readers = readers;
     }
 
     /** The kinds that can be searched, in the screen's order. */
@@ -53,23 +56,32 @@ public class WordScanService {
 
     /**
      * Starts a search of the chosen kinds for the typed words in the background (400 on {@code words} or {@code kinds}
-     * when they do not fit, 409 while another search runs) and returns how it stands.
+     * when they do not fit, 409 while another search runs) and returns how it stands. Closed texts are found only for an
+     * administrator who may read them ({@link ClosedTextReaders}).
      */
-    public synchronized WordScanResult start(String typed, Collection<String> kinds) {
+    public WordScanResult start(String typed, Collection<String> kinds) {
+        return start(typed, kinds, readers.ofCurrentAdmin());
+    }
+
+    private synchronized WordScanResult start(String typed, Collection<String> kinds, Predicate<Long> readable) {
         var words = words(typed);
         var chosen = chosen(kinds);
         if (current != null && current.running) {
             throw new BusinessException(HttpStatus.CONFLICT, "다른 찾기가 진행 중입니다. 끝난 뒤에 다시 해 주세요.");
         }
-        var run = new Run(chosen, words, Instant.now());
+        var run = new Run(chosen, words, Instant.now(), readable);
         current = run;
         Thread.ofVirtual().name("word-scan").start(() -> scan(run));
-        return run.result();
+        return run.result(readable);
     }
 
-    /** How the last search stands (not running, nothing found, when there has been none). */
-    public synchronized WordScanResult status() {
-        return current == null ? new WordScanResult(false, "", List.of(), List.of(), false, "", null) : current.result();
+    /** How the last search stands (not running, nothing found, when there has been none), as far as the one who asks may read. */
+    public WordScanResult status() {
+        return status(readers.ofCurrentAdmin());
+    }
+
+    private synchronized WordScanResult status(Predicate<Long> readable) {
+        return current == null ? new WordScanResult(false, "", List.of(), List.of(), false, "", null) : current.result(readable);
     }
 
     private void scan(Run run) {
@@ -78,7 +90,8 @@ public class WordScanService {
             for (var source : run.sources) {
                 var index = run.begin(source);
                 source.scan(item -> {
-                    var hit = matcher.locate(item.text()).map(found -> hit(source, item, found)).orElse(null);
+                    var hit = !run.shows(item.closedBoardId()) ? null
+                            : matcher.locate(item.text()).map(found -> hit(source, item, found)).orElse(null);
                     return run.looked(index, hit);
                 });
                 if (run.isFull()) {
@@ -128,10 +141,18 @@ public class WordScanService {
         return chosen;
     }
 
-    private WordScanHit hit(WordScanSource source, WordScanItem item, WordMatcher.Located found) {
+    private Found hit(WordScanSource source, WordScanItem item, WordMatcher.Located found) {
         var excerpt = found.excerpt();
-        return new WordScanHit(source.label(), item.place(), item.title(), item.link(), found.word(), excerpt.before(),
-                excerpt.found(), excerpt.after(), displayTime.formatShort(item.at()));
+        return new Found(new WordScanHit(source.label(), item.place(), item.title(), item.link(), found.word(), excerpt.before(),
+                excerpt.found(), excerpt.after(), displayTime.formatShort(item.at())), item.closedBoardId());
+    }
+
+    /** A hit and the board whose managers alone may see it, if any. */
+    private record Found(WordScanHit hit, Long closedBoardId) {
+
+        boolean shownTo(Predicate<Long> readable) {
+            return closedBoardId == null || readable.test(closedBoardId);
+        }
     }
 
     /** One search: its counts and hits, changed by the search's thread and read by requests. */
@@ -140,16 +161,23 @@ public class WordScanService {
         private final List<WordScanSource> sources;
         private final List<String> words;
         private final Instant startedAt;
+        private final Predicate<Long> readable;
         private final List<String> labels = new ArrayList<>();
         private final List<Integer> counts = new ArrayList<>();
-        private final List<WordScanHit> hits = new ArrayList<>();
+        private final List<Found> hits = new ArrayList<>();
         private volatile boolean running = true;
         private String failure;
 
-        Run(List<WordScanSource> sources, List<String> words, Instant startedAt) {
+        Run(List<WordScanSource> sources, List<String> words, Instant startedAt, Predicate<Long> readable) {
             this.sources = sources;
             this.words = words;
             this.startedAt = startedAt;
+            this.readable = readable;
+        }
+
+        /** Whether the one who started the search may read the texts closed to all but this board's managers. */
+        boolean shows(Long closedBoardId) {
+            return closedBoardId == null || readable.test(closedBoardId);
         }
 
         synchronized int begin(WordScanSource source) {
@@ -159,7 +187,7 @@ public class WordScanService {
         }
 
         /** Counts one item looked at and keeps its hit, if any; false once the most hits are found. */
-        synchronized boolean looked(int index, WordScanHit hit) {
+        synchronized boolean looked(int index, Found hit) {
             counts.set(index, counts.get(index) + 1);
             if (hit != null) {
                 hits.add(hit);
@@ -176,12 +204,13 @@ public class WordScanService {
             running = false;
         }
 
-        synchronized WordScanResult result() {
+        synchronized WordScanResult result(Predicate<Long> readable) {
             var looked = new ArrayList<WordScanResult.Looked>();
             for (var i = 0; i < labels.size(); i++) {
                 looked.add(new WordScanResult.Looked(labels.get(i), counts.get(i)));
             }
-            return new WordScanResult(running, String.join(", ", words), looked, List.copyOf(hits), hits.size() >= MAX_HITS,
+            return new WordScanResult(running, String.join(", ", words), looked,
+                    hits.stream().filter(found -> found.shownTo(readable)).map(Found::hit).toList(), hits.size() >= MAX_HITS,
                     displayTime.formatMinutes(startedAt), failure);
         }
     }

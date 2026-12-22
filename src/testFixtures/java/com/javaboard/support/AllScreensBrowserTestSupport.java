@@ -1,0 +1,89 @@
+package com.javaboard.support;
+
+import com.javaboard.domain.security.AdminRole;
+import com.microsoft.playwright.Browser;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Every screen that opens without choosing a thing first ({@link SiteAddresses#screens}), for a visitor, a member and
+ * the top administrator, on a desktop and a phone: it fits the width, and every picture, link, button and field
+ * says what it is to a screen reader. A script error or a CSP violation fails too ({@link BrowserTestSupport}). A new
+ * screen is covered without a change here. A site repository extends it too (with {@link BrowserTest} on its class), so
+ * its theme and templates are looked at. Usernames start with "every-".
+ */
+public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
+
+    private static final String PASSWORD = "Every!pass1";
+
+    /** What a person who cannot see the screen would meet without a name. */
+    private static final String NAMELESS = """
+            () => {
+              const shown = element => element.getClientRects().length > 0 && !element.closest('[aria-hidden=true]');
+              const text = element => (element.getAttribute('aria-label') || element.textContent || element.title || '').trim()
+                || [...element.querySelectorAll('img[alt], svg[aria-label], svg title')]
+                    .map(each => each.getAttribute('alt') || each.getAttribute('aria-label') || each.textContent).join('').trim();
+              const labelled = field => field.getAttribute('aria-label') || field.getAttribute('aria-labelledby') || field.title
+                || (field.labels && field.labels.length > 0);
+              return [
+                ...[...document.querySelectorAll('img:not([alt])')],
+                ...[...document.querySelectorAll('a[href], button')].filter(shown).filter(element =>
+                    !element.getAttribute('aria-labelledby') && !text(element)),
+                ...[...document.querySelectorAll('input:not([type=hidden]), select, textarea')].filter(shown).filter(field =>
+                    !labelled(field)),
+              ].map(element => element.outerHTML.slice(0, 160));
+            }""";
+
+    @Autowired
+    private ApplicationContext application;
+
+    @BeforeAll
+    void seed() {
+        members().member("every-member", PASSWORD, "모든화면회원");
+        members().admin("every-admin", PASSWORD, AdminRole.SUPER_ADMIN);
+        for (var feature : List.of("point.enabled", "point.gift_enabled", "minigame.snail.enabled")) {
+            siteSettings().put(feature, "true");
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"visitor,1280", "visitor,360", "member,1280", "member,360", "admin,1280"})
+    void everyScreenFitsAndNamesWhatItShows(String who, int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+        if (!who.equals("visitor")) {
+            page.navigate(who.equals("admin") ? ADMIN_LOGIN : MEMBER_LOGIN);
+            page.fill("#username", "every-" + who);
+            page.fill("#password", PASSWORD);
+            page.press("#password", "Enter");
+            page.waitForURL(url -> !url.contains("/login"));
+        }
+        // Screens of a feature that is off here answer 404 with the site's own page, which is looked at too.
+        expectStatus(404);
+        expectStatus(406);
+        var problems = new ArrayList<String>();
+        for (var path : SiteAddresses.screens(application, who.equals("admin"))) {
+            var answer = page.navigate(path);
+            if (answer == null || !answer.headers().getOrDefault("content-type", "").startsWith("text/html")) {
+                continue;
+            }
+            if (answer.status() >= 500) {
+                problems.add(path + ": " + answer.status());
+            }
+            if (!(Boolean) page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")) {
+                problems.add(path + ": scrolls sideways");
+            }
+            for (var nameless : (List<?>) page.evaluate(NAMELESS)) {
+                problems.add(path + ": no name: " + nameless);
+            }
+        }
+        assertThat(problems).as(who + " " + width).isEmpty();
+    }
+}

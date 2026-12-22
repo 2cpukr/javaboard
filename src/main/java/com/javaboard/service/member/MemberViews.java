@@ -9,8 +9,8 @@ import com.javaboard.dto.member.WithdrawnMemberView;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserGroupMemberRepository;
 import com.javaboard.service.settings.DisplayTime;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -31,10 +31,11 @@ public class MemberViews {
     private final UserProfileRepository profileRepository;
     private final UserGroupMemberRepository membershipRepository;
     private final DisplayTime displayTime;
-    private final MemberAutoPurge autoPurge;
+    /** Asked for when needed, because it needs services that need these views. */
+    private final ObjectProvider<MemberAutoPurge> autoPurge;
 
     public MemberViews(UserProfileRepository profileRepository, UserGroupMemberRepository membershipRepository,
-                       DisplayTime displayTime, @Lazy MemberAutoPurge autoPurge) {
+                       DisplayTime displayTime, ObjectProvider<MemberAutoPurge> autoPurge) {
         this.profileRepository = profileRepository;
         this.membershipRepository = membershipRepository;
         this.displayTime = displayTime;
@@ -50,7 +51,7 @@ public class MemberViews {
 
     public Page<WithdrawnMemberView> withdrawn(Page<User> users) {
         var profiles = profiles(ids(users));
-        int days = autoPurge.days();
+        int days = autoPurge.getObject().days();
         return users.map(user -> {
             var profile = profiles.get(user.getId());
             return new WithdrawnMemberView(user.getId(), MemberMask.username(user.getUsername()),

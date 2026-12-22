@@ -54,3 +54,4 @@
 - 페이지 CSP: `config/PageContentSecurityPolicy`(기본은 엄격한 정책, 요청에 `allowAds`를 표시한 공개 화면만 광고용 정책, `allowTurnstile`을 표시한 확인 화면만 Turnstile 정책, `allowAnalytics`를 표시한 화면은 그 정책에 구글 애널리틱스 주소를 더함 `withAnalytics`)
 - 오류 응답: `BusinessException`(ProblemDetail로 변환, 입력 항목이 있으면 `field`), 서버 렌더링 폼에서는 `controller/FormErrors`로 항목 옆에 표시
 - 보안 필터에서의 거부 응답(problem JSON, 더할 항목 포함): `security/SecurityProblemWriter.write(request, response, status, detail[, properties])`
+- 서버 설정(`.env`)에 따라 빈을 고르기: `@ConditionalOnProperty`·`@Profile`을 쓰지 않고 `@Bean` 메서드에서(예: `service/presence/PresenceStoreConfig`), 서로 부르는 서비스는 `@Lazy` 대신 `ObjectProvider`. jar의 빈은 빌드할 때 정해지기 때문(`config/PreparedStart`, `PreparedStartTest`)

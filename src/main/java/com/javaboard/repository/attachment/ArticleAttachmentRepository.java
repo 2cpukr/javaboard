@@ -40,7 +40,8 @@ public interface ArticleAttachmentRepository extends JpaRepository<ArticleAttach
     int attachThumbnail(@Param("id") Long id, @Param("name") String name);
 
     /** Attachments below an id, newest first, with their file names as the text, for the administrator's word search. */
-    @Query("select new com.javaboard.repository.board.PostText(f.id, f.originalName, a.id, a.title, b.code, b.name, a.createdAt) "
+    @Query("select new com.javaboard.repository.board.PostText(f.id, f.originalName, a.id, a.title, b.code, b.name, a.createdAt, "
+            + "b.id, a.secret, b.listScope) "
             + "from ArticleAttachment f join Article a on a.id = f.articleId join a.board b where f.id < :before order by f.id desc")
     List<PostText> findNamesBefore(@Param("before") Long before, Limit limit);
 }

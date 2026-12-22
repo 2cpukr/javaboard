@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -18,7 +19,8 @@ import java.time.Instant;
  * moves on: OPEN, then DRAWN (winners picked) or CANCELED (by its author, before the draw).
  */
 @Entity
-@Table(name = "giveaways")
+@Table(name = "giveaways", uniqueConstraints =
+        @UniqueConstraint(name = "uk_giveaways_article", columnNames = "article_id"))
 public class Giveaway {
 
     @Id

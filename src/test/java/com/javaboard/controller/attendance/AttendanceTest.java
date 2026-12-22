@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceSettings;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -215,26 +216,10 @@ class AttendanceTest extends BoardWebTest {
 
     /** Two browsers of one member pressing at the same moment: one attendance, one grant (the unique day key). */
     @Test
-    void twoBrowsersAtOnceAttendOnceAndEarnOnce() throws Exception {
+    void browsersAttendingInParallelAttendOnceAndEarnOnce() throws Exception {
         var browsers = java.util.List.of(member("attend-race"), member("attend-race"), member("attend-race"),
                 member("attend-race"));
-        var start = new java.util.concurrent.CountDownLatch(1);
-        var pool = java.util.concurrent.Executors.newFixedThreadPool(browsers.size());
-        try {
-            var answers = new java.util.ArrayList<java.util.concurrent.Future<String>>();
-            for (var browser : browsers) {
-                answers.add(pool.submit(() -> {
-                    start.await();
-                    return attend(browser, "안");
-                }));
-            }
-            start.countDown();
-            for (var answer : answers) {
-                answer.get(30, java.util.concurrent.TimeUnit.SECONDS);
-            }
-        } finally {
-            pool.shutdownNow();
-        }
+        InParallel.run(browsers.size(), n -> attend(browsers.get(n), "안"));
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM attendance_checks c JOIN users u ON u.id = c.user_id "
                 + "WHERE u.username = 'attend-race' AND c.check_date = ?", Long.class, today())).isOne();
         long earned = jdbcTemplate.queryForObject("SELECT points FROM attendance_checks WHERE id = ?", Long.class,

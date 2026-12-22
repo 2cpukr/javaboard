@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 
@@ -18,7 +19,8 @@ import java.time.Instant;
  * {@code McpMemberCleaner}.
  */
 @Entity
-@Table(name = "mcp_auth_codes")
+@Table(name = "mcp_auth_codes", uniqueConstraints =
+        @UniqueConstraint(name = "uq_mcp_auth_codes_hash", columnNames = "code_hash"))
 public class McpAuthCode {
 
     @Id

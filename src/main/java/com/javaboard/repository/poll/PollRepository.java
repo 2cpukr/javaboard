@@ -43,12 +43,14 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
                                 Pageable pageable);
 
     /** Polls below an id, newest first, with their questions as the text, for the administrator's word search. */
-    @Query("select new com.javaboard.repository.board.PostText(p.id, p.title, a.id, a.title, b.code, b.name, p.createdAt) "
+    @Query("select new com.javaboard.repository.board.PostText(p.id, p.title, a.id, a.title, b.code, b.name, p.createdAt, "
+            + "b.id, a.secret, b.listScope) "
             + "from Poll p join Article a on a.id = p.articleId join a.board b where p.id < :before order by p.id desc")
     List<PostText> findQuestionsBefore(@Param("before") Long before, Limit limit);
 
     /** Poll choices below an id, newest first, with their labels as the text, for the administrator's word search. */
-    @Query("select new com.javaboard.repository.board.PostText(o.id, o.label, a.id, a.title, b.code, b.name, p.createdAt) "
+    @Query("select new com.javaboard.repository.board.PostText(o.id, o.label, a.id, a.title, b.code, b.name, p.createdAt, "
+            + "b.id, a.secret, b.listScope) "
             + "from PollOption o join o.poll p join Article a on a.id = p.articleId join a.board b where o.id < :before "
             + "order by o.id desc")
     List<PostText> findChoicesBefore(@Param("before") Long before, Limit limit);

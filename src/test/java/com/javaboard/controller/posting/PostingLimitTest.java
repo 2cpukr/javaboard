@@ -16,6 +16,7 @@ import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.posting.PostingKind;
 import com.javaboard.service.posting.PostingLimits;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -156,7 +157,7 @@ class PostingLimitTest extends BoardWebTest {
 
     /** Requests sent at the same moment (many tabs, a script) count one another: a member's writes wait their turn. */
     @Test
-    void writesSentAtTheSameMomentStillKeepTheLimits() throws Exception {
+    void writesSentInParallelStillKeepTheLimits() throws Exception {
         setting("posting.comment_limits", "1분 2");
         var rusher = member("lim-rush");
         long article = write(rusher, board, "동시 댓글 받을 글", "본문");
@@ -186,28 +187,9 @@ class PostingLimitTest extends BoardWebTest {
     }
 
     /** Sends {@code count} requests at once and waits for them all. */
-    private static void all(int count, Sending sending) throws Exception {
-        var start = new java.util.concurrent.CyclicBarrier(count);
-        var pool = java.util.concurrent.Executors.newFixedThreadPool(count);
-        try {
-            var sent = new java.util.ArrayList<java.util.concurrent.Future<?>>();
-            for (int i = 0; i < count; i++) {
-                int n = i;
-                sent.add(pool.submit(() -> {
-                    start.await();
-                    return sending.send(n).statusCode();
-                }));
-            }
-            for (var each : sent) {
-                assertThat((Integer) each.get(30, java.util.concurrent.TimeUnit.SECONDS)).as("answered, or 409 when the requests wrote the same session at once").isIn(200, 302, 409);
-            }
-        } finally {
-            pool.shutdownNow();
-        }
-    }
-
-    private interface Sending {
-        java.net.http.HttpResponse<String> send(int n) throws Exception;
+    private static void all(int count, InParallel.Task<java.net.http.HttpResponse<String>> sending) throws Exception {
+        assertThat(InParallel.run(count, n -> sending.run(n).statusCode()))
+                .as("answered, or 409 when the requests wrote the same session at once").allMatch(java.util.Set.of(200, 302, 409)::contains);
     }
 
     @Test

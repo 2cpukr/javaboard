@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 import java.time.Instant;
 import java.util.LinkedHashSet;
@@ -20,7 +21,8 @@ import java.util.Set;
  * with the chosen options in {@code poll_vote_options}. Never changed.
  */
 @Entity
-@Table(name = "poll_votes")
+@Table(name = "poll_votes", uniqueConstraints =
+        @UniqueConstraint(name = "uk_poll_votes_member", columnNames = {"poll_id", "user_id"}))
 public class PollVote {
 
     @Id
