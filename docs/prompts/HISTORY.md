@@ -575,3 +575,4 @@
 - [x] 글쓴이가 탈퇴·차단됐거나 비밀글이 된 나눔·사다리는 추첨하지 않고 취소, 포인트는 빠지지 않음 (2026-12-21-giveaway-call-off.txt)
 - [x] 약관 오타 수정을 게시된 문서를 현재 줄 아래로 펼쳐 고치는 방식으로(초안은 그대로) (2026-12-22-policy-typo-fix.txt)
 - [x] 폴더에서 바로 쓰는 업데이트 스크립트: update-build.sh(사이트가 켜져 있는 동안 빌드·기동 캐시), update-switch.sh(점검 화면·백업·교체·기동 확인), 2cpu-custom에도 (2026-12-22-update-scripts.txt)
+- [x] 체험판 없앰, DB 설정(SPRING_DATASOURCE_URL)이 없으면 빈 DB로 켜지 않고 이유를 알리며 멈춤 (2026-12-22-remove-trial.txt)

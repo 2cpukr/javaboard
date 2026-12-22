@@ -6,7 +6,6 @@
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>
 <body class="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased">
-<div th:replace="~{fragments/trial :: notice}"></div>
 <header th:replace="~{fragments/header :: header}"></header>
 <div class="flex-1">
     <main id="content" th:replace="${content}"></main>

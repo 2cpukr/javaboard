@@ -2,7 +2,7 @@
 # on that commit, the jar is built from it and released as v<build.gradle version> with its SHA-256. The
 # version goes up with every pull request (AGENTS.md "5"), so each merge makes one release; a version that already has
 # a release is skipped. Anyone can download javaboard.jar from
-# https://github.com/2cpukr/javaboard/releases/latest/download/javaboard.jar and run it (README "체험판").
+# https://github.com/2cpukr/javaboard/releases/latest/download/javaboard.jar (INSTALL.md "8.1").
 name: Release
 
 on:
@@ -77,7 +77,6 @@ jobs:
           cat > notes.md <<NOTES
           javaboard $VERSION (beta).
 
-          - Try it: Java 25, then \`java -jar javaboard.jar\` in an empty folder (no PostgreSQL needed; trial on one H2 file). README "체험판".
           - Run a site: PostgreSQL and INSTALL.md (this jar can replace \`./gradlew bootJar\`).
           - Check the download: \`sha256sum -c javaboard.jar.sha256\`. Licenses: META-INF/LICENSE, NOTICE, THIRD-PARTY-NOTICES.txt in the jar.
           NOTES

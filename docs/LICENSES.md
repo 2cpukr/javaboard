@@ -11,7 +11,7 @@ javaboard 자체는 [Apache License 2.0](../LICENSE)이고, 저작권 표시는 
 
 - 사이트 저장소(예: 2cpu-custom)가 만드는 합친 jar에는 javaboard jar가 통째로 들어가므로 같은 파일이 그 안에 있습니다. 사이트 저장소가 더하는 라이브러리는 그 저장소에서 따로 적습니다.
 - `build.gradle`의 의존성을 바꾸면 `THIRD-PARTY-NOTICES.txt`는 저절로 바뀝니다. 웹편집기(`src/main/editor`)·사이트 테마(`scripts/site-themes`)의 npm 패키지 버전을 바꾸거나, 다른 곳의 아이콘·코드·그림을 넣거나, 네이티브 라이브러리가 바뀌면 `BUNDLED-NOTICES.txt`를 함께 고칩니다.
-- 테스트·빌드에만 쓰는 것(JUnit, Playwright, Tailwind CSS 빌드 도구, esbuild 등)은 jar에 들어가지 않아 넣지 않습니다. H2는 체험판(README "체험판")에 쓰여 jar에 들어갑니다(MPL-2.0 또는 EPL-1.0, 고치지 않고 씀).
+- 테스트·빌드에만 쓰는 것(JUnit, Playwright, Tailwind CSS 빌드 도구, esbuild 등)은 jar에 들어가지 않아 넣지 않습니다. H2는 새 jar의 기동 캐시를 미리 만들 때(`deploy/javaboard-start.sh --prepare`) 쓰여 jar에 들어갑니다(MPL-2.0 또는 EPL-1.0, 고치지 않고 씀).
 - 두 라이선스 중 고르는 라이브러리는 `BUNDLED-NOTICES.txt` 5절대로 따릅니다(logback·Jakarta는 EPL-2.0 등).
 
 ## 화면 파일과 네이티브 라이브러리에 들어간 코드
