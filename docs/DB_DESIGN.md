@@ -11,7 +11,7 @@
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
 - 댓글 사진·동영상 링크(V111): `comment_images`, `article_comments.image_id`·`video_url`, `boards.comment_photos`·`comment_videos`
-- 회원 앱 로그인(V49): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
+- 회원 앱 로그인(V49, V115): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
 - 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10)
@@ -132,6 +132,7 @@
 - V109: 느린 쿼리 기록(테이블 1개 추가). `slow_query_logs`(`id` IDENTITY, `kind` VARCHAR(20)(`STATEMENT_TIMEOUT`·`LOCK_TIMEOUT`·`SLOW`), `duration_ms` BIGINT, `origin` VARCHAR(300)(요청의 메서드와 쿼리 문자열 없는 경로, 또는 정기 작업 이름), `statement` VARCHAR(2000)(값 없는 쿼리 문장), `user_id` FK `fk_slow_query_logs_user`(없을 수 있음, 회원 파기 때 비움), `created_at`(쿼리가 끝난 시각)), 인덱스 `idx_slow_query_logs_created`·`idx_slow_query_logs_kind_created`·`idx_slow_query_logs_user`.
 - V113: `ck_notifications_type`에 POINT_GIFT(다른 회원이 포인트를 선물함, `target_id` = 받은 회원의 포인트 내역 id). 포인트 내역 `point_histories.ref_action`에 GIFT_SEND·GIFT_RECEIVE(칸 바뀜 없음).
 - V114: `users.signup_pending` BOOLEAN NOT NULL DEFAULT FALSE(가입 이메일 인증이 켜진 채 가입해 아직 인증을 기다림). 이 칸이 켜진 회원만 인증 안 한 가입으로 취소됨. 이미 있던 회원은 모두 FALSE.
+- V115: `app_sessions.token_family_hash` VARCHAR(64) NULL(한 로그인의 유지 토큰이 모두 같이 쓰는 앞부분의 SHA-256, 유일 `uq_app_sessions_family`)과 `refreshed_at` TIMESTAMP NULL(토큰을 마지막으로 바꾼 때). 이미 쓴 토큰이 다시 오면 그 로그인을 찾아 끝냄. 예전 로그인은 다음 갱신 때 채워짐.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
