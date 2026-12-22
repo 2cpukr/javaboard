@@ -53,7 +53,7 @@ public class MemberAccountAdminService {
             profile.setEmailVerified(verified);
             profile.setEmailVerifiedAt(verified ? Instant.now() : null);
             if (verified) {
-                user.finishSignup();
+                user.finishEmailWait();
             }
             auditRecorder.recordAdminAction(AuditAction.MEMBER_EMAIL_VERIFIED_SET, String.valueOf(user.getId()),
                     "verified=" + verified);

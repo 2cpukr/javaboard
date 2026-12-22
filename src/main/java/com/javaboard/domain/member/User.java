@@ -45,6 +45,14 @@ public class User {
     @Column(name = "signup_pending", nullable = false)
     private Boolean signupPending = false;
 
+    /**
+     * Whether the member was put on level 1 for changing their email and gets level 2 back once it is verified (V117),
+     * however often they correct it first; unlike {@link #signupPending} nothing cancels such a member.
+     */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "email_change_pending", nullable = false)
+    private Boolean emailChangePending = false;
+
     @Column(nullable = false)
     private Long points = 0L;
 
@@ -150,6 +158,8 @@ public class User {
     public Boolean getUsernameGenerated() { return usernameGenerated; }
     public Integer getMemberLevel() { return memberLevel; }
     public boolean isSignupPending() { return Boolean.TRUE.equals(signupPending); }
+    /** Whether verifying the email raises the member: a sign-up not finished, or a level lost by changing the email. */
+    public boolean isLevelWaitingForEmail() { return isSignupPending() || Boolean.TRUE.equals(emailChangePending); }
     public Long getPoints() { return points; }
     public MemberStatus getStatus() { return status; }
     public Instant getWithdrawnAt() { return withdrawnAt; }
@@ -207,7 +217,7 @@ public class User {
      */
     public void changeMemberLevel(int memberLevel) {
         this.memberLevel = memberLevel;
-        finishSignup();
+        finishEmailWait();
     }
 
     /** A new sign-up starts on level 1 ({@code memberLevel}) and waits for its email to be verified. */
@@ -216,8 +226,17 @@ public class User {
         this.signupPending = true;
     }
 
-    /** The email was verified: the sign-up no longer waits, whatever happens to the email or level later. */
-    public void finishSignup() { this.signupPending = false; }
+    /** A member who changed their email waits on level 1 ({@code memberLevel}) until the new one is verified. */
+    public void awaitChangedEmail(int memberLevel) {
+        this.memberLevel = memberLevel;
+        this.emailChangePending = true;
+    }
+
+    /** The email was verified, or an administrator set the level: neither waits any longer, whatever happens later. */
+    public void finishEmailWait() {
+        this.signupPending = false;
+        this.emailChangePending = false;
+    }
 
     /** A username generated at SNS sign-up; the member may replace it once ({@link #changeGeneratedUsername}). */
     public static User withGeneratedUsername(String username) {
