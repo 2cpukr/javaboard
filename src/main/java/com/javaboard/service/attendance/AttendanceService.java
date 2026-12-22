@@ -21,8 +21,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 /**
- * Attending (once a day per account, administrators like members, storage time zone) and deleting a greeting. The arrival rank is the day's count
- * so far plus one (deleted greetings keep their slot); two members arriving together collide on the unique rank and
+ * Attending (once a day per account, administrators like members, storage time zone) and deleting a greeting. The arrival rank is the
+ * day's last one plus one (deleted greetings keep their slot, a purged member's stays empty); two members arriving together collide on the unique rank and
  * the later one simply tries again. Days in a row continue from yesterday's attendance unless its greeting was
  * deleted. A member deleting their greeting loses all its points (the balance may go negative); an administrator's
  * deletion leaves them, as on boards. Either way the day stays used.
@@ -103,7 +103,7 @@ public class AttendanceService {
         if (addressHash != null && checks.existsByCheckDateAndIpHash(today, addressHash)) {
             throw new BusinessException(HttpStatus.CONFLICT, AttendanceLimits.SAME_ADDRESS);
         }
-        int rank = Math.toIntExact(checks.countByCheckDate(today) + 1);
+        int rank = checks.lastRank(today) + 1;
         var yesterday = checks.findByUser_IdAndCheckDate(userId, today.minusDays(1)).orElse(null);
         var outcome = game.play(move, new AttendanceGame.Turn(rank, yesterday, limits.pointsOn()));
         if (outcome.result() != null && outcome.result().length() > AttendanceGame.RESULT_LENGTH) {

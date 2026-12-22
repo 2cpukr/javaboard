@@ -18,8 +18,12 @@ public interface AttendanceCheckRepository extends JpaRepository<AttendanceCheck
 
     Optional<AttendanceCheck> findByUser_IdAndCheckDate(Long userId, LocalDate checkDate);
 
-    /** Every attendance of the day, deleted ones too (they keep their arrival slot). */
-    long countByCheckDate(LocalDate checkDate);
+    /**
+     * The day's last arrival rank, 0 when nobody attended yet. Deleted greetings keep theirs; a purged member's row is
+     * gone, so the ranks may have gaps and the day's count is not the last rank.
+     */
+    @Query("select coalesce(max(c.arrivalRank), 0) from AttendanceCheck c where c.checkDate = :day")
+    int lastRank(@Param("day") LocalDate day);
 
     /** The days of the month the member attended (deleted greetings are not attendance). */
     @Query("select c.checkDate from AttendanceCheck c where c.user.id = :userId and c.deletedAt is null "

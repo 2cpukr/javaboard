@@ -103,13 +103,20 @@ END
         export LOGGING_FILE_NAME="${LOGGING_FILE_NAME:-$run/logs/site.log}" LOGGING_THRESHOLD_CONSOLE=off
         exec "$java" -jar "$run/javaboard.jar" < /dev/null > "$run/logs/start.log" 2>&1
     ) &
-    echo $! > "$run/site.pid"
+    pid=$!
+    echo "$pid" > "$run/site.pid"
+}
+
+# Whether the process just started has not ended. Not running(): until it becomes java it is still this script's copy,
+# reading the settings.
+started_alive() {
+    ps -p "$pid" -o stat= 2> /dev/null | grep -q '^ *[^ Z]'
 }
 
 wait_for_site() {
     waited=0
     until answers; do
-        if ! running; then
+        if ! started_alive; then
             say "사이트가 켜지지 않았습니다. 까닭:" >&2
             cat "$run/logs/start.log" "$run/logs/site.log" 2> /dev/null | awk -v from="$started" '
                 /^[0-9-]+T[0-9:]+/ { now = substr($0, 1, 16) }
