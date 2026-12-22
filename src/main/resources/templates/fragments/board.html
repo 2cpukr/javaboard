@@ -18,20 +18,6 @@
         aria-hidden="true" class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12.516 2.17a.75.75 0 0 0-1.032 0 11.209 11.209 0 0 1-7.877 3.08.75.75 0 0 0-.722.515A12.74 12.74 0 0 0 2.25 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 0 0 .374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 0 0-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08Zm3.094 8.016a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z" clip-rule="evenodd"/></svg><span
         class="sr-only">관리자 전용</span></span>
 
-<!--/* A post's title in a list (ArticleRow): indented by reply level with a "답글" mark, then its comment count and "N" for a fresh post. */-->
-<span th:fragment="title(row)" class="inline-flex min-w-0 items-baseline gap-1">
-    <span th:each="level : ${#numbers.sequence(1, row.depth > 0 ? row.depth : 1)}" th:if="${row.depth > 0}"
-          class="inline-block w-3 shrink-0" aria-hidden="true"></span>
-    <span th:if="${row.depth > 0}" class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-[0.65rem] font-semibold text-slate-500">답글</span>
-    <span class="truncate" th:text="${row.title}">제목</span>
-    <th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
-</span>
-
-<!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
-<th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
-        th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
-        th:text="${category}">서버</span></th:block>
-
 <!--/* The categories of a board over its list (전체 and each), keeping the search; nothing on a board without them. */-->
 <nav th:fragment="categories(base, categories, search)" th:unless="${#lists.isEmpty(categories)}" aria-label="카테고리"
      class="board-categories flex gap-1 overflow-x-auto border-b border-slate-200 px-4 py-2 sm:px-5">
@@ -47,18 +33,6 @@
 
 <!--/* A lock after the title of a secret post or comment. */-->
 <span th:fragment="secretMark" class="secret-mark shrink-0 text-xs" role="img" aria-label="비밀글" title="비밀글">🔒</span>
-
-<!--/* A post's comment count after its title, when it has any: in marks below and on the home page's newest posts and
-       basic widgets (there it may be home.cache_minutes late). */-->
-<span th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
-      th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span>
-
-<!--/* After a post's title in a list or gallery card: a lock for a secret post, its comment count and "N" for a fresh post. */-->
-<th:block th:fragment="marks(row)">
-    <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
-    <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
-    <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
-</th:block>
 
 <!--/* A post's 4:3 picture (gallery list and gallery latest posts), or an empty picture when it has none (or the
        visitor may not read it). The small copy (400px, ?size=small) unless the card is wide on a sharp screen. */-->
@@ -83,7 +57,8 @@
 <!--/* One line of a board list (ArticleRow) linking to href: a table row on wide screens, two lines on phones (title,
        then author · date · views). Notices are highlighted and marked "공지" instead of a number. voting (BoardVoting)
        adds the vote counts the board shows in its list; rowBadges (RowBadge by post id, from the skin's rowBadges) a
-       mark after the title. */-->
+       mark after the title. The parts category, title, marks and commentMark are used on their own elsewhere, but they are
+       written inside the row they belong to: finding a fragment took about 15% of a list's CPU, once per part and row. */-->
 <!--/* Site-wide notices (전체 공지, GlobalNotices; model globalNotices) above a board's own notices: rows of the basic
        list linked to each notice's own board. */-->
 <th:block th:fragment="globalNotices(voting)">
@@ -102,8 +77,26 @@
         <span class="flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
             <span th:if="${row.notice}" class="shrink-0 rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white"
                   th:classappend="${row.number == null} ? 'md:hidden'">공지</span>
-            <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
-            <span th:replace="~{fragments/board :: title(${row})}"></span>
+            <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
+            <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
+                    th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
+                    th:text="${category}">서버</span></th:block></th:block>
+            <!--/* A post's title in a list (ArticleRow): indented by reply level with a "답글" mark, then its comment count and "N" for a fresh post. */-->
+            <span th:fragment="title(row)" class="inline-flex min-w-0 items-baseline gap-1">
+                <th:block th:if="${row.depth > 0}"><span th:each="level : ${#numbers.sequence(1, row.depth)}"
+                      class="inline-block w-3 shrink-0" aria-hidden="true"></span>
+                <span class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-[0.65rem] font-semibold text-slate-500">답글</span></th:block>
+                <span class="truncate" th:text="${row.title}">제목</span>
+                <!--/* After a post's title in a list or gallery card: a lock for a secret post, its comment count and "N" for a fresh post. */-->
+                <th:block th:fragment="marks(row)">
+                    <th:block th:if="${row.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+                    <!--/* A post's comment count after its title, when it has any: here and on the home page's newest posts
+                           and basic widgets (there it may be home.cache_minutes late). */-->
+                    <span th:fragment="commentMark(row)" th:if="${row.comments > 0}" class="comment-mark shrink-0 text-xs font-semibold text-indigo-600"
+                          th:title="|댓글 ${row.comments}개|" th:text="|[${row.comments}]|">[1]</span>
+                    <th:block th:if="${row.fresh}"><span th:replace="~{fragments/board :: newMark}"></span></th:block>
+                </th:block>
+            </span>
             <th:block th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}"><span th:if="${badge != null}"
                   class="row-badge shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"
                   th:classappend="${badge.done()} ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"

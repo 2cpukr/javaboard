@@ -2,7 +2,10 @@ package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardCategory;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.CategoryMode;
+import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.repository.board.BoardCategoryRepository;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PageQueriesTest extends BoardWebTest {
 
     private String post;
+    private String votedPost;
     private Board board;
 
     @Autowired
@@ -99,6 +103,54 @@ class PageQueriesTest extends BoardWebTest {
         } catch (Exception e) {
             throw new IllegalStateException(path, e);
         }
+    }
+
+    /** A screen people open most, with the most statements it may run for a visitor and for a signed-in member. */
+    private record Budget(String path, int visitor, int member) {
+    }
+
+    /**
+     * The home page, a board's list and a post, each held to what it runs now ({@code ScreenQueriesTest} lets any screen
+     * have 20). A change that needs one more raises the number here, where the review sees it. The visitors' kept pages
+     * are off in the tests, so this is what a visitor's page runs when it is not kept.
+     */
+    @Test
+    void theHomeAListAndAPostRunNoMoreStatementsThanSetHere() throws Exception {
+        var budgets = List.of(new Budget("/", 0, 2), new Budget("/boards/pageq_vote", 4, 6), new Budget(votedPost(), 11, 14));
+        var visitor = browser();
+        var reader = member("pageq-reader");
+        for (var budget : budgets) {
+            assertThat(statementCount(visitor, budget.path())).as("visitor " + budget.path()).isLessThanOrEqualTo(budget.visitor());
+            assertThat(statementCount(reader, budget.path())).as("member " + budget.path()).isLessThanOrEqualTo(budget.member());
+        }
+    }
+
+    /** The vote buttons take the post's counts from what the page has read of it. */
+    @Test
+    void aPostOnABoardWithVotesIsReadOnce() throws Exception {
+        // A visitor's page checks the post without its text, then reads the text; a member's reads the whole post at once.
+        assertThat(readsOfPost(browser(), votedPost())).as("visitor").isEqualTo(2);
+        assertThat(readsOfPost(member("pageq-reader"), votedPost())).as("member").isEqualTo(1);
+    }
+
+    /** How often the page reads its own post: found by its id, where the posts before and after it go by their place. */
+    private long readsOfPost(java.net.http.HttpClient client, String path) throws Exception {
+        assertThat(page(client, path)).contains("id=\"votes\"");
+        return SqlLog.during(() -> page(client, path)).stream().filter(sql -> sql.contains(" from articles ")
+                && sql.contains("_0.id=?") && !sql.contains("order by")).count();
+    }
+
+    /** A post with a comment on a board with votes, made once. */
+    private String votedPost() throws Exception {
+        if (votedPost == null) {
+            var group = groupRepository.findById(board.getGroup().getId()).orElseThrow();
+            var voting = boardRepository.save(new Board(group, "pageq_vote", new BoardSettings("쿼리 추천", null, 5,
+                    DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(true, true, true))));
+            var writer = member("pageq-writer");
+            votedPost = "/boards/pageq_vote/" + write(writer, voting, "추천받을 글", "추천 본문");
+            submitForm(writer, votedPost, votedPost + "/comments", Map.of("content", "추천 댓글"));
+        }
+        return votedPost;
     }
 
     /** A board's categories are one small read for its list, and none at all while the board does not use them. */
