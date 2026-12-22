@@ -80,10 +80,10 @@ public class AppRateLimit implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
-                RateLimiter.rulesSetting(ALL_KEY, defaultAll, "앱 요청 한도(한 줄에 '기간 개수', 예: 1분 120): 로그인한 회원은 계정마다, 아니면 IP마다 모든 앱 요청을 셉니다. 비우면 제한 없음"),
-                RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "앱 쓰기 요청 한도(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·가입처럼 무언가 바꾸는 요청만 셉니다. 비우면 제한 없음"),
+                RateLimiter.rulesSetting(ALL_KEY, defaultAll, "앱 스로틀링(한 줄에 '기간 개수', 예: 1분 120): 로그인한 회원은 계정마다, 아니면 IP마다 모든 앱 요청을 셉니다. 비우면 제한 없음"),
+                RateLimiter.rulesSetting(WRITE_KEY, defaultWrite, "앱 쓰기 스로틀링(한 줄에 '기간 개수', 예: 1분 20): 글·댓글·쪽지·추천·가입처럼 무언가 바꾸는 요청만 셉니다. 비우면 제한 없음"),
                 RateLimiter.blockSetting(BLOCK_KEY, DEFAULT_BLOCK_MINUTES,
-                        "앱 요청 한도를 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 모든 앱 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
+                        "앱 스로틀링 조건을 넘으면 막는 시간(분, 0~1440): 그동안 그 회원(또는 IP)의 모든 앱 요청을 거절합니다. 0이면 넘은 기간이 끝날 때까지만"));
     }
 
     /** Runs after the token check, so a signed-in member is counted by account. */

@@ -7,14 +7,14 @@ import org.springframework.stereotype.Component;
 
 
 /**
- * How long a message's text may be: site setting {@value #KEY}, default {@value #DEFAULT} characters (the old fixed
- * limit). Web and app ({@code MessageForm}); templates use {@code @messageContentLimit}.
+ * How long a message's text may be: site setting {@value #KEY}, default {@value #DEFAULT} characters (user
+ * decision 2026-12-22). Web and app ({@code MessageForm}); templates use {@code @messageContentLimit}.
  */
 @Component("messageContentLimit")
 public class MessageContentLimit extends TextLengthLimit {
 
     public static final String KEY = "message.max_length";
-    public static final int DEFAULT = 5_000;
+    public static final int DEFAULT = 1_000;
 
     public MessageContentLimit(SettingCache settings) {
         super(settings, KEY, DEFAULT, 100, 50_000, SettingGroups.MESSAGE, "쪽지 최대 글자 수");

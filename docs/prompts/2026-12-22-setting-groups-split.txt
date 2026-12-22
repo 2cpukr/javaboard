@@ -1,0 +1,26 @@
+사이트 설정 그룹 나누기: 쪽지, 알림, 스로틀링, DB
+
+--- 요청, 2cpukr
+관리자 환경설정에서 쪽지.알림 그룹을 쪽지로 바꾸고, 알림 그룹을 새로 만들어서 알림을 이동. 쪽지의 순서와디폴트는 캡쳐처럼 바꿔저
+(캡처 2장: 쪽지 그룹과 알림 그룹)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 그룹 "쪽지·알림"을 "쪽지"로 바꾸고, 맨 끝에 "알림" 그룹을 더해 안 읽은 수 다시 세기(member.unread_sync_hours)와 알림 보관 기간(notification.retention_days)을 옮김.
+- 쪽지 그룹 처음 순서: 하루 발송 한도, 최대 글자 수, 목록 수, 안내 문구, 보관 기간, 보관 한도.
+- 기본값: message.max_length 5,000 -> 1,000, message.keep_limit 200 -> 300. 나머지는 캡처와 이미 같음.
+- 쪽지 설정은 여러 클래스에 나뉘어 있어 startsInListedOrder()를 startingOrder()로 바꿈: 소유자 하나가 그룹 전체의 키 순서를 적음(MCP도 같은 방법, 순서는 그대로). 없는 키나 두 번 적은 키는 켜질 때 오류.
+- 새 사이트의 처음 상태만 바뀜. 이미 쓰는 사이트의 그룹·순서·값은 그대로.
+- 문서(FEATURES, 공통 코드, FAQ, README, 매뉴얼)와 매뉴얼 사진을 맞춤.
+- 테스트: SiteSetting*, Message*, Mcp*, Notification*, AppApiTest, TextLengthLimitTest, AdminScreensBrowserTest PASS.
+
+--- 요청, 2cpukr
+ㅇㅇ. 스로틀링으로 통일해줘
+그리고 스로트링 그룹의 db 설정 3개는 DB 그룹을 만들어서 분리해주고, 디폴트 값고 바꿔저
+(캡처: DB 그룹에 느린 쿼리 5, 잠금 대기 10, 쿼리 시간 제한 30)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 그룹 "요청 한도"를 "스로틀링"으로 바꾸고, 관리자 화면·설정 설명·알림·문서·매뉴얼의 "요청 한도"도 "스로틀링"으로 맞춤.
+- 맨 끝에 "DB" 그룹을 더해 db.slow_query_seconds, db.lock_timeout_seconds, db.statement_timeout_seconds를 이 순서로 옮김.
+- 느린 쿼리 기준의 기본값 3초 -> 5초(나머지 둘은 이미 같음).
+- 새 사이트의 처음 상태만 바뀜.
+- 테스트: SiteSetting*, *RateLimit*, SlowQuery*, Emergency*, DatabaseTimeout*, AdminScreensBrowserTest PASS.

@@ -47,7 +47,7 @@ public class NotificationRetention implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.MESSAGE;
+        return SettingGroups.NOTIFICATION;
     }
 
     @Override

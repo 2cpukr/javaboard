@@ -63,16 +63,22 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
 
     @Test
     void systemSettingsStartInTheirOwnersGroupsAndThePageShowsThemInOrder() throws Exception {
-        assertThat(groupName("message.page_size")).isEqualTo("쪽지·알림");
+        assertThat(groupName("message.page_size")).isEqualTo("쪽지");
+        assertThat(groupName("notification.retention_days")).isEqualTo("알림");
         assertThat(groupName("site.title")).isEqualTo("사이트 기본");
-        assertThat(groupName("app.rate_limits")).isEqualTo("요청 한도");
-        assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("요청 한도");
-        assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("요청 한도");
+        assertThat(groupName("app.rate_limits")).isEqualTo("스로틀링");
+        assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("스로틀링");
+        assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("스로틀링");
+        assertThat(keysIn(groupOf("db.slow_query_seconds"))).containsExactly("db.slow_query_seconds",
+                "db.lock_timeout_seconds", "db.statement_timeout_seconds");
+        assertThat(groupName("db.slow_query_seconds")).isEqualTo("DB");
         assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
         assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
-        assertThat(keysIn(groupOf("message.page_size"))).containsExactly("member.unread_sync_hours",
-                "message.compose_notice", "message.daily_send_limit", "message.keep_limit", "message.max_length",
-                "message.page_size", "message.retention_months", "notification.retention_days");
+        assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit",
+                "message.max_length", "message.page_size", "message.compose_notice", "message.retention_months",
+                "message.keep_limit");
+        assertThat(keysIn(groupOf("notification.retention_days"))).containsExactly("member.unread_sync_hours",
+                "notification.retention_days");
 
         var html = page();
         assertThat(html).satisfies(inOrder("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.description\"",
@@ -143,9 +149,8 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
 
         // Within the group, and back.
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"UP\"}");
-        assertThat(keysIn(messages)).containsExactly("member.unread_sync_hours", "message.compose_notice",
-                "message.daily_send_limit", "message.keep_limit", "message.page_size", "message.max_length",
-                "message.retention_months", "notification.retention_days");
+        assertThat(keysIn(messages)).containsExactly("message.daily_send_limit", "message.page_size",
+                "message.max_length", "message.compose_notice", "message.retention_months", "message.keep_limit");
         send("PATCH", PATH + "/message.page_size/place", "{\"direction\":\"DOWN\"}");
         assertThat(keysIn(messages)).isEqualTo(inMessages);
     }

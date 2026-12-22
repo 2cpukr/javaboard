@@ -76,7 +76,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(ALERT_MINUTES_KEY, DEFAULT_ALERT_MINUTES, 0, 1440,
-                "요청 한도(앱·MCP, 보안 실패 기록)를 넘은 IP를 관리자에게 다시 알리기까지의 분 (0~1440). 처음 넘으면 바로 알리고, "
+                "스로틀링 조건(웹·앱·MCP, 보안 실패 기록)을 넘은 IP를 관리자에게 다시 알리기까지의 분 (0~1440). 처음 넘으면 바로 알리고, "
                         + "이 시간 안에 또 넘으면 횟수만 모아 다음 알림에 붙임. 0이면 넘을 때마다 알림",
                 "다시 알리는 간격은 0~1440 사이의 정수로 입력하세요."));
     }
@@ -84,7 +84,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     @Override
     public List<Period> retainedLogs() {
         return List.of(new Period(RETENTION_KEY, List.of("rate_limit_logs"), 12, 1,
-                "스로틀링 기록(요청 한도를 넘은 IP, 보안 로그와 따로)을 보관할 개월 수 (1~120)"));
+                "스로틀링 기록(스로틀링 조건을 넘은 IP, 보안 로그와 따로)을 보관할 개월 수 (1~120)"));
     }
 
     /** {@code ipAddress} (as member {@code userId}, or {@code null}) just went over a limit of {@code area}. */
@@ -118,7 +118,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
             return;
         }
         int between = previous[0] == null ? 0 : previous[0].since();
-        alerts.raise(ALERT_KIND, "ip:" + ipAddress, "요청 한도 초과: " + ipAddress,
+        alerts.raise(ALERT_KIND, "ip:" + ipAddress, "스로틀링 조건 초과: " + ipAddress,
                 area.label() + " 한도를 넘었습니다" + (userId == null ? "" : " (회원 번호 " + userId + ")")
                         + (between > 0 ? ". 지난 알림 뒤 " + between + "번 더 넘었습니다." : ".")
                         + " 스로틀링 기록에서 확인하세요.");

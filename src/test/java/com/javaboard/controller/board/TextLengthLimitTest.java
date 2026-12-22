@@ -17,7 +17,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Comments (comment.max_length, default 2,000) and messages (message.max_length, default 5,000) are held to their site
+ * Comments (comment.max_length, default 2,000) and messages (message.max_length, default 1,000) are held to their site
  * settings on the web and in the app, a line break counting as one character like the page's counter, and the forms
  * show "0 / max자" under the box. Usernames start with "tl-".
  */
@@ -83,7 +83,7 @@ class TextLengthLimitTest extends BoardWebTest {
     @Test
     void messagesFollowTheSetting() throws Exception {
         var writer = member("tl-writer");
-        assertThat(page(writer, "/messages/write")).contains("data-char-limit=\"5000\"", "최대 5,000자");
+        assertThat(page(writer, "/messages/write")).contains("data-char-limit=\"1000\"", "최대 1,000자");
         set(MessageContentLimit.KEY, 100);
         assertThat(page(writer, "/messages/write")).contains("data-char-limit=\"100\"", "최대 100자");
         var fields = new LinkedHashMap<String, Object>();

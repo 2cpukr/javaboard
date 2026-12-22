@@ -249,7 +249,7 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         burst.check(now.plusSeconds(2));
         burst.check(now.plusSeconds(2));
         assertThat(MESSAGES).singleElement().asString()
-                .contains("\"chat_id\":\"222\"", "스로틀링 급증 (1분 안에 5회 이상)", "요청 한도 초과가 5번");
+                .contains("\"chat_id\":\"222\"", "스로틀링 급증 (1분 안에 5회 이상)", "스로틀링 조건 초과가 5번");
     }
 
     private String html(String path, String username) throws Exception {

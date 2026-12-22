@@ -15,7 +15,7 @@
             <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트의 글을 읽게 합니다(읽기만, 사진·파일 없음).
                 비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다.
                 켜고 끄기와 본문 글자 수·댓글 수는 <a th:href="@{/admin/settings} + ${settingTab}" class="font-medium text-indigo-600 hover:text-indigo-500">사이트 설정의
-                <span th:text="${settingGroup}">MCP</span> 그룹</a>, 호출 한도는 <span th:text="${rateLimitGroup}">요청 한도</span> 그룹에서 정합니다.</p>
+                <span th:text="${settingGroup}">MCP</span> 그룹</a>, 호출 한도는 <span th:text="${rateLimitGroup}">스로틀링</span> 그룹에서 정합니다.</p>
         </header>
 
         <dl class="grid gap-4 md:grid-cols-3">

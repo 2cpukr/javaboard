@@ -221,7 +221,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         openDialog(".edit-info", "member-edit");
 
         go("/admin/settings");
-        for (var tab : List.of(new String[]{"회원", "settings-member"}, new String[]{"요청 한도", "settings-rate-limits"},
+        for (var tab : List.of(new String[]{"회원", "settings-member"}, new String[]{"스로틀링", "settings-rate-limits"},
                 new String[]{"앱", "settings-app"})) {
             page.locator(".setting-tab[data-name='" + tab[0] + "']").click();
             page.evaluate("window.scrollTo(0, 0)");

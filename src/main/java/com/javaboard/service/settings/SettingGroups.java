@@ -17,21 +17,24 @@ public final class SettingGroups {
     public static final String POSTING = "작성 제한·금지어";
     public static final String REPORT = "신고·차단";
     public static final String MEMBER = "회원";
-    public static final String MESSAGE = "쪽지·알림";
+    public static final String MESSAGE = "쪽지";
     public static final String POINT = "포인트";
     public static final String FUN = "출석·미니 게임";
     public static final String LOGIN = "로그인·계정 보안";
     public static final String MAIL = "메일·인증";
     public static final String POLICY = "약관·마케팅";
     public static final String BOT = "봇 차단";
-    public static final String RATE_LIMIT = "요청 한도";
+    public static final String RATE_LIMIT = "스로틀링";
     public static final String APP = "앱";
     public static final String MCP = "MCP";
     public static final String ALERT = "긴급 알림";
     public static final String LOG = "로그 보관";
+    public static final String NOTIFICATION = "알림";
+    public static final String DATABASE = "DB";
 
     public static final List<String> ORDER = List.of(SITE, LAYOUT, BOARD, ATTACHMENT, POSTING, REPORT, MEMBER, MESSAGE,
-            POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG);
+            POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG,
+            NOTIFICATION, DATABASE);
 
     private SettingGroups() {
     }

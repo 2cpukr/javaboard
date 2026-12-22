@@ -28,7 +28,7 @@ public class UnreadSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.MESSAGE;
+        return SettingGroups.NOTIFICATION;
     }
 
     @Override

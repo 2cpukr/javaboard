@@ -57,8 +57,8 @@ public class McpSettings implements SiteSettingDefinitions {
 
     /** The switches first, then the limits, then the app lists (user decision 2026-12-22). */
     @Override
-    public boolean startsInListedOrder() {
-        return true;
+    public List<String> startingOrder() {
+        return List.of(GUEST_KEY, MEMBER_KEY, COMMENTS_KEY, CONTENT_KEY, APPS_KEY, BLOCKED_APPS_KEY);
     }
 
     @Override
