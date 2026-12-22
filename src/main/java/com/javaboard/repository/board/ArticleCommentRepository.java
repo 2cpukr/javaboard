@@ -84,15 +84,15 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
             + "and c.author.id = :authorId")
     boolean hasCommented(Long boardId, Long articleId, Long authorId);
 
-    /** Of these posts, those with a comment (not deleted) by someone other than the post's author (any, on a visitor's): answered. */
+    /** Of these posts, those with a comment (not deleted) by someone other than the post's author (any, on a visitor's), the site's notes aside: answered. */
     @Query("select distinct c.article.id from ArticleComment c where c.boardId = :boardId "
-            + "and c.article.id in :articleIds and c.deleted = false "
+            + "and c.article.id in :articleIds and c.deleted = false and c.note = false "
             + "and (c.author is null or c.article.author is null or c.author.id <> c.article.author.id)")
     List<Long> findAnswered(Long boardId, Collection<Long> articleIds);
 
-    /** Comments on the post that are not deleted and not written by this member (purged authors count as others). */
+    /** Comments on the post that are not deleted and not written by this member (purged authors count as others, the site's notes do not). */
     @Query("select count(c) from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId "
-            + "and c.deleted = false and (c.author is null or c.author.id <> :memberId)")
+            + "and c.deleted = false and c.note = false and (c.author is null or c.author.id <> :memberId)")
     long countLiveByOthers(Long boardId, Long articleId, Long memberId);
 
     /** Replies first, then comments, so no row is removed while a reply still points at it (on any database). */
@@ -124,18 +124,18 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("delete from ArticleComment c where c.boardId = :boardId and c.id = :id")
     void deleteOne(Long boardId, Long id);
 
-    /** Per board (of those given), how many comments the member wrote that are not deleted: rows of board id and count. */
+    /** Per board (of those given), how many comments the member wrote (not the site's notes) that are not deleted: rows of board id and count. */
     @Query("select c.boardId, count(c) from ArticleComment c where c.author.id = :authorId and c.deleted = false "
-            + "and c.boardId in :boardIds group by c.boardId")
+            + "and c.note = false and c.boardId in :boardIds group by c.boardId")
     List<Object[]> countByAuthor(Long authorId, Collection<Long> boardIds);
 
     /**
-     * The member's comments that are not deleted on the boards given, newest first, each with its post as lists read it
+     * The member's comments (not the site's notes) that are not deleted on the boards given, newest first, each with its post as lists read it
      * (without the post's text): {@code [ArticleComment, ArticleSummary]}.
      */
     @Query("select c, a from ArticleComment c join ArticleSummary a on a.id = c.article.id and a.board.id = c.boardId "
             + "where c.author.id = :authorId and c.deleted = false "
-            + "and c.boardId in :boardIds order by c.createdAt desc, c.id desc")
+            + "and c.note = false and c.boardId in :boardIds order by c.createdAt desc, c.id desc")
     List<Object[]> findByAuthor(Long authorId, Collection<Long> boardIds, Pageable page);
 
     /** Makes a comment secret or not without touching its change time (not an edit). */

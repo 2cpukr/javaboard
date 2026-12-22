@@ -43,6 +43,10 @@ public class ArticleComment {
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted = false;
 
+    /** The site's note on a copied or moved post (V115), not a comment or an answer of the member it is by. */
+    @Column(name = "is_note", nullable = false)
+    private Boolean note = false;
+
     /** Its photo ({@link CommentImage}), or null. A comment has a photo or a video link, not both. */
     @Column(name = "image_id")
     private Long imageId;
@@ -73,6 +77,13 @@ public class ArticleComment {
         return new ArticleComment(article, null, author, content);
     }
 
+    /** The site's note on the post ({@link #isNote()}), under the name of the board manager whose doing it tells of. */
+    public static ArticleComment note(Article article, User manager, String content) {
+        var note = on(article, manager, content);
+        note.note = true;
+        return note;
+    }
+
     /** A reply under {@code to}'s comment (under {@code to} itself, or under its parent when {@code to} is a reply). */
     public static ArticleComment replyTo(ArticleComment to, User author, String content) {
         return new ArticleComment(to.article, to.parent == null ? to : to.parent, author, content);
@@ -87,6 +98,7 @@ public class ArticleComment {
         copy.deleted = deleted;
         copy.videoUrl = videoUrl;
         copy.secret = secret;
+        copy.note = note;
         copy.createdAt = createdAt;
         copy.updatedAt = updatedAt;
         return copy;
@@ -105,8 +117,10 @@ public class ArticleComment {
         updatedAt = Instant.now();
     }
 
+    /** The author's own words from now on, also when it was the site's note. */
     public void edit(String content) {
         this.content = content;
+        this.note = false;
     }
 
     /** Deleted while replies hang under it: the row stays, its text, photo and video link do not. */
@@ -137,6 +151,9 @@ public class ArticleComment {
     public String getContent() { return content; }
     public boolean isDeleted() { return Boolean.TRUE.equals(deleted); }
     public boolean isSecret() { return Boolean.TRUE.equals(secret); }
+    /** Whether it is the site's note on a copied or moved post: left out where others' comments or answers count. */
+    public boolean isNote() { return Boolean.TRUE.equals(note); }
+
     public Long getImageId() { return imageId; }
     public String getVideoUrl() { return videoUrl; }
 

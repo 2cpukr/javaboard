@@ -580,3 +580,4 @@
 - [x] 약관 관리 "공개 화면 보기"를 시행일 옆·현재 줄로 옮기고 지난 버전마다 관리자 전용 공개 화면 (2026-12-22-policy-version-pages.txt)
 - [x] 처음 설치도 update-build.sh, update-switch.sh 두 개로: .env 복사, systemd 서비스, 백업 스크립트까지 만들어 켬 (2026-12-22-first-install.txt)
 - [x] update-switch.sh: /opt 설치 대신 소스 폴더에서 자기 계정으로 켜고 바꿈(sudo 없음, 바꾸기 전 DB 백업, --stop·--start), 빌드 끝의 configuration cache 안내 없앰 (2026-12-22-run-in-folder.txt)
+- [x] 글을 옮기거나 복사할 때 저절로 달리는 안내 댓글을 표시(V115 is_note)해 남의 댓글·답변으로도, 관리자의 댓글로도 세지 않음 (2026-12-22-copy-note-not-a-comment.txt)

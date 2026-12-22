@@ -76,6 +76,8 @@ class RankingTest extends BoardWebTest {
         var path = "/boards/rank_board/" + first;
         submitForm(b, path, path + "/comments", Map.of("content", "나 댓글"));
         submitForm(b, path, path + "/comments", Map.of("content", "나 댓글2"));
+        submitForm(b, path, path + "/comments", Map.of("content", "저절로 달린 안내"));
+        jdbcTemplate.update("UPDATE article_comments SET is_note = TRUE WHERE content = '저절로 달린 안내'"); // not counted
         // Far more than any other class gives: the database is shared, and these members take the first places.
         give("rank-c", PointEntryType.EARN, 5_000_000);
         give("rank-c", PointEntryType.ADJUST, 3_000_000);

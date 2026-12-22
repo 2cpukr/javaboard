@@ -148,7 +148,8 @@ public class CommentService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."));
         boolean own = comment.isWrittenBy(memberId);
         BoardAccess.require(own || permissions.manage(), "직접 쓴 댓글만 삭제할 수 있습니다.");
-        events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(), own));
+        events.publishEvent(new CommentDeletingEvent(board.getId(), articleId, commentId, comment.getAuthorId(),
+                own && !comment.isNote())); // the site's note earned and costs its manager nothing
         boolean kept = comments.hasReplies(board.getId(), commentId);
         posts.addComments(board.getId(), articleId, -1); // a parent removed below was deleted already: not counted
         var photo = comment.getImageId();

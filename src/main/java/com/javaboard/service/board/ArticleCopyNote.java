@@ -17,7 +17,8 @@ import java.util.Optional;
 
 /**
  * The comment left on a copied or moved post by the board manager who did it, saying where it came from, while the
- * site setting {@code board.copy_move_comment} (group "게시판", default on) is on.
+ * site setting {@code board.copy_move_comment} (group "게시판", default on) is on. It is marked as a note
+ * ({@link ArticleComment#isNote()}), so it is neither another member's comment nor an answer.
  */
 @Component
 public class ArticleCopyNote implements SiteSettingDefinitions {
@@ -46,7 +47,7 @@ public class ArticleCopyNote implements SiteSettingDefinitions {
     /** Leaves the comment on {@code copy} when the setting is on. */
     void leave(Article copy, Board from, User manager, boolean move) {
         if (enabled.get()) {
-            comments.save(ArticleComment.on(copy, manager,
+            comments.save(ArticleComment.note(copy, manager,
                     "이 게시물은 " + from.getName() + " 게시판에서 " + (move ? "이동" : "복사") + "되었습니다."));
         }
     }
