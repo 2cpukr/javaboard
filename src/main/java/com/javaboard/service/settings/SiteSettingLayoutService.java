@@ -1,6 +1,7 @@
 package com.javaboard.service.settings;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.dto.common.GroupRequest;
 import com.javaboard.dto.common.PlaceRequest;
 import com.javaboard.dto.settings.SiteSettingResponse;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -38,18 +40,25 @@ public class SiteSettingLayoutService implements GroupedLayoutOperations {
         this.auditRecorder = auditRecorder;
     }
 
+    /** The groups with the settings the signed-in administrator may see; a group of only others is left out. */
     @Transactional(readOnly = true)
     public SiteSettingsPageView page() {
         // Every setting in one query, then by group (a query per group took 16 on a new site).
         var byGroup = new HashMap<Long, List<SiteSettingResponse>>();
+        var withHidden = new HashSet<Long>();
         for (var setting : settings.findAllByOrderBySortOrderAscSettingKeyAsc()) {
             if (!settingService.defined(setting)) {
+                continue;
+            }
+            if (!settingService.shown(setting)) {
+                withHidden.add(setting.getGroupId());
                 continue;
             }
             byGroup.computeIfAbsent(setting.getGroupId(), id -> new ArrayList<>())
                     .add(settingService.toResponse(setting));
         }
         var ordered = placement.layout().groups().stream()
+                .filter(group -> byGroup.containsKey(group.getId()) || !withHidden.contains(group.getId()))
                 .map(group -> new SiteSettingsPageView.Group(group.getId(), group.getName(),
                         byGroup.getOrDefault(group.getId(), List.of())))
                 .toList();
@@ -59,11 +68,25 @@ public class SiteSettingLayoutService implements GroupedLayoutOperations {
     @Override
     @Transactional
     public void place(String key, PlaceRequest request) {
-        var setting = settings.findById(key).filter(settingService::defined)
+        var setting = settings.findById(key).filter(settingService::shown)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "설정을 찾을 수 없습니다."));
-        if (placement.layout().place(setting, request)) {
+        if (request.direction() == null ? placement.layout().place(setting, request) : step(setting, request)) {
             auditRecorder.recordAdminAction(AuditAction.SITE_SETTING_PLACE, key);
         }
+    }
+
+    /** One place on the administrator's screen: past the settings they do not see, too. */
+    private boolean step(SiteSetting setting, PlaceRequest request) {
+        int from = shownPlace(setting);
+        boolean moved = false;
+        while (shownPlace(setting) == from && placement.layout().place(setting, request)) {
+            moved = true;
+        }
+        return moved;
+    }
+
+    private int shownPlace(SiteSetting setting) {
+        return placement.layout().itemsIn(setting.getGroupId()).stream().filter(settingService::shown).toList().indexOf(setting);
     }
 
     @Override

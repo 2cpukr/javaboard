@@ -33,11 +33,11 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
     private AdminListSettings listSettings;
 
     @Test
-    void adminCanReadAllDeclaredSettingsAsJson() throws Exception {
+    void superAdminCanReadAllDeclaredSettingsAsJson() throws Exception {
         // A row no code declares (a removed feature's) is not listed.
         repository.save(new SiteSetting("site.custom", "custom value", "STRING", "Custom setting"));
 
-        var response = get(PATH, "test-admin");
+        var response = get(PATH, "test-super-admin");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(value ->
@@ -66,13 +66,13 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
 
     @Test
     void settingsWithTheirOwnScreenAreEditedThere() throws Exception {
-        var json = JsonPath.parse(get(PATH, "test-admin").body());
+        var json = JsonPath.parse(get(PATH, "test-super-admin").body());
         List<String> keys = json.read("$[*].settingKey");
         assertThat((String) json.read("$[" + keys.indexOf("editor.features") + "].page")).isEqualTo("/admin/editor");
         assertThat((String) json.read("$[" + keys.indexOf("report.reasons") + "].page")).isEqualTo("/admin/reports");
         assertThat((Object) json.read("$[" + keys.indexOf("board.count_cache_minutes") + "].page")).isNull();
 
-        var page = send(request(PAGE, "test-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body();
+        var page = send(request(PAGE, "test-super-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body();
         assertThat(page).contains("href=\"/admin/editor\" class=\"setting-page", "editor.features 수정 (설정 화면으로)",
                         "href=\"/admin/reports\" class=\"setting-page", "href=\"/admin/mail\" class=\"setting-page")
                 .doesNotContain("aria-label=\"editor.features 수정\"")
