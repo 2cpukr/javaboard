@@ -16,7 +16,8 @@
 - javaboard-flutter의 가상 폰 검사가 체험판을 쓰고 있어 PostgreSQL(도커)로 먼저 옮김.
 
 .env가 있는데 bootRun에서 체험판이 뜬 것
-- 재현하지 못함. 0.2.57의 2cpu-custom에서 DB 세 줄이 든 .env로 bootRun을 켜면 그 PostgreSQL에 붙고 안내 줄도 없음. 체험판은 클래스 경로가 jar 하나이고 .env와 주소가 없을 때만 켜져 bootRun으로는 켜질 수 없었음. 같은 포트에 먼저 떠 있던 java -jar 체험판이 보였을 가능성이 있음(추측).
+- 재현하지 못함. 0.2.57의 2cpu-custom에서 DB 세 줄이 든 .env로 bootRun을 켜면 그 PostgreSQL에 붙고 안내 줄도 없음. 체험판은 클래스 경로가 jar 하나이고 .env와 주소가 없을 때만 켜져 bootRun으로는 켜질 수 없었음. 원인은 확인하지 못함(다시 켰을 때는 뜨지 않음). 줄바꿈 없는 .env, CRLF, .env 없이 켠 뒤 만든 .env도 잘 읽힘.
+- 대신 찾은 것: 예전 코드는 SPRING_DATASOURCE_URL= 뒤가 비면 bootRun이 안내 없이 빈 메모리 DB로 켜졌음. DatabaseSettings가 막음.
 
 확인
 - 새 테스트 DatabaseSettingsTest 2, 관련 테스트와 템플릿 검사 PASS. 전체는 PR의 CI.

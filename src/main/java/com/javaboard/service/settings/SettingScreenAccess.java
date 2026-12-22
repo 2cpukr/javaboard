@@ -5,9 +5,10 @@ import com.javaboard.security.menu.AdminMenuAccess;
 import org.springframework.stereotype.Component;
 
 /**
- * Who may change a setting from the site settings screen: a setting that is changed on another admin screen
- * ({@link SiteSettingDefinitions#settingsPage()}: the mail server, the word lists) also needs MANAGE on that screen's
- * menu, so the settings menu alone never opens what that menu keeps closed.
+ * Who may see and change a setting on the site settings screen: a setting that is changed on another admin screen
+ * ({@link SiteSettingDefinitions#settingsPage()}: the mail server, the word lists) is listed only for administrators
+ * who may open that screen's menu (READ) and changed only with its MANAGE, so the settings menu alone never opens what
+ * that menu keeps closed.
  */
 @Component
 public class SettingScreenAccess {
@@ -20,6 +21,11 @@ public class SettingScreenAccess {
     public SettingScreenAccess(SiteSettingRegistry registry, AdminMenuAccess menus) {
         this.registry = registry;
         this.menus = menus;
+    }
+
+    /** Whether the signed-in administrator may see the setting's value. */
+    public boolean canSee(String key) {
+        return registry.page(key).map(page -> menus.canRead(menuOf(page))).orElse(true);
     }
 
     /** Refuses (403) when the setting belongs to a screen the signed-in administrator may not change. */

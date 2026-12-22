@@ -576,3 +576,4 @@
 - [x] 약관 오타 수정을 게시된 문서를 현재 줄 아래로 펼쳐 고치는 방식으로(초안은 그대로) (2026-12-22-policy-typo-fix.txt)
 - [x] 폴더에서 바로 쓰는 업데이트 스크립트: update-build.sh(사이트가 켜져 있는 동안 빌드·기동 캐시), update-switch.sh(점검 화면·백업·교체·기동 확인), 2cpu-custom에도 (2026-12-22-update-scripts.txt)
 - [x] 체험판 없앰, DB 설정(SPRING_DATASOURCE_URL)이 없으면 빈 DB로 켜지 않고 이유를 알리며 멈춤 (2026-12-22-remove-trial.txt)
+- [x] 사이트 설정 화면에서 다른 메뉴의 설정 값은 그 메뉴 권한이 있을 때만 보임 (2026-12-22-other-menu-setting-values.txt)
