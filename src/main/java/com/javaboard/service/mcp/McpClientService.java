@@ -3,6 +3,8 @@ package com.javaboard.service.mcp;
 import com.javaboard.domain.mcp.McpClient;
 import com.javaboard.repository.mcp.McpClientRepository;
 import com.javaboard.service.app.AppSecrets;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +31,7 @@ import java.util.Set;
  * allowed are deleted after {@value #KEEP_DAYS} days.
  */
 @Service
-public class McpClientService {
+public class McpClientService implements AppliedLimits {
 
     public record Registered(String clientId, String clientName, List<String> redirectUris, Instant issuedAt) {
     }
@@ -49,6 +51,12 @@ public class McpClientService {
     public McpClientService(McpClientRepository clients, McpDocumentClients documentClients) {
         this.clients = clients;
         this.documentClients = documentClients;
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.fixed(210, "MCP", "AI 앱 등록", AppliedLimit.PER_ADDRESS,
+                AppliedLimit.most("1시간", PER_HOUR, "번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS));
     }
 
     /** Registers an app; {@code invalid_redirect_uri} or {@code invalid_client_metadata} for what cannot be kept. */

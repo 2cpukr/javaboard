@@ -8,6 +8,8 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attachment.UploadUsageRepository;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.common.UpdateOrInsert;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -15,8 +17,10 @@ import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,7 +33,7 @@ import java.util.Optional;
  * deleted.
  */
 @Component
-public class UploadQuota implements SiteSettingDefinitions {
+public class UploadQuota implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String COUNT_KEY = "attachment.daily_upload_count";
     public static final String MEGABYTES_KEY = "attachment.daily_upload_mb";
@@ -76,6 +80,15 @@ public class UploadQuota implements SiteSettingDefinitions {
                 SiteSettingDefinition.number(MEGABYTES_KEY, DEFAULT_MEGABYTES, 0, MAX_MEGABYTES,
                         "회원 한 명이 하루에 올릴 수 있는 용량(MB) (편집기 이미지·첨부 파일 합계, 0이면 제한 없음)",
                         "하루 업로드 용량은 0~1000000 사이의 정수(MB)로 입력하세요."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        var conditions = new ArrayList<>(AppliedLimit.most("하루", maxCount.get(), "개"));
+        conditions.addAll(AppliedLimit.most("하루", maxMegabytes.get(), "MB"));
+        return List.of(AppliedLimit.feature(160, "첨부", "올리기(편집기 이미지·첨부)", AppliedLimit.PER_MEMBER, conditions,
+                AppliedLimit.UNTIL_TOMORROW, COUNT_KEY));
     }
 
     /** The daily file limit (0: none). */

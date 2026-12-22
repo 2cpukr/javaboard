@@ -41,6 +41,11 @@ public final class RateLimiter {
             this.rules = cache.of(key, RateRule::parse, RateRule.parse(defaultRules).orElseThrow());
         }
 
+        /** The rules in force, e.g. "1분 120번". */
+        public List<String> texts() {
+            return RateRule.texts(rules.get(), "번");
+        }
+
         /** Counts the request; how long until the client may try again when it went over. */
         private Optional<Refusal> count(String client) {
             var active = rules.get();
@@ -93,6 +98,12 @@ public final class RateLimiter {
         var limit = new Limit(key, defaultRules);
         limits.add(limit);
         return limit;
+    }
+
+    /** What going over does to {@code requests} ("사이트 요청"), as administrators read it. */
+    public String outcome(String requests) {
+        int minutes = blockMinutes.get();
+        return minutes == 0 ? "그 기간이 지날 때까지 " + requests + " 거절" : minutes + "분 동안 " + requests + " 거절";
     }
 
     /** The setting of a limit's rules. */

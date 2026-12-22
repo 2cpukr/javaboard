@@ -5,6 +5,8 @@ import com.javaboard.service.ratelimit.RateLimitRecorder;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,10 +26,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.function.Supplier;
 
 @Component
-public class SecurityFailureAuditor {
+public class SecurityFailureAuditor implements AppliedLimits {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityFailureAuditor.class);
     private static final int MAX_USER_AGENT_LENGTH = 512;
@@ -67,6 +70,15 @@ public class SecurityFailureAuditor {
             }
             delegate.commence(request, response, exception);
         };
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        int minutes = cooldown.minutes();
+        return List.of(AppliedLimit.throttle(40, "보안 실패", "로그인 실패, 권한 없는 접근, 잘못된 링크, 봇 확인 실패",
+                AppliedLimit.PER_ADDRESS, AppliedLimit.most("1분", maxRecordsPerIpPerMinute, "번"),
+                minutes == 0 ? "막지 않고 기록만 멈춤" : minutes + "분 동안 모든 요청 거절(관리자 화면은 빼고)",
+                SecurityCooldown.MINUTES_KEY));
     }
 
     /**

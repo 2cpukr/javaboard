@@ -14,6 +14,9 @@ import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberEmailChangedEvent;
 import com.javaboard.service.member.MemberRegisteredEvent;
 import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
+import com.javaboard.service.settings.DurationText;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,7 +38,7 @@ import java.util.Optional;
  * site's daily limit applies too ({@link EmailTokens}).
  */
 @Service
-public class EmailVerificationService {
+public class EmailVerificationService implements AppliedLimits {
 
     /** Links that raise the member to level 2 when used. */
     static final String RAISING = "SIGNUP";
@@ -103,6 +106,13 @@ public class EmailVerificationService {
         if (!send(user, profile, purpose, RESEND_WAIT)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, WAIT);
         }
+    }
+
+    @Override
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.fixed(201, "메일", "가입 인증 메일 다시 보내기", AppliedLimit.PER_MEMBER,
+                List.of(DurationText.format(RESEND_WAIT) + " 1번", "하루 " + MAX_SENDS_PER_DAY + "번"),
+                AppliedLimit.UNTIL_THE_PERIOD_ENDS));
     }
 
     /** Whether the link still works (the confirm page). */

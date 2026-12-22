@@ -1,5 +1,7 @@
 package com.javaboard.service.report;
 
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -22,7 +24,7 @@ import java.util.Optional;
  * Enforced by {@link ReportLimits}.
  */
 @Component
-public class ReportRules implements SiteSettingDefinitions {
+public class ReportRules implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String MESSAGES_KEY = "report.messages";
     public static final String FALSE_LIMIT_KEY = "report.false_limit";
@@ -88,6 +90,13 @@ public class ReportRules implements SiteSettingDefinitions {
                     "0~" + rule.max() + " 사이의 정수여야 합니다."));
         }
         return List.copyOf(list);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.feature(170, "신고", "신고하기", AppliedLimit.PER_MEMBER,
+                AppliedLimit.most("하루", dailyLimit(), "번"), AppliedLimit.UNTIL_TOMORROW, DAILY_LIMIT_KEY));
     }
 
     @Transactional(readOnly = true)

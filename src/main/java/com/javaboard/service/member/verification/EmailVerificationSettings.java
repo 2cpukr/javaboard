@@ -1,11 +1,14 @@
 package com.javaboard.service.member.verification;
 
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,7 +20,7 @@ import java.util.Optional;
  * visitor typed (nickname, username) goes into the mail, so a spammer cannot use sign-up to mail their own words.
  */
 @Component
-public class EmailVerificationSettings implements SiteSettingDefinitions {
+public class EmailVerificationSettings implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String ENABLED_KEY = "member.email_verification";
     public static final String HOURS_KEY = "member.email_verification_hours";
@@ -86,6 +89,13 @@ public class EmailVerificationSettings implements SiteSettingDefinitions {
                         EmailVerificationSettings::subject, INVALID_SUBJECT),
                 new SiteSettingDefinition(BODY_KEY, "STRING", DEFAULT_BODY, "인증 메일 본문 (텍스트, " + LINK + " 필수)",
                         EmailVerificationSettings::body, INVALID_BODY));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        return List.of(AppliedLimit.feature(200, "메일", "인증·찾기 메일", AppliedLimit.WHOLE_SITE,
+                AppliedLimit.most("하루", dailyLimit(), "통"), "다음 날까지 보내지 않음", DAILY_LIMIT_KEY));
     }
 
     public boolean enabled() { return enabled.get(); }

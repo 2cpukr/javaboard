@@ -1,8 +1,11 @@
 package com.javaboard.security;
 
+import com.javaboard.service.settings.AppliedLimit;
+import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
+import com.javaboard.service.settings.DurationText;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +24,7 @@ import java.util.Optional;
  * {@code javaboard.security.login.default-*}, so tests, which all sign in from 127.0.0.1, can start far higher.
  */
 @Component
-public class LoginLimitSettings implements SiteSettingDefinitions {
+public class LoginLimitSettings implements SiteSettingDefinitions, AppliedLimits {
 
     public static final String WINDOW_KEY = "login.failure_window_minutes";
     public static final String LOCK_KEY = "login.lock_minutes";
@@ -72,6 +75,22 @@ public class LoginLimitSettings implements SiteSettingDefinitions {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return limits.stream().map(Limit::definition).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AppliedLimit> appliedLimits() {
+        var now = current();
+        var window = DurationText.format(now.window());
+        var lock = DurationText.format(now.lock()) + " 차단(다시 걸리면 두 배, 최대 24시간)";
+        var counted = "비밀번호·2단계 인증 실패";
+        return List.of(
+                AppliedLimit.feature(110, "로그인", counted, "한 IP의 한 아이디",
+                        AppliedLimit.most(window, now.perAccountAndIp(), "번"), "그 IP에서 그 아이디만 " + lock, PER_ACCOUNT_AND_IP_KEY),
+                AppliedLimit.feature(111, "로그인", counted, AppliedLimit.PER_ADDRESS,
+                        AppliedLimit.most(window, now.perIp(), "번"), "그 IP의 로그인 " + lock, PER_IP_KEY),
+                AppliedLimit.feature(112, "로그인", counted, "아이디마다",
+                        AppliedLimit.most(window, now.perAccount(), "번"), "그 아이디의 로그인 " + lock, PER_ACCOUNT_KEY));
     }
 
     @Transactional(readOnly = true)

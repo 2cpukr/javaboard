@@ -56,6 +56,11 @@ public class SecurityCooldown implements SiteSettingDefinitions {
                 "쿨링 타임은 0~1440 사이의 정수로 입력하세요."));
     }
 
+    /** The minutes set (0: off). */
+    public int minutes() {
+        return minutes.get();
+    }
+
     /** Starts the cooling time of {@code ipAddress} (nothing when it is off). */
     public void start(String ipAddress) {
         int set = minutes.get();
