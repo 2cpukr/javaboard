@@ -8,8 +8,8 @@ import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.repository.common.MatchingIds;
-import com.javaboard.service.board.comment.CommentChangedEvent;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
+import com.javaboard.service.board.comment.CommentTextChangedEvent;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
 import com.javaboard.service.common.RecentCache;
 import com.javaboard.service.wordfilter.WordFilter;
@@ -141,7 +141,7 @@ class BoardSearchPages {
     }
 
     @TransactionalEventListener(fallbackExecution = true)
-    public void onCommentChanged(CommentChangedEvent event) {
+    public void onCommentTextChanged(CommentTextChangedEvent event) {
         forget(event.boardId());
     }
 
