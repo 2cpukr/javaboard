@@ -1,6 +1,6 @@
 # 현재 접속자 (Current visitors)
 
-- V14 `current_visitors`, `service/presence`, 사이드바 "현재 접속자 N명"(합계만, 누가·회원 수는 보이지 않음). 관리자 대시보드 맨 위에 "현재 접속 회원"(회원 수와 전체 접속자, `CurrentVisitors.currentMembers`)과 "지금 MCP 사용 중"(`McpActiveCallers`, MCP 메뉴 권한이 있을 때).
+- V14 `current_visitors`, `service/presence`, 사이드바 "현재 접속자 N명"(합계만, 누가·회원 수는 보이지 않음). 관리자 대시보드 맨 위에 "현재 접속 회원"(회원 수와 전체 접속자, `CurrentVisitors.currentMembers`)과 "AI 연결 (MCP)"(`McpStatus`: 회원·비회원 주소마다 열림/닫힘과 열린 쪽만 `McpActiveCallers` 수, MCP 메뉴 권한이 있을 때).
 - `@SitePage` 요청마다(`CurrentVisitorsAdvice`, 모델 `currentVisitors`) 회원(id)이나 비회원(IP+User-Agent)마다 한 번, SHA-256 키와 마지막 시각만 저장합니다(IP·회원 id 없음). 로봇(`service/visitor/VisitorAgent`, 배너와 공유)·User-Agent 없는 요청과 관리자 화면·API는 세지 않습니다.
 - 설정 `presence.window_minutes`(기본 5, 1~60, 일반 설정 화면) 안에 본 방문자 수입니다. `CurrentVisitors`는 같은 방문자를 그 시간의 1/3(최대 1분)마다 한 번만 쓰고, 수는 `javaboard.presence.count-cache`(5초)마다 읽고, 지난 방문자는 `cleanup-interval`마다 지우며, 저장소가 실패해도 화면은 열립니다.
 - 저장소 `PresenceStore`(`javaboard.presence.store` = `JAVABOARD_PRESENCE_STORE`): `db`(`DatabasePresenceStore`, 갱신 후 삽입, 자기 트랜잭션) 또는 `redis`(`RedisPresenceStore`, sorted set 하나와 회원만 담는 `javaboard:presence:members`, `SPRING_DATA_REDIS_*`; 그 밖에는 Redis에 붙지 않음). 회원 키는 해시 첫 글자를 `m`으로 바꿔 저장(손님 키는 16진수라 겹치지 않음)하고, 전체·회원 수는 쿼리 하나로 함께 읽음(`countWithMembersSince`).
