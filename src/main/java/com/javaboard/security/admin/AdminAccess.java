@@ -62,6 +62,11 @@ public class AdminAccess {
      * path, or {@code http(s)://this-host/admin...}); anything else, and every address without a secret path, unchanged.
      */
     public String secret(String url, String context, String serverName) {
+        return secret(url, context, serverName, AdminArea::contains);
+    }
+
+    /** {@link #secret(String, String, String)} for the addresses {@code area} calls admin ones (module doors too). */
+    String secret(String url, String context, String serverName, java.util.function.Predicate<String> area) {
         if (url == null || prefix.isEmpty()) {
             return url;
         }
@@ -77,7 +82,7 @@ public class AdminAccess {
                 end = found;
             }
         }
-        if (!AdminArea.contains(url.substring(at, end))) {
+        if (!area.test(url.substring(at, end))) {
             return url;
         }
         return url.substring(0, at) + prefix + url.substring(at);

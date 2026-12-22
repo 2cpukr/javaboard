@@ -8,21 +8,27 @@ import org.springframework.http.HttpHeaders;
 import java.io.IOException;
 
 /**
- * Puts the secret path in front of admin addresses in redirects and {@code Location} headers (links in templates get
+ * Moves admin addresses to the module door the page was reached by ({@link AdminEntrances#atDoor}) and puts the
+ * secret path in front of admin addresses in redirects and {@code Location} headers (links in templates get
  * it from {@link AdminLinkBuilder}, as Spring Security turns {@code encodeURL} off). Relative addresses such as the admin
  * scripts' {@code ../api/admin/...} already resolve under the secret path; other addresses are left alone.
  */
 class AdminLinks extends HttpServletResponseWrapper {
 
     private final AdminAccess access;
+    private final AdminEntrances entrances;
     private final String context;
     private final String serverName;
+    private final java.util.Optional<AdminEntrance> door;
 
-    AdminLinks(HttpServletResponse response, HttpServletRequest request, AdminAccess access) {
+    /** {@code request} is the one the application is served (with its module door, if any). */
+    AdminLinks(HttpServletResponse response, HttpServletRequest request, AdminAccess access, AdminEntrances entrances) {
         super(response);
         this.access = access;
+        this.entrances = entrances;
         this.context = request.getContextPath();
         this.serverName = request.getServerName();
+        this.door = AdminEntrances.of(request);
     }
 
     @Override
@@ -51,6 +57,6 @@ class AdminLinks extends HttpServletResponseWrapper {
     }
 
     private String secret(String url) {
-        return access.secret(url, context, serverName);
+        return entrances.address(access, url, context, serverName, door);
     }
 }

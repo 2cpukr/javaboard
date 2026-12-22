@@ -28,10 +28,12 @@
 <header class="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 sm:gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
     <a th:href="@{/admin/dashboard}" class="brand flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-slate-900">
         <!--/* A site build may ship its own brand (com.javaboard.config.custom.AdminBrand). */-->
-        <th:block th:if="${@adminBrand.custom()}"><th:block th:insert="~{admin/site-brand :: brand(false)}"></th:block></th:block>
+        <!--/* At a module door (AdminDoors, e.g. /shop-admin) its name stands for "Admin". */-->
+        <th:block th:if="${@adminBrand.custom()}"><th:block th:insert="~{admin/site-brand :: brand(false)}"></th:block>
+            <span th:if="${@adminDoors.label() != null}" class="text-indigo-600" th:text="${@adminDoors.label()}">쇼핑몰 관리</span></th:block>
         <th:block th:unless="${@adminBrand.custom()}">
             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-extrabold text-white">J</span>
-            <span><span class="hidden sm:inline">javaboard</span> <span class="text-indigo-600">Admin</span></span>
+            <span><span class="hidden sm:inline">javaboard</span> <span class="text-indigo-600" th:text="${@adminDoors.label() ?: 'Admin'}">Admin</span></span>
         </th:block>
     </a>
     <div class="flex min-w-0 flex-1 justify-start pl-2 sm:pl-6" role="status" aria-live="polite">
@@ -46,6 +48,12 @@
         </div>
     </div>
     <div class="relative flex shrink-0 items-center gap-1 sm:gap-3">
+        <!--/* The other admin doors where this administrator has menus (AdminDoors.switches): 쇼핑몰 관리, 사이트 관리. */-->
+        <a th:each="door : ${@adminDoors.switches()}" th:href="${door.href()}"
+           class="door-switch inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-sm font-medium text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:px-3">
+            <th:block th:text="${door.label()}">쇼핑몰 관리</th:block>
+            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
+        </a>
         <span class="user hidden items-center gap-1.5 text-sm text-slate-600 sm:flex">
             <svg class="h-5 w-5 text-slate-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
             <span class="sr-only">로그인 계정:</span>

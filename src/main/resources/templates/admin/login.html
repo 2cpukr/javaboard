@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{admin/sign-in :: page(~{::title}, ~{::section})}">
 <head>
-    <title th:text="'관리자 로그인 | ' + ${@generalSiteSettings.title()}">관리자 로그인 | Javaboard</title>
+    <title th:text="${@adminDoors.signInTitle()} + ' | ' + ${@generalSiteSettings.title()}">관리자 로그인 | Javaboard</title>
 </head>
 <!--/* Administrators sign in here, apart from the members' /login: the username form only (no SNS, no sign-up).
        Member accounts are refused like a wrong password. */-->
 <body>
 <section>
-    <h1 class="text-xl font-bold text-slate-900">관리자 로그인</h1>
+    <h1 class="text-xl font-bold text-slate-900" th:text="${@adminDoors.signInTitle()}">관리자 로그인</h1>
 
     <div class="mt-4 space-y-2 empty:hidden">
         <p th:if="${param.logout != null}" class="login-notice rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800" role="status">로그아웃되었습니다.</p>
