@@ -66,7 +66,7 @@ public class GiveawayEligibility {
             return Optional.of("게시글을 " + giveaway.getMinArticles() + "개 이상 쓴 회원만 신청할 수 있습니다.");
         }
         if (giveaway.getMinComments() != null && count(
-                "select count(c) from ArticleComment c where c.author.id = :id and c.deleted = false", memberId)
+                "select count(c) from ArticleComment c where c.author.id = :id and c.deleted = false and c.note = false", memberId)
                 < giveaway.getMinComments()) {
             return Optional.of("댓글을 " + giveaway.getMinComments() + "개 이상 쓴 회원만 신청할 수 있습니다.");
         }

@@ -20,7 +20,8 @@ import java.time.Instant;
 import java.util.HashMap;
 
 /**
- * Gives a Q&A question's held reward back to its author when nobody commented on it (no live comment, the author's
+ * Gives a Q&A question's held reward back to its author when nobody commented on it (no live comment but the site's
+ * note on a moved post, the author's
  * own included) within the board's {@link QnaBoardSkin#REFUND_DAYS} days of asking (skin option, default 30, 0 never);
  * a question with any comment keeps its reward until an answer is chosen. Once a day ({@code javaboard.qna.refund-cron}), {@value #BATCH} questions at a time, each in its own
  * transaction. The held points come back as a {@link PointReason#QNA_HOLD} cancel entry and the question's reward is
@@ -32,7 +33,7 @@ public class QnaRefunds {
     static final int BATCH = 100;
     private static final Logger log = LoggerFactory.getLogger(QnaRefunds.class);
     private static final String NO_COMMENT = "not exists (select c.id from ArticleComment c where c.boardId = a.board.id "
-            + "and c.article.id = a.id and c.deleted = false)";
+            + "and c.article.id = a.id and c.deleted = false and c.note = false)";
 
     private final PointLedger ledger;
     private final EntityManager entityManager;
@@ -96,7 +97,7 @@ public class QnaRefunds {
         if (article == null || !QnaBoardSkin.ID.equals(article.getBoard().getSkin()) || QnaBoardSkin.chosen(article) != null
                 || QnaBoardSkin.reward(article) <= 0 || !article.getCreatedAt().isBefore(before)
                 || entityManager.createQuery("select count(c) from ArticleComment c where c.boardId = :boardId "
-                        + "and c.article.id = :id and c.deleted = false", Long.class)
+                        + "and c.article.id = :id and c.deleted = false and c.note = false", Long.class)
                 .setParameter("boardId", article.getBoard().getId()).setParameter("id", id).getSingleResult() > 0) {
             return false;
         }

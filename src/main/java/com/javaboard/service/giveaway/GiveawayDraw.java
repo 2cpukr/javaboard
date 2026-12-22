@@ -39,7 +39,8 @@ import java.util.Map;
  * place. Then the points move (user decision 2026-12-19): each winner pays the cost, which is gone; each other
  * applicant pays the fee fixed on the giveaway (what they still hold at most), and the author earns what was paid.
  * Winners get a notification; the post shows their names. A ladder (사다리 타기) instead gives every entrant one of its
- * results by a ladder drawn here, without points, and tells every entrant. When its author has withdrawn or is blocked,
+ * results by a ladder drawn here, without points, and tells every entrant. Members who withdrew or were blocked after
+ * applying are left out: they win nothing and pay nothing. When its author has withdrawn or is blocked,
  * or its post has become secret, there is nobody to give and nothing the applicants can read: it is called off instead,
  * without moving any points.
  */
@@ -106,7 +107,7 @@ public class GiveawayDraw {
     /** Picks the winners of a locked, open giveaway and moves the points; in the caller's transaction. */
     @Transactional
     public void draw(Giveaway giveaway, Instant now) {
-        var applied = entries.findByGiveawayIdOrderByIdAsc(giveaway.getId());
+        var applied = entries.findActive(giveaway.getId());
         if (giveaway.getMethod() == GiveawayMethod.LADDER) {
             drawLadder(giveaway, applied, now);
             return;

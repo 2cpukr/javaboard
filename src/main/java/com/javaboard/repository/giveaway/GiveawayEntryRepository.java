@@ -15,8 +15,21 @@ public interface GiveawayEntryRepository extends JpaRepository<GiveawayEntry, Lo
 
     long countByGiveawayId(Long giveawayId);
 
-    /** Every application in the order they came (the draw). */
+    /** Every application in the order they came (a drawn ladder's lanes). */
     List<GiveawayEntry> findByGiveawayIdOrderByIdAsc(Long giveawayId);
+
+    /**
+     * The applications of members who are still ACTIVE, in the order they came (the draw): one who withdrew or was
+     * blocked since takes no place and pays nothing.
+     */
+    @Query("select e from GiveawayEntry e join User u on u.id = e.userId where e.giveawayId = :giveawayId "
+            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE order by e.id")
+    List<GiveawayEntry> findActive(@Param("giveawayId") Long giveawayId);
+
+    /** How many of {@link #findActive} there are. */
+    @Query("select count(e) from GiveawayEntry e join User u on u.id = e.userId where e.giveawayId = :giveawayId "
+            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
+    long countActive(@Param("giveawayId") Long giveawayId);
 
     @Query("select e.userId from GiveawayEntry e where e.giveawayId = :giveawayId and e.winner = true order by e.id")
     List<Long> findWinnerIds(@Param("giveawayId") Long giveawayId);

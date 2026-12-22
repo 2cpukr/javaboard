@@ -65,11 +65,17 @@ public class GiveawayQueryService {
         return new GiveawayView(giveaway.getMethod().name(), giveaway.getMethod().label(), giveaway.getWinners(),
                 displayTime.formatMinutes(giveaway.getStartsAt()), displayTime.formatMinutes(giveaway.getEndsAt()),
                 state, label(state, giveaway.getMethod() == GiveawayMethod.LADDER), giveaway.getCostPoints(), giveaway.getLoserFee(),
-                GiveawayEligibility.describe(giveaway), entries.countByGiveawayId(giveaway.getId()), mine.isPresent(),
+                GiveawayEligibility.describe(giveaway), applicants(giveaway), mine.isPresent(),
                 mine.map(GiveawayEntry::isWinner).orElse(false),
                 taking && viewerId != null && !author && permissions.read() && mine.isEmpty(),
                 taking && mine.isPresent(), author && giveaway.getStatus() == GiveawayStatus.OPEN, winners,
                 ladder(giveaway, viewerId));
+    }
+
+    /** How many applied: until it is drawn, those who can still win (as {@link GiveawayDraw} counts them). */
+    private long applicants(Giveaway giveaway) {
+        return giveaway.getStatus() == GiveawayStatus.OPEN ? entries.countActive(giveaway.getId())
+                : entries.countByGiveawayId(giveaway.getId());
     }
 
     /** A ladder's results, and once drawn its rungs and every entrant's lane and result by name. */

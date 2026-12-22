@@ -110,6 +110,27 @@ class QnaBoardTest extends BoardWebTest {
         }
     }
 
+    @Test
+    void theNoteOnAMovedQuestionIsNoAnswer() throws Exception {
+        var asker = member("qna-asker");
+        var manager = member("qna-manager");
+        balance("qna-asker", 1000);
+        var asked = "/boards/qna_other/" + ask(asker, other, "옮겨진 질문", "100");
+        long moved = postId(submitForm(manager, asked + "/copy", asked + "/copy", Map.of("target", "qna_board", "move", "true")));
+        long note = jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ? AND is_note = TRUE", Long.class, moved);
+        var path = "/boards/qna_board/" + moved;
+
+        assertThat(page(asker, path)).contains("이동되었습니다.").doesNotContain("qna-choose-button");
+        choose(asker, moved, note);
+        assertThat(page(asker, path)).contains("안내 댓글은 채택할 수 없습니다.");
+        submitForm(asker, path + "/edit", path + "/edit", question("옮겨진 질문", "300"));
+        assertThat(stored(moved)).as("still unanswered: the reward may change").containsEntry("EXTRA_NUM_1", 300L);
+        jdbcTemplate.update("UPDATE articles SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(java.time.Instant.now().minus(java.time.Duration.ofDays(31))), moved);
+        assertThat(refunds.refundDue()).as("nobody commented").isEqualTo(1);
+        assertThat(balance("qna-asker")).isEqualTo(1000);
+    }
+
     @AfterEach
     void pointsBackOn() {
         points(true);

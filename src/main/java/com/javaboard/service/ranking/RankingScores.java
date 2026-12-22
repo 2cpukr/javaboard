@@ -53,7 +53,7 @@ class RankingScores {
                     + "where a.createdAt >= :from and a.createdAt < :to and a.secret = false" + MEMBER
                     + " group by u.id order by count(a) desc, u.id";
             case COMMENTS -> "select u.id, count(c) from ArticleComment c join c.author u join c.article a "
-                    + "where c.createdAt >= :from and c.createdAt < :to and c.deleted = false and c.secret = false "
+                    + "where c.createdAt >= :from and c.createdAt < :to and c.deleted = false and c.secret = false and c.note = false "
                     + "and a.secret = false" + MEMBER + " group by u.id order by count(c) desc, u.id";
         }, Object[].class);
         query.setParameter("from", from).setParameter("to", to).setParameter("withdrawn", MemberStatus.WITHDRAWN);

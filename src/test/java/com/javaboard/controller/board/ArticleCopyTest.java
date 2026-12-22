@@ -219,6 +219,30 @@ class ArticleCopyTest extends BoardWebTest {
     }
 
     @Test
+    void theNoteOnAMovedPostIsNobodysOwnComment() throws Exception {
+        var manager = member("copy-manager");
+        var author = member("copy-author");
+        long moved = postId(copy(manager, write(author, source, "안내만 달린 글", "본문"), target, true));
+        long note = noteOn(moved);
+        assertThat(page(manager, "/my/comments")).as("not one the manager wrote").doesNotContain("안내만 달린 글");
+        submitForm(author, post(target, moved), post(target, moved) + "/delete", Map.of());
+        assertThat(get(author, post(target, moved)).statusCode()).as("the author may delete the post").isEqualTo(404);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE id = ?", Integer.class, note)).isZero();
+
+        // The manager's own words from now on: a comment like any other.
+        long answered = postId(copy(manager, write(author, source, "안내를 고친 글", "본문"), target, true));
+        var comment = post(target, answered) + "/comments/" + noteOn(answered);
+        submitForm(manager, post(target, answered), comment + "/edit", Map.of("content", "여기가 맞아 옮겼습니다"));
+        assertThat(page(manager, "/my/comments")).contains("여기가 맞아 옮겼습니다");
+        submitForm(author, post(target, answered), post(target, answered) + "/delete", Map.of());
+        assertThat(get(author, post(target, answered)).statusCode()).as("others commented").isEqualTo(200);
+    }
+
+    private long noteOn(long article) {
+        return jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ? AND is_note = TRUE", Long.class, article);
+    }
+
+    @Test
     void aCopiedDocumentShowsTheCopiesOfItsImages() {
         var doc = "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"image\",\"attrs\":{\"id\":5,\"alt\":\"a\"}}]},"
                 + "{\"type\":\"image\",\"attrs\":{\"id\":6}}]}";
