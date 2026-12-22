@@ -568,3 +568,4 @@
 - [x] 테스트를 기능·성능·화면·보안·데이터 다섯 분류로 나누고 CI도 분류별로, 분류마다 개선사항 확인 규칙, 포인트 선물을 동시에 보내면 횟수 한도를 넘던 것 고침 (2026-12-21-test-kinds.txt)
 - [x] 금지어 찾기 결과의 비밀글·비밀 댓글·1:1 문의는 최고 관리자와 그 게시판을 관리하는 관리자에게만 (2026-12-21-word-scan-closed-posts.txt)
 - [x] 기동 속도: Spring이 빌드 때 빈과 리포지토리를 준비(org.springframework.boot.aot, config/PreparedStart), 완성된 jar를 켜 보는 검사 scripts/check-jar.sh (2026-12-21-spring-aot.txt)
+- [x] 차단한 회원을 알림(웹·앱·푸시)과 사이트 검색에서도 이름과 내용을 가림 (2026-12-21-block-notifications-search.txt)

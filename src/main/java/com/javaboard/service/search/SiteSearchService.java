@@ -19,7 +19,9 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.SecretAccess;
 import com.javaboard.service.board.SecretReaders;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.message.BlockedMembers;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
@@ -42,6 +44,7 @@ import java.time.Duration;
  * next page, another board tab or order only reads the list. The posts of a page (their ids, in order) are kept as
  * long under the same key with the tab, order and page, so a popular search asked again reads only those posts (load
  * test: words of two letters cannot use the trigram index and cost seconds each time).
+ * Posts by a member the viewer blocked show no name and none of their text ({@link BlockedMembers}), like their pages.
  * Pictures, files and hidden data are never shown; the post page itself checks the permission again.
  */
 @Service
@@ -49,6 +52,7 @@ public class SiteSearchService {
 
     public static final int PAGE_SIZE = 20;
     private static final int MAX_CACHED_COUNTS = 10_000;
+    private static final List<Highlight> COVERED = List.of(new Highlight(BlockedMembers.POST, false));
 
     /** What the counts per board depend on. */
     private record CountKey(SearchWords words, List<Long> boards, Long viewerId, boolean staff, int limit) {
@@ -65,17 +69,22 @@ public class SiteSearchService {
     private final SecretReaders secretReaders;
     private final SearchCountLimit countLimit;
     private final WordFilter wordFilter;
+    private final BlockedMembers blockedMembers;
+    private final BoardSkins skins;
     private final RecentCache<CountKey, Map<Long, Long>> countCache;
     private final RecentCache<PageKey, List<Long>> pageCache;
 
     public SiteSearchService(BoardAccess boards, ArticleSearchRepository articles, MemberDisplayNames names,
                              DisplayTime displayTime, SecretReaders secretReaders, SearchCountLimit countLimit, WordFilter wordFilter,
+                             BlockedMembers blockedMembers, BoardSkins skins,
                              @Value("${javaboard.search.count-cache:2m}") Duration countCacheTtl) {
         this.countCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.pageCache = new RecentCache<>(MAX_CACHED_COUNTS, countCacheTtl);
         this.secretReaders = secretReaders;
         this.countLimit = countLimit;
         this.wordFilter = wordFilter;
+        this.blockedMembers = blockedMembers;
+        this.skins = skins;
         this.boards = boards;
         this.articles = articles;
         this.names = names;
@@ -136,18 +145,23 @@ public class SiteSearchService {
                 .stream().filter(article -> stillShown(article, readable, viewerId, staff)).toList();
 
         var authors = names.authors(found.stream().map(Article::getAuthorId).toList());
+        var blocked = blockedMembers.keysOf(principal == null ? null : principal.getUserId());
         var results = new ArrayList<SiteSearchView.Result>();
         for (var article : found) {
             var item = readable.get(article.getBoard().getId());
             var author = MemberDisplayNames.Author.of(authors, article.getAuthorId());
             boolean inText = SearchHighlighter.contains(article.getTitle(), words)
                     || SearchHighlighter.contains(article.getContent(), words);
+            boolean covered = BlockedMembers.hides(blocked, author.key());
             // A post closed to the viewer (a 구인 post past its date) shows no part of its text.
-            var snippet = secretReaders.sees(article.getBoard(), article, viewerId, staff)
+            var snippet = covered ? COVERED : secretReaders.sees(article.getBoard(), article, viewerId, staff)
                     ? SearchHighlighter.snippet(article.getContent(), words) : List.<Highlight>of();
+            // The title stays, unless it is the whole post (한줄).
+            boolean coveredTitle = covered && !skins.of(article.getBoard().getSkin()).postPages();
             results.add(new SiteSearchView.Result(article.getId(), item.code(), item.name(),
-                    SearchHighlighter.parts(article.getTitle(), words), snippet,
-                    author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
+                    coveredTitle ? COVERED : SearchHighlighter.parts(article.getTitle(), words),
+                    coveredTitle ? List.of() : snippet,
+                    covered ? BlockedMembers.NAME : author.name(), author.level(), displayTime.formatShort(article.getCreatedAt()),
                     article.getCommentCount(), !inText, author.key(),
                     viewerId != null && viewerId.equals(article.getAuthorId()), author.gone()));
         }

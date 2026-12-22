@@ -72,6 +72,11 @@ public enum NotificationType {
         return sentence;
     }
 
+    /** Its summary is the start of the comment its actor wrote (covered for a member who blocked them). */
+    public boolean quotesComment() {
+        return this == COMMENT || this == COMMENT_REPLY;
+    }
+
     /** Opens in the message window rather than the page. */
     public boolean opensInMessageWindow() {
         return this == MESSAGE || this == SITE_MESSAGE;
