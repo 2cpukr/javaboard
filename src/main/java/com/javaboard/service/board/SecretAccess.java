@@ -6,7 +6,8 @@ import com.javaboard.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
 /**
- * Who sees a secret post or comment: its own author, administrators and the board's managers ({@code moderator}).
+ * Who sees a secret post or comment: its own author, top administrators, the board's managers and who handles the
+ * post ({@code moderator}, {@code BoardPermissions.moderate}: {@link PostHandler}).
  * Never anyone else, not even the author of the post a secret comment or reply is under.
  */
 public final class SecretAccess {

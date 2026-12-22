@@ -74,8 +74,8 @@ javaboard:
     scheduled-flush: false
   attachment:
     upload-dir: ${java.io.tmpdir}/javaboard-test-attachments-${random.uuid}
-    # A busy upload goes without its smaller copy after a second (ThumbnailQueue makes it later); the test calls the
-    # queue itself.
+    # A picture request waits a second for the copies of a picture just uploaded, then sends it as uploaded; what the
+    # upload's own workers left (ThumbnailQueue), the test makes itself.
     thumbnail-wait: 1s
     thumbnail-queue-interval: 1h
     # Tests change a post or a permission and ask for its picture at once (PictureQueriesTest checks ShownPictures).

@@ -28,7 +28,8 @@ import java.util.Set;
  * Whether the person making a request may do something to a member resource (a board group, a board, a file...),
  * from the rules in {@code acl_policies}. Who they are comes from the {@link AclSubjectSource} beans: level 1
  * (everyone), and when signed in as an active member at level 2 or above also their levels, themselves and their
- * active groups; level-1 members and administrator sessions count as visitors only, as on {@code /my/**} (on boards {@code BoardAccess} gives administrators every permission). An unknown resource type is a programming error and fails. A resource with no rules at all inherits its parent's
+ * active groups; level-1 members and administrator sessions count as visitors only, as on {@code /my/**} (on boards {@code BoardAccess} gives a top
+ * administrator every permission, and other administrators their member account's). An unknown resource type is a programming error and fails. A resource with no rules at all inherits its parent's
  * ({@link AclResourceType#parentOf}, e.g. BOARD from BOARD_GROUP); once it has any rule, its own rules alone decide
  * every action, so an action left unchecked on its permission table is denied rather than taken from the parent.
  * With no rules anywhere up the chain the answer is no. Rules are read through {@link AclRuleStore}, which keeps them
@@ -70,7 +71,7 @@ public class MemberAclService {
 
     /**
      * What a member may do on one resource by their own rules, whether or not they are signed in, also when they hold
-     * an administrator account (whose sign-in does everything anyway): e.g. the boards an administrator manages.
+     * an administrator account: e.g. what an administrator may do on a board.
      */
     @Transactional(readOnly = true)
     public Set<AclPermission> permissionsOfMember(Long userId, String resourceType, String resourceKey) {

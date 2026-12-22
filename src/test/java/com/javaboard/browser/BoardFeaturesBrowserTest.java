@@ -288,6 +288,17 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void theWritingScreenWithFilesFitsTheWidth() {
+        open("browser-feat-writer", false);
+        for (int width : new int[]{1280, 360}) {
+            page.setViewportSize(width, 800);
+            page.navigate("/boards/brf_files/write");
+            assertThat(page.locator(".attachment-add")).isVisible();
+            expectNoSidewaysScroll("writing with files at " + width);
+        }
+    }
+
+    @Test
     void aFileAttachedToAPostIsListedAndDownloaded() {
         open("browser-feat-writer", false);
         page.navigate("/boards/brf_files/write");

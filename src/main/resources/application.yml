@@ -194,6 +194,8 @@ javaboard:
   # the plain addresses give 404. allowed-ips: IPv4 addresses or ranges, comma separated (203.0.113.7, 10.0.0.0/8);
   # others get 404 there.
   security:
+    # What this site's nginx sends with every request (config/ProxySecret): X-Forwarded-* counts only with it.
+    proxy-secret: ${JAVABOARD_PROXY_SECRET:}
     admin:
       path: ${JAVABOARD_ADMIN_PATH:}
       allowed-ips: ${JAVABOARD_ADMIN_ALLOWED_IPS:}

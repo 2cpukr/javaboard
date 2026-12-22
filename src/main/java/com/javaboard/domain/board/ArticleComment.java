@@ -47,7 +47,7 @@ public class ArticleComment {
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted = false;
 
-    /** The site's note on a copied or moved post (V115), not a comment or an answer of the member it is by. */
+    /** The site's note on a copied or moved post (V116), not a comment or an answer of the member it is by. */
     @ColumnDefault("false")
     @Column(name = "is_note", nullable = false)
     private Boolean note = false;
