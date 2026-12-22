@@ -27,8 +27,10 @@ import java.util.Set;
 
 /**
  * Which boards a visitor sees and what they may do there. Only active boards of active groups are open; what each
- * visitor may do comes from the member ACL ({@code BOARD}, following {@code BOARD_GROUP}). Administrator accounts
- * may do everything on every open board (read, write, reply, comment, download and manage), whatever its rules.
+ * visitor may do comes from the member ACL ({@code BOARD}, following {@code BOARD_GROUP}). A top administrator may do
+ * everything on every open board (read, write, reply, comment, download and manage), whatever its rules; any other
+ * administrator what the rules give their member account, so they read secret posts and delete others' only on the
+ * boards they manage (as {@link ManagedBoards}). A single post may also be opened to who handles it ({@link PostHandler}).
  */
 @Service
 public class BoardAccess {
@@ -36,8 +38,11 @@ public class BoardAccess {
     private final BoardRepository boards;
     private final BoardDirectory directory;
     private final MemberAclService acl;
+    private final List<PostHandler> handlers;
 
-    public BoardAccess(BoardRepository boards, BoardDirectory directory, MemberAclService acl) {
+    public BoardAccess(BoardRepository boards, BoardDirectory directory, MemberAclService acl,
+                       List<PostHandler> handlers) {
+        this.handlers = handlers;
         this.boards = boards;
         this.directory = directory;
         this.acl = acl;
@@ -61,10 +66,28 @@ public class BoardAccess {
     /** Every permission on the board in one ACL lookup. */
     @Transactional(readOnly = true)
     public BoardPermissions permissions(Authentication authentication, Board board) {
+        var key = String.valueOf(board.getId());
         if (AccountKind.ADMINISTRATOR.matches(authentication)) {
-            return BoardPermissions.of(EnumSet.allOf(AclPermission.class));
+            return BoardPermissions.of(topAdministrator(authentication) ? EnumSet.allOf(AclPermission.class)
+                    : acl.permissionsOfMember(accountId(authentication), BoardAcl.BOARD, key));
         }
-        return BoardPermissions.of(acl.permissionsOn(authentication, BoardAcl.BOARD, String.valueOf(board.getId())));
+        return BoardPermissions.of(acl.permissionsOn(authentication, BoardAcl.BOARD, key));
+    }
+
+    /**
+     * The permissions for one post's page, files and moderation: the board's, and whoever handles the post
+     * ({@link PostHandler}) reads it and may make it secret.
+     */
+    @Transactional(readOnly = true)
+    public BoardPermissions permissions(Authentication authentication, Board board, Long articleId) {
+        var permissions = permissions(authentication, board);
+        return !permissions.manage() && AccountKind.ADMINISTRATOR.matches(authentication) && handlers.stream()
+                .anyMatch(handler -> handler.handles(authentication, board.getId(), articleId))
+                ? permissions.handling() : permissions;
+    }
+
+    private static Long accountId(Authentication authentication) {
+        return ((DatabaseUserPrincipal) authentication.getPrincipal()).getUserId();
     }
 
     /**
@@ -131,8 +154,10 @@ public class BoardAccess {
             return List.of();
         }
         var keys = open.stream().map(board -> String.valueOf(board.id())).toList();
-        var allowed = AccountKind.ADMINISTRATOR.matches(authentication) ? java.util.Set.copyOf(keys)
-                : acl.allowedKeys(authentication, BoardAcl.BOARD, keys, permission);
+        var allowed = !AccountKind.ADMINISTRATOR.matches(authentication)
+                ? acl.allowedKeys(authentication, BoardAcl.BOARD, keys, permission)
+                : topAdministrator(authentication) ? Set.copyOf(keys)
+                : acl.allowedKeysOfMember(accountId(authentication), BoardAcl.BOARD, keys, permission);
         var groups = new LinkedHashMap<Long, BoardMenu>();
         for (var board : open) {
             if (allowed.contains(String.valueOf(board.id()))) {
