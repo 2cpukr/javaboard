@@ -8,6 +8,8 @@
 @import "./themes.css";
 /* The variables the colour classes read, shared with the admin pages. */
 @import "./theme-variables.css";
+/* The banner slots' mouse effects. */
+@import "./slot-hover.css";
 
 @tailwind base;
 @tailwind components;

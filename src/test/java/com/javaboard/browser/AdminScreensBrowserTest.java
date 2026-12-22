@@ -1700,6 +1700,24 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
 
         page.navigate("/");
         assertThat(page.locator(".site-slot[data-slot=HOME_TOP] img[alt='브라우저 배너 안내']")).isVisible();
+
+        // The slot's mouse effect: chosen on the slots screen, it raises the banner under the mouse, and not for
+        // people who ask for less motion.
+        page.navigate("/admin/banner-slots");
+        var effect = page.locator(".slot-hover[data-slot=HOME_TOP]");
+        effect.selectOption("lift");
+        expectNotice("홈 상단의 마우스 효과를 '떠오르기'(으)로 바꿨습니다.");
+        page.navigate("/");
+        var banner = page.locator(".site-slot[data-slot=HOME_TOP] a.slot-item");
+        assertThat(banner).hasCSS("transform", "none");
+        banner.hover();
+        assertThat(banner).hasCSS("transform", "matrix(1, 0, 0, 1, 0, -4)");
+        page.emulateMedia(new Page.EmulateMediaOptions().setReducedMotion(com.microsoft.playwright.options.ReducedMotion.REDUCE));
+        assertThat(banner).hasCSS("transform", "none");
+        page.emulateMedia(new Page.EmulateMediaOptions().setReducedMotion(com.microsoft.playwright.options.ReducedMotion.NO_PREFERENCE));
+        page.navigate("/admin/banner-slots");
+        effect.selectOption("none");
+        expectNotice("홈 상단의 마우스 효과를 '없음'(으)로 바꿨습니다.");
         page.navigate("/admin/banner-stats");
         assertThat(page.locator("#banner-totals")).containsText("브라우저 배너");
 

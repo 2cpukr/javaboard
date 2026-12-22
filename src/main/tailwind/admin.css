@@ -2,6 +2,8 @@
 /* The site themes' colours and the variables the colour classes read: the admin pages follow site.theme too. */
 @import "./daisyui-themes.css";
 @import "./theme-variables.css";
+/* The banner slots' mouse effects. */
+@import "./slot-hover.css";
 
 @tailwind base;
 @tailwind components;

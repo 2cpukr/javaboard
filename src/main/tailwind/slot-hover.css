@@ -1,0 +1,19 @@
+/* A banner slot's mouse effect (BannerHover, chosen per slot on the admin's banner slots screen; data-hover on
+   .site-slot). Shared by the site pages and the samples on that screen. Only an item with a link has one, so a
+   picture that cannot be clicked does not look as if it could, and AdSense units (ins) never do. Keyboard focus shows
+   the same. Nothing moves for people who ask for less motion: the shadow or edge alone tells. */
+.site-slot[data-hover] a.slot-item { transition: transform 0.18s ease-out, box-shadow 0.18s ease-out; }
+.site-slot[data-hover="zoom"] a.slot-item img { transition: transform 0.25s ease-out; }
+@media (hover: hover) {
+    .site-slot[data-hover="lift"] a.slot-item:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--jb-slate-200, #e2e8f0), 0 12px 24px -8px rgb(15 23 42 / 0.35); }
+    .site-slot[data-hover="zoom"] a.slot-item:hover img { transform: scale(1.06); }
+    .site-slot[data-hover="edge"] a.slot-item:hover { box-shadow: 0 0 0 2px var(--jb-page), 0 0 0 5px var(--brand-600); }
+}
+.site-slot[data-hover="lift"] a.slot-item:focus-visible { transform: translateY(-4px); box-shadow: 0 0 0 1px var(--jb-slate-200, #e2e8f0), 0 12px 24px -8px rgb(15 23 42 / 0.35); }
+.site-slot[data-hover="zoom"] a.slot-item:focus-visible img { transform: scale(1.06); }
+.site-slot[data-hover="edge"] a.slot-item:focus-visible { box-shadow: 0 0 0 2px var(--jb-page), 0 0 0 5px var(--brand-600); }
+/* The header's slots cut what is taller than the header row; leave room for the raised banner, its shadow and edge. */
+.header-slots .site-slot[data-hover] { overflow: clip; overflow-clip-margin: 8px; }
+@media (prefers-reduced-motion: reduce) {
+    .site-slot[data-hover] a.slot-item, .site-slot[data-hover] a.slot-item img { transform: none !important; transition: none !important; }
+}

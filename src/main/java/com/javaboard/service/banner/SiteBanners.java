@@ -3,6 +3,7 @@ package com.javaboard.service.banner;
 import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
+import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.banner.ShownBanner;
@@ -49,13 +50,15 @@ public class SiteBanners {
 
     private final BannerRepository banners;
     private final BannerCounter counter;
+    private final BannerHoverSettings hovers;
     private final Duration ttl;
     private volatile Snapshot snapshot;
 
-    public SiteBanners(BannerRepository banners, BannerCounter counter,
+    public SiteBanners(BannerRepository banners, BannerCounter counter, BannerHoverSettings hovers,
                        @Value("${javaboard.banner.cache-ttl:30s}") Duration ttl) {
         this.banners = banners;
         this.counter = counter;
+        this.hovers = hovers;
         this.ttl = ttl;
     }
 
@@ -78,6 +81,13 @@ public class SiteBanners {
                 .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .map(SiteBanners::toShown).toList();
+    }
+
+    /** The mouse effect of {@code slot}'s banners as the stylesheet names it; {@code null} for none. */
+    @Transactional(readOnly = true)
+    public String hover(String slot) {
+        var hover = hovers.of(BannerSlot.valueOf(slot));
+        return hover == BannerHover.NONE ? null : hover.id();
     }
 
     /**
