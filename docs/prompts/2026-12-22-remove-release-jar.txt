@@ -1,0 +1,16 @@
+GitHub 릴리스에 jar를 올리던 것 없애기
+
+--- 요청, 2cpukr
+jar 파일은 만들지 말아줘. 그리고 관련된 내용도 지워줘
+(이어서) 서버에서 build 하는게 맞는거 같아
+
+사용자 결정:
+- main에 머지할 때마다 GitHub 릴리스에 jar를 자동으로 올리던 것(2026-12-21)을 없앰. 사이트는 서버에서 소스를 받아 빌드함.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 지운 것: .github/workflows/release.yml, INSTALL의 "릴리스 jar를 받아 쓰기"와 "다른 PC에서 빌드해 jar만 옮기기" 안내, 기능 문서의 릴리스 항목(파일 이름은 docs/features/01-database-settings.md로 바꿈), 남은 일의 릴리스 확인.
+- 그대로 둔 것: 서버에서 빌드하면 생기는 build/libs/javaboard.jar와 그것으로 켜고 바꾸는 스크립트(update-build.sh, update-switch.sh), jar 안의 라이선스 파일, CI가 빌드한 jar를 켜 보는 확인(scripts/check-jar.sh).
+- 함께 바꾼 저장소: javaboard-flutter의 가상 폰 테스트 서버(tool/test_server.sh)가 릴리스 jar 대신 javaboard main을 받아 빌드함(2cpu-flutter도 이것을 씀). 앱 PR 36을 먼저 머지함.
+- 재사용·분리한 공통 코드: 없음.
+- 테스트: 앱 코드 변경 없음(빌드 파일은 주석과 버전만), 로컬 테스트는 돌리지 않고 PR의 검사로 확인.
+- 남은 일: 이미 올라간 GitHub 릴리스와 태그를 지울지는 사용자 결정.

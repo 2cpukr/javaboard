@@ -129,8 +129,6 @@ sudo update-alternatives --config java
 
 Gradle은 설치하지 않습니다(계정 작업 없음). 저장소의 `./gradlew`(Windows는 `gradlew.bat`)가 처음 실행할 때 맞는 버전의 Gradle을 받아 사용자 폴더(`~/.gradle`)에 둡니다. 그래서 첫 빌드에는 인터넷 연결(services.gradle.org, Maven 저장소)이 필요하고 몇 분 걸릴 수 있습니다. 이미 설치된 `gradle` 명령은 버전이 달라 쓰지 않습니다.
 
-- 운영 서버에서 빌드하지 않고 다른 PC에서 만든 jar만 올리면(8.1), 서버에는 Java 25만 있으면 됩니다.
-
 ### 1.5 나머지 프로그램 설치
 
 PostgreSQL(Ubuntu 26.04는 18):
@@ -557,8 +555,6 @@ cp run/javaboard.jar.prev run/javaboard.jar && ./update-switch.sh --start
 - `-plain.jar`는 쓰지 않습니다.
 - 내 사이트 저장소(화면·설정·확장, [DEVELOPMENT.md](DEVELOPMENT.md) "4")를 쓰면 javaboard 옆에 받아 두고 **사이트 저장소 폴더에서** `./gradlew bootJar`를 실행합니다. 두 저장소를 합친 jar가 그 폴더의 `build/libs/`에 생기고, 아래의 jar 대신 이것을 씁니다.
 - jar로 실행할 때는 `.env`를 자동으로 읽지 않습니다. 환경변수는 아래 systemd 설정으로 넣습니다.
-- 다른 PC에서 빌드해 jar만 옮겨도 됩니다. 운영 서버에는 Java 25 실행 환경이 필요합니다.
-- 빌드하지 않고 [GitHub 릴리스](https://github.com/2cpukr/javaboard/releases)의 `javaboard.jar`를 받아 써도 됩니다(main에 머지될 때마다 전체 테스트를 통과한 커밋으로 만듦). 받은 뒤 같은 릴리스의 `javaboard.jar.sha256`으로 확인합니다(`sha256sum -c javaboard.jar.sha256`). 사이트 저장소를 쓰면 위처럼 직접 빌드합니다.
 - DB 설정(`SPRING_DATASOURCE_URL`)이 없으면 빈 DB로 켜지 않고, 이유를 알려 주며 멈춥니다. 데이터는 그대로이니 설정을 넣고 다시 켜면 됩니다.
 
 ### 8.2 운영용 `.env`

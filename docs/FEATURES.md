@@ -14,7 +14,7 @@
 - [로그인 화면 (Sign-in pages)](features/01-sign-in-pages.md)
 - [관리자 주소 보호 (Admin access)](features/01-admin-access.md)
 - [사이트 저장소의 공개 주소 (Site public pages)](features/01-site-public-pages.md)
-- [릴리스 jar와 DB 설정 확인 (Release, Database settings)](features/01-release.md)
+- [DB 설정 확인 (Database settings)](features/01-database-settings.md)
 - [정적 파일, CSP, 운영 프로필](features/01-static-files-csp.md)
 - [빠른 첫 반응 (Prefetch, Warm-up, Start-up cache, Prepared beans)](features/01-first-response.md)
 - [시각 (Time zone)](features/01-time-zone.md)

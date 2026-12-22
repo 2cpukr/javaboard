@@ -30,7 +30,7 @@
 - `./gradlew bootJar`의 `processAot`(플러그인 `org.springframework.boot.aot`)가 어떤 빈을 어떻게 만들지 미리 정해 코드로 jar에 넣고, 켤 때는 찾지 않고 바로 만듭니다. DB는 필요 없습니다. jar에 그 코드가 있으면 `config/PreparedStart`가 `main`에서 켜고(`spring.aot.enabled`), 없으면(`bootRun`, 테스트, 플러그인을 넣지 않은 사이트 저장소) 예전처럼 켭니다. 끄기: java 옵션 `-Dspring.aot.enabled=false`. 빌드 중의 이 준비는 DB 없이 하므로 시작 안내(배너, Hibernate의 "Database info … undefined/unknown")를 찍지 않고 경고와 오류만 보입니다(`PreparedStart.buildSettings`, 사이트 저장소 빌드도 같음).
 - **빈을 고르는 조건은 빌드할 때 정해집니다**(`@ConditionalOn...`, `@Profile`). 값(`@Value`, 설정 속성, `.env`, `prod` 프로필의 `application-prod.yml`)은 예전처럼 켤 때 읽습니다. 그래서 서버 설정에 따라 고르는 것은 `@Bean` 메서드나 코드에서 합니다(예: `service/presence/PresenceStoreConfig`). `@Lazy` 생성자 인자 대신 `ObjectProvider`를 씁니다. `PreparedStartTest`가 코드에서 막습니다.
 - Spring Boot 자체의 조건 가운데 기본값이 아닌 것을 서버에서 켜려면(예: `SERVER_FORWARD_HEADERS_STRATEGY=framework`; `native`는 상관없음) `-Dspring.aot.enabled=false`로 켭니다.
-- 테스트는 이 코드를 거치지 않으므로, CI와 릴리스는 만든 jar를 그대로 켜 봅니다(`scripts/check-jar.sh <jar>`: 기본 설정, 그리고 `prod`+Redis 설정으로 켜서 주요 화면을 엶).
+- 테스트는 이 코드를 거치지 않으므로, CI는 만든 jar를 그대로 켜 봅니다(`scripts/check-jar.sh <jar>`: 기본 설정, 그리고 `prod`+Redis 설정으로 켜서 주요 화면을 엶).
 - 효과: 기동 캐시와 함께 11초에서 8초로.
 
 - 테스트: `StartScriptTest`, `UpdateScriptsTest`, `CheckSourceTest`, `PostPrefetchTest`, `PostPrefetchBrowserTest`, `WarmUpTest`, `PreparedStartTest`, `scripts/check-jar.sh`.
