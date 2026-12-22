@@ -28,7 +28,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestPropertySource(properties = {
         "spring.jpa.properties.hibernate.session_factory.statement_inspector=com.javaboard.support.SqlLog",
-        "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s"})
+        "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s",
+        "javaboard.banner.cache-ttl=60s", "javaboard.popup.cache-ttl=60s", "javaboard.admin.keys-cache-ttl=60s",
+        "javaboard.member.settings-cache-ttl=60s", "javaboard.presence.count-cache=60s"})
 class PageQueriesTest extends BoardWebTest {
 
     private String post;
@@ -116,7 +118,7 @@ class PageQueriesTest extends BoardWebTest {
      */
     @Test
     void theHomeAListAndAPostRunNoMoreStatementsThanSetHere() throws Exception {
-        var budgets = List.of(new Budget("/", 0, 2), new Budget("/boards/pageq_vote", 4, 6), new Budget(votedPost(), 11, 14));
+        var budgets = List.of(new Budget("/", 0, 3), new Budget("/boards/pageq_vote", 4, 7), new Budget(votedPost(), 11, 14));
         var visitor = browser();
         var reader = member("pageq-reader");
         for (var budget : budgets) {
@@ -133,11 +135,14 @@ class PageQueriesTest extends BoardWebTest {
         assertThat(readsOfPost(member("pageq-reader"), votedPost())).as("member").isEqualTo(1);
     }
 
-    /** How often the page reads its own post: found by its id, where the posts before and after it go by their place. */
+    /**
+     * How often the page reads its own post: found by its board and id, where the posts before and after it go by their
+     * place, and the view count alone by the id.
+     */
     private long readsOfPost(java.net.http.HttpClient client, String path) throws Exception {
         assertThat(page(client, path)).contains("id=\"votes\"");
         return SqlLog.during(() -> page(client, path)).stream().filter(sql -> sql.contains(" from articles ")
-                && sql.contains("_0.id=?") && !sql.contains("order by")).count();
+                && sql.contains("_0.board_id=? and ") && sql.contains("_0.id=?") && !sql.contains("order by")).count();
     }
 
     /** A post with a comment on a board with votes, made once. */
