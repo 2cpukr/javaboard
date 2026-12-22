@@ -17,6 +17,10 @@
             <span><strong class="font-semibold" th:text="${policy.updatedAt()}">2027-01-01</strong>부터 시행될 문서입니다.</span>
             <a th:href="@{/legal/{id}(id=${policy.id()})}" class="font-medium text-indigo-700 underline">지금 시행 중인 문서 보기</a>
         </div>
+        <!--/* An earlier published version, opened from the administrators' version list (PolicyPageAdminController). */-->
+        <div th:if="${pastVersion != null}" class="policy-past mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-slate-700">
+            <span>관리자만 보는 <strong class="font-semibold">지난 버전</strong>이에요(<span th:text="${pastVersion.from()}">2026-11-03</span> 게시). 회원에게는 보이지 않아요.</span>
+        </div>
         <h1 class="box-title" th:text="${policy.title()}">이용약관</h1>
         <div class="mt-6">
             <th:block th:replace="~{fragments/policy :: document(${policy})}"></th:block>

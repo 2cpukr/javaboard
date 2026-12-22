@@ -6,9 +6,12 @@ import com.javaboard.service.member.MarketingChannelAdmin;
 import com.javaboard.service.policy.PolicyDocumentService;
 import com.javaboard.service.policy.PolicyDocuments;
 import com.javaboard.service.policy.PolicyHistory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The admin screen for the policy documents: one plain-text form per document that saves a draft and publishes it,
@@ -38,5 +41,18 @@ public class PolicyPageAdminController {
         model.addAttribute("maxLength", PolicyDocuments.MAX_LENGTH);
         model.addAttribute("marketingChannels", marketingChannels.all());
         return "admin/policies";
+    }
+
+    /**
+     * A published version as the public page shows a document, for administrators only: the version list links the
+     * earlier ones here (the current one is the public page itself).
+     */
+    @GetMapping(value = "/admin/policies/{id}/versions/{versionId}", produces = MediaType.TEXT_HTML_VALUE)
+    public String versionPage(@PathVariable String id, @PathVariable long versionId, Model model) {
+        var official = policies.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var version = history.content(id, versionId);
+        model.addAttribute("policy", official.as(version.content(), version.from()));
+        model.addAttribute("pastVersion", version);
+        return "policy";
     }
 }
