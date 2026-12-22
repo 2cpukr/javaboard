@@ -31,19 +31,19 @@ public class SiteSettingRegistry {
         this.pages = owners.stream().filter(owner -> owner.settingsPage() != null)
                 .flatMap(owner -> owner.siteSettings().stream().map(definition -> Map.entry(definition.key(), owner.settingsPage())))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        owners.stream().filter(SiteSettingDefinitions::startsInListedOrder).forEach(owner -> {
-            for (var definition : owner.siteSettings()) {
-                listedPlaces.put(definition.key(), listedPlaces.size());
+        owners.stream().flatMap(owner -> owner.startingOrder().stream()).forEach(key -> {
+            if (!definitions.containsKey(key) || listedPlaces.putIfAbsent(key, listedPlaces.size()) != null) {
+                throw new IllegalStateException("Starting order names an unknown setting or one twice: " + key);
             }
         });
     }
 
     /**
-     * The order keys start in within their group: key order, or the owner's own order
-     * ({@link SiteSettingDefinitions#startsInListedOrder}).
+     * The order keys start in within their group: key order, or the order an owner
+     * lists ({@link SiteSettingDefinitions#startingOrder}), keys it leaves out after it.
      */
     public Comparator<String> startingOrder() {
-        return Comparator.<String>comparingInt(key -> listedPlaces.getOrDefault(key, -1)).thenComparing(Comparator.naturalOrder());
+        return Comparator.<String>comparingInt(key -> listedPlaces.getOrDefault(key, Integer.MAX_VALUE)).thenComparing(Comparator.naturalOrder());
     }
 
     /** The admin screen where a system setting is changed, when it has one ({@link SiteSettingDefinitions#settingsPage}). */

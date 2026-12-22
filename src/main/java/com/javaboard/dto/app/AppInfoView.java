@@ -31,7 +31,7 @@ public record AppInfoView(
         int maxContentLength,
         @Schema(description = "댓글 최대 글자 수(사이트 설정 comment.max_length, 줄바꿈은 1자)", example = "2000")
         int maxCommentLength,
-        @Schema(description = "쪽지 내용 최대 글자 수(사이트 설정 message.max_length, 줄바꿈은 1자)", example = "5000")
+        @Schema(description = "쪽지 내용 최대 글자 수(사이트 설정 message.max_length, 줄바꿈은 1자)", example = "1000")
         int maxMessageLength,
         @Schema(description = "검색어 낱말마다 최소 글자 수(3, 관리자가 두 글자 검색 search.bigram_enabled를 켜고 DB가 준비되면 2; 짧으면 400)",
                 example = "3") int minSearchWordLength,

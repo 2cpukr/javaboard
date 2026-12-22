@@ -1109,14 +1109,14 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(page.locator("#site-icon-preview")).isVisible();
             page.locator("#site-icon [data-close]").click();
             assertThat(page.locator("#site-icon")).isHidden();
-            var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지·알림"));
+            var messageTab = tabs.filter(new Locator.FilterOptions().setHasText("쪽지"));
             messageTab.click();
             assertThat(messageTab).hasAttribute("aria-pressed", "true");
-            assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "쪽지·알림");
+            assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "쪽지");
             screenshot("admin-settings-tabs");
             page.reload();
             assertThat(messageTab).hasAttribute("aria-pressed", "true");
-            assertThat(page.locator("section.setting-group[data-group-name='쪽지·알림'] tr.setting-row[data-key='message.page_size']")).isVisible();
+            assertThat(page.locator("section.setting-group[data-group-name='쪽지'] tr.setting-row[data-key='message.page_size']")).isVisible();
 
             page.locator("#new-group").click();
             page.locator("#group-form input[name=name]").fill("브라우저 그룹");

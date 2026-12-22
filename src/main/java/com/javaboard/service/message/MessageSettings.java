@@ -54,6 +54,13 @@ public class MessageSettings implements SiteSettingDefinitions {
         return SettingGroups.MESSAGE;
     }
 
+    /** Sending and writing first, then how long and how many are kept (user decision 2026-12-22). */
+    @Override
+    public List<String> startingOrder() {
+        return List.of(DAILY_LIMIT_KEY, MessageContentLimit.KEY, PAGE_SIZE_KEY, NOTICE_KEY, MessageRetention.KEY,
+                MessageKeeping.LIMIT_KEY);
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(DAILY_LIMIT_KEY, DEFAULT_DAILY_LIMIT, MIN_DAILY_LIMIT, MAX_DAILY_LIMIT,

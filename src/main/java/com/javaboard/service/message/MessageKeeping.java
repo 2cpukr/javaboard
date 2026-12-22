@@ -24,7 +24,7 @@ import java.util.Optional;
 public class MessageKeeping implements SiteSettingDefinitions {
 
     public static final String LIMIT_KEY = "message.keep_limit";
-    static final int DEFAULT_LIMIT = 200;
+    static final int DEFAULT_LIMIT = 300;
     static final int MIN_LIMIT = 10;
     static final int MAX_LIMIT = 10_000;
 

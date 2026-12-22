@@ -539,7 +539,7 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(inbox).contains(">보낸 쪽지</a>", ">보관함</a>", "선택 보관",
                 "쪽지는 2년이 지나면 자동으로 지워집니다. 남겨 둘 쪽지는 보관하세요.");
         assertThat(page(member("msg-dave"), "/messages/kept"))
-                .contains("선택 보관 해제", "보관은 200통까지입니다.", "보관한 쪽지가 없습니다.");
+                .contains("선택 보관 해제", "보관은 300통까지입니다.", "보관한 쪽지가 없습니다.");
     }
 
     @Test
@@ -584,7 +584,7 @@ class MessageWebTest extends WebIntegrationTest {
             assertThat(count("id = ? AND receiver_kept = TRUE", ids.get(10))).isZero();
             assertThat(count("receiver_kept = TRUE")).isEqualTo(10);
         } finally {
-            limit(200);
+            limit(300);
         }
     }
 

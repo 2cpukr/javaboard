@@ -18,7 +18,7 @@
   - 규칙을 채우지 못하면 이름 메뉴의 "차단하기"와 받은 쪽지의 "차단"이 보이지 않고(`blockAllowed`, 회원마다 1분 기억, `javaboard.block.cache-ttl`), 서버도 같은 규칙으로 거부합니다(웹·앱). 차단 관리 화면은 켜진 규칙을 모두 문장으로 보여 줍니다. 풀기는 언제든 바로·무료이고, 낸 포인트와 차단 횟수는 돌려주지 않습니다. 받은 쪽지라도 예외는 없습니다(일부러 욕·쪽지를 유도할 수 있어서, 사용자 결정 2026-12-21).
   - 앱: `GET /api/v1/messages/blocks/allowed?member={공개ID}` → `{"enabled", "allowed", "cost", "rules"}`(차단 기능이 켜졌는지, 지금 차단할 수 있는지(member를 주면 관리자인지도 따짐), 한 명 차단에 빠지는 포인트, 규칙 문장), `GET /api/v1/app`의 `memberBlocks`(꺼지면 앱이 묻지 않고 차단하기를 숨김), 쪽지 보기 JSON의 `blockable`. 차단할 수 없으면 `POST /api/v1/messages/blocks`는 403, 관리자는 400.
 - 하루 한도 `message.daily_send_limit`(`MessageSettings`, 기본 100, 1~10000, 최근 24시간, 받는 사람마다 1통). 관리자 계정(등록·지정 관리자, 최고 관리자는 쪽지를 쓰지 않음)은 한도 없음(`PostingLimits.messageLimit` → `NO_MESSAGE_LIMIT`). 창을 여러 개 열어 한꺼번에 보내도 한도를 넘지 못합니다(`MemberWriteGate`, 아래 "작성 제한"). 쪽지함 목록 수 `message.page_size`(`MessageSettings.pageSize`, 기본 10, 5~50, 일반 설정 화면). 쪽지 쓰기 창 안내 `message.compose_notice`(`MessageSettings.composeNotice`): 쪽지는 암호화하지 않고 저장하므로 민감한 정보를 쓰지 말라는 문구를 보내기 버튼 아래 회색 상자로 보임(기본 "쪽지 내용은 암호화되어 저장되지 않습니다. …", 비우면 숨김, 앱은 `GET /api/v1/messages/compose`의 `notice`; 설계 검토 04 S08).
-- 내용: 제목(한 줄 200자)·본문(일반 텍스트, 사이트 설정 `message.max_length` 기본 5,000자(100~50,000, 그룹 쪽지, `MessageContentLimit`), 줄바꿈 허용, 입력창 아래 글자 수), `@PlainText`, 화면은 이스케이프.
+- 내용: 제목(한 줄 200자)·본문(일반 텍스트, 사이트 설정 `message.max_length` 기본 1,000자(100~50,000, 그룹 쪽지, `MessageContentLimit`), 줄바꿈 허용, 입력창 아래 글자 수), `@PlainText`, 화면은 이스케이프.
 - 읽음: `read_at` NULL = 안 읽음. 받은 사람이 열면 시각을 기록하고 보낸 쪽지함에 보입니다. 열 때 쪽지 행을 잠가(`MessageRepository.lockById`) 두 탭에서 열거나 지우는 것과 겹쳐도 안 읽은 수를 한 번만 뺍니다. 안 읽은 수는 헤더·사이드바 ✉ 뱃지(`MessageBadgeAdvice`의 `unreadMessages`, 99 넘으면 "99+").
 - 쪽지함 목록은 본문을 읽지 않습니다(`domain/message/MessageSummary`, 내용 검색은 `MatchingIds`로 `Message`에서 맞는 id만). 본문은 쪽지를 열 때만 읽습니다.
 - 검색: 쪽지함마다 제목·내용·둘 다(`field`, `q`; `MessageSearch`, 부분 일치, 대소문자 무시, 50자), 또는 상대 닉네임(`field=NICKNAME`, 게시판 글쓴이 검색처럼 닉네임 전체가 같아야 함; 받은 쪽지함은 보낸 사람, 보낸 쪽지함은 받는 사람, 보관함은 쪽지마다 상대, 본문을 읽지 않고 `MessageSummary`에서), 자기 쪽지함에 남은 것만. 목록의 쪽지 링크에 쪽·검색(`page`·`field`·`q`, `TextSearch.link`)을 붙이고 쪽지 화면의 "목록"이 그 쪽·검색으로 돌아갑니다(사용자 요청 2026-12-20). 쪽지함 검색에는 검색 금지어를 적용하지 않습니다(사용자 결정 2026-12-20, "내 공간").
@@ -26,7 +26,7 @@
 - 보관 기간(설계 검토 04 S08, 사용자 결정 2026-12-20): `message.retention_months`(`MessageRetention`, 기본 24개월, 1~120)가 지난 쪽지는 매일 새벽 5시 10분(`javaboard.message.retention-cron`)에 각자 쪽지함에서 지웁니다(`Message.expire`, 500통씩 따로 트랜잭션, 안 읽은 채 지워지면 안 읽은 수도 뺌, 양쪽 다 없으면 행 삭제, 인덱스 `idx_messages_created`).
   - 회원이 **보관**한 쪽지(V89 `sender_kept`·`receiver_kept`, 각자 자기 사본만)는 기간이 지나도 남습니다.
   - 보관은 목록의 "선택 보관"·쪽지 화면의 "보관"(`POST /messages/keep`, `ids`, `keep`, `box` 또는 `back`), 보관함 `/messages/kept`(받은·보낸 쪽지를 함께, 앞에 "받은 쪽지"/"보낸 쪽지")에서 "선택 보관 해제".
-  - 한도 `message.keep_limit`(`MessageKeeping`, 기본 200통, 10~10000, 넘으면 "쪽지 보관은 N통까지입니다…").
+  - 한도 `message.keep_limit`(`MessageKeeping`, 기본 300통, 10~10000, 넘으면 "쪽지 보관은 N통까지입니다…").
   - 목록 아래 회색 상자로 기간("쪽지는 2년이 지나면 자동으로 지워집니다…")과 보관함에서는 한도를 알립니다.
   - 보관한 쪽지도 지우면 지워집니다.
   - 앱 API도 같음: `GET /api/v1/messages?box=kept`(보관함, 행의 `received`로 받은·보낸 구분, `kept`), `POST /api/v1/messages/keep`(`{"ids": [...], "keep": true|false}`, 내 쪽지만 바뀐 수 `count`, 한도를 넘으면 409), 쪽지 읽기 응답의 `kept`.

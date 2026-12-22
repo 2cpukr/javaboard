@@ -19,11 +19,12 @@ public interface SiteSettingDefinitions {
     }
 
     /**
-     * Whether these settings start on the settings screen in the order {@link #siteSettings} lists them, instead of key
-     * order. Only the starting order: administrators may move them, and moved ones stay where they are.
+     * The keys of {@link #settingGroup()} in the order they start on the settings screen, instead of key order. One
+     * owner lists the whole group, also the settings other owners put in it; a key it leaves out starts after them.
+     * Only the starting order: administrators may move them, and moved ones stay where they are.
      */
-    default boolean startsInListedOrder() {
-        return false;
+    default List<String> startingOrder() {
+        return List.of();
     }
 
     /**
