@@ -960,7 +960,7 @@ sudo install -m 700 /home/javaboard/javaboard/deploy/javaboard-backup.sh /usr/lo
 
 - 백업은 `/var/backups/javaboard`에 `<DB 이름>-날짜.dump`와 `files-날짜.tar.gz`로 생깁니다. DB 이름과 포트는 `/opt/javaboard/.env`의 DB 주소에서 읽습니다. DB가 다른 서버에 있으면 백업하지 않고 멈추므로 스크립트를 그 서버에 맞게 고칩니다.
 - `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 텔레그램으로 알릴 수 있습니다: `/etc/javaboard-backup.conf`(root 소유, `chmod 600`)에 `TELEGRAM_BOT_TOKEN=`과 `TELEGRAM_CHAT_ID=` 두 줄을 넣습니다(없으면 알리지 않음). 봇은 서버 긴급 알림과 같은 봇을 써도 되고, chat id는 긴급 알림 받는 사람의 것과 같습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
-- `data`와 `custom` 가운데 있는 폴더만 묶습니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
+- `data`와 `custom`, 그리고 `.env`에서 다른 곳으로 정한 업로드 폴더와 `JAVABOARD_CUSTOM_DIR`을 묶습니다. 정한 폴더가 없으면 백업은 하고 그 이름을 알려 줍니다. 묶는 동안 파일이 새로 올라오거나 지워져도 백업은 성공으로 끝납니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
 - 탈퇴·파기 기록 파일(`JAVABOARD_MEMBER_LEDGER_FILE`)은 백업에 넣지 않습니다. DB를 되살린 뒤 이 파일로 다시 탈퇴·파기하기 때문입니다(아래 "복원 순서").
 - 백업을 다른 곳으로 보낸다면 암호화해 보냅니다. 예: [age](https://github.com/FiloSottile/age) 공개 키로 `age -r <공개 키> -o app_db-$DAY.dump.age app_db-$DAY.dump`(비밀 키는 서버에 두지 않음).
 - root의 crontab(`sudo crontab -e`)에 매일 새벽 4시: `0 4 * * * /usr/local/bin/javaboard-backup.sh`
@@ -971,16 +971,17 @@ sudo install -m 700 /home/javaboard/javaboard/deploy/javaboard-backup.sh /usr/lo
 
 위 예는 매일 업로드 폴더 전체를 `tar`로 묶습니다. 파일이 수만 개를 넘으면 오래 걸리고 백업 크기도 매일 전체만큼 늘어납니다. 올린 파일은 고쳐지지 않고 새로 생기거나 지워지기만 하므로, 바뀐 파일만 복사하는 방식이 잘 맞습니다.
 
-`rsync --link-dest` 예: 날짜마다 폴더가 하나씩 생기고 각 폴더는 그날의 전체 모습입니다. 바뀌지 않은 파일은 전날 백업과 하드 링크로 공유해 디스크를 더 쓰지 않습니다. 위 스크립트의 `for folder in data custom`에서 `data`를 빼고 `tar` 줄 아래에 이 줄을 더합니다.
+`rsync --link-dest` 예: 날짜마다 폴더가 하나씩 생기고 각 폴더는 그날의 전체 모습입니다. 바뀌지 않은 파일은 전날 백업과 하드 링크로 공유해 디스크를 더 쓰지 않습니다. 위 스크립트의 `for folder in data custom`에서 `data`를 빼고 맨 아래 `find` 줄 위에 이 줄을 더합니다.
 
 ```sh
 FILES=/var/backups/javaboard/files
 mkdir -p "$FILES" && chmod 700 "$FILES"
 LAST=$(ls -1d "$FILES"/20* 2>/dev/null | tail -n 1 || true)
-rsync -a --delete ${LAST:+--link-dest="$LAST"} "$APP/data/" "$FILES/$DAY/"
+rsync -a --delete ${LAST:+--link-dest="$LAST"} "$APP/data/" "$FILES/$DAY/" || [ $? -eq 24 ]
 ls -1d "$FILES"/20* | head -n -30 | xargs -r rm -rf
 ```
 
+- `24`는 복사하는 동안 사이트에서 지워진 파일이 있다는 뜻이라 실패로 보지 않습니다.
 - 마지막 줄은 최근 30개만 남기고 지웁니다. 하드 링크라 다른 날 폴더의 파일은 남습니다.
 - 다른 서버로 복사할 때도 `rsync -aH`(하드 링크 유지)를 쓰면 바뀐 파일만 갑니다. 암호화·중복 제거가 필요하면 `restic` 같은 백업 도구를 씁니다.
 - 복원: `sudo rsync -a --delete /var/backups/javaboard/files/날짜/ /opt/javaboard/data/ && sudo chown -R javaboard:javaboard /opt/javaboard/data`
@@ -1008,6 +1009,8 @@ sudo cat /var/backups/javaboard/app_db-날짜.dump | sudo -u postgres pg_restore
 ```bash
 sudo tar -C /opt/javaboard -xzf /var/backups/javaboard/files-날짜.tar.gz && sudo chown -R javaboard:javaboard /opt/javaboard/data
 ```
+
+`/opt/javaboard` 밖에 둔 업로드 폴더는 묶음 안에 맨 앞 `/` 없이 들어 있습니다. 예를 들어 `/srv/uploads`면 `sudo tar -C / -xzf /var/backups/javaboard/files-날짜.tar.gz srv/uploads`로 되살립니다.
 
 ```bash
 sudo systemctl start javaboard
@@ -1201,6 +1204,7 @@ sudo cp /home/javaboard/javaboard/build/libs/javaboard.jar /opt/javaboard/javabo
 #### 교체한 뒤
 
 - 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4). `update-switch.sh`는 바뀐 파일이 있으면 복사할 명령을 알려 줍니다.
+- 백업 스크립트가 바뀌었으면(`deploy/javaboard-backup.sh`) 다시 설치합니다(8.7의 `install` 명령).
 - 기동할 때 새 마이그레이션이 자동으로 적용됩니다. `journalctl -u javaboard -f`로 `Started JavaboardApplication`까지 확인합니다.
 - 이미 적용된 마이그레이션 파일은 고치지 않습니다. 고치면 기동이 실패합니다.
 - [javaboard] 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.

@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceSettings;
+import com.javaboard.service.member.MemberPurgeService;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Map;
@@ -24,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Attendance: once a day with a greeting, random points times the multiplier on a matched length (a 1-character
  * limit makes the drawn length always 1), arrival and streak bonuses, the week's ranking, members deleting their own
- * greeting (points taken back, the day stays used) and administrators deleting one (points stay). Usernames start
- * with "attend-".
+ * greeting (points taken back, the day stays used) and administrators deleting one (points stay), and the day going on
+ * after a member is purged. Usernames start with "attend-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AttendanceTest extends BoardWebTest {
@@ -34,12 +37,15 @@ class AttendanceTest extends BoardWebTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+    @Autowired
+    private MemberPurgeService purges;
 
     @BeforeAll
     void seed() {
         members(Map.of("attend-first", "출석일등", "attend-second", "출석이등", "attend-third", "출석삼등", "attend-streak", "출석연속",
                 "attend-broken", "출석끊김", "attend-delete", "출석삭제", "attend-other", "출석다른", "attend-admin-deleted", "출석관리삭제"));
-        members(Map.of("attend-race", "출석동시"));
+        members(Map.of("attend-race", "출석동시", "attend-purged", "출석파기", "attend-after", "출석파기뒤", "attend-later",
+                "출석더뒤"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
                 new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         set("point.enabled", "true");
@@ -212,6 +218,25 @@ class AttendanceTest extends BoardWebTest {
         set(AttendanceSettings.ENABLED_KEY, "false");
         assertThat(get(browser(), "/attendance").statusCode()).isEqualTo(404);
         assertThat(page(browser(), "/")).doesNotContain("id=\"attendance-link\"");
+    }
+
+    @Test
+    void aMemberPurgedTheSameDayStopsNobodyElse() throws Exception {
+        assertThat(attend(member("attend-purged"), "가")).isEqualTo("/attendance?attended");
+        assertThat(attend(member("attend-after"), "나")).isEqualTo("/attendance?attended");
+        var withdrawn = Instant.now().minusSeconds(60);
+        var id = Long.valueOf(userId("attend-purged"));
+        jdbcTemplate.update("UPDATE users SET status = 'WITHDRAWN', withdrawn_at = ? WHERE id = ?", Timestamp.from(withdrawn), id);
+        assertThat(purges.purgeWithdrawnBefore(id, Instant.now())).isTrue();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM attendance_checks WHERE user_id = ?", Long.class, id)).isZero();
+
+        assertThat(attend(member("attend-later"), "다")).isEqualTo("/attendance?attended");
+        assertThat(rank("attend-later")).as("after the last one, not in the empty slot").isEqualTo(rank("attend-after") + 1);
+    }
+
+    private int rank(String username) {
+        return jdbcTemplate.queryForObject("SELECT arrival_rank FROM attendance_checks WHERE id = ?", Integer.class,
+                checkId(username));
     }
 
     /** Two browsers of one member pressing at the same moment: one attendance, one grant (the unique day key). */

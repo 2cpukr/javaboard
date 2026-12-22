@@ -321,6 +321,14 @@ class UpdateScriptsTest {
         assertThat(run(1, "update-switch.sh", "--backup")).contains("백업하지 못했습니다");
     }
 
+    @Test
+    void aStartStillReadingTheSettingsIsNotTakenForAFailedOne() throws Exception {
+        notInstalled();
+        Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\n" + "not a setting\n".repeat(20_000));
+        run(0, "update-build.sh");
+        assertThat(run(0, "update-switch.sh")).contains("사이트가 켜졌습니다");
+    }
+
     private static Path old(Path file, int days) throws IOException {
         Files.writeString(file, "x");
         return Files.setLastModifiedTime(file, FileTime.from(Instant.now().minus(Duration.ofDays(days))));
