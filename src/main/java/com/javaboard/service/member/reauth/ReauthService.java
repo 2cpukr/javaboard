@@ -40,6 +40,7 @@ public class ReauthService implements AppliedLimits {
     public static final String REQUIRED = "본인 확인이 필요합니다. 연동한 SNS로 다시 로그인하거나 이메일로 받은 확인 코드를 입력하세요.";
     public static final String NO_EMAIL = "인증된 이메일이 없어 확인 코드를 보낼 수 없습니다. 연동한 SNS로 다시 로그인하거나 관리자에게 문의하세요.";
     public static final String CODE_WAIT_MESSAGE = "지금은 확인 코드를 보낼 수 없습니다(1분에 한 번). 잠시 후 다시 시도하세요.";
+    public static final String CODE_DAILY = "오늘은 확인 코드를 더 보낼 수 없습니다. 내일 다시 시도하세요.";
     public static final String CODE_INVALID = "확인 코드가 맞지 않거나 만료되었습니다. 코드를 다시 받으세요.";
 
     private final MemberLookup members;
@@ -65,7 +66,7 @@ public class ReauthService implements AppliedLimits {
     @Override
     public List<AppliedLimit> appliedLimits() {
         return List.of(AppliedLimit.fixed(202, "메일", "본인 확인 코드", AppliedLimit.PER_MEMBER,
-                List.of(DurationText.format(CODE_WAIT) + " 1번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS));
+                List.of(DurationText.format(CODE_WAIT) + " 1번", "하루 " + EmailTokens.MAX_PER_DAY + "번"), AppliedLimit.UNTIL_THE_PERIOD_ENDS));
     }
 
     /** Whether the member needs it (no password) and the ways open to them: linked SNS that work, a verified email. */
@@ -77,12 +78,15 @@ public class ReauthService implements AppliedLimits {
         return new ReauthOptions(!user.hasPassword(), providers, verifiedEmail(userId).isPresent() && mail.available());
     }
 
-    /** Mails a code to the member's verified email; 400 {@link #NO_EMAIL}, 429 {@link #CODE_WAIT_MESSAGE}. */
+    /** Mails a code to the member's verified email; 400 {@link #NO_EMAIL}, 429 {@link #CODE_WAIT_MESSAGE} or {@link #CODE_DAILY}. */
     @Transactional
     public void sendCode(Long userId) {
         var user = members.requireActive(userId);
         var email = verifiedEmail(userId).filter(found -> mail.available())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NO_EMAIL));
+        if (tokens.reachedToday(user, CODE_PURPOSE)) {
+            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, CODE_DAILY);
+        }
         var code = tokens.issueCode(user, CODE_PURPOSE, email, LIFETIME, CODE_WAIT)
                 .orElseThrow(() -> new BusinessException(HttpStatus.TOO_MANY_REQUESTS, CODE_WAIT_MESSAGE));
         var text = templates.mail(MailTemplates.Kind.REAUTH, Map.of(MailTemplates.CODE, code,

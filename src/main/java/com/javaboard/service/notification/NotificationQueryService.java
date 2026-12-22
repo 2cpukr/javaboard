@@ -59,19 +59,36 @@ public class NotificationQueryService {
         posts.forEach(bean -> bean.types().forEach(type -> this.posts.put(type, bean)));
     }
 
+    /** A notification as shown, with whose and which board's writing it quotes ({@code post} null: about no post). */
+    public record Entry(NotificationView view, NotificationType type, Long actorId, NotificationPosts.Post post, String link) {
+    }
+
+    /** {@link #page} with what a reader other than the member's own screens needs to leave parts out (AI apps). */
+    public record Entries(List<Entry> items, PageNavigation nav, long total, long unread) {
+    }
+
     /** Page {@code page} (1-based; past the end shows the last page) of all of them or only the unread ones. */
     @Transactional(readOnly = true)
     public NotificationListView page(Long memberId, int page, NotificationFilter filter) {
+        var entries = entries(memberId, page, filter);
+        return new NotificationListView(entries.items().stream().map(Entry::view).toList(), entries.nav(), entries.total(),
+                entries.unread(), filter.param());
+    }
+
+    /** The same page as {@link #page}, each notification with what it quotes. */
+    @Transactional(readOnly = true)
+    public Entries entries(Long memberId, int page, NotificationFilter filter) {
         var result = find(memberId, filter, PageRequest.of(PageNavigation.index(page), PAGE_SIZE, NEWEST_FIRST));
         if (result.getTotalPages() > 0 && result.getNumber() >= result.getTotalPages()) {
             result = find(memberId, filter, PageRequest.of(result.getTotalPages() - 1, PAGE_SIZE, NEWEST_FIRST));
         }
         var actors = actors(memberId, result.getContent());
-        var titles = postTitles(result.getContent());
-        var items = result.getContent().stream().map(notification -> view(notification, actors, titles)).toList();
+        var about = posts(result.getContent());
+        var items = result.getContent().stream().map(notification -> new Entry(view(notification, actors, about),
+                notification.getType(), notification.getActorId(), post(notification, about), notification.getLink())).toList();
         var total = filter.unreadOnly() ? notifications.countByUserId(memberId) : result.getTotalElements();
-        return new NotificationListView(items, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()),
-                total, unreadCount(memberId), filter.param());
+        return new Entries(items, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()),
+                total, unreadCount(memberId));
     }
 
     private Page<Notification> find(Long memberId, NotificationFilter filter, Pageable pageable) {
@@ -87,7 +104,7 @@ public class NotificationQueryService {
     public Optional<NotificationPush> push(Long notificationId) {
         return notifications.findById(notificationId).map(notification -> {
             var view = view(notification, actors(notification.getUserId(), List.of(notification)),
-                    postTitles(List.of(notification)));
+                    posts(List.of(notification)));
             var about = view.post() != null ? view.post() : view.summary();
             return new NotificationPush(notification.getId(), notification.getUserId(), view.label(),
                     view.actor() + " " + view.sentence() + (about == null || about.isBlank() ? "" : ": " + about),
@@ -108,24 +125,30 @@ public class NotificationQueryService {
     }
 
     private NotificationView view(Notification notification, Actors actors,
-                                  Map<NotificationType, Map<Long, String>> titles) {
+                                  Map<NotificationType, Map<Long, NotificationPosts.Post>> about) {
+        var post = post(notification, about);
         boolean covered = notification.getType().quotesComment() && byBlocked(notification, actors);
         return new NotificationView(notification.getId(), notification.getType().name(), notification.getType().label(),
                 actorOf(notification, actors), notification.getType().sentence(),
-                titles.getOrDefault(notification.getType(), Map.of()).get(notification.getTargetId()),
+                post == null ? null : post.title(),
                 covered ? BlockedMembers.COMMENT : notification.getSummary(), notification.getType().opensInMessageWindow(), notification.isRead(),
                 displayTime.formatShort(notification.getCreatedAt()));
     }
 
-    /** For each kind on the page that names a post: target id → post title. */
-    private Map<NotificationType, Map<Long, String>> postTitles(List<Notification> page) {
+    private static NotificationPosts.Post post(Notification notification,
+                                               Map<NotificationType, Map<Long, NotificationPosts.Post>> about) {
+        return about.getOrDefault(notification.getType(), Map.of()).get(notification.getTargetId());
+    }
+
+    /** For each kind on the page that names a post: target id → post. */
+    private Map<NotificationType, Map<Long, NotificationPosts.Post>> posts(List<Notification> page) {
         var targets = page.stream().filter(notification -> posts.containsKey(notification.getType())
                         && notification.getTargetId() != null)
                 .collect(Collectors.groupingBy(Notification::getType,
                         Collectors.mapping(Notification::getTargetId, Collectors.toSet())));
-        var titles = new EnumMap<NotificationType, Map<Long, String>>(NotificationType.class);
-        targets.forEach((type, ids) -> titles.put(type, posts.get(type).titles(ids)));
-        return titles;
+        var found = new EnumMap<NotificationType, Map<Long, NotificationPosts.Post>>(NotificationType.class);
+        targets.forEach((type, ids) -> found.put(type, posts.get(type).posts(ids)));
+        return found;
     }
 
     private static boolean byBlocked(Notification notification, Actors actors) {

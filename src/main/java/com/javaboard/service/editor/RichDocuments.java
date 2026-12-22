@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * The web editor's documents (Tiptap JSON). {@link #check} takes what the browser sent and keeps only the parts the
@@ -35,6 +36,11 @@ public class RichDocuments {
     static final int MAX_NODES = 5_000;
     static final int MAX_DEPTH = 20;
     static final int MAX_IMAGES = 50;
+    /**
+     * Spaces and tabs before a line end. Tried only where they start and never given back, so a long run of them costs
+     * no more than its length.
+     */
+    private static final Pattern BLANKS_AT_LINE_END = Pattern.compile("(?<![ \\t])[ \\t]++\\n");
     private static final String DOC = "doc";
     private static final String TEXT = "text";
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -302,7 +308,7 @@ public class RichDocuments {
     private String plainText(ObjectNode doc) {
         var text = new StringBuilder();
         children(doc).forEach(node -> plainText(node, text));
-        return text.toString().replaceAll("[ \\t]+\\n", "\n").replaceAll("\\n{3,}", "\n\n").strip();
+        return BLANKS_AT_LINE_END.matcher(text).replaceAll("\n").replaceAll("\\n{3,}", "\n\n").strip();
     }
 
     private void plainText(ObjectNode node, StringBuilder text) {

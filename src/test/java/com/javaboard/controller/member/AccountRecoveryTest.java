@@ -6,6 +6,8 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.member.EmailTokens;
+import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.WithRecordedMail;
@@ -43,7 +45,7 @@ class AccountRecoveryTest extends BoardWebTest {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            for (var name : List.of("rcv-member", "rcv-reset", "rcv-blocked", "rcv-unverified")) {
+            for (var name : List.of("rcv-member", "rcv-reset", "rcv-blocked", "rcv-unverified", "rcv-daily")) {
                 var profile = new UserProfile(userRepository.save(new User(name, passwordEncoder.encode(PASSWORD))), name + "닉");
                 profile.setEmail(name + "@example.test");
                 profile.setEmailVerified(!name.equals("rcv-unverified"));
@@ -248,5 +250,48 @@ class AccountRecoveryTest extends BoardWebTest {
             verification("true");
             waitOver("rcv-member");
         }
+    }
+
+    @Test
+    void anAccountGetsOnlySoManyMailsOfAKindADayWithTheSameAnswer() throws Exception {
+        transactionTemplate.executeWithoutResult(status -> {
+            var user = userRepository.findByUsername("rcv-daily").orElseThrow();
+            for (int i = 0; i < EmailTokens.MAX_PER_DAY; i++) {
+                entityManager.persist(new com.javaboard.domain.member.EmailVerification(user, "rcv-daily@example.test",
+                        AccountRecoveryService.FIND_USERNAME, "daily" + i, java.time.Instant.now()));
+            }
+        });
+        waitOver("rcv-daily");
+        assertThat(findId("rcv-daily@example.test")).isEqualTo("/find-id?sent");
+        assertThat(RecordingMail.SENT).as("no more today, and the answer does not tell").isEmpty();
+        assertThat(findPassword("rcv-daily", "rcv-daily@example.test")).isEqualTo("/find-password?sent");
+        assertThat(RecordingMail.SENT).as("the other kind has its own count").hasSize(1);
+
+        jdbcTemplate.update("DELETE FROM email_verifications WHERE token_hash = 'daily0'");
+        assertThat(findId("rcv-daily@example.test")).isEqualTo("/find-id?sent");
+        assertThat(RecordingMail.SENT).as("one below the limit").hasSize(2);
+    }
+
+    @Test
+    void administratorsAreToldOnceWhenTheSiteReachesItsDailyLimit() throws Exception {
+        waitOver("rcv-member");
+        dailyLimit("1");
+        try {
+            findId("rcv-member@example.test");
+            RecordingMail.clear();
+            assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
+            assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
+            assertThat(RecordingMail.SENT).isEmpty();
+            assertThat(jdbcTemplate.queryForList("SELECT occurrences FROM admin_alerts WHERE kind = 'MAIL_LIMIT'", Integer.class))
+                    .containsExactly(1);
+        } finally {
+            dailyLimit("500");
+            jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = 'MAIL_LIMIT'");
+        }
+    }
+
+    private void dailyLimit(String value) {
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value,
+                EmailVerificationSettings.DAILY_LIMIT_KEY);
     }
 }

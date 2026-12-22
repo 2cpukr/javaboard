@@ -55,7 +55,7 @@ public final class WindowedCounter {
     }
 
     /** The count in the key's current window. */
-    int count(String key) {
+    public int count(String key) {
         if (key == null) {
             return 0;
         }

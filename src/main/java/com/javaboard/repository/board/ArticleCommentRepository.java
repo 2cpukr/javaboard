@@ -143,8 +143,8 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("update ArticleComment c set c.secret = :secret where c.boardId = :boardId and c.id = :id")
     void markSecret(Long boardId, Long id, boolean secret);
 
-    /** [comment id, title of its post] for each of these comments. */
-    @Query("select c.id, a.title from ArticleComment c join c.article a where c.id in :ids")
+    /** [comment id, title, board id and author id of its post] for each of these comments. */
+    @Query("select c.id, a.title, a.board.id, a.author.id from ArticleComment c join c.article a where c.id in :ids")
     List<Object[]> postTitles(@Param("ids") Collection<Long> ids);
 
     /** Comments written since {@code since}, deleted ones too (the admin dashboard's summary; {@code idx_article_comments_created}). */

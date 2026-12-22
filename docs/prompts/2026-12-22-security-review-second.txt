@@ -1,0 +1,27 @@
+보안 리뷰(2026-12-22 두 번째)에서 찾은 다섯 가지 고치기
+
+--- 요청, 2cpukr
+javaboard는 거의 개발이 끝났어. opus 5.6 high로 5가지 관점에서 리뷰를 해서 5개씩 이슈를 찾아줘
+1.2.3.4.5.6.7 은 진행. 8.9.10은 안함
+(1~5번이 보안 리뷰의 다섯 가지)
+
+사용자 결정:
+- 1~5번을 모두 고치고 PR 하나로 묶음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+고친 것
+1. 큰 사진의 작은 사본: 메모리에 4천만 화소 넘게 올려야 하는 그림은 사본을 만들지 않고 원본을 보여 줌(ImageReaders.MAX_HELD_PIXELS). 통째로 펼쳐지는 JPEG는 새 JpegScans가 머리 부분만 읽어 구별. 카메라·휴대폰 사진은 그대로.
+2. 웹편집기 글에서 줄 끝 공백 지우기가 글 길이만큼만 걸리게 함(결과는 같음).
+3. AI 앱 정보 문서 읽기: 5초 제한을 끝까지 읽는 데까지 적용, 동시에 8개까지, IP마다 실패 시간당 20번까지(스로틀링 화면의 기능별 제한 표에도 나옴). 보관본이 있는 앱은 그대로 연결됨.
+4. AI의 "내 알림"도 다른 도구와 같은 규칙: AI에 닫힌 게시판의 글 제목·댓글은 빼고, AI에서 뺀 회원의 글 제목은 빼고 댓글은 "AI 제외 댓글". 사이트 알림 화면은 그대로.
+5. 아이디·비밀번호 찾기 메일과 본인 확인 코드에 회원마다 종류별 하루 10통 한도. 찾기 화면의 답은 누구에게나 같음. 사이트 하루 발송 한도에 닿으면 그날 한 번 관리자 알림.
+
+바뀐 문구: 본인 확인 상자의 "확인 코드는 1분에 한 번, 하루 10번까지 보낼 수 있습니다. 나중에 다시 시도하세요."(my/confirm.html, 모양은 그대로)
+
+재사용한 공통 코드: WindowedCounter(count를 공개로), AppliedLimits, AdminAlerts, McpBoards, McpHiddenMembers
+NotificationPosts가 글 제목과 함께 게시판·글쓴이 번호도 줌(쿼리 수는 그대로).
+
+테스트: 전체 1,474개 중 실패 1(건너뜀 106, 브라우저 등). 실패한 UpdateScriptsTest.inItsOwnFolderAVersionThatDoesNotStartSaysWhy는 이번 변경과 상관없는 업데이트 스크립트 검사이고, 그것만 다시 돌리니 두 번 모두 PASS(바쁠 때 가끔 실패하는 것으로 보임).
+더한 검사: ImageReadersTest(보안 분류로 옮김), RichDocumentsTest, McpClientDocumentsTest, McpDocumentClientTest, McpMemberTest, AccountRecoveryTest, ReauthTest.
+
+확인하지 못한 것: 실제 운영 서버의 메모리 크기에서 동시에 여러 장을 올릴 때.
