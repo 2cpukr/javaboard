@@ -1,6 +1,7 @@
 package com.javaboard.controller.app;
 
 import com.javaboard.security.SitePublicPages;
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +13,7 @@ import java.util.List;
  * everyone because it holds nothing: the app gives it the tools and the document ({@link AppEditorController}), and
  * uploads pictures and saves the post itself with its token, which never enters the page.
  */
+@Hidden
 @Controller
 public class AppEditorPageController implements SitePublicPages {
 
