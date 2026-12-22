@@ -531,7 +531,7 @@ Linux 파일 시스템(ext4, xfs)은 폴더 하나에 수만 개가 있어도 �
 
    - `daemon`: Gradle을 띄워 둔 채 다시 씁니다(기본으로 켜짐, 끄지 않게 적어 둠).
    - `caching`: 한 번 만든 결과(컴파일 등)를 기억했다가 같은 입력이면 다시 쓰지 않고 가져옵니다.
-   - `configuration-cache`: 빌드 설정 읽기를 건너뜁니다(바뀐 것 없을 때 1~2초). 사이트 저장소(2cpu-custom)는 저장소의 `gradle.properties`로 이미 켜져 있습니다. `.env` 값은 bootRun이 실행할 때 읽으므로 이 캐시에 남지 않고, `.env`를 고치면 다음 bootRun에 바로 반영됩니다.
+   - `configuration-cache`: 빌드 설정 읽기를 건너뜁니다(바뀐 것 없을 때 1~2초). 사이트 저장소(2cpu-custom)에서는 효과가 없습니다: javaboard jar에 라이선스 목록을 넣는 플러그인이 이 캐시를 지원하지 않아 "Configuration cache entry discarded" 안내가 나오고 매번 새로 읽습니다(빌드 결과는 정상). `.env` 값은 bootRun이 실행할 때 읽으므로 이 캐시에 남지 않고, `.env`를 고치면 다음 bootRun에 바로 반영됩니다.
 3. **`--offline`**: 라이브러리를 이미 받아 둔 뒤에는 `./gradlew bootRun --offline`으로 인터넷 확인을 건너뜁니다. 인터넷이 느리거나 끊겼을 때 도움이 됩니다. `git pull`로 라이브러리 버전이 바뀌면 한 번은 빼고 돌립니다.
 4. 처음 한 번과 코드를 바꾼 뒤에는 컴파일 시간이 더해집니다. 그 밖에는 위 설정으로 Gradle 몫이 1초 안팎이 됩니다.
 

@@ -23,7 +23,11 @@ JAVABOARD_DIR=$core ./gradlew ${JAVABOARD_BUILD_TASKS:-bootJar}
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
 cksum "$jar" > build/update-ready
 
-if [ ! -f "$home/app/.source" ]; then
+if [ ! -f "$home/javaboard.jar" ]; then
+    echo "새 jar를 만들었습니다: $site/$jar"
+    echo "처음 설치하고 켜려면: $site/update-switch.sh"
+    exit 0
+elif [ ! -f "$home/app/.source" ]; then
     echo "새 jar를 만들었습니다: $site/$jar"
     echo "$home 에서 켠 적이 없어 기동 캐시는 만들지 않았습니다."
 elif [ "$(cksum < "$jar")" = "$(cksum < "$home/javaboard.jar")" ]; then

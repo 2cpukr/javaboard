@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.57-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.58-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -131,7 +131,9 @@ java -jar javaboard.jar
 
 장애 알림: 운영을 시작하면 바깥 감시 서비스(예: UptimeRobot)에 `https://<사이트 주소>/healthz`를 등록하고(서버가 멈추면 스스로 알릴 수 없음), 관리자 **긴급 알림** 화면에서 받는 사람마다 "서버 시작"·"운영 경고"를 체크하고, 백업 스크립트의 실패 알림을 설정합니다([INSTALL 8.6·8.7·9.2](INSTALL.md#86-로그), [FAQ](FAQ.md#서버가-멈추거나-문제가-생기면-어떻게-알-수-있나요)).
 
-운영 서버 업데이트: `git pull` 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`(사이트가 켜져 있는 동안 빌드), `./update-switch.sh`(점검 화면, 백업, 교체, 켜기)를 차례로 실행합니다. 처음 한 번 권한 설정이 필요합니다([INSTALL 10.1](INSTALL.md#101-업데이트하기)).
+서비스로 설치: 내 PC(WSL)나 시험 서버에 켜 두려면 DB와 `.env`를 준비한 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`, `./update-switch.sh`를 차례로 실행합니다. 설치된 사이트가 없으면 `update-switch.sh`가 한 번 묻고 `/opt/javaboard` 폴더, `.env` 복사, systemd 서비스, 백업 스크립트까지 만들어 켭니다. 인터넷에 공개하는 서버는 전용 계정으로 나눠 설치합니다. ([INSTALL 8.0](INSTALL.md#80-스크립트로-한-번에-설치-sudo를-쓸-수-있는-계정))
+
+운영 서버 업데이트: `git pull` 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`(사이트가 켜져 있는 동안 빌드), `./update-switch.sh`(점검 화면, 백업, 교체, 켜기)를 차례로 실행합니다. 전용 계정이면 처음 한 번 권한 설정이 필요합니다([INSTALL 10.1](INSTALL.md#101-업데이트하기)).
 
 더 볼 문서: 운영 서버 배포·백업·업데이트는 [INSTALL.md](INSTALL.md), 화면을 내 사이트에 맞게 바꾸기와 내 사이트 저장소(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom))는 [DEVELOPMENT.md](DEVELOPMENT.md) "2"·"4", 관리자 화면 사용법은 [관리자 매뉴얼](https://2cpukr.github.io/javaboard/)(관리자 화면 왼쪽 메뉴 맨 아래 "도움말"), 그 밖에는 아래 [문서 안내](#문서-안내)를 보세요.
 
