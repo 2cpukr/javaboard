@@ -27,7 +27,6 @@ public class MessageWriting {
     static final int LOOKED_AT = 50;
 
     static final String QUOTE_HEAD = "\n\n----- 이전 쪽지 -----\n";
-    static final String CUT = "\n…(뒷부분 줄임)";
     private static final int TITLE_MAX = 200;
 
     private final MessageQueryService queries;
@@ -60,24 +59,13 @@ public class MessageWriting {
                 message.received() ? quote(message.counterpart(), message.sentAt(), message.content()) : "");
     }
 
-    /**
-     * Only the message answered: what it quoted itself is left out. A long one is cut so that the quote takes at most
-     * four fifths of the text limit and leaves room for the answer.
-     */
+    /** Only the message answered: what it quoted itself is left out. */
     private String quote(String sender, String sentAt, String content) {
         var text = content.replace("\r\n", "\n");
         int earlier = text.indexOf(QUOTE_HEAD);
         text = (earlier < 0 ? text : text.substring(0, earlier)).strip();
         var head = QUOTE_HEAD + "보낸 사람: " + sender + " (" + sentAt + ")\n\n";
-        int room = Math.max(0, limit.maxLength() * 4 / 5 - head.length());
-        if (text.length() > room) {
-            int end = Math.max(0, room - CUT.length());
-            if (end > 0 && Character.isHighSurrogate(text.charAt(end - 1))) {
-                end--;
-            }
-            text = text.substring(0, end) + CUT;
-        }
-        return head + text;
+        return limit.quoted(head, text);
     }
 
     /**

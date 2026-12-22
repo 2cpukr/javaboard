@@ -14,6 +14,8 @@ import java.util.Optional;
  */
 public abstract class TextLengthLimit implements SiteSettingDefinitions {
 
+    private static final String CUT = "\n…(뒷부분 줄임)";
+
     private final String key;
     private final int defaultValue;
     private final int min;
@@ -66,5 +68,21 @@ public abstract class TextLengthLimit implements SiteSettingDefinitions {
 
     public boolean fits(String text) {
         return count(text) <= maxLength();
+    }
+
+    /**
+     * {@code head} and {@code text} to put under what a member writes in answer to it. A long text is cut so that both
+     * take at most four fifths of the limit and leave room for the answer.
+     */
+    public String quoted(String head, String text) {
+        int room = Math.max(0, maxLength() * 4 / 5 - head.length());
+        if (text.length() <= room) {
+            return head + text;
+        }
+        int end = Math.max(0, room - CUT.length());
+        if (end > 0 && Character.isHighSurrogate(text.charAt(end - 1))) {
+            end--;
+        }
+        return head + text.substring(0, end) + CUT;
     }
 }
