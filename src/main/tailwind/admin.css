@@ -41,6 +41,21 @@
         @apply min-w-full divide-y divide-slate-200 text-left text-sm;
     }
 
+    /* The 관리 column (buttons) of a wide list table: stays at the right edge while the rest scrolls sideways under it.
+       Not on phones, where it would cover the row. */
+    .admin-table-actions {
+        @apply whitespace-nowrap px-4 py-3 text-right md:sticky md:right-0;
+    }
+
+    td.admin-table-actions {
+        background-color: var(--jb-page);
+        box-shadow: inset 1px 0 0 var(--jb-slate-200);
+    }
+
+    th.admin-table-actions {
+        @apply bg-slate-50;
+    }
+
     /* An admin dialog (its width stays on the element: max-w-sm, max-w-lg ...). */
     .admin-dialog {
         @apply rounded-xl p-0 shadow-xl backdrop:bg-slate-900/50;

@@ -1,4 +1,4 @@
-금지어 화면의 찾기 카드 제목을 "금지어 찾기"로
+금지어 화면의 찾기 카드 제목을 "금지어 찾기"로, 대시보드 환영 문구 지우기
 
 --- 요청, 2cpukr
 빨간 원의 제목이 밑의 내용, 행동과 달라. 금지어 찾기 로 제목을 바꿔줘
@@ -7,4 +7,11 @@
 --- 답변, Claude Opus 5.6 (Claude Code)
 - 카드 제목을 "금지어 찾기"로 바꿈. 찾는 방법과 다른 문구는 그대로.
 - 매뉴얼(site.md), README 기능 목록, 화면 테스트(WordFilterWebTest)를 맞춤. 매뉴얼 사진에는 이 카드가 안 보여 다시 찍지 않음.
-- 테스트: WordFilterWebTest PASS.
+
+--- 요청, 2cpukr
+관리자, 대시보드 위의 불필요한 문구 지워줘
+(대시보드 제목 아래 "admin님, 환영합니다. 사이트 운영 현황을 한눈에 확인하세요.")
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 대시보드 제목 아래 환영 문구 줄을 지움. 매뉴얼의 대시보드 사진도 다시 찍음.
+- 테스트: WordFilterWebTest, AdminDashboardAndAuditLogTest PASS.
