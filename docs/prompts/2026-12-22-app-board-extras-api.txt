@@ -1,0 +1,18 @@
+앱에서 아이디 변경이 없는 것처럼 웹과 앱의 화면이 크게 차이가 나는 것이 있으면 알려줘.
+(차이 10가지를 보고한 뒤) 10개 다 만들어저. 일이 크던 작던 다 필요한거 같아
+
+사용자 결정:
+- 웹과 앱의 차이 10가지를 모두 만든다. 화면 모양이 바뀌는 것은 시안을 먼저 보여 준다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+10가지 가운데 서버에 앱용 값이 없던 것을 먼저 더했습니다. 웹 화면은 그대로입니다.
+- 갤러리: 글 목록에 pictures(글마다 첫 사진의 앱 주소). 읽기 권한이 없거나 비밀글·차단한 회원의 글은 뺌.
+- 쪽지 신고: GET·POST /api/v1/messages/{id}/report, 쪽지 읽기에 reportable. 규칙은 웹과 같은 MessageReportService.
+- 게시판 안내문과 글쓰기 양식: 글 보기에 postNotice, 게시판 정보에 writeTemplate.
+- 편집기로 쓴 글을 앱에서 고칠 때 서식과 사진이 남게: GET /api/v1/boards/{code}/editor?article=. 문서는 쓴 사람만 받음.
+
+재사용한 공통 코드: MessageReportService, PostNotice, WriteTemplates, EditorContentService.form, ArticleThumbnails, AppForms.
+새 공통 코드: BoardSkin.pictures(웹 갤러리 목록과 앱이 함께 씀).
+변경 파일: controller/app/AppMessageReportController·AppEditorController(새 파일), AppBoardController, AppMessageController, dto/app/AppEditorView(새 파일)·AppArticlePage·AppArticleView·AppBoardView·AppMessageView, service/app/AppBoardViews·AppArticleViewer, service/board/skin/BoardSkin·GalleryBoardSkin, config/SecurityConfig, docs/features/11-member-app-api.md, docs/common-code/board.md.
+테스트: AppBoardExtrasTest(새 파일), AppMessageTest, GallerySkinTest.
+남은 일: 앱 화면(javaboard-flutter), 앱에서 쓸 편집기 화면. 웹 갤러리 목록은 차단한 회원의 사진을 그대로 보임(앱 목록에서는 뺌).

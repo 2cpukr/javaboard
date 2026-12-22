@@ -10,12 +10,15 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.service.board.ArticleQueryService.RecentArticle;
 import com.javaboard.service.board.notice.GlobalNotices;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.message.BlockedMembers;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The app's board answers (list, post, comments) as the viewer sees them. For a member who blocked someone, by the same rule as the web pages ({@link BlockedMembers}):
@@ -28,8 +31,11 @@ public class AppBoardViews {
     private final AppArticleViewer viewer;
     private final BlockedMembers blockedMembers;
     private final GlobalNotices globalNotices;
+    private final BoardSkins skins;
 
-    public AppBoardViews(AppArticleViewer viewer, BlockedMembers blockedMembers, GlobalNotices globalNotices) {
+    public AppBoardViews(AppArticleViewer viewer, BlockedMembers blockedMembers, GlobalNotices globalNotices,
+                         BoardSkins skins) {
+        this.skins = skins;
         this.viewer = viewer;
         this.blockedMembers = blockedMembers;
         this.globalNotices = globalNotices;
@@ -37,10 +43,14 @@ public class AppBoardViews {
 
     /**
      * One page of a board's list as the viewer ({@code null} for a visitor) sees it, with the group and site-wide
-     * notices the web list shows above it ({@link GlobalNotices}).
+     * notices the web list shows above it ({@link GlobalNotices}) and, for a picture skin, each post's picture at its
+     * app address.
      */
-    public AppArticlePage page(Board board, Authentication viewer, boolean searching, ArticleListView list, Long viewerId) {
-        var page = AppArticlePage.of(globalNotices.on(board, viewer, searching), list);
+    public AppArticlePage page(Board board, Authentication viewer, BoardPermissions permissions, boolean searching,
+                               ArticleListView list, Long viewerId) {
+        var pictures = skins.of(board.getSkin()).pictures(board, list, permissions).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, picture -> AppApi.PREFIX + picture.getValue()));
+        var page = AppArticlePage.of(globalNotices.on(board, viewer, searching), list).withPictures(pictures);
         var blocked = blockedMembers.keysOf(viewerId);
         if (blocked.isEmpty()) {
             return page;
@@ -48,8 +58,9 @@ public class AppBoardViews {
         var wide = page.globalNotices().stream().map(notice -> BlockedMembers.hides(blocked, notice.article().authorKey())
                 ? new RecentArticle(notice.boardId(), notice.boardCode(), notice.boardName(), notice.article().blocked(BlockedMembers.NAME))
                 : notice).toList();
+        page.rows().stream().filter(row -> BlockedMembers.hides(blocked, row.authorKey())).forEach(row -> pictures.remove(row.id()));
         return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.page(),
-                page.totalPages(), page.badges());
+                page.totalPages(), page.badges(), pictures);
     }
 
     /** One post as the viewer sees it ({@link AppArticleViewer#view}). */
@@ -62,10 +73,10 @@ public class AppBoardViews {
         var comments = comments(view.comments(), blocked);
         if (!BlockedMembers.hides(blocked, view.article().authorKey())) {
             return new AppArticleView(view.article(), view.permissions(), comments, view.attachments(), view.votes(),
-                    view.scrapped(), view.poll(), view.giveaway(), view.skin());
+                    view.scrapped(), view.poll(), view.giveaway(), view.skin(), view.postNotice());
         }
         return new AppArticleView(view.article().blocked(BlockedMembers.NAME, BlockedMembers.POST), view.permissions(),
-                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null, null, view.skin());
+                comments, PostAttachments.NONE, view.votes(), view.scrapped(), null, null, view.skin(), view.postNotice());
     }
 
     /** A page of a post's comments as the viewer sees it. */

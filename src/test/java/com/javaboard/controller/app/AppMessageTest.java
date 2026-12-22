@@ -83,6 +83,29 @@ class AppMessageTest extends BoardWebTest {
     }
 
     @Test
+    void aReceivedMessageIsReportedOnce() throws Exception {
+        var sender = appToken("appmsg-sender", PASSWORD);
+        var receiver = appToken("appmsg-receiver", PASSWORD);
+        appCall("POST", "/api/v1/messages", sender, message("앱쪽지받은이", "신고할 쪽지"));
+        long id = ((Number) JsonPath.read(appCall("GET", "/api/v1/messages", receiver, null).body(), "$.rows[0].id")).longValue();
+        long sentId = ((Number) JsonPath.read(appCall("GET", "/api/v1/messages?box=sent", sender, null).body(), "$.rows[0].id")).longValue();
+        assertThat((Boolean) JsonPath.read(appCall("GET", "/api/v1/messages/" + id, receiver, null).body(), "$.reportable")).isTrue();
+        assertThat((Boolean) JsonPath.read(appCall("GET", "/api/v1/messages/" + sentId, sender, null).body(), "$.reportable")).isFalse();
+
+        var path = "/api/v1/messages/" + id + "/report";
+        assertThat(appCall("GET", path, null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("GET", path, appToken("appmsg-other", PASSWORD), null).statusCode()).as("someone else's").isEqualTo(404);
+        var info = appCall("GET", path, receiver, null);
+        assertThat(info.statusCode()).as(info.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(info.body(), "$.summary")).isEqualTo("신고할 쪽지");
+        String reason = JsonPath.read(info.body(), "$.reasons[0]");
+        assertThat(appCall("POST", path, receiver, "{\"reason\":\"기타\"}").statusCode()).as("기타 needs a text").isEqualTo(400);
+        assertThat(appCall("POST", path, receiver, "{\"reason\":\"" + reason + "\"}").statusCode()).isEqualTo(204);
+        assertThat(appCall("POST", path, receiver, "{\"reason\":\"" + reason + "\"}").statusCode()).isEqualTo(409);
+        assertThat((Boolean) JsonPath.read(appCall("GET", path, receiver, null).body(), "$.reported")).isTrue();
+    }
+
+    @Test
     void aKeptMessageIsListedInTheKeptBox() throws Exception {
         var sender = appToken("appmsg-sender", PASSWORD);
         var receiver = appToken("appmsg-receiver", PASSWORD);

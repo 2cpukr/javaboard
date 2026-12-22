@@ -1,0 +1,58 @@
+package com.javaboard.controller.app;
+
+import com.javaboard.domain.report.ReportTarget;
+import com.javaboard.dto.report.ReportForm;
+import com.javaboard.dto.report.ReportTargetView;
+import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.report.BoardReportService;
+import com.javaboard.service.report.MessageReportService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Reporting a received message from the app, as on the web ({@link MessageReportService}): while the site takes message
+ * reports, one report per member and message (409), with the same form as a post's report ({@link AppReportController}).
+ */
+@RestController
+@RequestMapping(value = "/api/v1/messages/{id}/report", produces = MediaType.APPLICATION_JSON_VALUE)
+@Tag(name = "App - Message reports", description = "회원 앱: 쪽지 신고")
+public class AppMessageReportController {
+
+    private final MessageReportService reports;
+    private final AppForms forms;
+
+    public AppMessageReportController(MessageReportService reports, AppForms forms) {
+        this.reports = reports;
+        this.forms = forms;
+    }
+
+    @GetMapping
+    @Operation(summary = "쪽지 신고 화면 정보", description = "대상 요약, 신고 항목(\"기타\" 제외), 이미 신고했는지. 받은 쪽지만(남의 쪽지는 404)")
+    public ReportTargetView target(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        return reports.target(principal.getUserId(), id);
+    }
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "쪽지 신고", description = "reason(신고 항목 또는 \"기타\"), detail(기타면 필수, 500자). 이미 신고했으면 409")
+    public void report(@PathVariable Long id, @RequestBody ReportForm form,
+                       @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        try {
+            reports.report(principal.getUserId(), id, forms.checked(form));
+        } catch (DataIntegrityViolationException e) {
+            // A double tap raced its own first report, which was kept.
+            throw BoardReportService.alreadyReported(ReportTarget.MESSAGE);
+        }
+    }
+}

@@ -17,6 +17,7 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.board.text.WriteTemplates;
 import com.javaboard.service.post.PostLister;
 import com.javaboard.service.request.RequestKeys;
 import com.javaboard.service.search.SearchQueries;
@@ -92,7 +93,7 @@ public class AppBoardController {
         var skin = skins.of(board.getSkin());
         return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board), skin.usesPostForm(),
                 board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
-                categories.of(board));
+                categories.of(board), WriteTemplates.startingContent(board));
     }
 
     @GetMapping("/{code}/articles")
@@ -119,7 +120,7 @@ public class AppBoardController {
         }
         var listed = lister.list(board, permissions, page, checked, category, userId(principal));
         lister.record(board, listed, page, request, authentication);
-        return views.page(board, authentication, checked.search().active(), listed.list(), userId(principal))
+        return views.page(board, authentication, permissions, checked.search().active(), listed.list(), userId(principal))
                 .withBadges(listed.badges());
     }
 

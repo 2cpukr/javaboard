@@ -13,6 +13,7 @@ import com.javaboard.service.message.MessageKeeping;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
+import com.javaboard.service.report.MessageReportService;
 import com.javaboard.service.request.RequestKeys;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,9 +50,12 @@ public class AppMessageController {
     private final RequestKeys once;
     private final MemberDisplayNames names;
     private final MessageKeeping keeping;
+    private final MessageReportService reports;
 
     public AppMessageController(MessageQueryService queries, MessageService messages, MessageSettings settings,
-                                AppForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once) {
+                                AppForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once,
+                                MessageReportService reports) {
+        this.reports = reports;
         this.once = once;
         this.names = names;
         this.keeping = keeping;
@@ -88,7 +92,7 @@ public class AppMessageController {
     @GetMapping("/{id}")
     @Operation(summary = "쪽지 읽기", description = "받은 쪽지는 읽음으로 바뀝니다")
     public AppMessageView view(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        return AppMessageView.of(queries.open(principal.getUserId(), id));
+        return AppMessageView.of(queries.open(principal.getUserId(), id), reports.enabled());
     }
 
     @GetMapping("/compose")
