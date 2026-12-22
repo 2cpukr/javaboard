@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -79,6 +80,8 @@ class UpdateScriptsTest {
     private Path source;
     private Path home;
     private Path pages;
+    /** What the short script of a site repository asks for (2cpu-custom); null for the core itself. */
+    private String buildTasks;
 
     @BeforeEach
     void install() throws IOException {
@@ -185,6 +188,17 @@ class UpdateScriptsTest {
         assertThat(run(1, "update-switch.sh")).contains("sudo로 실행하지 마세요");
         assertThat(calls()).containsExactly("gradlew --no-configuration-cache bootJar");
         assertThat(home.resolve("javaboard.jar")).hasContent("old");
+    }
+
+    @Test
+    void theBuildSaysWhatTakesLongAndStopsAtTheFirstFailure() throws Exception {
+        notInstalled();
+        buildTasks = "test bootJar";
+        assertThat(run(0, "update-build.sh")).satisfies(inOrder("테스트를 돌립니다", "새 jar를 만듭니다", "새 jar를 만들었습니다"));
+        assertThat(calls()).containsExactly("gradlew --no-configuration-cache test", "gradlew --no-configuration-cache bootJar");
+
+        Files.writeString(source.resolve("fail"), "");
+        assertThat(run(1, "update-build.sh")).contains("테스트를 돌립니다").doesNotContain("새 jar를 만듭니다");
     }
 
     @Test
@@ -374,6 +388,9 @@ class UpdateScriptsTest {
         environment.put("JAVABOARD_PAGES_DIR", pages.toString());
         environment.put("JAVABOARD_START_WAIT", "60");
         environment.remove("JAVA");
+        if (buildTasks != null) {
+            environment.put("JAVABOARD_BUILD_TASKS", buildTasks);
+        }
         var running = process.start();
         var output = new String(running.getInputStream().readAllBytes());
         assertThat(running.waitFor()).as(output).isEqualTo(expectedExit);

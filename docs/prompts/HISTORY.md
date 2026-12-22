@@ -594,3 +594,4 @@
 - [x] 운영 프로필은 127.0.0.1에서만 받고, JAVABOARD_PROXY_SECRET을 넣으면 그 값을 보낸 nginx의 방문자 IP만 믿음 (2026-12-22-proxy-secret.txt)
 - [x] 이미 쓴 앱 로그인 유지 토큰이 다시 오면 그 로그인을 끊고 회원의 로그인 기록에 남김 (2026-12-22-app-token-reuse.txt)
 - [x] 글을 옮기거나 복사할 때 저절로 달리는 안내 댓글을 표시(V116 is_note)해 남의 댓글·답변으로도, 관리자의 댓글로도 세지 않음 (2026-12-22-copy-note-not-a-comment.txt)
+- [x] jar를 빌드할 때 오류처럼 보이던 "Database info" 안내를 안 보이게 함, 경고와 오류는 그대로 (2026-12-22-quiet-build.txt)
