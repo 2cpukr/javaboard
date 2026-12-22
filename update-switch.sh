@@ -4,6 +4,8 @@
 #
 #   ./update-switch.sh
 #
+# Where the site is not installed yet, it installs it instead and starts it: deploy/first-install.sh.
+#
 # Runs as the account of the site (javaboard), never as root: root would run a file that the site's account can change.
 # The few steps that need root (systemctl, the backup, the maintenance page) go through the exact commands that
 # /etc/sudoers.d/javaboard allows. Nothing is replaced when the backup fails. When the new version does not start,
@@ -32,17 +34,23 @@ refuse() {
 [ -f build/update-ready ] || refuse "만들어 둔 새 버전이 없습니다. 먼저 ./update-build.sh를 실행하세요."
 jar=$(cut -d ' ' -f 3- build/update-ready)
 [ "$(cksum "$jar")" = "$(cat build/update-ready)" ] || refuse "update-build.sh 뒤에 jar가 바뀌었습니다. ./update-build.sh를 다시 실행하세요."
-[ -w "$home" ] && [ -f "$home/javaboard.jar" ] || refuse "$home 에 설치된 사이트가 없거나 이 계정이 쓸 수 없습니다(INSTALL.md 8.2)."
-[ "$(cksum < "$jar")" != "$(cksum < "$home/javaboard.jar")" ] || refuse "이미 이 버전입니다. 바꿀 것이 없습니다."
-for allowed in "/usr/bin/systemctl stop javaboard" "/usr/bin/systemctl start javaboard" /usr/local/bin/javaboard-backup.sh; do
-    # shellcheck disable=SC2086
-    sudo -l $allowed > /dev/null || refuse "sudo로 '$allowed'를 실행할 권한이 없거나 그 파일이 없습니다. INSTALL.md 10.1의 /etc/sudoers.d/javaboard를 먼저 만드세요."
-done
 
 port=$(sed -n 's/^[[:space:]]*SERVER_PORT=\([0-9]*\).*/\1/p' "$home/.env" 2> /dev/null | tail -n 1)
 answers() {
     [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port:-8080}/healthz")" = 200 ]
 }
+
+if [ ! -f "$home/javaboard.jar" ]; then
+    . "$core/deploy/first-install.sh"
+    exit 0
+fi
+[ -w "$home" ] || refuse "$home 에 쓸 수 없습니다. 사이트를 설치한 계정으로 실행하세요(지금은 $(id -un))."
+[ "$(cksum < "$jar")" != "$(cksum < "$home/javaboard.jar")" ] || refuse "이미 이 버전입니다. 바꿀 것이 없습니다."
+for allowed in "/usr/bin/systemctl stop javaboard" "/usr/bin/systemctl start javaboard" /usr/local/bin/javaboard-backup.sh; do
+    # shellcheck disable=SC2086
+    sudo -l $allowed > /dev/null || refuse "sudo로 '$allowed'를 실행할 권한이 없거나 그 파일이 없습니다. INSTALL.md 10.1의 /etc/sudoers.d/javaboard와 8.7의 백업 스크립트를 먼저 준비하세요."
+done
+
 maintenance() {
     [ -d "$pages" ] || return 0
     case $1 in

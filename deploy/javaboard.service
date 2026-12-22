@@ -1,0 +1,15 @@
+[Unit]
+Description=javaboard
+After=network.target postgresql.service
+
+[Service]
+User=javaboard
+WorkingDirectory=/opt/javaboard
+EnvironmentFile=/opt/javaboard/.env
+ExecStart=/opt/javaboard/javaboard-start.sh /opt/javaboard/javaboard.jar -Xms2g -Xmx2g -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError
+SuccessExitStatus=143
+TimeoutStopSec=120
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

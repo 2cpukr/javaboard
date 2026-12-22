@@ -33,6 +33,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 - 개발·확인용 PC: 1 준비물(계정 → git → Java 25 → PostgreSQL 등) → 2 소스 → 3 DB → 4 `.env` → 5 `./gradlew bootRun` → 6 첫 관리자 → 7 첫 설정
 - 운영 서버: 위 순서에 더해 8 배포(jar, systemd, HTTPS, 방화벽, 백업) → 9 운영 전환 → 이후 업데이트는 10
+- 내 컴퓨터나 시험 서버에 서비스로 켜 두기: 1~4까지 한 뒤 `./update-build.sh`, `./update-switch.sh` 두 개로 설치하고 켭니다(8.0)
 
 ## 1. 준비물
 
@@ -475,6 +476,34 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 ## 8. 운영 서버 배포
 
+### 8.0 스크립트로 한 번에 설치 (sudo를 쓸 수 있는 계정)
+
+`sudo`를 쓸 수 있는 계정으로 소스를 받아 쓰는 컴퓨터(내 PC, WSL, 시험 서버)에서는 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 스크립트 두 개로 설치합니다. DB(3)와 `.env`(4)는 먼저 준비합니다.
+
+```bash
+./update-build.sh
+```
+
+```bash
+./update-switch.sh
+```
+
+`/opt/javaboard`에 설치된 사이트가 없으면 `update-switch.sh`가 무엇을 만들지 보여 주고 한 번 물은 뒤 8.1~8.3과 8.7의 일을 합니다.
+
+- `/opt/javaboard` 폴더를 만들고 소스 폴더의 `.env`를 복사합니다(권한 600). bootRun으로 올린 파일(`data/`)과 탈퇴·파기 기록도 같은 DB의 것이라 함께 복사합니다. 이미 있는 `/opt/javaboard/.env`는 덮어쓰지 않고 그대로 씁니다.
+- 서비스(8.3)를 **지금 계정**으로 돌게 만들고, 메모리는 컴퓨터의 4분의 1(512MB~6GB)로 정합니다. 바꾸려면 `/etc/systemd/system/javaboard.service`의 `-Xms`·`-Xmx`를 고칩니다. 컴퓨터를 켜면 사이트도 켜집니다.
+- 백업 스크립트(8.7)를 만듭니다. 다음 업데이트부터 교체 전에 백업합니다.
+- 켜질 때까지 기다렸다가 주소를 알려 줍니다. 켜지지 않으면 까닭(DB 비밀번호가 틀림 등)을 보여 주고 설치 전 상태로 봅니다. `/opt/javaboard/.env`를 고친 뒤 `./update-switch.sh`를 다시 실행하면 됩니다.
+- 시작하기 전에 `.env` 값, Java 25, 포트(켜 둔 `bootRun`이 있으면 먼저 끔), systemd를 확인하고, 하나라도 맞지 않으면 아무것도 바꾸지 않고 알려 줍니다.
+- WSL은 systemd가 켜져 있어야 합니다. 꺼져 있으면 `/etc/wsl.conf`에 아래를 넣고 Windows PowerShell에서 `wsl --shutdown` 한 뒤 다시 엽니다.
+
+  ```ini
+  [boot]
+  systemd=true
+  ```
+
+그다음 업데이트도 같은 두 명령입니다(10.1, 이 계정은 `sudo`를 쓸 수 있으므로 `/etc/sudoers.d/javaboard`는 필요 없음). HTTPS·방화벽·매일 백업(8.4~8.7)과 운영 값(8.2의 `SPRING_PROFILES_ACTIVE=prod` 등)은 따로 합니다. **인터넷에 공개하는 서버**는 앱이 뚫려도 `sudo`까지 넘어가지 않게 1.1의 전용 계정으로 나누고 8.1부터 차례로 합니다.
+
 ### 8.1 jar 만들기
 
 > 실행 계정: **[javaboard]** — 소스 폴더에서 합니다.
@@ -544,24 +573,10 @@ sudo grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' /opt/javaboard/.env | c
 
 ### 8.3 systemd 서비스
 
-`/etc/systemd/system/javaboard.service`:
+서비스 파일은 [deploy/javaboard.service](deploy/javaboard.service)입니다. 옮긴 뒤 메모리(`-Xms`, `-Xmx`)를 서버에 맞게 고칩니다(`sudo nano /etc/systemd/system/javaboard.service`).
 
-```ini
-[Unit]
-Description=javaboard
-After=network.target postgresql.service
-
-[Service]
-User=javaboard
-WorkingDirectory=/opt/javaboard
-EnvironmentFile=/opt/javaboard/.env
-ExecStart=/opt/javaboard/javaboard-start.sh /opt/javaboard/javaboard.jar -Xms2g -Xmx2g -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError
-SuccessExitStatus=143
-TimeoutStopSec=120
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
+```bash
+sudo install -m 644 /home/javaboard/javaboard/deploy/javaboard.service /etc/systemd/system/javaboard.service
 ```
 
 - `-Xmx`는 앱이 쓸 최대 메모리입니다. PostgreSQL이 같은 서버에 있으면 3.2 표의 값(서버 16GB는 `4g`, 32GB는 `6g`)으로 두고 나머지는 DB에 남깁니다. 앱만 있는 서버면 서버 메모리의 절반 정도에서 시작합니다.
@@ -877,28 +892,15 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 - 내 사이트 화면 폴더(`JAVABOARD_CUSTOM_DIR`): git에 올라가지 않으므로 따로 백업합니다(별도 저장소 권장)
 - `.env`와 애플 `.p8` 키 파일, Firebase 서비스 계정 키 파일: 안전한 곳에 따로 보관합니다. 특히 `JAVABOARD_OTP_ENCRYPTION_KEY`는 DB 백업과 다른 곳에 둡니다(둘이 함께 유출되지 않게)
 
-매일 백업 예: `/usr/local/bin/javaboard-backup.sh`(root 소유, `chmod 700`). postgres 계정으로 백업하므로 비밀번호 파일이 필요 없습니다.
+매일 백업은 [deploy/javaboard-backup.sh](deploy/javaboard-backup.sh)를 씁니다. root 소유로 옮깁니다. postgres 계정으로 백업하므로 비밀번호 파일이 필요 없습니다.
 
-```sh
-#!/bin/sh
-set -eu
-DIR=/var/backups/javaboard
-DAY=$(date +%Y%m%d-%H%M)
-# 실패하면 텔레그램으로 알림(선택): /etc/javaboard-backup.conf(root, chmod 600)에
-# TELEGRAM_BOT_TOKEN=...  TELEGRAM_CHAT_ID=...  두 줄. 없으면 알리지 않음
-[ -r /etc/javaboard-backup.conf ] && . /etc/javaboard-backup.conf
-trap 'code=$?; if [ $code -ne 0 ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
-  curl -fsS -m 10 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" \
-    --data-urlencode text="[javaboard] 백업 실패($(hostname), $DAY, 종료 코드 $code)" > /dev/null || true; fi' EXIT
-mkdir -p "$DIR" && chmod 700 "$DIR"
-sudo -u postgres pg_dump -Fc app_db > "$DIR/app_db-$DAY.dump"
-pg_restore --list "$DIR/app_db-$DAY.dump" > /dev/null
-tar -C /opt/javaboard -czf "$DIR/files-$DAY.tar.gz" data custom
-find "$DIR" -type f -mtime +30 -delete
+```bash
+sudo install -m 700 /home/javaboard/javaboard/deploy/javaboard-backup.sh /usr/local/bin/javaboard-backup.sh
 ```
 
-- `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 `trap`이 텔레그램으로 알립니다. 봇은 서버 긴급 알림과 같은 봇을 써도 되고, chat id는 긴급 알림 받는 사람의 것과 같습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
-- `custom` 폴더가 없으면 `tar` 줄에서 뺍니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
+- 백업은 `/var/backups/javaboard`에 `<DB 이름>-날짜.dump`와 `files-날짜.tar.gz`로 생깁니다. DB 이름과 포트는 `/opt/javaboard/.env`의 DB 주소에서 읽습니다. DB가 다른 서버에 있으면 백업하지 않고 멈추므로 스크립트를 그 서버에 맞게 고칩니다.
+- `pg_restore --list`는 백업 파일이 읽히는지 확인합니다(실패하면 스크립트가 멈춤). 어느 줄에서든 실패하면 텔레그램으로 알릴 수 있습니다: `/etc/javaboard-backup.conf`(root 소유, `chmod 600`)에 `TELEGRAM_BOT_TOKEN=`과 `TELEGRAM_CHAT_ID=` 두 줄을 넣습니다(없으면 알리지 않음). 봇은 서버 긴급 알림과 같은 봇을 써도 되고, chat id는 긴급 알림 받는 사람의 것과 같습니다. 백업이 아예 돌지 않는 것(cron 꺼짐)은 알 수 없으니, 가끔 백업 폴더의 날짜를 확인하세요.
+- `data`와 `custom` 가운데 있는 폴더만 묶습니다. 30일이 지난 백업은 지웁니다. 백업에는 탈퇴한 회원의 정보도 들어 있으므로 오래 두지 않습니다. 개인정보처리방침에 "백업은 30일 뒤 지워진다"고 적습니다([견본](docs/policies/privacy.md) 3항).
 - 탈퇴·파기 기록 파일(`JAVABOARD_MEMBER_LEDGER_FILE`)은 백업에 넣지 않습니다. DB를 되살린 뒤 이 파일로 다시 탈퇴·파기하기 때문입니다(아래 "복원 순서").
 - 백업을 다른 곳으로 보낸다면 암호화해 보냅니다. 예: [age](https://github.com/FiloSottile/age) 공개 키로 `age -r <공개 키> -o app_db-$DAY.dump.age app_db-$DAY.dump`(비밀 키는 서버에 두지 않음).
 - root의 crontab(`sudo crontab -e`)에 매일 새벽 4시: `0 4 * * * /usr/local/bin/javaboard-backup.sh`
@@ -909,13 +911,13 @@ find "$DIR" -type f -mtime +30 -delete
 
 위 예는 매일 업로드 폴더 전체를 `tar`로 묶습니다. 파일이 수만 개를 넘으면 오래 걸리고 백업 크기도 매일 전체만큼 늘어납니다. 올린 파일은 고쳐지지 않고 새로 생기거나 지워지기만 하므로, 바뀐 파일만 복사하는 방식이 잘 맞습니다.
 
-`rsync --link-dest` 예: 날짜마다 폴더가 하나씩 생기고 각 폴더는 그날의 전체 모습입니다. 바뀌지 않은 파일은 전날 백업과 하드 링크로 공유해 디스크를 더 쓰지 않습니다. 위 스크립트의 `tar` 줄에서 `data`를 빼고(`custom`만 남김) 아래 줄을 더합니다.
+`rsync --link-dest` 예: 날짜마다 폴더가 하나씩 생기고 각 폴더는 그날의 전체 모습입니다. 바뀌지 않은 파일은 전날 백업과 하드 링크로 공유해 디스크를 더 쓰지 않습니다. 위 스크립트의 `for folder in data custom`에서 `data`를 빼고 `tar` 줄 아래에 이 줄을 더합니다.
 
 ```sh
 FILES=/var/backups/javaboard/files
 mkdir -p "$FILES" && chmod 700 "$FILES"
 LAST=$(ls -1d "$FILES"/20* 2>/dev/null | tail -n 1 || true)
-rsync -a --delete ${LAST:+--link-dest="$LAST"} /opt/javaboard/data/ "$FILES/$DAY/"
+rsync -a --delete ${LAST:+--link-dest="$LAST"} "$APP/data/" "$FILES/$DAY/"
 ls -1d "$FILES"/20* | head -n -30 | xargs -r rm -rf
 ```
 
@@ -1083,7 +1085,7 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 - 점검 화면은 `/var/www/javaboard-pages` 폴더가 있을 때만 켜고 끕니다(8.4). 관리자 IP에서는 점검 중에도 사이트가 열립니다.
 - 앱 폴더가 `/opt/javaboard`가 아니면 두 스크립트 모두 환경변수 `JAVABOARD_HOME`으로 알려 줍니다. 서비스 이름은 `javaboard`(8.3)여야 합니다.
 
-**처음 한 번: 교체 권한.** `javaboard` 계정에는 `sudo` 권한이 없으므로, 교체에 필요한 명령 다섯 개만 허용합니다. **[관리자]** 계정에서 `sudo visudo -f /etc/sudoers.d/javaboard`로 열어 한 줄로 넣습니다. 백업 스크립트(8.7)도 먼저 만들어 둡니다.
+**처음 한 번: 교체 권한.** 8.0으로 설치했으면 필요 없습니다. `javaboard` 계정에는 `sudo` 권한이 없으므로, 교체에 필요한 명령 다섯 개만 허용합니다. **[관리자]** 계정에서 `sudo visudo -f /etc/sudoers.d/javaboard`로 열어 한 줄로 넣습니다. 백업 스크립트(8.7)도 먼저 만들어 둡니다.
 
 ```text
 javaboard ALL=(root) NOPASSWD: /usr/bin/systemctl stop javaboard, /usr/bin/systemctl start javaboard, /usr/local/bin/javaboard-backup.sh "", /usr/bin/touch /var/www/javaboard-pages/maintenance.on, /usr/bin/rm -f /var/www/javaboard-pages/maintenance.on
