@@ -11,8 +11,6 @@ import java.util.Optional;
 @Component
 class CommentThumbnailTarget implements ThumbnailTarget {
 
-    static final String KIND = "COMMENT";
-
     private final CommentImageRepository images;
 
     CommentThumbnailTarget(CommentImageRepository images) {
@@ -21,7 +19,7 @@ class CommentThumbnailTarget implements ThumbnailTarget {
 
     @Override
     public String kind() {
-        return KIND;
+        return COMMENT;
     }
 
     @Override

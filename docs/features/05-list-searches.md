@@ -2,6 +2,9 @@
 
 - 목록 검색(게시판, 쪽지함) 공통: `dto/common/TextSearch` 레코드(`field`, 50자로 자른 `q`, 페이지 링크에 유지하는 `link(page)`, 칸은 이름이 있는 `SearchField` enum), 조건은 `repository/common/TextMatch`(검색어를 `dto/common/SearchWords`로 단어 최대 5개로 나누고 모든 단어가 어느 한 곳에 있어야 함 `everyWord(words, places)`; `lower(...)` `LIKE`, `%`·`_`는 글자로 찾음, 모든 DB의 표준 SQL), 폼과 "검색 결과 N건 · 전체 목록"은 `fragments/search :: form(action, search, classes)` / `result(search, total, all)`. 새 검색 목록은 폼을 더 만들지 않고 `TextSearch` 레코드를 더합니다. 검색어는 SQL 파라미터로만 넘깁니다.
 - 게시판 검색 대상(`ArticleSearch.Field`): 제목+내용+댓글(`ALL`, 기본), 제목+내용, 제목, 내용, 댓글(`COMMENT`), 글쓴이(닉네임). 삭제된 댓글은 찾지 않습니다(`repository/board/ArticleTextMatch`). 댓글까지 찾을 때는 "제목·내용에 낱말이 있는 글 id" `UNION` "그 낱말이 있는 댓글의 글 id"를 `IN`으로 씁니다(둘 다 검색하는 게시판으로 한정). `OR`+댓글 `EXISTS`로 쓰면 PostgreSQL이 trigram 인덱스를 못 쓰고 게시판 글을 모두 읽었습니다(부하 테스트: 글 30만·댓글 179만에서 9초 → 0.4초). 검색 중에는 공지도 일반 행처럼 찾습니다.
+- 게시판 검색의 건수와 쪽마다의 글 id는 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 둡니다(`service/board/BoardSearchPages`; 열쇠는 게시판·검색 대상·검색어·보는 사람(비회원끼리, 관리자·게시판 관리자끼리는 함께)·검색 결과 숨김어·쪽당 글 수). 다음 쪽은 다시 세지 않고, 같은 쪽은 그 글들만 다시 읽습니다.
+  - 그 게시판의 글·댓글을 쓰기·고치기·지우기·옮기기·비밀·공지로 바꾸면 바로 잊으므로 새 글이 늦게 나오지 않습니다(글 이벤트와 `CommentWrittenEvent`·`CommentTextChangedEvent`·`CommentDeletingEvent`). 2분은 다른 서버에서 바꾼 것과 닉네임 변경처럼 이벤트가 없는 것을 위한 것입니다.
+  - 둔 쪽을 다시 보일 때 비밀글이 된 글은 뺍니다.
 - 검색어 길이(`BigramSearch`, `SearchQueries`가 게시판 목록·사이트 검색·앱 `GET /api/v1/boards/{code}/articles?q=` 모두에 적용): 낱말마다 3글자 이상(`codePointCount`), 짧으면 검색하지 않고 기록하지 않으며 "검색어는 낱말마다 3글자 이상 입력하세요."(웹은 금지어 거절과 같은 자리, 앱은 400).
   - 글쓴이 검색(`AUTHOR`, 닉네임 찾기)은 길이 제한 없음.
   - 사이트 설정 `search.bigram_enabled`(그룹 "게시판·검색", 기본 꺼짐)를 켜고 서버가 DB에서 `pg_bigm` 확장과 V56 색인 세 개(`idx_articles_title_bigm`, `idx_articles_content_bigm`, `idx_article_comments_content_bigm`)를 찾으면 2글자부터.
