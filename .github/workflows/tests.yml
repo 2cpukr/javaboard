@@ -122,6 +122,9 @@ jobs:
         # One fork for data: two test classes migrating at once both run CREATE EXTENSION IF NOT EXISTS pg_trgm,
         # and PostgreSQL lets one of them fail with a duplicate key on pg_extension.
         run: ./gradlew test -Pgroups=${{ matrix.kind }} -PtestForks=${{ matrix.kind == 'data' && 1 || 2 }}
+      - name: The jar as delivered starts and opens its pages
+        if: matrix.kind == 'performance'
+        run: ./gradlew bootJar && scripts/check-jar.sh build/libs/javaboard.jar
       - name: Slowest tests and Spring starts
         if: always()
         run: python3 scripts/test-report.py --top 15 >> "$GITHUB_STEP_SUMMARY"
@@ -172,7 +175,7 @@ jobs:
         working-directory: site
         env:
           JAVABOARD_DIR: ${{ github.workspace }}/javaboard
-        run: ./gradlew build
+        run: ./gradlew build && "$JAVABOARD_DIR/scripts/check-jar.sh" build/libs/2cpu-javaboard.jar
       - name: Site commit
         if: always()
         env:

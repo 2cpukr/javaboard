@@ -214,6 +214,7 @@ java -jar build/libs/<사이트>.jar
 ```
 
 - 사이트 저장소의 `settings.gradle`이 옆 폴더 `../javaboard`(다른 곳이면 환경변수 `JAVABOARD_DIR`)를 함께 빌드합니다. Spring Boot 버전도 javaboard의 `build.gradle`에서 읽어 맞춥니다.
+- jar를 빨리 켜려면 `build.gradle`에 플러그인 `org.springframework.boot.aot`를 넣습니다(버전은 `settings.gradle`에서 javaboard의 것으로, 2cpu-custom 참고). 빌드할 때 사이트의 빈까지 미리 정해 둡니다. 그러면 `@ConditionalOnProperty`·`@Profile`은 서버가 아니라 빌드할 때 정해지므로, 서버 설정에 따라 고르는 것은 코드에서 합니다([빠른 첫 반응](docs/features/01-first-response.md)). 넣지 않아도 예전처럼 켜집니다. 만든 jar는 `../javaboard/scripts/check-jar.sh build/libs/<jar>`로 켜 봅니다.
 - jar 안의 `custom/templates`, `custom/static/site-ui`는 2절의 폴더와 똑같이 동작합니다(같은 경로면 기본 파일 대신, 관리자 화면은 바뀌지 않음). 화면 파일을 `src/main/resources/templates`나 `static`에 두면 빌드가 실패합니다(관리자 화면을 덮어쓸 수 있어서). `src/main/resources/application.yml`도 javaboard의 설정을 통째로 가리므로 쓸 수 없습니다.
 - `custom/application.yml`의 값은 javaboard의 `application.yml` 위에 얹힙니다. 운영 프로필(`application-prod.yml`)과 환경변수(`.env`, 서버 환경)는 이보다 우선합니다. 비밀값은 여기 쓰지 말고 `.env`나 서버 환경변수에 둡니다. 사이트 이름·메뉴·게시판처럼 관리자 화면에서 정하는 값은 DB에 있으므로 관리자 화면에서 바꿉니다.
 - Java 확장과 마이그레이션은 7절 규칙을 그대로 따릅니다. 코드는 `com.javaboard` 아래 패키지(`com.javaboard.sites.<사이트>`)에 두어야 javaboard의 빈·엔티티와 함께 찾아집니다.

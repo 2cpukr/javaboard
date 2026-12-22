@@ -572,6 +572,7 @@ WantedBy=multi-user.target
 - `javaboard-start.sh`는 jar를 Java 25의 AOT 캐시와 함께 켜서, 재시작할 때 켜지는 시간을 40% 정도 줄입니다(시험한 2cpu jar: 약 14초 → 8초). 앱이 하는 일은 같고 java 옵션도 그대로 넘깁니다.
   - jar를 옆의 `/opt/javaboard/app/`에 풀어 두고, 새 jar(또는 Java·옵션이 바뀜) 뒤 첫 기동은 평소처럼 켜면서 쓰는 클래스를 기록합니다. 캐시는 앱을 **멈출 때** 만들어지므로(10~20초 더 걸림) `TimeoutStopSec=120`으로 기다리게 합니다. 그다음 기동부터 빨라집니다. 업데이트할 때는 멈추기 전에 캐시를 미리 만들어 첫 기동부터 빠르게 할 수 있습니다(10.1의 `--prepare`).
   - 맞지 않는 캐시는 Java가 무시하고 그냥 켜므로 기동이 막히지 않습니다. 이상하면 `/opt/javaboard/app/`을 지우면 처음부터 다시 만듭니다. 캐시 없이 켜려면 `ExecStart`를 `/usr/bin/java ... -jar /opt/javaboard/javaboard.jar`로 바꿉니다.
+- jar는 빌드할 때 미리 정해 둔 구성으로 켜져 기동이 더 빠릅니다(시험: 캐시와 함께 11초 → 8초). `.env`의 값은 그대로 켤 때 읽습니다. 이 문서에 없는 Spring Boot 설정(예: `SERVER_FORWARD_HEADERS_STRATEGY=framework`)이 듣지 않으면 java 옵션에 `-Dspring.aot.enabled=false`를 더해 예전 방식으로 켭니다.
 - `EnvironmentFile`은 4.1의 systemd 규칙으로 읽습니다.
 - 비밀값(DB 비밀번호, OTP 키, SNS·메일 비밀번호)은 `/opt/javaboard/.env`에만 둡니다. 다음 곳에는 넣지 않습니다.
   - 서비스 파일의 `Environment=`: 서비스 파일은 누구나 읽을 수 있고, `systemctl show`로 일반 계정도 값을 봅니다.
@@ -1055,7 +1056,7 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
 ./gradlew bootJar
 ```
 
-새 jar의 기동 캐시를 미리 만듭니다(선택, 약 40초~1분). 사이트가 켜져 있는 동안 합니다. 새 jar를 빈 메모리 DB로 포트를 열기 직전까지만 켜 보고 끄므로 운영 DB와 `/opt/javaboard/.env`는 쓰지 않습니다. 업데이트 뒤 첫 기동이 절반 이하로 줄어, 멈춰 있는 시간이 짧아집니다(시험: 26초 → 11초).
+새 jar의 기동 캐시를 미리 만듭니다(선택, 약 40초~1분). 사이트가 켜져 있는 동안 합니다. 새 jar를 빈 메모리 DB로 포트를 열기 직전까지만 켜 보고 끄므로 운영 DB와 `/opt/javaboard/.env`는 쓰지 않습니다. 업데이트 뒤 첫 기동이 절반 이하로 줄어, 멈춰 있는 시간이 짧아집니다(시험: 26초 → 8초).
 
 ```bash
 /opt/javaboard/javaboard-start.sh --prepare build/libs/javaboard.jar

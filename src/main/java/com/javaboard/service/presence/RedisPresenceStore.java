@@ -1,8 +1,6 @@
 package com.javaboard.service.presence;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 
@@ -11,8 +9,6 @@ import java.time.Instant;
  * milliseconds), for several servers or heavy traffic. Used when {@code javaboard.presence.store=redis}; the server
  * is set with {@code spring.data.redis.*} ({@code SPRING_DATA_REDIS_HOST} and so on).
  */
-@Component
-@ConditionalOnProperty(name = "javaboard.presence.store", havingValue = "redis")
 class RedisPresenceStore implements PresenceStore {
 
     static final String KEY = "javaboard:presence";

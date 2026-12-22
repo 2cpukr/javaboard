@@ -16,7 +16,7 @@
 - [사이트 저장소의 공개 주소 (Site public pages)](features/01-site-public-pages.md)
 - [체험판과 릴리스 jar (Trial, Release)](features/01-trial.md)
 - [정적 파일, CSP, 운영 프로필](features/01-static-files-csp.md)
-- [빠른 첫 반응 (Prefetch, Warm-up, Start-up cache)](features/01-first-response.md)
+- [빠른 첫 반응 (Prefetch, Warm-up, Start-up cache, Prepared beans)](features/01-first-response.md)
 - [시각 (Time zone)](features/01-time-zone.md)
 - [페이지 언어와 네트워크](features/01-language-network.md)
 - [감사 로그 (Audit Logging)](features/01-audit-logging.md)
