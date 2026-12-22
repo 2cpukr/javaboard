@@ -61,19 +61,19 @@
                 <table class="admin-table">
                     <thead class="admin-table-head">
                     <tr>
-                        <th scope="col" class="w-16 whitespace-nowrap px-4 py-3">ID</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">닉네임 · 아이디 · 이메일</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">레벨</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">회원그룹</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">로그인 IP</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3">상태 · 로그인 · 가입일</th>
-                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right">관리</th>
+                        <th scope="col" class="w-16 whitespace-nowrap px-3 py-3">ID</th>
+                        <th scope="col" class="whitespace-nowrap px-3 py-3">닉네임 · 아이디 · 이메일</th>
+                        <th scope="col" class="whitespace-nowrap px-3 py-3">레벨</th>
+                        <th scope="col" class="whitespace-nowrap px-3 py-3">회원그룹</th>
+                        <th scope="col" class="whitespace-nowrap px-3 py-3">로그인 IP</th>
+                        <th scope="col" class="whitespace-nowrap px-3 py-3">상태 · 로그인 · 가입일</th>
+                        <th scope="col" class="admin-table-actions">관리</th>
                     </tr>
                     </thead>
                     <tbody id="members" class="divide-y divide-slate-100">
                     <tr th:each="member : ${members.content}" class="member-row align-middle hover:bg-slate-50/60" th:attr="data-id=${member.id}">
-                        <td class="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-400" th:text="${member.id}">1</td>
-                        <td class="member-identity max-w-xs px-4 py-3">
+                        <td class="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-400" th:text="${member.id}">1</td>
+                        <td class="member-identity max-w-xs px-3 py-3">
                             <div class="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
                                 <span class="nickname truncate font-semibold text-slate-900" th:text="${member.nickname} ?: '-'">회원01</span>
                                 <span class="username font-mono text-xs text-slate-500" th:text="${member.username}">member01</span>
@@ -81,25 +81,25 @@
                             </div>
                             <div class="email mt-0.5 truncate text-xs text-slate-500" th:text="${member.email} ?: '-'">member01@example.com</div>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3" th:with="shown=${@memberLevels.of(member.level)}">
+                        <td class="whitespace-nowrap px-3 py-3" th:with="shown=${@memberLevels.of(member.level)}">
                             <span class="member-level inline-flex items-center gap-1 text-sm text-slate-700" th:attr="data-level=${member.level}">
                                 <img th:if="${shown.iconUrl()}" th:src="@{${shown.iconUrl()}}" alt="" class="h-4 w-auto max-w-[3rem] object-contain">
                                 <span class="tabular-nums text-slate-400" th:text="${member.level}">2</span>
                                 <span th:text="${shown.name()}">레벨 2</span>
                             </span>
                         </td>
-                        <td class="px-4 py-3">
-                            <div class="member-groups flex min-w-[8rem] flex-wrap gap-1">
+                        <td class="px-3 py-3">
+                            <div class="member-groups flex min-w-[6rem] flex-wrap gap-1">
                                 <th:block th:each="group : ${member.groups}"><span th:replace="~{admin/badges :: memberGroup(${group})}"></span></th:block>
                                 <span th:if="${#lists.isEmpty(member.groups)}" class="no-groups text-slate-300" title="부여된 회원그룹이 없습니다.">–</span>
                             </div>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3">
+                        <td class="whitespace-nowrap px-3 py-3">
                             <span th:if="${member.lastLoginIp}" class="last-login-ip font-mono text-sm font-medium text-slate-800"
                                   th:text="${member.lastLoginIp}" title="마지막 로그인 IP">203.0.113.7</span>
                             <span th:unless="${member.lastLoginIp}" class="no-login-ip text-slate-300" title="로그인 기록이 없습니다.">–</span>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3">
+                        <td class="whitespace-nowrap px-3 py-3">
                             <span th:replace="~{admin/badges :: memberStatus(${member.status})}"></span>
                             <div class="last-login mt-1 text-xs tabular-nums text-slate-600"
                                  th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
@@ -110,7 +110,7 @@
                                  th:text="${member.createdAt} ? '가입 ' + ${#strings.substring(member.createdAt, 0, 16)} : '-'"
                                  th:title="${member.createdAt} ? '가입 ' + ${member.createdAt} : null">2026-01-01 00:00</div>
                         </td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <td class="admin-table-actions">
                             <th:block th:with="withdrawn=${member.status == 'WITHDRAWN'}">
                                 <div class="flex justify-end gap-1">
                                 <a th:href="@{/admin/members/{id}/activity(id=${member.id})}"
