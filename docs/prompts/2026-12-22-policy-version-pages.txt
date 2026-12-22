@@ -1,0 +1,18 @@
+관리자 약관 화면: "공개 화면 보기" 자리 옮기기, 지난 버전마다 공개 화면
+
+--- 요청, 2cpukr
+관리자 약관에서 오타수정을 잘 되는데, 오타수정한 것을 보는 공개화면 보기 버튼의 위치가 어색해졌어
+공개화면 보기 버튼은 지금 작성하면서 눌러봐야 아무런 의미가 없쟎아?
+과거의 버젼들에도 공개화면 보기 버튼을 달아줘. 그래서 그 버튼을 누르면 그 버젼의 공개화면이 나오게
+(지난 버전 화면 시안의 "지금 시행 중인 문서 보기" 링크에) 빨간 원 안의 것은 굳이 필요없어
+
+--- 사용자 결정
+- A안: 카드 머리의 "공개 화면 보기" 버튼을 없애고, "공식본 ○○부터 시행" 옆 작은 링크와 게시 버전 목록의 현재 줄에 둠(목록을 접어도 볼 수 있음). 게시 전 문서에는 링크 없음.
+- 지난 버전 줄마다 "공개 화면": 그 버전을 공개 화면 모양 그대로, 관리자만 여는 화면으로 새 탭에 엶. 위에 "관리자만 보는 지난 버전(게시일)" 안내만, 지금 문서로 가는 링크는 넣지 않음.
+- 줄의 "보기"(본문 대화상자)는 "공개 화면"으로 바꿈. 예약 보기 대화상자는 그대로.
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+- 화면: admin/policies.html 머리 버튼 삭제, 시행일 옆 링크(.policy-public), 줄마다 .policy-version-page(현재 /legal/{id}, 이전 /admin/policies/{id}/versions/{versionId}).
+- PolicyPageAdminController에 GET /admin/policies/{id}/versions/{versionId}(관리자 화면, policy 템플릿에 pastVersion 안내). 다른 문서의 버전은 404.
+- 테스트: PolicyPublishingWebTest.anEarlierVersionOpensAsThePublicPageForAdministratorsOnly, PolicyDocumentWebTest(게시 전 문서는 링크 없음).
+- 문서: manual/site.md, docs/features/02-sign-up-consent.md, manual policies.png 다시 찍음.

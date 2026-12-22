@@ -120,4 +120,24 @@ class PolicyPublishingWebTest extends PolicyWebTestSupport {
         assertThat(auditLogsFor("collection")).filteredOn(log -> log.getAction().equals(AuditAction.POLICY_VERSION_DELETE.name()))
                 .singleElement().satisfies(log -> assertThat(log.getDetail()).contains("version=" + earlier));
     }
+
+    @Test
+    void anEarlierVersionOpensAsThePublicPageForAdministratorsOnly() throws Exception {
+        publishNow("collection", "옛 수집 동의");
+        publishNow("collection", "새 수집 동의");
+        var earlier = versions.findEarlier().getFirst().id();
+        var path = "/admin/policies/collection/versions/" + earlier;
+
+        var shown = send(request(path, ADMIN, "test-password").setHeader("Accept", "text/html").GET());
+        assertThat(shown.statusCode()).isEqualTo(200);
+        assertThat(shown.body()).contains("policy-past", "지난 버전", "옛 수집 동의")
+                .doesNotContain("새 수집 동의");
+        assertThat(send(request("/admin/policies/terms/versions/" + earlier, ADMIN, "test-password")
+                .setHeader("Accept", "text/html").GET()).statusCode()).as("another document's").isEqualTo(404);
+        assertThat(send(htmlRequest(path).GET()).body()).as("a visitor").doesNotContain("옛 수집 동의");
+        assertThat(page("/legal/collection")).contains("새 수집 동의").doesNotContain("policy-past");
+
+        var list = send(request("/admin/policies", ADMIN, "test-password").setHeader("Accept", "text/html").GET()).body();
+        assertThat(list).contains("href=\"" + path + "\"", "policy-public");
+    }
 }
