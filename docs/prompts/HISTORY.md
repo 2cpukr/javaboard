@@ -636,3 +636,4 @@
 - [x] 앱에서 여는 편집기 화면 /app/editor: 웹과 같은 편집기, 사진 올리기와 저장은 앱이 함 (2026-12-22-app-editor-page.txt)
 - [x] 앱 API에 더하기: 상담 문의 보내기, 다른 기기 모두 로그아웃, AI 앱 연결 (2026-12-22-app-inquiry-ai-api.txt)
 - [x] 글쓴이가 단 댓글·답글의 이름 뒤에 점, 앱 응답 byWriter (2026-12-22-comment-writer-dot.txt)
+- [x] 쪽지 답장에 이전 내용 넣기, 최근 주고받은 회원 고르기, 앱 쪽지 화면에 필요한 값 (2026-12-23-message-ease.txt)

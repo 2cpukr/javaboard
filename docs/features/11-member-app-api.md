@@ -15,7 +15,7 @@
   - 닉네임 아이콘: `GET·POST(multipart file)·DELETE /api/v1/me/icon`(웹과 같은 규칙, 관리자가 켜야 쓸 수 있고 꺼져 있으면 404). 글·댓글의 `authorIcon`은 높이 2배 PNG
   - 포인트 정책 `GET /api/v1/points/policy`(웹 포인트 정책 페이지와 같은 내용, 포인트를 쓰지 않으면 404)
   - 다른 회원은 공개 ID(글·댓글의 `authorKey`)로만 가리킵니다: 작성글 보기 `GET /api/v1/boards/{code}/articles?author=<공개 ID>`, 쪽지 쓰기 `GET /api/v1/messages/compose?toKey=<공개 ID>`. 아이디·회원 번호는 응답에 나오지 않습니다
-  - 쪽지 `/api/v1/messages`(받은·보낸 쪽지함·보관함, 읽기, 보내기, 지우기, 보관·보관 해제, 안 읽은 수), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
+  - 쪽지 `/api/v1/messages`(받은·보낸 쪽지함·보관함, 읽기, 보내기, 지우기, 보관·보관 해제, 안 읽은 수, 목록의 안내 문구 `notice`; 쓰기 화면 값 `compose`의 `recent`(최근 상대)·`quote`(답장에 넣을 이전 내용); 읽기의 `mailingUrl`(사이트 소식의 웹 화면)), 쪽지 차단 `/api/v1/messages/blocks`. 하루 한도·작성 제한·금지어·차단은 웹과 같습니다
   - 푸시 알림: 앱이 기기 토큰을 `PUT /api/v1/me/push/token`으로 등록하면 새 알림을 Firebase Cloud Messaging으로 보냅니다(`JAVABOARD_FCM_CREDENTIALS_FILE`, INSTALL 4.2). 회원은 `PUT /api/v1/me/push`나 웹 알림 설정에서 끌 수 있습니다
 - 보안 체인 `appSecurityFilterChain`(`@Order(0)`, `/api/v1/**`): 세션·쿠키 없음(STATELESS, 요청 캐시 끔), 그래서 CSRF 토큰 없음, HTTP Basic 없음. 읽기(`GET /api/v1/boards/**`), 앱 정보, 로그인·갱신·가입·SNS 코드 교환·아이디/비밀번호 찾기는 누구나, 나머지는 로그인한 회원. 거부는 problem JSON(401은 `WWW-Authenticate: Bearer`, 실패 감사는 다른 API와 같이 `SecurityFailureAuditor`). IP 차단은 사이트와 같이 적용됩니다.
 - 오류 응답(problem JSON): 사람이 읽는 `detail`과 함께 늘 `code`(앱이 구분하는 이름, `exception/ProblemCode`)를 주고, 칸이 잘못됐으면 `errors`(칸 이름 → 이유 목록)도 줍니다.

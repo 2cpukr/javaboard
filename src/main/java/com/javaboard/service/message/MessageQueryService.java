@@ -156,17 +156,6 @@ public class MessageQueryService {
                 message.getTitle(), message.getContent());
     }
 
-    /**
-     * The title of an answer to message {@code messageId}: "Re: " in front (once), cut to the title limit. Opens the
-     * message like {@link #open}, so only its sender or receiver gets it.
-     */
-    @Transactional
-    public String replyTitle(Long userId, Long messageId) {
-        var title = open(userId, messageId).title();
-        var answer = title.startsWith("Re: ") ? title : "Re: " + title;
-        return answer.length() > 200 ? answer.substring(0, 200) : answer;
-    }
-
     private Page<MessageSummary> load(Specification<MessageSummary> where, int page) {
         return summaries.findAll(where, PageRequest.of(page, settings.pageSize(), Sort.by(Sort.Direction.DESC, "id")));
     }

@@ -7,7 +7,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageKeeping;
-import com.javaboard.service.message.MessageRetention;
+import com.javaboard.service.message.MessageBoxNotice;
 import com.javaboard.exception.BusinessException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,13 +32,13 @@ public class MessagePageController {
     private final MessageService messages;
     private final com.javaboard.service.report.MessageReportService reports;
     private final MessageKeeping keeping;
-    private final MessageRetention retention;
+    private final MessageBoxNotice notice;
 
     public MessagePageController(MessageQueryService queries, MessageService messages,
                                  com.javaboard.service.report.MessageReportService reports, MessageKeeping keeping,
-                                 MessageRetention retention) {
+                                 MessageBoxNotice notice) {
         this.keeping = keeping;
-        this.retention = retention;
+        this.notice = notice;
         this.reports = reports;
         this.queries = queries;
         this.messages = messages;
@@ -122,8 +122,7 @@ public class MessagePageController {
         // Opening a box sets the kept unread count again from the real one.
         model.addAttribute("unreadMessages", queries.recountUnread(principal.getUserId()));
         model.addAttribute("box", queries.page(principal.getUserId(), box, page, search));
-        model.addAttribute("retentionPeriod", retention.period());
-        model.addAttribute("keepLimit", keeping.limit());
+        model.addAttribute("boxNotice", notice.of(box));
         return "messages/list";
     }
 }
