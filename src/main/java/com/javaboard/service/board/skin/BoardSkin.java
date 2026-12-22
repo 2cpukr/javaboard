@@ -46,6 +46,14 @@ public interface BoardSkin extends Skin {
     }
 
     /**
+     * Marks of posts that the web's list body draws in a column of its own (a question's answer state) and the app
+     * shows as {@link #rowBadges}, by post id.
+     */
+    default Map<Long, RowBadge> columnBadges(Board board, ArticleListView list) {
+        return Map.of();
+    }
+
+    /**
      * Whether posts have pages of their own (reading, the write and edit forms). A skin without them (한줄 게시판)
      * writes, edits and deletes posts in its list; links to a post open the list at it.
      */

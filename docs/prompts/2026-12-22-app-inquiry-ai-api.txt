@@ -7,7 +7,7 @@
 - AI 앱: GET·PUT /api/v1/me/ai, DELETE /api/v1/me/ai/apps/{id}. 내 글을 AI 앱에 보이지 않기, 연결 주소, 연결 끊기.
 
 재사용한 공통 코드: GuestInquiryService, OtherSignIns, McpHiddenMembers, McpAuthorizationService, AppForms, RequestKeys.
-새 공통 코드: McpMemberCard(웹 마이페이지와 앱이 함께 쓰는 AI 앱 카드), BoardSkins.requireWriteForm.
+새 공통 코드: McpMemberCard(웹 마이페이지와 앱이 함께 쓰는 AI 앱 카드), BoardSkins.requireWriteForm, BoardSkin.columnBadges(앱 목록의 답변 대기·완료 표시).
 변경 파일: controller/app/AppInquiryController·AppAiController(새 파일), AppActivityController, controller/board/GuestInquiryController, controller/member/MyAiController, service/app/OtherSignIns, AppSessionRepository, SecurityConfig, dto/app/AppInquiryForm·AppInquiryRequest(새 파일), docs/features/02·05·11·12, docs/common-code/board.md.
 테스트: GuestInquiryTest(앱에서 문의하고 답변 보기, 로그인·동의서·다른 게시판), OtherSignInsSecurityTest(앱에서 다른 기기 끊기), McpMemberTest(앱에서 AI 앱 보기·끊기).
 남은 일: 앱 화면(javaboard-flutter).

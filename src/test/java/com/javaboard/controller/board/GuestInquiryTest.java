@@ -401,9 +401,13 @@ class GuestInquiryTest extends BoardWebTest {
         assertThat((String) stored.get("EXTRA_3")).startsWith("agreed=");
 
         var id = ((Number) stored.get("ID")).longValue();
+        assertThat((String) JsonPath.read(appCall("GET", api + "/articles", token, null).body(), "$.badges." + id + ".text"))
+                .isEqualTo("답변 대기");
         var manager = member("giq-manager");
         submitForm(manager, LIST + "/" + id, LIST + "/" + id + "/comments", Map.of("content", "앱으로 보는 답변"));
-        assertThat(appCall("GET", api + "/articles", token, null).body()).contains("앱에서 문의");
+        var list = appCall("GET", api + "/articles", token, null).body();
+        assertThat(list).contains("앱에서 문의");
+        assertThat((String) JsonPath.read(list, "$.badges." + id + ".text")).isEqualTo("답변 완료");
         assertThat(appCall("GET", api + "/articles/" + id, token, null).body()).contains("앱으로 보는 답변");
     }
 

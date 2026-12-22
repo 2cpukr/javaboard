@@ -19,7 +19,7 @@ public record AppArticlePage(
         @Schema(description = "그룹·전체 공지(다른 게시판의 글, boardCode로 열기). 검색 중이 아니면 페이지마다, 게시판 공지 위에")
         List<RecentArticle> globalNotices,
         List<ArticleRow> notices, List<ArticleRow> rows, long total, int page, int totalPages,
-        @Schema(description = "스킨이 목록의 글에 붙이는 표시(글 id → text, done): 질문답변 채택, 장터 거래 상태, 구인 마감. 없으면 빈 값")
+        @Schema(description = "스킨이 목록의 글에 붙이는 표시(글 id → text, done): 질문답변 채택, 장터 거래 상태, 구인 마감, 문의 답변 대기·완료. 없으면 빈 값")
         Map<Long, RowBadge> badges,
         @Schema(description = "사진 목록 스킨(gallery)의 글마다 첫 사진 주소(글 id → 주소, 토큰으로 받고 ?size=small이면 작은 사본). "
                 + "읽기 권한이 없거나 비밀글·차단한 회원의 글이면 없음. 다른 스킨은 빈 값")

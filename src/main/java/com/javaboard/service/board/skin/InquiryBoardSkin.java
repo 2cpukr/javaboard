@@ -4,6 +4,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.RowBadge;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.comment.CommentQueryService;
 import org.springframework.core.annotation.Order;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 1:1 문의: number, title, asker, 답변 대기 / 답변 완료 and date. A question counts as answered once someone other
@@ -48,10 +50,19 @@ class InquiryBoardSkin implements BoardSkin {
     @Override
     public Map<String, Object> listExtras(Board board, ArticleListView list, BoardPermissions permissions) {
         var extras = new HashMap<String, Object>();
-        extras.put("answered", comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList()));
+        extras.put("answered", answered(board, list));
         // Managers see how many questions wait for an answer (InquiryWaitingController lists them).
         extras.put("waitingCount", permissions.manage() ? summaries.countUnanswered(board.getId()) : null);
         return extras;
+    }
+
+    @Override
+    public Map<Long, RowBadge> columnBadges(Board board, ArticleListView list) {
+        return RowBadge.answers(list, answered(board, list));
+    }
+
+    private Set<Long> answered(Board board, ArticleListView list) {
+        return comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList());
     }
 
     @Override
