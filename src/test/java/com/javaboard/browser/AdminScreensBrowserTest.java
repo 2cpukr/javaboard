@@ -1174,15 +1174,18 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             page.locator("#publish-confirm").click();
 
             expectNotice("이용약관을(를) 게시했습니다.");
-            assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^공식본 \\d{4}-\\d{2}-\\d{2}부터 시행$"));
+            assertThat(page.locator("#policy-terms-updated")).hasText(java.util.regex.Pattern.compile("^\\s*공식본 \\d{4}-\\d{2}-\\d{2}부터 시행\\s+·\\s+공개 화면 보기 ↗\\s*$"));
+            assertThat(page.locator("#policy-terms .policy-public")).hasAttribute("href", "/legal/terms");
             assertThat(page.locator("#policy-terms .policy-pending")).hasCount(0);
             page.locator("#policy-terms .policy-versions summary").click();
             assertThat(page.locator("#policy-terms .policy-version-current")).containsText("현재");
+            assertThat(page.locator("#policy-terms .policy-version-current .policy-version-page")).hasAttribute("href", "/legal/terms");
 
             // A typo is fixed in the official text opened below the current row; the draft above stays.
             terms.fill("제2조 크게 고치는 중");
             page.locator("#policy-terms .policy-typo").click();
             var typo = page.locator("#policy-terms-typo-content");
+            assertThat(page.locator("#policy-terms .policy-version-current + .policy-typo-form")).isVisible(); // right below the current row
             assertThat(typo).hasValue("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
             screenshot("admin-policies");
             typo.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");

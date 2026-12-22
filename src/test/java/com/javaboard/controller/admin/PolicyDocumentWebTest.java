@@ -85,8 +85,8 @@ class PolicyDocumentWebTest extends PolicyWebTestSupport {
             login(client, "test-admin");
             var html = unversioned(client.send(htmlRequest("/admin/policies").build(), HttpResponse.BodyHandlers.ofString()).body());
             assertThat(html).contains("약관·방침 관리", "/admin/policies-ui/policies.js", "data-policy-id=\"terms\"",
-                    "data-policy-id=\"privacy\"", "maxlength=\"30000\"", "개인정보 수집 항목: 이메일", "아직 게시되지 않음", "게시 안 된 초안 있음",
-                    "href=\"/legal/privacy\"");
+                    "data-policy-id=\"privacy\"", "maxlength=\"30000\"", "개인정보 수집 항목: 이메일", "아직 게시되지 않음", "게시 안 된 초안 있음")
+                    .as("a document never published has no public page to link").doesNotContain("href=\"/legal/privacy\"");
             assertThat(html).containsPattern("aria-current=\"page\"[^>]*>|class=\"[^\"]*active[^\"]*\"[^>]*href=\"/admin/policies\"|href=\"/admin/policies\"[^>]*active");
         }
     }
