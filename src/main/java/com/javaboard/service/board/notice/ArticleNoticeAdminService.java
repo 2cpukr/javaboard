@@ -1,5 +1,7 @@
 package com.javaboard.service.board.notice;
 
+import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.board.BoardAdminService;
 import com.javaboard.service.board.ArticleFlagsChangedEvent;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.domain.audit.AuditAction;
@@ -40,20 +42,25 @@ public class ArticleNoticeAdminService {
     private final ApplicationEventPublisher events;
     private final InputPeriods periods;
     private final DisplayTime displayTime;
+    private final AdminMenuAccess menus;
 
     public ArticleNoticeAdminService(BoardRepository boards, ArticleQueryService query, AuditRecorder auditRecorder,
                                      ArticleRepository articles, ApplicationEventPublisher events, InputPeriods periods,
-                                     DisplayTime displayTime) {
+                                     DisplayTime displayTime, AdminMenuAccess menus) {
         this.events = events;
         this.periods = periods;
         this.displayTime = displayTime;
+        this.menus = menus;
         this.articles = articles;
         this.boards = boards;
         this.query = query;
         this.auditRecorder = auditRecorder;
     }
 
-    /** One page of the board's list: its notices, then its posts (all of them while searching). */
+    /**
+     * One page of the board's list: its notices, then its posts (all of them while searching). An administrator who may
+     * only look at the menu sees what any reader does: no 1:1 inquiries, and no secret post found by its text.
+     */
     @Transactional(readOnly = true)
     public BoardNoticePage page(Long boardId, int page, ArticleSearch search) {
         var board = find(boardId);
@@ -61,7 +68,8 @@ public class ArticleNoticeAdminService {
         for (var notice : articles.wideNotices(boardId, NoticeScope.SITE)) {
             siteNotices.put(notice.id(), view(notice));
         }
-        return new BoardNoticePage(BoardSummary.of(board), query.list(board, page, search, null, true), siteNotices);
+        return new BoardNoticePage(BoardSummary.of(board), query.list(board, page, search, null,
+                menus.canManage(BoardAdminService.MENU)), siteNotices);
     }
 
     private SiteNoticeView view(WideNoticePeriod notice) {
