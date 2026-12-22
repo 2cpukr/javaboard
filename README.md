@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.74-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.76-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -225,7 +225,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 회원용 모바일 앱([javaboard-flutter](https://github.com/2cpukr/javaboard-flutter))이 쓰는 API입니다. 웹과 같은 권한·비밀글·금지어·작성 제한 규칙을 씁니다. 주소와 동작은 `docs/FEATURES.md` "11. 회원 앱 API"에 있습니다.
 
-- 로그인은 `POST /api/v1/auth/login`의 접근 토큰(`Authorization: Bearer`)과 로그인 유지 토큰(`/api/v1/auth/refresh`)으로 하고, 쿠키·세션·CSRF·HTTP Basic은 쓰지 않습니다. 관리자 계정은 앱으로 로그인할 수 없습니다
+- 로그인은 `POST /api/v1/auth/login`의 접근 토큰(`Authorization: Bearer`)과 로그인 유지 토큰(`/api/v1/auth/refresh`, 이미 쓴 토큰이 다시 오면 그 로그인을 끊음)으로 하고, 쿠키·세션·CSRF·HTTP Basic은 쓰지 않습니다. 관리자 계정은 앱으로 로그인할 수 없습니다
 - 가입·SNS(PKCE)·찾기·탈퇴, 게시판·글·댓글·첨부, 추천·스크랩·투표·나눔, 쪽지·알림·푸시(Firebase), 내 정보·포인트·프로필을 제공합니다. 다른 회원은 공개 ID로만 가리킵니다
 - 로그인 유지 기간, 최소·최신 앱 버전, 점검 안내는 사이트 설정 "앱" 그룹, 요청 한도는 "요청 한도" 그룹에서 정합니다
 
