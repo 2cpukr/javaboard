@@ -7,12 +7,14 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.CategoryField;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.board.text.WriteTemplates;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -47,10 +50,12 @@ public class ArticleWriteController {
     private final EditorContentService editor;
     private final SkinFields skinFields;
     private final BoardSkins skins;
+    private final BoardCategories categories;
 
     public ArticleWriteController(BoardAccess access, ArticleQueryService articles, ArticleService service,
                                   AttachmentQueryService attachments, EditorContentService editor, SkinFields skinFields,
-                                  BoardSkins skins) {
+                                  BoardSkins skins, BoardCategories categories) {
+        this.categories = categories;
         this.skins = skins;
         this.skinFields = skinFields;
         this.editor = editor;
@@ -109,6 +114,7 @@ public class ArticleWriteController {
         var form = new ArticleForm(article.getTitle(), article.getContent(), article.isNotice());
         form.setSecret(article.isSecret());
         form.setExtras(skinFields.formValues(board, article.getExtras()));
+        form.getExtras().put(CategoryField.NAME, categories.nameOf(board, article).orElse(""));
         return form(model, board, access.permissions(authentication, board), Mode.EDIT, id, article.isFirstPost(), form);
     }
 
@@ -218,6 +224,7 @@ public class ArticleWriteController {
         model.addAttribute("attachments", attachments.form(board, mode == Mode.EDIT ? id : null,
                 mode == Mode.EDIT ? BoardPages.postPath(board.getCode(), id) : null));
         model.addAttribute("editor", editor.form(board, mode == Mode.EDIT ? id : null, form));
+        model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
         model.addAttribute("skinFields", skinFields.of(board, firstPost));
         return FORM;
     }

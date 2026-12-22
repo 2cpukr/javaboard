@@ -32,6 +32,7 @@ public class ArticleScrapController {
     @PostMapping("/boards/{code}/{id}/scrap")
     public String scrap(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                         @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
+                       @RequestParam(required = false) Long category,
                         @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                         RedirectAttributes flash) {
         var board = access.open(code);
@@ -43,22 +44,24 @@ public class ArticleScrapController {
             }
             flash.addFlashAttribute("scrapError", e.getMessage());
         }
-        return back(code, id, page, field, q);
+        return back(code, id, page, field, q, category);
     }
 
     @PostMapping("/boards/{code}/{id}/scrap/delete")
     public String unscrap(@PathVariable String code, @PathVariable Long id, @RequestParam(defaultValue = "1") int page,
                           @RequestParam(required = false) ArticleSearch.Field field, @RequestParam(required = false) String q,
+                       @RequestParam(required = false) Long category,
                           @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         access.open(code);
         var memberId = BoardPages.memberId(principal);
         if (memberId != null) {
             scraps.unscrap(id, memberId);
         }
-        return back(code, id, page, field, q);
+        return back(code, id, page, field, q, category);
     }
 
-    private static String back(String code, Long id, int page, ArticleSearch.Field field, String q) {
-        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q).link(page) + "#scrap";
+    private static String back(String code, Long id, int page, ArticleSearch.Field field, String q,
+                               Long category) {
+        return "redirect:" + BoardPages.postPath(code, id) + new ArticleSearch(field, q, category).link(page) + "#scrap";
     }
 }

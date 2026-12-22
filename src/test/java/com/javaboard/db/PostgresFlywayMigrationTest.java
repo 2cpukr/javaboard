@@ -131,7 +131,8 @@ class PostgresFlywayMigrationTest {
                 + "on n.oid = c.connamespace where n.nspname = ? and conname = 'ck_acl_action'", String.class, SCHEMA))
                 .as("V8 allows REPLY and COMMENT").contains("REPLY", "COMMENT");
         assertThat(jdbcTemplate.queryForList("select table_name from information_schema.tables where table_schema = ? "
-                + "and table_name like 'board%' and table_name not like '%audit_logs%'", String.class, SCHEMA)).as("V8, V17, V29").containsExactlyInAnyOrder("board_groups", "boards", "board_reports", "board_point_settings");
+                + "and table_name like 'board%' and table_name not like '%audit_logs%'", String.class, SCHEMA)).as("V8, V17, V29, V119")
+                .containsExactlyInAnyOrder("board_groups", "boards", "board_reports", "board_point_settings", "board_categories");
         assertThat(jdbcTemplate.queryForList("select table_name from information_schema.tables where table_schema = ? "
                 + "and table_name like 'poll%'", String.class, SCHEMA)).as("V20")
                 .containsExactlyInAnyOrder("polls", "poll_options", "poll_votes", "poll_vote_options");
@@ -386,6 +387,36 @@ class PostgresFlywayMigrationTest {
         jdbcTemplate.update("delete from articles where id = ?", article);
         boardPartitions.onBoardDeleting(new BoardDeletingEvent(board));
         jdbcTemplate.update("delete from boards where id = ?", board);
+        jdbcTemplate.update("delete from board_groups where id = ?", group);
+    }
+
+    /** Every partition gets the column, its index and the foreign key: a deleted category leaves its posts without one. */
+    @Test
+    void v119FilesPostsOfEveryPartitionUnderACategoryThatMayGo() {
+        var group = jdbcTemplate.queryForObject("insert into board_groups (code, name, created_at, updated_at) "
+                + "values ('pg_category', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class);
+        var board = jdbcTemplate.queryForObject("insert into boards (board_group_id, code, name, created_at, updated_at) "
+                + "values (?, 'pg_category', 'pg', LOCALTIMESTAMP, LOCALTIMESTAMP) returning id", Long.class, group);
+        assertThat(jdbcTemplate.queryForObject("select category_mode from boards where id = ?", String.class, board)).isEqualTo("OFF");
+        boardPartitions.onBoardCreated(new BoardCreatedEvent(board));
+        var category = jdbcTemplate.queryForObject("insert into board_categories (board_id, name) values (?, '서버') returning id",
+                Long.class, board);
+        var article = jdbcTemplate.queryForObject("insert into articles (board_id, thread_no, title, content, category_id, "
+                + "created_at, updated_at) values (?, 0, 't', 'c', ?, LOCALTIMESTAMP, LOCALTIMESTAMP) returning id",
+                Long.class, board, category);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from pg_indexes where schemaname = ? and tablename = ? "
+                + "and indexdef like '%(category_id, board_id, is_notice, thread_no, reply_path)%'", Integer.class, SCHEMA,
+                "articles_b" + board)).isEqualTo(1);
+        assertThatThrownBy(() -> jdbcTemplate.update("update articles set category_id = ? where id = ?", category + 1000, article))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbcTemplate.update("delete from board_categories where id = ?", category);
+        assertThat(jdbcTemplate.queryForMap("select category_id from articles where id = ?", article)).containsEntry("category_id", null);
+
+        jdbcTemplate.update("insert into board_categories (board_id, name) values (?, '남은 것')", board);
+        jdbcTemplate.update("delete from articles where id = ?", article);
+        boardPartitions.onBoardDeleting(new BoardDeletingEvent(board));
+        jdbcTemplate.update("delete from boards where id = ?", board);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from board_categories where board_id = ?", Integer.class, board)).isZero();
         jdbcTemplate.update("delete from board_groups where id = ?", group);
     }
 

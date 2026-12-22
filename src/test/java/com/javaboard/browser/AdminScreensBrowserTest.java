@@ -580,6 +580,61 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void administratorsSetUpABoardsCategories() {
+        boardGroups.save(new BoardGroup("cat_browser_group", "분류 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("cat_browser");
+        board.locator("input[name=name]").fill("분류 게시판");
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        var typed = board.locator("#new-category");
+        assertThat(typed).isHidden();
+        board.locator("input[name=categoryMode][value=REQUIRED]").check();
+        for (var name : java.util.List.of("서버", "네트워크", "스토리지")) {
+            typed.fill(name);
+            typed.press("Enter");
+        }
+        var names = board.locator("[data-category-rows] [data-name]");
+        assertThat(names).hasText(new String[]{"서버", "네트워크", "스토리지"});
+        typed.fill("서버");
+        board.locator("[data-category-add]").click();
+        assertThat(board.locator("[data-category-error]")).containsText("같은 이름의 카테고리가 있습니다: 서버");
+        typed.fill("");
+        board.locator("[aria-label='스토리지 위로']").click();
+        board.locator("[aria-label='서버 이름 변경']").click();
+        board.locator("[data-rename]:visible").fill("서버·PC");
+        board.locator("[data-rename]:visible").press("Enter");
+        assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크"});
+        typed.fill("기타");
+        screenshot("admin-board-categories");
+        // A name typed but not added yet is saved too.
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '분류 게시판'을(를) 만들었습니다.");
+
+        var row = page.locator("tr.board-row:has-text('cat_browser')");
+        assertThat(row.locator(".category-setting")).hasText("카테고리 4개(필수)");
+        row.locator(".edit-board").click();
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크", "기타"});
+        board.locator("[aria-label='기타 삭제']").click();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '분류 게시판'을(를) 수정했습니다.");
+        assertThat(row.locator(".category-setting")).hasText("카테고리 3개(필수)");
+
+        // 다른 게시판 설정 복사 brings the names along as new ones.
+        page.locator("#open-create").click();
+        board.locator("#open-copy").click();
+        var copy = page.locator("#copy-dialog");
+        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("분류 게시판 (cat_browser)"));
+        copy.locator("#copy-apply").click();
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크"});
+        assertThat(board.locator("input[name=categoryMode][value=REQUIRED]")).isChecked();
+        board.locator("[data-close]").first().click();
+    }
+
+    @Test
     void aNewBoardTakesAnotherBoardsSettingsWithItsPermissionsAndPoints() {
         page.navigate("/admin/boards");
         page.locator("#open-create").click();

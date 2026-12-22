@@ -3,11 +3,15 @@ package com.javaboard.dto.board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
 import com.javaboard.domain.board.BoardPopular;
+import com.javaboard.domain.board.CategoryMode;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.board.NewMark;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.SecretMode;
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * One board in the board management list.
@@ -18,6 +22,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * @param listUnderPost a post's page shows the board's list under it
  * @param commentPhotos members may put a photo in a comment
  * @param commentVideos members may put a video link in a comment
+ * @param categories the board's categories in their order, also while it does not use them
  */
 @Schema(description = "게시판 관리 항목")
 public record BoardAdminView(Long id, Long groupId, String groupName, String code, String name, String description,
@@ -26,7 +31,13 @@ public record BoardAdminView(Long id, Long groupId, String groupName, String cod
                              boolean usePoll, boolean useScrap, SecretMode secretMode, ListScope listScope, BoardAttachments attachments, BoardEditor editor, NewMark newMark,
                              String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt,
                              boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost,
-                             boolean commentPhotos, boolean commentVideos) {
+                             boolean commentPhotos, boolean commentVideos,
+                             CategoryMode categoryMode, List<CategoryView> categories) {
+
+    /** The categories as the dialog's hidden field keeps them: a line each, "id", a tab and the name. */
+    public String categoryLines() {
+        return categories.stream().map(category -> category.id() + "\t" + category.name()).collect(Collectors.joining("\n"));
+    }
 
     /** The per-file limit in whole MB, as the dialog asks for it. */
     public int attachmentMaxMb() {

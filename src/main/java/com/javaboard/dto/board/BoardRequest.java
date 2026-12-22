@@ -5,6 +5,7 @@ import com.javaboard.dto.common.Codes;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
 import com.javaboard.domain.board.BoardPopular;
+import com.javaboard.domain.board.CategoryMode;
 import com.javaboard.domain.board.ContentFormat;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.ImagePosition;
@@ -14,6 +15,7 @@ import com.javaboard.domain.board.SecretMode;
 import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -21,6 +23,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 @Schema(description = "게시판 등록·수정 요청. 코드는 등록할 때만 쓰고 이후 바꿀 수 없습니다(수정 때는 무시).")
 public record BoardRequest(
@@ -116,11 +120,19 @@ public record BoardRequest(
         @Schema(description = "회원이 댓글에 사진 1장을 넣을 수 있음. 없으면 false.", example = "false")
         Boolean commentPhotos,
         @Schema(description = "회원이 댓글에 동영상 링크(유튜브·틱톡·인스타그램 릴스) 1개를 넣을 수 있음. 없으면 false.", example = "false")
-        Boolean commentVideos
+        Boolean commentVideos,
+        @Schema(description = "카테고리: OFF(안 씀), OPTIONAL(선택), REQUIRED(필수). 없으면 OFF.", example = "OFF")
+        CategoryMode categoryMode,
+        @Valid @Size(max = MAX_CATEGORIES, message = "카테고리는 50개까지 만들 수 있습니다.")
+        @Schema(description = "카테고리(보이는 순서대로). id가 있으면 그 카테고리를 고치고 없으면 새로 만들며, 빠진 것은 지웁니다"
+                + "(그 글은 카테고리 없이 남음). 없으면 그대로 둡니다.")
+        List<@NotNull(message = "카테고리 이름을 입력하세요.") CategoryRequest> categories
 ) {
     public static final int MAX_POPULAR = 1_000_000_000;
 
     public static final int MAX_FILE_MB = 100;
+
+    public static final int MAX_CATEGORIES = 50;
 
     public BoardRequest {
         code = Codes.normalize(code);
@@ -157,6 +169,7 @@ public record BoardRequest(
         listUnderPost = Boolean.TRUE.equals(listUnderPost);
         commentPhotos = Boolean.TRUE.equals(commentPhotos);
         commentVideos = Boolean.TRUE.equals(commentVideos);
+        categoryMode = categoryMode == null ? CategoryMode.OFF : categoryMode;
     }
 
     /** Taking part in popular posts needs at least one criterion. */

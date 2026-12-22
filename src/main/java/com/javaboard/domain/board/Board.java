@@ -82,6 +82,12 @@ public class Board {
     @Column(name = "use_giveaway", nullable = false)
     private Boolean useGiveaway = false;
 
+    /** Whether posts have a category (V119, {@link BoardCategory}). */
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.ColumnDefault("'OFF'")
+    @Column(name = "category_mode", nullable = false, length = 10)
+    private CategoryMode categoryMode = CategoryMode.OFF;
+
     @Column(name = "list_under_post", nullable = false)
     private Boolean listUnderPost = false;
 
@@ -297,6 +303,8 @@ public class Board {
     public boolean allowsGiveaways() { return Boolean.TRUE.equals(useGiveaway); }
     public void changeGiveaways(boolean allow) { this.useGiveaway = allow; }
     /** A post's page shows the board's list under it (게시판 설정 "글 아래 목록"). */
+    public CategoryMode getCategoryMode() { return categoryMode; }
+    public void changeCategoryMode(CategoryMode mode) { this.categoryMode = mode; }
     public boolean listsUnderPost() { return Boolean.TRUE.equals(listUnderPost); }
     public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
     public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }

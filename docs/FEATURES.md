@@ -76,6 +76,7 @@
 - [목록 검색과 사이트 검색 (List searches, Search)](features/05-list-searches.md)
 - [글 (Posts)](features/05-posts.md)
 - [등록하지 못한 글 (Unsent posts)](features/05-unsent-posts.md)
+- [게시판 카테고리 (Categories)](features/05-categories.md)
 - [공지 (Notices)](features/05-notices.md)
 - [비밀글 (Secret posts)](features/05-secret-posts.md)
 - [복사·이동 (Copy and move)](features/05-copy-and-move.md)

@@ -74,6 +74,10 @@ public class Article implements ArticleHead {
     @Embedded
     private ArticleExtras extras = ArticleExtras.empty();
 
+    /** Its {@link BoardCategory} (V119); a reply has its first post's. */
+    @Column(name = "category_id")
+    private Long categoryId;
+
     @Column(name = "view_count", nullable = false)
     private Integer viewCount = 0;
 
@@ -188,6 +192,13 @@ public class Article implements ArticleHead {
     public void useExtras(ArticleExtras extras) {
         this.extras = extras;
     }
+
+    /** Files it under a category of its board ({@code null}: none). */
+    public void useCategory(Long categoryId) {
+        this.categoryId = categoryId;
+    }
+
+    public Long getCategoryId() { return categoryId; }
 
     public void markNotice(boolean notice) {
         this.notice = notice && isFirstPost();

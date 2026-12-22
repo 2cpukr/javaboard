@@ -1,10 +1,14 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardCategory;
+import com.javaboard.domain.board.CategoryMode;
+import com.javaboard.repository.board.BoardCategoryRepository;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.List;
@@ -26,6 +30,9 @@ class PageQueriesTest extends BoardWebTest {
 
     private String post;
     private Board board;
+
+    @Autowired
+    private BoardCategoryRepository categories;
 
     @BeforeAll
     void seed() throws Exception {
@@ -92,6 +99,26 @@ class PageQueriesTest extends BoardWebTest {
         } catch (Exception e) {
             throw new IllegalStateException(path, e);
         }
+    }
+
+    /** A board's categories are one small read for its list, and none at all while the board does not use them. */
+    @Test
+    void theCategoriesAreReadOnceAndOnlyOnABoardThatUsesThem() throws Exception {
+        var off = boardRepository.findByCode("pageq_board").orElseThrow();
+        var on = board(groupRepository.findById(off.getGroup().getId()).orElseThrow(), "pageq_cat", "쿼리 분류", true);
+        on.changeCategoryMode(CategoryMode.REQUIRED);
+        on = boardRepository.save(on);
+        var category = categories.save(new BoardCategory(on.getId(), "쿼리 분류", 0));
+        categories.save(new BoardCategory(off.getId(), "안 쓰는 분류", 0));
+        var reader = member("pageq-reader");
+        assertThat(categoryReads(reader, "/boards/pageq_board")).isZero();
+        assertThat(categoryReads(reader, post)).isZero();
+        assertThat(categoryReads(reader, "/boards/pageq_cat")).isEqualTo(1);
+        assertThat(categoryReads(reader, "/boards/pageq_cat?category=" + category.getId())).isEqualTo(1);
+    }
+
+    private long categoryReads(java.net.http.HttpClient client, String path) throws Exception {
+        return SqlLog.during(() -> page(client, path)).stream().filter(sql -> sql.contains(" board_categories ")).count();
     }
 
     @Test

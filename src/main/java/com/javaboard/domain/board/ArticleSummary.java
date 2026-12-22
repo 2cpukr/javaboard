@@ -58,6 +58,9 @@ public class ArticleSummary implements ArticleHead {
     @Embedded
     private ArticleExtras extras;
 
+    @Column(name = "category_id", insertable = false, updatable = false)
+    private Long categoryId;
+
     @Column(name = "view_count", nullable = false, insertable = false, updatable = false)
     private Integer viewCount;
 
@@ -95,6 +98,7 @@ public class ArticleSummary implements ArticleHead {
     @Override public boolean isSecret() { return Boolean.TRUE.equals(secret); }
     @Override public String getTitle() { return title; }
     @Override public ArticleExtras getExtras() { return extras == null ? ArticleExtras.empty() : extras; }
+    @Override public Long getCategoryId() { return categoryId; }
     @Override public int getViewCount() { return viewCount; }
     @Override public int getRecommendCount() { return recommendCount; }
     @Override public int getDisrecommendCount() { return disrecommendCount; }

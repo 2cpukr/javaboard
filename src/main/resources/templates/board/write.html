@@ -16,7 +16,7 @@
 <!--/* The post form, for a new post, a reply (showing what it answers) or an edit. The text is plain (line breaks are
        kept, HTML is shown as typed), or on boards that use the web editor written in it (fragments/editor; without
        scripts the text box still works). A post that could not go up comes back from this tab (site-ui/post-keep.js). The board skin's own
-       fields (fragments/skin) sit under the title. Board managers may make a first post a notice. */-->
+       fields (fragments/skin) sit under the title, the board's categories above it. Board managers may make a first post a notice. */-->
 <main id="content" th:with="base=@{/boards/{code}(code=${board.code})},
         action=${mode.name() == 'WRITE'} ? @{/boards/{code}/write(code=${board.code})}
             : (${mode.name() == 'REPLY'} ? @{/boards/{code}/{id}/reply(code=${board.code},id=${articleId})}
@@ -30,6 +30,7 @@
         </header>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-6">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <th:block th:replace="~{fragments/skin :: fields(${categoryFields})}"></th:block>
             <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(${editor})}"></div>
