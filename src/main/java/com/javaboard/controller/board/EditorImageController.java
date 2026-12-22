@@ -2,6 +2,8 @@ package com.javaboard.controller.board;
 
 import com.javaboard.dto.editor.UploadedImage;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.attachment.ThumbnailQueue;
+import com.javaboard.service.attachment.ThumbnailTarget;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.editor.EditorImageService;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -26,10 +28,12 @@ public class EditorImageController {
 
     private final BoardAccess access;
     private final EditorImageService images;
+    private final ThumbnailQueue thumbnails;
 
-    public EditorImageController(BoardAccess access, EditorImageService images) {
+    public EditorImageController(BoardAccess access, EditorImageService images, ThumbnailQueue thumbnails) {
         this.access = access;
         this.images = images;
+        this.thumbnails = thumbnails;
     }
 
     @PostMapping("/boards/{code}/images")
@@ -46,6 +50,7 @@ public class EditorImageController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {
         var board = access.open(code);
+        thumbnails.await(ThumbnailTarget.EDITOR, imageId);
         return FileResponses.shown(images.send(board, imageId, AttachmentController.SMALL.equals(size),
                 BoardPages.userId(principal),
                 articleId -> access.permissions(authentication, board, articleId)));

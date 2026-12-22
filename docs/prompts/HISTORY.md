@@ -587,4 +587,7 @@
 - [x] update-switch.sh: 처음 켤 때도 DB에 내용이 있으면 백업, 매일 백업용 --backup(DB와 올린 파일) (2026-12-22-folder-backup.txt)
 - [x] 댓글을 지우면 그 알림도 지우고, 비밀로 바꾸거나 고치면 알림에 적힌 내용도 바꿈 (2026-12-22-comment-notification-text.txt)
 - [x] 최고 관리자가 아닌 관리자는 게시판에서 자기 회원 계정의 권한만, 신고 담당 관리자는 신고된 글 보기와 비밀로 바꾸기까지 (2026-12-22-admin-board-rights.txt)
+- [x] 사진 여러 장 올리기: 글을 먼저 저장하고 작은 사본은 커밋 뒤에 여러 장 함께 만들어 DB 연결을 오래 잡지 않음 (2026-12-22-photo-copies-after-save.txt)
+- [x] 게시판 안 검색: 건수와 쪽 결과를 2분 보관, 글·댓글이 바뀌면 바로 잊어 새 글이 늦지 않음 (2026-12-22-board-search-cache.txt)
+- [x] 관리자 포인트 화면: 모두의 합계·건수를 30초 보관해 열 때마다 전체 내역을 세지 않음 (2026-12-22-admin-point-totals.txt)
 - [x] 운영 프로필은 127.0.0.1에서만 받고, JAVABOARD_PROXY_SECRET을 넣으면 그 값을 보낸 nginx의 방문자 IP만 믿음 (2026-12-22-proxy-secret.txt)
