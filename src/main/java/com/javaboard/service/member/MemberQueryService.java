@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.dto.common.KeyedPage;
 import com.javaboard.dto.member.MemberGroupView;
@@ -31,17 +32,19 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class MemberQueryService {
 
+    public static final String MENU = "members";
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "id");
 
     private final UserRepository userRepository;
     private final UserGroupRepository groupRepository;
     private final AdminListSettings listSettings;
     private final MemberViews views;
+    private final AdminMenuAccess menus;
     private final RecentCache<String, Long> totals;
     private final boolean keepsTotals;
 
     public MemberQueryService(UserRepository userRepository, UserGroupRepository groupRepository,
-                              AdminListSettings listSettings, MemberViews views,
+                              AdminListSettings listSettings, MemberViews views, AdminMenuAccess menus,
                               @Value("${javaboard.admin.audit-total-cache-ttl:30s}") Duration totalCacheTtl) {
         this.totals = new RecentCache<>(64, totalCacheTtl.isZero() ? Duration.ofNanos(1) : totalCacheTtl);
         this.keepsTotals = !totalCacheTtl.isZero();
@@ -49,6 +52,7 @@ public class MemberQueryService {
         this.groupRepository = groupRepository;
         this.listSettings = listSettings;
         this.views = views;
+        this.menus = menus;
     }
 
     /**
@@ -62,10 +66,13 @@ public class MemberQueryService {
 
     /**
      * Like {@link #findPage(int, Integer, Long, Long)}, narrowed by {@code search}: a status (active or blocked) and
-     * part of a username, nickname or email. A search's total is counted each time (not kept), a status's is kept.
+     * part of a username, nickname or email. The list masks usernames and emails, so an administrator who may not open
+     * a member's information (MANAGE) finds those only by the whole of them, not letter by letter. A search's total is
+     * counted each time (not kept), a status's is kept.
      */
     public KeyedPage<MemberView> findPage(int page, MemberSearch search, Long older, Long newer) {
-        var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, search.level(), search.status(), search.text());
+        var filter = new MemberListFilter(MemberStatus.WITHDRAWN, false, search.level(), search.status(), search.text(),
+                !menus.canManage(MENU));
         String key = search.text() != null ? null
                 : "members" + (search.level() == null ? "" : "-level-" + search.level())
                 + (search.status() == null ? "" : "-" + search.status());
