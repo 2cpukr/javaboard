@@ -1,4 +1,4 @@
-package com.javaboard.service.search;
+package com.javaboard.service.searchlimit;
 
 import com.javaboard.domain.settings.SiteSetting;
 import com.javaboard.exception.SearchBusyException;

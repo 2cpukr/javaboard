@@ -8,6 +8,8 @@ import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.repository.board.PostSearch;
 import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.common.RecentCache;
+import com.javaboard.service.searchlimit.SearchCountLimit;
+import com.javaboard.service.searchlimit.SearchRuns;
 import com.javaboard.service.wordfilter.WordFilter;
 import com.javaboard.service.wordfilter.WordFilterList;
 import org.springframework.beans.factory.annotation.Value;

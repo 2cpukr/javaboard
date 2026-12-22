@@ -1,4 +1,4 @@
-package com.javaboard.service.search;
+package com.javaboard.service.searchlimit;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;

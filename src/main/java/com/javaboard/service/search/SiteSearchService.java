@@ -15,6 +15,7 @@ import com.javaboard.service.board.SecretReaders;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.message.BlockedMembers;
+import com.javaboard.service.searchlimit.SearchCountLimit;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;

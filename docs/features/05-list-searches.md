@@ -6,12 +6,12 @@
   - 그 게시판의 글·댓글을 쓰기·고치기·지우기·옮기기·비밀·공지로 바꾸면 바로 잊으므로 새 글이 늦게 나오지 않습니다(글 이벤트와 `CommentWrittenEvent`·`CommentTextChangedEvent`·`CommentDeletingEvent`). 2분은 다른 서버에서 바꾼 것과 닉네임 변경처럼 이벤트가 없는 것을 위한 것입니다.
   - 둔 쪽을 다시 보일 때 비밀글이 된 글은 뺍니다.
 - **찾은 글을 끝까지 읽지 않기**(`repository/board/ArticleSearchRepository`, 조건은 `PostSearch`): 색인에서 낱말을 찾는 것은 몇 ms이고, 느린 것은 찾은 글의 본문을 모두 읽는 일입니다(2026-12-23 측정, 글 30만 개의 절반에 있는 낱말: 3~10초). 그래서 게시판 검색과 사이트 검색이 함께 씁니다.
-  - 건수(`count`): 사이트 설정 `search.count_limit`(기본 500, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `SearchCountLimit`)보다 하나 많이까지만 세고 멈춥니다. 댓글까지 찾을 때도 제목·내용만으로 상한을 넘으면 댓글은 찾지 않습니다. 넘으면 "500+"로 보이고(`ArticleListView.totalLabel`, `SiteSearchView`), 마지막 쪽의 "더 찾기"(`fragments/search :: more`)가 다음 쪽을 열면 상한을 두 배씩 늘려 이어 셉니다(`SearchCountLimit.enough`, 최대 100000). 앱은 `capped`가 참이면 마지막 쪽 다음 쪽을 요청합니다.
+  - 건수(`count`): 사이트 설정 `search.count_limit`(기본 500, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `service/searchlimit/SearchCountLimit`)보다 하나 많이까지만 세고 멈춥니다. 댓글까지 찾을 때도 제목·내용만으로 상한을 넘으면 댓글은 찾지 않습니다. 넘으면 "500+"로 보이고(`ArticleListView.totalLabel`, `SiteSearchView`), 마지막 쪽의 "더 찾기"(`fragments/search :: more`)가 다음 쪽을 열면 상한을 두 배씩 늘려 이어 셉니다(`SearchCountLimit.enough`, 최대 100000). 앱은 `capped`가 참이면 마지막 쪽 다음 쪽을 요청합니다.
   - 시간순 쪽(`page`: 사이트 검색의 최신순, 게시판 목록 순서): 맞는 글이 500개를 넘으면 앞쪽 글 4,000개(+쪽 깊이마다 10배)를 순서대로 읽다가 쪽이 차면 멈춥니다(`PostSearch.reading`). 이때 조건은 색인이 없는 식(`TextMatch.readText`)으로 써서 PostgreSQL이 순서 색인을 따라가게 합니다. 그 안에서 쪽이 차지 않으면 색인으로 모두 찾습니다. 결과는 같습니다.
   - 정확도순 쪽(`relevant`): 낱말이 하나나 둘이면 모두 제목에 있는 글이 늘 앞이므로 제목만 먼저 찾습니다. 하나면 그다음은 내용에만 있는 글(점수가 같아 최신순), 마지막이 댓글에서만 찾은 글입니다. 둘이면 제목이 끝난 뒤, 셋 이상이면 처음부터 한꺼번에 찾습니다.
   - 드문 낱말(`narrowed`): 낱말마다 글이 몇 개인지 1,000개까지만 세어 보고, 그보다 드문 낱말이 있으면 가장 드문 낱말의 글 번호를 한 번에 뽑아 둡니다(`PostSearch.candidates`). 건수·쪽·나머지 낱말은 그 글들 안에서만 봅니다. 한 SQL에 함께 쓰면 PostgreSQL이 나머지 낱말부터 모든 글에서 찾았습니다(3.6초).
   - 검색 결과 숨김어는 제목과 내용을 이은 한 글에 정규식 하나로 봅니다(`TextMatch.noneOf`). 칸 그대로 쓰면 PostgreSQL이 계획을 세울 때마다 칸 통계에 숨김어를 대조했습니다.
-- **동시에 도는 검색 수**(`service/search/SearchRuns`): 서버마다 사이트 설정 `search.concurrent_limit`(기본 5, 0~100, 0이면 제한 없음)개까지만 DB에서 검색합니다. 검색이 DB 연결을 모두 잡아 다른 화면까지 멈추는 것을 막습니다.
+- **동시에 도는 검색 수**(`service/searchlimit/SearchRuns`): 서버마다 사이트 설정 `search.concurrent_limit`(기본 5, 0~100, 0이면 제한 없음)개까지만 DB에서 검색합니다. 검색이 DB 연결을 모두 잡아 다른 화면까지 멈추는 것을 막습니다.
   - 다음 검색은 `javaboard.search.turn-wait`(3초)까지 DB 연결 없이 차례를 기다립니다. 그래서 검색은 트랜잭션 밖에서 부릅니다(`ArticleQueryService.searched`, `SiteSearchService`).
   - 차례가 오지 않으면 `SearchBusyException`(503): 게시판은 목록과 함께, 사이트 검색은 검색 화면에 "지금 검색이 많습니다. 잠시 뒤 다시 검색해 주세요."를 보이고, 앱은 503, AI 연결(MCP)은 도구 오류로 답합니다. 검색 통계에는 남기지 않습니다.
   - 같은 검색이 겹치면 하나만 돌고 나머지는 그 답을 나눠 씁니다(`service/common/SharedReads`, `VisitorCache`와 공용). 기억해 둔 검색은 차례를 기다리지 않습니다.

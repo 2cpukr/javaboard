@@ -1,4 +1,4 @@
-package com.javaboard.service.search;
+package com.javaboard.service.searchlimit;
 
 import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.common.SharedReads;
