@@ -37,7 +37,7 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
 
 /**
  * The web editor (site-ui/editor.js, Tiptap) in headless Chromium on a phone and a desktop: the toolbar shows the
- * allowed features, text typed with bold, a heading and a colour, a picture uploaded from the image button and shown
+ * allowed features and stays in sight over a long text, text typed with bold, a heading and a colour, a picture uploaded from the image button and shown
  * in the editor, a table with a row added from its tools, the post saved and shown as the server's HTML. No script errors or CSP violations, nothing scrolls
  * sideways. Screenshots go to build/browser-screenshots.
  */
@@ -95,6 +95,46 @@ class EditorBrowserTest extends BrowserTestSupport {
         var file = Files.createTempFile("editor-picture", ".png");
         ImageIO.write(image, "png", file.toFile());
         return file;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void theToolsStayInSightOverALongText(String screen) {
+        openPage(screen.equals("mobile")
+                ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/login");
+        page.locator("#username").fill("browser-editor-" + screen);
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        page.navigate("/boards/bre_" + screen + "/write");
+        var editor = page.locator(".rich-editor.rich-ready");
+        editor.locator(".ProseMirror").click();
+        for (int line = 0; line < 45; line++) {
+            page.keyboard().insertText("긴 글의 한 줄");
+            page.keyboard().press("Enter");
+        }
+        var bold = editor.locator("button[aria-label='굵게']");
+        assertThat(bold).isInViewport();
+        var tools = editor.locator(".rich-tools").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(tools.y).as("at the top of the window").isBetween(-1.0, 1.0);
+        org.assertj.core.api.Assertions.assertThat(tools.height).as("one row on a phone, two on a desktop")
+                .isLessThan(screen.equals("mobile") ? 60 : 100);
+        screenshot(screen + "-editor-long");
+
+        // On a phone the row slides to the tools further on; the cursor going up stays below the tools.
+        editor.locator("button[aria-label='표 넣기']").click();
+        assertThat(editor.locator(".rich-table-tools")).isInViewport();
+        for (int line = 0; line < 40; line++) {
+            page.keyboard().press("ArrowUp");
+        }
+        var cursor = ((Number) page.evaluate("() => { const at = getSelection().anchorNode;"
+                + " return (at.nodeType === 1 ? at : at.parentElement).getBoundingClientRect().top; }")).doubleValue();
+        var shown = editor.locator(".rich-tools").boundingBox();
+        org.assertj.core.api.Assertions.assertThat(cursor).as("the cursor's line is below the tools")
+                .isGreaterThanOrEqualTo(shown.y + shown.height - 1);
+        expectNoSidewaysScroll(screen + "-editor-long");
     }
 
     @ParameterizedTest

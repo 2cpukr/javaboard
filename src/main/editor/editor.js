@@ -146,6 +146,7 @@ function start(box) {
     const notice = box.querySelector('.rich-notice');
     const surface = box.querySelector('.rich-surface');
     const toolbar = box.querySelector('.rich-toolbar');
+    const tools = box.querySelector('.rich-tools');
     const maxBytes = Number(box.dataset.imageMaxBytes || 0);
 
     function tell(message) {
@@ -237,12 +238,20 @@ function start(box) {
         return transfer ? Array.from(transfer.files || []) : [];
     }
 
+    const besideTools = {
+        get top() { return parseFloat(getComputedStyle(tools).top) + tools.offsetHeight + 8; },
+        right: 8, bottom: 8, left: 8,
+    };
+
     const editor = new Editor({
         element: surface,
         extensions,
         content,
         injectCSS: false,
         editorProps: {
+            // The tools stay at the top of the window (rich.css): the cursor is scrolled to below them.
+            scrollMargin: besideTools,
+            scrollThreshold: besideTools,
             attributes: { class: 'rich-content rich-input', 'aria-label': '본문', role: 'textbox', 'aria-multiline': 'true' },
             handlePaste: (view, event) => {
                 const files = filesOf(event.clipboardData);

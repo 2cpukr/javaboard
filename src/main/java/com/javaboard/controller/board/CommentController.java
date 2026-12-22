@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 /**
  * The comment forms under a post, for signed-in members only (SecurityConfig). Each goes back to the post: to the
  * saved comment, or to the form with what was typed and why it was refused (flash attributes {@code commentError},
- * {@code commentDraft}, {@code commentParent}, {@code commentEditing}).
+ * {@code commentRefused}, {@code commentDraft}, {@code commentParent}, {@code commentEditing}).
  */
 @SitePage
 public class CommentController {
@@ -102,6 +102,7 @@ public class CommentController {
             }
         }
         flash.addFlashAttribute("commentError", error);
+        flash.addFlashAttribute("commentRefused", true);
         flash.addFlashAttribute("commentDraft", form.getContent());
         flash.addFlashAttribute("commentParent", form.getParentId());
         flash.addFlashAttribute("commentEditing", editing);

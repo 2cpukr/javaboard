@@ -139,9 +139,10 @@
        class="inline-flex h-10 items-center rounded-lg px-3 text-slate-600 hover:bg-slate-100">다음</a>
 </nav>
 
-<!--/* A comment form posting to action (new comment, reply with parentId, or edit): one text box and its button.
+<!--/* A comment form posting to action (new comment, reply with parentId, or edit): one text box and its button, with
+       why it was refused (error, null for none) under the box.
        folded keeps it closed until its "답글"/"수정" button opens it (site-ui/board.js). */-->
-<form th:fragment="commentForm(formId, action, parentId, content, submit, folded)" th:id="${formId}" th:action="${action}"
+<form th:fragment="commentForm(formId, action, parentId, content, submit, folded, error)" th:id="${formId}" th:action="${action}"
       th:with="media=${#strings.endsWith(action, '/comments') and board.commentMedia()}"
       th:attr="enctype=${media} ? 'multipart/form-data'"
       method="post" th:hidden="${folded}" class="comment-form mt-2">
@@ -149,11 +150,15 @@
     <label th:for="${formId + '-content'}" class="sr-only">댓글 내용</label>
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
         <textarea th:id="${formId + '-content'}" name="content" rows="3" required th:text="${content}"
-                  placeholder="댓글을 입력하세요"
-                  class="block w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+                  th:placeholder="${commentMin > 0} ? |댓글을 입력하세요 (${commentMin}자 이상)| : '댓글을 입력하세요'"
+                  th:attr="aria-invalid=${error != null} ? 'true', aria-describedby=${error != null} ? ${formId + '-content-error'}"
+                  th:classappend="${error != null} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"
+                  class="block w-full flex-1 rounded-lg border px-3 py-2.5 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
         <button type="submit" th:text="${submit}"
                 class="min-h-11 shrink-0 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">등록</button>
     </div>
+    <p th:if="${error != null}" th:id="${formId + '-content-error'}" role="alert" class="comment-error mt-1 text-sm text-rose-700"
+       th:text="${error}">오류</p>
     <th:block th:with="commentMax=${@commentContentLimit.maxLength()}">
         <p th:replace="~{fragments/form :: charCount(${formId + '-content'}, ${commentMax})}"></p>
     </th:block>
@@ -225,13 +230,15 @@
               class="block w-full rounded-lg border px-3 py-3 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
               th:classappend="${hasError} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"></textarea>
     <p id="content-hint" class="text-xs text-slate-500"
-       th:with="max=|${#numbers.formatInteger(@articleContentLimit.maxLength(), 1, 'COMMA')}자(약 ${@articleContentLimit.lines()}줄)|"
+       th:with="max=|${#numbers.formatInteger(@articleContentLimit.maxLength(), 1, 'COMMA')}자(약 ${@articleContentLimit.lines()}줄)|,
+                min=${@minimumLengths.of('CONTENT') > 0} ? |${@minimumLengths.of('CONTENT')}자 이상, | : ''"
        th:text="${rich}
-            ? |웹편집기로 서식·이미지·유튜브 동영상을 넣을 수 있습니다. 글자는 최대 ${max}(서식은 세지 않음).|
-            : |일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 ${max}.|">일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 20,000자(약 200줄).</p>
+            ? |웹편집기로 서식·이미지·유튜브 동영상을 넣을 수 있습니다. 글자는 ${min}최대 ${max}(서식은 세지 않음).|
+            : |일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. ${min}최대 ${max}.|">일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 20,000자(약 200줄).</p>
     <th:block th:with="articleMax=${@articleContentLimit.maxLength()}">
         <p th:replace="~{fragments/form :: charCount('article-body', ${articleMax})}"></p>
     </th:block>
+    <span th:replace="~{fragments/form :: minLength('CONTENT', '#article-body', '내용을 입력하세요.')}"></span>
     <ul th:if="${hasError}" id="content-error" class="space-y-0.5 text-sm text-rose-700">
         <li th:each="message : ${#fields.errors('content')}" th:text="${message}">오류</li>
     </ul>
@@ -243,5 +250,10 @@
        aria-label="게시판 안내"><th:block th:each="part : ${notice.parts()}"><a th:if="${part.href() != null}" th:href="${part.href()}"
        target="_blank" rel="noopener nofollow ugc" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">링크</a><th:block
        th:if="${part.href() == null}" th:text="${part.text()}">안내</th:block></th:block></aside>
+<!--/* A post form's title, saying its minimum length beforehand. */-->
+<th:block th:fragment="titleField" th:with="titleMin=${@minimumLengths.of('TITLE')}">
+    <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, ${titleMin > 0 ? titleMin + '자 이상 입력하세요.' : null})}"></div>
+    <span th:replace="~{fragments/form :: minLength('TITLE', '#title', '제목을 입력하세요.')}"></span>
+</th:block>
 </body>
 </html>

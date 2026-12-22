@@ -72,6 +72,21 @@ class MinimumLengthTest extends BoardWebTest {
     }
 
     @Test
+    void theFormsTellTheMinimumBeforeAnythingIsSent() throws Exception {
+        var writer = member("min-writer");
+        long article = write(writer, board, "미리 알리는 글", "가나다라마");
+        assertThat(page(writer, "/boards/min_free/write")).contains(">5자 이상 입력하세요.</p>", "5자 이상, 최대 ",
+                "data-min-length-for=\"#title\" data-min-length=\"5\" data-too-short=\"제목은 5자 이상 입력하세요.\"",
+                "data-min-length-for=\"#article-body\" data-min-length=\"5\"");
+        assertThat(page(writer, "/boards/min_free/" + article)).contains("댓글을 입력하세요 (5자 이상)",
+                "data-too-short=\"댓글은 5자 이상 입력하세요.\"");
+
+        none();
+        assertThat(page(writer, "/boards/min_free/write")).doesNotContain("자 이상");
+        assertThat(page(writer, "/boards/min_free/" + article)).contains("placeholder=\"댓글을 입력하세요\"");
+    }
+
+    @Test
     void visibleCharactersAreCountedOneEach() {
         assertThat(MinimumLengths.visibleCount("가 나\n다\u3000\u200B라")).isEqualTo(4);
         assertThat(MinimumLengths.visibleCount("\uD83D\uDC4D!")).isEqualTo(2);

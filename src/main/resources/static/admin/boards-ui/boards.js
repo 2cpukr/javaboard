@@ -49,7 +49,7 @@ const settingGroups = (() => {
     });
 
     // 권한·포인트·양식·스킨 설정 are saved by their own dialogs (the buttons on the board's row): the buttons beside the
-    // tags close this dialog and open that one, for a board that is already saved.
+    // tags close this dialog (asking first about changes) and open that one, for a board that is already saved.
     let boardId = null;
     const extras = [...nav.querySelectorAll(".board-extra")];
     const rowButton = open => boardId === null ? null : document.querySelector(
@@ -57,8 +57,7 @@ const settingGroups = (() => {
     for (const extra of extras) {
         extra.addEventListener("click", () => {
             const target = rowButton(extra.dataset.open);
-            if (target) {
-                extra.closest("dialog").close();
+            if (target && window.adminDialogs.close(extra.closest("dialog"))) {
                 target.click();
             }
         });

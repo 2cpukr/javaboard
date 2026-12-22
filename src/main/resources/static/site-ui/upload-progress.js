@@ -5,9 +5,10 @@
 // - window.javaboardUpload(url, body, near, headers) sends a FormData and resolves with { status, url, text }
 //   (url: where the answer came from, after redirects); the web editor sends its images with it.
 // - A post form (data-keep-post) with newly chosen files is sent this way instead of by the browser, its send button
-//   locked as "올리는 중…": a redirect (the post, or the sign-in or check page when the pass ran out) is followed; after
-//   any other answer (the form again with its errors, where nothing was saved) the browser sends the form itself and
-//   shows that answer. Without files, or without this script, the form is sent as before.
+//   locked as "올리는 중…": a redirect (the post, or the sign-in or check page when the pass ran out) is followed. The
+//   form sent back with its errors (nothing was saved) has them shown on this page (site-ui/form-errors.js), so the
+//   files stay chosen; after any other answer (an error page) the browser sends the form itself and shows that. Without
+//   files, or without this script, the form is sent as before. "javaboard:unsent" on the form says that it is still here.
 (() => {
     /** Steady while the count grows: "340KB", "5.4MB" (site-ui/byte-size.js). */
     const byteSize = (bytes) => window.javaboardByteSize(bytes, true);
@@ -71,6 +72,14 @@
             button.disabled = true;
             button.textContent = "올리는 중…";
         }
+        const unlock = () => {
+            sending = false;
+            if (button) {
+                button.disabled = false;
+                button.textContent = label;
+            }
+            form.dispatchEvent(new CustomEvent("javaboard:unsent"));
+        };
         const near = form.querySelector(".attachment-add:not([hidden])") || files;
         try {
             const answer = await upload(form.action, new FormData(form), near);
@@ -78,15 +87,14 @@
                 location.assign(answer.url);
                 return;
             }
-            // Not accepted (the form again with its errors, or an error page): nothing was saved, so the browser
-            // sends the form itself and shows the answer.
+            if (window.javaboardFormErrors?.take(form, answer.text)) {
+                unlock();
+                return;
+            }
+            // An error page: nothing was saved, so the browser sends the form itself and shows the answer.
             form.submit();
         } catch (error) {
-            sending = false;
-            if (button) {
-                button.disabled = false;
-                button.textContent = label;
-            }
+            unlock();
             window.javaboardToast?.("파일을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.", near);
         }
     });

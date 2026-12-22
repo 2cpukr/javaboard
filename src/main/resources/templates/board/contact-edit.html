@@ -3,7 +3,9 @@
       th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
 <head>
     <title th:text="'문의 고치기 | ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">문의 고치기 | Javaboard</title>
-    <th:block th:fragment="assets"></th:block>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+    </th:block>
 </head>
 <body>
 <!--/* A visitor changes the title and text of their 상담 문의 before it is answered (GuestInquiryMineController); the
@@ -16,7 +18,7 @@
         <form th:action="@{/boards/{code}/contact/mine/{id}/edit(code=${board.code},id=${articleId})}" th:object="${form}"
               method="post" novalidate class="space-y-5 px-4 py-5 sm:px-6">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
+            <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(null)}"></div>
             <div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <a th:href="@{/boards/{code}/contact/mine(code=${board.code})}" class="text-sm text-indigo-700 underline hover:text-indigo-600">돌아가기</a>
