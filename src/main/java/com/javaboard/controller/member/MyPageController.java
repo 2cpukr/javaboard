@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import com.javaboard.security.SessionSignIn;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberBioService;
+import com.javaboard.service.app.OtherSignIns;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.SocialAccountQueryService;
@@ -51,6 +52,7 @@ public class MyPageController {
     private final MemberSelfService memberSelfService;
     private final SocialAccountQueryService socialAccounts;
     private final SessionSignIn sessionSignIn;
+    private final OtherSignIns otherSignIns;
     private final MemberConsentService consents;
     private final EmailVerificationService emailVerification;
     private final MyReauthPage reauthPage;
@@ -58,7 +60,7 @@ public class MyPageController {
     private final java.util.List<MyHomeSection> sections;
 
     public MyPageController(MemberSelfService memberSelfService, SocialAccountQueryService socialAccounts,
-                            SessionSignIn sessionSignIn, MemberConsentService consents,
+                            SessionSignIn sessionSignIn, OtherSignIns otherSignIns, MemberConsentService consents,
                             EmailVerificationService emailVerification, MyReauthPage reauthPage, MemberBioService bios,
                             java.util.List<MyHomeSection> sections) {
         this.sections = sections;
@@ -68,6 +70,7 @@ public class MyPageController {
         this.memberSelfService = memberSelfService;
         this.socialAccounts = socialAccounts;
         this.sessionSignIn = sessionSignIn;
+        this.otherSignIns = otherSignIns;
         this.consents = consents;
     }
 
@@ -95,6 +98,8 @@ public class MyPageController {
         if (!result.hasErrors()) {
             try {
                 memberSelfService.changeUsername(principal.getUserId(), form.getUsername());
+                // Other browsers are still signed in under the old name, which could not be found to end them later.
+                otherSignIns.endWeb(principal.getUsername(), request.getSession().getId());
                 // The session's sign-in carries the username; show the new one from now on.
                 sessionSignIn.refresh(request, response, principal.getUserId());
                 return "redirect:" + EDIT + "?usernameChanged";

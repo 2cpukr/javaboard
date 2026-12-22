@@ -19,8 +19,17 @@ cd "$site"
 rm -f build/update-ready
 # The license report in the jar does not support the configuration cache, which ~/.gradle/gradle.properties may turn on:
 # without it Gradle does not end with a problem that is none.
-# shellcheck disable=SC2086
-JAVABOARD_DIR=$core ./gradlew --no-configuration-cache ${JAVABOARD_BUILD_TASKS:-bootJar}
+# One task at a time, each said first: Gradle prints nothing for a minute or more and looked as if it had stopped.
+for task in ${JAVABOARD_BUILD_TASKS:-bootJar}; do
+    case $task in
+        test) step="테스트를 돌립니다" ;;
+        bootJar) step="새 jar를 만듭니다" ;;
+        *) step="$task 작업을 합니다" ;;
+    esac
+    echo
+    echo "== $step. 보통 1~3분 걸리고, 처음이면 더 걸립니다. 화면이 멈춘 듯해도 진행 중이니 기다려 주세요."
+    JAVABOARD_DIR=$core ./gradlew --no-configuration-cache "$task"
+done
 # shellcheck disable=SC2012
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
 cksum "$jar" > build/update-ready
@@ -35,7 +44,7 @@ elif [ ! -f "$home/app/.source" ]; then
 elif [ "$(cksum < "$jar")" = "$(cksum < "$home/javaboard.jar")" ]; then
     echo "지금 켜진 것과 같은 버전입니다. 바꿀 것이 없습니다."
     exit 0
-elif JAVABOARD_APP_DIR="$home/app" "$core/deploy/javaboard-start.sh" --prepare "$jar"; then
+elif echo "== 기동 캐시를 만듭니다. 1분쯤 걸립니다." && JAVABOARD_APP_DIR="$home/app" "$core/deploy/javaboard-start.sh" --prepare "$jar"; then
     echo "새 jar와 기동 캐시를 만들었습니다."
 else
     echo "새 jar는 만들었지만 기동 캐시는 만들지 못했습니다. 바꿔도 되고, 첫 기동만 더 걸립니다."
