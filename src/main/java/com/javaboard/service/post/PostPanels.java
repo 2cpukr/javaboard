@@ -60,7 +60,7 @@ public class PostPanels {
     public Panels of(Board board, Long id, boolean author, Long viewerId, boolean administrator,
                      BoardPermissions permissions, String postUrl, Long commentId, int commentPage) {
         int page = commentId != null ? comments.pageOf(board, id, commentId) : commentPage;
-        return new Panels(comments.of(board, id, viewerId, permissions.manage(), permissions, page),
+        return new Panels(comments.of(board, id, viewerId, permissions.moderate(), permissions, page),
                 attachments.ofPost(board, id, postUrl, permissions),
                 board.getVoting().any() ? votes.panel(board, id, viewerId) : null,
                 scraps.state(board, id, viewerId, administrator),

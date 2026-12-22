@@ -51,6 +51,10 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a from ArticleSummary a where a.id in :ids")
     List<ArticleSummary> findByIds(Collection<Long> ids);
 
+    /** {@link #findByIds} on one board (partition). */
+    @Query("select a from ArticleSummary a where a.board.id = :boardId and a.id in :ids")
+    List<ArticleSummary> findOnBoard(@Param("boardId") Long boardId, @Param("ids") Collection<Long> ids);
+
     /**
      * The newest posts of one board, with their board; none on a board that lists only one's own posts. One board at a
      * time, so PostgreSQL reads its partition's newest index entries; for several boards at once it sorted all their

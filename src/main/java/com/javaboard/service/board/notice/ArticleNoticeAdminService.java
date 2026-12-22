@@ -29,7 +29,7 @@ import java.util.HashMap;
  * Administrators' notices (게시판 관리 → 공지, menu {@value BoardAdminService#MENU}): a board's list as members see it,
  * inactive boards included, marking a first post as a notice or no longer, and making any post secret or not
  * (비밀글, also as discipline whatever the board's setting). Members with the board's MANAGE do
- * the same on the post ({@link ArticleService#markNotice}), and so may administrator accounts signed in to the site.
+ * the same on the post ({@link ArticleService#markNotice}), and so may the board's managers signed in to the site.
  */
 @Service
 public class ArticleNoticeAdminService {
