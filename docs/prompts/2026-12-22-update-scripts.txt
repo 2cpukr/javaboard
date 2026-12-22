@@ -1,0 +1,26 @@
+폴더에서 바로 쓰는 업데이트 스크립트
+
+javaboard-start.sh는 어디어 엤어?
+2cpu-custom과 javaboard 디렉토리에 상대경로를 넣어서 .sh를 만들어줘야 하는거 아냐?
+ㅇㅇ 그렇게 해줘
+새 버젼을 빌드하는 --prepar 스크립트도 javaboard-start.sh에 들어가야 하는거 아냐?
+사이트 동작중에도 빌드는 할 수 있게 해주는 스크립트 있어야 하고, 운영교체를 하는 sh도 짜주고
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- update-build.sh: 사이트가 켜져 있는 동안 빌드하고 /opt/javaboard/app.next에 기동 캐시까지 만듦. 끝까지 된 jar만 build/update-ready에 적음.
+- update-switch.sh: 점검 화면, 멈춤, 백업, 이전 jar 보관, 새 jar와 javaboard-start.sh로 교체, 켜기, /healthz 확인, 점검 화면 끄기. javaboard-start.sh를 손으로 다시 복사하지 않아도 됨.
+- 백업이 실패하면 바꾸지 않고 이전 버전을 다시 켬. 새 버전이 안 켜지면 마이그레이션이 적용됐을 수 있어 자동으로 되돌리지 않고 INSTALL 10.2·10.3을 알림. 켜지지 않은 버전은 javaboard.jar.prev로 남기지 않음.
+- 앱 계정으로만 실행(root 거부): 앱 계정이 고칠 수 있는 파일을 root로 돌리면 앱이 뚫렸을 때 서버 전체가 넘어감. root가 필요한 명령 다섯 개만 /etc/sudoers.d/javaboard로 허용(처음 한 번 설정).
+- 2cpu-custom에는 같은 이름의 짧은 스크립트가 옆의 javaboard 것을 부름(빌드 전에 테스트까지).
+- javaboard-start.sh: JAVA_TOOL_OPTIONS가 있는 서버에서 --prepare가 java 옵션을 잘못 읽던 것 고침(켜진 사이트에는 영향 없었음).
+- 문서: INSTALL 1.1·8.3·10.1(스크립트가 기본, 손으로 하는 순서도 남김), README, DEVELOPMENT 4, features/01-first-response.md.
+
+확인
+- UpdateScriptsTest 4, StartScriptTest 3 PASS.
+- 2cpu jar로 실제 실행(prod 프로필, 빈 H2, systemctl·백업은 흉내): 켜진 채로 빌드·준비, 교체 뒤 첫 기동 7.9초, 멈춤부터 다시 켜지기까지 43초(그중 32초는 처음 켠 사이트가 멈출 때 자기 캐시를 쓰는 시간).
+- sudoers 줄은 visudo -c와 실제 계정으로 확인: 적힌 명령만 되고 다른 서비스·셸·인수를 붙인 백업은 거부.
+
+남은 일·확인하지 못한 것
+- 실제 systemd 서버와 PostgreSQL 백업으로 끝까지 돌려 보기.

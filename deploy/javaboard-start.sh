@@ -25,7 +25,8 @@ usage() {
 source_of() {
     from=$1
     shift
-    echo "$(cksum < "$from") | $("$java" -version 2>&1 | head -n 1) | $*"
+    # Not simply the first line: with JAVA_TOOL_OPTIONS set, Java first prints those.
+    echo "$(cksum < "$from") | $("$java" -version 2>&1 | grep -m 1 ' version ') | $*"
 }
 
 # unpack <jar> <folder>
