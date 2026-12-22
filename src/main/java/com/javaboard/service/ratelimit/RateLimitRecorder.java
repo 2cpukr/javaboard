@@ -19,17 +19,18 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Records a client going over a request limit (스로틀링) in its own log ({@code rate_limit_logs}, apart from the
  * security log), once each time it goes over, in its own transaction and never throwing, so the refusal is answered
- * anyway. It also tells administrators at once ({@link AdminAlerts}, kind {@value #ALERT_KIND}, key {@code ip:<address>}):
- * the first time an address goes over, then at most once per {@value #ALERT_MINUTES_KEY} minutes per address, the next
- * alert saying how many more times it went over in between (kept in memory per server). The log is kept for
- * {@value #RETENTION_KEY} months ({@link RetainedLogs}).
+ * anyway. It also tells administrators at once ({@link AdminAlerts}, kind {@value #ALERT_KIND}, one alert per
+ * {@link RateLimitArea}): the first time, then at most once per {@value #ALERT_MINUTES_KEY} minutes, the next alert
+ * saying how many more times it happened in between (kept in memory per server). The address and the member are only in
+ * the log, kept for {@value #RETENTION_KEY} months ({@link RetainedLogs}).
  */
 @Component
 public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
@@ -38,10 +39,9 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     public static final String ALERT_MINUTES_KEY = "security.rate_limit_alert_minutes";
     public static final String RETENTION_KEY = "log.rate_limit_retention_months";
     static final int DEFAULT_ALERT_MINUTES = 10;
-    private static final int MAX_TRACKED = 10_000;
     private static final Logger log = LoggerFactory.getLogger(RateLimitRecorder.class);
 
-    /** When an address was last alerted about, and how many times it went over since. */
+    /** When a limit was last alerted about, and how many times one went over it since. */
     private record Alerted(Instant at, int since) {
     }
 
@@ -50,7 +50,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     private final AdminAlerts alerts;
     private final CachedSetting<Integer> alertMinutes;
     private final Clock clock;
-    private final ConcurrentHashMap<String, Alerted> alerted = new ConcurrentHashMap<>();
+    private final Map<RateLimitArea, Alerted> alerted = new EnumMap<>(RateLimitArea.class);
 
     @Autowired
     public RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
@@ -76,7 +76,7 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(ALERT_MINUTES_KEY, DEFAULT_ALERT_MINUTES, 0, 1440,
-                "스로틀링 조건(웹·앱·MCP, 보안 실패 기록)을 넘은 IP를 관리자에게 다시 알리기까지의 분 (0~1440). 처음 넘으면 바로 알리고, "
+                "스로틀링 조건(웹·앱·MCP, 보안 실패 기록)을 넘은 접속이 있다고 관리자에게 다시 알리기까지의 분 (0~1440). 조건 종류마다 처음 넘으면 바로 알리고, "
                         + "이 시간 안에 또 넘으면 횟수만 모아 다음 알림에 붙임. 0이면 넘을 때마다 알림",
                 "다시 알리는 간격은 0~1440 사이의 정수로 입력하세요."));
     }
@@ -97,30 +97,24 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
         } catch (RuntimeException e) {
             log.error("Rate limit record of {} not saved: {}", area, e.getMessage());
         }
-        alert(area, ipAddress, userId);
+        alert(area);
     }
 
-    private void alert(RateLimitArea area, String ipAddress, Long userId) {
+    private void alert(RateLimitArea area) {
         var now = clock.instant();
         var window = Duration.ofMinutes(alertMinutes.get());
-        if (alerted.size() >= MAX_TRACKED) {
-            alerted.values().removeIf(entry -> !entry.at().plus(window).isAfter(now));
-        }
-        var previous = new Alerted[1];
-        var entry = alerted.compute(ipAddress, (key, last) -> {
-            previous[0] = last;
+        int between;
+        synchronized (alerted) {
+            var last = alerted.get(area);
             if (last != null && last.at().plus(window).isAfter(now)) {
-                return new Alerted(last.at(), last.since() + 1);
+                alerted.put(area, new Alerted(last.at(), last.since() + 1));
+                return;
             }
-            return new Alerted(now, 0);
-        });
-        if (!entry.at().equals(now)) {
-            return;
+            between = last == null ? 0 : last.since();
+            alerted.put(area, new Alerted(now, 0));
         }
-        int between = previous[0] == null ? 0 : previous[0].since();
-        alerts.raise(ALERT_KIND, "ip:" + ipAddress, "스로틀링 조건 초과: " + ipAddress,
-                area.label() + " 한도를 넘었습니다" + (userId == null ? "" : " (회원 번호 " + userId + ")")
-                        + (between > 0 ? ". 지난 알림 뒤 " + between + "번 더 넘었습니다." : ".")
-                        + " 스로틀링 기록에서 확인하세요.");
+        alerts.raise(ALERT_KIND, "area:" + area.name(), "스로틀링 조건 초과: " + area.label(),
+                area.label() + " 한도를 넘은 접속이 있습니다" + (between > 0 ? "(지난 알림 뒤 " + between + "번 더)" : "")
+                        + ". 어떤 IP인지는 '스로틀링 기록'에서 확인하세요.");
     }
 }

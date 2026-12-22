@@ -4,7 +4,11 @@ import com.javaboard.domain.system.AdminAlert;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +24,10 @@ public interface AdminAlertRepository extends JpaRepository<AdminAlert, Long> {
     List<AdminAlert> findByConfirmedAtIsNotNullOrderByConfirmedAtDesc(Pageable page);
 
     long countByConfirmedAtIsNull();
+
+    @Modifying
+    @Query("DELETE FROM AdminAlert alert WHERE alert.confirmedAt < :before")
+    int deleteByConfirmedAtBefore(@Param("before") Instant before);
 
     /** A page of one kind's alerts, the latest first (e.g. jobs that did not run, on 정기 작업 결과). */
     Page<AdminAlert> findByKindOrderByLastAtDesc(String kind, Pageable page);

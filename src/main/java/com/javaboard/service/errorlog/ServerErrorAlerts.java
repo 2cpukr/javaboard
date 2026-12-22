@@ -1,6 +1,7 @@
 package com.javaboard.service.errorlog;
 
 import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.service.system.ErrorPlace;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -12,7 +13,7 @@ import java.util.Map;
 
 /**
  * Raises the admin alert {@link #KIND} for a server error (사용자 요청: 머리글 빨간 줄 + 텔레그램). The same error, by
- * exception type and the place it was thrown, raises at most once per {@link #GAP} on this server, so a broken page hit
+ * its {@link ErrorPlace}, raises at most once per {@link #GAP} on this server, so a broken page hit
  * by every visitor does not write an alert per request; repeats are counted on the open alert. The alert holds the
  * error's type, place and request path, never the exception message (it may carry personal data and goes to
  * Telegram): the full error is in 오류 기록.
@@ -45,7 +46,7 @@ public class ServerErrorAlerts {
 
     /** Raises for {@code error} answered with {@code status} on {@code method} {@code path}, unless raised lately. */
     public void raise(Throwable error, int status, String method, String path) {
-        var key = key(error);
+        var key = ErrorPlace.of(error);
         if (!due(key)) {
             return;
         }
@@ -66,13 +67,5 @@ public class ServerErrorAlerts {
         }
         lastRaised.put(key, now);
         return true;
-    }
-
-    /** The exception type and where it was thrown ({@code Class.method:line}), which tells one error from another. */
-    static String key(Throwable error) {
-        var frames = error.getStackTrace();
-        var at = frames.length == 0 ? "" : " at " + frames[0].getClassName() + "." + frames[0].getMethodName()
-                + ":" + frames[0].getLineNumber();
-        return error.getClass().getName() + at;
     }
 }

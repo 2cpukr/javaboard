@@ -108,7 +108,7 @@ class AdminAlertsTest extends WebIntegrationTest {
         var alert = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(AdminAlerts.JOB_FAILED,
                 "LogRetention.removeExpired").orElseThrow();
         assertThat(alert.getTitle()).isEqualTo("예약 작업 실패: 보관 기간 지난 로그 파티션 지우기");
-        assertThat(alert.getMessage()).isEqualTo("IllegalStateException: 디스크 가득");
+        assertThat(alert.getMessage()).startsWith("java.lang.IllegalStateException at ").doesNotContain("디스크 가득");
         var failed = runs.latest().getFirst();
         assertThat(failed.getJobKey()).isEqualTo("LogRetention.removeExpired");
         assertThat(failed.isSuccess()).isFalse();

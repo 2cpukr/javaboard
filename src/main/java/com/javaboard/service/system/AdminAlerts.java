@@ -28,6 +28,7 @@ import java.util.Set;
  * them ({@code ADMIN_ALERT_CONFIRM} in the admin audit log). Scheduled jobs raise {@link #JOB_MISSED} and
  * {@link #JOB_FAILED} ({@link ScheduledJobWatch} watches every {@code @Scheduled} method). Each raise is published as
  * {@link AdminAlertRaised} (긴급 알림 send some kinds on Telegram).
+ * Confirmed alerts are deleted after {@value #KEEP_DAYS} days.
  */
 @Service
 public class AdminAlerts {
@@ -39,6 +40,10 @@ public class AdminAlerts {
     static final long COUNT_CACHE_SECONDS = 30;
     private static final int CONFIRMED_SHOWN = 20;
     private static final int MISSED_KEPT = 100;
+    /** A repeat after this long is a new incident, not the same one going on. */
+    static final Duration QUIET = Duration.ofHours(2);
+    /** Confirmed alerts older than this are deleted as new ones open. */
+    static final int KEEP_DAYS = 90;
     private static final Logger log = LoggerFactory.getLogger(AdminAlerts.class);
 
     private final AdminAlertRepository alerts;
@@ -70,11 +75,15 @@ public class AdminAlerts {
             var cutKey = AdminAlert.cut(key, AdminAlert.MAX_KEY);
             var raised = transaction.get(() -> alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(cutKind, cutKey)
                     .map(open -> {
+                        boolean tell = news(open, now);
                         open.repeat(message, now);
-                        return new AdminAlertRaised(open.getId(), kind, key, title, message, false);
+                        return new AdminAlertRaised(open.getId(), kind, key, title, message, open.getOccurrences(), tell);
                     })
-                    .orElseGet(() -> new AdminAlertRaised(alerts.save(new AdminAlert(kind, key, title, message, now)).getId(),
-                            kind, key, title, message, true)));
+                    .orElseGet(() -> {
+                        alerts.deleteByConfirmedAtBefore(now.minus(Duration.ofDays(KEEP_DAYS)));
+                        return new AdminAlertRaised(alerts.save(new AdminAlert(kind, key, title, message, now)).getId(),
+                                kind, key, title, message, 1, true);
+                    }));
             events.publishEvent(raised);
             return true;
         } catch (RuntimeException e) {
@@ -84,6 +93,12 @@ public class AdminAlerts {
         } finally {
             openCount = -1;
         }
+    }
+
+    /** Whether a repeat of an open alert is news: quiet for {@link #QUIET} before it, or another day since it opened. */
+    private static boolean news(AdminAlert open, Instant now) {
+        return Duration.between(open.getLastAt(), now).compareTo(QUIET) >= 0
+                || Duration.between(open.getFirstAt(), now).toDays() > Duration.between(open.getFirstAt(), open.getLastAt()).toDays();
     }
 
     /** Keeps the title of something administrators should hear of once the database can be written again. */

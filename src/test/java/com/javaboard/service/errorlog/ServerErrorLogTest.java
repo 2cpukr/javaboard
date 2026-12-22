@@ -51,6 +51,27 @@ class ServerErrorLogTest {
     }
 
     @Test
+    void oneErrorOverAndOverLeavesRoomForOthersInTheMinute() {
+        var log = new ServerErrorLog(writer, alerts, 60, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
+        for (int i = 0; i < 90; i++) {
+            log.record(request(), new IllegalStateException("same"), 500);
+        }
+        log.record(request(), new IllegalArgumentException("other"), 500);
+        assertThat(saved).hasSize(ServerErrorLog.SAME_PER_MINUTE + 1);
+        assertThat(saved.getLast().getMessage()).isEqualTo("other");
+    }
+
+    @Test
+    void aLongTraceKeepsItsStartAndTheFirstCause() {
+        var trace = "java.lang.IllegalStateException: top" + "\n\tat a.B.c(B.java:1)".repeat(1_000)
+                + "\nCaused by: middle" + "\n\tat d.E.f(E.java:2)".repeat(500) + "\nCaused by: the reason\n\tat g.H.i(H.java:3)";
+        var kept = ServerErrorLog.shortened(trace, 2_000);
+        assertThat(kept).hasSize(2_000).startsWith("java.lang.IllegalStateException: top").contains("가운데 줄임")
+                .endsWith("\nCaused by: the reason\n\tat g.H.i(H.java:3)");
+        assertThat(ServerErrorLog.shortened("short", 2_000)).isEqualTo("short");
+    }
+
+    @Test
     void aBrowserThatWentAwayIsNotAnError() {
         var log = new ServerErrorLog(writer, alerts, 10, Clock.systemUTC());
         log.record(request(), new IOException("Broken pipe"), 500);

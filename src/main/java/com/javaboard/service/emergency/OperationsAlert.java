@@ -13,7 +13,8 @@ import java.util.Set;
 /**
  * 운영 경고: the server is running short of something it needs: mails or pushes given up ({@link OutboxQueue}), a disk
  * nearly full ({@link DiskSpaceCheck}), the database in trouble ({@link UrgentNotice}, sent without it), or a
- * cleanup of uploaded files stopped because too many would go ({@link FileCleanupGuard}). Sent when the admin alert opens; repeats before an administrator confirms it are not sent again.
+ * cleanup of uploaded files stopped because too many would go ({@link FileCleanupGuard}). Sent as the admin alert says it is
+ * news ({@link AdminAlertRaised#tell}).
  */
 @Component
 public class OperationsAlert implements EmergencyAlertKind {
@@ -40,7 +41,7 @@ public class OperationsAlert implements EmergencyAlertKind {
 
     @Override
     public String description() {
-        return "메일·푸시를 계속 못 보낼 때, 디스크가 거의 찼을 때, DB가 답하지 않거나 쓰기를 받지 않거나 연결이 모자랄 때(끝났을 때도), 파일 청소가 멈췄을 때. 시스템 상태에서 확인하기 전까지 같은 일은 다시 보내지 않습니다.";
+        return "메일·푸시를 계속 못 보낼 때, 디스크가 거의 찼을 때, DB가 답하지 않거나 쓰기를 받지 않거나 연결이 모자랄 때(끝났을 때도), 파일 청소가 멈췄을 때. " + AdminAlertRaised.REPEATS;
     }
 
     @Override
@@ -50,8 +51,8 @@ public class OperationsAlert implements EmergencyAlertKind {
 
     @EventListener
     public void onRaised(AdminAlertRaised raised) {
-        if (raised.first() && ALERT_KINDS.contains(raised.kind())) {
-            alerts.send(ID, "admin-alert:" + raised.id(), raised.title(), raised.message());
+        if (raised.tell() && ALERT_KINDS.contains(raised.kind())) {
+            alerts.send(ID, raised.dedupeKey(), raised.title(), raised.message());
         }
     }
 

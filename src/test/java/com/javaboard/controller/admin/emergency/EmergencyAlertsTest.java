@@ -7,11 +7,13 @@ import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.domain.system.AdminAlert;
 import com.javaboard.repository.emergency.EmergencyAlertSendRepository;
 import com.javaboard.repository.emergency.TelegramRecipientRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.repository.system.AdminAlertRepository;
 import com.javaboard.service.emergency.EmergencyAlertAdminService;
 import com.javaboard.service.emergency.EmergencyAlerts;
 import com.javaboard.service.emergency.JobFailureAlert;
@@ -41,6 +43,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -82,6 +85,8 @@ class EmergencyAlertsTest extends WebIntegrationTest {
 
     @Autowired
     private EmergencyAlertAdminService alertAdmin;
+    @Autowired
+    private AdminAlertRepository alertRows;
     @Autowired
     private EmergencyAlerts emergencyAlerts;
     @Autowired
@@ -202,17 +207,52 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));
         recipients.save(new TelegramRecipient("보안 담당", "222", List.of(RateLimitBurstAlert.ID)));
 
-        adminAlerts.raise(AdminAlerts.JOB_FAILED, "Test.job", "예약 작업 실패: 시험 작업", "IllegalStateException: 디스크 가득");
+        adminAlerts.raise(AdminAlerts.JOB_FAILED, "Test.job", "예약 작업 실패: 시험 작업", "IllegalStateException at Test.job:1");
         adminAlerts.raise(AdminAlerts.JOB_FAILED, "Test.job", "예약 작업 실패: 시험 작업", "또 실패");
         adminAlerts.raise("TEST", "test:other", "다른 알림", null);
 
         assertThat(MESSAGES).singleElement().asString()
-                .contains("\"chat_id\":\"111\"", "긴급 알림: 예약 작업 실패: 시험 작업", "디스크 가득");
+                .contains("\"chat_id\":\"111\"", "긴급 알림: 예약 작업 실패: 시험 작업", "Test.job:1");
         assertThat(sends.findAll()).singleElement().satisfies(send -> {
             assertThat(send.getKind()).isEqualTo(JobFailureAlert.ID);
             assertThat(send.getRecipients()).isEqualTo(1);
             assertThat(send.getFailures()).isZero();
         });
+    }
+
+    @Test
+    void anAlertNobodyConfirmedIsToldAgainWhenItComesBackOrGoesOnForAnotherDay() {
+        recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));
+        raiseJob("다시 생긴 실패");
+        raiseJob("바로 또");
+        assertThat(MESSAGES).hasSize(1);
+
+        // Quiet for two hours, then again.
+        happened(Duration.ofHours(3), Duration.ofHours(2));
+        raiseJob("조용하다 다시");
+        raiseJob("바로 또");
+        assertThat(MESSAGES).hasSize(2).last().asString().contains("조용하다 다시");
+
+        // Going on without a pause: once a day.
+        happened(Duration.ofHours(23), Duration.ofHours(1));
+        raiseJob("하루가 안 됨");
+        happened(Duration.ofHours(25), Duration.ofMinutes(90));
+        raiseJob("하루 넘게 이어짐");
+        raiseJob("바로 또");
+        assertThat(MESSAGES).hasSize(3).last().asString().contains("하루 넘게 이어짐");
+    }
+
+    /** As if the open alert had first and last happened that long ago. */
+    private void happened(Duration first, Duration last) {
+        var alert = alertRows.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(AdminAlerts.JOB_FAILED, "Test.again").orElseThrow();
+        jdbcTemplate.update("DELETE FROM admin_alerts WHERE id = ?", alert.getId());
+        var older = new AdminAlert(alert.getKind(), alert.getAlertKey(), alert.getTitle(), null, Instant.now().minus(first));
+        ReflectionTestUtils.setField(older, "lastAt", Instant.now().minus(last));
+        alertRows.save(older);
+    }
+
+    private void raiseJob(String message) {
+        adminAlerts.raise(AdminAlerts.JOB_FAILED, "Test.again", "예약 작업 실패: 이어지는 작업", message);
     }
 
     @Test

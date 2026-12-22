@@ -24,5 +24,5 @@
 
 ## 구현·검증 결과
 
-- 1·2번: 개선 PR과 작업 기록 [2026-12-22-database-trouble-alerts.txt](../prompts/2026-12-22-database-trouble-alerts.txt).
-- 3~6번, 9번: 다음 개선 PR에서 진행.
+- 1·2번: 개선 PR [#445](https://github.com/2cpukr/javaboard/pull/445), 작업 기록 [2026-12-22-database-trouble-alerts.txt](../prompts/2026-12-22-database-trouble-alerts.txt).
+- 3~6번, 9번: 다음 개선 PR, 작업 기록 [2026-12-22-alert-repeats-and-error-places.txt](../prompts/2026-12-22-alert-repeats-and-error-places.txt).
