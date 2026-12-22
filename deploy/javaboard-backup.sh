@@ -10,7 +10,7 @@ DAY=$(date +%Y%m%d-%H%M)
 # 실패하면 텔레그램으로 알림(선택): /etc/javaboard-backup.conf(root, chmod 600)에
 # TELEGRAM_BOT_TOKEN=...  TELEGRAM_CHAT_ID=...  두 줄. 없으면 알리지 않음
 [ -r /etc/javaboard-backup.conf ] && . /etc/javaboard-backup.conf
-trap 'code=$?; if [ $code -ne 0 ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
+trap 'code=$?; rm -f "$DIR"/*-"$DAY".*.new; if [ $code -ne 0 ] && [ -n "${TELEGRAM_CHAT_ID:-}" ]; then
   curl -fsS -m 10 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" \
     --data-urlencode text="[javaboard] 백업 실패($(hostname), $DAY, 종료 코드 $code)" > /dev/null || true; fi' EXIT
 
@@ -28,12 +28,39 @@ esac
 mkdir -p "$DIR" && chmod 700 "$DIR"
 # A folder that the postgres account can enter too.
 cd /
-sudo -u postgres pg_dump -Fc -p "${port:-5432}" -d "$DB" > "$DIR/$DB-$DAY.dump"
-pg_restore --list "$DIR/$DB-$DAY.dump" > /dev/null
+dump=$DIR/$DB-$DAY.dump
+sudo -u postgres pg_dump -Fc -p "${port:-5432}" -d "$DB" > "$dump.new"
+pg_restore --list "$dump.new" > /dev/null
+mv "$dump.new" "$dump"
+
 # data: 올린 파일, custom: 내 사이트 화면 폴더(없으면 건너뜀)
 set --
 for folder in data custom; do
-    [ ! -d "$APP/$folder" ] || set -- "$@" "$folder"
+    [ ! -d "$APP/$folder" ] || set -- "$@" -C "$APP" "$folder"
 done
-[ $# -eq 0 ] || tar -C "$APP" -czf "$DIR/files-$DAY.tar.gz" "$@"
+# .env에서 다른 곳으로 정한 폴더(/로 시작하면 묶음 안에는 맨 앞 / 없이 들어감)
+for name in JAVABOARD_ATTACHMENT_UPLOAD_DIR JAVABOARD_BANNER_UPLOAD_DIR JAVABOARD_LEVEL_ICON_DIR JAVABOARD_CUSTOM_DIR; do
+    folder=$(sed -n "s/^$name=[\"']\{0,1\}\([^\"']*\).*/\1/p" "$APP/.env" | tail -n 1)
+    folder=${folder#"$APP"/}
+    folder=${folder#./}
+    case $folder in
+        '' | data | data/* | custom | custom/*) continue ;;
+        /*) from=/ folder=${folder#/} ;;
+        *) from=$APP ;;
+    esac
+    if [ -d "$from/$folder" ]; then
+        set -- "$@" -C "$from" "$folder"
+    else
+        echo "$name 폴더가 없어 백업에 넣지 못했습니다: $folder" >&2
+    fi
+done
+if [ $# -gt 0 ]; then
+    files=$DIR/files-$DAY.tar.gz
+    # 1: a file came or went on the site meanwhile; the rest is there. Uploads still arriving (.part) are left out.
+    code=0
+    tar -czf "$files.new" --exclude='upload-*.part' "$@" || code=$?
+    [ "$code" -le 1 ] || exit "$code"
+    tar -tzf "$files.new" > /dev/null
+    mv "$files.new" "$files"
+fi
 find "$DIR" -maxdepth 1 -type f -mtime +30 -delete

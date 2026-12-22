@@ -89,11 +89,11 @@ public class GuestInquiryMine {
     /** The ids of the visitor's questions on the board with this contact and password; empty when none match. */
     @Transactional(readOnly = true)
     public List<Long> find(Board board, String contact, String password) {
-        var value = contact == null ? "" : contact.strip();
-        if (value.isEmpty() || password == null || password.isEmpty()) {
+        var asked = GuestContact.of(contact);
+        if (asked.isEmpty() || password == null || password.isEmpty()) {
             return List.of();
         }
-        var ids = articles.findVisitorPostIds(board.getId(), value, PageRequest.of(0, MOST));
+        var ids = articles.findVisitorPostIds(board.getId(), asked.value(), asked.phone(), PageRequest.of(0, MOST));
         if (ids.isEmpty()) {
             // As slow as a wrong password, so the time does not tell who has asked (a phone number or email).
             passwords.matches(password, unusedHash.get());

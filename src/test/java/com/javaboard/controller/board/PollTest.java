@@ -6,6 +6,8 @@ import com.javaboard.domain.board.BoardVoting;
 import com.javaboard.domain.board.DeletedCommentDisplay;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
@@ -52,7 +54,7 @@ class PollTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("poll-writer", "투표만든이", "poll-voter", "투표한이", "poll-other", "또투표한이", "poll-leaver", "떠날투표인"));
+        members(Map.of("poll-writer", "투표만든이", "poll-voter", "투표한이", "poll-other", "또투표한이", "poll-leaver", "떠날투표인", "poll-mover", "투표옮긴이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("poll-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("poll_group", "투표 그룹");
@@ -223,6 +225,38 @@ class PollTest extends BoardWebTest {
                 Timestamp.from(Instant.now().minus(Duration.ofDays(10))), Timestamp.from(Instant.now().minus(Duration.ofDays(5))), old);
         closeNotices.noticeClosed();
         assertThat(closeNoticed(old)).isEmpty();
+    }
+
+    @Test
+    void movingAPostWithAClosedPollDoesNotTellItsAuthorAgain() throws Exception {
+        var to = boardRepository.save(new Board(polls.getGroup(), "poll_moved",
+                new BoardSettings("poll_moved", null, 5, DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, true)));
+        for (var board : List.of(polls, to)) {
+            allow("BOARD", board.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("poll-mover"));
+            grantDefaults("BOARD", board.getId());
+        }
+        long timed = postWithPoll("옮길 시간 마감 투표", List.of("가", "나"), 1, "ALWAYS");
+        endPoll(timed);
+        closeNotices.noticeClosed();
+        long byHand = postWithPoll("옮길 손 마감 투표", List.of("가", "나"), 1, "ALWAYS");
+        submitForm(member("poll-writer"), post(polls, byHand), post(polls, byHand) + "/poll/close", Map.of());
+        long open = postWithPoll("옮길 진행 중 투표", List.of("가", "나"), 1, "ALWAYS");
+        long movedTimed = move(timed, to);
+        long movedByHand = move(byHand, to);
+        long movedOpen = move(open, to);
+        closeNotices.noticeClosed();
+        assertThat(closeNoticed(timed)).as("told before the move").hasSize(1);
+        assertThat(closeNoticed(movedTimed)).isEmpty();
+        assertThat(closeNoticed(movedByHand)).isEmpty();
+
+        endPoll(movedOpen);
+        closeNotices.noticeClosed();
+        assertThat(closeNoticed(movedOpen)).as("a poll that closes after the move").hasSize(1);
+    }
+
+    private long move(long article, Board to) throws Exception {
+        var path = post(polls, article) + "/copy";
+        return postId(submitForm(member("poll-mover"), path, path, Map.of("target", to.getCode(), "move", "true")));
     }
 
     @Test

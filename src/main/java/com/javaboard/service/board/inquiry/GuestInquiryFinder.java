@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -70,16 +69,16 @@ public class GuestInquiryFinder implements SiteSettingDefinitions, AppliedLimits
     }
 
     public Found find(Board board, String contact, String password) {
-        var value = contact == null ? "" : contact.strip();
-        if (value.isEmpty() || password == null || password.isEmpty()) {
+        var asked = GuestContact.of(contact);
+        if (asked.isEmpty() || password == null || password.isEmpty()) {
             return new Found(List.of(), Optional.empty());
         }
-        var key = "guest-inquiry:" + board.getId() + ":" + value.toLowerCase(Locale.ROOT);
+        var key = "guest-inquiry:" + board.getId() + ":" + asked.value();
         var locked = guesses.lockRemaining(key);
         if (locked.isPresent()) {
             return new Found(List.of(), locked);
         }
-        var ids = mine.find(board, value, password);
+        var ids = mine.find(board, contact, password);
         if (ids.isEmpty()) {
             guesses.recordFailure(key);
             return new Found(List.of(), guesses.lockRemaining(key));

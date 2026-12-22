@@ -19,6 +19,7 @@ import org.springframework.mail.SimpleMailMessage;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -166,6 +167,29 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(changeEmail(client, "evf-change-닉", "evf-change3@example.test")).isEqualTo("/my/profile/edit?updated");
         assertThat(confirm(mail)).as("the link of the old address").isNull();
         assertThat(state("evf-change")).containsEntry("EMAIL_VERIFIED", false);
+
+        // The address was corrected before it was verified: the level lost by changing it still comes back.
+        confirm(RecordingMail.to("evf-change3@example.test"));
+        assertThat(state("evf-change")).containsEntry("MEMBER_LEVEL", MemberLevels.NEW_MEMBER)
+                .containsEntry("EMAIL_VERIFIED", true).containsEntry("SIGNUP_PENDING", false);
+    }
+
+    @Test
+    void askingAgainAfterTheOldLinksWereCleanedUpStillRaisesTheMember() throws Exception {
+        register("evf-late");
+        register("evf-latechange");
+        confirm(RecordingMail.to("evf-latechange@example.test"));
+        changeEmail(confirmedMember("evf-latechange"), "evf-latechange-닉", "evf-latechange2@example.test");
+        for (var username : List.of("evf-late", "evf-latechange")) {
+            // Two days later: the links expired and the nightly cleanup dropped them.
+            jdbcTemplate.update("DELETE FROM email_verifications WHERE user_id = (SELECT id FROM users WHERE username = ?)", username);
+            RecordingMail.clear();
+            assertThat(location(submitForm(member(username), "/my/profile", "/my/email-verification", Map.of())))
+                    .isEqualTo("/my/profile?verificationSent");
+            confirm(RecordingMail.SENT.getFirst());
+            assertThat(state(username)).as(username).containsEntry("MEMBER_LEVEL", MemberLevels.NEW_MEMBER)
+                    .containsEntry("EMAIL_VERIFIED", true).containsEntry("SIGNUP_PENDING", false);
+        }
     }
 
     @Test

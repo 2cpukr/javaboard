@@ -2,6 +2,11 @@ package com.javaboard.controller.point;
 
 import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardAttachments;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.BoardVoting;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.board.ImagePosition;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclSubjectType;
@@ -9,6 +14,7 @@ import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.dto.message.MessageForm;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.message.MessageBlockService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.partition.PartitionedTable;
 import com.javaboard.service.point.PointExpiry;
@@ -34,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * Points: a board's points set by administrators; writing, commenting and authors deleting (taken back, with the
  * deletion's score; a manager's deletion takes nothing); reading charged once and refused when members cannot pay
- * (visitors offered to sign in; authors, managers and administrators free); signing in once a day; messages (earning
+ * (visitors offered to sign in; authors, managers and administrators free, and a covered post of a blocked member); signing in once a day; messages (earning
  * never to oneself and a daily number, a charge on every message); administrators' grants (audited, notified); expiry and paying back a negative balance; all
  * off with the point system. Usernames start with "pt-"; settings are put back after each test.
  */
@@ -53,6 +59,9 @@ class PointTest extends BoardWebTest {
     private MessageService messages;
 
     @Autowired
+    private MessageBlockService blocks;
+
+    @Autowired
     private PointExpiry expiry;
 
     @Autowired
@@ -65,7 +74,8 @@ class PointTest extends BoardWebTest {
         members(Map.ofEntries(Map.entry("pt-writer", "포인트작가"), Map.entry("pt-reader", "포인트독자"),
                 Map.entry("pt-manager", "포인트지기"), Map.entry("pt-mod", "포인트글쓴이"), Map.entry("pt-login", "포인트로그인"),
                 Map.entry("pt-sender", "포인트발신"), Map.entry("pt-receiver", "포인트수신"), Map.entry("pt-gift", "포인트선물"),
-                Map.entry("pt-off", "포인트꺼짐"), Map.entry("pt-retire", "포인트보관"), Map.entry("pt-race", "포인트동시")));
+                Map.entry("pt-off", "포인트꺼짐"), Map.entry("pt-retire", "포인트보관"), Map.entry("pt-race", "포인트동시"),
+                Map.entry("pt-blocker", "포인트차단"), Map.entry("pt-filer", "포인트파일")));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         adminUserRepository.save(new AdminUser(userRepository.save(new User(SUPER, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
@@ -266,6 +276,65 @@ class PointTest extends BoardWebTest {
         var visitor = get(browser(), post(article));
         assertThat(visitor.statusCode()).isEqualTo(403);
         assertThat(visitor.body()).contains("로그인한 회원만 이 글을 볼 수 있습니다.");
+    }
+
+    @Test
+    void aCoveredPostOfABlockedMemberCostsNothingUntilItIsShown() throws Exception {
+        boardRules(rules(true, 0, -5, 0, 0, 0));
+        long article = write(member("pt-writer"), board, "막힌 유료 글", "막힌 유료 본문");
+        long second = write(member("pt-writer"), board, "막힌 유료 글 둘", "막힌 유료 본문");
+        long other = write(member("pt-mod"), board, "안 막힌 유료 글", "본문");
+        long blocker = Long.parseLong(userId("pt-blocker"));
+        blocks.block(blocker, "포인트작가");
+        var reader = member("pt-blocker");
+        var token = appToken("pt-blocker", PASSWORD);
+        jdbcTemplate.update("UPDATE users SET points = 12 WHERE username = 'pt-blocker'");
+
+        assertThat(page(reader, post(article))).contains("차단한 회원의 글입니다.").doesNotContain("막힌 유료 본문");
+        assertThat(appCall("GET", "/api/v1/boards/pt_board/articles/" + second, token, null).body())
+                .contains("차단한 회원의 글입니다.").doesNotContain("막힌 유료 본문");
+        assertThat(points("pt-blocker")).as("nothing was shown").isEqualTo(12);
+
+        page(reader, post(other));
+        assertThat(points("pt-blocker")).as("another member's post costs as before").isEqualTo(7);
+
+        blocks.unblock(blocker, jdbcTemplate.queryForObject("SELECT public_id FROM users WHERE username = 'pt-writer'", String.class));
+        assertThat(page(reader, post(article))).contains("막힌 유료 본문");
+        assertThat(points("pt-blocker")).as("read for the first time").isEqualTo(2);
+    }
+
+    /**
+     * The covered page still shows its comments, so their pictures cost nothing either; the post's own files open by
+     * their own address and stay paid for, so blocking its author does not make them free.
+     */
+    @Test
+    void aCoveredPostsCommentPicturesAreFreeButItsFilesAreNot() throws Exception {
+        var media = new Board(board.getGroup(), "pt_media", new BoardSettings("포인트 파일", null, 5,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
+                new BoardAttachments(true, 3, 100, "png", false, ImagePosition.BOTTOM, 200, true)));
+        media.changeCommentMedia(true, false);
+        media = boardRepository.save(media);
+        grantDefaults("BOARD", media.getId());
+        assertThat(sendJson("PUT", "/api/admin/boards/" + media.getId() + "/points", ADMIN, PASSWORD,
+                rules(true, 0, -5, 0, 0, 0)).statusCode()).isEqualTo(200);
+        var writer = member("pt-writer");
+        var write = "/boards/pt_media/write";
+        long article = postId(submitMultipart(writer, write, write, fields("막힌 파일 글", "본문", false),
+                List.of(new Part("files", "사진.png", "image/png", png(20, 20)))));
+        var path = "/boards/pt_media/" + article;
+        submitMultipart(writer, path, path + "/comments", Map.of("content", "사진 댓글"),
+                List.of(new Part("photo", "사진.png", "image/png", png(20, 20))));
+        var picture = jdbcTemplate.queryForObject("SELECT image_id FROM article_comments WHERE article_id = ?", Long.class, article);
+        var file = jdbcTemplate.queryForObject("SELECT id FROM article_attachments WHERE article_id = ?", Long.class, article);
+        blocks.block(Long.valueOf(userId("pt-filer")), "포인트작가");
+        var reader = member("pt-filer");
+        jdbcTemplate.update("UPDATE users SET points = 12 WHERE username = 'pt-filer'");
+
+        assertThat(page(reader, path)).contains("차단한 회원의 글입니다.");
+        assertThat(get(reader, path + "/comment-images/" + picture).statusCode()).isEqualTo(200);
+        assertThat(points("pt-filer")).isEqualTo(12);
+        assertThat(get(reader, path + "/files/" + file + "/image").statusCode()).isEqualTo(200);
+        assertThat(points("pt-filer")).isEqualTo(7);
     }
 
     @Test

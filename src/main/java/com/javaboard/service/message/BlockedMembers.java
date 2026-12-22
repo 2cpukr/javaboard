@@ -1,6 +1,9 @@
 package com.javaboard.service.message;
 
+import com.javaboard.domain.board.ArticleHead;
+import com.javaboard.domain.message.MessageBlockId;
 import com.javaboard.repository.message.MessageBlockRepository;
+import com.javaboard.service.board.CoveredPosts;
 import com.javaboard.service.common.RecentCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
@@ -20,7 +23,7 @@ import java.util.Set;
  * Blocking is the message block ({@link MessageBlockService}): one list for messages and content.
  */
 @Service("blockedMembers")
-public class BlockedMembers {
+public class BlockedMembers implements CoveredPosts {
 
     public static final String NAME = "차단한 회원";
     public static final String POST = "차단한 회원의 글입니다.";
@@ -49,6 +52,13 @@ public class BlockedMembers {
         var keys = found.isEmpty() ? NONE : Collections.unmodifiableSet(new HashSet<>(found));
         lists.put(userId, keys);
         return keys;
+    }
+
+    /** A post of a member the reader blocked: no query for the many readers who blocked nobody. */
+    @Override
+    public boolean covers(Long readerId, ArticleHead post) {
+        return post.getAuthorId() != null && !keysOf(readerId).isEmpty()
+                && blocks.existsById(new MessageBlockId(readerId, post.getAuthorId()));
     }
 
     /** Whether the author with this public id is one the viewer blocked. */

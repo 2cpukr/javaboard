@@ -6,7 +6,6 @@ import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.EmailVerificationRepository;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.mail.MailService;
@@ -30,7 +29,7 @@ import java.util.Optional;
 /**
  * Email verification (가입 이메일 인증), while switched on and mail works ({@link EmailVerificationSettings}): a new
  * member (form or SNS) starts at level 1, waiting ({@code signup_pending}), and gets a link; opening it and confirming
- * verifies the email and raises the member to level 2. A member at level 2 who changes their email drops to level 1 until the new one is verified;
+ * verifies the email and raises the member to level 2. A member at level 2 who changes their email drops to level 1 until the new one is verified, however often it is corrected first;
  * a member at another level (set by an administrator) keeps it, and their link only verifies the email, so a member
  * held at level 1 cannot raise themselves. The link is confirmed with a button (POST), so mail scanners that open
  * links do not verify an address for whoever typed it. A member may ask for the mail again once a minute; a new email
@@ -54,17 +53,15 @@ public class EmailVerificationService implements AppliedLimits {
 
     private final EmailVerificationSettings settings;
     private final EmailTokens tokens;
-    private final EmailVerificationRepository verifications;
     private final UserProfileRepository profiles;
     private final MailService mailService;
     private final AuditRecorder auditRecorder;
 
     public EmailVerificationService(EmailVerificationSettings settings, EmailTokens tokens,
-                                    EmailVerificationRepository verifications, UserProfileRepository profiles,
+                                    UserProfileRepository profiles,
                                     MailService mailService, AuditRecorder auditRecorder) {
         this.settings = settings;
         this.tokens = tokens;
-        this.verifications = verifications;
         this.profiles = profiles;
         this.mailService = mailService;
         this.auditRecorder = auditRecorder;
@@ -98,12 +95,10 @@ public class EmailVerificationService implements AppliedLimits {
                 .filter(found -> found.getUser().getStatus() == MemberStatus.ACTIVE)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NOT_NEEDED));
         var user = profile.getUser();
-        var purpose = verifications.findFirstByUserAndPurposeInOrderByCreatedAtDescIdDesc(user, List.of(RAISING, CONFIRMING))
-                .map(EmailVerification::getPurpose).orElse(CONFIRMING);
         if (sentToday(user) >= MAX_SENDS_PER_DAY) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, DAILY);
         }
-        if (!send(user, profile, purpose, RESEND_WAIT)) {
+        if (!send(user, profile, RESEND_WAIT)) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, WAIT);
         }
     }
@@ -130,7 +125,7 @@ public class EmailVerificationService implements AppliedLimits {
         var profile = profiles.findById(user.getId()).orElseThrow();
         profile.setEmailVerified(true);
         profile.setEmailVerifiedAt(Instant.now());
-        user.finishSignup();
+        user.finishEmailWait();
         if (RAISING.equals(row.getPurpose()) && user.getMemberLevel() == MemberLevels.VISITOR) {
             user.changeMemberLevel(MemberLevels.NEW_MEMBER);
             auditRecorder.recordMemberAction(AuditAction.MEMBER_EMAIL_VERIFY, user, "level=" + MemberLevels.NEW_MEMBER);
@@ -150,12 +145,10 @@ public class EmailVerificationService implements AppliedLimits {
             if (lowered && signup) {
                 user.awaitSignupVerification(MemberLevels.VISITOR);
             } else if (lowered) {
-                user.changeMemberLevel(MemberLevels.VISITOR);
+                user.awaitChangedEmail(MemberLevels.VISITOR);
             }
-            // A new member who mistyped their email and corrects it still has the sign-up to finish.
-            boolean raising = lowered || user.isSignupPending();
             if (sentToday(user) < MAX_SENDS_PER_DAY) {
-                send(user, profile, raising ? RAISING : CONFIRMING, Duration.ZERO);
+                send(user, profile, Duration.ZERO);
             }
         });
     }
@@ -166,7 +159,12 @@ public class EmailVerificationService implements AppliedLimits {
         return tokens.issuedSince(user, RAISING, since) + tokens.issuedSince(user, CONFIRMING, since);
     }
 
-    private boolean send(User user, UserProfile profile, String purpose, Duration wait) {
+    /**
+     * The link raises whoever waits for it, on the member ({@link User#isLevelWaitingForEmail}): neither correcting the
+     * address once more nor asking again after the earlier links were cleaned up loses it.
+     */
+    private boolean send(User user, UserProfile profile, Duration wait) {
+        var purpose = user.isLevelWaitingForEmail() ? RAISING : CONFIRMING;
         var email = profile.getEmail();
         var lifetime = Duration.ofHours(settings.hours());
         return tokens.issue(user, purpose, email, lifetime, wait).map(token -> {
