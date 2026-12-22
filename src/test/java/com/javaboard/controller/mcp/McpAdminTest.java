@@ -82,9 +82,14 @@ class McpAdminTest extends McpTestSupport {
     void theDashboardShowsWhoIsOnTheSiteAndUsingMcpNow() throws Exception {
         open();
         tool(GUEST, null, "list_boards", "{}");
+        setting("mcp.member_enabled", "false");
         var dashboard = adminPage("/admin/dashboard");
         assertThat(dashboard).contains("id=\"stat-online\"").contains("현재 접속 회원").contains("id=\"stat-mcp\"");
-        assertThat(Integer.parseInt(between(dashboard, "id=\"stat-mcp-addresses\">", "<"))).isGreaterThanOrEqualTo(1);
+        assertThat(dashboard).contains("AI 연결 (MCP)").doesNotContain("지금 MCP 사용 중");
+        assertThat(Integer.parseInt(between(dashboard, "id=\"stat-mcp-visitors\" class=\"ml-auto text-lg font-bold leading-6 text-slate-900\">", "<")))
+                .as("the open visitors address counts its callers").isGreaterThanOrEqualTo(1);
+        assertThat(dashboard).as("the closed members address shows no count")
+                .contains("id=\"stat-mcp-members-state\"").doesNotContain("id=\"stat-mcp-members\"");
         assertThat(Integer.parseInt(between(adminPage("/admin/mcp"),
                 "id=\"mcp-active-addresses\" class=\"text-lg text-slate-900\">", "<"))).isGreaterThanOrEqualTo(1);
     }
