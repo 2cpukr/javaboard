@@ -49,10 +49,13 @@ public class LiveVisitors {
             return;
         }
         var userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        boolean robot = VisitorAgent.isRobot(userAgent);
+        if (robot && fromThisServer(request)) {
+            return;
+        }
         var userId = userId(authentication);
         Object key = userId != null ? userId : VisitorIdentity.guestKey(request);
         var before = seen.get(key);
-        boolean robot = VisitorAgent.isRobot(userAgent);
         // A guest's key holds the browser and address, so only a member's can have changed.
         boolean same = before != null && userId == null;
         remember(key, before, new Visitor(userId, robot, SiteScreens.name(pattern(request)),
@@ -102,6 +105,11 @@ public class LiveVisitors {
     public void forgetOld() {
         var before = Instant.now().minus(visitors.window());
         seen.values().removeIf(visitor -> visitor.at().isBefore(before));
+    }
+
+    /** The site opening its own pages: the warm-up after a start, and the scripts that look whether it is up. */
+    private static boolean fromThisServer(HttpServletRequest request) {
+        return request.getRemoteAddr().equals(request.getLocalAddr());
     }
 
     /** Browsers say what a request is for; one that does not say counts as a page. */

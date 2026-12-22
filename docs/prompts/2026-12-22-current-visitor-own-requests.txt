@@ -1,0 +1,14 @@
+현재 접속자 목록의 "bot" 한 줄
+
+--- 요청, 2cpukr
+노트북이라서 지금 접속자는 관리자 밖에 없는데? bot?
+(그림: 봇 1줄, 127.0.0.*, 첫 화면, "bot")
+그게 아니라, 브라우져가 firefox거든
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 서버가 켜진 뒤 첫 방문자를 위해 자주 여는 화면을 스스로 미리 여는 WarmUp(User-Agent "javaboard-warm-up-bot")이었음. 켜기 스크립트의 확인 요청(curl)도 같은 식으로 보일 수 있었음.
+- Firefox가 봇으로 잘못 나온 것은 아님: Firefox의 User-Agent에는 로봇으로 보는 낱말이 없고, 사이트를 열면 "Firefox · Windows"로 나옴(테스트로 확인). 관리자 화면만 보고 있어서 안 나온 것.
+- LiveVisitors가 이 컴퓨터에서 온 로봇 요청(보낸 주소와 받은 주소가 같음)을 넣지 않음. 바깥 봇은 그대로 보임.
+- 봇 이름에 "-"와 "_"도 보임("some-other-bot"이 "bot"으로 잘리던 것).
+- 관리자 화면만 보는 관리자가 안 나오는 것은 원래 동작(사이트 화면만 셈)이라 그대로 두고 매뉴얼에 적음.
+- 테스트: CurrentVisitorListTest.
