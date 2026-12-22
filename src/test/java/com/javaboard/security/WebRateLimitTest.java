@@ -14,7 +14,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The site's request limits (settings group "요청 한도", {@code web.*}): pages and writes counted per member, or per
+ * The site's request limits (settings group "스로틀링", {@code web.*}): pages and writes counted per member, or per
  * address when not signed in, 429 with when to try again, and a block for the minutes set; files and the admin area
  * are not counted. Usernames start with "weblimit-".
  */
@@ -51,7 +51,7 @@ class WebRateLimitTest extends BoardWebTest {
     @Test
     void theSettingsAreInTheRequestLimitGroup() {
         var group = jdbcTemplate.queryForList("SELECT s.setting_key FROM site_settings s JOIN site_setting_groups g "
-                + "ON s.group_id = g.id WHERE g.name = '요청 한도' AND s.setting_key LIKE 'web.%'", String.class);
+                + "ON s.group_id = g.id WHERE g.name = '스로틀링' AND s.setting_key LIKE 'web.%'", String.class);
         assertThat(group).containsExactlyInAnyOrder("web.rate_limits", "web.write_rate_limits", "web.not_found_limits",
                 "web.rate_block_minutes");
     }

@@ -63,7 +63,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
 
     @Override
     public String description() {
-        return "정한 시간 안에 요청 한도 초과(스로틀링)가 정한 횟수 이상 생겼을 때.";
+        return "정한 시간 안에 스로틀링이 정한 횟수 이상 생겼을 때.";
     }
 
     @Override
@@ -85,7 +85,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(
                 new SiteSettingDefinition(RULES_KEY, "STRING", DEFAULT_RULES,
-                        "스로틀링 급증 긴급 알림 조건: 한 줄에 '기간 횟수'(예: 1분 5, 10분 20), 그 기간 안에 요청 한도 초과가 그 횟수 이상이면 알림. 비우면 보내지 않음",
+                        "스로틀링 급증 긴급 알림 조건: 한 줄에 '기간 횟수'(예: 1분 5, 10분 20), 그 기간 안에 스로틀링 조건 초과가 그 횟수 이상이면 알림. 비우면 보내지 않음",
                         value -> value == null || value.isBlank() ? Optional.of("") : RateRule.parse(value).map(RateRule::join),
                         RateRule.INVALID),
                 SiteSettingDefinition.number(REPEAT_KEY, DEFAULT_REPEAT, 1, MAX_REPEAT,
@@ -119,7 +119,7 @@ public class RateLimitBurstAlert implements EmergencyAlertKind, SiteSettingDefin
             var bucket = rule.window().compareTo(gap) > 0 ? rule.window() : gap;
             alerts.send(ID, "rate:" + rule.text() + ":" + now.getEpochSecond() / bucket.getSeconds(),
                     "스로틀링 급증 (" + rule.text().replace(" ", " 안에 ") + "회 이상)",
-                    "최근 " + rule.text().split(" ")[0] + " 동안 요청 한도 초과가 " + count + "번 있었습니다. 관리자 화면 '스로틀링 기록'에서 IP를 확인하세요.");
+                    "최근 " + rule.text().split(" ")[0] + " 동안 스로틀링 조건 초과가 " + count + "번 있었습니다. 관리자 화면 '스로틀링 기록'에서 IP를 확인하세요.");
         }
     }
 }

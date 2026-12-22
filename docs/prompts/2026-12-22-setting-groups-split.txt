@@ -1,4 +1,4 @@
-사이트 설정의 "쪽지·알림" 그룹을 "쪽지"와 "알림"으로 나누고, 쪽지 순서와 기본값 바꾸기
+사이트 설정 그룹 나누기: 쪽지, 알림, 스로틀링, DB
 
 --- 요청, 2cpukr
 관리자 환경설정에서 쪽지.알림 그룹을 쪽지로 바꾸고, 알림 그룹을 새로 만들어서 알림을 이동. 쪽지의 순서와디폴트는 캡쳐처럼 바꿔저
@@ -12,3 +12,15 @@
 - 새 사이트의 처음 상태만 바뀜. 이미 쓰는 사이트의 그룹·순서·값은 그대로.
 - 문서(FEATURES, 공통 코드, FAQ, README, 매뉴얼)와 매뉴얼 사진을 맞춤.
 - 테스트: SiteSetting*, Message*, Mcp*, Notification*, AppApiTest, TextLengthLimitTest, AdminScreensBrowserTest PASS.
+
+--- 요청, 2cpukr
+ㅇㅇ. 스로틀링으로 통일해줘
+그리고 스로트링 그룹의 db 설정 3개는 DB 그룹을 만들어서 분리해주고, 디폴트 값고 바꿔저
+(캡처: DB 그룹에 느린 쿼리 5, 잠금 대기 10, 쿼리 시간 제한 30)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 그룹 "요청 한도"를 "스로틀링"으로 바꾸고, 관리자 화면·설정 설명·알림·문서·매뉴얼의 "요청 한도"도 "스로틀링"으로 맞춤.
+- 맨 끝에 "DB" 그룹을 더해 db.slow_query_seconds, db.lock_timeout_seconds, db.statement_timeout_seconds를 이 순서로 옮김.
+- 느린 쿼리 기준의 기본값 3초 -> 5초(나머지 둘은 이미 같음).
+- 새 사이트의 처음 상태만 바뀜.
+- 테스트: SiteSetting*, *RateLimit*, SlowQuery*, Emergency*, DatabaseTimeout*, AdminScreensBrowserTest PASS.

@@ -66,9 +66,12 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("message.page_size")).isEqualTo("쪽지");
         assertThat(groupName("notification.retention_days")).isEqualTo("알림");
         assertThat(groupName("site.title")).isEqualTo("사이트 기본");
-        assertThat(groupName("app.rate_limits")).isEqualTo("요청 한도");
-        assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("요청 한도");
-        assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("요청 한도");
+        assertThat(groupName("app.rate_limits")).isEqualTo("스로틀링");
+        assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("스로틀링");
+        assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("스로틀링");
+        assertThat(keysIn(groupOf("db.slow_query_seconds"))).containsExactly("db.slow_query_seconds",
+                "db.lock_timeout_seconds", "db.statement_timeout_seconds");
+        assertThat(groupName("db.slow_query_seconds")).isEqualTo("DB");
         assertThat(groupName("agent_stats.retention_days")).isEqualTo("로그 보관");
         assertThat(groupName("word_filter.nickname")).isEqualTo("작성 제한·금지어");
         assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit",

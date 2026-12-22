@@ -114,7 +114,7 @@
 - V85: 설정 그룹 다시 나누기. `site_setting_groups`를 비우고 `site_settings.group_id`·`sort_order`를 지워, 다음 기동 때 `SiteSettingPlacement`가 기능·관심별 새 그룹(`SettingGroups`)으로 다시 묶음(값은 그대로)
 - V86: 쓰이지 않던 예전 일 단위 보관 설정 행 `search.log_retention_days`·`attachment.download_log_retention_days` 삭제
 - V87: 긴급 알림. `telegram_recipients`(id, `name` 50, `chat_id` 32 UNIQUE `uk_telegram_recipients_chat`, `alert_kinds` 500(종류 id 쉼표), `created_at`·`updated_at`), `emergency_alert_sends`(id, `kind` 40, `dedupe_key` 200 UNIQUE `uk_emergency_alert_sends_dedupe` — 같은 일은 서버 여러 대에서도 한 번, `title`, `recipients`, `failures`, `created_at` 색인; 90일 뒤 삭제). 봇 토큰은 DB에 없음(환경변수)
-- V88: `rate_limit_logs.area` 확인 제약에 `WEB`(사이트 요청 한도)·`WEB_NOT_FOUND`(없는 주소 요청 한도) 추가
+- V88: `rate_limit_logs.area` 확인 제약에 `WEB`(사이트 스로틀링)·`WEB_NOT_FOUND`(없는 주소 스로틀링) 추가
 - V93: `ck_notifications_type`에 ANSWER_CHOSEN(채택된 답변)·INQUIRY(새 상담 문의)·REPORT(새 신고)·POLL_CLOSED(투표 마감) 추가, `polls.close_noticed` BOOLEAN NOT NULL DEFAULT FALSE(글쓴이에게 마감 알림을 보냈는지, 직접 마감하면 true, 마감 일시를 늦추면 다시 false; FEATURES "Notifications")
 - V95: 출석 게임. `attendance_checks.game` VARCHAR(40) NOT NULL DEFAULT 'greeting'(게임 키), `game_result` VARCHAR(100) NULL(게임이 남기는 짧은 결과). V65의 `rps_hand`·`rps_server`는 `game = 'rps'`, `game_result = '손:서버 손'`으로 옮기고 `rps_hand`·`rps_server`·`rps_result`를 지움(승·무·패는 두 손으로 셈; FEATURES "Attendance")
 - V94(자바 마이그레이션 `db/migration/V94__Editor_table_and_extras`, 테이블 구조는 그대로): 이미 저장된 `editor.features`에 표·형광펜·체크 목록·접기(`table`, `highlight`, `taskList`, `details`)를 한 번 더해 켬(새 사이트는 원래 모두 허용).

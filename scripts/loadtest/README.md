@@ -38,7 +38,7 @@ scripts/loadtest/setup.sh
 
 ## 3. 돌리기
 
-k6가 한 컴퓨터(한 IP)에서 요청을 보내므로 웹 요청 한도에 곧 걸립니다(모든 요청이 429). 재기 전에 테스트 DB에서 한도를 비우고 앱을 다시 켭니다(또는 30초 기다림):
+k6가 한 컴퓨터(한 IP)에서 요청을 보내므로 웹 스로틀링에 곧 걸립니다(모든 요청이 429). 재기 전에 테스트 DB에서 한도를 비우고 앱을 다시 켭니다(또는 30초 기다림):
 
 ```sql
 UPDATE site_settings SET setting_value = '' WHERE setting_key IN ('web.rate_limits', 'web.write_rate_limits', 'web.not_found_limits');

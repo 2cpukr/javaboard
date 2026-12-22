@@ -74,7 +74,7 @@ class RateLimitRecordsTest extends WebIntegrationTest {
         var alert = alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(RateLimitRecorder.ALERT_KIND, "ip:198.51.100.7")
                 .orElseThrow();
         assertThat(alert.getOccurrences()).isEqualTo(1);
-        assertThat(alert.getTitle()).isEqualTo("요청 한도 초과: 198.51.100.7");
+        assertThat(alert.getTitle()).isEqualTo("스로틀링 조건 초과: 198.51.100.7");
         assertThat(alert.getMessage()).startsWith("MCP 호출 한도를 넘었습니다.");
 
         var page = html("/admin/rate-limits");

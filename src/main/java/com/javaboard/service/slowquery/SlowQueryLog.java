@@ -13,6 +13,7 @@ import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
+import com.javaboard.service.system.DatabaseTimeoutSettings;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
@@ -52,7 +53,7 @@ import java.util.regex.Pattern;
 public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, StatementWatch.Listener {
 
     public static final String SLOW_KEY = "db.slow_query_seconds";
-    static final NumberSetting SLOW = new NumberSetting(SLOW_KEY, 3, 0, 600);
+    static final NumberSetting SLOW = new NumberSetting(SLOW_KEY, 5, 0, 600);
     static final int MAX_PENDING = 200;
     static final String SERVER = "서버 내부 작업";
     static final String JOB = "정기 작업: ";
@@ -78,7 +79,13 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
 
     @Override
     public String settingGroup() {
-        return SettingGroups.RATE_LIMIT;
+        return SettingGroups.DATABASE;
+    }
+
+    /** From the mildest to the strictest: recorded, then cancelled while waiting, then cancelled (user decision 2026-12-22). */
+    @Override
+    public List<String> startingOrder() {
+        return List.of(SLOW_KEY, DatabaseTimeoutSettings.LOCK_KEY, DatabaseTimeoutSettings.STATEMENT_KEY);
     }
 
     @Override
