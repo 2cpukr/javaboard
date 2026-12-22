@@ -23,7 +23,7 @@
 - 효과: 업데이트 뒤 첫 기동 26초에서 11초로, 아래 "빌드할 때 빈 정해 두기"까지 하면 8초로(만드는 데 약 40초). 실패하면 `app.next/`를 남기지 않고, 업데이트는 예전처럼 됩니다.
 
 - 운영 업데이트 스크립트(소스 폴더, 2cpu-custom은 짧은 같은 이름 스크립트가 `JAVABOARD_SITE_DIR`로 부름): `update-build.sh`는 빌드와 `--prepare`까지 하고 통과한 jar를 `build/update-ready`(cksum)에 적으며, `update-switch.sh`는 그 jar만 받아 점검 화면·멈춤·백업·교체·기동 확인(`/healthz`)을 합니다. 앱 계정으로만 돌고(root 거부) root가 필요한 명령은 `/etc/sudoers.d/javaboard`에 적힌 것만 씁니다. 백업이 실패하면 바꾸지 않고, 새 버전이 안 켜지면 되돌리지 않고 알립니다(INSTALL 10.1).
-- 설치된 사이트(`JAVABOARD_HOME/javaboard.jar`)가 없으면 `update-switch.sh`가 `deploy/first-install.sh`를 읽어 처음 설치를 합니다(INSTALL 8.0): 확인을 모두 마치고 한 번 물은 뒤 소스 폴더 `.env` 복사, `deploy/javaboard.service`(계정·폴더·메모리·Java 경로만 바꿈), `deploy/javaboard-backup.sh`를 넣고 켭니다. 있는 파일은 덮어쓰지 않고, 켜지지 않으면 jar를 다시 빼서 같은 명령을 되풀이할 수 있습니다.
+- 이 계정이 쓸 수 있는 설치된 사이트(`JAVABOARD_HOME/javaboard.jar`)가 없으면 `update-switch.sh`가 `deploy/run-here.sh`를 읽어 소스 폴더에서 이 계정으로 켭니다(INSTALL 8.0, sudo·systemd 없음). 작업 폴더와 `.env`는 bootRun과 같고, 쓰는 jar·이전 jar·로그·DB 백업·프로세스 번호는 `run/`(권한 700, 스스로 git 제외)에 둡니다. 바꿀 때 멈춤, `pg_dump`, jar 교체, 켜기 순서이고 백업이 실패하면 이전 버전을 다시 켭니다. 사이트 저장소는 jar 안의 화면을 쓰게 `JAVABOARD_CUSTOM_DIR`를 없는 폴더로 둡니다(`git pull`만으로 켜진 사이트의 화면이 바뀌지 않게).
 
 ## 빌드할 때 빈 정해 두기 (Spring AOT)
 - `./gradlew bootJar`의 `processAot`(플러그인 `org.springframework.boot.aot`)가 어떤 빈을 어떻게 만들지 미리 정해 코드로 jar에 넣고, 켤 때는 찾지 않고 바로 만듭니다. DB는 필요 없습니다. jar에 그 코드가 있으면 `config/PreparedStart`가 `main`에서 켜고(`spring.aot.enabled`), 없으면(`bootRun`, 테스트, 플러그인을 넣지 않은 사이트 저장소) 예전처럼 켭니다. 끄기: java 옵션 `-Dspring.aot.enabled=false`.
