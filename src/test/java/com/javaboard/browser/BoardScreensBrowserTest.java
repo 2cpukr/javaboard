@@ -91,7 +91,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             }
         });
         var group = groupRepository.save(new BoardGroup("brw_group", "브라우저 그룹", 0, true));
-        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs"}) {
+        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("브라우저 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(true, true, true), true)));
@@ -530,6 +530,30 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".member-menu a", new Page.LocatorOptions().setHasText("작성글 보기")).click();
         page.waitForURL("**/boards/brw_keep?field=AUTHOR**");
         assertThat(page.locator(".member-menu")).hasCount(0);
+    }
+
+    /**
+     * The date of a post from an earlier year ("2025-08-28") stays on one line in the list on a tablet and a desktop,
+     * also in a font with wide digits (letter spacing stands in for it: the fonts here differ from a Mac's or iPad's).
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {768, 820, 1024, 1280})
+    void aDateWithItsYearStaysOnOneLineInTheList(int width) {
+        signIn("desktop", "browser-voter-desktop");
+        page.navigate("/boards/brw_dates/write");
+        page.locator("#title").fill("지난해 글의 날짜");
+        page.locator("#article-body").fill("본문");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/brw_dates/*");
+
+        page.setViewportSize(width, 900);
+        page.navigate("/boards/brw_dates");
+        var date = page.locator(".article-row a > span:nth-child(4)").first();
+        assertThat(date).isVisible();
+        var lineHeight = date.boundingBox().height;
+        date.evaluate("e => { e.textContent = '2025-08-28'; e.style.letterSpacing = '0.1em'; }");
+        org.assertj.core.api.Assertions.assertThat(date.boundingBox().height).isEqualTo(lineHeight);
+        expectNoSidewaysScroll("board-dates-" + width);
     }
 
     /**
