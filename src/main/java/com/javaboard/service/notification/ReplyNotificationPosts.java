@@ -24,7 +24,7 @@ class ReplyNotificationPosts implements NotificationPosts {
     }
 
     @Override
-    public Map<Long, String> titles(Collection<Long> replyIds) {
+    public Map<Long, Post> posts(Collection<Long> replyIds) {
         return NotificationPosts.byTarget(articles.parentTitles(replyIds));
     }
 }

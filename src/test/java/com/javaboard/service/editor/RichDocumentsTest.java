@@ -11,12 +11,14 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.time.Duration;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -236,5 +238,15 @@ class RichDocumentsTest {
         var json = RichDocuments.fromText("첫 줄\n\n<b>셋째</b>");
         assertThat(documents.render(json, RenderContext.NONE)).isEqualTo("<p>첫 줄</p><p></p><p>&lt;b&gt;셋째&lt;/b&gt;</p>");
         assertThat(documents.check(json).text()).isEqualTo("첫 줄\n\n<b>셋째</b>");
+    }
+
+    @Test
+    void blanksBeforeALineEndGoAndLongRunsOfThemCostLittle() {
+        assertThat(documents.check(doc(paragraph(text("가 나 \\t ")) + "," + paragraph(text(" 다")))).text())
+                .isEqualTo("가 나\n 다");
+        var blanks = " ".repeat(200_000);
+        var text = assertTimeoutPreemptively(Duration.ofSeconds(5),
+                () -> documents.check(doc(paragraph(text("가" + blanks + "나")))).text());
+        assertThat(text).isEqualTo("가" + blanks + "나");
     }
 }

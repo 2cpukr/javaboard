@@ -134,15 +134,15 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     long countByBoardAndNoticeFalse(Board board);
 
     /**
-     * [reply id, title of the post it answers] for each of these replies: the parent is the post in the same thread
+     * [reply id, title, board id and author id of the post it answers] for each of these replies: the parent is the post in the same thread
      * whose path is the reply's path less its last step ({@code ReplyPath}, two characters a step).
      */
-    @Query("select r.id, p.title from Article r, Article p where r.id in :ids and p.threadNo = r.threadNo "
+    @Query("select r.id, p.title, p.board.id, p.author.id from Article r, Article p where r.id in :ids and p.threadNo = r.threadNo "
             + "and r.replyPath <> '' and p.replyPath = substring(r.replyPath, 1, length(r.replyPath) - 2)")
     List<Object[]> parentTitles(@Param("ids") Collection<Long> ids);
 
-    /** [id, title] of each of these posts that still exists. */
-    @Query("select a.id, a.title from Article a where a.id in :ids")
+    /** [id, title, board id, author id] of each of these posts that still exists. */
+    @Query("select a.id, a.title, a.board.id, a.author.id from Article a where a.id in :ids")
     List<Object[]> titles(@Param("ids") Collection<Long> ids);
 
     /** Posts written since {@code since} (the admin dashboard's summary; {@code idx_articles_created}). */

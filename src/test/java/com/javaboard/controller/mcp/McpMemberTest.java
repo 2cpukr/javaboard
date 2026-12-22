@@ -1,11 +1,13 @@
 package com.javaboard.controller.mcp;
 
+import com.javaboard.domain.board.Board;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.http.HttpHeaders;
 
+import java.net.http.HttpClient;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +31,8 @@ class McpMemberTest extends McpTestSupport {
 
     @BeforeAll
     void seed() throws Exception {
-        members(Map.of("mcpm-reader", "엠씨피회원", "mcpm-other", "엠씨피다른", "mcpm-pass", "엠씨피비번"));
+        members(Map.of("mcpm-reader", "엠씨피회원", "mcpm-other", "엠씨피다른", "mcpm-pass", "엠씨피비번",
+                "mcpm-told", "엠씨피알림", "mcpm-hider", "엠씨피감춤"));
         var board = board(openGroup("mcpm_group", "엠씨피 회원 그룹"), "mcpm_board", "엠씨피 회원 게시판", true);
         write(member("mcpm-reader"), board, "회원 엠씨피 내 글", "회원 본문");
     }
@@ -220,5 +223,46 @@ class McpMemberTest extends McpTestSupport {
         jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE username = 'mcpm-pass'",
                 passwordEncoder.encode("Other!pass2"));
         assertThat(legacy(MEMBER, token, "initialize", "{}").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void notificationsQuoteOnlyWhatTheOtherToolsShow() throws Exception {
+        open();
+        var writer = member("mcpm-told");
+        var hider = member("mcpm-hider");
+        var group = openGroup("mcpm_told_group", "엠씨피 알림 그룹");
+        var openBoard = board(group, "mcpm_told", "엠씨피 알림 게시판", true);
+        var closedBoard = board(group, "mcpm_told_closed", "엠씨피 알림 닫힌", true);
+        long onOpen = write(writer, openBoard, "알림 열린 글", "본문");
+        long onClosed = write(writer, closedBoard, "알림 닫힌 글", "본문");
+        long hidersPost = write(hider, openBoard, "알림 숨긴 회원 글", "본문");
+        comment(hider, "mcpm_told", onOpen, Map.of("content", "알림 숨긴 댓글"));
+        comment(member("mcpm-other"), "mcpm_told", onOpen, Map.of("content", "알림 보이는 댓글"));
+        comment(member("mcpm-other"), "mcpm_told_closed", onClosed, Map.of("content", "알림 닫힌 댓글"));
+        comment(writer, "mcpm_told", hidersPost, Map.of("content", "알림 내 댓글"));
+        comment(member("mcpm-other"), "mcpm_told", hidersPost, Map.of("content", "알림 달린 답글", "parentId",
+                jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE article_id = ?", Long.class, hidersPost)));
+        var token = accessToken("mcpm-told", "알림 앱");
+        assertThat(tool(MEMBER, token, "my_notifications", "{}")).contains("알림 숨긴 댓글", "알림 닫힌 댓글", "알림 닫힌 글",
+                "알림 숨긴 회원 글", "알림 달린 답글");
+
+        transactionTemplate.executeWithoutResult(status ->
+                entityManager.find(Board.class, closedBoard.getId()).changeMcpOpen(false));
+        directory.forget();
+        submitForm(hider, "/my/profile", "/my/ai", Map.of("hide", "true"));
+        try {
+            var told = tool(MEMBER, token, "my_notifications", "{}");
+            assertThat(told).contains("알림 열린 글", "알림 보이는 댓글", "AI 제외 댓글", "알림 달린 답글", "알림 앱")
+                    .doesNotContain("알림 숨긴 댓글", "알림 닫힌 댓글", "알림 닫힌 글", "알림 숨긴 회원 글");
+            assertThat(page(writer, "/notifications")).as("the web is not affected")
+                    .contains("알림 숨긴 댓글", "알림 닫힌 댓글", "알림 닫힌 글");
+        } finally {
+            submitForm(hider, "/my/profile", "/my/ai", Map.of());
+        }
+    }
+
+    private void comment(HttpClient writer, String board, long post, Map<String, Object> fields) throws Exception {
+        var path = "/boards/" + board + "/" + post;
+        submitForm(writer, path, path + "/comments", fields);
     }
 }

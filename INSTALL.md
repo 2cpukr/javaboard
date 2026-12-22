@@ -1268,7 +1268,7 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 화면이 예전 모양이거나 CSS가 깨짐 | `custom/` 파일을 바꾼 뒤 재시작했는지, 시작 로그의 `Custom screens` 줄, 브라우저 개발자 도구 콘솔의 CSP 오류([DEVELOPMENT.md](DEVELOPMENT.md) "3") |
 | Turnstile 키를 잘못 넣어 로그인할 수 없음 | `.env`에 `JAVABOARD_TURNSTILE_DISABLED=true`를 넣고 재시작 → 관리자 로그인 → 봇 차단에서 키를 고치거나 "사용"을 끈 뒤 그 줄을 지우고 다시 재시작 |
 | 아이디·비밀번호 찾기가 "준비 중" | 메일 설정 화면 위의 "발송 안 됨": 서버 주소·보내는 주소·사이트 주소가 모두 있는지(메일 설정 화면) |
-| 찾기·인증 메일이 오지 않음 | 메일 설정의 "테스트 메일" 결과, 서버 로그의 "Sending a mail failed", SMTP 아이디·`JAVABOARD_MAIL_PASSWORD`(앱 비밀번호), 포트·연결 보안, 스팸함, 하루 발송 한도(로그의 "daily mail limit"). 같은 계정에는 종류별로 1분에 한 번만 보냅니다 |
+| 찾기·인증 메일이 오지 않음 | 메일 설정의 "테스트 메일" 결과, 서버 로그의 "Sending a mail failed", SMTP 아이디·`JAVABOARD_MAIL_PASSWORD`(앱 비밀번호), 포트·연결 보안, 스팸함, 하루 발송 한도(닿으면 관리자 알림, 로그의 "daily mail limit"). 같은 계정에는 종류별로 1분에 한 번, 하루 10통(가입 인증은 5통)까지만 보냅니다 |
 | 접속이 많을 때 화면이 수십 초 걸리거나 로그에 `Connection is not available, request timed out` | DB 연결이 모두 쓰이는 중입니다. 느린 쿼리가 연결을 잡고 있는지(PostgreSQL `log_min_duration_statement`, `pg_stat_activity`) 먼저 보고, DB CPU가 남으면 `JAVABOARD_DB_POOL_SIZE`를 늘립니다(4.2). 부하 테스트로 확인하는 법은 [scripts/loadtest](scripts/loadtest/README.md) |
 | 오류 기록이나 로그에 `canceling statement due to statement timeout` 또는 `due to lock timeout` | 쿼리 하나가 쿼리 시간 제한(사이트 설정 `db.statement_timeout_seconds`, 기본 30초)보다 오래 돌았거나 잠금을 잠금 대기 제한(`db.lock_timeout_seconds`, 기본 10초)보다 오래 기다려 DB가 취소했습니다. 어느 화면·작업의 어떤 쿼리였는지는 관리자 화면 "느린 쿼리 기록"에 있습니다. 같은 주소에서 되풀이되면 그 쿼리와 두 글자 검색 색인(부록 C)을 확인합니다. 한도를 늘리는 것은 마지막 방법입니다 |
 | SNS 버튼이 안 보임 | `.env`에 그 SNS 키가 있는지, 재시작했는지, 사이트 설정 `social.<SNS>.enabled` |

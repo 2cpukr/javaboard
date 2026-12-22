@@ -7,8 +7,15 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
 
-/** Reads stored pictures with an {@link ImageReader} (sizes from the header, smaller decoding for copies). */
+/**
+ * Reads stored pictures with an {@link ImageReader}  (sizes from the header, smaller decoding for copies).
+ * A picture that would keep more than {@value #MAX_HELD_PIXELS} pixels in memory is not decoded: what the header
+ * claims, not the file's size, decides how much memory decoding takes.
+ */
 public final class ImageReaders {
+
+    /** The most pixels kept in memory while decoding one picture. */
+    static final long MAX_HELD_PIXELS = 40_000_000L;
 
     /** What to read with an open reader. */
     @FunctionalInterface
@@ -38,11 +45,18 @@ public final class ImageReaders {
 
     /**
      * Decodes the picture at about twice {@code width} or more, skipping rows and columns while reading (subsampling),
-     * so a large photo is never decoded whole to make a small copy; empty when it cannot be read.
+     * so a large photo is never decoded whole to make a small copy; empty when it cannot be read or would keep more than
+     * {@value #MAX_HELD_PIXELS} pixels in memory: the smaller picture, or all of it for a JPEG that is only read whole
+     * ({@link JpegScans#readWhole}).
      */
     public static Optional<BufferedImage> readScaled(Path path, int width) throws IOException {
+        boolean whole = JpegScans.readWhole(path);
         return withReader(path, reader -> {
             int step = Math.max(1, reader.getWidth(0) / (Math.max(1, width) * 2));
+            int kept = whole ? 1 : step;
+            if ((long) (reader.getWidth(0) / kept) * (reader.getHeight(0) / kept) > MAX_HELD_PIXELS) {
+                return null;
+            }
             var param = reader.getDefaultReadParam();
             param.setSourceSubsampling(step, step, 0, 0);
             return reader.read(0, param);

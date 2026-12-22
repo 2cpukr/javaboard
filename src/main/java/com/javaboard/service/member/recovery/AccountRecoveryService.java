@@ -28,7 +28,7 @@ import java.util.Map;
  * email verification switched off for new members (then only addresses verified before or by SNS recover). The pages
  * answer the same whether or not anything was sent, so nobody learns who is a member. Each send is an
  * {@code email_verifications} row (purpose {@link #FIND_USERNAME} or {@link #PASSWORD_RESET}); an account gets at
- * most one mail of each kind per {@link #RESEND_WAIT}. A reset link holds a random token whose SHA-256 alone is
+ * most one mail of each kind per {@link #RESEND_WAIT} and {@link EmailTokens#MAX_PER_DAY} a day. A reset link holds a random token whose SHA-256 alone is
  * stored; it works once, for {@link #RESET_LINK_LIFETIME}, and only the newest one does.
  */
 @Service("accountRecovery")
@@ -61,7 +61,8 @@ public class AccountRecoveryService implements AppliedLimits {
     @Override
     public List<AppliedLimit> appliedLimits() {
         return List.of(AppliedLimit.fixed(203, "메일", "아이디·비밀번호 찾기 메일", AppliedLimit.PER_MEMBER,
-                List.of(DurationText.format(RESEND_WAIT) + " 1번"), "그 기간에는 다시 보내지 않음"));
+                List.of(DurationText.format(RESEND_WAIT) + " 1번",
+                        "종류마다 하루 " + EmailTokens.MAX_PER_DAY + "번"), "그 기간에는 다시 보내지 않음"));
     }
 
     /** Whether the recovery pages work: mail is set up (only verified emails recover, {@link #recoversWith}). */
