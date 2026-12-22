@@ -3,7 +3,7 @@
 // itself with its own token, and takes the finished document back.
 //
 // The app calls window.javaboardApp (open, insertImage, showImage, send); the page answers through the JavaboardApp
-// channel with JSON: ready, opened, pickImages, needImage {id}, value {doc, text, html}.
+// channel with JSON: ready, opened {doc}, pickImages, needImage {id}, value {doc, text, html}.
 (() => {
     const box = document.querySelector('[data-app-editor]');
     const tell = (type, more = {}) => {
@@ -36,7 +36,7 @@
             box.dataset.colors = (form.colors || []).join(',');
             box.querySelector('input[name=contentDoc]').value = form.doc || '';
             started = window.javaboardRichEditor.start(box, { imageAddress, pickImages: () => tell('pickImages') });
-            tell('opened');
+            tell('opened', { doc: JSON.stringify(started.editor.getJSON()) });
         },
         /** Puts an uploaded picture at the cursor. */
         insertImage(id, fileName, address) {
