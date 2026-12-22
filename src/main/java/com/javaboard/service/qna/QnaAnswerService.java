@@ -70,6 +70,9 @@ public class QnaAnswerService {
         if (comment.isDeleted() || comment.getAuthorId() == null) {
             throw new BusinessException(HttpStatus.CONFLICT, "삭제된 댓글은 채택할 수 없습니다.");
         }
+        if (comment.isNote()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "안내 댓글은 채택할 수 없습니다.");
+        }
         if (comment.isWrittenBy(memberId)) {
             throw new BusinessException(HttpStatus.CONFLICT, "내 댓글은 채택할 수 없습니다.");
         }

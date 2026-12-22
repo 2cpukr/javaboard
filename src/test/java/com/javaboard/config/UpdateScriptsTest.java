@@ -12,6 +12,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -101,6 +104,11 @@ class UpdateScriptsTest {
                 [ ! -f "$T/no-backup" ]
                 """);
         executable(tools.resolve("pg_restore"), "#!/bin/sh\n");
+        executable(tools.resolve("psql"), """
+                #!/bin/sh
+                [ ! -f "$T/no-database" ] || exit 2
+                if [ -f "$T/tables" ]; then echo yes; else echo no; fi
+                """);
         Files.writeString(source.resolve("version"), "new");
         Files.writeString(home.resolve(".env"), "SERVER_PORT=8123\n");
         Files.writeString(home.resolve("javaboard.jar"), "old");
@@ -230,6 +238,71 @@ class UpdateScriptsTest {
         assertThat(temp.resolve("up")).exists();
         run(0, "update-switch.sh", "--no-backup");
         assertThat(source.resolve("run/javaboard.jar")).hasContent("newer");
+    }
+
+    @Test
+    void theFirstStartBacksUpADatabaseAlreadyInUse() throws Exception {
+        notInstalled();
+        Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\n");
+        run(0, "update-build.sh");
+        Files.writeString(temp.resolve("no-database"), "");
+        assertThat(run(1, "update-switch.sh")).contains("켜지 않았습니다", "--no-backup");
+        assertThat(source.resolve("run")).as("nothing changed so far").doesNotExist();
+        Files.delete(temp.resolve("no-database"));
+
+        // Used with bootRun until now.
+        Files.writeString(temp.resolve("tables"), "");
+        Files.writeString(temp.resolve("no-backup"), "");
+        assertThat(run(1, "update-switch.sh")).contains("새 버전으로 바꾸지 않았습니다");
+        assertThat(source.resolve("run/javaboard.jar")).doesNotExist();
+        assertThat(temp.resolve("up")).doesNotExist();
+        Files.delete(temp.resolve("no-backup"));
+
+        assertThat(run(0, "update-switch.sh")).contains("백업: " + source + "/run/backup/app_db-", "사이트가 켜졌습니다");
+        assertThat(source.resolve("run/javaboard.jar")).hasContent("new");
+        assertThat(source.resolve("run/javaboard.jar.prev")).doesNotExist();
+    }
+
+    @Test
+    void theDailyBackupTakesTheDatabaseAndTheUploadedFilesWhileTheSiteRuns() throws Exception {
+        notInstalled();
+        var icons = Files.createDirectory(temp.resolve("icons"));
+        Files.writeString(icons.resolve("level.png"), "x");
+        Files.writeString(source.resolve(".env"), DATABASE + "SERVER_PORT=8123\nJAVABOARD_LEVEL_ICON_DIR=" + icons + "\n");
+        var uploads = Files.createDirectories(source.resolve("data/attachments"));
+        Files.writeString(uploads.resolve("photo"), "x");
+        Files.writeString(uploads.resolve("upload-1.part"), "x");
+        run(0, "update-build.sh");
+        run(0, "update-switch.sh");
+        var running = pid();
+        var backups = Files.createDirectories(source.resolve("run/backup"));
+        var old = old(backups.resolve("files-old.tar.gz"), 8);
+        var oldDump = old(backups.resolve("app_db-old.dump"), 31);
+        var dump = old(backups.resolve("app_db-week.dump"), 8);
+
+        assertThat(run(0, "update-switch.sh", "--backup")).contains("/run/backup/app_db-", "/run/backup/files-")
+                .doesNotContain("secret");
+        assertThat(pid()).as("the site goes on").isEqualTo(running);
+        assertThat(temp.resolve("up")).exists();
+        assertThat(old).doesNotExist();
+        assertThat(oldDump).doesNotExist();
+        assertThat(dump).exists();
+        Path files;
+        try (var made = Files.newDirectoryStream(backups, "files-*.tar.gz")) {
+            files = made.iterator().next();
+        }
+        assertThat(Files.getPosixFilePermissions(files)).as("for this account only").hasSize(2);
+        var list = new ProcessBuilder("tar", "-tzf", files.toString()).start();
+        assertThat(new String(list.getInputStream().readAllBytes())).contains("data/attachments/photo", "icons/level.png")
+                .doesNotContain(".part");
+
+        Files.writeString(temp.resolve("no-backup"), "");
+        assertThat(run(1, "update-switch.sh", "--backup")).contains("백업하지 못했습니다");
+    }
+
+    private static Path old(Path file, int days) throws IOException {
+        Files.writeString(file, "x");
+        return Files.setLastModifiedTime(file, FileTime.from(Instant.now().minus(Duration.ofDays(days))));
     }
 
     @Test
