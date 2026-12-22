@@ -2,14 +2,17 @@ package com.javaboard.domain.board;
 
 import com.javaboard.domain.member.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
 /**
  * A comment on an {@link Article} ({@code article_comments}), or a reply to one: two levels only, so a reply to a
  * reply joins the same comment. A comment deleted while it has replies stays {@link #isDeleted() deleted} with its
- * text cleared. The author is {@code null} once the member is purged.
+ * text cleared. The author is {@code null} once the member is purged. Saved with only the changed columns, like
+ * {@link Article}: an edit must never write back an older copy of the secret mark or the deleted state.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "article_comments")
 public class ArticleComment {
 

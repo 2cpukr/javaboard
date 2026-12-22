@@ -67,7 +67,7 @@ public interface ArticleCommentRepository extends JpaRepository<ArticleComment, 
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId and c.id = :id")
     Optional<ArticleComment> findOne(Long boardId, Long articleId, Long id);
 
-    /** {@link #findOne} locked until the transaction ends: two deletes of one comment take their turns. */
+    /** {@link #findOne} locked until the transaction ends: changes of one comment take their turns. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ArticleComment c where c.boardId = :boardId and c.article.id = :articleId and c.id = :id")
     Optional<ArticleComment> lockOne(Long boardId, Long articleId, Long id);
