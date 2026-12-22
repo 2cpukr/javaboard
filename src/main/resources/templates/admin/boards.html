@@ -5,6 +5,7 @@
     <title th:text="'게시판 관리 | ' + ${@generalSiteSettings.title()}">게시판 관리 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/acl.js}"></script>
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/boards-ui/boards.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-points.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-skin-options.js}"></script>
@@ -136,11 +137,11 @@
                    tags stay hidden and every group shows). The same names choose what 다른 게시판 설정 복사 (#copy-dialog) copies. */-->
             <nav id="board-setting-tabs" hidden aria-label="게시판 설정 묶음" class="mt-4">
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="basic">기본</button>
-                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="list">목록</button>
-                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="write">글쓰기</button>
-                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="files">첨부 파일</button>
-                    <button type="button" class="board-setting-tab setting-tab inline-flex items-center rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white" aria-pressed="false" data-tab="comments">댓글·반응</button>
+                    <button th:replace="~{admin/tabs :: tab('basic', '기본', ~{})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('list', '목록', ~{})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('write', '글쓰기', ~{})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('files', '첨부 파일', ~{})}"></button>
+                    <button th:replace="~{admin/tabs :: tab('comments', '댓글·반응', ~{})}"></button>
                     <span class="self-center text-slate-300" aria-hidden="true">|</span>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-acl">권한 <span aria-hidden="true">↗</span></button>
                     <button type="button" class="board-extra inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50" data-open="edit-points">포인트 <span aria-hidden="true">↗</span></button>

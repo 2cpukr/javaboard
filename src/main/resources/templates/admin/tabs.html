@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* One tab of a screen shown section by section (common-ui/tabs.js): its name, then what "after" adds (a count, a
+       mark; ~{} for nothing). aria-pressed marks the shown one. Put the tabs in a nav that starts hidden. */-->
+<button th:fragment="tab(id, name, after)" type="button" aria-pressed="false" th:attr="data-tab=${id},data-name=${name}"
+        class="setting-tab group inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 aria-pressed:border-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white">
+    <span th:text="${name}">회원</span>
+    <th:block th:replace="${after}"></th:block>
+</button>
+<!--/* A small word or number after a tab's name. */-->
+<span th:fragment="note(text)" class="text-xs text-slate-500 group-aria-pressed:text-indigo-200" th:text="${text}">14</span>
+</body>
+</html>

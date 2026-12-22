@@ -42,6 +42,7 @@
   - `dialogs.js`: 닫기 버튼, `adminDialogs.confirmEach`(행 버튼 → 확인 대화상자 → 요청 → 새로고침), 화면의 표준 삭제 대화상자 `#delete-dialog`를 쓰면 `adminDialogs.confirmDelete`(버튼·요청·완료 문구만)), `adminDialogs.editor`(등록·수정 겸용 폼 대화상자: 채우기·저장·완료 문구만 넘김, 완료 문구는 저장 응답도 받음, 수정 때 읽기 전용 칸), `adminDialogs.loaded`(행마다 서버에서 읽어 채우고 저장하는 설정 대화상자: 게시판 포인트·스킨 설정·양식·안내문, 새로고침 없이 완료 문구)
   - `read-only.js`(레이아웃이 보기만 있는 메뉴에서만 넣음): 저장하는 폼(`action` 없음)의 칸 잠그기·제출 버튼 숨기기. 변경을 시작하는 버튼·링크에는 `data-manage`(관리자 CSS가 `.admin-read-only` 아래에서 숨김)
   - `acl.js`(권한 표가 필요한 화면만 불러옴): `adminAcl.attach(버튼)`
+  - `tabs.js`(필요한 화면만 불러옴): `adminTabs.attach({nav, sections, idOf, address})`(긴 화면을 탭으로 한 묶음씩, `address`면 `#tab-<id>`에 남김; 사이트 설정, 약관·방침, 게시판 창). 탭 버튼은 `admin/tabs :: tab(id, 이름, 뒤에 붙일 조각)`·`note(글자)`
   - `notice.js`: `adminNotice.show`/`reloadWith`/`goWith(주소, 문구)`(다른 화면으로 가서 알림)
   - `nav.js`: 왼쪽 메뉴(사이드바 안에서 스크롤)에서 현재 화면 항목이 안 보이면 보이게 스크롤
 - 화면 공통 기능은 여기에 두고 각 화면 스크립트는 그것을 씁니다.

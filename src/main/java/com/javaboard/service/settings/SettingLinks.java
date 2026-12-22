@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Where the settings screen shows a setting: {@code /admin/settings#tab-<group id>}, its group's tab already open
- * (setting-tabs.js; {@code #tab-none} for 미분류). For other admin screens that send the administrator there.
+ * (common-ui/tabs.js; {@code #tab-none} for 미분류). For other admin screens that send the administrator there.
  */
 @Component
 public class SettingLinks {

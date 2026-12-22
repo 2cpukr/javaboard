@@ -3,6 +3,14 @@
 // The settings screen (admin/site-settings.html): a setting's value is edited in a dialog (the settings are the ones
 // the code declares; there is no adding or deleting). Groups and moving with ▲▼ are common-ui/groups.js.
 const request = window.adminApi.client("../api/admin/settings");
+
+// The group tabs: only the chosen group shows, and a save stays on the setting's group.
+const settingTabs = window.adminTabs.attach({
+    nav: document.querySelector("#setting-tabs"),
+    sections: document.querySelectorAll(".setting-group"),
+    idOf: section => section.dataset.groupId,
+    address: true
+});
 const settingDialog = document.querySelector("#setting-dialog");
 const settingForm = document.querySelector("#setting-form");
 const fields = settingForm.elements;
@@ -140,7 +148,7 @@ settingForm.addEventListener("submit", async event => {
         if (String(groupId ?? "") !== editingGroup) {
             await window.adminGroups.place(request, key, { groupId });
         }
-        window.settingTabs.keep(String(groupId ?? ""));
+        settingTabs.keep(String(groupId ?? ""));
         reloadWith(`설정 '${key}'을(를) 저장했습니다.`);
     } catch (error) {
         window.adminApi.showErrors(settingErrors, error, fieldLabels);

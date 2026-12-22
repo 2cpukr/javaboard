@@ -4,6 +4,7 @@
 <head>
     <title th:text="'약관·방침 관리 | ' + ${@generalSiteSettings.title()}">약관·방침 관리 | Javaboard</title>
     <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
         <script defer th:src="@{/admin/policies-ui/policies.js}"></script>
     </th:block>
 </head>
@@ -14,10 +15,20 @@
             <h1 class="admin-title">약관·방침 관리</h1>
         </header>
 
+        <!--/* One tab per document (common-ui/tabs.js shows only the chosen one); hidden without JavaScript, when every
+               document shows. "수정 중" marks text typed but not saved (policies.js). */-->
+        <nav id="policy-tabs" hidden aria-label="약관·방침 문서" class="mb-6">
+            <div class="flex flex-wrap gap-2">
+                <th:block th:each="policy : ${policies}" th:with="state=${policyStates.get(policy.id())}">
+                    <button th:replace="~{admin/tabs :: tab(${policy.id()}, ${policy.title()}, ~{admin/policies :: tabMarks(${state})})}"></button>
+                </th:block>
+            </div>
+        </nav>
+
         <div class="space-y-6">
             <!--/* One form per document (PolicyDocuments); policies.js saves it through PUT /api/admin/policies/{id}. */-->
             <section th:each="policy : ${policies}" th:with="state=${policyStates.get(policy.id())}" th:id="|policy-${policy.id()}|"
-                     class="admin-card" th:aria-labelledby="|policy-${policy.id()}-title|">
+                     class="policy-document admin-card" th:attr="data-policy-id=${policy.id()}" th:aria-labelledby="|policy-${policy.id()}-title|">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
                     <div>
                         <h2 th:id="|policy-${policy.id()}-title|" class="flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900">
@@ -147,6 +158,13 @@
         </div>
         <noscript><p class="mt-6 text-sm text-red-700">약관·방침을 저장하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
+    <th:block th:if="${false}">
+        <th:block th:fragment="tabMarks(state)">
+            <th:block th:if="${state.scheduled() != null}"><span th:replace="~{admin/tabs :: note('예약')}"></span></th:block>
+            <th:block th:if="${state.pending()}"><span th:replace="~{admin/tabs :: note('초안')}"></span></th:block>
+            <span class="policy-tab-unsaved rounded-full bg-amber-50 px-2 text-xs font-semibold text-amber-800" hidden>수정 중</span>
+        </th:block>
+    </th:block>
     <!--/* Publishing a draft: at once or from a chosen day (policies.js). */-->
     <dialog id="publish-dialog" aria-labelledby="publish-title" class="w-full max-w-lg admin-dialog">
         <form id="publish-form" method="dialog" novalidate class="p-6">

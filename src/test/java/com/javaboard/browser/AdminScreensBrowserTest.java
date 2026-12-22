@@ -1253,7 +1253,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             typo.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
             page.locator("#policy-terms-typo .policy-typo-save").click();
             expectNotice("이용약관의 오타를 고쳤습니다. 초안은 그대로입니다.");
-            assertThat(terms).hasValue("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
+            assertThat(terms).hasValue("제2조 크게 고치는 중"); // typed but not saved: kept over the reload
 
             page.navigate("/legal/terms");
             var content = page.locator(".policy-content");
@@ -1268,6 +1268,40 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var terms = settingRepository.findById("policy.terms").orElseThrow();
             terms.setSettingValue("");
             settingRepository.save(terms);
+        }
+    }
+
+    /** One document shows at a time; text typed in one stays while another is saved and the page reloads. */
+    @Test
+    void policyTabsKeepUnsavedTextOfOtherDocuments() {
+        try {
+            page.navigate("/admin/policies");
+            var documents = page.locator(".policy-document:visible");
+            assertThat(documents).hasCount(1);
+            assertThat(documents).hasId("policy-terms");
+            var termsTab = page.locator("#policy-tabs [data-tab=terms]");
+            var marketingTab = page.locator("#policy-tabs [data-tab=marketing]");
+            assertThat(termsTab.locator(".policy-tab-unsaved")).isHidden();
+            // The marks show only for a document that has a draft or a scheduled version.
+            assertThat(page.locator("#policy-tabs")).not().containsText("초안");
+            assertThat(page.locator("#policy-tabs")).not().containsText("예약");
+
+            page.locator("#policy-terms-content").fill("쓰다 만 약관");
+            assertThat(termsTab.locator(".policy-tab-unsaved")).isVisible();
+            marketingTab.click();
+            assertThat(documents).hasId("policy-marketing");
+            page.locator("#policy-marketing-content").fill("마케팅 동의 초안");
+            page.locator("#policy-marketing .policy-save").click();
+
+            expectNotice("마케팅 정보 수신 동의 초안을 저장했습니다. 공개 화면은 게시해야 바뀝니다.");
+            assertThat(documents).hasId("policy-marketing"); // the reload stays on the saved document
+            assertThat(marketingTab).containsText("초안");
+            assertThat(marketingTab.locator(".policy-tab-unsaved")).isHidden();
+            assertThat(termsTab.locator(".policy-tab-unsaved")).isVisible();
+            termsTab.click();
+            assertThat(page.locator("#policy-terms-content")).hasValue("쓰다 만 약관");
+        } finally {
+            jdbc.update("DELETE FROM policy_drafts");
         }
     }
 
