@@ -223,3 +223,4 @@ javaboard는 Apache-2.0이고, jar에 들어가는 라이브러리는 모두 Apa
 - 개선 PR: javaboard (이 작업의 PR), 작업 기록 `docs/prompts/2026-12-21-release-jar-trial.txt`.
 - 확인: `bootJar`로 만든 jar에 `META-INF/LICENSE`·`NOTICE`·`THIRD-PARTY-NOTICES.txt`(라이브러리 153개, PostgreSQL JDBC·webp-imageio 포함)·`BUNDLED-NOTICES.txt`가 있음. 빈 폴더에서 `java -jar javaboard.jar`로 체험판이 켜지고 관리자를 만든 뒤 관리자 화면에 로그인됨(OTP 없음), 사이트 화면 콘솔 오류 없음.
 - 이후 결정(2026-12-22): 체험판은 없앰(설정을 잃은 채 켜면 빈 사이트로 보여 위험함). DB 설정이 없으면 켜지 않는다. 작업 기록 `docs/prompts/2026-12-22-remove-trial.txt`.
+- 이후 결정(2026-12-22): GitHub 릴리스에 jar를 올리는 것도 없앰(서버에서 소스를 받아 빌드하는 것이 맞음). jar 안의 라이선스 파일은 그대로 둔다. 작업 기록 `docs/prompts/2026-12-22-remove-release-jar.txt`.
