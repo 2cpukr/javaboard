@@ -482,6 +482,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#mcp-boards-form button[type=submit]").click();
         assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
         screenshot("admin-mcp");
+        page.locator(".mcp-settings-link").first().click();
+        page.waitForURL("**/admin/settings#tab-*");
+        assertThat(page.locator("#setting-tabs .setting-tab[aria-pressed=true]")).containsText("MCP");
     }
 
     @Test

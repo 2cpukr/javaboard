@@ -14,8 +14,8 @@
             <h1 class="admin-title">AI 연결 (MCP)</h1>
             <p class="mt-1 text-sm text-slate-500">Claude, ChatGPT 같은 AI 앱이 MCP로 이 사이트의 글을 읽게 합니다(읽기만, 사진·파일 없음).
                 비회원 주소는 로그인 없이 비회원이 볼 수 있는 글만, 회원 주소는 회원이 AI 앱을 허락하면 그 회원이 볼 수 있는 글을 읽습니다.
-                켜고 끄기와 본문 글자 수·댓글 수는 <a th:href="@{/admin/settings}" class="font-medium text-indigo-600 hover:text-indigo-500">환경설정</a>의
-                <span th:text="${settingGroup}">MCP</span> 그룹, 호출 한도는 <span th:text="${rateLimitGroup}">요청 한도</span> 그룹에서 정합니다.</p>
+                켜고 끄기와 본문 글자 수·댓글 수는 <a th:href="@{/admin/settings} + ${settingTab}" class="font-medium text-indigo-600 hover:text-indigo-500">사이트 설정의
+                <span th:text="${settingGroup}">MCP</span> 그룹</a>, 호출 한도는 <span th:text="${rateLimitGroup}">요청 한도</span> 그룹에서 정합니다.</p>
         </header>
 
         <dl class="grid gap-4 md:grid-cols-3">
@@ -26,6 +26,7 @@
                           th:classappend="${guestEnabled ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}"
                           class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset">닫힘</span>
                     <code class="text-sm text-slate-700" th:text="${guestPath}">/mcp/guest</code>
+                    <a th:replace="~{admin/mcp :: settingsLink}"></a>
                 </dd>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -35,6 +36,7 @@
                           th:classappend="${memberEnabled ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-200'}"
                           class="rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset">닫힘</span>
                     <code class="text-sm text-slate-700" th:text="${memberPath}">/mcp/member</code>
+                    <a th:replace="~{admin/mcp :: settingsLink}"></a>
                 </dd>
             </div>
             <!--/* Callers within the current visitors window, counted in this server's memory (McpActiveCallers). */-->
@@ -244,5 +246,9 @@
         </div>
     </dialog>
 </main>
+<!--/* In an address's box: to the settings screen with the MCP group open, where it is opened or closed (user decision
+       2026-12-22); only for an administrator who can open that screen. */-->
+<a th:fragment="settingsLink" th:if="${@adminMenuAccess.canRead('settings')}" th:href="@{/admin/settings} + ${settingTab}"
+   class="mcp-settings-link ml-auto text-sm font-medium text-indigo-600 hover:text-indigo-500">설정 바꾸기 →</a>
 </body>
 </html>
