@@ -93,7 +93,7 @@ public class GuestInquiryService {
         var article = entityManager.find(Article.class, id);
         article.markSecret(true);
         article.useExtras(article.getExtras().with(Map.of(GuestInquiryBoardSkin.CONSENT,
-                "agreed=" + Instant.now() + ", policy=" + consent.updatedAt())));
+                GuestInquiryBoardSkin.CONSENT_PREFIX + Instant.now() + ", policy=" + consent.updatedAt())));
         if (password != null) {
             mine.keep(id, password);
         }

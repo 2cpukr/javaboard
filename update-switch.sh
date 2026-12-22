@@ -3,6 +3,7 @@
 #
 #   ./update-switch.sh                  the new version, or a restart with a changed .env
 #   ./update-switch.sh --no-backup      the same without the backup of the database
+#   ./update-switch.sh --backup         the database and the uploaded files, for every day (cron); the site stays up
 #   ./update-switch.sh --stop
 #   ./update-switch.sh --start          the version that ran last, for example after the computer was off
 #
@@ -35,8 +36,8 @@ refuse() {
 }
 
 case $mode in
-    '' | --no-backup | --stop | --start) ;;
-    *) refuse "사용법: ./update-switch.sh [--no-backup | --stop | --start]" ;;
+    '' | --no-backup | --backup | --stop | --start) ;;
+    *) refuse "사용법: ./update-switch.sh [--no-backup | --backup | --stop | --start]" ;;
 esac
 # root would run files that the site's account can change.
 [ "$(id -u)" != 0 ] || refuse "root나 sudo로 실행하지 마세요. 사이트를 켜는 계정으로 실행합니다."
@@ -58,7 +59,7 @@ if [ ! -f "$home/javaboard.jar" ] || [ ! -w "$home" ]; then
     exit 0
 fi
 
-[ -z "$mode" ] || refuse "$home 에 설치된 사이트는 서버 관리자가 systemctl로 켜고 끕니다."
+[ -z "$mode" ] || refuse "$home 에 설치된 사이트는 서버 관리자가 systemctl로 켜고 끕니다(매일 백업은 INSTALL.md 8.7)."
 check_build
 [ "$(cksum < "$jar")" != "$(cksum < "$home/javaboard.jar")" ] || refuse "이미 이 버전입니다. 바꿀 것이 없습니다."
 for allowed in "/usr/bin/systemctl stop javaboard" "/usr/bin/systemctl start javaboard" /usr/local/bin/javaboard-backup.sh; do

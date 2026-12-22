@@ -27,6 +27,11 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
             + "and (:status is null or r.status = :status)")
     Page<BoardReport> page(@Param("boardId") Long boardId, @Param("status") ReportStatus status, Pageable pageable);
 
+    /** Whether someone other than {@code userId} reported this post or a comment under it. */
+    @Query("select count(r) > 0 from BoardReport r where r.boardId = :boardId and r.articleId = :articleId "
+            + "and (r.reporterId is null or r.reporterId <> :userId)")
+    boolean reportedByOthers(@Param("boardId") Long boardId, @Param("articleId") Long articleId, @Param("userId") Long userId);
+
     long countByBoardIdAndStatus(Long boardId, ReportStatus status);
 
     /** {@code [status, count]} of one board's reports, or of all boards when {@code boardId} is null. */

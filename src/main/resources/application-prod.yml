@@ -1,8 +1,11 @@
 # Production settings. Activate with SPRING_PROFILES_ACTIVE=prod (the server is expected behind an HTTPS proxy).
 server:
+  # Only the proxy on this server connects to the application. SERVER_ADDRESS=0.0.0.0 when the proxy is on another machine.
+  address: 127.0.0.1
   # Behind the HTTPS reverse proxy, trust its X-Forwarded-Proto/X-Forwarded-For so the app sees requests as
   # secure (HSTS, redirects) and records the client address. Tomcat trusts these headers only from internal
   # proxy addresses (10/8, 172.16/12, 192.168/16, 127/8 ...), so clients cannot spoof them directly.
+  # Those on such an address could: JAVABOARD_PROXY_SECRET (config/ProxySecret).
   forward-headers-strategy: native
   servlet:
     session:
