@@ -11,6 +11,8 @@ import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.giveaway.GiveawayEntryService;
 import com.javaboard.service.giveaway.GiveawayQueryService;
 import com.javaboard.service.giveaway.GiveawayService;
+import com.javaboard.service.giveaway.GiveawaySettings;
+import com.javaboard.service.point.PointSettings;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,21 +37,42 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "App - Giveaways", description = "회원 앱: 글의 나눔 신청")
 public class AppGiveawayController {
 
+    /** Needs a signed-in member although it is a read under the boards (see SecurityConfig). */
+    public static final String FORM_PATH = "/api/v1/boards/*/articles/*/giveaway/form";
+
     private final BoardAccess access;
     private final ArticleQueryService articles;
     private final GiveawayService giveaways;
     private final GiveawayQueryService query;
     private final GiveawayEntryService entries;
     private final AppForms forms;
+    private final PointSettings points;
+    private final GiveawaySettings settings;
 
     public AppGiveawayController(BoardAccess access, ArticleQueryService articles, GiveawayService giveaways,
-                                 GiveawayQueryService query, GiveawayEntryService entries, AppForms forms) {
+                                 GiveawayQueryService query, GiveawayEntryService entries, AppForms forms,
+                                 PointSettings points, GiveawaySettings settings) {
         this.access = access;
         this.articles = articles;
         this.giveaways = giveaways;
         this.query = query;
         this.entries = entries;
         this.forms = forms;
+        this.points = points;
+        this.settings = settings;
+    }
+
+    /** What the form needs to know: whether points are used, their limits and the share the others pay. */
+    public record GiveawayLimits(int maxWinners, boolean pointsOn, int feePercent, long maxCost) {
+    }
+
+    @GetMapping("/form")
+    @Operation(summary = "나눔 만들기 값", description = "내 글에 나눔을 만들 수 있을 때만(아니면 거부 이유). "
+            + "pointsOn이 false면 포인트 칸(costPoints, minPoints)을 쓰지 않음")
+    public GiveawayLimits form(@PathVariable String code, @PathVariable Long id,
+                               @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
+        giveaways.requireNew(access.openReadable(code, authentication), id, principal.getUserId());
+        return new GiveawayLimits(GiveawayForm.MAX_WINNERS, points.enabled(), settings.feePercent(), settings.maxCost());
     }
 
     @GetMapping
@@ -67,7 +90,7 @@ public class AppGiveawayController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "나눔 만들기", description = "내 글에. method(FIRST_COME|RANDOM), winners, startsAt·endsAt"
+    @Operation(summary = "나눔 만들기", description = "내 글에. method(FIRST_COME|RANDOM|LADDER), winners, ladderResults(LADDER만, 한 줄에 하나씩 2~10개), startsAt·endsAt"
             + "(yyyy-MM-ddTHH:mm, 서비스 시간대, 시작이 비면 지금), costPoints, 조건 minJoinDays·minPoints·minArticles·"
             + "minComments 중 하나 이상. 만든 뒤에는 바꿀 수 없음")
     public AppDone<GiveawayView> create(@PathVariable String code, @PathVariable Long id,

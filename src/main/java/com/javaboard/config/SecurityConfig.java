@@ -38,6 +38,7 @@ import com.javaboard.controller.app.AppEditorController;
 import com.javaboard.controller.app.AppBioController;
 import com.javaboard.controller.app.AppHomeController;
 import com.javaboard.controller.app.AppMiniGameController;
+import com.javaboard.controller.app.AppGiveawayController;
 import com.javaboard.controller.app.AppPollController;
 import com.javaboard.controller.app.AppPointPolicyController;
 import com.javaboard.controller.app.AppReportController;
@@ -181,7 +182,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/register",
                                 "/api/v1/auth/social/exchange", "/api/v1/auth/find-username", "/api/v1/auth/find-password").permitAll()
                         .requestMatchers(HttpMethod.GET, AppReportController.READ_PATHS).authenticated()
-                        .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppEditorController.PATH).authenticated()
+                        .requestMatchers(HttpMethod.GET, AppPollController.FORM_PATH, AppGiveawayController.FORM_PATH,
+                                AppEditorController.PATH).authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/boards", "/api/v1/boards/**", AppPointPolicyController.PATH,
                                 AppBioController.MEMBER_PROFILE_PATH, AppSearchController.POPULAR_PATH, AppSearchController.PATH,
                                 AppHomeController.PATH, AppAttendanceController.PATH, AppSiteNoticeController.BANNERS_PATH,

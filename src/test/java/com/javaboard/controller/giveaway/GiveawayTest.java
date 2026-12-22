@@ -381,6 +381,12 @@ class GiveawayTest extends BoardWebTest {
         var form = "{\"method\":\"RANDOM\",\"winners\":1,\"endsAt\":\"" + ends + "\",\"costPoints\":0,\"minJoinDays\":30}";
 
         assertThat(appCall("GET", path, a, null).statusCode()).as("none yet").isEqualTo(404);
+        var limits = appCall("GET", path + "/form", writer, null);
+        assertThat(limits.statusCode()).as(limits.body()).isEqualTo(200);
+        assertThat((Integer) JsonPath.read(limits.body(), "$.maxWinners")).isEqualTo(100);
+        assertThat((Boolean) JsonPath.read(limits.body(), "$.pointsOn")).isTrue();
+        assertThat(appCall("GET", path + "/form", a, null).statusCode()).as("not the author").isEqualTo(403);
+        assertThat(appCall("GET", path + "/form", null, null).statusCode()).isEqualTo(401);
         assertThat(appCall("POST", path, a, form).statusCode()).as("not the author").isEqualTo(403);
         assertThat(appCall("POST", path, null, form).statusCode()).isEqualTo(401);
         var noCondition = appCall("POST", path, writer, form.replace(",\"minJoinDays\":30", ""));
