@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * "다른 기기 모두 로그아웃" on 마이페이지 ends the member's other browsers and the app, keeps the browser it was pressed in
- * and leaves other members alone. Usernames start with "others-".
+ * and leaves other members alone; so does a changed username, on the web and in the app. Usernames start with "others-".
  */
 class OtherSignInsSecurityTest extends WebIntegrationTest {
 
@@ -51,6 +51,29 @@ class OtherSignInsSecurityTest extends WebIntegrationTest {
                 .isEqualTo(401);
         assertThat(lastAudit("MEMBER_SIGN_OUT_OTHERS").get("detail").toString()).contains("others-owner");
         assertThat(home(signedIn("others-owner"))).as("signing in again works").isEqualTo(200);
+    }
+
+    @Test
+    void aUsernameChangedOnTheWebOrInTheAppEndsTheBrowsersUnderTheOldName() throws Exception {
+        members().member("others-web", PASSWORD, "아이디웹");
+        members().member("others-app", PASSWORD, "아이디앱");
+        jdbcTemplate.update("UPDATE users SET username_generated = TRUE WHERE username IN ('others-web', 'others-app')");
+
+        var here = signedIn("others-web");
+        var elsewhere = signedIn("others-web");
+        confirmIdentity(here, PASSWORD);
+        assertThat(location(submitForm(here, "/my/profile/edit", "/my/username", Map.of("username", "others-web2"))))
+                .isEqualTo("/my/profile/edit?usernameChanged");
+        assertThat(home(here)).as("the browser it was changed in").isEqualTo(200);
+        assertThat(home(elsewhere)).isEqualTo(302);
+
+        var browser = signedIn("others-app");
+        var bystander = signedIn("others-web2");
+        String access = JsonPath.read(appSignIn("others-app", PASSWORD).body(), "$.tokens.accessToken");
+        assertThat(appCall("PUT", "/api/v1/me/username", access, "{\"username\":\"others-app2\"}").statusCode()).isEqualTo(200);
+        assertThat(home(browser)).isEqualTo(302);
+        assertThat(home(bystander)).as("another member").isEqualTo(200);
+        assertThat(appCall("GET", "/api/v1/me", access, null).statusCode()).as("the app it was changed in").isEqualTo(200);
     }
 
     @Test

@@ -64,6 +64,16 @@ public class BoardPointListener implements OpeningCharge {
         return active(boardId).filter(rules -> rules.read() != 0).isPresent();
     }
 
+    @Override
+    public long price(Long boardId, Long articleId, Long readerId) {
+        if (readerId == null) {
+            return 0;
+        }
+        return active(boardId).filter(rules -> rules.read() < 0)
+                .filter(rules -> !ledger.had(readerId, PointReason.ARTICLE_READ, String.valueOf(articleId)))
+                .map(rules -> -(long) rules.read()).orElse(0L);
+    }
+
     @EventListener
     public void onArticleOpening(ArticleOpeningEvent event) {
         if (event.exempt()) {

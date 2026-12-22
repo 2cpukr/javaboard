@@ -9,4 +9,12 @@ package com.javaboard.service.board;
 public interface OpeningCharge {
 
     boolean chargesOn(Long boardId);
+
+    /**
+     * The points that opening this post for its page would take from {@code readerId} now ({@code null} for a visitor):
+     * 0 when it takes nothing, gives some or was paid before. Not for a reader who is exempt ({@link ArticleOpeningEvent}).
+     */
+    default long price(Long boardId, Long articleId, Long readerId) {
+        return 0;
+    }
 }

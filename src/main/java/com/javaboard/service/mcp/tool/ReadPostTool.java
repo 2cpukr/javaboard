@@ -8,7 +8,9 @@ import com.javaboard.dto.board.PostLinks;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleReading;
+import com.javaboard.service.board.PostPriceException;
 import com.javaboard.service.board.comment.CommentQueryService;
+import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.mcp.McpArguments;
 import com.javaboard.service.mcp.McpBoards;
@@ -18,6 +20,7 @@ import com.javaboard.service.mcp.McpSettings;
 import com.javaboard.service.mcp.McpTool;
 import com.javaboard.service.mcp.McpToolException;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.message.BlockedMembers;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -30,10 +33,12 @@ import java.util.Map;
 
 /**
  * One post as text with its first comments, under the web's reading rules ({@link ArticleReading}: permission,
- * secret and closed posts, points for reading). Only the text: no files or pictures (their addresses stay on the
+ * secret and closed posts). A post that would take points from the member is not read: the member did not agree to pay,
+ * so the answer names the points and the address to read it at. Only the text: no files or pictures (their addresses stay on the
  * site), the text cut at {@code mcp.content_max_chars}, at most {@code mcp.comment_max} comments, none read when the
  * post has none. A post of a member who keeps their writing away from AI apps is refused; such a member's comments come
- * without text. AI reads are not counted as views. About 4 queries: the board, the post, its author, its comments.
+ * without text. What members the reader blocked wrote is covered as on the web ({@link BlockedMembers}). AI reads are
+ * not counted as views. About 4 queries: the board, the post, its author, its comments.
  */
 @Component
 @Order(4)
@@ -52,9 +57,12 @@ public class ReadPostTool implements McpTool {
     private final DisplayTime displayTime;
     private final McpSettings settings;
     private final McpHiddenMembers hidden;
+    private final BlockedMembers blockedMembers;
+    private final BoardSkins skins;
 
     public ReadPostTool(McpBoards boards, ArticleReading reading, CommentQueryService comments, MemberDisplayNames names,
-                        SkinFields skinFields, DisplayTime displayTime, McpSettings settings, McpHiddenMembers hidden) {
+                        SkinFields skinFields, DisplayTime displayTime, McpSettings settings, McpHiddenMembers hidden,
+                        BlockedMembers blockedMembers, BoardSkins skins) {
         this.boards = boards;
         this.reading = reading;
         this.comments = comments;
@@ -63,6 +71,8 @@ public class ReadPostTool implements McpTool {
         this.displayTime = displayTime;
         this.settings = settings;
         this.hidden = hidden;
+        this.blockedMembers = blockedMembers;
+        this.skins = skins;
     }
 
     @Override
@@ -78,7 +88,9 @@ public class ReadPostTool implements McpTool {
     @Override
     public String description() {
         return "Read one post's text and its comments. Long text comes in parts (part, parts) and comments in pages "
-                + "(comment_page, more_comments): call again with the next part or comment_page to read on.";
+                + "(comment_page, more_comments): call again with the next part or comment_page to read on. "
+                + "A post that would cost the member points is not read: the answer gives the points and its address, "
+                + "so the member can decide to open it.";
     }
 
     @Override
@@ -103,27 +115,29 @@ public class ReadPostTool implements McpTool {
         if (id == 0) {
             throw new McpToolException("id가 필요합니다.");
         }
-        Article article;
+        int part = (int) arguments.number("part", 1, MAX_PAGE, 1);
+        int commentPage = (int) arguments.number("comment_page", 1, MAX_PAGE, 1);
+        ArticleReading.FreePost read;
         try {
-            article = reading.open(board, id, caller.userId(), permissions);
+            read = reading.openFree(board, id, caller.userId(), permissions, post -> requireReadable(caller, post, part));
+        } catch (PostPriceException price) {
+            throw new McpToolException("읽으면 포인트 " + price.points() + "점이 빠지는 글이라 AI가 대신 읽지 않습니다. "
+                    + "회원이 직접 열어 보세요: " + caller.link(PostLinks.post(board.getCode(), id)));
         } catch (BusinessException refused) {
             throw new McpToolException(refused.getMessage());
         }
-        if (hidden.hidden(article.getAuthorId()) && !article.isWrittenBy(caller.userId())) {
-            throw new McpToolException(HIDDEN);
-        }
+        var article = read.post();
         var author = ArticleQueryService.author(skinFields, board, article,
                 names.authors(Collections.singleton(article.getAuthorId())));
-        int part = (int) arguments.number("part", 1, MAX_PAGE, 1);
-        var text = McpTexts.part(article.getContent(), settings.contentMaxChars(), part);
-        if (part > text.parts()) {
-            throw new McpToolException("이 글은 " + text.parts() + "부분까지 있습니다.");
-        }
+        var text = read.covered() ? new McpTexts.Part(BlockedMembers.POST, 1)
+                : McpTexts.part(article.getContent(), settings.contentMaxChars(), part);
+        // The title stays, unless it is the whole post (한줄).
+        boolean coveredTitle = read.covered() && !skins.of(board.getSkin()).postPages();
         var content = new LinkedHashMap<String, Object>();
         content.put("board", board.getCode());
         content.put("id", article.getId());
-        content.put("title", article.getTitle());
-        content.put("author", author.name());
+        content.put("title", coveredTitle ? BlockedMembers.POST : article.getTitle());
+        content.put("author", read.covered() ? BlockedMembers.NAME : author.name());
         content.put("date", displayTime.format(article.getCreatedAt()));
         content.put("text", text.text());
         if (text.parts() > 1) {
@@ -132,11 +146,23 @@ public class ReadPostTool implements McpTool {
         }
         boolean askedComments = arguments.has("comment_page");
         if (part == 1 || askedComments) {
-            int commentPage = (int) arguments.number("comment_page", 1, MAX_PAGE, 1);
             comments(caller, board, article, permissions, commentPage, content);
         }
         content.put("url", caller.link(PostLinks.post(board.getCode(), article.getId())));
         return new Result(content, board.getId());
+    }
+
+    /** Refuses a post that this call would show nothing of, before it is opened: a refusal changes no points. */
+    private void requireReadable(McpCaller caller, Article article, int part) {
+        if (hidden.hidden(article.getAuthorId()) && !article.isWrittenBy(caller.userId())) {
+            throw new McpToolException(HIDDEN);
+        }
+        if (part > 1) {
+            int parts = McpTexts.part(article.getContent(), settings.contentMaxChars(), part).parts();
+            if (part > parts) {
+                throw new McpToolException("이 글은 " + parts + "부분까지 있습니다.");
+            }
+        }
     }
 
     /**
@@ -150,11 +176,13 @@ public class ReadPostTool implements McpTool {
             content.put("comments", List.of());
             return;
         }
+        var blocked = blockedMembers.keysOf(caller.userId());
         long wanted = (long) page * max + 1;
         var shown = new ArrayList<CommentView>();
         for (int webPage = 1; ; webPage++) {
             var read = comments.of(board, article.getId(), caller.userId(), permissions.manage(), permissions, webPage);
-            read.items().stream().filter(comment -> !comment.deleted() && !comment.hidden()).forEach(shown::add);
+            read.items().stream().map(comment -> BlockedMembers.hides(blocked, comment.authorKey())
+                    ? comment.blocked(BlockedMembers.NAME, BlockedMembers.COMMENT) : comment).filter(comment -> !comment.deleted() && !comment.hidden()).forEach(shown::add);
             if (shown.size() >= wanted || webPage >= read.pages().total()) {
                 break;
             }
