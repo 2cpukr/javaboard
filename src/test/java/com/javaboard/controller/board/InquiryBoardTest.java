@@ -31,6 +31,7 @@ class InquiryBoardTest extends BoardWebTest {
     private AdminUserRepository adminUserRepository;
 
     private Board inquiry;
+    private Board plain;
 
     @BeforeAll
     void seed() {
@@ -41,6 +42,9 @@ class InquiryBoardTest extends BoardWebTest {
         inquiry = board(group, "inq_board", "1:1 문의", true);
         grantDefaults("BOARD", inquiry.getId());
         allow("BOARD", inquiry.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("inq-manager"));
+        plain = board(group, "inq_plain", "문의 아닌 곳", true);
+        grantDefaults("BOARD", plain.getId());
+        allow("BOARD", plain.getId(), AclPermission.MANAGE, AclSubjectType.USER, userId("inq-manager"));
         jdbcTemplate.update("UPDATE boards SET skin = 'inquiry', secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE id = ?",
                 inquiry.getId());
     }
@@ -119,6 +123,17 @@ class InquiryBoardTest extends BoardWebTest {
 
         submitForm(manager, post(waiting), post(waiting) + "/comments", Map.of("content", "답변 드려요"));
         assertThat(page(manager, list() + "/waiting")).doesNotContain("zqwait 답을 기다리는 문의");
+    }
+
+    @Test
+    void theNoteOnAMovedQuestionIsNoAnswer() throws Exception {
+        var asker = member("inq-asker");
+        var manager = member("inq-manager");
+        var copy = "/boards/inq_plain/" + write(asker, plain, "zqnote 옮겨 온 문의", "답 주세요") + "/copy";
+        long moved = postId(submitForm(manager, copy, copy, Map.of("target", inquiry.getCode(), "move", "true")));
+        assertThat(page(asker, post(moved))).contains("이동되었습니다.");
+        assertThat(page(manager, list() + "/waiting")).contains("zqnote 옮겨 온 문의");
+        assertThat(get(asker, post(moved) + "/edit").statusCode()).as("still editable").isEqualTo(200);
     }
 
     @Test

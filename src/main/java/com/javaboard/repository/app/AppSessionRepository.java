@@ -51,6 +51,10 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AppSession> findByRefreshTokenHash(String refreshTokenHash);
 
+    /** The sign-in whose refresh tokens share this part, locked so a refresh going on finishes first. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AppSession> findByTokenFamilyHash(String tokenFamilyHash);
+
     /** Sign-ins whose refresh token ran out; the app must sign in again anyway. */
     /** The member's devices that take app push. */
     List<AppSession> findByUserIdAndPushTokenIsNotNull(Long userId);
@@ -81,6 +85,10 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     @Modifying
     @Query("delete from AppSession s where s.id = :id and s.userId = :userId and s.mcpClientId is not null")
     int deleteMcpSignIn(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Modifying
+    @Query("delete from AppSession s where s.userId = :userId")
+    int deleteByUserId(@Param("userId") Long userId);
 
     @Modifying
     @Query("delete from AppSession s where s.refreshExpiresAt < :now")

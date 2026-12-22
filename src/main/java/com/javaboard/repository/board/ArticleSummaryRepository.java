@@ -65,7 +65,7 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     List<ArticleSummary> findRecent(Long boardId, Pageable limit);
 
     String UNANSWERED = " from ArticleSummary a where a.board.id = :boardId and a.notice = false and not exists ("
-            + "select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = a.id and c.deleted = false "
+            + "select c.id from ArticleComment c where c.boardId = :boardId and c.article.id = a.id and c.deleted = false and c.note = false "
             + "and (c.author is null or a.author is null or c.author.id <> a.author.id))";
 
     /**

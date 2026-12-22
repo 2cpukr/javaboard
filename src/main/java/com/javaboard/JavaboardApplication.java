@@ -27,6 +27,7 @@ public class JavaboardApplication {
     public static SpringApplication application() {
         var app = new SpringApplication(JavaboardApplication.class);
         app.addInitializers(new DatabaseSettings());
+        app.setDefaultProperties(PreparedStart.buildSettings());
         return app;
     }
 

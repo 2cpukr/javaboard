@@ -25,11 +25,12 @@ package com.javaboard.dto.board;
  * @param imageId   its photo, shown from the post's comment photo address; {@code null} for none (or not the viewer's
  *                  to see)
  * @param video     its video link, {@code null} for none (or not the viewer's to see)
+ * @param note      the site's note on a copied or moved post, not an answer to choose
  */
 public record CommentView(Long id, boolean reply, boolean deleted, String author, Integer authorLevel, String writtenAt, boolean fresh, boolean edited,
                           String content, boolean mine, boolean canReply, boolean canDelete, boolean secret, boolean hidden,
                           String authorKey, boolean authorProfile, String authorIcon, boolean authorGone,
-                          boolean repliesFull, String mention, Long imageId, VideoLink video) {
+                          boolean repliesFull, String mention, Long imageId, VideoLink video, boolean note) {
 
     /**
      * This comment for a viewer who blocked the author: named "차단한 회원", its text replaced and its photo or video
@@ -38,7 +39,7 @@ public record CommentView(Long id, boolean reply, boolean deleted, String author
     public CommentView blocked(String name, String text) {
         return new CommentView(id, reply, deleted, name, authorLevel, writtenAt, fresh, edited, hidden ? content : text,
                 mine, canReply, canDelete, secret, hidden, authorKey, false, null, authorGone, repliesFull, hidden ? mention : null,
-                null, null);
+                null, null, note);
     }
 
     /** The text after the leading "@닉네임" ({@link #mention()}), or the whole text. */

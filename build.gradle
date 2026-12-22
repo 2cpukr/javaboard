@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.2.72-beta'
+version = '0.2.82-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -124,6 +124,11 @@ licenseReport {
 // values (@Value, *Properties, .env) are still read at every start.
 tasks.named('processAot') {
     environment = environment.findAll { !(it.key ==~ /(SPRING|SERVER|JAVABOARD|LOGGING)_.*/) }
+}
+// Spring's generated code makes javac add "uses unchecked or unsafe operations", which nobody here can act on. Only for
+// that code: notes about our own stay, and errors and warnings are printed as ever.
+tasks.named('compileAotJava') {
+    options.compilerArgs << '-XDsuppressNotes'
 }
 // The tests start the app the ordinary way; scripts/check-jar.sh starts the jar as it is delivered.
 ['processTestAot', 'compileAotTestJava', 'processAotTestResources'].each { name -> tasks.named(name) { enabled = false } }

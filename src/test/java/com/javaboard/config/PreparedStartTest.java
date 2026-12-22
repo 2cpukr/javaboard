@@ -3,6 +3,7 @@ package com.javaboard.config;
 import com.javaboard.JavaboardApplication;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.aot.AbstractAotProcessor;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +25,7 @@ class PreparedStartTest {
     @AfterEach
     void clear() {
         System.clearProperty(PreparedStart.PROPERTY);
+        System.clearProperty(AbstractAotProcessor.AOT_PROCESSING);
     }
 
     @Test
@@ -52,5 +54,12 @@ class PreparedStartTest {
     void withoutPreparedBeansItStartsTheOrdinaryWay() {
         PreparedStart.useIfPresent();
         assertThat(System.getProperty(PreparedStart.PROPERTY)).isNull();
+    }
+
+    @Test
+    void onlyTheBuildKeepsQuietAndStillShowsWarnings() {
+        assertThat(PreparedStart.buildSettings()).isEmpty();
+        System.setProperty(AbstractAotProcessor.AOT_PROCESSING, "true");
+        assertThat(PreparedStart.buildSettings()).containsEntry("logging.level.root", "WARN");
     }
 }

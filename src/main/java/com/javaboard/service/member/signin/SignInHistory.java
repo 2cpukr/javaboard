@@ -35,6 +35,14 @@ public class SignInHistory {
     static final int DAYS = 90;
     public static final int PAGE_SIZE = 20;
 
+    /**
+     * Where a refresh token of the app (or an AI app) used before was sent, and why it was refused
+     * ({@code AppSessionService}), in the security log.
+     */
+    public static final String APP_REFRESH = "/api/v1/auth/refresh";
+    public static final String MCP_REFRESH = "/oauth/token";
+    public static final String REFRESH_REUSED = "REFRESH_TOKEN_REUSED";
+
     private static final List<String> ACTIONS = List.of(AuditAction.LOGIN_SUCCESS.name(),
             AuditAction.ADMIN_LOGIN_SUCCESS.name(), AuditAction.SOCIAL_LOGIN_SUCCESS.name(),
             AuditAction.LOGIN_FAILURE.name());
@@ -43,13 +51,16 @@ public class SignInHistory {
             "BAD_CREDENTIALS", "비밀번호가 틀림",
             "ACCOUNT_LOCKED", "로그인 막힘",
             "ACCOUNT_DISABLED", "쓸 수 없는 계정",
-            "OTP_INVALID", "OTP 코드가 틀림");
+            "OTP_INVALID", "OTP 코드가 틀림",
+            REFRESH_REUSED, "로그인이 두 곳에서 쓰여 끊음");
 
     /** Where a failed attempt was made, by its recorded path. */
     private static final Map<String, String> PLACES = Map.of(
             "/login", "아이디·비밀번호",
             "/admin/login", "관리자 로그인",
             AppSignIn.PATH, "앱",
+            APP_REFRESH, "앱",
+            MCP_REFRESH, "AI 앱",
             PasswordReauth.PATH, "본인 확인",
             SocialLinkConfirmService.PATH, "SNS 연결 확인");
 

@@ -127,6 +127,9 @@ public class MessageService {
         }
         var owned = messages.lockOwnedBy(userId, ids);
         counters.add(userId, UnreadKind.MESSAGE, -(int) owned.stream().filter(message -> message.unreadFor(userId)).count());
+        // Their notifications would lead to a message that is gone.
+        events.publishEvent(new MessagesLeftInboxEvent(owned.stream()
+                .filter(message -> message.isReceivedBy(userId) && !message.isReceiverDeleted()).map(Message::getId).toList()));
         for (var message : owned) {
             message.removeFor(userId);
             if (message.keptByNobody()) {

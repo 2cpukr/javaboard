@@ -1,6 +1,7 @@
 package com.javaboard.service.message;
 
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.domain.message.Message;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.message.MessageRepository;
 import com.javaboard.service.member.unread.UnreadCounters;
@@ -10,6 +11,7 @@ import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.settings.StoredSettings;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -39,9 +41,12 @@ public class MessageRetention implements SiteSettingDefinitions {
     private final UnreadCounters counters;
     private final StorageTimeZone storageTimeZone;
     private final NewTransaction transaction;
+    private final ApplicationEventPublisher events;
 
     public MessageRetention(MessageRepository messages, StoredSettings settings, UnreadCounters counters,
-                            StorageTimeZone storageTimeZone, NewTransaction transaction) {
+                            StorageTimeZone storageTimeZone, NewTransaction transaction,
+                            ApplicationEventPublisher events) {
+        this.events = events;
         this.messages = messages;
         this.settings = settings;
         this.counters = counters;
@@ -96,6 +101,8 @@ public class MessageRetention implements SiteSettingDefinitions {
 
     private int batch(Instant before) {
         var expired = messages.findExpired(before, Limit.of(BATCH));
+        events.publishEvent(new MessagesLeftInboxEvent(expired.stream()
+                .filter(message -> !message.isReceiverKept() && !message.isReceiverDeleted()).map(Message::getId).toList()));
         for (var message : expired) {
             if (message.expire()) {
                 counters.add(message.getReceiver().getId(), UnreadKind.MESSAGE, -1);

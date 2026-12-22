@@ -378,6 +378,8 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | 환경변수 | 기본값 | 설명 |
 |---|---|---|
 | `SPRING_PROFILES_ACTIVE` | | 운영 서버는 `prod`. 세션 쿠키를 Secure로 두고, 프록시의 `X-Forwarded-*`를 믿습니다 |
+| `SERVER_ADDRESS` | `prod`는 `127.0.0.1`, 아니면 모든 주소 | 앱이 접속을 받을 주소. `prod`는 같은 서버의 nginx만 접속합니다. nginx가 다른 컴퓨터에 있으면 `0.0.0.0`으로 두고 방화벽으로 그 컴퓨터만 허용합니다(8.4) |
+| `JAVABOARD_PROXY_SECRET` | | nginx와 앱만 아는 값(32자 이상, `openssl rand -hex 32`). 넣으면 이 값을 함께 보낸 요청의 `X-Forwarded-*`(방문자 IP)만 믿습니다. 여러 사람이 계정을 쓰는 서버나 `SERVER_ADDRESS`를 연 서버는 꼭 넣습니다(8.4 "방문자 IP 속이기 막기") |
 | `JAVABOARD_STORAGE_TIME_ZONE` | `Asia/Seoul` | DB에 저장하는 시각의 시간대입니다. 서버 시간대와 무관합니다. **데이터가 생긴 뒤에는 바꾸지 마세요**(기존 행 변환 필요) |
 | `JAVABOARD_ATTACHMENT_UPLOAD_DIR` | `./data/attachments` | 첨부 파일·편집기 이미지 폴더 |
 | `JAVABOARD_BANNER_UPLOAD_DIR` | `./data/banners` | 배너·팝업 이미지, 사이트 아이콘 폴더 |
@@ -489,7 +491,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 ./update-switch.sh
 ```
 
-- `update-build.sh`는 새 jar를 만들기만 합니다. 켜져 있는 사이트는 그대로입니다.
+- `update-build.sh`는 새 jar를 만들기만 합니다. 켜져 있는 사이트는 그대로입니다. 단계마다 무엇을 하는지 알려 주고 1~3분씩 걸립니다(그동안 화면이 멈춘 듯해도 진행 중).
 - `update-switch.sh`는 이 폴더의 `.env`와 새 jar로 사이트를 켭니다. 이미 켜져 있으면 멈추고, DB를 백업하고, 새 jar로 바꿔 켭니다. 창을 닫거나 로그아웃해도 계속 켜져 있습니다. 새로 빌드하지 않고 다시 실행하면 다시 켜기만 합니다(`.env`를 바꾼 뒤).
 - 올린 파일(`data/`)은 bootRun 때와 같은 폴더를 씁니다. 나머지는 이 계정만 볼 수 있는 `run/` 폴더에 있고 git에 올라가지 않습니다: 쓰고 있는 `javaboard.jar`, 바로 전 `javaboard.jar.prev`, 로그 `logs/`(7일), 백업 `backup/`(DB 30일, 올린 파일 7일).
 - 포트는 8080입니다. 다른 사람과 함께 쓰는 서버에서 겹치면 `.env`에 `SERVER_PORT=다른번호`를 넣습니다. bootRun으로 켜 둔 사이트가 있으면 먼저 끕니다.
@@ -537,7 +539,7 @@ cp run/javaboard.jar.prev run/javaboard.jar && ./update-switch.sh --start
 **서버 관리자(root)만 할 수 있는 일**은 이 방법에 들어 있지 않습니다. 필요하면 관리자에게 부탁합니다.
 
 - Java 25, PostgreSQL, `curl` 설치와 DB·DB 계정 만들기(1, 3)
-- 도메인과 HTTPS: nginx가 이 사이트의 포트로 넘기게 합니다(8.4). 그 뒤 `.env`에 `SPRING_PROFILES_ACTIVE=prod`를 넣습니다
+- 도메인과 HTTPS: nginx가 이 사이트의 포트로 넘기게 합니다(8.4). 그 뒤 `.env`에 `SPRING_PROFILES_ACTIVE=prod`를 넣습니다. 다른 사람도 계정을 쓰는 서버면 관리자에게 `JAVABOARD_PROXY_SECRET` 값도 nginx에 넣어 달라고 합니다(8.4 "방문자 IP 속이기 막기")
 - 업데이트하는 동안의 화면: nginx의 장애 화면은 저절로 나옵니다. 점검 화면으로 바꾸려면 관리자가 `/var/www/javaboard-pages`를 이 계정이 쓸 수 있게 합니다(그러면 `update-switch.sh`가 켜고 끕니다)
 - 앱이 갑자기 죽었을 때 다시 켜기, 방화벽, 서버 전체 백업(8.3, 8.5, 8.7)
 
@@ -644,6 +646,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now javaboard
 
 - 세션 쿠키는 Secure이므로 HTTP로 열면 로그인이 유지되지 않습니다.
 - 앱은 내부 주소(127.0.0.1, 10/8, 172.16/12, 192.168/16)에서 온 `X-Forwarded-*`만 믿습니다. 그래서 프록시는 같은 서버나 내부망에 둡니다.
+- `prod`에서 앱은 `127.0.0.1`에서만 받습니다. nginx가 다른 컴퓨터(또는 다른 컨테이너)에 있으면 `.env`에 `SERVER_ADDRESS=0.0.0.0`을 넣고, 방화벽에서 그 컴퓨터만 앱 포트에 들어오게 합니다.
 
 먼저 앱이 꺼졌을 때와 점검할 때 보일 화면을 nginx가 읽을 곳에 둡니다(**[관리자]** 계정. 화면 설명은 아래 "장애·정비 화면").
 
@@ -698,6 +701,24 @@ server {
 }
 ```
 
+- **방문자 IP 속이기 막기**: 앱에 직접 접속할 수 있는 사람은 `X-Forwarded-For`를 꾸며 관리자 허용 IP와 IP별 로그인 차단을 피할 수 있습니다. 바깥에서는 접속할 수 없지만, 같은 서버에 다른 사람의 계정이 있거나(공용 서버, 호스팅) `SERVER_ADDRESS`를 열었다면 아래처럼 nginx와 앱만 아는 값을 넣습니다. 이 서버를 혼자 쓰면 넣지 않아도 됩니다.
+  1. 값을 만듭니다.
+     ```bash
+     openssl rand -hex 32
+     ```
+  2. nginx에 넣습니다. nginx 설정 파일은 누구나 읽을 수 있으므로 값은 관리자만 읽는 파일에 따로 둡니다.
+     ```bash
+     sudo install -m 600 /dev/null /etc/nginx/javaboard-proxy-secret.inc && sudo nano /etc/nginx/javaboard-proxy-secret.inc
+     ```
+     ```nginx
+     proxy_set_header X-Javaboard-Proxy 만든_값;
+     ```
+     앱으로 넘기는 `location`마다(위의 `location /`와, 쓰고 있으면 아래 `location /site-ui/`) 다른 `proxy_set_header` 옆에 `include /etc/nginx/javaboard-proxy-secret.inc;`를 더하고 적용합니다.
+     ```bash
+     sudo nginx -t && sudo systemctl reload nginx
+     ```
+  3. 앱의 `.env`에 `JAVABOARD_PROXY_SECRET=만든_값`을 넣고 앱을 다시 켭니다. nginx를 먼저 바꿔야 그 사이에도 로그인이 됩니다.
+  - 확인: 관리자 화면의 보안 로그에 내 IP가 맞게 남는지 봅니다. `127.0.0.1`로 남으면 nginx가 값을 보내지 않거나 두 값이 다른 것입니다(이때는 로그인도 유지되지 않습니다).
 - SNS 로그인을 쓰면 각 SNS 콘솔에 `https://<도메인>/login/oauth2/code/<SNS>` 콜백을 등록합니다.
 - 접속 로그(권장, 개인정보): nginx는 기본으로 방문자 IP와 주소 전체를 `/var/log/nginx/access.log`에 남기고, Ubuntu 기본 설정으로 14일 보관합니다. 주소의 `?` 뒤에는 검색어와 메일 링크의 일회용 토큰(비밀번호 재설정·이메일 인증)이, 마케팅 수신거부 주소에는 회원마다 다른 토큰이 들어 있습니다. 이 로그는 앱의 로그 보관 설정(사이트 설정 "로그")과 상관없이 남으므로, `?` 뒤와 수신거부 토큰을 빼고 남기게 합니다:
   ```nginx
@@ -823,7 +844,7 @@ nginx가 직접 보내는 정적 HTML 두 개가 `deploy/nginx/`에 있습니다
 
 **가. nginx 없이 `http://<서버 IP>:8080` (가장 간단)**
 
-개발·시험만 할 때는 nginx가 없어도 됩니다. 앱은 모든 주소의 8080번 포트에서 받으므로, 방화벽에서 내부망에만 8080을 열면 됩니다(`ufw`를 켜지 않았으면 이 명령은 건너뜀). `192.168.0.0/16`은 집·사무실 공유기 주소 범위의 예이니 내 망에 맞게 바꿉니다.
+개발·시험만 할 때는 nginx가 없어도 됩니다. `prod`가 아니면 앱은 모든 주소의 8080번 포트에서 받으므로, 방화벽에서 내부망에만 8080을 열면 됩니다(`ufw`를 켜지 않았으면 이 명령은 건너뜀). `192.168.0.0/16`은 집·사무실 공유기 주소 범위의 예이니 내 망에 맞게 바꿉니다.
 
 ```bash
 sudo ufw allow from 192.168.0.0/16 to any port 8080 proto tcp
@@ -1042,6 +1063,7 @@ sudo systemctl start javaboard
 ### 9.3 보안 점검표
 
 - [ ] HTTPS로만 접속되고, 8080·5432 포트가 밖에서 열리지 않음(8.5, 시험 때 연 8080도 닫음)
+- [ ] 여러 사람이 계정을 쓰는 서버면 `JAVABOARD_PROXY_SECRET`을 넣음(8.4)
 - [ ] `prod` 프로필로 실행 중
 - [ ] `/opt/javaboard/.env` 권한 600, 소유자 `javaboard`
 - [ ] psql·셸 기록에 비밀번호·해시가 없음(3.1)
@@ -1219,7 +1241,8 @@ PostgreSQL에서는 마이그레이션이 버전마다 하나의 트랜잭션으
 | 관리자가 OTP로 들어가지 못함 | 서버 시계가 맞는지(NTP), 다른 슈퍼 관리자의 "2단계 인증 초기화", 최후에는 `JAVABOARD_OTP_DISABLED=true`로 재시작(부록 A) |
 | 시간대 오류로 기동 실패 | `JAVABOARD_STORAGE_TIME_ZONE`이 올바른 ID(예: `Asia/Seoul`)인지 |
 | 관리자 로그인이 안 됨 | `/admin/login`으로 들어갔는지, `users.status='ACTIVE'`, `admin_users.is_active=TRUE`, 해시를 그대로 넣었는지. 여러 번 틀리면 잠시 차단됩니다(기본 15분) |
-| 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지 |
+| 운영에서 로그인이 바로 풀림 | HTTPS로 접속했는지, 프록시가 `X-Forwarded-Proto`를 보내는지, `JAVABOARD_PROXY_SECRET`을 넣었다면 nginx가 같은 값을 보내는지(8.4) |
+| 업데이트한 뒤 nginx가 502(장애 화면)를 보이는데 앱은 켜져 있음 | nginx가 앱과 다른 컴퓨터에 있으면 `.env`에 `SERVER_ADDRESS=0.0.0.0`이 필요합니다(`prod`는 `127.0.0.1`에서만 받음, 8.4) |
 | `http://` 주소에서 로그인해도 다시 로그인 화면이 나옴 | `prod` 프로필은 HTTPS 전용입니다. HTTPS로 열거나, 내부망 시험 서버면 `prod`를 끕니다(8.4 "시험 서버") |
 | 큰 파일 업로드 실패 | nginx `client_max_body_size`, 관리자 사이트 설정 "첨부·이미지"의 `attachment.max_file_mb`·`attachment.max_request_mb`, 게시판의 첨부 크기 |
 | 업로드·저장 때 권한 오류(`AccessDenied`, `Permission denied`) | 업로드 폴더가 실행 계정(`javaboard`) 소유인지, 경로가 절대 경로인지 |
