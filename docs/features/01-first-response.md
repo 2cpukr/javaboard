@@ -22,6 +22,8 @@
 - `deploy/javaboard-start.sh --prepare <새 jar>`: 사이트가 켜져 있는 동안 새 jar의 Java AOT 캐시를 `app.next/`에 만들고, 새 jar의 첫 기동이 그것을 씁니다(INSTALL 10.1). 빈 메모리 DB로 포트를 열기 직전까지만 켜 보므로 운영 DB·파일은 건드리지 않습니다.
 - 효과: 업데이트 뒤 첫 기동 26초에서 11초로, 아래 "빌드할 때 빈 정해 두기"까지 하면 8초로(만드는 데 약 40초). 실패하면 `app.next/`를 남기지 않고, 업데이트는 예전처럼 됩니다.
 
+- 운영 업데이트 스크립트(소스 폴더, 2cpu-custom은 짧은 같은 이름 스크립트가 `JAVABOARD_SITE_DIR`로 부름): `update-build.sh`는 빌드와 `--prepare`까지 하고 통과한 jar를 `build/update-ready`(cksum)에 적으며, `update-switch.sh`는 그 jar만 받아 점검 화면·멈춤·백업·교체·기동 확인(`/healthz`)을 합니다. 앱 계정으로만 돌고(root 거부) root가 필요한 명령은 `/etc/sudoers.d/javaboard`에 적힌 것만 씁니다. 백업이 실패하면 바꾸지 않고, 새 버전이 안 켜지면 되돌리지 않고 알립니다(INSTALL 10.1).
+
 ## 빌드할 때 빈 정해 두기 (Spring AOT)
 - `./gradlew bootJar`의 `processAot`(플러그인 `org.springframework.boot.aot`)가 어떤 빈을 어떻게 만들지 미리 정해 코드로 jar에 넣고, 켤 때는 찾지 않고 바로 만듭니다. DB는 필요 없습니다. jar에 그 코드가 있으면 `config/PreparedStart`가 `main`에서 켜고(`spring.aot.enabled`), 없으면(`bootRun`, 테스트, 플러그인을 넣지 않은 사이트 저장소) 예전처럼 켭니다. 끄기: java 옵션 `-Dspring.aot.enabled=false`.
 - **빈을 고르는 조건은 빌드할 때 정해집니다**(`@ConditionalOn...`, `@Profile`). 값(`@Value`, 설정 속성, `.env`, `prod` 프로필의 `application-prod.yml`)은 예전처럼 켤 때 읽습니다. 그래서 서버 설정에 따라 고르는 것은 `@Bean` 메서드나 코드에서 합니다(예: `service/presence/PresenceStoreConfig`). `@Lazy` 생성자 인자 대신 `ObjectProvider`를 씁니다. `PreparedStartTest`가 코드에서 막습니다.
@@ -29,4 +31,4 @@
 - 테스트는 이 코드를 거치지 않으므로, CI와 릴리스는 만든 jar를 그대로 켜 봅니다(`scripts/check-jar.sh <jar>`: 기본 설정, 그리고 `prod`+Redis 설정으로 켜서 주요 화면을 엶).
 - 효과: 기동 캐시와 함께 11초에서 8초로.
 
-- 테스트: `StartScriptTest`, `PostPrefetchTest`, `PostPrefetchBrowserTest`, `WarmUpTest`, `PreparedStartTest`, `scripts/check-jar.sh`.
+- 테스트: `StartScriptTest`, `UpdateScriptsTest`, `PostPrefetchTest`, `PostPrefetchBrowserTest`, `WarmUpTest`, `PreparedStartTest`, `scripts/check-jar.sh`.

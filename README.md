@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.57-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.58-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -130,6 +130,8 @@ java -jar javaboard.jar
 운영 서버: nginx가 HTTPS와 HTTP/2를 맡고 앱과 맺은 연결을 다시 쓰며(`upstream` `keepalive`), 앱이 응답하지 않을 때(502·504)의 장애 화면과 점검 스위치(`maintenance.on` 파일, 관리자 IP는 통과)로 켜는 정비 화면을 직접 보냅니다. 한 IP가 몰아치는 요청은 앱의 사이트 요청 한도(사이트 설정 "요청 한도")가 막고, nginx `limit_req`·`limit_conn`을 앞에 더할 수 있습니다(선택). Cloudflare 뒤에서는 nginx가 `CF-Connecting-IP`로 방문자 IP를 받게 합니다([INSTALL 부록 D](INSTALL.md#부록-d-cloudflare-뒤에서-방문자-ip-받기)). **[관리자]** 계정으로 `deploy/nginx/`의 두 HTML을 `/var/www/javaboard-pages/`에 복사하고 INSTALL의 nginx 예를 씁니다. 사이트 저장소는 같은 이름의 파일로 바꿔 씁니다. 검색엔진에는 대표 주소 하나만 보이게, 사이트 설정 "사이트 주소"에 대표 주소(예: `www`가 붙은 주소)를 넣고 nginx에서 다른 주소를 그리로 넘깁니다. 네이버 서치어드바이저 소유 확인 파일도 nginx로 둡니다. ([INSTALL 8.4](INSTALL.md#84-https-리버스-프록시-nginx-예), 속도 설정 모음은 [FAQ](FAQ.md#사이트를-빠르게-하는-nginx-설정))
 
 장애 알림: 운영을 시작하면 바깥 감시 서비스(예: UptimeRobot)에 `https://<사이트 주소>/healthz`를 등록하고(서버가 멈추면 스스로 알릴 수 없음), 관리자 **긴급 알림** 화면에서 받는 사람마다 "서버 시작"·"운영 경고"를 체크하고, 백업 스크립트의 실패 알림을 설정합니다([INSTALL 8.6·8.7·9.2](INSTALL.md#86-로그), [FAQ](FAQ.md#서버가-멈추거나-문제가-생기면-어떻게-알-수-있나요)).
+
+운영 서버 업데이트: `git pull` 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`(사이트가 켜져 있는 동안 빌드), `./update-switch.sh`(점검 화면, 백업, 교체, 켜기)를 차례로 실행합니다. 처음 한 번 권한 설정이 필요합니다([INSTALL 10.1](INSTALL.md#101-업데이트하기)).
 
 더 볼 문서: 운영 서버 배포·백업·업데이트는 [INSTALL.md](INSTALL.md), 화면을 내 사이트에 맞게 바꾸기와 내 사이트 저장소(예: [2cpu-custom](https://github.com/2cpukr/2cpu-custom))는 [DEVELOPMENT.md](DEVELOPMENT.md) "2"·"4", 관리자 화면 사용법은 [관리자 매뉴얼](https://2cpukr.github.io/javaboard/)(관리자 화면 왼쪽 메뉴 맨 아래 "도움말"), 그 밖에는 아래 [문서 안내](#문서-안내)를 보세요.
 

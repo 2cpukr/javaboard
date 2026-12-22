@@ -201,7 +201,7 @@ javaboard(코어)는 받은 그대로 두고 `git pull`로 업데이트만 받�
     └── src/main/resources/db/migration/                 ← 내 마이그레이션 V1000__ 부터(필요할 때만)
 ```
 
-예시 저장소: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)(2cpu 사이트). 이것을 복사해 이름만 바꿔 시작하면 됩니다.
+예시 저장소: [2cpu-custom](https://github.com/2cpukr/2cpu-custom)(2cpu 사이트). 이것을 복사해 이름만 바꿔 시작하면 됩니다. 운영 업데이트용 `update-build.sh`·`update-switch.sh`도 그 안에 있고, 하는 일은 javaboard의 같은 이름 스크립트에 있습니다([INSTALL 10.1](INSTALL.md#101-업데이트하기)).
 
 빌드와 실행:
 
