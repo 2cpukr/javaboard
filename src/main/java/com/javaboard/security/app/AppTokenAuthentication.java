@@ -36,6 +36,8 @@ public class AppTokenAuthentication {
     private static final String BEARER = "Bearer ";
     /** Request attribute: the id of the app sign-in behind this request. */
     private static final String SESSION_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".SESSION";
+    /** Request attribute: the AI app (MCP client row id) an AI app's sign-in is for. */
+    private static final String MCP_CLIENT_ATTRIBUTE = AppTokenAuthentication.class.getName() + ".MCP_CLIENT";
     static final String INVALID_TOKEN = "로그인이 만료되었습니다. 다시 로그인해 주세요.";
 
     private final AppSessionService sessions;
@@ -49,6 +51,11 @@ public class AppTokenAuthentication {
     /** The id of the app sign-in that made this request, if it carried a valid token. */
     public static Optional<Long> sessionId(HttpServletRequest request) {
         return request.getAttribute(SESSION_ATTRIBUTE) instanceof Long id ? Optional.of(id) : Optional.empty();
+    }
+
+    /** The AI app (MCP client row id) whose token made this request, if it carried one. */
+    public static Optional<Long> mcpClientId(HttpServletRequest request) {
+        return request.getAttribute(MCP_CLIENT_ATTRIBUTE) instanceof Long id ? Optional.of(id) : Optional.empty();
     }
 
     /** The id of the app sign-in that made this request; 401 when there is none. */
@@ -89,6 +96,9 @@ public class AppTokenAuthentication {
                         .filter(found -> found.account().activeAdminUserId() == null && found.mcp() == mcp)
                         .map(found -> {
                             request.setAttribute(SESSION_ATTRIBUTE, found.sessionId());
+                            if (found.mcpClientId() != null) {
+                                request.setAttribute(MCP_CLIENT_ATTRIBUTE, found.mcpClientId());
+                            }
                             // The account as the token check read it: no second read of the user for the principal,
                             // the page header or the permission check.
                             CheckedAccount.remember(request, found.userId(), found.account());
