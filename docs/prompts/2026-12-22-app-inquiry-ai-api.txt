@@ -1,0 +1,13 @@
+(앱에 남은 차이를 물은 뒤) 관리자 기능 빼고 다 만들어줘. 앱 first 시대쟎아
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+웹에만 있던 회원 기능 셋을 앱에서도 쓰게 API를 더했습니다. 웹 화면은 그대로입니다.
+- 상담 문의: GET·POST /api/v1/boards/{code}/contact. 웹 폼과 같은 규칙(이름·연락처 검사, 개인정보 동의, 늘 비밀글)으로 저장하고, 답변은 글 보기로 봅니다. 회원만 씁니다. 비회원은 웹의 사람 확인(Turnstile)을 거쳐야 해서 웹 폼을 엽니다.
+- 다른 기기 모두 로그아웃: POST /api/v1/me/sign-ins/end-others. 이 앱의 로그인만 남깁니다.
+- AI 앱: GET·PUT /api/v1/me/ai, DELETE /api/v1/me/ai/apps/{id}. 내 글을 AI 앱에 보이지 않기, 연결 주소, 연결 끊기.
+
+재사용한 공통 코드: GuestInquiryService, OtherSignIns, McpHiddenMembers, McpAuthorizationService, AppForms, RequestKeys.
+새 공통 코드: McpMemberCard(웹 마이페이지와 앱이 함께 쓰는 AI 앱 카드), BoardSkins.requireWriteForm.
+변경 파일: controller/app/AppInquiryController·AppAiController(새 파일), AppActivityController, controller/board/GuestInquiryController, controller/member/MyAiController, service/app/OtherSignIns, AppSessionRepository, SecurityConfig, dto/app/AppInquiryForm·AppInquiryRequest(새 파일), docs/features/02·05·11·12, docs/common-code/board.md.
+테스트: GuestInquiryTest(앱에서 문의하고 답변 보기, 로그인·동의서·다른 게시판), OtherSignInsSecurityTest(앱에서 다른 기기 끊기), McpMemberTest(앱에서 AI 앱 보기·끊기).
+남은 일: 앱 화면(javaboard-flutter).

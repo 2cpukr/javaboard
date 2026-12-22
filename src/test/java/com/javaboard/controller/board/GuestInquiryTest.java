@@ -15,17 +15,23 @@ import com.javaboard.service.board.inquiry.GuestInquiryRetention;
 import com.javaboard.service.board.skin.BoardSkinChoices;
 import com.javaboard.service.board.inquiry.GuestInquiryFinder;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
+import com.javaboard.service.request.RequestKeys;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -360,5 +366,63 @@ class GuestInquiryTest extends BoardWebTest {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '5' WHERE setting_key = ?",
                     GuestInquiryFinder.FAILURES_KEY);
         }
+    }
+
+    @Test
+    void aMemberAsksFromTheAppAndReadsTheAnswerThere() throws Exception {
+        var api = "/api/v1/boards/giq_desk";
+        var token = appToken("giq-member", BoardWebTest.PASSWORD);
+        var form = appCall("GET", api + "/contact", token, null);
+        assertThat(form.statusCode()).as(form.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(form.body(), "$.name")).isEqualTo("문의회원");
+        assertThat((String) JsonPath.read(form.body(), "$.consent.content")).contains("이름과 연락처를 받습니다");
+
+        long before = count();
+        var fields = "\"title\":\"앱에서 문의\",\"name\":\"문의회원\",\"content\":\"앱에서 물어봅니다.\"";
+        var noConsent = appCall("POST", api + "/contact", token, "{" + fields + ",\"contact\":\"010-1234-5678\"}");
+        assertThat(noConsent.statusCode()).isEqualTo(400);
+        assertThat(noConsent.body()).contains("agreeInquiry", "동의해야 문의할 수 있습니다");
+        var badContact = appCall("POST", api + "/contact", token,
+                "{" + fields + ",\"contact\":\"연락주세요\",\"agreeInquiry\":true}");
+        assertThat(badContact.statusCode()).as(badContact.body()).isBetween(400, 409);
+        assertThat(badContact.body()).contains("010-1234-5678 또는 name@example.com");
+        assertThat(count()).isEqualTo(before);
+
+        var sent = "{" + fields + ",\"contact\":\"010-1234-5678\",\"agreeInquiry\":true}";
+        for (var time : List.of("first", "sent again")) {
+            var answer = send(request(api + "/contact").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .header(RequestKeys.HEADER, "giq-app-inquiry-0001").POST(HttpRequest.BodyPublishers.ofString(sent)));
+            assertThat(answer.statusCode()).as(time).isEqualTo(201);
+        }
+        assertThat(count()).as("kept once").isEqualTo(before + 1);
+        var stored = last();
+        assertThat(stored).containsEntry("IS_SECRET", true).containsEntry("EXTRA_2", "010-1234-5678");
+        assertThat((String) stored.get("EXTRA_3")).startsWith("agreed=");
+
+        var id = ((Number) stored.get("ID")).longValue();
+        var manager = member("giq-manager");
+        submitForm(manager, LIST + "/" + id, LIST + "/" + id + "/comments", Map.of("content", "앱으로 보는 답변"));
+        assertThat(appCall("GET", api + "/articles", token, null).body()).contains("앱에서 문의");
+        assertThat(appCall("GET", api + "/articles/" + id, token, null).body()).contains("앱으로 보는 답변");
+    }
+
+    @Test
+    void theAppTakesNoQuestionWithoutASignInOrTheConsentTextOrOnAnotherBoard() throws Exception {
+        var api = "/api/v1/boards/giq_desk/contact";
+        var question = "{\"title\":\"앱 문의\",\"name\":\"누구\",\"contact\":\"010-1234-5678\",\"content\":\"묻습니다.\","
+                + "\"agreeInquiry\":true}";
+        assertThat(appCall("GET", api, null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("POST", api, null, question).statusCode()).isEqualTo(401);
+
+        var token = appToken("giq-member", BoardWebTest.PASSWORD);
+        var other = board(openGroup("giq_other_group", "문의 아닌 그룹"), "giq_other", "문의 아닌 게시판", true);
+        assertThat(appCall("GET", "/api/v1/boards/" + other.getCode() + "/contact", token, null).statusCode()).isEqualTo(404);
+
+        consentText("");
+        long before = count();
+        assertThat(JsonPath.<Object>read(appCall("GET", api, token, null).body(), "$.consent")).isNull();
+        assertThat(appCall("POST", api, token, question).statusCode()).isEqualTo(409);
+        assertThat(count()).isEqualTo(before);
     }
 }
