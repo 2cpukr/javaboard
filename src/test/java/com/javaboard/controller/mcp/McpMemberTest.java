@@ -21,6 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class McpMemberTest extends McpTestSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.javaboard.repository.mcp.McpClientRepository mcpClients;
+
+
     private static final Pattern APP_ID = Pattern.compile("/my/ai/apps/(\\d+)/delete");
 
     @BeforeAll
@@ -79,6 +83,33 @@ class McpMemberTest extends McpTestSupport {
         assertThat(get(browser, path).statusCode()).isEqualTo(403);
         setting("mcp.allowed_app_hosts", "claude.ai\nexample.com");
         assertThat(page(browser, path)).contains("가려진 앱");
+    }
+
+    @Test
+    void aBlockedAppCannotConnectAndAConnectedOneIsStoppedAtOnce() throws Exception {
+        open();
+        var answer = connect("mcpm-other", "막힐 앱");
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        String token = JsonPath.read(answer.body(), "$.access_token");
+        String refresh = JsonPath.read(answer.body(), "$.refresh_token");
+        var clientId = mcpClients.findAll().stream().filter(app -> app.getClientName().equals("막힐 앱"))
+                .findFirst().orElseThrow().getClientId();
+        assertThat(tool(MEMBER, token, "list_boards", "{}")).isNotEmpty();
+
+        setting("mcp.allowed_app_hosts", "example.com");
+        setting("mcp.blocked_app_hosts", "ai.example.com");
+        var call = post(MEMBER, token, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
+        assertThat(call.statusCode()).as("a connected app, on its next call").isEqualTo(403);
+        assertThat(call.body()).contains("막았습니다");
+        var refreshed = token(Map.of("grant_type", "refresh_token", "client_id", clientId, "refresh_token", refresh));
+        assertThat(refreshed.statusCode()).isEqualTo(400);
+        assertThat(refreshed.body()).contains("unauthorized_client");
+        assertThat(get(member("mcpm-other"), authorizePath(register("다른 이름 같은 주소"), challenge(verifier()), "s1")).statusCode())
+                .as("blocked wins over allowed").isEqualTo(403);
+
+        setting("mcp.blocked_app_hosts", "other.example.org");
+        assertThat(post(MEMBER, token, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}").statusCode())
+                .as("unblocked again").isEqualTo(200);
     }
 
     @Test

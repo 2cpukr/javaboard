@@ -8,6 +8,7 @@ import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.mcp.McpConnectionsAdmin;
 import com.javaboard.service.mcp.McpSettings;
 import com.javaboard.service.presence.CurrentVisitors;
+import com.javaboard.service.settings.SettingLinks;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,13 +27,15 @@ public class McpPageAdminController {
     private final McpConnectionsAdmin connections;
     private final McpStatus status;
     private final CurrentVisitors visitors;
+    private final SettingLinks settingLinks;
 
     public McpPageAdminController(McpAdminService mcp, McpConnectionsAdmin connections, McpStatus status,
-                                  CurrentVisitors visitors) {
+                                  CurrentVisitors visitors, SettingLinks settingLinks) {
         this.mcp = mcp;
         this.connections = connections;
         this.status = status;
         this.visitors = visitors;
+        this.settingLinks = settingLinks;
     }
 
     /** {@code month} is {@code yyyy-MM} (this month by default). */
@@ -43,6 +46,7 @@ public class McpPageAdminController {
         model.addAttribute("guestPath", McpAddresses.GUEST_PATH);
         model.addAttribute("memberPath", McpAddresses.MEMBER_PATH);
         model.addAttribute("settingGroup", McpSettings.GROUP);
+        model.addAttribute("settingTab", settingLinks.tab(McpSettings.GUEST_KEY));
         model.addAttribute("rateLimitGroup", com.javaboard.service.settings.SettingGroups.RATE_LIMIT);
         model.addAttribute("mcpStatus", status.now());
         model.addAttribute("activeMinutes", visitors.window().toMinutes());

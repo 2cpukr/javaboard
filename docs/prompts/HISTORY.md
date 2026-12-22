@@ -608,3 +608,6 @@
 - [x] 빌드 전에 받은 코드를 GitHub와 견주어 들어온 PR을 보여 주고, PR 없이 들어온 코드가 있으면 멈춤(deploy/check-source.sh, --anyway), 빌드할 때 테스트는 뺌 (2026-12-22-check-source-before-build.txt)
 - [x] 금지어 화면의 찾기 카드 제목을 "금지어 찾기"로 바꾸고, 관리자 대시보드의 환영 문구를 지움 (2026-12-22-word-scan-title.txt)
 - [x] 대시보드 MCP 카드를 "AI 연결 (MCP)"로, 회원·비회원 열림/닫힘과 열린 쪽만 접속 수, 옆 카드와 같은 높이 (2026-12-22-mcp-dashboard-card.txt)
+- [x] 관리자 MCP: 막을 AI 앱 설정 mcp.blocked_app_hosts(연결된 앱도 바로 막힘, 비회원은 해당 없음) (2026-12-22-mcp-blocked-apps.txt)
+- [x] AI 연결(MCP) 화면의 상자에서 사이트 설정의 MCP 그룹으로 바로 가는 "설정 바꾸기" (2026-12-22-mcp-settings-link.txt)
+- [x] 관리자 머리글에 GitHub를 서버 설정 전에도 보이고, 누르면 2단계 인증 화면에서 설정 순서를 안내 (2026-12-22-admin-header-github-not-set.txt)

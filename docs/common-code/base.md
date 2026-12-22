@@ -20,6 +20,7 @@
   - 값 읽기는 `SettingCache` 빈으로 만든 `CachedSetting`(TTL 캐시, 시간은 `javaboard.settings.cache-ttl` 하나라 기능마다 `@Value`로 받지 않음; `of(key, 파서, 대체값)`, 정수는 `NumberSetting`(키·기본값·범위를 한 번만 적고 `definition(설명, 오류 문구)`로 선언·`number(설정)`로 읽음), 참/거짓은 `flag(선언)`, 글자는 `text(선언)`, 예: `SnailSettings`·`CommentBotSettings`·`AppSettings`).
   - 저장 후 캐시 비우기는 `SettingCache`가 `SiteSettingChangedEvent`로 한 번에 하므로 기능마다 리스너를 두지 않음(설정이 바뀔 때 다른 것도 비워야 할 때만, 예: `HomeCache`).
   - 캐시 없이 지금 저장된 값이 필요하면(예약 작업·관리자 화면) `service/settings/StoredSettings`(`value(키)`·`values(키 목록)`·`rows`), 설정 저장소(`SiteSettingRepository`)는 settings 모듈 밖에서 쓰지 않음.
+  - 다른 관리자 화면에서 사이트 설정의 그 그룹 탭을 바로 여는 링크: `@{/admin/settings}` 뒤에 `service/settings/SettingLinks.tab(키)`
   - `new CachedSetting`을 직접 만들지 않고(`ModuleBoundaryTest`), 값이 없을 때 읽는 값은 선언한 기본값과 같아야 함(`SettingDefaultsTest`).
   - 정해진 값 중 고르는 설정은 `SiteSettingDefinition.choice`(값과 이름 `Choice` 목록, 응답 `choices`, 설정 화면은 라디오 버튼, 예: `attendance.mode`).
   - 범위가 있는 정수 설정은 `SiteSettingDefinition.number`(검증 `wholeNumber`, 읽을 때 범위 밖 값 대체 `clampedNumber`).

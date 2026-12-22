@@ -52,6 +52,7 @@ abstract class McpTestSupport extends BoardWebTest {
         setting("mcp.content_max_chars", "4000");
         setting("mcp.comment_max", "30");
         setting("mcp.allowed_app_hosts", "");
+        setting("mcp.blocked_app_hosts", "");
     }
 
     protected void setting(String key, String value) {

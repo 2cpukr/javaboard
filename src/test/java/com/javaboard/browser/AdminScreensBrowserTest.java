@@ -487,6 +487,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#mcp-boards-form button[type=submit]").click();
         assertThat(page.locator("#admin-notice-text")).containsText("AI 허용 게시판을 저장했습니다");
         screenshot("admin-mcp");
+        page.locator(".mcp-settings-link").first().click();
+        page.waitForURL("**/admin/settings#tab-*");
+        assertThat(page.locator("#setting-tabs .setting-tab[aria-pressed=true]")).containsText("MCP");
     }
 
     @Test
@@ -1061,7 +1064,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     void anAdministratorSetsUpOtpFromTheHeaderAndASuperAdminResetsIt() {
         try {
             page.locator("a.otp-link").click();
-            page.waitForURL("**/admin/otp");
+            page.waitForURL("**/admin/otp#otp-app");
             assertThat(page.locator("#otp-state")).hasText("사용 안 함");
             assertThat(page.locator(".otp-qr img")).isVisible();
             var secret = page.locator(".otp-secret").textContent().replace(" ", "");

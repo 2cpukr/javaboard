@@ -107,8 +107,13 @@ class AdminOtpTest extends WebIntegrationTest {
         var first = browser();
         login(first, "otp-admin", PASSWORD);
         // Without OTP the header's link is struck through and says so.
-        assertThat(get(first, "/admin/dashboard").body()).contains("href=\"/admin/otp\"", "otp-off",
+        assertThat(get(first, "/admin/dashboard").body()).contains("href=\"/admin/otp#otp-app\"", "otp-off",
                 "class=\"text-red-600 line-through\">OTP</span>", ">미설정</span>");
+        // GitHub shows too although this server has no GitHub app, and says whom to ask (user decision 2026-12-22).
+        assertThat(get(first, "/admin/dashboard").body()).contains("href=\"/admin/otp#github-account\"",
+                "class=\"text-red-600 line-through\">GitHub</span>");
+        assertThat(get(first, "/admin/otp").body()).contains("아직 쓸 수 없습니다.", "최고 관리자에게 설정을 부탁하세요")
+                .doesNotContain("id=\"github-setup\"");
         var enrolled = enroll(first, "/admin/otp");
         assertThat(otpEnabled("otp-admin")).isTrue();
         assertThat(get(first, "/admin/dashboard").body()).contains("title=\"2단계 인증: OTP 사용 중\">OTP</a>")
