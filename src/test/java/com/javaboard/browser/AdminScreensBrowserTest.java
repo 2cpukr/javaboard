@@ -418,9 +418,14 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         }
         assertThat(page.locator("#stat-online .stat-value")).isVisible();
         assertThat(page.locator("#stat-mcp")).isVisible();
+        assertThat(page.locator("#stat-mcp-members-state")).hasText("닫힘");
+        assertThat(page.locator("#stat-mcp-visitors-state")).hasText("닫힘");
+        assertThat(((Number) page.locator("#stat-mcp").evaluate("card => card.getBoundingClientRect().height")).doubleValue())
+                .as("as tall as the card beside it").isEqualTo(((Number) page.locator("#stat-online")
+                        .evaluate("card => card.getBoundingClientRect().height")).doubleValue());
         page.locator("#stat-mcp").click();
         page.waitForURL("**/admin/mcp");
-        assertThat(page.locator("#mcp-active-members")).hasText("0");
+        assertThat(page.locator("#mcp-active-members")).hasText("닫힘");
         var box = page.locator("#mcp-boards-form tr:has-text('browser_mcp') input[name=open]");
         assertThat(box).isChecked();
         box.uncheck();

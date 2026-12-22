@@ -2,7 +2,7 @@ package com.javaboard.controller.admin.mcp;
 
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
-import com.javaboard.service.mcp.McpActiveCallers;
+import com.javaboard.service.mcp.McpStatus;
 import com.javaboard.service.mcp.McpAddresses;
 import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.mcp.McpConnectionsAdmin;
@@ -24,14 +24,14 @@ public class McpPageAdminController {
 
     private final McpAdminService mcp;
     private final McpConnectionsAdmin connections;
-    private final McpActiveCallers active;
+    private final McpStatus status;
     private final CurrentVisitors visitors;
 
-    public McpPageAdminController(McpAdminService mcp, McpConnectionsAdmin connections, McpActiveCallers active,
+    public McpPageAdminController(McpAdminService mcp, McpConnectionsAdmin connections, McpStatus status,
                                   CurrentVisitors visitors) {
         this.mcp = mcp;
         this.connections = connections;
-        this.active = active;
+        this.status = status;
         this.visitors = visitors;
     }
 
@@ -44,7 +44,7 @@ public class McpPageAdminController {
         model.addAttribute("memberPath", McpAddresses.MEMBER_PATH);
         model.addAttribute("settingGroup", McpSettings.GROUP);
         model.addAttribute("rateLimitGroup", com.javaboard.service.settings.SettingGroups.RATE_LIMIT);
-        model.addAttribute("mcpActive", active.now());
+        model.addAttribute("mcpStatus", status.now());
         model.addAttribute("activeMinutes", visitors.window().toMinutes());
         model.addAttribute("boards", mcp.boards());
         model.addAttribute("calls", mcp.calls(mcp.month(month)));
