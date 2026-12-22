@@ -6,7 +6,7 @@
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`(목차, 기능마다 `docs/features/` 파일), 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~07(모두 구현 끝남) `docs/review/README.md`.
 
 - 테스트: PR마다 전체 테스트 CI(`.github/workflows/tests.yml`), 작업 중에는 `scripts/test-changed.py`([설계 검토 07](../review/2026-12-20-test-groups.md)). [테스트 시나리오](../TEST_SCENARIOS.md)에 영역별 명령과 판정 기준을 정리했습니다.
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V118, PostgreSQL 전용 `db/vendor/postgresql` V110까지.
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V119, PostgreSQL 전용 `db/vendor/postgresql` V110까지.
 - Total Quality Gate (2026-12-20, 설계 검토 07 개선, main 0.1.87 합친 뒤): 전체 테스트 실패 0 (`./gradlew test`, 기본 힙 1g·JVM 2개, 약 200초). 브라우저 테스트 88개 실패 0
 
 ## 2. 다음 진행 작업 (Next Step Prompt)
@@ -24,7 +24,6 @@
 
 ### 2.3 실제 서버·계정이 있어야 확인되는 것
 - 빠른 첫 반응: 운영 서버에서 새 jar(Spring AOT) 기동과 `javaboard-start.sh --prepare`로 업데이트, 실제 휴대폰 크롬의 글 미리 받기(2026-12-21-first-response.txt).
-- 릴리스: 머지 뒤 GitHub에서 `release.yml`이 실제로 릴리스(jar·SHA-256)를 만드는지(2026-12-21-release-jar-trial.txt).
 - AI 연결(MCP): 실제 Claude·ChatGPT 연결 확인, 서버 여러 대면 사용 중 표시·호출 한도를 공유 저장소로
 - 회원 앱 API: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인, 실제 Firebase 푸시, 앱에서 로그인 알림 설정, 서버 여러 대면 요청 한도를 Redis로, 실제 SNS에서 앱 주소로 돌아가기
 - 확인: 실제 PostgreSQL + pg_bigm에서 BigramSearch 쿼리(파티션 표 색인), Ubuntu 26.04 + PostgreSQL 18 기동·마이그레이션·pg_bigm 빌드, 운영 복원 연습으로 탈퇴·파기 기록 재반영(설계 검토 04), 사용자 서버에서 `deploy/javaboard-start.sh` 시간·메모리
@@ -74,7 +73,7 @@
 - 봇 추천 차단 목록 버튼(기본으로 열어 둠)
 - 회원그룹에 레벨 적용(그룹과 레벨은 따로, 2026-12-20)
 - 여러 회원 한꺼번에 삭제(실수하면 문제가 됨, 하나씩만, 2026-12-20)
-- 배포용 jar를 GitHub 릴리스에 올리기(서버에서 빌드하면 됨, 2026-12-20)
+- 배포용 jar를 GitHub 릴리스에 올리기(서버에서 빌드하는 것이 맞음. 2026-12-21에 만들었다가 2026-12-22 없앰, 2026-12-22-remove-release-jar.txt)
 - 이름 붙인 테마 여러 개·코드 없이 더하는 스킨(필요하면 사이트 저장소 custom CSS로 넣음, 2026-12-20)
 - CI(GitHub에 올릴 때마다)에서 브라우저 테스트(지금처럼 화면·스크립트를 고칠 때만 돌림, 2026-12-20)
 - 봇 차단 통계에서 바로 "차단 목록에 추가", 쓰는 도중 Turnstile 통과 기록 만료 처리(보안은 생각보다 복잡해 규칙으로 만들면 더 어려워짐, 2026-12-20)

@@ -5,6 +5,7 @@ import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleView;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.CategoryField;
 import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.settings.DisplayTime;
@@ -13,7 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * One post as read, with the posts before and after it in the board's list. The view count shown includes the
@@ -31,10 +34,12 @@ public class ArticleViewQuery {
     private final ArticleViews views;
     private final EditedMark editedMark;
     private final VisitorCache visitorCache;
+    private final BoardCategories categories;
 
     public ArticleViewQuery(ArticleQueryService posts, ArticleSummaryRepository articles, ArticleBodyRenderer bodyRenderer,
                             PostAuthors authors, DisplayTime displayTime, SkinFields skinFields, ArticleViews views,
-                            EditedMark editedMark, VisitorCache visitorCache) {
+                            EditedMark editedMark, VisitorCache visitorCache, BoardCategories categories) {
+        this.categories = categories;
         this.authors = authors;
         this.visitorCache = visitorCache;
         this.editedMark = editedMark;
@@ -99,10 +104,16 @@ public class ArticleViewQuery {
                 article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId),
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
-                article.isSecret(), skinFields.shown(board, article.getExtras()), author.key(),
+                article.isSecret(), shownFields(board, article), author.key(),
                 author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()));
+    }
+
+    /** The values under the title: the category first, then the skin's. */
+    private List<SkinFields.Shown> shownFields(Board board, Article article) {
+        return Stream.concat(categories.nameOf(board, article).map(name -> new SkinFields.Shown(CategoryField.LABEL, name)).stream(),
+                skinFields.shown(board, article.getExtras()).stream()).toList();
     }
 
     private static ArticleView.Neighbour neighbour(ArticleSummary article) {

@@ -21,6 +21,11 @@ public interface TextSearch {
     /** The choices the form offers, the default first. */
     List<? extends SearchField> fields();
 
+    /** The category the list is narrowed to (a board's list), kept by the links and the form; {@code null} for all. */
+    default Long category() {
+        return null;
+    }
+
     default boolean active() {
         return !query().isEmpty();
     }
@@ -32,12 +37,15 @@ public interface TextSearch {
 
     /**
      * The query string that keeps this search on another page of the list, e.g. {@code ?page=2&field=TITLE&q=...};
-     * empty for the first page without a search.
+     * empty for the first page without a search or category.
      */
     default String link(int page) {
         var parts = new ArrayList<String>();
         if (page > 1) {
             parts.add("page=" + page);
+        }
+        if (category() != null) {
+            parts.add("category=" + category());
         }
         if (active()) {
             parts.add("field=" + field().name());

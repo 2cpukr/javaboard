@@ -6,6 +6,7 @@
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/acl.js}"></script>
         <script defer th:src="@{/admin/common-ui/tabs.js}"></script>
+        <script defer th:src="@{/admin/boards-ui/board-categories.js}"></script>
         <script defer th:src="@{/admin/boards-ui/boards.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-points.js}"></script>
         <script defer th:src="@{/admin/boards-ui/board-skin-options.js}"></script>
@@ -64,6 +65,8 @@
                             <div class="flex min-w-[11rem] flex-wrap gap-x-2.5 gap-y-1 font-medium">
                                 <span th:if="${board.useRecommend or board.useDisrecommend}" class="text-slate-700"
                                       th:text="${board.useRecommend and board.useDisrecommend ? '추천·비추천' : (board.useRecommend ? '추천' : '비추천')} + ${board.showVotesInList ? '(목록에 표시)' : ''}">추천</span>
+                                <span th:if="${board.categoryMode.name() != 'OFF'}" class="category-setting text-slate-800"
+                                      th:text="|카테고리 ${#lists.size(board.categories)}개(${board.categoryMode.label()})|">카테고리</span>
                                 <span th:if="${board.useReport}" class="report-setting text-rose-700">신고</span>
                                 <span th:if="${board.usePoll}" class="poll-setting text-emerald-700">투표</span>
                                 <span th:if="${board.useGiveaway}" class="giveaway-setting text-emerald-700">나눔</span>
@@ -105,7 +108,7 @@
                                     th:attr="data-id=${board.id},data-name=${board.name}" th:aria-label="|${board.name} 스킨 설정|">스킨 설정</button>
                             <button data-manage type="button"
                                     class="edit-board inline-flex items-center rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos}">수정</button>
+                                    th:attr="data-id=${board.id},data-group-id=${board.groupId},data-code=${board.code},data-name=${board.name},data-description=${board.description},data-page-rows=${board.pageRows},data-comment-display=${board.deletedCommentDisplay},data-active=${board.active},data-use-recommend=${board.useRecommend},data-use-disrecommend=${board.useDisrecommend},data-show-votes-in-list=${board.showVotesInList},data-use-report=${board.useReport},data-use-poll=${board.usePoll},data-use-scrap=${board.useScrap},data-secret-mode=${board.secretMode},data-list-scope=${board.listScope},data-use-attachment=${board.attachments.enabled()},data-attachment-max-count=${board.attachments.maxCount()},data-attachment-max-mb=${board.attachmentMaxMb()},data-attachment-extensions=${board.attachments.extensions()},data-attachment-images-only=${board.attachments.imagesOnly()},data-attachment-image-position=${board.attachments.imagePosition()},data-attachment-image-width=${board.attachments.imageWidth()},data-attachment-original-view=${board.attachments.originalView()},data-content-editor=${board.editor.format()},data-editor-image-max-mb=${board.editorImageMaxMb()},data-new-mark-hours=${board.newMark.hours()},data-skin=${board.skin},data-latest-skin=${board.latestSkin},data-popular-enabled=${board.popular.enabled()},data-popular-min-recommends=${board.popular.minRecommends()},data-popular-min-views=${board.popular.minViews()},data-show-global-notices=${board.showGlobalNotices},data-use-giveaway=${board.useGiveaway},data-list-under-post=${board.listUnderPost},data-comment-photos=${board.commentPhotos},data-comment-videos=${board.commentVideos},data-category-mode=${board.categoryMode},data-categories=${board.categoryLines()}">수정</button>
                             <button data-manage type="button"
                                     class="delete-board inline-flex items-center rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                                     th:attr="data-id=${board.id},data-name=${board.name}">삭제</button>
@@ -266,6 +269,40 @@
             </section>
             <section class="board-setting-group" data-group="write" aria-label="글쓰기">
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                    <!--/* The categories are kept in the hidden field (a line each: id, tab, name); board-categories.js draws the
+                           rows from it and changes it. Nothing is saved until 저장. */-->
+                    <fieldset id="board-categories" class="text-sm sm:col-span-2">
+                        <legend class="font-medium text-slate-700">카테고리</legend>
+                        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                            <label th:replace="~{fragments/form :: adminRadio('categoryMode', 'OFF', '안 씀', true)}"></label>
+                            <label th:replace="~{fragments/form :: adminRadio('categoryMode', 'OPTIONAL', '선택', false)}"></label>
+                            <label th:replace="~{fragments/form :: adminRadio('categoryMode', 'REQUIRED', '필수', false)}"></label>
+                        </div>
+                        <span class="mt-1 block text-xs text-slate-500">선택이면 카테고리 없이도 글을 올릴 수 있고, 필수면 꼭 골라야 합니다(공지는 빼고).</span>
+                        <input type="hidden" name="categories">
+                        <div data-category-box hidden>
+                            <ul data-category-rows class="mt-2 divide-y divide-slate-100 rounded-md border border-slate-200"></ul>
+                            <div class="mt-2 flex gap-2">
+                                <label for="new-category" class="sr-only">새 카테고리 이름</label>
+                                <input id="new-category" type="text" maxlength="30" autocomplete="off" placeholder="새 카테고리 이름"
+                                       class="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <button type="button" data-category-add class="shrink-0 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">추가</button>
+                            </div>
+                            <p data-category-error role="alert" class="mt-1 text-xs text-rose-700" hidden></p>
+                            <span class="mt-1 block text-xs text-slate-500">지운 카테고리의 글은 그대로 남고 카테고리 표시만 없어집니다. 저장해야 적용됩니다.</span>
+                        </div>
+                        <template data-category-row>
+                            <li class="flex items-center gap-2 px-3 py-2">
+                                <span data-name class="min-w-0 flex-1 truncate text-slate-900"></span>
+                                <input data-rename type="text" maxlength="30" autocomplete="off" aria-label="카테고리 이름" hidden
+                                       class="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                                <button type="button" data-action="up" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">▲</button>
+                                <button type="button" data-action="down" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">▼</button>
+                                <button type="button" data-action="rename" class="shrink-0 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">이름 변경</button>
+                                <button type="button" data-action="delete" class="shrink-0 rounded-md border border-rose-300 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">삭제</button>
+                            </li>
+                        </template>
+                    </fieldset>
                     <fieldset class="text-sm sm:col-span-2">
                         <legend class="font-medium text-slate-700">비밀글</legend>
                         <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">

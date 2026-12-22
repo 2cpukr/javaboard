@@ -14,6 +14,7 @@ import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppBoardViews;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.BoardCategories;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.board.text.WriteTemplates;
@@ -62,10 +63,12 @@ public class AppBoardController {
     private final MemberDisplayNames names;
     private final AppForms forms;
     private final RequestKeys once;
+    private final BoardCategories categories;
 
     public AppBoardController(BoardAccess access, BoardSkins skins, PostLister lister, ArticleService service,
                               AppBoardViews views, SearchQueries searchQueries, AppForms forms,
-                              MemberDisplayNames names, RequestKeys once) {
+                              MemberDisplayNames names, RequestKeys once, BoardCategories categories) {
+        this.categories = categories;
         this.once = once;
         this.names = names;
         this.forms = forms;
@@ -89,17 +92,19 @@ public class AppBoardController {
         var board = access.open(code);
         var skin = skins.of(board.getSkin());
         return new AppBoardView(BoardSummary.of(board), access.permissions(authentication, board), skin.usesPostForm(),
-                board.getSkin(), skin.fields(board, true).stream().map(AppBoardView.Field::of).toList(),
-                WriteTemplates.startingContent(board));
+                board.getSkin(), AppBoardView.fields(categories.field(board), skin.fields(board, true)),
+                categories.of(board), WriteTemplates.startingContent(board));
     }
 
     @GetMapping("/{code}/articles")
     @Operation(summary = "글 목록", description = "page는 1부터. field(ALL, TITLE_CONTENT, TITLE, CONTENT, COMMENT, AUTHOR)와 q로 검색. "
-            + "author(글쓴이 공개 ID, 글·댓글의 authorKey)를 주면 그 회원이 쓴 글(작성글 보기, field·q 대신), 없는 회원은 404")
+            + "author(글쓴이 공개 ID, 글·댓글의 authorKey)를 주면 그 회원이 쓴 글(작성글 보기, field·q 대신), 없는 회원은 404. "
+            + "category(게시판 정보의 categories의 id)를 주면 그 카테고리의 글만")
     public AppArticlePage list(@PathVariable String code, @RequestParam(defaultValue = "1") int page,
                                @RequestParam(required = false) ArticleSearch.Field field,
                                @RequestParam(required = false) String q,
                                @RequestParam(required = false) String author,
+                               @RequestParam(required = false) Long category,
                                @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                                HttpServletRequest request) {
         var board = access.open(code);
@@ -113,7 +118,7 @@ public class AppBoardController {
         if (checked.refusal() != null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, checked.refusal());
         }
-        var listed = lister.list(board, permissions, page, checked, userId(principal));
+        var listed = lister.list(board, permissions, page, checked, category, userId(principal));
         lister.record(board, listed, page, request, authentication);
         return views.page(board, authentication, permissions, checked.search().active(), listed.list(), userId(principal))
                 .withBadges(listed.badges());

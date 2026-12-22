@@ -65,6 +65,22 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     @Query("select a.viewCount from Article a where a.id = :id")
     Optional<Integer> findViewCount(Long id);
 
+    /** The category of the first post of a thread. */
+    @Query("select a.categoryId from Article a where a.board.id = :boardId and a.threadNo = :threadNo "
+            + "and a.replyPath = com.javaboard.domain.board.ReplyPath.ROOT")
+    Optional<Long> findThreadCategory(Long boardId, Long threadNo);
+
+    /** Leaves the board's posts of these categories without one, before the categories are deleted; not an edit. */
+    @Modifying
+    @Query("update Article a set a.categoryId = null where a.board.id = :boardId and a.categoryId in :categoryIds")
+    int clearCategories(Long boardId, Collection<Long> categoryIds);
+
+    /** Files the replies of a thread under the category its first post was moved to; not an edit of theirs. */
+    @Modifying
+    @Query("update Article a set a.categoryId = :categoryId where a.board.id = :boardId and a.threadNo = :threadNo "
+            + "and a.replyPath <> com.javaboard.domain.board.ReplyPath.ROOT")
+    int changeRepliesCategory(Long boardId, Long threadNo, Long categoryId);
+
     @Modifying
     @Query("update Article a set a.viewCount = a.viewCount + :count where a.id = :id")
     int addViews(Long id, int count);

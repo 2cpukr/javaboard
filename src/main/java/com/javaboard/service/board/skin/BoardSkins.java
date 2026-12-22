@@ -2,6 +2,7 @@ package com.javaboard.service.board.skin;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.dto.board.CategoryField;
 import com.javaboard.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -43,6 +44,9 @@ public class BoardSkins extends SkinRegistry<BoardSkin> {
         if (fields.stream().map(SkinField::name).distinct().count() != fields.size()
                 || fields.stream().map(SkinField::column).distinct().count() != fields.size()) {
             throw new IllegalStateException("Skin " + skin.id() + " uses a field name or spare column twice");
+        }
+        if (fields.stream().anyMatch(field -> field.name().equals(CategoryField.NAME))) {
+            throw new IllegalStateException("Skin " + skin.id() + " uses the field name of the board's categories");
         }
         var options = skin.options();
         if (options.stream().map(SkinOption::name).distinct().count() != options.size()) {

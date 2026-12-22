@@ -19,7 +19,7 @@ class RecentPostOrderTest {
 
     private static RecentPost post(long boardId, long id, Instant at) {
         var row = new ArticleRow(id, null, "글" + id, "글쓴이", 1, "12-20", 0, 0, false, false, 0, 0, 0, false, false,
-                null, null, false);
+                null, null, false, null);
         return new RecentPost(at, new RecentArticle(boardId, "b" + boardId, "게시판" + boardId, row));
     }
 

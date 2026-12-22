@@ -10,7 +10,7 @@ const labels = {
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
     attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
     contentEditor: "본문 입력 방식", editorImageMaxMb: "편집기 이미지 최대 크기", newMarkHours: "새 글 표시", skin: "스킨", latestSkin: "최신글 스킨",
-    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지"
+    popularEnabled: "인기글 선정", popularMinRecommends: "인기글 추천 수", popularMinViews: "인기글 조회 수", popularMinimums: "인기글 기준", showGlobalNotices: "전체 공지", categoryMode: "카테고리", categories: "카테고리 목록"
 };
 
 // The settings a board can take from another (everything but its group, code, name, description, place and state),
@@ -22,6 +22,7 @@ const SETTINGS = [
     ["showGlobalNotices", "showGlobalNotices", "notices", "list"], ["listScope", "listScope", "", "list"],
     ["listUnderPost", "listUnderPost", "check", "list"], ["popularEnabled", "popularEnabled", "check", "list"],
     ["popularMinRecommends", "popularMinRecommends", "", "list"], ["popularMinViews", "popularMinViews", "", "list"],
+    ["categoryMode", "categoryMode", "", "write"], ["categories", "categories", "categories", "write"],
     ["secretMode", "secretMode", "", "write"], ["contentEditor", "contentEditor", "", "write"],
     ["editorImageMaxMb", "editorImageMaxMb", "", "write"], ["usePoll", "usePoll", "check", "write"],
     ["useGiveaway", "useGiveaway", "check", "write"],
@@ -84,10 +85,14 @@ function fillSettings(fields, data, groups = null) {
             fields[name].checked = data[key] === "true";
         } else if (kind === "notices") {
             fields[name].value = data[key] === "false" ? "false" : "true";
+        } else if (kind === "categories" && groups) {
+            // Copied from another board: its names are added, the board's own (and their posts) stay.
+            fields[name].value = window.boardCategories.merge(fields[name].value, data[key]);
         } else {
             fields[name].value = data[key] ?? "";
         }
     }
+    window.boardCategories.show();
 }
 
 function settingValues(fields) {
@@ -212,11 +217,15 @@ window.adminDialogs.editor({
             fields.description.value = data.description ?? "";
             fields.active.checked = data.active === "true";
             fillSettings(fields, data);
+        } else {
+            fields.categories.value = "";
+            window.boardCategories.show();
         }
         copy.reset(fields, data?.id ?? null);
         settingGroups.open(data?.id ?? null);
     },
     async save(id, fields) {
+        const categories = window.boardCategories.payload();
         const saved = await request(id ? encodeURIComponent(id) : "", {
             method: id ? "PUT" : "POST",
             json: {
@@ -239,7 +248,8 @@ window.adminDialogs.editor({
                 showGlobalNotices: fields.showGlobalNotices.value !== "false",
                 useGiveaway: fields.useGiveaway.checked,
                 listUnderPost: fields.listUnderPost.checked,
-                commentPhotos: fields.commentPhotos.checked, commentVideos: fields.commentVideos.checked
+                commentPhotos: fields.commentPhotos.checked, commentVideos: fields.commentVideos.checked,
+                categoryMode: fields.categoryMode.value, categories
             }
         });
         await copy.extras(id ?? saved?.id, fields);

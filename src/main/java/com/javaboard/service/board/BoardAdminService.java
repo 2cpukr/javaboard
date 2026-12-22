@@ -6,6 +6,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.dto.board.BoardAdminView;
 import com.javaboard.dto.board.BoardRequest;
+import com.javaboard.dto.board.CategoryView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardGroupRepository;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -40,10 +42,12 @@ public class BoardAdminService {
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
     private final BoardSkinChoices skins;
+    private final BoardCategoryAdmin categories;
 
     public BoardAdminService(BoardRepository boards, BoardGroupRepository groups, ArticleRepository articles,
                              AclRuleService aclRules, AuditRecorder auditRecorder, DisplayTime displayTime,
-                             ApplicationEventPublisher events, BoardSkinChoices skins) {
+                             ApplicationEventPublisher events, BoardSkinChoices skins, BoardCategoryAdmin categories) {
+        this.categories = categories;
         this.skins = skins;
         this.events = events;
         this.boards = boards;
@@ -60,7 +64,8 @@ public class BoardAdminService {
         var all = boards.findAllInOrder();
         var own = aclRules.keysWithOwnRules(BoardAcl.BOARD,
                 all.stream().map(board -> String.valueOf(board.getId())).toList());
-        return all.stream().map(board -> toView(board, own)).toList();
+        var byBoard = categories.ofBoards(all.stream().map(Board::getId).toList());
+        return all.stream().map(board -> toView(board, own, byBoard)).toList();
     }
 
 
@@ -81,9 +86,10 @@ public class BoardAdminService {
         board.changeListUnderPost(request.listUnderPost());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
         board = boards.save(board);
+        categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardCreatedEvent(board.getId()));
         auditRecorder.recordAdminAction(AuditAction.BOARD_CREATE, String.valueOf(board.getId()));
-        return toView(board, Set.of());
+        return toView(board, Set.of(), categories.ofBoards(List.of(board.getId())));
     }
 
     @Transactional
@@ -100,9 +106,11 @@ public class BoardAdminService {
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
+        categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardUpdatedEvent(id));
         auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
-        return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(id))));
+        return toView(board, aclRules.keysWithOwnRules(BoardAcl.BOARD, List.of(String.valueOf(id))),
+                categories.ofBoards(List.of(id)));
     }
 
     @Transactional
@@ -134,7 +142,7 @@ public class BoardAdminService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "groupId", "게시판 그룹을 찾을 수 없습니다."));
     }
 
-    private BoardAdminView toView(Board board, Set<String> withOwnRules) {
+    private BoardAdminView toView(Board board, Set<String> withOwnRules, Map<Long, List<CategoryView>> byBoard) {
         var group = board.getGroup();
         return new BoardAdminView(board.getId(), group.getId(), group.getName(), board.getCode(), board.getName(),
                 board.getDescription(), board.getPageRows(), board.getDeletedCommentDisplay(), board.getSortOrder(),
@@ -142,6 +150,7 @@ public class BoardAdminService {
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
                 displayTime.format(board.getCreatedAt()), board.showsGlobalNotices(),
-                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos());
+                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(),
+                board.getCategoryMode(), byBoard.getOrDefault(board.getId(), List.of()));
     }
 }

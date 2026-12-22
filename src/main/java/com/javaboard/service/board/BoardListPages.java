@@ -46,6 +46,11 @@ class BoardListPages {
         return summaries.findAll(onBoard.and(MatchingIds.of(Article.class, where)), page);
     }
 
+    /** A page of the posts of one category, counted. */
+    Page<ArticleSummary> category(Board board, Long categoryId, Pageable page) {
+        return summaries.findByBoardAndNoticeFalseAndCategoryId(board, categoryId, page);
+    }
+
     Page<ArticleSummary> page(Board board, Pageable page) {
         var found = posts(board, page);
         if (found.isEmpty() && page.getPageNumber() > 0) {
