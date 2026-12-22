@@ -36,13 +36,15 @@ public class ShownPictures {
     }
 
     private final AttachmentFileService files;
+    private final ThumbnailQueue thumbnails;
     private final RecentCache<PictureKey, FileToSend> pictures;
     private final RecentCache<OpenedKey, Boolean> opened;
     private final boolean on;
 
-    public ShownPictures(AttachmentFileService files,
+    public ShownPictures(AttachmentFileService files, ThumbnailQueue thumbnails,
                          @Value("${javaboard.attachment.picture-cache:60s}") Duration timeToLive) {
         this.files = files;
+        this.thumbnails = thumbnails;
         this.on = !timeToLive.isZero() && !timeToLive.isNegative();
         var kept = on ? timeToLive : Duration.ofNanos(1);
         this.pictures = new RecentCache<>(MAX_ENTRIES, kept);
@@ -51,10 +53,12 @@ public class ShownPictures {
 
     /**
      * The picture to send, as {@link AttachmentFileService#image} decides it. The reader's permissions are only asked
-     * for when the post was not opened by this reader a moment ago.
+     * for when the post was not opened by this reader a moment ago. A picture uploaded just now is sent once its smaller
+     * copies are made ({@link ThumbnailQueue#await}).
      */
     public FileToSend image(Board board, Long articleId, Long fileId, boolean small, Supplier<BoardPermissions> permissions,
                             AttachmentFileService.Requester requester) {
+        thumbnails.await(ThumbnailTarget.ATTACHMENT, fileId);
         if (!on) {
             return files.image(board, articleId, fileId, small, permissions.get(), requester);
         }
