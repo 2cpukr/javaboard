@@ -143,6 +143,33 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
+        page.setViewportSize(390, 800);
+        page.navigate("/admin/members");
+        var toggle = page.locator("#admin-menu-toggle");
+        var menu = page.locator("#admin-menu");
+        assertThat(menu).isHidden();
+        expectNoSidewaysScroll("admin-phone-menu-closed");
+
+        toggle.click();
+        assertThat(toggle).hasAttribute("aria-expanded", "true");
+        assertThat(menu.locator("a.active")).isInViewport();
+        assertThat(menu.locator(".nav-group").first()).isVisible();
+        assertThat((Boolean) menu.evaluate("box => box.scrollWidth <= box.clientWidth")).isTrue();
+        expectNoSidewaysScroll("admin-phone-menu-open");
+        screenshot("admin-phone-menu-open");
+
+        page.keyboard().press("Escape");
+        assertThat(menu).isHidden();
+        assertThat(toggle).isFocused();
+
+        // Closed on a phone, then the window gets wide: the menu shows and the button goes away.
+        page.setViewportSize(1280, 800);
+        assertThat(menu).isVisible();
+        assertThat(toggle).isHidden();
+    }
+
+    @Test
     void theButtonsOfTheMemberAndBoardListsAreInSightOnALaptop() {
         if (userRepository.findByUsername("ui_cut_member").isEmpty()) {
             userRepository.save(new User("ui_cut_member", passwordEncoder.encode(PASSWORD)));
