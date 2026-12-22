@@ -3,10 +3,11 @@
 --- 답변, Claude Opus 5.6 (Claude Code)
 앱에서도 웹과 같은 편집기로 글을 쓰게, 앱이 웹뷰로 여는 편집기 화면 /app/editor를 더했습니다. 웹의 글쓰기 화면은 그대로입니다.
 - 화면에는 편집기만 있고 회원·게시판 정보와 토큰이 들어가지 않습니다. 쓸 수 있는 도구와 문서는 앱이 넘기고, 사진 올리기와 글 저장은 앱이 자기 토큰으로 합니다.
+- 앱이 알아야 할 값도 더했습니다: 게시판이 웹편집기를 쓰는지(editor), 나눔 만들기의 인원·포인트 한도(GET .../giveaway/form).
 - 문서 검사는 지금처럼 글을 저장할 때 서버가 합니다(RichDocuments).
 
 재사용한 공통 코드: src/main/editor(웹편집기), rich.css, SitePublicPages.
 새 공통 코드: javaboardRichEditor.start(box, host)(편집기를 다른 화면에서 시작), site-ui/app-editor.js.
-변경 파일: controller/app/AppEditorPageController(새 파일), templates/app/editor.html(새 파일), static/site-ui/app-editor.js(새 파일), src/main/editor/editor.js와 빌드한 editor.js, rich.css·site.css, docs/features/11-member-app-api.md, docs/common-code/board.md.
-테스트: EditorBrowserTest(앱 편집기 화면), VisitorAccessTestSupport(방문자에게 여는 주소).
+변경 파일: controller/app/AppEditorPageController(새 파일), AppBoardController·AppBoardView, AppGiveawayController, SecurityConfig, templates/app/editor.html(새 파일), static/site-ui/app-editor.js(새 파일), src/main/editor/editor.js와 빌드한 editor.js, rich.css·site.css, docs/features/11-member-app-api.md, docs/common-code/board.md.
+테스트: EditorBrowserTest(앱 편집기 화면), VisitorAccessTestSupport(방문자에게 여는 주소), AppBoardExtrasTest, GiveawayTest.
 남은 일: 앱 화면(javaboard-flutter).
