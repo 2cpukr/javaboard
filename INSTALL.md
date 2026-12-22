@@ -6,7 +6,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 
 설치 방법이 바뀌면 이 문서도 함께 고칩니다. 바뀌는 예는 환경변수, 필요한 프로그램과 버전, DB 준비, 빌드·실행 방법, 업로드 폴더, 첫 관리자 만들기, 업데이트 절차 등입니다.
 
-- 기능 안내는 [README.md](README.md)에 있습니다. PostgreSQL 없이 jar 하나로 켜 보는 체험판은 README "체험판"에 있습니다(운영에는 쓰지 않음).
+- 기능 안내는 [README.md](README.md)에 있습니다.
 - 화면을 내 사이트에 맞게 고치는 방법은 [DEVELOPMENT.md](DEVELOPMENT.md)에 있습니다.
 - 개발 작업 규칙은 [AGENTS.md](AGENTS.md)에 있습니다.
 
@@ -489,7 +489,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 - jar로 실행할 때는 `.env`를 자동으로 읽지 않습니다. 환경변수는 아래 systemd 설정으로 넣습니다.
 - 다른 PC에서 빌드해 jar만 옮겨도 됩니다. 운영 서버에는 Java 25 실행 환경이 필요합니다.
 - 빌드하지 않고 [GitHub 릴리스](https://github.com/2cpukr/javaboard/releases)의 `javaboard.jar`를 받아 써도 됩니다(main에 머지될 때마다 전체 테스트를 통과한 커밋으로 만듦). 받은 뒤 같은 릴리스의 `javaboard.jar.sha256`으로 확인합니다(`sha256sum -c javaboard.jar.sha256`). 사이트 저장소를 쓰면 위처럼 직접 빌드합니다.
-- 운영 서버에는 DB 설정(환경변수)과 `SPRING_PROFILES_ACTIVE=prod`가 있으므로 체험판(README "체험판")으로 켜지지 않습니다. 설정이 빠지면 체험판이 아니라 오류로 멈춥니다.
+- DB 설정(`SPRING_DATASOURCE_URL`)이 없으면 빈 DB로 켜지 않고, 이유를 알려 주며 멈춥니다. 데이터는 그대로이니 설정을 넣고 다시 켜면 됩니다.
 
 ### 8.2 운영용 `.env`
 
