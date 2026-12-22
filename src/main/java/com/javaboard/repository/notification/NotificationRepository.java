@@ -54,6 +54,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Object[]> findByTargets(@Param("type") NotificationType type, @Param("targetIds") Collection<Long> targetIds,
                                  Limit limit);
 
+    /** Changes what the notifications of these types about this target say (index {@code idx_notifications_target}). */
+    @Modifying(flushAutomatically = true)
+    @Query("update Notification n set n.summary = :summary where n.type in :types and n.targetId = :targetId")
+    int changeSummary(@Param("types") Collection<NotificationType> types, @Param("targetId") Long targetId,
+                      @Param("summary") String summary);
+
     @Modifying
     @Query("delete from Notification n where n.id in :ids")
     int deleteByIds(@Param("ids") Collection<Long> ids);

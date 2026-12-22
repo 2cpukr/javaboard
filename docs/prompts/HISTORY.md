@@ -585,4 +585,5 @@
 - [x] 쓰는 곳 없는 업로드 파일 청소는 지울 것이 너무 많으면 멈추고 관리자에게 알림(빈 DB·옛 백업에 연결됐을 때) (2026-12-22-file-cleanup-guard.txt)
 - [x] 앱에서 글을 고쳐도 공지·비밀글이 풀리지 않고, 댓글 수정이 같은 순간의 비밀 전환·삭제를 되돌리지 않음 (2026-12-22-edit-overlaps.txt)
 - [x] update-switch.sh: 처음 켤 때도 DB에 내용이 있으면 백업, 매일 백업용 --backup(DB와 올린 파일) (2026-12-22-folder-backup.txt)
+- [x] 댓글을 지우면 그 알림도 지우고, 비밀로 바꾸거나 고치면 알림에 적힌 내용도 바꿈 (2026-12-22-comment-notification-text.txt)
 - [x] jar를 빌드할 때 오류처럼 보이던 "Database info" 안내를 안 보이게 함, 경고와 오류는 그대로 (2026-12-22-quiet-build.txt)
