@@ -53,7 +53,7 @@ class FileCleanupGuardTest {
         }
         var halfWritten = Files.writeString(folder.resolve("00").resolve("upload-1.part"), "x");
         AttachmentFolderUse empty = names -> Set.of();
-        var store = new AttachmentStore(folder, null);
+        var store = new AttachmentStore(folder);
 
         var cleanup = new AttachmentFolderCleanup(store, List.of(empty), new FileCleanupGuard(10, alerts));
         assertThat(cleanup.removeUnusedChangedBefore(ALL)).as("the half written upload only").isEqualTo(1);

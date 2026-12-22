@@ -18,10 +18,9 @@ import java.util.function.Supplier;
 
 /**
  * How many smaller copies of pictures (attachments, web editor images) this server makes at once: site setting
- * {@value #KEY} (0, the default, means the number of CPUs). An upload past the limit waits up to
- * {@code javaboard.attachment.thumbnail-wait} (5s) for a free slot, and is otherwise saved without a smaller copy
- * (shown as uploaded until {@link ThumbnailQueue} makes the copy), so many large photos at once cannot use up the
- * server's memory and CPUs.
+ * {@value #KEY} (0, the default, means the number of CPUs). Copies past the
+ * limit wait their turn ({@link ThumbnailQueue}), so many large photos at once cannot use up the server's memory and
+ * CPUs.
  */
 @Component
 public class ThumbnailSlots implements SiteSettingDefinitions, StatusGauge {

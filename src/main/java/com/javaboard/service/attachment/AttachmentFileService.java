@@ -30,7 +30,7 @@ import java.time.Instant;
 public class AttachmentFileService {
 
     /** A file to send: where it is, the name to send it as and its media type ({@code null} for a download). */
-    /** Who asks and for what, for the download history and for opening the post ({@code staff}: an administrator). */
+    /** Who asks and for what, for the download history, its limits ({@code staff}: an administrator, not limited) and opening the post. */
     public record Requester(Long userId, String ipAddress, String userAgent, boolean staff, Asked asked) {
     }
 
@@ -147,7 +147,7 @@ public class AttachmentFileService {
     }
 
     private void open(Board board, Long articleId, BoardPermissions permissions, Requester requester) {
-        reading.openHead(board, articleId, requester.userId(), requester.staff(), permissions);
+        reading.openHead(board, articleId, requester.userId(), permissions);
     }
 
     /**
