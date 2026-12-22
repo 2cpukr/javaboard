@@ -4,6 +4,7 @@ import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.service.board.ArticleRepliedEvent;
 import com.javaboard.service.board.BoardManagersToldEvent;
+import com.javaboard.service.board.comment.CommentTextChangedEvent;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -14,7 +15,7 @@ import java.util.Objects;
  * Turns comments and reply posts into notifications, in the same transaction (a notification goes with the comment or
  * reply that caused it): a comment on one's post; a reply to one's comment (the post's author, when someone else, gets
  * a comment notification too, never two); a reply post under one's post; a new 상담 문의 or report for a board's
- * managers.
+ * managers. What a notification quotes of a comment follows the comment when it is edited or made secret.
  */
 @Component
 public class PostNotifications {
@@ -36,6 +37,11 @@ public class PostNotifications {
             notifications.notify(event.articleAuthorId(), NotificationType.COMMENT, event.authorId(), event.commentId(),
                     link, event.content());
         }
+    }
+
+    @EventListener
+    public void onCommentTextChanged(CommentTextChangedEvent event) {
+        notifications.requote(event.commentId(), event.content());
     }
 
     @EventListener
