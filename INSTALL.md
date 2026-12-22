@@ -56,7 +56,7 @@ GitHub에서 소스를 받아 javaboard를 설치하고 운영하는 방법입�
 | 표시 | 계정 | 하는 일 |
 |---|---|---|
 | **[관리자]** | `sudo`를 쓸 수 있는 서버 관리 계정(예: `svradmin`). root로 직접 로그인하지 않습니다 | 프로그램 설치(`apt`), DB·DB 계정 만들기(`sudo -u postgres psql`), pg_bigm 설치(선택), `/opt/javaboard` 준비, systemd·nginx·방화벽·백업 |
-| **[javaboard]** | 앱 전용 일반 사용자 `javaboard`. `sudo` 권한이 없습니다 | 소스 받기(`git clone`·`git pull`), 빌드(`./gradlew`), `.env`, 개발용 실행(`bootRun`), 운영 앱 실행(systemd가 이 계정으로 실행) |
+| **[javaboard]** | 앱 전용 일반 사용자 `javaboard`. `sudo` 권한이 없습니다(업데이트 때 쓰는 정해진 명령 몇 개만 허용, 10.1) | 소스 받기(`git clone`·`git pull`), 빌드(`./gradlew`), `.env`, 개발용 실행(`bootRun`), 운영 앱 실행(systemd가 이 계정으로 실행) |
 
 [관리자] 앱 전용 사용자를 만듭니다. 비밀번호를 묻고, 나머지 질문은 Enter로 넘겨도 됩니다. `sudo` 그룹에는 넣지 않습니다.
 
@@ -570,7 +570,7 @@ WantedBy=multi-user.target
 - `-XX:+ExitOnOutOfMemoryError`는 메모리가 모자라면 앱을 바로 끝내, 반쯤 멈춘 채로 남지 않고 `Restart=on-failure`로 다시 켜지게 합니다.
 - 가비지 정리 방식은 기본(G1)이 이 앱에 맞습니다. 다른 방식이나 스레드 수 옵션은 부하 테스트([scripts/loadtest/README.md](scripts/loadtest/README.md))로 차이를 잰 뒤에만 바꿉니다.
 - `javaboard-start.sh`는 jar를 Java 25의 AOT 캐시와 함께 켜서, 재시작할 때 켜지는 시간을 40% 정도 줄입니다(시험한 2cpu jar: 약 14초 → 8초). 앱이 하는 일은 같고 java 옵션도 그대로 넘깁니다.
-  - jar를 옆의 `/opt/javaboard/app/`에 풀어 두고, 새 jar(또는 Java·옵션이 바뀜) 뒤 첫 기동은 평소처럼 켜면서 쓰는 클래스를 기록합니다. 캐시는 앱을 **멈출 때** 만들어지므로(10~20초 더 걸림) `TimeoutStopSec=120`으로 기다리게 합니다. 그다음 기동부터 빨라집니다. 업데이트할 때는 멈추기 전에 캐시를 미리 만들어 첫 기동부터 빠르게 할 수 있습니다(10.1의 `--prepare`).
+  - jar를 옆의 `/opt/javaboard/app/`에 풀어 두고, 새 jar(또는 Java·옵션이 바뀜) 뒤 첫 기동은 평소처럼 켜면서 쓰는 클래스를 기록합니다. 캐시는 앱을 **멈출 때** 만들어지므로(10~20초 더 걸림) `TimeoutStopSec=120`으로 기다리게 합니다. 그다음 기동부터 빨라집니다. 업데이트할 때는 멈추기 전에 캐시를 미리 만들어 첫 기동부터 빠르게 합니다(10.1의 `update-build.sh`).
   - 맞지 않는 캐시는 Java가 무시하고 그냥 켜므로 기동이 막히지 않습니다. 이상하면 `/opt/javaboard/app/`을 지우면 처음부터 다시 만듭니다. 캐시 없이 켜려면 `ExecStart`를 `/usr/bin/java ... -jar /opt/javaboard/javaboard.jar`로 바꿉니다.
 - jar는 빌드할 때 미리 정해 둔 구성으로 켜져 기동이 더 빠릅니다(시험: 캐시와 함께 11초 → 8초). `.env`의 값은 그대로 켤 때 읽습니다. 이 문서에 없는 Spring Boot 설정(예: `SERVER_FORWARD_HEADERS_STRATEGY=framework`)이 듣지 않으면 java 옵션에 `-Dspring.aot.enabled=false`를 더해 예전 방식으로 켭니다.
 - `EnvironmentFile`은 4.1의 systemd 규칙으로 읽습니다.
@@ -1025,11 +1025,13 @@ sudo systemctl start javaboard
 
 ## 10. 업데이트
 
-### 10.1 업데이트 전
+### 10.1 업데이트하기
+
+순서는 소스 받기(`git pull`), 새 버전 만들기(`./update-build.sh`, 사이트가 켜져 있는 동안), 운영 교체(`./update-switch.sh`)입니다.
 
 업데이트 전 위치를 적어 둡니다(새 마이그레이션 확인과 내 화면 폴더 비교에 씀).
 
-> 실행 계정: **[javaboard]** — 소스 폴더(`/home/javaboard/javaboard`)에서 `git`·`./gradlew` 단계를 합니다.
+> 실행 계정: **[javaboard]** — 소스 폴더(`/home/javaboard/javaboard`)에서 합니다.
 
 ```bash
 git rev-parse HEAD > ../javaboard-before-update.txt
@@ -1039,7 +1041,7 @@ git rev-parse HEAD > ../javaboard-before-update.txt
 git pull
 ```
 
-내 사이트 저장소를 쓰면 그 폴더에서도 `git pull`하고, 아래 `./gradlew bootJar`와 jar 복사는 사이트 저장소 폴더(`build/libs/`의 사이트 jar)로 합니다.
+내 사이트 저장소를 쓰면 그 폴더에서도 `git pull`하고, 아래 스크립트(손으로 하면 빌드와 jar 복사)는 사이트 저장소 폴더에서 합니다.
 
 이번에 새로 들어온 DB 마이그레이션을 확인합니다. 아무것도 나오지 않으면 DB는 바뀌지 않습니다.
 
@@ -1052,24 +1054,53 @@ git diff --name-only "$(cat ../javaboard-before-update.txt)" HEAD -- src/main/re
   - 오래 걸리는 마이그레이션: V57(글마다 댓글 수를 한 번 세어 저장)은 글 30만 개·댓글 180만 개에서 약 1~1.5분 걸렸습니다(PostgreSQL 16). 그동안 기동이 멈춘 것처럼 보이니 로그를 보며 기다립니다. 마이그레이션에는 쿼리 시간 제한(사이트 설정 `db.statement_timeout_seconds`)이 걸리지 않습니다.
 - 권장(리허설): 최근 백업을 다른 DB에 복원하고(8.7) 새 jar를 그 DB에 붙여 먼저 기동해 봅니다.
 
+#### 새 버전 만들기 (사이트가 켜져 있는 동안)
+
+> 실행 계정: **[javaboard]**
+
+소스 폴더에서 실행합니다. 내 사이트 저장소를 쓰면 **사이트 저장소 폴더**의 같은 이름 스크립트를 실행합니다(예: 2cpu-custom, 테스트까지 하고 옆의 javaboard를 씀).
+
 ```bash
-./gradlew bootJar
+./update-build.sh
 ```
 
-새 jar의 기동 캐시를 미리 만듭니다(선택, 약 40초~1분). 사이트가 켜져 있는 동안 합니다. 새 jar를 빈 메모리 DB로 포트를 열기 직전까지만 켜 보고 끄므로 운영 DB와 `/opt/javaboard/.env`는 쓰지 않습니다. 업데이트 뒤 첫 기동이 절반 이하로 줄어, 멈춰 있는 시간이 짧아집니다(시험: 26초 → 8초).
+- jar를 빌드하고, 새 jar의 기동 캐시를 `/opt/javaboard/app.next/`에 미리 만듭니다. 켜진 사이트와 운영 DB, `/opt/javaboard/.env`는 건드리지 않습니다. 업데이트 뒤 첫 기동이 절반 이하로 줄어, 멈춰 있는 시간이 짧아집니다(시험: 26초 → 8초).
+- 그동안 메모리를 1GB쯤 더 씁니다(빌드는 따로 씀). 캐시를 못 만들어도 교체는 할 수 있고 첫 기동만 더 걸립니다.
+- java 옵션은 지금 켜진 사이트의 것을 따릅니다. `ExecStart`의 옵션을 함께 바꾸면 그 첫 기동은 캐시 없이 켜집니다.
+
+#### 운영 교체
+
+> 실행 계정: **[javaboard]** — `sudo`로 실행하지 않습니다.
 
 ```bash
-/opt/javaboard/javaboard-start.sh --prepare build/libs/javaboard.jar
+./update-switch.sh
 ```
 
-- `/opt/javaboard/app.next/`에 만들어 두면 새 jar의 첫 기동이 알아서 씁니다. java 옵션은 지금 켜진 사이트의 것을 따릅니다(`ExecStart`의 옵션을 함께 바꿀 때는 jar 뒤에 새 옵션을 적음).
-- 그동안 메모리를 1GB쯤 더 씁니다. 여유가 없거나 실패하면 건너뛰어도 됩니다. 사이트에는 영향이 없고 첫 기동만 예전처럼 걸립니다.
-- 빌드한 jar와 옮긴 jar가 같아야 합니다. 이 뒤에 다시 빌드하면 이 단계도 다시 합니다.
-- `/opt/javaboard/javaboard-start.sh`가 예전 파일이면 `--prepare`가 없습니다. 아래 "`deploy/javaboard-start.sh`가 바뀌었으면"대로 먼저 복사합니다.
+차례로 점검 화면 켜기, 사이트 멈추기, 백업(8.7), 이전 jar를 `javaboard.jar.prev`로 남기기, 새 jar와 `javaboard-start.sh`로 바꾸기, 켜기, `/healthz`가 답할 때까지 기다리기, 점검 화면 끄기를 합니다.
 
-앱을 멈추고 **멈춘 상태에서** 백업합니다(백업 뒤에 쓰인 데이터가 없게). 이전 jar도 남겨 둡니다.
+- 백업이 실패하면 바꾸지 않고 이전 버전을 다시 켭니다.
+- 새 버전이 10분 안에 켜지지 않으면 점검 화면을 켜 둔 채 알려 주고 끝납니다. DB 마이그레이션이 이미 적용됐을 수 있어 자동으로 되돌리지 않습니다. 10.2대로 고치거나 10.3대로 되돌립니다. DB 변경이 더 오래 걸리는 업데이트면 기다리는 시간을 초로 늘립니다(`JAVABOARD_START_WAIT=1800 ./update-switch.sh`).
+- 점검 화면은 `/var/www/javaboard-pages` 폴더가 있을 때만 켜고 끕니다(8.4). 관리자 IP에서는 점검 중에도 사이트가 열립니다.
+- 앱 폴더가 `/opt/javaboard`가 아니면 두 스크립트 모두 환경변수 `JAVABOARD_HOME`으로 알려 줍니다. 서비스 이름은 `javaboard`(8.3)여야 합니다.
 
-방문자에게 점검 화면을 보이려면 멈추기 전에 점검 스위치를 켜고(`sudo touch /var/www/javaboard-pages/maintenance.on`), 기동을 확인한 뒤 끕니다(`sudo rm /var/www/javaboard-pages/maintenance.on`). 관리자 IP에서는 점검 중에도 사이트가 열립니다(8.4 "장애·정비 화면"). 켜지 않으면 멈춘 동안 장애 화면이 보입니다.
+**처음 한 번: 교체 권한.** `javaboard` 계정에는 `sudo` 권한이 없으므로, 교체에 필요한 명령 다섯 개만 허용합니다. **[관리자]** 계정에서 `sudo visudo -f /etc/sudoers.d/javaboard`로 열어 한 줄로 넣습니다. 백업 스크립트(8.7)도 먼저 만들어 둡니다.
+
+```text
+javaboard ALL=(root) NOPASSWD: /usr/bin/systemctl stop javaboard, /usr/bin/systemctl start javaboard, /usr/local/bin/javaboard-backup.sh "", /usr/bin/touch /var/www/javaboard-pages/maintenance.on, /usr/bin/rm -f /var/www/javaboard-pages/maintenance.on
+```
+
+- 적힌 그대로의 명령만 되고 다른 `sudo`는 여전히 안 됩니다. 백업 스크립트는 root 소유(`chmod 700`)여야 합니다. `javaboard` 계정이 고칠 수 있으면 root 권한을 넘겨주는 것과 같습니다.
+- 소스 폴더의 스크립트를 관리자 계정이나 `sudo`로 실행하지 않는 것도 같은 까닭입니다. 그 파일은 `javaboard` 계정이 고칠 수 있습니다.
+
+#### 손으로 교체하기
+
+스크립트를 쓰지 않으면 같은 일을 명령으로 합니다. [javaboard] 소스 폴더에서 빌드하고 기동 캐시를 만듭니다(캐시는 선택).
+
+```bash
+./gradlew bootJar && JAVABOARD_APP_DIR=/opt/javaboard/app deploy/javaboard-start.sh --prepare build/libs/javaboard.jar
+```
+
+앱을 멈추고 **멈춘 상태에서** 백업합니다(백업 뒤에 쓰인 데이터가 없게). 점검 화면은 멈추기 전에 켜고(`sudo touch /var/www/javaboard-pages/maintenance.on`), 기동을 확인한 뒤 끕니다(`sudo rm /var/www/javaboard-pages/maintenance.on`).
 
 > 실행 계정: **[관리자]** — `exit`로 관리자 계정에 돌아와서 합니다.
 
@@ -1085,8 +1116,11 @@ sudo cp /opt/javaboard/javaboard.jar /opt/javaboard/javaboard.jar.prev
 sudo cp /home/javaboard/javaboard/build/libs/javaboard.jar /opt/javaboard/javaboard.jar && sudo systemctl start javaboard
 ```
 
-- 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4). `deploy/javaboard-start.sh`가 바뀌었으면 `/opt/javaboard/`에도 다시 복사합니다(8.2).
-- 위에서 `--prepare`를 했으면 새 jar의 첫 기동부터 빠릅니다. 하지 않았으면 첫 기동은 캐시를 다시 기록하느라 평소 속도이고, 그다음 재시작부터 빨라집니다(8.3).
+`deploy/javaboard-start.sh`가 바뀌었으면 켜기 전에 `/opt/javaboard/`에도 다시 복사합니다(8.2).
+
+#### 교체한 뒤
+
+- 정비 화면 파일이 바뀌었으면(`deploy/nginx/`) `/var/www/javaboard-pages/`에도 다시 복사합니다(8.4). `update-switch.sh`는 바뀐 파일이 있으면 복사할 명령을 알려 줍니다.
 - 기동할 때 새 마이그레이션이 자동으로 적용됩니다. `journalctl -u javaboard -f`로 `Started JavaboardApplication`까지 확인합니다.
 - 이미 적용된 마이그레이션 파일은 고치지 않습니다. 고치면 기동이 실패합니다.
 - [javaboard] 화면을 `custom/`에 복사해 고쳐 썼다면 `scripts/custom-changes.sh "$(cat ../javaboard-before-update.txt)"`로 원본이 바뀐 파일을 확인하고 옮깁니다([DEVELOPMENT.md](DEVELOPMENT.md) "6"). `src/main` 아래를 직접 고쳤다면 `git pull`이 충돌하므로 `custom/`으로 옮기세요.
