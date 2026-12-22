@@ -1,6 +1,7 @@
 package com.javaboard.service.app;
 
 import com.javaboard.service.member.MemberSelfService;
+import com.javaboard.service.member.reauth.ReauthProof;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,8 +20,13 @@ public class UsernameChange {
         this.others = others;
     }
 
-    /** @param keepSessionId the web session the change is made in, or {@code null} when it is made in the app */
-    public void change(Long userId, String username, String keepSessionId) {
+    /** On the web, whose page asked who the member is before it opened; {@code keepSessionId} is this browser's session. */
+    public void onWeb(Long userId, String username, String keepSessionId) {
         others.endWeb(members.changeUsername(userId, username), keepSessionId);
+    }
+
+    /** In the app, whose request carries the password or, for an account without one, the {@code reauth} ticket. */
+    public void inApp(Long userId, String username, String password, ReauthProof reauth, String path) {
+        others.endWeb(members.changeUsername(userId, username, password, reauth, path), null);
     }
 }

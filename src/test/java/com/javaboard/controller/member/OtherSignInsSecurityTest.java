@@ -70,7 +70,8 @@ class OtherSignInsSecurityTest extends WebIntegrationTest {
         var browser = signedIn("others-app");
         var bystander = signedIn("others-web2");
         String access = JsonPath.read(appSignIn("others-app", PASSWORD).body(), "$.tokens.accessToken");
-        assertThat(appCall("PUT", "/api/v1/me/username", access, "{\"username\":\"others-app2\"}").statusCode()).isEqualTo(200);
+        assertThat(appCall("PUT", "/api/v1/me/username", access,
+                "{\"username\":\"others-app2\",\"password\":\"" + PASSWORD + "\"}").statusCode()).isEqualTo(200);
         assertThat(home(browser)).isEqualTo(302);
         assertThat(home(bystander)).as("another member").isEqualTo(200);
         assertThat(appCall("GET", "/api/v1/me", access, null).statusCode()).as("the app it was changed in").isEqualTo(200);
