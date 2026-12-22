@@ -131,6 +131,10 @@ class CurrentVisitorsTest extends WebIntegrationTest {
 
     @Test
     void onlyVisitorsWithinTheAdministratorsWindowCount() throws Exception {
+        // The settings calls below read their CSRF token from the sign-in page, a site page: open it once first, so
+        // this test client is already counted (and not written again) when the rows are cleared.
+        assertThat(send(htmlRequest("/login")).statusCode()).isEqualTo(200);
+        clear();
         var now = Instant.now();
         store.touch("a".repeat(64), now.minus(Duration.ofMinutes(4)));
         store.touch("b".repeat(64), now.minus(Duration.ofMinutes(6)));

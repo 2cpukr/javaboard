@@ -7,7 +7,7 @@ import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.service.admin.dashboard.SiteActivity;
 import com.javaboard.service.auditlog.AdminAuditLogReader;
 import com.javaboard.service.auditlog.SecurityAuditLogReader;
-import com.javaboard.service.mcp.McpActiveCallers;
+import com.javaboard.service.mcp.McpStatus;
 import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.presence.CurrentVisitors;
 import com.javaboard.service.settings.SiteSettingService;
@@ -40,19 +40,19 @@ public class AdminDashboardController {
     private final SecurityAuditLogReader securityLogs;
     private final AdminMenuAccess menuAccess;
     private final CurrentVisitors visitors;
-    private final McpActiveCallers mcpCallers;
+    private final McpStatus mcpStatus;
     private final SiteActivity activity;
 
     public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
                                     SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
-                                    CurrentVisitors visitors, McpActiveCallers mcpCallers, SiteActivity activity) {
+                                    CurrentVisitors visitors, McpStatus mcpStatus, SiteActivity activity) {
         this.activity = activity;
         this.settingService = settingService;
         this.auditLogs = auditLogs;
         this.securityLogs = securityLogs;
         this.menuAccess = menuAccess;
         this.visitors = visitors;
-        this.mcpCallers = mcpCallers;
+        this.mcpStatus = mcpStatus;
     }
 
     /**
@@ -76,7 +76,7 @@ public class AdminDashboardController {
         model.addAttribute("activity", activity.now());
         model.addAttribute("showMcp", mcp);
         if (mcp) {
-            model.addAttribute("mcpActive", mcpCallers.now());
+            model.addAttribute("mcpStatus", mcpStatus.now());
         }
         model.addAttribute("showSettings", settings);
         model.addAttribute("showAudit", audit);
