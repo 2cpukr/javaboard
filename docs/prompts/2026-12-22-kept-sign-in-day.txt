@@ -1,0 +1,17 @@
+로그인 유지 중에도 하루 한 번 로그인으로 세기
+
+(기능 리뷰 5개와 작은 것 2개를 보고)
+뭐를 고칠까 고민하지 말고, 다 고치자. 각각 1개의 PR로 만들어서 모두 수정하고, 수정에 의견이 필요하면 물어봐줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- "로그인 유지"로 들어와 있는 회원이 그날(저장 시간대) 처음 연 화면을 그날의 로그인으로 셈: 마지막 로그인 시각·IP, 하루 한 번 로그인 포인트(security/KeptSignInDay, 화면 인터셉터). 앱의 토큰 갱신과 같음.
+- 센 날짜는 세션에 두어 하루에 한 번만 DB에 씀. 보통 로그인(30분 세션)과 관리자 로그인은 그대로. 감사 로그에는 남기지 않음(새 로그인이 아님).
+- 문서: features/01-sign-in-pages.md, FAQ.md.
+
+확인
+- com.javaboard.security.*, *QueriesTest, *Point*, ModuleBoundaryTest PASS(새 테스트 KeepSignedInTest.theFirstPageOfADayCountsAsThatDaysSignInWhileKept).
+
+남은 일·확인하지 못한 것
+- 없음.
