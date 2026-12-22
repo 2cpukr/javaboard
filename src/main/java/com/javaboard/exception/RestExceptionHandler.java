@@ -5,6 +5,7 @@ import com.javaboard.service.attachment.AttachmentLimits;
 import org.jspecify.annotations.Nullable;
 import com.javaboard.service.errorlog.NotFoundCounter;
 import com.javaboard.service.errorlog.ServerErrorLog;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -19,9 +20,11 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -74,7 +77,30 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         }
 
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "요청 필드 검증에 실패했습니다.");
-        problem.setProperty("errors", errors);
+        return handleExceptionInternal(exception, invalid(problem, errors), headers, status, request);
+    }
+
+    /** A value of the wrong kind in the address ({@code ?page=abc}), or an address value left out. */
+    @Override
+    protected @Nullable ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var name = exception instanceof MethodArgumentTypeMismatchException argument ? argument.getName()
+                : exception.getPropertyName();
+        return wrongValue(exception, name, "값이 올바르지 않습니다.", headers, status, request);
+    }
+
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException exception, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return wrongValue(exception, exception.getParameterName(), "값이 없습니다.", headers, status, request);
+    }
+
+    private @Nullable ResponseEntity<Object> wrongValue(Exception exception, @Nullable String name, String reason,
+                                                        HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        var problem = ProblemDetail.forStatusAndDetail(status, name == null ? "요청 " + reason : name + " " + reason);
+        if (name != null && status.value() == HttpStatus.BAD_REQUEST.value()) {
+            invalid(problem, Map.of(name, List.of(reason)));
+        }
         return handleExceptionInternal(exception, problem, headers, status, request);
     }
 
@@ -92,6 +118,12 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(exception, problem, headers, status, request);
     }
 
+    private static ProblemDetail invalid(ProblemDetail problem, Map<String, List<String>> errors) {
+        problem.setProperty(ProblemCode.NAME, ProblemCode.INVALID_FIELDS);
+        problem.setProperty("errors", errors);
+        return problem;
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public @Nullable ResponseEntity<Object> handleDataIntegrityViolation(
             DataIntegrityViolationException exception, WebRequest request) {
@@ -103,6 +135,10 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public @Nullable ResponseEntity<Object> handleBusinessException(BusinessException exception, WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
+        problem.setProperty(ProblemCode.NAME, exception.getCode());
+        if (!exception.getErrors().isEmpty()) {
+            problem.setProperty("errors", exception.getErrors());
+        }
         return handleExceptionInternal(exception, problem, HttpHeaders.EMPTY, exception.getStatus(), request);
     }
 
@@ -138,6 +174,9 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> createResponseEntity(
             @Nullable Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (body instanceof ProblemDetail problem) {
+            if (problem.getProperties() == null || !problem.getProperties().containsKey(ProblemCode.NAME)) {
+                problem.setProperty(ProblemCode.NAME, ProblemCode.of(status));
+            }
             // Since Spring Boot 4.2 "instance" is no longer filled in by itself; clients read the failed path from it.
             if (problem.getInstance() == null && request instanceof ServletWebRequest servlet) {
                 problem.setInstance(URI.create(servlet.getRequest().getRequestURI()));

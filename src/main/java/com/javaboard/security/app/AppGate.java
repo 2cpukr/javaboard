@@ -1,5 +1,6 @@
 package com.javaboard.security.app;
 
+import com.javaboard.exception.ProblemCode;
 import com.javaboard.security.SecurityProblemWriter;
 import com.javaboard.service.visitor.AppPlatform;
 import com.javaboard.service.app.AppSettings;
@@ -54,14 +55,14 @@ public class AppGate {
                 var current = settings.current();
                 if (current.maintenance()) {
                     problems.write(request, response, HttpStatus.SERVICE_UNAVAILABLE, current.maintenanceMessage(),
-                            Map.of("maintenance", true));
+                            Map.of(ProblemCode.NAME, ProblemCode.MAINTENANCE, "maintenance", true));
                     return;
                 }
                 var version = AppVersion.parse(request.getHeader(VERSION_HEADER));
                 var minVersion = current.versionsFor(AppPlatform.parse(request.getHeader(PLATFORM_HEADER))).min();
                 if (AppVersion.olderThan(version, minVersion)) {
                     problems.write(request, response, HttpStatus.UPGRADE_REQUIRED, UPDATE_REQUIRED,
-                            Map.of("updateRequired", true, "minVersion", minVersion.get().toString(),
+                            Map.of(ProblemCode.NAME, ProblemCode.UPDATE_REQUIRED, "updateRequired", true, "minVersion", minVersion.get().toString(),
                                     "androidStoreUrl", current.androidStoreUrl(), "iosStoreUrl", current.iosStoreUrl()));
                     return;
                 }

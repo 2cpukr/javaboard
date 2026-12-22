@@ -1,5 +1,7 @@
 package com.javaboard.dto.notification;
 
+import java.time.Instant;
+
 /**
  * One notification on the notifications page.
  *
@@ -10,8 +12,9 @@ package com.javaboard.dto.notification;
  * @param summary       the start of the title or text it is about
  * @param messageWindow it opens in the message window
  * @param createdAt     a short date ({@code HH:mm} today)
+ * @param createdTime   the same moment for apps (ISO 8601, UTC)
  */
 public record NotificationView(Long id, String type, String label, String actor, String sentence, String post,
                                String summary,
-                               boolean messageWindow, boolean read, String createdAt) {
+                               boolean messageWindow, boolean read, String createdAt, Instant createdTime) {
 }

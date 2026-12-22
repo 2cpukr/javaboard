@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -115,6 +116,37 @@ class AppBoardActionsTest extends BoardWebTest {
         assertThat(appCall("DELETE", "/api/v1/me/scraps/" + scrapId, reader, null).statusCode()).isEqualTo(204);
         assertThat(appCall("PUT", post + "/scrap", reader, null).statusCode()).isEqualTo(200);
         assertThat(appCall("DELETE", post + "/scrap", reader, null).body()).isEqualTo("{\"scrapped\":false}");
+    }
+
+    /** Sent again after a lost answer, PUT and DELETE leave the vote as asked; POST presses the button again. */
+    @Test
+    void aVoteSetTwiceStays() throws Exception {
+        var reader = appToken("appact-reader", PASSWORD);
+        long id = post(appToken("appact-writer", PASSWORD), "{\"title\":\"다시 보낸 추천\",\"content\":\"내용\"}");
+        var vote = articles() + "/" + id + "/vote";
+
+        assertVotes(appCall("PUT", vote, reader, "{\"type\":\"UP\"}"), "추천했습니다.", 1, 0, "UP");
+        assertVotes(appCall("PUT", vote, reader, "{\"type\":\"UP\"}"), "이미 추천했습니다.", 1, 0, "UP");
+        assertVotes(appCall("PUT", vote, reader, "{\"type\":\"DOWN\"}"), "추천을 비추천으로 바꿨습니다.", 0, 1, "DOWN");
+        assertVotes(appCall("DELETE", vote, reader, null), "비추천을 취소했습니다.", 0, 0, null);
+        assertVotes(appCall("DELETE", vote, reader, null), "누른 추천이 없습니다.", 0, 0, null);
+        assertVotes(appCall("POST", vote, reader, "{\"type\":\"UP\"}"), "추천했습니다.", 1, 0, "UP");
+        assertVotes(appCall("POST", vote, reader, "{\"type\":\"UP\"}"), "추천을 취소했습니다.", 0, 0, null);
+
+        assertThat(appCall("PUT", vote, appToken("appact-writer", PASSWORD), "{\"type\":\"UP\"}").statusCode())
+                .as("one's own post").isEqualTo(403);
+        assertThat(appCall("PUT", vote, null, "{\"type\":\"UP\"}").statusCode()).isEqualTo(401);
+        assertThat(appCall("DELETE", vote, null, null).statusCode()).isEqualTo(401);
+        assertThat(appCall("PUT", vote, reader, "{}").statusCode()).isEqualTo(400);
+    }
+
+    private static void assertVotes(HttpResponse<String> answer, String message, int up, int down, String mine) {
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        var json = JsonPath.parse(answer.body());
+        assertThat(json.<String>read("$.message")).isEqualTo(message);
+        assertThat(json.<Integer>read("$.state.recommends")).as(message).isEqualTo(up);
+        assertThat(json.<Integer>read("$.state.disrecommends")).as(message).isEqualTo(down);
+        assertThat(json.<String>read("$.state.mine")).as(message).isEqualTo(mine);
     }
 
     @Test

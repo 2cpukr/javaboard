@@ -1,6 +1,7 @@
 package com.javaboard.dto.notification;
 
 import com.javaboard.dto.common.PageNavigation;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
@@ -10,4 +11,15 @@ import java.util.List;
  */
 public record NotificationListView(List<NotificationView> items, PageNavigation nav, long total, long unread,
                                    String filter) {
+
+    /** The page, 1 first: the same name as the app's other lists. */
+    @JsonProperty
+    public int page() {
+        return nav.current();
+    }
+
+    @JsonProperty
+    public int totalPages() {
+        return nav.total();
+    }
 }

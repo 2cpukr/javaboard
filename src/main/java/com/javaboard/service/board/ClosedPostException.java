@@ -1,6 +1,7 @@
 package com.javaboard.service.board;
 
 import com.javaboard.exception.BusinessException;
+import com.javaboard.exception.ProblemCode;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -11,5 +12,10 @@ public class ClosedPostException extends BusinessException {
 
     public ClosedPostException(String notice) {
         super(HttpStatus.FORBIDDEN, notice);
+    }
+
+    @Override
+    public String getCode() {
+        return ProblemCode.POST_CLOSED;
     }
 }

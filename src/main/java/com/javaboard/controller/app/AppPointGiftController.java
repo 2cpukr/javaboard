@@ -5,6 +5,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.point.PointQueryService;
 import com.javaboard.service.point.gift.PointGiftService;
 import com.javaboard.service.point.gift.PointGiftSettings;
+import com.javaboard.service.request.RequestKeys;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,8 +31,11 @@ public class AppPointGiftController {
     private final PointGiftService gifts;
     private final PointQueryService points;
     private final AppForms forms;
+    private final RequestKeys once;
 
-    public AppPointGiftController(PointGiftService gifts, PointQueryService points, AppForms forms) {
+    public AppPointGiftController(PointGiftService gifts, PointQueryService points, AppForms forms,
+                                  RequestKeys once) {
+        this.once = once;
         this.gifts = gifts;
         this.points = points;
         this.forms = forms;
@@ -48,11 +53,13 @@ public class AppPointGiftController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "포인트 선물하기", description = "{\"nickname\": \"...\", \"points\": 1000, \"message\": \"...\"}. "
-            + "message(선택, 100자)는 내 이름의 쪽지로 함께 보냄. 받을 수 없는 회원·범위 밖 400, 포인트 부족·레벨 403, 횟수 초과 429")
+            + "message(선택, 100자)는 내 이름의 쪽지로 함께 보냄. 받을 수 없는 회원·범위 밖 400, 포인트 부족·레벨 403, 횟수 초과 429." + RequestKeys.DOCS)
     public PointGiftService.Result give(@RequestBody PointGiftForm form,
+                                        @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                                         @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         var checked = forms.checked(form);
-        return gifts.give(principal.getUserId(), checked.getNickname(), checked.getPoints(), checked.getMessage());
+        return once.once(principal.getUserId(), key, "gift", PointGiftService.Result.class, () -> gifts.give(
+                principal.getUserId(), checked.getNickname(), checked.getPoints(), checked.getMessage()));
     }
 
     /** The gift rules for the member now. */
