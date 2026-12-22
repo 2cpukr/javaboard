@@ -3,8 +3,11 @@ package com.javaboard.controller.banner;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.banner.BannerImageCleanup;
+import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.banner.BannerSettings;
+import com.javaboard.service.system.FileCleanupGuard;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.List;
 
 import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +33,12 @@ class BannerAdminTest extends BannerTestSupport {
 
     @Autowired
     private BannerImageCleanup imageCleanup;
+
+    @Autowired
+    private BannerImageStore images;
+
+    @Autowired
+    private List<BannerFolderUse> uses;
 
     @Override
     protected String admin() {
@@ -185,7 +195,9 @@ class BannerAdminTest extends BannerTestSupport {
         imageCleanup.run();
         assertThat(image("/site-images/" + unsaved).statusCode()).isEqualTo(200);
 
-        imageCleanup.removeUnusedWrittenBefore(Instant.now().plusSeconds(60));
+        // Other test classes leave images in the folder too, so no limit here (FileCleanupGuardTest has it).
+        new BannerImageCleanup(images, uses, new FileCleanupGuard(100, null))
+                .removeUnusedWrittenBefore(Instant.now().plusSeconds(60));
         assertThat(image("/site-images/" + unsaved).statusCode()).isEqualTo(404);
         assertThat(image("/site-images/" + saved).statusCode()).isEqualTo(200);
         assertThat(image("/site-images/" + popupImage).statusCode()).isEqualTo(200);
