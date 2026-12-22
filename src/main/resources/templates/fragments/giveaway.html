@@ -55,7 +55,7 @@
     <p th:if="${giveaway.state == 'DRAWING'}" class="mt-2 text-sm text-slate-600"
        th:text="${giveaway.ladder != null} ? '참가가 끝났습니다. 곧 사다리를 탑니다.' : '신청이 끝났습니다. 곧 당첨자를 발표합니다.'">신청이 끝났습니다.</p>
     <p th:if="${giveaway.state == 'CANCELED'}" class="mt-2 text-sm text-slate-600"
-       th:text="${giveaway.ladder != null} ? '글쓴이가 사다리 타기를 취소했습니다.' : '글쓴이가 나눔을 취소했습니다.'">글쓴이가 나눔을 취소했습니다.</p>
+       th:text="${giveaway.ladder != null} ? '사다리 타기가 취소되었습니다.' : '나눔이 취소되었습니다.'">나눔이 취소되었습니다.</p>
     <p th:if="${giveaway.state == 'UPCOMING'}" class="mt-2 text-sm text-amber-700" th:text="|${giveaway.startsAt}부터 신청을 받습니다.|">시작 전</p>
     <p th:if="${giveaway.applied and !giveaway.drawn()}" class="giveaway-applied mt-2 text-sm text-indigo-700"
        th:text="${giveaway.ladder != null} ? '사다리 타기에 참가했습니다.' : '나눔을 신청했습니다.'">나눔을 신청했습니다.</p>

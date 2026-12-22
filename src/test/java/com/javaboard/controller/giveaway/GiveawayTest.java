@@ -53,6 +53,7 @@ class GiveawayTest extends BoardWebTest {
     void seed() {
         members(Map.of("ga-writer", "나눔이", "ga-a", "신청가", "ga-b", "신청나", "ga-c", "신청다", "ga-new", "새회원",
                 "ga-poor", "포인트없음", "ga-blocked", "차단됨", "ga-quiet", "조용한회원"));
+        members(Map.of("ga-leaver", "떠날나눔이"));
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'point.enabled'");
         jdbcTemplate.update("UPDATE users SET points = 1000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
                 Instant.now().minus(Duration.ofDays(40)));
@@ -86,7 +87,11 @@ class GiveawayTest extends BoardWebTest {
 
     /** A post by ga-writer with a giveaway; returns the post id. */
     private long postWithGiveaway(String method, int winners, long cost) throws Exception {
-        var writer = member("ga-writer");
+        return postWithGiveaway("ga-writer", method, winners, cost);
+    }
+
+    private long postWithGiveaway(String author, String method, int winners, long cost) throws Exception {
+        var writer = member(author);
         long article = write(writer, giving, "나눔 " + method, "본문");
         var path = post(giving, article) + "/giveaway/new";
         assertThat(location(submitForm(writer, path, path, form(method, winners, cost))))
@@ -182,6 +187,44 @@ class GiveawayTest extends BoardWebTest {
         assertThat(page(c, post(giving, article))).contains("당첨자 발표");
     }
 
+    private void endNow(long article) {
+        jdbcTemplate.update("UPDATE giveaways SET ends_at = ? WHERE article_id = ?", Instant.now().minusSeconds(1), article);
+        draw.drawDue();
+    }
+
+    private String state(long article) {
+        return jdbcTemplate.queryForObject("SELECT status FROM giveaways WHERE article_id = ?", String.class, article);
+    }
+
+    @Test
+    void aGiveawayNobodyOffersAnyMoreIsCalledOffWithoutPoints() throws Exception {
+        long hidden = postWithGiveaway("RANDOM", 1, 100);
+        long left = postWithGiveaway("ga-leaver", "RANDOM", 1, 100);
+        long full = postWithGiveaway("ga-leaver", "FIRST_COME", 1, 100);
+        for (var name : List.of("ga-a", "ga-b")) {
+            act(member(name), hidden, "apply");
+            act(member(name), left, "apply");
+        }
+        var before = Map.of("ga-a", points("ga-a"), "ga-b", points("ga-b"), "ga-writer", points("ga-writer"));
+        int notices = giveawayNotices("ga-a") + giveawayNotices("ga-b");
+
+        jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", hidden);
+        for (var status : List.of("BLOCKED", "WITHDRAWN")) {
+            jdbcTemplate.update("UPDATE users SET status = ? WHERE username = 'ga-leaver'", status);
+            var late = member("ga-c");
+            act(late, full, "apply");
+            assertThat(page(late, post(giving, full))).as(status).contains("글쓴이가 없는 나눔이라 신청할 수 없습니다.");
+            assertThat(state(full)).isEqualTo("OPEN");
+        }
+        endNow(hidden);
+        endNow(left);
+
+        assertThat(List.of(state(hidden), state(left))).containsOnly("CANCELED");
+        before.forEach((name, held) -> assertThat(points(name)).as(name).isEqualTo(held));
+        assertThat(giveawayNotices("ga-a") + giveawayNotices("ga-b")).as("nobody won").isEqualTo(notices);
+        assertThat(page(member("ga-a"), post(giving, left))).contains("나눔이 취소되었습니다.").doesNotContain("당첨자 발표");
+    }
+
     @Test
     void whoMayApplyAndCallingItOff() throws Exception {
         long article = postWithGiveaway("RANDOM", 1, 100);
@@ -204,7 +247,7 @@ class GiveawayTest extends BoardWebTest {
         var a = member("ga-a");
         act(a, article, "apply");
         act(writer, article, "cancel");
-        assertThat(page(a, post(giving, article))).contains("글쓴이가 나눔을 취소했습니다.")
+        assertThat(page(a, post(giving, article))).contains("나눔이 취소되었습니다.")
                 .doesNotContain("giveaway-apply");
 
         // A condition is required; boards that do not allow giveaways refuse the form.

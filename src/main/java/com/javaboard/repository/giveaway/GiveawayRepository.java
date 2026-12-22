@@ -28,6 +28,12 @@ public interface GiveawayRepository extends JpaRepository<Giveaway, Long> {
     @Query("select g from Giveaway g where g.id = :id")
     Optional<Giveaway> lock(@Param("id") Long id);
 
+    /** Whether the giveaway's post can still be read by those who applied and its author is still an active member. */
+    @Query("select count(a) > 0 from Article a join a.author u where a.id = :#{#giveaway.articleId} "
+            + "and a.board.id = :#{#giveaway.boardId} and a.secret = false "
+            + "and u.status = com.javaboard.domain.member.MemberStatus.ACTIVE")
+    boolean isOffered(@Param("giveaway") Giveaway giveaway);
+
     /** The boards that have any giveaway. */
     @Query("select distinct g.boardId from Giveaway g")
     List<Long> findBoardIds();
