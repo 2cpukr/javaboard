@@ -110,7 +110,7 @@ public class CommentService {
         events.publishEvent(new CommentWrittenEvent(board.getId(), comment.getId(), board.getCode(), article.getId(),
                 article.getAuthorId(), to != null,
                 to == null ? null : to.getAuthorId(), author.getId(),
-                comment.isSecret() ? SecretAccess.HIDDEN_COMMENT : comment.getContent(), article.getCreatedAt()));
+                readable(comment.isSecret(), comment.getContent()), article.getCreatedAt()));
         return comment.getId();
     }
 
@@ -125,6 +125,7 @@ public class CommentService {
         BoardAccess.require(moderator || (comment.isWrittenBy(memberId) && board.getSecretMode().authorChooses()),
                 "이 댓글은 비밀 댓글로 바꿀 수 없습니다.");
         comments.markSecret(board.getId(), commentId, secret);
+        events.publishEvent(new CommentTextChangedEvent(commentId, readable(secret, comment.getContent())));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_SECRET, member(memberId), board.getId(), commentId,
                 detail(board, articleId) + ", secret=" + secret);
     }
@@ -135,6 +136,7 @@ public class CommentService {
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());
+        events.publishEvent(new CommentTextChangedEvent(commentId, readable(comment.isSecret(), comment.getContent())));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_UPDATE, member(editorId), board.getId(), commentId, detail(board, articleId));
     }
 
@@ -165,6 +167,11 @@ public class CommentService {
         media.drop(photo); // after the comment no longer points at it
         auditRecorder.recordBoardAction(AuditAction.COMMENT_DELETE, member(memberId), board.getId(), commentId, detail(board, articleId)
                 + (kept ? ", kept=replies" : "") + (own ? "" : ", moderated=true"));
+    }
+
+    /** What anyone may read of a comment. */
+    private static String readable(boolean secret, String content) {
+        return secret ? SecretAccess.HIDDEN_COMMENT : content;
     }
 
     private ArticleComment live(Board board, Long articleId, Long commentId) {
