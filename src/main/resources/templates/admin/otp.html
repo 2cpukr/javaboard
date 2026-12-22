@@ -24,7 +24,7 @@
             <p th:if="${switchError}" class="otp-error rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" role="alert" th:text="${switchError}">OTP 코드가 올바르지 않습니다.</p>
         </div>
 
-        <section id="otp-app" class="rounded-xl bg-white p-5 shadow-sm"
+        <section id="otp-app" class="scroll-mt-20 rounded-xl bg-white p-5 shadow-sm"
                  th:classappend="${enabled} ? 'border-2 border-indigo-500' : 'border border-slate-200'">
             <h2 class="text-base font-semibold text-slate-900">1안 OTP 앱</h2>
             <p class="mt-1 text-sm text-slate-600">휴대폰 인증 앱(Google Authenticator 등)의 6자리 코드를 넣습니다.</p>
@@ -47,12 +47,37 @@
             </form>
         </section>
 
-        <section id="github-account" th:if="${githubAvailable or githubLogin != null}" class="rounded-xl bg-white p-5 shadow-sm"
+        <section id="github-account" class="scroll-mt-20 rounded-xl bg-white p-5 shadow-sm"
                  th:classappend="${githubLogin != null} ? 'border-2 border-indigo-500' : 'border border-slate-200'">
             <h2 class="text-base font-semibold text-slate-900">2안 GitHub 계정</h2>
             <p class="mt-1 text-sm text-slate-600">미리 연결한 GitHub 계정으로 로그인해 확인합니다. GitHub 계정에 2단계 인증이 켜져 있어야 연결됩니다.</p>
-            <p th:unless="${githubAvailable}" class="github-unavailable mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
-                서버에 GitHub 로그인 설정(JAVABOARD_ADMIN_GITHUB_CLIENT_ID)이 없어 지금은 GitHub로 확인할 수 없습니다.</p>
+            <th:block th:unless="${githubAvailable}">
+                <p class="github-unavailable mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">
+                    <strong>아직 쓸 수 없습니다.</strong> 이 서버에 GitHub 로그인이 설정되지 않았습니다.
+                    <th:block th:unless="${githubSetup}">최고 관리자에게 설정을 부탁하세요. 그동안 1안 OTP 앱을 쓸 수 있습니다.</th:block></p>
+                <!--/* Only for a super administrator: how to set the server up (INSTALL.md, 부록 A). */-->
+                <div th:if="${githubSetup}" id="github-setup" class="mt-4 space-y-4 text-sm text-slate-700">
+                    <div>
+                        <p><strong>1.</strong> GitHub에서 로그인 앱(OAuth App)을 만듭니다. 아래 두 주소를 그대로 넣으세요.</p>
+                        <div class="mt-2 space-y-3 rounded-lg bg-slate-50 px-4 py-3">
+                            <p><span class="block text-xs text-slate-500">Homepage URL</span>
+                                <code class="github-homepage select-all break-all font-mono text-sm text-slate-700" th:text="${siteUrl}">https://example.com</code></p>
+                            <p><span class="block text-xs text-slate-500">Authorization callback URL</span>
+                                <code class="github-callback select-all break-all font-mono text-sm text-slate-700" th:text="${githubCallback}">https://example.com/admin/login/github/callback</code></p>
+                        </div>
+                        <a href="https://github.com/settings/applications/new" target="_blank" rel="noopener noreferrer"
+                           class="github-new-app mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-3 text-base font-semibold text-white hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300">
+                            <svg th:replace="~{admin/sign-in-parts :: githubMark}"></svg>
+                            <span>GitHub에서 앱 만들기 (새 창)</span>
+                        </a>
+                    </div>
+                    <div>
+                        <p><strong>2.</strong> 만든 앱의 Client ID와 Client secret을 서버의 <code class="font-mono">.env</code>에 넣습니다.</p>
+                        <p class="mt-2 rounded-lg bg-slate-50 px-4 py-3 font-mono text-xs text-slate-700"><span class="block break-all">JAVABOARD_ADMIN_GITHUB_CLIENT_ID=</span><span class="block break-all">JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET=</span></p>
+                    </div>
+                    <p><strong>3.</strong> 서버를 다시 켜면 이 자리에 <strong>GitHub 계정 연결</strong> 버튼이 나옵니다.</p>
+                </div>
+            </th:block>
             <div th:if="${githubLogin != null}" class="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-4 py-3">
                 <span class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
                     <svg th:replace="~{admin/sign-in-parts :: githubMark}"></svg>

@@ -1059,7 +1059,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     void anAdministratorSetsUpOtpFromTheHeaderAndASuperAdminResetsIt() {
         try {
             page.locator("a.otp-link").click();
-            page.waitForURL("**/admin/otp");
+            page.waitForURL("**/admin/otp#otp-app");
             assertThat(page.locator("#otp-state")).hasText("사용 안 함");
             assertThat(page.locator(".otp-qr img")).isVisible();
             var secret = page.locator(".otp-secret").textContent().replace(" ", "");

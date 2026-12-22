@@ -9,6 +9,7 @@ import com.javaboard.security.github.GithubAccounts;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.assertions.LocatorAssertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,6 +78,36 @@ class GithubSecondFactorBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#otp-switch button")).hasText("OTP로 바꾸기");
         assertThat(page.locator("#otp-enable")).hasCount(0);
         screenshot("admin-2fa-github");
+    }
+
+    @Test
+    void withoutTheServerSettingTheHeaderStillShowsGithubAndOpensTheGuide() {
+        when(github.available()).thenReturn(false);
+        signIn();
+        page.waitForURL("**/admin/dashboard");
+        page.locator("header .github-link").click();
+        page.waitForURL("**/admin/otp#github-account");
+        assertThat(page.locator("#github-account .github-unavailable")).containsText("최고 관리자에게");
+        assertThat(page.locator("#github-setup")).hasCount(0);
+        screenshot("admin-2fa-github-not-set-admin");
+
+        jdbcTemplate.update("UPDATE admin_users SET admin_role = 'SUPER_ADMIN' WHERE user_id = (SELECT id FROM users WHERE username = ?)", ADMIN);
+        try {
+            page.context().clearCookies();
+            signIn();
+            page.waitForURL("**/admin/dashboard");
+            page.navigate("/admin/otp#github-account");
+            assertThat(page.locator("#github-setup .github-new-app")).isVisible();
+            assertThat(page.locator("#github-setup .github-callback")).containsText("/admin/login/github/callback");
+            screenshot("admin-2fa-github-not-set");
+            page.setViewportSize(360, 740);
+            page.navigate("/admin/otp#github-account");
+            // On a phone the header keeps both links and the sign-out button within the screen.
+            assertThat(page.locator("header form.logout button")).isInViewport(
+                    new LocatorAssertions.IsInViewportOptions().setRatio(1));
+        } finally {
+            jdbcTemplate.update("UPDATE admin_users SET admin_role = 'ADMIN' WHERE user_id = (SELECT id FROM users WHERE username = ?)", ADMIN);
+        }
     }
 
     @Test

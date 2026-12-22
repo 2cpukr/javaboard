@@ -52,14 +52,15 @@
             <span class="admin-name font-medium text-slate-800" th:text="${adminName}">admin</span>
         </span>
         <!--/* The second sign-in steps (AdminSecondSteps): the one in use plain, the other struck through in gray; with
-               neither, both struck through in red with "미설정". Both open the "2단계 인증" screen. */-->
+               neither, both struck through in red with "미설정". Both open the "2단계 인증" screen, GitHub at its own
+               part (which tells how to set the server up when it is not). */-->
         <th:block th:with="steps=${adminSecondSteps}">
-        <a th:replace="~{admin/layout :: secondStep('otp-link', 'OTP', ${steps.otp()}, ${steps.none()})}"></a>
-        <th:block th:if="${steps.githubShown()}"><a th:replace="~{admin/layout :: secondStep('github-link', 'GitHub', ${steps.github()}, ${steps.none()})}"></a></th:block>
+        <a th:replace="~{admin/layout :: secondStep('otp-link', 'OTP', 'otp-app', ${steps.otp()}, ${steps.none()}, true)}"></a>
+        <a th:replace="~{admin/layout :: secondStep('github-link', 'GitHub', 'github-account', ${steps.github()}, ${steps.none()}, ${steps.githubReady()})}"></a>
         </th:block>
         <form class="logout" method="post" th:action="@{/admin/logout}">
             <button type="submit"
-                    class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                    class="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:px-3">
                 <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/></svg>
                 <span class="sr-only sm:not-sr-only">로그아웃</span>
             </button>
@@ -117,10 +118,10 @@
 </div>
 <th:block th:if="false">
 <!--/* One second sign-in step in the header (see above). */-->
-<a th:fragment="secondStep(kind, label, on, off)" th:href="@{/admin/otp}"
-   class="relative rounded-md px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+<a th:fragment="secondStep(kind, label, part, on, off, ready)" th:href="@{/admin/otp} + '#' + ${part}"
+   class="relative rounded-md px-1.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 sm:px-2"
    th:classappend="${kind} + (${off} ? ' otp-off' : '')"
-   th:title="${off} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증: ' + ${label} + (${on} ? ' 사용 중' : ' 안 씀')"><th:block th:if="${on}" th:text="${label}">OTP</th:block><span th:unless="${on}" th:class="${off} ? 'text-red-600 line-through' : 'text-slate-400 line-through'" th:text="${label}">OTP</span><span th:if="${off}" class="sr-only text-xs text-red-600 sm:not-sr-only sm:ml-1">미설정</span></a>
+   th:title="${!ready} ? '이 서버에는 GitHub 로그인이 아직 설정되지 않아 쓸 수 없습니다. 눌러서 설정 방법을 보세요.' : (${off} ? '2단계 인증(OTP나 GitHub)이 설정되지 않았습니다. 눌러서 설정하세요.' : '2단계 인증: ' + ${label} + (${on} ? ' 사용 중' : ' 안 씀'))"><th:block th:if="${on}" th:text="${label}">OTP</th:block><span th:unless="${on}" th:class="${off} ? 'text-red-600 line-through' : 'text-slate-400 line-through'" th:text="${label}">OTP</span><span th:if="${off}" class="sr-only text-xs text-red-600 sm:not-sr-only sm:ml-1">미설정</span></a>
 </th:block>
 </body>
 </html>
