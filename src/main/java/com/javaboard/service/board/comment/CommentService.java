@@ -125,6 +125,7 @@ public class CommentService {
         BoardAccess.require(moderator || (comment.isWrittenBy(memberId) && board.getSecretMode().authorChooses()),
                 "이 댓글은 비밀 댓글로 바꿀 수 없습니다.");
         comments.markSecret(board.getId(), commentId, secret);
+        events.publishEvent(new CommentChangedEvent(board.getId(), articleId, commentId));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_SECRET, member(memberId), board.getId(), commentId,
                 detail(board, articleId) + ", secret=" + secret);
     }
@@ -135,6 +136,7 @@ public class CommentService {
         var comment = live(board, articleId, commentId);
         BoardAccess.require(comment.isWrittenBy(editorId), "직접 쓴 댓글만 수정할 수 있습니다.");
         comment.edit(form.getContent());
+        events.publishEvent(new CommentChangedEvent(board.getId(), articleId, commentId));
         auditRecorder.recordBoardAction(AuditAction.COMMENT_UPDATE, member(editorId), board.getId(), commentId, detail(board, articleId));
     }
 

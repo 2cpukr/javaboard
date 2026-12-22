@@ -5,10 +5,7 @@ import com.javaboard.domain.board.ArticleSummary;
 import com.javaboard.domain.board.Board;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
-import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.repository.common.MatchingIds;
-import com.javaboard.service.wordfilter.WordFilter;
-import com.javaboard.service.wordfilter.WordFilterList;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -36,24 +33,15 @@ class BoardListPages {
     private final ArticleSummaryRepository summaries;
     private final ArticleRepository articles;
     private final BoardPostCounts counts;
-    private final WordFilter wordFilter;
 
-    BoardListPages(ArticleSummaryRepository summaries, ArticleRepository articles, BoardPostCounts counts,
-                   WordFilter wordFilter) {
+    BoardListPages(ArticleSummaryRepository summaries, ArticleRepository articles, BoardPostCounts counts) {
         this.summaries = summaries;
         this.articles = articles;
         this.counts = counts;
-        this.wordFilter = wordFilter;
     }
 
-    /**
-     * A page of the posts matching {@code where} on the board (a search, or a list of one's own posts), counted.
-     * A search leaves out posts with a search-hidden word (admin 금지어, {@link WordFilterList#SEARCH_HIDDEN}).
-     */
-    Page<ArticleSummary> matching(Board board, Specification<Article> where, boolean search, Pageable page) {
-        if (search) {
-            where = where.and(ArticleTextMatch.noneOf(wordFilter.words(WordFilterList.SEARCH_HIDDEN)));
-        }
+    /** A page of the board's posts matching {@code where} (a list of one's own posts), counted; {@link BoardSearchPages} searches. */
+    Page<ArticleSummary> matching(Board board, Specification<Article> where, Pageable page) {
         Specification<ArticleSummary> onBoard = (root, query, cb) -> cb.equal(root.get("board"), board);
         return summaries.findAll(onBoard.and(MatchingIds.of(Article.class, where)), page);
     }
@@ -72,13 +60,15 @@ class BoardListPages {
             return summaries.findByBoardAndNoticeFalse(board, page);
         }
         var ids = summaries.findPlainListIds(board, PageRequest.of(page.getPageNumber(), page.getPageSize()));
-        if (ids.isEmpty()) {
-            return List.of();
-        }
+        return ids.isEmpty() ? List.of() : inOrder(ids, summaries.findByIds(ids));
+    }
+
+    /** The posts in the order of these ids; one no longer there is left out. */
+    static List<ArticleSummary> inOrder(List<Long> ids, List<ArticleSummary> posts) {
         var order = new HashMap<Long, Integer>();
         for (int i = 0; i < ids.size(); i++) {
             order.put(ids.get(i), i);
         }
-        return summaries.findByIds(ids).stream().sorted(Comparator.comparing(article -> order.get(article.getId()))).toList();
+        return posts.stream().sorted(Comparator.comparing(article -> order.get(article.getId()))).toList();
     }
 }
