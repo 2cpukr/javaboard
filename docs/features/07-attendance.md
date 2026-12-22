@@ -2,7 +2,7 @@
 
 - V37 `attendance_checks`, `service/attendance`. `/attendance`(설정 `attendance.enabled`(그룹 출석체크)가 켜져 있으면 사이드바 바로가기 아이콘 줄(`fragments/quick-icons`, 다른 부가기능 아이콘도 이 줄에 더함), 꺼지면 404). 달력(저장 시간대, 일요일부터)에 회원이 출석한 날을 표시합니다.
 - 회원과 관리자 계정이 하루 한 번 덕담(`attendance.greeting_length` 코드 포인트 이하 — 이모지 1자, 앞뒤 공백 제외, `@PlainText`, 글·댓글 금지어 목록; Turnstile 쓰기)을 쓰면 출석합니다.
-- 포인트 = 무작위 `min_points..max_points`, 쓴 글자 수가 서버가 제출 때 뽑은 길이(1..제한)와 같으면 × `multiplier`, + 그날 순번의 선착순 보너스(`arrival_bonuses`, 쉼표 목록, n번째가 n등), + 연속 `streak_days`일마다 `streak_bonus`(0 = 끔). `ATTENDANCE` 장부 항목 하나로 줍니다. 순번은 지운 것까지 그날 행으로 셉니다(유일 `(check_date, arrival_rank)`, 겹치면 재시도).
+- 포인트 = 무작위 `min_points..max_points`, 쓴 글자 수가 서버가 제출 때 뽑은 길이(1..제한)와 같으면 × `multiplier`, + 그날 순번의 선착순 보너스(`arrival_bonuses`, 쉼표 목록, n번째가 n등), + 연속 `streak_days`일마다 `streak_bonus`(0 = 끔). `ATTENDANCE` 장부 항목 하나로 줍니다. 순번은 지운 것까지 그날 가장 큰 순번 + 1입니다(완전 삭제한 회원의 순번은 비워 둠, 유일 `(check_date, arrival_rank)`, 겹치면 재시도).
 - 포인트가 꺼져 있으면 출석할 수 없습니다(`AttendanceLimits.requirePointsOn`, 409 "포인트 설정이 되지 않아서 출석을 할 수 없습니다. 관리자에게 포인트 설정을 요청하세요"). 화면은 폼 대신 같은 안내(`.attendance-points-off`)와 달력·랭킹·덕담을 보입니다.
 - 화면 배치(모든 게임 같음): 위에 세 칸(작은 달력과 오늘 출석 수, 출석하기(폼 또는 오늘 결과), 명예의 전당), 그 아래 "출석체크 방법", 맨 아래 고른 날의 출석 목록. 배치는 `templates/attendance.html`, 카드 넷은 `fragments/attendance.html`(`calendarCard`·`todayCard`·`rankingCard`·`rulesCard`)에 있어 사이트가 배치만 바꿔도 카드는 코어 것을 씁니다. 카드 안의 게임 부분(폼, 오늘 결과, 방법)은 그 게임의 템플릿 조각 `form(view)`·`result(view)`·`rules(view)`(예: `fragments/attendance-games/greeting.html`·`rps.html`)입니다.
 - "출석체크 방법"(포인트가 켜졌을 때만, 덕담 방식): 기본 범위, 글자 수 맞히기(배수가 1보다 클 때), 선착순(`AttendancePage.Rules.arrivalText`, 같은 이웃 순번은 "4~10등 10점"처럼 묶고 0은 뺌), 연속 출석, 합산, 주간 랭킹, 지우면 회수.
