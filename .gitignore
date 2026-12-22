@@ -25,3 +25,6 @@ build/
 /src/main/editor/node_modules/
 /scripts/site-themes/node_modules/
 /member-ledger.tsv
+
+# The site running in this folder (update-switch.sh)
+/run/

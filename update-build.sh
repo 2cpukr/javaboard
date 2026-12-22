@@ -4,8 +4,8 @@
 #
 #   ./update-build.sh
 #
-# It makes the jar and, where the site is installed (JAVABOARD_HOME, /opt/javaboard), its start-up cache in app.next/,
-# so that the first start is already fast. The running site, its database and its .env are not touched.
+# It makes the jar and, for a site that the server's administrator installed (JAVABOARD_HOME, /opt/javaboard), its
+# start-up cache in app.next/, so that the first start is already fast. The running site, its database and its .env are not touched.
 # A site repository (2cpu-custom) has a short script of the same name that calls this one with JAVABOARD_SITE_DIR set
 # to its folder and JAVABOARD_BUILD_TASKS to what it builds.
 set -eu
@@ -17,15 +17,17 @@ cd "$site"
 
 # update-switch.sh takes only the jar noted here, so never one of a build that failed.
 rm -f build/update-ready
+# The license report in the jar does not support the configuration cache, which ~/.gradle/gradle.properties may turn on:
+# without it Gradle does not end with a problem that is none.
 # shellcheck disable=SC2086
-JAVABOARD_DIR=$core ./gradlew ${JAVABOARD_BUILD_TASKS:-bootJar}
+JAVABOARD_DIR=$core ./gradlew --no-configuration-cache ${JAVABOARD_BUILD_TASKS:-bootJar}
 # shellcheck disable=SC2012
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
 cksum "$jar" > build/update-ready
 
-if [ ! -f "$home/javaboard.jar" ]; then
+if [ ! -f "$home/javaboard.jar" ] || [ ! -w "$home" ]; then
     echo "새 jar를 만들었습니다: $site/$jar"
-    echo "처음 설치하고 켜려면: $site/update-switch.sh"
+    echo "이 버전으로 켜려면(켜져 있으면 바꿔 켬): $site/update-switch.sh"
     exit 0
 elif [ ! -f "$home/app/.source" ]; then
     echo "새 jar를 만들었습니다: $site/$jar"

@@ -1,13 +1,16 @@
 #!/bin/sh
-# Puts the version made by update-build.sh in place of the running one (INSTALL.md 10.1):
-# maintenance page on, stop, backup, keep the old jar, new jar, start, wait until it answers, maintenance page off.
+# Puts the version made by update-build.sh in place of the running one and starts it (INSTALL.md 8.0, 10.1).
 #
-#   ./update-switch.sh
+#   ./update-switch.sh                  the new version, or a restart with a changed .env
+#   ./update-switch.sh --no-backup      the same without the backup of the database
+#   ./update-switch.sh --stop
+#   ./update-switch.sh --start          the version that ran last, for example after the computer was off
 #
-# Where the site is not installed yet, it installs it instead and starts it: deploy/first-install.sh.
+# The site runs in this folder as this account, without root: deploy/run-here.sh.
 #
-# Runs as the account of the site (javaboard), never as root: root would run a file that the site's account can change.
-# The few steps that need root (systemctl, the backup, the maintenance page) go through the exact commands that
+# Where the server's administrator installed it in /opt/javaboard for this account (INSTALL.md 8.2, 8.3), that site is
+# updated instead: maintenance page on, stop, backup, keep the old jar, new jar, start, wait until it answers, page off.
+# The few steps there that need root (systemctl, the backup, the maintenance page) go through the exact commands that
 # /etc/sudoers.d/javaboard allows. Nothing is replaced when the backup fails. When the new version does not start,
 # nothing is put back by itself: its migrations may already have changed the database (INSTALL.md 10.2, 10.3).
 set -eu
@@ -18,6 +21,7 @@ home=${JAVABOARD_HOME:-/opt/javaboard}
 pages=${JAVABOARD_PAGES_DIR:-/var/www/javaboard-pages}
 # How long the new version may take to answer; migrations of a large database take minutes.
 wait_seconds=${JAVABOARD_START_WAIT:-600}
+mode=${1:-}
 cd "$site"
 
 # A closed terminal must not end the script between stop and start.
@@ -30,21 +34,32 @@ refuse() {
     exit 1
 }
 
-[ "$(id -u)" != 0 ] || refuse "root나 sudo로 실행하지 마세요. 사이트를 켜는 계정(javaboard)으로 실행합니다."
-[ -f build/update-ready ] || refuse "만들어 둔 새 버전이 없습니다. 먼저 ./update-build.sh를 실행하세요."
-jar=$(cut -d ' ' -f 3- build/update-ready)
-[ "$(cksum "$jar")" = "$(cat build/update-ready)" ] || refuse "update-build.sh 뒤에 jar가 바뀌었습니다. ./update-build.sh를 다시 실행하세요."
+case $mode in
+    '' | --no-backup | --stop | --start) ;;
+    *) refuse "사용법: ./update-switch.sh [--no-backup | --stop | --start]" ;;
+esac
+# root would run files that the site's account can change.
+[ "$(id -u)" != 0 ] || refuse "root나 sudo로 실행하지 마세요. 사이트를 켜는 계정으로 실행합니다."
+
+# Sets jar: what update-build.sh made, and only that.
+check_build() {
+    [ -f build/update-ready ] || refuse "만들어 둔 새 버전이 없습니다. 먼저 ./update-build.sh를 실행하세요."
+    jar=$(cut -d ' ' -f 3- build/update-ready)
+    [ "$(cksum "$jar" 2> /dev/null)" = "$(cat build/update-ready)" ] || refuse "update-build.sh 뒤에 jar가 바뀌었습니다. ./update-build.sh를 다시 실행하세요."
+}
 
 port=$(sed -n 's/^[[:space:]]*SERVER_PORT=\([0-9]*\).*/\1/p' "$home/.env" 2> /dev/null | tail -n 1)
 answers() {
     [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${port:-8080}/healthz")" = 200 ]
 }
 
-if [ ! -f "$home/javaboard.jar" ]; then
-    . "$core/deploy/first-install.sh"
+if [ ! -f "$home/javaboard.jar" ] || [ ! -w "$home" ]; then
+    . "$core/deploy/run-here.sh"
     exit 0
 fi
-[ -w "$home" ] || refuse "$home 에 쓸 수 없습니다. 사이트를 설치한 계정으로 실행하세요(지금은 $(id -un))."
+
+[ -z "$mode" ] || refuse "$home 에 설치된 사이트는 서버 관리자가 systemctl로 켜고 끕니다."
+check_build
 [ "$(cksum < "$jar")" != "$(cksum < "$home/javaboard.jar")" ] || refuse "이미 이 버전입니다. 바꿀 것이 없습니다."
 for allowed in "/usr/bin/systemctl stop javaboard" "/usr/bin/systemctl start javaboard" /usr/local/bin/javaboard-backup.sh; do
     # shellcheck disable=SC2086
