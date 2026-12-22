@@ -20,6 +20,7 @@
 - 게시판 스킨: 새 스킨은 `service/board/skin`에 `BoardSkin` 구현 빈(id·이름·목록 조각 이름, 화면 데이터 `listExtras`, 제목 뒤 표시는 형식 있는 `rowBadges`로 웹·앱 함께) + `templates/board/skins/<id>.html`의 `list` 조각만 추가(`BoardSkins`가 모아 관리자 선택 목록·저장 검사·없는 값은 기본 스킨).
   - 페이지 틀(머리글·검색·페이지 링크)은 `board/list.html` 하나.
   - 글 대표 그림은 `service/board/ArticleThumbnails.of(board, 글 id들)`(모듈마다 `ArticleThumbnailSource` 빈: 첨부 `AttachmentThumbnails` → 편집기 `EditorThumbnails`, 페이지당 소스별 쿼리 1번).
+  - 댓글 이름 뒤 글쓴이 점은 `fragments/board :: writerMark`(`CommentView.byWriter`)
   - 목록 제목 뒤 댓글 수·N 표시는 `fragments/board :: marks(row)`(댓글 수만은 `commentMark(row)`, 홈 최근 글·기본 위젯), 글 4:3 그림(없으면 빈 그림)은 `fragments/board :: picture(src)`.
   - 글 화면 없이 목록에서 쓰고 고치는 스킨은 `BoardSkin.postPages()`를 false로(글쓰기·답글·수정 화면 404, 글 주소는 목록의 `#line-<id>`로, 목록 행의 `ArticleRow.mine`으로 본인 글 버튼). 사이트가 스스로 다는 댓글(댓글 봇)을 받지 않는 스킨은 `siteComments()`를 false로(기본은 `postPages()`와 같음).
   - 자기 글쓰기 화면을 쓰는 스킨은 `BoardSkin.writeForm()`(목록 글쓰기 링크 `writePath`, 기본 글쓰기·답글·수정 화면 404 `usesPostForm`), 저장할 게시판 설정 제한은 `requireSettings`, 비회원 글쓴이 이름은 `guestName`.

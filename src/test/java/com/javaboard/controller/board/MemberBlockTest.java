@@ -101,7 +101,7 @@ class MemberBlockTest extends BoardWebTest {
         var view = page(blocker, path);
         assertThat(view).contains("막힌이의 제목", "차단한 회원의 글입니다.", "차단한 회원의 댓글입니다.", "차단한 회원",
                         "data-member-block=\"/my/blocks\"", "data-member-blocked=\"true\"")
-                .doesNotContain("막힌이의 본문", "막힌이의 댓글", "data-member-name=\"막힌이\"", "data-member-message");
+                .doesNotContain("막힌이의 본문", "막힌이의 댓글", "data-member-name=\"막힌이\"", "data-member-message", "writer-mark");
         assertThat(page(blocker, "/boards/blk_free")).contains("막힌이의 제목", "차단한 회원").doesNotContain(">막힌이<");
         assertThat(page(blocker, "/search?q=" + URLEncoder.encode("막힌이의", StandardCharsets.UTF_8)))
                 .as("site search").contains("title=\"차단한 회원\">차단한 회원</span>").doesNotContain(">막힌이<");
@@ -110,7 +110,7 @@ class MemberBlockTest extends BoardWebTest {
         assertThat(page(member("blk-other"), "/")).contains("막힌이의 제목", "막힌이").doesNotContain("차단한 회원");
 
         var other = member("blk-other");
-        assertThat(page(other, path)).as("others see everything").contains("막힌이의 본문", "막힌이의 댓글")
+        assertThat(page(other, path)).as("others see everything").contains("막힌이의 본문", "막힌이의 댓글", "writer-mark")
                 .doesNotContain("차단한 회원");
         assertThat(page(browser(), path)).as("visitors too").contains("막힌이의 본문").doesNotContain("차단한 회원",
                 "data-member-block");

@@ -10,6 +10,7 @@
 - 2단계(`parent_id`; 답글에 단 답글도 같은 댓글 아래, `ArticleComment.replyTo`).
   - 답글의 "답글" 입력칸은 "@닉네임 "으로 시작하고(차단한 회원은 빼고, `data-reply-start`, `site-ui/board.js`가 넣고 커서를 끝에), 답글이 그 묶음에 쓴 사람의 "@닉네임"으로 시작하면 화면은 그 이름을 흐린 글자로 조금 띄워 보입니다(`CommentView.mention`, `.comment-mention`; 앱 응답 `mention`, 없으면 null).
   - 저장·알림은 그대로입니다(사용자 결정 2026-12-20).
+- 글쓴이 표시: 그 글을 쓴 회원의 댓글·답글은 이름 바로 뒤 위쪽에 작고 흐린 점(일부러 자세히 봐야 보이게, 사용자 결정 2026-12-22; `fragments/board :: writerMark`, `.writer-mark`, 마우스를 올리거나 낭독기로 읽으면 "글쓴이")을 붙입니다(`CommentView.byWriter`; 앱 응답 `byWriter`). 이름 색은 그대로이고, 보는 회원이 차단한 회원의 댓글에는 붙이지 않습니다. 비회원 글(상담 문의)에는 표시할 글쓴이가 없습니다.
   - 댓글 하나에 달 수 있는 답글 수는 사이트 설정 `comment.max_replies`(기본 30, 1~1000, 모든 게시판 공통, `CommentReplyLimit`; 지우지 않은 답글을 셈).
   - 다 차면 웹·앱 모두 409 "이 댓글에는 답글이 가득 찼습니다(최대 N개).
   - 새 댓글로 써 주세요.", 화면은 답글 버튼만 사라지고(따로 안내 없음), 앱 응답은 `repliesFull`(`CommentView`).
