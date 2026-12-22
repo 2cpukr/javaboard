@@ -1185,6 +1185,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             terms.fill("제2조 크게 고치는 중");
             page.locator("#policy-terms .policy-typo").click();
             var typo = page.locator("#policy-terms-typo-content");
+            assertThat(page.locator("#policy-terms .policy-version-current + .policy-typo-form")).isVisible(); // right below the current row
             assertThat(typo).hasValue("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니댜.");
             screenshot("admin-policies");
             typo.fill("제1조 (목적)\n이 약관은 <b>서비스</b> 이용 조건을 정합니다.");
