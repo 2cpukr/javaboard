@@ -76,12 +76,12 @@ public class CommentMedia {
      * comment's only to its author and moderators); its small copy when {@code small}.
      */
     @Transactional
-    public FileToSend send(Board board, Long articleId, Long imageId, boolean small, Long viewerId, boolean staff,
+    public FileToSend send(Board board, Long articleId, Long imageId, boolean small, Long viewerId,
                            BoardPermissions permissions) {
-        reading.openHead(board, articleId, viewerId, staff, permissions);
+        reading.openHead(board, articleId, viewerId, permissions);
         var comment = comments.findWithImage(board.getId(), articleId, imageId)
                 .filter(found -> !found.isDeleted())
-                .filter(found -> SecretAccess.sees(found, viewerId, staff || permissions.manage()))
+                .filter(found -> SecretAccess.sees(found, viewerId, permissions.moderate()))
                 .orElseThrow(CommentMedia::missing);
         return photos.send(imageId, small, "comment-" + comment.getId()).orElseThrow(CommentMedia::missing);
     }

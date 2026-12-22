@@ -15,7 +15,10 @@ import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.common.IdCounts;
+import com.javaboard.service.common.RecentCache;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +37,7 @@ public class PointQueryService {
     private static final int IDS_AT_ONCE = 1000;
     static final int MEMBER_PAGE_SIZE = 20;
     static final int SOON_DAYS = 30;
+    private static final int MAX_KEPT_TOTALS = 1_000;
 
     private final PointHistoryRepository histories;
     private final UserRepository users;
@@ -41,9 +45,19 @@ public class PointQueryService {
     private final MemberDisplayNames names;
     private final DisplayTime displayTime;
     private final AdminListSettings listSettings;
+    private final RecentCache<EveryoneKey, Sums> everyone;
+
+    /** The admin list of everyone's entries, on one board or all (null). */
+    private record EveryoneKey(Long boardId) {
+    }
+
+    private record Sums(PointTotals totals, long entries) {
+    }
 
     public PointQueryService(PointHistoryRepository histories, UserRepository users, BoardDirectory boards,
-                             MemberDisplayNames names, DisplayTime displayTime, AdminListSettings listSettings) {
+                             MemberDisplayNames names, DisplayTime displayTime, AdminListSettings listSettings,
+                             @Value("${javaboard.admin.audit-total-cache-ttl:30s}") Duration totalCacheTtl) {
+        this.everyone = new RecentCache<>(MAX_KEPT_TOTALS, totalCacheTtl);
         this.histories = histories;
         this.users = users;
         this.boards = boards;
@@ -65,26 +79,49 @@ public class PointQueryService {
         return new PointFilter(name, user == null ? null : user.getId(), user == null ? null : user.getPoints(), boardId);
     }
 
-    /** One page (1-based) for administrators, newest first. */
+    /**
+     * One page (1-based) for administrators, newest first. The rows are always current; everyone's number of entries
+     * (page numbers) comes with their {@link #totals}.
+     */
     @Transactional(readOnly = true)
     public Page<PointHistoryView> adminPage(PointFilter filter, int page) {
         var request = PageRequest.of(PageNavigation.index(page), listSettings.pageSize());
         if (filter.unknown()) {
             return Page.empty(request);
         }
-        var rows = histories.search(filter.userId(), filter.boardId(), request);
+        var rows = filter.userId() != null ? histories.search(filter.userId(), filter.boardId(), request)
+                : new PageImpl<>(histories.findNewest(filter.boardId(), request), request, everyone(filter.boardId()).entries());
         var boardNames = boards.labels();
         var people = names.of(rows.getContent().stream().map(row -> row.getUser().getId()).distinct().toList());
         return rows.map(row -> view(row, MemberDisplayNames.nameOf(people, row.getUser().getId()), boardNames::get));
     }
 
+    /**
+     * Points given and taken by the filter. Everyone's (all entries, or a board's) are added up over the whole history,
+     * so they are kept for {@code javaboard.admin.audit-total-cache-ttl} (30 s) and may lag that long; a member's are
+     * always current.
+     */
     @Transactional(readOnly = true)
     public PointTotals totals(PointFilter filter) {
         if (filter.unknown()) {
             return new PointTotals(0, 0);
         }
-        var totals = histories.totals(filter.userId(), filter.boardId()).getFirst();
-        return new PointTotals(((Number) totals[0]).longValue(), ((Number) totals[1]).longValue());
+        return filter.userId() != null ? sums(filter.userId(), filter.boardId()).totals() : everyone(filter.boardId()).totals();
+    }
+
+    private Sums everyone(Long boardId) {
+        var key = new EveryoneKey(boardId);
+        return everyone.get(key).orElseGet(() -> {
+            var sums = sums(null, boardId);
+            everyone.put(key, sums);
+            return sums;
+        });
+    }
+
+    private Sums sums(Long userId, Long boardId) {
+        var row = histories.totals(userId, boardId).getFirst();
+        return new Sums(new PointTotals(((Number) row[0]).longValue(), ((Number) row[1]).longValue()),
+                ((Number) row[2]).longValue());
     }
 
     /** The member's points, or empty once they are gone. */

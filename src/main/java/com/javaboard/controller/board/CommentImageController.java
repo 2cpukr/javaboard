@@ -1,6 +1,8 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.attachment.ThumbnailQueue;
+import com.javaboard.service.attachment.ThumbnailTarget;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.comment.CommentMedia;
 import io.swagger.v3.oas.annotations.Hidden;
@@ -20,10 +22,12 @@ public class CommentImageController {
 
     private final BoardAccess access;
     private final CommentMedia media;
+    private final ThumbnailQueue thumbnails;
 
-    public CommentImageController(BoardAccess access, CommentMedia media) {
+    public CommentImageController(BoardAccess access, CommentMedia media, ThumbnailQueue thumbnails) {
         this.access = access;
         this.media = media;
+        this.thumbnails = thumbnails;
     }
 
     @GetMapping({"/boards/{code}/{id}/comment-images/{imageId}",
@@ -33,8 +37,9 @@ public class CommentImageController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {
         var board = access.open(code);
-        var permissions = access.permissions(authentication, board);
+        var permissions = access.permissions(authentication, board, id);
+        thumbnails.await(ThumbnailTarget.COMMENT, imageId);
         return FileResponses.shown(media.send(board, id, imageId, AttachmentController.SMALL.equals(size),
-                BoardPages.userId(principal), BoardPages.isAdministrator(principal), permissions));
+                BoardPages.userId(principal), permissions));
     }
 }
