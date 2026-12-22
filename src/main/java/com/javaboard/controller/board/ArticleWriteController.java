@@ -1,24 +1,23 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.controller.FormErrors;
+import com.javaboard.controller.board.PostFormPage.Mode;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleForm;
 import com.javaboard.dto.board.BoardPermissions;
-import com.javaboard.dto.board.BoardSummary;
 import com.javaboard.dto.board.CategoryField;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.service.attachment.AttachmentQueryService;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.ArticleService;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.BoardCategories;
+import com.javaboard.service.board.ReplyQuotes;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.board.skin.SkinFields;
 import com.javaboard.service.board.text.WriteTemplates;
-import com.javaboard.service.editor.EditorContentService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -30,7 +29,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -41,25 +39,23 @@ import java.util.function.Supplier;
 @SitePage
 public class ArticleWriteController {
 
-    private static final String FORM = "board/write";
-
     private final BoardAccess access;
     private final ArticleQueryService articles;
     private final ArticleService service;
-    private final AttachmentQueryService attachments;
-    private final EditorContentService editor;
     private final SkinFields skinFields;
     private final BoardSkins skins;
     private final BoardCategories categories;
+    private final ReplyQuotes quotes;
+    private final PostFormPage page;
 
     public ArticleWriteController(BoardAccess access, ArticleQueryService articles, ArticleService service,
-                                  AttachmentQueryService attachments, EditorContentService editor, SkinFields skinFields,
-                                  BoardSkins skins, BoardCategories categories) {
+                                  SkinFields skinFields, BoardSkins skins, BoardCategories categories,
+                                  ReplyQuotes quotes, PostFormPage page) {
+        this.quotes = quotes;
+        this.page = page;
         this.categories = categories;
         this.skins = skins;
         this.skinFields = skinFields;
-        this.editor = editor;
-        this.attachments = attachments;
         this.access = access;
         this.articles = articles;
         this.service = service;
@@ -70,7 +66,7 @@ public class ArticleWriteController {
         var board = writable(code, authentication);
         var form = new ArticleForm("", WriteTemplates.startingContent(board), false);
         form.setExtras(skins.of(board.getSkin()).startingExtras(board));
-        return form(model, board, access.permissions(authentication, board), Mode.WRITE, null, true, form);
+        return page.show(model, board, access.permissions(authentication, board), Mode.WRITE, null, true, form);
     }
 
     @PostMapping("/boards/{code}/write")
@@ -88,9 +84,8 @@ public class ArticleWriteController {
                             Model model) {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
-        var parent = answerable(board, id, principal, permissions);
-        model.addAttribute("parentTitle", parent.getTitle());
-        return form(model, board, permissions, Mode.REPLY, id, false, new ArticleForm(replyTitle(parent.getTitle()), "", false));
+        var parent = answerable(board, id, principal, permissions, model);
+        return page.show(model, board, permissions, Mode.REPLY, id, false, new ArticleForm(replyTitle(parent.getTitle()), "", false));
     }
 
     @PostMapping("/boards/{code}/{id}/reply")
@@ -100,7 +95,7 @@ public class ArticleWriteController {
         var board = withPostPages(access.open(code));
         var permissions = access.permissions(authentication, board);
         // Checked before the form's own errors: the page they are shown on names the post.
-        model.addAttribute("parentTitle", answerable(board, id, principal, permissions).getTitle());
+        answerable(board, id, principal, permissions, model);
         return submit(result, model, board, permissions, Mode.REPLY, id, false, form,
                 () -> service.reply(board, id, principal.getUserId(), form, permissions));
     }
@@ -115,7 +110,7 @@ public class ArticleWriteController {
         form.setSecret(article.isSecret());
         form.setExtras(skinFields.formValues(board, article.getExtras()));
         form.getExtras().put(CategoryField.NAME, categories.nameOf(board, article).orElse(""));
-        return form(model, board, access.permissions(authentication, board), Mode.EDIT, id, article.isFirstPost(), form);
+        return page.show(model, board, access.permissions(authentication, board), Mode.EDIT, id, article.isFirstPost(), form);
     }
 
     @PostMapping("/boards/{code}/{id}/edit")
@@ -157,26 +152,17 @@ public class ArticleWriteController {
         return "redirect:/boards/" + board.getCode() + "/" + id;
     }
 
-    /** What the form page is for: its title and where it posts. */
-    enum Mode {
-        WRITE("글쓰기"), REPLY("답글 쓰기"), EDIT("글 수정");
-
-        private final String title;
-
-        Mode(String title) {
-            this.title = title;
-        }
-
-        public String title() {
-            return title;
-        }
-    }
-
-    /** The post a reply is for; refused (403) when the viewer may not open it or answer it. */
-    private Article answerable(Board board, Long id, DatabaseUserPrincipal principal, BoardPermissions permissions) {
+    /**
+     * The post a reply is for, named on the form page with its text to put in; refused (403) when the viewer may not
+     * open it or answer it.
+     */
+    private Article answerable(Board board, Long id, DatabaseUserPrincipal principal, BoardPermissions permissions,
+                               Model model) {
         BoardAccess.require(permissions.reply(), "이 게시판에 답글을 쓸 권한이 없습니다.");
         var parent = articles.findVisible(board, id, BoardPages.userId(principal), permissions.manage());
         BoardAccess.require(ArticleQueryService.canReply(board, parent, permissions), "이 글에는 답글을 쓸 수 없습니다.");
+        model.addAttribute("parentTitle", parent.getTitle());
+        model.addAttribute("quote", quotes.of(board, parent, BoardPages.userId(principal), permissions));
         return parent;
     }
 
@@ -208,25 +194,7 @@ public class ArticleWriteController {
                 FormErrors.reject(result, e);
             }
         }
-        return form(model, board, permissions, mode, id, firstPost, form);
-    }
-
-    /** The form page; the notice box is offered to board managers on a first post. */
-    private String form(Model model, Board board, BoardPermissions permissions, Mode mode, Long id, boolean firstPost,
-                        ArticleForm form) {
-        model.addAttribute("board", BoardSummary.of(board));
-        model.addAttribute("mode", mode);
-        model.addAttribute("articleId", id);
-        if (!model.containsAttribute("form")) {
-            model.addAttribute("form", form);
-        }
-        model.addAttribute("canNotice", permissions.manage() && firstPost);
-        model.addAttribute("attachments", attachments.form(board, mode == Mode.EDIT ? id : null,
-                mode == Mode.EDIT ? BoardPages.postPath(board.getCode(), id) : null));
-        model.addAttribute("editor", editor.form(board, mode == Mode.EDIT ? id : null, form));
-        model.addAttribute("categoryFields", firstPost ? categories.field(board).stream().toList() : List.of());
-        model.addAttribute("skinFields", skinFields.of(board, firstPost));
-        return FORM;
+        return page.show(model, board, permissions, mode, id, firstPost, form);
     }
 
     private static String replyTitle(String title) {

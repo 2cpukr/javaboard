@@ -67,7 +67,7 @@ class EditorBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            for (var screen : new String[]{"mobile", "desktop", "extras"}) {
+            for (var screen : new String[]{"mobile", "desktop", "extras", "answer"}) {
                 var user = userRepository.save(new User("browser-editor-" + screen, passwordEncoder.encode(PASSWORD)));
                 entityManager.persist(new UserProfile(user, "편집기" + screen));
             }
@@ -78,12 +78,16 @@ class EditorBrowserTest extends BrowserTestSupport {
                     DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false, BoardAttachments.OFF,
                     new BoardEditor(ContentFormat.RICH, 5120))));
         }
+        boardRepository.save(new Board(group, "bre_text", new BoardSettings("텍스트", null, 15,
+                DeletedCommentDisplay.SHOW_TEXT, 0, true)));
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                     AclSubjectType.LEVEL, "1"));
         }
-        aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), AclPermission.WRITE,
-                AclSubjectType.LEVEL, "2"));
+        for (var permission : new AclPermission[]{AclPermission.WRITE, AclPermission.REPLY}) {
+            aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
+                    AclSubjectType.LEVEL, "2"));
+        }
     }
 
     private static Path picture() throws Exception {
@@ -235,6 +239,73 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => document.querySelector('.rich-content img').naturalWidth > 0");
         screenshot(screen + "-editor-view");
         expectNoSidewaysScroll(screen + "-editor-view");
+    }
+
+    /** 원글 내용 넣기 on the reply form (site-ui/quote-button.js): in, out and in again, in the editor and a text box. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aReplyQuotesThePostItAnswers(String screen) {
+        openPage(screen.equals("mobile")
+                ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/login");
+        page.locator("#username").fill("browser-editor-answer");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        var submit = page.locator("main form[method=post] button[type=submit]").last();
+
+        page.navigate("/boards/bre_" + screen + "/write");
+        page.locator("#title").fill("램 네 장");
+        var surface = page.locator(".rich-editor.rich-ready .ProseMirror");
+        surface.click();
+        page.keyboard().type("네 장이면 안 켜집니다.");
+        page.keyboard().press("Enter");
+        page.keyboard().type("두 장은 됩니다.");
+        submit.click();
+        page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_" + screen + "/\\d+$"));
+        page.navigate(page.url() + "/reply");
+
+        var button = page.locator("#article-quote");
+        var quote = surface.locator("blockquote");
+        assertThat(button).hasText("원글 내용 넣기");
+        assertThat(quote).hasCount(0);
+        surface.click();
+        page.keyboard().type("바이오스를");
+        button.click();
+        assertThat(button).hasText("원글 내용 빼기");
+        assertThat(quote.locator("p")).hasText(new java.util.regex.Pattern[]{
+                java.util.regex.Pattern.compile("^편집기answer 님의 글 \\(.+\\)$"),
+                java.util.regex.Pattern.compile("^네 장이면 안 켜집니다\\.$"),
+                java.util.regex.Pattern.compile("^두 장은 됩니다\\.$")});
+        page.keyboard().type(" 올리세요.");
+        assertThat(surface.locator("p").first()).hasText("바이오스를 올리세요.");
+        screenshot(screen + "-reply-quote");
+        expectNoSidewaysScroll(screen + "-reply-quote");
+        button.click();
+        assertThat(button).hasText("원글 내용 넣기");
+        assertThat(quote).hasCount(0);
+        assertThat(surface).hasText("바이오스를 올리세요.");
+        button.click();
+        assertThat(quote).hasCount(1);
+        submit.click();
+        page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_" + screen + "/\\d+$"));
+        assertThat(page.locator(".rich-content blockquote").first()).containsText("두 장은 됩니다.");
+
+        page.navigate("/boards/bre_text/write");
+        page.locator("#title").fill("텍스트 글");
+        page.locator("#article-body").fill("텍스트 원글");
+        submit.click();
+        page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_text/\\d+$"));
+        page.navigate(page.url() + "/reply");
+        var body = page.locator("#article-body");
+        body.fill("내 답글");
+        button.click();
+        assertThat(button).hasText("원글 내용 빼기");
+        assertThat(body).hasValue(java.util.regex.Pattern.compile("^내 답글\n\n----- 원글 -----\n편집기answer 님의 글 \\(.+\\)\n\n텍스트 원글$"));
+        screenshot(screen + "-reply-quote-text");
+        button.click();
+        assertThat(body).hasValue("내 답글");
     }
 
     @org.junit.jupiter.api.Test
