@@ -51,9 +51,13 @@ public interface PointHistoryRepository extends JpaRepository<PointHistory, Long
             + "AND (:boardId IS NULL OR h.boardId = :boardId) ORDER BY h.createdAt DESC, h.id DESC")
     Page<PointHistory> search(@Param("userId") Long userId, @Param("boardId") Long boardId, Pageable page);
 
-    /** Points given and taken in the same filter as {@link #search}: [given, taken]. */
+    /** {@link #search} of everyone, without counting the entries. */
+    @Query("SELECT h FROM PointHistory h WHERE :boardId IS NULL OR h.boardId = :boardId ORDER BY h.createdAt DESC, h.id DESC")
+    List<PointHistory> findNewest(@Param("boardId") Long boardId, Pageable page);
+
+    /** Points given and taken in the same filter as {@link #search}, and how many entries: [given, taken, entries]. */
     @Query("SELECT COALESCE(SUM(CASE WHEN h.deltaPoints > 0 THEN h.deltaPoints ELSE 0 END), 0), "
-            + "COALESCE(SUM(CASE WHEN h.deltaPoints < 0 THEN h.deltaPoints ELSE 0 END), 0) FROM PointHistory h "
+            + "COALESCE(SUM(CASE WHEN h.deltaPoints < 0 THEN h.deltaPoints ELSE 0 END), 0), COUNT(h) FROM PointHistory h "
             + "WHERE (:userId IS NULL OR h.user.id = :userId) AND (:boardId IS NULL OR h.boardId = :boardId)")
     List<Object[]> totals(@Param("userId") Long userId, @Param("boardId") Long boardId);
 }
