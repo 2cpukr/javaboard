@@ -2,6 +2,7 @@ package com.javaboard.domain.board;
 
 import com.javaboard.domain.member.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 import java.time.Instant;
 
@@ -47,6 +48,7 @@ public class ArticleComment {
     private Boolean deleted = false;
 
     /** The site's note on a copied or moved post (V115), not a comment or an answer of the member it is by. */
+    @ColumnDefault("false")
     @Column(name = "is_note", nullable = false)
     private Boolean note = false;
 
