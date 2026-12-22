@@ -2,11 +2,15 @@ package com.javaboard.dto.app;
 
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.BoardSummary;
+import com.javaboard.dto.board.CategoryField;
+import com.javaboard.dto.board.CategoryView;
 import com.javaboard.domain.board.ExtraColumn;
 import com.javaboard.service.board.skin.SkinField;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /** A board and what the app user may do there (which buttons to show). */
 @Schema(description = "게시판 정보와 내 권한")
@@ -14,11 +18,22 @@ public record AppBoardView(BoardSummary board, BoardPermissions permissions, boo
                            @Schema(description = "게시판 스킨: basic, gallery, qna, market, jobs, oneline 등. oneline은 글 화면 없이 "
                                    + "목록에서 한 줄씩 씀(POST /api/v1/boards/{code}/lines)", example = "market") String skin,
                            @Schema(description = "글쓰기 때 스킨이 받는 칸(글쓰기 요청의 extras에 name으로 넣음). 없으면 빈 목록")
-                           List<Field> fields) {
+                           List<Field> fields,
+                           @Schema(description = "카테고리(글 목록의 category로 고름, 글의 categoryId). 안 쓰는 게시판은 빈 목록")
+                           List<CategoryView> categories) {
+
+    /** What a new post takes: the category first when the board uses them, then the skin's fields. */
+    public static List<Field> fields(Optional<CategoryField> category, List<SkinField> skin) {
+        return Stream.concat(category.map(Field::of).stream(), skin.stream().map(Field::of)).toList();
+    }
 
     /** A value the board's skin takes with a new post (a market price, a job's closing date). */
     public record Field(String name, String label, @Schema(description = "TEXT, NUMBER, DATE(yyyy-MM-dd)") ExtraColumn.Kind kind,
                         boolean required, int maxLength, List<String> choices, long min, long max, String example) {
+        static Field of(CategoryField field) {
+            return new Field(field.name(), field.label(), field.kind(), field.required(), field.maxLength(), field.choices(), 0, 0, null);
+        }
+
         public static Field of(SkinField field) {
             return new Field(field.name(), field.label(), field.column().kind(), field.required(), field.maxLength(),
                     field.choices(), field.min(), field.max(), field.example());

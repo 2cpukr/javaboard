@@ -77,6 +77,11 @@ public record SkinField(String name, String label, ExtraColumn column, boolean r
         return new SkinField(name, label, column, required, maxLength, choices, smallest, largest, pattern, example);
     }
 
+    /** The first line of its list of {@link #choices}, before one is picked. */
+    public String prompt() {
+        return "선택";
+    }
+
     public ExtraColumn.Kind kind() {
         return column.kind();
     }

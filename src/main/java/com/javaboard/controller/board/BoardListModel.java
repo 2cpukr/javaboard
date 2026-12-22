@@ -3,6 +3,7 @@ package com.javaboard.controller.board;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
+import com.javaboard.dto.board.CategoryView;
 import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.post.PostLister;
@@ -10,6 +11,8 @@ import com.javaboard.service.search.SearchQueries;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
+
+import java.util.stream.Collectors;
 
 /**
  * What a board's list box ({@code board/list-box :: box}) needs, for the list page and for the list under a post
@@ -31,14 +34,17 @@ public class BoardListModel {
         this.skins = skins;
     }
 
-    /** Adds the list at this page and search to the model and returns it. */
+    /** Adds the list at this page, search and category ({@code null}: all) to the model and returns it. */
     public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
-                                 ArticleSearch.Field field, String q, Long viewerId, Authentication authentication) {
-        var listed = lister.list(board, permissions, page, searchQueries.board(field, q), viewerId);
+                                 ArticleSearch.Field field, String q, Long category, Long viewerId, Authentication authentication) {
+        var listed = lister.list(board, permissions, page, searchQueries.board(field, q), category, viewerId);
         var list = listed.list();
         model.addAttribute("searchRefusal", listed.refusal());
         model.addAttribute("list", list);
         model.addAttribute("rowBadges", listed.badges());
+        model.addAttribute("categories", listed.categories());
+        model.addAttribute("categoryNames", listed.categories().stream()
+                .collect(Collectors.toMap(CategoryView::id, CategoryView::name)));
         model.addAttribute("globalNotices", globalNotices.on(board, authentication, list.search().active()));
         var skin = skins.of(board.getSkin());
         model.addAttribute("skinList", skin.listFragment());

@@ -1,0 +1,13 @@
+게시판 카테고리
+
+--- 요청, 2cpukr
+게시판마다 카테고리를 운영하는 경우가 있는데, 시안을 추천해줘. 기본은 off 이고, 관리자가 on 하고 카테고리 넣으면, 글 입력시 카테고리를 선택할 수 있게. 강제로 하거나 선택으로
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 시안 둘 가운데 사용자가 A안(목록 위 단추 줄, 제목 앞 이름)을 고름.
+- V119: boards.category_mode(OFF·OPTIONAL·REQUIRED, 처음은 OFF), board_categories, articles.category_id.
+- 관리자 게시판 창의 "글쓰기" 묶음에서 안 씀·선택·필수를 고르고 카테고리를 추가·이름 변경·순서 바꾸기·삭제. 삭제해도 글은 남음.
+- 글쓰기는 제목 위에서 고름. 필수여도 공지는 안 골라도 됨. 답글은 첫 글을 따름.
+- 복사·이동은 대상 게시판에 같은 이름이 있으면 유지. 앱은 게시판 정보의 첫 칸으로 받음.
+- 시안에 없던 것: 글 보기의 제목 아래에도 카테고리가 보임.
+- 테스트: BoardCategoryTest, PageQueriesTest(쿼리 수), PostgresFlywayMigrationTest(V119), 브라우저 테스트 둘.

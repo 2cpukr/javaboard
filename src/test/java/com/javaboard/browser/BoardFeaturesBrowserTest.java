@@ -1,6 +1,7 @@
 package com.javaboard.browser;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardCategory;
 import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.domain.board.BoardSettings;
 import com.javaboard.domain.board.BoardVoting;
@@ -11,6 +12,7 @@ import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.settings.SiteSetting;
+import com.javaboard.repository.board.BoardCategoryRepository;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
@@ -36,7 +38,7 @@ import java.time.format.DateTimeFormatter;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
 /**
- * Board features in headless Chromium: a post's poll (made by its writer, voted by another member), attached files,
+ * Board features in headless Chromium: picking a post's category and narrowing the list to one (desktop and phone), a post's poll (made by its writer, voted by another member), attached files,
  * secret posts (the writer chooses, others are refused), a 1:1 문의 board (only one's own questions, waiting for an
  * answer), a 상담 문의 board's visitor form on a phone (consent text, sent notice) and comments with a photo or a
  * video link (one at a time, chosen with the icon buttons). Usernames start with
@@ -74,6 +76,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     @Autowired
     private com.javaboard.service.giveaway.GiveawayDraw giveawayDraw;
 
+    @Autowired
+    private BoardCategoryRepository categories;
+
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
@@ -87,7 +92,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             settings.save(consent);
         });
         var group = groupRepository.save(new BoardGroup("brf_group", "기능 그룹", 0, true));
-        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder", "brf_media"}) {
+        for (var code : new String[]{"brf_poll", "brf_files", "brf_secret", "brf_inquiry", "brf_contact", "brf_ladder", "brf_media", "brf_category"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("기능 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(false, false, false), false)));
@@ -103,6 +108,11 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
                 + "WHERE code = 'brf_inquiry'");
         jdbcTemplate.update("UPDATE boards SET skin = ?, secret_mode = 'ALWAYS', list_scope = 'OWN' WHERE code = 'brf_contact'",
                 GuestInquiryBoardSkin.ID);
+        jdbcTemplate.update("UPDATE boards SET category_mode = 'REQUIRED' WHERE code = 'brf_category'");
+        var categoryBoard = boardRepository.findByCode("brf_category").orElseThrow().getId();
+        for (var name : new String[]{"서버", "네트워크", "스토리지·NAS", "운영체제", "가상화", "부품·견적"}) {
+            categories.save(new BoardCategory(categoryBoard, name, 0));
+        }
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ, AclPermission.DOWNLOAD}) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                     AclSubjectType.LEVEL, "1"));
@@ -132,6 +142,42 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("#password").fill(PASSWORD);
         page.locator("#content button[type=submit]").click();
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
+    }
+
+    @Test
+    void aWriterPicksACategoryAndTheChipsNarrowTheList() {
+        open("browser-feat-writer", false);
+        for (var post : new String[][]{{"서버", "랙 서버 소음"}, {"네트워크", "스위치 추천"}}) {
+            page.navigate("/boards/brf_category/write");
+            page.locator("#title").fill(post[1]);
+            page.locator("#article-body").fill(post[1] + " 본문");
+            page.locator("main form[method=post] button[type=submit]").click();
+            assertThat(page.locator("#extra-category-error")).containsText("카테고리를 고르세요.");
+            assertThat(page.locator("#title")).hasValue(post[1]);
+            screenshot("category-write");
+            page.locator("#extra-category").selectOption(post[0]);
+            page.locator("main form[method=post] button[type=submit]").click();
+            page.waitForURL(url -> url.matches(".*/boards/brf_category/\\d+"));
+            screenshot("category-view");
+        }
+        for (var phone : new boolean[]{false, true}) {
+            open(null, phone);
+            page.navigate("/boards/brf_category");
+            assertThat(page.locator(".post-category")).hasText(new String[]{"네트워크", "서버"});
+            expectNoSidewaysScroll("category list");
+            screenshot(phone ? "category-list-mobile" : "category-list");
+            page.locator(".board-categories a:has-text('서버')").click();
+            page.waitForURL("**/boards/brf_category?category=*");
+            assertThat(page.locator(".board-categories [aria-current=page]")).hasText("서버");
+            assertThat(page.locator(".post-category")).hasText(new String[]{"서버"});
+            // The post and back to the list keep the category.
+            page.locator("a:has-text('랙 서버 소음')").first().click();
+            page.waitForURL("**/boards/brf_category/*?category=*");
+            page.locator("a:text-is('목록')").first().click();
+            page.waitForURL("**/boards/brf_category?category=*");
+            page.locator(".board-categories a:text-is('전체')").click();
+            assertThat(page.locator(".post-category")).hasCount(2);
+        }
     }
 
     /** Writes a post on the board and returns its address. */

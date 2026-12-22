@@ -27,6 +27,24 @@
     <th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
 </span>
 
+<!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
+<th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
+        th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"
+        th:text="${category}">서버</span></th:block>
+
+<!--/* The categories of a board over its list (전체 and each), keeping the search; nothing on a board without them. */-->
+<nav th:fragment="categories(base, categories, search)" th:unless="${#lists.isEmpty(categories)}" aria-label="카테고리"
+     class="board-categories flex gap-1 overflow-x-auto border-b border-slate-200 px-4 py-2 sm:px-5">
+    <a th:href="${base + search.in(null).link(1)}" th:aria-current="${search.category() == null} ? 'page'"
+       class="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium"
+       th:classappend="${search.category() == null} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'">전체</a>
+    <a th:each="category : ${categories}" th:href="${base + search.in(category.id()).link(1)}"
+       th:aria-current="${search.category() == category.id()} ? 'page'"
+       class="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium"
+       th:classappend="${search.category() == category.id()} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+       th:text="${category.name()}">서버</a>
+</nav>
+
 <!--/* A lock after the title of a secret post or comment. */-->
 <span th:fragment="secretMark" class="secret-mark shrink-0 text-xs" role="img" aria-label="비밀글" title="비밀글">🔒</span>
 
@@ -79,6 +97,7 @@
         <span class="flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
             <span th:if="${row.notice}" class="shrink-0 rounded bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white"
                   th:classappend="${row.number == null} ? 'md:hidden'">공지</span>
+            <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
             <span th:replace="~{fragments/board :: title(${row})}"></span>
             <th:block th:with="badge=${rowBadges == null ? null : rowBadges[row.id]}"><span th:if="${badge != null}"
                   class="row-badge shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold"

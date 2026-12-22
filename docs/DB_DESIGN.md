@@ -14,7 +14,7 @@
 - 회원 앱 로그인(V49, V115): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
 - 앱 푸시(V51): `app_sessions.push_token`, 알림 방법 `APP_PUSH`
-- 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10)
+- 게시판: `board_groups`, `boards`(V8), `articles`(V9), `article_comments`(V10), 카테고리 `board_categories`·`boards.category_mode`·`articles.category_id`(V119)
 - 배너(V12): `banner_groups`, `banners`, `banner_daily_stats`
 - 쪽지(V13): `messages`, `message_blocks`
 - 현재 접속자(V14): `current_visitors`
@@ -136,6 +136,7 @@
 - V116: `article_comments.is_note` BOOLEAN NOT NULL DEFAULT FALSE(글을 복사·이동할 때 저절로 달린 안내 댓글). 남의 댓글·답변이나 그 관리자가 쓴 댓글로 세지 않음. 이미 있던 댓글은 모두 FALSE.
 - V117: `users.email_change_pending` BOOLEAN NOT NULL DEFAULT FALSE(이메일을 바꿔 레벨 1로 내려가 새 이메일의 인증을 기다림, 인증하면 레벨 2로). 가입 취소와는 관계없음. 이미 있던 회원은 모두 FALSE.
 - V118: 앱이 다시 보낸 요청을 한 번만 처리하기. `request_keys`(PK `user_id`+`request_key` VARCHAR(64), `request` VARCHAR(200) 무슨 요청인지, `answer` VARCHAR(1000) 처음 답 JSON, `created_at`, FK `fk_request_keys_user` ON DELETE CASCADE). 하루 지난 행은 지웁니다.
+- V119: 게시판 카테고리. `boards.category_mode` VARCHAR(10) NOT NULL DEFAULT 'OFF'(CHECK `ck_boards_category_mode`: OFF/OPTIONAL/REQUIRED). `board_categories`(`id` IDENTITY, `board_id` FK `fk_board_categories_board` ON DELETE CASCADE, `name` VARCHAR(30), `sort_order`, 인덱스 `idx_board_categories_board`). `articles.category_id` BIGINT NULL(FK `fk_articles_category` ON DELETE SET NULL, 인덱스 `idx_articles_category`(`category_id`, `board_id`, `is_notice`, `thread_no`, `reply_path`)), 답글은 첫 글과 같은 값.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
