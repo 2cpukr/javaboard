@@ -28,7 +28,7 @@ import java.util.Optional;
  * makes it every administrator account except those a super administrator exempted ({@code admin_users.otp_exempt},
  * e.g. one who only handles reports); an administrator who set OTP up is asked anyway. It can be switched on only
  * while the server has the encryption key and the administrator switching it has OTP, so nobody locks the site out by
- * one click. {@code JAVABOARD_OTP_DISABLED=true} skips every OTP check (emergency, e.g. every phone lost).
+ * one click. Only a super administrator switches it on or off. {@code JAVABOARD_OTP_DISABLED=true} skips every OTP check (emergency, e.g. every phone lost).
  */
 @Component
 public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck {
@@ -72,7 +72,7 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.bool(ADMIN_REQUIRED_KEY, false,
                 "관리자 2단계 인증 필수: 모든 관리자 계정이 로그인할 때 OTP 코드나 GitHub 계정으로 한 번 더 확인 (관리자 관리에서 "
-                        + "\"OTP 없이 로그인\"으로 뺀 관리자는 제외, 켜려면 본인 2단계 인증 등록 필요)"));
+                        + "\"OTP 없이 로그인\"으로 뺀 관리자는 제외, 켜려면 본인 2단계 인증 등록 필요, 최고 관리자만 바꿈)"));
     }
 
     /** Whether every administrator must use OTP now. */
@@ -107,10 +107,13 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
 
     @Override
     public void check(String key, String value) {
-        if (!ADMIN_REQUIRED_KEY.equals(key) || !Boolean.parseBoolean(value)) {
+        if (!ADMIN_REQUIRED_KEY.equals(key)) {
             return;
         }
-        var user = currentAdmin.require().getUser();
+        var user = currentAdmin.requireSuperAdmin().getUser();
+        if (!Boolean.parseBoolean(value)) {
+            return;
+        }
         if (user.githubLinked()) {
             return;
         }

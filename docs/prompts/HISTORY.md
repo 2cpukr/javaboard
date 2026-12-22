@@ -569,4 +569,7 @@
 - [x] 금지어 찾기 결과의 비밀글·비밀 댓글·1:1 문의는 최고 관리자와 그 게시판을 관리하는 관리자에게만 (2026-12-21-word-scan-closed-posts.txt)
 - [x] 기동 속도: Spring이 빌드 때 빈과 리포지토리를 준비(org.springframework.boot.aot, config/PreparedStart), 완성된 jar를 켜 보는 검사 scripts/check-jar.sh (2026-12-21-spring-aot.txt)
 - [x] 차단한 회원을 알림(웹·앱·푸시)과 사이트 검색에서도 이름과 내용을 가림 (2026-12-21-block-notifications-search.txt)
+- [x] 관리자 2단계 인증 필수·앱 로그인이 끝나는 주소 설정은 최고 관리자만 바꿈 (2026-12-21-super-admin-security-settings.txt)
+- [x] 관리자 공지 화면에서 게시판 보기 권한만으로는 비밀글을 내용으로 찾거나 1:1 문의 목록을 보지 못하게 (2026-12-21-notice-screen-closed-posts.txt)
+- [x] 회원 목록에서 보기 권한만 있는 관리자는 가려진 아이디·이메일을 전체로 넣어야 찾아짐 (2026-12-21-member-mask-search.txt)
 - [x] 글쓴이가 탈퇴·차단됐거나 비밀글이 된 나눔·사다리는 추첨하지 않고 취소, 포인트는 빠지지 않음 (2026-12-21-giveaway-call-off.txt)
