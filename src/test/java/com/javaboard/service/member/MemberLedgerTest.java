@@ -54,11 +54,17 @@ class MemberLedgerTest extends WebIntegrationTest {
         file = Files.createTempFile("javaboard-ledger-test", ".tsv");
         Files.delete(file);
         ledger = new MemberLedger(file, 30);
-        replay = new MemberLedgerReplay(ledger, purges, autoPurge, transaction);
+        replay = new MemberLedgerReplay(ledger, purges, autoPurge, transaction, users);
     }
 
     private long member(String username) {
-        return users.save(new User(username, "{noop}unused")).getId();
+        return member(username, Instant.now().minus(Duration.ofDays(100)));
+    }
+
+    private long member(String username, Instant joined) {
+        long id = users.save(new User(username, "{noop}unused")).getId();
+        jdbcTemplate.update("UPDATE users SET created_at = ? WHERE id = ?", java.sql.Timestamp.from(joined), id);
+        return id;
     }
 
     private void withdraw(long id, Instant at) {
@@ -135,6 +141,36 @@ class MemberLedgerTest extends WebIntegrationTest {
         withdraw(id, Instant.now().truncatedTo(ChronoUnit.SECONDS));
         ledger.append(serverLedger.entries().stream().filter(entry -> entry.memberId() == id).toList().getLast());
         jdbcTemplate.update("UPDATE users SET status = 'ACTIVE', withdrawn_at = NULL WHERE id = ?", id);
+        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+    }
+
+    /** The database was restored, and a new member got the number of one who joined and left after the backup. */
+    @Test
+    void aNewMemberWithTheNumberOfOneWhoLeftIsNotTouched() {
+        var now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        long afterWithdrawal = member("ledger-new-a", now.minus(Duration.ofHours(1)));
+        long afterPurge = member("ledger-new-b", now.minus(Duration.ofHours(1)));
+        ledger.append(new MemberLedger.Entry(now.minus(Duration.ofDays(2)), afterWithdrawal, MemberLedger.Kind.WITHDRAWN));
+        ledger.append(new MemberLedger.Entry(now.minus(Duration.ofDays(2)), afterPurge, MemberLedger.Kind.PURGED));
+
+        assertThat(replay.replay()).isZero();
+        assertThat(reload(afterWithdrawal).getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        assertThat(reload(afterPurge).getPurgedAt()).isNull();
+
+        // The new member's own withdrawal, lost by another restore, counts although the number was purged before.
+        ledger.append(new MemberLedger.Entry(now.minus(Duration.ofMinutes(5)), afterPurge, MemberLedger.Kind.WITHDRAWN));
+        assertThat(replay.replay()).isEqualTo(1);
+        assertThat(reload(afterPurge).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
+        assertThat(reload(afterPurge).getPurgedAt()).isNull();
+    }
+
+    /** A member who joined and withdrew within one second (the ledger keeps whole seconds). */
+    @Test
+    void aWithdrawalInTheSecondOfTheSignUpCounts() {
+        var second = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS);
+        long id = member("ledger-quick", second.plusMillis(700));
+        ledger.append(new MemberLedger.Entry(second, id, MemberLedger.Kind.WITHDRAWN));
         assertThat(replay.replay()).isEqualTo(1);
         assertThat(reload(id).getStatus()).isEqualTo(MemberStatus.WITHDRAWN);
     }

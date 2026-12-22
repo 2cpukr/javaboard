@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.2.61-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.2.69-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -113,7 +113,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 장애 알림: 운영을 시작하면 바깥 감시 서비스(예: UptimeRobot)에 `https://<사이트 주소>/healthz`를 등록하고(서버가 멈추면 스스로 알릴 수 없음), 관리자 **긴급 알림** 화면에서 받는 사람마다 "서버 시작"·"운영 경고"를 체크하고, 백업 스크립트의 실패 알림을 설정합니다([INSTALL 8.6·8.7·9.2](INSTALL.md#86-로그), [FAQ](FAQ.md#서버가-멈추거나-문제가-생기면-어떻게-알-수-있나요)).
 
-내 계정에서 켜 두기: 호스팅이나 내 PC(WSL)에서는 DB와 `.env`를 준비한 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`, `./update-switch.sh`를 차례로 실행합니다. `sudo` 없이 그 폴더에서 켜지고 창을 닫아도 계속 켜져 있습니다. 업데이트도 `git pull` 뒤 같은 두 명령이고, 바꾸기 전에 DB를 백업합니다. ([INSTALL 8.0](INSTALL.md#80-내-계정에서-켜고-업데이트하기-sudo-없음))
+내 계정에서 켜 두기: 호스팅이나 내 PC(WSL)에서는 DB와 `.env`를 준비한 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`, `./update-switch.sh`를 차례로 실행합니다. `sudo` 없이 그 폴더에서 켜지고 창을 닫아도 계속 켜져 있습니다. 업데이트도 `git pull` 뒤 같은 두 명령이고, 바꾸기 전에 DB를 백업합니다. 매일 백업은 cron에 `./update-switch.sh --backup`을 넣습니다. ([INSTALL 8.0](INSTALL.md#80-내-계정에서-켜고-업데이트하기-sudo-없음))
 
 서버 관리자가 `/opt/javaboard`에 올린 사이트의 업데이트: `git pull` 뒤 소스 폴더(내 사이트 저장소를 쓰면 그 폴더)에서 `./update-build.sh`(사이트가 켜져 있는 동안 빌드), `./update-switch.sh`(점검 화면, 백업, 교체, 켜기)를 차례로 실행합니다. 처음 한 번 권한 설정이 필요합니다([INSTALL 10.1](INSTALL.md#101-업데이트하기)).
 

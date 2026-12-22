@@ -7,7 +7,7 @@
   - 새로 고른 파일의 사진은 브라우저가 그 파일로 96px 사각형을 그려 `data:` 주소로 보이고(서버로 가지 않음, CSP는 `blob:`을 허용하지 않아 data), [×]로 하나씩 빼며, 더 고르면 앞의 선택에 더합니다.
   - 수정 때 남은 이미지는 글의 `/files/{id}/image` 사진을 작게 보이고, 삭제 상자는 스크립트가 [×]/"되돌리기"로 바꿉니다(스크립트가 없으면 파일 입력과 상자 그대로).
   - 화면이 먼저 규칙을 알리고(파일을 빼고 안내), `ArticleService`가 트랜잭션 안에서 `ArticleSavedEvent`를 내면 `AttachmentService`가 다시 검사하고 저장합니다(거부는 `files` 칸 409, 폼에 글이 남음; 롤백된 저장의 파일은 지움 `service/storage/LocalFiles`).
-  - 파일을 쓴 뒤 저장 전에 서버가 꺼져 남은 파일은 매주 일요일 04:50 `AttachmentFolderCleanup`(`javaboard.attachment.folder-cleanup-cron`)이 지웁니다: 하루 넘게 그대로인 파일 중 첨부·편집기 이미지 어느 행에도 없는 이름(사본 `-t`·`-s` 포함)과 덜 쓴 `upload-*.part`.
+  - 파일을 쓴 뒤 저장 전에 서버가 꺼져 남은 파일은 매주 일요일 04:50 `AttachmentFolderCleanup`(`javaboard.attachment.folder-cleanup-cron`)이 지웁니다: 하루 넘게 그대로인 파일 중 첨부·편집기 이미지 어느 행에도 없는 이름(사본 `-t`·`-s` 포함)과 덜 쓴 `upload-*.part`. 폴더를 다 본 뒤에 지우며, 지울 파일이 10개를 넘고 본 파일의 `javaboard.file-cleanup.max-percent`(`JAVABOARD_FILE_CLEANUP_MAX_PERCENT`, 기본 10%)보다 많으면 하나도 지우지 않고 관리자 알림 `FILE_CLEANUP_STOPPED`(`service/system/FileCleanupGuard`, 빈 DB나 옛 백업에 연결됐을 때). 한 번에 최대 5만 개.
   - 사이트가 붙이지 않은 이름의 파일은 건드리지 않고, 같은 폴더를 쓰는 모듈은 `AttachmentFolderUse` 빈으로 쓰는 이름을 알립니다.
   - 글 복사 때 사본의 작은 사진도 `<새 이름>-t`.
 - 파일은 웹 폴더 밖(`javaboard.attachment.upload-dir`/`JAVABOARD_ATTACHMENT_UPLOAD_DIR`, 무작위 32자리 16진 이름, `AttachmentStore`; 올린 이름은 받을 때 파일명으로만)에 두고 `AttachmentController`만 보냅니다(`/boards/{code}/{id}/files/{fileId}` 받기, `/image`, `/original`; `nosniff`, `sandbox` CSP, `no-store`, 받기는 늘 `attachment`).
