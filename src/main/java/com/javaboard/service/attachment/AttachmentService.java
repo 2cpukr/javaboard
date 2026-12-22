@@ -65,7 +65,7 @@ public class AttachmentService {
             file.moveTo(position++);
         }
         for (var file : added) {
-            keep(new ArticleAttachment(event.board().getId(), event.articleId(), position++, write(file, rules)),
+            keep(new ArticleAttachment(event.board().getId(), event.articleId(), position++, write(file)),
                     rules.imageWidth());
         }
     }
@@ -94,10 +94,10 @@ public class AttachmentService {
         }
     }
 
-    /** Saves a file's row; a picture saved without its smaller copy (the server was busy) gets it later. */
+    /** Saves a file's row; a picture gets its smaller copies once the post is saved. */
     private void keep(ArticleAttachment file, int imageWidth) {
         var saved = attachments.save(file);
-        thumbnails.later(AttachmentThumbnailTarget.KIND, saved.getId(), saved.storedFile(), imageWidth);
+        thumbnails.later(ThumbnailTarget.ATTACHMENT, saved.getId(), saved.storedFile(), imageWidth);
     }
 
     /** Refuses the new files when the board takes none, too many, too big, of another extension or not images. */
@@ -134,9 +134,9 @@ public class AttachmentService {
         }
     }
 
-    private StoredFile write(MultipartFile file, BoardAttachments rules) {
+    private StoredFile write(MultipartFile file) {
         try {
-            var stored = store.store(file, AttachmentNames.clean(file.getOriginalFilename()), rules.imageWidth());
+            var stored = store.store(file, AttachmentNames.clean(file.getOriginalFilename()));
             LocalFiles.deleteOnRollback(store.paths(stored.storedName(), stored.thumbnailName()));
             return stored;
         } catch (IOException e) {
