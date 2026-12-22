@@ -1,0 +1,18 @@
+알림이 지운 댓글·비밀 댓글의 내용을 보이지 않게
+
+(기능 리뷰 5개와 작은 것 2개를 보고)
+뭐를 고칠까 고민하지 말고, 다 고치자. 각각 1개의 PR로 만들어서 모두 수정하고, 수정에 의견이 필요하면 물어봐줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 댓글·답글 알림은 댓글을 따라감: 지우면 알림도 지우고 안 읽은 수를 줄임, 비밀 댓글로 바꾸면 "비밀 댓글입니다.", 고치거나 비밀을 풀면 지금 내용.
+- CommentTextChangedEvent(새 이벤트)를 CommentService가 내고 PostNotifications가 받음. 삭제는 있던 CommentDeletingEvent를 NotificationRemoval이 받음.
+- 문서: features/04-notifications.md.
+
+확인
+- NotificationTest PASS(새 테스트 aNotificationFollowsItsCommentWhenItIsEditedHiddenOrDeleted: 웹·앱 목록, 안 읽은 수).
+
+남은 일·확인하지 못한 것
+- 이미 폰으로 보낸 푸시 글은 되돌릴 수 없음.
+- 이동한 글의 옛 알림은 옛 댓글 번호를 가리켜(알림 위치를 옮기지 않기로 함) 이동 뒤에 지운 댓글은 따라가지 않음.

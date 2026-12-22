@@ -53,7 +53,7 @@ class GiveawayTest extends BoardWebTest {
     void seed() {
         members(Map.of("ga-writer", "나눔이", "ga-a", "신청가", "ga-b", "신청나", "ga-c", "신청다", "ga-new", "새회원",
                 "ga-poor", "포인트없음", "ga-blocked", "차단됨", "ga-quiet", "조용한회원"));
-        members(Map.of("ga-leaver", "떠날나눔이"));
+        members(Map.of("ga-leaver", "떠날나눔이", "ga-gone", "떠난신청"));
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'point.enabled'");
         jdbcTemplate.update("UPDATE users SET points = 1000, created_at = ? WHERE username LIKE 'ga-%' AND username <> 'ga-new'",
                 Instant.now().minus(Duration.ofDays(40)));
@@ -223,6 +223,58 @@ class GiveawayTest extends BoardWebTest {
         before.forEach((name, held) -> assertThat(points(name)).as(name).isEqualTo(held));
         assertThat(giveawayNotices("ga-a") + giveawayNotices("ga-b")).as("nobody won").isEqualTo(notices);
         assertThat(page(member("ga-a"), post(giving, left))).contains("나눔이 취소되었습니다.").doesNotContain("당첨자 발표");
+    }
+
+    /** An applicant who withdrew or was blocked since neither wins, fills a place nor pays. */
+    @Test
+    void applicantsWhoLeftAreNotDrawn() throws Exception {
+        for (var status : List.of("BLOCKED", "WITHDRAWN")) {
+            var gone = member("ga-gone");
+            long over = postWithGiveaway("FIRST_COME", 2, 100);
+            long random = postWithGiveaway("RANDOM", 1, 100);
+            long filling = postWithGiveaway("FIRST_COME", 2, 100);
+            for (long article : List.of(over, random, filling)) {
+                act(gone, article, "apply");
+            }
+            var ladder = form("LADDER", 1, 0);
+            ladder.put("ladderResults", "커피\n꽝");
+            var writer = member("ga-writer");
+            long climbing = write(writer, giving, "떠난 사다리", "본문");
+            submitForm(writer, post(giving, climbing) + "/giveaway/new", post(giving, climbing) + "/giveaway/new", ladder);
+            act(gone, climbing, "apply");
+            jdbcTemplate.update("UPDATE users SET status = ? WHERE username = 'ga-gone'", status);
+            try {
+                var a = member("ga-a");
+                var b = member("ga-b");
+                long held = points("ga-gone");
+                long writers = points("ga-writer");
+                for (long article : List.of(over, random, filling, climbing)) {
+                    act(a, article, "apply");
+                    assertThat(state(article)).as(status + ": the one who left fills no place").isEqualTo("OPEN");
+                }
+                assertThat(page(a, post(giving, random))).contains("1명");
+                act(b, filling, "apply");
+                act(b, climbing, "apply");
+                endNow(over);
+                endNow(random);
+
+                assertThat(winners(over)).containsExactly("ga-a");
+                assertThat(winners(random)).containsExactly("ga-a");
+                assertThat(winners(filling)).containsExactly("ga-a", "ga-b");
+                assertThat(state(climbing)).isEqualTo("DRAWN");
+                assertThat(page(a, post(giving, climbing))).contains("신청가 → ", "신청나 → ").doesNotContain("떠난신청");
+                assertThat(points("ga-gone")).isEqualTo(held);
+                assertThat(points("ga-writer")).as("no fee from one who left").isEqualTo(writers);
+            } finally {
+                jdbcTemplate.update("UPDATE users SET status = 'ACTIVE' WHERE username = 'ga-gone'");
+            }
+        }
+    }
+
+    private List<String> winners(long article) {
+        return jdbcTemplate.queryForList("SELECT u.username FROM giveaway_entries e JOIN users u ON u.id = e.user_id "
+                + "JOIN giveaways g ON g.id = e.giveaway_id WHERE g.article_id = ? AND e.winner = TRUE ORDER BY e.id",
+                String.class, article);
     }
 
     @Test

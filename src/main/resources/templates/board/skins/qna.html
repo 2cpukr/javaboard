@@ -8,7 +8,7 @@
     <p th:if="${question.chosenId() == comment.id}" class="qna-chosen mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
         채택된 답변<span th:if="${question.reward() > 0}" th:text="| · ${#numbers.formatInteger(question.payout(), 1, 'COMMA')}P|"> · 900P</span>
     </p>
-    <form th:if="${question.asker() and question.chosenId() == null and !comment.mine and !comment.hidden and comment.author != T(com.javaboard.service.member.MemberDisplayNames).GONE}"
+    <form th:if="${question.asker() and question.chosenId() == null and !comment.mine and !comment.hidden and !comment.note and comment.author != T(com.javaboard.service.member.MemberDisplayNames).GONE}"
           th:action="${postUrl + '/answer'}" method="post" class="mt-2"
           th:attr="data-confirm=${question.reward() > 0}
               ? |이 답변을 채택할까요? ${#numbers.formatInteger(question.payout(), 1, 'COMMA')}점이 지급됩니다(수수료 ${question.feePercent()}%). 되돌릴 수 없습니다.|

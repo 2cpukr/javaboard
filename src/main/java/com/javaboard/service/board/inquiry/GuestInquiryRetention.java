@@ -18,7 +18,8 @@ import java.time.Instant;
 
 /**
  * Deletes the 상담 문의 ({@link GuestInquiryBoardSkin}) older than their board's 보관 일수 with their comments: the
- * names and contacts are kept only as long as the board says. Each post goes in its own transaction
+ * names and contacts are kept only as long as the board says. Only posts sent through the inquiry form (they carry the
+ * consent record) are deleted: a board changed to this skin keeps the posts it already had. Each post goes in its own transaction
  * ({@link ArticleService#purge}), a hundred at a time.
  */
 @Component
@@ -52,13 +53,14 @@ public class GuestInquiryRetention {
         }
     }
 
-    /** Deletes the board's posts written before its retention reaching back from {@code now}; returns how many. */
+    /** Deletes the board's inquiries written before its retention reaching back from {@code now}; returns how many. */
     public int removeExpired(Board board, Instant now) {
         var days = skins.of(board.getSkin()).optionValues(board).number(GuestInquiryBoardSkin.RETENTION_DAYS);
         var before = now.minus(Duration.ofDays(days));
         int removed = 0;
         while (true) {
-            var expired = articles.findByBoardAndCreatedAtBeforeOrderByIdAsc(board, before, PageRequest.of(0, BATCH));
+            var expired = articles.findInquiriesBefore(board, before, GuestInquiryBoardSkin.CONSENT_PREFIX,
+                    PageRequest.of(0, BATCH));
             for (var article : expired) {
                 articleService.purge(board, article);
             }

@@ -39,8 +39,10 @@ public class KeepSignedIn implements SiteSettingDefinitions {
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> days;
+    private final KeptSignInDay signInDay;
 
-    public KeepSignedIn(SettingCache settings) {
+    public KeepSignedIn(SettingCache settings, KeptSignInDay signInDay) {
+        this.signInDay = signInDay;
         this.enabled = settings.flag(ENABLED);
         this.days = settings.number(DAYS);
     }
@@ -73,6 +75,7 @@ public class KeepSignedIn implements SiteSettingDefinitions {
         var session = request.getSession(false);
         if (session != null && request.getParameter(PARAMETER) != null && enabled()) {
             session.setMaxInactiveInterval((int) Duration.ofDays(days.get()).toSeconds());
+            signInDay.signedIn(session);
             request.setAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR, true);
         }
     }
