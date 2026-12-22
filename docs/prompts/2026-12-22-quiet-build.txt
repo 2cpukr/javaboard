@@ -1,0 +1,17 @@
+빌드 중에 나오는 "Database info" 안내 없애기
+
+(update-build.sh, update-switch.sh를 돌린 화면의 "Database JDBC URL [undefined/unknown] ... Database dialect: SpringDataJpaAotDialect ..." 부분)
+update-switch를 할때 이렇게 뜨는데, 뭐야?
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+원인
+- 켤 때가 아니라 jar를 빌드할 때(processAot) 나옴. DB 없이 빈만 정하는 준비라 Hibernate가 DB 정보를 모두 undefined/unknown으로 찍음. 오류가 아님.
+
+변경 내용
+- PreparedStart.buildSettings: 빌드 중의 준비에서만 배너를 끄고 로그를 경고 이상으로 함. 준비용 임시 dialect를 두고 나오는 Hibernate 경고 한 줄도 뺌. main에서 붙으므로 사이트 저장소(2cpu-custom) 빌드에도 그대로 적용됨. 사이트를 켤 때의 로그는 예전과 같음.
+- 문서: features/01-first-response.md.
+
+확인
+- javaboard와 2cpu-custom의 bootJar 출력에 안내가 없음. 일부러 낸 오류는 까닭과 함께 보이고 빌드가 실패함.
+- PreparedStartTest PASS, 만든 jar를 scripts/check-jar.sh로 켜 봄(기본 설정, prod).

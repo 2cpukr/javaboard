@@ -1,6 +1,9 @@
 package com.javaboard.config;
 
+import org.springframework.context.aot.AbstractAotProcessor;
 import org.springframework.util.ClassUtils;
+
+import java.util.Map;
 
 /**
  * Starts from the beans worked out while the jar was built (Spring AOT, {@code processAot} in build.gradle) instead of
@@ -24,5 +27,20 @@ public final class PreparedStart {
         if (System.getProperty(PROPERTY) == null && ClassUtils.isPresent(BEANS, PreparedStart.class.getClassLoader())) {
             System.setProperty(PROPERTY, "true");
         }
+    }
+
+    /**
+     * Settings for the start that only works out the beans (the build of the jar, also a site's), none otherwise. That
+     * start has no database, and what a starting site reports about itself (the banner, Hibernate's "Database info" with
+     * everything unknown) looked like an error in the build's output. Warnings and errors are still printed, except
+     * that Hibernate finds the stand-in dialect Spring Data sets for this needless.
+     */
+    public static Map<String, Object> buildSettings() {
+        if (!Boolean.getBoolean(AbstractAotProcessor.AOT_PROCESSING)) {
+            return Map.of();
+        }
+        return Map.of("spring.main.banner-mode", "off",
+                "logging.level.root", "WARN",
+                "logging.level.org.hibernate.orm.deprecation", "ERROR");
     }
 }
