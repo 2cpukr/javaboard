@@ -14,7 +14,7 @@ public final class VisitorAgent {
             "bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|curl|wget|python-requests|httpclient|headless");
 
     private static final Pattern ROBOT_NAME = Pattern.compile(
-            "[A-Za-z0-9]{0,20}(?:bot|crawler|spider)\\b|facebookexternalhit|curl|wget|python-requests|HeadlessChrome",
+            "[A-Za-z0-9_-]{0,30}(?:bot|crawler|spider)\\b|facebookexternalhit|curl|wget|python-requests|HeadlessChrome",
             Pattern.CASE_INSENSITIVE);
 
     private VisitorAgent() {
@@ -29,7 +29,7 @@ public final class VisitorAgent {
         return userAgent == null || userAgent.isBlank() || ROBOT.matcher(userAgent.toLowerCase(Locale.ROOT)).find();
     }
 
-    /** What a robot calls itself ({@code Googlebot}), letters and digits only; {@code ""} when it does not say. */
+    /** What a robot calls itself ({@code Googlebot}), letters, digits, {@code -} and {@code _} only; {@code ""} when it does not say. */
     public static String robotName(String userAgent) {
         var named = userAgent == null ? null : ROBOT_NAME.matcher(userAgent);
         return named != null && named.find() ? named.group() : "";

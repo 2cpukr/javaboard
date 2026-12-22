@@ -79,6 +79,15 @@ class CurrentVisitorListTest extends WebIntegrationTest {
                 HttpResponse.BodyHandlers.ofString()).statusCode()).as(path).isEqualTo(200);
     }
 
+    /** A robot from another machine; one from this machine is the site opening its own pages. */
+    private void robot(String pattern, String userAgent) {
+        var request = new org.springframework.mock.web.MockHttpServletRequest("GET", "/");
+        request.setRemoteAddr("203.0.113.8");
+        request.addHeader("User-Agent", userAgent);
+        request.setAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, pattern);
+        liveVisitors.visit(request, null);
+    }
+
     private void app(String path, String token, String platform) throws Exception {
         var request = request(path).setHeader(HttpHeaders.USER_AGENT, APP);
         if (platform != null) {
@@ -107,16 +116,16 @@ class CurrentVisitorListTest extends WebIntegrationTest {
         var member = browser();
         loginMember(member, "cvl-member", PASSWORD);
         nobody(); // the sign-in page counted the browser as a guest
-        visit(browser(), "/search?q=" + "secretword", GOOGLEBOT);
-        visit(browser(), "/", CHROME);
+        robot("/search", GOOGLEBOT);
+        visit(browser(), "/search?q=" + "secretword", CHROME);
         visit(member, "/my/profile", CHROME);
 
         var page = list("");
         assertThat(rows(page)).containsExactly("회원 접***** 마이페이지 Chrome · Windows",
-                "비회원 127.0.0.* 첫 화면 Chrome · Windows", "봇 127.0.0.* 검색 Googlebot");
+                "비회원 127.0.0.* 검색 Chrome · Windows", "봇 203.0.113.* 검색 Googlebot");
         assertThat(page).doesNotContain("접속목록회원", "cvl-member", "127.0.0.1", "secretword", "/my/profile\"",
                 "reveal-info");
-        assertThat(rows(list("?kind=robot"))).containsExactly("봇 127.0.0.* 검색 Googlebot");
+        assertThat(rows(list("?kind=robot"))).containsExactly("봇 203.0.113.* 검색 Googlebot");
         assertThat(rows(list("?kind=mcp"))).isEmpty();
         assertThat(list("?kind=mcp")).contains("지금 접속 중인 사람이 없습니다.");
         assertThat(rows(list("?kind=nonsense"))).hasSize(3);
@@ -151,6 +160,18 @@ class CurrentVisitorListTest extends WebIntegrationTest {
     }
 
     @Test
+    void theSiteOpeningItsOwnPagesIsNobody() throws Exception {
+        visit(browser(), "/", "javaboard-warm-up-bot");
+        visit(browser(), "/", "curl/8.18.0");
+        assertThat(rows(list(""))).isEmpty();
+        robot("/", "some-other-bot/1.0");
+        // A person using the server's own computer still shows.
+        visit(browser(), "/", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0");
+        assertThat(rows(list(""))).containsExactly("비회원 127.0.0.* 첫 화면 Firefox · Windows",
+                "봇 203.0.113.* 첫 화면 some-other-bot");
+    }
+
+    @Test
     void aiAppsShowAsMcpWithTheAppsName() throws Exception {
         var app = mcpClients.save(new McpClient("cvl-client", "Claude", List.of("https://example.com/cb"), "192.0.2.1"));
         mcpCallers.called(null, "198.51.100.23", null, "");
@@ -162,7 +183,7 @@ class CurrentVisitorListTest extends WebIntegrationTest {
     @Test
     void theCardAndTheListCountTheSameAndForgetWhoLeft() throws Exception {
         visit(browser(), "/", CHROME);
-        visit(browser(), "/", GOOGLEBOT);
+        robot("/", GOOGLEBOT);
         mcpCallers.called(null, "198.51.100.23", null, "");
         seen().put("gone", new LiveVisitors.Visitor(null, false, "첫 화면", "Chrome · Windows", "192.0.2.*",
                 Instant.now().minus(Duration.ofMinutes(6))));
