@@ -18,6 +18,7 @@
                 <th:block th:replace="~{fragments/board :: picture(${thumbnails[row.id]})}"></th:block>
                 <span class="mt-2 flex min-w-0 items-baseline gap-1 px-1 text-sm font-medium text-slate-900 group-hover:text-indigo-700">
                     <span th:if="${row.depth > 0}" class="reply-mark shrink-0 rounded bg-slate-100 px-1 text-[0.65rem] font-semibold text-slate-500">답글</span>
+                    <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
                     <span class="truncate" th:text="${row.title}">제목</span>
                     <th:block th:replace="~{fragments/board :: marks(${row})}"></th:block>
                 </span>

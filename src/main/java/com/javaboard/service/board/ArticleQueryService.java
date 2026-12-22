@@ -81,7 +81,8 @@ public class ArticleQueryService {
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
         if (viewerId == null && !moderator && !search.active()) {
             // The same for every visitor: kept a few seconds (VisitorCache).
-            return visitorCache.get("list", () -> read(board, page, search, null, false), board.getId(), page);
+            return visitorCache.get("list", () -> read(board, page, search, null, false), board.getId(), page,
+                    String.valueOf(search.category()));
         }
         return read(board, page, search, viewerId, moderator);
     }
@@ -96,6 +97,9 @@ public class ArticleQueryService {
         if (board.getListScope().ownOnly(moderator)) {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
                     : cb.equal(root.get("author").get("id"), viewerId));
+        }
+        if (search.category() != null) {
+            where = where.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
         }
         var requested = Math.max(page, 1);
         Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
@@ -239,7 +243,8 @@ public class ArticleQueryService {
         if (board.getListScope().ownOnly(moderator)) {
             return listPages.matching(board, where, pageable);
         }
-        return listPages.page(board, pageable);
+        return search.category() != null ? listPages.category(board, search.category(), pageable)
+                : listPages.page(board, pageable);
     }
 
     private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
@@ -276,7 +281,7 @@ public class ArticleQueryService {
                 newMark.shows(article.getCreatedAt(), shown.now), article.getCommentCount(),
                 article.getRecommendCount(), article.getDisrecommendCount(), article.isSecret(),
                 shown.viewerId != null && article.isWrittenBy(shown.viewerId), author.key(), author.icon(),
-                author.gone());
+                author.gone(), article.getCategoryId());
     }
 
     /** The post's author by name and level; a visitor's post by the name its skin keeps. */

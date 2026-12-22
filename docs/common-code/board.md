@@ -25,6 +25,7 @@
   - 자기 글쓰기 화면을 쓰는 스킨은 `BoardSkin.writeForm()`(목록 글쓰기 링크 `writePath`, 기본 글쓰기·답글·수정 화면 404 `usesPostForm`), 저장할 게시판 설정 제한은 `requireSettings`, 비회원 글쓴이 이름은 `guestName`.
   - 글 화면 머리 아래 스킨 조각은 `BoardSkin.postFragment()`, 비밀글을 더 보여 줄 사람은 `showsSecretTo`, 비밀글이 아니어도 내용을 닫을 때는 `closedNotice`(다른 사람에게는 `board/closed.html`에 안내만; 같은 조건을 쿼리로 `openPosts`에도 써야 검색에서 본문이 새지 않음), 새 글 폼의 스킨 칸 시작값은 `startingExtras`(글 열람 검사는 `SecretReaders`로: `ArticleQueryService.findVisible`·편집기 그림·사이트 검색 요약).
   - 글 본문 입력 칸은 `fragments/board :: contentBox(editor)`(편집기 없으면 null)
+- 게시판 카테고리: 고를 목록·이름은 `BoardCategories`(`of`, `nameOf`), 목록 화면은 모델 `categories`·`categoryNames`와 `fragments/board :: categories`·`category(row)`.
 - 스킨이 글마다 저장하는 값: `BoardSkin.fields()`에 `SkinField.text`·`number`·`date`(칸 `ExtraColumn`)를 선언하면 글쓰기 폼(`fragments/skin :: fields`)·검사·저장(`SkinFields`, `ArticleSavedEvent`)·글 화면(`fragments/skin :: values`)이 따라옴.
   - 칸 추가보다 여분 칸(`articles.extra_*`) 먼저.
   - 게시판별 스킨 설정은 `BoardSkin.options()`에 `SkinOption.number`(관리자 "스킨 설정" 창·저장·검사가 따라옴, 읽기 `skin.optionValues(board).number(이름)`).

@@ -27,6 +27,9 @@ public interface ArticleHead {
     /** The values its board skin keeps; empty values when none. */
     ArticleExtras getExtras();
 
+    /** Its category ({@link BoardCategory}), {@code null} for none. */
+    Long getCategoryId();
+
     int getViewCount();
 
     int getRecommendCount();

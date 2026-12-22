@@ -40,6 +40,9 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     /** A page of the board's plain list (notices left out), without counting the whole list. */
     List<ArticleSummary> findByBoardAndNoticeFalse(Board board, Pageable page);
 
+    /** A page of the posts of one category (notices left out), counted (idx_articles_category). */
+    Page<ArticleSummary> findByBoardAndNoticeFalseAndCategoryId(Board board, Long categoryId, Pageable page);
+
     /**
      * The ids of a page of the board's plain list, in list order: read from the index alone
      * ({@code idx_articles_plain_list}), so a deep page does not read the posts it skips (BoardListPages).

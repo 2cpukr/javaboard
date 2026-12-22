@@ -1,6 +1,6 @@
 # 함께 배포되는 라이브러리의 라이선스
 
-javaboard 자체는 [Apache License 2.0](../LICENSE)이고, 저작권 표시는 [NOTICE](../NOTICE)에 있습니다. 배포 jar(GitHub 릴리스의 `javaboard.jar`, 또는 `./gradlew bootJar`)에는 아래 파일이 함께 들어 있어 jar 하나만 재배포해도 라이선스 조건(라이선스 사본·저작권 표시 유지)을 지킬 수 있습니다.
+javaboard 자체는 [Apache License 2.0](../LICENSE)이고, 저작권 표시는 [NOTICE](../NOTICE)에 있습니다. 빌드한 jar(`./gradlew bootJar`)에는 아래 파일이 함께 들어 있어 jar 하나만 재배포해도 라이선스 조건(라이선스 사본·저작권 표시 유지)을 지킬 수 있습니다.
 
 | jar 안 파일 | 내용 | 만드는 곳 |
 |---|---|---|
