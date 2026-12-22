@@ -38,8 +38,8 @@ class McpReadingRulesTest extends McpTestSupport {
 
     @BeforeAll
     void seed() {
-        members(Map.of("mcpr-writer", "규칙작가", "mcpr-reader", "규칙독자", "mcpr-hider", "규칙감춤",
-                "mcpr-blocker", "규칙막는이", "mcpr-blocked", "규칙막힌이"));
+        members(Map.of("mcpr-writer", "엠씨작가", "mcpr-reader", "엠씨독자", "mcpr-hider", "엠씨감춤",
+                "mcpr-blocker", "엠씨막는이", "mcpr-blocked", "엠씨막힌이"));
         var group = openGroup("mcpr_group", "엠씨피 규칙 그룹");
         paid = board(group, "mcpr_paid", "엠씨피 유료", true);
         board = board(group, "mcpr_free", "엠씨피 무료", true);
@@ -127,22 +127,22 @@ class McpReadingRulesTest extends McpTestSupport {
         long line = jdbcTemplate.queryForObject("SELECT MAX(id) FROM articles WHERE board_id = ?", Long.class, lines.getId());
         var token = accessToken("mcpr-blocker", "차단 앱");
         long before = points("mcpr-blocker");
-        assertThat(tool(MEMBER, token, "read_post", read(board, covered))).contains("규칙막힌이", "막힌이의 본문");
+        assertThat(tool(MEMBER, token, "read_post", read(board, covered))).contains("엠씨막힌이", "막힌이의 본문");
 
-        blocks.block(Long.valueOf(userId("mcpr-blocker")), "규칙막힌이");
+        blocks.block(Long.valueOf(userId("mcpr-blocker")), "엠씨막힌이");
 
-        assertThat(tool(MEMBER, token, "list_posts", "{\"board\":\"mcpr_free\"}")).contains("차단한 회원", "막힌이의 글", "규칙작가")
-                .doesNotContain("규칙막힌이");
+        assertThat(tool(MEMBER, token, "list_posts", "{\"board\":\"mcpr_free\"}")).contains("차단한 회원", "막힌이의 글", "엠씨작가")
+                .doesNotContain("엠씨막힌이");
         var post = tool(MEMBER, token, "read_post", read(board, covered));
         assertThat((String) JsonPath.read(post, "$.author")).isEqualTo("차단한 회원");
         assertThat((String) JsonPath.read(post, "$.text")).isEqualTo("차단한 회원의 글입니다.");
         assertThat((String) JsonPath.read(post, "$.title")).as("the title stays, as on the web").isEqualTo("막힌이의 글");
         assertThat(tool(MEMBER, token, "read_post", read(board, other))).contains("보통 본문", "차단한 회원의 댓글입니다.")
-                .doesNotContain("규칙막힌이", "막힌이의 댓글");
+                .doesNotContain("엠씨막힌이", "막힌이의 댓글");
 
         assertThat(tool(MEMBER, token, "list_posts", "{\"board\":\"mcpr_line\"}")).contains("차단한 회원의 글입니다.")
                 .doesNotContain("막힌이의 한 줄");
-        assertThat(tool(MEMBER, token, "read_post", read(lines, line))).doesNotContain("막힌이의 한 줄", "규칙막힌이");
+        assertThat(tool(MEMBER, token, "read_post", read(lines, line))).doesNotContain("막힌이의 한 줄", "엠씨막힌이");
 
         assertThat(tool(MEMBER, token, "read_post", read(paid, costly))).as("covered: nothing to pay for")
                 .contains("차단한 회원의 글입니다.").doesNotContain("막힌이의 유료 본문");
