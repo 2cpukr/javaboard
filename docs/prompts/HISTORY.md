@@ -600,3 +600,4 @@
 - [x] "로그인 유지" 중인 회원이 그날 처음 연 화면을 로그인으로 세어 로그인 포인트와 마지막 로그인 시각을 남김 (2026-12-22-kept-sign-in-day.txt)
 - [x] 빌드할 때 자동으로 만든 코드(AOT)의 "unchecked or unsafe operations" 참고 글을 안 보이게 함, 우리 코드의 글과 오류는 그대로 (2026-12-22-quiet-aot-compile.txt)
 - [x] 받은 쪽지를 지우거나 보관 기간이 지나 지워지면 그 쪽지 알림도 지움 (2026-12-22-removed-message-notification.txt)
+- [x] 테스트가 끝날 때 화면에 나오던 시험용 서버의 꺼지는 글과 JVM 경고를 안 나오게 함, 경고·오류와 실패한 테스트는 그대로 (2026-12-22-quiet-test-output.txt)
