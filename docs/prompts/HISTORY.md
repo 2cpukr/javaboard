@@ -629,3 +629,4 @@
 - [x] 앱 API로 아이디를 바꿀 때도 웹처럼 본인 확인 (2026-12-22-app-username-confirmation.txt)
 - [x] 게시판 목록의 연도가 붙은 날짜를 태블릿·PC 폭에서 한 줄로 (2026-12-22-list-date-one-line.txt)
 - [x] 배너 위치마다 마우스를 올렸을 때의 효과 고르기(떠오르기·그림 커지기·테두리 색, 처음은 없음) (2026-12-22-banner-hover.txt)
+- [x] 가끔 실패하던 보내기 줄 테스트(`OutboxQueueTest`): 모두 쌓은 뒤 보내기 시작 (2026-12-22-outbox-test-first-look.txt)

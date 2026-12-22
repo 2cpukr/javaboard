@@ -137,8 +137,10 @@ class OutboxQueueTest {
         }));
 
         for (int i = 0; i < count; i++) {
-            queue.add("PUSH", "p" + i);
+            jobs.save(new OutboxJob("PUSH", "p" + i));
         }
+        // All waiting before the line looks: a first look that finds fewer than four would wait for a fourth in vain.
+        queue.work();
         await(all);
         assertThat(most).hasValue(4);
         assertThat(sent).hasSize(count).allSatisfy((payload, times) -> assertThat(times).as(payload).isEqualTo(1));
