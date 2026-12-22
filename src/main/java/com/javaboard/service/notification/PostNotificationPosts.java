@@ -24,7 +24,7 @@ class PostNotificationPosts implements NotificationPosts {
     }
 
     @Override
-    public Map<Long, String> titles(Collection<Long> articleIds) {
+    public Map<Long, Post> posts(Collection<Long> articleIds) {
         return NotificationPosts.byTarget(articles.titles(articleIds));
     }
 }

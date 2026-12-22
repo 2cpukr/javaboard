@@ -15,19 +15,24 @@ import java.util.Set;
  */
 public interface NotificationPosts {
 
+    /** The post a notification is about: its title, board and author ({@code null} without one). */
+    record Post(String title, Long boardId, Long authorId) {
+    }
+
     /** The kinds of notification this bean names posts for. */
     Set<NotificationType> types();
 
     /**
-     * The post titles for these targets ({@code notifications.target_id}), by target; a target whose post is gone is
+     * The posts for these targets ({@code notifications.target_id}), by target; a target whose post is gone is
      * left out. One query for the whole page.
      */
-    Map<Long, String> titles(Collection<Long> targetIds);
+    Map<Long, Post> posts(Collection<Long> targetIds);
 
-    /** {@link #titles} from query rows of [target id, title]. */
-    static Map<Long, String> byTarget(List<Object[]> rows) {
-        var titles = new HashMap<Long, String>();
-        rows.forEach(row -> titles.put((Long) row[0], (String) row[1]));
-        return titles;
+    /** {@link #posts} from query rows of [target id, title, board id, author id]. */
+    static Map<Long, Post> byTarget(List<Object[]> rows) {
+        var posts = new HashMap<Long, Post>();
+        rows.forEach(row -> posts.put((Long) row[0],
+                new Post((String) row[1], (Long) row[2], (Long) row[3])));
+        return posts;
     }
 }

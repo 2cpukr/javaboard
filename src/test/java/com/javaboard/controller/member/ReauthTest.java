@@ -1,5 +1,10 @@
 package com.javaboard.controller.member;
 
+import com.javaboard.domain.member.EmailVerification;
+import com.javaboard.repository.member.EmailVerificationRepository;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.member.EmailTokens;
+import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.support.FakeSocialServer;
 import com.javaboard.support.RecordingMail;
 import com.javaboard.support.SocialWebTest;
@@ -7,8 +12,10 @@ import com.javaboard.support.WithRecordedMail;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.http.HttpClient;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -22,6 +29,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @WithRecordedMail
 class ReauthTest extends SocialWebTest {
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private EmailVerificationRepository verifications;
+
 
     private static final Pattern CODE = Pattern.compile("확인 코드: ([A-Z0-9]{8})");
 
@@ -130,6 +144,12 @@ class ReauthTest extends SocialWebTest {
 
         assertThat(appCall("POST", "/api/v1/me/reauth/email", token, null).statusCode()).isEqualTo(202);
         assertThat(appCall("POST", "/api/v1/me/reauth/email", token, null).statusCode()).isEqualTo(429);
+        var user = userRepository.findByUsername("rea-app").orElseThrow();
+        for (int i = 1; i < EmailTokens.MAX_PER_DAY; i++) {
+            verifications.save(new EmailVerification(user, "rea.app@example.com", "REAUTH", "rea-daily" + i, Instant.now()));
+        }
+        assertThat(appCall("POST", "/api/v1/me/reauth/email", token, null).body()).as("no more codes today")
+                .contains(ReauthService.CODE_DAILY);
         var code = mailedCode();
         assertThat(appCall("POST", "/api/v1/me/reauth/email/confirm", token, "{\"code\":\"AAAA2222\"}").statusCode())
                 .isEqualTo(400);

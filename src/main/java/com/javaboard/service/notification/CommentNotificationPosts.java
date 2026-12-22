@@ -24,7 +24,7 @@ class CommentNotificationPosts implements NotificationPosts {
     }
 
     @Override
-    public Map<Long, String> titles(Collection<Long> commentIds) {
+    public Map<Long, Post> posts(Collection<Long> commentIds) {
         return NotificationPosts.byTarget(comments.postTitles(commentIds));
     }
 }

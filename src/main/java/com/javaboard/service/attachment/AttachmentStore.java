@@ -40,8 +40,9 @@ import java.util.regex.Pattern;
  * pixels a small one ({@code <name>-s}) for picture lists and small screens. Copies are WebP (lossy, transparency kept)
  * where the WebP writer runs, otherwise JPEG, or PNG when transparent. PNG, JPEG
  * and GIF are decoded at about twice the copy's width while reading ({@link ImageReaders#readScaled}), so even a very
- * large photo takes little memory (at most {@value #MAX_PIXELS} pixels, so a tiny file cannot make the server work on
- * an enormous picture); WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
+ * large photo takes little memory; one that would still take much, such as a very large progressive JPEG, gets no copies.
+ * At most {@value #MAX_PIXELS} pixels are gone through, so a tiny file cannot make the server work on an enormous
+ * picture; WebP is decoded whole, so at most {@value #MAX_WEBP_PIXELS} pixels. Only
  * {@link ThumbnailSlots} copies are made at once, by {@link ThumbnailQueue} once the upload is saved.
  */
 @Component
@@ -274,7 +275,7 @@ public class AttachmentStore {
             int decodeWidth = Math.min(size.width, Math.max(width, SMALL_WIDTH));
             BufferedImage image = ImageReaders.readScaled(source, decodeWidth).orElse(null);
             if (image == null) {
-                log.debug("No smaller copy of an image: it could not be decoded");
+                log.debug("No smaller copy of an image: it cannot be decoded, or not without much memory");
                 return Optional.empty();
             }
             boolean transparent = image.getColorModel().hasAlpha();

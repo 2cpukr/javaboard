@@ -18,7 +18,7 @@
   - `?size=small`(`/files/{id}/image`, 편집기 `/boards/{code}/images/{id}`, 앱 주소도)은 `-s`, 없으면 `-t`, 없으면 원본을 보냅니다(`AttachmentStore.findSmall`).
   - 갤러리 목록·홈 갤러리 위젯 그림은 `?size=small`과 `srcset`(400w/800w), 글 안 첨부·편집기 그림은 표시 너비가 400px보다 크면 `srcset`·`sizes`로 작은 화면이 작은 사본을 고르게 합니다(첫 그림 — 편집기 본문의 첫 그림과 글 위에 놓인 첨부의 첫 그림 — 은 `fetchpriority="high"`로 바로, 나머지는 `loading="lazy"`; `RenderContext.firstImage`, `fragments/attachment :: images(attachments, top)`; 공유 링크로 처음 여는 글의 큰 그림이 빨리 뜨게).
   - WebP는 TwelveMonkeys `imageio-webp`로 읽습니다(`AttachmentStore`가 `ImageIO.scanForPlugins()`로 jar 안 읽기 도구를 찾음).
-  - 사본을 만들지 않고 너비·높이 속성만 주는 것은 2억 5천만 화소가 넘는 PNG·JPEG·GIF와 1,600만 화소가 넘는 WebP뿐입니다(`AttachmentStore.copiable`; WebP는 통째로 풀어 메모리를 더 씀).
+  - 사본을 만들지 않고 너비·높이 속성만 주는 것은 2억 5천만 화소가 넘는 PNG·JPEG·GIF와 1,600만 화소가 넘는 WebP(`AttachmentStore.copiable`; 통째로 풀어 메모리를 더 씀), 그리고 줄여 읽어도 메모리에 4천만 화소 넘게 올려야 하는 그림입니다(`ImageReaders.MAX_HELD_PIXELS`; 통째로 펼쳐지는 프로그레시브 JPEG(`JpegScans`), 아주 긴 그림. 카메라·휴대폰 사진은 보통 해당 없음).
   - 작은 사본은 원본을 통째로 풀지 않고 사본 너비의 약 2배 이상으로 줄여 읽은 뒤(`service/storage/ImageReaders.readScaled`, 행·열 건너뛰기 subsampling) 부드럽게 줄입니다.
   - 동시에 만드는 사본 수는 사이트 설정 `attachment.thumbnail_concurrency`(기본 0 = CPU 수, 0~64, `ThumbnailSlots`)까지.
     - 사본은 글(이미지·댓글)을 저장한 뒤에 만듭니다. 저장 트랜잭션은 파일을 쓰고 V58 `thumbnail_jobs`에 작업만 넣어(`ThumbnailQueue.later`, 대상은 `ThumbnailTarget` 빈: 첨부 `AttachmentThumbnailTarget`, 댓글 사진 `CommentThumbnailTarget`, 편집기 `EditorThumbnailTarget`; 복사한 글도) 사진을 줄이는 동안 DB 연결을 잡지 않습니다.

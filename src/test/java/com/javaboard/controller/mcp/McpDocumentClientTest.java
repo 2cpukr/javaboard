@@ -1,11 +1,13 @@
 package com.javaboard.controller.mcp;
 
 import com.javaboard.service.mcp.McpClientDocuments;
+import com.javaboard.service.mcp.McpDocumentClients;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.net.URI;
@@ -30,6 +32,9 @@ import static org.mockito.Mockito.when;
 class McpDocumentClientTest extends McpTestSupport {
 
     private static final String CLIENT = "https://app.example.com/oauth/client.json";
+
+    @Autowired
+    private McpDocumentClients clients;
 
     @MockitoBean
     private McpClientDocuments documents;
@@ -102,5 +107,19 @@ class McpDocumentClientTest extends McpTestSupport {
 
         assertThat(get(member, authorizePath("https://127.0.0.1/client.json", challenge(verifier()), "s1")).statusCode())
                 .isEqualTo(400);
+    }
+
+    @Test
+    void anAddressWhoseReadsKeepFailingIsNotReadForAnyMore() {
+        serves(CLIENT, document(CLIENT, REDIRECT));
+        assertThat(clients.find(CLIENT, "203.0.113.77")).isPresent();
+        reset(documents);
+        for (int i = 0; i < 25; i++) {
+            assertThat(clients.find("https://app.example.com/missing/" + i + ".json", "203.0.113.77")).isEmpty();
+        }
+        verify(documents, times(20)).read(any());
+        assertThat(clients.find(CLIENT, "203.0.113.77")).as("a copy kept goes on working").isPresent();
+        assertThat(clients.find("https://app.example.com/missing/0.json", "203.0.113.78")).isEmpty();
+        verify(documents, times(21)).read(any());
     }
 }

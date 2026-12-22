@@ -3,7 +3,6 @@ package com.javaboard.service.mcp;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.URI;
@@ -15,8 +14,15 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.Security;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -27,7 +33,8 @@ import java.util.regex.Pattern;
  * goes to the addresses just checked: Java keeps a looked-up name for a while (30 seconds by default), so the host
  * cannot answer the check with one address and the connection with another; with that keeping switched off
  * ({@code networkaddress.cache.ttl=0}) no document is read at all. No redirects are followed,
- * the read gives up after {@value #TIMEOUT_SECONDS} seconds and the document may be at most {@value #MAX_BYTES} bytes.
+ * the whole read (looking up the host, connecting, the answer to its end) gives up after {@value #TIMEOUT_SECONDS}
+ * seconds, the document may be at most {@value #MAX_BYTES} bytes, and only {@value #MAX_AT_ONCE} are read at once.
  * Tests replace this bean.
  */
 @Component
@@ -40,10 +47,21 @@ public class McpClientDocuments {
     static final int MAX_URL_LENGTH = 255;
     static final int MAX_BYTES = 5 * 1024;
     static final int TIMEOUT_SECONDS = 5;
+    static final int MAX_AT_ONCE = 8;
     private static final Pattern MAX_AGE = Pattern.compile("(?:^|[,\\s])max-age=(\\d{1,9})");
 
+    private final Duration timeLimit;
+    private final Semaphore reading = new Semaphore(MAX_AT_ONCE);
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(TIMEOUT_SECONDS)).build();
+
+    public McpClientDocuments() {
+        this(Duration.ofSeconds(TIMEOUT_SECONDS));
+    }
+
+    McpClientDocuments(Duration timeLimit) {
+        this.timeLimit = timeLimit;
+    }
 
     /** Whether the value looks like a CIMD client id (an https address) rather than a registered one. */
     public static boolean isDocumentAddress(String clientId) {
@@ -99,41 +117,60 @@ public class McpClientDocuments {
         return value == null ? null : value.strip();
     }
 
-    /** The document at a checked address; empty when it cannot be read (refused address, error, too big, not 200). */
+    /**
+     * The document at a checked address; empty when it cannot be read (refused address, error, too big, too slow, not
+     * 200, too many read at once).
+     */
     public Optional<Document> read(URI address) {
         if (!keepsCheckedAddresses()) {
             return Optional.empty();
         }
+        return inTime(() -> allPublic(address.getHost()) ? fetch(address) : Optional.empty());
+    }
+
+    /**
+     * Runs one read on its own thread and waits for it at most the time limit, so the request that asked never waits
+     * longer; a read that is late is cut off, and its place is free again once it has ended.
+     */
+    Optional<Document> inTime(Callable<Optional<Document>> read) {
+        if (!reading.tryAcquire()) {
+            return Optional.empty();
+        }
+        var task = new FutureTask<>(read);
+        Thread.ofVirtual().name("mcp-client-document").start(() -> {
+            try {
+                task.run();
+            } finally {
+                reading.release();
+            }
+        });
         try {
-            for (var resolved : InetAddress.getAllByName(address.getHost())) {
-                if (!publicAddress(resolved)) {
-                    return Optional.empty();
-                }
-            }
-            var request = HttpRequest.newBuilder(address).timeout(Duration.ofSeconds(TIMEOUT_SECONDS))
-                    .header("Accept", "application/json").GET().build();
-            var response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
-                if (response.statusCode() != 200) {
-                    return Optional.empty();
-                }
-                var bytes = body.readNBytes(MAX_BYTES + 1);
-                if (bytes.length > MAX_BYTES) {
-                    return Optional.empty();
-                }
-                var maxAge = response.headers().firstValue("Cache-Control")
-                        .map(value -> MAX_AGE.matcher(value.toLowerCase(Locale.ROOT)))
-                        .filter(java.util.regex.Matcher::find)
-                        .map(matcher -> Duration.ofSeconds(Long.parseLong(matcher.group(1))));
-                return Optional.of(new Document(new String(bytes, StandardCharsets.UTF_8), maxAge));
-            }
-        } catch (UnknownHostException e) {
-            return Optional.empty();
-        } catch (IOException e) {
-            return Optional.empty();
+            return task.get(timeLimit.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
+        } catch (ExecutionException | TimeoutException e) {
+            return Optional.empty();
+        } finally {
+            task.cancel(true);
         }
+    }
+
+    private static boolean allPublic(String host) throws UnknownHostException {
+        return Arrays.stream(InetAddress.getAllByName(host)).allMatch(McpClientDocuments::publicAddress);
+    }
+
+    Optional<Document> fetch(URI address) throws IOException, InterruptedException {
+        var request = HttpRequest.newBuilder(address).timeout(timeLimit).header("Accept", "application/json").GET().build();
+        var response = http.send(request, HttpResponse.BodyHandlers.limiting(
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), MAX_BYTES));
+        if (response.statusCode() != 200) {
+            return Optional.empty();
+        }
+        var maxAge = response.headers().firstValue("Cache-Control")
+                .map(value -> MAX_AGE.matcher(value.toLowerCase(Locale.ROOT)))
+                .filter(java.util.regex.Matcher::find)
+                .map(matcher -> Duration.ofSeconds(Long.parseLong(matcher.group(1))));
+        return Optional.of(new Document(response.body(), maxAge));
     }
 }
