@@ -1,5 +1,6 @@
 package com.javaboard.service.notification;
 
+import com.javaboard.domain.common.Summary;
 import com.javaboard.domain.notification.Notification;
 import com.javaboard.domain.notification.NotificationType;
 import com.javaboard.exception.BusinessException;
@@ -49,6 +50,13 @@ public class NotificationService {
         var saved = notifications.save(new Notification(userId, type, actorId, targetId, link, summary));
         counters.add(userId, UnreadKind.NOTIFICATION, 1);
         events.publishEvent(new NotificationCreatedEvent(saved.getId(), userId, type));
+    }
+
+    /** The notifications quoting this comment show {@code content} from now on, read or not. */
+    @Transactional
+    public void requote(Long commentId, String content) {
+        notifications.changeSummary(NotificationType.quotingComments(), commentId,
+                Summary.of(content, Notification.SUMMARY_LENGTH));
     }
 
     /** Marks the member's notification read and returns where it leads. */
