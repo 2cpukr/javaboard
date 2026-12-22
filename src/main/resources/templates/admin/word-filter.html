@@ -43,7 +43,7 @@
         <!--/* Search of everything already saved (WordScanService): for the words typed here; word-filter.js starts it (POST /api/admin/word-filter/scan), then asks how it stands (GET) and fills the table. */-->
         <section id="word-scan" class="mt-6 admin-card" aria-labelledby="word-scan-title">
             <div class="border-b border-slate-200 px-5 py-4">
-                <h2 id="word-scan-title" class="text-base font-semibold text-slate-900">이미 저장된 글·댓글·닉네임에서 찾기</h2>
+                <h2 id="word-scan-title" class="text-base font-semibold text-slate-900">금지어 찾기</h2>
                 <p class="mt-1 text-xs leading-5 text-slate-500">입력한 단어가 든 글·댓글·닉네임·덕담을 찾아봅니다(금지어 목록은 쓰지 않음).
                     글이 많으면 몇 분 걸릴 수 있고, 다른 화면으로 가도 서버에서 계속 찾습니다. 찾기만 하고 고치거나 지우지 않습니다. 결과는 <span th:text="${maxScanHits}">200</span>건까지 보입니다.</p>
             </div>

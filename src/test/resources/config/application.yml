@@ -118,6 +118,12 @@ javaboard:
   emergency:
     scheduled: false
     async: false
+logging:
+  level:
+    # The test servers close after the last test, when Gradle shows what is still logged: only what went wrong.
+    org.springframework.boot.tomcat.GracefulShutdown: WARN
+    org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean: WARN
+    com.zaxxer.hikari.HikariDataSource: WARN
 spring:
   # One in-memory database per Spring context (random name), built by Hibernate. Test classes with the same
   # configuration share a context; FlywayMigrationTest and PostgresFlywayMigrationTest set their own database.
