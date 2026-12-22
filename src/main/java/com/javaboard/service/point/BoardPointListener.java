@@ -20,7 +20,8 @@ import java.util.Optional;
  * Board points, in the board's transaction (a refusal undoes the action): writing a post or a comment (refused when
  * the member cannot pay a negative score; a comment on a post older than {@link PointSettings#commentArticleDays()}
  * earns nothing, though a negative score is still charged), reading a post once per member (a negative score refused to visitors and
- * to members who cannot pay; the author, board managers and administrators read free), and authors deleting their own
+ * to members who cannot pay; the author, board managers and administrators read free, as does a reader who sees the
+ * post covered), and authors deleting their own
  * post or comment: what writing gave is taken back (with their own comments under a deleted post) and the deletion's
  * score applies. A board manager deleting someone else's takes nothing. Off with the point system or the board's points.
  */

@@ -25,12 +25,21 @@ class GuestInquiryGuessSecurityTest {
         var passwords = mock(PasswordEncoder.class);
         var board = mock(Board.class);
         when(board.getId()).thenReturn(1L);
-        when(articles.findVisitorPostIds(eq(1L), eq("010-0000-0000"), any())).thenReturn(List.of());
+        when(articles.findVisitorPostIds(eq(1L), eq("01000000000"), eq(true), any())).thenReturn(List.of());
         when(passwords.encode(any())).thenReturn("unused-hash");
         var mine = new GuestInquiryMine(null, articles, null, null, null, null, passwords, null);
 
         assertThat(mine.find(board, "010-0000-0000", "guess")).isEmpty();
         verify(passwords).matches("guess", "unused-hash");
+    }
+
+    /** Writing the same number another way must not give another set of tries. */
+    @Test
+    void oneContactIsOneHoweverItIsWritten() {
+        assertThat(GuestContact.of("010-1234-5678")).isEqualTo(GuestContact.of(" 010 1234 5678 "))
+                .isEqualTo(new GuestContact("01012345678", true));
+        assertThat(GuestContact.of("Lock-Test@Example.com")).isEqualTo(new GuestContact("lock-test@example.com", false));
+        assertThat(GuestContact.of(null).isEmpty()).isTrue();
     }
 
     @Test

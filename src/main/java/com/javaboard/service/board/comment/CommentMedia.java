@@ -72,13 +72,13 @@ public class CommentMedia {
     }
 
     /**
-     * A comment's photo, to those who may open the post ({@link ArticleReading#openHead}) and see the comment (a secret
+     * A comment's photo, to those who may open the post ({@link ArticleReading#openCommentPicture}) and see the comment (a secret
      * comment's only to its author and moderators); its small copy when {@code small}.
      */
     @Transactional
     public FileToSend send(Board board, Long articleId, Long imageId, boolean small, Long viewerId,
                            BoardPermissions permissions) {
-        reading.openHead(board, articleId, viewerId, permissions);
+        reading.openCommentPicture(board, articleId, viewerId, permissions);
         var comment = comments.findWithImage(board.getId(), articleId, imageId)
                 .filter(found -> !found.isDeleted())
                 .filter(found -> SecretAccess.sees(found, viewerId, permissions.moderate()))

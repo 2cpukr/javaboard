@@ -321,6 +321,24 @@ class GuestInquiryTest extends BoardWebTest {
     }
 
     @Test
+    void theContactIsFoundHoweverItIsWritten() throws Exception {
+        submitForm(browser(), FORM, FORM, inquiry("붙여 쓴 번호", "강하늘", "01077778888", true));
+        submitForm(browser(), FORM, FORM, inquiry("줄 넣은 번호", "강하늘", "010-9999-0000", true));
+        submitForm(browser(), FORM, FORM, inquiry("큰 글자 메일", "강하늘", "Ha-Neul@Example.com", true));
+        for (var written : Map.of("010-7777-8888", "붙여 쓴 번호", "010 7777 8888", "붙여 쓴 번호", "01077778888", "붙여 쓴 번호",
+                "01099990000", "줄 넣은 번호", "ha-neul@example.com", "큰 글자 메일", "HA-NEUL@EXAMPLE.COM", "큰 글자 메일").entrySet()) {
+            var owner = browser();
+            assertThat(location(submitForm(owner, MINE, MINE, Map.of("contact", written.getKey(), "password", PASSWORD))))
+                    .as(written.getKey()).isEqualTo(MINE);
+            assertThat(page(owner, MINE)).as(written.getKey()).contains(written.getValue());
+        }
+        var other = submitForm(browser(), MINE, MINE, Map.of("contact", "haneul@example.com", "password", PASSWORD));
+        assertThat(other.body()).as("a hyphen in an email counts").contains("inquiry-not-found");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM articles WHERE extra_2 = 'Ha-Neul@Example.com'", Long.class))
+                .as("kept as it was sent").isEqualTo(1);
+    }
+
+    @Test
     void wrongPasswordsLockTheContactForTheSetTime() throws Exception {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '3' WHERE setting_key = ?",
                 GuestInquiryFinder.FAILURES_KEY);
