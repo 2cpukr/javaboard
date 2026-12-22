@@ -1,0 +1,24 @@
+데이터 리뷰 3: 다른 DB에 연결되면 파일 청소가 업로드 파일을 전부 지움
+
+(데이터에서 고칠 점 5개 찾기 결과를 보고)
+뭐를 고칠까 고민하지 말고, 다 고치자. 각각 1개의 PR로 만들어서 모두 수정하고, 수정에 의견이 필요하면 물어봐줘
+
+사용자 결정:
+- 리뷰에서 찾은 것을 모두, 번호마다 PR 하나로 고침.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+문제
+- 쓰는 곳이 없는 파일을 지우는 청소(첨부 일요일 04:50, 배너·팝업 이미지 매일 04:40)는 DB에 행이 없으면 모두 지웠음. 빈 DB나 옛 백업에 연결된 채로 돌면 멀쩡한 파일이 전부 지워짐. 첨부는 테스트로 재현함(50개 중 50개).
+
+변경 내용
+- service/system/FileCleanupGuard(새 공통 코드): 지울 파일이 10개를 넘고 본 파일의 10%보다 많으면 지우지 않고 관리자 알림 FILE_CLEANUP_STOPPED. 긴급 알림(텔레그램) "운영 경고"에도 들어감.
+- 첨부 청소는 폴더를 다 본 뒤에 지움(전에는 보면서 지움). 덜 쓴 업로드(upload-*.part)는 DB와 상관없어 그대로 지움. 한 번에 최대 5만 개.
+- 비율은 JAVABOARD_FILE_CLEANUP_MAX_PERCENT(기본 10, 100이면 제한 없음). DB가 잘못 연결된 때를 막는 것이라 DB에 두는 사이트 설정이 아니라 환경변수로 둠.
+- 문서: INSTALL 4.2·8.7(복원 연습 때 data 폴더도 복사본), .env.bak, features/04-banners.md·05-attachments.md·08-system-status.md, common-code/site.md, manual/admins.md.
+
+확인
+- FileCleanupGuardTest 3(새 테스트), AttachmentTest, BannerAdminTest, EnvSampleTest, EmergencyAlertsTest, OperationsWatchTest.
+
+남은 일
+- 옛 백업에 연결됐고 빠진 파일이 몇 개뿐이면(10개 이하나 10% 이하) 지금처럼 지움.

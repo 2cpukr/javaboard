@@ -1,6 +1,7 @@
 package com.javaboard.service.banner;
 
 import com.javaboard.config.StorageTimeZone;
+import com.javaboard.service.system.FileCleanupGuard;
 import com.javaboard.service.system.JobLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,7 @@ import java.util.List;
  * ({@link BannerFolderUse}: banners, popup backgrounds and editor images) and that were uploaded more than a day before:
  * the banner and popup dialogs keep an image as soon as it is chosen, so one chosen and then left unsaved (the dialog
  * closed, another image chosen) would otherwise stay on the disk for good. A day's wait keeps an image an administrator
- * is still about to save.
+ * is still about to save. {@link FileCleanupGuard} stops it when too many images have no row (a wrong or old database).
  */
 @Component
 public class BannerImageCleanup {
@@ -29,10 +30,12 @@ public class BannerImageCleanup {
 
     private final BannerImageStore images;
     private final List<BannerFolderUse> uses;
+    private final FileCleanupGuard guard;
 
-    public BannerImageCleanup(BannerImageStore images, List<BannerFolderUse> uses) {
+    public BannerImageCleanup(BannerImageStore images, List<BannerFolderUse> uses, FileCleanupGuard guard) {
         this.images = images;
         this.uses = uses;
+        this.guard = guard;
     }
 
     @JobLabel("저장하지 않은 배너·팝업 이미지 지우기")
@@ -50,16 +53,12 @@ public class BannerImageCleanup {
         }
         var used = new HashSet<String>();
         uses.forEach(use -> used.addAll(use.namesInUse()));
-        int removed = 0;
-        for (var name : candidates) {
-            if (!used.contains(name)) {
-                images.delete(name);
-                removed++;
-            }
+        var unused = candidates.stream().filter(name -> !used.contains(name)).toList();
+        if (unused.isEmpty() || !guard.allows("배너·팝업 이미지", unused.size(), candidates.size())) {
+            return 0;
         }
-        if (removed > 0) {
-            log.info("Removed {} unused image(s) from the banner folder", removed);
-        }
-        return removed;
+        unused.forEach(images::delete);
+        log.info("Removed {} unused image(s) from the banner folder", unused.size());
+        return unused.size();
     }
 }
