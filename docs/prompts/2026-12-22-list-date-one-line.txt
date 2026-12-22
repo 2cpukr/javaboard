@@ -1,0 +1,16 @@
+게시판 목록의 지난해 날짜를 한 줄로
+
+--- 요청, 2cpukr
+웹브라우져 호환성을 어때? 사파리 edge 크롬의 어디에서도 화면이 틀어지거나 깨지는 것은 없어?
+(확인 결과 세 가지: 1. 태블릿·PC 폭의 목록에서 "2025-07-29"가 두 줄로 꺾임, 2. 휴대폰에서 관리자 표의 글자가 세로로 쌓임, 3. 옛 브라우저에서 색 일부가 빠짐)
+2는 안고쳐도 되고, 3도 마찬가지. 1만 고치면 될 것 같아
+
+사용자 결정:
+- 1만 고침. 2(휴대폰의 관리자 표)와 3(iOS 16.1·삼성 인터넷 21·크롬 110 이하의 색)은 고치지 않음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 숫자가 넓은 글꼴에서 연도가 붙은 날짜가 날짜 칸(5rem)보다 넓어 두 줄로 꺾이던 것을 whitespace-nowrap으로 한 줄로 둠. 칸 너비와 배치는 그대로.
+- 변경 파일: fragments/board.html(row), board/skins/inquiry.html(row). 이 두 파일을 custom/에 복사해 쓰는 사이트는 날짜 칸의 whitespace-nowrap을 옮기면 됨.
+- 확인: 기본 테마와 2cpu 테마를 사파리 계열 엔진(WebKitGTK 2.52)과 크롬에서 768·820·1024·1180·1280 폭으로 열어, 꺾인 날짜가 없고 조회수 칸과 겹치지 않으며 옆으로 밀리지 않음.
+- 테스트: BoardScreensBrowserTest 18 PASS(새 aDateWithItsYearStaysOnOneLineInTheList 4개는 고치기 전 템플릿에서 실패함을 확인), InquiryBoardTest 4, GuestInquiryTest 11, Template*Test 7 PASS.
+- 확인하지 못한 것: 실제 아이패드·맥 기기.
