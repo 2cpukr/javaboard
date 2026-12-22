@@ -1,0 +1,26 @@
+오늘 작업을 많이 했어. 화면 태스트를 해서 처음 화면, 게시판 목록 화면, 게시글 보기 화면의 속도와 sql 쿼리 갯수를 체크하고 리뷰해서 개선 방안을 만들어줘
+(세 화면을 재고 개선 방안을 문서로 냄. 그 가운데 네 가지를 javaboard와 2cpu-custom에 각각 PR로 올릴지 물음)
+ㅇㅇ 개선해줘
+
+사용자 결정:
+- 네 가지를 한다: 글 보기에서 같은 글을 두 번 읽는 SQL 없애기, 목록의 줄마다 부르는 화면 조각 줄이기, 2cpu 로고를 WebP로(2cpu-custom), 세 화면의 SQL 수를 테스트로 고정.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 추천 칸이 글을 다시 읽지 않음: ArticleVoteService.panel이 화면이 이미 읽은 ArticleHead를 받음. PostPanels.of도 글 번호·글쓴이 번호 대신 ArticleHead를 받음(웹 BoardReadController, 앱 AppArticleViewer). 추천을 누른 뒤에는 바뀐 수를 보여야 하므로 전처럼 다시 읽음.
+- 목록 줄(fragments/board :: row): category·title·marks·commentMark 조각을 줄 안에 적음. 조각을 찾는 일이 목록 CPU의 약 15%였음. 조각 이름은 그대로라 따로 부르는 곳은 고칠 것이 없음.
+- 이름(fragments/member :: name): 비회원에게는 이름 메뉴가 없으므로 메뉴 값을 계산하지 않음.
+- 세 화면의 SQL 수 상한(PageQueriesTest의 Budget, 비회원/회원): 첫 화면 0/3, 목록 4/7, 추천이 있는 글 11/14. 운영처럼 설정·배너·팝업·관리자 목록·접속자 수를 기억하는 상태로 셈.
+
+효과(GitHub 4코어 서버, 글 9만 9천 개·댓글 29만 7천 개, 고치기 전과 후를 번갈아 세 번 재고 중앙값을 평균)
+- SQL(세션 포함): 비회원 글 보기 5 -> 4, 회원 글 보기 18 -> 17. 목록은 그대로(1/9).
+- 비회원 목록 4.26 -> 3.95ms, 비회원 글 보기 4.51 -> 4.12ms, 회원 목록 8.48 -> 7.86ms.
+- 회원 글 보기(10.06 -> 9.96ms)와 첫 화면은 측정 오차 안이라 빨라졌다고 볼 수 없음.
+
+테스트
+- 추가: PageQueriesTest(세 화면의 SQL 수, 추천이 있는 글을 한 번만 읽는지).
+- 작업 환경에서 Gradle을 쓸 수 없어 GitHub Actions에서 PageQueriesTest, BoardVoteTest, ScreenQueriesTest, MemberMenu* 통과. 전체는 PR의 CI로 확인.
+
+남은 일
+- 결정이 필요한 것: 게시판 설정을 기억한 것에서 읽기, 세션 읽기·쓰기 줄이기. 방문자 화면을 통째로 기억하기는 보류.

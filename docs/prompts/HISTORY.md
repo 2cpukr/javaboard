@@ -637,3 +637,4 @@
 - [x] 앱 API에 더하기: 상담 문의 보내기, 다른 기기 모두 로그아웃, AI 앱 연결 (2026-12-22-app-inquiry-ai-api.txt)
 - [x] 글쓴이가 단 댓글·답글의 이름 뒤에 점, 앱 응답 byWriter (2026-12-22-comment-writer-dot.txt)
 - [x] 첫 화면 칸에 글 수(recent 20)와 배너 자리(banner:그룹코드), 휴대폰은 최근 글·인기글·배너·게시판 순서 (2026-12-22-home-layout-counts-banner.txt)
+- [x] 글 보기에서 같은 글을 두 번 읽지 않고 목록 줄의 화면 조각을 줄임, 첫 화면·목록·글 보기의 SQL 수 상한 테스트 (2026-12-23-screen-speed.txt)
