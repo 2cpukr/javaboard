@@ -1282,6 +1282,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             var termsTab = page.locator("#policy-tabs [data-tab=terms]");
             var marketingTab = page.locator("#policy-tabs [data-tab=marketing]");
             assertThat(termsTab.locator(".policy-tab-unsaved")).isHidden();
+            // The marks show only for a document that has a draft or a scheduled version.
+            assertThat(page.locator("#policy-tabs")).not().containsText("초안");
+            assertThat(page.locator("#policy-tabs")).not().containsText("예약");
 
             page.locator("#policy-terms-content").fill("쓰다 만 약관");
             assertThat(termsTab.locator(".policy-tab-unsaved")).isVisible();
