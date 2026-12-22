@@ -2,21 +2,31 @@
 
 - 목록 검색(게시판, 쪽지함) 공통: `dto/common/TextSearch` 레코드(`field`, 50자로 자른 `q`, 페이지 링크에 유지하는 `link(page)`, 칸은 이름이 있는 `SearchField` enum), 조건은 `repository/common/TextMatch`(검색어를 `dto/common/SearchWords`로 단어 최대 5개로 나누고 모든 단어가 어느 한 곳에 있어야 함 `everyWord(words, places)`; `lower(...)` `LIKE`, `%`·`_`는 글자로 찾음, 모든 DB의 표준 SQL), 폼과 "검색 결과 N건 · 전체 목록"은 `fragments/search :: form(action, search, classes)` / `result(search, total, all)`. 새 검색 목록은 폼을 더 만들지 않고 `TextSearch` 레코드를 더합니다. 검색어는 SQL 파라미터로만 넘깁니다.
 - 게시판 검색 대상(`ArticleSearch.Field`): 제목+내용+댓글(`ALL`, 기본), 제목+내용, 제목, 내용, 댓글(`COMMENT`), 글쓴이(닉네임). 삭제된 댓글은 찾지 않습니다(`repository/board/ArticleTextMatch`). 댓글까지 찾을 때는 "제목·내용에 낱말이 있는 글 id" `UNION` "그 낱말이 있는 댓글의 글 id"를 `IN`으로 씁니다(둘 다 검색하는 게시판으로 한정). `OR`+댓글 `EXISTS`로 쓰면 PostgreSQL이 trigram 인덱스를 못 쓰고 게시판 글을 모두 읽었습니다(부하 테스트: 글 30만·댓글 179만에서 9초 → 0.4초). 검색 중에는 공지도 일반 행처럼 찾습니다.
-- 게시판 검색의 건수와 쪽마다의 글 id는 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 둡니다(`service/board/BoardSearchPages`; 열쇠는 게시판·검색 대상·검색어·보는 사람(비회원끼리, 관리자·게시판 관리자끼리는 함께)·검색 결과 숨김어·쪽당 글 수). 다음 쪽은 다시 세지 않고, 같은 쪽은 그 글들만 다시 읽습니다.
+- 게시판 검색의 건수와 쪽마다의 글 id는 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 둡니다(`service/board/BoardSearchPages`; 열쇠는 게시판·검색 대상·검색어·보는 사람(비회원끼리, 관리자·게시판 관리자끼리는 함께)·검색 결과 숨김어·쪽당 글 수·건수 상한). 다음 쪽은 다시 세지 않고, 같은 쪽은 그 글들만 다시 읽습니다.
   - 그 게시판의 글·댓글을 쓰기·고치기·지우기·옮기기·비밀·공지로 바꾸면 바로 잊으므로 새 글이 늦게 나오지 않습니다(글 이벤트와 `CommentWrittenEvent`·`CommentTextChangedEvent`·`CommentDeletingEvent`). 2분은 다른 서버에서 바꾼 것과 닉네임 변경처럼 이벤트가 없는 것을 위한 것입니다.
   - 둔 쪽을 다시 보일 때 비밀글이 된 글은 뺍니다.
+- **찾은 글을 끝까지 읽지 않기**(`repository/board/ArticleSearchRepository`, 조건은 `PostSearch`): 색인에서 낱말을 찾는 것은 몇 ms이고, 느린 것은 찾은 글의 본문을 모두 읽는 일입니다(2026-12-23 측정, 글 30만 개의 절반에 있는 낱말: 3~10초). 그래서 게시판 검색과 사이트 검색이 함께 씁니다.
+  - 건수(`count`): 사이트 설정 `search.count_limit`(기본 500, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `SearchCountLimit`)보다 하나 많이까지만 세고 멈춥니다. 댓글까지 찾을 때도 제목·내용만으로 상한을 넘으면 댓글은 찾지 않습니다. 넘으면 "500+"로 보이고(`ArticleListView.totalLabel`, `SiteSearchView`), 마지막 쪽의 "더 찾기"(`fragments/search :: more`)가 다음 쪽을 열면 상한을 두 배씩 늘려 이어 셉니다(`SearchCountLimit.enough`, 최대 100000). 앱은 `capped`가 참이면 마지막 쪽 다음 쪽을 요청합니다.
+  - 시간순 쪽(`page`: 사이트 검색의 최신순, 게시판 목록 순서): 맞는 글이 500개를 넘으면 앞쪽 글 4,000개(+쪽 깊이마다 10배)를 순서대로 읽다가 쪽이 차면 멈춥니다(`PostSearch.reading`). 이때 조건은 색인이 없는 식(`TextMatch.readText`)으로 써서 PostgreSQL이 순서 색인을 따라가게 합니다. 그 안에서 쪽이 차지 않으면 색인으로 모두 찾습니다. 결과는 같습니다.
+  - 정확도순 쪽(`relevant`): 낱말이 하나나 둘이면 모두 제목에 있는 글이 늘 앞이므로 제목만 먼저 찾습니다. 하나면 그다음은 내용에만 있는 글(점수가 같아 최신순), 마지막이 댓글에서만 찾은 글입니다. 둘이면 제목이 끝난 뒤, 셋 이상이면 처음부터 한꺼번에 찾습니다.
+  - 드문 낱말(`narrowed`): 낱말마다 글이 몇 개인지 1,000개까지만 세어 보고, 그보다 드문 낱말이 있으면 가장 드문 낱말의 글 번호를 한 번에 뽑아 둡니다(`PostSearch.candidates`). 건수·쪽·나머지 낱말은 그 글들 안에서만 봅니다. 한 SQL에 함께 쓰면 PostgreSQL이 나머지 낱말부터 모든 글에서 찾았습니다(3.6초).
+  - 검색 결과 숨김어는 제목과 내용을 이은 한 글에 정규식 하나로 봅니다(`TextMatch.noneOf`). 칸 그대로 쓰면 PostgreSQL이 계획을 세울 때마다 칸 통계에 숨김어를 대조했습니다.
+- **동시에 도는 검색 수**(`service/search/SearchRuns`): 서버마다 사이트 설정 `search.concurrent_limit`(기본 5, 0~100, 0이면 제한 없음)개까지만 DB에서 검색합니다. 검색이 DB 연결을 모두 잡아 다른 화면까지 멈추는 것을 막습니다.
+  - 다음 검색은 `javaboard.search.turn-wait`(3초)까지 DB 연결 없이 차례를 기다립니다. 그래서 검색은 트랜잭션 밖에서 부릅니다(`ArticleQueryService.searched`, `SiteSearchService`).
+  - 차례가 오지 않으면 `SearchBusyException`(503): 게시판은 목록과 함께, 사이트 검색은 검색 화면에 "지금 검색이 많습니다. 잠시 뒤 다시 검색해 주세요."를 보이고, 앱은 503, AI 연결(MCP)은 도구 오류로 답합니다. 검색 통계에는 남기지 않습니다.
+  - 같은 검색이 겹치면 하나만 돌고 나머지는 그 답을 나눠 씁니다(`service/common/SharedReads`, `VisitorCache`와 공용). 기억해 둔 검색은 차례를 기다리지 않습니다.
 - 검색어 길이(`BigramSearch`, `SearchQueries`가 게시판 목록·사이트 검색·앱 `GET /api/v1/boards/{code}/articles?q=` 모두에 적용): 낱말마다 3글자 이상(`codePointCount`), 짧으면 검색하지 않고 기록하지 않으며 "검색어는 낱말마다 3글자 이상 입력하세요."(웹은 금지어 거절과 같은 자리, 앱은 400).
   - 글쓴이 검색(`AUTHOR`, 닉네임 찾기)은 길이 제한 없음.
   - 사이트 설정 `search.bigram_enabled`(그룹 "게시판·검색", 기본 꺼짐)를 켜고 서버가 DB에서 `pg_bigm` 확장과 V56 색인 세 개(`idx_articles_title_bigm`, `idx_articles_content_bigm`, `idx_article_comments_content_bigm`)를 찾으면 2글자부터.
   - 확인은 `pg_extension`·`pg_indexes` 두 쿼리, 10분 보관, 설정 저장 때 다시(PostgreSQL이 아니면 늘 없음).
   - 결과는 시스템 상태의 "두 글자 검색 (pg_bigm)" 줄(`BigramSearchGauge`, 켰는데 없으면 빨강).
   - 쿼리 모양은 그대로(`LIKE`), 색인 고르기는 DB가 함.
-- 사이트 검색 `GET /search?q=&board=&sort=RELEVANCE|RECENT&page=`(`SiteSearchController`, `service/search/SiteSearchService`, `search/results.html`, 헤더와 화면의 `fragments/site-search :: form`, 누구나): 보는 사람이 READ할 수 있는 열린 게시판의 글(`BoardAccess.readable`) 20개씩 한 목록, 게시판별 탭과 수, 정확도순(`ArticleSearchRepository`: 단어가 제목에 있으면 3, 내용에 1, 다음은 최신) 또는 최신순.
-  - 게시판별 수는 사이트 설정 `search.count_limit`(기본 1000, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `SearchCountLimit`)까지만 셉니다: 게시판마다 따로 그 게시판의 글·댓글에서 상한+1개까지 id를 읽고(`ArticleSearchRepository.countUpTo`, PostgreSQL은 그 게시판 파티션만), 넘으면 탭과 전체 수가 "1000+"(`SiteSearchView.Tab.label`, `totalLabel`), 쪽은 상한까지(부하 테스트 DB 글 30만에서 흔한 낱말 수 세기 0.81초 → 0.42초). 0이면 예전처럼 한 번에 묶어 셉니다(`countByBoard`).
-  - 한 쪽의 글은 id만 순서대로 고른 뒤 그 글들만 읽습니다. 정확도순에서 낱말이 하나면 제목·본문에 있는 글이 늘 앞이므로(댓글에서만 찾은 글은 0점) 그 글들만 먼저 찾고, 그것으로 쪽이 차지 않고 아직 못 찾은 글이 있을 때만 댓글을 찾습니다(`ArticleSearchRepository.findRelevant`, 순서는 `ArticleSearchRepositoryTest`). 낱말이 여럿이면 글과 댓글에 나뉘어 있을 수 있어 늘 함께 찾습니다(글 15만 개, 흔한 낱말의 둘째 쪽: 화면 0.26초에서 0.16초로).
+- 사이트 검색 `GET /search?q=&board=&sort=RELEVANCE|RECENT&page=`(`SiteSearchController`, `service/search/SiteSearchService`, 찾기와 기억하기는 `SiteSearchMatches`, `search/results.html`, 헤더와 화면의 `fragments/site-search :: form`, 누구나): 보는 사람이 READ할 수 있는 열린 게시판의 글(`BoardAccess.readable`) 20개씩 한 목록, 게시판별 탭과 수, 정확도순(단어가 제목에 있으면 3, 내용에 1, 다음은 최신) 또는 최신순.
+  - 게시판별 수는 건수 상한(위)까지만 셉니다. 드문 낱말은 뽑아 둔 글 번호로 한 번에 세고, 흔한 낱말은 게시판마다 따로 셉니다(PostgreSQL은 그 게시판 파티션만).
+  - 한 쪽의 글은 id만 순서대로 고른 뒤 그 글들만 읽습니다(`findAllInOrder`).
   - 게시판별 수는 같은 검색 단어·같은 읽을 수 있는 게시판 묶음·같은 보는 사람(회원은 자기 비밀글·댓글이 세어지므로 회원마다, 비회원은 모두 함께, 최고 관리자는 최고 관리자끼리)이면 `javaboard.search.count-cache`(2분) 동안 서버 메모리에 두고 다시 씁니다(`service/common/RecentCache`, 최대 1만 개).
   - 다음 페이지·게시판 탭·정렬을 바꾸면 목록만 읽고, 그 사이 새 글은 수에 늦게 들어갑니다.
-  - 한 쪽의 글(id 순서)도 같은 열쇠에 탭·정렬·쪽을 더해 같은 시간 동안 두어, 같은 검색을 다시 하면 그 글들만 id로 읽습니다(`ArticleSearchRepository.findAllInOrder`; 부하 테스트에서 두 글자 낱말은 trigram 인덱스를 못 써 검색마다 수 초).
+  - 한 쪽의 글(id 순서)도 같은 열쇠에 탭·정렬·쪽을 더해 같은 시간 동안 두어, 같은 검색을 다시 하면 그 글들만 id로 읽습니다.
   - 둔 쪽을 다시 보일 때도 지금 볼 수 있는 게시판인지·비밀글인지를 다시 확인하므로(그 사이 옮겨지거나 비밀글이 된 글, 지운 글은 빠짐) 늦어지는 것은 제목·새 글뿐입니다.
   - 결과마다 게시판, 제목, 첫 단어 둘레 약 160자 본문(검색어 표시 `SearchHighlighter`, 조각은 `th:text`, `utext` 아님), 레벨, 글쓴이, 날짜, 댓글 수, 댓글에서만 찾았으면 "댓글에서 찾음".
 - 사이트 검색도 게시판 검색처럼 기록합니다(`BoardSearchLogs.recordSite`, 첫 페이지·기본 정렬·전체 게시판만, `board_id` 0, 대상 `SITE` — V34가 `ck_search_logs_field`를 넓힘; 통계 화면 이름 "사이트 전체").

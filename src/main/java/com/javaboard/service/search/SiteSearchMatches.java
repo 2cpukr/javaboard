@@ -97,7 +97,7 @@ class SiteSearchMatches {
 
     private PostSearch search(CountKey key) {
         var reader = key.reader();
-        return articles.rarestFirst(new PostSearch(ArticleSearch.Field.ALL, key.words(), reader.viewerId(), reader.staff(),
+        return articles.narrowed(new PostSearch(ArticleSearch.Field.ALL, key.words(), reader.viewerId(), reader.staff(),
                 reader.boards(), ArticleTextMatch.visibleTo(reader.viewerId(), reader.staff(), reader.shared())
                 .and(secretReaders.searchable(key.words(), reader.viewerId(), reader.staff())), key.hidden()));
     }
@@ -133,7 +133,7 @@ class SiteSearchMatches {
                 if (search == null) {
                     return Optional.empty();
                 }
-                posts = Optional.of(posts(board == null ? search : search.on(List.of(board)), asked.byRelevance(),
+                posts = Optional.of(posts(board == null ? search : search.on(board), asked.byRelevance(),
                         more ? Long.MAX_VALUE : matching, (page - 1) * PAGE_SIZE));
                 pageCache.put(pageKey, posts.get());
             }
@@ -147,22 +147,20 @@ class SiteSearchMatches {
     }
 
     /**
-     * A search with few results is counted at once; one with many board by board, each up to one past {@code limit}:
-     * PostgreSQL reads only that board's partition (and its comments) and stops there.
+     * Results per board. The posts of a rare word are known already; a common one is counted board by board, each up to
+     * one past {@code limit}: PostgreSQL reads only that board's partition (and its comments) and stops there.
      */
     private Map<Long, Long> count(PostSearch search, int limit) {
-        if (limit <= 0) {
+        if (limit <= 0 || search.candidates() != null) {
             return articles.countByBoard(search);
         }
-        return articles.countFewByBoard(search, limit).orElseGet(() -> {
-            var counts = new HashMap<Long, Long>();
-            for (var board : search.boardIds()) {
-                long count = articles.count(search.on(List.of(board)), limit);
-                if (count > 0) {
-                    counts.put(board, count);
-                }
+        var counts = new HashMap<Long, Long>();
+        for (var board : search.boardIds()) {
+            long count = articles.count(search.on(board), limit);
+            if (count > 0) {
+                counts.put(board, count);
             }
-            return counts;
-        });
+        }
+        return counts;
     }
 }

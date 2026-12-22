@@ -162,7 +162,7 @@ class BoardSearchPages {
         if (search.category() != null) {
             scope = scope.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
         }
-        return articles.rarestFirst(new PostSearch(search.field(), search.words(), viewerId, moderator, List.of(board.getId()),
+        return articles.narrowed(new PostSearch(search.field(), search.words(), viewerId, moderator, List.of(board.getId()),
                 scope, key.hidden()));
     }
 

@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Queries of the board search and the site search (standard criteria queries, no database-specific SQL): how many posts
@@ -40,7 +42,7 @@ public class ArticleSearchRepository {
     /** How many posts are read that way, and how many more for each post the page skips or shows. */
     private static final int READ_FIRST = 4_000;
     private static final int READ_PER_POST = 10;
-    /** A word on at least this many posts is common; not counted further to find the rarest of several. */
+    /** A word on at least this many posts is common; a rarer one has its posts looked up once and for all. */
     private static final int COMMON = 1_000;
     private static final SearchWords NOT_SCORED = new SearchWords(List.of());
 
@@ -86,12 +88,16 @@ public class ArticleSearchRepository {
      * that"; 0 counts all of them.
      */
     public long count(PostSearch search, int limit) {
+        if (search.found()) {
+            int found = search.candidates().size();
+            return limit > 0 ? Math.min(found, limit + 1) : found;
+        }
         var where = search.indexed(search.field());
         if (limit <= 0) {
             return count(where);
         }
         // With comments every comment that has the word is read before the first post is known: often the posts are enough.
-        if (search.field() == ArticleSearch.Field.ALL) {
+        if (search.field() == ArticleSearch.Field.ALL && search.candidates() == null) {
             long inPosts = countUpTo(search.indexed(ArticleSearch.Field.TITLE_CONTENT), limit);
             if (inPosts > limit) {
                 return inPosts;
@@ -102,6 +108,9 @@ public class ArticleSearchRepository {
 
     /** Board id → number of posts matching, every match counted. */
     public Map<Long, Long> countByBoard(PostSearch search) {
+        if (search.found()) {
+            return search.candidates().values().stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+        }
         var cb = entityManager.getCriteriaBuilder();
         var query = cb.createTupleQuery();
         var root = query.from(Article.class);
@@ -116,47 +125,39 @@ public class ArticleSearchRepository {
     }
 
     /**
-     * {@link #countByBoard} when no more than {@code limit} posts match on all the boards together, else empty: a rare
-     * word needs no query for each board.
+     * The search with the posts of its rarest word looked up once ({@link PostSearch#candidates}), so counting, choosing
+     * a page and looking for the other words read only those; as it is when every word is common.
      */
-    public Optional<Map<Long, Long>> countFewByBoard(PostSearch search, int limit) {
-        if (search.field() == ArticleSearch.Field.ALL
-                && countUpTo(search.indexed(ArticleSearch.Field.TITLE_CONTENT), limit) > limit) {
-            return Optional.empty();
-        }
-        var cb = entityManager.getCriteriaBuilder();
-        var query = cb.createQuery(Long.class);
-        var root = query.from(Article.class);
-        query.select(root.get("board").get("id")).where(search.indexed(search.field()).toPredicate(root, query, cb));
-        var boards = entityManager.createQuery(query).setMaxResults(limit + 1).getResultList();
-        if (boards.size() > limit) {
-            return Optional.empty();
-        }
-        var counts = new HashMap<Long, Long>();
-        boards.forEach(board -> counts.merge(board, 1L, Long::sum));
-        return Optional.of(counts);
-    }
-
-    /**
-     * The search told which of its words is on the fewest posts, so the others are looked for only there; as it is with
-     * one word, or when all of them are common.
-     */
-    public PostSearch rarestFirst(PostSearch search) {
-        if (search.byAuthor() || search.words().words().size() < 2) {
+    public PostSearch narrowed(PostSearch search) {
+        if (search.byAuthor()) {
             return search;
         }
-        String rarest = null;
+        SearchWords rarest = null;
         long fewest = COMMON;
         for (var word : search.words().words()) {
-            var alone = search.onBoards().and(ArticleTextMatch.of(ArticleSearch.Field.TITLE_CONTENT,
-                    new SearchWords(List.of(word)), null, true, search.boardIds(), List.of()));
-            long posts = countUpTo(alone, COMMON - 1);
+            var alone = new SearchWords(List.of(word));
+            // Without the comments, which are not counted before all of them are read.
+            var where = search.field() == ArticleSearch.Field.COMMENT ? ArticleSearch.Field.COMMENT : ArticleSearch.Field.TITLE_CONTENT;
+            long posts = countUpTo(search.onBoards().and(ArticleTextMatch.of(where, alone, null, true, search.boardIds(), List.of())),
+                    COMMON - 1);
             if (posts < fewest) {
                 fewest = posts;
-                rarest = word;
+                rarest = alone;
             }
         }
-        return search.withRarest(rarest);
+        if (rarest == null) {
+            return search;
+        }
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createTupleQuery();
+        var root = query.from(Article.class);
+        var id = root.<Long>get("id");
+        var board = root.get("board").<Long>get("id");
+        query.select(cb.tuple(id, board)).where(search.only(rarest).indexed(search.field()).toPredicate(root, query, cb));
+        var posts = new HashMap<Long, Long>();
+        entityManager.createQuery(query).setMaxResults(COMMON).getResultList().forEach(row -> posts.put(row.get(id), row.get(board)));
+        // Rare in the posts but not in their comments.
+        return posts.size() == COMMON ? search : search.among(Map.copyOf(posts));
     }
 
     /** The ids of one page of the matches in this order. {@code matching}: how many there are, as far as known. */
@@ -167,7 +168,7 @@ public class ArticleSearchRepository {
 
     private List<Long> page(PostSearch search, PageOrder order, long matching, Specification<Article> indexed,
                             Specification<Article> reading, int offset, int limit) {
-        if (matching > MANY && reading != null) {
+        if (matching > MANY && reading != null && search.candidates() == null) {
             var found = amongFirst(search, order, reading, offset, limit);
             if (found.isPresent()) {
                 return found.get();
@@ -203,14 +204,14 @@ public class ArticleSearchRepository {
      * With one or two words, posts that have all of them in the title score more than any other, so those are asked for
      * alone first. With one word the posts with it in their content only come next, all alike and so newest first, and
      * last those found only by a comment, which score 0. Several words may be spread over title, content and comments,
-     * so past the titles all of it is looked at together.
+     * so past the titles all of it is looked at together, as are a few matches.
      *
      * @param matching how many posts match in all, so nothing more is looked for when every one is found
      *                 ({@link Long#MAX_VALUE} when not known)
      */
     public List<Long> relevant(PostSearch search, long matching, int offset, int limit) {
         int words = search.words().words().size();
-        if (words > 2) {
+        if (words > 2 || matching <= MANY || search.candidates() != null) {
             return ids(search.indexed(ArticleSearch.Field.ALL), search.words(), PageOrder.NEWEST, offset, limit);
         }
         var inTitle = search.indexed(ArticleSearch.Field.TITLE);

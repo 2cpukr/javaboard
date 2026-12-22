@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,8 +96,10 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
                     .map(Post::id).toList();
             assertThat(expected).as("some posts of every kind").hasSizeGreaterThan(words == 1 ? 25 : 10);
             for (var repository : repositories()) {
-                everyPage(expected, (matching, offset, size) ->
-                        repository.relevant(search(ArticleSearch.Field.ALL, searched), matching, offset, size));
+                var plain = search(ArticleSearch.Field.ALL, searched);
+                for (var asked : List.of(plain, repository.narrowed(plain))) {
+                    everyPage(expected, (matching, offset, size) -> repository.relevant(asked, matching, offset, size));
+                }
             }
         }
     }
@@ -112,7 +113,7 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
             for (var repository : repositories()) {
                 // The posts are first posts, so the list's order is newest first too.
                 for (var order : ArticleSearchRepository.PageOrder.values()) {
-                    for (var asked : List.of(plain, plain.withRarest(WORDS.getFirst()), repository.rarestFirst(plain))) {
+                    for (var asked : List.of(plain, repository.narrowed(plain))) {
                         everyPage(expected, (matching, offset, size) -> repository.page(asked, order, matching, offset, size));
                     }
                 }
@@ -125,14 +126,15 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
         for (int words = 1; words <= 2; words++) {
             int searched = words;
             int all = (int) posts.stream().filter(post -> post.has(searched)).count();
-            var asked = search(ArticleSearch.Field.ALL, words);
-            for (int limit = 1; limit <= all + 1; limit++) {
-                assertThat(search.count(asked, limit)).as("%d words to %d", words, limit).isEqualTo(Math.min(all, limit + 1));
-                assertThat(search.countFewByBoard(asked, limit)).isEqualTo(all > limit ? Optional.empty()
-                        : Optional.of(Map.of(board.getId(), (long) all)));
+            var plain = search(ArticleSearch.Field.ALL, words);
+            for (var asked : List.of(plain, search.narrowed(plain))) {
+                for (int limit = 1; limit <= all + 1; limit++) {
+                    assertThat(search.count(asked, limit)).as("%d words to %d", words, limit).isEqualTo(Math.min(all, limit + 1));
+                }
+                assertThat(search.count(asked, 0)).as("no limit").isEqualTo(all);
+                assertThat(search.countByBoard(asked)).isEqualTo(Map.of(board.getId(), (long) all));
+                assertThat(search.count(asked.on(-1L), 9)).as("another board").isZero();
             }
-            assertThat(search.count(asked, 0)).as("no limit").isEqualTo(all);
-            assertThat(search.countByBoard(asked)).isEqualTo(Map.of(board.getId(), (long) all));
         }
     }
 
