@@ -105,7 +105,7 @@ public class ReadPostTool implements McpTool {
         }
         Article article;
         try {
-            article = reading.open(board, id, caller.userId(), false, permissions);
+            article = reading.open(board, id, caller.userId(), permissions);
         } catch (BusinessException refused) {
             throw new McpToolException(refused.getMessage());
         }

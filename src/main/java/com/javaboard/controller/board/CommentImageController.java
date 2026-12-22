@@ -33,8 +33,8 @@ public class CommentImageController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {
         var board = access.open(code);
-        var permissions = access.permissions(authentication, board);
+        var permissions = access.permissions(authentication, board, id);
         return FileResponses.shown(media.send(board, id, imageId, AttachmentController.SMALL.equals(size),
-                BoardPages.userId(principal), BoardPages.isAdministrator(principal), permissions));
+                BoardPages.userId(principal), permissions));
     }
 }

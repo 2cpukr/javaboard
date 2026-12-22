@@ -46,8 +46,8 @@ public class EditorImageController {
                                           @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                           Authentication authentication) {
         var board = access.open(code);
-        var permissions = access.permissions(authentication, board);
         return FileResponses.shown(images.send(board, imageId, AttachmentController.SMALL.equals(size),
-                BoardPages.userId(principal), BoardPages.isAdministrator(principal), permissions));
+                BoardPages.userId(principal),
+                articleId -> access.permissions(authentication, board, articleId)));
     }
 }

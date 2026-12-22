@@ -63,8 +63,8 @@ public class AuthorActivityService {
         if (userId == null || !users.exists(userId)) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
         }
-        var list = kind == Kind.COMMENTS ? activity.comments(viewer, userId, board, page)
-                : activity.articles(viewer, userId, board, page);
+        var list = kind == Kind.COMMENTS ? activity.commentsOf(viewer, userId, board, page)
+                : activity.articlesOf(viewer, userId, board, page);
         return new AuthorActivity(userId, MemberDisplayNames.nameOf(names.of(List.of(userId)), userId), kind, list);
     }
 }
