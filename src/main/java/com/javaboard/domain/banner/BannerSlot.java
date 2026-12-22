@@ -9,6 +9,8 @@ import java.util.Optional;
  */
 public enum BannerSlot {
     HOME_TOP("홈 상단", "첫 화면 맨 위"),
+    /** A place in the home columns the administrator arranges: each group shows where its code is written. */
+    HOME_COLUMN("첫 화면 칸", "사이트 설정 home.left·home.right에 banner:그룹코드를 적은 자리"),
     SIDEBAR_BOTTOM("사이드바 하단", "모든 화면 오른쪽 메뉴 아래(휴대폰은 메뉴 안)"),
     BOARD_TOP("게시판 상단", "게시판 목록 위"),
     /** On a post's page under its comments, before the previous/next links (out of the reader's way; one place only). */

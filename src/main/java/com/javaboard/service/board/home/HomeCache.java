@@ -55,13 +55,14 @@ public class HomeCache implements SiteSettingDefinitions {
 
     /**
      * A board's newest posts for the home page, newest first, with what the page needs of the board: whether it lists
-     * everyone's posts (only then it has a widget) and its latest-post skin.
+     * everyone's posts (only then it has a widget) and its latest-post skin. {@code asked} is how many the home page
+     * needed when they were read: once the administrator places more, fewer kept ones are read again.
      */
-    record BoardPosts(boolean everyone, String latestSkin, List<RecentPost> posts) {
+    record BoardPosts(boolean everyone, String latestSkin, int asked, List<RecentPost> posts) {
     }
 
-    /** What a board widget's skin adds to its posts for visitors who can ({@code canRead}) or cannot read the board. */
-    record ExtrasKey(Long boardId, boolean canRead) {
+    /** What a board widget's skin adds to its {@code rows} posts for visitors who can ({@code canRead}) or cannot read the board. */
+    record ExtrasKey(Long boardId, boolean canRead, int rows) {
     }
 
     private final CachedSetting<Integer> minutes;
@@ -103,18 +104,18 @@ public class HomeCache implements SiteSettingDefinitions {
     }
 
     /**
-     * These boards' newest posts: the kept ones; those another home page is reading now, waited for; the rest read
+     * These boards' newest posts, read with {@code asked} posts or more: the kept ones; those another home page is reading now, waited for; the rest read
      * together by {@code read} (boards it leaves out have none) and kept if no board changed since {@code readAt}.
      * When the other read fails or takes longer than {@link #WAIT}, the board is read here too. Only this page's
      * boards wait, and a page reads its own boards before it waits, so pages never wait for each other in a ring.
      */
-    Map<Long, BoardPosts> posts(Collection<Long> boardIds, long readAt,
+    Map<Long, BoardPosts> posts(Collection<Long> boardIds, int asked, long readAt,
                                 Function<List<Long>, Map<Long, BoardPosts>> read) {
         var found = new HashMap<Long, BoardPosts>();
         var mine = new LinkedHashMap<Long, CompletableFuture<BoardPosts>>();
         var others = new LinkedHashMap<Long, CompletableFuture<BoardPosts>>();
         for (var id : boardIds) {
-            var kept = posts.get(id);
+            var kept = kept(id, asked);
             if (kept.isPresent()) {
                 found.put(id, kept.get());
                 continue;
@@ -131,7 +132,7 @@ public class HomeCache implements SiteSettingDefinitions {
             try {
                 // Another page may have kept some between the look above and taking their reads.
                 var missing = new ArrayList<Long>();
-                mine.forEach((id, future) -> posts.get(id).ifPresentOrElse(kept -> {
+                mine.forEach((id, future) -> kept(id, asked).ifPresentOrElse(kept -> {
                     found.put(id, kept);
                     future.complete(kept);
                 }, () -> missing.add(id)));
@@ -174,6 +175,10 @@ public class HomeCache implements SiteSettingDefinitions {
             });
         }
         return found;
+    }
+
+    private Optional<BoardPosts> kept(Long boardId, int asked) {
+        return posts.get(boardId).filter(kept -> kept.asked() >= asked);
     }
 
     synchronized void putPosts(Long boardId, BoardPosts value, long readAt) {

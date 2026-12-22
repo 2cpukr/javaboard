@@ -1,0 +1,30 @@
+최근글을 어떻게 배치할까 하는거
+왼쪽에 최근글 20개, 오른쪽에 인기글 10개, 작은 배너
+밑에 좌우로 최근글 10개 게시판 4개. 이란식으로 배치를 하고 싶어서
+(시안을 그림으로 보임: 작은 배너 여러 개, 배너 2개, 배너 1개)
+위에 배너 2개는 안이쁨
+이런거 바꾸는걸 다시 코딩해야 해? 배너 자리에 배너 위치 코드 넣고 하면 안되?
+(home.left·home.right에 글 수와 banner:그룹코드를 적는 방식을 제안함)
+ㅇㅇ 이방식 일단 한번 가보자.
+
+사용자 결정:
+- 첫 화면 배치는 관리자 사이트 설정에서 바꾼다: 줄 뒤에 글 수, 배너 자리는 banner:그룹코드.
+- 배너는 인기글 아래 큰 것 1개(그룹에 1개만 넣음). 휴대폰은 최근 글, 인기글, 배너, 게시판 순서.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- home.left·home.right의 줄: recent 20, popular 10, 게시판코드 10(1~30), banner:배너그룹코드. 숫자가 없으면 전과 같은 수. 새 HomeLine이 읽고 검사(잘못된 줄은 저장 거부).
+- 배너 위치 "첫 화면 칸"(BannerSlot.HOME_COLUMN, 마이그레이션 없음). 이 위치의 그룹은 코드를 적은 자리에만 보임(SiteBanners.showInColumn, fragments/banner :: group). 위치·그룹 조각은 같은 조각(items)을 씀.
+- 휴대폰 요청은 한 칸으로 최근 글, 인기글, 배너, 게시판(왼쪽·오른쪽 번갈아). 전에는 왼쪽 칸이 끝난 뒤 오른쪽 칸이라, 배치를 쓰던 사이트의 휴대폰 순서도 바뀜.
+- 홈 캐시(HomeCache): 게시판마다 배치에서 가장 큰 글 수만큼 한 번 읽어 함께 쓰고, 글 수를 늘리면 모자란 것만 다시 읽음. 앱의 첫 화면 글 수는 그대로(app.home_posts, 최근 글·인기글 10개).
+- 바뀐 기본 템플릿: index.html(recentPosts 조각이 글 목록을 받음, 휴대폰 한 칸), fragments/banner.html(group·items 조각), admin/banner-groups.html(안내 문구).
+
+확인한 크기: 코어 site.css와 2cpu-custom custom.css로 만든 예시 화면(PC 1366px)에서 칸 폭 399px, 800×800 배너면 최근 글 20개와 인기글 10개 + 배너의 끝이 2px 차이.
+
+테스트
+- 추가: SiteMenuTest(줄 검사, 휴대폰 순서, 글 수), HomeCacheTest(모자란 것 다시 읽기), HomeQueriesTest(글 수와 쿼리), PopularHomeWidgetTest(글 수), BannerSiteTest(칸 배너, 휴대폰 순서). 작업 환경에서 Gradle을 쓸 수 없어 PR의 CI로 확인.
+
+남은 일
+- 매뉴얼 사진 다시 찍기: 배너 위치(새 줄 하나), 배너 그룹 창(안내 문구).
+- 2cpu-custom: MANUAL.md "3. 첫 화면 배치"에 새 방식, custom.css의 #recent-posts 안쪽 여백을 #popular-posts에도(지금은 인기글 상자 여백이 조금 큼).

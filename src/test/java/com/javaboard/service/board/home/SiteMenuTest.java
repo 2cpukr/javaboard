@@ -69,8 +69,8 @@ class SiteMenuTest {
         var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", List.of(free, qna))));
 
         var columns = new HomeLayout(new SettingCache(settings, Duration.ZERO)).columns(home);
-        assertThat(columns.get(0)).containsExactly(new HomeLayout.Cell(false, false, free), new HomeLayout.Cell(true, false, null));
-        assertThat(columns.get(1)).containsExactly(new HomeLayout.Cell(false, false, qna));
+        assertThat(columns.get(0)).containsExactly(HomeLayout.Cell.board(free), HomeLayout.Cell.recent(List.of()));
+        assertThat(columns.get(1)).containsExactly(HomeLayout.Cell.board(qna));
 
         set(HomeLayout.LEFT, "");
         set(HomeLayout.RIGHT, null);
@@ -82,13 +82,45 @@ class SiteMenuTest {
         set(HomeLayout.LEFT, "free\nqna");
         set(HomeLayout.RIGHT, "free");
         assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement())
-                .isEqualTo(new HomeLayout.Placement(java.util.Set.of("free", "qna"), false, false));
+                .isEqualTo(new HomeLayout.Placement(Map.of("free", 0, "qna", 0), 0, 0));
 
         set(HomeLayout.RIGHT, "recent");
-        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement().recent()).isTrue();
+        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement().recent()).isEqualTo(10);
+
+        set(HomeLayout.LEFT, "recent 20\nfree 7\nbanner:side");
+        set(HomeLayout.RIGHT, "popular\nfree 10");
+        assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement())
+                .as("a board placed twice is built once, with the most posts")
+                .isEqualTo(new HomeLayout.Placement(Map.of("free", 10), 20, 10));
 
         set(HomeLayout.LEFT, null);
         set(HomeLayout.RIGHT, "");
         assertThat(new HomeLayout(new SettingCache(settings, Duration.ZERO)).placement()).as("default home page").isNull();
+    }
+
+    @Test
+    void homeColumnLinesTakeANumberOfPostsOrABannerGroup() {
+        assertThat(HomeLine.checked("recent  20\n free 10 \n\nbanner: Side\npopular"))
+                .contains("recent 20\nfree 10\nbanner:side\npopular");
+        assertThat(HomeLine.checked("")).contains("");
+        for (var refused : List.of("recent 0", "recent 31", "recent 100", "recent many", "free 1 2", "자유 10", "banner:",
+                "banner:a b", "banner:side 3", "banner:<b>")) {
+            assertThat(HomeLine.checked("free\n" + refused)).as(refused).isEmpty();
+        }
+    }
+
+    @Test
+    void aPhoneShowsTheListsThenTheBannersThenTheBoardsRowByRow() {
+        set(HomeLayout.LEFT, "free\nbanner:side\nrecent");
+        set(HomeLayout.RIGHT, "qna\npopular");
+        var layout = new HomeLayout(new SettingCache(settings, Duration.ZERO));
+        var widgets = READABLE.get(0).boards().stream()
+                .map(board -> new BoardHomeService.Widget(board, List.<ArticleRow>of(), "f", Map.of())).toList();
+        var home = new BoardHomeService.Home(List.of(), List.of(new BoardHomeService.GroupWidgets("일반", widgets)));
+
+        assertThat(layout.inPhoneOrder(layout.columns(home))).containsExactly(List.of(
+                HomeLayout.Cell.recent(List.of()), HomeLayout.Cell.popular(List.of()), HomeLayout.Cell.banner("side"),
+                HomeLayout.Cell.board(widgets.get(0)), HomeLayout.Cell.board(widgets.get(1))));
+        assertThat(layout.inPhoneOrder(null)).as("default home page").isNull();
     }
 }

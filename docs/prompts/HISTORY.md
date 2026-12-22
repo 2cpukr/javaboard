@@ -635,3 +635,4 @@
 - [x] 앱 API에 더하기: 갤러리 목록의 사진, 쪽지 신고, 게시판 안내문·글쓰기 양식, 편집기로 쓴 글을 고칠 때의 문서 (2026-12-22-app-board-extras-api.txt)
 - [x] 앱에서 여는 편집기 화면 /app/editor: 웹과 같은 편집기, 사진 올리기와 저장은 앱이 함 (2026-12-22-app-editor-page.txt)
 - [x] 앱 API에 더하기: 상담 문의 보내기, 다른 기기 모두 로그아웃, AI 앱 연결 (2026-12-22-app-inquiry-ai-api.txt)
+- [x] 첫 화면 칸에 글 수(recent 20)와 배너 자리(banner:그룹코드), 휴대폰은 최근 글·인기글·배너·게시판 순서 (2026-12-22-home-layout-counts-banner.txt)

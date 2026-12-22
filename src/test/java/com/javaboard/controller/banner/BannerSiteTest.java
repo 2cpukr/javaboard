@@ -6,6 +6,7 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.service.board.home.HomeLayout;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -112,6 +113,31 @@ class BannerSiteTest extends BannerTestSupport {
         call("PUT", GROUPS + "/" + home, """
                 {"name":"꺼진 그룹","slot":"HOME_TOP","sortOrder":0,"active":false}""");
         assertThat(page("/").body()).doesNotContain("data-slot=\"HOME_TOP\"");
+    }
+
+    @Test
+    void aGroupPlacedInAHomeColumnShowsWhereItsCodeIsWritten() throws Exception {
+        long placed = createBanner(imageBanner(createGroup("site_column", "HOME_COLUMN"), "칸 배너", uploadPng(), null, ""));
+        long unplaced = createBanner(imageBanner(createGroup("site_column2", "HOME_COLUMN"), "안 놓은 배너", uploadPng(), null, ""));
+        createBanner(imageBanner(createGroup("site_top", "HOME_TOP"), "상단 배너", uploadPng(), null, ""));
+        assertThat(page("/").body()).as("not placed").doesNotContain("data-slot=\"HOME_COLUMN\"");
+        try {
+            siteSettings().put(HomeLayout.LEFT, "banner:site_column\nrecent");
+            siteSettings().put(HomeLayout.RIGHT, "popular\nbanner:site_top\nbanner:nowhere");
+            var wide = page("/").body();
+            assertThat(slot(wide, "HOME_COLUMN")).contains("data-item=\"" + placed + "\"")
+                    .doesNotContain("data-item=\"" + unplaced + "\"");
+            assertThat(wide.split("data-slot=\"HOME_COLUMN\"", -1)).as("another slot's group and an unknown code draw nothing").hasSize(2);
+            assertThat(wide.split("data-slot=\"HOME_TOP\"", -1)).as("only in its own place").hasSize(2);
+            assertThat(wide).contains("md:grid-cols-2")
+                    .satisfies(inOrder("id=\"home-columns\"", "data-slot=\"HOME_COLUMN\"", "id=\"recent-posts\"", "id=\"popular-posts\""));
+
+            assertThat(page("/", PHONE).body()).as("one column, the lists before the banners").doesNotContain("md:grid-cols-2")
+                    .satisfies(inOrder("id=\"home-columns\"", "id=\"recent-posts\"", "id=\"popular-posts\"", "data-slot=\"HOME_COLUMN\""));
+        } finally {
+            siteSettings().put(HomeLayout.LEFT, "");
+            siteSettings().put(HomeLayout.RIGHT, "");
+        }
     }
 
     @Test

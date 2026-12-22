@@ -3,6 +3,7 @@ package com.javaboard.service.banner;
 import com.javaboard.config.PageContentSecurityPolicy;
 import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.domain.banner.Banner;
+import com.javaboard.domain.banner.BannerGroup;
 import com.javaboard.domain.banner.BannerHover;
 import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
@@ -23,6 +24,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -72,13 +74,27 @@ public class SiteBanners {
     @Transactional(readOnly = true)
     public List<ShownBanner> show(String slot) {
         var place = BannerSlot.valueOf(slot);
+        return shown(group -> group.getSlot() == place);
+    }
+
+    /**
+     * The banners of the group {@code code} placed in a home column ({@link BannerSlot#HOME_COLUMN}); none for an
+     * unknown code or a group of another slot, which shows in its own place.
+     */
+    @Transactional(readOnly = true)
+    public List<ShownBanner> showInColumn(String code) {
+        return shown(group -> group.getSlot() == BannerSlot.HOME_COLUMN && group.getCode().equals(code));
+    }
+
+    /** The banners of these groups to draw on this request: in their period, for the visitor's device. */
+    private List<ShownBanner> shown(Predicate<BannerGroup> groups) {
         var request = currentRequest();
         var userAgent = request.map(r -> r.getHeader(HttpHeaders.USER_AGENT)).orElse(null);
         boolean mobile = VisitorAgent.isMobile(userAgent);
         boolean ads = request.map(PageContentSecurityPolicy::adsAllowed).orElse(false);
         var now = Instant.now();
         return live().stream()
-                .filter(banner -> banner.getGroup().getSlot() == place && banner.isShowingAt(now)
+                .filter(banner -> groups.test(banner.getGroup()) && banner.isShowingAt(now)
                         && banner.getDevice().shows(mobile) && (ads || banner.getType() != BannerType.ADSENSE))
                 .map(SiteBanners::toShown).toList();
     }

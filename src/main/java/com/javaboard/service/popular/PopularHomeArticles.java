@@ -23,8 +23,6 @@ import java.util.List;
 @Component
 public class PopularHomeArticles implements HomePopularPosts {
 
-    /** How many are shown. */
-    public static final int SHOWN = 10;
     /** How many are kept to fill the list once the boards the viewer may not see are left out. */
     private static final int KEPT = 50;
 
@@ -39,11 +37,11 @@ public class PopularHomeArticles implements HomePopularPosts {
         this.cache = new RecentCache<>(1, cacheTtl);
     }
 
-    /** The newest popular posts on the given boards (those the viewer may see), at most {@value #SHOWN}. */
+    /** The newest popular posts on the given boards (those the viewer may see), at most {@code count}. */
     @Override
     @Transactional(readOnly = true)
-    public List<RecentArticle> on(Collection<Long> boardIds) {
-        return kept().stream().filter(post -> boardIds.contains(post.boardId())).limit(SHOWN).toList();
+    public List<RecentArticle> on(Collection<Long> boardIds, int count) {
+        return kept().stream().filter(post -> boardIds.contains(post.boardId())).limit(count).toList();
     }
 
     /** Forgets the kept list (tests, or right after a change that should show at once). */

@@ -85,7 +85,7 @@
                             class="admin-input">
                         <option th:each="slot : ${slots}" th:value="${slot.name()}" th:text="${slot.label()}">홈 상단</option>
                     </select>
-                    <span id="slot-header-note" class="mt-1 block text-xs text-slate-500">머리글 작은 배너·머리글 큰 배너는 기본 머리글에는 나오지 않습니다. 사이트 저장소의 머리글(fragments/header.html)이 그 자리를 둘 때만 보입니다.</span>
+                    <span id="slot-header-note" class="mt-1 block text-xs text-slate-500">머리글 작은 배너·머리글 큰 배너는 기본 머리글에는 나오지 않습니다. 사이트 저장소의 머리글(fragments/header.html)이 그 자리를 둘 때만 보입니다. 첫 화면 칸은 사이트 설정 home.left·home.right에 "banner:그룹코드" 줄을 적은 자리에 보입니다.</span>
                 </label>
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">코드<span th:replace="~{fragments/form :: requiredMark}"></span></span>
