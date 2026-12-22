@@ -108,7 +108,9 @@ public class McpController {
             return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_JSON)
                     .body("{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32700,\"message\":\"Parse error\"}}");
         }
-        var caller = new McpCaller(authentication, userId, request.getRemoteAddr(), addresses.site(request));
+        var caller = new McpCaller(authentication, userId,
+                AppTokenAuthentication.mcpClientId(request).orElse(null), request.getRemoteAddr(),
+                request.getHeader(HttpHeaders.USER_AGENT), addresses.site(request));
         var reply = server.handle(message, new McpServer.Headers(request.getHeader("MCP-Protocol-Version"),
                 request.getHeader("Mcp-Method"), request.getHeader("Mcp-Name")), caller);
         if (reply.body() == null) {

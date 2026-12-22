@@ -129,10 +129,11 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
     void menusStartInTheirGroupsAndTheSidebarShowsThemInOrder() throws Exception {
         assertThat(groupOf("dashboard")).isNull();
         assertThat(groups.findById(groupOf("settings")).orElseThrow().getName()).isEqualTo("사이트");
-        assertThat(keysIn(groupOf("members"))).containsExactly("members", "member-groups", "withdrawn-members", "points", "member-levels", "acl", "attendance", "marketing", "member-blocks", "minigames");
+        assertThat(keysIn(groupOf("members"))).containsExactly("current-visitors", "members", "member-groups", "withdrawn-members", "points", "member-levels", "acl", "attendance", "marketing", "member-blocks", "minigames");
+        assertThat(keysIn(groupOf("popups"))).containsExactly("banner-groups", "banner-slots", "banners", "banner-stats", "popups", "popup-stats");
         assertThat(keysIn(groupOf("users"))).containsExactly("users", "menus", "partitions", "system-status", "job-runs", "emergency-alerts");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
-                .startsWith("사이트", "차단", "회원", "게시판", "통계", "배너", "관리자", "감사 기록");
+                .startsWith("사이트", "차단", "회원", "게시판", "통계", "배너 팝업", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());
 
         assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", ">사이트</li>",

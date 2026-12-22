@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -27,15 +28,22 @@ public class McpActiveCallers {
     private record Caller(Long userId, String ipAddress) {
     }
 
+    private record Call(Instant at, Long clientId, String agent) {
+    }
+
+    /** A caller now: a member ({@code userId}, with the AI app's row id) or a visitor's address, and the app as it calls itself. */
+    public record Now(Long userId, String ipAddress, Long clientId, String agent, Instant at) {
+    }
+
     private final CurrentVisitors visitors;
-    private final ConcurrentHashMap<Caller, Instant> lastCalls = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Caller, Call> lastCalls = new ConcurrentHashMap<>();
 
     public McpActiveCallers(CurrentVisitors visitors) {
         this.visitors = visitors;
     }
 
-    /** A call by a member ({@code userId}) or, without one, a visitor address. */
-    public void called(Long userId, String ipAddress) {
+    /** A call by a member ({@code userId}, through the AI app {@code clientId}) or, without one, a visitor address; {@code agent} as {@link McpAgents}. */
+    public void called(Long userId, String ipAddress, Long clientId, String agent) {
         var caller = userId != null ? new Caller(userId, null) : new Caller(null, ipAddress);
         if (lastCalls.size() >= MAX_CALLERS && !lastCalls.containsKey(caller)) {
             forgetOld();
@@ -43,7 +51,7 @@ public class McpActiveCallers {
                 return;
             }
         }
-        lastCalls.put(caller, Instant.now());
+        lastCalls.put(caller, new Call(Instant.now(), clientId, agent));
     }
 
     /** The callers within the window now. */
@@ -52,7 +60,7 @@ public class McpActiveCallers {
         long members = 0;
         long addresses = 0;
         for (var entry : lastCalls.entrySet()) {
-            if (entry.getValue().isAfter(since)) {
+            if (entry.getValue().at().isAfter(since)) {
                 if (entry.getKey().userId() != null) {
                     members++;
                 } else {
@@ -63,10 +71,18 @@ public class McpActiveCallers {
         return new Active(members, addresses);
     }
 
+    /** Every caller within the window. */
+    public List<Now> list() {
+        var since = Instant.now().minus(visitors.window());
+        return lastCalls.entrySet().stream().filter(entry -> entry.getValue().at().isAfter(since))
+                .map(entry -> new Now(entry.getKey().userId(), entry.getKey().ipAddress(), entry.getValue().clientId(),
+                        entry.getValue().agent(), entry.getValue().at())).toList();
+    }
+
     @JobLabel("MCP 사용 중 기록 정리")
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void forgetOld() {
         var since = Instant.now().minus(visitors.window());
-        lastCalls.values().removeIf(at -> !at.isAfter(since));
+        lastCalls.values().removeIf(call -> !call.at().isAfter(since));
     }
 }

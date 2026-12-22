@@ -25,7 +25,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The current visitors count ("현재 접속자"): people who requested a site page within the last
+ * The current visitors count ("현재 접속자"): people who requested a site page or used the member app within the last
  * {@value #WINDOW_KEY} minutes (set by administrators). A member counts once however many browsers they use, a guest
  * once per IP address and browser; robots are not counted. Visitors are kept in the {@link PresenceStore} as hashed
  * keys. To spare the store, a visitor is written again only after a third of the window (at most a minute), and the
@@ -83,14 +83,19 @@ public class CurrentVisitors implements SiteSettingDefinitions {
      * visitor counts). A store that cannot be reached never breaks the page: the visit is then not counted.
      */
     public long visit(HttpServletRequest request, Authentication authentication) {
+        return record(request, authentication) ? Math.max(current(), 1) : current();
+    }
+
+    /** Counts the visitor of this request without reading the count; whether they count (robots do not). */
+    public boolean record(HttpServletRequest request, Authentication authentication) {
         var visitor = VisitorIdentity.of(request, authentication);
         if (visitor.isEmpty()) {
-            return current();
+            return false;
         }
         var key = visitor.get().key();
         // A member's key is marked so the members can be counted apart (the hash itself is lowercase hexadecimal).
         record(visitor.get().member() ? PresenceStore.MEMBER_PREFIX + key.substring(1) : key, Instant.now());
-        return Math.max(current(), 1);
+        return true;
     }
 
     private void record(String key, Instant now) {

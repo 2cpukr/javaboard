@@ -28,7 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/popups")
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)
-@Tag(name = "Admin - Popups", description = "팝업 공지 API")
+@Tag(name = "Admin - Popups", description = "팝업 API")
 public class PopupApiController {
 
     private final PopupAdminService service;

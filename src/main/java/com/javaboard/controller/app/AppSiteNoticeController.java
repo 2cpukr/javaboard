@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  * ({@code /go/seen}, {@code /popups/{id}/seen}), so both are counted in one place.
  */
 @RestController
-@Tag(name = "App - Banners and popups", description = "회원 앱: 배너, 팝업 공지")
+@Tag(name = "App - Banners and popups", description = "회원 앱: 배너, 팝업")
 public class AppSiteNoticeController {
 
     public static final String BANNERS_PATH = "/api/v1/banners";
@@ -40,7 +40,7 @@ public class AppSiteNoticeController {
     }
 
     @GetMapping(value = POPUPS_PATH, produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "팝업 공지", description = "지금 이 사람(회원·비회원)에게 열 팝업. home=true면 첫 화면 팝업도. 누구나")
+    @Operation(summary = "팝업", description = "지금 이 사람(회원·비회원)에게 열 팝업. home=true면 첫 화면 팝업도. 누구나")
     public AppPopupList popups(@RequestParam(defaultValue = "false") boolean home) {
         return AppPopupList.of(popups.show(home));
     }

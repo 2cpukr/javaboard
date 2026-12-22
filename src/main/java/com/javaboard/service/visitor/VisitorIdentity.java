@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * Who is requesting a site page, for counting people (current visitors, daily visitors): a member by their user id
- * however many browsers they use, a guest by IP address and browser. {@code key} is a SHA-256 hash (64 hex
+ * however many browsers they use, a guest by IP address and browser (or the member app and its platform). {@code key} is a SHA-256 hash (64 hex
  * characters), so neither the IP address nor the member id is stored with it; members and guests never collide.
  *
  * @param userId the signed-in account, or {@code null} for a guest
@@ -27,7 +27,13 @@ public record VisitorIdentity(String key, Long userId) {
         if (principal instanceof DatabaseUserPrincipal member) {
             return Optional.of(new VisitorIdentity(Sha256.hex("member:" + member.getUserId()), member.getUserId()));
         }
-        return Optional.of(new VisitorIdentity(Sha256.hex("guest:" + request.getRemoteAddr() + "|" + userAgent), null));
+        return Optional.of(new VisitorIdentity(guestKey(request), null));
+    }
+
+    /** The app's User-Agent is the same on every phone, so its platform is told apart too. */
+    public static String guestKey(HttpServletRequest request) {
+        var platform = AppPlatform.of(request).map(app -> "|" + app.id()).orElse("");
+        return Sha256.hex("guest:" + request.getRemoteAddr() + "|" + request.getHeader(HttpHeaders.USER_AGENT) + platform);
     }
 
     public boolean member() {

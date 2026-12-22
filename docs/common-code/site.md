@@ -10,7 +10,7 @@
   - DB에 없는 업로드 파일을 지우는 작업은 지우기 전에 `service/system/FileCleanupGuard.allows(이름, 지울 수, 본 수)`로 묻기(너무 많으면 멈추고 알림).
   - 예약 작업 실패 알림과 달력 작업 실행 기록은 `ScheduledJobWatch`가 모든 `@Scheduled`에 자동 새 파티션 테이블은 마이그레이션만 추가
 - 배너: 화면 자리는 `fragments/banner :: slot('위치')` 한 줄(새 위치는 `domain/banner/BannerSlot` 상수 + 템플릿 한 줄), 표시·클릭은 `service/banner/SiteBanners`, 집계는 `BannerCounter`(메모리 → 주기 반영), 업로드 이미지는 `BannerImageStore`(공용 `service/storage/PublicImageStore` 상속 — 내용으로 형식 확인·무작위 이름·공개 주소, 보내기는 `controller/support/PublicImageResponses`, 회원 레벨 아이콘·닉네임 아이콘 `LevelIconStore`도 같음, 서버가 만든 그림은 `store(bytes, 형식)`; 배너 폴더를 함께 쓰는 새 이미지는 `BannerFolderUse` 빈을 더해야 밤 정리 `BannerImageCleanup`이 지우지 않음), 배너가 바뀌면 `BannersChangedEvent`
-- 팝업 공지: 화면에는 `fragments/popup :: popups`(두 사이트 레이아웃에 있음), 표시·보고 `service/popup/SitePopups`, 팝업 창·레이어 공용 안쪽은 `fragments/popup :: box(popup)`
+- 팝업: 화면에는 `fragments/popup :: popups`(두 사이트 레이아웃에 있음), 표시·보고 `service/popup/SitePopups`, 팝업 창·레이어 공용 안쪽은 `fragments/popup :: box(popup)`
 - 알림: 만들기·읽음·삭제 `service/notification/NotificationService`(쪽지·포인트는 이벤트만 발행 — `MessageSentEvent`·`PointGrantedEvent`, 받는 쪽은 `NotificationEventListener`; 게시판은 자기 이벤트 `CommentWrittenEvent`·`ArticleRepliedEvent`·게시판 관리자에게 알릴 일 `BoardManagersToldEvent`(`BoardManagers.tell`)만 발행하고 `service/notification/PostNotifications`가 받아 `NotificationService.notify`를 부름 — 게시판은 알림 모듈을 모름),
   - 목록·안 읽은 수 `NotificationQueryService`, 알려 주는 방법(로그인 알림, 이후 웹·앱 푸시) `NotificationChannelService`·`NotificationChannel`, 새 알림 훅 `NotificationCreatedEvent`, 회수한 것의 알림 지우기 `NotificationRemoval`(안 읽은 수도 뺌, 쪽지는 `MessagesLeftInboxEvent`), 한꺼번에 지운 것의 안 읽은 수 빼기 `UnreadCounters.removed(종류, 회원 id 목록)`,
   - 화면 조각 `fragments/notification :: link(클래스)`·`loginAlert`(`NotificationAdvice`가 `unreadNotifications`·`loginAlert` 제공).

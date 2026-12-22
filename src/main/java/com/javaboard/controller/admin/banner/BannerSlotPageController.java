@@ -10,7 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /** 배너 위치: every place banners can show, with its groups and live banners (view only). */
-@AdminMenu(value = BannerSlotPageController.MENU, label = "배너 위치", group = "배너", order = 59,
+@AdminMenu(value = BannerSlotPageController.MENU, label = "배너 위치", group = "배너 팝업", order = 60,
         icon = "M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z")
 @AdminPage
 @PreAuthorize(AdminRoles.HAS_ADMIN_ROLE)

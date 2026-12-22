@@ -54,7 +54,7 @@
 ## 4. 사이트 기능
 
 - [배너 (Banners)](features/04-banners.md)
-- [팝업 공지 (Popup notices)](features/04-popup-notices.md)
+- [팝업 (Popup notices)](features/04-popup-notices.md)
 - [쪽지 (Messages)](features/04-messages.md)
 - [알림 (Notifications)](features/04-notifications.md)
 - [마케팅·공지 발송 (Marketing mailings)](features/04-marketing-mailings.md)
