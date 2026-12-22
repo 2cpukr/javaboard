@@ -1,6 +1,8 @@
 "use strict";
 
-// Dialog behavior shared by admin pages. Buttons marked data-close close their dialog.
+// Dialog behavior shared by admin pages. Buttons marked data-close close their dialog. A form dialog (editor, loaded)
+// with changes that are not saved asks before it closes, by those buttons or by Esc; adminDialogs.close(dialog) closes
+// one the same way from a script and tells whether it did.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. With typed (an input),
 // confirm stays off until what is typed there matches the row button's data-confirm-text (for steps that cannot be
@@ -15,8 +17,62 @@
 // data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields);
 // doneMessage(name) is shown without reloading the page.
 (() => {
+    /** What the form dialogs held when they opened, by dialog (only while open). */
+    const opened = new WeakMap();
+
+    /** Every field as it stands, in one text to compare. */
+    const stateOf = form => JSON.stringify([...form.elements].filter(field => field.type !== "file" || field.value)
+        .map(field => ["checkbox", "radio"].includes(field.type) ? field.checked : field.value));
+
+    function openForm(dialog, form) {
+        opened.set(dialog, { form, state: stateOf(form) });
+        dialog.showModal();
+    }
+
+    function mayClose(dialog) {
+        const start = opened.get(dialog);
+        return !start || stateOf(start.form) === start.state
+            || window.confirm("저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?");
+    }
+
+    function close(dialog) {
+        const closes = mayClose(dialog);
+        if (closes) {
+            dialog.close();
+        }
+        return closes;
+    }
+
     for (const button of document.querySelectorAll("dialog [data-close]")) {
-        button.addEventListener("click", () => button.closest("dialog").close());
+        button.addEventListener("click", () => close(button.closest("dialog")));
+    }
+
+    // Esc is taken at the key: once "cancel" was held back, the browser closes the dialog at the next Esc without asking.
+    // The key goes to the page when nothing in the dialog has the focus.
+    document.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) {
+            return;
+        }
+        const shown = document.querySelectorAll("dialog[open]");
+        const dialog = event.target.closest("dialog") ?? (shown.length === 1 ? shown[0] : null);
+        if (opened.has(dialog)) {
+            event.preventDefault();
+            close(dialog);
+        }
+    });
+
+    // "cancel" alone comes from a phone's back button.
+    function guard(dialog) {
+        dialog.addEventListener("cancel", event => {
+            if (event.target === dialog && !mayClose(dialog)) {
+                event.preventDefault();
+            }
+        });
+        dialog.addEventListener("close", event => {
+            if (event.target === dialog) {
+                opened.delete(dialog);
+            }
+        });
     }
 
     function confirmEach({ buttons, dialog, name, nameKey, errors, confirm, action, doneMessage, typed = null }) {
@@ -64,6 +120,7 @@
                       fill, save, doneMessage }) {
         const form = dialog.querySelector("form");
         let targetId = null;
+        guard(dialog);
 
         function open(data) {
             targetId = data ? data.id : null;
@@ -74,7 +131,7 @@
             }
             fill(form.elements, data);
             errors.hidden = true;
-            dialog.showModal();
+            openForm(dialog, form);
         }
 
         document.querySelector(createButton)?.addEventListener("click", () => open(null));
@@ -99,6 +156,7 @@
         const form = dialog.querySelector("form");
         let targetId = null;
         let targetName = "";
+        guard(dialog);
         for (const button of document.querySelectorAll(buttons)) {
             button.addEventListener("click", async () => {
                 targetId = button.dataset.id;
@@ -106,7 +164,7 @@
                 errors.hidden = true;
                 try {
                     fill(form.elements, await load(targetId), targetName);
-                    dialog.showModal();
+                    openForm(dialog, form);
                 } catch (error) {
                     window.alert(error.status ? error.message : window.adminApi.connectionError);
                 }
@@ -140,5 +198,5 @@
         });
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded };
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close };
 })();

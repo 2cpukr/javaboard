@@ -313,10 +313,32 @@ class BoardCommentTest extends BoardWebTest {
         // An empty comment goes back to the form with the reason; nothing is saved.
         var empty = send(writer, shown, article, "/comments", Map.of("content", "   "));
         assertThat(location(empty)).endsWith(post(shown, article) + "#comment-form");
-        assertThat(page(writer, post(shown, article))).contains("class=\"comment-error", "댓글 내용을 입력하세요.");
-        assertThat(page(writer, post(shown, article))).as("shown once").doesNotContain("댓글 내용을 입력하세요.");
+        assertThat(page(writer, post(shown, article))).contains("id=\"comment-form-content-error\" role=\"alert\"",
+                "aria-describedby=\"comment-form-content-error\"").containsOnlyOnce(">댓글 내용을 입력하세요.</p>");
+        assertThat(page(writer, post(shown, article))).as("shown once").doesNotContain("comment-error");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM article_comments WHERE article_id = ?", Integer.class, article))
                 .isEqualTo(4);
+    }
+
+    @Test
+    void aRefusedReplyOrEditSaysWhyUnderItsOwnBoxOrAboveTheCommentsWithoutOne() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "거절 이유 글", "본문");
+        long first = comment(writer, shown, article, "처음 댓글");
+        var long2001 = "가".repeat(2_001);
+
+        var reply = send(writer, shown, article, "/comments", Map.of("content", long2001, "parentId", String.valueOf(first)));
+        assertThat(page(writer, location(reply))).contains("id=\"reply-form-" + first + "-content-error\"")
+                .doesNotContain("id=\"comment-form-content-error\"", "id=\"edit-form-" + first + "-content-error\"")
+                .containsOnlyOnce("class=\"comment-error");
+        var edit = send(writer, shown, article, "/comments/" + first + "/edit", Map.of("content", long2001));
+        assertThat(page(writer, location(edit))).contains("id=\"edit-form-" + first + "-content-error\"")
+                .containsOnlyOnce("class=\"comment-error");
+
+        // The comment being answered is not on the page: there is no reply form to say it at.
+        var unplaced = send(writer, shown, article, "/comments", Map.of("content", long2001, "parentId", "999999999"));
+        assertThat(page(writer, location(unplaced))).containsOnlyOnce("class=\"comment-error border-b")
+                .doesNotContain("-content-error\"");
     }
 
     @Test

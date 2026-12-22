@@ -9,6 +9,7 @@
         <script defer th:src="@{/site-ui/attachments.js}"></script>
         <script defer th:src="@{/site-ui/upload-progress.js}"></script>
         <script th:if="${editor.enabled()}" defer th:src="@{/site-ui/editor.js}"></script>
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
     </th:block>
 </head>
 <body>
@@ -29,7 +30,7 @@
         </header>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-6">
             <div th:replace="~{fragments/form :: globalErrors}"></div>
-            <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
+            <th:block th:replace="~{fragments/board :: titleField}"></th:block>
             <th:block th:replace="~{fragments/skin :: fields(${skinFields})}"></th:block>
             <div th:replace="~{fragments/board :: contentBox(${editor})}"></div>
             <th:block th:if="${attachments.enabled() or !#lists.isEmpty(attachments.existing()) or #fields.hasErrors('files')}"><fieldset

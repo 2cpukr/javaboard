@@ -9,7 +9,10 @@
               data-upload-url=@{${editor.uploadUrl()}},data-image-max-bytes=${editor.imageMaxBytes()},
               data-image-max-size=${editor.imageMaxSize()}">
     <input type="hidden" name="contentDoc" th:value="${editor.doc()}">
-    <div class="rich-toolbar" role="toolbar" aria-label="서식"></div>
+    <!--/* The tools stay in sight while a long text scrolls (rich.css); the editor puts the table's tools below. */-->
+    <div class="rich-tools">
+        <div class="rich-toolbar" role="toolbar" aria-label="서식"></div>
+    </div>
     <div class="rich-surface"></div>
     <p class="rich-notice" role="alert" hidden></p>
 </div>

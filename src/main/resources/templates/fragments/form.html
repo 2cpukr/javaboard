@@ -170,5 +170,9 @@
 <p th:fragment="charCount(target, max)" hidden th:attr="data-char-count-for=${target},data-char-limit=${max}"
    class="char-count text-right text-xs tabular-nums text-slate-500"><span class="char-count-value">0</span> / <span
    th:text="${#numbers.formatInteger(max, 1, 'COMMA')}">2,000</span>자</p>
+<!--/* Tells site-ui/form-errors.js the site's least number of characters (MinimumLengths) for the box the selector finds,
+       with the messages for text that is too short or empty, so it is said before the form is sent. */-->
+<span th:fragment="minLength(kind, box, empty)" hidden th:with="least=${@minimumLengths.of(kind)},tooShort=${@minimumLengths.of(kind) > 0 ? @minimumLengths.tooShort(kind) : null}"
+      th:attr="data-min-length-for=${box},data-min-length=${least},data-too-short=${tooShort},data-empty=${empty}"></span>
 </body>
 </html>

@@ -497,6 +497,33 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aFormDialogAsksBeforeItClosesOverChangesThatAreNotSaved() {
+        boardGroups.save(new BoardGroup("dialog_group", "닫기 그룹", 0, true));
+        page.navigate("/admin/boards");
+        // The browser tests say yes to every question; here the answer is no until told otherwise.
+        page.evaluate("() => { window.asked = []; window.answer = false;"
+                + " window.confirm = (question) => { window.asked.push(question); return window.answer; }; }");
+        var board = page.locator("#board-dialog");
+        page.locator("#open-create").click();
+        page.keyboard().press("Escape");
+        assertThat(board).isHidden();
+        assertThat(page.evaluate("() => window.asked.length")).as("nothing was changed").isEqualTo(0);
+
+        page.locator("#open-create").click();
+        board.locator("input[name=name]").fill("쓰던 게시판");
+        page.keyboard().press("Escape");
+        page.keyboard().press("Escape");
+        board.locator("[data-close]").first().click();
+        assertThat((java.util.List<?>) page.evaluate("() => window.asked")).hasSize(3)
+                .allMatch("저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?"::equals);
+        assertThat(board).isVisible();
+        assertThat(board.locator("input[name=name]")).hasValue("쓰던 게시판");
+        page.evaluate("() => { window.answer = true; }");
+        page.keyboard().press("Escape");
+        assertThat(board).isHidden();
+    }
+
+    @Test
     void administratorsMarkAndUnmarkANoticeFromTheBoardsScreen() {
         if (boardRepository.findByCode("browser_notice").isEmpty()) {
             transactionTemplate.executeWithoutResult(status -> {
