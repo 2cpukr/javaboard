@@ -383,6 +383,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_STORAGE_TIME_ZONE` | `Asia/Seoul` | DB에 저장하는 시각의 시간대입니다. 서버 시간대와 무관합니다. **데이터가 생긴 뒤에는 바꾸지 마세요**(기존 행 변환 필요) |
 | `JAVABOARD_ATTACHMENT_UPLOAD_DIR` | `./data/attachments` | 첨부 파일·편집기 이미지 폴더 |
 | `JAVABOARD_BANNER_UPLOAD_DIR` | `./data/banners` | 배너·팝업 이미지, 사이트 아이콘 폴더 |
+| `JAVABOARD_FILE_CLEANUP_MAX_PERCENT` | `10` | 쓰는 곳이 없는 업로드 파일을 지우는 청소(첨부 일요일 04:50, 배너·팝업 이미지 매일 04:40)가 한 번에 지울 수 있는 비율(%). 넘으면(10개 이하는 제외) 지우지 않고 관리자에게 알립니다. 보통은 다른 DB나 옛 백업에 연결된 것이니 DB부터 확인하세요. `100`이면 제한 없음 |
 | `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
 | `JAVABOARD_MEMBER_LEDGER_FILE` | `./member-ledger.tsv` | 탈퇴·파기 기록 파일(회원 번호·종류·시각만, 30일). DB를 백업에서 되살리면 서버가 켜질 때 이 기록대로 다시 탈퇴·파기합니다. 백업·복원하는 폴더(`data`) **밖에** 둡니다(8.7) |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
@@ -492,7 +493,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 
 - `update-build.sh`는 새 jar를 만들기만 합니다. 켜져 있는 사이트는 그대로입니다.
 - `update-switch.sh`는 이 폴더의 `.env`와 새 jar로 사이트를 켭니다. 이미 켜져 있으면 멈추고, DB를 백업하고, 새 jar로 바꿔 켭니다. 창을 닫거나 로그아웃해도 계속 켜져 있습니다. 새로 빌드하지 않고 다시 실행하면 다시 켜기만 합니다(`.env`를 바꾼 뒤).
-- 올린 파일(`data/`)은 bootRun 때와 같은 폴더를 씁니다. 나머지는 이 계정만 볼 수 있는 `run/` 폴더에 있고 git에 올라가지 않습니다: 쓰고 있는 `javaboard.jar`, 바로 전 `javaboard.jar.prev`, 로그 `logs/`(7일), DB 백업 `backup/`(30일).
+- 올린 파일(`data/`)은 bootRun 때와 같은 폴더를 씁니다. 나머지는 이 계정만 볼 수 있는 `run/` 폴더에 있고 git에 올라가지 않습니다: 쓰고 있는 `javaboard.jar`, 바로 전 `javaboard.jar.prev`, 로그 `logs/`(7일), 백업 `backup/`(DB 30일, 올린 파일 7일).
 - 포트는 8080입니다. 다른 사람과 함께 쓰는 서버에서 겹치면 `.env`에 `SERVER_PORT=다른번호`를 넣습니다. bootRun으로 켜 둔 사이트가 있으면 먼저 끕니다.
 - 메모리는 컴퓨터의 4분의 1까지 씁니다. 정하려면 `.env`에 `JDK_JAVA_OPTIONS=-Xmx2g`처럼 넣습니다.
 
@@ -500,9 +501,20 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 |---|---|
 | `./update-switch.sh --stop` | 끄기 |
 | `./update-switch.sh --start` | 마지막에 쓰던 버전으로 다시 켜기(컴퓨터를 껐다 켠 뒤) |
+| `./update-switch.sh --backup` | 지금 DB와 올린 파일을 백업하기(사이트는 켜 둔 채로, 매일 백업용) |
 | `./update-switch.sh --no-backup` | DB를 백업하지 않고 바꾸기(호스팅 업체가 백업하거나 `pg_dump`가 없을 때) |
 
-백업은 `.env`의 DB 계정으로 `pg_dump`를 실행해 만듭니다. `pg_dump`가 있고 버전이 DB 서버보다 낮지 않아야 합니다. 백업하지 못하면 바꾸지 않고 이전 버전을 다시 켭니다. 올린 파일은 업데이트가 건드리지 않으므로 이 백업에 없습니다. 매일 백업(DB와 `data/`)은 따로 합니다.
+백업은 `.env`의 DB 계정으로 `pg_dump`를 실행해 만듭니다. `pg_dump`가 있고 버전이 DB 서버보다 낮지 않아야 합니다. 백업하지 못하면 바꾸지 않고 이전 버전을 다시 켭니다. 처음 켤 때도 DB에 이미 내용이 있으면(bootRun으로 쓰던 DB 등) 먼저 백업합니다(`psql`로 확인). 올린 파일은 업데이트가 건드리지 않으므로 이 백업에 없습니다.
+
+매일 백업(DB와 올린 파일)은 `crontab -e`에 한 줄 넣습니다(새벽 4시, 경로는 자기 폴더로). `run/backup/`에 DB는 30일, 올린 파일(`data/`와 `.env`에서 다른 곳으로 정한 업로드 폴더, 내 화면 폴더 `custom/`은 javaboard 폴더에서 바로 쓸 때만)은 자리를 많이 차지해 7일 둡니다. 올린 파일 크기의 8배쯤 빈 공간이 필요합니다.
+
+```text
+0 4 * * * /home/내계정/2cpu-custom/update-switch.sh --backup >> /home/내계정/2cpu-custom/run/logs/backup.log 2>&1
+```
+
+- 실패하면 `run/logs/backup.log`에 까닭이 남습니다. 가끔 `run/backup/`의 날짜를 확인하세요. 같은 컴퓨터가 고장 나면 함께 잃으니 다른 곳에도 복사해 둡니다.
+- `.env`는 백업에 없습니다. 안전한 곳에 따로 둡니다(8.7).
+- 올린 파일을 되살리려면 이 폴더에서 `tar -xzf run/backup/files-날짜.tar.gz`(다른 곳으로 정한 업로드 폴더가 `/`로 시작하는 경로면 `-C /`를 붙임).
 
 컴퓨터가 켜질 때 저절로 켜지게 하려면 `crontab -e`에 한 줄 넣습니다(cron을 쓸 수 있는 곳, 경로는 자기 폴더로). DB가 먼저 켜지도록 1분 기다립니다.
 
@@ -940,7 +952,7 @@ journalctl -u javaboard --since "1 hour ago" -p warning
 - 내 사이트 화면 폴더(`JAVABOARD_CUSTOM_DIR`): git에 올라가지 않으므로 따로 백업합니다(별도 저장소 권장)
 - `.env`와 애플 `.p8` 키 파일, Firebase 서비스 계정 키 파일: 안전한 곳에 따로 보관합니다. 특히 `JAVABOARD_OTP_ENCRYPTION_KEY`는 DB 백업과 다른 곳에 둡니다(둘이 함께 유출되지 않게)
 
-매일 백업은 [deploy/javaboard-backup.sh](deploy/javaboard-backup.sh)를 씁니다. root 소유로 옮깁니다. postgres 계정으로 백업하므로 비밀번호 파일이 필요 없습니다.
+매일 백업은 소스 폴더에서 자기 계정으로 켠 사이트면 `./update-switch.sh --backup`을 씁니다(8.0). 서버 관리자가 `/opt/javaboard`에 올린 사이트면 [deploy/javaboard-backup.sh](deploy/javaboard-backup.sh)를 씁니다. root 소유로 옮깁니다. postgres 계정으로 백업하므로 비밀번호 파일이 필요 없습니다.
 
 ```bash
 sudo install -m 700 /home/javaboard/javaboard/deploy/javaboard-backup.sh /usr/local/bin/javaboard-backup.sh
@@ -1003,9 +1015,9 @@ sudo systemctl start javaboard
 
 - `CREATE DATABASE`의 이름·로캘은 3절에서 만든 것과 같게 씁니다.
 - `--role=app_user`로 복원한 테이블이 앱 계정 소유가 됩니다.
-- **복원 뒤 서버가 켜질 때 자동으로 하는 일**: 탈퇴·파기 기록 파일(최근 30일)을 읽어, 백업 뒤에 탈퇴하거나 완전 삭제된 회원을 다시 탈퇴·완전 삭제합니다(관리자 감사 로그에 `system=true, restored=true`). 이어서 기다리는 날짜가 지난 탈퇴 회원을 완전 삭제합니다. 그래서 탈퇴한 회원이 복원으로 되살아나지 않습니다. 기록 파일을 지우거나 백업에서 덮어쓰면 이 일을 할 수 없습니다.
+- **복원 뒤 서버가 켜질 때 자동으로 하는 일**: 탈퇴·파기 기록 파일(최근 30일)을 읽어, 백업 뒤에 탈퇴하거나 완전 삭제된 회원을 다시 탈퇴·완전 삭제합니다(관리자 감사 로그에 `system=true, restored=true`). 이어서 기다리는 날짜가 지난 탈퇴 회원을 완전 삭제합니다. 그래서 탈퇴한 회원이 복원으로 되살아나지 않습니다. 복원 뒤 새로 가입한 회원이 같은 번호를 받아도, 가입 전의 기록은 다른 사람 것으로 보고 건너뜁니다. 기록 파일을 지우거나 백업에서 덮어쓰면 이 일을 할 수 없습니다.
 - 복원한 DB의 메일 대기열에 남은 인증·비밀번호 재설정 메일은 링크가 만료됐으면 보내지 않고 버립니다.
-- **복원 연습**: 백업이 실제로 복원되는지 가끔 다른 서버나 다른 DB 이름으로 복원해 앱을 붙여 봅니다.
+- **복원 연습**: 백업이 실제로 복원되는지 가끔 다른 서버나 다른 DB 이름으로 복원해 앱을 붙여 봅니다. 이때 업로드 폴더(`data`)도 **복사본**을 쓰게 합니다. 운영 폴더를 그대로 가리키면 연습 DB에 없는 파일을 주인 없는 파일로 봅니다(너무 많으면 멈추고 알리지만, 몇 개뿐이면 지웁니다).
 
 ### 8.8 서버 여러 대
 

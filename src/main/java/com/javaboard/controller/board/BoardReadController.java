@@ -110,13 +110,13 @@ public class BoardReadController {
             int at = listPage.of(board, id);
             return "redirect:/boards/" + board.getCode() + (at > 1 ? "?page=" + at : "") + "#line-" + id;
         }
-        var permissions = access.permissions(authentication, board);
+        var permissions = access.permissions(authentication, board, id);
         var viewerId = BoardPages.userId(principal);
         // A visitor's post is checked without its text: the page may come from the kept copy and never read it.
         boolean administrator = BoardPages.isAdministrator(principal);
         PostReader.Opened opened;
         try {
-            opened = posts.open(board, id, viewerId, administrator, permissions,
+            opened = posts.open(board, id, viewerId, permissions,
                     VisitorIdentity.of(request, authentication).filter(visitor -> !ahead).map(VisitorIdentity::key));
         } catch (ClosedPostException closed) {
             // A post closed to this viewer (a 구인 post past its date): only its title and the notice.
@@ -152,7 +152,7 @@ public class BoardReadController {
         model.addAttribute("commentLinks", new CommentPageLinks(new ArticleSearch(field, q), Math.max(page, 1)));
         model.addAttribute("votes", shown.votes());
         model.addAttribute("scrapped", shown.scrapped());
-        model.addAttribute("canLock", viewerId != null && permissions.manage());
+        model.addAttribute("canLock", viewerId != null && permissions.moderate());
         model.addAttribute("noticeScopes", access.noticeScopes(authentication, board));
         model.addAttribute("noticeSiteLimited", !BoardAccess.topAdministrator(authentication));
         model.addAttribute("visitor", BoardPages.isVisitor(authentication));
@@ -173,6 +173,6 @@ public class BoardReadController {
                      HttpServletRequest request) {
         var board = access.open(code);
         VisitorIdentity.of(request, authentication).ifPresent(visitor -> posts.seen(board, id, BoardPages.userId(principal),
-                BoardPages.isAdministrator(principal), access.permissions(authentication, board), visitor.key()));
+                access.permissions(authentication, board, id), visitor.key()));
     }
 }

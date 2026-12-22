@@ -3,7 +3,8 @@
 # folder (INSTALL.md 8.0). Read by update-switch.sh, not run by itself.
 # The site runs in the folder bootRun uses, with the same .env, uploaded files (data/) and ledger. What belongs to this
 # way of running is in run/, open to this account only and unknown to git: the jar in use (a build never touches it),
-# the one before (.prev), the logs, and the database backups made before each new version.
+# the one before (.prev), the logs, and the backups: the database before each new version, and with the uploaded files
+# every day where cron runs --backup.
 
 run=$site/run
 env_file=$site/.env
@@ -130,12 +131,26 @@ wait_for_site() {
     say "사이트가 켜졌습니다: http://localhost:$port (이 창을 닫아도 계속 켜져 있습니다)"
 }
 
-# The database as the site's own account sees it; the uploaded files are not touched by an update.
-backup() {
+# Sets where: "host port database" of the site's database; empty when its address is of another form.
+find_database() {
     where=$(setting SPRING_DATASOURCE_URL | sed -n 's|^jdbc:postgresql://\([A-Za-z0-9.-]*\):\{0,1\}\([0-9]*\)/\([A-Za-z0-9_][A-Za-z0-9_-]*\)\(?.*\)\{0,1\}$|\1 \2 \3|p')
-    [ -n "$where" ] && command -v pg_dump > /dev/null || return 1
     database=${where##* }
     db_port=$(echo "$where" | cut -d ' ' -f 2)
+}
+
+# Whether the database has tables already (yes or no); fails when that cannot be told.
+has_tables() {
+    find_database
+    [ -n "$where" ] && command -v psql > /dev/null || return 1
+    PGPASSWORD=$(setting SPRING_DATASOURCE_PASSWORD) PGCONNECT_TIMEOUT=10 psql -w -X -At -h "${where%% *}" -p "${db_port:-5432}" \
+        -U "$(setting SPRING_DATASOURCE_USERNAME)" -d "$database" -c "select case when exists (select 1 from pg_tables
+            where schemaname not in ('pg_catalog', 'information_schema')) then 'yes' else 'no' end"
+}
+
+# The database as the site's own account sees it; the uploaded files are not touched by an update.
+backup() {
+    find_database
+    [ -n "$where" ] && command -v pg_dump > /dev/null || return 1
     (umask 077 && mkdir -p "$run/backup")
     dump=$run/backup/$database-$(date +%Y%m%d-%H%M%S).dump
     if PGPASSWORD=$(setting SPRING_DATASOURCE_PASSWORD) pg_dump -w -Fc -h "${where%% *}" -p "${db_port:-5432}" \
@@ -149,7 +164,44 @@ backup() {
     fi
 }
 
+# The uploaded files, where .env says they are (data/ by default), and the screens of a site made in the core's folder,
+# which git does not have. Kept for a week: a copy a day of all files takes much more room than the database.
+backup_files() {
+    set --
+    [ ! -d data ] || set -- data
+    if [ "$site" = "$core" ] && [ -d custom ]; then set -- "$@" custom; fi
+    for name in JAVABOARD_ATTACHMENT_UPLOAD_DIR JAVABOARD_BANNER_UPLOAD_DIR JAVABOARD_LEVEL_ICON_DIR; do
+        folder=$(setting $name)
+        case $folder in
+            '' | data | data/* | ./data | ./data/* | "$site"/data | "$site"/data/*) ;;
+            *) [ ! -d "$folder" ] || set -- "$@" "$folder" ;;
+        esac
+    done
+    [ $# -gt 0 ] || return 0
+    files=$run/backup/files-$(date +%Y%m%d-%H%M%S).tar.gz
+    code=0
+    (umask 077 && tar -czf "$files.new" --exclude='upload-*.part' "$@") || code=$?
+    # 1: a file was deleted on the site meanwhile; the rest is there.
+    if [ "$code" -le 1 ] && tar -tzf "$files.new" > /dev/null && mv "$files.new" "$files"; then
+        find "$run/backup" -type f -name 'files-*.tar.gz' -mtime +7 -exec rm -f {} +
+        say "백업: $files"
+    else
+        rm -f "$files.new"
+        return 1
+    fi
+}
+
+make_run() {
+    (umask 077 && mkdir -p "$run") && chmod 700 "$run" && echo '*' > "$run/.gitignore" || refuse "$run 폴더를 만들지 못했습니다."
+}
+
 case $mode in
+    --backup)
+        check_env
+        make_run
+        backup || refuse "DB를 백업하지 못했습니다. .env의 DB 정보가 맞는지, pg_dump가 있고 그 버전이 DB 서버보다 낮지 않은지 보세요."
+        backup_files || refuse "올린 파일을 백업하지 못했습니다. 남은 디스크 공간을 보세요. DB 백업은 만들었습니다."
+        exit 0 ;;
     --stop)
         running || refuse "이 폴더에서 켠 사이트가 없습니다."
         stop_site
@@ -170,7 +222,14 @@ check_build
 check_env
 find_java
 if running; then was_up=yes; else was_up=no; check_port; fi
-(umask 077 && mkdir -p "$run") && chmod 700 "$run" && echo '*' > "$run/.gitignore" || refuse "$run 폴더를 만들지 못했습니다."
+# The first time here the database may hold a site already (used with bootRun until now, or restored): then it is backed
+# up like any other before the new version changes it.
+first=no
+if [ ! -f "$run/javaboard.jar" ] && [ "$mode" != --no-backup ]; then
+    first=$(has_tables) || refuse "DB에 이미 쓰던 내용이 있는지 확인하지 못해 켜지 않았습니다. 바꾼 것은 없습니다.
+$env_file 의 DB 주소·계정·비밀번호가 맞는지, DB가 켜져 있는지, psql이 있는지 보세요(INSTALL.md 3, 4). 새로 만든 빈 DB라 백업할 것이 없으면: ./update-switch.sh --no-backup"
+fi
+make_run
 
 new=no
 if ! cmp -s "$jar" "$run/javaboard.jar"; then
@@ -185,7 +244,7 @@ if [ "$was_up" = yes ]; then
     stop_site
 fi
 if [ "$new" = yes ]; then
-    if [ -f "$run/javaboard.jar" ]; then
+    if [ -f "$run/javaboard.jar" ] || [ "$first" = yes ]; then
         if [ "$mode" != --no-backup ]; then
             say "DB를 백업합니다."
             if ! backup; then
@@ -195,10 +254,10 @@ if [ "$new" = yes ]; then
                     start_site
                     wait_for_site || :
                 fi
-                refuse "DB를 백업하지 못해 새 버전으로 바꾸지 않았습니다(이전 버전은 그대로 둠). pg_dump가 있고 그 버전이 DB 서버보다 낮지 않은지 보세요. 백업을 따로 했으면: ./update-switch.sh --no-backup"
+                refuse "DB를 백업하지 못해 새 버전으로 바꾸지 않았습니다(쓰던 것은 그대로 둠). pg_dump가 있고 그 버전이 DB 서버보다 낮지 않은지 보세요. 백업을 따로 했으면: ./update-switch.sh --no-backup"
             fi
         fi
-        if [ "$was_up" = yes ] || [ ! -f "$run/javaboard.jar.prev" ]; then
+        if [ -f "$run/javaboard.jar" ] && { [ "$was_up" = yes ] || [ ! -f "$run/javaboard.jar.prev" ]; }; then
             mv "$run/javaboard.jar" "$run/javaboard.jar.prev"
         fi
     fi

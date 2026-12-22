@@ -155,6 +155,10 @@ javaboard:
     max-image-size: 2MB
     # How long the banners shown on site pages are kept in memory; a change on the admin screen applies at once.
     cache-ttl: 30s
+  file-cleanup:
+    # The cleanups of uploaded files no row has (attachments weekly, banners nightly) stop and alert administrators
+    # when more than this share of the files would go: a sign of a wrong or old database. 100: no limit.
+    max-percent: ${JAVABOARD_FILE_CLEANUP_MAX_PERCENT:10}
   member-level:
     # Where member level icons are kept (served at /level-icons/<name>). Keep it outside the deployed files and back
     # it up with the database.

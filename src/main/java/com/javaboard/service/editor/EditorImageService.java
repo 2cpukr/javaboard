@@ -22,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Optional;
+import java.util.function.LongFunction;
 
 /**
  * Images put into posts through the web editor. Uploading needs a signed-in member who may write or reply on a board
@@ -75,10 +76,11 @@ public class EditorImageService {
     /**
      * The image to show: an image in a post to those who may open the post ({@link ArticleReading#openFile}: readers
      * of its board, secret posts, reading points — like an attached picture), a loose one only to its uploader.
+     * {@code permissions}: the viewer's on the image's post.
      */
     @Transactional
-    public FileToSend send(Board board, Long imageId, boolean small, Long viewerId, boolean staff,
-                           BoardPermissions permissions) {
+    public FileToSend send(Board board, Long imageId, boolean small, Long viewerId,
+                           LongFunction<BoardPermissions> permissions) {
         var image = images.findById(imageId).filter(found -> found.getBoardId().equals(board.getId()))
                 .orElseThrow(EditorImageService::missing);
         if (image.getArticleId() == null) {
@@ -86,7 +88,7 @@ public class EditorImageService {
                 throw missing();
             }
         } else {
-            reading.openHead(board, image.getArticleId(), viewerId, staff, permissions);
+            reading.openHead(board, image.getArticleId(), viewerId, permissions.apply(image.getArticleId()));
         }
         return store.picture(image.getStoredName(), image.getThumbnailName(), small, "image-" + image.getId())
                 .orElseThrow(EditorImageService::missing);
