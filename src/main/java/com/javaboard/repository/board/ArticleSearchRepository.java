@@ -88,8 +88,8 @@ public class ArticleSearchRepository {
      * that"; 0 counts all of them.
      */
     public long count(PostSearch search, int limit) {
-        if (search.found()) {
-            int found = search.candidates().size();
+        if (search.found() != null) {
+            int found = search.found().size();
             return limit > 0 ? Math.min(found, limit + 1) : found;
         }
         var where = search.indexed(search.field());
@@ -97,7 +97,7 @@ public class ArticleSearchRepository {
             return count(where);
         }
         // With comments every comment that has the word is read before the first post is known: often the posts are enough.
-        if (search.field() == ArticleSearch.Field.ALL && search.candidates() == null) {
+        if (search.field() == ArticleSearch.Field.ALL) {
             long inPosts = countUpTo(search.indexed(ArticleSearch.Field.TITLE_CONTENT), limit);
             if (inPosts > limit) {
                 return inPosts;
@@ -108,8 +108,8 @@ public class ArticleSearchRepository {
 
     /** Board id → number of posts matching, every match counted. */
     public Map<Long, Long> countByBoard(PostSearch search) {
-        if (search.found()) {
-            return search.candidates().values().stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+        if (search.found() != null) {
+            return search.found().values().stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
         }
         var cb = entityManager.getCriteriaBuilder();
         var query = cb.createTupleQuery();
@@ -125,8 +125,8 @@ public class ArticleSearchRepository {
     }
 
     /**
-     * The search with the posts of its rarest word looked up once ({@link PostSearch#candidates}), so counting, choosing
-     * a page and looking for the other words read only those; as it is when every word is common.
+     * The search with its posts looked up once and for all ({@link PostSearch#found}) when one of its words is rare: the
+     * posts with the rarest word, then those of them that have the others too. As it is when every word is common.
      */
     public PostSearch narrowed(PostSearch search) {
         if (search.byAuthor()) {
@@ -157,7 +157,30 @@ public class ArticleSearchRepository {
         var posts = new HashMap<Long, Long>();
         entityManager.createQuery(query).setMaxResults(COMMON).getResultList().forEach(row -> posts.put(row.get(id), row.get(board)));
         // Rare in the posts but not in their comments.
-        return posts.size() == COMMON ? search : search.among(Map.copyOf(posts));
+        if (posts.size() == COMMON) {
+            return search;
+        }
+        return search.withFound(search.words().words().size() == 1 ? Map.copyOf(posts) : withEveryWord(search, posts));
+    }
+
+    /**
+     * Those of the posts that have every word. Asked board by board: over many boards at once PostgreSQL looked for the
+     * other words in every post before it looked at the ids (load test: 3 s for 700 posts of 300,000).
+     */
+    private Map<Long, Long> withEveryWord(PostSearch search, Map<Long, Long> posts) {
+        var byBoard = posts.entrySet().stream().collect(Collectors.groupingBy(Map.Entry::getValue,
+                Collectors.mapping(Map.Entry::getKey, Collectors.toList())));
+        var found = new HashMap<Long, Long>();
+        byBoard.forEach((board, ids) -> allIds(search.on(board).readingOnly(ids)).forEach(id -> found.put(id, board)));
+        return Map.copyOf(found);
+    }
+
+    private List<Long> allIds(Specification<Article> where) {
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createQuery(Long.class);
+        var root = query.from(Article.class);
+        query.select(root.get("id")).where(where.toPredicate(root, query, cb));
+        return entityManager.createQuery(query).getResultList();
     }
 
     /** The ids of one page of the matches in this order. {@code matching}: how many there are, as far as known. */
@@ -168,7 +191,7 @@ public class ArticleSearchRepository {
 
     private List<Long> page(PostSearch search, PageOrder order, long matching, Specification<Article> indexed,
                             Specification<Article> reading, int offset, int limit) {
-        if (matching > MANY && reading != null && search.candidates() == null) {
+        if (matching > MANY && reading != null && search.found() == null) {
             var found = amongFirst(search, order, reading, offset, limit);
             if (found.isPresent()) {
                 return found.get();
@@ -211,7 +234,7 @@ public class ArticleSearchRepository {
      */
     public List<Long> relevant(PostSearch search, long matching, int offset, int limit) {
         int words = search.words().words().size();
-        if (words > 2 || matching <= MANY || search.candidates() != null) {
+        if (words > 2 || matching <= MANY || search.found() != null) {
             return ids(search.indexed(ArticleSearch.Field.ALL), search.words(), PageOrder.NEWEST, offset, limit);
         }
         var inTitle = search.indexed(ArticleSearch.Field.TITLE);

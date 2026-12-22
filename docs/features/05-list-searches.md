@@ -9,7 +9,7 @@
   - 건수(`count`): 사이트 설정 `search.count_limit`(기본 500, 0~100000, 0이면 모두 셈, 그룹 "게시판·검색", `service/searchlimit/SearchCountLimit`)보다 하나 많이까지만 세고 멈춥니다. 댓글까지 찾을 때도 제목·내용만으로 상한을 넘으면 댓글은 찾지 않습니다. 넘으면 "500+"로 보이고(`ArticleListView.totalLabel`, `SiteSearchView`), 마지막 쪽의 "더 찾기"(`fragments/search :: more`)가 다음 쪽을 열면 상한을 두 배씩 늘려 이어 셉니다(`SearchCountLimit.enough`, 최대 100000). 앱은 `capped`가 참이면 마지막 쪽 다음 쪽을 요청합니다.
   - 시간순 쪽(`page`: 사이트 검색의 최신순, 게시판 목록 순서): 맞는 글이 500개를 넘으면 앞쪽 글 4,000개(+쪽 깊이마다 10배)를 순서대로 읽다가 쪽이 차면 멈춥니다(`PostSearch.reading`). 이때 조건은 색인이 없는 식(`TextMatch.readText`)으로 써서 PostgreSQL이 순서 색인을 따라가게 합니다. 그 안에서 쪽이 차지 않으면 색인으로 모두 찾습니다. 결과는 같습니다.
   - 정확도순 쪽(`relevant`): 낱말이 하나나 둘이면 모두 제목에 있는 글이 늘 앞이므로 제목만 먼저 찾습니다. 하나면 그다음은 내용에만 있는 글(점수가 같아 최신순), 마지막이 댓글에서만 찾은 글입니다. 둘이면 제목이 끝난 뒤, 셋 이상이면 처음부터 한꺼번에 찾습니다.
-  - 드문 낱말(`narrowed`): 낱말마다 글이 몇 개인지 1,000개까지만 세어 보고, 그보다 드문 낱말이 있으면 가장 드문 낱말의 글 번호를 한 번에 뽑아 둡니다(`PostSearch.candidates`). 건수·쪽·나머지 낱말은 그 글들 안에서만 봅니다. 한 SQL에 함께 쓰면 PostgreSQL이 나머지 낱말부터 모든 글에서 찾았습니다(3.6초).
+  - 드문 낱말(`narrowed`): 낱말마다 글이 몇 개인지 1,000개까지만 세어 보고, 그보다 드문 낱말이 있으면 가장 드문 낱말의 글을 찾은 뒤 그 가운데 나머지 낱말도 있는 글만 남겨, 찾은 글 번호를 확정해 둡니다(`PostSearch.found`). 건수와 쪽은 그 번호로 냅니다. 나머지 낱말은 게시판마다 따로 봅니다. 여러 게시판을 한 SQL로 물으면 PostgreSQL이 글 번호보다 본문을 먼저 봐서 모든 글을 읽었습니다(3초).
   - 검색 결과 숨김어는 제목과 내용을 이은 한 글에 정규식 하나로 봅니다(`TextMatch.noneOf`). 칸 그대로 쓰면 PostgreSQL이 계획을 세울 때마다 칸 통계에 숨김어를 대조했습니다.
 - **동시에 도는 검색 수**(`service/searchlimit/SearchRuns`): 서버마다 사이트 설정 `search.concurrent_limit`(기본 5, 0~100, 0이면 제한 없음)개까지만 DB에서 검색합니다. 검색이 DB 연결을 모두 잡아 다른 화면까지 멈추는 것을 막습니다.
   - 다음 검색은 `javaboard.search.turn-wait`(3초)까지 DB 연결 없이 차례를 기다립니다. 그래서 검색은 트랜잭션 밖에서 부릅니다(`ArticleQueryService.searched`, `SiteSearchService`).

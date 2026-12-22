@@ -15,18 +15,18 @@ import java.util.stream.Collectors;
  * same posts can be found two ways: by the text indexes ({@link #indexed}), or by reading posts one after another
  * ({@link #reading}), which is the quicker one when most of a few posts read will match.
  *
- * @param field      where the words are looked for; {@code AUTHOR}: {@code scope} already names the author, no words
- * @param viewerId   whose own secret comments count ({@code null}: nobody's)
- * @param moderator  every secret comment counts
- * @param boardIds   the boards searched
- * @param scope      what else a post must be, e.g. one the viewer may see
- * @param hidden     posts with one of these words are left out
- * @param candidates when one of the words is rare: every post this search would find for that word alone (id → board),
- *                   so all the others are looked for only in these; {@code null}: not known
+ * @param field     where the words are looked for; {@code AUTHOR}: {@code scope} already names the author, no words
+ * @param viewerId  whose own secret comments count ({@code null}: nobody's)
+ * @param moderator every secret comment counts
+ * @param boardIds  the boards searched
+ * @param scope     what else a post must be, e.g. one the viewer may see
+ * @param hidden    posts with one of these words are left out
+ * @param found     the posts it finds (id → board), when one of its words is rare and they were looked up already
+ *                  ({@code ArticleSearchRepository.narrowed}); {@code null}: not known
  */
 public record PostSearch(ArticleSearch.Field field, SearchWords words, Long viewerId, boolean moderator,
                          Collection<Long> boardIds, Specification<Article> scope, Collection<String> hidden,
-                         Map<Long, Long> candidates) {
+                         Map<Long, Long> found) {
 
     public PostSearch(ArticleSearch.Field field, SearchWords words, Long viewerId, boolean moderator,
                       Collection<Long> boardIds, Specification<Article> scope, Collection<String> hidden) {
@@ -35,8 +35,8 @@ public record PostSearch(ArticleSearch.Field field, SearchWords words, Long view
 
     /** The same search on one of its boards. */
     public PostSearch on(Long board) {
-        return new PostSearch(field, words, viewerId, moderator, List.of(board), scope, hidden, candidates == null ? null
-                : candidates.entrySet().stream().filter(post -> post.getValue().equals(board))
+        return new PostSearch(field, words, viewerId, moderator, List.of(board), scope, hidden, found == null ? null
+                : found.entrySet().stream().filter(post -> post.getValue().equals(board))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue)));
     }
 
@@ -45,7 +45,7 @@ public record PostSearch(ArticleSearch.Field field, SearchWords words, Long view
         return new PostSearch(field, some, viewerId, moderator, boardIds, scope, hidden);
     }
 
-    PostSearch among(Map<Long, Long> posts) {
+    PostSearch withFound(Map<Long, Long> posts) {
         return new PostSearch(field, words, viewerId, moderator, boardIds, scope, hidden, posts);
     }
 
@@ -53,22 +53,24 @@ public record PostSearch(ArticleSearch.Field field, SearchWords words, Long view
         return field == ArticleSearch.Field.AUTHOR;
     }
 
-    /** The candidates are the very posts found: there is no other word, or none of them. */
-    boolean found() {
-        return candidates != null && (words.words().size() == 1 || candidates.isEmpty());
-    }
-
-    /** The posts with every word in {@code in}: among the candidates, or by the text indexes. */
+    /** The posts with every word in {@code in}, by the text indexes; when they are known already, those. */
     Specification<Article> indexed(ArticleSearch.Field in) {
+        if (found != null) {
+            return among(found.keySet());
+        }
         if (byAuthor()) {
             return allowed().and(ArticleTextMatch.noneOf(hidden));
         }
-        if (candidates == null) {
-            return allowed().and(ArticleTextMatch.of(in, words, viewerId, moderator, boardIds, hidden));
-        }
-        Specification<Article> among = (root, query, cb) -> root.get("id").in(candidates.keySet());
-        return found() && in == field ? onBoards().and(among)
-                : onBoards().and(among).and(ArticleTextMatch.reading(in, words, viewerId, moderator));
+        return allowed().and(ArticleTextMatch.of(in, words, viewerId, moderator, boardIds, hidden));
+    }
+
+    /** Those of these posts that are on the boards and have every word. */
+    Specification<Article> readingOnly(Collection<Long> posts) {
+        return among(posts).and(ArticleTextMatch.reading(field, words, viewerId, moderator));
+    }
+
+    private Specification<Article> among(Collection<Long> posts) {
+        return onBoards().and((root, query, cb) -> root.get("id").in(posts));
     }
 
     /** The posts with every word in {@code in}, found by reading them. */

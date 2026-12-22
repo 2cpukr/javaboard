@@ -149,11 +149,11 @@ class SiteSearchMatches {
     }
 
     /**
-     * Results per board. The posts of a rare word are known already; a common one is counted board by board, each up to
+     * Results per board. The posts found with a rare word are known already; a common one is counted board by board, each up to
      * one past {@code limit}: PostgreSQL reads only that board's partition (and its comments) and stops there.
      */
     private Map<Long, Long> count(PostSearch search, int limit) {
-        if (limit <= 0 || search.candidates() != null) {
+        if (limit <= 0 || search.found() != null) {
             return articles.countByBoard(search);
         }
         var counts = new HashMap<Long, Long>();
