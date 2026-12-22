@@ -36,22 +36,26 @@ public class SiteSettingService {
     private final SiteSettingPlacement placement;
     private final ApplicationEventPublisher events;
     private final List<SiteSettingChangeCheck> checks;
+    private final SettingScreenAccess screens;
 
     public SiteSettingService(SiteSettingRepository repository, AuditRecorder auditRecorder,
                               SiteSettingRegistry registry, SiteSettingPlacement placement,
-                              ApplicationEventPublisher events, List<SiteSettingChangeCheck> checks) {
+                              ApplicationEventPublisher events, List<SiteSettingChangeCheck> checks,
+                              SettingScreenAccess screens) {
         this.repository = repository;
         this.auditRecorder = auditRecorder;
         this.registry = registry;
         this.placement = placement;
         this.events = events;
         this.checks = checks;
+        this.screens = screens;
     }
 
+    /** The settings the signed-in administrator may see ({@link #shown}), by key. */
     @Transactional(readOnly = true)
     public List<SiteSettingResponse> findAll() {
         return repository.findAll(Sort.by("settingKey")).stream()
-                .filter(this::defined)
+                .filter(this::shown)
                 .map(this::toResponse)
                 .toList();
     }
@@ -64,6 +68,11 @@ public class SiteSettingService {
     /** Whether the stored row is a setting the code declares (only those are shown and saved). */
     public boolean defined(SiteSetting setting) {
         return registry.isSystem(setting.getSettingKey());
+    }
+
+    /** Whether the row is a declared setting that the signed-in administrator may see ({@link SettingScreenAccess}). */
+    public boolean shown(SiteSetting setting) {
+        return defined(setting) && screens.canSee(setting.getSettingKey());
     }
 
     @Transactional

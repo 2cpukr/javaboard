@@ -44,7 +44,7 @@ public class SiteSettingAdminController {
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "사이트 설정 전체 조회", description = "저장된 모든 설정을 키 오름차순으로 반환합니다.")
+    @Operation(summary = "사이트 설정 전체 조회", description = "저장된 설정을 키 오름차순으로 반환합니다. 다른 관리자 화면에서 바꾸는 설정(page)은 그 메뉴를 볼 수 있을 때만 들어 있습니다.")
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "401", description = "인증 필요",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
