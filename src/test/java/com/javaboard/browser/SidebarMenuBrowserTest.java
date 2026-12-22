@@ -126,4 +126,30 @@ class SidebarMenuBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#board-menu-toggle")).isHidden();
         assertThat(page.locator("[id='board-menu']").count()).isEqualTo(1);
     }
+
+    @Test
+    void onAPhoneTheCurrentBoardsTabIsInSight() {
+        if (boards.findByCode("sbm_tab1").isEmpty()) {
+            var group = boardGroups.save(new BoardGroup("sbm_tabs", "탭 그룹", 1, true));
+            for (var number = 1; number <= 8; number++) {
+                var code = "sbm_tab" + number;
+                var board = boards.save(new Board(group, code,
+                        new BoardSettings("탭 게시판 " + number, null, 15, DeletedCommentDisplay.SHOW_TEXT, number, true)));
+                for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
+                    aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.LEVEL, "1"));
+                }
+            }
+        }
+        openPage(new Browser.NewContextOptions().setViewportSize(390, 800));
+        for (var number : new int[]{1, 5, 8}) {
+            page.navigate("/boards/sbm_tab" + number);
+            var current = page.locator(".board-tabs a[aria-current='page']");
+            assertThat(current).hasText("탭 게시판 " + number);
+            assertThat((Boolean) current.evaluate("""
+                    tab => { const a = tab.getBoundingClientRect(), row = tab.parentElement.getBoundingClientRect();
+                             return a.left >= row.left && a.right <= row.right; }""")).as("tab " + number + " in sight").isTrue();
+            assertThat(((Number) page.evaluate("window.scrollY")).intValue()).isZero();
+        }
+        screenshot("board-tabs-phone");
+    }
 }
