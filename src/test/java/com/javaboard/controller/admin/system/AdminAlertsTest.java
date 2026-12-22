@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.domain.system.AdminAlert;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.system.AdminAlertRepository;
@@ -20,6 +21,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.support.ScheduledTaskObservationContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Duration;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -90,6 +94,29 @@ class AdminAlertsTest extends WebIntegrationTest {
     }
 
     @Test
+    void onlyConfirmedAlertsAreDeletedAfterNinetyDays() {
+        var now = Instant.now();
+        var old = now.minus(Duration.ofDays(200));
+        var expired = saved("test:expired", old, now.minus(Duration.ofDays(91)));
+        var kept = saved("test:kept", old, now.minus(Duration.ofDays(89)));
+        var open = saved("test:open", old, null);
+
+        alerts.raise("TEST", "test:opens-now", "시험 알림 정리", null);
+
+        assertThat(repository.findById(expired)).isEmpty();
+        assertThat(repository.findById(kept)).isPresent();
+        assertThat(repository.findById(open)).isPresent();
+    }
+
+    private Long saved(String key, Instant raised, Instant confirmed) {
+        var alert = new AdminAlert("TEST", key, "시험 알림 정리", null, raised);
+        if (confirmed != null) {
+            alert.confirm(confirmed);
+        }
+        return repository.save(alert).getId();
+    }
+
+    @Test
     void administratorsWithoutTheMenuSeeNoBannerAndCannotConfirm() throws Exception {
         alerts.raise("TEST", "test:hidden", "시험 알림 숨김", null);
         assertThat(html("/admin/dashboard", "alert-plain-admin")).doesNotContain("admin-alerts-banner");
@@ -108,7 +135,7 @@ class AdminAlertsTest extends WebIntegrationTest {
         var alert = repository.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(AdminAlerts.JOB_FAILED,
                 "LogRetention.removeExpired").orElseThrow();
         assertThat(alert.getTitle()).isEqualTo("예약 작업 실패: 보관 기간 지난 로그 파티션 지우기");
-        assertThat(alert.getMessage()).isEqualTo("IllegalStateException: 디스크 가득");
+        assertThat(alert.getMessage()).startsWith("java.lang.IllegalStateException at ").doesNotContain("디스크 가득");
         var failed = runs.latest().getFirst();
         assertThat(failed.getJobKey()).isEqualTo("LogRetention.removeExpired");
         assertThat(failed.isSuccess()).isFalse();

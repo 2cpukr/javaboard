@@ -17,7 +17,7 @@
 - 보안 실패(`LOGIN_FAILURE`, `ACCESS_DENIED`, 수신거부 링크 `MARKETING_LINK_REFUSED`, Turnstile 실패 — `SecurityFailureAuditor.recordFailure`)는 IP마다 1분에 30건까지만 저장하고, 넘으면 애플리케이션 로그에 한 번 경고하고 스로틀링 기록(`SECURITY_LOG`)을 남깁니다(`javaboard.security.audit.max-failures-per-ip-per-minute`). 넘은 IP는 쿨링 타임(사용자 결정 2026-12-19, `security/SecurityCooldown`): 설정 `security.failure_cooldown_minutes`(기본 10, 0~1440, 0이면 끔, 그룹 "스로틀링") 동안 관리자 영역 밖 모든 요청을 `IpBlockFilter`가 429(`Retry-After`)로 거절, 시간이 지나면 저절로 풀림(서버 메모리, 서버마다). 오래 막을지는 관리자가 판단해 IP 차단.
 - 스로틀링 기록(사용자 결정 2026-12-19, 보안 로그와 따로): V82 `rate_limit_logs`(area `APP`·`MCP`·`SECURITY_LOG`, IP, 로그인했으면 `user_id`, 시각 — 최소 수집; PostgreSQL 월 파티션 vendor V83).
   - `service/ratelimit/RateLimitRecorder.wentOver`가 넘을 때 한 번만 씀(`RateLimiter.refusal`의 `started`: 막힘이 새로 시작되거나 그 기간에 처음 넘은 요청; 막힌 동안 거절된 요청은 안 씀), 자기 트랜잭션·예외 없음.
-  - 넘으면 바로 관리자 알림(`AdminAlerts.raise`, kind `RATE_LIMIT`, key `ip:<IP>`), 같은 IP는 `security.rate_limit_alert_minutes`(기본 10, 0~1440, 그룹 "스로틀링") 동안 다시 알리지 않고 횟수만 모아 다음 알림 내용에 붙임(서버 메모리, 서버마다).
+  - 넘으면 바로 관리자 알림(`AdminAlerts.raise`, kind `RATE_LIMIT`, key `area:<한도 종류>` — IP·회원 번호는 넣지 않음), 같은 종류는 `security.rate_limit_alert_minutes`(기본 10, 0~1440, 그룹 "스로틀링") 동안 다시 알리지 않고 횟수만 모아 다음 알림 내용에 붙임(서버 메모리, 서버마다).
   - 보관 `log.rate_limit_retention_months`(기본 12, 1~120, `RetainedLogs`).
   - 관리자 "스로틀링 기록"(`/admin/rate-limits`, 메뉴 `rate-limits`, 그룹 감사 기록, IP 찾기, `RateLimitLogQueryService`).
 - 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.

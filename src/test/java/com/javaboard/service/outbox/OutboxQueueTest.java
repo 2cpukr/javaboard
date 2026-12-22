@@ -136,9 +136,11 @@ class OutboxQueueTest {
             all.countDown();
         }));
 
+        // All are waiting before the lane looks: a first look that found fewer than four would wait here for the rest.
         for (int i = 0; i < count; i++) {
-            queue.add("PUSH", "p" + i);
+            jobs.save(new OutboxJob("PUSH", "p" + i));
         }
+        queue.work();
         await(all);
         assertThat(most).hasValue(4);
         assertThat(sent).hasSize(count).allSatisfy((payload, times) -> assertThat(times).as(payload).isEqualTo(1));

@@ -7,6 +7,7 @@ import com.javaboard.service.partition.RetainedLogs.Period;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.system.AdminAlerts;
+import com.javaboard.service.system.ErrorPlace;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.settings.StoredSettings;
 import org.slf4j.Logger;
@@ -177,7 +178,8 @@ public class LogRetention implements SiteSettingDefinitions {
                     log.info("Log partition {} already dropped by another server", partition.name());
                     continue;
                 }
-                alerts.raise(AdminAlerts.JOB_FAILED, JOB_KEY, "예약 작업 실패: " + JOB_LABEL, partition.name() + " 파티션을 지우지 못했습니다: " + e.getMessage());
+                log.error("Log partition {} not dropped", partition.name(), e);
+                alerts.raise(AdminAlerts.JOB_FAILED, JOB_KEY, "예약 작업 실패: " + JOB_LABEL, partition.name() + " 파티션을 지우지 못했습니다: " + ErrorPlace.of(e));
             }
         }
         return dropped;

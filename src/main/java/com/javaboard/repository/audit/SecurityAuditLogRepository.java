@@ -11,6 +11,9 @@ import java.util.List;
 
 public interface SecurityAuditLogRepository extends AuditLogRepository<SecurityAuditLog> {
 
+    /** How many rows of an action since then ({@code idx_security_audit_logs_created}). */
+    long countByActionAndCreatedAtGreaterThanEqual(String action, Instant since);
+
     /** Successes and failures since then, in one query: rows of {@code [success, count]}. */
     @Query("select l.success, count(l) from SecurityAuditLog l "
             + "where l.createdAt >= :since group by l.success")

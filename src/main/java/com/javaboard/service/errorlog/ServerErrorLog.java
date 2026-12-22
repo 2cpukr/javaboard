@@ -2,6 +2,7 @@ package com.javaboard.service.errorlog;
 
 import com.javaboard.domain.errorlog.ServerError;
 import com.javaboard.service.system.DatabaseErrors;
+import com.javaboard.service.system.ErrorPlace;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,12 +16,14 @@ import java.io.StringWriter;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Records an unexpected server error: in the application log with the request (method, path, account, address) and
  * the stack trace, and in {@code error_logs} for the admin screen "오류 기록". A request is recorded once however many
- * places see the error; past {@code javaboard.error-log.max-per-minute} records a minute (a broken page hit by every
- * visitor) only the application log gets them. A browser that went away mid-answer is not an error. Recording never
+ * places see the error; past {@value #SAME_PER_MINUTE} records a minute of the same error (a broken page hit by every
+ * visitor), or {@code javaboard.error-log.max-per-minute} of all, only the application log gets them. A browser that went away mid-answer is not an error. Recording never
  * fails the request. A 5xx error also raises the admin alert {@link ServerErrorAlerts#KIND} (the same error at most once
  * per ten minutes). An error for want of a database connection goes to the application log only: writing it would wait
  * for the same connection, holding the request twice as long.
@@ -31,12 +34,16 @@ public class ServerErrorLog {
     private static final Logger log = LoggerFactory.getLogger(ServerErrorLog.class);
     private static final String RECORDED = ServerErrorLog.class.getName() + ".RECORDED";
 
+    private static final String CAUSED_BY = "Caused by: ";
+    static final int SAME_PER_MINUTE = 10;
+
     private final ServerErrorWriter writer;
     private final ServerErrorAlerts alerts;
     private final int maxPerMinute;
     private final Clock clock;
     private Instant windowStart = Instant.MIN;
     private int inWindow;
+    private final Map<String, Integer> ofPlace = new HashMap<>();
 
     @Autowired
     public ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts,
@@ -66,30 +73,33 @@ public class ServerErrorLog {
         if (status >= 500) {
             alerts.raise(error, status, origin.method(), origin.path());
         }
-        if (!withinLimit()) {
+        if (!withinLimit(ErrorPlace.of(error))) {
             return;
         }
         try {
             writer.save(new ServerError(status, origin.method(), origin.path(),
                     RequestOrigin.cut(error.getClass().getName(), ServerError.MAX_TYPE),
                     RequestOrigin.cut(error.getMessage(), ServerError.MAX_MESSAGE),
-                    RequestOrigin.cut(stackTrace(error), ServerError.MAX_STACK_TRACE),
+                    shortened(stackTrace(error), ServerError.MAX_STACK_TRACE),
                     origin.userId(), origin.ipAddress(), origin.userAgent()));
         } catch (RuntimeException e) {
             log.warn("Could not save the server error record: {}", e.toString());
         }
     }
 
-    private synchronized boolean withinLimit() {
+    /** Whether this error may be recorded: {@value #SAME_PER_MINUTE} a minute of the same, so it leaves room for others. */
+    private synchronized boolean withinLimit(String place) {
         var now = clock.instant();
         if (Duration.between(windowStart, now).compareTo(Duration.ofMinutes(1)) >= 0) {
             windowStart = now;
             inWindow = 0;
+            ofPlace.clear();
         }
-        if (inWindow >= maxPerMinute) {
+        if (inWindow >= maxPerMinute || ofPlace.getOrDefault(place, 0) >= SAME_PER_MINUTE) {
             return false;
         }
         inWindow++;
+        ofPlace.merge(place, 1, Integer::sum);
         return true;
     }
 
@@ -97,5 +107,19 @@ public class ServerErrorLog {
         var text = new StringWriter();
         error.printStackTrace(new PrintWriter(text));
         return text.toString();
+    }
+
+    /** A trace longer than {@code max} loses its middle: its start, and the first cause at its end, are what tell the reason. */
+    static String shortened(String trace, int max) {
+        if (trace.length() <= max) {
+            return trace;
+        }
+        int cause = trace.lastIndexOf("\n" + CAUSED_BY);
+        if (cause < 0) {
+            return trace.substring(0, max);
+        }
+        var end = RequestOrigin.cut(trace.substring(cause), max / 2);
+        var gap = "\n\t... (가운데 줄임)";
+        return trace.substring(0, max - gap.length() - end.length()) + gap + end;
     }
 }

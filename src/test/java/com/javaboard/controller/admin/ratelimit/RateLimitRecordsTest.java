@@ -4,12 +4,15 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.ratelimit.RateLimitLogRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.repository.system.AdminAlertRepository;
 import com.javaboard.security.WebRateLimit;
 import com.javaboard.service.message.BlockRules;
 import com.javaboard.service.ratelimit.RateLimitRecorder;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.AppliedLimit;
 import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SiteSettingDefinition;
@@ -19,6 +22,7 @@ import com.javaboard.service.system.JobRuns;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +53,11 @@ class RateLimitRecordsTest extends WebIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
+    private RateLimitLogRepository logs;
+    @Autowired
+    private NewTransaction transaction;
+    @Autowired
+    private SettingCache settings;
     private RateLimitRecorder recorder;
     @Autowired
     private AdminAlertRepository alerts;
@@ -67,6 +76,13 @@ class RateLimitRecordsTest extends WebIntegrationTest {
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
     }
 
+    /** Its own recorder and no alerts of other tests: an alert is per limit, not per address. */
+    @BeforeEach
+    void noAlertsYet() {
+        jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = ?", RateLimitRecorder.ALERT_KIND);
+        recorder = new RateLimitRecorder(logs, transaction, adminAlerts, settings);
+    }
+
     @AfterEach
     void defaultMinutes() {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '10' WHERE setting_key = ?",
@@ -82,12 +98,14 @@ class RateLimitRecordsTest extends WebIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM rate_limit_logs WHERE ip_address = '198.51.100.7'",
                 Integer.class)).isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM security_audit_logs", Long.class)).isEqualTo(securityBefore);
-        // Told at once, and not again within 10 minutes: the second time is only counted for the next alert.
-        var alert = alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(RateLimitRecorder.ALERT_KIND, "ip:198.51.100.7")
+        // Told at once, and not again within 10 minutes: the second is only counted for the next alert. Not who it was:
+        // the address and the member are in the record, which is kept for a set time.
+        recorder.wentOver(RateLimitArea.MCP, "198.51.100.8", null);
+        var alert = alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(RateLimitRecorder.ALERT_KIND, "area:MCP")
                 .orElseThrow();
         assertThat(alert.getOccurrences()).isEqualTo(1);
-        assertThat(alert.getTitle()).isEqualTo("스로틀링 조건 초과: 198.51.100.7");
-        assertThat(alert.getMessage()).startsWith("MCP 호출 한도를 넘었습니다.");
+        assertThat(alert.getTitle()).isEqualTo("스로틀링 조건 초과: MCP 호출");
+        assertThat(alert.getMessage()).startsWith("MCP 호출 한도를 넘은 접속이 있습니다.").doesNotContain("198.51.100");
 
         var page = html("/admin/rate-limits");
         assertThat(page).contains("스로틀링 기록", "198.51.100.7", "MCP 호출", "앱 요청");
@@ -146,10 +164,10 @@ class RateLimitRecordsTest extends WebIntegrationTest {
                 RateLimitRecorder.ALERT_MINUTES_KEY);
         recorder.wentOver(RateLimitArea.SECURITY_LOG, "198.51.100.9", null);
         recorder.wentOver(RateLimitArea.SECURITY_LOG, "198.51.100.9", null);
-        var alert = alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(RateLimitRecorder.ALERT_KIND, "ip:198.51.100.9")
+        var alert = alerts.findFirstByKindAndAlertKeyAndConfirmedAtIsNull(RateLimitRecorder.ALERT_KIND, "area:SECURITY_LOG")
                 .orElseThrow();
         assertThat(alert.getOccurrences()).isEqualTo(2);
-        assertThat(alert.getMessage()).startsWith("보안 실패 기록 한도를 넘었습니다");
+        assertThat(alert.getMessage()).startsWith("보안 실패 기록 한도를 넘은 접속이 있습니다");
     }
 
     @Test
