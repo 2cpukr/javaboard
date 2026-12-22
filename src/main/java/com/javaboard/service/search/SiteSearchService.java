@@ -108,7 +108,8 @@ public class SiteSearchService {
         }
         var words = search.words();
         var principal = authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal user ? user : null;
-        boolean staff = principal != null && principal.getAdminUserId() != null;
+        // A top administrator finds everything; other administrators what their member account does.
+        boolean staff = BoardAccess.topAdministrator(authentication);
         Long viewerId = principal == null || staff ? null : principal.getUserId();
         var shared = readable.values().stream().filter(BoardMenu.Item::everyPost).map(BoardMenu.Item::id).toList();
         int limit = countLimit.get();
