@@ -42,7 +42,7 @@ class V11SplitAuditLogsTest {
             AuditAction.ADMIN_OTP_ENABLE, AuditAction.ADMIN_OTP_DISABLE, AuditAction.ADMIN_OTP_RESET,
             AuditAction.REPORT_STATUS_UPDATE, AuditAction.REPORT_HANDLE, AuditAction.MEMBER_MCP_CONNECT,
             AuditAction.MEMBER_MCP_DISCONNECT, AuditAction.MEMBER_MCP_HIDDEN_UPDATE, AuditAction.MCP_BOARDS_UPDATE,
-            AuditAction.MCP_CONNECTION_DELETE, AuditAction.ARTICLE_GLOBAL_NOTICE,
+            AuditAction.MEMBER_SIGN_OUT_OTHERS, AuditAction.MCP_CONNECTION_DELETE, AuditAction.ARTICLE_GLOBAL_NOTICE,
             AuditAction.ADMIN_USER_APPOINT, AuditAction.ADMIN_USER_DISMISS, AuditAction.MARKETING_LINK_REFUSED,
             AuditAction.MARKETING_CREATE, AuditAction.MARKETING_CANCEL, AuditAction.MARKETING_DELETE,
             AuditAction.MARKETING_STOP, AuditAction.MARKETING_RECALL,

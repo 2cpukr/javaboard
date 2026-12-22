@@ -9,9 +9,6 @@
     <div class="admin-page">
         <header class="mb-6">
             <h1 class="admin-title">대시보드</h1>
-            <p id="welcome" class="mt-1 text-sm text-slate-500">
-                <span class="font-semibold text-slate-700" th:text="${adminName}">admin</span>님, 환영합니다. 사이트 운영 현황을 한눈에 확인하세요.
-            </p>
         </header>
 
         <p id="no-menus" th:unless="${showSettings or showAudit or showSecurity}"

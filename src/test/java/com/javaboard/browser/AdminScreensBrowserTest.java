@@ -143,6 +143,56 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
+        page.setViewportSize(390, 800);
+        page.navigate("/admin/members");
+        var toggle = page.locator("#admin-menu-toggle");
+        var menu = page.locator("#admin-menu");
+        assertThat(menu).isHidden();
+        expectNoSidewaysScroll("admin-phone-menu-closed");
+
+        toggle.click();
+        assertThat(toggle).hasAttribute("aria-expanded", "true");
+        assertThat(menu.locator("a.active")).isInViewport();
+        assertThat(menu.locator(".nav-group").first()).isVisible();
+        assertThat((Boolean) menu.evaluate("box => box.scrollWidth <= box.clientWidth")).isTrue();
+        expectNoSidewaysScroll("admin-phone-menu-open");
+        screenshot("admin-phone-menu-open");
+
+        page.keyboard().press("Escape");
+        assertThat(menu).isHidden();
+        assertThat(toggle).isFocused();
+
+        // Closed on a phone, then the window gets wide: the menu shows and the button goes away.
+        page.setViewportSize(1280, 800);
+        assertThat(menu).isVisible();
+        assertThat(toggle).isHidden();
+    }
+
+    @Test
+    void theButtonsOfTheMemberAndBoardListsAreInSightOnALaptop() {
+        if (userRepository.findByUsername("ui_cut_member").isEmpty()) {
+            userRepository.save(new User("ui_cut_member", passwordEncoder.encode(PASSWORD)));
+        }
+        if (boardRepository.findByCode("ui_cut_board").isEmpty()) {
+            var group = boardGroups.save(new BoardGroup("ui_cut", "버튼 그룹", 0, true));
+            boardRepository.save(new com.javaboard.domain.board.Board(group, "ui_cut_board",
+                    new com.javaboard.domain.board.BoardSettings("버튼 게시판", null, 15,
+                            com.javaboard.domain.board.DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+        }
+        page.setViewportSize(1280, 800);
+        for (var list : new String[]{"members", "boards"}) {
+            page.navigate("/admin/" + list);
+            assertThat((Boolean) page.locator("td.admin-table-actions").first().evaluate("""
+                    cell => { const box = cell.closest('[role=region]').getBoundingClientRect();
+                              return [...cell.querySelectorAll('a, button')].every(button =>
+                                  button.getBoundingClientRect().left >= box.left && button.getBoundingClientRect().right <= box.right); }"""))
+                    .as(list + ": every button in sight").isTrue();
+            screenshot("admin-" + list + "-buttons");
+        }
+    }
+
+    @Test
     void aNarrowWindowScrollsSidewaysInsteadOfSqueezingTheContent() {
         page.setViewportSize(1000, 700);
         page.navigate("/admin/security-logs");

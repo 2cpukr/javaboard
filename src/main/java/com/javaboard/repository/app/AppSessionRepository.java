@@ -87,6 +87,10 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     int deleteMcpSignIn(@Param("id") Long id, @Param("userId") Long userId);
 
     @Modifying
+    @Query("delete from AppSession s where s.userId = :userId")
+    int deleteByUserId(@Param("userId") Long userId);
+
+    @Modifying
     @Query("delete from AppSession s where s.refreshExpiresAt < :now")
     int deleteExpired(@Param("now") Instant now);
 }
