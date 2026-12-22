@@ -249,7 +249,7 @@ class AttachmentTest extends BoardWebTest {
                     Integer.class, fileId)).isZero();
         }
         long fileId = fileIds(article).get(0);
-        thumbnailQueue.work();
+        makeTheCopiesLeft();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs WHERE file_id = ?", Integer.class,
                 fileId)).isZero();
         var thumbnail = jdbcTemplate.queryForObject("SELECT thumbnail_name FROM article_attachments WHERE id = ?",
@@ -291,11 +291,21 @@ class AttachmentTest extends BoardWebTest {
             submitForm(member("att-writer"), post(files, article), post(files, article) + "/delete", Map.of());
             assertThat(fileIds(article)).isEmpty();
         }
-        thumbnailQueue.work();
+        makeTheCopiesLeft();
         for (var suffix : List.of("", "-t", "-s")) {
             assertThat(uploadDir.resolve(stored.substring(0, 2)).resolve(stored + suffix)).doesNotExist();
         }
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs", Integer.class)).isZero();
+    }
+
+    /** Makes the waiting copies here, and waits for one a worker of the upload has taken meanwhile. */
+    private void makeTheCopiesLeft() throws InterruptedException {
+        thumbnailQueue.work();
+        var giveUp = Instant.now().plusSeconds(10);
+        while (jdbcTemplate.queryForObject("SELECT COUNT(*) FROM thumbnail_jobs", Integer.class) > 0
+                && Instant.now().isBefore(giveUp)) {
+            Thread.sleep(20);
+        }
     }
 
     /** A 1000x100 WebP picture (Java's own image readers cannot read WebP). */
