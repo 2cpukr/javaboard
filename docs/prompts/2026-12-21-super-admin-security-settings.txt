@@ -1,0 +1,16 @@
+점검하고 고치기 (관리자 화면의 구멍을 찾아 하나씩 따로 PR로 고쳐요)
+
+각각 pr로 고쳐줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 관리자 2단계 인증 필수(security.admin_otp_required)와 앱 SNS 로그인이 끝나는 주소(app.sign_in_callback)는 최고 관리자만 바꿈(OtpPolicy.check, SignInCallbackCheck, 아니면 403). "사이트 설정" 권한만으로 2단계 인증을 풀거나 회원의 앱 로그인 코드를 다른 곳으로 보내지 못하게.
+- 설정 설명에 "최고 관리자만 바꿈"을 더함. 화면 모양은 그대로.
+- 문서: 관리자 OTP, 회원 앱 API, 매뉴얼 site.md.
+
+테스트
+- 새 보안 테스트 SecuritySettingPermissionSecurityTest(2, 고치기 전 코드에서 실패), AdminOtpTest(6), GithubSecondFactorTest(4), SiteSetting*(34), AppSettingsCallbackTest(2) 통과. 전체는 PR의 CI.
+
+남은 일
+- 없음(관리자 화면 점검에서 찾은 다른 구멍은 따로 PR).
