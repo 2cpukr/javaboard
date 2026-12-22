@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.function.SingletonSupplier;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -24,13 +25,15 @@ public class ArticleReading {
     private final ArticleQueryService articles;
     private final ArticleSummaryRepository summaries;
     private final SecretReaders secretReaders;
+    private final List<CoveredPosts> covers;
     private final ApplicationEventPublisher events;
 
     public ArticleReading(ArticleQueryService articles, ArticleSummaryRepository summaries, SecretReaders secretReaders,
-                          ApplicationEventPublisher events) {
+                          List<CoveredPosts> covers, ApplicationEventPublisher events) {
         this.articles = articles;
         this.summaries = summaries;
         this.secretReaders = secretReaders;
+        this.covers = covers;
         this.events = events;
     }
 
@@ -39,11 +42,14 @@ public class ArticleReading {
      */
     @Transactional
     public Article open(Board board, Long id, Long readerId, BoardPermissions permissions) {
-        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
-        var article = articles.findVisible(board, id, readerId, permissions.moderate());
-        boolean exempt = permissions.moderate() || (readerId != null && article.isWrittenBy(readerId));
-        events.publishEvent(new ArticleOpeningEvent(board.getId(), id, readerId, exempt));
+        var article = read(board, id, readerId, permissions);
+        opening(article, board, readerId, permissions, false);
         return article;
+    }
+
+    private Article read(Board board, Long id, Long readerId, BoardPermissions permissions) {
+        BoardAccess.require(permissions.read(), "이 게시판의 글을 볼 권한이 없습니다.");
+        return articles.findVisible(board, id, readerId, permissions.moderate());
     }
 
     /** A post opened for its page: what was checked of it, and the whole post (read the first time it is asked for). */
@@ -53,15 +59,16 @@ public class ArticleReading {
     /**
      * Opening a post's page. A visitor's page may come from the visitors' copy ({@link ArticleViewQuery}), so it is
      * opened without its text and the text is read only when that copy is missing; anyone else's page always shows the
-     * text, so the whole post is read once.
+     * text, so the whole post is read once. A post the page covers for this reader ({@link CoveredPosts}) costs nothing.
      */
     @Transactional
     public OpenedPost openPage(Board board, Long id, Long readerId, BoardPermissions permissions) {
         if (ArticleViewQuery.keptForVisitors(readerId, permissions)) {
-            var head = openHead(board, id, readerId, permissions);
+            var head = openHead(board, id, readerId, permissions);  // a visitor: nothing is covered
             return new OpenedPost(head, SingletonSupplier.of(() -> articles.find(board, id)));
         }
-        var post = open(board, id, readerId, permissions);
+        var post = read(board, id, readerId, permissions);
+        opening(post, board, readerId, permissions, covered(readerId, post));
         return new OpenedPost(post, () -> post);
     }
 
@@ -73,9 +80,27 @@ public class ArticleReading {
     @Transactional
     public ArticleHead openHead(Board board, Long id, Long readerId, BoardPermissions permissions) {
         var article = checkHead(board, id, readerId, permissions);
-        events.publishEvent(new ArticleOpeningEvent(board.getId(), id, readerId,
-                permissions.moderate() || article.isWrittenBy(readerId)));
+        opening(article, board, readerId, permissions, false);
         return article;
+    }
+
+    /**
+     * A picture in one of the post's comments: the page shows it under a covered post too, so it costs as little as the
+     * page ({@link #openPage}); the post's own files are not shown there and are opened as any ({@link #openHead}).
+     */
+    @Transactional
+    public void openCommentPicture(Board board, Long id, Long readerId, BoardPermissions permissions) {
+        var article = checkHead(board, id, readerId, permissions);
+        opening(article, board, readerId, permissions, covered(readerId, article));
+    }
+
+    private boolean covered(Long readerId, ArticleHead post) {
+        return covers.stream().anyMatch(cover -> cover.covers(readerId, post));
+    }
+
+    private void opening(ArticleHead post, Board board, Long readerId, BoardPermissions permissions, boolean covered) {
+        boolean exempt = permissions.moderate() || post.isWrittenBy(readerId) || covered;
+        events.publishEvent(new ArticleOpeningEvent(board.getId(), post.getId(), readerId, exempt));
     }
 
     /** The post's summary when the reader may open it, without opening it: nothing is charged ({@link OpeningCharge}). */

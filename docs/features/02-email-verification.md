@@ -2,7 +2,7 @@
 
 - `service/member/verification`, 새 테이블 없음: `email_verifications` 행, 목적 `SIGNUP`(레벨 2로 올림) 또는 `EMAIL`(인증만).
 - 설정 `member.email_verification`(기본 끔, 켜려면 메일 필요), 링크 유효 `member.email_verification_hours`(1~168, 기본 24), 메일 양식 `mail.verification_subject`/`mail.verification_body`(일반 텍스트, 자리 표시는 {사이트이름}, {인증링크}(필수), {유효시간}만; 회원이 입력한 것은 메일에 넣지 않아 가입으로 스팸을 보낼 수 없음).
-- 켜져 있고 메일이 되면: 새 회원(폼·SNS, `MemberRegisteredEvent`)은 레벨 2에서 1로 내려가 가입 인증을 기다리고(`users.signup_pending`, V114) `SIGNUP` 링크를 받습니다(SNS가 확인한 이메일로 SNS 가입해 이미 인증된 회원은 빼고). 내 정보에서 이메일을 바꾼 회원(`MemberEmailChangedEvent`)도 레벨 2면 1로 내려가고, 다른 레벨이면 인증만 하는 `EMAIL` 링크를 받습니다(관리자가 레벨 1로 둔 회원은 스스로 올릴 수 없음). 가입 인증을 기다리는 회원이 잘못 적은 이메일을 고치면 새 주소로 다시 `SIGNUP` 링크를 받습니다. 가입 뒤 `/login?registered&verify`가 메일을 열라고 안내합니다.
+- 켜져 있고 메일이 되면: 새 회원(폼·SNS, `MemberRegisteredEvent`)은 레벨 2에서 1로 내려가 가입 인증을 기다리고(`users.signup_pending`, V114) `SIGNUP` 링크를 받습니다(SNS가 확인한 이메일로 SNS 가입해 이미 인증된 회원은 빼고). 내 정보에서 이메일을 바꾼 회원(`MemberEmailChangedEvent`)도 레벨 2면 1로 내려가 새 이메일의 인증을 기다리고(`users.email_change_pending`, V117) `SIGNUP` 링크를 받으며, 다른 레벨이면 인증만 하는 `EMAIL` 링크를 받습니다(관리자가 레벨 1로 둔 회원은 스스로 올릴 수 없음). 링크의 종류는 보낼 때 회원의 두 칸(`User.isLevelWaitingForEmail`)으로 정하므로, 잘못 적은 이메일을 인증 전에 몇 번 고쳐도, 오래된 링크 기록이 지워진 뒤에 다시 보내도 `SIGNUP` 링크를 받습니다. 두 칸은 인증하거나 관리자가 레벨을 바꾸면 꺼집니다. 가입 뒤 `/login?registered&verify`가 메일을 열라고 안내합니다.
 - `GET /verify-email?token=`(누구나, `noindex`, `no-referrer`)은 "인증하기" 버튼만 보여 주고, `POST /verify-email`이 인증합니다(`user_profiles.email_verified`/`email_verified_at`, `SIGNUP` 링크의 레벨 1 회원을 2로, `MEMBER_EMAIL_VERIFY`, 올렸으면 `level=2`). 메일 검사기가 링크를 열어도 인증되지 않습니다.
 - 링크: 무작위 32바이트, SHA-256 저장, 한 번, 가장 최근 것만, 이메일이 아직 그 회원 것이고 활동 중일 때만.
 - 내 정보에 "이메일 인증 전입니다."와 "인증 메일 다시 보내기"(`POST /my/email-verification`, 1분에 한 번, 회원마다 하루 5통 — 새 이메일의 메일은 바로 가지만 셈).

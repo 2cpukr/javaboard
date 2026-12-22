@@ -209,7 +209,7 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
 
     /** Moves every member (not administrators, withdrawn ones included) at {@code from} or above to {@code to}. */
     @Modifying
-    @Query("update User u set u.memberLevel = :to, u.signupPending = false, u.updatedAt = :now where u.memberLevel >= :from "
+    @Query("update User u set u.memberLevel = :to, u.signupPending = false, u.emailChangePending = false, u.updatedAt = :now where u.memberLevel >= :from "
             + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     int changeMemberLevels(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
 

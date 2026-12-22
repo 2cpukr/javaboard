@@ -31,6 +31,10 @@ public class PollCopier {
             var copy = new Poll(event.target().getId(), event.copyId(), new PollSettings(poll.getTitle(),
                     poll.getStartsAt(), poll.getEndsAt(), poll.getMaxChoices(), poll.getResultVisibility()));
             copy.addOptions(poll.getOptions().stream().map(PollOption::getLabel).toList());
+            if (poll.isCloseNoticed()) {
+                // The author was told of this close (or closed it by hand): the copy does not tell them again.
+                copy.markCloseNoticed();
+            }
             polls.saveAndFlush(copy);
             var options = new HashMap<Long, Long>();
             for (int i = 0; i < poll.getOptions().size(); i++) {
