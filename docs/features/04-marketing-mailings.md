@@ -18,7 +18,7 @@
   - 워커는 회원마다 진행을 쓸 때 상태가 SENDING일 때만 쓰므로(`advance`), 중지 뒤 다음 회원에서 0이 나와 그 회원에게 보낸 것을 되돌리고 멈춤(이어 보내기 없음).
   - 끝났거나 중지한(DONE·STOPPED) 알림·쪽지 발송은 한 번 "회수"(V81 `recall_requested_at`·`recalled_at`·`recalled_count`): 요청에서는 표시만 하고 `MarketingRecaller`(같은 간격·같은 `scheduled` 설정, 정기 작업 "마케팅 발송 회수")가 `claimed_at`으로 한 서버만 잡아 500개씩 지움.
   - 확장 지점 `MarketingSender.recallable()`·`recall(MarketingRecall, limit)`(기본 회수 불가, 이메일·SMS는 회수 없음).
-  - 알림은 `NotificationRemoval.removeMailing`(MARKETING이나 NOTICE, target_id=발송, 색인 `idx_notifications_target`), 쪽지는 `MessageMarketingSender.recall`(보낸 계정 `sender_id`와 `mailing_url` 접두어 `/marketing/{id}/`·`/notice/{id}/`(`MarketingLinks.prefix`)로 찾아 양쪽 쪽지함에서 삭제, `MessagesRecalledEvent`로 그 쪽지 알림도 지움).
+  - 알림은 `NotificationRemoval.removeMailing`(MARKETING이나 NOTICE, target_id=발송, 색인 `idx_notifications_target`), 쪽지는 `MessageMarketingSender.recall`(보낸 계정 `sender_id`와 `mailing_url` 접두어 `/marketing/{id}/`·`/notice/{id}/`(`MarketingLinks.prefix`)로 찾아 양쪽 쪽지함에서 삭제, `MessagesLeftInboxEvent`로 그 쪽지 알림도 지움).
   - 안 읽은 것은 회원의 안 읽은 수에서 뺌(`UnreadCounters.removed`).
   - 회수 중에는 삭제 불가.
   - 목록 상태 아래 "회수 중 · N건"/"회수함 · N건".
