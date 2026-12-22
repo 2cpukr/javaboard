@@ -19,7 +19,8 @@ import java.util.Optional;
  * {@value #DEFAULT} each, 0: no minimum), counting only what shows: spaces, line breaks and invisible characters
  * ({@link HiddenCharacters}) do not count; an emoji is one. Checked by {@link LongEnough} on the post and comment forms
  * (web and app, the web editor's text, the one-line board's line as a title). Text that shows nothing at all is
- * refused as empty first ({@code @VisibleText}).
+ * refused as empty first ({@code @VisibleText}). Forms tell it beforehand: usable in templates as
+ * {@code @minimumLengths} ({@code fragments/form :: minLength}, site-ui/form-errors.js).
  */
 @Component
 public class MinimumLengths implements SiteSettingDefinitions {

@@ -17,5 +17,6 @@
   - 편집기 글은 문서에서 뽑은 글자로, 한줄 게시판은 줄 검사에서 같은 기준.
   - 최소 글자 수(사용자 결정 2026-12-20): 사이트 설정 `article.min_title_length`·`article.min_content_length`·`comment.min_length`(게시판·검색 그룹, 0~100, 기본 각 5, 0이면 없음; `MinimumLengths`, `@LongEnough`)는 보이는 글자만 셉니다(공백·줄바꿈·보이지 않는 글자 제외, 이모지 하나는 1자).
   - 모자라면 "제목은 5자 이상 입력하세요."처럼 그 칸 옆에(웹·앱, 편집기 글은 문서의 글자, 수정 때도).
+  - 글쓰기 화면은 최소 글자 수를 도움말로, 댓글 칸은 안내 글자로 미리 알리고, 보내기 전에 브라우저가 먼저 셉니다(`fragments/form :: minLength`, `site-ui/form-errors.js`; 서버가 다시 확인).
   - 한줄 게시판의 줄은 제목으로 저장되므로 제목 최소를 따릅니다.
   - 테스트는 0에서 시작(`javaboard.board.minimum-lengths-on-by-default: false`).

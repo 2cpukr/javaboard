@@ -1,0 +1,25 @@
+화면 리뷰(2026-12-22 저녁)에서 고른 네 가지 고치기
+
+--- 요청, 2cpukr
+javaboard는 거의 개발이 끝났어. opus 5.6 high로 5가지 관점에서 리뷰를 해서 5개씩 이슈를 찾아줘
+(화면 리뷰 결과 16~20번에 대해)
+16.17.19.20은 진행. 18은 안함. 보안측면에서 당연
+19는 일단 써보고 판단할거고
+되돌릴 필요는 없고 수정해서 만들거야
+
+사용자 결정:
+- 16 댓글이 거절된 이유가 안 보임, 17 제목이 짧으면 고른 사진이 모두 빠짐, 19 웹편집기 도구 줄이 긴 글에서 사라짐, 20 관리자 창이 Esc에 그냥 닫힘: 고침
+- 18 로그인이 끊긴 뒤 보낸 댓글·쪽지 지키기: 안 함(보안상 지금이 맞음)
+- 19는 시안 승인을 기다리지 않고 만들어 써 본 뒤 고쳐 나감
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+변경:
+- 16: 거절 이유를 그 댓글 폼(새 댓글·답글·수정)의 입력칸 바로 아래에 보이고, 그 칸으로 화면을 옮겨 커서를 둠. 폼이 화면에 없을 때(답변 채택 거절 등)만 전처럼 댓글 목록 위.
+- 17: 글쓰기 화면과 댓글 칸이 최소 글자 수를 미리 알림. 보내기 전에 브라우저가 먼저 세어 짧으면 보내지 않음. 서버가 다른 이유로 거절해도 오류만 지금 화면에 옮겨 보여 고른 파일이 남고, 한 번만 올림(전에는 두 번 올리고 파일이 빠짐). "다시 골라야 합니다" 안내 문구는 뺌.
+- 19: 도구 줄과 표 도구가 창 위에 붙어 있음(관리자 화면은 머리글 아래). 휴대폰은 다섯 줄(209px)이던 것을 옆으로 미는 한 줄(49px)로. 커서가 도구 줄 밑으로 숨지 않음.
+- 20: 관리자 폼 창(게시판 등 adminDialogs.editor·loaded를 쓰는 창 모두)은 바꾼 내용이 있으면 Esc·취소·게시판 창의 ↗ 버튼에서 먼저 물음. 바꾼 것이 없으면 묻지 않음.
+재사용한 공통 코드: MinimumLengths, fragments/form :: field, upload-progress.js, post-keep.js, adminDialogs.
+새로 분리한 공통 코드: site-ui/form-errors.js, fragments/form :: minLength, fragments/board :: titleField, adminDialogs.close.
+custom/에 복사해 쓰는 사람: fragments/board :: commentForm에 마지막 인자(거절 이유, 없으면 null)가 늘었고 board/view.html·board/write.html이 form-errors.js를 불러옴. fragments/editor.html의 도구 줄을 .rich-tools가 감쌈.
+테스트: BoardCommentTest, MinimumLengthTest, EditorBrowserTest, BoardFeaturesBrowserTest, AdminScreensBrowserTest에 검사를 더함. 이 클래스들과 AllScreensBrowserTest, 템플릿 규칙 테스트 PASS(전체는 PR의 CI).
+확인하지 못한 것: 실제 아이폰 사파리에서 키보드가 열린 채 도구 줄이 붙어 있는지.

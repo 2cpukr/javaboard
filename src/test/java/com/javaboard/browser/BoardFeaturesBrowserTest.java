@@ -252,10 +252,26 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
                 "첨부한 메모".getBytes(StandardCharsets.UTF_8)));
         var send = page.locator("main form[method=post] button[type=submit]");
 
-        // Without a title nothing is saved and the form comes back with its error.
+        // Without a title nothing is sent; a title only the server refuses is told on this page. The file stays chosen.
+        var posts = new java.util.concurrent.atomic.AtomicInteger();
+        page.onRequest(request -> {
+            if ("POST".equals(request.method())) {
+                posts.incrementAndGet();
+            }
+        });
         send.click();
-        assertThat(page.locator("#title[aria-invalid=true]")).isVisible();
+        assertThat(page.locator("#title-error")).hasText("제목을 입력하세요.");
+        assertThat(page.locator("#title")).isFocused();
+        org.assertj.core.api.Assertions.assertThat(posts).hasValue(0);
+        page.locator("#title").fill("가".repeat(201));
+        send.click();
+        assertThat(page.locator("#title-error")).hasText("제목은 200자 이하로 입력하세요.");
+        assertThat(page.locator("#title[aria-invalid=true]")).isFocused();
         assertThat(page.locator(".site-toast-bar")).isHidden();
+        assertThat(page.locator(".attachment-count")).hasText("1/5");
+        assertThat(send).isEnabled();
+        org.assertj.core.api.Assertions.assertThat(posts).as("sent once, not again to show the error").hasValue(1);
+        screenshot("upload-refused");
 
         // The answer is held back, so the toast can be seen while the post is on its way.
         var held = new java.util.concurrent.atomic.AtomicReference<com.microsoft.playwright.Route>();
@@ -266,8 +282,6 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             route.resume();
         });
         page.locator("#title").fill("진행 표시 글");
-        page.locator("#article-files").setInputFiles(new FilePayload("memo.txt", "text/plain",
-                "첨부한 메모".getBytes(StandardCharsets.UTF_8)));
         send.click();
         var toast = page.locator(".site-toast");
         assertThat(toast).isVisible();
@@ -285,6 +299,30 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         held.get().resume();
         page.waitForURL(url -> url.matches(".*/boards/brf_files/\\d+$"));
         assertThat(page.locator(".attachment-file")).hasCount(1);
+    }
+
+    @Test
+    void aRefusedCommentSaysWhyUnderItsBoxInSight() {
+        open("browser-feat-writer", true);
+        page.navigate("/boards/brf_media/write");
+        page.locator("#title").fill("댓글이 거절되는 글");
+        page.locator("#article-body").fill("긴 본문\n".repeat(60));
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brf_media/\\d+$"));
+        var box = page.locator("#comment-form-content");
+        var error = page.locator("#comment-form-content-error");
+
+        // Told before it is sent, then by the server on the page that comes back.
+        box.fill("   ");
+        page.locator("#comment-form button[type=submit]").click();
+        assertThat(error).hasText("댓글 내용을 입력하세요.");
+        box.fill("가".repeat(2_001));
+        page.locator("#comment-form button[type=submit]").click();
+        assertThat(error).containsText("2,000자");
+        assertThat(error).isInViewport();
+        assertThat(box).isFocused();
+        screenshot("comment-refused");
+        expectNoSidewaysScroll("a refused comment");
     }
 
     @Test

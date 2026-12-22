@@ -116,6 +116,12 @@
                 save(form);
             }
         });
+        // Sent by script and not taken (site-ui/upload-progress.js): the form is still here, with changes to lose.
+        form.addEventListener("javaboard:unsent", () => {
+            sending = false;
+            changed = true;
+            drop();
+        });
         window.addEventListener("beforeunload", event => {
             if (changed && !sending) {
                 event.preventDefault();
