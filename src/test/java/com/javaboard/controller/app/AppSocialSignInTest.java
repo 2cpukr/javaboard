@@ -2,6 +2,7 @@ package com.javaboard.controller.app;
 
 import com.javaboard.domain.member.User;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSignInCodeService;
 import com.javaboard.support.FakeSocialServer;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ class AppSocialSignInTest extends SocialWebTest {
 
     @Autowired
     private AppSignInCodeService signInCodes;
+
+    @Autowired
+    private AppReauthTickets tickets;
 
     /** A PKCE pair: the verifier the app keeps and its S256 challenge. */
     private record Pkce(String verifier, String challenge) {
@@ -251,6 +255,17 @@ class AppSocialSignInTest extends SocialWebTest {
         var otherCode = signInCodes.issue(otherId, otherPkce.challenge());
         assertThat(appCall("POST", "/api/v1/me/reauth/sns", token,
                 "{\"code\":\"" + otherCode + "\",\"verifier\":\"" + otherPkce.verifier() + "\"}").statusCode()).isEqualTo(400);
+
+        // The generated username too; a name that is refused does not spend the ticket.
+        String generated = JsonPath.read(appCall("GET", "/api/v1/me/profile", token, null).body(), "$.profile.username");
+        long id = userRepository.findByUsername(generated).orElseThrow().getId();
+        var name = "{\"username\":\"%s\",\"reauthTicket\":\"" + tickets.issue(id) + "\"}";
+        assertThat(appCall("PUT", "/api/v1/me/username", token, "{\"username\":\"appsns-chosen\"}").statusCode()).isEqualTo(400);
+        assertThat(appCall("PUT", "/api/v1/me/username", token, name.formatted("appsns-reauth-x")).statusCode())
+                .as("taken").isIn(400, 409);
+        var renamed = appCall("PUT", "/api/v1/me/username", token, name.formatted("appsns-chosen"));
+        assertThat(renamed.statusCode()).as(renamed.body()).isEqualTo(200);
+        assertThat((String) JsonPath.read(renamed.body(), "$.profile.username")).isEqualTo("appsns-chosen");
 
         var last = Pkce.create();
         var lastCode = query(startInApp(browser(), "kakao", user, last)).get("code");

@@ -8,6 +8,7 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.minigame.MiniGamePlays;
 import com.javaboard.service.minigame.MiniGames;
 import com.javaboard.service.minigame.snail.SnailGame;
+import com.javaboard.service.request.RequestKeys;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -17,6 +18,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -34,8 +36,10 @@ public class AppMiniGameController {
 
     private final MiniGames games;
     private final SnailGame snail;
+    private final RequestKeys once;
 
-    public AppMiniGameController(MiniGames games, SnailGame snail) {
+    public AppMiniGameController(MiniGames games, SnailGame snail, RequestKeys once) {
+        this.once = once;
         this.games = games;
         this.snail = snail;
     }
@@ -65,10 +69,13 @@ public class AppMiniGameController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "달팽이 경주 하기", description = "{snail, bet}: 서버가 순위를 정하고 포인트를 걸고 받는 것까지 한 번에 합니다. "
             + "응답 pick, bet, order(1등부터 달팽이 번호), place, payout, balance(남은 포인트), left(오늘 남은 판). "
-            + "꺼져 있으면 404, 포인트가 꺼졌거나 오늘 판을 다 했으면 409, 달팽이·포인트가 범위 밖이면 400, 포인트가 모자라면 403")
-    public SnailResult playSnail(@RequestBody SnailBet bet, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+            + "꺼져 있으면 404, 포인트가 꺼졌거나 오늘 판을 다 했으면 409, 달팽이·포인트가 범위 밖이면 400, 포인트가 모자라면 403." + RequestKeys.DOCS)
+    public SnailResult playSnail(@RequestBody SnailBet bet,
+                                 @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
+                                 @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         try {
-            return snail.play(principal.getUserId(), bet.snail(), bet.bet());
+            return once.once(principal.getUserId(), key, "snail", SnailResult.class,
+                    () -> snail.play(principal.getUserId(), bet.snail(), bet.bet()));
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(HttpStatus.CONFLICT, MiniGamePlays.BUSY);
         }

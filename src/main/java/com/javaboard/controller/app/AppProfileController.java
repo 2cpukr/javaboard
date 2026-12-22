@@ -2,9 +2,9 @@ package com.javaboard.controller.app;
 
 import com.javaboard.dto.app.AppProfileSaved;
 import com.javaboard.dto.app.AppProfileView;
+import com.javaboard.dto.app.AppUsernameRequest;
 import com.javaboard.dto.member.OptionalConsentForm;
 import com.javaboard.dto.member.ProfileForm;
-import com.javaboard.dto.member.UsernameForm;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppReauthTickets;
@@ -82,9 +82,11 @@ public class AppProfileController {
     }
 
     @PutMapping(value = "/username", consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "아이디 바꾸기", description = "SNS 가입 때 만들어진 아이디만, 한 번. {\"username\": \"...\"}")
-    public AppProfileView username(@RequestBody UsernameForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
-        usernameChange.change(principal.getUserId(), forms.checked(form).getUsername(), null);
+    @Operation(summary = "아이디 바꾸기", description = "SNS 가입 때 만들어진 아이디만, 한 번. username과 함께 비밀번호(password)나 "
+            + "본인 재확인 티켓(reauthTicket, /api/v1/me/reauth, 10분·한 번)이 필요(없으면 400)")
+    public AppProfileView username(@RequestBody AppUsernameRequest request, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
+        usernameChange.inApp(principal.getUserId(), forms.checked(request.toForm()).getUsername(), request.password(),
+                id -> reauth.take(id, request.reauthTicket()), "/api/v1/me/username");
         return view(principal.getUserId());
     }
 

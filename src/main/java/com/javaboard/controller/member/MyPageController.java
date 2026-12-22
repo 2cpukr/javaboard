@@ -97,7 +97,7 @@ public class MyPageController {
                                  HttpServletRequest request, HttpServletResponse response) {
         if (!result.hasErrors()) {
             try {
-                usernameChange.change(principal.getUserId(), form.getUsername(), request.getSession().getId());
+                usernameChange.onWeb(principal.getUserId(), form.getUsername(), request.getSession().getId());
                 // The session's sign-in carries the username; show the new one from now on.
                 sessionSignIn.refresh(request, response, principal.getUserId());
                 return "redirect:" + EDIT + "?usernameChanged";

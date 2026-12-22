@@ -66,6 +66,9 @@
             for (const [field, messages] of Object.entries(error.fields)) {
                 const name = field.replace(/\[\d+]$/, "");
                 for (const text of Array.isArray(messages) ? messages : [messages]) {
+                    if (text === error.message) {
+                        continue; // Said above already: the refusal is about this one field.
+                    }
                     const item = document.createElement("li");
                     item.textContent = `${Object.hasOwn(labels, name) ? labels[name] : field}: ${text}`;
                     list.append(item);

@@ -115,6 +115,9 @@ class AppSkinActionTest extends BoardWebTest {
         assertThat(appCall("POST", post + "/close", other, null).statusCode()).as("only the poster").isNotEqualTo(204);
         assertThat(appCall("POST", post + "/close", writer, null).statusCode()).isEqualTo(204);
         assertThat((Boolean) JsonPath.read(appCall("GET", post, writer, null).body(), "$.skin.job.closed")).isTrue();
+        var closed = appCall("GET", post, other, null);
+        assertThat(closed.statusCode()).isEqualTo(403);
+        assertThat((String) JsonPath.read(closed.body(), "$.code")).as("not a missing permission").isEqualTo("POST_CLOSED");
         assertThat(appCall("POST", post + "/close", writer, null).statusCode()).as("already closed").isEqualTo(409);
         assertThat((String) JsonPath.read(appCall("GET", articles("appsk_jobs"), null, null).body(),
                 "$.badges['" + job + "'].text")).isEqualTo("마감");

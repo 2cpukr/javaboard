@@ -1,0 +1,24 @@
+앱 API에 더하기: 오류 이름, 다시 보내도 한 번만, 추천 정하기, 목록 이름 맞추기
+
+--- 요청, 2cpukr
+a1 a2 a3 a4 a5 a6도 해줘
+
+사용자 결정(API·MCP 리뷰의 승인 항목): 옛 주소와 옛 칸은 그대로 두고 더하기만 함. 쇼핑몰의 것(A5, A2의 주문)은 javashop에서.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+더한 것
+- A1: 모든 오류 응답에 code(ProblemCode), 칸이 잘못됐으면 errors(칸 이름 → 이유). 글쓰기·쪽지·선물도 댓글처럼 칸마다 이유를 줌. ?page=abc 같은 요청의 영어 문구는 한국어로.
+- A6: 닫힌 글(마감된 구인)은 code가 POST_CLOSED라 권한 없음(FORBIDDEN)과 구분됨.
+- A2: 글·답글·한 줄·댓글·쪽지·포인트 선물·달팽이 경주에 Idempotency-Key 머리글(service/request/RequestKeys, V118 request_keys). 같은 값으로 다시 오면 처음 답을 줌. 없으면 전과 같음.
+- A3: PUT·DELETE .../vote. 다시 보내도 추천이 취소되지 않음. POST는 그대로.
+- A4: 댓글·알림 목록에 page·totalPages, 댓글 writtenTime·알림 createdTime(ISO 8601). 예전 칸은 그대로.
+
+남기는 정보: request_keys에 회원 번호, 앱이 만든 값, 무슨 요청인지, 처음 답(새 글 번호, 포인트 결과). 하루 뒤 지우고, 관리자 화면에는 나오지 않음.
+
+관리자 화면: 오류 한 칸짜리 이유를 두 번 보이지 않게 adminApi.showErrors가 위에 쓴 문장과 같은 줄은 뺌(보이는 모양은 전과 같음).
+
+새 공통 코드: RequestKeys, ProblemCode, InvalidFieldsException(COMMON_CODE base.md).
+
+테스트: AppRequestKeyTest(동시에 온 같은 요청 포함), AppAnswerNamesTest, AppBoardActionsTest·AppSkinActionTest에 검사 추가. 전체 테스트 통과.
+
+PostgreSQL 16에서 동시에 온 같은 요청도 확인함(PostgresFeaturesTest).

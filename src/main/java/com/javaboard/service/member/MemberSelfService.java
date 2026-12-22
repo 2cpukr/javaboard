@@ -150,6 +150,13 @@ public class MemberSelfService {
         return old;
     }
 
+    /** {@link #changeUsername(Long, String)} for a member who proves again who they are, as {@link #requireConfirmed} asks. */
+    @Transactional
+    public String changeUsername(Long userId, String username, String password, ReauthProof reauth, String path) {
+        confirmed(userId, password, reauth, path);
+        return changeUsername(userId, username);
+    }
+
     /**
      * Refuses (400, 429 while attempts are refused) unless the signed-in member proves again who they are: the password,
      * or the confirmation once more for an account without one ({@link ReauthService}). A stolen sign-in is not enough.

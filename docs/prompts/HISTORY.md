@@ -624,3 +624,5 @@
 - [x] 모듈 전용 관리자 입구 확장 지점(`AdminEntrance`, 예: 쇼핑몰 `/shop-admin`): 입구마다 그 메뉴만, 로그인 제목·머리글 이름, 입구 전환 링크 (2026-12-22-admin-entrance.txt)
 - [x] 성능 리뷰의 다섯 가지: 검색 숨김어를 한 번에 대조, 메일과 푸시의 줄 나누기, 포인트는 쓸 만큼의 적립 내역만, 답글 폼은 누를 때 만들기, 투표 수 5초 기억 (2026-12-22-performance-review-fixes.txt)
 - [x] API·MCP 리뷰의 다섯 가지: AI는 포인트가 빠지는 글을 읽지 않고 거절된 읽기는 포인트 그대로, 차단한 회원을 AI에도 가림, 아이디 바꾸기를 웹·앱 같은 서비스로, SNS 로그인 호출에 제한 시간 (2026-12-22-ai-reading-rules-sns-timeout.txt)
+- [x] 앱 API에 더하기: 오류 code·errors, 다시 보내도 한 번만(Idempotency-Key, V118), 추천 PUT·DELETE, 댓글·알림의 page·totalPages·ISO 시각, 닫힌 글 구분 (2026-12-22-app-api-additions.txt)
+- [x] 앱 API로 아이디를 바꿀 때도 웹처럼 본인 확인 (2026-12-22-app-username-confirmation.txt)

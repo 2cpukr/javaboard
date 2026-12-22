@@ -40,7 +40,8 @@ class AppMyPageTest extends BoardWebTest {
         assertThat((String) JsonPath.read(saved.body(), "$.profile.profile.nickname")).isEqualTo("바뀐앱별명");
         assertThat((Object) JsonPath.read(saved.body(), "$.tokens")).as("no new tokens without a new password").isNull();
 
-        assertThat(appCall("PUT", "/api/v1/me/username", token, "{\"username\":\"appmy-new\"}").statusCode())
+        assertThat(appCall("PUT", "/api/v1/me/username", token,
+                "{\"username\":\"appmy-new\",\"password\":\"" + PASSWORD + "\"}").statusCode())
                 .as("only a generated SNS username can change").isEqualTo(400);
         assertThat(appCall("PUT", "/api/v1/me/consents", token, "{\"agreed\":[]}").statusCode()).isEqualTo(200);
         assertThat(appCall("PUT", "/api/v1/me/consents", token, "{\"agreed\":[\"marketing\"],\"channels\":[]}").statusCode())

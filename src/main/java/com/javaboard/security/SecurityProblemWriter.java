@@ -1,5 +1,6 @@
 package com.javaboard.security;
 
+import com.javaboard.exception.ProblemCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
@@ -12,7 +13,10 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Map;
 
-/** Writes refused requests as {@code application/problem+json}, before any controller runs. */
+/**
+ * Writes refused requests as {@code application/problem+json}, before any controller runs, with the same {@code code}
+ * as the ones refused later ({@link ProblemCode}).
+ */
 @Component
 public class SecurityProblemWriter {
 
@@ -31,6 +35,7 @@ public class SecurityProblemWriter {
     public void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String detail,
                       Map<String, Object> properties) throws IOException {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty(ProblemCode.NAME, ProblemCode.of(status));
         properties.forEach(problem::setProperty);
         problem.setInstance(URI.create(request.getRequestURI()));
         response.setStatus(status.value());

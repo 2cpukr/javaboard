@@ -1,6 +1,7 @@
 package com.javaboard.dto.board;
 
 import com.javaboard.dto.common.PageNavigation;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
@@ -12,6 +13,17 @@ import java.util.List;
  * @param pages the comment pages ({@code current}, {@code total})
  */
 public record ArticleComments(List<CommentView> items, int count, PageNavigation pages) {
+
+    /** The page, 1 first: the same name as the app's other lists. */
+    @JsonProperty
+    public int page() {
+        return pages.current();
+    }
+
+    @JsonProperty
+    public int totalPages() {
+        return pages.total();
+    }
 
     /**
      * Whether the page shows the form a comment was sent with (to tell there why it was refused).
