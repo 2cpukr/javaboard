@@ -98,17 +98,17 @@
                         <div class="admin-table-head flex gap-4 px-4 py-2" role="row">
                             <span class="w-44 shrink-0" role="columnheader">게시일</span>
                             <span class="min-w-0 flex-1" role="columnheader">게시한 관리자</span>
-                            <span class="w-48 shrink-0" role="columnheader"><span class="sr-only">작업</span></span>
+                            <span class="hidden w-48 shrink-0 sm:block" role="columnheader"><span class="sr-only">작업</span></span>
                         </div>
                         <th:block th:each="version : ${state.versions()}">
-                            <div class="policy-version flex items-center gap-4 border-t border-slate-100 px-4 py-2"
+                            <div class="policy-version flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-2"
                                  th:classappend="${version.current()} ? 'policy-version-current' : ''" role="row">
                                 <span class="w-44 shrink-0 tabular-nums" role="cell">
                                     <span th:text="${version.from()}">2026-11-03</span>
                                     <span th:if="${version.current()}" class="ml-1 inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">현재</span>
                                 </span>
                                 <span class="min-w-0 flex-1 truncate" role="cell" th:text="${version.publishedBy().isEmpty()} ? '기록 없음' : ${version.publishedBy()}">superadmin</span>
-                                <span class="w-48 shrink-0 whitespace-nowrap text-right" role="cell">
+                                <span class="w-full shrink-0 whitespace-nowrap text-right sm:w-48" role="cell">
                                     <!--/* The current version is the public page; an earlier one opens as the public page would show it, to administrators only. */-->
                                     <a th:if="${version.current()}" th:href="@{/legal/{id}(id=${policy.id()})}" target="_blank" rel="noopener"
                                        class="policy-version-page font-medium text-indigo-600 hover:underline">공개 화면 ↗</a>
