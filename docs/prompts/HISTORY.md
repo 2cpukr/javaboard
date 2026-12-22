@@ -580,3 +580,4 @@
 - [x] 약관 관리 "공개 화면 보기"를 시행일 옆·현재 줄로 옮기고 지난 버전마다 관리자 전용 공개 화면 (2026-12-22-policy-version-pages.txt)
 - [x] 처음 설치도 update-build.sh, update-switch.sh 두 개로: .env 복사, systemd 서비스, 백업 스크립트까지 만들어 켬 (2026-12-22-first-install.txt)
 - [x] update-switch.sh: /opt 설치 대신 소스 폴더에서 자기 계정으로 켜고 바꿈(sudo 없음, 바꾸기 전 DB 백업, --stop·--start), 빌드 끝의 configuration cache 안내 없앰 (2026-12-22-run-in-folder.txt)
+- [x] "로그인 유지" 중인 회원이 그날 처음 연 화면을 로그인으로 세어 로그인 포인트와 마지막 로그인 시각을 남김 (2026-12-22-kept-sign-in-day.txt)
