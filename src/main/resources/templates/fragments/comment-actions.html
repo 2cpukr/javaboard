@@ -3,11 +3,12 @@
 <body>
 <!--/* A comment's actions as small icon buttons at the right end of its name and date line (board/view.html):
        답글, 수정, 삭제, 비밀로 / 비밀 해제, 신고. Icons only; the name is the title (tooltip) and the aria-label.
-       Uses postUrl from the page. Heroicons (MIT) outline. */-->
-<div th:fragment="actions(comment, reportable, secretToggle)"
+       namesAuthor: a reply to it starts with "@닉네임 " (답글 on a reply). Uses postUrl from the page. Heroicons (MIT) outline. */-->
+<div th:fragment="actions(comment, reportable, secretToggle, namesAuthor)"
      th:if="${comment.canReply or comment.mine or comment.canDelete or reportable or secretToggle}"
      class="comment-actions -my-1.5 flex shrink-0 items-center">
-    <button th:if="${comment.canReply}" type="button" th:data-toggle="${'reply-form-' + comment.id}" title="답글" aria-label="답글"
+    <button th:if="${comment.canReply}" type="button" th:data-toggle="${'reply-form-' + comment.id}"
+            th:data-reply-to="${comment.id}" th:data-reply-start="${namesAuthor} ? ${'@' + comment.author + ' '}" title="답글" aria-label="답글"
             class="comment-reply-button inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
         <svg aria-hidden="true" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>
     </button>

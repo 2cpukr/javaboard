@@ -180,16 +180,30 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(comment.locator(".comment-content")).hasText("브라우저 댓글");
         var replyButton = comment.locator(".comment-reply-button");
         var replyForm = comment.locator("form[id^='reply-form-']");
-        assertThat(replyForm).isHidden();
+        // The form is made when "답글" is pressed; pressed again it closes and keeps what was typed.
+        assertThat(replyForm).hasCount(0);
+        assertThat(replyButton).hasAttribute("aria-expanded", "false");
         replyButton.click();
         assertThat(replyForm).isVisible();
         assertThat(replyButton).hasAttribute("aria-expanded", "true");
+        assertThat(replyForm.locator("textarea")).isFocused();
+        assertThat(replyForm.locator("textarea")).hasValue("");
         replyForm.locator("textarea").fill("브라우저 답글");
+        assertThat(replyForm.locator(".char-count")).hasText("7 / 2,000자");
+        replyButton.click();
+        assertThat(replyForm).isHidden();
+        replyButton.click();
+        assertThat(replyForm).hasCount(1);
+        assertThat(replyForm.locator("textarea")).hasValue("브라우저 답글");
         replyForm.locator("button[type=submit]").click();
         assertThat(page.locator(".comment-reply .comment-content")).hasText("브라우저 답글");
         assertThat(page.locator(".comment-count")).hasText("2");
         screenshot(screen + "-board-comments");
         expectNoSidewaysScroll(screen + "-board-comments");
+        // An answer to the reply starts with whom it answers.
+        page.locator(".comment-reply .comment-reply-button").click();
+        assertThat(page.locator(".comment-reply form[id^='reply-form-'] textarea"))
+                .hasValue(java.util.regex.Pattern.compile("^@.+ $"));
         page.locator(".comment-reply .comment-delete-button").click();
         assertThat(page.locator(".comment-reply")).hasCount(0);
         assertThat(page.locator(".comment-count")).hasText("1");

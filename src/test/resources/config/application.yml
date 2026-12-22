@@ -13,6 +13,8 @@ javaboard:
     draw-cron: "-"
   # Poll close notices are sent by the tests themselves (PollCloseNoticeTest).
   poll:
+    # Poll tests write votes themselves and read the result at once (PollTallies).
+    tally-cache: 0s
     close-notice-cron: "-"
   # Q&A rewards are given back by the tests themselves (QnaBoardTest).
   qna:

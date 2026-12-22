@@ -8,14 +8,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface OutboxJobRepository extends JpaRepository<OutboxJob, Long> {
 
-    /** The oldest messages due now that no server is sending (or whose server stopped before {@code staleBefore}). */
-    @Query("select j from OutboxJob j where j.nextTryAt <= :now and (j.claimedAt is null or j.claimedAt < :staleBefore) "
-            + "order by j.id")
-    List<OutboxJob> findDue(@Param("now") Instant now, @Param("staleBefore") Instant staleBefore, Limit limit);
+    /** The oldest messages of a kind due now that no server is sending (or whose server stopped before {@code staleBefore}). */
+    @Query("select j from OutboxJob j where j.kind = :kind and j.nextTryAt <= :now "
+            + "and (j.claimedAt is null or j.claimedAt < :staleBefore) order by j.id")
+    List<OutboxJob> findDue(@Param("kind") String kind, @Param("now") Instant now, @Param("staleBefore") Instant staleBefore,
+                            Limit limit);
 
     /** Takes a message for this server; 0 when another server took it first. */
     @Modifying
@@ -27,6 +29,11 @@ public interface OutboxJobRepository extends JpaRepository<OutboxJob, Long> {
     @Modifying
     @Query("update OutboxJob j set j.claimedAt = null, j.nextTryAt = :nextTryAt where j.id = :id")
     int retryAt(@Param("id") Long id, @Param("nextTryAt") Instant nextTryAt);
+
+    /** Removes the messages of kinds nothing sends any more. */
+    @Modifying
+    @Query("delete from OutboxJob j where j.kind not in :kinds")
+    int deleteOtherKinds(@Param("kinds") Collection<String> kinds);
 
     @Modifying
     @Query("delete from OutboxJob j where j.id = :id")

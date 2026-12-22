@@ -99,7 +99,7 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
     private List<Long> relevant(int count, long matching, int offset, int limit) {
         var words = new SearchWords(WORDS.subList(0, count));
         Specification<Article> scope = (root, query, cb) -> cb.equal(root.get("board").get("id"), board.getId());
-        return search.findRelevant(scope, field -> ArticleTextMatch.of(field, words, null, false, List.of(board.getId())),
+        return search.findRelevant(scope, field -> ArticleTextMatch.of(field, words, null, false, List.of(board.getId()), List.of()),
                 words, matching, offset, limit).stream().map(Article::getId).toList();
     }
 }

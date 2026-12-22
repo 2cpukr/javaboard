@@ -12,6 +12,7 @@ import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.repository.point.PointOnceRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,6 +38,9 @@ import java.util.function.Supplier;
 public class PointLedger {
 
     private static final int MEMBERS_AT_ONCE = 500;
+    /** The entries read first for a charge; enough for most. */
+    static final int FIRST_ENTRIES = 100;
+    private static final int ENTRIES_AT_ONCE = 1_000;
     static final String RETIRED = "보관 기간이 지나 소멸";
 
     private final EntityManager entityManager;
@@ -75,7 +79,7 @@ public class PointLedger {
         if (once != null) {
             onces.save(new PointOnce(once));
         }
-        return Optional.of(write(user, change, () -> histories.findSpendable(user.getId())));
+        return Optional.of(write(user, change, () -> spendable(user.getId(), -change.delta())));
     }
 
     /**
@@ -130,7 +134,7 @@ public class PointLedger {
             return Optional.empty();
         }
         return Optional.of(write(user, new PointChange(userId, PointEntryType.CANCEL, -held, reason, refId, boardId,
-                reason.label() + " 회수", false, false), () -> histories.findSpendable(userId)));
+                reason.label() + " 회수", false, false), () -> spendable(userId, held)));
     }
 
     /** What one reason and target add up to for the member (e.g. a Q&A reward still held, negative). */
@@ -179,6 +183,42 @@ public class PointLedger {
         return total;
     }
 
+    /**
+     * The member's entries to spend {@code wanted} points from, oldest-expiring first: only as many as that takes (a
+     * member may have tens of thousands of small ones), reading more at a time until they do or there are no more.
+     */
+    private List<PointHistory> spendable(Long userId, long wanted) {
+        for (int limit = FIRST_ENTRIES; ; limit *= 8) {
+            var entries = histories.findSpendable(userId, Limit.of(limit));
+            if (entries.size() < limit || entries.stream().mapToLong(PointHistory::getRemainingPoints).sum() >= wanted) {
+                return entries;
+            }
+        }
+    }
+
+    /**
+     * Takes {@code wanted} points from the entries in order. Those spent up are updated together, not one by one, and
+     * let go by the persistence context, so what is read of them later in the transaction is what was written.
+     */
+    private void spend(List<PointHistory> entries, long wanted) {
+        var spentUp = new ArrayList<Long>();
+        long left = wanted;
+        for (var entry : entries) {
+            long taken = entry.spend(left);
+            left -= taken;
+            if (taken > 0 && entry.getRemainingPoints() == 0) {
+                entityManager.detach(entry);
+                spentUp.add(entry.getId());
+            }
+            if (left == 0) {
+                break;
+            }
+        }
+        for (int from = 0; from < spentUp.size(); from += ENTRIES_AT_ONCE) {
+            histories.spendUp(spentUp.subList(from, Math.min(spentUp.size(), from + ENTRIES_AT_ONCE)));
+        }
+    }
+
     private PointHistory write(User user, PointChange change, Supplier<List<PointHistory>> spendable) {
         long delta = change.delta();
         long after = user.getPoints() + delta;
@@ -189,13 +229,7 @@ public class PointLedger {
             int days = settings.expireDays();
             expiresAt = days > 0 ? Instant.now().plus(Duration.ofDays(days)) : null;
         } else {
-            long wanted = -delta;
-            for (var entry : spendable.get()) {
-                wanted -= entry.spend(wanted);
-                if (wanted == 0) {
-                    break;
-                }
-            }
+            spend(spendable.get(), -delta);
         }
         user.setPoints(after);
         return histories.save(new PointHistory(user, change.type(), delta, after, remaining, change.text(),

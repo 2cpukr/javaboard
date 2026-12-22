@@ -1,26 +1,37 @@
 package com.javaboard.repository.point;
 
 import com.javaboard.domain.point.PointHistory;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 public interface PointHistoryRepository extends JpaRepository<PointHistory, Long> {
 
-    /** The member's entries with points left, those expiring first (never-expiring last), the order they are spent in. */
+    /**
+     * The member's entries with points left, those expiring first (never-expiring last), the order they are spent in:
+     * the first {@code limit}.
+     */
     @Query("SELECT h FROM PointHistory h WHERE h.user.id = :userId AND h.remainingPoints > 0 "
             + "ORDER BY CASE WHEN h.expiresAt IS NULL THEN 1 ELSE 0 END, h.expiresAt, h.id")
-    List<PointHistory> findSpendable(@Param("userId") Long userId);
+    List<PointHistory> findSpendable(@Param("userId") Long userId, Limit limit);
 
     /** {@link #findSpendable} for several members at once, member by member. */
     @Query("SELECT h FROM PointHistory h WHERE h.user.id IN :userIds AND h.remainingPoints > 0 "
             + "ORDER BY h.user.id, CASE WHEN h.expiresAt IS NULL THEN 1 ELSE 0 END, h.expiresAt, h.id")
-    List<PointHistory> findSpendableOf(@Param("userIds") java.util.Collection<Long> userIds);
+    List<PointHistory> findSpendableOf(@Param("userIds") Collection<Long> userIds);
+
+    /** Marks these entries as spent up. */
+    @Modifying
+    @Query("UPDATE PointHistory h SET h.remainingPoints = 0 WHERE h.id IN :ids")
+    int spendUp(@Param("ids") Collection<Long> ids);
 
     /** What the member still holds from one reason and target (its grants less what was taken back). */
     @Query("SELECT COALESCE(SUM(h.deltaPoints), 0) FROM PointHistory h WHERE h.user.id = :userId "

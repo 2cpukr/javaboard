@@ -244,11 +244,13 @@ public class ArticleQueryService {
 
     private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
         if (search.field() != ArticleSearch.Field.AUTHOR) {
-            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()))
+            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()),
+                            searchPages.hiddenWords())
                     .and(secretReaders.searchable(search.words(), viewerId, moderator));
         }
         return names.idOf(search.query())
                 .<Specification<Article>>map(id -> (root, query, cb) -> cb.equal(root.get("author").get("id"), id))
+                .map(byAuthor -> byAuthor.and(ArticleTextMatch.noneOf(searchPages.hiddenWords())))
                 .orElse((root, query, cb) -> cb.disjunction());
     }
 

@@ -59,6 +59,9 @@ public interface AppSessionRepository extends JpaRepository<AppSession, Long> {
     /** The member's devices that take app push. */
     List<AppSession> findByUserIdAndPushTokenIsNotNull(Long userId);
 
+    /** Whether the member has a device that takes app push. */
+    boolean existsByUserIdAndPushTokenIsNotNull(Long userId);
+
     /** Takes a push token off every sign-in (the device signed in again, or Firebase says it is gone). */
     @Modifying
     @Query("update AppSession s set s.pushToken = null where s.pushToken = :token")

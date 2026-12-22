@@ -15,7 +15,6 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Where a post search looks (board search and site search): title, content and the post's comments that are not
@@ -35,19 +34,22 @@ public final class ArticleTextMatch {
 
     /**
      * Every word in the field's places, on the given boards; {@link ArticleSearch.Field#AUTHOR} is not a text match.
-     * The caller still limits the posts to those boards.
+     * The caller still limits the posts to those boards. Posts with one of the {@code hidden} words are left out
+     * ({@link #noneOf}): their text is read only for posts found by the search, not for every post of the boards.
      */
     public static Specification<Article> of(ArticleSearch.Field field, SearchWords words, Long viewerId, boolean moderator,
-                                            Collection<Long> boardIds) {
+                                            Collection<Long> boardIds, Collection<String> hidden) {
         List<TextMatch.Place<Article>> places = switch (field) {
-            case ALL -> List.of(postOrComment(boardIds, viewerId, moderator));
+            case ALL -> List.of(postOrComment(boardIds, viewerId, moderator, hidden));
             case TITLE_CONTENT -> List.of(TextMatch.attribute("title"), TextMatch.attribute("content"));
             case TITLE -> List.of(TextMatch.attribute("title"));
             case CONTENT -> List.of(TextMatch.attribute("content"));
-            case COMMENT -> List.of(comments(boardIds, viewerId, moderator));
+            case COMMENT -> List.of(comments(boardIds, viewerId, moderator, hidden));
             case AUTHOR -> throw new IllegalArgumentException("Author searches look up the nickname");
         };
-        return TextMatch.everyWord(words, places);
+        var found = TextMatch.everyWord(words, places);
+        // A search that includes comments leaves them out where it looks (below).
+        return field == ArticleSearch.Field.ALL || field == ArticleSearch.Field.COMMENT ? found : found.and(noneOf(hidden));
     }
 
     /**
@@ -70,40 +72,60 @@ public final class ArticleTextMatch {
      * that keep posts out of search results. No words, every post.
      */
     public static Specification<Article> noneOf(Collection<String> words) {
-        return (root, query, cb) -> cb.and(words.stream().map(word -> SearchWords.likePattern(word.toLowerCase(Locale.ROOT)))
-                .map(pattern -> cb.not(cb.or(cb.like(cb.lower(root.get("title")), pattern, '\\'),
-                        cb.like(cb.lower(root.get("content")), pattern, '\\'))))
-                .toArray(Predicate[]::new));
+        return (root, query, cb) -> without(words, root, cb);
     }
 
-    /** The post's title or content has the word, or one of its comments does. */
-    private static TextMatch.Place<Article> postOrComment(Collection<Long> boardIds, Long viewerId, boolean moderator) {
+    private static Predicate without(Collection<String> words, Path<Article> post, CriteriaBuilder cb) {
+        return TextMatch.noneOf(words, post, cb, "title", "content");
+    }
+
+    /** The post's title or content has the word, or one of its comments does; and the post has no hidden word. */
+    private static TextMatch.Place<Article> postOrComment(Collection<Long> boardIds, Long viewerId, boolean moderator,
+                                                          Collection<String> hidden) {
         return (root, query, cb, pattern) -> {
             var inPost = query.subquery(Long.class);
             var post = inPost.from(Article.class);
             inPost.select(post.get("id")).where(post.get("board").get("id").in(boardIds),
                     cb.or(cb.like(cb.lower(post.get("title")), pattern, '\\'),
-                            cb.like(cb.lower(post.get("content")), pattern, '\\')));
-            var inComment = commentedPosts(query, cb, pattern, boardIds, viewerId, moderator);
+                            cb.like(cb.lower(post.get("content")), pattern, '\\')), without(hidden, post, cb));
+            var inComment = commentedPosts(query, cb, pattern, boardIds, viewerId, moderator, hidden);
             return root.get("id").in(((HibernateCriteriaBuilder) cb).union(inPost, inComment));
         };
     }
 
     /** A comment of the post that is not deleted and the viewer may see has the word. */
-    private static TextMatch.Place<Article> comments(Collection<Long> boardIds, Long viewerId, boolean moderator) {
+    private static TextMatch.Place<Article> comments(Collection<Long> boardIds, Long viewerId, boolean moderator,
+                                                     Collection<String> hidden) {
         return (root, query, cb, pattern) ->
-                root.get("id").in(commentedPosts(query, cb, pattern, boardIds, viewerId, moderator));
+                root.get("id").in(commentedPosts(query, cb, pattern, boardIds, viewerId, moderator, hidden));
     }
 
     private static Subquery<Long> commentedPosts(CriteriaQuery<?> query, CriteriaBuilder cb, String pattern,
-                                                 Collection<Long> boardIds, Long viewerId, boolean moderator) {
+                                                 Collection<Long> boardIds, Long viewerId, boolean moderator,
+                                                 Collection<String> hidden) {
         var sub = query.subquery(Long.class);
         var comment = sub.from(ArticleComment.class);
         // On boards' partitions only (board_id), so PostgreSQL reads just those.
         sub.select(comment.get("article").get("id")).where(comment.get("boardId").in(boardIds),
                 cb.isFalse(comment.get("deleted")), visible(cb, comment, viewerId, moderator),
-                cb.like(cb.lower(comment.get("content")), pattern, '\\'));
+                cb.like(cb.lower(comment.get("content")), pattern, '\\'), onPostWithout(hidden, sub, comment, cb));
         return sub;
+    }
+
+    /**
+     * The comment's post has none of the words. A count, which PostgreSQL works out for each comment found; a join or
+     * {@code EXISTS} let it read the text of every post of the board first.
+     */
+    private static Predicate onPostWithout(Collection<String> words, Subquery<Long> query, Path<ArticleComment> comment,
+                                           CriteriaBuilder cb) {
+        if (words.isEmpty()) {
+            return cb.conjunction();
+        }
+        var clean = query.subquery(Long.class);
+        var post = clean.from(Article.class);
+        clean.select(cb.count(post)).where(cb.equal(post.get("id"), comment.get("article").get("id")),
+                cb.equal(post.get("board").get("id"), comment.get("boardId")), without(words, post, cb));
+        return cb.equal(clean, 1L);
     }
 
     private static Predicate visible(CriteriaBuilder cb, Path<?> item, Long viewerId, boolean moderator) {

@@ -26,7 +26,7 @@ function videoName(address) {
     return site ? site[1](url) : null;
 }
 
-for (const box of document.querySelectorAll("[data-comment-media]")) {
+function startCommentMedia(box) {
     const photoButton = box.querySelector(".comment-media-photo");
     const videoButton = box.querySelector(".comment-media-video");
     const file = box.querySelector(".comment-media-file");
@@ -104,3 +104,7 @@ for (const box of document.querySelectorAll("[data-comment-media]")) {
         (photoButton ?? videoButton).focus();
     });
 }
+
+/** Starts the buttons in {@code part} of the page, e.g. a reply form made when "답글" is pressed (site-ui/board.js). */
+window.javaboardCommentMedia = part => part.querySelectorAll("[data-comment-media]").forEach(startCommentMedia);
+window.javaboardCommentMedia(document);

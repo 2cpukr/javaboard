@@ -1,0 +1,28 @@
+성능 리뷰에서 고르신 다섯 가지 고치기 (검색 숨김어, 메일과 푸시의 줄, 포인트 쓰기, 댓글마다 있던 답글 칸, 투표 세기)
+
+--- 요청, 2cpukr
+javaboard는 거의 개발이 끝났어. opus 5.6 high로 5가지 관점에서 리뷰를 해서 5개씩 이슈를 찾아줘
+(성능 관점의 이슈 5개를 찾아 알림)
+21.22.23.24.25는 개선
+
+사용자 결정:
+- 21 검색 숨김어가 많으면 검색이 느림: 고침
+- 22 전체 공지 푸시를 보내는 동안 비밀번호 재설정 메일이 밀림: 고침
+- 23 적립 내역이 많은 회원이 포인트를 쓸 때 느림: 고침(잔액과 남은 적립 내역은 예전과 같아야 함)
+- 24 댓글마다 답글 입력 칸을 미리 만듦: 고침(모양은 그대로)
+- 25 투표 글을 볼 때마다 표를 다시 셈: 고침
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 21: 숨김어를 단어마다 LIKE로 찾지 않고 정규식 하나로 묶고(`TextMatch.noneOf`), 검색으로 찾은 글의 본문에서만 확인(`ArticleTextMatch.of`의 `hidden`). 댓글로 찾은 글은 그 댓글마다 글을 번호로 찾아 확인함(조인·EXISTS로 쓰면 PostgreSQL이 게시판의 글을 모두 읽음).
+- 22: 보낼 함(`OutboxQueue`)이 종류마다 따로 줄을 둠. 메일은 하나씩, 푸시는 8개까지 함께(`OutboxHandler.atOnce`). 푸시를 받는 기기가 없는 회원의 알림은 줄에 넣지 않음. 마이그레이션 없음.
+- 23: 쓸 만큼의 적립 내역만 먼저 만료되는 순서로 읽고(100개, 모자라면 8배씩), 다 쓴 내역은 한 번에 고침(`PointLedger`, `PointHistoryRepository.spendUp`).
+- 24: 화면에 답글 폼 틀 하나(`template#reply-form`)만 두고 "답글"을 누르면 그 댓글 아래에 만듦(`site-ui/board.js`). 거부된 답글은 예전처럼 쓴 내용과 함께 열린 채로 나옴. 글자 수·사진 버튼 스크립트는 나중에 넣은 폼에도 붙일 수 있게 함(`window.javaboardCharCount`, `window.javaboardCommentMedia`).
+- 25: 참여 인원과 항목별 수를 5초 기억(`PollTallies`, `javaboard.poll.tally-cache`). 투표하면 바로 새로 셈.
+- 측정(클라우드 4코어, PostgreSQL 16, 회원 2만·글 21만·댓글 21만·포인트 내역 62만, 같은 데이터로 전과 후):
+  - 숨김어 200개로 많은 글이 걸리는 첫 검색: 사이트 11.2초 → 1.4초, 게시판 3.5초 → 0.23초.
+  - 1,500명 공지 직후의 비밀번호 재설정 메일(푸시 응답 0.1초로 가정): 119초 → 0.1초. 푸시는 초당 약 7개 → 50개.
+  - 남은 적립 내역 약 2만 개인 회원의 선물: 1,000점 0.35~1.1초 → 0.13~0.31초, 50,000점 2.2초 → 0.4초. 같은 선물 15번 뒤 포인트 내역 62만 건과 모든 회원의 잔액이 전과 후에 똑같음.
+  - 댓글 50개와 답글 100개인 글(회원): 678KB → 507KB, 폼 153개 → 6개, 70ms → 57ms.
+  - 1만 표 투표 글: 방문자 초당 265 → 438회, 회원 171 → 238회(보통 글과 같은 정도).
+- 테스트: 새로 OutboxQueueTest, PollTalliesTest, PointSpendingTest(하나씩 쓰는 규칙과 비교), TextMatchTest. SearchHidingTest, BoardCommentTest, AppPushTest, PostgresFeaturesTest(실제 PostgreSQL), BoardScreensBrowserTest, BoardFeaturesBrowserTest에 더함.
+- 돌린 테스트: main을 합친 뒤 전체 테스트(브라우저·실제 PostgreSQL 검사는 따로), 게시판 브라우저 테스트 두 클래스, 실제 PostgreSQL의 PostgresFeaturesTest. 모두 통과.

@@ -57,7 +57,7 @@
 - 알림(`AppNotificationController`, `/api/v1/notifications`): 목록(웹과 같은 `NotificationListView`, `?filter=unread`면 안 읽은 것만, 응답 `filter`는 `all`·`unread`), `unread-count`, `POST /{id}/open`(읽음 + 갈 곳 `AppDestination`: `ARTICLE`(게시판 코드·글·댓글 번호), `POINTS`, `MESSAGE`(쪽지 번호), `WEB`), `read-all`, 하나·전체 삭제. 쪽지 알림의 `messageId`로 앱이 쪽지 API(`GET /api/v1/messages/{id}`)를 엽니다.
 - 푸시(`service/app/push`): 기기 토큰은 앱 로그인 행 `app_sessions.push_token`(V51; 로그아웃·만료·비밀번호 변경 때 함께 사라지고, 같은 토큰을 다른 로그인이 등록하면 옮김).
   - `PUT·DELETE /api/v1/me/push/token`, 상태 `GET /api/v1/me/push`(`enabled`, `registered`, `available`), 켜기·끄기 `PUT /api/v1/me/push`(`enabled`) = 알림 방법 `APP_PUSH`(회원의 모든 기기, 웹 알림 설정과 같음).
-  - 새 알림을 저장할 때(`NotificationCreatedEvent`, 같은 트랜잭션) 보낼 함(`OutboxQueue`, 종류 `PUSH`, 내용 `<알림 id>:<회원 id>`)에 넣고, 커밋 뒤 `PushOutboxHandler`가 `NotificationQueryService.push`(제목: 종류, 내용: 누가 무엇을 + 글 제목이나 내용 앞부분)를 회원의 기기마다 보냅니다(모든 기기가 실패하면 보낼 함이 다시 보냄).
+  - 새 알림을 저장할 때(`NotificationCreatedEvent`, 같은 트랜잭션) 보낼 함(`OutboxQueue`, 종류 `PUSH`, 내용 `<알림 id>:<회원 id>`)에 넣고(푸시를 받는 기기가 없는 회원은 넣지 않음), 커밋 뒤 `PushOutboxHandler`가 한 번에 8개까지 함께 `NotificationQueryService.push`(제목: 종류, 내용: 누가 무엇을 + 글 제목이나 내용 앞부분)를 회원의 기기마다 보냅니다(모든 기기가 실패하면 보낼 함이 다시 보냄).
   - 데이터에 `notificationId`·`kind`·`link`·`boardCode`·`articleId`·`commentId`·`messageId`.
   - 보내는 곳 `AppPushSender`: `JAVABOARD_FCM_CREDENTIALS_FILE`(`javaboard.push.fcm.credentials-file`)이 있으면 `FcmPushSender`(FCM HTTP v1, 서비스 계정 키로 서명한 JWT → 접근 토큰, 끝나기 5분 전까지 재사용; 404·UNREGISTERED면 그 토큰을 지움), 없으면 `NoPushSender`(보내지 않음).
   - 키 파일 내용은 기록하지 않습니다.

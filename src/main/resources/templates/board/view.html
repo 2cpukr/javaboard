@@ -235,7 +235,7 @@
                             <span th:if="${comment.edited}" class="text-xs text-slate-400">수정됨</span>
                             <th:block th:if="${comment.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
                         </div>
-                        <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle})}"></div>
+                        <div th:replace="~{fragments/comment-actions :: actions(${comment}, ${reportable}, ${secretToggle}, ${comment.reply and !blockedComment})}"></div>
                     </div>
                     <p th:if="${comment.hidden}" class="comment-secret mt-1 text-sm text-slate-400">비밀 댓글입니다.</p>
                     <p th:if="${!comment.hidden and blockedComment}" class="comment-blocked mt-1 text-sm text-slate-400">차단한 회원의 댓글입니다.</p>
@@ -252,13 +252,14 @@
                             ${postUrl + '/comments/' + comment.id + '/edit'}, null,
                             ${commentEditing == comment.id} ? ${commentDraft} : ${comment.content}, '수정', ${commentEditing != comment.id},
                             ${commentEditing == comment.id} ? ${commentError} : null)}"></form></th:block>
-                    <th:block th:if="${comment.canReply and canWriteComment}"><form th:replace="~{fragments/board :: commentForm('reply-form-' + ${comment.id},
-                            ${postUrl + '/comments'}, ${comment.id}, ${commentParent == comment.id} ? ${commentDraft}
-                            : (${comment.reply and !blockedComment} ? ${'@' + comment.author + ' '} : ''),
-                            '답글 등록', ${commentParent != comment.id}, ${commentParent == comment.id} ? ${commentError} : null)}"></form></th:block>
+                    <!--/* The reply form is made when "답글" is pressed (template#reply-form below, site-ui/board.js); one refused is here open. */-->
+                    <th:block th:if="${comment.canReply and commentParent == comment.id and canWriteComment}"><form th:replace="~{fragments/board :: commentForm('reply-form-' + ${comment.id},
+                            ${postUrl + '/comments'}, ${comment.id}, ${commentDraft}, '답글 등록', false, ${commentError})}"></form></th:block>
                 </th:block>
             </li>
         </ol>
+        <template th:if="${canWriteComment and !#lists.isEmpty(comments.items)}" id="reply-form"
+            ><form th:replace="~{fragments/board :: commentForm('reply-form-new', ${postUrl + '/comments'}, 0, '', '답글 등록', false, null)}"></form></template>
         <p th:if="${#lists.isEmpty(comments.items)}" class="px-4 py-6 text-center text-sm text-slate-400 sm:px-6">아직 댓글이 없습니다.</p>
         <!--/* Comment pages (site setting comment.page_size comments each, with their replies), keeping the list it came from. */-->
         <div th:if="${comments.pages.total > 1}" class="comment-pages border-t border-slate-200 px-4 py-3 sm:px-6">
