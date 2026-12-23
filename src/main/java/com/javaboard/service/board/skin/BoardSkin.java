@@ -91,6 +91,14 @@ public interface BoardSkin extends Skin {
         return postPages() ? base + "/write" : null;
     }
 
+    /**
+     * Where a board's managers see its posts waiting for an answer ({@code base} is the board's path), for a skin whose
+     * posts are questions to them; the admin dashboard counts these. {@code null} for the other skins.
+     */
+    default String waitingPath(String base) {
+        return null;
+    }
+
     /** Refuses (400) board settings this skin cannot run with; called before a board is saved. */
     default void requireSettings(BoardSettings settings) {
     }

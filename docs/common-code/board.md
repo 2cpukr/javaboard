@@ -8,6 +8,7 @@
 - 본문이 필요 없는 글 확인(글쓴이·첫 글·제목·존재): `ArticleQueryService.head(board, id)`(`ArticleSummary`, 없으면 404). 본문을 고치거나 엔티티로 다룰 때만 `find`, 글 전체를 바꾸는 변경(수정)은 다른 변경과 겹치지 않게 `lock(board, id)`(행 잠금, 트랜잭션에서 먼저 부름). 스킨이 글 화면에 값을 더하면(`BoardSkin.postExtras`를 구현) 그때만 글 화면이 본문까지 읽음(`hasPostExtras`)
 - 비밀글: 글에 무엇이든 하기 전에 `ArticleQueryService.findVisible(board, id, viewerId, moderator)`(볼 수 없는 비밀글 403), 누가 보는지는 `service/board/SecretAccess.sees`(글·댓글, 캐시한 목록을 다시 거를 때도), 새 글·답글·수정·댓글의 비밀 여부는 `SecretMode.newPost`·`secret`·`edited`·`newComment`, 검색 조건은 `repository/board/ArticleTextMatch.visibleTo(viewerId, moderator, 공유 게시판 id)`, 화면 표시는 `fragments/board :: secretMark`
 - 게시판 요청자: 로그인한 계정 id(관리자 포함) `BoardPages.userId`, 회원만 `BoardPages.memberId`(스크랩), 관리자 계정은 `BoardAccess.permissions`가 모든 권한. 1:1 문의(본인 글만) 여부는 `Board.getListScope()`·`ListScope.ownOnly(moderator)`, 답변 여부 `CommentQueryService.answered`, 수정 가능 확인 `ArticleService.requireEditable`, 답글 가능 `ArticleQueryService.canReply(board, article, permissions)`.
+  - 글이 관리자의 답을 기다리는 스킨은 `BoardSkin.waitingPath`(관리자 대시보드 "할 일"에 수와 링크)
   - 스킨이 게시판 설정을 제안하려면 `BoardSkin.suggestedSettings`
 - 게시판 이름 목록(`그룹 › 게시판`, id별)은 `BoardAdminService.labels()`(포인트 내역, 게시판 감사 로그)
 - 게시판 공개 화면: 게시판 열기(비활성 404)·요청자 권한 `BoardPermissions`·읽을 수 있는 게시판 메뉴(요청당 1번)는 `service/board/BoardAccess`(권한 없음 403은 `BoardAccess.require`),

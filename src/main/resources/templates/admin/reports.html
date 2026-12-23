@@ -47,25 +47,6 @@
             </div>
         </section>
 
-        <!--/* The reasons members pick from (site setting report.reasons); reports.js saves them through PUT /api/admin/reports/reasons. */-->
-        <form id="reasons-form" class="admin-card">
-            <div class="space-y-2 px-5 py-5">
-                <label for="reasons" class="text-sm font-semibold text-slate-900">신고 항목</label>
-                <p id="reasons-help" class="text-xs leading-5 text-slate-500">회원이 신고할 때 고르는 항목입니다. 한 줄에 하나씩, 보이는 순서대로 입력하세요.
-                    "<span th:text="${other}">기타</span>"는 항상 마지막에 따로 표시되고, 고르면 사유를 꼭 입력해야 합니다. 이미 접수된 신고의 항목은 바뀌지 않습니다.</p>
-                <textarea id="reasons" name="reasons" rows="8" th:text="${reasons}" aria-describedby="reasons-help"
-                          class="block w-full max-w-xl resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
-                <p class="text-xs text-slate-500"><span id="reason-count" th:text="${reasonCount}">0</span>개 / <span th:text="${maxReasons}">20</span>개</p>
-            </div>
-            <div class="space-y-3 px-5 pb-5">
-                <div th:replace="~{admin/dialogs :: errors('reasons-errors')}"></div>
-                <div class="flex justify-end">
-                    <button type="submit"
-                            class="admin-button">저장</button>
-                </div>
-            </div>
-        </form>
-
         <section class="admin-card" aria-labelledby="list-title">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <div>
@@ -161,6 +142,25 @@
                 <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
             </div>
         </section>
+
+        <!--/* The reasons members pick from (site setting report.reasons); reports.js saves them through PUT /api/admin/reports/reasons. */-->
+        <form id="reasons-form" class="admin-card">
+            <div class="space-y-2 px-5 py-5">
+                <label for="reasons" class="text-sm font-semibold text-slate-900">신고 항목</label>
+                <p id="reasons-help" class="text-xs leading-5 text-slate-500">회원이 신고할 때 고르는 항목입니다. 한 줄에 하나씩, 보이는 순서대로 입력하세요.
+                    "<span th:text="${other}">기타</span>"는 항상 마지막에 따로 표시되고, 고르면 사유를 꼭 입력해야 합니다. 이미 접수된 신고의 항목은 바뀌지 않습니다.</p>
+                <textarea id="reasons" name="reasons" rows="8" th:text="${reasons}" aria-describedby="reasons-help"
+                          class="block w-full max-w-xl resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
+                <p class="text-xs text-slate-500"><span id="reason-count" th:text="${reasonCount}">0</span>개 / <span th:text="${maxReasons}">20</span>개</p>
+            </div>
+            <div class="space-y-3 px-5 pb-5">
+                <div th:replace="~{admin/dialogs :: errors('reasons-errors')}"></div>
+                <div class="flex justify-end">
+                    <button type="submit"
+                            class="admin-button">저장</button>
+                </div>
+            </div>
+        </form>
         <noscript><p class="text-sm text-red-700">신고 항목을 저장하거나 처리 상태를 바꾸려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 </main>

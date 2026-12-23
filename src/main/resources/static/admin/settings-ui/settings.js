@@ -6,12 +6,60 @@
 const request = window.adminApi.client("../api/admin/settings");
 
 // The group tabs: only the chosen group shows, and a save stays on the setting's group.
+const settingTabNav = document.querySelector("#setting-tabs");
 const settingTabs = window.adminTabs.attach({
-    nav: document.querySelector("#setting-tabs"),
+    nav: settingTabNav,
     sections: document.querySelectorAll(".setting-group"),
     idOf: section => section.dataset.groupId,
     address: true
 });
+
+// 설정 찾기: while something is typed, every group shows only its settings that hold all the words (in the key, the
+// description or the group's name), without the buttons that arrange groups. The tabs stay: none is chosen meanwhile, and
+// choosing one (or emptying the box) ends the search and shows that group.
+const settingSearch = document.querySelector("#setting-search");
+const settingQuery = document.querySelector("#setting-query");
+const settingFound = document.querySelector("#setting-found");
+const arranging = document.querySelectorAll(".move-group, .rename-group, .delete-group, .move-item, .move-setting");
+
+function findSettings() {
+    const words = settingQuery.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const searching = words.length > 0;
+    let found = 0;
+    for (const group of document.querySelectorAll(".setting-group")) {
+        let matches = 0;
+        for (const row of group.querySelectorAll(".setting-row")) {
+            const text = `${row.dataset.key} ${row.querySelector(".setting-note").textContent} ${group.dataset.groupName ?? ""}`
+                .toLowerCase();
+            row.hidden = !words.every(word => text.includes(word));
+            matches += row.hidden ? 0 : 1;
+        }
+        group.hidden = matches === 0;
+        found += matches;
+    }
+    for (const button of arranging) {
+        button.hidden = searching;
+    }
+    settingFound.hidden = !searching;
+    settingFound.textContent = found > 0 ? `${found}개를 찾았습니다.` : "찾는 설정이 없습니다.";
+    if (searching) {
+        settingTabNav.querySelectorAll("[data-tab]").forEach(tab => tab.setAttribute("aria-pressed", "false"));
+    } else {
+        settingTabs.show(settingTabs.current());
+    }
+}
+
+settingQuery.addEventListener("input", findSettings);
+settingTabNav.addEventListener("click", event => {
+    if (settingQuery.value && event.target.closest("[data-tab]")) {
+        settingQuery.value = "";
+        findSettings();
+    }
+});
+settingSearch.hidden = false;
+if (settingQuery.value) {
+    findSettings(); // the browser brought back what was typed
+}
 const settingTitle = document.querySelector("#setting-title");
 const settingDialog = document.querySelector("#setting-dialog");
 const settingForm = document.querySelector("#setting-form");

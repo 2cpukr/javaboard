@@ -50,7 +50,7 @@ public class ReportReasons implements SiteSettingDefinitions {
 
     @Override
     public String settingsPage() {
-        return "/admin/reports";
+        return "/admin/reports#reasons-form";
     }
 
     @Override

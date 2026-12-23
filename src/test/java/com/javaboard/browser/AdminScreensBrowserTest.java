@@ -1179,6 +1179,52 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void settingsAreFoundByWordsInAnyGroup() {
+        page.navigate("/admin/settings");
+        var groups = page.locator("section.setting-group:visible");
+        var query = page.locator("#setting-query");
+        query.fill("쪽지");
+        // The tabs stay, none chosen while the settings of every group are searched.
+        var tabs = page.locator("#setting-tabs .setting-tab");
+        assertThat(tabs.first()).isVisible();
+        assertThat(page.locator("#setting-tabs [aria-pressed='true']")).hasCount(0);
+        assertThat(page.locator("tr.setting-row[data-key='message.page_size']")).isVisible();
+        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isHidden();
+        var found = page.locator("tr.setting-row:visible").count();
+        assertThat(page.locator("#setting-found")).hasText(found + "개를 찾았습니다.");
+        // Arranging is for the whole list; a setting found is still changed.
+        assertThat(page.locator(".move-item:visible, .move-group:visible, .delete-group:visible")).hasCount(0);
+        assertThat(page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting")).isVisible();
+        screenshot("admin-settings-found");
+        expectNoSidewaysScroll("admin-settings-found");
+
+        query.fill("MESSAGE page_SIZE");
+        assertThat(page.locator("tr.setting-row:visible")).hasCount(1);
+        assertThat(groups).hasCount(1);
+        page.locator("tr.setting-row[data-key='message.page_size'] .edit-setting").click();
+        assertThat(page.locator("#settingKey")).hasValue("message.page_size");
+        page.keyboard().press("Escape");
+
+        query.fill("없는설정이름");
+        assertThat(page.locator("#setting-found")).hasText("찾는 설정이 없습니다.");
+        assertThat(groups).hasCount(0);
+        query.fill("");
+        assertThat(page.locator("#setting-found")).isHidden();
+        assertThat(tabs.first()).hasAttribute("aria-pressed", "true");
+        assertThat(groups).hasCount(1);
+        assertThat(page.locator("tr.setting-row[data-key='site.title']")).isVisible();
+        assertThat(page.locator("section.setting-group:visible .move-group").first()).isVisible();
+
+        // A tab chosen while searching ends the search.
+        query.fill("쪽지");
+        tabs.filter(new Locator.FilterOptions().setHasText("포인트")).click();
+        assertThat(query).hasValue("");
+        assertThat(groups).hasCount(1);
+        assertThat(groups).hasAttribute("data-group-name", "포인트");
+        assertThat(page.locator("tr.setting-row[data-key='point.enabled']")).isVisible();
+    }
+
+    @Test
     void settingsAreEditedAndMovedBetweenGroups() {
         var signature = settingRepository.findById("member.signature_enabled").orElseThrow();
         var robots = settingRepository.findById("seo.robots_txt").orElseThrow();
@@ -1645,6 +1691,8 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             page.navigate("/admin/dashboard");
             page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/reports']").click();
             page.waitForURL("**/admin/reports");
+            // The reports come before the settings of what members pick from.
+            assertThat(page.locator("main section[aria-labelledby='list-title'] ~ #reasons-form")).hasCount(1);
             assertThat(page.locator("#reasons")).hasValue(java.util.regex.Pattern.compile("스팸·광고"));
             page.locator("#reasons").fill("가".repeat(51));
             page.locator("#reasons-form button[type=submit]").click();
