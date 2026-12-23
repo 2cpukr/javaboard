@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public class AppliedLimitList {
 
     /**
-     * A limit, its settings group ({@code null} when it is written in the code) and the settings tab that changes it
+     * A limit, its settings group ({@code null} when no setting changes it) and the settings tab that changes it
      * ({@code null} also when the signed-in administrator does not see the setting there).
      */
     public record Row(AppliedLimit limit, String group, String tab) {

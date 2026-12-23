@@ -13,6 +13,9 @@
 - 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
 - 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP를 가립니다(`service/member/MemberMask`: 닉네임 첫 글자, 아이디 두 글자, 이메일 `@` 앞 두 글자+도메인, IP 앞 세 칸, 나머지 `*` 둘 이상; `MemberViews`가 만드는 `MemberView`·`WithdrawnMemberView`, 관리자 API 응답도 같음).
   - 전체 값은 "정보 조회" `POST /api/admin/members/{id}/info`·`/api/admin/withdrawn-members/{id}/info`(`MemberInfoViewService` → `MemberPrivateInfo`)로만 주고, 부를 때마다 관리자 감사 로그 `MEMBER_INFO_VIEW`·`WITHDRAWN_MEMBER_INFO_VIEW`(대상 회원 번호만, 값은 안 남김)를 남깁니다.
+  - 관리자 한 명이 볼 수 있는 회원 수는 1시간 30명, 하루(24시간) 100명입니다(`MemberInfoViewLimit`, 최고 관리자 포함, 회원·탈퇴 회원 합쳐서, 사용자 결정 2026-12-23). 넘으면 429로 정보 조회만 거절하고 관리자 알림 `MEMBER_INFO_VIEW_LIMIT`(긴급 알림 "보안 경고", 관리자·기간마다 서버에서 10분에 한 번)을 냅니다.
+    - 감사 로그에서 그 관리자가 본 회원을 중복 없이 셉니다(재시작·여러 서버에서도 이어짐, 기간 안에 본 회원을 다시 보는 것은 세지 않음). 동시에 온 요청은 `AdminAccounts.hold`로 차례로 셉니다.
+    - 숫자는 서버 `.env`(`JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR`·`_PER_DAY`)로만 바꿉니다. 빼앗긴 최고 관리자 계정이 먼저 늘릴 수 있어서 사이트 설정에 두지 않습니다.
   - POST라 그 메뉴의 MANAGE와 CSRF가 필요하고(READ만 있는 관리자는 가려진 목록만), 각 주소는 자기 목록의 회원만(회원 목록은 탈퇴 아님, 탈퇴 목록은 탈퇴, 관리자 계정은 404).
   - 화면은 `admin/member-info`(버튼·안내 줄) + `admin/members-ui/member-info.js`, 정보 수정 창도 이 주소로 읽음(사용자 결정 2026-12-20).
   - 검색은 전체 값으로 되고 결과는 가린 채로.

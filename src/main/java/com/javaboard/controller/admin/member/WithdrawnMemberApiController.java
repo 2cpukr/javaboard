@@ -61,6 +61,8 @@ public class WithdrawnMemberApiController {
     @ApiResponse(responseCode = "200", description = "조회 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "404", description = "탈퇴 회원 없음(관리자 계정·탈퇴하지 않은 회원 포함)",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "관리자마다 볼 수 있는 회원 수(1시간·하루, 회원과 탈퇴 회원 합쳐서)를 넘음",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public MemberPrivateInfo info(@PathVariable Long id) {
         return infoViews.withdrawn(id);
     }

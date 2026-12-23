@@ -18,7 +18,9 @@ import com.javaboard.service.emergency.EmergencyAlertAdminService;
 import com.javaboard.service.emergency.EmergencyAlerts;
 import com.javaboard.service.emergency.JobFailureAlert;
 import com.javaboard.service.emergency.OperationsAlert;
+import com.javaboard.service.member.MemberInfoViewLimit;
 import com.javaboard.service.system.DiskSpaceCheck;
+import com.javaboard.service.emergency.SecurityAlert;
 import com.javaboard.service.emergency.ServerErrorTelegramAlert;
 import com.javaboard.service.errorlog.ServerErrorAlerts;
 import com.javaboard.service.emergency.RateLimitBurstAlert;
@@ -218,6 +220,14 @@ class EmergencyAlertsTest extends WebIntegrationTest {
             assertThat(send.getRecipients()).isEqualTo(1);
             assertThat(send.getFailures()).isZero();
         });
+    }
+
+    @Test
+    void anAdministratorOverTheMemberInfoLimitIsASecurityAlert() {
+        recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));
+        recipients.save(new TelegramRecipient("보안 담당", "222", List.of(SecurityAlert.ID)));
+        adminAlerts.raise(MemberInfoViewLimit.KIND, "hour:0", "회원 정보 조회 한도 넘음 (emergency-admin)", "정보 조회가 막혔습니다.");
+        assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"222\"", "한도 넘음 (emergency-admin)");
     }
 
     @Test

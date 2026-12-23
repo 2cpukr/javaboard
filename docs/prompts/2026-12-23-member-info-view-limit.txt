@@ -1,0 +1,33 @@
+그리고 누가 관리자로 들어왔을때 개인정보를 대량으로 유출할 수 있는지 찾아봐줘
+(점검 결과로 "정보 조회"에 횟수 제한이 없는 것을 알림)
+1번은 어떻게 고칠거야?
+(관리자마다 1시간 30명·하루 100명까지, 넘으면 정보 조회만 막고 긴급 알림, 숫자는 서버의 .env에서만 바꾸는 방법을 제안)
+ok. 좋은 방법이야. 그렇게 설정해줘. 숫자도 타당함
+
+사용자 결정:
+- 관리자 한 명이 정보 조회로 볼 수 있는 회원은 1시간 30명, 하루 100명. 최고 관리자도 같다.
+- 넘으면 그 관리자의 정보 조회만 막고 텔레그램 긴급 알림으로 누가 넘었는지 알린다. 시간이 지나면 풀린다.
+- 숫자는 서버의 .env에서만 바꾼다(관리자 화면에 두지 않음).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- MemberInfoViewLimit(새): 관리자 감사 로그의 MEMBER_INFO_VIEW·WITHDRAWN_MEMBER_INFO_VIEW에서 그 관리자가 최근 1시간·24시간에 본 회원을 중복 없이 세어, 한도만큼 봤으면 429와 다시 볼 수 있는 시각을 답함. 이미 본 회원을 다시 보는 것은 세지 않음. 감사 로그로 세므로 재시작하거나 서버가 여러 대여도 이어짐.
+- 동시에 여러 번 요청해도 넘지 못하게 관리자 행을 잠그고 셈(AdminAccounts.hold).
+- 넘으면 관리자 알림 MEMBER_INFO_VIEW_LIMIT(관리자 아이디와 넘은 한도)를 내고, 긴급 알림 "보안 경고"로 보냄. 같은 관리자·같은 기간은 10분에 한 번. 거절한 트랜잭션이 끝난 뒤에 내서 알림이 함께 취소되지 않음(MemberInfoViewService가 NewTransaction을 씀).
+- 스로틀링 기록 화면의 "기능마다 따로 걸리는 제한" 표에 한 줄. .env에서만 바꾸는 한도는 "서버 .env"로 표시(AppliedLimit.server).
+- 환경변수 JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR(30), JAVABOARD_ADMIN_INFO_VIEWS_PER_DAY(100). 1보다 작으면 서버가 켜지지 않음.
+
+달라지는 점
+- 정보 수정 창도 정보를 읽으므로 함께 셈. 한도를 넘으면 그 시간 동안 새 회원의 정보 수정 창도 열리지 않음.
+- 보안 경고를 받을 사람을 정해 두지 않으면 텔레그램은 오지 않고 관리자 화면 머리글의 빨간 줄에만 나옴.
+
+DB 변경 없음. 화면 모양 변경 없음.
+
+재사용한 공통 코드
+- AdminAlerts, SecurityAlert, AppliedLimits, NewTransaction, DisplayTime. 테스트는 InParallel.
+
+테스트
+- 추가: MemberInfoViewLimitSecurityTest(1시간·하루 한도, 탈퇴 회원 합산, 최고 관리자, 다른 관리자는 그대로, 동시에 12번 요청, 알림), EmergencyAlertsTest에 보안 경고 발송.
+- 동시 요청 테스트는 관리자 행을 잠그지 않으면 실패하는 것을 확인함.
+- 돌린 것: scripts/test-changed.py가 고른 테스트. 전체는 PR의 CI로 확인.

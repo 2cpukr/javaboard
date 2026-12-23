@@ -4,18 +4,19 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.dto.member.MemberPrivateInfo;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * An administrator asking to see one member whole, where the lists show them masked ({@link MemberMask}): the
  * member list (and its edit dialog) for members, the withdrawn list for withdrawn ones, each under its own menu.
  * Every request is audited ({@code MEMBER_INFO_VIEW}, {@code WITHDRAWN_MEMBER_INFO_VIEW}) with the member's id
- * only, so who saw whom and when can be checked later; the values themselves are never logged.
+ * only, so who saw whom and when can be checked later; the values themselves are never logged. How many members one
+ * administrator may see is limited ({@link MemberInfoViewLimit}).
  */
 @Service
 public class MemberInfoViewService {
@@ -24,33 +25,46 @@ public class MemberInfoViewService {
     private final UserProfileRepository profiles;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
+    private final MemberInfoViewLimit limit;
+    private final NewTransaction transaction;
 
     public MemberInfoViewService(MemberLookup members, UserProfileRepository profiles, CurrentAdmin currentAdmin,
-                                 AuditRecorder auditRecorder) {
+                                 AuditRecorder auditRecorder, MemberInfoViewLimit limit, NewTransaction transaction) {
         this.members = members;
         this.profiles = profiles;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
+        this.limit = limit;
+        this.transaction = transaction;
     }
 
     /** A member not withdrawn (the member list); 404 for none, an administrator or a withdrawn member. */
-    @Transactional
     public MemberPrivateInfo member(Long memberId) {
         return show(memberId, false, AuditAction.MEMBER_INFO_VIEW);
     }
 
     /** A withdrawn member (the withdrawn list); 404 for none, an administrator or a member not withdrawn. */
-    @Transactional
     public MemberPrivateInfo withdrawn(Long memberId) {
         return show(memberId, true, AuditAction.WITHDRAWN_MEMBER_INFO_VIEW);
     }
 
+    /** The transaction ends before an excess is told, so the alert outlives the refusal and needs no second connection. */
     private MemberPrivateInfo show(Long memberId, boolean withdrawn, AuditAction action) {
-        currentAdmin.require();
+        try {
+            return transaction.get(() -> read(memberId, withdrawn, action));
+        } catch (MemberInfoViewLimit.Exceeded e) {
+            limit.tell(e);
+            throw e;
+        }
+    }
+
+    private MemberPrivateInfo read(Long memberId, boolean withdrawn, AuditAction action) {
+        var admin = currentAdmin.require();
         var user = members.require(memberId);
         if ((user.getStatus() == MemberStatus.WITHDRAWN) != withdrawn) {
             throw new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다.");
         }
+        limit.check(admin, user.getId());
         var profile = profiles.findById(user.getId()).orElse(null);
         auditRecorder.recordAdminAction(action, String.valueOf(user.getId()));
         return new MemberPrivateInfo(user.getId(), user.getUsername(), profile != null ? profile.getNickname() : null,
