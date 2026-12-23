@@ -5,7 +5,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -24,7 +23,6 @@ import java.io.IOException;
  * ({@code META-INF/spring/...AutoConfiguration.imports}).
  */
 @AutoConfiguration(after = JdbcSessionAutoConfiguration.class)
-@ConditionalOnBean(JdbcIndexedSessionRepository.class)
 public class LightSessionsAutoConfiguration {
 
     @Bean
