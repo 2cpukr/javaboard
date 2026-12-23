@@ -11,6 +11,7 @@ import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.app.UsernameChange;
 import com.javaboard.service.member.MemberConsentService;
+import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.SocialAccountQueryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
@@ -47,11 +48,13 @@ public class AppProfileController {
     private final AppForms forms;
     private final AppReauthTickets reauth;
     private final UsernameChange usernameChange;
+    private final MemberEmailCheck emailCheck;
 
     public AppProfileController(MemberSelfService members, SocialAccountQueryService socialAccounts,
                                 MemberConsentService consents, EmailVerificationService verification,
                                 AppSessionService sessions, AppForms forms, AppReauthTickets reauth,
-                                UsernameChange usernameChange) {
+                                UsernameChange usernameChange, MemberEmailCheck emailCheck) {
+        this.emailCheck = emailCheck;
         this.usernameChange = usernameChange;
         this.reauth = reauth;
         this.members = members;
@@ -75,7 +78,9 @@ public class AppProfileController {
     public AppProfileSaved update(@RequestBody ProfileForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                   HttpServletRequest request) {
         Long userId = principal.getUserId();
-        members.updateProfile(userId, forms.checked(form), id -> reauth.take(id, form.getReauthTicket()));
+        forms.checked(form);
+        emailCheck.requireTakesMail(userId, form.getEmail());
+        members.updateProfile(userId, form, id -> reauth.take(id, form.getReauthTicket()));
         var tokens = form.getNewPassword() == null ? null : sessions.keepAfterPasswordChange(AppTokenAuthentication.requireSessionId(request),
                 request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
         return new AppProfileSaved(view(userId), tokens);

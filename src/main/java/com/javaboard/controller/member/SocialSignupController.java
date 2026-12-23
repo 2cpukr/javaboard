@@ -11,6 +11,7 @@ import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.security.social.SocialProviders;
 import com.javaboard.security.social.SocialSession;
+import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSocialService;
 import com.javaboard.service.member.SocialLinkConfirmService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,9 +41,12 @@ public class SocialSignupController {
     private final SocialLoginHandler socialLoginHandler;
     private final SocialProviders providers;
     private final AppHandoff appHandoff;
+    private final MemberEmailCheck emailCheck;
 
     public SocialSignupController(MemberSocialService memberSocialService, SocialLinkConfirmService linkConfirmService,
-                                  SocialLoginHandler socialLoginHandler, SocialProviders providers, AppHandoff appHandoff) {
+                                  SocialLoginHandler socialLoginHandler, SocialProviders providers, AppHandoff appHandoff,
+                                  MemberEmailCheck emailCheck) {
+        this.emailCheck = emailCheck;
         this.memberSocialService = memberSocialService;
         this.linkConfirmService = linkConfirmService;
         this.socialLoginHandler = socialLoginHandler;
@@ -71,6 +75,7 @@ public class SocialSignupController {
             return showSignup(profile.get(), model);
         }
         try {
+            emailCheck.requireTakesMail(profile.get(), form.getEmail());
             var member = memberSocialService.register(profile.get(), form);
             return "redirect:" + socialLoginHandler.signIn(request, response, member.getId(), profile.get());
         } catch (BusinessException e) {
