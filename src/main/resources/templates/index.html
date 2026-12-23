@@ -10,6 +10,7 @@
        board/latest/*.html), or the two columns the administrator placed (HomeLayout). */-->
 <main id="content" class="space-y-6" th:with="placed=${@homeLayout.columns(home)}">
     <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
+    <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
     <!--/* Two columns when the administrator places the widgets (site settings home.left, home.right, HomeLayout), one
            in a phone's own order on a phone; otherwise the default home page below. */-->
     <div th:if="${placed != null}" id="home-columns" class="grid grid-cols-1 gap-4"

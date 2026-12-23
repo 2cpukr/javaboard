@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'site-collections')}">
+<head>
+    <title th:text="'사이트 모음 | ' + ${@generalSiteSettings.title()}">사이트 모음 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/collection-ui/site-collections.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* "사이트 모음" (SiteCollectionAdminController): every collection of the site with its manager; what is in each is changed on
+       its own screen (admin/my-collection.html). */-->
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
+      th:with="button='inline-flex items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40'">
+    <div class="admin-page">
+        <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 class="admin-title">사이트 모음</h1>
+                <p class="mt-1 text-sm text-slate-500">모음 하나에 담당자 한 명입니다. 담당자는 자기 모음만 고칠 수 있습니다.</p>
+            </div>
+            <button data-manage type="button" id="new-collection" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">모음 만들기</button>
+        </header>
+        <p th:if="${siteOff}" id="site-off" class="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-800">사이트 모음이 꺼져 있어 아직 아무에게도 보이지 않습니다. 준비가 되면
+            <a class="font-semibold underline" th:href="@{${'/admin/settings' + settingTab}}">사이트 설정</a>에서 켜세요.</p>
+        <section class="admin-card" aria-label="사이트 모음 목록">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="사이트 모음 표">
+                <table class="admin-table">
+                    <thead class="admin-table-head"><tr>
+                        <th scope="col" class="px-5 py-3">모음</th><th scope="col" class="whitespace-nowrap px-4 py-3">담당자</th>
+                        <th scope="col" class="whitespace-nowrap px-4 py-3">글</th><th scope="col" class="whitespace-nowrap px-4 py-3">상태</th>
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">관리</span></th></tr></thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${rows}" class="collection-row" th:attr="data-id=${row.id()},data-name=${row.title()},data-manager=${row.managerUsername()}">
+                        <td class="min-w-[12rem] px-5 py-3"><b class="font-semibold text-slate-900" th:text="${row.title()}">회원들이 남긴 좋은 글</b>
+                            <span th:if="${row.firstPage()}" class="pc-scope bg-indigo-50 text-indigo-700">첫 화면</span></td>
+                        <td class="whitespace-nowrap px-4 py-3 text-slate-700"><th:block th:if="${row.manager() != null}" th:text="${row.manager()}">모음지기</th:block><span
+                                th:unless="${row.manager() != null}" class="text-amber-700">담당자 없음</span></td>
+                        <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="|${row.posts()}개|">6개</td>
+                        <td class="whitespace-nowrap px-4 py-3"><span class="pc-scope" th:classappend="${row.open() ? 'pc-scope-all' : 'pc-scope-members'}" th:text="${row.open()} ? '열림' : '닫힘'">열림</span></td>
+                        <td class="whitespace-nowrap px-4 py-3 text-right">
+                            <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
+                            <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
+                            <a th:href="@{/admin/my-collection/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
+                            <button data-manage type="button" th:class="${button} + ' change-manager'" th:aria-label="|${row.title()} 담당자|">담당자</button>
+                            <button data-manage type="button" class="delete-collection rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                                    th:attr="data-id=${row.id()},data-name=${row.title()}" th:aria-label="|${row.title()} 없애기|">없애기</button>
+                        </td>
+                    </tr>
+                    <tr th:if="${rows.isEmpty()}"><td colspan="5" class="px-4 py-8 text-center text-slate-500">아직 만든 모음이 없습니다.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <noscript><p class="mt-4 text-sm text-red-700">모음을 만들거나 담당자를 정하려면 JavaScript를 활성화하세요.</p></noscript>
+    </div>
+
+    <!--/* Makes a collection, or gives one to a manager (site-collections.js): the title is asked only when making one. */-->
+    <dialog id="collection-dialog" aria-labelledby="collection-dialog-title" class="w-full max-w-lg admin-dialog">
+        <form class="p-6" novalidate>
+            <h2 id="collection-dialog-title" class="text-lg font-semibold text-slate-900">모음 만들기</h2>
+            <div id="collection-title-field"><label class="mt-4 block text-sm font-medium text-slate-700">제목<span th:replace="~{fragments/form :: requiredMark}"></span>
+                <input name="title" maxlength="60" autocomplete="off" class="admin-input font-normal"></label></div>
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-slate-700">담당자</legend>
+                <p id="current-manager" class="mt-1 text-sm text-slate-600" hidden></p>
+                <div class="mt-1 flex gap-2">
+                    <input name="find" maxlength="50" autocomplete="off" aria-label="닉네임 또는 아이디" placeholder="닉네임 또는 아이디"
+                           class="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <button type="button" id="find-manager" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">찾기</button>
+                </div>
+                <div id="found-managers" role="radiogroup" aria-label="찾은 회원"></div>
+                <p id="found-nobody" role="status" class="mt-2 text-sm text-slate-500" hidden>닉네임이나 아이디가 똑같은 회원이 없습니다.</p>
+                <div id="no-manager" hidden><label class="mt-3 flex items-center gap-2 text-sm text-slate-700"><input type="radio" name="manager" value="" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"> 담당자 없이 두기</label></div>
+            </fieldset>
+            <p id="new-help" class="mt-3 text-sm text-slate-500">담당자는 나중에 정해도 됩니다. 새 모음은 닫힌 채로 만들어집니다.</p>
+            <p id="manager-help" class="mt-3 text-sm text-slate-500" hidden>바꾸면 지금 담당자는 이 모음을 더 고칠 수 없고, 다른 관리자 메뉴가 없으면 일반 회원으로 돌아갑니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('collection-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: formActions('collection-submit', '만들기')}"></div>
+        </form>
+        <!--/* One person found; copied by the script. */-->
+        <template id="manager-template"><label class="mt-2 block rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50 has-[:disabled]:opacity-50">
+            <input type="radio" name="manager" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"> <b class="ml-1 font-medium"></b>
+            <small class="ml-6 block text-xs text-slate-500"></small></label></template>
+    </dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title" class="w-full max-w-sm admin-dialog">
+        <div class="p-6">
+            <h2 id="delete-title" class="text-lg font-semibold text-slate-900">모음 없애기</h2>
+            <p class="mt-2 text-sm text-slate-600"><strong id="delete-name" class="font-semibold text-slate-900"></strong> 모음을 없앨까요? 고른 목록과 배너, 꼬리말이 지워지고 되돌릴 수 없습니다. 게시판의 글은 그대로 있습니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('delete-errors')}"></div>
+            <div th:replace="~{admin/dialogs :: confirmActions('delete-confirm', '없애기')}"></div>
+        </div>
+    </dialog>
+</main>
+</body>
+</html>

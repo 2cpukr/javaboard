@@ -93,7 +93,8 @@ function checkedChoice() {
     return choiceOptions.querySelector("input:checked")?.value ?? null;
 }
 
-// A setting with fixed values (setting.choices) shows one radio per value, named "value (label)".
+// A setting with fixed values (setting.choices) shows one radio per value, named "value (label)"; a value that is only a number by its
+// label alone.
 function showChoices(choices, value) {
     const normalized = String(value ?? "").trim().toLowerCase();
     choiceOptions.replaceChildren(...choices.map(choice => {
@@ -104,8 +105,9 @@ function showChoices(choices, value) {
         radio.disabled = false;
         radio.checked = choice.value === normalized;
         const [code, name] = label.querySelectorAll("span > span");
-        code.textContent = choice.value;
-        name.textContent = `(${choice.label})`;
+        const numbered = /^\d+$/.test(choice.value);
+        code.textContent = numbered ? choice.label : choice.value;
+        name.textContent = numbered ? "" : `(${choice.label})`;
         return label;
     }));
 }

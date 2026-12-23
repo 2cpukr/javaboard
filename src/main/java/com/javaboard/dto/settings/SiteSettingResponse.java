@@ -27,4 +27,10 @@ public record SiteSettingResponse(
         @Schema(description = "정해진 값 중 고르는 설정의 값과 이름(설정 화면은 라디오 버튼). 없으면 빈 목록")
         List<SiteSettingDefinition.Choice> choices
 ) {
+
+    /** The value as the settings screen lists it: the name of what a number stands for (a collection picked as the first page). */
+    public String shownValue() {
+        return choices.stream().filter(choice -> choice.value().equals(settingValue) && choice.named())
+                .map(SiteSettingDefinition.Choice::label).findFirst().orElse(settingValue);
+    }
 }

@@ -4,10 +4,10 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 
-/** A post in a member's collection, in the member's order. A post is in at most one collection: its author's. */
+/** A post in a collection, in its order: at most once in each (its author's own, and any of the site's). */
 @Entity
 @Table(name = "post_collection_items", uniqueConstraints =
-        @UniqueConstraint(name = "uk_post_collection_items_article", columnNames = "article_id"))
+        @UniqueConstraint(name = "uk_post_collection_items_post", columnNames = {"collection_id", "article_id"}))
 public class PostCollectionItem {
 
     @Id

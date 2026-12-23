@@ -39,12 +39,18 @@ public enum NotificationType {
     /** A notice (공지) the site sent to every member of its audience (V99; target: the mailing; summary: its title). */
     NOTICE("공지", Site.LABEL, "에서 공지를 보냈습니다."),
     /** Another member gave the member points (V113; target: the point history entry, actor: the giver). */
-    POINT_GIFT("포인트", "님이 포인트를 선물했습니다.");
+    POINT_GIFT("포인트", "님이 포인트를 선물했습니다."),
+    /** The member's post was put in a 사이트 모음 (V129; target: the post, summary: the collection's title, named in the sentence). */
+    COLLECTION_PICKED("모음", "내 글", "이 사이트 모음 \"{summary}\"에 실렸습니다. 원하지 않으면 글 화면에서 내리기를 요청할 수 있습니다."),
+    /** An author took their post down from the site collection the member manages (V129; target: the post, actor: the author). */
+    COLLECTION_TAKEDOWN("모음", "님이 글 내리기를 요청해 내 모음에서 글이 내려갔습니다.");
 
     /** The actor label of what the site sends, shown as the site's name (a holder: constants cannot read the enum's fields). */
     private static final class Site {
         static final String LABEL = "사이트";
     }
+
+    private static final String SUMMARY = "{summary}";
 
     private final String label;
     private final String actorLabel;
@@ -73,6 +79,16 @@ public enum NotificationType {
     /** What happened, after the actor's name, e.g. "님이 쪽지를 보냈습니다.". */
     public String sentence() {
         return sentence;
+    }
+
+    /** {@link #sentence()} with the notification's summary where the sentence names it. */
+    public String sentence(String summary) {
+        return namesSummary() ? sentence.replace(SUMMARY, summary == null ? "" : summary) : sentence;
+    }
+
+    /** The sentence names the summary, so it is not shown again below. */
+    public boolean namesSummary() {
+        return sentence.contains(SUMMARY);
     }
 
     /** Its summary is the start of the comment its actor wrote (covered for a member who blocked them). */

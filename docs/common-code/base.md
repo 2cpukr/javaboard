@@ -26,6 +26,7 @@
   - 다른 관리자 화면에서 사이트 설정의 그 그룹 탭을 바로 여는 링크: `@{/admin/settings}` 뒤에 `service/settings/SettingLinks.tab(키)`
   - `new CachedSetting`을 직접 만들지 않고(`ModuleBoundaryTest`), 값이 없을 때 읽는 값은 선언한 기본값과 같아야 함(`SettingDefaultsTest`).
   - 정해진 값 중 고르는 설정은 `SiteSettingDefinition.choice`(값과 이름 `Choice` 목록, 응답 `choices`, 설정 화면은 라디오 버튼, 예: `attendance.mode`).
+  - 값 목록이 데이터에 따라 바뀌면 `SiteSettingDefinition.choiceOf`(목록을 그때마다 만듦, 번호 값은 이름으로 보임, 예: `home.first_page`).
   - 범위가 있는 정수 설정은 `SiteSettingDefinition.number`(검증 `wholeNumber`, 읽을 때 범위 밖 값 대체 `clampedNumber`).
   - 설정 화면에서 묶일 그룹 이름은 `SiteSettingDefinitions.settingGroup()`(기본 "기타", 코어 설정은 `service/settings/SettingGroups`의 상수에서 고름; `ORDER`가 처음 그룹 순서, 사이트 저장소의 새 그룹은 그 뒤 이름순), 설정의 그룹·순서 정하기는 `SiteSettingPlacement`. 그룹 안 처음 순서는 키 이름순이고, 그룹마다 소유자 하나가 `startingOrder()`에 키를 적으면 그 순서(같은 그룹의 다른 소유자 설정도 함께 적음, 예: `McpSettings`, `MessageSettings`).
   - 최고 관리자만 보고 바꿀 설정은 `SiteSettingDefinitions.superAdminOnly(key)`(기본: 처음 그룹이 `SettingGroups.SUPER_ADMIN_ONLY`이면 참). 다른 화면에서 설정으로 보내는 링크는 `SettingLinks.tab(key)`(볼 수 없으면 `null`)

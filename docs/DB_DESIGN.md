@@ -38,7 +38,8 @@
 - 신고(V17): `board_reports`, `boards.use_report`
 - 추천·비추천(V16): `article_votes`, `boards.use_recommend`·`use_disrecommend`·`show_votes_in_list`, `articles.recommend_count`·`disrecommend_count`
 - 스크랩(V38): `article_scraps`, `boards.use_scrap`
-- 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`, 방문 수(V128) `post_collection_visit_stats`, 예전 주소(V129) `post_collection_old_addresses`
+- 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`, 방문 수(V128) `post_collection_visit_stats`, 예전 주소(V130) `post_collection_old_addresses`
+- 사이트 모음(V129): `site_collections`, `site_collection_takedowns`(모양·글·사진은 `post_collections` 묶음)
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
 - 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
@@ -149,7 +150,8 @@
 - V126: 로그 보관 기간 설정 값만 바꿈(예전 기본값 그대로인 것은 24개월로, 새 하한(관리자 감사 로그 36개월, 증거가 되는 기록 12개월, 나머지 3개월)보다 짧은 것은 하한으로). 구조 변경 없음.
 - V127: 내 글 모음(테이블 3개, `boards.use_collection` BOOLEAN NOT NULL DEFAULT FALSE 추가). `post_collections`(`member_id` 유일 FK `users`, `public_key` VARCHAR(20) 유일 = 주소의 무작위 부분, `is_open`, `style` `TILES`·`MAGAZINE`·`LIST`, `theme` 사이트 테마 id(NULL = 사이트 테마), `theme_colors` 가져온 색 여섯 개, `footer_doc` 편집기 문서, `footer_text` 그 글자). `post_collection_items`(`collection_id` FK, `article_id` 유일(글은 파티션 표라 FK 없음, 글이 지워지면 이벤트로 지움), `board_id`, `sort_order`). `post_collection_images`(`kind` `LOGO`·`BANNER`·`FOOTER`, `in_use`, `stored_name` 유일, 크기, `thumbnail_name`).
 - V128: 내 글 모음 방문 수 `post_collection_visit_stats`(`collection_id` FK, `stat_date`, `kind` `PEOPLE`·`SOURCE`·`POST`·`BOT`·`POST_BOT`, `name` 사이트나 봇 이름(없으면 빈 글자), `article_id`(없으면 0, FK 없음), `visits`; 다섯 칸이 함께 유일). 누가 보았는지는 없음, 1년 보관.
-- V129: 내 글 모음 주소 정하기. `post_collections`에 `had_post`(글을 한 번이라도 넣음)·`address_chosen`(직접 정함)·`address_changed`(한 번뿐인 변경을 씀) BOOLEAN NOT NULL DEFAULT FALSE, `post_collection_old_addresses`(`collection_id` FK, `address` VARCHAR(20) 유일).
+- V130: 내 글 모음 주소 정하기. `post_collections`에 `had_post`(글을 한 번이라도 넣음)·`address_chosen`(직접 정함)·`address_changed`(한 번뿐인 변경을 씀) BOOLEAN NOT NULL DEFAULT FALSE, `post_collection_old_addresses`(`collection_id` FK, `address` VARCHAR(20) 유일).
+- V129: 사이트 모음. `site_collections`(`collection_id` 유일 FK `post_collections`, `title` VARCHAR(60), `intro` VARCHAR(200), `manager_id` 유일 FK `users`(NULL = 담당자 없음), `sort_order`). `site_collection_takedowns`(`site_collection_id` FK(모음을 없애면 NULL), `article_id`·`board_id`(FK 없음), `is_seen`, `requested_at`, `allowed_at` NULL = 내린 채). `post_collections.member_id`를 NULL 허용(사이트 모음), `post_collection_items`의 유일 조건을 `article_id`에서 (`collection_id`, `article_id`)로. `ck_notifications_type`에 `COLLECTION_PICKED`·`COLLECTION_TAKEDOWN`.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")

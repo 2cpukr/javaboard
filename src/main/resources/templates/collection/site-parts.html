@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The tabs above the site's collections and the newest posts (SiteCollectionTabs): nothing while the site has no open
+       collection. */-->
+<nav th:fragment="tabs" th:unless="${#lists.isEmpty(siteCollectionTabs)}" class="sc-tabs" aria-label="첫 화면과 모음">
+    <a th:each="tab : ${siteCollectionTabs}" th:href="@{${tab.path()}}" th:aria-current="${tab.current()} ? 'page'" th:text="${tab.title()}">최신 글</a>
+</nav>
+</body>
+</html>
