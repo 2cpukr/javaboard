@@ -85,8 +85,7 @@ class AccountRecoveryTest extends BoardWebTest {
 
     /** The 가입 이메일 인증 setting; recovery follows mail alone, only verified emails recover an account. */
     private void verification(String on) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", on,
-                EmailVerificationSettings.ENABLED_KEY);
+        siteSettings().set(EmailVerificationSettings.ENABLED_KEY, on);
     }
 
     @BeforeEach
@@ -275,7 +274,7 @@ class AccountRecoveryTest extends BoardWebTest {
     @Test
     void administratorsAreToldOnceWhenTheSiteSentManyMailsAndTheMailsKeepGoing() throws Exception {
         waitOver("rcv-member");
-        setting(MemberMailSettings.DAILY_ALERT.key(), "1");
+        siteSettings().set(MemberMailSettings.DAILY_ALERT.key(), "1");
         try {
             assertThat(findId("rcv-member@example.test")).isEqualTo("/find-id?sent");
             assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
@@ -283,7 +282,7 @@ class AccountRecoveryTest extends BoardWebTest {
             assertThat(jdbcTemplate.queryForList("SELECT occurrences FROM admin_alerts WHERE kind = 'MAIL_DAILY'", Integer.class))
                     .containsExactly(1);
         } finally {
-            setting(MemberMailSettings.DAILY_ALERT.key(), "500");
+            siteSettings().set(MemberMailSettings.DAILY_ALERT.key(), "500");
             jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = 'MAIL_DAILY'");
             waitOver("rcv-member");
         }
@@ -291,9 +290,9 @@ class AccountRecoveryTest extends BoardWebTest {
 
     @Test
     void theLimitsAndTheLinksLifetimeAreSettings() throws Exception {
-        setting(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "1");
-        setting(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "3");
-        setting(MemberMailSettings.RESEND_WAIT.key(), "5");
+        siteSettings().set(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "1");
+        siteSettings().set(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "3");
+        siteSettings().set(MemberMailSettings.RESEND_WAIT.key(), "5");
         try {
             jdbcTemplate.update("DELETE FROM email_verifications WHERE user_id = (SELECT id FROM users WHERE username = 'rcv-member')");
             findPassword("rcv-member", "rcv-member@example.test");
@@ -316,14 +315,10 @@ class AccountRecoveryTest extends BoardWebTest {
             assertThat(RecordingMail.SENT).as("only one reset mail a day").singleElement()
                     .satisfies(mail -> assertThat(mail.getText()).contains("아이디: rcv-member"));
         } finally {
-            setting(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "10");
-            setting(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "1");
-            setting(MemberMailSettings.RESEND_WAIT.key(), "1");
+            siteSettings().set(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "10");
+            siteSettings().set(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "1");
+            siteSettings().set(MemberMailSettings.RESEND_WAIT.key(), "1");
             waitOver("rcv-member");
         }
-    }
-
-    private void setting(String key, String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value, key);
     }
 }

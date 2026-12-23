@@ -93,7 +93,7 @@ class FlywayMigrationTest {
                 .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
         assertThat(jdbcTemplate.queryForList("select setting_value from site_settings where setting_key = 'mail.daily_alert'",
                 String.class)).containsExactly("900");
-        jdbcTemplate.update("update site_settings set setting_value = '500' where setting_key = 'mail.daily_alert'");
+        jdbcTemplate.update("delete from site_settings where setting_key = 'mail.daily_alert'");
     }
 
     @Test
