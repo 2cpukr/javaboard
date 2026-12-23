@@ -44,12 +44,12 @@
         <section id="word-scan" class="mt-6 admin-card" aria-labelledby="word-scan-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="word-scan-title" class="text-base font-semibold text-slate-900">금지어 찾기</h2>
-                <p class="mt-1 text-xs leading-5 text-slate-500">입력한 단어가 든 글·댓글·닉네임·덕담을 찾아봅니다(금지어 목록은 쓰지 않음).
+                <p class="mt-1 text-xs leading-5 text-slate-500">입력한 단어가 들어간 글·댓글·닉네임·덕담을 찾아봅니다(금지어 목록은 쓰지 않음).
                     글이 많으면 몇 분 걸릴 수 있고, 다른 화면으로 가도 서버에서 계속 찾습니다. 찾기만 하고 고치거나 지우지 않습니다. 결과는 <span th:text="${maxScanHits}">200</span>건까지 보입니다.</p>
             </div>
             <form id="word-scan-form" class="px-5 py-4">
-                <label for="word-scan-words" class="mt-2 block text-sm font-medium text-slate-700">찾을 단어<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                <input id="word-scan-words" name="words" type="text" maxlength="600" required autocomplete="off"
+                <label for="word-scan-words" class="sr-only">찾을 단어</label>
+                <input id="word-scan-words" name="words" type="text" maxlength="600" autocomplete="off"
                        placeholder="예: 상품권, 카톡문의" aria-describedby="word-scan-words-help"
                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                 <p id="word-scan-words-help" class="mt-1 text-xs text-slate-500">쉼표로 나눠 <span th:text="${maxScanWords}">10</span>개까지, 단어마다 <span th:text="${minScanWordLength}">2</span>글자 이상. 대소문자는 가리지 않습니다.</p>
@@ -65,7 +65,6 @@
                     <button type="submit"
                             class="admin-button">찾기</button>
                 </div>
-                <div class="mt-2"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
                 <div th:replace="~{admin/dialogs :: errors('word-scan-errors')}"></div>
             </form>
             <div id="word-scan-result" hidden>

@@ -1409,6 +1409,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             screenshot("admin-word-filter");
 
             // The search of saved texts looks for the typed words only.
+            page.getByLabel("찾을 단어").fill("");
+            page.locator("#word-scan-form button[type=submit]").click();
+            assertThat(page.locator("#word-scan-errors")).containsText("찾을 단어를 입력하세요.");
             page.locator("#word-scan-words").fill("상품권, 카톡문의");
             page.locator("#word-scan-form button[type=submit]").click();
             assertThat(page.locator("#word-scan-summary")).containsText("\"상품권, 카톡문의\"",
