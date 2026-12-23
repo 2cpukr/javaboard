@@ -81,6 +81,7 @@ public class CollectionItems {
             }
             int place = items.findFirstPlace(collection.getId()).map(first -> first - 1).orElse(0);
             items.save(new PostCollectionItem(collection.getId(), articleId, board.getId(), place));
+            collection.postAdded();
         });
         return posts.scope(board, false);
     }
