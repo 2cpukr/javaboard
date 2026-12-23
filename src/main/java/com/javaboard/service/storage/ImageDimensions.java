@@ -19,8 +19,15 @@ public final class ImageDimensions {
     private ImageDimensions() {
     }
 
-    /** The picture's size read from its header without decoding it (WebP from its own header); empty when unknown. */
+    /**
+     * The size the picture is shown in, so a photo taken upright is taller than wide ({@link PhotoOrientation}): read
+     * from its header without decoding it (WebP from its own header); empty when unknown.
+     */
     public static Optional<Dimension> of(Path path) {
+        return stored(path).map(size -> PhotoOrientation.of(path).sideways() ? new Dimension(size.height, size.width) : size);
+    }
+
+    private static Optional<Dimension> stored(Path path) {
         try (InputStream in = Files.newInputStream(path)) {
             var webp = ImageType.webpSize(in.readNBytes(ImageType.WEBP_HEAD_LENGTH));
             if (webp.isPresent()) {

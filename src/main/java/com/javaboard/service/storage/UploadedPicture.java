@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -25,7 +26,7 @@ public final class UploadedPicture {
     private UploadedPicture() {
     }
 
-    /** The decoded picture, or a 400 that says what was wrong. */
+    /** The decoded picture, upright, or a 400 that says what was wrong. */
     public static BufferedImage read(MultipartFile file, String subject, long maxBytes, Set<ImageType> accepted,
                                      int maxSide) {
         if (file == null || file.isEmpty()) {
@@ -49,7 +50,7 @@ public final class UploadedPicture {
                     if (reader.getWidth(0) > maxSide || reader.getHeight(0) > maxSide) {
                         throw invalid("그림이 너무 큽니다. 가로·세로 " + maxSide + "px 이하로 올리세요.");
                     }
-                    return reader.read(0);
+                    return orientation(bytes).upright(reader.read(0));
                 } finally {
                     reader.dispose();
                 }
@@ -61,6 +62,12 @@ public final class UploadedPicture {
             }
         } catch (IOException exception) {
             throw invalid("그림을 읽을 수 없습니다.");
+        }
+    }
+
+    private static PhotoOrientation orientation(byte[] bytes) throws IOException {
+        try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+            return PhotoOrientation.of(input);
         }
     }
 
