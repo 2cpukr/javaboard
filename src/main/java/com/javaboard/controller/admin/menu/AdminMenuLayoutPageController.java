@@ -10,7 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /** The admin menu screen: the sidebar's groups and menus in order, arranged by super administrators. */
-@AdminMenu(value = "menus", label = "메뉴 관리", superAdminOnly = true, group = "관리자", order = 71,
+@AdminMenu(value = "menus", label = "메뉴 관리", superAdminOnly = true, order = 1,
         icon = "M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5")
 @AdminPage
 @PreAuthorize(AdminRoles.HAS_SUPER_ADMIN_ROLE)

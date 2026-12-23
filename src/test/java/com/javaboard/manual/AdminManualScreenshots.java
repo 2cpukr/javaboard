@@ -130,7 +130,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
         for (int i = 0; i < boards.length; i++) {
             api("POST", "/api/admin/boards", """
                     {"groupId":%d,"code":"%s","name":"%s","description":" ","pageRows":20,
-                     "deletedCommentDisplay":"SHOW_TEXT","sortOrder":%d}""".formatted(group, boards[i][0], boards[i][1], i));
+                     "deletedCommentDisplay":"SHOW_TEXT","sortOrder":%d,"useReport":%s}""".formatted(group, boards[i][0], boards[i][1], i, i > 0));
         }
         jdbc.update("UPDATE boards SET skin = 'gallery' WHERE code = 'gallery'");
         jdbc.update("UPDATE boards SET skin = 'qna' WHERE code = 'qna'");

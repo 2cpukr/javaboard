@@ -94,6 +94,9 @@ class SettingScreenPermissionSecurityTest extends WebIntegrationTest {
 
         assertThat(body(SETTINGS_ADMIN, "/api/admin/settings")).contains("report.reasons").doesNotContain("mail.host");
         assertThat(body(SETTINGS_ADMIN, "/admin/settings")).contains("report.reasons").doesNotContain("mail.host");
+        // The reports screen links only to the screens this administrator may open (settings, not boards).
+        assertThat(body(SETTINGS_ADMIN, "/admin/reports")).contains("/admin/settings#setting-report.messages")
+                .doesNotContain("href=\"/admin/boards");
         assertThat(change(SETTINGS_ADMIN, "report.reasons", "욕설")).as("seeing is not changing").isEqualTo(403);
     }
 

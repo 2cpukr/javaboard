@@ -17,7 +17,7 @@ import org.springframework.web.util.UriComponentsBuilder;
  * The throttling records: the limits in force now, then each time an address went over one, all or one address's (read
  * only).
  */
-@AdminMenu(value = RateLimitLogQueryService.MENU, label = "스로틀링 기록", group = "감사 기록", order = 86,
+@AdminMenu(value = RateLimitLogQueryService.MENU, label = "스로틀링 기록", group = "차단", order = 23,
         icon = "M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z")
 @AdminPage
 public class RateLimitLogPageController {

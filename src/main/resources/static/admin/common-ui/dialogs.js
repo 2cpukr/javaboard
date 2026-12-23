@@ -16,6 +16,9 @@
 // adminDialogs.loaded({...}) runs a form dialog for one row's settings read from the server: a row button (data-id,
 // data-name) runs load(id), fill(fields, data, name) shows it (and the title), and submitting runs save(id, fields);
 // doneMessage(name) is shown without reloading the page.
+// adminDialogs.fromAddress(prefix, open) runs open(rest) when another screen linked here with #<prefix><rest> to open a
+// dialog at once. The mark is taken off the address first, so the reload after saving does not open it again; an
+// administrator who may only look gets no dialog.
 (() => {
     /** What the form dialogs held when they opened, by dialog (only while open). */
     const opened = new WeakMap();
@@ -198,5 +201,16 @@
         });
     }
 
-    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close };
+    function fromAddress(prefix, open) {
+        const hash = window.location.hash;
+        if (!hash.startsWith("#" + prefix)) {
+            return;
+        }
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        if (!document.body.classList.contains("admin-read-only")) {
+            open(hash.slice(prefix.length + 1));
+        }
+    }
+
+    window.adminDialogs = { confirmEach, confirmDelete, editor, loaded, close, fromAddress };
 })();

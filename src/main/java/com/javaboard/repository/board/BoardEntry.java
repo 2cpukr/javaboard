@@ -7,13 +7,14 @@ import com.javaboard.domain.board.ListScope;
  *
  * @param open whether the board and its group are both active
  * @param mcpOpen whether AI apps may read it through the MCP connector
+ * @param reports whether its posts and comments may be reported
  */
 public record BoardEntry(Long id, String code, String name, ListScope listScope, boolean open, Long groupId,
-                         String groupName, boolean mcpOpen) {
+                         String groupName, boolean mcpOpen, boolean reports) {
 
     public BoardEntry(Long id, String code, String name, ListScope listScope, Boolean active, Long groupId,
-                      String groupName, Boolean groupActive, Boolean mcpOpen) {
+                      String groupName, Boolean groupActive, Boolean mcpOpen, Boolean reports) {
         this(id, code, name, listScope, Boolean.TRUE.equals(active) && Boolean.TRUE.equals(groupActive), groupId,
-                groupName, !Boolean.FALSE.equals(mcpOpen));
+                groupName, !Boolean.FALSE.equals(mcpOpen), Boolean.TRUE.equals(reports));
     }
 }

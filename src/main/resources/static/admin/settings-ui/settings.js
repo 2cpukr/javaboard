@@ -195,3 +195,13 @@ settingForm.addEventListener("submit", async event => {
 });
 
 window.adminGroups.attach(request, "미분류");
+
+// A link from another screen (신고 관리) opens a setting: #setting-<key>.
+window.adminDialogs.fromAddress("setting-", key => {
+    const row = document.querySelector(`.setting-row[data-key="${CSS.escape(key)}"]`);
+    if (row) {
+        settingTabs.show(row.closest(".setting-group").dataset.groupId);
+        settingTabs.keep(settingTabs.current());
+        row.querySelector(".edit-setting")?.click();
+    }
+});

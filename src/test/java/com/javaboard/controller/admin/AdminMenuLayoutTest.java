@@ -127,18 +127,21 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
 
     @Test
     void menusStartInTheirGroupsAndTheSidebarShowsThemInOrder() throws Exception {
-        assertThat(groupOf("dashboard")).isNull();
+        assertThat(keysIn(null)).containsExactly("dashboard", "menus");
+        assertThat(keysIn(groupOf("settings"))).containsExactly("settings", "policies", "word-filter", "mail");
+        assertThat(keysIn(groupOf("ip-blocks"))).containsExactly("ip-blocks", "bot-block", "email-domain-blocks",
+                "rate-limits", "reports", "error-logs");
         assertThat(groups.findById(groupOf("settings")).orElseThrow().getName()).isEqualTo("사이트");
         assertThat(keysIn(groupOf("members"))).containsExactly("current-visitors", "members", "member-groups", "withdrawn-members", "points", "member-levels", "acl", "attendance", "marketing", "member-blocks", "minigames");
         assertThat(keysIn(groupOf("popups"))).containsExactly("banner-groups", "banner-slots", "banners", "banner-stats", "popups", "popup-stats");
-        assertThat(keysIn(groupOf("users"))).containsExactly("users", "menus", "partitions", "system-status", "job-runs", "emergency-alerts");
+        assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "system-status", "job-runs", "emergency-alerts");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
                 .startsWith("사이트", "차단", "회원", "게시판", "통계", "배너 팝업", "관리자", "감사 기록");
         assertThat(positions.count()).isEqualTo(registry.all().size());
 
-        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", ">사이트</li>",
+        assertThat(sidebar("layout-super")).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/menus\"", ">사이트</li>",
                 "href=\"/admin/settings\"", "href=\"/admin/policies\"", ">회원</li>", "href=\"/admin/members\"",
-                ">관리자</li>", "href=\"/admin/users\"", "href=\"/admin/menus\"", ">감사 기록</li>",
+                ">관리자</li>", "href=\"/admin/users\"", ">감사 기록</li>",
                 "href=\"/admin/security-logs\""));
     }
 
@@ -186,7 +189,7 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
         assertThat(sendJson("DELETE", "/api/admin/menus/groups/" + group, "layout-super", PASSWORD, "").statusCode())
                 .isEqualTo(204);
         assertThat(groupOf("members")).isNull();
-        assertThat(keysIn(null)).containsExactly("dashboard", "members", "search-stats");
+        assertThat(keysIn(null)).containsExactly("dashboard", "menus", "members", "search-stats");
         assertThat(jdbcTemplate.queryForList("SELECT action FROM admin_audit_logs WHERE action LIKE 'ADMIN_MENU_%'",
                 String.class)).contains("ADMIN_MENU_GROUP_CREATE", "ADMIN_MENU_PLACE", "ADMIN_MENU_GROUP_UPDATE",
                 "ADMIN_MENU_GROUP_DELETE");

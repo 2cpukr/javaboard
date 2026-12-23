@@ -200,6 +200,21 @@ class BoardReportTest extends BoardWebTest {
     }
 
     @Test
+    void theReportsScreenShowsWhereReportsAreTakenWithTheirSettings() throws Exception {
+        var admin = browser();
+        login(admin, "rpt-admin", PASSWORD);
+        var list = page(admin, "/admin/reports");
+        var places = list.substring(list.indexOf("id=\"report-places\""), list.indexOf("id=\"reasons-form\""));
+        assertThat(places).contains("href=\"/admin/boards#board-" + reporting.getId() + ":comments\"", ">rpt_on</a>",
+                        "href=\"/admin/settings#setting-report.messages\"", ">사용</span>")
+                .doesNotContain("#board-" + quiet.getId() + ":", "신고 없음");
+
+        siteSettings().set("report.messages", "false");
+        assertThat(page(admin, "/admin/reports")).contains(">안 씀</span>");
+        siteSettings().set("report.messages", "true");
+    }
+
+    @Test
     void administratorsKeepTheReasons() throws Exception {
         var saved = sendJson("PUT", "/api/admin/reports/reasons", "rpt-admin", PASSWORD,
                 "{\"reasons\":\" 광고 \\n\\n광고\\n기타\\n허위 사실\"}");

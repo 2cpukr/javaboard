@@ -19,6 +19,34 @@
                 같은 글·댓글에 대한 신고는 모두 함께 바뀝니다. 게시판 관리자도 자기 게시판의 신고를 게시판 화면에서 처리할 수 있습니다.</p>
         </header>
 
+        <!--/* Where members may report. A board opens its settings on 게시판 관리 and 받은 쪽지 신고 its setting on 사이트 설정
+               (adminDialogs.fromAddress); an administrator without that menu sees the names only. */-->
+        <section id="report-places" class="admin-card space-y-4 px-5 py-5" aria-labelledby="places-title"
+                 th:with="canBoards=${@adminMenuAccess.canRead('boards')}, canSettings=${@adminMenuAccess.canRead('settings')}">
+            <h2 id="places-title" class="text-sm font-semibold text-slate-900">신고를 쓰는 곳</h2>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="w-16 text-sm text-slate-500">게시판</span>
+                <th:block th:each="board : ${reportingBoards}">
+                    <a th:if="${canBoards}" th:href="@{/admin/boards} + '#board-' + ${board.id()} + ':comments'" th:text="${board.name()}"
+                       class="report-place inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-50">자유게시판</a>
+                    <span th:unless="${canBoards}" th:text="${board.name()}"
+                          class="report-place inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700">자유게시판</span>
+                </th:block>
+                <span th:if="${reportingBoards.isEmpty()}" class="text-sm text-slate-500">없음<th:block th:if="${canBoards}">.
+                    <a th:href="@{/admin/boards}" class="font-medium text-indigo-700 hover:underline">게시판 관리</a>에서 게시판마다 켭니다.</th:block></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="w-16 text-sm text-slate-500">쪽지</span>
+                <a th:if="${canSettings}" th:href="@{/admin/settings} + '#setting-report.messages'"
+                   class="report-place inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-50">받은 쪽지 신고
+                    <span th:replace="~{::messageState}"></span></a>
+                <span th:unless="${canSettings}" class="report-place inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-slate-700">받은 쪽지 신고
+                    <span th:fragment="messageState" id="message-reports" th:text="${messageReports} ? '사용' : '안 씀'"
+                          th:classappend="${messageReports} ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'"
+                          class="rounded-full px-2 py-0.5 text-xs font-semibold">사용</span></span>
+            </div>
+        </section>
+
         <!--/* The reasons members pick from (site setting report.reasons); reports.js saves them through PUT /api/admin/reports/reasons. */-->
         <form id="reasons-form" class="admin-card">
             <div class="space-y-2 px-5 py-5">
