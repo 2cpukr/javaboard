@@ -15,6 +15,7 @@ public final class SettingGroups {
     public static final String ANALYTICS = "애널리틱스";
     public static final String LAYOUT = "화면 구성";
     public static final String BANNER = "배너";
+    public static final String COLLECTION = "모음";
     public static final String BOARD = "게시판·검색";
     public static final String ATTACHMENT = "첨부·이미지";
     public static final String POSTING = "작성 제한·금지어";
@@ -35,8 +36,8 @@ public final class SettingGroups {
     public static final String NOTIFICATION = "알림";
     public static final String DATABASE = "DB";
 
-    public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, BOARD, ATTACHMENT, POSTING, REPORT,
-            MEMBER, MESSAGE, POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG,
+    public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, COLLECTION, BOARD, ATTACHMENT, POSTING,
+            REPORT, MEMBER, MESSAGE, POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG,
             NOTIFICATION, DATABASE);
 
     /**

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Whether the site has 사이트 모음 at all: site setting {@value #KEY} (group "화면 구성", off at first). While off, their
+ * Whether the site has 사이트 모음 at all: site setting {@value #KEY} (group "모음", off at first). While off, their
  * addresses are gone and the first page is the newest posts; what was picked stays, and managers may prepare it.
  */
 @Component("siteCollectionSwitch")
@@ -29,7 +29,7 @@ public class SiteCollectionSwitch implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LAYOUT;
+        return SettingGroups.COLLECTION;
     }
 
     @Override
