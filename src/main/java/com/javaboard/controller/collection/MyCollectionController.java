@@ -11,6 +11,7 @@ import com.javaboard.service.collection.CollectionEditor;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.collection.CollectionImages;
 import com.javaboard.service.collection.CollectionItems;
+import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.theme.ImportedTheme;
 import com.javaboard.service.collection.theme.ThemeImport;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -117,11 +118,12 @@ public class MyCollectionController {
         return saved(flash, "가져온 테마 색을 저장했습니다.", "theme");
     }
 
-    @PostMapping("/pictures/{kind:logo|banner}")
+    @PostMapping("/pictures/{kind}")
     public String picture(@PathVariable String kind, @RequestParam(required = false) MultipartFile file,
                           @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
+        var of = kind(kind);
         try {
-            images.replace(principal.getUserId(), kind(kind), file);
+            images.replace(principal.getUserId(), of, file);
         } catch (BusinessException e) {
             flash.addFlashAttribute("pictureProblem", e.getMessage());
             return PAGE + "#pictures";
@@ -129,7 +131,7 @@ public class MyCollectionController {
         return saved(flash, "그림을 바꿨습니다.", "pictures");
     }
 
-    @PostMapping("/pictures/{kind:logo|banner}/delete")
+    @PostMapping("/pictures/{kind}/delete")
     public String removePicture(@PathVariable String kind, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                                 RedirectAttributes flash) {
         images.remove(principal.getUserId(), kind(kind));
@@ -137,7 +139,11 @@ public class MyCollectionController {
     }
 
     private static PostCollectionImage.Kind kind(String name) {
-        return "logo".equals(name) ? PostCollectionImage.Kind.LOGO : PostCollectionImage.Kind.BANNER;
+        return switch (name) {
+            case "logo" -> PostCollectionImage.Kind.LOGO;
+            case "banner" -> PostCollectionImage.Kind.BANNER;
+            default -> throw CollectionSwitch.missing();
+        };
     }
 
     /** Saves the footer; a refused one stays in the editor with the reason. */

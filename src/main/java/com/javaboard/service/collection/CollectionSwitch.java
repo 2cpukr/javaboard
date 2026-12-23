@@ -50,7 +50,7 @@ public class CollectionSwitch implements SiteSettingDefinitions {
         }
     }
 
-    static BusinessException missing() {
+    public static BusinessException missing() {
         return new BusinessException(HttpStatus.NOT_FOUND, "글 모음을 찾을 수 없습니다.");
     }
 }
