@@ -11,8 +11,18 @@ import java.util.List;
  *
  * @param count comments that are not deleted, on every page
  * @param pages the comment pages ({@code current}, {@code total})
+ * @param membersOnly there are comments, but this visitor must sign in to see them ({@code items} is empty)
  */
-public record ArticleComments(List<CommentView> items, int count, PageNavigation pages) {
+public record ArticleComments(List<CommentView> items, int count, PageNavigation pages, boolean membersOnly) {
+
+    public ArticleComments(List<CommentView> items, int count, PageNavigation pages) {
+        this(items, count, pages, false);
+    }
+
+    /** What a visitor gets where comments are for members: how many there are. */
+    public static ArticleComments forMembers(int count) {
+        return new ArticleComments(List.of(), count, PageNavigation.of(1, 1), count > 0);
+    }
 
     /** The page, 1 first: the same name as the app's other lists. */
     @JsonProperty

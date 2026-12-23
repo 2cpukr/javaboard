@@ -7,8 +7,8 @@ import org.springframework.security.core.Authentication;
 
 import java.util.List;
 
-/** Small helpers shared by the board page controllers. */
-final class BoardPages {
+/** Small helpers shared by the controllers of pages that show posts. */
+public final class BoardPages {
 
     private BoardPages() {
     }
@@ -20,13 +20,13 @@ final class BoardPages {
     }
 
     /** Not signed in (who may be offered to sign in). */
-    static boolean isVisitor(Authentication authentication) {
+    public static boolean isVisitor(Authentication authentication) {
         return authentication == null || !authentication.isAuthenticated()
                 || "anonymousUser".equals(authentication.getPrincipal());
     }
 
     /** The address of a post. */
-    static String postPath(String code, Long articleId) {
+    public static String postPath(String code, Long articleId) {
         return "/boards/" + code + "/" + articleId;
     }
 
@@ -39,12 +39,12 @@ final class BoardPages {
      * The signed-in account's user id, administrators included (they write, comment and own their posts like
      * members), or {@code null} for visitors.
      */
-    static Long userId(DatabaseUserPrincipal principal) {
+    public static Long userId(DatabaseUserPrincipal principal) {
         return principal == null ? null : principal.getUserId();
     }
 
     /** The signed-in member's id, or {@code null} for visitors and administrators (for member-only things: scraps). */
-    static Long memberId(DatabaseUserPrincipal principal) {
+    public static Long memberId(DatabaseUserPrincipal principal) {
         return principal == null || principal.getAdminUserId() != null ? null : principal.getUserId();
     }
 }

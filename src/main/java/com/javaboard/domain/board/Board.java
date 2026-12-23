@@ -99,6 +99,11 @@ public class Board {
     @Column(name = "comment_videos", nullable = false)
     private Boolean commentVideos = false;
 
+    /** Members may put their posts here in their 내 글 모음 (V127); switched off, every collection leaves them out. */
+    @org.hibernate.annotations.ColumnDefault("false")
+    @Column(name = "use_collection", nullable = false)
+    private Boolean useCollection = false;
+
     @Column(name = "use_attachment", nullable = false)
     private Boolean useAttachment = false;
 
@@ -308,6 +313,8 @@ public class Board {
     public boolean listsUnderPost() { return Boolean.TRUE.equals(listUnderPost); }
     public void changeListUnderPost(boolean show) { this.listUnderPost = show; }
     public boolean allowsCommentPhotos() { return Boolean.TRUE.equals(commentPhotos); }
+    public boolean allowsCollection() { return Boolean.TRUE.equals(useCollection); }
+    public void changeCollection(boolean allow) { this.useCollection = allow; }
     public boolean allowsCommentVideos() { return Boolean.TRUE.equals(commentVideos); }
     /** What new comments may carry; comments that already have a photo or video keep it. */
     public void changeCommentMedia(boolean photos, boolean videos) {

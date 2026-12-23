@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* What the pages of a collection share. */-->
+<th:block th:fragment="assets">
+    <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
+    <script defer th:src="@{/site-ui/copy-text.js}"></script>
+</th:block>
+
+<img th:fragment="banner" th:if="${look.banner() != null}" class="pc-banner" th:src="@{${look.banner().url()}}" alt=""
+     th:width="${look.banner().width()}" th:height="${look.banner().height()}">
+
+<img th:fragment="logo" th:if="${look.logo() != null}" class="pc-logo" th:src="@{${look.logo().url()}}" alt=""
+     th:width="${look.logo().width()}" th:height="${look.logo().height()}">
+
+<p th:fragment="source" class="pc-source" th:with="site=${@generalSiteSettings.title()}"><span
+        th:text="|${site} 회원이 고른 글입니다.|">Javaboard 회원이 고른 글입니다.</span> <a th:href="@{/}" th:text="|${site}로 가기|">Javaboard로 가기</a></p>
+
+<!--/* Where and when a post was written, and to the collection's member who can read it. */-->
+<p th:fragment="facts(tile)" class="pc-facts"><span th:text="|${tile.board()} · ${tile.date()}|">구축기 · 2026-12-20</span>
+    <span th:if="${tile.scope() != null}" class="pc-scope" th:classappend="${tile.scope().tone()}" th:text="${tile.scope().label()}">모두 공개</span></p>
+</body>
+</html>

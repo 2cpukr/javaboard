@@ -1,0 +1,107 @@
+package com.javaboard.domain.collection;
+
+import jakarta.persistence.*;
+
+import java.time.Instant;
+
+/**
+ * A member's 내 글 모음 (V127): the page that shows the posts they chose ({@link PostCollectionItem}) at
+ * {@code /collections/<publicKey>}, while they keep it open. One per member; closing it keeps everything.
+ */
+@Entity
+@Table(name = "post_collections", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_post_collections_member", columnNames = "member_id"),
+        @UniqueConstraint(name = "uk_post_collections_key", columnNames = "public_key")})
+public class PostCollection {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "member_id", nullable = false, updatable = false)
+    private Long memberId;
+
+    @Column(name = "public_key", nullable = false, updatable = false, length = 20)
+    private String publicKey;
+
+    @Column(name = "is_open", nullable = false)
+    private Boolean open = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private CollectionStyle style = CollectionStyle.TILES;
+
+    @Column(length = 40)
+    private String theme;
+
+    @Column(name = "theme_colors", length = 60)
+    private String themeColors;
+
+    @Column(name = "footer_doc", columnDefinition = "TEXT")
+    private String footerDoc;
+
+    @Column(name = "footer_text", columnDefinition = "TEXT")
+    private String footerText;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected PostCollection() {
+    }
+
+    public PostCollection(Long memberId, String publicKey) {
+        this.memberId = memberId;
+        this.publicKey = publicKey;
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = Instant.now();
+        updatedAt = createdAt;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = Instant.now();
+    }
+
+    public void open(boolean open) {
+        this.open = open;
+    }
+
+    public void changeStyle(CollectionStyle style) {
+        this.style = style;
+    }
+
+    /** One of the site's themes; {@code null} follows the site's. */
+    public void useTheme(String theme) {
+        this.theme = theme;
+        this.themeColors = null;
+    }
+
+    /** An imported theme's colours ({@code CollectionPalette.code}). */
+    public void useColors(String colors) {
+        this.theme = null;
+        this.themeColors = colors;
+    }
+
+    /** The footer under each of its posts; {@code null} for none. */
+    public void changeFooter(String doc, String text) {
+        this.footerDoc = doc;
+        this.footerText = text;
+    }
+
+    public Long getId() { return id; }
+    public Long getMemberId() { return memberId; }
+    public String getPublicKey() { return publicKey; }
+    public boolean isOpen() { return Boolean.TRUE.equals(open); }
+    public CollectionStyle getStyle() { return style; }
+    public String getTheme() { return theme; }
+    public String getThemeColors() { return themeColors; }
+    public String getFooterDoc() { return footerDoc; }
+    public String getFooterText() { return footerText; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}

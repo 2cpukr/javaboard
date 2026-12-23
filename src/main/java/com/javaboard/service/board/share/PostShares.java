@@ -82,7 +82,7 @@ public class PostShares {
     }
 
     /** The start of the post's text on one line, at most {@value #DESCRIPTION} characters. */
-    static String excerpt(String content) {
+    public static String excerpt(String content) {
         if (content == null) {
             return "";
         }

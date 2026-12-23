@@ -106,6 +106,11 @@ public class SiteTheme implements SiteSettingDefinitions {
         return setting.get();
     }
 
+    /** The themes offered with their names, built-in first (also to members, for their 내 글 모음). */
+    public List<SiteSettingDefinition.Choice> choices() {
+        return choices;
+    }
+
     /** The ids offered, built-in first (for tests and the settings screen). */
     public List<String> ids() {
         return choices.stream().map(SiteSettingDefinition.Choice::value).toList();

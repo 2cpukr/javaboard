@@ -121,6 +121,8 @@ public record BoardRequest(
         Boolean commentPhotos,
         @Schema(description = "회원이 댓글에 동영상 링크(유튜브·틱톡·인스타그램 릴스) 1개를 넣을 수 있음. 없으면 false.", example = "false")
         Boolean commentVideos,
+        @Schema(description = "회원이 이 게시판에 쓴 자기 글을 \"내 글 모음\"에 넣을 수 있음. 없으면 false.", example = "false")
+        Boolean useCollection,
         @Schema(description = "카테고리: OFF(안 씀), OPTIONAL(선택), REQUIRED(필수). 없으면 OFF.", example = "OFF")
         CategoryMode categoryMode,
         @Valid @Size(max = MAX_CATEGORIES, message = "카테고리는 50개까지 만들 수 있습니다.")
@@ -169,6 +171,7 @@ public record BoardRequest(
         listUnderPost = Boolean.TRUE.equals(listUnderPost);
         commentPhotos = Boolean.TRUE.equals(commentPhotos);
         commentVideos = Boolean.TRUE.equals(commentVideos);
+        useCollection = Boolean.TRUE.equals(useCollection);
         categoryMode = categoryMode == null ? CategoryMode.OFF : categoryMode;
     }
 
