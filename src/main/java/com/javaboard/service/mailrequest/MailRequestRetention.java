@@ -16,7 +16,7 @@ public class MailRequestRetention implements RetainedLogs {
 
     @Override
     public List<Period> retainedLogs() {
-        return List.of(new Period(KEY, List.of("mail_request_logs"), 24, 3,
-                "메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정)을 보관할 개월 수 (3~120)"));
+        return List.of(new Period(KEY, List.of("mail_request_logs"), DEFAULT_MONTHS, EVIDENCE_MONTHS,
+                "메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정)을 보관할 개월 수 (12~120)"));
     }
 }

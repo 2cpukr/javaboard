@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * How long the logs (audit logs, searches, downloads) are kept, in months, set by the administrator, and the monthly job that removes the older ones:
@@ -33,7 +34,7 @@ import java.util.Optional;
 @Component
 public class LogRetention implements SiteSettingDefinitions {
 
-    /** Administrator changes ({@code admin_audit_logs}); one year at least, as the law asks for access records. */
+    /** Administrator changes ({@code admin_audit_logs}). */
     public static final String ADMIN_KEY = "log.admin_retention_months";
     /** Sign-ins and refused requests ({@code security_audit_logs}). */
     public static final String ACCESS_KEY = "log.access_retention_months";
@@ -43,6 +44,11 @@ public class LogRetention implements SiteSettingDefinitions {
     public static final String SEARCH_KEY = "log.search_retention_months";
     /** Attachment downloads ({@code attachment_downloads}). */
     public static final String DOWNLOAD_KEY = "log.download_retention_months";
+    /**
+     * The default and the least months of administrators' actions: they hold who was given or lost administrator rights,
+     * which Korean law (개인정보의 안전성 확보조치 기준 제5조 제3항) asks to be kept for three years.
+     */
+    static final int ADMIN_MONTHS = 36;
     static final int MAX_MONTHS = 120;
     /** The day of the month the logs are cleaned up. */
     static final int DUE_DAY = 15;
@@ -53,16 +59,16 @@ public class LogRetention implements SiteSettingDefinitions {
 
     /** The core's kept logs; other modules add theirs with a {@link RetainedLogs} bean. */
     static final List<Period> PERIODS = List.of(
-            new Period(ADMIN_KEY, List.of("admin_audit_logs"), 36, 12,
-                    "관리자 접속·작업 기록(관리자 감사 로그)을 보관할 개월 수 (12~120, 법정 하한 1년)"),
-            new Period(ACCESS_KEY, List.of("security_audit_logs"), 12, 3,
-                    "접속 로그(로그인 성공·실패, 거부된 요청; 보안 로그)를 보관할 개월 수 (3~120)"),
-            new Period(AUDIT_KEY, List.of("member_audit_logs", "board_audit_logs"), 12, 1,
-                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 개월 수 (1~120)"),
-            new Period(SEARCH_KEY, List.of("search_logs"), 12, 1,
-                    "게시판 검색 기록을 보관할 개월 수 (1~120, 날짜별 검색어 집계는 따로 설정)"),
-            new Period(DOWNLOAD_KEY, List.of("attachment_downloads"), 12, 1,
-                    "첨부 파일 다운로드 기록을 보관할 개월 수 (1~120)"));
+            new Period(ADMIN_KEY, List.of("admin_audit_logs"), ADMIN_MONTHS, ADMIN_MONTHS,
+                    "관리자 접속·작업 기록(관리자 감사 로그)을 보관할 개월 수 (36~120, 권한을 주고 바꾸고 뺀 기록은 3년 이상 보관해야 함)"),
+            new Period(ACCESS_KEY, List.of("security_audit_logs"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.EVIDENCE_MONTHS,
+                    "접속 로그(로그인 성공·실패, 거부된 요청; 보안 로그)를 보관할 개월 수 (12~120)"),
+            new Period(AUDIT_KEY, List.of("member_audit_logs", "board_audit_logs"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.EVIDENCE_MONTHS,
+                    "감사 로그(회원 본인 작업, 글·댓글)를 보관할 개월 수 (12~120)"),
+            new Period(SEARCH_KEY, List.of("search_logs"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.LEAST_MONTHS,
+                    "게시판 검색 기록을 보관할 개월 수 (3~120, 날짜별 검색어 집계는 따로 설정)"),
+            new Period(DOWNLOAD_KEY, List.of("attachment_downloads"), RetainedLogs.DEFAULT_MONTHS, RetainedLogs.EVIDENCE_MONTHS,
+                    "첨부 파일 다운로드 기록을 보관할 개월 수 (12~120)"));
 
     private final PartitionedTables tables;
     private final MonthlyPartitions monthly;
@@ -113,6 +119,12 @@ public class LogRetention implements SiteSettingDefinitions {
                 .map(value -> SiteSettingDefinition.clampedNumber(value, period.minMonths(), MAX_MONTHS,
                         period.defaultMonths()))
                 .orElse(period.defaultMonths());
+    }
+
+    /** The months the table's rows are kept; empty for a table without a period here. */
+    OptionalInt monthsOf(PartitionedTable table) {
+        return periods().stream().filter(period -> period.tables().contains(table.name()))
+                .mapToInt(period -> months(period.key())).findFirst();
     }
 
     /**

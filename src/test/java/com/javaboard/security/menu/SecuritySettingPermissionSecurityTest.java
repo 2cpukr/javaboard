@@ -46,7 +46,7 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
             "app.sign_in_callback, https://attacker.example/auth, javaboard://auth",
             "login.max_failures_per_account, 1000, 30",
             "web.rate_block_minutes, 0, 5",
-            "log.audit_retention_months, 1, 12",
+            "log.audit_retention_months, 12, 24",
             "member.purge_after_days, 1, 30"
     })
     void onlySuperAdministratorsChangeThem(String key, String refused, String usual) throws Exception {

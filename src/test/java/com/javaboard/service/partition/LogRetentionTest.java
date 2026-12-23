@@ -56,13 +56,13 @@ class LogRetentionTest {
     @Test
     void aPartitionAnotherServerDroppedFirstIsNoFailure() {
         when(tables.byMonth()).thenReturn(List.of(SECURITY));
-        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202510", "202511"));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202410", "202411"));
         doAnswer(invocation -> {
             throw new IllegalStateException("not a partition");
-        }).when(monthly).drop(SECURITY, YearMonth.of(2025, 10));
-        when(tables.exists("security_audit_logs_p202510")).thenReturn(false);
+        }).when(monthly).drop(SECURITY, YearMonth.of(2024, 10));
+        when(tables.exists("security_audit_logs_p202410")).thenReturn(false);
 
-        assertThat(retention.removeExpired(DUE)).containsExactly("security_audit_logs_p202511");
+        assertThat(retention.removeExpired(DUE)).containsExactly("security_audit_logs_p202411");
         verify(alerts, never()).raise(any(), any(), any(), any());
     }
 
@@ -104,13 +104,13 @@ class LogRetentionTest {
     void dropsExpiredMonthsOfTheLogTablesWithTheirDefaults() {
         when(tables.byMonth()).thenReturn(List.of(ADMIN, SECURITY, ERRORS));
         when(tables.partitions(ADMIN)).thenReturn(partitions("admin_audit_logs", "202311", "202312", "202512"));
-        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202511", "202512", "202612"));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202411", "202412", "202612"));
 
-        assertThat(retention.removeExpired(DUE)).containsExactly("admin_audit_logs_p202311", "security_audit_logs_p202511");
+        assertThat(retention.removeExpired(DUE)).containsExactly("admin_audit_logs_p202311", "security_audit_logs_p202411");
         verify(alerts, never()).raise(any(), any(), any(), any());
 
         verify(monthly).drop(ADMIN, YearMonth.of(2023, 11));
-        verify(monthly).drop(SECURITY, YearMonth.of(2025, 11));
+        verify(monthly).drop(SECURITY, YearMonth.of(2024, 11));
         verify(tables, never()).partitions(ERRORS);
     }
 
@@ -120,14 +120,14 @@ class LogRetentionTest {
         assertThat(LogRetention.dueMonth(DUE)).isEqualTo(NOW);
         assertThat(LogRetention.dueMonth(LocalDate.of(2027, 1, 3))).isEqualTo(NOW);
         when(tables.byMonth()).thenReturn(List.of(SECURITY));
-        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202510", "202511", "202512"));
+        when(tables.partitions(SECURITY)).thenReturn(partitions("security_audit_logs", "202410", "202411", "202412"));
 
-        assertThat(retention.removeExpired(LocalDate.of(2026, 12, 14))).containsExactly("security_audit_logs_p202510");
+        assertThat(retention.removeExpired(LocalDate.of(2026, 12, 14))).containsExactly("security_audit_logs_p202410");
         verify(alerts).raise(eq(AdminAlerts.JOB_MISSED), any(), any(), contains("2026-11-15"));
         assertThat(retention.removeExpired(LocalDate.of(2026, 12, 16)))
-                .containsExactly("security_audit_logs_p202510", "security_audit_logs_p202511");
+                .containsExactly("security_audit_logs_p202410", "security_audit_logs_p202411");
         assertThat(retention.removeExpired(LocalDate.of(2027, 1, 2)))
-                .containsExactly("security_audit_logs_p202510", "security_audit_logs_p202511");
+                .containsExactly("security_audit_logs_p202410", "security_audit_logs_p202411");
     }
 
     @Test
@@ -137,11 +137,11 @@ class LogRetentionTest {
         when(settings.value(LogRetention.ACCESS_KEY)).thenReturn(Optional.of(access));
         when(settings.value(LogRetention.ADMIN_KEY)).thenReturn(Optional.of(admin));
 
-        assertThat(retention.months(LogRetention.ACCESS_KEY)).isEqualTo(3);
-        assertThat(retention.months(LogRetention.ADMIN_KEY)).isEqualTo(12);
-        assertThat(retention.months(LogRetention.AUDIT_KEY)).isEqualTo(12);
-        assertThat(retention.months(LogRetention.SEARCH_KEY)).isEqualTo(12);
-        assertThat(retention.months(LogRetention.DOWNLOAD_KEY)).isEqualTo(12);
+        assertThat(retention.months(LogRetention.ACCESS_KEY)).as("what shows who did what stays a year").isEqualTo(12);
+        assertThat(retention.months(LogRetention.ADMIN_KEY)).isEqualTo(36);
+        assertThat(retention.months(LogRetention.AUDIT_KEY)).isEqualTo(24);
+        assertThat(retention.months(LogRetention.SEARCH_KEY)).isEqualTo(24);
+        assertThat(retention.months(LogRetention.DOWNLOAD_KEY)).isEqualTo(24);
         assertThat(retention.months("log.test_retention_months")).isEqualTo(6);
     }
 
