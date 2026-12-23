@@ -211,7 +211,7 @@ public class Article implements ArticleHead {
     public Long getId() { return id; }
     public Board getBoard() { return board; }
     public User getAuthor() { return author; }
-    public Long getThreadNo() { return threadNo; }
+    @Override public Long getThreadNo() { return threadNo; }
     public String getReplyPath() { return replyPath; }
     public int getDepth() { return ReplyPath.depth(replyPath); }
     public boolean isNotice() { return Boolean.TRUE.equals(notice); }
