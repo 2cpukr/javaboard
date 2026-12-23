@@ -131,7 +131,7 @@ javaboard:
     # Only here, not a site setting: a stolen super administrator account could loosen that first.
     member-info-views:
       per-hour: ${JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR:30}
-      per-day: ${JAVABOARD_ADMIN_INFO_VIEWS_PER_DAY:100}
+      per-day: ${JAVABOARD_ADMIN_INFO_VIEWS_PER_DAY:240}
     help-links: >-
       매뉴얼|https://2cpukr.github.io/javaboard/,
       설치·업데이트|https://github.com/2cpukr/javaboard/blob/main/INSTALL.md,

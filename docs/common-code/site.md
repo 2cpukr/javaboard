@@ -20,7 +20,7 @@
 - 금지어: 회원이 쓰는 글(제목·본문·댓글·쪽지 등) 필드에는 `@NoBannedWords`(`service/wordfilter`, 글·쪽지 금지어 + 허용어), 닉네임은 `WordFilter.requireAllowedNickname`(닉네임 금지어만, 글 금지어는 적용 안 함), 사이트 검색어는 `service/search/SearchQueries`(검색 금지어 검사 + 검색어 기록, 거부 문구는 `fragments/search :: refused`).
   - 비교 규칙은 `WordFilterText.normalize`(글자·숫자만, 소문자), 새 목록은 `WordFilterList` 상수.
   - 관리자 "저장된 것에서 단어 찾기"(입력한 단어만)에 새 종류를 더하려면 그 모듈에 `WordScanSource` 빈을 더함(id 역순 쪽 읽기는 `WordScanPages.scan`, 글에 딸린 글자는 `PostWordScans.source`)
-- 긴급 알림(텔레그램): 새 종류는 `service/emergency/EmergencyAlertKind` 빈(id·이름·설명·순서)을 더하고 일이 생기면 `EmergencyAlerts.send(종류, dedupeKey, 제목, 내용)`(같은 dedupeKey는 한 번만, 고른 사람에게만, 던지지 않음). 관리자 알림에 붙으려면 `AdminAlertRaised` 이벤트(`tell`: 알릴 만한 것 — 새로 열림·다시 생김·하루 더 이어짐, 키는 `dedupeKey()`)를 `@EventListener`로 받음.
+- 긴급 알림(텔레그램): 새 종류는 `service/emergency/EmergencyAlertKind` 빈(id·이름·설명·순서)을 더하고 일이 생기면 `EmergencyAlerts.send(종류, dedupeKey, 제목, 내용)`(같은 dedupeKey는 한 번만, 고른 사람에게만, 던지지 않음). 관리자 알림에 붙으려면 `AdminAlertRaised` 이벤트(`tell`: 알릴 만한 것 — 새로 열림·다시 생김·하루 더 이어짐, 키는 `dedupeKey()`)를 `@EventListener`로 받음. 최고 관리자 전용 설정이 바뀐 것은 `SuperAdminSettingChangedEvent`로 저절로 알려지니 화면마다 따로 보내지 않음.
 - 메일 보내기: `service/mail/MailService.send(받는 사람, 제목, 본문)`(일반 텍스트, 백그라운드 발송, 설정 전에는 아무것도 안 함), 기다려서 결과를 받는 `sendNow`, 사용 가능 여부 `available()`, 메일 안 링크는 `link(경로)`(메일 설정의 사이트 주소 기준, 요청 Host를 쓰지 않음). 보낸 결과를 알아야 하면 `send(받는 사람, 제목, 본문, 만료, MailTrack)`로 넣고 `MailDeliveryListener` 빈에서 받습니다(보냄·실패와 이유 `MailFailure`·포기).
   - 화면에 절대 주소가 필요하면 `service/mail/SiteAddress`(`of(request)`·`current()`: 사이트 주소 `mail.site_url`, 없으면 요청 주소, 끝 `/` 없음; 글 canonical·미리보기 `PostShares`, MCP `McpAddresses`).
   - 실제 발송은 `MailTransport` 빈(`SmtpMailTransport`)

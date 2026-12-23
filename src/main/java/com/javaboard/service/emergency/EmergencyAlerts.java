@@ -41,6 +41,18 @@ public class EmergencyAlerts {
         }
     }
 
+    /** Who gets alerts of a kind as they were when read ({@link #receivers}). */
+    public static final class Receivers {
+
+        private final String kind;
+        private final List<TelegramRecipient> to;
+
+        private Receivers(String kind, List<TelegramRecipient> to) {
+            this.kind = kind;
+            this.to = to;
+        }
+    }
+
     private final TelegramRecipientRepository recipients;
     private final EmergencyAlertSendRepository sends;
     private final TelegramSender sender;
@@ -71,10 +83,29 @@ public class EmergencyAlerts {
         }
     }
 
+    /**
+     * Who gets alerts of {@code kind} by what is committed now, for an alert about a change that takes some of them
+     * away: read before the change commits, given to {@link #send(Receivers, String, String, String)} after.
+     */
+    public Receivers receivers(String kind) {
+        try {
+            return new Receivers(kind, read().of(kind));
+        } catch (RuntimeException e) {
+            log.error("Emergency alert recipients not read: {}", e.getMessage());
+            return new Receivers(kind, List.of());
+        }
+    }
+
     /** Sends {@code title} and {@code message} of {@code kind} once per {@code dedupeKey}. */
     public void send(String kind, String dedupeKey, String title, String message) {
+        send(receivers(kind), dedupeKey, title, message);
+    }
+
+    /** {@link #send(String, String, String, String)} to the recipients read earlier. */
+    public void send(Receivers receivers, String dedupeKey, String title, String message) {
         try {
-            var to = read().of(kind);
+            var kind = receivers.kind;
+            var to = receivers.to;
             if (to.isEmpty()) {
                 return;
             }

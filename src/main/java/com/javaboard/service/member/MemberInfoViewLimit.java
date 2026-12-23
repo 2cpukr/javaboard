@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * How many members one administrator may see whole ({@link MemberInfoViewService}): {@code per-hour} (30) within an hour
- * and {@code per-day} (100) within 24 hours, members and withdrawn ones together, super administrators too. A stolen
+ * and {@code per-day} (240) within 24 hours, members and withdrawn ones together, super administrators too. A stolen
  * administrator account could otherwise read every member's email in seconds. Counted from the audit log, so a restart
  * or another server does not start it over; seeing the same member again within the period takes nothing.
  * The numbers are read from the server's environment only and are on no screen that changes them: whoever holds a super
@@ -72,7 +72,7 @@ public class MemberInfoViewLimit implements AppliedLimits {
     public MemberInfoViewLimit(AdminAuditLogRepository logs, AdminAccounts admins, AdminAlerts alerts,
                                DisplayTime displayTime,
                                @Value("${javaboard.admin.member-info-views.per-hour:30}") int perHour,
-                               @Value("${javaboard.admin.member-info-views.per-day:100}") int perDay) {
+                               @Value("${javaboard.admin.member-info-views.per-day:240}") int perDay) {
         if (perHour < 1 || perDay < 1) {
             throw new IllegalStateException("javaboard.admin.member-info-views.per-hour and per-day must be 1 or more");
         }

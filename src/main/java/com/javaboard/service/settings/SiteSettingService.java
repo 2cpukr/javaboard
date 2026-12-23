@@ -22,8 +22,8 @@ import java.util.List;
  * a site's {@link SiteSettingDefinitions}) exist for administrators: each is checked and stored in its standard form
  * with its defined value type and description; a stored row of any other key is not shown and cannot be saved. A
  * setting saved before its row was seeded goes where a newly seeded one would ({@link SiteSettingPlacement}). Each
- * change publishes a {@link SiteSettingChangedEvent}, so the beans that cache a setting drop it after commit. Groups
- * and order: {@link SiteSettingLayoutService}.
+ * change publishes a {@link SiteSettingChangedEvent}, so the beans that cache a setting drop it after commit, and one of
+ * a setting only super administrators change a {@link SuperAdminSettingChangedEvent}, which is alerted. Groups and order: {@link SiteSettingLayoutService}.
  */
 @Service
 public class SiteSettingService {
@@ -105,7 +105,8 @@ public class SiteSettingService {
                 new BusinessException(HttpStatus.BAD_REQUEST, definition.invalidMessage()));
         checks.forEach(check -> check.check(definition.key(), value));
         SiteSetting setting = existing.orElseGet(() ->
-                new SiteSetting(definition.key(), value, definition.valueType(), definition.description()));
+                new SiteSetting(definition.key(), definition.defaultValue(), definition.valueType(), definition.description()));
+        var before = setting.getSettingValue();
         setting.setSettingValue(value);
         setting.setValueType(definition.valueType());
         if (existing.isEmpty()) {
@@ -113,6 +114,9 @@ public class SiteSettingService {
         }
         SiteSetting saved = repository.saveAndFlush(setting);
         events.publishEvent(new SiteSettingChangedEvent(saved.getSettingKey()));
+        if (registry.superAdminOnly(definition.key()) && !value.equals(before)) {
+            events.publishEvent(SuperAdminSettingChangedEvent.of(definition, before, value));
+        }
         return saved;
     }
 

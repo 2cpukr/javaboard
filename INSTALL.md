@@ -399,7 +399,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_OTP_DISABLED` | `false` | `true`면 OTP 확인을 모두 건너뜁니다(GitHub 확인도). 관리자가 휴대폰을 잃었는데 초기화해 줄 다른 슈퍼 관리자가 없을 때만 쓰고, 해결한 뒤 지우고 재시작합니다 |
 | `JAVABOARD_ADMIN_PATH` | | 관리자 주소를 숨기는 비밀 경로(영문·숫자·`-`·`_` 8~64자). 넣으면 관리자 화면(과 화면이 쓰는 `/api/admin` 요청)이 `/<값>/` 아래에서만 열리고 원래 `/admin`은 404입니다. 관리자 주소는 `/<값>/admin`(로그인 전이면 `/<값>/admin/login`으로 감)입니다(부록 B) |
 | `JAVABOARD_ADMIN_ALLOWED_IPS` | | 관리자 주소에 들어올 수 있는 IPv4 주소·대역, 쉼표로 구분(예: `203.0.113.7, 198.51.100.0/24`). 그 밖의 주소는 404. 비우면 모든 주소(부록 B) |
-| `JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR`, `JAVABOARD_ADMIN_INFO_VIEWS_PER_DAY` | `30`, `100` | 관리자 한 명이 "정보 조회"로 볼 수 있는 회원 수(1시간, 하루, 탈퇴 회원 포함, 1 이상). 넘으면 정보 조회만 막히고 긴급 알림이 갑니다. 빼앗긴 관리자 계정이 늘릴 수 없게 여기서만 바꿉니다 |
+| `JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR`, `JAVABOARD_ADMIN_INFO_VIEWS_PER_DAY` | `30`, `240` | 관리자 한 명이 "정보 조회"로 볼 수 있는 회원 수(1시간, 하루, 탈퇴 회원 포함, 1 이상). 넘으면 정보 조회만 막히고 긴급 알림이 갑니다. 빼앗긴 관리자 계정이 늘릴 수 없게 여기서만 바꿉니다 |
 | `JAVABOARD_TURNSTILE_DISABLED` | `false` | `true`면 Cloudflare Turnstile 확인을 서버에서 끕니다. 잘못된 키로 관리자도 들어가지 못할 때 비상용입니다 |
 
 - 서비스 화면에 보이는 시간대는 설치 후 관리자 화면의 사이트 설정 `site.time_zone`(기본 `Asia/Seoul`)에서 정합니다.
