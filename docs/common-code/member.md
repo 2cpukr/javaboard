@@ -35,4 +35,5 @@
   - 회원이 쓴 이메일의 도메인이 메일을 받는지(DNS)는 `service/member/MemberEmailCheck.requireTakesMail`(트랜잭션 밖, 컨트롤러에서 서비스보다 먼저), 테스트의 가짜 이름 서버는 `support/FakeDns`
 - 메일 링크 토큰: `service/member/EmailTokens`(`email_verifications` 행 발급 `issue(회원, 용도, 이메일, 유효 시간, 재발송 대기, 하루 한도)` — 대기·회원 하루 한도 검사, 사이트 전체 수는 관리자 알림만; 값은 `MemberMailSettings`, 최신 링크만 유효, 토큰 SHA-256만 저장; `usable`·`use`·`issuedSince`). 아이디·비밀번호 찾기와 이메일 인증이 함께 씀
 - 회원 가입·이메일 변경 뒤 처리: `MemberRegisteredEvent`(폼·SNS 가입), `MemberEmailChangedEvent`를 `@EventListener`로 받음(가입 그룹 `SignupGroups`, 이메일 인증 `EmailVerificationService`)
+- 틀린 횟수로 막기(비밀번호나 있는지 여부를 추측하지 못하게, 계정 로그인 말고): `security/GuessLimiter`(횟수, 세는 시간, 막는 시간, 열쇠마다, 서버 메모리; 상담 문의 찾기 `GuestInquiryFinder`, 아이디 바꾸기 `UsernameTries`)
 - 사람 확인(Cloudflare Turnstile): 확인이 필요한지·통과 여부·확인 화면 주소는 `security/turnstile/TurnstileGate`(템플릿에서 `@humanCheck.required('WRITE')`), 새로 확인할 곳은 `TurnstilePlace`에 항목 추가
