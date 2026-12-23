@@ -1,12 +1,10 @@
 package com.javaboard.service.member.reauth;
 
-import com.javaboard.service.member.verification.MailTemplates;
 import com.javaboard.dto.member.ReauthOptions;
 import com.javaboard.dto.member.SocialLinkView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.social.SocialProfile;
-import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.MemberLookup;
@@ -21,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -48,21 +45,19 @@ public class ReauthService implements AppliedLimits {
     private final SocialAccountQueryService socialAccounts;
     private final MemberSocialService social;
     private final EmailTokens tokens;
-    private final MailService mail;
-    private final MailTemplates templates;
+    private final ReauthCodeMail codeMail;
     private final MemberMailSettings mails;
 
     public ReauthService(MemberLookup members, UserProfileRepository profiles, SocialAccountQueryService socialAccounts,
-                         MemberSocialService social, EmailTokens tokens, MailService mail,
-                         MailTemplates templates, MemberMailSettings mails) {
+                         MemberSocialService social, EmailTokens tokens, ReauthCodeMail codeMail,
+                         MemberMailSettings mails) {
         this.mails = mails;
-        this.templates = templates;
         this.members = members;
         this.profiles = profiles;
         this.socialAccounts = socialAccounts;
         this.social = social;
         this.tokens = tokens;
-        this.mail = mail;
+        this.codeMail = codeMail;
     }
 
     @Override
@@ -79,24 +74,16 @@ public class ReauthService implements AppliedLimits {
         var user = members.requireActive(userId);
         var providers = socialAccounts.links(userId).stream().filter(link -> link.linked() && link.available())
                 .map(SocialLinkView::provider).toList();
-        return new ReauthOptions(!user.hasPassword(), providers, verifiedEmail(userId).isPresent() && mail.available());
+        return new ReauthOptions(!user.hasPassword(), providers, verifiedEmail(userId).isPresent() && codeMail.available());
     }
 
     /** Mails a code to the member's verified email; 400 {@link #NO_EMAIL}, 429 {@link #CODE_WAIT_MESSAGE} or {@link #CODE_DAILY}. */
     @Transactional
     public void sendCode(Long userId) {
         var user = members.requireActive(userId);
-        var email = verifiedEmail(userId).filter(found -> mail.available())
+        var email = verifiedEmail(userId).filter(found -> codeMail.available())
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NO_EMAIL));
-        if (tokens.reachedToday(user, CODE_PURPOSE, mails.reauthLimit())) {
-            throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, CODE_DAILY);
-        }
-        var lifetime = mails.reauthLifetime();
-        var code = tokens.issueCode(user, CODE_PURPOSE, email, lifetime, mails.resendWait(), mails.reauthLimit())
-                .orElseThrow(() -> new BusinessException(HttpStatus.TOO_MANY_REQUESTS, CODE_WAIT_MESSAGE));
-        var text = templates.mail(MailTemplates.Kind.REAUTH, Map.of(MailTemplates.CODE, code,
-                MailTemplates.MINUTES, String.valueOf(lifetime.toMinutes())));
-        mail.send(email, text.subject(), text.text(), java.time.Instant.now().plus(lifetime));
+        codeMail.send(user, email);
     }
 
     /** Spends the member's mailed code (sent to the email they still have); 400 {@link #CODE_INVALID} otherwise. */

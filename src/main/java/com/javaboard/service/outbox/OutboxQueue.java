@@ -176,6 +176,11 @@ public class OutboxQueue implements StatusGauge, DisposableBean {
             if (attempt >= MAX_ATTEMPTS) {
                 log.warn("Dropping a {} message after {} tries: {}", job.getKind(), attempt, e.getClass().getSimpleName());
                 transaction.executeWithoutResult(status -> jobs.deleteJob(job.getId()));
+                try {
+                    handler.dropped(job.getPayload());
+                } catch (RuntimeException dropFailed) {
+                    log.warn("Telling the {} sender of a dropped message failed: {}", job.getKind(), dropFailed.toString());
+                }
                 // One open alert per kind (repeats counted on it): the mail or push server is likely down.
                 synchronized (alerts) {
                     alerts.raise(DROPPED_ALERT, "outbox:" + job.getKind(), "보내기 포기: " + job.getKind(),

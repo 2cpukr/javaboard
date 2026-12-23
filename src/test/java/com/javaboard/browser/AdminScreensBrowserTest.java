@@ -61,6 +61,12 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     private WordFilter wordFilter;
 
     @Autowired
+    private com.javaboard.repository.maillog.MailRequestRepository mailRequests;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactions;
+
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -1493,6 +1499,55 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#missing-title")).isVisible();
         screenshot("admin-search-stats");
         expectNoSidewaysScroll("admin-search-stats");
+    }
+
+    /** The mail request records: per day and kind, who asked most, the latest with why a mail failed, and one IP's. */
+    @Test
+    void mailRequestsAreCountedPerDayAndFoundByIp() {
+        mailRequests.deleteAllInBatch();
+        var member = userRepository.findByUsername(SUPER_ADMIN).orElseThrow().getId();
+        var rows = new java.util.ArrayList<com.javaboard.domain.maillog.MailRequest>();
+        for (var ip : java.util.List.of("203.0.113.45", "203.0.113.45", "203.0.113.45", "198.51.100.7")) {
+            rows.add(mailRequests.save(new com.javaboard.domain.maillog.MailRequest(
+                    com.javaboard.domain.maillog.MailRequestKind.PASSWORD_RESET,
+                    com.javaboard.domain.maillog.MailRequestResult.NO_MEMBER, null,
+                    com.javaboard.service.mailrequest.MailRequests.emailHash("stranger@example.test"), ip)));
+        }
+        var sent = mailRequests.save(new com.javaboard.domain.maillog.MailRequest(
+                com.javaboard.domain.maillog.MailRequestKind.FIND_USERNAME,
+                com.javaboard.domain.maillog.MailRequestResult.SENDING, member, null, "192.0.2.10"));
+        var failed = mailRequests.save(new com.javaboard.domain.maillog.MailRequest(
+                com.javaboard.domain.maillog.MailRequestKind.VERIFY_EMAIL,
+                com.javaboard.domain.maillog.MailRequestResult.SENDING, member, null, "192.0.2.10"));
+        transactions.executeWithoutResult(status -> {
+            var now = java.time.Instant.now();
+            mailRequests.sent(sent.getId(), sent.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.SENT, now);
+            mailRequests.failed(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.mail.MailFailure.RECIPIENT, 550, now);
+            mailRequests.gaveUp(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.FAILED, now);
+        });
+        try {
+            page.navigate("/admin/dashboard");
+            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/mail-requests']").click();
+            page.waitForURL("**/admin/mail-requests");
+            assertThat(page.locator("#mail-requests-note")).containsText("되돌릴 수 없는 값");
+            assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.45");
+            assertThat(page.locator(".mail-reason")).containsText("받는 주소 거절 (응답 550)");
+            screenshot("admin-mail-requests");
+            expectNoSidewaysScroll("admin-mail-requests");
+
+            page.locator(".mail-top-ip-row").first().locator("a").click();
+            page.waitForURL("**/admin/mail-requests?*field=ip*");
+            assertThat(page.locator("#mail-requests-total")).hasText("요청 3회");
+
+            page.locator("#mail-request-field").selectOption("email");
+            page.locator("#mail-request-value").fill("Stranger@example.test");
+            page.locator("#mail-requests-search button[type=submit]").click();
+            page.waitForURL("**/admin/mail-requests");
+            assertThat(page.locator("#mail-requests-total")).hasText("요청 4회");
+            org.assertj.core.api.Assertions.assertThat(page.url()).doesNotContain("stranger");
+        } finally {
+            mailRequests.deleteAllInBatch();
+        }
     }
 
     /** H2 has no partitions: the screen opens from the menu (super administrators) and says so. */

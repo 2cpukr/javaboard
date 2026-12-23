@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'mail-requests')}">
+<head>
+    <title th:text="'메일 요청 기록 | ' + ${@generalSiteSettings.title()}">메일 요청 기록 | Javaboard</title>
+</head>
+<body>
+<main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+    <div class="admin-page space-y-6">
+        <header>
+            <h1 class="admin-title">메일 요청 기록</h1>
+            <p id="mail-requests-note" class="mt-1 text-sm text-slate-500"
+               th:text="|이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정 메일을 요청한 기록입니다(시각, 종류, 결과, 회원, IP). 재설정 링크·확인 코드·메일 본문과 메일 서버의 응답 문구는 남기지 않고, 이메일 주소는 되돌릴 수 없는 값으로만 저장해 찾을 때 같은 방법으로 비교합니다. 실패 이유는 우리 메일 서버가 바로 돌려준 것만 보이고, 받는 쪽이 나중에 반송한 메일은 보이지 않습니다. 날짜는 저장 시간대 기준이며, 기록은 ${view.retentionMonths()}개월 동안 보관하고 매월 15일에 지난 달을 지웁니다(사이트 설정 log.mail_request_retention_months).|">메일을 요청한 기록입니다.</p>
+        </header>
+
+        <form method="post" th:action="@{/admin/mail-requests}" id="mail-requests-search"
+              class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <th:block th:replace="~{admin/stats :: period(${view.from()}, ${view.to()})}"></th:block>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">종류</span>
+                <select name="kind" id="mail-request-kind"
+                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="">전체</option>
+                    <option th:each="choice : ${view.kinds()}" th:value="${choice.value()}" th:text="${choice.label()}"
+                            th:selected="${choice.value() == view.kind()}">종류</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">찾을 것</span>
+                <select name="field" id="mail-request-field"
+                        class="mt-1 block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    <option value="ip" th:selected="${view.field() == 'ip'}">IP</option>
+                    <option value="username" th:selected="${view.field() == 'username'}">아이디</option>
+                    <option value="email" th:selected="${view.field() == 'email'}">이메일</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">찾는 값</span>
+                <input name="value" id="mail-request-value" type="text" maxlength="255" autocomplete="off"
+                       th:value="${view.value()}" placeholder="비우면 전체"
+                       class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <button type="submit"
+                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
+            <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}"
+               class="pb-2 text-sm font-medium text-indigo-600 hover:underline">전체 보기</a>
+            <span class="pb-2 text-xs text-slate-500">최대 366일</span>
+        </form>
+
+        <p th:if="${view.notice() != null}" id="mail-requests-notice" class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-700" th:text="${view.notice()}">안내</p>
+
+        <section th:if="${view.searching()}" id="mail-requests-summary" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p class="text-sm text-slate-700">
+                <span class="font-semibold text-slate-900"
+                      th:text="${view.field() == 'ip' ? 'IP ' : (view.field() == 'username' ? '아이디 ' : '이메일 ')} + ${view.value()}">IP</span>
+                <span th:text="|· ${view.from()} ~ ${view.to()}|">기간</span>
+            </p>
+            <p id="mail-requests-total" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900"
+               th:text="|요청 ${#numbers.formatInteger(view.total().requests(), 1, 'COMMA')}회|">요청 0회</p>
+            <p class="mt-1 text-sm text-slate-500">
+                <th:block th:each="count, state : ${view.results()}"><span th:text="|${count.result()} ${#numbers.formatInteger(count.requests(), 1, 'COMMA')}|">보냄 0</span><span th:unless="${state.last}"> · </span></th:block>
+                <span th:if="${view.field() == 'email'}">(가입하지 않은 주소도 셉니다)</span>
+            </p>
+        </section>
+
+        <section class="admin-card" aria-labelledby="mail-daily-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="mail-daily-title" class="text-base font-semibold text-slate-900">일별 통계</h2>
+                <p class="mt-0.5 text-sm text-slate-500">요청 수, 아래는 메일 서버가 받아 간 수</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="일별 통계 표">
+                <table class="admin-table">
+                    <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-2">날짜</th>
+                        <th scope="col" class="px-4 py-2 text-right" th:each="label : ${view.kindLabels()}" th:text="${label}">종류</th>
+                        <th scope="col" class="px-4 py-2 text-right">합계</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="day : ${view.days()}" class="mail-day-row">
+                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700" th:text="${day.date()}">2026-12-23</td>
+                        <td th:each="cell : ${day.cells()}" class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-slate-900">
+                            <span th:text="${#numbers.formatInteger(cell.requests(), 1, 'COMMA')}">0</span>
+                            <span class="block text-xs text-slate-500" th:text="|보냄 ${#numbers.formatInteger(cell.sent(), 1, 'COMMA')}|">보냄 0</span>
+                        </td>
+                        <td class="mail-day-total whitespace-nowrap px-4 py-2 text-right font-medium tabular-nums text-slate-900">
+                            <span th:text="${#numbers.formatInteger(day.total().requests(), 1, 'COMMA')}">0</span>
+                            <span class="block text-xs font-normal text-slate-500" th:text="|보냄 ${#numbers.formatInteger(day.total().sent(), 1, 'COMMA')}|">보냄 0</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div th:unless="${view.searching()}" class="grid gap-6 lg:grid-cols-2">
+            <section th:each="top : ${ {'ip', 'username'} }" class="admin-card"
+                     th:with="rows=${top == 'ip' ? view.topIps() : view.topUsernames()}, name=${top == 'ip' ? 'IP' : '아이디'}"
+                     th:attr="aria-labelledby=|mail-top-${top}-title|">
+                <div class="border-b border-slate-200 px-5 py-4">
+                    <h2 th:id="|mail-top-${top}-title|" class="text-base font-semibold text-slate-900" th:text="|많이 요청한 ${name}|">많이 요청한 IP</h2>
+                    <p class="mt-0.5 text-sm text-slate-500"
+                       th:text="${top == 'ip'} ? '이 기간 상위 10개' : '회원 아이디로 센 상위 10개(없는 아이디는 세지 않음)'">이 기간 상위 10개</p>
+                </div>
+                <div class="overflow-x-auto" tabindex="0" role="region" th:attr="aria-label=|많이 요청한 ${name} 표|">
+                    <table class="admin-table">
+                        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th scope="col" class="px-4 py-2" th:text="${name}">IP</th>
+                            <th scope="col" class="px-4 py-2 text-right">요청</th>
+                            <th scope="col" class="px-4 py-2 text-right">보냄</th>
+                            <th scope="col" class="px-4 py-2 text-right">안 보냄</th>
+                            <th scope="col" class="px-4 py-2"><span class="sr-only">기록</span></th>
+                        </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        <tr th:each="row : ${rows}" th:class="|mail-top-${top}-row|">
+                            <td class="break-all px-4 py-2 font-medium text-slate-900" th:text="${row.value()}">203.0.113.45</td>
+                            <td class="px-4 py-2 text-right tabular-nums text-slate-900" th:text="${#numbers.formatInteger(row.requests(), 1, 'COMMA')}">0</td>
+                            <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.sent(), 1, 'COMMA')}">0</td>
+                            <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.notSent(), 1, 'COMMA')}">0</td>
+                            <td class="whitespace-nowrap px-4 py-2">
+                                <a class="font-medium text-indigo-600 hover:underline"
+                                   th:href="@{/admin/mail-requests(from=${view.from()}, to=${view.to()}, kind=${view.kind()}, field=${top}, value=${row.value()})}">기록 보기</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(rows)}">
+                            <td colspan="5" class="px-4 py-10 text-center text-slate-500">이 기간에 요청이 없습니다.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section class="admin-card" aria-labelledby="mail-recent-title">
+            <div class="border-b border-slate-200 px-5 py-4">
+                <h2 id="mail-recent-title" class="text-base font-semibold text-slate-900">최근 요청</h2>
+                <p class="mt-0.5 text-sm text-slate-500"
+                   th:text="|이 기간 요청 ${#numbers.formatInteger(view.total().requests(), 1, 'COMMA')}회 중 최근 50건|">최근 요청</p>
+            </div>
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="최근 요청 표">
+                <table class="admin-table">
+                    <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-2">일시</th>
+                        <th scope="col" class="px-4 py-2">종류</th>
+                        <th scope="col" class="px-4 py-2">결과</th>
+                        <th scope="col" class="px-4 py-2">회원 아이디</th>
+                        <th scope="col" class="px-4 py-2">IP</th>
+                    </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                    <tr th:each="row : ${view.recent()}" class="mail-recent-row">
+                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${row.time()}">2026-12-23 14:02:11</td>
+                        <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${row.kind()}">비밀번호 재설정</td>
+                        <td class="px-4 py-2">
+                            <span class="mail-result inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                                  th:classappend="${row.tone() == 'sent'} ? 'bg-emerald-50 text-emerald-700' : (${row.tone() == 'failed'} ? 'bg-rose-50 text-rose-700' : (${row.tone() == 'limited'} ? 'bg-amber-50 text-amber-700' : (${row.tone() == 'sending'} ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-600')))"
+                                  th:text="${row.result()}">보냄</span>
+                            <span th:if="${row.reason() != null}" class="mail-reason block text-xs text-slate-500" th:text="${row.reason()}">접속 실패</span>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${row.username() ?: '-'}">alice</td>
+                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700" th:text="${row.ip() ?: '-'}">203.0.113.45</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(view.recent())}">
+                        <td colspan="5" class="px-4 py-10 text-center text-slate-500">이 기간에 요청이 없습니다.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>
