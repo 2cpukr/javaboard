@@ -170,4 +170,12 @@ class PostCollectionSecurityTest extends CollectionWebTest {
         assertThat(get(browser(), address).statusCode()).isEqualTo(404);
         assertThat(page(browser(), post(open, post))).as("no open collection, so its comments show").contains("떠난 회원 글의 댓글");
     }
+
+    /** The table a member's statistics come from has nothing that could tell who came. */
+    @Test
+    void visitsKeepOnlyNumbers() {
+        assertThat(jdbcTemplate.queryForList("SELECT LOWER(column_name) FROM information_schema.columns "
+                + "WHERE LOWER(table_name) = 'post_collection_visit_stats'", String.class))
+                .containsExactlyInAnyOrder("id", "collection_id", "stat_date", "kind", "name", "article_id", "visits");
+    }
 }

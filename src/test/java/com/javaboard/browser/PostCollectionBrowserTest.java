@@ -1,5 +1,6 @@
 package com.javaboard.browser;
 
+import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardAttachments;
 import com.javaboard.domain.board.BoardEditor;
@@ -20,6 +21,7 @@ import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,7 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -52,6 +55,9 @@ class PostCollectionBrowserTest extends BrowserTestSupport {
 
     @Autowired
     private BoardRepository boardRepository;
+
+    @Autowired
+    private StorageTimeZone storageTimeZone;
 
     @BeforeAll
     void seed() {
@@ -172,6 +178,51 @@ class PostCollectionBrowserTest extends BrowserTestSupport {
         page.navigate(address);
         assertThat(page.locator("html")).hasAttribute("data-theme", "nord");
         screenshot("collection-nord");
+        looksAtTheVisits();
+    }
+
+    /** The statistics over 30 days, on a desktop and a phone; the bars stand where their numbers say. */
+    private void looksAtTheVisits() {
+        var collection = jdbcTemplate.queryForObject("SELECT c.id FROM post_collections c JOIN users u ON u.id = c.member_id "
+                + "WHERE u.username = ?", Long.class, MEMBER);
+        jdbcTemplate.update("DELETE FROM post_collection_visit_stats WHERE collection_id = ?", collection);
+        var today = LocalDate.now(storageTimeZone.zone());
+        for (int day = 0; day < 30; day++) {
+            visits(collection, today.minusDays(day), "PEOPLE", "", 0L, day == 11 ? 61 : 8 + day * 7 % 23);
+        }
+        for (var source : new String[]{"", "google.com", "search.naver.com", "@here", "clien.net", "a.example", "b.example"}) {
+            visits(collection, today, "SOURCE", source, 0L, 100 - source.length());
+        }
+        for (var bot : new String[]{"GOOGLE", "NAVER", "OTHER"}) {
+            visits(collection, today.minusDays(bot.length()), "BOT", bot, 0L, 10L * bot.length());
+        }
+        for (var post : jdbcTemplate.queryForList("SELECT article_id FROM post_collection_items WHERE collection_id = ?", Long.class, collection)) {
+            visits(collection, today, "POST", "", post, 100 + post);
+            visits(collection, today, "POST_BOT", "GOOGLE", post, 9);
+            visits(collection, today, "POST_BOT", "NAVER", post, 5);
+        }
+        page.navigate("/my/collection");
+        page.locator("a[href='/my/collection/visits']").click();
+        assertThat(page.locator(".pc-bars rect")).hasCount(30);
+        assertThat(page.locator(".pc-bars text")).hasText(new String[]{"61", "8"});
+        var chart = page.locator(".pc-bars").boundingBox();
+        var highest = page.locator(".pc-bars rect").nth(18).boundingBox();
+        Assertions.assertThat(chart.y + chart.height - highest.y).isCloseTo(chart.height * 0.86, Assertions.within(2.0));
+        screenshot("collection-visits-1280");
+        page.setViewportSize(390, 844);
+        expectNoSidewaysScroll("visits 390");
+        screenshot("collection-visits-390");
+        for (var range : new String[]{"7일", "1년"}) {
+            page.locator(".pc-ranges a", new Page.LocatorOptions().setHasText(range)).click();
+            assertThat(page.locator(".pc-ranges a[aria-current]")).hasText(range);
+            page.locator("#days").screenshot(new Locator.ScreenshotOptions().setPath(
+                    Path.of("build/browser-screenshots/collection-visits-" + (range.equals("7일") ? "week" : "year") + ".png")));
+        }
+    }
+
+    private void visits(Long collection, LocalDate day, String kind, String name, Long post, long visits) {
+        jdbcTemplate.update("INSERT INTO post_collection_visit_stats (collection_id, stat_date, kind, name, article_id, visits) "
+                + "VALUES (?, ?, ?, ?, ?, ?)", collection, day, kind, name, post, visits);
     }
 
     /** The collection and one of its posts as a visitor sees them. */

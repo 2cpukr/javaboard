@@ -39,10 +39,11 @@
                         th:text="${open} ? '모음 닫기' : '모음 열기'">모음 열기</button>
             </form>
         </div>
-        <div th:if="${open}" class="pc-address">
-            <code id="collection-address" class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${collectionUrl}">https://example.com/collections/k3Vx9QmT2a</code>
-            <button type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+        <div th:if="${look != null}" class="pc-address">
+            <code th:if="${open}" id="collection-address" class="min-w-0 flex-1 break-all rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${collectionUrl}">https://example.com/collections/k3Vx9QmT2a</code>
+            <button th:if="${open}" type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
             <a class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
+            <a class="pc-button" th:href="@{/my/collection/visits}">방문 통계</a>
         </div>
     </section>
 

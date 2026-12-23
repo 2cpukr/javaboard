@@ -11,10 +11,13 @@ public final class VisitorAgent {
 
     private static final Pattern MOBILE = Pattern.compile("mobi|android|iphone|ipad|ipod|windows phone|blackberry|opera mini");
     private static final Pattern ROBOT = Pattern.compile(
-            "bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|curl|wget|python-requests|httpclient|headless");
+            "bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|curl|wget|python-requests|httpclient|headless"
+                    // Naver's, Daum's and some of Google's and the AI services' robots do not call themselves bots.
+                    + "|yeti/|daumoa|\\bdaum/|googleother|google-inspectiontool|mediapartners-google|meta-externalagent"
+                    + "|chatgpt-user|claude-user|perplexity-user");
 
     private static final Pattern ROBOT_NAME = Pattern.compile(
-            "[A-Za-z0-9_-]{0,30}(?:bot|crawler|spider)\\b|facebookexternalhit|curl|wget|python-requests|HeadlessChrome",
+            "[A-Za-z0-9_-]{0,30}(?:bot|crawler|spider)\\b|yeti|daumoa|facebookexternalhit|curl|wget|python-requests|HeadlessChrome",
             Pattern.CASE_INSENSITIVE);
 
     private VisitorAgent() {

@@ -116,6 +116,10 @@ javaboard:
   popup:
     cache-ttl: 0s
     scheduled-flush: false
+  # Tests of members' collections write the visits themselves (CollectionVisits.flush).
+  collection:
+    visits:
+      scheduled-flush: false
   # Marketing tests send the queued mailings themselves (MarketingWorker.work).
   marketing:
     scheduled: false
