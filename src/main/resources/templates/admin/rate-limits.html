@@ -114,7 +114,7 @@
                 <td class="min-w-48 px-4 py-3 text-slate-600" th:text="${row.limit().conditions().isEmpty()} ? '-' : ${row.limit().outcome()}">5분 동안 사이트 요청 거절</td>
                 <td th:if="${links}" class="whitespace-nowrap px-4 py-3">
                     <a th:if="${row.tab()}" th:href="@{/admin/settings} + ${row.tab()}" class="font-medium text-indigo-700 hover:underline" th:text="${row.group()}">회원</a>
-                    <span th:unless="${row.tab()}" class="text-slate-500" th:text="${row.group()} ?: '코드에 정해짐'">코드에 정해짐</span>
+                    <span th:unless="${row.tab()}" class="text-slate-500" th:text="${row.group()} ?: (${row.limit().server()} ? '서버 .env' : '코드에 정해짐')">코드에 정해짐</span>
                 </td>
             </tr>
         </th:block>

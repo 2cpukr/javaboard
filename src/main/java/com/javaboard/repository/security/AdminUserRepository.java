@@ -3,9 +3,12 @@ package com.javaboard.repository.security;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.security.AdminUser;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
@@ -14,6 +17,11 @@ import java.util.Optional;
 public interface AdminUserRepository extends JpaRepository<AdminUser, Long> {
 
     Optional<AdminUser> findByUser_Id(Long userId);
+
+    /** Locks the administrator's row until the transaction ends ({@code AdminAccounts.hold}). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a.id from AdminUser a where a.id = :id")
+    Optional<Long> lockRow(@Param("id") Long id);
 
     boolean existsByAdminRole(AdminRole adminRole);
 

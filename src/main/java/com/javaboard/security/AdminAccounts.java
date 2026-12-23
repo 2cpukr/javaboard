@@ -3,6 +3,7 @@ package com.javaboard.security;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
@@ -33,6 +34,15 @@ public class AdminAccounts {
     @Transactional(readOnly = true)
     public boolean isAdmin(Long userId) {
         return of(userId).isPresent();
+    }
+
+    /**
+     * Holds the administrator's row until the caller's transaction ends, so that what counts their earlier actions and
+     * then writes one more is done one request at a time.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void hold(AdminUser admin) {
+        admins.lockRow(admin.getId());
     }
 
     /** Those of these user accounts that are administrators whose account is not withdrawn. */
