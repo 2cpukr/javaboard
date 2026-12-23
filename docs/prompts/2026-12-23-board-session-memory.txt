@@ -1,0 +1,26 @@
+(성능 점검 문서의 P5 게시판 설정을 메모리에서 읽기, P6 회원 세션 읽기·쓰기 줄이기가 결정을 기다린다고 알림)
+p5 p6도 하고 작업 끝난거는 다 머지해줘
+게시판 설정, 환경설정은 변경이 있을 때까지 메모리에서 읽게 하면 안됨?
+
+사용자 결정:
+- P5와 P6을 한다. 끝나면 머지한다.
+- 설정은 바뀔 때까지 메모리에서 읽기를 바람. 관리자 화면에서 바꾸면 그 서버에는 바로 반영되므로 이미 그렇게 동작하고, 시간 제한(60초)은 다른 서버와 DB를 직접 고친 경우를 위해 남김. 서버가 한 대면 길게 할 수 있도록 환경변수를 둠.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 게시판 열기(BoardAccess.open)가 게시판을 메모리에서 읽음(BoardDirectory.withSettings). 게시판이나 그룹을 저장·삭제하면 바로 잊음(EntityChanges). 다른 서버는 최대 60초.
+- 환경변수 JAVABOARD_SETTINGS_CACHE_TTL(기본 60s): 사이트 설정과 게시판 설정을 메모리에 두는 시간.
+- 세션(config/session): Spring Session의 JDBC 저장소 앞에 LightSessions를 둠.
+  - 마지막 접속 시각은 1분에 한 번만 씀. 세션이 최대 1분 일찍 끝날 수 있음.
+  - 요청이 끝날 때 세션을 다시 읽던 것(읽은 값을 쓰지 않음, Spring Session 4.2.0 소스 SessionRepositoryFilter.commitSession에서 확인)을 없앰.
+  - 요청마다 처음에는 DB에서 읽으므로 로그아웃, 다른 기기 로그아웃, 비밀번호 변경은 전처럼 다음 요청에서 바로 끊김.
+  - LightSessionsAutoConfiguration을 자동 설정으로 둔 까닭: 앱에 SessionRepository 빈이 먼저 있으면 Spring Boot가 JDBC 저장소를 만들지 않음.
+
+측정(GitHub 서버 한 대에서 전후를 번갈아 세 번, 응답 시간 중앙값의 평균)
+- SQL: 비회원 목록 1 -> 0, 비회원 글 4 -> 3, 회원 첫 화면 5 -> 3, 회원 목록 9 -> 6, 회원 글 17 -> 14
+- 시간(ms): 회원 첫 화면 4.87 -> 3.98, 회원 목록 7.22 -> 5.95, 회원 글 9.04 -> 7.65, 비회원 목록 3.65 -> 3.23, 비회원 글 4.08 -> 3.77
+
+테스트
+- 추가: LightSessionsTest, LightSessionsWebTest(1분에 한 번 쓰기, 쉬거나 지운 세션은 끊김), PageQueriesTest.aChangedBoardIsReadAgainAtOnce(이름 바꾸기·닫기·지우기가 바로 보임).
+- 줄임: PageQueriesTest와 McpQueriesTest의 SQL 수 상한.

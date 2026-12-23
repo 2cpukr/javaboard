@@ -6,6 +6,10 @@
   - 계정(`login.max_failures_per_account`, 기본 30회, 여러 IP의 분산 공격): `users.failed_login_count`/`login_failed_since`(V19)/`locked_until`(`AccountLockService`, DB라 재시작·여러 서버에서도 유지)
 - 차단 시간 `login.lock_minutes`(기본 15분), 24시간 안에 같은 대상이 다시 막히면 두 배씩 최대 24시간(`LoginLimits`). 막힌 동안은 맞는 비밀번호도 `SignInLockedException`으로 거부하고 `LOGIN_FAILURE`(`ACCOUNT_LOCKED`). 화면은 "로그인 오류가 과도하게 발생하여 N분 동안 로그인이 차단되었습니다. 잠시 후 다시 시도하세요."(`?error=locked&minutes=N`, `LockPeriod`, `fragments/form :: loginLocked`). 성공하면 그 IP+아이디와 계정의 실패 수를 지웁니다.
 - 세션: 로그인 때 비밀번호 해시의 SHA-256 지문을 세션에 두고 요청마다 DB와 비교해, 비밀번호가 바뀌면 그 계정의 다른 세션은 다음 요청에서 끊깁니다(본인이 바꾼 화면의 세션만 유지). 지문을 저장하지 못하면 로그인 실패로, 지문 없는 세션은 끊습니다. 계정이 `ACTIVE`가 아니게 되어도(차단·탈퇴) 다음 요청에서 끊깁니다(관리자·회원 공통).
+- 세션 저장소를 덜 쓰기(`config/session`, 사용자 결정 2026-12-23): 회원이 화면을 열 때마다 세션을 두 번 읽고 한 번 쓰던 것을 한 번 읽기로 줄입니다. Spring Session의 JDBC 저장소 앞에 `LightSessions`를 둡니다(`LightSessionsAutoConfiguration`).
+  - 마지막 접속 시각은 적힌 것보다 1분 넘게 지났을 때만 씁니다(`LightSession`; 유지 시간이 30분보다 짧은 세션은 그 1/30). 그래서 세션이 최대 1분 일찍 끝날 수 있고, 늦게 끝나지는 않습니다.
+  - Spring Session은 응답을 보낼 때와 요청이 끝날 때 두 번 저장하면서 세션을 다시 읽는데, 읽은 결과를 쓰지 않습니다. 같은 요청 안에서는 방금 저장한 세션으로 답합니다.
+  - 요청마다 처음에는 늘 DB에서 읽으므로 로그아웃·"다른 기기 모두 로그아웃"·비밀번호 변경은 전처럼 다음 요청에서 바로 끊깁니다.
 - 마지막 로그인(`users.last_login_at`/`last_login_ip`)은 폼·SNS 로그인 성공 때만 바뀝니다(기록 실패가 로그인을 막지 않음, `updated_at`은 그대로). 전체 이력은 감사 로그가 맡습니다.
 - 관리자 회원·탈퇴 회원 목록은 닉네임·아이디·이메일·마지막 로그인 IP를 가립니다(`service/member/MemberMask`: 닉네임 첫 글자, 아이디 두 글자, 이메일 `@` 앞 두 글자+도메인, IP 앞 세 칸, 나머지 `*` 둘 이상; `MemberViews`가 만드는 `MemberView`·`WithdrawnMemberView`, 관리자 API 응답도 같음).
   - 전체 값은 "정보 조회" `POST /api/admin/members/{id}/info`·`/api/admin/withdrawn-members/{id}/info`(`MemberInfoViewService` → `MemberPrivateInfo`)로만 주고, 부를 때마다 관리자 감사 로그 `MEMBER_INFO_VIEW`·`WITHDRAWN_MEMBER_INFO_VIEW`(대상 회원 번호만, 값은 안 남김)를 남깁니다.

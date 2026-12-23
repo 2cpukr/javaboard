@@ -95,8 +95,8 @@ class McpQueriesTest extends McpTestSupport {
         counts.put("member my_notifications", queries(MEMBER, token, "my_notifications", "{}"));
         System.out.println("MCP query counts: " + counts);
         // A member's request adds two: the token with its account (one query) and the member's groups.
-        assertThat(counts).containsAllEntriesOf(Map.of("guest list_boards", 0, "guest list_posts", 4,
-                "guest search_posts", 5, "guest read_post", 6, "member list_boards", 2, "member list_posts", 6,
-                "member search_posts", 7, "member read_post", 8, "member my_posts", 4, "member my_notifications", 5));
+        assertThat(counts).containsAllEntriesOf(Map.of("guest list_boards", 0, "guest list_posts", 3,
+                "guest search_posts", 5, "guest read_post", 5, "member list_boards", 2, "member list_posts", 5,
+                "member search_posts", 7, "member read_post", 7, "member my_posts", 4, "member my_notifications", 5));
     }
 }
