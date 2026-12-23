@@ -1,12 +1,13 @@
 package com.javaboard.service.collection.visits;
 
+import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.collection.CollectionVisitStat;
 import com.javaboard.domain.collection.CollectionVisitStat.Kind;
 import com.javaboard.domain.collection.PostCollection;
-import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.collection.CollectionVisitStatRepository;
 import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.service.mail.SiteAddress;
+import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
@@ -139,6 +140,7 @@ public class CollectionVisits implements MemoryQueue {
         pending.merge(counter, 1L, Long::sum);
     }
 
+    @JobLabel("글 모음 방문 수 쓰기")
     @Scheduled(fixedDelayString = "${javaboard.collection.visits.flush-interval:10s}",
             initialDelayString = "${javaboard.collection.visits.flush-interval:10s}")
     public void tick() {
