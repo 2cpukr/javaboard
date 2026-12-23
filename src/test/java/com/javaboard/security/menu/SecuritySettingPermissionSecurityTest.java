@@ -45,6 +45,7 @@ class SecuritySettingPermissionSecurityTest extends WebIntegrationTest {
             "security.admin_otp_required, false, false",
             "app.sign_in_callback, https://attacker.example/auth, javaboard://auth",
             "login.max_failures_per_account, 1000, 30",
+            "login.username_taken_max, 1000, 10",
             "web.rate_block_minutes, 0, 5",
             "log.audit_retention_months, 12, 24",
             "member.purge_after_days, 1, 30"
