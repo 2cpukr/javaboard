@@ -37,8 +37,8 @@ public class PointRetention implements RetainedLogs {
 
     @Override
     public List<Period> retainedLogs() {
-        return List.of(new Period(KEY, List.of(TABLE), 24, 1,
-                "포인트 내역을 보관할 개월 수 (1~120). 지울 달에 아직 남은 포인트는 그때 사라지고 회원 포인트가 그만큼 줄어듦"));
+        return List.of(new Period(KEY, List.of(TABLE), DEFAULT_MONTHS, EVIDENCE_MONTHS,
+                "포인트 내역을 보관할 개월 수 (12~120). 지울 달에 아직 남은 포인트는 그때 사라지고 회원 포인트가 그만큼 줄어듦"));
     }
 
     @Override

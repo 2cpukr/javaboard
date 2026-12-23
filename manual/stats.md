@@ -30,7 +30,7 @@ nav_order: 7
 
 - 결과가 없는 검색어는 사람들이 찾는데 없는 내용이라 게시판이나 글을 더할 때 참고하기 좋습니다.
 - 같은 사람이 하루에 같은 말을 여러 번 검색해도 한 번으로 셉니다.
-- 개별 검색 기록은 사이트 설정의 `log.search_retention_months`(기본 12개월)가 지나면 매월 15일에 지우고([보관 기간](audit.html#보관-기간)), 날짜별 합계는 `log.search_stats_retention_months`(기본 24개월)가 지난 날을 매일 지웁니다.
+- 개별 검색 기록은 사이트 설정의 `log.search_retention_months`(기본 24개월)가 지나면 매월 15일에 지우고([보관 기간](audit.html#보관-기간)), 날짜별 합계는 `log.search_stats_retention_months`(기본 24개월)가 지난 날을 매일 지웁니다.
 - 금지어 목록의 검색어에 걸린 검색은 기록하지 않습니다.
 
 ## User-Agent 통계

@@ -17,19 +17,20 @@ nav_order: 10
 
 | 설정 | 기록 | 기본 | 범위 |
 |---|---|---|---|
-| `log.admin_retention_months` | 관리자 감사 로그(관리자 접속·작업) | 36개월(3년) | 12~120 (법정 하한 1년) |
-| `log.access_retention_months` | 보안 로그(로그인 성공·실패, 거부된 요청) | 12개월 | 3~120 |
-| `log.audit_retention_months` | 회원 감사 로그, 게시판 감사 로그 | 12개월 | 1~120 |
-| `log.search_retention_months` | 게시판 검색 기록 | 12개월 | 1~120 |
-| `log.search_stats_retention_months` | 날짜별 검색어 합계(검색 통계, 매일 지난 날을 지움) | 24개월 | 1~120 |
-| `log.download_retention_months` | 첨부 파일 다운로드 기록 | 12개월 | 1~120 |
-| `log.mcp_usage_retention_months` | AI 연결(MCP) 호출 통계 | 12개월 | 1~120 |
-| `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404) | 12개월 | 1~120 |
-| `log.slow_query_retention_months` | 느린 쿼리 기록(취소된 쿼리, 느린 쿼리) | 6개월 | 1~120 |
-| `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정) | 24개월 | 3~120 |
-| `log.point_retention_months` | 포인트 내역(지울 달에 남은 포인트는 그때 소멸) | 24개월 | 1~120 |
-| `log.attendance_retention_months` | 출석 기록 | 12개월 | 2~120 |
+| `log.admin_retention_months` | 관리자 감사 로그(관리자 접속·작업) | 36개월(3년) | 36~120 (권한 부여·변경·말소 기록 3년 보관) |
+| `log.access_retention_months` | 보안 로그(로그인 성공·실패, 거부된 요청) | 24개월 | 12~120 |
+| `log.audit_retention_months` | 회원 감사 로그, 게시판 감사 로그 | 24개월 | 12~120 |
+| `log.search_retention_months` | 게시판 검색 기록 | 24개월 | 3~120 |
+| `log.search_stats_retention_months` | 날짜별 검색어 합계(검색 통계, 매일 지난 날을 지움) | 24개월 | 3~120 |
+| `log.download_retention_months` | 첨부 파일 다운로드 기록 | 24개월 | 12~120 |
+| `log.mcp_usage_retention_months` | AI 연결(MCP) 호출 통계 | 24개월 | 3~120 |
+| `log.error_retention_months` | 오류 기록(서버 오류 500, 없는 주소 404) | 24개월 | 12~120 |
+| `log.slow_query_retention_months` | 느린 쿼리 기록(취소된 쿼리, 느린 쿼리) | 24개월 | 3~120 |
+| `log.mail_request_retention_months` | 메일 요청 기록(이메일 인증·본인 확인·아이디 찾기·비밀번호 재설정) | 24개월 | 12~120 |
+| `log.point_retention_months` | 포인트 내역(지울 달에 남은 포인트는 그때 소멸) | 24개월 | 12~120 |
+| `log.attendance_retention_months` | 출석 기록 | 24개월 | 3~120 |
 
+- 기본은 모두 24개월이고 관리자 감사 로그만 36개월입니다. 누가 무엇을 했는지 보여 주는 기록은 12개월, 관리자 감사 로그는 36개월, 나머지는 3개월보다 짧게 할 수 없습니다(빼앗긴 관리자 계정이 흔적을 지우지 못하게). 바꾼 기간은 개인정보처리방침의 보유 기간과 같게 적으세요.
 - 기간 전체는 늘 남습니다. 예를 들어 12개월이면 2026년 12월 15일에 2025년 11월 기록까지 지우고 2025년 12월부터는 둡니다.
 - 15일에 서버가 꺼져 있었거나 실패하면, 다음 날(또는 서버를 다시 켤 때) 같은 달을 지우고 "15일에 돌지 않았다"는 [관리자 알림](admins.html#시스템-상태)을 남깁니다(모든 관리자 화면 위 빨간 줄). 다음 달로 밀리지 않습니다.
 - 지운 기록은 되돌릴 수 없습니다. 더 오래 둬야 하면 15일 전에 기간을 늘리거나 백업하세요.
@@ -115,4 +116,4 @@ DB가 취소한 쿼리와 오래 걸린 쿼리입니다. 사이트가 느려지�
 - 위의 **전체 / 취소됨 / 느림**으로 골라 봅니다. 기록은 30초쯤 뒤에 저장되지만, 이 화면을 열면 그때까지의 것을 바로 저장해 보여 줍니다.
 - 같은 주소가 되풀이해 보이면 그 화면의 쿼리가 느린 것입니다. 검색이라면 두 글자 검색 색인([설치 문서](https://github.com/2cpukr/javaboard/blob/main/INSTALL.md) 부록 C)을 확인합니다.
 
-오래된 달의 기록은 보관 기간(`log.slow_query_retention_months`, 기본 6개월)이 지나면 매월 15일에 지웁니다([보관 기간](#보관-기간)).
+오래된 달의 기록은 보관 기간(`log.slow_query_retention_months`, 기본 24개월)이 지나면 매월 15일에 지웁니다([보관 기간](#보관-기간)).

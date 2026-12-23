@@ -16,7 +16,7 @@ public class McpUsageRetention implements RetainedLogs {
 
     @Override
     public List<Period> retainedLogs() {
-        return List.of(new Period(KEY, List.of("mcp_usage"), 12, 1,
-                "AI 연결(MCP) 호출 통계를 보관할 개월 수 (1~120)"));
+        return List.of(new Period(KEY, List.of("mcp_usage"), DEFAULT_MONTHS, LEAST_MONTHS,
+                "AI 연결(MCP) 호출 통계를 보관할 개월 수 (3~120)"));
     }
 }

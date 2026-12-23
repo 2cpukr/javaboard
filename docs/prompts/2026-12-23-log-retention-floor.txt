@@ -1,0 +1,38 @@
+(관리자 계정이 뚫렸을 때의 점검 결과로, 최고 관리자가 DB 파티션 화면에서 지난달 감사 로그를 지울 수 있는 것을 알림)
+지난달까지 로그를 바로 지우는 것은 좀 그럼. 보관 기간이 지난 파티션만 삭제할 수 있게 해줘
+(회원·게시판 감사 로그의 최소 기간을 올릴지 물음)
+ㅇㅇ 올려줘.
+보안 회원.게시판 감사로그도 관리자 감사로그와 같이 12개월로 맞춰줘
+(포인트 내역, 다운로드, 메일 요청, 오류·404, 스로틀링 기록도 맞출지 물음)
+위에 5개 기록도 12개월을 최소로 통일해줘
+모든 로그의 기본 값을 24개월로 통일 해줘. 깔끔하게. 관리자 감사로그만 지금처럼 36개월로 두고
+(관리자 감사 로그에는 권한을 주고 뺀 기록이 있어 3년 이상 보관해야 함을 알림)
+관리자 감사 로그의 최소는 36개월로 올려야 안전해요 -> 올려줘. ㅇㅇ. 견본도 맞춰서 수정해줘
+검색 기록, 출석, AI 연결(MCP) 통계, 느린 쿼리 - 3개월. 모두 최소 기간을 통일하자. 숫자가 다르니 머리 아픔
+
+사용자 결정:
+- DB 파티션 화면에서는 보관 기간이 지난 파티션만 지운다.
+- 기본값: 관리자 감사 로그 36개월, 나머지 모두 24개월.
+- 최소: 관리자 감사 로그 36개월, 보안·회원·게시판 감사·포인트·다운로드·메일 요청·오류·404·스로틀링 12개월, 검색·출석·MCP 통계·느린 쿼리 3개월. 최대는 모두 120개월 그대로.
+- 개인정보처리방침 견본의 기간과 이유도 맞춘다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- PartitionAdminService: 보관 기간 안의 달은 삭제 단추 없이 "보관 중"으로 보이고, 요청해도 409와 "보관 기간(24개월)이 지나지 않아 지울 수 없습니다."로 거절.
+- 방문 기록은 개월 설정이 없고 31일 뒤 행을 지우므로, 31일이 모두 지난 달만 지울 수 있게 VisitLogPartitionGuard(새)로 막음.
+- RetainedLogs에 공통 값: DEFAULT_MONTHS 24, EVIDENCE_MONTHS 12, LEAST_MONTHS 3. 관리자 감사 로그는 LogRetention.ADMIN_MONTHS 36.
+- 표에 없던 날짜별 검색어 집계(log.search_stats_retention_months)도 최소를 1개월에서 3개월로 맞춤.
+- V126: 이미 있는 사이트의 저장된 값 중 예전 기본값 그대로인 것은 24개월로, 새 최소보다 짧은 것은 최소로 바꿈. 관리자가 따로 정한 다른 값은 그대로.
+- 개인정보처리방침 견본(docs/policies): 접속·보안 기록 2년, 관리자 기록 3년, 이유는 "보안과 부정 이용 확인".
+
+달라지는 점
+- 로그를 전보다 오래 보관하게 되므로, 이미 올린 개인정보처리방침이 있으면 보유 기간을 같게 고쳐야 함.
+- FAQ에 "오류 기록은 기간이 없음"이라고 남아 있던 옛 설명을 고침.
+
+재사용한 공통 코드
+- LogRetention.expired, PartitionDropGuard.
+
+테스트
+- 추가: PartitionAdminTest.aMonthStillInItsPeriodStays, VisitLogPartitionGuardTest, FlywayMigrationTest.v126MovesTheOldLogPeriodsAndKeepsTheChosenOnes. LogRetentionTest는 새 값으로 고침.
+- 돌린 것: 위 테스트와 ModuleBoundaryTest, SecuritySettingPermissionSecurityTest, SiteSetting*Test, SearchStatsTest 통과. 전체와 PostgreSQL은 PR의 CI로 확인.

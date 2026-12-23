@@ -145,6 +145,7 @@
 - V123(`db/vendor/postgresql`, PostgreSQL만): `mail_request_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블). 기본 키 `(id, created_at)`.
 - V124: 회원 차단 이유·끝(테이블 1개 추가). `member_suspensions`(`user_id` PK·FK `users`, `reason` VARCHAR(255) NOT NULL, `expires_at` NULL = 계속, `created_at`, `updated_at`; 인덱스 `expires_at`). 이미 차단된 회원은 행이 없고 이유·기간 없이 계속 차단.
 - V125: `idx_security_audit_logs_ip` (`ip_address`, `created_at`) — 보안 로그를 IP 주소 전체로 찾을 때 그 IP의 행만 읽음.
+- V126: 로그 보관 기간 설정 값만 바꿈(예전 기본값 그대로인 것은 24개월로, 새 하한(관리자 감사 로그 36개월, 증거가 되는 기록 12개월, 나머지 3개월)보다 짧은 것은 하한으로). 구조 변경 없음.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")

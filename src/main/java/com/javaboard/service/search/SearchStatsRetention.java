@@ -26,7 +26,7 @@ public class SearchStatsRetention implements SiteSettingDefinitions {
 
     public static final String KEY = "log.search_stats_retention_months";
     static final int DEFAULT_MONTHS = 24;
-    static final int MIN_MONTHS = 1;
+    static final int MIN_MONTHS = 3;
     static final int MAX_MONTHS = 120;
 
     private final DailySearchStatRepository stats;

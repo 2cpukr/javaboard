@@ -8,6 +8,18 @@ import java.util.List;
  */
 public interface RetainedLogs {
 
+    /** How long a log is kept unless the administrator sets another period (administrators' own actions: longer). */
+    int DEFAULT_MONTHS = 24;
+
+    /**
+     * The least months of a log that shows what someone did (who saw, took, changed or tried what): an administrator's
+     * account in the wrong hands cannot shorten the period to lose its traces.
+     */
+    int EVIDENCE_MONTHS = 12;
+
+    /** The least months of every other log. */
+    int LEAST_MONTHS = 3;
+
     /** A kept log: its setting key, the tables it covers, its default and least number of months, its description. */
     record Period(String key, List<String> tables, int defaultMonths, int minMonths, String description) {
     }

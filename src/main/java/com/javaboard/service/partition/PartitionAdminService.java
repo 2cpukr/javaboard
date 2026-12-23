@@ -15,11 +15,13 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * The DB partition screen (menu {@value #MENU}, super administrators only): every partitioned table of the schema
  * (PostgreSQL; none on other databases) with its partitions' row estimates and sizes. A month before the current one
- * (storage time zone) of a table partitioned by month may be dropped with all its rows, unless a
+ * (storage time zone) of a table partitioned by month may be dropped with all its rows once the table's period
+ * ({@link LogRetention}) is over, so nobody can remove what an account did last month, unless a
  * {@link PartitionDropGuard} keeps it; the drop is audited as {@code PARTITION_DROP} in the same transaction.
  * Partitions by board come and go with their boards and are only shown.
  */
@@ -32,13 +34,15 @@ public class PartitionAdminService {
 
     private final PartitionedTables tables;
     private final MonthlyPartitions monthly;
+    private final LogRetention retention;
     private final List<PartitionDropGuard> guards;
     private final AuditRecorder auditRecorder;
 
-    public PartitionAdminService(PartitionedTables tables, MonthlyPartitions monthly, List<PartitionDropGuard> guards,
-                                 AuditRecorder auditRecorder) {
+    public PartitionAdminService(PartitionedTables tables, MonthlyPartitions monthly, LogRetention retention,
+                                 List<PartitionDropGuard> guards, AuditRecorder auditRecorder) {
         this.tables = tables;
         this.monthly = monthly;
+        this.retention = retention;
         this.guards = guards;
         this.auditRecorder = auditRecorder;
     }
@@ -48,10 +52,11 @@ public class PartitionAdminService {
         var current = monthly.currentMonth();
         return tables.all().stream().map(table -> {
             var found = tables.partitions(table);
+            var kept = retention.monthsOf(table);
             var rows = found.stream().mapToLong(partition -> Math.max(partition.rowEstimate(), 0)).sum();
             var bytes = found.stream().mapToLong(PartitionedTables.Partition::bytes).sum();
             return new PartitionTableView(table.name(), !table.byList(), rows, ByteSizes.format(bytes),
-                    found.stream().map(partition -> view(table, partition, current)).toList());
+                    found.stream().map(partition -> view(table, partition, current, kept)).toList());
         }).toList();
     }
 
@@ -66,6 +71,10 @@ public class PartitionAdminService {
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "파티션을 찾을 수 없습니다: " + name));
         if (!yearMonth.isBefore(monthly.currentMonth())) {
             throw new BusinessException(HttpStatus.CONFLICT, "이번 달과 앞으로의 달 파티션은 지울 수 없습니다.");
+        }
+        var kept = retention.monthsOf(table);
+        if (within(yearMonth, monthly.currentMonth(), kept)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "보관 기간(" + kept.getAsInt() + "개월)이 지나지 않아 지울 수 없습니다.");
         }
         var refusal = refusal(table, name);
         if (refusal.isPresent()) {
@@ -84,11 +93,17 @@ public class PartitionAdminService {
         }
     }
 
+    /** Whether the month is still in the table's period; never for a table without one, which has only its guards. */
+    private static boolean within(YearMonth month, YearMonth current, OptionalInt kept) {
+        return kept.isPresent() && !LogRetention.expired(month, current, kept.getAsInt());
+    }
+
     private Optional<String> refusal(PartitionedTable table, String partition) {
         return guards.stream().map(guard -> guard.refusal(table, partition)).flatMap(Optional::stream).findFirst();
     }
 
-    private PartitionView view(PartitionedTable table, PartitionedTables.Partition partition, YearMonth current) {
+    private PartitionView view(PartitionedTable table, PartitionedTables.Partition partition, YearMonth current,
+                               OptionalInt kept) {
         var size = ByteSizes.format(partition.bytes());
         if (table.byList()) {
             var boardPrefix = table.name() + "_b";
@@ -104,6 +119,9 @@ public class PartitionAdminService {
         if (!month.get().isBefore(current)) {
             return new PartitionView(partition.name(), label, partition.rowEstimate(), size,
                     month.get().equals(current) ? "이번 달" : "예정", null, null);
+        }
+        if (within(month.get(), current, kept)) {
+            return new PartitionView(partition.name(), label, partition.rowEstimate(), size, "보관 중", null, null);
         }
         return new PartitionView(partition.name(), label, partition.rowEstimate(), size, "지난 달",
                 month.get().format(MONTH), refusal(table, partition.name()).orElse(null));

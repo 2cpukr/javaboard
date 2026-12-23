@@ -96,6 +96,29 @@ class FlywayMigrationTest {
         jdbcTemplate.update("delete from site_settings where setting_key = 'mail.daily_alert'");
     }
 
+    /** V126 again on a site with stored periods: old defaults and what is under the new minimums move, others stay. */
+    @Test
+    void v126MovesTheOldLogPeriodsAndKeepsTheChosenOnes() {
+        var before = java.util.Map.of("log.access_retention_months", "12", "log.audit_retention_months", "3",
+                "log.point_retention_months", "18", "log.slow_query_retention_months", "6",
+                "log.search_retention_months", "2", "log.admin_retention_months", "24");
+        var keys = String.join("','", before.keySet());
+        jdbcTemplate.update("delete from site_settings where setting_key in ('" + keys + "')");
+        before.forEach((key, months) -> jdbcTemplate.update("insert into site_settings (setting_key, setting_value, "
+                + "value_type, updated_at) values (?, ?, 'NUMBER', '2026-01-01 00:00:00')", key, months));
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(false, false, "UTF-8",
+                new org.springframework.core.io.ClassPathResource("db/migration/V126__Log_retention_24_months.sql"))
+                .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
+        var after = new TreeMap<String, String>();
+        jdbcTemplate.query("select setting_key, setting_value from site_settings where setting_key in ('" + keys + "')",
+                row -> { after.put(row.getString(1), row.getString(2)); });
+        assertThat(after).containsExactlyInAnyOrderEntriesOf(java.util.Map.of("log.access_retention_months", "24",
+                "log.audit_retention_months", "12", "log.point_retention_months", "18",
+                "log.slow_query_retention_months", "24", "log.search_retention_months", "3",
+                "log.admin_retention_months", "36"));
+        jdbcTemplate.update("delete from site_settings where setting_key in ('" + keys + "')");
+    }
+
     @Test
     void v15SearchLogsAcceptEveryBoardSearchFieldAndNothingElse() {
         var insert = "insert into search_logs (board_id, search_field, keyword, is_member, created_at) "

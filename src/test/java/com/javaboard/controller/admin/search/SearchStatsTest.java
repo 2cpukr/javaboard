@@ -153,7 +153,7 @@ class SearchStatsTest extends BoardWebTest {
         var all = get(admin, "/admin/search-stats").body();
         assertThat(all.indexOf(">츄르간식<")).isPositive().isLessThan(all.indexOf(">캣타워<"));
         assertThat(all).contains("산책줄", "이 기간 검색 5회 중 최근 50건", "고양이 게시판", "제목+내용", "비회원",
-                "검색 기록은 12개월 동안 보관하고 매월 15일에 지난 달을 지웁니다");
+                "검색 기록은 24개월 동안 보관하고 매월 15일에 지난 달을 지웁니다");
         assertThat(all.split("class=\"popular-row\"", -1)).hasSize(4);
 
         var dogsOnly = get(admin, "/admin/search-stats?board=" + dogs.getId()).body();

@@ -12,7 +12,7 @@
     <div class="admin-page">
         <header class="mb-6">
             <h1 class="admin-title">DB 파티션</h1>
-            <p class="mt-1 text-sm text-slate-500">월별 기록 테이블의 지난 달 파티션은 그 안의 기록과 함께 영구 삭제할 수 있습니다. 행 수는 DB의 추정값입니다.</p>
+            <p class="mt-1 text-sm text-slate-500">월별 기록 테이블에서 보관 기간이 지난 파티션은 그 안의 기록과 함께 영구 삭제할 수 있습니다. 행 수는 DB의 추정값입니다.</p>
         </header>
 
         <p th:if="${#lists.isEmpty(tables)}" class="partition-empty rounded-xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500 shadow-sm">파티션 테이블이 없습니다.</p>
