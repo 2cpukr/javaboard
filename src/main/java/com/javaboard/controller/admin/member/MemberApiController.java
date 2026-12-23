@@ -8,6 +8,7 @@ import com.javaboard.dto.member.MemberStatusUpdateRequest;
 import com.javaboard.dto.member.MemberUpdateRequest;
 import com.javaboard.dto.member.MemberView;
 import com.javaboard.service.member.MemberAdminService;
+import com.javaboard.service.member.MemberStatusAdminService;
 import com.javaboard.dto.member.MemberPrivateInfo;
 import com.javaboard.service.member.MemberInfoAdminService;
 import com.javaboard.service.member.MemberInfoViewService;
@@ -39,12 +40,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberApiController {
 
     private final MemberAdminService service;
+    private final MemberStatusAdminService statuses;
     private final MemberInfoAdminService infoService;
     private final MemberInfoViewService infoViews;
 
-    public MemberApiController(MemberAdminService service, MemberInfoAdminService infoService,
+    public MemberApiController(MemberAdminService service, MemberStatusAdminService statuses,
+                               MemberInfoAdminService infoService,
                                MemberInfoViewService infoViews) {
         this.service = service;
+        this.statuses = statuses;
         this.infoService = infoService;
         this.infoViews = infoViews;
     }
@@ -107,16 +111,17 @@ public class MemberApiController {
 
     @PatchMapping(value = "/{id}/status", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "회원 상태 변경",
-            description = "회원 상태를 ACTIVE 또는 BLOCKED로 바꿉니다. 차단된 회원은 로그인할 수 없습니다. CSRF 토큰이 필요합니다.")
+            description = "회원 상태를 ACTIVE 또는 BLOCKED로 바꿉니다. 차단된 회원은 로그인할 수 없습니다. BLOCKED는 이유(reason)와 기간(expiresOn 또는 noEnd=true)이 있어야 하고, "
+                    + "expiresOn이 끝나면 서버가 저절로 풉니다. ACTIVE로 바꾸면 이유와 기간을 지웁니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
-    @ApiResponse(responseCode = "400", description = "지원하지 않는 상태",
+    @ApiResponse(responseCode = "400", description = "지원하지 않는 상태, 이유나 기간 없음",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "회원 없음(관리자 계정 포함)",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "탈퇴한 회원",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public MemberView updateStatus(@PathVariable Long id, @Valid @RequestBody MemberStatusUpdateRequest request) {
-        return service.updateStatus(id, request.status());
+        return statuses.updateStatus(id, request);
     }
 
     @DeleteMapping("/{id}")
@@ -132,6 +137,6 @@ public class MemberApiController {
     @ApiResponse(responseCode = "409", description = "이미 탈퇴한 회원",
             content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     public void withdraw(@PathVariable Long id) {
-        service.withdraw(id);
+        statuses.withdraw(id);
     }
 }

@@ -8,6 +8,9 @@
 - `/admin/members`(메뉴 `members`): 가입 규칙대로 회원을 등록하고(같은 칸 애너테이션 `@UsernameField`/`@NicknameField`/`@EmailField`, `MemberAccountRules`: 아이디·이메일·닉네임 중복, 닉네임 금지어), "정보 수정"에서 아이디 말고 모두 바꿉니다(`PUT /api/admin/members/{id}`, `MemberInfoAdminService`: 닉네임, 이메일, 새 비밀번호; 이메일을 바꾸면 미인증, 비밀번호를 바꾸면 그 회원의 다른 세션이 끊김; 감사 `MEMBER_INFO_UPDATE`는 바뀐 칸 이름만).
   - 같은 창에서 회원이 쓴 자기소개·서명을 고치고(부적절한 부분만 지우도록 글 상자로, 비우면 없앰) 닉네임 아이콘을 지웁니다(`GET·PUT /api/admin/members/{id}/profile`, `MemberProfileAdminService`; 회원에게 없는 칸은 숨김, 공개 여부는 그대로, 길이 한도는 회원과 같음, 회원에게 알림 없음, 감사 `MEMBER_PROFILE_EDIT`는 `changed=bio,signature,icon`처럼 바뀐 칸 이름만, 사용자 요청 2026-12-20).
   - 그룹·차단·삭제는 각자 버튼이 있습니다.
+  - 차단은 이유와 기간을 꼭 받습니다(사용자 결정 2026-12-23, V124 `member_suspensions`: 차단된 회원만 한 행). `PATCH /api/admin/members/{id}/status` `{"status":"BLOCKED","reason":"…","expiresOn":"2026-12-30"}` 또는 `"noEnd":true`(둘 중 하나가 없으면 400), 풀기는 `{"status":"ACTIVE"}`. `MemberStatusAdminService`(차단·해제·탈퇴 처리)와 `MemberSuspensions`(이유·기간 행), 창은 `members-ui/block.js`·`#block-dialog`(처음에 고른 기간 없음).
+    - 이유는 관리자 회원 목록에만 보이고(회원에게 알리지 않음), 차단이 풀리거나 탈퇴 처리·완전 삭제하면 행을 지웁니다. 감사 로그에는 `status=BLOCKED, until=2026-12-30`(끝이 없으면 `none`)만 남깁니다.
+    - 끝나는 날(서비스 시간대)이 지나면 `MemberSuspensionEnd`가 5분마다(`javaboard.member.suspension-end-interval`) 풉니다(감사 `system=true, status=ACTIVE, ended=true`).
   - 관리자 두 명이 같은 회원을 동시에 고치면(사용자 요청 2026-12-20): 정보 수정·자기소개·서명·그룹 창은 열 때의 값을 함께 보내 이 창에서 바꾼 칸만 저장하고(다른 관리자가 바꾼 다른 칸은 그대로, 그룹은 넣고 뺀 것만), 같은 칸을 다른 관리자가 먼저 바꿨으면 409 "다른 관리자가 먼저 이 회원의 정보를 바꿨습니다.
   - 창을 닫고 다시 열어 주세요."(`AdminEditMerge`, 저장 동안 회원 줄 잠금 `MemberLookup.lockChangeable`).
   - `users`·`user_profiles`는 바뀐 칸만 저장해(`@DynamicUpdate`) 상태·비밀번호를 바꿔도 그사이 들어온 포인트·안 읽은 수를 옛 값으로 덮지 않습니다.

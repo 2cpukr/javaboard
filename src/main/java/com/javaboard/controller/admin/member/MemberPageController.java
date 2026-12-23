@@ -10,6 +10,7 @@ import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.service.member.MemberQueryService;
+import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,8 +26,10 @@ public class MemberPageController {
 
     private final MemberQueryService service;
     private final MemberLevels levels;
+    private final DisplayTime displayTime;
 
-    public MemberPageController(MemberQueryService service, MemberLevels levels) {
+    public MemberPageController(MemberQueryService service, MemberLevels levels, DisplayTime displayTime) {
+        this.displayTime = displayTime;
         this.service = service;
         this.levels = levels;
     }
@@ -47,6 +50,7 @@ public class MemberPageController {
         model.addAttribute("levels", levels.all());
         model.addAttribute("level", level);
         model.addAttribute("search", search);
+        model.addAttribute("today", displayTime.today()); // the block dialog counts its days from here
         model.addAttribute("listUrl", UriComponentsBuilder.fromPath("/admin/members")
                 .queryParamIfPresent("q", Optional.ofNullable(search.text()))
                 .queryParamIfPresent("status", Optional.ofNullable(search.status()))

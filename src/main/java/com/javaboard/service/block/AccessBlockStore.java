@@ -6,14 +6,12 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.security.AccessBlockRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.settings.DisplayTime;
-import com.javaboard.service.settings.ServiceTimeZone;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -38,15 +36,13 @@ public class AccessBlockStore {
     private final AccessBlockRepository blocks;
     private final AuditRecorder auditRecorder;
     private final DisplayTime displayTime;
-    private final ServiceTimeZone serviceTimeZone;
     private final ApplicationEventPublisher events;
 
     public AccessBlockStore(AccessBlockRepository blocks, AuditRecorder auditRecorder, DisplayTime displayTime,
-                            ServiceTimeZone serviceTimeZone, ApplicationEventPublisher events) {
+                            ApplicationEventPublisher events) {
         this.blocks = blocks;
         this.auditRecorder = auditRecorder;
         this.displayTime = displayTime;
-        this.serviceTimeZone = serviceTimeZone;
         this.events = events;
     }
 
@@ -61,7 +57,7 @@ public class AccessBlockStore {
 
     public AccessBlock create(Kind kind, String value, String reason, LocalDate expiresOn) {
         requireFree(kind, value, null);
-        var block = blocks.saveAndFlush(new AccessBlock(kind.type(), value, reason, endOf(expiresOn)));
+        var block = blocks.saveAndFlush(new AccessBlock(kind.type(), value, reason, displayTime.endOf(expiresOn)));
         auditRecorder.recordAdminAction(kind.created(), String.valueOf(block.getId()));
         events.publishEvent(new AccessBlocksChangedEvent());
         return block;
@@ -70,7 +66,7 @@ public class AccessBlockStore {
     public AccessBlock update(Kind kind, Long id, String value, String reason, LocalDate expiresOn) {
         var block = find(kind, id);
         requireFree(kind, value, id);
-        block.change(value, reason, endOf(expiresOn));
+        block.change(value, reason, displayTime.endOf(expiresOn));
         blocks.flush();
         auditRecorder.recordAdminAction(kind.updated(), String.valueOf(id));
         events.publishEvent(new AccessBlocksChangedEvent());
@@ -85,8 +81,7 @@ public class AccessBlockStore {
 
     /** The last blocked day in the service time zone, {@code null} for no end. */
     public String expiresOn(AccessBlock block) {
-        var expires = block.getExpiresAt();
-        return expires == null ? null : displayTime.formatDate(expires.minusSeconds(1));
+        return displayTime.lastDay(block.getExpiresAt());
     }
 
     public String createdAt(AccessBlock block) {
@@ -104,10 +99,5 @@ public class AccessBlockStore {
                 .ifPresent(existing -> {
                     throw new BusinessException(HttpStatus.CONFLICT, kind.field(), kind.duplicate() + value);
                 });
-    }
-
-    /** The end of {@code day} in the service time zone (blocked through that day); {@code null} for no end. */
-    private Instant endOf(LocalDate day) {
-        return day == null ? null : day.plusDays(1).atStartOfDay(serviceTimeZone.zone()).toInstant();
     }
 }

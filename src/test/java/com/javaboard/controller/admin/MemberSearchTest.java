@@ -41,7 +41,7 @@ class MemberSearchTest extends WebIntegrationTest {
         long blocked = create("srch-gamma", "검색감마_100%", "gamma-mail@example.com");
         gamma = row(blocked);
         assertThat(sendJson("PATCH", "/api/admin/members/" + blocked + "/status", ADMIN, PASSWORD,
-                "{\"status\":\"BLOCKED\"}").statusCode()).isEqualTo(200);
+                "{\"status\":\"BLOCKED\",\"reason\":\"광고\",\"noEnd\":true}").statusCode()).isEqualTo(200);
     }
 
     @Test

@@ -60,6 +60,21 @@ public class DisplayTime {
         return time == null ? null : time.atZone(timeZone.zone()).toInstant();
     }
 
+    /** The end of a day in the service time zone (the start of the next), for what lasts through that day; null stays null. */
+    public Instant endOf(LocalDate day) {
+        return day == null ? null : day.plusDays(1).atStartOfDay(timeZone.zone()).toInstant();
+    }
+
+    /** The day {@link #endOf} was given, e.g. {@code 2026-12-04}, or {@code null} when there is none. */
+    public String lastDay(Instant end) {
+        return end == null ? null : formatDate(end.minusSeconds(1));
+    }
+
+    /** Today in the service time zone, e.g. {@code 2026-12-04}. */
+    public String today() {
+        return formatDate(Instant.now());
+    }
+
     /**
      * A typed {@code <input type="datetime-local">} value ({@code yyyy-MM-ddTHH:mm}, seconds allowed) read in the
      * service time zone; empty when blank or not a date and time.

@@ -20,7 +20,7 @@ const bulkForm = document.querySelector("#bulk-level-form");
 const bulkErrors = document.querySelector("#bulk-level-errors");
 const bulkSubmit = document.querySelector("#bulk-level-submit");
 const fieldLabels = {
-    username: "아이디", nickname: "닉네임", email: "이메일", password: "비밀번호", groupCodes: "회원그룹", status: "상태",
+    username: "아이디", nickname: "닉네임", email: "이메일", password: "비밀번호", groupCodes: "회원그룹",
     level: "레벨", from: "레벨", to: "바꿀 레벨", bio: "자기소개", signature: "서명"
 };
 let infoLevel = null;
@@ -163,27 +163,6 @@ groupsForm.addEventListener("submit", async event => {
         groupsSubmit.disabled = false;
     }
 });
-
-for (const button of document.querySelectorAll(".toggle-status")) {
-    button.addEventListener("click", async () => {
-        if (button.disabled) {
-            return;
-        }
-        const next = button.dataset.next;
-        const label = next === "BLOCKED" ? "차단" : "차단 해제";
-        if (!window.confirm(`회원 '${button.dataset.username}'을(를) ${label}할까요?`)) {
-            return;
-        }
-        button.disabled = true;
-        try {
-            await request(`${encodeURIComponent(button.dataset.id)}/status`, { method: "PATCH", json: { status: next } });
-            reloadWith(`회원 '${button.dataset.username}'을(를) ${label}했습니다.`);
-        } catch (error) {
-            button.disabled = false;
-            window.alert(error.status ? error.message : window.adminApi.connectionError);
-        }
-    });
-}
 
 window.adminDialogs.confirmEach({
     buttons: ".delete-member",

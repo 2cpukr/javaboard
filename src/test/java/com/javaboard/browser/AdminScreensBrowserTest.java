@@ -954,10 +954,31 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 1명의 레벨을 2(으)로 바꿨습니다.");
         page.navigate("/admin/members");
 
-        // Blocking asks for confirmation (accepted by the dialog handler).
+        // Blocking asks for a reason and for how long, with nothing chosen beforehand.
         memberRow("browser-member").locator(".toggle-status").click();
+        var block = page.locator("#block-dialog");
+        assertThat(block.locator("#block-username")).hasText("br************");
+        assertThat(block.locator("input[name=period]:checked")).hasCount(0);
+        page.locator("#block-submit").click();
+        assertThat(page.locator("#block-errors")).containsText("차단하는 이유를 입력하세요.");
+        block.locator("input[name=reason]").fill("광고 글 반복");
+        page.locator("#block-submit").click();
+        assertThat(page.locator("#block-errors")).containsText("차단 기간을 고르세요.");
+        block.locator("input[name=period][value=none]").check();
+        assertThat(page.locator("#block-ends")).hasText("차단을 풀 때까지 계속됩니다.");
+        block.locator("input[name=period][value=day]").check();
+        assertThat(block.locator("input[name=expiresOn]")).isVisible();
+        assertThat(page.locator("#block-ends")).isHidden();
+        block.locator("input[name=period][value='7']").check();
+        assertThat(block.locator("input[name=expiresOn]")).isHidden();
+        assertThat(page.locator("#block-ends")).containsText("일이 끝나면 저절로 풀립니다.");
+        screenshot("admin-member-block");
+        page.locator("#block-submit").click();
         expectNotice("회원 'br************'을(를) 차단했습니다.");
         assertThat(memberRow("browser-member").locator(".member-status-badge")).hasText("차단");
+        assertThat(memberRow("browser-member").locator(".blocked-until")).containsText("까지");
+        assertThat(memberRow("browser-member").locator(".block-reason")).hasText("이유: 광고 글 반복");
+        screenshot("admin-member-blocked");
 
         memberRow("browser-member").locator(".delete-member").click();
         page.locator("#delete-confirm").click();

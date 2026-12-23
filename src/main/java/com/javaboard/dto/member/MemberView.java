@@ -13,11 +13,14 @@ import java.util.List;
  * @param createdAt join time formatted as {@code yyyy-MM-dd HH:mm:ss} in the service time zone
  * @param lastLoginAt last form sign-in in the same format, or {@code null} if the member never signed in
  * @param lastLoginIp address of that sign-in
+ * @param blockReason why an administrator blocked the member, {@code null} unless blocked with one
+ * @param blockedUntil the last blocked day ({@code yyyy-MM-dd}, service time zone), {@code null} for no end
  */
 @Schema(description = "회원")
 public record MemberView(Long id, String username, String nickname, String email, List<MemberGroupView> groups,
                          @Schema(example = "ACTIVE", allowableValues = {"ACTIVE", "BLOCKED", "WITHDRAWN"}) String status,
-                         int level, String createdAt, String lastLoginAt, String lastLoginIp) {
+                         int level, String createdAt, String lastLoginAt, String lastLoginIp,
+                         String blockReason, String blockedUntil) {
 
     /** Group codes joined by commas, used by the page script to preselect checkboxes. */
     public String groupCodes() {
