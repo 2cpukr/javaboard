@@ -4,6 +4,7 @@
 // - "첨부 파일 n/최대" counts the kept files and the new ones.
 // - Each new file gets a row: a small picture for images (drawn in the browser from the chosen file, so nothing is
 //   sent or stored for it), name, size and [×] to take it out again. Choosing more adds to the earlier choice.
+// - A new photo has [↻] to turn it by a quarter (site-ui/photo-turn.js), always from the chosen file.
 // - A kept file's delete box becomes [×] / "되돌리기".
 // - Files the board would refuse (too many, too big, another type, not an image) are left out at once with a notice
 //   saying why, so they are never sent. The server checks everything again; images are recognized there by content.
@@ -93,9 +94,9 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
     function row(file) {
         const item = document.createElement("li");
         item.className = "attachment-new flex items-center gap-3 rounded-lg border border-indigo-100 bg-indigo-50/40 p-2";
-        const picture = placeholder(file.name);
+        let picture = placeholder(file.name);
         item.append(picture);
-        thumbnail(file).then((url) => {
+        const draw = (shown) => thumbnail(shown).then((url) => {
             if (url) {
                 const image = document.createElement("img");
                 image.className = "attachment-thumb h-12 w-12 shrink-0 rounded-md object-cover ring-1 ring-slate-200";
@@ -104,8 +105,10 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
                 image.height = 48;
                 image.src = url;
                 picture.replaceWith(image);
+                picture = image;
             }
         });
+        draw(file);
         const name = document.createElement("span");
         name.className = "attachment-name min-w-0 flex-1 break-all text-slate-800";
         name.textContent = file.name;
@@ -117,15 +120,51 @@ for (const box of document.querySelectorAll("fieldset.attachment-form")) {
         remove.className = "attachment-remove min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600";
         remove.setAttribute("aria-label", `${file.name} 빼기`);
         remove.textContent = "×";
+        let current = file;
         remove.addEventListener("click", () => {
-            chosen = chosen.filter((other) => other !== file);
+            chosen = chosen.filter((other) => other !== current);
             item.remove();
             chosenList.hidden = chosen.length === 0;
             sync();
             showCount();
             (add || input).focus();
         });
-        item.append(name, size, remove);
+        const tools = document.createElement("span");
+        tools.className = "flex shrink-0 items-center";
+        if (window.javaboardCanTurnPhoto?.(file.type)) {
+            let quarters = 0;
+            const turn = document.createElement("button");
+            turn.type = "button";
+            turn.className = "attachment-turn min-h-11 min-w-11 shrink-0 rounded-lg text-lg text-slate-500 hover:bg-slate-100 disabled:opacity-50";
+            turn.title = "오른쪽으로 90도 돌리기";
+            turn.setAttribute("aria-label", `${file.name} 오른쪽으로 90도 돌리기`);
+            turn.textContent = "↻";
+            turn.addEventListener("click", async () => {
+                turn.disabled = true;
+                const next = (quarters + 1) % 4;
+                const turned = next === 0 ? file : await window.javaboardTurnPhoto(file, next, maxBytes);
+                turn.disabled = false;
+                const at = chosen.indexOf(current);
+                if (at < 0) {
+                    return;
+                }
+                notice.hidden = turned !== null;
+                if (!turned) {
+                    notice.textContent = `${file.name}: 사진을 돌리지 못했습니다.`;
+                    return;
+                }
+                quarters = next;
+                current = turned;
+                chosen[at] = turned;
+                size.textContent = byteSize(turned.size);
+                sync();
+                await draw(turned);
+                turn.focus();
+            });
+            tools.append(turn);
+        }
+        tools.append(remove);
+        item.append(name, size, tools);
         return item;
     }
 
