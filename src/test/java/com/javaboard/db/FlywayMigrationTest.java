@@ -82,6 +82,20 @@ class FlywayMigrationTest {
     private EntityManagerFactory entityManagerFactory;
 
     /** Every board search field can be logged (a new ArticleSearch.Field needs a migration widening the check). */
+    /** V121 again on a site that still has the old key: the number an administrator chose stays. */
+    @Test
+    void v121RenamesTheDailyMailLimitAndKeepsItsNumber() {
+        jdbcTemplate.update("delete from site_settings where setting_key = 'mail.daily_alert'");
+        jdbcTemplate.update("insert into site_settings (setting_key, setting_value, value_type, updated_at) "
+                + "values ('mail.daily_limit', '900', 'NUMBER', '2026-01-01 00:00:00')");
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(false, false, "UTF-8",
+                new org.springframework.core.io.ClassPathResource("db/migration/V121__Mail_daily_alert.sql"))
+                .execute(java.util.Objects.requireNonNull(jdbcTemplate.getDataSource()));
+        assertThat(jdbcTemplate.queryForList("select setting_value from site_settings where setting_key = 'mail.daily_alert'",
+                String.class)).containsExactly("900");
+        jdbcTemplate.update("update site_settings set setting_value = '500' where setting_key = 'mail.daily_alert'");
+    }
+
     @Test
     void v15SearchLogsAcceptEveryBoardSearchFieldAndNothingElse() {
         var insert = "insert into search_logs (board_id, search_field, keyword, is_member, created_at) "

@@ -48,7 +48,7 @@ public class MemberMailAdminService {
         return new MailSettingsView(settings.savedHost(), settings.savedPort(), settings.savedUsername(),
                 settings.savedSecurity().map(Enum::name).orElse(""), settings.savedFrom(), settings.savedSiteUrl(),
                 settings.hasPassword(), settings.configured(), Arrays.asList(MailSecurity.values()),
-                verification.enabled(), verification.hours(), verification.dailyLimit(), verification.subject(),
+                verification.enabled(), verification.hours(), verification.subject(),
                 verification.body(), tokens.issuedToday(), Arrays.stream(MailTemplates.Kind.values())
                 .map(kind -> new MailTemplateView(kind.id(), kind.label(), templates.subject(kind), templates.body(kind),
                         kind.placeholders(), kind.required())).toList());
@@ -56,23 +56,14 @@ public class MemberMailAdminService {
 
     @Transactional
     public void updateVerification(EmailVerificationRequest request) {
-        if (request.hours() < EmailVerificationSettings.MIN_HOURS || request.hours() > EmailVerificationSettings.MAX_HOURS) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "hours", EmailVerificationSettings.INVALID_HOURS);
-        }
-        if (request.dailyLimit() < 0 || request.dailyLimit() > EmailVerificationSettings.MAX_DAILY_LIMIT) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "dailyLimit", EmailVerificationSettings.INVALID_DAILY_LIMIT);
-        }
-        var subject = EmailVerificationSettings.subject(request.subject())
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "subject", EmailVerificationSettings.INVALID_SUBJECT));
-        var body = EmailVerificationSettings.body(request.body())
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "body", EmailVerificationSettings.INVALID_BODY));
+        var hours = hours(request.hours());
+        var subject = subject(request.subject());
+        var body = verificationBody(request.body());
         if (request.enabled() && !mailService.available()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "enabled", MailAdminService.MAIL_NEEDED);
         }
         changes.saveIfChanged(EmailVerificationSettings.HOURS_KEY, String.valueOf(verification.hours()),
-                String.valueOf(request.hours()));
-        changes.saveIfChanged(EmailVerificationSettings.DAILY_LIMIT_KEY, String.valueOf(verification.dailyLimit()),
-                String.valueOf(request.dailyLimit()));
+                String.valueOf(hours));
         changes.saveIfChanged(EmailVerificationSettings.SUBJECT_KEY, verification.subject(), subject);
         changes.saveIfChanged(EmailVerificationSettings.BODY_KEY, verification.body(), body);
         changes.saveIfChanged(EmailVerificationSettings.ENABLED_KEY, String.valueOf(verification.enabled()),
@@ -85,14 +76,39 @@ public class MemberMailAdminService {
      */
     @Transactional
     public void updateTemplate(String id, MailTemplateRequest request) {
-        var kind = MailTemplates.Kind.byId(id)
-                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "없는 메일입니다."));
-        var subject = EmailVerificationSettings.subject(request.subject())
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "subject",
-                        EmailVerificationSettings.INVALID_SUBJECT));
-        var body = kind.body(request.body())
-                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "body", kind.invalidBody()));
+        var kind = kind(id);
+        var subject = subject(request.subject());
+        var body = body(kind, request.body());
         changes.saveIfChanged(kind.subjectKey(), templates.subject(kind), subject);
         changes.saveIfChanged(kind.bodyKey(), templates.body(kind), body);
+    }
+
+    /** The mail with this id, 404 for an unknown one. */
+    static MailTemplates.Kind kind(String id) {
+        return MailTemplates.Kind.byId(id)
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "없는 메일입니다."));
+    }
+
+    /** The fields of a mail as they may be saved, 400 on the field otherwise. */
+    static String subject(String value) {
+        return EmailVerificationSettings.subject(value).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
+                "subject", EmailVerificationSettings.INVALID_SUBJECT));
+    }
+
+    static String body(MailTemplates.Kind kind, String value) {
+        return kind.body(value)
+                .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "body", kind.invalidBody()));
+    }
+
+    static String verificationBody(String value) {
+        return EmailVerificationSettings.body(value).orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST,
+                "body", EmailVerificationSettings.INVALID_BODY));
+    }
+
+    static int hours(int value) {
+        if (value < EmailVerificationSettings.MIN_HOURS || value > EmailVerificationSettings.MAX_HOURS) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "hours", EmailVerificationSettings.INVALID_HOURS);
+        }
+        return value;
     }
 }

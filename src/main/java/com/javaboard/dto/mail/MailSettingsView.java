@@ -11,6 +11,6 @@ import java.util.List;
  */
 public record MailSettingsView(String host, int port, String username, String security, String from, String siteUrl,
                                boolean hasPassword, boolean configured, List<MailSecurity> securities,
-                               boolean verificationEnabled, int hours, int dailyLimit, String subject, String body,
+                               boolean verificationEnabled, int hours, String subject, String body,
                                long sentToday, List<MailTemplateView> templates) {
 }

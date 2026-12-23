@@ -1,30 +1,25 @@
 package com.javaboard.service.member.verification;
 
-import com.javaboard.service.settings.AppliedLimit;
-import com.javaboard.service.settings.AppliedLimits;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Email verification at sign-up, edited on the admin screen 메일 설정: whether it is on, how long a link works, how
- * many verification and recovery mails the site sends a day, and the mail's subject and text (plain text, the site's
- * own words). The template may use only {@value #SITE_NAME}, {@value #LINK} (required) and {@value #HOURS}: nothing a
+ * Email verification at sign-up, edited on the admin screen 메일 설정: whether it is on, how long a link works,
+ * and the mail's subject and text (plain text, the site's own words). The template may use only {@value #SITE_NAME}, {@value #LINK} (required) and {@value #HOURS}: nothing a
  * visitor typed (nickname, username) goes into the mail, so a spammer cannot use sign-up to mail their own words.
  */
 @Component
-public class EmailVerificationSettings implements SiteSettingDefinitions, AppliedLimits {
+public class EmailVerificationSettings implements SiteSettingDefinitions {
 
     public static final String ENABLED_KEY = "member.email_verification";
     public static final String HOURS_KEY = "member.email_verification_hours";
-    public static final String DAILY_LIMIT_KEY = "mail.daily_limit";
     public static final String SUBJECT_KEY = "mail.verification_subject";
     public static final String BODY_KEY = "mail.verification_body";
     static final String SITE_TITLE_KEY = "site.title";
@@ -34,21 +29,17 @@ public class EmailVerificationSettings implements SiteSettingDefinitions, Applie
     public static final int MIN_HOURS = 1;
     public static final int MAX_HOURS = 168;
     public static final int DEFAULT_HOURS = 24;
-    public static final int MAX_DAILY_LIMIT = 100_000;
-    public static final int DEFAULT_DAILY_LIMIT = 500;
     public static final int MAX_SUBJECT_LENGTH = 150;
     public static final int MAX_BODY_LENGTH = 5000;
     static final String DEFAULT_SUBJECT = "[" + SITE_NAME + "] 이메일 인증";
     static final String DEFAULT_BODY = SITE_NAME + " 회원가입 이메일 인증입니다.\n\n아래 링크를 열어 인증을 마치세요. 링크는 " + HOURS
             + "시간 동안 한 번만 쓸 수 있습니다.\n\n" + LINK + "\n\n가입하지 않았다면 이 메일을 무시하세요.";
     public static final String INVALID_HOURS = "인증 링크 유효 시간은 " + MIN_HOURS + "~" + MAX_HOURS + "시간이어야 합니다.";
-    public static final String INVALID_DAILY_LIMIT = "하루 발송 한도는 0~" + MAX_DAILY_LIMIT + "통이어야 합니다(0이면 제한 없음).";
     public static final String INVALID_SUBJECT = "제목은 " + MAX_SUBJECT_LENGTH + "자 이내 한 줄로 입력하세요.";
     public static final String INVALID_BODY = invalidText(LINK);
 
     private final CachedSetting<Boolean> enabled;
     private final CachedSetting<Integer> hours;
-    private final CachedSetting<Integer> dailyLimit;
     private final CachedSetting<String> subject;
     private final CachedSetting<String> body;
     private final CachedSetting<String> siteTitle;
@@ -58,9 +49,6 @@ public class EmailVerificationSettings implements SiteSettingDefinitions, Applie
         this.hours = cache.of(HOURS_KEY,
                 value -> Optional.of(SiteSettingDefinition.clampedNumber(value, MIN_HOURS, MAX_HOURS, DEFAULT_HOURS)),
                 DEFAULT_HOURS);
-        this.dailyLimit = cache.of(DAILY_LIMIT_KEY,
-                value -> Optional.of(SiteSettingDefinition.clampedNumber(value, 0, MAX_DAILY_LIMIT, DEFAULT_DAILY_LIMIT)),
-                DEFAULT_DAILY_LIMIT);
         this.subject = cache.of(SUBJECT_KEY, EmailVerificationSettings::subject, DEFAULT_SUBJECT);
         this.body = cache.of(BODY_KEY, EmailVerificationSettings::body, DEFAULT_BODY);
         this.siteTitle = cache.of(SITE_TITLE_KEY,
@@ -83,37 +71,29 @@ public class EmailVerificationSettings implements SiteSettingDefinitions, Applie
                 SiteSettingDefinition.bool(ENABLED_KEY, false,
                         "가입 이메일 인증: 가입하면 레벨 1, 인증하면 레벨 2. 켜야 아이디·비밀번호 찾기를 씀(인증한 이메일로만) (관리자 > 메일 설정 화면에서 수정)"),
                 SiteSettingDefinition.number(HOURS_KEY, DEFAULT_HOURS, MIN_HOURS, MAX_HOURS, "인증 링크 유효 시간(시간)", INVALID_HOURS),
-                SiteSettingDefinition.number(DAILY_LIMIT_KEY, DEFAULT_DAILY_LIMIT, 0, MAX_DAILY_LIMIT,
-                        "사이트 전체 하루 인증·찾기 메일 발송 한도 (0이면 제한 없음)", INVALID_DAILY_LIMIT),
                 new SiteSettingDefinition(SUBJECT_KEY, "STRING", DEFAULT_SUBJECT, "인증 메일 제목",
                         EmailVerificationSettings::subject, INVALID_SUBJECT),
                 new SiteSettingDefinition(BODY_KEY, "STRING", DEFAULT_BODY, "인증 메일 본문 (텍스트, " + LINK + " 필수)",
                         EmailVerificationSettings::body, INVALID_BODY));
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<AppliedLimit> appliedLimits() {
-        return List.of(AppliedLimit.feature(200, "메일", "인증·찾기 메일", AppliedLimit.WHOLE_SITE,
-                AppliedLimit.most("하루", dailyLimit(), "통"), "다음 날까지 보내지 않음", DAILY_LIMIT_KEY));
-    }
-
     public boolean enabled() { return enabled.get(); }
     public int hours() { return hours.get(); }
-    public int dailyLimit() { return dailyLimit.get(); }
     public String subject() { return subject.get(); }
     public String body() { return body.get(); }
 
     /** The mail for a link: subject and text with the placeholders filled in. */
-    public Mail mail(String link) {
-        return new Mail(fill(subject(), link), fill(body(), link));
+    public MailTemplates.Mail mail(String link) {
+        return mail(subject(), body(), hours(), link);
     }
 
-    public record Mail(String subject, String text) {
+    /** {@link #mail(String)} with a subject, text and hours that need not be the saved ones. */
+    MailTemplates.Mail mail(String subject, String body, int hours, String link) {
+        return new MailTemplates.Mail(fill(subject, hours, link), fill(body, hours, link));
     }
 
-    private String fill(String template, String link) {
-        return withSiteName(template).replace(HOURS, String.valueOf(hours())).replace(LINK, link);
+    private String fill(String template, int hours, String link) {
+        return withSiteName(template).replace(HOURS, String.valueOf(hours)).replace(LINK, link);
     }
 
     /** The text with {@value #SITE_NAME} replaced by the site's title. */

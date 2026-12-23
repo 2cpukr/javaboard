@@ -104,7 +104,7 @@ class MailAdminTest extends BoardWebTest {
     }
 
     private static String verification(boolean enabled, String body) {
-        return "{\"enabled\":%s,\"hours\":12,\"dailyLimit\":100,\"subject\":\"[{사이트이름}] 확인\",\"body\":\"%s\"}"
+        return "{\"enabled\":%s,\"hours\":12,\"subject\":\"[{사이트이름}] 확인\",\"body\":\"%s\"}"
                 .formatted(enabled, body);
     }
 
@@ -269,6 +269,47 @@ class MailAdminTest extends BoardWebTest {
             settingCache.onSaved(new SiteSettingChangedEvent(kind.subjectKey()));
             settingCache.onSaved(new SiteSettingChangedEvent(kind.bodyKey()));
         }
+    }
+
+    @Test
+    void eachMailIsShownAndSentAsItStandsInItsBoxesWithoutSavingIt() throws Exception {
+        var kind = MailTemplates.Kind.PASSWORD_RESET;
+        var saved = mailTemplates.body(kind);
+        var preview = sendJson("POST", TEMPLATES + "password-reset/preview", "mls-super", PASSWORD, """
+                {"subject":"[{사이트이름}] 새 제목","body":"{재설정링크} ({유효시간}시간)"}""");
+        assertThat(preview.statusCode()).as(preview.body()).isEqualTo(200);
+        assertThat(preview.body()).contains("[" + siteTitle() + "] 새 제목",
+                "https://example.com/reset-password?token=example (1시간)");
+        assertThat(sendJson("POST", TEMPLATES + "reauth/preview", "mls-super", PASSWORD, """
+                {"subject":"코드","body":"{확인코드} {유효분}분"}""").body()).contains("ABCD2345 10분");
+        assertThat(sendJson("POST", TEMPLATES + "find-username/preview", "mls-super", PASSWORD, """
+                {"subject":"아이디","body":"{아이디} {로그인링크}"}""").body()).contains("member1 https://example.com/login");
+        assertThat(sendJson("POST", TEMPLATES + "verification/preview", "mls-super", PASSWORD, """
+                {"subject":"인증","body":"{인증링크} {유효시간}시간","hours":7}""").body())
+                .contains("https://example.com/verify-email?token=example 7시간");
+        assertThat(RecordingMail.SENT).as("only shown").isEmpty();
+
+        assertThat(sendJson("POST", TEMPLATES + "password-reset/preview", "mls-super", PASSWORD, """
+                {"subject":"제목","body":"링크 없는 본문"}""").body()).contains(kind.invalidBody());
+        assertThat(sendJson("POST", TEMPLATES + "nothing/preview", "mls-super", PASSWORD, "{}").statusCode()).isEqualTo(404);
+        assertThat(sendJson("POST", TEMPLATES + "reauth/preview", "mls-admin", PASSWORD, "{}").statusCode()).isEqualTo(403);
+        assertThat(sendJson("POST", TEMPLATES + "reauth/test", "mls-admin", PASSWORD, "{}").statusCode()).isEqualTo(403);
+
+        assertThat(sendJson("POST", TEMPLATES + "password-reset/test", "mls-super", PASSWORD, """
+                {"subject":"제목","body":"{재설정링크}","to":"not an address"}""").body()).contains(MailAdminService.INVALID_TO);
+        var sent = sendJson("POST", TEMPLATES + "password-reset/test", "mls-super", PASSWORD, """
+                {"subject":"[{사이트이름}] 새 제목","body":"{재설정링크}","to":"admin@example.test"}""");
+        assertThat(sent.statusCode()).as(sent.body()).isEqualTo(204);
+        assertThat(RecordingMail.SENT).singleElement().satisfies(mail -> {
+            assertThat(mail.getTo()).containsExactly("admin@example.test");
+            assertThat(mail.getSubject()).isEqualTo("[" + siteTitle() + "] 새 제목");
+            assertThat(mail.getText()).isEqualTo("https://example.com/reset-password?token=example");
+        });
+        assertThat(lastAudit("MAIL_TEST")).containsEntry("TARGET_ID", null);
+        assertThat(sendJson("POST", TEMPLATES + "password-reset/test", "mls-super", PASSWORD, """
+                {"subject":"제목","body":"{재설정링크}","to":"admin@example.test"}""").statusCode())
+                .as("the test mail's wait").isEqualTo(429);
+        assertThat(mailTemplates.body(kind)).as("nothing saved").isEqualTo(saved);
     }
 
     private String siteTitle() {

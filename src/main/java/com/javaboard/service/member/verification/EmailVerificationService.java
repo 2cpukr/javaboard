@@ -11,6 +11,7 @@ import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.mail.MailService;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberEmailChangedEvent;
+import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.MemberRegisteredEvent;
 import com.javaboard.service.member.level.MemberLevels;
 import com.javaboard.service.settings.AppliedLimit;
@@ -32,9 +33,8 @@ import java.util.Optional;
  * verifies the email and raises the member to level 2. A member at level 2 who changes their email drops to level 1 until the new one is verified, however often it is corrected first;
  * a member at another level (set by an administrator) keeps it, and their link only verifies the email, so a member
  * held at level 1 cannot raise themselves. The link is confirmed with a button (POST), so mail scanners that open
- * links do not verify an address for whoever typed it. A member may ask for the mail again once a minute; a new email
- * gets its mail at once. Either way at most {@value #MAX_SENDS_PER_DAY} verification mails go to a member a day, and the
- * site's daily limit applies too ({@link EmailTokens}).
+ * links do not verify an address for whoever typed it. A member may ask for the mail again after a wait; a new email
+ * gets its mail at once. Either way only so many verification mails go to a member a day ({@link MemberMailSettings}).
  */
 @Service
 public class EmailVerificationService implements AppliedLimits {
@@ -43,24 +43,24 @@ public class EmailVerificationService implements AppliedLimits {
     static final String RAISING = "SIGNUP";
     /** Links that only verify the email. */
     static final String CONFIRMING = "EMAIL";
-    public static final int MAX_SENDS_PER_DAY = 5;
-    static final Duration RESEND_WAIT = Duration.ofMinutes(1);
     public static final String PATH = "/verify-email";
     public static final String LINK_INVALID = "인증 링크가 만료되었거나 이미 사용되었습니다. 내 정보에서 인증 메일을 다시 보내세요.";
-    public static final String WAIT = "지금은 인증 메일을 보낼 수 없습니다(1분에 한 번). 잠시 후 다시 시도하세요.";
+    public static final String WAIT = "지금은 인증 메일을 보낼 수 없습니다. 잠시 후 다시 시도하세요.";
     public static final String DAILY = "오늘은 인증 메일을 더 보낼 수 없습니다. 내일 다시 시도하세요.";
     public static final String NOT_NEEDED = "인증할 이메일이 없습니다.";
 
     private final EmailVerificationSettings settings;
+    private final MemberMailSettings mails;
     private final EmailTokens tokens;
     private final UserProfileRepository profiles;
     private final MailService mailService;
     private final AuditRecorder auditRecorder;
 
-    public EmailVerificationService(EmailVerificationSettings settings, EmailTokens tokens,
+    public EmailVerificationService(EmailVerificationSettings settings, MemberMailSettings mails, EmailTokens tokens,
                                     UserProfileRepository profiles,
                                     MailService mailService, AuditRecorder auditRecorder) {
         this.settings = settings;
+        this.mails = mails;
         this.tokens = tokens;
         this.profiles = profiles;
         this.mailService = mailService;
@@ -95,19 +95,20 @@ public class EmailVerificationService implements AppliedLimits {
                 .filter(found -> found.getUser().getStatus() == MemberStatus.ACTIVE)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NOT_NEEDED));
         var user = profile.getUser();
-        if (sentToday(user) >= MAX_SENDS_PER_DAY) {
+        if (sentToday(user) >= mails.verificationLimit()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, DAILY);
         }
-        if (!send(user, profile, RESEND_WAIT)) {
+        if (!send(user, profile, mails.resendWait())) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, WAIT);
         }
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<AppliedLimit> appliedLimits() {
-        return List.of(AppliedLimit.fixed(201, "메일", "가입 인증 메일 다시 보내기", AppliedLimit.PER_MEMBER,
-                List.of(DurationText.format(RESEND_WAIT) + " 1번", "하루 " + MAX_SENDS_PER_DAY + "번"),
-                AppliedLimit.UNTIL_THE_PERIOD_ENDS));
+        return List.of(AppliedLimit.feature(201, "메일", "가입 인증 메일 다시 보내기", AppliedLimit.PER_MEMBER,
+                List.of(DurationText.format(mails.resendWait()) + " 1번", "하루 " + mails.verificationLimit() + "번"),
+                AppliedLimit.UNTIL_THE_PERIOD_ENDS, MemberMailSettings.VERIFICATION_LIMIT.key()));
     }
 
     /** Whether the link still works (the confirm page). */
@@ -147,7 +148,7 @@ public class EmailVerificationService implements AppliedLimits {
             } else if (lowered) {
                 user.awaitChangedEmail(MemberLevels.VISITOR);
             }
-            if (sentToday(user) < MAX_SENDS_PER_DAY) {
+            if (sentToday(user) < mails.verificationLimit()) {
                 send(user, profile, Duration.ZERO);
             }
         });
@@ -167,7 +168,7 @@ public class EmailVerificationService implements AppliedLimits {
         var purpose = user.isLevelWaitingForEmail() ? RAISING : CONFIRMING;
         var email = profile.getEmail();
         var lifetime = Duration.ofHours(settings.hours());
-        return tokens.issue(user, purpose, email, lifetime, wait).map(token -> {
+        return tokens.issue(user, purpose, email, lifetime, wait, mails.verificationLimit()).map(token -> {
             var mail = settings.mail(mailService.link(PATH + "?token=" + token));
             mailService.send(email, mail.subject(), mail.text(), Instant.now().plus(lifetime));
             return true;

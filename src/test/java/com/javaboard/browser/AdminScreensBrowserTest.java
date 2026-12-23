@@ -1388,6 +1388,32 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void aMailIsPreviewedAsItsBoxesStandWithoutSaving() {
+        page.navigate("/admin/mail");
+        var form = page.locator("#template-password-reset");
+        var saved = form.locator("textarea[name=body]").inputValue();
+        form.locator("textarea[name=body]").fill("링크 없는 본문");
+        form.locator("[data-preview]").click();
+        assertThat(form.locator("[role=alert]")).containsText("{재설정링크}");
+        assertThat(page.locator("#preview-dialog")).isHidden();
+
+        form.locator("textarea[name=body]").fill("첫 줄\n{재설정링크}");
+        form.locator("[data-preview]").click();
+        assertThat(page.locator("#preview-title")).hasText("비밀번호 재설정 메일 미리보기");
+        assertThat(page.locator("#preview-body")).hasText("첫 줄 https://example.com/reset-password?token=example");
+        assertThat(form.locator("[role=alert]")).isHidden();
+        screenshot("admin-mail-preview");
+        page.locator("#preview-dialog [data-close]").click();
+        assertThat(page.locator("#preview-dialog")).isHidden();
+
+        page.locator("#verification-form [data-preview]").click();
+        assertThat(page.locator("#preview-title")).hasText("가입 이메일 인증 메일 미리보기");
+        assertThat(page.locator("#preview-body")).containsText("https://example.com/verify-email?token=example");
+        page.reload();
+        assertThat(form.locator("textarea[name=body]")).hasValue(saved);
+    }
+
+    @Test
     void bannedWordsAreSavedTogetherAndShownAsStored() {
         try {
             page.navigate("/admin/dashboard");

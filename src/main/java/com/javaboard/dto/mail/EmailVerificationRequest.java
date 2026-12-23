@@ -7,13 +7,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record EmailVerificationRequest(
         @Schema(description = "켜면 새 회원은 레벨 1, 인증하면 레벨 2. 메일 서버가 설정되어 있어야 합니다.") boolean enabled,
         @Schema(description = "인증 링크 유효 시간(1~168)", example = "24") Integer hours,
-        @Schema(description = "사이트 전체 하루 인증·찾기 메일 한도(0이면 제한 없음)", example = "500") Integer dailyLimit,
         @Schema(example = "[{사이트이름}] 이메일 인증") String subject,
         @Schema(description = "텍스트 본문, {인증링크} 필수") String body) {
 
     public EmailVerificationRequest {
         hours = hours == null ? -1 : hours;
-        dailyLimit = dailyLimit == null ? -1 : dailyLimit;
         subject = subject == null ? "" : subject;
         body = body == null ? "" : body;
     }

@@ -81,6 +81,12 @@ public class MailAdminService {
     /** Sends a test mail and waits for the server; 400 with what went wrong (never the password). */
     @Transactional
     public void sendTest(String to) {
+        sendTest(to, TEST_SUBJECT, TEST_TEXT);
+    }
+
+    /** {@link #sendTest(String)} with a mail of the caller's: how one of the site's own mails arrives. */
+    @Transactional
+    public void sendTest(String to, String subject, String text) {
         var address = address(to);
         if (!mailService.available()) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, MAIL_NEEDED);
@@ -92,7 +98,7 @@ public class MailAdminService {
         }
         auditRecorder.recordAdminAction(AuditAction.MAIL_TEST, null);
         try {
-            mailService.sendNow(address, TEST_SUBJECT, TEST_TEXT);
+            mailService.sendNow(address, subject, text);
         } catch (MailException | IllegalStateException e) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "메일을 보내지 못했습니다: " + reason(e));
         }
