@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Security: a stolen administrator account cannot read every member's email and IP one after another. One
- * administrator sees 30 members within an hour and 100 within a day ({@link MemberInfoViewLimit}), super administrators
+ * administrator sees 30 members within an hour and 240 within a day ({@link MemberInfoViewLimit}), super administrators
  * too; going over refuses only that and raises an alert naming the account. Usernames start with "infolimit-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -85,13 +85,13 @@ class MemberInfoViewLimitSecurityTest extends WebIntegrationTest {
     @Test
     void whatWasSeenOverAnHourAgoLeavesTheHourButNotTheDay() throws Exception {
         var admin = admin("infolimit-day", AdminRole.SUPER_ADMIN);
-        seen(admin, 1000, 99, Duration.ofHours(5));
+        seen(admin, 1000, 239, Duration.ofHours(5));
         seen(admin, 2000, 50, Duration.ofHours(25));
-        assertThat(status(MEMBERS, members.get(0), "infolimit-day")).as("the 100th today").isEqualTo(200);
+        assertThat(status(MEMBERS, members.get(0), "infolimit-day")).as("the 240th today").isEqualTo(200);
         var refused = view(MEMBERS, members.get(1), "infolimit-day");
         assertThat(refused.statusCode()).isEqualTo(429);
-        assertThat(refused.body()).contains("하루 100명까지");
-        assertThat(alerts(admin)).singleElement().asString().contains("infolimit-day", "하루 100명");
+        assertThat(refused.body()).contains("하루 240명까지");
+        assertThat(alerts(admin)).singleElement().asString().contains("infolimit-day", "하루 240명");
 
         // Once the oldest has left the day, there is room for one.
         jdbcTemplate.update("UPDATE admin_audit_logs SET created_at = ? WHERE user_id = ? AND target_id = '-1000'",
