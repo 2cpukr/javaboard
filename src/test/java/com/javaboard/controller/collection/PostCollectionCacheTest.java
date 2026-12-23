@@ -22,6 +22,7 @@ import java.net.http.HttpResponse;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,6 +37,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "javaboard.settings.cache-ttl=60s", "javaboard.board.settings-cache-ttl=60s", "javaboard.acl.rules-cache-ttl=60s",
         "javaboard.board.visitor-cache=5s", "javaboard.attachment.picture-cache=60s"})
 class PostCollectionCacheTest extends CollectionWebTest {
+
+    private static final Pattern PICTURE = Pattern.compile("src=\"([^\"]+/image\\?size=small)\"");
 
     @Autowired
     private AclRuleStore rules;
@@ -88,6 +91,10 @@ class PostCollectionCacheTest extends CollectionWebTest {
         var address = address("pcc-writer");
         var first = visit(browser(), address, null);
         assertThat(first.body()).contains("첫 사진 글", "/image?size=small");
+        // A small picture is answered once it is made: its making, still going on, would write to the files' rows.
+        for (var picture : PICTURE.matcher(first.body()).results().map(found -> found.group(1)).toList()) {
+            assertThat(get(browser(), picture).statusCode()).as(picture).isEqualTo(200);
+        }
 
         var again = SqlLog.during(() -> page(browser(), address));
         assertThat(again).noneMatch(sql -> sql.contains("article_attachments") || sql.matches(".*\\.content(_doc)?\\b.*"));
