@@ -4,12 +4,12 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
+import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.SearchWords;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,8 +20,9 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every page of a relevance search is the matching slice of all results sorted by score, then newest, also where a page
- * passes from posts found by their own text to posts found only by a comment. Usernames start with "srank-".
+ * Whichever way a search is read, its pages and counts are the same. Every page of a relevance search is the matching
+ * slice of all results sorted by score, then newest, also where a page passes from posts with the word in their title to
+ * those with it in their content and to those found only by a comment. Usernames start with "srank-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ArticleSearchRepositoryTest extends BoardWebTest {
@@ -64,6 +65,7 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
                 int comment = i % 5 * 7 % 4;
                 var post = Article.post(board, writer, "제목 " + text(title), "본문 " + text(content), false);
                 entityManager.persist(post);
+                post.startThread();
                 entityManager.persist(ArticleComment.on(post, writer, "댓글 " + text(comment)));
                 // A second comment with the same words: the post is still listed once.
                 entityManager.persist(ArticleComment.on(post, writer, "또 " + text(comment)));
@@ -76,6 +78,16 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
         return String.join(" ", Stream.of(0, 1).filter(word -> (bits >> word & 1) == 1).map(WORDS::get).toList());
     }
 
+    /** As the site runs it, and reading so few posts first that a page is often not among them. */
+    private List<ArticleSearchRepository> repositories() {
+        return List.of(search, new ArticleSearchRepository(entityManager, 0));
+    }
+
+    private PostSearch search(ArticleSearch.Field field, int words) {
+        return new PostSearch(field, new SearchWords(WORDS.subList(0, words)), null, false, List.of(board.getId()),
+                (root, query, cb) -> cb.conjunction(), List.of());
+    }
+
     @Test
     void everyPageIsTheSliceOfTheWholeOrder() {
         for (int words = 1; words <= 2; words++) {
@@ -84,22 +96,63 @@ class ArticleSearchRepositoryTest extends BoardWebTest {
                     .sorted(Comparator.<Post>comparingInt(post -> post.score(searched)).thenComparingLong(Post::id).reversed())
                     .map(Post::id).toList();
             assertThat(expected).as("some posts of every kind").hasSizeGreaterThan(words == 1 ? 25 : 10);
-            for (int size : new int[] {1, 4, 7, 100}) {
-                for (int offset = 0; offset <= expected.size() + size; offset += size) {
-                    for (long matching : new long[] {expected.size(), Long.MAX_VALUE}) {
-                        assertThat(relevant(words, matching, offset, size))
-                                .as("%d word(s), %d from %d of %d", words, size, offset, matching)
-                                .isEqualTo(expected.stream().skip(offset).limit(size).toList());
+            for (var repository : repositories()) {
+                var plain = search(ArticleSearch.Field.ALL, searched);
+                for (var asked : List.of(plain, repository.narrowed(plain))) {
+                    everyPage(expected, (matching, offset, size) -> repository.relevant(asked, matching, offset, size));
+                }
+            }
+        }
+    }
+
+    @Test
+    void aPageInTheOrderOfTimeIsTheSameHoweverItIsRead() {
+        for (int words = 1; words <= 2; words++) {
+            int searched = words;
+            var expected = posts.stream().filter(post -> post.has(searched)).map(Post::id).sorted(Comparator.reverseOrder()).toList();
+            var plain = search(ArticleSearch.Field.ALL, words);
+            for (var repository : repositories()) {
+                // The posts are first posts, so the list's order is newest first too.
+                for (var order : ArticleSearchRepository.PageOrder.values()) {
+                    for (var asked : List.of(plain, repository.narrowed(plain))) {
+                        everyPage(expected, (matching, offset, size) -> repository.page(asked, order, matching, offset, size));
                     }
                 }
             }
         }
     }
 
-    private List<Long> relevant(int count, long matching, int offset, int limit) {
-        var words = new SearchWords(WORDS.subList(0, count));
-        Specification<Article> scope = (root, query, cb) -> cb.equal(root.get("board").get("id"), board.getId());
-        return search.findRelevant(scope, field -> ArticleTextMatch.of(field, words, null, false, List.of(board.getId()), List.of()),
-                words, matching, offset, limit).stream().map(Article::getId).toList();
+    @Test
+    void countsStopOnePastTheLimit() {
+        for (int words = 1; words <= 2; words++) {
+            int searched = words;
+            int all = (int) posts.stream().filter(post -> post.has(searched)).count();
+            var plain = search(ArticleSearch.Field.ALL, words);
+            for (var asked : List.of(plain, search.narrowed(plain))) {
+                for (int limit = 1; limit <= all + 1; limit++) {
+                    assertThat(search.count(asked, limit)).as("%d words to %d", words, limit).isEqualTo(Math.min(all, limit + 1));
+                }
+                assertThat(search.count(asked, 0)).as("no limit").isEqualTo(all);
+                assertThat(search.countByBoard(asked)).isEqualTo(Map.of(board.getId(), (long) all));
+                assertThat(search.count(asked.on(-1L), 9)).as("another board").isZero();
+            }
+        }
+    }
+
+    /** One page of a search: how many match as far as known, how many posts to skip, how many to give. */
+    private interface PageOf {
+
+        List<Long> ids(long matching, int offset, int size);
+    }
+
+    private static void everyPage(List<Long> expected, PageOf page) {
+        for (int size : new int[] {1, 4, 7, 100}) {
+            for (int offset = 0; offset <= expected.size() + size; offset += size) {
+                for (long matching : new long[] {expected.size(), Long.MAX_VALUE}) {
+                    assertThat(page.ids(matching, offset, size)).as("%d from %d of %d", size, offset, matching)
+                            .isEqualTo(expected.stream().skip(offset).limit(size).toList());
+                }
+            }
+        }
     }
 }

@@ -28,7 +28,7 @@
                  th:attr="data-api=@{/api/admin/boards/{id}/articles(id=${board.id})}">
             <div class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-5 py-4">
                 <h2 id="list-title" class="text-base font-semibold text-slate-900">
-                    글 <span class="notice-total text-sm font-normal text-slate-500" th:text="|${list.total}건|">0건</span>
+                    글 <span class="notice-total text-sm font-normal text-slate-500" th:text="|${list.totalLabel()}건|">0건</span>
                 </h2>
                 <form method="get" th:action="@{${base}}" role="search" class="flex flex-wrap items-end gap-2">
                     <label class="text-sm"><span class="sr-only">검색 대상</span>

@@ -59,7 +59,7 @@ public class AppBoardViews {
                 ? new RecentArticle(notice.boardId(), notice.boardCode(), notice.boardName(), notice.article().blocked(BlockedMembers.NAME))
                 : notice).toList();
         page.rows().stream().filter(row -> BlockedMembers.hides(blocked, row.authorKey())).forEach(row -> pictures.remove(row.id()));
-        return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.page(),
+        return new AppArticlePage(wide, rows(page.notices(), blocked), rows(page.rows(), blocked), page.total(), page.capped(), page.page(),
                 page.totalPages(), page.badges(), pictures);
     }
 

@@ -11,7 +11,6 @@ import com.javaboard.domain.board.ReplyPath;
 import com.javaboard.dto.board.ArticleListView;
 import com.javaboard.dto.board.ArticleRow;
 import com.javaboard.dto.board.ArticleSearch;
-import com.javaboard.repository.board.ArticleTextMatch;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
@@ -20,6 +19,7 @@ import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -75,11 +75,14 @@ public class ArticleQueryService {
      * One page of the board. Without a search, notices are listed above the posts (on every page) and left out
      * of them; a search looks through every post, notices included, but not others' secret posts unless
      * {@code moderator}. On a board that lists only one's own posts (1:1 문의) members see only theirs besides
-     * notices; moderators see all.
+     * notices; moderators see all. A search is {@link #searched}, best called there.
      */
     @Transactional(readOnly = true)
     public ArticleListView list(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
-        if (viewerId == null && !moderator && !search.active()) {
+        if (search.active()) {
+            return searched(board, page, search, viewerId, moderator);
+        }
+        if (viewerId == null && !moderator) {
             // The same for every visitor: kept a few seconds (VisitorCache).
             return visitorCache.get("list", () -> read(board, page, search, null, false), board.getId(), page,
                     String.valueOf(search.category()));
@@ -87,13 +90,21 @@ public class ArticleQueryService {
         return read(board, page, search, viewerId, moderator);
     }
 
+    /**
+     * One page of what a search finds on the board ({@link BoardSearchPages}). Not in a transaction: a search may wait
+     * for its turn ({@code SearchRuns}), which must not hold a database connection meanwhile.
+     */
+    public ArticleListView searched(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
+        var found = searchPages.page(board, search, viewerId, moderator, page);
+        // Numbered down from the last post counted; with more than that, from the end of the last page.
+        long numbered = found.capped() ? (long) found.pages() * board.getPageRows() : found.total();
+        var result = new PageImpl<>(found.posts(), PageRequest.of(found.page() - 1, board.getPageRows()), numbered);
+        return view(board, List.of(), result, viewerId, search).counted(found.total(), found.capped());
+    }
+
     private ArticleListView read(Board board, int page, ArticleSearch search, Long viewerId, boolean moderator) {
-        var notices = search.active() ? List.<ArticleSummary>of() : summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
-        Specification<Article> where = (root, query, cb) -> cb.equal(root.get("board"), board);
-        var shared = board.getListScope() == ListScope.ALL ? List.of(board.getId()) : List.<Long>of();
-        where = where.and(search.active() ? matching(board, search, viewerId, moderator)
-                .and(ArticleTextMatch.visibleTo(viewerId, moderator, shared))
-                : (root, query, cb) -> cb.isFalse(root.get("notice")));
+        var notices = summaries.findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(board);
+        Specification<Article> where = (root, query, cb) -> cb.and(cb.equal(root.get("board"), board), cb.isFalse(root.get("notice")));
         if (board.getListScope().ownOnly(moderator)) {
             where = where.and((root, query, cb) -> viewerId == null ? cb.disjunction()
                     : cb.equal(root.get("author").get("id"), viewerId));
@@ -102,9 +113,9 @@ public class ArticleQueryService {
             where = where.and((root, query, cb) -> cb.equal(root.get("categoryId"), search.category()));
         }
         var requested = Math.max(page, 1);
-        Page<ArticleSummary> result = page(board, where, search, viewerId, moderator, requested - 1);
+        Page<ArticleSummary> result = page(board, where, search, moderator, requested - 1);
         if (result.getContent().isEmpty() && requested > 1 && result.getTotalPages() > 0) {
-            result = page(board, where, search, viewerId, moderator, result.getTotalPages() - 1);
+            result = page(board, where, search, moderator, result.getTotalPages() - 1);
         }
         return view(board, notices, result, viewerId, search);
     }
@@ -124,7 +135,7 @@ public class ArticleQueryService {
             rows.add(row(result.getContent().get(i), first - i, shown, board.getNewMark()));
         }
         return new ArticleListView(notices.stream().map(article -> row(article, null, shown, board.getNewMark())).toList(), List.copyOf(rows),
-                result.getTotalElements(), PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search);
+                result.getTotalElements(), false, PageNavigation.of(result.getNumber() + 1, result.getTotalPages()), search);
     }
 
     /** The post with this id on this board; 404 when it is on another board or gone. */
@@ -231,32 +242,17 @@ public class ArticleQueryService {
     }
 
     /**
-     * A page of the list; a search is {@link BoardSearchPages}'s. The plain list (no search, everyone's posts) takes its total from {@link BoardPostCounts}
-     * instead of counting the board on every page.
+     * A page of the list. The plain list (everyone's posts) takes its total from {@link BoardPostCounts} instead of
+     * counting the board on every page.
      */
-    private Page<ArticleSummary> page(Board board, Specification<Article> where, ArticleSearch search, Long viewerId,
+    private Page<ArticleSummary> page(Board board, Specification<Article> where, ArticleSearch search,
                                       boolean moderator, int index) {
         var pageable = PageRequest.of(index, board.getPageRows(), LIST_ORDER);
-        if (search.active()) {
-            return searchPages.page(board, search, viewerId, moderator, where, pageable);
-        }
         if (board.getListScope().ownOnly(moderator)) {
             return listPages.matching(board, where, pageable);
         }
         return search.category() != null ? listPages.category(board, search.category(), pageable)
                 : listPages.page(board, pageable);
-    }
-
-    private Specification<Article> matching(Board board, ArticleSearch search, Long viewerId, boolean moderator) {
-        if (search.field() != ArticleSearch.Field.AUTHOR) {
-            return ArticleTextMatch.of(search.field(), search.words(), viewerId, moderator, List.of(board.getId()),
-                            searchPages.hiddenWords())
-                    .and(secretReaders.searchable(search.words(), viewerId, moderator));
-        }
-        return names.idOf(search.query())
-                .<Specification<Article>>map(id -> (root, query, cb) -> cb.equal(root.get("author").get("id"), id))
-                .map(byAuthor -> byAuthor.and(ArticleTextMatch.noneOf(searchPages.hiddenWords())))
-                .orElse((root, query, cb) -> cb.disjunction());
     }
 
     /**

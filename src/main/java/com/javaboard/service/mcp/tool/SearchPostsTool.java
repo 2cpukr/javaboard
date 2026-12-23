@@ -2,6 +2,8 @@ package com.javaboard.service.mcp.tool;
 
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.search.SiteSearch;
+import com.javaboard.dto.search.SiteSearchView;
+import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.mcp.McpArguments;
 import com.javaboard.service.mcp.McpBoards;
 import com.javaboard.service.mcp.McpCaller;
@@ -76,8 +78,7 @@ public class SearchPostsTool implements McpTool {
             throw new McpToolException(checked.refusal());
         }
         int page = (int) arguments.number("page", 1, 50, 1);
-        var found = search.search(caller.authentication(), checked.search(), page,
-                id -> boardId == null ? boards.open(id) : id == boardId);
+        var found = find(caller, checked.search(), page, boardId);
         var results = found.results().stream().filter(result -> !hidden.hiddenKey(result.authorKey())).map(result -> {
             var item = new LinkedHashMap<String, Object>();
             item.put("board", result.boardCode());
@@ -97,5 +98,13 @@ public class SearchPostsTool implements McpTool {
         content.put("pages", found.navigation().total());
         content.put("results", results);
         return new Result(content, boardId);
+    }
+
+    private SiteSearchView find(McpCaller caller, SiteSearch searched, int page, Long boardId) {
+        try {
+            return search.search(caller.authentication(), searched, page, id -> boardId == null ? boards.open(id) : id == boardId);
+        } catch (SearchBusyException busy) {
+            throw new McpToolException(busy.getMessage());
+        }
     }
 }

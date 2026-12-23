@@ -5,9 +5,23 @@ import com.javaboard.dto.common.PageNavigation;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** A page of a board's list: the notices (first page, not searching), the posts, and page links. */
-public record ArticleListView(List<ArticleRow> notices, List<ArticleRow> rows, long total, PageNavigation navigation,
-                              ArticleSearch search) {
+/**
+ * A page of a board's list: the notices (first page, not searching), the posts, and page links.
+ *
+ * @param capped a search with more results than were counted: {@code total} of them, and the page after the last goes on
+ */
+public record ArticleListView(List<ArticleRow> notices, List<ArticleRow> rows, long total, boolean capped,
+                              PageNavigation navigation, ArticleSearch search) {
+
+    /** This page with the search's own count. */
+    public ArticleListView counted(long total, boolean capped) {
+        return new ArticleListView(notices, rows, total, capped, navigation, search);
+    }
+
+    /** "1234", or "500+" when there are more than counted. */
+    public String totalLabel() {
+        return capped ? total + "+" : String.valueOf(total);
+    }
 
     /** The ids of the notices and posts on this page. */
     public List<Long> ids() {

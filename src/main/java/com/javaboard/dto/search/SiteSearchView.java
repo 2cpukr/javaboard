@@ -14,9 +14,14 @@ import java.util.List;
 public record SiteSearchView(SiteSearch search, long total, boolean capped, List<Tab> tabs, List<Result> results,
                              PageNavigation navigation) {
 
-    /** "1234", or "1000+" when there are more than shown. */
+    /** "1234", or "500+" when there are more than shown. */
     public String totalLabel() {
         return capped ? total + "+" : String.valueOf(total);
+    }
+
+    /** The board narrowed to has more results than were counted. */
+    public boolean boardCapped() {
+        return tabs.stream().anyMatch(tab -> tab.boardId().equals(search.board()) && tab.capped());
     }
 
     /** A board with results: {@code count} of them, more when {@code capped}. */

@@ -136,9 +136,18 @@ class SiteSearchTest extends BoardWebTest {
         try {
             var capped = search(browser(), "스프링");
             assertThat(capped).contains(">2+건<").satisfies(inOrder("search-tab", "검색 공개", "2+"))
-                    .as("both pages of two are still listed").contains("/boards/srch_open/");
+                    .contains("/boards/srch_open/", "href=\"/search?q=" + q("스프링") + "&amp;page=2\"", ">더 찾기</a>");
+            assertThat(page(browser(), "/search?q=" + q("스프링") + "&page=2")).as("counted on: there are no more than three")
+                    .contains(">3건<", "/boards/srch_open/" + single + "\"").doesNotContain("더 찾기");
+
+            jdbcTemplate.update("UPDATE boards SET page_rows = 2 WHERE code = 'srch_open'");
+            assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링"))).contains("<span>2+</span>건", ">더 찾기</a>")
+                    .contains("/boards/srch_open/" + single, "/boards/srch_open/" + both).doesNotContain("/boards/srch_open/" + split);
+            assertThat(page(browser(), "/boards/srch_open?q=" + q("스프링") + "&page=2")).contains("<span>3</span>건")
+                    .contains("/boards/srch_open/" + split).doesNotContain("더 찾기", "/boards/srch_open/" + single);
         } finally {
-            jdbcTemplate.update("UPDATE site_settings SET setting_value = '1000' WHERE setting_key = 'search.count_limit'");
+            jdbcTemplate.update("UPDATE site_settings SET setting_value = '500' WHERE setting_key = 'search.count_limit'");
+            jdbcTemplate.update("UPDATE boards SET page_rows = 20 WHERE code = 'srch_open'");
         }
         assertThat(search(browser(), "스프링")).contains(">3건<").doesNotContain("3+");
     }

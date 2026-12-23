@@ -4,6 +4,7 @@ import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CategoryView;
+import com.javaboard.exception.SearchBusyException;
 import com.javaboard.service.board.notice.GlobalNotices;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.post.PostLister;
@@ -37,7 +38,7 @@ public class BoardListModel {
     /** Adds the list at this page, search and category ({@code null}: all) to the model and returns it. */
     public PostLister.Listed add(Model model, Board board, BoardPermissions permissions, int page,
                                  ArticleSearch.Field field, String q, Long category, Long viewerId, Authentication authentication) {
-        var listed = lister.list(board, permissions, page, searchQueries.board(field, q), category, viewerId);
+        var listed = list(board, permissions, page, searchQueries.board(field, q), category, viewerId);
         var list = listed.list();
         model.addAttribute("searchRefusal", listed.refusal());
         model.addAttribute("list", list);
@@ -51,5 +52,16 @@ public class BoardListModel {
         model.addAttribute("writePath", skin.writePath("/boards/" + board.getCode()));
         model.addAllAttributes(skin.listExtras(board, list, permissions));
         return listed;
+    }
+
+    /** A search that found no turn shows the plain list with the reason, like one refused for its words. */
+    private PostLister.Listed list(Board board, BoardPermissions permissions, int page,
+                                   SearchQueries.Checked<ArticleSearch> checked, Long category, Long viewerId) {
+        try {
+            return lister.list(board, permissions, page, checked, category, viewerId);
+        } catch (SearchBusyException busy) {
+            return lister.list(board, permissions, 1, new SearchQueries.Checked<>(ArticleSearch.NONE, busy.getMessage()),
+                    category, viewerId);
+        }
     }
 }

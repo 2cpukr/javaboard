@@ -4,13 +4,13 @@ import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.common.TextSearch;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import org.hibernate.query.criteria.HibernateCriteriaBuilder;
 import org.springframework.data.jpa.domain.Specification;
 
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -58,17 +58,30 @@ public final class TextMatch {
     }
 
     /**
+     * The attributes as one lower-case text, a line each, to be read post by post: a word has no line break, so it is in
+     * this text when it is in one of them. No index is on it, so PostgreSQL keeps to the order asked for (and looks no
+     * word up in its column statistics while planning, which took 25 ms a query for a long list of words).
+     */
+    public static Expression<String> readText(Path<?> item, CriteriaBuilder cb, String... attributes) {
+        Expression<String> text = cb.concat(item.<String>get(attributes[0]), "\n");
+        for (int i = 1; i < attributes.length; i++) {
+            text = cb.concat(cb.concat(text, item.<String>get(attributes[i])), "\n");
+        }
+        return cb.lower(text);
+    }
+
+    /**
      * None of the words is in any of the attributes (ignoring case, anywhere in the text); no words, always true.
-     * One regular expression of all the words ({@code a|b|c}), so each text is read once however many words there are:
-     * a {@code LIKE} per word read it once for each (load test: 200 words, 75 s → 3.5 s for 50,000 posts).
+     * One regular expression of all the words ({@code a|b|c}) over the attributes together, so each text is read once
+     * however many words there are: a {@code LIKE} per word read it once for each (load test: 200 words, 75 s → 3.5 s
+     * for 50,000 posts).
      */
     public static Predicate noneOf(Collection<String> words, Path<?> item, CriteriaBuilder cb, String... attributes) {
         if (words.isEmpty()) {
             return cb.conjunction();
         }
         var anyWord = ((HibernateCriteriaBuilder) cb).value(anyOf(words));
-        return cb.and(Arrays.stream(attributes).map(name -> cb.isFalse(
-                cb.function("regexp_like", Boolean.class, cb.lower(item.get(name)), anyWord))).toArray(Predicate[]::new));
+        return cb.isFalse(cb.function("regexp_like", Boolean.class, readText(item, cb, attributes), anyWord));
     }
 
     /**

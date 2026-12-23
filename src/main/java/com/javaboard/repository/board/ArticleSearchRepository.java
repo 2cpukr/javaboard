@@ -4,82 +4,279 @@ import com.javaboard.domain.board.Article;
 import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.common.SearchWords;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Site search queries over posts of several boards (standard criteria queries, no database-specific SQL): a page in
- * relevance order (each word in the title counts {@value #TITLE_WEIGHT}, in the content {@value #CONTENT_WEIGHT}, then
- * newest) or newest first, and the number of results per board (all of them, or one board at a time up to a limit).
+ * Queries of the board search and the site search (standard criteria queries, no database-specific SQL): how many posts
+ * match, up to a limit, and the ids of one page of them in an order.
+ * <p>
+ * Finding a word in the indexes takes milliseconds; what costs is reading the text of every post that has it (load test
+ * 2026-12-23: 3 to 10 s for words in half of 300,000 posts). So no query here reads all the matches of a common word
+ * when it can stop earlier: a count stops at its limit, a page in the order of time reads the newest posts first and
+ * stops when it is full, and a page by relevance starts with the titles.
  */
 @Repository
 public class ArticleSearchRepository {
 
     static final int TITLE_WEIGHT = 3;
     static final int CONTENT_WEIGHT = 1;
+    /** From this many matches a page is looked for among the first posts of the order before all matches are read. */
+    private static final int MANY = 500;
+    /** How many posts are read that way, and how many more for each post the page skips or shows. */
+    private static final int READ_FIRST = 4_000;
+    private static final int READ_PER_POST = 10;
+    /** A word on at least this many posts is common; a rarer one has its posts looked up once and for all. */
+    private static final int COMMON = 1_000;
     private static final SearchWords NOT_SCORED = new SearchWords(List.of());
 
+    /** The orders a page can be read in from an index: the site search's newest first and a board's list order. */
+    public enum PageOrder {
+        NEWEST("createdAt", "id"), LIST("threadNo", "replyPath");
+
+        private final String first;
+        private final String second;
+
+        PageOrder(String first, String second) {
+            this.first = first;
+            this.second = second;
+        }
+
+        private List<Order> of(Root<Article> post, CriteriaBuilder cb) {
+            return this == NEWEST ? List.of(cb.desc(post.get(first)), cb.desc(post.get(second)))
+                    : List.of(cb.asc(post.get(first)), cb.asc(post.get(second)));
+        }
+
+        /** Posts up to the one with this first key in the order, and those that share it. */
+        private Predicate upTo(Object key, Root<Article> post, CriteriaBuilder cb) {
+            return this == NEWEST ? cb.greaterThanOrEqualTo(post.get(first), (Instant) key)
+                    : cb.lessThanOrEqualTo(post.get(first), (Long) key);
+        }
+    }
+
     private final EntityManager entityManager;
+    private final int readFirst;
 
+    @Autowired
     public ArticleSearchRepository(EntityManager entityManager) {
+        this(entityManager, READ_FIRST);
+    }
+
+    ArticleSearchRepository(EntityManager entityManager, int readFirst) {
         this.entityManager = entityManager;
-    }
-
-    /** Newest first. */
-    public List<Article> findNewest(Specification<Article> where, int offset, int limit) {
-        return findAllInOrder(ids(where, NOT_SCORED, offset, limit));
+        this.readFirst = readFirst;
     }
 
     /**
-     * In relevance order, the posts of {@code scope} with every word in their title, content or comments.
-     * <p>
-     * A post found only by a comment scores 0, so with one word every post that has it in the title or content comes
-     * first: those are asked for alone, and the comments are searched only for a page that reaches past them. Several
-     * words may be spread over a post and its comments, so they are always looked for in both.
-     *
-     * @param matching how many posts match in all, so comments are not searched when every one is already found
-     *                 ({@link Long#MAX_VALUE} when not known)
+     * How many posts match, counting only up to {@code limit + 1}, so an answer above {@code limit} means "more than
+     * that"; 0 counts all of them.
      */
-    public List<Article> findRelevant(Specification<Article> scope, TextPlaces text, SearchWords words, long matching,
-                                      int offset, int limit) {
-        if (words.words().size() != 1) {
-            return findAllInOrder(ids(scope.and(text.in(ArticleSearch.Field.ALL)), words, offset, limit));
+    public long count(PostSearch search, int limit) {
+        if (search.found() != null) {
+            int found = search.found().size();
+            return limit > 0 ? Math.min(found, limit + 1) : found;
         }
-        var inPosts = scope.and(text.in(ArticleSearch.Field.TITLE_CONTENT));
-        var found = new ArrayList<>(ids(inPosts, words, offset, limit));
-        if (found.size() < limit && offset + found.size() < matching) {
-            long before = found.isEmpty() && offset > 0 ? count(inPosts) : offset + found.size();
-            var onlyInComments = scope.and(text.in(ArticleSearch.Field.COMMENT)).and(ArticleTextMatch.noneOf(words.words()));
-            found.addAll(ids(onlyInComments, NOT_SCORED, (int) Math.max(0, offset - before), limit - found.size()));
+        var where = search.indexed(search.field());
+        if (limit <= 0) {
+            return count(where);
         }
-        return findAllInOrder(found);
+        // With comments every comment that has the word is read before the first post is known: often the posts are enough.
+        if (search.field() == ArticleSearch.Field.ALL) {
+            long inPosts = countUpTo(search.indexed(ArticleSearch.Field.TITLE_CONTENT), limit);
+            if (inPosts > limit) {
+                return inPosts;
+            }
+        }
+        return countUpTo(where, limit);
     }
 
-    /** {@link ArticleTextMatch#of} for the searched words, boards and viewer, in the places of a field. */
-    @FunctionalInterface
-    public interface TextPlaces {
-
-        Specification<Article> in(ArticleSearch.Field field);
+    /** Board id → number of posts matching, every match counted. */
+    public Map<Long, Long> countByBoard(PostSearch search) {
+        if (search.found() != null) {
+            return search.found().values().stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+        }
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createTupleQuery();
+        var root = query.from(Article.class);
+        var board = root.get("board").<Long>get("id");
+        var count = cb.count(root);
+        query.select(cb.tuple(board, count)).where(search.indexed(search.field()).toPredicate(root, query, cb)).groupBy(board);
+        var counts = new HashMap<Long, Long>();
+        for (var row : entityManager.createQuery(query).getResultList()) {
+            counts.put(row.get(board), row.get(count));
+        }
+        return counts;
     }
 
     /**
-     * The ids of one page, ordered by the score of the words (none: not scored), then newest. Only the ids are chosen
-     * here, so the text of every match is not carried through the sort; {@link #findAllInOrder} reads the page's posts.
+     * The search with its posts looked up once and for all ({@link PostSearch#found}) when one of its words is rare: the
+     * posts with the rarest word, then those of them that have the others too. As it is when every word is common.
      */
-    private List<Long> ids(Specification<Article> where, SearchWords scored, int offset, int limit) {
+    public PostSearch narrowed(PostSearch search) {
+        if (search.byAuthor()) {
+            return search;
+        }
+        SearchWords rarest = null;
+        long fewest = COMMON;
+        for (var word : search.words().words()) {
+            var alone = new SearchWords(List.of(word));
+            // Without the comments, which are not counted before all of them are read.
+            var where = search.field() == ArticleSearch.Field.COMMENT ? ArticleSearch.Field.COMMENT : ArticleSearch.Field.TITLE_CONTENT;
+            long posts = countUpTo(search.onBoards().and(ArticleTextMatch.of(where, alone, null, true, search.boardIds(), List.of())),
+                    COMMON - 1);
+            if (posts < fewest) {
+                fewest = posts;
+                rarest = alone;
+            }
+        }
+        if (rarest == null) {
+            return search;
+        }
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createTupleQuery();
+        var root = query.from(Article.class);
+        var id = root.<Long>get("id");
+        var board = root.get("board").<Long>get("id");
+        query.select(cb.tuple(id, board)).where(search.only(rarest).indexed(search.field()).toPredicate(root, query, cb));
+        var posts = new HashMap<Long, Long>();
+        entityManager.createQuery(query).setMaxResults(COMMON).getResultList().forEach(row -> posts.put(row.get(id), row.get(board)));
+        // Rare in the posts but not in their comments.
+        if (posts.size() == COMMON) {
+            return search;
+        }
+        return search.withFound(search.words().words().size() == 1 ? Map.copyOf(posts) : withEveryWord(search, posts));
+    }
+
+    /**
+     * Those of the posts that have every word. Asked board by board: over many boards at once PostgreSQL looked for the
+     * other words in every post before it looked at the ids (load test: 3 s for 700 posts of 300,000).
+     */
+    private Map<Long, Long> withEveryWord(PostSearch search, Map<Long, Long> posts) {
+        var byBoard = posts.entrySet().stream().collect(Collectors.groupingBy(Map.Entry::getValue,
+                Collectors.mapping(Map.Entry::getKey, Collectors.toList())));
+        var found = new HashMap<Long, Long>();
+        byBoard.forEach((board, ids) -> allIds(search.on(board).readingOnly(ids)).forEach(id -> found.put(id, board)));
+        return Map.copyOf(found);
+    }
+
+    private List<Long> allIds(Specification<Article> where) {
         var cb = entityManager.getCriteriaBuilder();
         var query = cb.createQuery(Long.class);
         var root = query.from(Article.class);
         query.select(root.get("id")).where(where.toPredicate(root, query, cb));
-        var order = new ArrayList<Order>();
+        return entityManager.createQuery(query).getResultList();
+    }
+
+    /** The ids of one page of the matches in this order. {@code matching}: how many there are, as far as known. */
+    public List<Long> page(PostSearch search, PageOrder order, long matching, int offset, int limit) {
+        return page(search, order, matching, search.indexed(search.field()),
+                search.byAuthor() ? null : search.reading(search.field()), offset, limit);
+    }
+
+    private List<Long> page(PostSearch search, PageOrder order, long matching, Specification<Article> indexed,
+                            Specification<Article> reading, int offset, int limit) {
+        if (matching > MANY && reading != null && search.found() == null) {
+            var found = amongFirst(search, order, reading, offset, limit);
+            if (found.isPresent()) {
+                return found.get();
+            }
+        }
+        return ids(indexed, NOT_SCORED, order, offset, limit);
+    }
+
+    /**
+     * The page, when it can be told from the first posts of the order alone: read one after another, it is full before
+     * they end, or they are all there is.
+     */
+    private Optional<List<Long>> amongFirst(PostSearch search, PageOrder order, Specification<Article> reading, int offset, int limit) {
+        var last = keyAt(search, order, readFirst + READ_PER_POST * (offset + limit));
+        var found = ids(last == null ? reading : reading.and((root, query, cb) -> order.upTo(last, root, cb)),
+                NOT_SCORED, order, offset, limit);
+        return last == null || found.size() == limit ? Optional.of(found) : Optional.empty();
+    }
+
+    /** The order's first key of the post at this place among all posts of the boards; {@code null} when there are fewer. */
+    private Object keyAt(PostSearch search, PageOrder order, int place) {
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createQuery(Object.class);
+        var root = query.from(Article.class);
+        query.select(root.get(order.first)).where(search.onBoards().toPredicate(root, query, cb)).orderBy(order.of(root, cb));
+        return entityManager.createQuery(query).setFirstResult(place).setMaxResults(1).getResultList().stream().findFirst().orElse(null);
+    }
+
+    /**
+     * The ids of one page in relevance order: each word in the title counts {@value #TITLE_WEIGHT}, in the content
+     * {@value #CONTENT_WEIGHT}, then newest.
+     * <p>
+     * With one or two words, posts that have all of them in the title score more than any other, so those are asked for
+     * alone first. With one word the posts with it in their content only come next, all alike and so newest first, and
+     * last those found only by a comment, which score 0. Several words may be spread over title, content and comments,
+     * so past the titles all of it is looked at together, as are a few matches.
+     *
+     * @param matching how many posts match in all, so nothing more is looked for when every one is found
+     *                 ({@link Long#MAX_VALUE} when not known)
+     */
+    public List<Long> relevant(PostSearch search, long matching, int offset, int limit) {
+        int words = search.words().words().size();
+        if (words > 2 || matching <= MANY || search.found() != null) {
+            return ids(search.indexed(ArticleSearch.Field.ALL), search.words(), PageOrder.NEWEST, offset, limit);
+        }
+        var inTitle = search.indexed(ArticleSearch.Field.TITLE);
+        var found = new ArrayList<>(ids(inTitle, search.words(), PageOrder.NEWEST, offset, limit));
+        if (done(found, matching, offset, limit)) {
+            return found;
+        }
+        if (words == 2) {
+            return ids(search.indexed(ArticleSearch.Field.ALL), search.words(), PageOrder.NEWEST, offset, limit);
+        }
+        long titles = found.isEmpty() && offset > 0 ? count(inTitle) : offset + found.size();
+        var notInTitle = notInTitle(search.words());
+        found.addAll(page(search, PageOrder.NEWEST, matching, search.indexed(ArticleSearch.Field.CONTENT).and(notInTitle),
+                search.reading(ArticleSearch.Field.CONTENT).and(notInTitle), (int) Math.max(0, offset - titles), limit - found.size()));
+        if (done(found, matching, offset, limit)) {
+            return found;
+        }
+        long inPosts = found.isEmpty() && offset > 0 ? count(search.indexed(ArticleSearch.Field.TITLE_CONTENT)) : offset + found.size();
+        var onlyInComments = search.indexed(ArticleSearch.Field.COMMENT).and(ArticleTextMatch.noneOf(search.words().words()));
+        found.addAll(ids(onlyInComments, NOT_SCORED, PageOrder.NEWEST, (int) Math.max(0, offset - inPosts), limit - found.size()));
+        return found;
+    }
+
+    private static boolean done(List<Long> found, long matching, int offset, int limit) {
+        return found.size() == limit || offset + found.size() >= matching;
+    }
+
+    private static Specification<Article> notInTitle(SearchWords words) {
+        return (root, query, cb) -> cb.and(words.words().stream()
+                .map(word -> cb.notLike(cb.lower(root.get("title")), SearchWords.likePattern(word), '\\')).toArray(Predicate[]::new));
+    }
+
+    /**
+     * The ids of one page, ordered by the score of the words (none: not scored), then by {@code order}. Only the ids are
+     * chosen here, so the text of every match is not carried through the sort.
+     */
+    private List<Long> ids(Specification<Article> where, SearchWords scored, PageOrder order, int offset, int limit) {
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createQuery(Long.class);
+        var root = query.from(Article.class);
+        query.select(root.get("id")).where(where.toPredicate(root, query, cb));
+        var orders = new ArrayList<Order>();
         if (!scored.isEmpty()) {
             Expression<Integer> score = cb.literal(0);
             for (var word : scored.words()) {
@@ -89,11 +286,10 @@ public class ArticleSearchRepository {
                 score = cb.sum(score, cb.<Integer>selectCase()
                         .when(cb.like(cb.lower(root.get("content")), pattern, '\\'), CONTENT_WEIGHT).otherwise(0));
             }
-            order.add(cb.desc(score));
+            orders.add(cb.desc(score));
         }
-        order.add(cb.desc(root.get("createdAt")));
-        order.add(cb.desc(root.get("id")));
-        query.orderBy(order);
+        orders.addAll(order.of(root, cb));
+        query.orderBy(orders);
         return entityManager.createQuery(query).setFirstResult(offset).setMaxResults(limit).getResultList();
     }
 
@@ -105,7 +301,15 @@ public class ArticleSearchRepository {
         return entityManager.createQuery(query).getSingleResult();
     }
 
-    /** The posts with these ids, in the order of the ids (one that no longer exists is left out). */
+    private long countUpTo(Specification<Article> where, int limit) {
+        var cb = entityManager.getCriteriaBuilder();
+        var query = cb.createQuery(Long.class);
+        var root = query.from(Article.class);
+        query.select(root.get("id")).where(where.toPredicate(root, query, cb));
+        return entityManager.createQuery(query).setMaxResults(limit + 1).getResultList().size();
+    }
+
+    /** The posts with these ids and their boards, in the order of the ids (one that no longer exists is left out). */
     public List<Article> findAllInOrder(List<Long> ids) {
         if (ids.isEmpty()) {
             return List.of();
@@ -114,32 +318,5 @@ public class ArticleSearchRepository {
         entityManager.createQuery("select a from Article a join fetch a.board where a.id in :ids", Article.class)
                 .setParameter("ids", ids).getResultList().forEach(article -> byId.put(article.getId(), article));
         return ids.stream().map(byId::get).filter(Objects::nonNull).toList();
-    }
-
-    /** Board id → number of posts matching. */
-    public Map<Long, Long> countByBoard(Specification<Article> where) {
-        var cb = entityManager.getCriteriaBuilder();
-        var query = cb.createTupleQuery();
-        var root = query.from(Article.class);
-        var board = root.get("board").<Long>get("id");
-        var count = cb.count(root);
-        query.select(cb.tuple(board, count)).where(where.toPredicate(root, query, cb)).groupBy(board);
-        var counts = new HashMap<Long, Long>();
-        for (var row : entityManager.createQuery(query).getResultList()) {
-            counts.put(row.get(board), row.get(count));
-        }
-        return counts;
-    }
-
-    /**
-     * How many posts match, counting only up to {@code limit + 1} (their ids), so a count above {@code limit} means
-     * "more than that" and a common word does not read all its matches.
-     */
-    public long countUpTo(Specification<Article> where, int limit) {
-        var cb = entityManager.getCriteriaBuilder();
-        var query = cb.createQuery(Long.class);
-        var root = query.from(Article.class);
-        query.select(root.get("id")).where(where.toPredicate(root, query, cb));
-        return entityManager.createQuery(query).setMaxResults(limit + 1).getResultList().size();
     }
 }
