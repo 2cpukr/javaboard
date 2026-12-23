@@ -38,7 +38,7 @@
                 <form id="member-filter" method="get" th:action="@{/admin/members}" role="search"
                       class="flex flex-wrap items-center justify-end gap-2">
                         <input type="search" name="q" th:value="${search.text()}" maxlength="120"
-                               placeholder="닉네임·아이디·이메일" aria-label="닉네임·아이디·이메일 검색"
+                               placeholder="정확한 닉네임·아이디·이메일" aria-label="정확한 닉네임·아이디·이메일로 검색"
                                class="w-56 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                         <button type="submit"
                                 class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>

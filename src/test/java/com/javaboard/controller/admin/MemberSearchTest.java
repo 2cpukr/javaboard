@@ -45,25 +45,26 @@ class MemberSearchTest extends WebIntegrationTest {
     }
 
     @Test
-    void searchesNicknamesUsernamesAndEmailsInAnyCase() throws Exception {
-        assertThat(list("q=" + encode("알파"))).contains(alpha).doesNotContain(beta);
+    void findsAWholeNicknameUsernameOrEmailInAnyCase() throws Exception {
+        assertThat(list("q=" + encode("검색알파"))).contains(alpha).doesNotContain(beta);
         assertThat(list("q=SRCH-BETA")).contains(beta).doesNotContain(alpha);
-        assertThat(list("q=gamma-MAIL")).contains(gamma).doesNotContain(beta);
+        assertThat(list("q=gamma-MAIL@example.com")).contains(gamma).doesNotContain(beta);
         // Wildcards are plain letters.
-        assertThat(list("q=" + encode("_100%"))).contains(gamma).doesNotContain(alpha);
-        assertThat(list("q=" + encode("%"))).contains(gamma).doesNotContain(beta);
+        assertThat(list("q=" + encode("검색감마_100%"))).contains(gamma).doesNotContain(alpha);
+        assertThat(list("q=" + encode("검색감마%"))).doesNotContain(gamma);
     }
 
     @Test
     void filtersByStatusAndKeepsTheSearchInThePageLinks() throws Exception {
-        assertThat(list("q=srch-&status=BLOCKED")).contains(gamma).doesNotContain(alpha);
-        assertThat(list("q=srch-&status=ACTIVE")).contains(alpha, beta).doesNotContain(gamma);
+        assertThat(list("status=BLOCKED")).contains(gamma).doesNotContain(alpha);
+        assertThat(list("q=srch-gamma&status=BLOCKED")).contains(gamma);
+        assertThat(list("q=srch-gamma&status=ACTIVE")).doesNotContain(gamma);
         // Withdrawn members have their own menu; an unknown status is ignored.
-        assertThat(list("q=srch-&status=WITHDRAWN")).contains(alpha, gamma);
-        assertThat(list("q=srch-&status=nope")).contains(alpha, gamma);
+        assertThat(list("q=srch-gamma&status=WITHDRAWN")).contains(gamma);
+        assertThat(list("q=srch-gamma&status=nope")).contains(gamma);
         assertThat(list("q=" + encode("없는회원zz"))).contains("조건에 맞는 회원이 없습니다.");
-        var page = list("q=srch-&status=BLOCKED");
-        assertThat(page).contains("name=\"q\"").contains("value=\"srch-\"").contains("<option value=\"BLOCKED\" selected=\"selected\">");
+        var page = list("q=srch-gamma&status=BLOCKED");
+        assertThat(page).contains("name=\"q\"").contains("value=\"srch-gamma\"").contains("<option value=\"BLOCKED\" selected=\"selected\">");
     }
 
     private String list(String query) throws Exception {

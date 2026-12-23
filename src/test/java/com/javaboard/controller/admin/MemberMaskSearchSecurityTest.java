@@ -23,8 +23,8 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Security: the member list masks usernames and emails, and an administrator who may only look (READ) cannot unmask
- * them (정보 조회 needs MANAGE and is audited). Searching by a part of them would tell them letter by letter, unseen.
+ * Security: the member list masks usernames and emails, nicknames and emails; 정보 조회 shows them, audited and
+ * limited. Searching by a part of them would tell them letter by letter, unseen, so no administrator can.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MemberMaskSearchSecurityTest extends WebIntegrationTest {
@@ -52,17 +52,18 @@ class MemberMaskSearchSecurityTest extends WebIntegrationTest {
     }
 
     @Test
-    void aReaderCannotGuessAMaskedUsernameOrEmailByItsParts() throws Exception {
-        for (var part : new String[]{"zqhid", "hidden-name", "zqsec", "secret.mail", "mail@example.com"}) {
+    void nobodyGuessesAMaskedValueByItsParts() throws Exception {
+        for (var part : new String[]{"zqhid", "hidden-name", "zqsec", "secret.mail", "mail@example.com", "@example.com", "가려진", "%", "zqhidden-nam_"}) {
             assertThat(list(READER, part)).as(part).doesNotContain(row);
-            assertThat(list(MANAGER, part)).as("who may open the member's information: " + part).contains(row);
+            assertThat(list(MANAGER, part)).as("who may open the member's information: " + part).doesNotContain(row);
         }
     }
 
     @Test
-    void aReaderStillFindsAMemberByNicknameOrTheWholeUsernameOrEmail() throws Exception {
-        for (var known : new String[]{"가려진", "ZQhidden-name", "zqsecret.mail@example.com"}) {
+    void aMemberIsFoundByTheWholeNicknameUsernameOrEmail() throws Exception {
+        for (var known : new String[]{"가려진닉", "ZQhidden-name", "zqsecret.mail@example.com"}) {
             assertThat(list(READER, known)).as(known).contains(row);
+            assertThat(list(MANAGER, known)).as(known).contains(row);
         }
     }
 
