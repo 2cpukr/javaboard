@@ -3,9 +3,11 @@ package com.javaboard.controller.admin.block;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.dto.analytics.AgentStatsView;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.analytics.UserAgentCounter;
+import com.javaboard.service.analytics.UserAgentStatsQueryService;
 import com.javaboard.service.block.RecommendedBotRules;
 import com.javaboard.service.block.UserAgentRules;
 import com.javaboard.support.WebIntegrationTest;
@@ -53,6 +55,9 @@ class BotBlockTest extends WebIntegrationTest {
 
     @Autowired
     private UserAgentCounter counter;
+
+    @Autowired
+    private UserAgentStatsQueryService agentStats;
 
     @BeforeAll
     void seed() {
@@ -190,6 +195,29 @@ class BotBlockTest extends WebIntegrationTest {
         assertThat(page).contains(browserAgent, bot, "robot-badge", "StatsBot", "요청이 많은 User-Agent");
         var past = get(adminBrowser(), "/admin/agent-stats?month=2020-01&day=2020-01-05").body();
         assertThat(past).contains("2020-01 일별", "기록된 요청이 없습니다.");
+    }
+
+    @Test
+    void aUserAgentOfSeveralDaysAndMonthsIsCountedOnce() {
+        agentDay("2019-03-01", "a", 2);
+        agentDay("2019-03-02", "a", 3);
+        agentDay("2019-03-02", "b", 1);
+        agentDay("2019-04-30", "a", 4);
+
+        var march = agentStats.stats("2019-03", null);
+        assertThat(march.days()).hasSize(31);
+        assertThat(march.days().get(1)).isEqualTo(new AgentStatsView.Row("2019-03-02", 4, 0, 2));
+        assertThat(march.monthTotal()).isEqualTo(new AgentStatsView.Row("2019-03", 6, 0, 2));
+        assertThat(march.months()).hasSize(12).contains(new AgentStatsView.Row("2019-04", 4, 0, 1),
+                new AgentStatsView.Row("2019-05", 0, 0, 0));
+        assertThat(march.yearTotal()).isEqualTo(new AgentStatsView.Row("2019", 10, 0, 2));
+        assertThat(march.agentCount()).isEqualTo(2);
+        assertThat(agentStats.stats("2019-03", "2019-03-01").agentCount()).isEqualTo(1);
+    }
+
+    private void agentDay(String day, String agent, int requests) {
+        jdbcTemplate.update("INSERT INTO user_agent_daily_stats (stat_date, agent_hash, user_agent, request_count, blocked_count) "
+                + "VALUES (?, ?, ?, ?, 0)", Date.valueOf(day), agent.repeat(64), "Months/" + agent, requests);
     }
 
     @Test

@@ -14,14 +14,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * Reads the User-Agent statistics for the admin screen; days without requests show as 0. Counts still in memory
- * ({@link UserAgentCounter}, written every minute) are not shown yet.
+ * ({@link UserAgentCounter}, written every minute) are not shown yet. Months that are over come from memory
+ * ({@link UserAgentMonths}).
  */
 @Service
 public class UserAgentStatsQueryService {
@@ -29,12 +30,14 @@ public class UserAgentStatsQueryService {
     public static final int TOP_AGENTS = 100;
 
     private final UserAgentDailyStatRepository stats;
+    private final UserAgentMonths monthly;
     private final UserAgentRules rules;
     private final StorageTimeZone storageTimeZone;
 
-    public UserAgentStatsQueryService(UserAgentDailyStatRepository stats, UserAgentRules rules,
-                                      StorageTimeZone storageTimeZone) {
+    public UserAgentStatsQueryService(UserAgentDailyStatRepository stats, UserAgentMonths monthly,
+                                      UserAgentRules rules, StorageTimeZone storageTimeZone) {
         this.stats = stats;
+        this.monthly = monthly;
         this.rules = rules;
         this.storageTimeZone = storageTimeZone;
     }
@@ -50,10 +53,12 @@ public class UserAgentStatsQueryService {
         if (chosenDay != null && !shown.contains(chosenDay)) {
             chosenDay = null;
         }
-        var yearRows = stats.dailyTotals(shown.yearStart(), shown.yearEnd()).stream()
-                .collect(Collectors.toMap(AgentDayTotal::day, Function.identity()));
-        var days = shown.days().stream().map(date -> dayRow(date, yearRows.get(date))).toList();
-        var months = shown.yearMonths().stream().map(ym -> monthRow(ym, yearRows)).toList();
+        var year = new LinkedHashMap<YearMonth, UserAgentMonths.Month>();
+        shown.yearMonths().forEach(ym -> year.put(ym, monthly.of(ym, shown.today())));
+        var chosenMonth = year.get(shown.month());
+        var dayRows = chosenMonth.days().stream().collect(Collectors.toMap(AgentDayTotal::day, Function.identity()));
+        var days = shown.days().stream().map(date -> dayRow(date, dayRows.get(date))).toList();
+        var months = year.entrySet().stream().map(entry -> monthRow(entry.getKey(), entry.getValue())).toList();
 
         var from = chosenDay != null ? chosenDay : shown.firstDay();
         var to = chosenDay != null ? chosenDay : shown.lastDay();
@@ -62,11 +67,10 @@ public class UserAgentStatsQueryService {
                 .map(agent -> new AgentStatsView.Agent(agent.userAgent(), agent.requests(), agent.blocked(),
                         VisitorAgent.isRobot(agent.userAgent()), rule(currentRules, agent.userAgent())))
                 .toList();
-        var monthAgents = stats.countAgents(shown.firstDay(), shown.lastDay());
-        return new AgentStatsView(shown, chosenDay, days, total(shown.month().toString(), days, monthAgents),
+        return new AgentStatsView(shown, chosenDay, days, total(shown.month().toString(), days, chosenMonth.agents()),
                 max(days), months, max(months), total(String.valueOf(shown.month().getYear()), months,
                 stats.countAgents(shown.yearStart(), shown.yearEnd())),
-                agents, chosenDay != null ? stats.countAgents(from, to) : monthAgents);
+                agents, chosenDay != null ? stats.countAgents(from, to) : chosenMonth.agents());
     }
 
     private String rule(List<String> currentRules, String userAgent) {
@@ -81,11 +85,9 @@ public class UserAgentStatsQueryService {
                 : new AgentStatsView.Row(date.toString(), total.requests(), total.blocked(), total.agents());
     }
 
-    private AgentStatsView.Row monthRow(YearMonth month, Map<LocalDate, AgentDayTotal> yearRows) {
-        var inMonth = yearRows.values().stream().filter(total -> YearMonth.from(total.day()).equals(month)).toList();
-        long agents = inMonth.isEmpty() ? 0 : stats.countAgents(month.atDay(1), month.atEndOfMonth());
-        return new AgentStatsView.Row(month.toString(), inMonth.stream().mapToLong(AgentDayTotal::requests).sum(),
-                inMonth.stream().mapToLong(AgentDayTotal::blocked).sum(), agents);
+    private static AgentStatsView.Row monthRow(YearMonth month, UserAgentMonths.Month found) {
+        return new AgentStatsView.Row(month.toString(), found.days().stream().mapToLong(AgentDayTotal::requests).sum(),
+                found.days().stream().mapToLong(AgentDayTotal::blocked).sum(), found.agents());
     }
 
     private static AgentStatsView.Row total(String label, List<AgentStatsView.Row> rows, long agents) {

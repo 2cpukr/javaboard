@@ -1,5 +1,9 @@
 package com.javaboard.controller.admin;
 
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.audit.AuditOrigin;
+import com.javaboard.domain.audit.SecurityAuditLog;
+import com.javaboard.domain.member.User;
 import com.javaboard.support.SqlLog;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
@@ -47,5 +51,44 @@ class AdminPageQueriesTest extends AdminWebTestSupport {
                         .isLessThanOrEqualTo(1);
             }
         }
+    }
+
+    /**
+     * A log searched by a whole username or IP address is answered by an index: that account's or address's rows only
+     * (not those of a longer username), without the word looked for in every row. Part of one is still found anywhere.
+     */
+    @Test
+    void aWholeUsernameOrAddressIsNotLookedForInEveryLogRow() throws Exception {
+        var account = saveAdmin("log-words", "x", "ADMIN", "ACTIVE", true).getUser();
+        var longer = saveAdmin("log-words-2", "x", "ADMIN", "ACTIVE", true).getUser();
+        var mine = signIn(account, "10.77.1.1");
+        var theirs = signIn(longer, "10.77.1.12");
+        try (var client = HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build()) {
+            login(client, "test-super-admin");
+            for (var whole : List.of("log-words", "10.77.1.1", "log-words%20LOGIN_SUCCESS")) {
+                var html = new String[1];
+                var sql = SqlLog.during(() -> html[0] = search(client, whole));
+                assertThat(html[0]).as(whole).contains(">" + mine.getId() + "</td>", "찾은 기록 1건")
+                        .doesNotContain(">" + theirs.getId() + "</td>");
+                assertThat(sql).as(whole).filteredOn(s -> s.contains(" from security_audit_logs ")).isNotEmpty()
+                        .noneMatch(s -> !whole.contains("%20") && s.contains(" like "))
+                        .allMatch(s -> s.contains(whole.startsWith("log") ? ".user_id=?" : ".ip_address=?"));
+            }
+            for (var part : List.of("log-word", "10.77.1")) {
+                assertThat(search(client, part)).as(part)
+                        .contains(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>", "찾은 기록 2건");
+            }
+        } finally {
+            securityLogRepository.deleteAll(List.of(mine, theirs));
+        }
+    }
+
+    private SecurityAuditLog signIn(User user, String ip) {
+        return securityLogRepository.save(new SecurityAuditLog(user, AuditAction.LOGIN_SUCCESS, "/login", true,
+                new AuditOrigin(ip, null), null));
+    }
+
+    private String search(HttpClient client, String words) throws Exception {
+        return client.send(htmlRequest("/admin/security-logs?q=" + words).build(), HttpResponse.BodyHandlers.ofString()).body();
     }
 }
