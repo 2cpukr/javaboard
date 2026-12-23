@@ -16,6 +16,12 @@ public interface PostCollectionRepository extends JpaRepository<PostCollection, 
 
     Optional<PostCollection> findByPublicKey(String publicKey);
 
+    boolean existsByPublicKey(String publicKey);
+
+    /** The collection that had this address before. */
+    @Query("select c from PostCollection c join PostCollectionOldAddress o on o.collectionId = c.id where o.address = :address")
+    Optional<PostCollection> findByOldAddress(String address);
+
     /** Whether the post is in an active member's open collection, and on which board. */
     @Query("select i.boardId from PostCollectionItem i join PostCollection c on c.id = i.collectionId "
             + "join User u on u.id = c.memberId where i.articleId = :articleId and c.open = true "

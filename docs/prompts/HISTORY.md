@@ -674,3 +674,4 @@
 - [x] 세워 찍은 휴대폰 사진의 작은 사본과 아이콘을 바로 세움(EXIF 방향) (2026-12-24-photo-orientation.txt)
 - [x] 글쓰기 사진 돌리기 버튼: 웹편집기 본문 사진, 새로 고른 첨부 사진, 앱 편집기 연결 (2026-12-24-photo-turn-button.txt)
 - [x] 메모리에 모았다가 쓰는 통계 7곳의 같은 코드를 PendingCounts 하나로 합침 (2026-12-24-pending-counts.txt)
+- [x] 내 글 모음 주소를 회원이 직접 정함(글을 넣은 뒤에는 한 번만, 글이 있던 옛 주소는 새 주소로 이어짐) (2026-12-23-post-collection-address.txt)

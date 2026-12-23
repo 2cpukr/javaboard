@@ -7,6 +7,7 @@ import com.javaboard.dto.collection.CollectionFooterForm;
 import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.collection.CollectionAddresses;
 import com.javaboard.service.collection.CollectionEditor;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.collection.CollectionImages;
@@ -43,15 +44,18 @@ public class MyCollectionController {
     private final CollectionImages images;
     private final CollectionFooters footers;
     private final ThemeImport themes;
+    private final CollectionAddresses addresses;
 
     public MyCollectionController(MyCollectionPage page, CollectionEditor editor, CollectionItems items,
-                                  CollectionImages images, CollectionFooters footers, ThemeImport themes) {
+                                  CollectionImages images, CollectionFooters footers, ThemeImport themes,
+                                  CollectionAddresses addresses) {
         this.page = page;
         this.editor = editor;
         this.items = items;
         this.images = images;
         this.footers = footers;
         this.themes = themes;
+        this.addresses = addresses;
     }
 
     @GetMapping
@@ -64,6 +68,22 @@ public class MyCollectionController {
                        RedirectAttributes flash) {
         editor.open(principal.getUserId(), open);
         return saved(flash, open ? "모음을 열었습니다." : "모음을 닫았습니다.", "");
+    }
+
+    /** Gives the collection an address; the last change allowed is asked about first. */
+    @PostMapping("/address")
+    public String address(@RequestParam(defaultValue = "") String address, @RequestParam(defaultValue = "false") boolean confirmed,
+                          @AuthenticationPrincipal DatabaseUserPrincipal principal, RedirectAttributes flash) {
+        try {
+            if (addresses.change(principal.getUserId(), address, confirmed) == CollectionAddresses.Result.SAVED) {
+                return saved(flash, "모음 주소를 저장했습니다.", "address");
+            }
+            flash.addFlashAttribute("addressLast", CollectionAddresses.written(address));
+        } catch (BusinessException e) {
+            flash.addFlashAttribute("addressProblem", e.getMessage());
+        }
+        flash.addFlashAttribute("addressTyped", address);
+        return PAGE + "#address";
     }
 
     @PostMapping("/style")

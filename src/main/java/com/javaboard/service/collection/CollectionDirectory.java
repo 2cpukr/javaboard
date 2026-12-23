@@ -54,13 +54,20 @@ public class CollectionDirectory {
     /**
      * The collection at this address, for whoever opens it: 404 while collections are off, while its member keeps it
      * closed (they still see it themselves) and once its member is not an active one.
+     *
+     * @throws CollectionMovedException when it had this address before
      */
     @Transactional(readOnly = true)
     public PostCollection shown(String key, Long viewerId) {
         collectionSwitch.require();
-        return Optional.ofNullable(key).filter(CollectionKey::wellFormed).flatMap(collections::findByPublicKey)
-                .filter(collection -> !collection.isOfSite())
-                .filter(collection -> visible(collection, viewerId)).orElseThrow(CollectionSwitch::missing);
+        var written = Optional.ofNullable(key).filter(CollectionKey::wellFormed).orElseThrow(CollectionSwitch::missing);
+        var found = collections.findByPublicKey(written).filter(collection -> !collection.isOfSite());
+        if (found.isEmpty()) {
+            collections.findByOldAddress(written).filter(collection -> visible(collection, viewerId)).ifPresent(collection -> {
+                throw new CollectionMovedException(collection.getPublicKey());
+            });
+        }
+        return found.filter(collection -> visible(collection, viewerId)).orElseThrow(CollectionSwitch::missing);
     }
 
     /** Whether the viewer may open it now, a member's or the site's. */

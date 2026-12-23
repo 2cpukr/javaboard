@@ -15,6 +15,16 @@ import java.time.Instant;
         @UniqueConstraint(name = "uk_post_collections_key", columnNames = "public_key")})
 public class PostCollection {
 
+    /** What changing the address now would be. */
+    public enum AddressChange {
+        /** No post was ever put in: as often as they like. */
+        FREE,
+        /** From the random address, with posts: does not count. */
+        FIRST,
+        LAST,
+        NONE
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -22,8 +32,19 @@ public class PostCollection {
     @Column(name = "member_id", updatable = false)
     private Long memberId;
 
-    @Column(name = "public_key", nullable = false, updatable = false, length = 20)
+    @Column(name = "public_key", nullable = false, length = 20)
     private String publicKey;
+
+    /** A post was ever put in, also when none is there now. */
+    @Column(name = "had_post", nullable = false)
+    private Boolean hadPost = false;
+
+    @Column(name = "address_chosen", nullable = false)
+    private Boolean addressChosen = false;
+
+    /** The one change allowed after a post was put in is used. */
+    @Column(name = "address_changed", nullable = false)
+    private Boolean addressChanged = false;
 
     @Column(name = "is_open", nullable = false)
     private Boolean open = false;
@@ -74,6 +95,26 @@ public class PostCollection {
         updatedAt = Instant.now();
     }
 
+    public void postAdded() {
+        this.hadPost = true;
+    }
+
+    public AddressChange addressChange() {
+        if (!hadPost) {
+            return AddressChange.FREE;
+        }
+        if (!addressChosen) {
+            return AddressChange.FIRST;
+        }
+        return addressChanged ? AddressChange.NONE : AddressChange.LAST;
+    }
+
+    public void changeAddress(String address) {
+        this.addressChanged = addressChange() == AddressChange.LAST;
+        this.addressChosen = true;
+        this.publicKey = address;
+    }
+
     public void open(boolean open) {
         this.open = open;
     }
@@ -107,6 +148,8 @@ public class PostCollection {
     /** Whether it is this member's ({@code null}: a visitor, nobody's). */
     public boolean isOf(Long viewerId) { return memberId != null && memberId.equals(viewerId); }
     public String getPublicKey() { return publicKey; }
+    public boolean hadPost() { return hadPost; }
+    public boolean isAddressChosen() { return addressChosen; }
     public boolean isOpen() { return Boolean.TRUE.equals(open); }
     public CollectionStyle getStyle() { return style; }
     public String getTheme() { return theme; }
