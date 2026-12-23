@@ -5,6 +5,7 @@
     <title th:text="${mode.title()} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글쓰기 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/picture-thumb.js}"></script>
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
         <script defer th:src="@{/site-ui/byte-size.js}"></script>
         <script defer th:src="@{/site-ui/attachments.js}"></script>
         <script defer th:src="@{/site-ui/upload-progress.js}"></script>

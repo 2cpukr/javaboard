@@ -2,8 +2,9 @@
 // member and gets no token: the app hands over the allowed tools and the document, uploads and fetches the pictures
 // itself with its own token, and takes the finished document back.
 //
-// The app calls window.javaboardApp (open, insertImage, showImage, send); the page answers through the JavaboardApp
-// channel with JSON: ready, opened {doc}, pickImages, needImage {id}, value {doc, text, html}.
+// The app calls window.javaboardApp (open, insertImage, showImage, replaceImage, send); the page answers through the
+// JavaboardApp channel with JSON: ready, opened {doc}, pickImages, needImage {id},
+// turnImage {id, quarters} (clockwise, answered with replaceImage), value {doc, text, html}.
 (() => {
     const box = document.querySelector('[data-app-editor]');
     const tell = (type, more = {}) => {
@@ -28,20 +29,30 @@
     }
 
     window.javaboardApp = {
-        /** Starts the editor once: {features, colors, uploadUrl, doc} as GET /api/v1/boards/{code}/editor gives them. */
+        /** Starts the editor once: {features, colors, uploadUrl, doc} as GET /api/v1/boards/{code}/editor gives them,
+         *  and turnsImages: true from an app that can turn pictures. */
         open(form) {
             if (started) return;
             uploadUrl = form.uploadUrl || '';
             box.dataset.features = (form.features || []).join(',');
             box.dataset.colors = (form.colors || []).join(',');
             box.querySelector('input[name=contentDoc]').value = form.doc || '';
-            started = window.javaboardRichEditor.start(box, { imageAddress, pickImages: () => tell('pickImages') });
+            started = window.javaboardRichEditor.start(box, {
+                imageAddress,
+                pickImages: () => tell('pickImages'),
+                turnImage: form.turnsImages ? (id, quarters) => tell('turnImage', { id: Number(id), quarters }) : null,
+            });
             tell('opened', { doc: JSON.stringify(started.editor.getJSON()) });
         },
         /** Puts an uploaded picture at the cursor. */
         insertImage(id, fileName, address) {
             pictures.set(String(id), address);
             started.insertImage(id, fileName);
+        },
+        /** Puts an uploaded turned picture in the place of the one it was turned from. */
+        replaceImage(id, newId, address) {
+            pictures.set(String(newId), address);
+            started.replaceImage(id, newId);
         },
         /** Shows a picture of the document the page asked for (needImage). */
         showImage(id, address) {

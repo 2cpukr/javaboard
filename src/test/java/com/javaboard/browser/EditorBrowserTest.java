@@ -19,8 +19,10 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +34,8 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 
@@ -129,7 +133,7 @@ class EditorBrowserTest extends BrowserTestSupport {
 
         // On a phone the row slides to the tools further on; the cursor going up stays below the tools.
         editor.locator("button[aria-label='표 넣기']").click();
-        assertThat(editor.locator(".rich-table-tools")).isInViewport();
+        assertThat(editor.locator(".rich-table-tools[aria-label=표]")).isInViewport();
         for (int line = 0; line < 40; line++) {
             page.keyboard().press("ArrowUp");
         }
@@ -196,8 +200,10 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(surface.locator("img.rich-image")).hasCount(1);
         page.waitForFunction("() => document.querySelector('.ProseMirror img.rich-image').naturalWidth > 0");
 
+        turnThePicture(surface, screen);
+
         // A table: its tools show only while the cursor is in it.
-        var tableTools = editor.locator(".rich-table-tools");
+        var tableTools = editor.locator(".rich-table-tools[aria-label=표]");
         assertThat(tableTools).isHidden();
         editor.locator(".rich-toolbar button[aria-label='표 넣기']").click();
         assertThat(tableTools).isVisible();
@@ -239,6 +245,45 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => document.querySelector('.rich-content img').naturalWidth > 0");
         screenshot(screen + "-editor-view");
         expectNoSidewaysScroll(screen + "-editor-view");
+    }
+
+    /**
+     * 사진 돌리기, shown only while the picture is selected: the 40x20 picture stands after one turn, lies again after
+     * two, and turns made before are not uploaded again. Leaves the picture lying and the cursor in the line after it.
+     */
+    private void turnThePicture(Locator surface, String screen) {
+        var photoTools = page.locator(".rich-table-tools[aria-label='사진 돌리기']");
+        var right = photoTools.locator("button[aria-label='사진을 오른쪽으로 90도 돌리기']");
+        var left = photoTools.locator("button[aria-label='사진을 왼쪽으로 90도 돌리기']");
+        var uploads = new AtomicInteger();
+        page.onRequest(request -> {
+            if ("POST".equals(request.method()) && request.url().endsWith("/images")) {
+                uploads.incrementAndGet();
+            }
+        });
+        var image = surface.locator("img.rich-image");
+        image.click();
+        assertThat(photoTools).isVisible();
+        right.click();
+        waitForPicture(20, 40);
+        assertThat(photoTools).isVisible();
+        screenshot(screen + "-editor-photo-turned");
+        expectNoSidewaysScroll(screen + "-editor-photo-turned");
+        right.click();
+        waitForPicture(40, 20);
+        left.click();
+        waitForPicture(20, 40);
+        left.click();
+        waitForPicture(40, 20);
+        org.assertj.core.api.Assertions.assertThat(uploads).as("a quarter and a half turn").hasValue(2);
+        assertThat(image).hasCount(1);
+        page.keyboard().press("ArrowRight");
+        page.keyboard().press("Enter");
+    }
+
+    private void waitForPicture(int width, int height) {
+        page.waitForFunction("([width, height]) => { const image = document.querySelector('.ProseMirror img.rich-image');"
+                + " return image.naturalWidth === width && image.naturalHeight === height; }", List.of(width, height));
     }
 
     /** 원글 내용 넣기 on the reply form (site-ui/quote-button.js): in, out and in again, in the editor and a text box. */
@@ -388,6 +433,8 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => told.some((message) => message.type === 'pickImages')");
         page.evaluate("(address) => javaboardApp.insertImage(8, 'cat.png', address)", picture);
         assertThat(surface.locator("img")).hasCount(2);
+        // This app did not say that it can turn pictures.
+        assertThat(page.locator(".rich-table-tools")).hasCount(0);
         screenshot("mobile-app-editor");
         expectNoSidewaysScroll("mobile-app-editor");
 
@@ -398,5 +445,31 @@ class EditorBrowserTest extends BrowserTestSupport {
         org.assertj.core.api.Assertions.assertThat((String) answer.get("text")).contains("굵은 글", "[이미지]");
         org.assertj.core.api.Assertions.assertThat((String) answer.get("html"))
                 .contains("src=\"/api/v1/boards/free/images/7\"").doesNotContain("data:image");
+    }
+
+    /** An app that turns pictures gets the 사진 돌리기 buttons: it is asked, and hands over the turned picture's number. */
+    @Test
+    void theAppTurnsAPicture() {
+        openPage(new Browser.NewContextOptions().setViewportSize(390, 700).setIsMobile(true).setHasTouch(true));
+        page.addInitScript("window.told = []; window.JavaboardApp = { postMessage: (text) => window.told.push(JSON.parse(text)) };");
+        page.navigate("/app/editor");
+        page.waitForFunction("() => told.some((message) => message.type === 'ready')");
+        page.evaluate("""
+                () => {
+                    javaboardApp.open({ features: ['image'], colors: [], turnsImages: true,
+                        uploadUrl: '/api/v1/boards/free/images', doc: JSON.stringify({ type: 'doc', content: [
+                            { type: 'image', attrs: { id: 7, alt: '사진' } }, { type: 'paragraph' }] }) });
+                    javaboardApp.showImage(7, "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'/%3E");
+                }""");
+        page.waitForFunction("() => document.querySelector('.ProseMirror img').naturalWidth === 40");
+        page.locator(".ProseMirror img").click();
+        page.locator("button[aria-label='사진을 왼쪽으로 90도 돌리기']").click();
+        page.waitForFunction("() => told.some((message) => message.type === 'turnImage' && message.id === 7 && message.quarters === 3)");
+        page.evaluate("() => javaboardApp.replaceImage(7, 8, \"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='40'/%3E\")");
+        page.waitForFunction("() => document.querySelector('.ProseMirror img').naturalHeight === 40");
+        page.evaluate("() => javaboardApp.send()");
+        var answer = (java.util.Map<?, ?>) page.evaluate("() => told.find((message) => message.type === 'value')");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("doc")).contains("\"id\":8", "\"alt\":\"사진\"")
+                .doesNotContain("\"id\":7");
     }
 }

@@ -9,7 +9,7 @@
 // The member app shows the same editor in a web view (site-ui/app-editor.js): it starts it itself
 // (window.javaboardRichEditor.start) and gives a host, because there the app picks, uploads and fetches the pictures.
 import { Editor, Extension, Mark, Node } from '@tiptap/core';
-import { Selection } from '@tiptap/pm/state';
+import { NodeSelection, Selection } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
@@ -141,7 +141,8 @@ export function youtubeId(address) {
 
 /**
  * Starts the editor in the box. The host is given by the app only: {@code imageAddress(id)} is where a picture is shown
- * from, {@code pickImages()} is the image button (the app then calls {@code insertImage}).
+ * from, {@code pickImages()} is the image button (the app then calls {@code insertImage}), {@code turnImage(id, quarters)}
+ * turns a picture clockwise (the app then calls {@code replaceImage}; without it there are no buttons for that).
  */
 function start(box, host = null) {
     const form = box.closest('form');
@@ -189,7 +190,8 @@ function start(box, host = null) {
     ];
     if (has('textAlign')) extensions.push(TextAlign);
     if (has('textColor')) extensions.push(textColor(colorKeys));
-    if (has('image')) extensions.push(editorImage(host ? host.imageAddress : (id) => box.dataset.uploadUrl + '/' + encodeURIComponent(id)));
+    const imageAddress = host ? host.imageAddress : (id) => box.dataset.uploadUrl + '/' + encodeURIComponent(id);
+    if (has('image')) extensions.push(editorImage(imageAddress));
     if (has('youtube')) extensions.push(Youtube);
     // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
     if (has('table')) extensions.push(TableKit.configure({ table: { resizable: false } }));
@@ -209,13 +211,21 @@ function start(box, host = null) {
     }
 
     async function upload(file) {
+        const id = await send(file);
+        if (id === null) return;
+        turns.set(String(id), { file, quarters: 0, ids: [id] });
+        insertImage(id, file.name);
+    }
+
+    /** Uploads the picture; its number, or null after saying why not. */
+    async function send(file) {
         if (!IMAGE_TYPES.includes(file.type)) {
             tell(file.name + ': 이미지 파일(PNG, JPEG, GIF, WebP)만 넣을 수 있습니다.');
-            return;
+            return null;
         }
         if (maxBytes && file.size > maxBytes) {
             tell(file.name + ': 이미지는 ' + box.dataset.imageMaxSize + '까지 넣을 수 있습니다.');
-            return;
+            return null;
         }
         const body = new FormData();
         body.append('file', file);
@@ -227,7 +237,7 @@ function start(box, host = null) {
                 { Accept: 'application/json' });
         } catch (e) {
             tell('이미지를 올리지 못했습니다. 잠시 후 다시 시도하세요.');
-            return;
+            return null;
         }
         let result = {};
         try {
@@ -237,9 +247,74 @@ function start(box, host = null) {
         }
         if (answer.status < 200 || answer.status >= 300) {
             tell(result.detail || (answer.status === 413 ? file.name + ': 파일이 너무 큽니다.' : '이미지를 올리지 못했습니다.'));
-            return;
+            return null;
         }
-        insertImage(result.id, file.name);
+        return result.id;
+    }
+
+    // Per picture number: the picture it was turned from, by how many quarters, and the numbers of its turned copies.
+    // Turning again starts from that picture (no loss adds up), and a turn made before is not uploaded again.
+    const turns = new Map();
+    let turning = false;
+
+    /** Turns the selected picture by quarters (site-ui/photo-turn.js): uploaded as a new one and put in its place. */
+    async function turnImage(quarters) {
+        const { selection } = editor.state;
+        if (turning || !selectedImage()) return;
+        const { id } = selection.node.attrs;
+        turning = true;
+        try {
+            let turn = turns.get(String(id));
+            if (!turn) {
+                const answer = await fetch(imageAddress(id));
+                const picture = answer.ok ? await answer.blob() : null;
+                turn = { file: picture && new File([picture], 'photo', { type: picture.type }), quarters: 0, ids: [id] };
+            }
+            const wanted = (turn.quarters + quarters) % 4;
+            let turnedId = turn.ids[wanted];
+            if (turnedId === undefined) {
+                if (turn.file && turn.file.type === 'image/gif') {
+                    tell('GIF는 돌릴 수 없습니다.');
+                    return;
+                }
+                const turned = turn.file && await window.javaboardTurnPhoto(turn.file, wanted, maxBytes);
+                if (!turned) {
+                    tell('사진을 돌리지 못했습니다.');
+                    return;
+                }
+                turnedId = await send(turned);
+                if (turnedId === null) return;
+                turn.ids[wanted] = turnedId;
+            }
+            turns.set(String(id), turn);
+            turns.set(String(turnedId), { ...turn, quarters: wanted });
+            replaceImage(id, turnedId);
+        } catch (e) {
+            tell('사진을 돌리지 못했습니다.');
+        } finally {
+            turning = false;
+        }
+    }
+
+    /** Puts another picture in the place of the one with this number, the selected one first; it may have moved. */
+    function replaceImage(id, newId) {
+        const { doc, selection, tr } = editor.state;
+        let at = selectedImage() && selection.node.attrs.id === id ? selection.from : null;
+        const selected = at !== null;
+        if (!selected) {
+            doc.descendants((node, position) => {
+                if (at === null && node.type.name === 'image' && node.attrs.id === id) at = position;
+            });
+        }
+        if (at === null) return;
+        tr.setNodeMarkup(at, null, { ...doc.nodeAt(at).attrs, id: newId });
+        if (selected) tr.setSelection(NodeSelection.create(tr.doc, at));
+        editor.view.dispatch(tr);
+    }
+
+    function selectedImage() {
+        const { selection } = editor.state;
+        return selection instanceof NodeSelection && selection.node.type.name === 'image';
     }
 
     function insertImage(id, fileName) {
@@ -367,6 +442,20 @@ function start(box, host = null) {
             }
         }, () => editor.isActive('link'));
     }
+    /** A second row of tools, shown only while what they work on is selected (refresh). */
+    function extraTools(label) {
+        const row = document.createElement('div');
+        row.className = 'rich-table-tools';
+        row.setAttribute('role', 'toolbar');
+        row.setAttribute('aria-label', label);
+        row.hidden = true;
+        const name = document.createElement('span');
+        name.className = 'rich-table-tools-name';
+        name.textContent = label;
+        row.appendChild(name);
+        toolbar.after(row);
+        return row;
+    }
     let tableTools = null;
     if (has('table')) {
         // The rows and columns of the table the cursor is in (the server keeps at most MAX_ROWS x MAX_COLUMNS).
@@ -391,16 +480,7 @@ function start(box, host = null) {
             // After a selected picture or video, not in its place (inserting replaces the selection).
             else chain().setTextSelection(editor.state.selection.to).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
         }, () => editor.isActive('table'));
-        tableTools = document.createElement('div');
-        tableTools.className = 'rich-table-tools';
-        tableTools.setAttribute('role', 'toolbar');
-        tableTools.setAttribute('aria-label', '표');
-        tableTools.hidden = true;
-        const name = document.createElement('span');
-        name.className = 'rich-table-tools-name';
-        name.textContent = '표';
-        tableTools.appendChild(name);
-        toolbar.after(tableTools);
+        tableTools = extraTools('표');
         button('위에 줄', '위에 줄 넣기', addRow('addRowBefore'), null, tableTools);
         button('아래에 줄', '아래에 줄 넣기', addRow('addRowAfter'), null, tableTools);
         button('줄 지우기', '이 줄 지우기', () => chain().deleteRow().run(), null, tableTools);
@@ -410,6 +490,7 @@ function start(box, host = null) {
         button('첫 줄 머리글', '첫 줄을 머리글로', () => chain().toggleHeaderRow().run(), null, tableTools);
         button('표 지우기', '표 지우기', () => chain().deleteTable().run(), null, tableTools);
     }
+    let photoTools = null;
     if (has('image') && host) {
         button('이미지', '이미지 넣기', () => host.pickImages());
     } else if (has('image')) {
@@ -424,6 +505,12 @@ function start(box, host = null) {
         });
         box.appendChild(picker);
         button('이미지', '이미지 넣기 (PNG, JPEG, GIF, WebP)', () => picker.click());
+    }
+    if (has('image') && (host ? host.turnImage : window.javaboardTurnPhoto)) {
+        photoTools = extraTools('사진 돌리기');
+        const turn = (quarters) => () => (host ? host.turnImage(editor.state.selection.node.attrs.id, quarters) : turnImage(quarters));
+        button('↺ 왼쪽', '사진을 왼쪽으로 90도 돌리기', turn(3), null, photoTools);
+        button('↻ 오른쪽', '사진을 오른쪽으로 90도 돌리기', turn(1), null, photoTools);
     }
     if (has('youtube')) {
         button('유튜브', '유튜브 동영상 넣기', () => {
@@ -443,6 +530,7 @@ function start(box, host = null) {
     function refresh() {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));
         if (tableTools) tableTools.hidden = !editor.isActive('table');
+        if (photoTools) photoTools.hidden = !selectedImage();
     }
     editor.on('transaction', refresh);
     refresh();
@@ -518,7 +606,7 @@ function start(box, host = null) {
     textInput.required = false;
     syncText();
     textInput.dispatchEvent(new Event('input'));
-    return { editor, insertImage, syncText };
+    return { editor, insertImage, replaceImage, syncText };
 }
 
 window.javaboardRichEditor = { start };

@@ -11,6 +11,7 @@
                 <link rel="stylesheet" th:href="@{/collections/theme(c=${choice.readable().code()})}">
                 <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/collections/theme(c=${choice.found().code()})}">
             </th:block></th:block>
+            <script defer th:src="@{/site-ui/photo-turn.js}"></script>
             <script defer th:src="@{/site-ui/editor.js}"></script>
             <script defer th:src="@{/site-ui/char-count.js}"></script>
             <script defer th:src="@{/site-ui/collection.js}"></script>

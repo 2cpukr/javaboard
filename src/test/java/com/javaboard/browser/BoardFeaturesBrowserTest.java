@@ -444,6 +444,36 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         screenshot("attachment-view");
     }
 
+    /** ↻ on a chosen photo: a quarter each time, back to the chosen file after four; other files have no such button. */
+    @Test
+    void aChosenPhotoIsTurnedBeforeItIsSent() {
+        open("browser-feat-writer", true);
+        page.navigate("/boards/brf_files/write");
+        page.locator("#title").fill("돌린 사진 글");
+        page.locator("#article-body").fill("사진을 돌려 올립니다.");
+        page.locator("#article-files").setInputFiles(new FilePayload[]{new FilePayload("memo.txt", "text/plain",
+                "메모".getBytes(StandardCharsets.UTF_8)), new FilePayload("photo.png", "image/png", png())});
+        var turn = page.locator(".attachment-turn");
+        assertThat(turn).hasCount(1);
+        for (var size : new String[]{"20x40", "40x20", "20x40", "40x20", "20x40"}) {
+            turn.click();
+            page.waitForFunction("""
+                    async (size) => {
+                        const photo = document.querySelector("#article-files").files[1];
+                        const picture = await createImageBitmap(photo);
+                        return photo.name === "photo.png" && `${picture.width}x${picture.height}` === size;
+                    }""", size);
+            assertThat(turn).isEnabled();
+        }
+        assertThat(page.locator(".attachment-count")).hasText("2/5");
+        screenshot("attachment-turned");
+        expectNoSidewaysScroll("a turned photo");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(url -> url.matches(".*/boards/brf_files/\\d+$"));
+        page.waitForFunction("() => [...document.querySelectorAll('main img')]"
+                + ".some(image => image.naturalWidth === 20 && image.naturalHeight === 40)");
+    }
+
     @Test
     void aSecretPostIsShownToItsWriterAndRefusedToOthers() {
         open("browser-feat-writer", false);
