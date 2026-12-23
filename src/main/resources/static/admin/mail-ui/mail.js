@@ -2,32 +2,39 @@
 
 // 메일 설정: the SMTP server (PUT server), a test mail (POST test, waits for the server), email verification with
 // its template (PUT verification) and the members' other mails (PUT templates/{id}). Each form sends its fields as
-// JSON and shows errors inside itself.
+// JSON and shows errors inside itself. "미리보기" shows a mail as its boxes stand, saved or not (POST
+// templates/{id}/preview), and sends that same mail as a test from the dialog (POST templates/{id}/test).
 (() => {
     const request = window.adminApi.client("../api/admin/mail");
     const labels = {
         host: "서버 주소", port: "포트", username: "아이디", security: "연결 보안", from: "보내는 주소", siteUrl: "사이트 주소",
-        to: "받을 주소", enabled: "가입 이메일 인증", hours: "링크 유효 시간", dailyLimit: "하루 발송 한도",
+        to: "받을 주소", enabled: "가입 이메일 인증", hours: "링크 유효 시간",
         subject: "메일 제목", body: "메일 본문"
     };
 
+    /** Runs what a form's button does, with the button off meanwhile and errors shown inside the form. */
+    async function run(form, button, action) {
+        const errors = form.querySelector("[role=alert]");
+        button.disabled = true;
+        errors.replaceChildren();
+        errors.hidden = true;
+        try {
+            await action();
+        } catch (error) {
+            window.adminApi.showErrors(errors, error, labels);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     function wire(selector, path, method, values, done) {
         const form = document.querySelector(selector);
-        const errors = form.querySelector("[role=alert]");
-        const button = form.querySelector("button[type=submit]");
-        form.addEventListener("submit", async event => {
+        form.addEventListener("submit", event => {
             event.preventDefault();
-            button.disabled = true;
-            errors.replaceChildren();
-            errors.hidden = true;
-            try {
+            run(form, form.querySelector("button[type=submit]"), async () => {
                 await request(path, { method, json: values(form.elements) });
                 done(form);
-            } catch (error) {
-                window.adminApi.showErrors(errors, error, labels);
-            } finally {
-                button.disabled = false;
-            }
+            });
         });
     }
 
@@ -40,7 +47,7 @@
         form => window.adminNotice.show(`테스트 메일을 ${form.elements.to.value.trim()}(으)로 보냈습니다.`));
 
     wire("#verification-form", "verification", "PUT", fields => ({
-        enabled: fields.enabled.checked, hours: fields.hours.value, dailyLimit: fields.dailyLimit.value,
+        enabled: fields.enabled.checked, hours: fields.hours.value,
         subject: fields.subject.value, body: fields.body.value
     }), () => window.adminNotice.reloadWith("가입 이메일 인증 설정을 저장했습니다."));
 
@@ -49,4 +56,35 @@
             subject: fields.subject.value, body: fields.body.value
         }), () => window.adminNotice.reloadWith("메일 제목과 본문을 저장했습니다."));
     }
+
+    const dialog = document.querySelector("#preview-dialog");
+    const previewForm = document.querySelector("#preview-form");
+    /** The mail in the dialog: its id and what its boxes held. */
+    let shown = null;
+
+    for (const button of document.querySelectorAll("[data-preview]")) {
+        const form = button.closest("form");
+        button.addEventListener("click", () => run(form, button, async () => {
+            const { subject, body, hours } = form.elements;
+            const draft = { subject: subject.value, body: body.value, hours: hours?.value || null };
+            const mail = await request(`templates/${form.dataset.template}/preview`, { method: "POST", json: draft });
+            shown = { id: form.dataset.template, draft };
+            const title = form.querySelector("h2").textContent.trim();
+            document.querySelector("#preview-title").textContent = `${title}${title.endsWith("메일") ? "" : " 메일"} 미리보기`;
+            document.querySelector("#preview-subject").textContent = mail.subject;
+            document.querySelector("#preview-body").textContent = mail.text;
+            document.querySelector("#preview-errors").hidden = true;
+            dialog.showModal();
+        }));
+    }
+
+    previewForm.addEventListener("submit", event => {
+        event.preventDefault();
+        run(previewForm, previewForm.querySelector("button[type=submit]"), async () => {
+            const to = previewForm.elements.to.value.trim();
+            await request(`templates/${shown.id}/test`, { method: "POST", json: { ...shown.draft, to } });
+            dialog.close();
+            window.adminNotice.show(`테스트 메일을 ${to}(으)로 보냈습니다.`);
+        });
+    });
 })();

@@ -6,7 +6,7 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
-import com.javaboard.service.member.EmailTokens;
+import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.support.RecordingMail;
@@ -85,8 +85,7 @@ class AccountRecoveryTest extends BoardWebTest {
 
     /** The 가입 이메일 인증 setting; recovery follows mail alone, only verified emails recover an account. */
     private void verification(String on) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", on,
-                EmailVerificationSettings.ENABLED_KEY);
+        siteSettings().set(EmailVerificationSettings.ENABLED_KEY, on);
     }
 
     @BeforeEach
@@ -256,7 +255,7 @@ class AccountRecoveryTest extends BoardWebTest {
     void anAccountGetsOnlySoManyMailsOfAKindADayWithTheSameAnswer() throws Exception {
         transactionTemplate.executeWithoutResult(status -> {
             var user = userRepository.findByUsername("rcv-daily").orElseThrow();
-            for (int i = 0; i < EmailTokens.MAX_PER_DAY; i++) {
+            for (int i = 0; i < MemberMailSettings.FIND_USERNAME_LIMIT.defaultValue(); i++) {
                 entityManager.persist(new com.javaboard.domain.member.EmailVerification(user, "rcv-daily@example.test",
                         AccountRecoveryService.FIND_USERNAME, "daily" + i, java.time.Instant.now()));
             }
@@ -273,25 +272,53 @@ class AccountRecoveryTest extends BoardWebTest {
     }
 
     @Test
-    void administratorsAreToldOnceWhenTheSiteReachesItsDailyLimit() throws Exception {
+    void administratorsAreToldOnceWhenTheSiteSentManyMailsAndTheMailsKeepGoing() throws Exception {
         waitOver("rcv-member");
-        dailyLimit("1");
+        siteSettings().set(MemberMailSettings.DAILY_ALERT.key(), "1");
         try {
-            findId("rcv-member@example.test");
-            RecordingMail.clear();
+            assertThat(findId("rcv-member@example.test")).isEqualTo("/find-id?sent");
             assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
-            assertThat(findPassword("rcv-member", "rcv-member@example.test")).isEqualTo("/find-password?sent");
-            assertThat(RecordingMail.SENT).isEmpty();
-            assertThat(jdbcTemplate.queryForList("SELECT occurrences FROM admin_alerts WHERE kind = 'MAIL_LIMIT'", Integer.class))
+            assertThat(RecordingMail.SENT).as("nothing is held back").hasSize(2);
+            assertThat(jdbcTemplate.queryForList("SELECT occurrences FROM admin_alerts WHERE kind = 'MAIL_DAILY'", Integer.class))
                     .containsExactly(1);
         } finally {
-            dailyLimit("500");
-            jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = 'MAIL_LIMIT'");
+            siteSettings().set(MemberMailSettings.DAILY_ALERT.key(), "500");
+            jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = 'MAIL_DAILY'");
+            waitOver("rcv-member");
         }
     }
 
-    private void dailyLimit(String value) {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", value,
-                EmailVerificationSettings.DAILY_LIMIT_KEY);
+    @Test
+    void theLimitsAndTheLinksLifetimeAreSettings() throws Exception {
+        siteSettings().set(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "1");
+        siteSettings().set(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "3");
+        siteSettings().set(MemberMailSettings.RESEND_WAIT.key(), "5");
+        try {
+            jdbcTemplate.update("DELETE FROM email_verifications WHERE user_id = (SELECT id FROM users WHERE username = 'rcv-member')");
+            findPassword("rcv-member", "rcv-member@example.test");
+            assertThat(RecordingMail.SENT).singleElement()
+                    .satisfies(mail -> assertThat(mail.getText()).contains("링크는 3시간 동안"));
+            assertThat(page(browser(), "/find-password?sent")).contains("링크는 3시간 동안");
+            var minutes = jdbcTemplate.queryForObject("SELECT DATEDIFF('MINUTE', created_at, expires_at) FROM email_verifications "
+                    + "WHERE purpose = 'PASSWORD_RESET' AND user_id = (SELECT id FROM users WHERE username = 'rcv-member')", Integer.class);
+            assertThat(minutes).isBetween(179, 181);
+
+            findId("rcv-member@example.test");
+            waitOver("rcv-member");
+            RecordingMail.clear();
+            findId("rcv-member@example.test");
+            assertThat(RecordingMail.SENT).as("two minutes are not five").isEmpty();
+            waitOver("rcv-member");
+            waitOver("rcv-member");
+            findId("rcv-member@example.test");
+            findPassword("rcv-member", "rcv-member@example.test");
+            assertThat(RecordingMail.SENT).as("only one reset mail a day").singleElement()
+                    .satisfies(mail -> assertThat(mail.getText()).contains("아이디: rcv-member"));
+        } finally {
+            siteSettings().set(MemberMailSettings.PASSWORD_RESET_LIMIT.key(), "10");
+            siteSettings().set(MemberMailSettings.PASSWORD_RESET_HOURS.key(), "1");
+            siteSettings().set(MemberMailSettings.RESEND_WAIT.key(), "1");
+            waitOver("rcv-member");
+        }
     }
 }

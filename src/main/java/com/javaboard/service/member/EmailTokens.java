@@ -5,10 +5,7 @@ import com.javaboard.domain.member.EmailVerification;
 import com.javaboard.domain.member.User;
 import com.javaboard.config.StorageTimeZone;
 import com.javaboard.repository.member.EmailVerificationRepository;
-import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.service.system.AdminAlerts;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,36 +23,32 @@ import java.util.concurrent.atomic.AtomicReference;
  * One-time links mailed to members ({@code email_verifications}): account recovery and email verification. A link
  * carries 32 random bytes; only their SHA-256 is stored. Issuing a new one spends the account's earlier links of the
  * same purpose, so only the newest works; rows stay a day after they expire so sends can be counted. No link is
- * issued once the account got {@value #MAX_PER_DAY} of that purpose today, nor once the site sent its daily limit ({@link EmailVerificationSettings#dailyLimit()}, a day of the storage
- * time zone), so a flood of sign-ups or recovery requests cannot spend the mail server's quota or reputation;
- * administrators are told the first time a day that limit is reached ({@link AdminAlerts}).
+ * issued once the account got as many of that purpose today (the storage time zone's day) as it may
+ * ({@link MemberMailSettings}). The site as a whole has no limit: administrators are told once a day when it sent
+ * {@link MemberMailSettings#dailyAlert()} ({@link AdminAlerts}), and the mails keep going out.
  */
 @Component
 public class EmailTokens {
 
     /** Rows are kept this long after they expire (for counting sends), then dropped ({@link EmailTokenCleanup} every night). */
     static final Duration KEPT_AFTER_EXPIRY = Duration.ofDays(1);
-    /**
-     * Mails of one purpose an account may get a day (the storage time zone's): enough for a member who asks again and
-     * again, also when someone else asked in their name, and far from the site's daily limit.
-     */
-    public static final int MAX_PER_DAY = 10;
-    static final String LIMIT_ALERT = "MAIL_LIMIT";
+    static final String DAILY_ALERT = "MAIL_DAILY";
     private static final int MAX_TOKEN_LENGTH = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
     static final int CODE_LENGTH = 8;
     private static final String CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    private static final Logger log = LoggerFactory.getLogger(EmailTokens.class);
-
     private final EmailVerificationRepository verifications;
-    private final EmailVerificationSettings settings;
+    private final MemberMailSettings settings;
     private final StorageTimeZone storageTimeZone;
     private final AdminAlerts alerts;
-    /** The day administrators were last told that the daily limit was reached. */
-    private final AtomicReference<Instant> alertedDay = new AtomicReference<>();
+    /** What administrators were last told; a number changed later the same day is watched anew. */
+    private final AtomicReference<Told> told = new AtomicReference<>();
 
-    public EmailTokens(EmailVerificationRepository verifications, EmailVerificationSettings settings,
+    private record Told(Instant day, int number) {
+    }
+
+    public EmailTokens(EmailVerificationRepository verifications, MemberMailSettings settings,
                        StorageTimeZone storageTimeZone, AdminAlerts alerts) {
         this.alerts = alerts;
         this.verifications = verifications;
@@ -65,11 +58,12 @@ public class EmailTokens {
 
     /**
      * A new link token for the account, valid for {@code lifetime}; empty when one of the same purpose went out within
-     * {@code wait}, or the account or the site reached its daily limit.
+     * {@code wait}, or the account already got {@code perDay} of it today.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<String> issue(User user, String purpose, String email, Duration lifetime, Duration wait) {
-        return issue(user, purpose, email, lifetime, wait, newToken());
+    public Optional<String> issue(User user, String purpose, String email, Duration lifetime, Duration wait,
+                                  int perDay) {
+        return issue(user, purpose, email, lifetime, wait, perDay, newToken());
     }
 
     /**
@@ -77,8 +71,9 @@ public class EmailTokens {
      * about 40 bits): for codes read from a mail and typed into a page or the app, never for links.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<String> issueCode(User user, String purpose, String email, Duration lifetime, Duration wait) {
-        return issue(user, purpose, email, lifetime, wait, newCode());
+    public Optional<String> issueCode(User user, String purpose, String email, Duration lifetime, Duration wait,
+                                      int perDay) {
+        return issue(user, purpose, email, lifetime, wait, perDay, newCode());
     }
 
     /** A typed code as it was issued: upper case, without spaces or dashes. */
@@ -86,35 +81,37 @@ public class EmailTokens {
         return code == null ? null : code.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
     }
 
-    private Optional<String> issue(User user, String purpose, String email, Duration lifetime, Duration wait, String token) {
+    private Optional<String> issue(User user, String purpose, String email, Duration lifetime, Duration wait,
+                                   int perDay, String token) {
         var now = Instant.now();
-        if (verifications.existsByUserAndPurposeAndCreatedAtAfter(user, purpose, now.minus(wait)) || reachedToday(user, purpose)) {
-            return Optional.empty();
-        }
-        var limit = settings.dailyLimit();
-        if (limit > 0 && verifications.countByCreatedAtAfter(startOfToday()) >= limit) {
-            log.warn("The daily mail limit ({}) is reached; no link was sent", limit);
-            tellAdministrators(limit);
+        if (verifications.existsByUserAndPurposeAndCreatedAtAfter(user, purpose, now.minus(wait))
+                || reachedToday(user, purpose, perDay)) {
             return Optional.empty();
         }
         verifications.deleteExpired(user, purpose, now.minus(KEPT_AFTER_EXPIRY));
         verifications.useAll(user, purpose, now);
         verifications.save(new EmailVerification(user, email, purpose, Sha256.hex(token), now.plus(lifetime)));
+        tellAdministrators();
         return Optional.of(token);
     }
 
-    /** Whether the account got as many mails of this purpose today as it may ({@value #MAX_PER_DAY}). */
+    /** Whether the account got as many mails of this purpose today as it may. */
     @Transactional(propagation = Propagation.MANDATORY)
-    public boolean reachedToday(User user, String purpose) {
-        return issuedSince(user, purpose, startOfToday()) >= MAX_PER_DAY;
+    public boolean reachedToday(User user, String purpose, int perDay) {
+        return issuedSince(user, purpose, startOfToday()) >= perDay;
     }
 
-    /** Once a day: until tomorrow no verification or recovery mail goes out, and the pages do not say so. */
-    private void tellAdministrators(int limit) {
-        var today = startOfToday();
-        if (!today.equals(alertedDay.getAndSet(today))) {
-            alerts.raise(LIMIT_ALERT, "mail.daily_limit", "하루 메일 발송 한도 도달", "오늘 인증·찾기·본인 확인 메일을 " + limit
-                    + "통 보내 하루 발송 한도에 닿았습니다. 내일까지 이 메일들은 나가지 않습니다. 가입이 많은 사이트라면 '메일 설정'에서 한도를 늘리세요.");
+    /** Once a day, when the mails sent today reach the number administrators want to hear of. */
+    private void tellAdministrators() {
+        var now = new Told(startOfToday(), settings.dailyAlert());
+        if (now.number() == 0 || now.equals(told.get()) || issuedToday() < now.number()) {
+            return;
+        }
+        if (!now.equals(told.getAndSet(now))) {
+            alerts.raise(DAILY_ALERT, MemberMailSettings.DAILY_ALERT.key(), "하루 메일 알림 기준 도달", "오늘 인증·찾기·본인 확인 메일을 "
+                    + now.number() + "통 보냈습니다. 메일은 계속 나갑니다. 평소보다 많다면 누군가 가입이나 찾기를 되풀이하는 것일 수 있으니, "
+                    + "'봇 차단'에서 회원가입·찾기의 봇 확인(Turnstile)을 켜는 것을 살펴보세요. 알림 기준은 '사이트 설정'의 "
+                    + MemberMailSettings.DAILY_ALERT.key() + "에서 바꿉니다.");
         }
     }
 

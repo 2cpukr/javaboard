@@ -4,6 +4,7 @@ import com.javaboard.controller.board.BoardWebTest;
 import com.javaboard.repository.member.EmailVerificationRepository;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.level.MemberLevels;
+import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.verification.EmailVerificationSettings;
 import com.javaboard.support.RecordingMail;
@@ -227,7 +228,7 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
                 .isEqualTo("/my/profile?verificationRefused=wait");
         assertThat(get(client, "/my/profile?verificationRefused=wait").body()).contains(EmailVerificationService.WAIT);
-        for (int sent = 1; sent < EmailVerificationService.MAX_SENDS_PER_DAY; sent++) {
+        for (int sent = 1; sent < MemberMailSettings.VERIFICATION_LIMIT.defaultValue(); sent++) {
             waitOver("evf-resend");
             assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
                     .isEqualTo("/my/profile?verificationSent");
@@ -235,7 +236,7 @@ class EmailVerificationTest extends BoardWebTest {
         waitOver("evf-resend");
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
                 .isEqualTo("/my/profile?verificationRefused=daily");
-        assertThat(RecordingMail.SENT).hasSize(EmailVerificationService.MAX_SENDS_PER_DAY);
+        assertThat(RecordingMail.SENT).hasSize(MemberMailSettings.VERIFICATION_LIMIT.defaultValue());
 
         var latest = RecordingMail.SENT.getLast();
         assertThat(confirm(RecordingMail.SENT.getFirst())).as("an older link").isNull();

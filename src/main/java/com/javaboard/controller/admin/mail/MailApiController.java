@@ -1,11 +1,14 @@
 package com.javaboard.controller.admin.mail;
 
 import com.javaboard.dto.mail.EmailVerificationRequest;
+import com.javaboard.dto.mail.MailDraftRequest;
+import com.javaboard.dto.mail.MailPreview;
 import com.javaboard.dto.mail.MailServerRequest;
 import com.javaboard.dto.mail.MailTemplateRequest;
 import com.javaboard.dto.mail.MailTestRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.mail.MailAdminService;
+import com.javaboard.service.member.verification.MailPreviewService;
 import com.javaboard.service.member.verification.MemberMailAdminService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,8 +30,11 @@ public class MailApiController {
 
     private final MailAdminService service;
     private final MemberMailAdminService memberMail;
+    private final MailPreviewService previews;
 
-    public MailApiController(MailAdminService service, MemberMailAdminService memberMail) {
+    public MailApiController(MailAdminService service, MemberMailAdminService memberMail,
+                             MailPreviewService previews) {
+        this.previews = previews;
         this.service = service;
         this.memberMail = memberMail;
     }
@@ -55,6 +61,20 @@ public class MailApiController {
             + "{사이트이름}은 사이트 제목으로 바뀝니다. 바뀐 값마다 SITE_SETTING_UPDATE로 감사 기록됩니다(값은 남기지 않음).")
     public void updateTemplate(@PathVariable String id, @RequestBody MailTemplateRequest request) {
         memberMail.updateTemplate(id, request);
+    }
+
+    @PostMapping(value = "/templates/{id}/preview", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "메일 미리보기", description = "저장하지 않은 제목·본문에 예시 값을 넣어 돌려줍니다(저장·발송 없음). "
+            + "id는 회원 안내 메일의 id 또는 verification(가입 인증 메일). 저장할 수 없는 값이면 400")
+    public MailPreview preview(@PathVariable String id, @RequestBody MailDraftRequest draft) {
+        return previews.preview(id, draft);
+    }
+
+    @PostMapping(value = "/templates/{id}/test", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "미리보기 메일 보내기", description = "미리보기와 같은 메일을 to로 보냅니다. 응답·간격·감사 기록은 테스트 메일과 같습니다.")
+    public void sendPreview(@PathVariable String id, @RequestBody MailDraftRequest draft) {
+        previews.send(id, draft);
     }
 
     @PostMapping(value = "/test", consumes = MediaType.APPLICATION_JSON_VALUE)

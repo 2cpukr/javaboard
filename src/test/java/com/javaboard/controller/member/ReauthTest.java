@@ -3,7 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.domain.member.EmailVerification;
 import com.javaboard.repository.member.EmailVerificationRepository;
 import com.javaboard.repository.member.UserRepository;
-import com.javaboard.service.member.EmailTokens;
+import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.support.FakeSocialServer;
 import com.javaboard.support.RecordingMail;
@@ -145,7 +145,7 @@ class ReauthTest extends SocialWebTest {
         assertThat(appCall("POST", "/api/v1/me/reauth/email", token, null).statusCode()).isEqualTo(202);
         assertThat(appCall("POST", "/api/v1/me/reauth/email", token, null).statusCode()).isEqualTo(429);
         var user = userRepository.findByUsername("rea-app").orElseThrow();
-        for (int i = 1; i < EmailTokens.MAX_PER_DAY; i++) {
+        for (int i = 1; i < MemberMailSettings.REAUTH_LIMIT.defaultValue(); i++) {
             verifications.save(new EmailVerification(user, "rea.app@example.com", "REAUTH", "rea-daily" + i, Instant.now()));
         }
         assertThat(appCall("POST", "/api/v1/me/reauth/email", token, null).body()).as("no more codes today")

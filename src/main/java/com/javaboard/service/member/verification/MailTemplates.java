@@ -147,7 +147,12 @@ public class MailTemplates implements SiteSettingDefinitions {
      * saved subject and text. Values go in last so nothing in them is taken for a placeholder.
      */
     public Mail mail(Kind kind, Map<String, String> values) {
-        return new Mail(Placeholders.fill(verification.withSiteName(subject(kind)), values),
-                Placeholders.fill(verification.withSiteName(body(kind)), values));
+        return mail(subject(kind), body(kind), values);
+    }
+
+    /** A mail from a subject and text that need not be the saved ones. */
+    Mail mail(String subject, String body, Map<String, String> values) {
+        return new Mail(Placeholders.fill(verification.withSiteName(subject), values),
+                Placeholders.fill(verification.withSiteName(body), values));
     }
 }

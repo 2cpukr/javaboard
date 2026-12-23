@@ -123,7 +123,7 @@ class RateLimitRecordsTest extends WebIntegrationTest {
                     "7분 동안 사이트 요청 거절", "없는 주소(404) 요청", ">앱</th>", ">MCP</th>", ">보안 실패</th>",
                     "기능마다 따로 걸리는 제한", ">로그인</th>", ">회원가입</th>", ">글 쓰기</th>", ">댓글 쓰기</th>", ">쪽지</th>",
                     "24시간 100통", ">첨부</th>", "하루 100개", "하루 200MB", ">신고</th>", ">회원 차단</th>", ">상담 문의</th>",
-                    ">메일</th>", "하루 5번", "코드에 정해짐", "AI 앱 등록", "1시간 20번", "IP 차단 →", "모든 기록"));
+                    ">메일</th>", "하루 5번", "비밀번호 재설정 메일", "하루 10번", "AI 앱 등록", "1시간 20번", "코드에 정해짐", "IP 차단 →", "모든 기록"));
             // Each link opens the settings screen at the group's tab.
             assertThat(page).contains("/admin/settings#tab-" + groupOf(WebRateLimit.ALL_KEY) + "\"",
                     "/admin/settings#tab-" + groupOf("message.daily_send_limit") + "\"");
