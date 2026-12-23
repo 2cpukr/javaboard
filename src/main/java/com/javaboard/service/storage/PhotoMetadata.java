@@ -295,8 +295,14 @@ public final class PhotoMetadata {
      * has none, says the picture is upright, or cannot be read.
      */
     static byte[] orientationOnly(byte[] data, int start, int end) {
+        int value = orientation(data, start, end);
+        return value == 1 ? null : orientationTiff(value);
+    }
+
+    /** The orientation (1 to 8) of the TIFF data at {@code start} (up to {@code end}); 1, upright, when it says none. */
+    static int orientation(byte[] data, int start, int end) {
         if (start < 0 || end > data.length || end - start < 8) {
-            return null;
+            return 1;
         }
         boolean little;
         if (data[start] == 'I' && data[start + 1] == 'I') {
@@ -304,14 +310,14 @@ public final class PhotoMetadata {
         } else if (data[start] == 'M' && data[start + 1] == 'M') {
             little = false;
         } else {
-            return null;
+            return 1;
         }
         if (u16(data, start + 2, little) != 42) {
-            return null;
+            return 1;
         }
         long ifd0 = u32(data, start + 4, little);
         if (!within(start, end, ifd0, 2)) {
-            return null;
+            return 1;
         }
         int at = start + (int) ifd0;
         int count = u16(data, at, little);
@@ -320,10 +326,10 @@ public final class PhotoMetadata {
             if (u16(data, entry, little) == ORIENTATION_TAG && u16(data, entry + 2, little) == SHORT
                     && u32(data, entry + 4, little) == 1) {
                 int value = u16(data, entry + 8, little);
-                return value >= 2 && value <= 8 ? orientationTiff(value) : null;
+                return value >= 2 && value <= 8 ? value : 1;
             }
         }
-        return null;
+        return 1;
     }
 
     /** Big-endian TIFF data with one directory holding one entry: the orientation. */

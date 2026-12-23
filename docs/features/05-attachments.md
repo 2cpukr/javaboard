@@ -20,6 +20,7 @@
   - WebP는 TwelveMonkeys `imageio-webp`로 읽습니다(`AttachmentStore`가 `ImageIO.scanForPlugins()`로 jar 안 읽기 도구를 찾음).
   - 사본을 만들지 않고 너비·높이 속성만 주는 것은 2억 5천만 화소가 넘는 PNG·JPEG·GIF와 1,600만 화소가 넘는 WebP(`AttachmentStore.copiable`; 통째로 풀어 메모리를 더 씀), 그리고 줄여 읽어도 메모리에 4천만 화소 넘게 올려야 하는 그림입니다(`ImageReaders.MAX_HELD_PIXELS`; 통째로 펼쳐지는 프로그레시브 JPEG(`JpegScans`), 아주 긴 그림. 카메라·휴대폰 사진은 보통 해당 없음).
   - 작은 사본은 원본을 통째로 풀지 않고 사본 너비의 약 2배 이상으로 줄여 읽은 뒤(`service/storage/ImageReaders.readScaled`, 행·열 건너뛰기 subsampling) 부드럽게 줄입니다.
+  - 휴대폰으로 세워 찍은 사진(JPEG·PNG의 EXIF 방향)은 사본을 바로 세워 만들고, 저장하는 너비·높이도 보이는 방향 기준입니다(`service/storage/PhotoOrientation`; WebP는 브라우저가 방향 표시를 따르지 않아 그대로). 그 전에 만든 사본은 다시 만들지 않습니다.
   - 동시에 만드는 사본 수는 사이트 설정 `attachment.thumbnail_concurrency`(기본 0 = CPU 수, 0~64, `ThumbnailSlots`)까지.
     - 사본은 글(이미지·댓글)을 저장한 뒤에 만듭니다. 저장 트랜잭션은 파일을 쓰고 V58 `thumbnail_jobs`에 작업만 넣어(`ThumbnailQueue.later`, 대상은 `ThumbnailTarget` 빈: 첨부 `AttachmentThumbnailTarget`, 댓글 사진 `CommentThumbnailTarget`, 편집기 `EditorThumbnailTarget`; 복사한 글도) 사진을 줄이는 동안 DB 연결을 잡지 않습니다.
     - 커밋되면 그 서버가 바로 여러 장을 함께(위의 수까지) 만들어 행에 붙이고 작업을 지웁니다. 그 사이 온 사진 요청은 사본이 될 때까지 `javaboard.attachment.thumbnail-wait`(5초)까지 기다리고(`ThumbnailQueue.await`, 트랜잭션을 열기 전), 넘으면 원본을 보냅니다.
