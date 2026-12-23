@@ -149,6 +149,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
             get(writer, "/boards/" + post[1] + "?field=ALL&q=" + java.net.URLEncoder.encode("모임", java.nio.charset.StandardCharsets.UTF_8));
         }
 
+        // A report waiting (the dashboard's 할 일, 신고 관리).
+        var reported = "/boards/free/" + jdbc.queryForObject("SELECT id FROM articles WHERE title = '사이트 이용 후기'", Long.class);
+        submitForm(memberClient("haneul"), reported, reported + "/report", Map.of("reason", "스팸·광고"));
+
         // A member made an administrator who signs in without OTP (관리자 관리: 지정, OTP 제외).
         api("POST", "/api/admin/users/appoint", """
                 {"username":"seojun","otpExempt":true}""");

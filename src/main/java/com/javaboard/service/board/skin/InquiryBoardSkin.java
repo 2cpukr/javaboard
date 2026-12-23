@@ -61,6 +61,11 @@ class InquiryBoardSkin implements BoardSkin {
         return RowBadge.answers(list, answered(board, list));
     }
 
+    @Override
+    public String waitingPath(String base) {
+        return base + "/waiting"; // InquiryWaitingController
+    }
+
     private Set<Long> answered(Board board, ArticleListView list) {
         return comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList());
     }

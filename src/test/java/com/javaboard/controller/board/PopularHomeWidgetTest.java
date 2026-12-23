@@ -85,6 +85,9 @@ class PopularHomeWidgetTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE articles SET is_secret = true WHERE id = ?", secret);
         jdbcTemplate.update("UPDATE articles SET is_notice = true WHERE id = ?", notice);
 
+        // Popular posts other test classes left would take the places counted below.
+        jdbcTemplate.update("DELETE FROM popular_articles WHERE board_id NOT IN (?, ?)", open.getId(), closed.getId());
+
         assertThat(content(page(writer, "/"))).as("not placed").doesNotContain("id=\"popular-posts\"");
 
         set(HomeLayout.LEFT, "popular\nrecent");

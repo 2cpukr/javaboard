@@ -1,7 +1,7 @@
 # 신고 (Reports)
 
 - V17 `board_reports`, `boards.use_report`; `service/report`, `ReportController`, `board/report.html`, 관리자 `/admin/reports`(메뉴 `reports` "신고 관리").
-- 신고 관리 화면 위 "신고를 쓰는 곳"(사용자 요청 2026-12-23): 신고를 켠 게시판(`BoardEntry.reports`, `BoardReportQueryService.reportingBoards`, 추가 쿼리 없음)과 받은 쪽지 신고(`report.messages`)의 상태. 게시판은 `/admin/boards#board-<id>:comments`로 게시판 수정 창의 댓글·반응 묶음을, 쪽지는 `/admin/settings#setting-report.messages`로 설정 수정 창을 바로 엽니다(`adminDialogs.fromAddress`). 그 메뉴를 볼 수 없는 관리자에게는 링크 없이 이름만 보입니다.
+- 신고 관리 화면 위 "신고를 쓰는 곳"(사용자 요청 2026-12-23): 신고를 켠 게시판(`BoardEntry.reports`, `BoardReportQueryService.reportingBoards`, 추가 쿼리 없음)과 받은 쪽지 신고(`report.messages`)의 상태. 게시판은 `/admin/boards#board-<id>:comments`로 게시판 수정 창의 댓글·반응 묶음을, 쪽지는 `/admin/settings#setting-report.messages`로 설정 수정 창을 바로 엽니다(`adminDialogs.fromAddress`). 그 메뉴를 볼 수 없는 관리자에게는 링크 없이 이름만 보입니다. 순서는 신고를 쓰는 곳, 신고 내역, 신고 항목(사용자 요청 2026-12-23: 신고 내역이 첫 화면에 보이게)이고, 사이트 설정의 `report.reasons` "수정"은 `/admin/reports#reasons-form`으로 갑니다.
 - 켠 게시판(`Board.isReportable`)은 남의 글·댓글에 "신고"를 보입니다(비로그인은 로그인으로; 신고 화면은 로그인 회원만, 관리자 계정 제외). READ가 있는 회원이 대상마다 한 번(UNIQUE `target_type`+`target_id`+`reporter_id`; 다시 열면 "이미 신고한 게시글입니다."), 자기 것은 403.
 - 사유: 설정 `report.reasons`(한 줄 하나, 최대 20개·50자, 기본 스팸·광고, 욕설·비방, 음란·선정적인 내용, 개인정보 노출, 불법 정보, 도배; `ReportReasons`, `ReportReasonAdminService`가 `PUT /api/admin/reports/reasons`로 저장, `SITE_SETTING_UPDATE`) 중 하나 또는 "기타"(NULL로 저장, 내용 필수), 내용 선택(500자).
 - 신고는 그때의 사유 문구, 대상 작성자, 제목이나 본문 앞부분(`target_summary`)을 복사하고 글·댓글에 FK가 없어 지워져도 남습니다. 완전 삭제된 회원은 `reporter_id`/`target_author_id`를 NULL로(`BoardReportMemberCleaner`).

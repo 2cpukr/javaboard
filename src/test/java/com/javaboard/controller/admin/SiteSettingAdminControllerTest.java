@@ -69,12 +69,12 @@ class SiteSettingAdminControllerTest extends AdminWebTestSupport {
         var json = JsonPath.parse(get(PATH, "test-super-admin").body());
         List<String> keys = json.read("$[*].settingKey");
         assertThat((String) json.read("$[" + keys.indexOf("editor.features") + "].page")).isEqualTo("/admin/editor");
-        assertThat((String) json.read("$[" + keys.indexOf("report.reasons") + "].page")).isEqualTo("/admin/reports");
+        assertThat((String) json.read("$[" + keys.indexOf("report.reasons") + "].page")).isEqualTo("/admin/reports#reasons-form");
         assertThat((Object) json.read("$[" + keys.indexOf("board.count_cache_minutes") + "].page")).isNull();
 
         var page = send(request(PAGE, "test-super-admin").setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).body();
         assertThat(page).contains("href=\"/admin/editor\" class=\"setting-page", "editor.features 수정 (설정 화면으로)",
-                        "href=\"/admin/reports\" class=\"setting-page", "href=\"/admin/mail\" class=\"setting-page",
+                        "href=\"/admin/reports#reasons-form\" class=\"setting-page", "href=\"/admin/mail\" class=\"setting-page",
                         "aria-label=\"editor.features 그룹 옮기기\"")
                 .doesNotContain("aria-label=\"editor.features 수정\"", "aria-label=\"board.count_cache_minutes 그룹 옮기기\"")
                 .contains("aria-label=\"board.count_cache_minutes 수정\"", "aria-label=\"mail.daily_alert 수정\"");

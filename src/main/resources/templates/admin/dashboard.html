@@ -16,6 +16,16 @@
             아직 쓸 수 있는 관리자 메뉴가 없습니다. 슈퍼 관리자에게 메뉴 권한을 요청하세요.
         </p>
 
+        <!--/* What waits for this administrator (AdminTodos), each opening its list; nothing waiting, no line. */-->
+        <section id="todos" th:unless="${#lists.isEmpty(todos)}" aria-labelledby="todos-title"
+                 class="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+            <h2 id="todos-title" class="mr-2 font-bold text-slate-900">할 일</h2>
+            <a th:each="todo : ${todos}" th:href="@{${todo.href()}}"
+               class="todo inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-50">
+                <span th:text="${todo.name()}">신고</span>
+                <span class="todo-count font-semibold tabular-nums text-rose-700" th:text="${#numbers.formatInteger(todo.count(), 1, 'COMMA')}">3</span></a>
+        </section>
+
         <!--/* The site summary (SiteActivity, counted at most every 5 minutes), for every administrator. */-->
         <section id="site-summary" aria-label="사이트 요약"
                  class="mb-6 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700 shadow-sm">

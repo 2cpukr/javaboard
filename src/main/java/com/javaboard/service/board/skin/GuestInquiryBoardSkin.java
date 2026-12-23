@@ -77,6 +77,12 @@ public class GuestInquiryBoardSkin implements BoardSkin {
         return RowBadge.answers(list, answered(board, list));
     }
 
+    /** The list itself: it marks the questions without an answer. */
+    @Override
+    public String waitingPath(String base) {
+        return base;
+    }
+
     private Set<Long> answered(Board board, ArticleListView list) {
         return comments.answered(board.getId(), list.rows().stream().map(ArticleRow::id).toList());
     }

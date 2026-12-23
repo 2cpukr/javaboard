@@ -4,6 +4,7 @@ import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.admin.dashboard.AdminTodos;
 import com.javaboard.service.admin.dashboard.SiteActivity;
 import com.javaboard.service.admin.menu.AdminDoors;
 import com.javaboard.service.auditlog.AdminAuditLogReader;
@@ -22,7 +23,8 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Admin landing page shown after login, open to every administrator: the site summary ({@link SiteActivity}), who is
+ * Admin landing page shown after login, open to every administrator: what waits for
+ * them ({@link AdminTodos}), the site summary ({@link SiteActivity}), who is
  * on the site now (current visitors and
  * the members among them, read in one query, and MCP callers for those who may open that menu), the settings card for those who may open the
  * settings menu, the admin audit card and most recent admin audit logs for those who may open that menu, and the
@@ -46,11 +48,14 @@ public class AdminDashboardController {
     private final SiteActivity activity;
     private final CurrentVisitorList visitorList;
     private final AdminDoors doors;
+    private final AdminTodos todos;
 
     public AdminDashboardController(SiteSettingService settingService, AdminAuditLogReader auditLogs,
                                     SecurityAuditLogReader securityLogs, AdminMenuAccess menuAccess,
                                     CurrentVisitors visitors, McpStatus mcpStatus, SiteActivity activity,
-                                    CurrentVisitorList visitorList, AdminDoors doors) {
+                                    CurrentVisitorList visitorList, AdminDoors doors,
+                                    AdminTodos todos) {
+        this.todos = todos;
         this.doors = doors;
         this.visitorList = visitorList;
         this.activity = activity;
@@ -92,6 +97,7 @@ public class AdminDashboardController {
         if (door.isPresent()) {
             return "admin/dashboard"; // no menu of this door: the page says there is none
         }
+        model.addAttribute("todos", todos.now());
         boolean settings = menuAccess.canRead("settings");
         boolean audit = menuAccess.canRead("audit-logs");
         boolean security = menuAccess.canRead("security-logs");
