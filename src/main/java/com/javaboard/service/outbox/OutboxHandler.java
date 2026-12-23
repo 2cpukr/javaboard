@@ -19,4 +19,8 @@ public interface OutboxHandler {
      * other server did not answer or failed).
      */
     void send(String payload);
+
+    /** The queue gave the message up after its last failed try (nothing by default). */
+    default void dropped(String payload) {
+    }
 }

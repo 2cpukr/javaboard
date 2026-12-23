@@ -41,14 +41,25 @@ public class MailService {
      * then (mail server down, a restored backup), it is dropped rather than sent useless (review 04 S03).
      */
     public void send(String to, String subject, String text, Instant expiresAt) {
+        send(to, subject, text, expiresAt, null);
+    }
+
+    /**
+     * Like {@link #send(String, String, String, Instant)}, and the {@link MailDeliveryListener} beans hear what became
+     * of it under {@code track} (null: nobody).
+     */
+    public void send(String to, String subject, String text, Instant expiresAt, MailTrack track) {
         if (settings.configured()) {
             outbox.add(MailOutboxHandler.KIND, json.writeValueAsString(new QueuedMail(to, subject, text,
-                    expiresAt == null ? null : expiresAt.toEpochMilli())));
+                    expiresAt == null ? null : expiresAt.toEpochMilli(), track)));
         }
     }
 
-    /** A queued mail ({@code outbox_jobs.payload}); {@code expiresAt} (epoch milliseconds) only for a link or code. */
-    record QueuedMail(String to, String subject, String text, Long expiresAt) {
+    /**
+     * A queued mail ({@code outbox_jobs.payload}); {@code expiresAt} (epoch milliseconds) only for a link or code,
+     * {@code track} only when a sender follows it.
+     */
+    record QueuedMail(String to, String subject, String text, Long expiresAt, MailTrack track) {
 
         boolean expired(Instant now) {
             return expiresAt != null && now.toEpochMilli() >= expiresAt;

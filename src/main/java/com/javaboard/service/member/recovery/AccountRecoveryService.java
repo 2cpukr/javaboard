@@ -6,7 +6,11 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.AdminAccounts;
+import com.javaboard.domain.maillog.MailRequestKind;
+import com.javaboard.domain.maillog.MailRequestResult;
 import com.javaboard.service.mail.MailService;
+import com.javaboard.service.member.MailRequestLog;
+import com.javaboard.service.mail.MailTrack;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.verification.MailTemplates;
@@ -45,11 +49,13 @@ public class AccountRecoveryService implements AppliedLimits {
     private final MailService mailService;
     private final MailTemplates templates;
     private final MemberMailSettings mails;
+    private final MailRequestLog requests;
 
     public AccountRecoveryService(UserRepository userRepository, UserProfileRepository profileRepository,
                                   AdminAccounts adminAccounts,
                                   EmailTokens tokens, MailService mailService, MailTemplates templates,
-                                  MemberMailSettings mails) {
+                                  MemberMailSettings mails, MailRequestLog requests) {
+        this.requests = requests;
         this.mails = mails;
         this.templates = templates;
         this.userRepository = userRepository;
@@ -82,37 +88,58 @@ public class AccountRecoveryService implements AppliedLimits {
         return email.equals(profile.getEmail()) && Boolean.TRUE.equals(profile.getEmailVerified());
     }
 
-    /** Mails the username of the member with this email, if there is one. */
+    /** Mails the username of the member with this email, if there is one; every request is recorded ({@link MailRequestLog}). */
     @Transactional
     public void sendUsername(String email) {
         if (!available() || email == null) {
             return;
         }
-        profileRepository.findByEmail(email).filter(profile -> recoversWith(profile, email))
-                .map(profile -> profile.getUser()).filter(this::recoverable)
-                .filter(user -> tokens.issue(user, FIND_USERNAME, email, mails.resendWait(), mails.resendWait(),
-                        mails.findUsernameLimit()).isPresent())
-                .ifPresent(user -> send(email, templates.mail(MailTemplates.Kind.FIND_USERNAME, Map.of(
-                        MailTemplates.USERNAME, user.getUsername(), MailTemplates.LOGIN_LINK, mailService.link("/login"))),
-                        null));
+        var profile = profileRepository.findByEmail(email);
+        var account = profile.map(UserProfile::getUser);
+        var user = profile.filter(found -> recoversWith(found, email)).map(UserProfile::getUser).filter(this::recoverable);
+        if (user.isEmpty()) {
+            requests.refused(MailRequestKind.FIND_USERNAME, account.map(User::getId).orElse(null), email,
+                    MailRequestResult.NO_MEMBER);
+            return;
+        }
+        var member = user.get();
+        if (tokens.issue(member, FIND_USERNAME, email, mails.resendWait(), mails.resendWait(),
+                mails.findUsernameLimit()).isEmpty()) {
+            requests.refused(MailRequestKind.FIND_USERNAME, member.getId(), email, MailRequestResult.LIMITED);
+            return;
+        }
+        send(email, templates.mail(MailTemplates.Kind.FIND_USERNAME, Map.of(MailTemplates.USERNAME, member.getUsername(),
+                        MailTemplates.LOGIN_LINK, mailService.link("/login"))), null,
+                requests.sending(MailRequestKind.FIND_USERNAME, member.getId(), email));
     }
 
-    /** Mails a password reset link when the username and the (verified) email belong to the same member. */
+    /**
+     * Mails a password reset link when the username and the (verified) email belong to the same member; every request
+     * is recorded ({@link MailRequestLog}), with the account when the username names one.
+     */
     @Transactional
     public void sendResetLink(String username, String email) {
         if (!available() || username == null || email == null) {
             return;
         }
+        var account = userRepository.findByUsername(username);
+        var user = account.filter(this::recoverable).filter(found -> profileRepository.findById(found.getId())
+                .map(profile -> recoversWith(profile, email)).orElse(false));
+        if (user.isEmpty()) {
+            requests.refused(MailRequestKind.PASSWORD_RESET, account.map(User::getId).orElse(null), email,
+                    MailRequestResult.NO_MEMBER);
+            return;
+        }
         var lifetime = mails.passwordResetLifetime();
-        userRepository.findByUsername(username).filter(this::recoverable)
-                .filter(user -> profileRepository.findById(user.getId())
-                        .map(profile -> recoversWith(profile, email)).orElse(false))
-                .flatMap(user -> tokens.issue(user, PASSWORD_RESET, email, lifetime, mails.resendWait(),
-                        mails.passwordResetLimit()))
-                .ifPresent(token -> send(email, templates.mail(MailTemplates.Kind.PASSWORD_RESET, Map.of(
-                        MailTemplates.RESET_LINK, mailService.link(RESET_PATH + "?token=" + token),
-                        MailTemplates.HOURS, String.valueOf(lifetime.toHours()))),
-                        Instant.now().plus(lifetime)));
+        var token = tokens.issue(user.get(), PASSWORD_RESET, email, lifetime, mails.resendWait(), mails.passwordResetLimit());
+        if (token.isEmpty()) {
+            requests.refused(MailRequestKind.PASSWORD_RESET, user.get().getId(), email, MailRequestResult.LIMITED);
+            return;
+        }
+        send(email, templates.mail(MailTemplates.Kind.PASSWORD_RESET, Map.of(
+                        MailTemplates.RESET_LINK, mailService.link(RESET_PATH + "?token=" + token.get()),
+                        MailTemplates.HOURS, String.valueOf(lifetime.toHours()))), Instant.now().plus(lifetime),
+                requests.sending(MailRequestKind.PASSWORD_RESET, user.get().getId(), email));
     }
 
     /**
@@ -125,7 +152,7 @@ public class AccountRecoveryService implements AppliedLimits {
     }
 
     /** Queues a filled-in mail; {@code expiresAt} drops it when its link would no longer work (null: never). */
-    private void send(String email, MailTemplates.Mail mail, Instant expiresAt) {
-        mailService.send(email, mail.subject(), mail.text(), expiresAt);
+    private void send(String email, MailTemplates.Mail mail, Instant expiresAt, MailTrack track) {
+        mailService.send(email, mail.subject(), mail.text(), expiresAt, track);
     }
 }

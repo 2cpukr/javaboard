@@ -13,7 +13,7 @@ plugins {
 
 group = 'com.javaboard'
 // 베타 버전 0.X.NN: pull request마다 머지 직전에 main 기준으로 마지막 두 자리를 하나 올리고, 99 다음은 가운데 자리를 올립니다(AGENTS.md "5").
-version = '0.3.27-beta'
+version = '0.3.28-beta'
 
 // .env 파일 자동 로드 헬퍼 함수
 def parseEnv = { File envFile ->
@@ -75,6 +75,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     // Account recovery mail (username reminder, password reset link) over SMTP; off until JAVABOARD_MAIL_HOST is set.
     implementation 'org.springframework.boot:spring-boot-starter-mail'
+    // The SMTP exceptions (reply codes, refused sender or recipient) read for the mail request records; the starter
+    // already brings it at run time.
+    implementation 'org.eclipse.angus:angus-mail'
     // Sessions live in the SPRING_SESSION tables (created by the V1 migration), so they survive restarts.
     implementation 'org.springframework.boot:spring-boot-starter-session-jdbc'
     // Current visitors may be kept in Redis instead of the database (javaboard.presence.store=redis); unused otherwise.

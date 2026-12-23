@@ -27,6 +27,7 @@
 - AI 연결(MCP): 실제 Claude·ChatGPT 연결 확인, 서버 여러 대면 사용 중 표시·호출 한도를 공유 저장소로
 - 회원 앱 API: 비밀 관리자 경로를 켠 실제 서버에서 관리자 화면 전체 확인, 실제 Firebase 푸시, 앱에서 로그인 알림 설정, 서버 여러 대면 요청 한도를 Redis로, 실제 SNS에서 앱 주소로 돌아가기
 - 확인: 실제 PostgreSQL + pg_bigm에서 BigramSearch 쿼리(파티션 표 색인), Ubuntu 26.04 + PostgreSQL 18 기동·마이그레이션·pg_bigm 빌드, 운영 복원 연습으로 탈퇴·파기 기록 재반영(설계 검토 04), 사용자 서버에서 `deploy/javaboard-start.sh` 시간·메모리
+- 메일 요청 기록: 실제 SMTP 서버(지메일·네이버 등)가 돌려주는 거절에서 실패 이유가 맞게 나뉘는지(2026-12-23-mail-request-records.txt)
 
 ### 2.4 하지 않기로 한 것 (다시 제안하지 않음)
 - AI 안내(2026-12-21): llms.txt, DeepWiki 배지.

@@ -1,0 +1,45 @@
+그리고 인증메일 본인확인 아이디찾기 메일의 발송현황 통계가 있어? log는 남기고 있어?
+비번찾기 메일 발송 같은 것은 보안 사항인데, 로그를 남기지 않아도 되?
+(회원, 메일 종류, 시각, IP를 남기고 재설정 링크·코드·본문은 남기지 않는 안에) ㅇㅇ. 그렇게 만들어줘. 그리고 특정 ip의 시도 횟수나, 특정 id, 이메일의 시도 횟수를 볼 수 있게. 일별 통계도 보여주고
+로그는 월별로 파티션 해줘
+기본 디폴트는 다른 로그처럼 보관기간 설정 가능하게 해주고, 디폴트는 2년
+메일로그에서는 도메인 확인을 할 필요가 없고, 확인된 도메인인지 체크할 필요도 없지
+실패의 이유로 확인 가능한 것이 어떤게 있어?
+(시안과 실패 이유를 넣을지 묻는 글에) ㅇㅇ. 실패와 이유 남겨줘
+
+사용자 결정:
+- 메일 요청 기록은 회원 감사 로그와 따로, 월별 파티션, 보관 기간은 사이트 설정(log.mail_request_retention_months, 기본 24개월)
+- 남기는 것: 시각, 종류, 결과(실패와 그 이유 포함), 회원, IP. 링크·코드·본문은 남기지 않음
+- IP·아이디·이메일별 시도 횟수와 일별 통계를 관리자 화면에서(시안 승인)
+- 이메일 주소는 원문 없이 해시로 저장하고 찾을 때 같은 방법으로 비교(가입하지 않은 주소도 셈)
+- 도메인 확인은 메일 기록에 넣지 않음
+
+--- 답변, Claude Opus 5.5 (Claude Code)
+
+변경 내용
+- 새 표 mail_request_logs(V122, PostgreSQL은 V123이 월별 파티션). 종류 4가지(이메일 인증, 본인 확인, 아이디 찾기, 비밀번호 재설정), 결과 5가지(보내는 중, 보냄, 보내지 못함, 한도로 안 보냄, 맞는 회원 없음), 실패 이유와 SMTP 응답 번호, 시도 횟수, 회원, IP, 입력한 주소의 SHA-256.
+- "보냄"은 큐에 넣은 때가 아니라 우리 메일 서버가 받아 간 뒤. 메일 큐(OutboxQueue)가 보낼 때마다 MailOutboxHandler가 MailDeliveryListener 빈에 알리고, 다섯 번째 실패로 포기하면 OutboxHandler.dropped로 "보내지 못함"이 됨. 기다리는 사이 링크가 만료되거나 메일이 꺼지면 그 이유로 "보내지 못함".
+- 실패 이유(MailFailures): 접속 실패, 로그인 실패, 보내는 주소 거절, 받는 주소 거절, 기타 거절(응답 번호와 함께), 기타 오류, 링크·코드 만료, 메일 꺼짐. 한도·스팸은 서버마다 문구가 달라 나누지 않고 "기타 거절"과 응답 번호로 둠. 응답 문구는 주소가 섞일 수 있어 저장하지 않음. 받는 쪽의 나중 반송은 알 수 없음.
+- 회원 쪽: 아이디 찾기·비밀번호 재설정은 맞는 회원이 없거나 한도에 걸린 요청도 남김(아이디가 회원을 가리키면 주소가 틀려도 그 회원으로). 본인 확인 코드와 가입 인증은 한도로 429가 나도 따로 트랜잭션으로 남김. 본인 확인 코드 메일은 ReauthCodeMail로 나눔(ReauthService 의존성 8개 넘지 않게).
+- 관리자 "메일 요청 기록"(감사 기록 그룹): 일별 통계(종류별 요청·보낸 수), 많이 요청한 IP·아이디 상위 10개, 최근 50건, IP·아이디·이메일로 찾기. 찾기 양식은 POST라 이메일이 URL·접속 로그에 남지 않음.
+- 모듈: 회원 서비스는 service/member/MailRequestLog 인터페이스만 쓰고, service/mailrequest가 구현(모듈 순환 없음). SMTP 예외를 읽으려고 org.eclipse.angus:angus-mail을 컴파일 의존성으로 적음(메일 스타터가 이미 실행 때 가져오던 것).
+- 문서: docs/features/01-mail-request-records.md(새로), FEATURES 목차, DB_DESIGN, common-code(base·site), manual/audit.md(보관 기간 표, 새 절과 사진), manual/index.md, FAQ 보관 기간 표, 개인정보처리방침 견본 보유 기간, README 주요 기능.
+
+재사용한 공통 코드: RetainedLogs·LogRetention(15일 파티션 삭제), NewTransaction, AuditRecorder.currentOrigin, Sha256, DateRange, MemberRecords(usernames, idOfUsername), admin/stats period 조각.
+새로 분리한 공통 코드: MailService.send(..., MailTrack)와 MailDeliveryListener(메일 발송 결과 듣기), OutboxHandler.dropped(포기 알림), MailFailures(SMTP 예외 읽기).
+
+분류마다 확인
+- 기능: 요청 4가지의 결과·회원·IP·해시, 실패 뒤 포기, 화면의 일별·IP·아이디·이메일 찾기 테스트 추가.
+- 성능: 목록 쿼리는 기간 + (ip|user_id|email_hash, created_at) 색인, 행 갱신은 id와 created_at으로 파티션 하나만 봄. 요청마다 쿼리 1~2개 늘어남(찾기·인증 화면만).
+- 화면: 승인한 시안대로, 기존 관리자 화면에 있는 클래스만 써서 admin.css 다시 만들 필요 없음(다시 만들어 차이 없음 확인). 브라우저 테스트로 사진과 옆으로 넘침 없음 확인.
+- 보안: 링크·코드·본문·응답 문구 저장 안 함, 이메일은 해시만, 이메일 찾기는 POST, 관리자만.
+- 데이터: 월 파티션과 보관 기간 설정, 실제 PostgreSQL 16에서 마이그레이션 확인.
+
+테스트
+- MailRequestLogTest 4 PASS, MailFailuresTest 1 PASS, AdminScreensBrowserTest.mailRequestsAreCountedPerDayAndFoundByIp 1 PASS(Chromium)
+- AccountRecoveryTest 10, ReauthTest 3, EmailVerificationTest 6, MailAdminTest 9, SiteSettingAdminControllerTest 20, ModuleBoundaryTest 9, MemberDataCleanerCoverageTest 1, ListColumnsTest 4, AdminMenuPermissionTest 7, TemplateContentSecurityPolicyTest 3, TemplateLanguageTest 1, FlywayMigrationTest 7, ServerTimeZoneUsageTest 2 PASS
+- PostgresFlywayMigrationTest 14 PASS(PostgreSQL 16, 새 파티션 표 포함)
+
+남은 일·확인하지 못한 것
+- 실제 SMTP 서버(지메일·네이버 등)의 거절에서 이유가 맞게 나뉘는지는 운영 서버에서 확인해야 함.
+- 일별 통계의 날짜 묶기 쿼리(cast as LocalDate)는 H2에서 확인했고, PostgreSQL에서는 마이그레이션만 확인함.

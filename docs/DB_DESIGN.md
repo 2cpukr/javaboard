@@ -10,6 +10,7 @@
 - 감사(V11, 목적별): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
+- 메일 요청 기록(V122): `mail_request_logs`(인증·본인 확인·찾기 메일 요청의 결과·실패 이유·회원·IP, 이메일은 해시만)
 - 댓글 사진·동영상 링크(V111): `comment_images`, `article_comments.image_id`·`video_url`, `boards.comment_photos`·`comment_videos`
 - 회원 앱 로그인(V49, V115): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
@@ -139,6 +140,8 @@
 - V119: 게시판 카테고리. `boards.category_mode` VARCHAR(10) NOT NULL DEFAULT 'OFF'(CHECK `ck_boards_category_mode`: OFF/OPTIONAL/REQUIRED). `board_categories`(`id` IDENTITY, `board_id` FK `fk_board_categories_board` ON DELETE CASCADE, `name` VARCHAR(30), `sort_order`, 인덱스 `idx_board_categories_board`). `articles.category_id` BIGINT NULL(FK `fk_articles_category` ON DELETE SET NULL, 인덱스 `idx_articles_category`(`category_id`, `board_id`, `is_notice`, `thread_no`, `reply_path`)), 답글은 첫 글과 같은 값.
 - V120: 표는 그대로. 설정 `search.count_limit`의 처음 값이 1000에서 500으로 바뀌어, 저장된 값이 예전 처음 값(1000)이면 500으로 바꾸고 설명을 새로 씀. 다른 값으로 바꿔 둔 사이트는 그대로
 - V121: 표는 그대로. 설정 `mail.daily_limit`(닿으면 메일을 막음)를 `mail.daily_alert`(관리자 알림만)로 이름을 바꾸고 저장된 값은 남깁니다.
+- V122: 메일 요청 기록(테이블 1개 추가). `mail_request_logs`(`id` IDENTITY, `kind` VARCHAR(20)(`VERIFY_EMAIL`·`REAUTH_CODE`·`FIND_USERNAME`·`PASSWORD_RESET`), `result` VARCHAR(20)(`SENDING`·`SENT`·`FAILED`·`LIMITED`·`NO_MEMBER`), `failure` VARCHAR(20)(실패 이유, 없을 수 있음), `reply_code` INT(SMTP 응답 번호), `attempts` INT, `user_id` FK `fk_mail_request_logs_user`(없을 수 있음), `email_hash` VARCHAR(64)(입력한 주소의 SHA-256, 원문 없음), `ip_address` VARCHAR(100), `created_at`, `updated_at`), 인덱스 `idx_mail_request_logs_created`·`_ip`(ip, created_at)·`_user`(user_id, created_at)·`_email`(email_hash, created_at).
+- V123(`db/vendor/postgresql`, PostgreSQL만): `mail_request_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블). 기본 키 `(id, created_at)`.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")
@@ -172,7 +175,7 @@
   - 게시판을 만들 때 같은 트랜잭션에서 만들고(`BoardCreatedEvent`), 지울 때 떼어 내고 삭제(`BoardDeletingEvent`, 글이 있는 게시판은 지울 수 없어 비어 있음). 서버 시작 때 기존 게시판 파티션 확인(`service/partition/BoardPartitions`)
   - 조회 규칙: 이 테이블들을 읽고 고치는 쿼리는 글·댓글 id와 함께 `board_id`를 조건에 넣음. 그래야 PostgreSQL이 한 게시판 파티션만 읽음(파티션 프루닝; 게시판 50개에서 글의 댓글 수 세기가 50곳 → 1곳, EXPLAIN에서 "Subplans Removed: 49"). 댓글·추천·첨부 저장소의 글 단위 쿼리는 모두 게시판을 받음. 추천 엔티티(`ArticleVote.boardId`)는 Hibernate `@PartitionKey`로 저장·삭제에도 넣음(댓글·첨부는 자기 참조·다른 테이블 외래 키 때문에 `@PartitionKey`를 쓸 수 없어 삭제는 `board_id`를 넣은 JPQL로). 글 하나는 `ArticleRepository.findOnBoard(게시판 id, 글 id)`로 찾음(`ArticleQueryService.find`, 편집기 그림; 게시판 3개에서 읽는 블록 13 → 4). 아직 id만으로 찾는 곳: 글 저장 직후 같은 트랜잭션의 `findById`(이미 메모리에 있어 쿼리 없음), 조회수·추천 수 갱신, 신고 목록의 댓글, 알림의 댓글 제목, 엔티티 변경 감지의 UPDATE
   - 월별로 더 나누지 않음: 글 주소에 작성 월이 없어 글 보기·최신순 목록이 여러 파티션을 읽게 되고 파티션 수만 늘어남
-- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110)
+- 월별(RANGE `created_at`, `visit_logs`는 `visit_date`): `admin_audit_logs`, `member_audit_logs`, `board_audit_logs`, `security_audit_logs`, `visit_logs`, `search_logs`, `attachment_downloads`, `point_histories`(V30), `error_logs`(V48), `not_found_logs`(V48, RANGE `month_start`), `mcp_usage`(V64, RANGE `usage_month`), `slow_query_logs`(V110), `mail_request_logs`(V123)
   - 달마다 `<테이블>_pYYYYMM`. 서버가 시작할 때와 매일 03시(저장 시간대)에 이번 달부터 12개월 뒤까지 없는 달만 만듦(`service/partition/MonthlyPartitions`). 기록하는 코드는 파티션을 모름
   - 기본 파티션은 두지 않음(기본 파티션에 그달 행이 들어가면 그달 파티션을 만들 수 없음)
   - 지난 달 파티션은 슈퍼 관리자가 "DB 파티션" 화면에서 떼어 내고(DETACH) 삭제(`MonthlyPartitions.drop`, `PartitionAdminService`). 모듈마다 지우면 안 되는 달은 `PartitionDropGuard` 빈으로 막음(포인트 내역: 남은 포인트가 있는 달). 감사 로그 네 테이블·`search_logs`·`attachment_downloads`는 매월 15일(못 돌면 다음 날)에 관리자 설정 보관 기간(개월)이 지난 달을 자동으로 같은 방법으로 지움(`LogRetention`, 행 단위 DELETE 없음)

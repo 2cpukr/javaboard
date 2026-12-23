@@ -8,7 +8,10 @@ import com.javaboard.domain.member.UserProfile;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.domain.maillog.MailRequestKind;
+import com.javaboard.domain.maillog.MailRequestResult;
 import com.javaboard.service.mail.MailService;
+import com.javaboard.service.member.MailRequestLog;
 import com.javaboard.service.member.EmailTokens;
 import com.javaboard.service.member.MemberEmailChangedEvent;
 import com.javaboard.service.member.MemberMailSettings;
@@ -55,10 +58,12 @@ public class EmailVerificationService implements AppliedLimits {
     private final UserProfileRepository profiles;
     private final MailService mailService;
     private final AuditRecorder auditRecorder;
+    private final MailRequestLog requests;
 
     public EmailVerificationService(EmailVerificationSettings settings, MemberMailSettings mails, EmailTokens tokens,
                                     UserProfileRepository profiles,
-                                    MailService mailService, AuditRecorder auditRecorder) {
+                                    MailService mailService, AuditRecorder auditRecorder, MailRequestLog requests) {
+        this.requests = requests;
         this.settings = settings;
         this.mails = mails;
         this.tokens = tokens;
@@ -96,9 +101,11 @@ public class EmailVerificationService implements AppliedLimits {
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, NOT_NEEDED));
         var user = profile.getUser();
         if (sentToday(user) >= mails.verificationLimit()) {
+            limited(user, profile);
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, DAILY);
         }
         if (!send(user, profile, mails.resendWait())) {
+            limited(user, profile);
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, WAIT);
         }
     }
@@ -148,8 +155,8 @@ public class EmailVerificationService implements AppliedLimits {
             } else if (lowered) {
                 user.awaitChangedEmail(MemberLevels.VISITOR);
             }
-            if (sentToday(user) < mails.verificationLimit()) {
-                send(user, profile, Duration.ZERO);
+            if (sentToday(user) >= mails.verificationLimit() || !send(user, profile, Duration.ZERO)) {
+                limited(user, profile);
             }
         });
     }
@@ -170,9 +177,15 @@ public class EmailVerificationService implements AppliedLimits {
         var lifetime = Duration.ofHours(settings.hours());
         return tokens.issue(user, purpose, email, lifetime, wait, mails.verificationLimit()).map(token -> {
             var mail = settings.mail(mailService.link(PATH + "?token=" + token));
-            mailService.send(email, mail.subject(), mail.text(), Instant.now().plus(lifetime));
+            mailService.send(email, mail.subject(), mail.text(), Instant.now().plus(lifetime),
+                    requests.sending(MailRequestKind.VERIFY_EMAIL, user.getId(), email));
             return true;
         }).orElse(false);
+    }
+
+    /** Records a request a limit held back ({@link MailRequestLog}). */
+    private void limited(User user, UserProfile profile) {
+        requests.refused(MailRequestKind.VERIFY_EMAIL, user.getId(), profile.getEmail(), MailRequestResult.LIMITED);
     }
 
     private Optional<EmailVerification> usable(String token) {
