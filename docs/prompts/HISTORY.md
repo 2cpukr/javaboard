@@ -659,3 +659,4 @@
 - [x] 최고 관리자 전용 설정이나 긴급 알림 받는 사람이 바뀌면 텔레그램 긴급 알림 (2026-12-23-super-admin-change-alert.txt)
 - [x] 글 수정을 저장할 때도 글쓴이인지 먼저 확인 (2026-12-23-edit-author-check.txt)
 - [x] "본인 글만" 게시판의 글은 열 때도 글쓴이와 관리자만 (2026-12-23-own-posts-only-reading.txt)
+- [x] 아이디와 같은 닉네임은 가입·변경 때 알리고 받지 않음 (2026-12-23-nickname-unlike-username.txt)

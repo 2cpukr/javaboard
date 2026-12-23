@@ -240,7 +240,7 @@ class MemberManagementTest extends WebIntegrationTest {
                 {"nickname":"새닉네임","email":"INFO-OTHER@example.com"}
                 """), 409, API + "/" + id, "이미 사용 중인 이메일입니다.");
         assertProblem(put(id, """
-                {"nickname":"info-other","email":"new-info@example.com"}
+                {"nickname":"info-other-nick","email":"new-info@example.com"}
                 """), 409, API + "/" + id, "이미 사용 중인 닉네임입니다.");
         var invalid = assertProblemAt(put(id, """
                 {"nickname":"a","email":"bad","password":"short"}
@@ -411,7 +411,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(former.getPasswordHash()).isNull();
         assertThat(former.getLastLoginIp()).isNull();
         var profile = profileRepository.findById(id).orElseThrow();
-        assertThat(profile.getNickname()).isEqualTo("purge-member");
+        assertThat(profile.getNickname()).isEqualTo("purge-member-nick");
         assertThat(profile.getEmail()).isNull();
         assertThat(groupCodesInDb(id)).isEmpty();
         assertThat(jdbcTemplate.queryForObject("select user_id from admin_audit_logs where id = ?", Long.class, linkedLogId)).isEqualTo(id);
@@ -428,7 +428,7 @@ class MemberManagementTest extends WebIntegrationTest {
 
         // Once purged, the username and email are free again; the nickname stays the former member's.
         var taken = post("""
-                {"username":"purge-member","password":"S3cure!pass","email":"purge-member@example.com","nickname":"purge-member"}
+                {"username":"purge-member","password":"S3cure!pass","email":"purge-member@example.com","nickname":"purge-member-nick"}
                 """, true);
         assertThat(taken.statusCode()).isEqualTo(409);
         var again = post("""
@@ -688,7 +688,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(shown.statusCode()).as(shown.body()).isEqualTo(200);
         var json = JsonPath.parse(shown.body());
         assertThat(json.read("$.username", String.class)).isEqualTo("reveal-member");
-        assertThat(json.read("$.nickname", String.class)).isEqualTo("reveal-member");
+        assertThat(json.read("$.nickname", String.class)).isEqualTo("reveal-member-nick");
         assertThat(json.read("$.email", String.class)).isEqualTo("reveal-member@example.com");
         assertThat(json.read("$.lastLoginIp", String.class)).isEqualTo("198.51.100.23");
         assertThat(info(API + "/" + id + "/info", "members-admin", true).statusCode()).isEqualTo(200);
@@ -1072,7 +1072,7 @@ class MemberManagementTest extends WebIntegrationTest {
 
     private Long createMember(String username) throws Exception {
         var response = post("""
-                {"username":"%s","password":"S3cure!pass","email":"%s@example.com","nickname":"%s"}
+                {"username":"%s","password":"S3cure!pass","email":"%s@example.com","nickname":"%s-nick"}
                 """.formatted(username, username, username), true);
         assertThat(response.statusCode()).isEqualTo(201);
         return JsonPath.parse(response.body()).read("$.id", Long.class);

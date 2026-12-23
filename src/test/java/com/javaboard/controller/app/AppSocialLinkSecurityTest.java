@@ -19,7 +19,7 @@ class AppSocialLinkSecurityTest extends SocialWebTest {
 
     private String member(String username) throws Exception {
         var registered = appCall("POST", "/api/v1/auth/register", null, """
-                {"username":"%s","password":"Member!pass1","passwordConfirm":"Member!pass1","nickname":"%s",
+                {"username":"%s","password":"Member!pass1","passwordConfirm":"Member!pass1","nickname":"%s-nick",
                  "email":"%s@example.com","agreeTerms":true,"agreeCollection":true,"over14":true}"""
                 .formatted(username, username, username));
         assertThat(registered.statusCode()).as(registered.body()).isEqualTo(201);
