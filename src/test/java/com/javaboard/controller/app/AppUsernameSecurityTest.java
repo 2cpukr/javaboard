@@ -4,7 +4,9 @@ import com.javaboard.service.member.MemberAccountRules;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,5 +50,49 @@ class AppUsernameSecurityTest extends WebIntegrationTest {
         assertThat(answer.statusCode()).as(answer.body()).isEqualTo(400);
         assertThat(answer.body()).contains(MemberAccountRules.USERNAME_IS_NICKNAME);
         assertThat(named("appunsame")).isZero();
+    }
+
+    private HttpResponse<String> change(String token, String username) throws Exception {
+        return appCall("PUT", PATH, token, "{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}");
+    }
+
+    /** Each "already taken" tells that an account exists, so only so many are given (user decision 2026-12-23). */
+    @Test
+    void namingTakenUsernamesTooOftenStopsTheChangeForThatMember() throws Exception {
+        var token = generated("appun-asker", "앱아이디묻는이");
+        var other = generated("appun-bystander", "앱아이디구경");
+        for (int i = 0; i < 10; i++) {
+            assertThat(change(token, "appun-bystander").statusCode()).as("try " + i).isEqualTo(409);
+        }
+
+        for (var username : List.of("appun-bystander", "appun-free-name")) {
+            var refused = change(token, username);
+            assertThat(refused.statusCode()).as(username).isEqualTo(429);
+            assertThat(refused.body()).contains("지금은 아이디를 바꿀 수 없습니다.").doesNotContain("이미 사용 중인 아이디입니다.");
+        }
+        var web = browser();
+        loginMember(web, "appun-asker", PASSWORD);
+        confirmIdentity(web, PASSWORD);
+        assertThat(submitForm(web, "/my/profile/edit", "/my/username", Map.of("username", "appun-free-name")).body())
+                .as("the web counts with the app").contains("지금은 아이디를 바꿀 수 없습니다.");
+        assertThat(named("appun-free-name")).isZero();
+        assertThat(change(other, "appun-moved").statusCode()).as("another member").isEqualTo(200);
+    }
+
+    @Test
+    void theDaysCountStopsSlowAskingToo() throws Exception {
+        siteSettings().set("login.username_taken_daily_max", "3");
+        siteSettings().set("login.username_taken_lock_hours", "2");
+        try {
+            var token = generated("appun-slow", "앱아이디느린이");
+            generated("appun-there", "앱아이디있는이");
+            for (int i = 0; i < 3; i++) {
+                assertThat(change(token, "appun-there").statusCode()).isEqualTo(409);
+            }
+            assertThat(change(token, "appun-free-slow").statusCode()).isEqualTo(429);
+        } finally {
+            siteSettings().set("login.username_taken_daily_max", "20");
+            siteSettings().set("login.username_taken_lock_hours", "24");
+        }
     }
 }
