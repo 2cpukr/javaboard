@@ -158,7 +158,7 @@ class SessionAccountGuardTest extends WebIntegrationTest {
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                 .header("X-XSRF-TOKEN", xsrfToken(client))
                 .PUT(HttpRequest.BodyPublishers.ofString("""
-                        {"email":"%s@example.com","password":"%s"}
+                        {"nickname":"%1$s 닉네임","email":"%1$s@example.com","password":"%2$s"}
                         """.formatted("guard-" + adminUserId, NEW_PASSWORD)))
                 .build(), HttpResponse.BodyHandlers.ofString());
     }

@@ -110,8 +110,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
     @BeforeAll
     void seedSampleData() throws Exception {
-        adminUserRepository.save(new AdminUser(
+        var admin = adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
+        api("PUT", "/api/admin/users/" + admin.getId(), """
+                {"nickname":"사이트지기","email":"manual-admin@example.com"}""");
 
         api("POST", "/api/admin/member-groups", """
                 {"code":"VIP","name":"우수 회원","description":"활동이 많은 회원"}""");
