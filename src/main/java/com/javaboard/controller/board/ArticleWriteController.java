@@ -119,7 +119,10 @@ public class ArticleWriteController {
                        Authentication authentication, Model model) {
         var board = withPostPages(readable(code, authentication));
         var permissions = access.permissions(authentication, board);
-        return submit(result, model, board, permissions, Mode.EDIT, id, articles.head(board, id).isFirstPost(), form, () -> {
+        var article = articles.head(board, id);
+        // Checked before the form's own errors: the page they are shown on has the post's stored text and files.
+        service.requireEditable(board, article, principal.getUserId());
+        return submit(result, model, board, permissions, Mode.EDIT, id, article.isFirstPost(), form, () -> {
             service.edit(board, id, principal.getUserId(), form, permissions);
             return id;
         });

@@ -2,6 +2,7 @@ package com.javaboard.service.board;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.ReplyPath;
@@ -94,7 +95,7 @@ public class ArticleService {
      * (someone else commented), so the answer keeps matching the question.
      */
     @Transactional(readOnly = true)
-    public void requireEditable(Board board, Article article, Long editorId) {
+    public void requireEditable(Board board, ArticleHead article, Long editorId) {
         BoardAccess.require(article.isWrittenBy(editorId), "직접 쓴 글만 수정할 수 있습니다.");
         if (board.getListScope() == ListScope.OWN && comments.countLiveByOthers(board.getId(), article.getId(), editorId) > 0) {
             throw new BusinessException(HttpStatus.CONFLICT, "답변이 달린 문의는 수정할 수 없습니다.");
