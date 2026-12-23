@@ -3,8 +3,10 @@ package com.javaboard.service.board;
 import com.javaboard.domain.board.Article;
 import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.ListScope;
 import com.javaboard.dto.common.SearchWords;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.ArticleSummaryRepository;
 import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.board.skin.BoardSkins;
 import org.springframework.data.jpa.domain.Specification;
@@ -14,17 +16,22 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Who opens a post's content: everyone unless it is secret ({@link SecretAccess}) or its skin closed it
- * ({@code BoardSkin.closedNotice}, e.g. a job past its deadline); then its author, administrators, the board's
- * managers and whoever the skin also shows it to ({@code BoardSkin.showsSecretTo}, e.g. those who commented).
+ * Who opens a post's content: everyone unless it is secret ({@link SecretAccess}), its board shows members only their
+ * own posts ({@link ListScope#OWN}) or its skin closed it ({@code BoardSkin.closedNotice}, e.g. a job past its
+ * deadline); then its author, administrators, the board's managers and whoever the skin also shows it to
+ * ({@code BoardSkin.showsSecretTo}, e.g. those who commented).
  */
 @Component
 public class SecretReaders {
 
-    private final BoardSkins skins;
+    static final String OWN_ONLY = "쓴 사람과 관리자만 볼 수 있는 글입니다.";
 
-    public SecretReaders(BoardSkins skins) {
+    private final BoardSkins skins;
+    private final ArticleSummaryRepository summaries;
+
+    public SecretReaders(BoardSkins skins, ArticleSummaryRepository summaries) {
         this.skins = skins;
+        this.summaries = summaries;
     }
 
     public boolean sees(Board board, ArticleHead article, Long viewerId, boolean moderator) {
@@ -75,6 +82,9 @@ public class SecretReaders {
         if (moderator || viewerId != null && article.isWrittenBy(viewerId)) {
             return null;
         }
+        if (!article.isSecret() && othersOnly(board, article, viewerId)) {
+            return new BusinessException(HttpStatus.FORBIDDEN, OWN_ONLY);
+        }
         var skin = skins.of(board.getSkin());
         var notice = article.isSecret() ? null : skin.closedNotice(article);
         if (!article.isSecret() && notice == null || viewerId != null && skin.showsSecretTo(article, viewerId)) {
@@ -82,5 +92,14 @@ public class SecretReaders {
         }
         return notice == null ? new BusinessException(HttpStatus.FORBIDDEN, SecretAccess.REFUSED)
                 : new ClosedPostException(notice);
+    }
+
+    /**
+     * Whether someone else's post is on a board of own posts only, as its list has it: its notices are for everyone.
+     * A reply there (from before the board was made so) is still open to whoever asked: the author of the thread.
+     */
+    private boolean othersOnly(Board board, ArticleHead article, Long viewerId) {
+        return board.getListScope() == ListScope.OWN && !article.isNotice() && (viewerId == null || article.getDepth() == 0
+                || !summaries.isThreadOf(board.getId(), article.getThreadNo(), viewerId));
     }
 }

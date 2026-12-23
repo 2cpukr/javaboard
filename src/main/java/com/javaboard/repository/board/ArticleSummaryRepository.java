@@ -30,6 +30,10 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a from ArticleSummary a where a.board.id = :boardId and a.id = :id")
     Optional<ArticleSummary> findOnBoard(@Param("boardId") Long boardId, @Param("id") Long id);
 
+    /** Whether this member wrote the first post of the thread. */
+    @Query("select count(a) > 0 from ArticleSummary a where a.board.id = :boardId and a.threadNo = :threadNo "
+            + "and a.replyPath = com.javaboard.domain.board.ReplyPath.ROOT and a.author.id = :memberId")
+    boolean isThreadOf(@Param("boardId") Long boardId, @Param("threadNo") Long threadNo, @Param("memberId") Long memberId);
 
     List<ArticleSummary> findByBoardAndNoticeTrueOrderByThreadNoAscReplyPathAsc(Board board);
 
