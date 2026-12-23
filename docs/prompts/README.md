@@ -18,6 +18,7 @@
 - 앱 API 남은 것: 갤러리 썸네일을 앱 목록에 싣기(2026-12-21-app-skin-actions-api.txt), 목록에 사진 있는 글 표시(2026-12-21-app-banners-popups-api.txt).
 
 ### 2.2 미결 (결정이 먼저 필요한 것)
+- 화면 속도: 게시판 설정을 기억한 것에서 읽기, 세션 읽기·쓰기 줄이기(2026-12-23-screen-speed.txt)
 - 15 검색 2단계: pgvector 벡터 검색 + 키워드(RRF). 임베딩 방식 결정, PostgreSQL에 pgvector 설치 필요(사용자가 미결로 둠)
 - AI 연결(MCP): 쓰기 도구
 - AI 연결(MCP): 문서 찾기·읽기 도구(jar 안 INSTALL·FAQ·manual·docs, 기본 끔). javaboard 공식 사이트를 만들지 정한 뒤에(2026-12-21-ask-ai-docs.txt)

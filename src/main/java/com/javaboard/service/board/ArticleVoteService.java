@@ -4,6 +4,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import com.javaboard.service.member.level.MemberLevelGuard;
 import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleHead;
 import com.javaboard.domain.board.ArticleVote;
 import com.javaboard.domain.board.ArticleVoteId;
 import com.javaboard.domain.board.Board;
@@ -45,13 +46,18 @@ public class ArticleVoteService {
         this.query = query;
     }
 
-    /** The vote buttons of a post for the viewer ({@code null} when signed out). */
+    /** The vote buttons of a post for the viewer ({@code null} when signed out), with its counts as they are now. */
     @Transactional(readOnly = true)
     public ArticleVotes panel(Board board, Long articleId, Long viewerId) {
-        var article = query.head(board, articleId);
+        return panel(board, query.head(board, articleId), viewerId);
+    }
+
+    /** The same for a post this request has just read (its page), which is not read again. */
+    @Transactional(readOnly = true)
+    public ArticleVotes panel(Board board, ArticleHead article, Long viewerId) {
         var voting = board.getVoting();
         var mine = viewerId == null ? null
-                : votes.findOne(board.getId(), new ArticleVoteId(articleId, viewerId)).map(ArticleVote::getVoteType).orElse(null);
+                : votes.findOne(board.getId(), new ArticleVoteId(article.getId(), viewerId)).map(ArticleVote::getVoteType).orElse(null);
         return new ArticleVotes(voting.recommend(), voting.disrecommend(), article.getRecommendCount(),
                 article.getDisrecommendCount(), mine, viewerId != null && !article.isWrittenBy(viewerId));
     }

@@ -17,10 +17,12 @@
        (unblockableKeys), or, for one they blocked, "차단 풀기" (the block list).
        nameClass: the classes of the name itself (e.g. "article-author"). A span with role="button", not a button,
        because list rows wrap it in their link; the script keeps a click from following that link. */-->
-<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
+<th:block th:fragment="name(name, key, messaging, boardCode, nameClass, profile, icon, gone)"><!--/* A visitor's: plain text, without working out the menu for every row. */--><th:block th:if="${siteMember == null}"><span
+        th:class="${nameClass} + ' member-plain cursor-default'"><th:block
+        th:replace="~{:: label(${name}, ${icon})}"></th:block></span></th:block><th:block th:unless="${siteMember == null}" th:with="blocked=${key != null and blockedKeys != null and blockedKeys.contains(key)},
         shownName=${blocked} ? '차단한 회원' : ${name}, shownIcon=${blocked} ? null : ${icon},
         sends=${messaging and !blocked}, shows=${profile and !blocked}, blocks=${key != null and messaging and unreadMessages != null and (blocked or (blockAllowed == true and unblockableKeys != null and !unblockableKeys.contains(key)))},
-        menu=${siteMember != null and (gone or (key != null and (sends or boardCode != null or shows or blocks)))}"><span
+        menu=${gone or (key != null and (sends or boardCode != null or shows or blocks))}"><span
         th:if="${menu}" role="button" tabindex="0" aria-haspopup="menu"
         aria-expanded="false" th:class="${nameClass} + ' member-name cursor-pointer hover:underline'"
         th:attr="data-member-name=${shownName},
@@ -32,8 +34,8 @@
                  data-member-block=${blocks} ? (${blocked} ? @{/my/blocks} : @{/members/{key}/block(key=${key})}) : null,
                  data-member-blocked=${blocked} ? 'true' : null"><th:block
         th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span><span
-        th:unless="${menu}" th:class="${nameClass} + (${siteMember == null} ? ' member-plain cursor-default' : '')"><th:block
-        th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span></th:block>
+        th:unless="${menu}" th:class="${nameClass}"><th:block
+        th:replace="~{:: label(${shownName}, ${shownIcon})}"></th:block></span></th:block></th:block>
 
 <!--/* A plain author name (no menu), "차단한 회원" when the viewer blocked them (blockedKeys, BlockedMembersAdvice). */-->
 <span th:fragment="plain(name, key)" th:with="shown=${key != null and blockedKeys != null and blockedKeys.contains(key)} ? '차단한 회원' : ${name}"
