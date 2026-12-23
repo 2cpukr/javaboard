@@ -29,7 +29,7 @@
                         / <span th:text="${#numbers.formatInteger(maxWords, 1, 'COMMA')}">1,000</span>개</p>
                 </div>
             </div>
-            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+            <div class="space-y-3 px-5 pb-5">
                 <p class="text-xs text-slate-500">한 줄에 하나씩 입력합니다(쉼표로 나눠도 됨). 저장하면 같은 단어는 하나로 합쳐지고 바로 적용됩니다.
                     "admin"처럼 짧은 단어는 "badminton"도 막으므로, 그런 단어는 허용어에 넣으세요.</p>
                 <div th:replace="~{admin/dialogs :: errors('word-filter-errors')}"></div>

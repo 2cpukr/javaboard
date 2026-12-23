@@ -29,7 +29,7 @@
                           class="block w-full max-w-xl resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"></textarea>
                 <p class="text-xs text-slate-500"><span id="reason-count" th:text="${reasonCount}">0</span>개 / <span th:text="${maxReasons}">20</span>개</p>
             </div>
-            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+            <div class="space-y-3 px-5 pb-5">
                 <div th:replace="~{admin/dialogs :: errors('reasons-errors')}"></div>
                 <div class="flex justify-end">
                     <button type="submit"
