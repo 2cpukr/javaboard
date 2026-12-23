@@ -392,6 +392,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_OAUTH_*` | | SNS 로그인 키. 넣은 SNS만 버튼이 나옵니다(부록 E) |
 | `JAVABOARD_FCM_CREDENTIALS_FILE` | | 회원 앱 푸시 알림. Firebase 콘솔(프로젝트 설정 → 서비스 계정 → 새 비공개 키)에서 받은 JSON 키 파일의 경로. 비우면 푸시는 없고 알림은 앱 목록에만 쌓입니다. 경로가 틀리면 서버가 시작하지 않습니다. 키 파일은 `.p8`처럼 서버에만 두고 따로 백업합니다 |
 | `JAVABOARD_MAIL_PASSWORD` | | SMTP 비밀번호. **여기에만** 둡니다(관리자 화면에서 넣거나 보이지 않음). Gmail은 계정 비밀번호가 아니라 앱 비밀번호를 씁니다. 서버 주소·포트·아이디·연결 보안·보내는 주소·사이트 주소는 관리자 **메일 설정** 화면에서만 정합니다. 메일이 설정되기 전에는 아이디·비밀번호 찾기가 "준비 중"이고 가입 이메일 인증을 켤 수 없습니다(찾기 메일은 인증된 이메일로만 감). 사이트 주소는 메일 안의 링크, 앱 공유 주소, AI 연결(MCP) OAuth 주소에도 씁니다 |
+| `JAVABOARD_EMAIL_DOMAIN_CHECK` | `true` | 가입하거나 이메일을 바꿀 때 `@` 뒤 도메인이 메일을 받는 곳인지 서버의 DNS로 확인합니다. DNS가 답하지 않으면 통과시킵니다. 서버의 DNS가 바깥 도메인을 모르는 폐쇄망이면 `false`로 끕니다(그대로 두면 가입이 막힘) |
 | `JAVABOARD_TELEGRAM_BOT_TOKEN` | | 긴급 알림용 텔레그램 봇 토큰(BotFather에서 봇을 만들면 받음). **여기에만** 둡니다. 비우면 긴급 알림을 보내지 않습니다. 받는 사람과 알림 종류는 최고 관리자가 관리자 **긴급 알림** 화면에서 정합니다. 서버가 `api.telegram.org`(443)로 나갈 수 있어야 합니다 |
 | `JAVABOARD_OTP_ENCRYPTION_KEY` | | 관리자 OTP 비밀값을 암호화하는 키. `openssl rand -base64 32`로 만든 값을 넣습니다. 없으면 OTP를 켤 수 없습니다. **DB와 따로 백업하세요**(키를 잃으면 등록된 OTP를 모두 다시 등록해야 합니다). 한 번 정한 뒤에는 바꾸지 않습니다 |
 | `JAVABOARD_ADMIN_GITHUB_CLIENT_ID`, `JAVABOARD_ADMIN_GITHUB_CLIENT_SECRET` | | 관리자 2단계 인증을 OTP 앱 대신 GitHub 계정으로 하게 할 때 쓰는 GitHub OAuth 앱 값(부록 A "GitHub 계정으로 확인"). 없으면 GitHub 방법은 쓸 수 없고, 관리자 화면 위의 **GitHub**를 누르면 최고 관리자에게 설정 순서가 나옵니다 |

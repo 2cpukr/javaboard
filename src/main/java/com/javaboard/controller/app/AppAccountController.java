@@ -13,6 +13,7 @@ import com.javaboard.security.app.AppTokenAuthentication;
 import com.javaboard.service.app.AppReauthTickets;
 import com.javaboard.service.app.AppSessionService;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.recovery.AccountRecoveryService;
 import com.javaboard.service.member.verification.EmailVerificationService;
@@ -44,10 +45,13 @@ public class AppAccountController {
     private final AppSessionService sessions;
     private final AppForms forms;
     private final AppReauthTickets reauth;
+    private final MemberEmailCheck emailCheck;
 
     public AppAccountController(MemberSelfService members, SignupLimit signupLimit,
                                 EmailVerificationService emailVerification, AccountRecoveryService recovery,
-                                AppSignIn signIn, AppSessionService sessions, AppForms forms, AppReauthTickets reauth) {
+                                AppSignIn signIn, AppSessionService sessions, AppForms forms, AppReauthTickets reauth,
+                                MemberEmailCheck emailCheck) {
+        this.emailCheck = emailCheck;
         this.reauth = reauth;
         this.members = members;
         this.signupLimit = signupLimit;
@@ -67,7 +71,9 @@ public class AppAccountController {
     public AppRegisteredView register(@RequestBody AppRegisterRequest form, HttpServletRequest request) {
         // Every submission counts, invalid ones too, as on the sign-up page (SignupLimit).
         signupLimit.count(AuditRecorder.currentOrigin().ipAddress());
-        var user = members.register(forms.checked(form));
+        forms.checked(form);
+        emailCheck.requireTakesMail(form.getEmail());
+        var user = members.register(form);
         var signedIn = signIn.signUp(user.getId(), form.getDeviceName(), request);
         return new AppRegisteredView(signedIn.tokens(), signedIn.member(), emailVerification.active());
     }

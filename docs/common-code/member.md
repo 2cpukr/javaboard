@@ -31,6 +31,7 @@
 - IP 차단: IPv4 주소·대역 해석·포함 여부는 `service/block/IpRange`, 요청 IP가 막혔는지는 `BlockedAddresses.isBlocked`(캐시, 바뀌면 `AccessBlocksChangedEvent`), 관리자 변경은 `IpBlockAdminService`, 차단 응답은 `security/IpBlockFilter`
 - `access_blocks` 차단 종류 추가: 등록·수정·삭제·감사·캐시 갱신·종료일 표시는 `service/block/AccessBlockStore`(종류마다 `AccessBlockStore.Kind`), 규칙 캐시(TTL, 바뀌면 비우기, 읽기 실패 시 이전 규칙)는 `CachedBlocks`(값 두기는 `service/common/KeptValue`).
   - 이메일 도메인 해석·상위 도메인 순회는 `EmailDomain`, 막힌 도메인 검사는 `BlockedEmailDomains`, 회원이 직접 넣는 이메일 검사는 `MemberAccountRules.createOwn`·`changeOwn`·`requireOwnEmail`
+  - 회원이 쓴 이메일의 도메인이 메일을 받는지(DNS)는 `service/member/MemberEmailCheck.requireTakesMail`(트랜잭션 밖, 컨트롤러에서 서비스보다 먼저), 테스트의 가짜 이름 서버는 `support/FakeDns`
 - 메일 링크 토큰: `service/member/EmailTokens`(`email_verifications` 행 발급 `issue(회원, 용도, 이메일, 유효 시간, 재발송 대기, 하루 한도)` — 대기·회원 하루 한도 검사, 사이트 전체 수는 관리자 알림만; 값은 `MemberMailSettings`, 최신 링크만 유효, 토큰 SHA-256만 저장; `usable`·`use`·`issuedSince`). 아이디·비밀번호 찾기와 이메일 인증이 함께 씀
 - 회원 가입·이메일 변경 뒤 처리: `MemberRegisteredEvent`(폼·SNS 가입), `MemberEmailChangedEvent`를 `@EventListener`로 받음(가입 그룹 `SignupGroups`, 이메일 인증 `EmailVerificationService`)
 - 사람 확인(Cloudflare Turnstile): 확인이 필요한지·통과 여부·확인 화면 주소는 `security/turnstile/TurnstileGate`(템플릿에서 `@humanCheck.required('WRITE')`), 새로 확인할 곳은 `TurnstilePlace`에 항목 추가

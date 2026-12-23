@@ -21,7 +21,8 @@ import java.util.Set;
  * formats are the same annotations on every form ({@code @UsernameField}, {@code @NicknameField}, {@code @EmailField}).
  * Emails members type themselves ({@link #createOwn}, {@link #changeOwn}, {@link #requireOwnEmail}: sign-up, SNS
  * sign-up, their own page) must also avoid the blocked email domains ({@link BlockedEmailDomains}); administrators'
- * member management may use them. Runs inside the caller's transaction.
+ * member management may use them. Whether a member's domain takes mail at all is asked before the transaction
+ * ({@link MemberEmailCheck}). Runs inside the caller's transaction.
  */
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
