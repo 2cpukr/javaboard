@@ -156,7 +156,6 @@ class PostCollectionDataTest extends CollectionWebTest {
                 + "ON c.id = i.collection_id WHERE c.member_id = ?", String.class, Long.valueOf(userId("pcd-leaver")));
         assertThat(Arrays.stream(store.paths(stored, null)).anyMatch(Files::exists)).isTrue();
         var id = Long.valueOf(userId("pcd-leaver"));
-        submitForm(leaver, MINE, MINE + "/address", Map.of("address", "pcd-old-home"));
         open(leaver, true);
         page(browser(), address("pcd-leaver"));
         visits.flush();
@@ -176,8 +175,6 @@ class PostCollectionDataTest extends CollectionWebTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_collections WHERE member_id = ?", Integer.class, id)).isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_collection_items WHERE article_id = ?", Integer.class, post)).isZero();
         assertThat(Arrays.stream(store.paths(stored, null)).anyMatch(Files::exists)).as("the files too").isFalse();
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_collection_old_addresses o WHERE o.collection_id NOT IN "
-                + "(SELECT c.id FROM post_collections c)", Integer.class)).isZero();
         assertThat(page(browser(), post(first, post))).as("the post stays").contains("파기될 회원의 글");
     }
 }

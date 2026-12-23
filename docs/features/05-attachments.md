@@ -20,6 +20,7 @@
   - WebP는 TwelveMonkeys `imageio-webp`로 읽습니다(`AttachmentStore`가 `ImageIO.scanForPlugins()`로 jar 안 읽기 도구를 찾음).
   - 사본을 만들지 않고 너비·높이 속성만 주는 것은 2억 5천만 화소가 넘는 PNG·JPEG·GIF와 1,600만 화소가 넘는 WebP(`AttachmentStore.copiable`; 통째로 풀어 메모리를 더 씀), 그리고 줄여 읽어도 메모리에 4천만 화소 넘게 올려야 하는 그림입니다(`ImageReaders.MAX_HELD_PIXELS`; 통째로 펼쳐지는 프로그레시브 JPEG(`JpegScans`), 아주 긴 그림. 카메라·휴대폰 사진은 보통 해당 없음).
   - 작은 사본은 원본을 통째로 풀지 않고 사본 너비의 약 2배 이상으로 줄여 읽은 뒤(`service/storage/ImageReaders.readScaled`, 행·열 건너뛰기 subsampling) 부드럽게 줄입니다.
+  - 휴대폰으로 세워 찍은 사진(JPEG·PNG의 EXIF 방향)은 사본을 바로 세워 만들고, 저장하는 너비·높이도 보이는 방향 기준입니다(`service/storage/PhotoOrientation`; WebP는 브라우저가 방향 표시를 따르지 않아 그대로). 그 전에 만든 사본은 다시 만들지 않습니다.
   - 동시에 만드는 사본 수는 사이트 설정 `attachment.thumbnail_concurrency`(기본 0 = CPU 수, 0~64, `ThumbnailSlots`)까지.
     - 사본은 글(이미지·댓글)을 저장한 뒤에 만듭니다. 저장 트랜잭션은 파일을 쓰고 V58 `thumbnail_jobs`에 작업만 넣어(`ThumbnailQueue.later`, 대상은 `ThumbnailTarget` 빈: 첨부 `AttachmentThumbnailTarget`, 댓글 사진 `CommentThumbnailTarget`, 편집기 `EditorThumbnailTarget`; 복사한 글도) 사진을 줄이는 동안 DB 연결을 잡지 않습니다.
     - 커밋되면 그 서버가 바로 여러 장을 함께(위의 수까지) 만들어 행에 붙이고 작업을 지웁니다. 그 사이 온 사진 요청은 사본이 될 때까지 `javaboard.attachment.thumbnail-wait`(5초)까지 기다리고(`ThumbnailQueue.await`, 트랜잭션을 열기 전), 넘으면 원본을 보냅니다.
@@ -40,6 +41,7 @@
   - 등급별 차등·누적 총량·저장소 전체 한도는 두지 않음(사용자 결정). 30일 지난 행은 `javaboard.attachment.usage-cleanup-interval`(6시간)마다 지움, 완전 삭제 회원은 `UploadUsageMemberCleaner`.
   - 관리자 `/admin/upload-usage`(메뉴 `upload-usage` "업로드 사용량", `UploadUsageQueryService`): 날짜를 골라 회원별 파일 수·용량(많은 순).
 - multipart 한도를 넘는 요청은 CSRF를 읽기 전에 실패하므로(403) `attachments.js`가 먼저 막습니다. 감사 없음(기록 테이블이 기록).
+- 사진 돌리기(사용자 결정 2026-12-24): 글쓰기에서 새로 고른 PNG·JPEG·WebP 사진 줄의 ↻를 누를 때마다 오른쪽으로 90도씩 돕니다(`site-ui/photo-turn.js`, 늘 처음 고른 파일에서, 네 번이면 고른 파일 그대로). 이미 올린 첨부에는 없습니다.
 - 올리기 진행 표시(사용자 결정 2026-12-21, `site-ui/upload-progress.js`): 새로 고른 파일이 있는 글쓰기 폼은 스크립트가 보내며, "파일 추가" 버튼 바로 아래 토스트에 "파일 올리는 중 45% · 5.4MB / 12.0MB"와 막대를 보이고 등록 버튼을 "올리는 중…"으로 잠급니다. 다 올리면 "저장하는 중…", 서버가 글로 넘기면 그 주소로 갑니다(로그인·확인 화면으로 넘겨도 따라감). 입력 오류로 돌아온 폼이면(아무것도 저장되지 않음) 그 오류만 지금 화면의 칸에 보여(`site-ui/form-errors.js`) 고른 파일이 그대로 남고 다시 올리지 않습니다. 그 밖의 답(오류 화면)이면 브라우저가 폼을 보통 방식으로 다시 보내 그 화면을 보입니다. 파일이 없거나 스크립트가 없으면 전과 같습니다. 웹편집기에 넣는 이미지도 도구 줄 아래 같은 토스트를 보입니다(`BoardFeaturesBrowserTest`).
 - 구성: 첨부 파일(`domain/attachment`, `repository/attachment`, `dto/attachment`, `service/attachment`, `service/storage/LocalFiles`, 공개 `controller/board/AttachmentController`, 관리자 `controller/admin/attachment`): 게시판별 규칙은 `domain/board/BoardAttachments`(게시판 설정의 일부).
   - 글 모듈은 저장 때 `ArticleSavedEvent`, 삭제 때 `ArticleDeletingEvent`만 발행하고 첨부 모듈이 같은 트랜잭션에서 파일 검사·저장·삭제(`AttachmentService`, 실패하면 글 저장도 롤백, 롤백된 파일은 지움).

@@ -1,0 +1,13 @@
+사이트 설정: 모음 설정을 "모음" 그룹에 모으기
+
+--- 요청, 2cpukr
+사이트 설정에서 모음에 대한 설정은 따로 모아줘
+(전후 시안을 보고) 이대로 만들기
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 새 그룹 "모음"(배너 뒤): member.collection_enabled(회원에서), site.collection_enabled·home.first_page·home.first_page_for(화면 구성에서) 순서.
+- 새 사이트의 처음 배치만 바뀜(마이그레이션 없음). 이미 쓰는 사이트는 "그룹 추가"로 만들고 설정의 "수정"에서 그룹을 바꿈.
+- 순서는 CollectionSwitch.startingOrder()에 그룹 전체를 적음. 새 공통 코드 없음.
+- 문서: 설정 화면 기능 문서, 매뉴얼(site·members·boards와 설정 사진), FAQ.
+- 테스트: SiteSettingLayoutTest에 그룹과 순서 검사 추가, 관련 테스트 PASS.
+- 남은 일: 없음.

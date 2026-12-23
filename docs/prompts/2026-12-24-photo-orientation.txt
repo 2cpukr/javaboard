@@ -1,0 +1,15 @@
+세워 찍은 사진의 작은 사본이 눕지 않게 하기
+
+--- 요청, 2cpukr
+(쇼핑몰 사진 작업 중 찾은 버그를 알리자) javaboard도 고치기
+만들어진 사진을 올리면 가끔 사진 방향이 다른게 있어.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 원인: 휴대폰은 사진을 눕혀 저장하고 EXIF에 방향만 적는데, 작은 사본을 만들 때 이 방향을 쓰지 않고 사본에는 EXIF도 없어 누워 보임.
+- 고침: 새 공통 코드 service/storage/PhotoOrientation(EXIF 방향 1~8 읽기, 바로 세우기). ImageReaders.readScaled(작은 사본)와 UploadedPicture.read(닉네임·사이트 아이콘)가 세워서 돌려주고, ImageDimensions.of는 보이는 방향의 너비·높이를 줌. PhotoMetadata의 방향 읽기를 재사용.
+- JPEG와 PNG만. WebP는 Chrome이 방향 표시를 따르지 않는 것을 확인해 그대로 둠(원본과 사본이 같은 방향).
+- 이미 만든 사본은 다시 만들지 않음. 다시 올려야 바로 섬.
+- 문서: 첨부 기능 문서, 공통 코드 문서.
+- 테스트: PhotoOrientationTest(방향 8가지의 사본, 아이콘, PNG·WebP, 깨진 값) 추가.
+- javashop은 이 변경에 맞춰 자기 PhotoTurn을 빼야 함(함께 두면 두 번 돌아감).
+- 남은 일: 글쓰기 화면의 "90도 돌리기" 버튼은 사용자 답을 기다림.
