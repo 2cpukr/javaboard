@@ -57,10 +57,34 @@ class PageQueriesTest extends BoardWebTest {
         for (var path : List.of("/", "/boards/pageq_board", post, "/search?q=%EB%B3%B8%EB%AC%B8")) {
             page(visitor, path);
             var statements = SqlLog.during(() -> page(visitor, path));
-            // At most the board itself (its settings) on its pages; never the whole list or the group lookup.
-            assertThat(statements.stream().filter(sql -> sql.contains(" from boards ")).count()).as(path).isLessThanOrEqualTo(1);
+            // Neither the board itself (its settings), nor the whole list or the group lookup.
+            assertThat(statements).as(path).noneMatch(sql -> sql.contains(" from boards b1_0 "));
             assertThat(statements).as(path).noneMatch(sql -> sql.contains(" order by g1_0.sort_order"));
         }
+    }
+
+    /** What an administrator saves on a board shows with the next page, although the board is kept in memory. */
+    @Test
+    void aChangedBoardIsReadAgainAtOnce() throws Exception {
+        var changed = board(groupRepository.findById(board.getGroup().getId()).orElseThrow(), "pageq_kept", "처음 이름", true);
+        var visitor = browser();
+        assertThat(page(visitor, "/boards/pageq_kept")).contains("처음 이름");
+        save(changed, "바뀐 이름", true);
+        assertThat(page(visitor, "/boards/pageq_kept")).contains("바뀐 이름").doesNotContain("처음 이름");
+        save(changed, "바뀐 이름", false);
+        assertThat(get(visitor, "/boards/pageq_kept").statusCode()).as("closed").isEqualTo(404);
+        save(changed, "다시 연 이름", true);
+        assertThat(page(visitor, "/boards/pageq_kept")).contains("다시 연 이름");
+        boardRepository.deleteById(changed.getId());
+        assertThat(get(visitor, "/boards/pageq_kept").statusCode()).as("deleted").isEqualTo(404);
+    }
+
+    private void save(Board board, String name, boolean active) {
+        transactionTemplate.executeWithoutResult(status -> {
+            var stored = boardRepository.findById(board.getId()).orElseThrow();
+            stored.change(stored.getGroup(), new BoardSettings(name, null, 20, DeletedCommentDisplay.SHOW_TEXT, 0, active,
+                    new BoardVoting(false, false, false)));
+        });
     }
 
     /**
@@ -118,7 +142,7 @@ class PageQueriesTest extends BoardWebTest {
      */
     @Test
     void theHomeAListAndAPostRunNoMoreStatementsThanSetHere() throws Exception {
-        var budgets = List.of(new Budget("/", 0, 3), new Budget("/boards/pageq_vote", 4, 7), new Budget(votedPost(), 11, 14));
+        var budgets = List.of(new Budget("/", 0, 3), new Budget("/boards/pageq_vote", 3, 6), new Budget(votedPost(), 10, 13));
         var visitor = browser();
         var reader = member("pageq-reader");
         for (var budget : budgets) {
