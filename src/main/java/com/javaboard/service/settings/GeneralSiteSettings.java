@@ -1,5 +1,6 @@
 package com.javaboard.service.settings;
 
+import com.javaboard.service.settings.siteicon.SiteIcon;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +18,7 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
 
     public static final String TITLE_KEY = "site.title";
     public static final String DESCRIPTION_KEY = "site.description";
-    static final String DEFAULT_DESCRIPTION = "커뮤니티 게시판";
+    static final String DEFAULT_DESCRIPTION = "Javaboard - The origin of web community";
     static final int MAX_DESCRIPTION = 300;
 
     static final String DEFAULT_TITLE = "Javaboard";
@@ -34,6 +35,13 @@ public class GeneralSiteSettings implements SiteSettingDefinitions {
     @Override
     public String settingGroup() {
         return SettingGroups.SITE;
+    }
+
+    /** What a new site fills in first (icon, name, description) comes first. */
+    @Override
+    public List<String> startingOrder() {
+        return List.of(SiteIcon.KEY, TITLE_KEY, DESCRIPTION_KEY, SiteLanguage.KEY, AdminListSettings.PAGE_SIZE_KEY,
+                ServiceTimeZone.KEY, SiteTheme.KEY);
     }
 
     @Override
