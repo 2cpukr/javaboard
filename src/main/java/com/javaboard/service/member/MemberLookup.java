@@ -13,6 +13,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
@@ -52,6 +53,15 @@ public class MemberLookup {
     @Transactional
     public boolean lockMember(Long memberId) {
         return memberId != null && userRepository.lockIdWithoutStatus(memberId, MemberStatus.WITHDRAWN).isPresent();
+    }
+
+    /**
+     * Holds the account's row until the caller's transaction ends, so that what counts its earlier actions and then
+     * writes one more is done one request at a time.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void hold(Long userId) {
+        userRepository.lockRow(userId);
     }
 
     @Transactional(readOnly = true)

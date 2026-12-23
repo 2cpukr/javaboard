@@ -1,6 +1,6 @@
 package com.javaboard.service.emergency;
 
-import com.javaboard.service.member.MemberInfoViewLimit;
+import com.javaboard.service.member.PersonalViewPace;
 import com.javaboard.service.member.signin.SignInFailureWatch;
 import com.javaboard.service.system.AdminAlertRaised;
 import com.javaboard.security.turnstile.TurnstileTrouble;
@@ -12,7 +12,7 @@ import java.util.Set;
 /**
  * 보안 경고: many sign-ins failed in a short time over all addresses ({@link SignInFailureWatch}), the bot check
  * (Cloudflare Turnstile) cannot be asked ({@link TurnstileTrouble}), or an administrator asked to see more members than
- * allowed ({@link MemberInfoViewLimit}). Sent as the admin alert says it is news
+ * allowed ({@link PersonalViewPace}). Sent as the admin alert says it is news
  * ({@link AdminAlertRaised#tell}). Also what super administrators change ({@link SuperAdminChangeAlert}).
  */
 @Component
@@ -20,7 +20,7 @@ public class SecurityAlert implements EmergencyAlertKind {
 
     public static final String ID = "SECURITY";
     private static final Set<String> ALERT_KINDS = Set.of(SignInFailureWatch.KIND, TurnstileTrouble.KIND,
-            MemberInfoViewLimit.KIND);
+            PersonalViewPace.KIND);
 
     private final EmergencyAlerts alerts;
 

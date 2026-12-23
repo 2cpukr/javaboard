@@ -8,6 +8,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.member.MemberInfoViewLimit;
+import com.javaboard.service.member.PersonalViewPace;
 import com.javaboard.support.InParallel;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -135,7 +136,7 @@ class MemberInfoViewLimitSecurityTest extends WebIntegrationTest {
     private List<String> alerts(AdminUser admin) {
         return jdbcTemplate.query("SELECT title, message FROM admin_alerts WHERE kind = ? AND alert_key IN (?, ?) ORDER BY id",
                 (row, n) -> row.getString(1) + " / " + row.getString(2),
-                MemberInfoViewLimit.KIND, "hour:" + admin.getId(), "day:" + admin.getId());
+                PersonalViewPace.KIND, "hour:" + admin.getId(), "day:" + admin.getId());
     }
 
     private int status(String path, Long id, String username) throws Exception {

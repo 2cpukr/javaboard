@@ -34,6 +34,7 @@
   - 게시판 목록 제목 뒤 표시는 `listExtras`의 `rowBadges`(`RowBadge`), 글 화면 댓글마다 스킨 조각은 `BoardSkin.commentFragment()`·`postExtras`, 게시판에 따라 글 칸을 줄이려면 `fields(Board)`.
   - 포인트 한 사유·대상의 합계는 `PointLedger.total`.
   - 스킨 글 칸 형식 검사는 `SkinField.matching(정규식, 예시)`.
+  - 개인정보인 칸은 `SkinField.personal(가리는 함수)`: 글쓴이 말고는 가린 값만 나가고, 전체 값은 `SkinFields.personal`(부르는 쪽이 감사 로그를 남김).
   - 사람 없이 글을 지울 때(보관 기간) `ArticleService.purge`.
   - 새 글 본문 시작값은 `WriteTemplates.startingContent(board)`, 저장된 글 본문(편집기 처리 뒤)을 읽는 저장 처리는 `@Order(ArticleSavedEvent.AFTER_TEXT)`(스킨 칸을 읽으면 `AFTER_FIELDS`; 순서 상수는 모두 `ArticleSavedEvent`에)
 - 한줄 게시판의 한 줄 확인: `service/board/skin/OneLinePosts`(`lineBoard`로 한줄 스킨 게시판인지, `form(text)`로 줄 규칙을 확인한 글 폼; 웹 `OneLineController`와 앱 `AppSkinActionController`가 함께 씀).

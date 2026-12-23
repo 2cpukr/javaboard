@@ -33,8 +33,12 @@ import java.util.Objects;
 @Component
 public class SkinFields {
 
-    /** A value as shown on the post page. */
-    public record Shown(String label, String value) {
+    /** A value as shown on the post page; {@code masked} when it is personal and this reader sees it hidden in part. */
+    public record Shown(String label, String value, boolean masked) {
+
+        public Shown(String label, String value) {
+            this(label, value, false);
+        }
     }
 
     private final BoardSkins skins;
@@ -67,10 +71,22 @@ public class SkinFields {
         return values;
     }
 
-    /** The values that are set, as the post page shows them (numbers with thousands separators). */
-    public List<Shown> shown(Board board, ArticleExtras extras) {
-        return of(board).stream().filter(field -> extras.get(field.column()) != null)
-                .map(field -> new Shown(field.label(), display(extras.get(field.column())))).toList();
+    /**
+     * The values that are set, as the post page shows them (numbers with thousands separators): the personal ones whole
+     * only when {@code whole} (to the post's author).
+     */
+    public List<Shown> shown(Board board, ArticleExtras extras, boolean whole) {
+        return of(board).stream().filter(field -> extras.get(field.column()) != null).map(field -> {
+            var value = display(extras.get(field.column()));
+            boolean masked = field.mask() != null && !whole;
+            return new Shown(field.label(), masked ? field.mask().apply(value) : value, masked);
+        }).toList();
+    }
+
+    /** The personal values that are set, whole, in the order {@link #shown} has them; the caller records who sees them. */
+    public List<String> personal(Board board, ArticleExtras extras) {
+        return of(board).stream().filter(field -> field.mask() != null && extras.get(field.column()) != null)
+                .map(field -> display(extras.get(field.column()))).toList();
     }
 
     /** The name the post's skin shows for a post without an account (a visitor's 상담 문의), or {@code null}. */

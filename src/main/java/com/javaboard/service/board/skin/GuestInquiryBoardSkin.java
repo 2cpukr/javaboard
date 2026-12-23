@@ -12,6 +12,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.RowBadge;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.comment.CommentQueryService;
+import com.javaboard.service.member.MemberMask;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -24,7 +25,8 @@ import java.util.Set;
  * 상담 문의: visitors (with the board's WRITE for level 1) and members ask through the board's own form
  * ({@value #FORM}, controller/board/GuestInquiryController): title, name, contact, text and the consent to collecting
  * them. Only board managers see the questions (always secret, each member's own listed to them, a visitor never sees
- * theirs again); the 1:1 문의 list. Name and contact are the post's {@link #NAME} and {@link #CONTACT} columns, the
+ * theirs again); the 1:1 문의 list. Managers see name and contact hidden in part until they ask
+ * (service/board/inquiry/InquiryPersonalInfo). Name and contact are the post's {@link #NAME} and {@link #CONTACT} columns, the
  * consent record {@link #CONSENT}; inquiries older than the board's retention are deleted (service/board/inquiry).
  */
 @Component
@@ -41,10 +43,10 @@ public class GuestInquiryBoardSkin implements BoardSkin {
     public static final String RETENTION_DAYS = "retentionDays";
 
     private static final List<SkinField> FIELDS = List.of(
-            SkinField.text("name", "이름", NAME).maxLength(30).mandatory(),
+            SkinField.text("name", "이름", NAME).maxLength(30).mandatory().personal(MemberMask::nickname),
             SkinField.text("contact", "연락처", CONTACT).maxLength(100).mandatory()
                     .matching("(0\\d{1,2}-?\\d{3,4}-?\\d{4})|([^\\s@]+@[^\\s@]+\\.[^\\s@]+)",
-                            "010-1234-5678 또는 name@example.com"));
+                            "010-1234-5678 또는 name@example.com").personal(MemberMask::contact));
 
     private final CommentQueryService comments;
 
@@ -113,7 +115,12 @@ public class GuestInquiryBoardSkin implements BoardSkin {
 
     @Override
     public String guestName(ArticleHead article) {
-        return article.getExtras().get(NAME) instanceof String name ? name + " (비회원)" : null;
+        return article.getExtras().get(NAME) instanceof String name ? visitor(MemberMask.nickname(name)) : null;
+    }
+
+    /** A visitor's name as the post's author. */
+    public static String visitor(String name) {
+        return name + " (비회원)";
     }
 
     @Override

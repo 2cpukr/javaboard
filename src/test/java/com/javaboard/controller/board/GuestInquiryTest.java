@@ -15,6 +15,7 @@ import com.javaboard.service.board.inquiry.GuestInquiryRetention;
 import com.javaboard.service.board.skin.BoardSkinChoices;
 import com.javaboard.service.board.inquiry.GuestInquiryFinder;
 import com.javaboard.service.board.skin.GuestInquiryBoardSkin;
+import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.request.RequestKeys;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -39,7 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 상담 문의 (skin "guest_inquiry"): visitors ask through the board's own form (title, name, contact, text, consent) and
- * never see the question again; managers read it with the name shown as "(비회원)"; the consent is kept in the post and
+ * never see the question again; managers read it with the name shown in part as "(비회원)" (InquiryPersonalInfoSecurityTest); the consent is kept in the post and
  * nothing personal goes to the audit log; old questions are deleted after the board's retention. Usernames start with
  * "giq-".
  */
@@ -142,9 +143,9 @@ class GuestInquiryTest extends BoardWebTest {
         var manager = member("giq-manager");
         assertThat(page(manager, "/notifications")).contains("새 상담 문의", "가 들어왔습니다.", "가입 상담")
                 .doesNotContain("홍길동");
-        assertThat(page(manager, LIST)).contains("가입 상담", "홍길동 (비회원)");
-        assertThat(page(manager, LIST + "/" + id)).contains("홍길동", "010-1234-5678")
-                .doesNotContain("edit-link", "/reply\"");
+        assertThat(page(manager, LIST)).contains("가입 상담", MemberMask.nickname("홍길동") + " (비회원)").doesNotContain("홍길동");
+        assertThat(page(manager, LIST + "/" + id)).contains("010-****-5678", "개인정보 보기")
+                .doesNotContain("홍길동", "010-1234-5678", "edit-link", "/reply\"");
 
         var audit = lastAudit("ARTICLE_CREATE");
         assertThat(audit).containsEntry("TARGET_ID", String.valueOf(id));
