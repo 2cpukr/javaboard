@@ -16,6 +16,12 @@ public class AdminAuditLogReader extends AuditLogReader<AdminAuditLog> {
         super(repository, paging);
     }
 
+    /** Who changed what must be plain to see here, and its accounts are administrators'. */
+    @Override
+    protected boolean masked() {
+        return false;
+    }
+
     @Override
     protected List<String> searchedAttributes() {
         return List.of("path");

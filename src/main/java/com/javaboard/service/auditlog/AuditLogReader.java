@@ -7,10 +7,13 @@ import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.common.SearchWords;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.dto.audit.AuditLogView;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.block.IpRange;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.member.FormerMemberAlias;
+import com.javaboard.service.member.MemberMask;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
@@ -31,17 +34,26 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Reads one audit table for its admin screen and the dashboard: pages newest first, narrowed by an
  * {@link AuditLogFilter} (words in the account, IP, action and the table's own text, days, outcome), the most recent
  * rows, and the total (reused for a short while when nothing narrows the page). A word that is a whole username or IP
- * address finds that account's or address's rows by index instead of reading the whole table ({@link #wordIn}). One
- * subclass per table says how its rows are shown. Writing is {@link AuditRecorder}.
+ * address finds that account's or address's rows by index instead of reading the whole table ({@link #wordIn}).
+ * Usernames and IP addresses are masked unless the table is the administrators' own ({@link #masked}); one row's are
+ * read whole with {@link #personal}. One subclass per table says how its rows are shown. Writing is {@link AuditRecorder}.
  */
 public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+
+    /** One to three whole leading numbers of an IPv4 address, which a masked address shows anyway. */
+    private static final Pattern ADDRESS_START = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){0,2}\\.?");
+    /** The actor's username at the start of the details ({@code AuditRecorder}). */
+    private static final Pattern ACTOR = Pattern.compile("^username=([^,]*)");
 
     private record CachedTotal(long total, Instant until) {
     }
@@ -109,8 +121,55 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         var lines = new ArrayList<AuditLogDetail>();
         details(log, lines);
         lines.add(new AuditLogDetail("User-Agent", shown(log.getUserAgent())));
-        lines.add(new AuditLogDetail("상세", shown(log.getDetail())));
+        lines.add(new AuditLogDetail("상세", shown(detail(log))));
         return lines;
+    }
+
+    /** The details text, its actor masked where the list masks usernames. */
+    private String detail(E log) {
+        if (!masked() || log.getDetail() == null) {
+            return log.getDetail();
+        }
+        return ACTOR.matcher(log.getDetail()).replaceFirst(actor ->
+                Matcher.quoteReplacement("username=" + maskedName(actor.group(1))));
+    }
+
+    /**
+     * Whether the screen shows usernames and IP addresses masked and finds them only when typed whole; the
+     * administrators' own log does not.
+     */
+    protected boolean masked() {
+        return true;
+    }
+
+    /** Whose row {@code id} is and where it came from, whole; empty when there is no such row. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        return repository.findById(id).map(log -> {
+            var userId = userId(log);
+            return new LogPersonal(userId, userId == null ? null : paging.users.usernames(List.of(userId)).get(userId),
+                    log.getIpAddress());
+        });
+    }
+
+    /** The username of the member a filter narrows the rows to, as the rows show it; {@code null} for none. */
+    @Transactional(readOnly = true)
+    public String memberName(AuditLogFilter filter) {
+        return filter.member() == null ? null
+                : shownName(paging.users.usernames(List.of(filter.member())).get(filter.member()));
+    }
+
+    private String shownName(String username) {
+        return masked() ? maskedName(username) : username;
+    }
+
+    /** A purged member's alias says nothing about them and stays as it is. */
+    private static String maskedName(String username) {
+        return FormerMemberAlias.is(username) ? username : MemberMask.username(username);
+    }
+
+    private String shownAddress(E log) {
+        return masked() ? MemberMask.ip(log.getIpAddress()) : log.getIpAddress();
     }
 
     /** Adds this table's own "더보기" lines (e.g. the HTTP method); none by default. */
@@ -141,13 +200,13 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     /** A row of a table whose rows are all done changes (no outcome column). */
     protected AuditLogView view(E log, String target) {
-        return new AuditLogView(log.getId(), username(log), log.getAction(), target, log.getIpAddress(), null, null,
+        return new AuditLogView(log.getId(), username(log), log.getAction(), target, shownAddress(log), null, null,
                 createdAt(log));
     }
 
     /** A row with an outcome: a refused one shows its reason code. */
     protected AuditLogView view(E log, String target, boolean success) {
-        return new AuditLogView(log.getId(), username(log), log.getAction(), target, log.getIpAddress(), success,
+        return new AuditLogView(log.getId(), username(log), log.getAction(), target, shownAddress(log), success,
                 success ? null : log.getDetail(), createdAt(log));
     }
 
@@ -167,6 +226,9 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             if (!filter.action().isEmpty()) {
                 conditions.add(cb.equal(root.get("action"), filter.action()));
             }
+            if (filter.member() != null) {
+                conditions.add(cb.equal(root.get("user").get("id"), filter.member()));
+            }
             if (filter.hours() != null) {
                 conditions.add(cb.greaterThanOrEqualTo(root.get("createdAt"),
                         Instant.now().minus(Duration.ofHours(filter.hours()))));
@@ -180,7 +242,9 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     /**
      * Rows of the word: a whole username ({@code accountId}) finds what that account did and a whole IPv4 address what
      * came from it, both compared as they are so an index answers; any other word is looked for anywhere in the
-     * username, IP, action and the table's own text, which reads every row of the days asked for.
+     * username, IP, action and the table's own text, which reads every row of the days asked for. Where usernames and
+     * addresses are {@link #masked}, such a word is not looked for in them (or they could be found out letter by
+     * letter), only whole leading numbers of an address ({@code 203.0.113}).
      */
     private Predicate wordIn(String word, Long accountId, Root<E> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
         if (accountId != null) {
@@ -189,10 +253,15 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         if (IpRange.address(word).isPresent()) {
             return cb.equal(root.get("ipAddress"), word);
         }
-        var user = userOf(root);
         var places = new ArrayList<TextMatch.Place<E>>();
-        places.add((r, q, builder, pattern) -> builder.like(builder.lower(user.get("username")), pattern, '\\'));
-        places.add(TextMatch.attribute("ipAddress"));
+        if (!masked()) {
+            var user = userOf(root);
+            places.add((r, q, builder, pattern) -> builder.like(builder.lower(user.get("username")), pattern, '\\'));
+            places.add(TextMatch.attribute("ipAddress"));
+        } else if (ADDRESS_START.matcher(word).matches()) {
+            var start = word.endsWith(".") ? word : word + ".";
+            places.add((r, q, builder, pattern) -> builder.like(r.get("ipAddress"), start + "%"));
+        }
         places.add(TextMatch.attribute("action"));
         searchedAttributes().forEach(name -> places.add(TextMatch.attribute(name)));
         return TextMatch.everyWord(new SearchWords(List.of(word)), places).toPredicate(root, query, cb);
@@ -220,7 +289,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
         for (int i = 0; i < views.size(); i++) {
             var view = views.get(i);
             var userId = userId(logs.get(i));
-            named.add(userId == null ? view : new AuditLogView(view.id(), names.get(userId), view.action(),
+            named.add(userId == null ? view : new AuditLogView(view.id(), shownName(names.get(userId)), view.action(),
                     view.target(), view.ipAddress(), view.success(), view.failureReason(), view.createdAt()));
         }
         return named;

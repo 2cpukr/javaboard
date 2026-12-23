@@ -7,6 +7,7 @@
     <title th:text="${screen.title()} + ' | ' + ${@generalSiteSettings.title()}">관리자 감사 로그 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/audit-logs-ui/audit-logs.js}"></script>
+        <script defer th:if="${screen.masked()}" th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
@@ -23,8 +24,10 @@
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">아이디·IP·작업</span>
                 <input name="q" type="search" th:value="${filter.query()}" maxlength="50"
+                       th:placeholder="${memberName}"
                        class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
+            <input th:if="${filter.member() != null}" type="hidden" name="member" th:value="${filter.member()}">
             <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">작업 구분</span>
@@ -76,12 +79,13 @@
                     </thead>
                     <tbody id="audit-logs" class="divide-y divide-slate-100">
                     <th:block th:each="log : ${logs.content}">
-                    <tr class="audit-row align-top hover:bg-slate-50">
+                    <tr class="audit-row align-top hover:bg-slate-50" data-personal-row>
                         <td class="px-4 py-3 font-mono text-xs text-slate-500" th:text="${log.id}">1</td>
                         <td class="px-4 py-3">
-                            <span th:if="${log.username != null}" class="font-medium text-slate-900" th:text="${log.username}">admin</span>
+                            <span th:if="${log.username != null}" class="font-medium text-slate-900" data-personal="username" th:text="${log.username}">admin</span>
                             <span th:unless="${log.username != null}" class="no-username text-slate-400"
                                   th:title="${log.success == false} ? '실패 이력에는 계정을 기록하지 않습니다' : '완전 삭제된 회원이라 계정 정보가 없습니다'">—</span>
+                            <th:block th:if="${screen.masked() and log.username != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/' + ${screen.menu()} + '/' + ${log.id} + '/personal'})}"></button></th:block>
                         </td>
                         <td class="px-4 py-3">
                             <a th:href="@{${filter.withAction(log.action).link('/admin/' + screen.menu())}}" class="action-filter"
@@ -91,7 +95,10 @@
                                 <summary class="cursor-pointer font-medium text-indigo-700">더보기</summary>
                             </details>
                         </td>
-                        <td class="px-4 py-3 font-mono text-xs text-slate-700" th:text="${log.ipAddress ?: '—'}">127.0.0.1</td>
+                        <td class="px-4 py-3">
+                            <span class="font-mono text-xs text-slate-700" data-personal="ip" th:text="${log.ipAddress ?: '—'}">127.0.0.1</span>
+                            <th:block th:if="${screen.masked() and log.username == null and log.ipAddress != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/' + ${screen.menu()} + '/' + ${log.id} + '/personal'})}"></button></th:block>
+                        </td>
                         <td th:if="${screen.outcomes()}" class="px-4 py-3">
                             <th:block th:replace="~{admin/badges :: status(${log.success})}"></th:block>
                             <div th:if="${log.failureReason != null}" class="mt-1 font-mono text-xs text-red-700"

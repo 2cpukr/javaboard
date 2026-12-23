@@ -18,8 +18,11 @@ import java.util.regex.Pattern;
  * @param success true for successes only, false for failures only, null for both
  * @param action  an action name ({@code LOGIN_FAILURE}), or empty for every action
  * @param hours   only rows of the last so many hours (1..{@value #MAX_HOURS}), or null
+ * @param member  only the rows of the account with this id (a link from the member list, which names no one), or null;
+ *                words typed in the form take its place
  */
-public record AuditLogFilter(String query, LocalDate from, LocalDate to, Boolean success, String action, Integer hours) {
+public record AuditLogFilter(String query, LocalDate from, LocalDate to, Boolean success, String action, Integer hours,
+                             Long member) {
 
     /** Longest query kept; the rest is cut off. */
     public static final int MAX_QUERY = 50;
@@ -29,7 +32,7 @@ public record AuditLogFilter(String query, LocalDate from, LocalDate to, Boolean
     public static final int MAX_HOURS = 720;
     private static final Pattern ACTION = Pattern.compile("[A-Z][A-Z_]{0,49}");
 
-    public static final AuditLogFilter NONE = new AuditLogFilter("", null, null, null, "", null);
+    public static final AuditLogFilter NONE = new AuditLogFilter("", null, null, null, "", null, null);
 
     public AuditLogFilter {
         query = query == null ? "" : query.strip();
@@ -45,27 +48,31 @@ public record AuditLogFilter(String query, LocalDate from, LocalDate to, Boolean
         if (hours != null && (hours < 1 || hours > MAX_HOURS)) {
             hours = null;
         }
+        if (!query.isEmpty()) {
+            member = null;
+        }
     }
 
     /** From request parameters; an outcome other than {@value #SUCCESS} or {@value #FAILURE} means both. */
     public static AuditLogFilter of(String query, LocalDate from, LocalDate to, String outcome, String action,
-                                    Integer hours) {
+                                    Integer hours, Long member) {
         return new AuditLogFilter(query, from, to, SUCCESS.equals(outcome) ? Boolean.TRUE
-                : FAILURE.equals(outcome) ? Boolean.FALSE : null, action, hours);
+                : FAILURE.equals(outcome) ? Boolean.FALSE : null, action, hours, member);
     }
 
     public boolean isEmpty() {
-        return query.isEmpty() && from == null && to == null && success == null && action.isEmpty() && hours == null;
+        return query.isEmpty() && from == null && to == null && success == null && action.isEmpty() && hours == null
+                && member == null;
     }
 
     /** This filter without the outcome (screens whose rows have none). */
     public AuditLogFilter withoutOutcome() {
-        return new AuditLogFilter(query, from, to, null, action, hours);
+        return new AuditLogFilter(query, from, to, null, action, hours, member);
     }
 
     /** This filter showing only {@code name}, for a click on an action badge. */
     public AuditLogFilter withAction(String name) {
-        return new AuditLogFilter(query, from, to, success, name, hours);
+        return new AuditLogFilter(query, from, to, success, name, hours, member);
     }
 
     public SearchWords words() {
@@ -97,6 +104,9 @@ public record AuditLogFilter(String query, LocalDate from, LocalDate to, Boolean
         }
         if (hours != null) {
             parts.add("hours=" + hours);
+        }
+        if (member != null) {
+            parts.add("member=" + member);
         }
         return parts.isEmpty() ? path : path + "?" + String.join("&", parts);
     }

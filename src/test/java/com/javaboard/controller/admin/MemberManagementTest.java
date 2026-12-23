@@ -888,10 +888,11 @@ class MemberManagementTest extends WebIntegrationTest {
     @Test
     void theEditDialogLinksToTheMembersSignInsById() throws Exception {
         Long id = createMember("acct-signins");
-        assertThat(page()).contains("id=\"info-sign-ins\"").contains("data-base=\"/admin/security-logs/members/\"");
-        var moved = send(request("/admin/security-logs/members/" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
-        assertThat(moved.statusCode()).isEqualTo(302);
-        assertThat(moved.headers().firstValue("Location").orElseThrow()).endsWith("/admin/security-logs?q=acct-signins");
+        assertThat(page()).contains("id=\"info-sign-ins\"").contains("data-base=\"/admin/security-logs?member=\"");
+        var log = send(request("/admin/security-logs?member=" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
+        assertThat(log.statusCode()).isEqualTo(200);
+        assertThat(log.body()).contains("placeholder=\"ac**********\"", "name=\"member\" value=\"" + id + "\"")
+                .doesNotContain("acct-signins");
     }
 
     private HttpResponse<String> verified(Long id, String value, boolean csrf) throws Exception {

@@ -4,15 +4,17 @@ import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.auditlog.SecurityAuditLogReader;
+import com.javaboard.service.member.LogPersonalViewService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
-import com.javaboard.controller.admin.MemberUsernameLinks;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -27,17 +29,11 @@ import java.util.List;
 public class SecurityLogController {
 
     private final SecurityAuditLogReader logs;
-    private final MemberUsernameLinks memberLinks;
+    private final LogPersonalViewService personal;
 
-    public SecurityLogController(SecurityAuditLogReader logs, MemberUsernameLinks memberLinks) {
+    public SecurityLogController(SecurityAuditLogReader logs, LogPersonalViewService personal) {
         this.logs = logs;
-        this.memberLinks = memberLinks;
-    }
-
-    /** "로그인 기록 보기" of the member edit dialog: this screen searched by the member's username (link by id). */
-    @GetMapping("/admin/security-logs/members/{id}")
-    public String member(@PathVariable Long id) {
-        return memberLinks.redirect(id, "/admin/security-logs", "q");
+        this.personal = personal;
     }
 
     @GetMapping(value = "/admin/security-logs", produces = MediaType.TEXT_HTML_VALUE)
@@ -45,8 +41,9 @@ public class SecurityLogController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        @RequestParam(required = false) String outcome, @RequestParam(required = false) String action,
-                       @RequestParam(required = false) Integer hours, Model model) {
-        return AuditLogScreen.SECURITY.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours), logs);
+                       @RequestParam(required = false) Integer hours,
+                       @RequestParam(required = false) Long member, Model model) {
+        return AuditLogScreen.SECURITY.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours, member), logs);
     }
 
     /** The row's "더보기" (User-Agent, details), read only when it is opened. */
@@ -54,5 +51,12 @@ public class SecurityLogController {
     @ResponseBody
     public List<AuditLogDetail> details(@PathVariable Long id) {
         return logs.details(id);
+    }
+
+    /** The row's "개인정보 보기": its username and IP whole, audited and limited. */
+    @PostMapping(value = "/api/admin/security-logs/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public LogPersonal personal(@PathVariable Long id) {
+        return personal.show("security-logs", id, logs::personal);
     }
 }

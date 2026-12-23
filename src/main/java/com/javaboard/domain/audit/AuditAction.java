@@ -66,6 +66,10 @@ public enum AuditAction implements AuditActionType {
     /** An administrator seeing a member's nickname, username, email and IP whole (the lists show them masked). */
     MEMBER_INFO_VIEW("POST", "/api/admin/members/{id}/info", "MEMBER"),
     WITHDRAWN_MEMBER_INFO_VIEW("POST", "/api/admin/withdrawn-members/{id}/info", "MEMBER"),
+    /** An administrator seeing the member and IP of a row of a log screen whole; target the member, detail {@code row=<menu>:<id>}. */
+    LOG_MEMBER_VIEW("POST", "/api/admin/{log}/{id}/personal", "MEMBER"),
+    /** The same for a row without a member (only its IP); target {@code <menu>:<id>}. */
+    LOG_ADDRESS_VIEW("POST", "/api/admin/{log}/{id}/personal", "LOG"),
     MEMBER_PROFILE_EDIT("PUT", "/api/admin/members/{id}/profile", "MEMBER"),
     MEMBER_EMAIL_VERIFIED_SET("PUT", "/api/admin/members/{id}/email-verified", "MEMBER"),
     MEMBER_SOCIAL_ADMIN_UNLINK("DELETE", "/api/admin/members/{id}/social/{provider}", "MEMBER"),
