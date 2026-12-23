@@ -41,7 +41,7 @@ public class RobotsTxt implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.SITE;
+        return SettingGroups.BOT;
     }
 
     @Override
