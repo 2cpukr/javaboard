@@ -1,0 +1,22 @@
+(최고 관리자 계정이 뚫리면 메일 서버를 바꿔 회원에게 가는 메일을 빼돌릴 수 있음을 알림)
+3번은 어떻게 해결하지?
+메일은 최고 관리자만 바꿀 수 있지 않아?
+최고 관리자만 바꿀 수 있는 환경설정을 바꾸면, 모두 다 텔레그램 알림을 주는 것이 일관된 것이 아닐까?
+
+사용자 결정:
+- 최고 관리자만 바꾸는 설정이 바뀌면 모두 텔레그램 긴급 알림을 보낸다. 바꿀 때 본인 확인을 다시 하지는 않는다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- SiteSettingService.store: 최고 관리자 전용 설정의 값이 달라지면 SuperAdminSettingChangedEvent(새)를 냄. 설정을 저장하는 화면이 모두 이곳을 지나므로 메일 설정 화면도 저절로 들어감.
+- SuperAdminChangeAlert(새): 누가 무엇을 무엇에서 무엇으로 바꿨는지 "보안 경고"를 받는 사람에게 보냄. 한 번에 여러 개를 바꾸면 알림은 하나, 커밋된 뒤에만. 비밀값은 바뀌었다는 것만.
+- 긴급 알림 받는 사람을 더하고 고치고 지울 때도 알림. 바꾸기 전에 받던 사람에게 가므로 받는 사람부터 지워도 그 사람이 알게 됨(EmergencyAlerts.receivers). chat id는 넣지 않음.
+- 알림을 끄는 설정은 두지 않음. "보안 경고"를 받는 사람이 없거나 봇 토큰이 없으면 보내지 않음(지금과 같음).
+
+재사용한 공통 코드
+- EmergencyAlerts, SecurityAlert의 알림 종류, SiteSettingRegistry.superAdminOnly.
+
+테스트
+- 추가: EmergencyAlertsTest.aSettingOnlySuperAdministratorsChangeIsToldWhicheverScreenSavesIt, takingARecipientOffIsToldToThatRecipient.
+- 돌린 것: 위 클래스와 MailAdminTest, SiteSetting*Test, SecuritySettingPermissionSecurityTest, ModuleBoundaryTest 통과. 전체는 PR의 CI로 확인.

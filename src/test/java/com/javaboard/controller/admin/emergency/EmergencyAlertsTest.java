@@ -230,6 +230,69 @@ class EmergencyAlertsTest extends WebIntegrationTest {
         assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"222\"", "한도 넘음 (emergency-admin)");
     }
 
+    /** The mail screen saves six settings at once: one alert, with what each was and is. */
+    @Test
+    void aSettingOnlySuperAdministratorsChangeIsToldWhicheverScreenSavesIt() throws Exception {
+        recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));
+        recipients.save(new TelegramRecipient("보안 담당", "222", List.of(SecurityAlert.ID)));
+        try {
+            assertThat(mailServer("smtp.emergency.example", 465)).isEqualTo(204);
+            assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"222\"",
+                    "중요한 설정 바뀜 (emergency-super)", "메일(SMTP) 서버 주소 (mail.host): (빈 값) → smtp.emergency.example",
+                    "(mail.port): 0 → 465").doesNotContain("mail.from");
+
+            MESSAGES.clear();
+            assertThat(mailServer("smtp.emergency.example", 465)).isEqualTo(204);
+            assertThat(mailServer("not a host", 465)).isEqualTo(400);
+            assertThat(MESSAGES).as("nothing changed").isEmpty();
+        } finally {
+            mailServer("", 0);
+        }
+        MESSAGES.clear();
+
+        assertThat(setting("alert.sign_in_failures", "0")).isEqualTo(200);
+        assertThat(setting("alert.sign_in_failures", "100")).isEqualTo(200);
+        assertThat(MESSAGES).hasSize(2).first().asString().contains("(alert.sign_in_failures): 100 → 0");
+
+        MESSAGES.clear();
+        var footer = jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = 'footer.text'", String.class);
+        assertThat(setting("footer.text", "긴급 알림 시험")).isEqualTo(200);
+        assertThat(setting("footer.text", footer)).isEqualTo(200);
+        assertThat(MESSAGES).as("open to other administrators").isEmpty();
+    }
+
+    /** Whoever takes the recipients off first is still told of, to those taken off. */
+    @Test
+    void takingARecipientOffIsToldToThatRecipient() throws Exception {
+        var kept = recipients.save(new TelegramRecipient("보안 담당", "222", List.of(SecurityAlert.ID)));
+        var path = API + "/recipients/" + kept.getId();
+
+        assertThat(sendJson("PUT", path, "emergency-super", PASSWORD, """
+                {"name":"보안 담당","chatId":"222","kinds":["SECURITY"]}""").statusCode()).isEqualTo(200);
+        assertThat(MESSAGES).as("nothing changed").isEmpty();
+
+        assertThat(sendJson("PUT", path, "emergency-super", PASSWORD, """
+                {"name":"보안 담당","chatId":"555","kinds":[]}""").statusCode()).isEqualTo(200);
+        assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"222\"",
+                "받는 사람 고침: 보안 담당, 받는 텔레그램(chat id) 바뀜, 받을 알림: 없음").doesNotContain("555");
+
+        var again = recipients.save(new TelegramRecipient("새 담당", "666", List.of(SecurityAlert.ID)));
+        MESSAGES.clear();
+        assertThat(sendJson("DELETE", API + "/recipients/" + again.getId(), "emergency-super", PASSWORD, "").statusCode())
+                .isEqualTo(204);
+        assertThat(MESSAGES).singleElement().asString().contains("\"chat_id\":\"666\"", "받는 사람 지움: 새 담당");
+    }
+
+    private int mailServer(String host, int port) throws Exception {
+        return sendJson("PUT", "/api/admin/mail/server", "emergency-super", PASSWORD, """
+                {"host":"%s","port":%d,"username":"","security":"","from":"","siteUrl":""}""".formatted(host, port)).statusCode();
+    }
+
+    private int setting(String key, String value) throws Exception {
+        return sendJson("PUT", "/api/admin/settings", "emergency-super", PASSWORD, """
+                {"settingKey":"%s","settingValue":"%s"}""".formatted(key, value)).statusCode();
+    }
+
     @Test
     void anAlertNobodyConfirmedIsToldAgainWhenItComesBackOrGoesOnForAnotherDay() {
         recipients.save(new TelegramRecipient("작업 담당", "111", List.of(JobFailureAlert.ID)));

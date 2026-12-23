@@ -62,13 +62,15 @@ public class EmergencyAlertAdminService {
     private final SettingChanges changes;
     private final StoredSettings settings;
     private final AuditRecorder auditRecorder;
+    private final SuperAdminChangeAlert changeAlert;
     private final DisplayTime displayTime;
     private final AtomicReference<Instant> lastTest = new AtomicReference<>(Instant.EPOCH);
 
     public EmergencyAlertAdminService(TelegramRecipientRepository recipients, EmergencyAlertKinds kinds,
                                       EmergencyAlerts alerts, TelegramSender sender, SettingChanges changes,
                                       StoredSettings settings, AuditRecorder auditRecorder,
-                                      DisplayTime displayTime) {
+                                      DisplayTime displayTime, SuperAdminChangeAlert changeAlert) {
+        this.changeAlert = changeAlert;
         this.displayTime = displayTime;
         this.recipients = recipients;
         this.kinds = kinds;
@@ -98,6 +100,7 @@ public class EmergencyAlertAdminService {
         var saved = recipients.save(new TelegramRecipient(request.name().strip(), chatId, kindIds));
         auditRecorder.recordAdminAction(AuditAction.TELEGRAM_RECIPIENT_CREATE, String.valueOf(saved.getId()),
                 "kinds=" + String.join(",", kindIds));
+        changeAlert.changed("긴급 알림 받는 사람 더함: " + saved.getName());
         return view(saved);
     }
 
@@ -109,15 +112,25 @@ public class EmergencyAlertAdminService {
             throw new BusinessException(HttpStatus.CONFLICT, "chatId", DUPLICATE);
         }
         var kindIds = kindIds(request.kinds());
+        var before = view(recipient);
         recipient.change(request.name().strip(), chatId, kindIds);
         auditRecorder.recordAdminAction(AuditAction.TELEGRAM_RECIPIENT_UPDATE, String.valueOf(id),
                 "kinds=" + String.join(",", kindIds));
-        return view(recipient);
+        var after = view(recipient);
+        if (!after.equals(before)) {
+            changeAlert.changed("긴급 알림 받는 사람 고침: " + before.name()
+                    + (after.name().equals(before.name()) ? "" : " → " + after.name())
+                    + (after.chatId().equals(before.chatId()) ? "" : ", 받는 텔레그램(chat id) 바뀜")
+                    + (after.kinds().equals(before.kinds()) ? "" : ", 받을 알림: " + (after.kinds().isEmpty() ? "없음" : String.join(", ", after.kindLabels()))));
+        }
+        return after;
     }
 
     @Transactional
     public void delete(Long id) {
-        recipients.delete(find(id));
+        var recipient = find(id);
+        recipients.delete(recipient);
+        changeAlert.changed("긴급 알림 받는 사람 지움: " + recipient.getName());
         auditRecorder.recordAdminAction(AuditAction.TELEGRAM_RECIPIENT_DELETE, String.valueOf(id));
     }
 
