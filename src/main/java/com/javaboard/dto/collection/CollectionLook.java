@@ -5,7 +5,7 @@ import com.javaboard.domain.collection.CollectionStyle;
 /**
  * How a collection's pages look.
  *
- * @param key     the random part of its address
+ * @param key     what names it in its address
  * @param title   "<닉네임>의 글 모음"
  * @param theme   the site theme's id ({@code data-theme})
  * @param palette an imported theme's colours, {@code null} for none ({@code CollectionPalette.code})

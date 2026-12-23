@@ -10,6 +10,7 @@ import com.javaboard.security.SitePublicPages;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.collection.CollectionDirectory;
+import com.javaboard.service.collection.CollectionMovedException;
 import com.javaboard.service.collection.CollectionReader;
 import com.javaboard.service.collection.theme.CollectionPalette;
 import com.javaboard.service.collection.visits.CollectionVisits;
@@ -24,6 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -107,6 +109,13 @@ public class CollectionPageController implements SitePublicPages {
         addFrame(model, look, authentication);
         visits.post(collection, articleId, request, authentication);
         return "collection/post";
+    }
+
+    /** An address the collection had before leads to the same page at its address now. */
+    @ExceptionHandler
+    public String moved(CollectionMovedException moved, HttpServletRequest request) {
+        var rest = request.getRequestURI().substring(request.getContextPath().length()).replaceFirst("^/collections/[^/]+", "");
+        return "redirect:/collections/" + moved.key() + rest;
     }
 
     private void addFrame(Model model, CollectionLook look, Authentication authentication) {

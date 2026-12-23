@@ -6,7 +6,7 @@
 기능과 구조는 다른 문서가 기준입니다(여기에 다시 적지 않음): 기능별 동작 `docs/FEATURES.md`(목차, 기능마다 `docs/features/` 파일), 테이블·마이그레이션 `docs/DB_DESIGN.md`, 패키지 `docs/ARCHITECTURE.md`, 작업 규칙 `AGENTS.md`, 설계 검토 01~07(모두 구현 끝남) `docs/review/README.md`.
 
 - 테스트: PR마다 전체 테스트 CI(`.github/workflows/tests.yml`), 작업 중에는 `scripts/test-changed.py`([설계 검토 07](../review/2026-12-20-test-groups.md)). [테스트 시나리오](../TEST_SCENARIOS.md)에 영역별 명령과 판정 기준을 정리했습니다.
-- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V128, PostgreSQL 전용 `db/vendor/postgresql` V110까지.
+- DB: PostgreSQL(`app_db`), Flyway 마이그레이션은 `db/migration` V129, PostgreSQL 전용 `db/vendor/postgresql` V110까지.
 - Total Quality Gate (2026-12-20, 설계 검토 07 개선, main 0.1.87 합친 뒤): 전체 테스트 실패 0 (`./gradlew test`, 기본 힙 1g·JVM 2개, 약 200초). 브라우저 테스트 88개 실패 0
 
 ## 2. 다음 진행 작업 (Next Step Prompt)

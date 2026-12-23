@@ -6,6 +6,7 @@ import com.javaboard.domain.collection.PostCollectionImage;
 import com.javaboard.dto.collection.CollectionLook;
 import com.javaboard.dto.collection.CollectionPicture;
 import com.javaboard.repository.collection.PostCollectionImageRepository;
+import com.javaboard.repository.collection.PostCollectionOldAddressRepository;
 import com.javaboard.repository.collection.PostCollectionRepository;
 import com.javaboard.service.collection.theme.CollectionPalette;
 import com.javaboard.service.member.MemberDisplayNames;
@@ -22,16 +23,18 @@ import java.util.Optional;
 public class CollectionDirectory {
 
     private final PostCollectionRepository collections;
+    private final PostCollectionOldAddressRepository oldAddresses;
     private final PostCollectionImageRepository images;
     private final CollectionSwitch collectionSwitch;
     private final MemberRecords members;
     private final MemberDisplayNames names;
     private final SiteTheme siteTheme;
 
-    public CollectionDirectory(PostCollectionRepository collections, PostCollectionImageRepository images,
-                               CollectionSwitch collectionSwitch, MemberRecords members, MemberDisplayNames names,
+    public CollectionDirectory(PostCollectionRepository collections, PostCollectionOldAddressRepository oldAddresses,
+                               PostCollectionImageRepository images, CollectionSwitch collectionSwitch, MemberRecords members, MemberDisplayNames names,
                                SiteTheme siteTheme) {
         this.collections = collections;
+        this.oldAddresses = oldAddresses;
         this.images = images;
         this.collectionSwitch = collectionSwitch;
         this.members = members;
@@ -48,12 +51,20 @@ public class CollectionDirectory {
     /**
      * The collection at this address, for whoever opens it: 404 while collections are off, while its member keeps it
      * closed (they still see it themselves) and once its member is not an active one.
+     *
+     * @throws CollectionMovedException when it had this address before
      */
     @Transactional(readOnly = true)
     public PostCollection shown(String key, Long viewerId) {
         collectionSwitch.require();
-        return Optional.ofNullable(key).filter(CollectionKey::wellFormed).flatMap(collections::findByPublicKey)
-                .filter(collection -> visible(collection, viewerId)).orElseThrow(CollectionSwitch::missing);
+        var written = Optional.ofNullable(key).filter(CollectionKey::wellFormed).orElseThrow(CollectionSwitch::missing);
+        var found = collections.findByPublicKey(written);
+        if (found.isEmpty()) {
+            oldAddresses.findCollection(written).filter(collection -> visible(collection, viewerId)).ifPresent(collection -> {
+                throw new CollectionMovedException(collection.getPublicKey());
+            });
+        }
+        return found.filter(collection -> visible(collection, viewerId)).orElseThrow(CollectionSwitch::missing);
     }
 
     boolean visible(PostCollection collection, Long viewerId) {

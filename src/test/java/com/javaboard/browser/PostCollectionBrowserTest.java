@@ -149,7 +149,21 @@ class PostCollectionBrowserTest extends BrowserTestSupport {
         assertThat(page.locator("#footer .char-count-value")).hasText("22");
         screenshot("collection-manage");
 
+        page.locator("#address-input").fill("bear-server");
+        page.locator("#address button.pc-button-main").click();
+        assertThat(page.locator("#address-rule")).containsText("앞으로 한 번만 더");
+        page.locator("#address-input").fill("rack-story");
+        page.locator("#address button.pc-button-main").click();
+        assertThat(page.locator("#address-last")).isVisible();
+        assertThat(page.locator("#address-last")).containsText("이번이 마지막입니다.");
+        page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/browser-screenshots/collection-address-last.png")));
+        page.locator("#address-last button").first().click();
+        assertThat(page.locator("#address-last")).isHidden();
+        assertThat(page.locator("#collection-address")).containsText("bear-server");
+
+        // The address from before leads to the one chosen.
         page.navigate(address);
+        page.waitForURL(url -> url.endsWith("/collections/bear-server"));
         assertThat(page.locator(".pc-tiles > li")).hasCount(4);
         screenshot("collection-owner");
         for (var style : new String[]{"MAGAZINE", "LIST", "TILES"}) {
