@@ -1,5 +1,7 @@
 package com.javaboard.service.ratelimit;
 
+import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.ratelimit.RateLimitLog;
@@ -30,7 +32,8 @@ import java.util.Optional;
  * anyway. It also tells administrators at once ({@link AdminAlerts}, kind {@value #ALERT_KIND}, one alert per
  * {@link RateLimitArea}): the first time, then at most once per {@value #ALERT_MINUTES_KEY} minutes, the next alert
  * saying how many more times it happened in between (kept in memory per server). The address and the member are only in
- * the log, kept for {@value #RETENTION_KEY} months ({@link RetainedLogs}).
+ * the log, kept for {@value #RETENTION_KEY} months ({@link RetainedLogs}). One at a module's address goes to the module's
+ * own records instead ({@link ModuleLogRouter}).
  */
 @Component
 public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
@@ -48,18 +51,20 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     private final RateLimitLogRepository logs;
     private final NewTransaction transaction;
     private final AdminAlerts alerts;
+    private final ModuleLogRouter modules;
     private final CachedSetting<Integer> alertMinutes;
     private final Clock clock;
     private final Map<RateLimitArea, Alerted> alerted = new EnumMap<>(RateLimitArea.class);
 
     @Autowired
     public RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
-                             SettingCache settings) {
-        this(logs, transaction, alerts, settings, Clock.systemUTC());
+                             SettingCache settings, ModuleLogRouter modules) {
+        this(logs, transaction, alerts, settings, modules, Clock.systemUTC());
     }
 
     RateLimitRecorder(RateLimitLogRepository logs, NewTransaction transaction, AdminAlerts alerts,
-                      SettingCache settings, Clock clock) {
+                      SettingCache settings, ModuleLogRouter modules, Clock clock) {
+        this.modules = modules;
         this.logs = logs;
         this.transaction = transaction;
         this.alerts = alerts;
@@ -90,6 +95,12 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
     /** {@code ipAddress} (as member {@code userId}, or {@code null}) just went over a limit of {@code area}. */
     public void wentOver(RateLimitArea area, String ipAddress, Long userId) {
         if (ipAddress == null) {
+            return;
+        }
+        var module = modules.current();
+        if (module.isPresent()) {
+            modules.write(module.get(), ModuleLogRecord.security(ModuleLogRecord.Kind.RATE_LIMIT, area.name(), area.label(),
+                    true, null, userId, ipAddress, null));
             return;
         }
         try {

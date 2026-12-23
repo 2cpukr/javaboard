@@ -1,5 +1,7 @@
 package com.javaboard.service.system;
 
+import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
 import io.micrometer.observation.ObservationRegistry;
@@ -18,7 +20,7 @@ import java.time.Instant;
  * (one that failed for want of a database connection is told with the database's trouble, {@link DatabaseWatch}), with the error's place but not its message, which goes to
  * Telegram too; every run of a job on a calendar
  * ({@code cron}) is also written to {@link JobRuns} with how it ended. Runs started otherwise (startup events) are not
- * observed.
+ * observed. A job of a module that keeps its own records is told to the module instead ({@link ModuleLogRouter}).
  */
 @Component
 public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandler<ScheduledTaskObservationContext> {
@@ -27,8 +29,10 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
 
     private final AdminAlerts alerts;
     private final JobRuns runs;
+    private final ModuleLogRouter modules;
 
-    public ScheduledJobWatch(AdminAlerts alerts, JobRuns runs) {
+    public ScheduledJobWatch(AdminAlerts alerts, JobRuns runs, ModuleLogRouter modules) {
+        this.modules = modules;
         this.alerts = alerts;
         this.runs = runs;
     }
@@ -43,7 +47,7 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
     @Override
     public void onStart(ScheduledTaskObservationContext context) {
         context.put(STARTED, Instant.now());
-        RunningJob.set(label(context));
+        RunningJob.set(label(context), context.getTargetClass());
     }
 
     @Override
@@ -54,6 +58,16 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
         var label = label(context);
         var error = context.getError();
         var message = error == null ? null : error.getClass().getSimpleName() + ": " + error.getMessage();
+        var scheduled = method.getAnnotation(Scheduled.class);
+        var onCalendar = scheduled != null && !scheduled.cron().isEmpty();
+        var module = modules.ofJob(context.getTargetClass());
+        if (module.isPresent()) {
+            if (error != null || onCalendar) {
+                modules.write(module.get(), new ModuleLogRecord(ModuleLogRecord.Kind.JOB, label, message, error != null,
+                        null, null, null, null, null, null, 1, Instant.now()));
+            }
+            return;
+        }
         if (error != null) {
             var title = "예약 작업 실패: " + label;
             if (DatabaseErrors.noConnection(error)) {
@@ -63,8 +77,7 @@ public class ScheduledJobWatch implements SchedulingConfigurer, ObservationHandl
                         + "\n자세한 내용은 '시스템 상태'의 예약 작업과 앱 로그에서 확인하세요.");
             }
         }
-        var scheduled = method.getAnnotation(Scheduled.class);
-        if (scheduled != null && !scheduled.cron().isEmpty()) {
+        if (onCalendar) {
             Instant started = context.getOrDefault(STARTED, Instant.now());
             runs.record(key, label, started, Instant.now(), error == null, message);
         }

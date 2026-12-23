@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin.ratelimit;
 
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.ratelimit.RateLimitArea;
 import com.javaboard.domain.security.AdminRole;
@@ -64,6 +65,8 @@ class RateLimitRecordsTest extends WebIntegrationTest {
     @Autowired
     private AdminAlerts adminAlerts;
     @Autowired
+    private ModuleLogRouter modules;
+    @Autowired
     private JobRuns runs;
     @Autowired
     private List<AppliedLimits> limits;
@@ -81,7 +84,7 @@ class RateLimitRecordsTest extends WebIntegrationTest {
     @BeforeEach
     void noAlertsYet() {
         jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = ?", RateLimitRecorder.ALERT_KIND);
-        recorder = new RateLimitRecorder(logs, transaction, adminAlerts, settings);
+        recorder = new RateLimitRecorder(logs, transaction, adminAlerts, settings, modules);
     }
 
     @AfterEach

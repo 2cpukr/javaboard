@@ -6,6 +6,9 @@ import com.javaboard.domain.slowquery.SlowQueryKind;
 import com.javaboard.repository.common.NewTransaction;
 import com.javaboard.repository.slowquery.SlowQueryRepository;
 import com.javaboard.service.errorlog.RequestOrigin;
+import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.service.modulelog.ModuleLogRouter;
+import com.javaboard.service.modulelog.ModuleLogs;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.NumberSetting;
 import com.javaboard.service.settings.SettingCache;
@@ -47,7 +50,8 @@ import java.util.regex.Pattern;
  * <p>
  * {@link StatementWatch} tells this bean on the thread that ran the statement, whose transaction may be failing, so a
  * record only goes into memory there (at most {@value #MAX_PENDING}; more are dropped and counted) and is written
- * every {@code javaboard.slow-query.flush-interval} and when the server stops.
+ * every {@code javaboard.slow-query.flush-interval} and when the server stops. Those of a module's addresses and jobs
+ * are handed to the module ({@link ModuleLogRouter}).
  */
 @Component
 public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, StatementWatch.Listener {
@@ -61,16 +65,22 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
     private static final Pattern QUOTED = Pattern.compile("'(?:[^']|'')*'");
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
-    private final ConcurrentLinkedQueue<SlowQuery> pending = new ConcurrentLinkedQueue<>();
+    /** {@code module} is null for the site's own statements. */
+    private record Pending(SlowQuery query, ModuleLogs module) {
+    }
+
+    private final ConcurrentLinkedQueue<Pending> pending = new ConcurrentLinkedQueue<>();
     private final AtomicInteger size = new AtomicInteger();
     private final QueueActivity activity = new QueueActivity();
     private final StatementWatch watch;
     private final SlowQueryRepository queries;
     private final NewTransaction transaction;
+    private final ModuleLogRouter modules;
     private final CachedSetting<Integer> slow;
 
     public SlowQueryLog(StatementWatch watch, SlowQueryRepository queries, NewTransaction transaction,
-                        SettingCache settings) {
+                        SettingCache settings, ModuleLogRouter modules) {
+        this.modules = modules;
         this.watch = watch;
         this.queries = queries;
         this.transaction = transaction;
@@ -123,8 +133,9 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
                 ? RequestOrigin.of(web.getRequest(), SlowQuery.MAX_ORIGIN - 11, 0) : null;
         var origin = request != null ? request.method() + " " + request.path()
                 : RunningJob.label().map(label -> RequestOrigin.cut(JOB + label, SlowQuery.MAX_ORIGIN)).orElse(SERVER);
-        pending.add(new SlowQuery(SlowQueryKind.valueOf(outcome.name()), took.toMillis(), origin, withoutValues(sql),
-                request == null ? null : request.userId(), Instant.now()));
+        pending.add(new Pending(new SlowQuery(SlowQueryKind.valueOf(outcome.name()), took.toMillis(), origin, withoutValues(sql),
+                request == null ? null : request.userId(), Instant.now()),
+                modules.current().or(() -> RunningJob.type().flatMap(modules::ofJob)).orElse(null)));
         size.incrementAndGet();
     }
 
@@ -146,7 +157,15 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
     public synchronized void flush() {
         var batch = new ArrayList<SlowQuery>();
         for (var next = pending.poll(); next != null; next = pending.poll()) {
-            batch.add(next);
+            if (next.module() == null) {
+                batch.add(next.query());
+                continue;
+            }
+            var query = next.query();
+            modules.write(next.module(), new ModuleLogRecord(ModuleLogRecord.Kind.SLOW_QUERY, query.getKind().name(),
+                    query.getDurationMs() + "ms " + query.getStatement(), true, null, null, query.getOrigin(),
+                    query.getUserId(), null, null, 1, query.getCreatedAt()));
+            size.decrementAndGet();
         }
         if (batch.isEmpty()) {
             activity.wrote(0);
@@ -157,7 +176,7 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
             size.addAndGet(-batch.size());
             activity.wrote(batch.size());
         } catch (RuntimeException e) {
-            pending.addAll(batch);
+            batch.forEach(query -> pending.add(new Pending(query, null)));
             activity.failed(e);
             log.warn("Could not write the slow query records, kept for the next time: {}", e.toString());
         }
