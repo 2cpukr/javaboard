@@ -4,7 +4,7 @@
   - IP+아이디(`login.max_failures_per_account_ip`, 기본 5회): 그 IP에서 그 아이디만 막음 — 공격자가 남의 계정을 잠가도 본인은 다른 곳에서 로그인 가능(메모리)
   - IP(`login.max_failures_per_ip`, 기본 20회): 그 IP의 모든 로그인(메모리)
   - 계정(`login.max_failures_per_account`, 기본 30회, 여러 IP의 분산 공격): `users.failed_login_count`/`login_failed_since`(V19)/`locked_until`(`AccountLockService`, DB라 재시작·여러 서버에서도 유지)
-- 차단 시간 `login.lock_minutes`(기본 15분), 24시간 안에 같은 대상이 다시 막히면 두 배씩 최대 24시간(`LoginLimits`). 막힌 동안은 맞는 비밀번호도 `SignInLockedException`으로 거부하고 `LOGIN_FAILURE`(`ACCOUNT_LOCKED`). 화면은 "로그인 오류가 과도하게 발생하여 N분 동안 로그인이 차단되었습니다. 잠시 후 다시 시도하세요."(`?error=locked&minutes=N`, `LockPeriod`, `fragments/form :: loginLocked`). 성공하면 그 IP+아이디와 계정의 실패 수를 지웁니다.
+- 차단 시간 `login.lock_minutes`(기본 15분), 24시간 안에 같은 대상이 다시 막히면 두 배씩 최대 24시간(`LoginLimits`). 막힌 동안은 맞는 비밀번호도 `SignInLockedException`으로 거부하고 `LOGIN_FAILURE`(`ACCOUNT_LOCKED`). 화면은 "로그인 오류가 과도하게 발생하여 N분 동안 로그인이 차단되었습니다. 잠시 후 다시 시도하세요."(`?error=locked&minutes=N`, `LockPeriod`, `fragments/form :: loginLocked`). 성공하면 그 IP+아이디와 계정의 실패 수를 지웁니다. 2단계 인증(OTP·GitHub)을 쓰는 관리자 계정은 2단계까지 통과해야 지우고(`OtpSignIn.complete`), 비밀번호만 맞은 관리자 로그인과 그 계정의 회원 쪽 로그인·앱 로그인·본인 확인으로는 지우지 않습니다(`OtpPolicy.asksFor`·`guards`, 사용자 결정 2026-12-23).
 - 세션: 로그인 때 비밀번호 해시의 SHA-256 지문을 세션에 두고 요청마다 DB와 비교해, 비밀번호가 바뀌면 그 계정의 다른 세션은 다음 요청에서 끊깁니다(본인이 바꾼 화면의 세션만 유지). 지문을 저장하지 못하면 로그인 실패로, 지문 없는 세션은 끊습니다. 계정이 `ACTIVE`가 아니게 되어도(차단·탈퇴) 다음 요청에서 끊깁니다(관리자·회원 공통).
 - 세션 저장소를 덜 쓰기(`config/session`, 사용자 결정 2026-12-23): 회원이 화면을 열 때마다 세션을 두 번 읽고 한 번 쓰던 것을 한 번 읽기로 줄입니다. Spring Session의 JDBC 저장소 앞에 `LightSessions`를 둡니다(`LightSessionsAutoConfiguration`).
   - 마지막 접속 시각은 적힌 것보다 1분 넘게 지났을 때만 씁니다(`LightSession`; 유지 시간이 30분보다 짧은 세션은 그 1/30). 그래서 세션이 최대 1분 일찍 끝날 수 있고, 늦게 끝나지는 않습니다.

@@ -90,6 +90,10 @@ class GithubSecondFactorTest extends WebIntegrationTest {
         return userRepository.findByUsername(username).orElseThrow().getGithubId();
     }
 
+    private int failures(String username) {
+        return userRepository.findByUsername(username).orElseThrow().getFailedLoginCount();
+    }
+
     @Test
     void anAdministratorLinksGithubAndThenSignsInWithThatAccountOnly() throws Exception {
         saveAdmin("gh-admin", AdminRole.ADMIN);
@@ -127,8 +131,11 @@ class GithubSecondFactorTest extends WebIntegrationTest {
 
         var third = browser();
         assertThat(adminLoginRedirect(third, "gh-admin", PASSWORD)).isEqualTo("/admin/login/otp");
+        // The right password alone keeps the failed sign-ins counted; GitHub's answer clears them.
+        assertThat(failures("gh-admin")).isEqualTo(1);
         var signedIn = viaGithub(third, submitForm(third, "/admin/login/otp", GithubFlows.START, Map.of()), "gh-admin-own");
         assertThat(location(signedIn)).isEqualTo("/admin/dashboard");
+        assertThat(failures("gh-admin")).isZero();
         assertThat(get(third, "/admin/dashboard").statusCode()).isEqualTo(200);
         assertThat(lastAudit("ADMIN_LOGIN_SUCCESS")).containsEntry("DETAIL", "otp=github");
     }

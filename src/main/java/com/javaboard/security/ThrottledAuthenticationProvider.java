@@ -19,7 +19,8 @@ import org.springframework.security.web.authentication.WebAuthenticationDetails;
  * exactly like a wrong password, counted as a failure and with the same message, so neither the answer nor the
  * attempt limit shows that the password was right or which kind the account is. An administrator that is also a member
  * ({@code AdminRole.alsoMember}) signs in on the member page as a member ({@link DatabaseUserPrincipal#forMemberSide}). An account that must use OTP is
- * refused the same way on a sign-in that names no page ({@link SignInDetails}), which has no OTP step.
+ * refused the same way on a sign-in that names no page ({@link SignInDetails}), which has no OTP step; its failures are
+ * cleared only once the second step passes ({@code OtpSignIn.complete}).
  */
 public class ThrottledAuthenticationProvider implements AuthenticationProvider {
 
@@ -53,6 +54,8 @@ public class ThrottledAuthenticationProvider implements AuthenticationProvider {
         if (result == null) {
             return null;
         }
+        // Asked before the member side is taken: both sides are one account with one password and one failure count.
+        boolean secondStep = result.getPrincipal() instanceof DatabaseUserPrincipal account && otpPolicy.asksFor(account);
         if (authentication.getDetails() instanceof SignInDetails details && details.accountKind() == AccountKind.MEMBER
                 && result.getPrincipal() instanceof DatabaseUserPrincipal principal && principal.isMemberToo()) {
             var member = principal.forMemberSide();
@@ -63,12 +66,14 @@ public class ThrottledAuthenticationProvider implements AuthenticationProvider {
             throw new BadCredentialsException("Bad credentials");
         }
         // A sign-in that names no page has no OTP step, so an account that must use OTP signs in only through its form.
-        if (!(authentication.getDetails() instanceof SignInDetails)
-                && result.getPrincipal() instanceof DatabaseUserPrincipal principal && otpPolicy.asksFor(principal)) {
+        if (!(authentication.getDetails() instanceof SignInDetails) && secondStep) {
             limiter.recordFailure(username, ipAddress);
             throw new BadCredentialsException("Bad credentials");
         }
-        limiter.recordSuccess(username, ipAddress);
+        // The password alone does not clear the failures of an account with a second step (OtpPolicy.guards).
+        if (!secondStep) {
+            limiter.recordSuccess(username, ipAddress);
+        }
         return result;
     }
 
