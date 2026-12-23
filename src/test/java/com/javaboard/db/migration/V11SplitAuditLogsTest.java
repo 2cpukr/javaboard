@@ -31,7 +31,7 @@ class V11SplitAuditLogsTest {
     private static final Set<AuditAction> AFTER_V11 = EnumSet.of(AuditAction.BANNER_GROUP_CREATE,
             AuditAction.BANNER_GROUP_UPDATE, AuditAction.BANNER_GROUP_DELETE, AuditAction.BANNER_CREATE,
             AuditAction.BANNER_UPDATE, AuditAction.BANNER_DELETE, AuditAction.MESSAGE_SEND, AuditAction.MESSAGE_BLOCK,
-            AuditAction.MESSAGE_UNBLOCK, AuditAction.MEMBER_CONSENT_UPDATE, AuditAction.MEMBER_BIO_UPDATE, AuditAction.MEMBER_ICON_UPDATE, AuditAction.ARTICLE_COPY,
+            AuditAction.MESSAGE_UNBLOCK, AuditAction.MEMBER_CONSENT_UPDATE, AuditAction.MEMBER_BIO_UPDATE, AuditAction.MEMBER_COLLECTION_UPDATE, AuditAction.MEMBER_ICON_UPDATE, AuditAction.ARTICLE_COPY,
             AuditAction.ARTICLE_MOVE, AuditAction.TURNSTILE_FAILURE, AuditAction.MEMBER_PASSWORD_RESET, AuditAction.ATTENDANCE_DELETE,
             AuditAction.ATTENDANCE_ADMIN_DELETE, AuditAction.ARTICLE_SECRET, AuditAction.COMMENT_SECRET, AuditAction.BOARD_SECRET_UPDATE,
             AuditAction.TURNSTILE_UNAVAILABLE, AuditAction.POPUP_CREATE, AuditAction.POPUP_UPDATE, AuditAction.POPUP_DELETE,

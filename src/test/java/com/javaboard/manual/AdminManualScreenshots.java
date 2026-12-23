@@ -224,6 +224,12 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
         go("/admin/boards");
         openDialog(".edit-board", "board-edit");
+        page.locator(".edit-board").first().click();
+        page.locator("dialog[open] button[data-tab=comments]").click();
+        page.locator("dialog[open] input[name=useCollection]").scrollIntoViewIfNeeded();
+        page.waitForTimeout(300);
+        page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve("board-edit-collection.png")));
+        closeDialog();
         openDialog(".edit-acl", "board-acl");
         openDialog(".edit-points", "board-points");
         openDialog(".edit-write-texts", "board-write-texts");
@@ -299,6 +305,10 @@ class AdminManualScreenshots extends BrowserTestSupport {
         page.locator("dialog[open]").first().waitFor();
         page.waitForTimeout(300);
         page.screenshot(new Page.ScreenshotOptions().setPath(IMAGES.resolve(name + ".png")));
+        closeDialog();
+    }
+
+    private void closeDialog() {
         page.keyboard().press("Escape");
         page.locator("dialog[open]").waitFor(new com.microsoft.playwright.Locator.WaitForOptions()
                 .setState(com.microsoft.playwright.options.WaitForSelectorState.DETACHED).setTimeout(2000));

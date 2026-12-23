@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -76,6 +77,22 @@ public class MemberAclService {
     @Transactional(readOnly = true)
     public Set<AclPermission> permissionsOfMember(Long userId, String resourceType, String resourceKey) {
         return permissionsOf(subjectsOfMember(userId), resourceType, resourceKey);
+    }
+
+    /**
+     * The lowest member level (1: everyone, visitors too) from which this may be done by the rules about levels, up to
+     * {@code highest}; empty when only chosen members or groups may. For telling a member who will see something.
+     */
+    @Transactional(readOnly = true)
+    public OptionalInt lowestLevel(String resourceType, String resourceKey, AclPermission permission, int highest) {
+        var subjects = new HashSet<AclSubject>();
+        for (int level = MemberLevels.VISITOR; level <= highest; level++) {
+            subjects.add(AclSubject.level(level));
+            if (permissionsOf(subjects, resourceType, resourceKey).contains(permission)) {
+                return OptionalInt.of(level);
+            }
+        }
+        return OptionalInt.empty();
     }
 
     private Set<AclPermission> permissionsOf(Set<AclSubject> subjects, String resourceType, String resourceKey) {

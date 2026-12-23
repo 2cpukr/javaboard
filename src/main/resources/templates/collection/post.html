@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{collection/frame :: frame(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="${article.title + ' - ' + look.title() + ' | ' + @generalSiteSettings.title()}">글 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <th:block th:replace="~{collection/parts :: assets}"></th:block>
+        <script defer th:src="@{/site-ui/board.js}"></script>
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/picture-thumb.js}"></script>
+        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/comment-media.js}"></script>
+        <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
+    </th:block>
+</head>
+<body>
+<!--/* A post opened from a member's collection: the post itself, the member's footer (made by the site from their document,
+       CollectionFooters) and the comments. Its board's page has the rest (votes, polls, the board's skin); search engines
+       are told that page is the post's address (share meta). */-->
+<main id="content" class="pc" th:with="postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})},
+      pageUrl=@{${look.path() + '/' + article.id}},
+      blockedPost=${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)}">
+    <th:block th:replace="~{collection/parts :: banner}"></th:block>
+    <header class="pc-head">
+        <th:block th:replace="~{collection/parts :: logo}"></th:block>
+        <div>
+            <a class="pc-name" th:href="@{${look.path()}}" th:text="${look.title()}">서버하는곰의 글 모음</a>
+            <p class="pc-count" th:text="|글 ${place.count()}개|">글 7개</p>
+        </div>
+    </header>
+    <div class="space-y-4">
+        <article class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="article-title">
+            <th:block th:with="share=${share.at(collectionUrl + '/' + article.id)}"><header th:replace="~{fragments/post :: header}"></header></th:block>
+            <p th:if="${blockedPost}" class="blocked-post px-4 py-10 text-center text-sm text-slate-500 sm:px-6">차단한 회원의 글입니다.</p>
+            <th:block th:unless="${blockedPost}">
+                <dl th:replace="~{fragments/skin :: values(${article.extras})}"></dl>
+                <th:block th:replace="~{fragments/post :: text}"></th:block>
+                <section th:if="${footer != null}" id="collection-footer" class="pc-footer rich-content break-words" aria-label="꼬리말" th:utext="${footer}">꼬리말</section>
+            </th:block>
+            <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
+                <a class="pc-button" th:href="@{${look.path()}}">모음으로</a>
+                <a class="pc-button" th:href="${postUrl}">게시판에서 보기</a>
+            </footer>
+        </article>
+        <section th:replace="~{fragments/comments :: section(${pageUrl})}"></section>
+        <a th:if="${place.next() != null}" class="pc-next" th:href="@{${place.next().path()}}"><span>모음의 다음 글</span><b th:text="${place.next().title()}">제목</b></a>
+    </div>
+    <p th:replace="~{collection/parts :: source}"></p>
+</main>
+</body>
+</html>

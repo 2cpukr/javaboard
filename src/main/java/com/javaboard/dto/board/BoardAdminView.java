@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
  * @param listUnderPost a post's page shows the board's list under it
  * @param commentPhotos members may put a photo in a comment
  * @param commentVideos members may put a video link in a comment
+ * @param useCollection members may put their posts here in their 내 글 모음
  * @param categories the board's categories in their order, also while it does not use them
  */
 @Schema(description = "게시판 관리 항목")
@@ -31,7 +32,7 @@ public record BoardAdminView(Long id, Long groupId, String groupName, String cod
                              boolean usePoll, boolean useScrap, SecretMode secretMode, ListScope listScope, BoardAttachments attachments, BoardEditor editor, NewMark newMark,
                              String skin, String latestSkin, BoardPopular popular, boolean ownRules, String createdAt,
                              boolean showGlobalNotices, boolean useGiveaway, boolean listUnderPost,
-                             boolean commentPhotos, boolean commentVideos,
+                             boolean commentPhotos, boolean commentVideos, boolean useCollection,
                              CategoryMode categoryMode, List<CategoryView> categories) {
 
     /** The categories as the dialog's hidden field keeps them: a line each, "id", a tab and the name. */

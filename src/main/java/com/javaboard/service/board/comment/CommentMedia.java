@@ -34,8 +34,11 @@ public class CommentMedia {
     private final CommentPhotoStore photos;
     private final ArticleCommentRepository comments;
     private final ArticleReading reading;
+    private final VisitorComments visitors;
 
-    public CommentMedia(CommentPhotoStore photos, ArticleCommentRepository comments, ArticleReading reading) {
+    public CommentMedia(CommentPhotoStore photos, ArticleCommentRepository comments, ArticleReading reading,
+                        VisitorComments visitors) {
+        this.visitors = visitors;
         this.photos = photos;
         this.comments = comments;
         this.reading = reading;
@@ -73,11 +76,14 @@ public class CommentMedia {
 
     /**
      * A comment's photo, to those who may open the post ({@link ArticleReading#openCommentPicture}) and see the comment (a secret
-     * comment's only to its author and moderators); its small copy when {@code small}.
+     * comment's only to its author and moderators; none to visitors where comments are for members); its small copy when {@code small}.
      */
     @Transactional
     public FileToSend send(Board board, Long articleId, Long imageId, boolean small, Long viewerId,
                            BoardPermissions permissions) {
+        if (viewerId == null && !permissions.moderate() && visitors.hides(board, articleId)) {
+            throw missing();
+        }
         reading.openCommentPicture(board, articleId, viewerId, permissions);
         var comment = comments.findWithImage(board.getId(), articleId, imageId)
                 .filter(found -> !found.isDeleted())

@@ -52,3 +52,6 @@
 - 게시판 열기: `BoardAccess.open(code)`(메모리에 둔 게시판이라 읽기만, 고칠 때는 id로 다시 읽음). 읽기 권한까지 한 번에: `BoardAccess.openReadable(code, authentication)`(없으면 404, 읽기 권한 없으면 403; 글 화면과 앱 API), 글 폼을 쓰는 게시판인지는 `BoardSkins.requirePostForm(board)`(아니면 404), 자기 폼을 쓰는 게시판(상담 문의)은 `BoardSkins.requireWriteForm(board, 폼)`
 - 글 보기 화면 채우기(웹·앱 같이): 글 열기·조회수·보이는 글 `service/post/PostReader.open`(닫힌 글은 `closed`), 글 아래 댓글 한 쪽·첨부·추천·스크랩·투표·나눔 `service/post/PostPanels.of`
 - 게시판 목록 채우기(웹·앱 같이): 검사한 검색어로 목록·제목 뒤 표시 `service/post/PostLister.list`, 검색 통계 `record`, 1:1 문의 비로그인 확인 `PostLister.signInFirst`(게시판 열기·목록 권한은 부르는 쪽)
+- 다른 모듈의 목록에 고른 글 보이기: 한 게시판의 글 요약·본문 앞부분·대표 그림은 `service/board/PostTeasers`(본문을 볼 수 있는 글만, 쿼리 하나씩)
+- 어떤 글의 댓글을 회원에게만 보이려면 그 모듈에 `service/board/comment/VisitorCommentRule` 빈(비회원에게 개수와 로그인 안내만, 웹·앱·MCP·댓글 사진 공통)
+- 글 화면의 제목·본문과 댓글 칸: `fragments/post :: header`·`text`, `fragments/comments :: section(pageUrl)`(게시판 글 화면과 내 글 모음이 함께 씀)

@@ -47,6 +47,7 @@ public class ReadPostTool implements McpTool {
     /** The furthest part or comment page an app may ask for. */
     static final int MAX_PAGE = 1000;
     static final String HIDDEN = "작성자가 AI에 공개하지 않은 글입니다.";
+    static final String MEMBERS_COMMENTS = "댓글 %d개는 로그인한 회원만 볼 수 있습니다.";
     static final String HIDDEN_COMMENT = "AI 제외 댓글";
 
     private final McpBoards boards;
@@ -181,6 +182,11 @@ public class ReadPostTool implements McpTool {
         var shown = new ArrayList<CommentView>();
         for (int webPage = 1; ; webPage++) {
             var read = comments.of(board, article.getId(), article.getAuthorId(), caller.userId(), permissions.manage(), permissions, webPage);
+            if (read.membersOnly()) {
+                content.put("comments", List.of());
+                content.put("comments_note", MEMBERS_COMMENTS.formatted(read.count()));
+                return;
+            }
             read.items().stream().map(comment -> BlockedMembers.hides(blocked, comment.authorKey())
                     ? comment.blocked(BlockedMembers.NAME, BlockedMembers.COMMENT) : comment).filter(comment -> !comment.deleted() && !comment.hidden()).forEach(shown::add);
             if (shown.size() >= wanted || webPage >= read.pages().total()) {

@@ -185,4 +185,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
             + "where a.id < :before and (a.extras.text1 is not null or a.extras.text2 is not null "
             + "or a.extras.text3 is not null or a.extras.text4 is not null or a.extras.text5 is not null) order by a.id desc")
     List<PostText> findExtrasBefore(@Param("before") Long before, Limit limit);
+
+    /** The first characters of a post's text. */
+    record Opening(Long id, String opening) {
+    }
+
+    /** The start of these posts' text (at most 300 characters each), for short lists that show a line or two of it. */
+    @Query("select new com.javaboard.repository.board.ArticleRepository$Opening(a.id, substring(a.content, 1, 300)) "
+            + "from Article a where a.board.id = :boardId and a.id in :ids")
+    List<Opening> findOpenings(Long boardId, Collection<Long> ids);
 }

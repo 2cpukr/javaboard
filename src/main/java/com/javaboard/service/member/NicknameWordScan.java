@@ -47,7 +47,7 @@ public class NicknameWordScan implements WordScanSource {
     }
 
     /** The admin member list searched for this nickname. */
-    static String memberListLink(String nickname) {
+    public static String memberListLink(String nickname) {
         return UriComponentsBuilder.fromPath("/admin/members").queryParam("q", nickname).encode().build().toUriString();
     }
 }

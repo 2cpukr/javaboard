@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* A post's parts that its board's page (board/view.html) and a collection's page (collection/post.html) both show. They read
+       the page's own values: article, attachments, share, board, postNotice, visitor and blockedPost. */-->
+<!--/* The title, the author, the times and the views, and the share buttons. */-->
+<header th:fragment="header" class="border-b border-slate-200 px-4 py-4 sm:px-6">
+    <h1 id="article-title" class="break-words text-xl font-bold text-slate-900">
+        <span th:if="${article.notice}" class="mr-1 rounded bg-amber-500 px-1.5 py-0.5 align-middle text-xs font-bold text-white">공지</span>
+        <span th:if="${article.depth > 0}" class="mr-1 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-500">답글</span>
+        <span th:text="${article.title}">제목</span>
+        <th:block th:if="${article.secret}"><span th:replace="~{fragments/board :: secretMark}"></span></th:block>
+    </h1>
+    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+    <dl class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+        <div class="flex gap-1"><dt class="sr-only">글쓴이</dt><dd class="article-author font-medium text-slate-700"><span th:replace="~{fragments/level :: mark(${article.authorLevel})}"></span> <th:block
+            th:replace="~{fragments/member :: name(${article.author}, ${article.authorKey}, ${messageMenu and !article.mine}, ${board.code}, '', ${article.authorProfile}, ${article.authorIcon}, ${article.authorGone})}"></th:block></dd></div>
+        <div class="flex gap-1"><dt class="sr-only">작성일</dt><dd th:text="${article.writtenAt}">2026-01-01 00:00:00</dd></div>
+        <div class="flex gap-1"><dt>조회</dt><dd class="article-views tabular-nums" th:text="${article.views}">0</dd></div>
+        <div th:if="${article.editedAt}" class="flex gap-1"><dt>수정</dt><dd th:text="${article.editedAt}">2026-01-01 00:00:00</dd></div>
+    </dl>
+    <div th:replace="~{fragments/share :: buttons(${blockedPost} ? ${share.withoutDescription()} : ${share})}"></div>
+    </div>
+</header>
+
+<!--/* The text with its pictures, the board's notice and the attached files. */-->
+<th:block th:fragment="text">
+<th:block th:if="${postNotice != null and postNotice.top()}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'top')}"></div></th:block>
+<th:block th:if="${attachments.imagesAt('TOP')}"><div th:replace="~{fragments/attachment :: images(${attachments}, true)}"></div></th:block>
+<div th:if="${article.contentHtml == null}" class="article-content min-h-[8rem] whitespace-pre-wrap break-words px-4 py-6 text-base leading-relaxed text-slate-800 sm:px-6"
+     th:text="${article.content}">내용</div>
+<!--/* A web editor post: HTML written by the site (RichDocuments) from the stored document, never the browser's. */-->
+<div th:unless="${article.contentHtml == null}" class="article-content rich-content min-h-[8rem] break-words px-4 py-6 text-base leading-relaxed text-slate-800 sm:px-6"
+     th:utext="${article.contentHtml}">내용</div>
+<th:block th:if="${attachments.imagesAt('BOTTOM')}"><div th:replace="~{fragments/attachment :: images(${attachments}, false)}"></div></th:block>
+<th:block th:if="${postNotice != null and postNotice.bottom()}"><div th:replace="~{fragments/board :: postNotice(${postNotice}, 'bottom')}"></div></th:block>
+<th:block th:unless="${#lists.isEmpty(attachments.files())}"><section
+        th:replace="~{fragments/attachment :: list(${attachments}, ${visitor})}"></section></th:block>
+</th:block>
+</body>
+</html>

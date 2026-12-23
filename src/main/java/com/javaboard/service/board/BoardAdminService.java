@@ -85,6 +85,7 @@ public class BoardAdminService {
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
+        board.changeCollection(request.useCollection());
         board = boards.save(board);
         categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardCreatedEvent(board.getId()));
@@ -106,6 +107,7 @@ public class BoardAdminService {
         board.changeGiveaways(request.useGiveaway());
         board.changeListUnderPost(request.listUnderPost());
         board.changeCommentMedia(request.commentPhotos(), request.commentVideos());
+        board.changeCollection(request.useCollection());
         categories.save(board, request.categoryMode(), request.categories());
         events.publishEvent(new BoardUpdatedEvent(id));
         auditRecorder.recordAdminAction(AuditAction.BOARD_UPDATE, String.valueOf(id));
@@ -150,7 +152,7 @@ public class BoardAdminService {
                 board.getVoting().showInList(), board.isReportable(), board.allowsPolls(), board.allowsScraps(), board.getSecretMode(), board.getListScope(), board.getAttachments(), board.getEditor(), board.getNewMark(),
                 board.getSkin(), board.getLatestSkin(), board.getPopular(), withOwnRules.contains(String.valueOf(board.getId())),
                 displayTime.format(board.getCreatedAt()), board.showsGlobalNotices(),
-                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(),
+                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(), board.allowsCollection(),
                 board.getCategoryMode(), byBoard.getOrDefault(board.getId(), List.of()));
     }
 }

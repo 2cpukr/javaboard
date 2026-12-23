@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{collection/frame :: frame(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">글 모음 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <th:block th:replace="~{collection/parts :: assets}"></th:block>
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" th:content="${@generalSiteSettings.title()}">
+        <meta property="og:title" th:content="${look.title()}">
+        <meta property="og:url" th:content="${collectionUrl}">
+        <meta th:if="${look.banner() != null or look.logo() != null}" property="og:image"
+              th:content="${pictureUrl + (look.banner() != null ? look.banner().url() : look.logo().url())}">
+        <link rel="canonical" th:href="${collectionUrl}">
+    </th:block>
+</head>
+<body>
+<!--/* A member's 내 글 모음 in the style they chose (CollectionStyle): photo tiles, a magazine with the first post large, or a
+       list. A post without a picture shows the start of its text instead; one whose text this viewer would not see for
+       free shows its title alone. */-->
+<main id="content" class="pc" th:with="tiles=${listing.tiles()},blocked=${look.ownerKey() != null and blockedKeys != null and blockedKeys.contains(look.ownerKey())}">
+    <th:block th:replace="~{collection/parts :: banner}"></th:block>
+    <header class="pc-head">
+        <th:block th:replace="~{collection/parts :: logo}"></th:block>
+        <div>
+            <h1 th:text="${look.title()}">서버하는곰의 글 모음</h1>
+            <p class="pc-count" th:unless="${blocked}" th:text="|글 ${#lists.size(tiles)}개|">글 7개</p>
+        </div>
+        <button type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+    </header>
+    <p th:if="${blocked}" class="pc-empty">차단한 회원의 글 모음입니다.</p>
+    <th:block th:unless="${blocked}">
+    <p th:if="${#lists.isEmpty(tiles)}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
+
+    <ul th:if="${look.style().name() == 'TILES' and !#lists.isEmpty(tiles)}" class="pc-tiles">
+        <li th:each="tile, each : ${tiles}"><a th:href="@{${tile.path()}}">
+            <img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}">
+            <span th:unless="${tile.imageUrl() != null}" class="pc-words"><span class="pc-opening" th:text="${tile.opening() ?: tile.title()}">첫 줄</span></span>
+            <span class="pc-title" th:text="${tile.title()}">제목</span></a>
+            <p th:replace="~{collection/parts :: facts(${tile})}"></p></li>
+    </ul>
+
+    <ul th:if="${look.style().name() == 'MAGAZINE' and !#lists.isEmpty(tiles)}" class="pc-magazine">
+        <li th:each="tile, each : ${tiles}" th:classappend="${tile.imageUrl() == null} ? 'pc-no-picture'">
+            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}"></a>
+            <div>
+                <a class="pc-title" th:href="@{${tile.path()}}" th:text="${tile.title()}">제목</a>
+                <p th:if="${tile.opening() != null}" class="pc-opening" th:text="${tile.opening()}">첫 줄</p>
+                <p th:replace="~{collection/parts :: facts(${tile})}"></p>
+            </div></li>
+    </ul>
+
+    <ul th:if="${look.style().name() == 'LIST' and !#lists.isEmpty(tiles)}" class="pc-list">
+        <li th:each="tile, each : ${tiles}">
+            <div>
+                <a class="pc-title" th:href="@{${tile.path()}}" th:text="${tile.title()}">제목</a>
+                <p th:if="${tile.opening() != null}" class="pc-opening" th:text="${tile.opening()}">첫 줄</p>
+                <p th:replace="~{collection/parts :: facts(${tile})}"></p>
+            </div>
+            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}"></a></li>
+    </ul>
+
+    <div th:if="${listing.hidden() > 0}" class="pc-more">
+        <span th:if="${visitor}">회원만 볼 수 있는 글이 <b th:text="|${listing.hidden()}개|">3개</b> 더 있습니다.</span>
+        <a th:if="${visitor}" th:href="@{/login}" class="pc-button pc-button-main">로그인</a>
+        <span th:unless="${visitor}">지금 레벨로는 볼 수 없는 글이 <b th:text="|${listing.hidden()}개|">1개</b> 있습니다.</span>
+    </div>
+    </th:block>
+    <p th:replace="~{collection/parts :: source}"></p>
+</main>
+</body>
+</html>

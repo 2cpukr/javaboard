@@ -2,7 +2,6 @@ package com.javaboard.service.board.comment;
 
 import com.javaboard.service.board.EditedMark;
 import com.javaboard.service.board.SecretAccess;
-import com.javaboard.service.board.VisitorCache;
 import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.DeletedCommentDisplay;
@@ -43,15 +42,15 @@ public class CommentQueryService {
     private final DisplayTime displayTime;
     private final EditedMark editedMark;
     private final CommentOrder order;
-    private final VisitorCache visitorCache;
+    private final VisitorComments visitors;
     private final CommentReplyLimit replyLimit;
 
     public CommentQueryService(ArticleCommentRepository comments, MemberDisplayNames names, DisplayTime displayTime,
-                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorCache visitorCache,
+                               CommentPageSize pageSize, EditedMark editedMark, CommentOrder order, VisitorComments visitors,
                                CommentReplyLimit replyLimit) {
         this.replyLimit = replyLimit;
         this.order = order;
-        this.visitorCache = visitorCache;
+        this.visitors = visitors;
         this.pageSize = pageSize;
         this.editedMark = editedMark;
         this.comments = comments;
@@ -63,13 +62,13 @@ public class CommentQueryService {
      * Page {@code page} of the post's comments (clamped to the pages there are): {@link CommentPageSize} comments that
      * are not replies, in {@link CommentOrder} (oldest first by default), each followed by its replies (oldest first).
      * Only that page's rows are read. What visitors see is the same for all of them and kept a few seconds
-     * ({@link VisitorCache}). {@code writerId}: the post's author ({@code null} for none), whose own comments are marked.
+     * ({@link VisitorComments}; only their number where they are kept for members). {@code writerId}: the post's author ({@code null} for none), whose own comments are marked.
      */
     @Transactional(readOnly = true)
     public ArticleComments of(Board board, Long articleId, Long writerId, Long viewerId, boolean moderator, BoardPermissions permissions,
                               int page) {
         if (viewerId == null && !moderator) {
-            return visitorCache.get("comments", () -> read(board, articleId, writerId, null, false, permissions, page), articleId, page);
+            return visitors.page(board, articleId, page, () -> read(board, articleId, writerId, null, false, permissions, page));
         }
         return read(board, articleId, writerId, viewerId, moderator, permissions, page);
     }

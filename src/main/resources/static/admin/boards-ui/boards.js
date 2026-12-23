@@ -5,7 +5,7 @@ const request = window.adminApi.client("../api/admin/boards");
 const labels = {
     groupId: "게시판 그룹", code: "코드", name: "이름", description: "설명", pageRows: "목록 글 수",
     deletedCommentDisplay: "삭제된 댓글 표시", active: "활성",
-    useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useScrap: "스크랩 가능", secretMode: "비밀글", listScope: "목록 범위",
+    useRecommend: "추천 사용", useDisrecommend: "비추천 사용", showVotesInList: "글 목록에 추천 수 표시", useReport: "신고 사용", usePoll: "투표 사용", useGiveaway: "나눔 신청 사용", listUnderPost: "글 아래 목록", commentPhotos: "댓글에 사진", commentVideos: "댓글에 동영상 링크", useCollection: "내 글 모음에 넣기 허용", useScrap: "스크랩 가능", secretMode: "비밀글", listScope: "목록 범위",
     useAttachment: "첨부 사용", attachmentMaxCount: "글당 파일 수", attachmentMaxMb: "파일당 최대 크기",
     attachmentExtensions: "허용 확장자", attachmentImagesOnly: "이미지만 첨부", attachmentImagePosition: "이미지 표시 위치",
     attachmentImageWidth: "이미지 최대 너비", attachmentOriginalView: "원본 보기 허용",
@@ -36,7 +36,7 @@ const SETTINGS = [
     ["commentVideos", "commentVideos", "check", "comments"], ["useRecommend", "useRecommend", "check", "comments"],
     ["useDisrecommend", "useDisrecommend", "check", "comments"],
     ["showVotesInList", "showVotesInList", "check", "comments"], ["useReport", "useReport", "check", "comments"],
-    ["useScrap", "useScrap", "check", "comments"]
+    ["useScrap", "useScrap", "check", "comments"], ["useCollection", "useCollection", "check", "comments"]
 ];
 
 // The setting groups of the board form: the tags at its top show one group at a time, so the long form needs no
@@ -249,6 +249,7 @@ window.adminDialogs.editor({
                 useGiveaway: fields.useGiveaway.checked,
                 listUnderPost: fields.listUnderPost.checked,
                 commentPhotos: fields.commentPhotos.checked, commentVideos: fields.commentVideos.checked,
+                useCollection: fields.useCollection.checked,
                 categoryMode: fields.categoryMode.value, categories
             }
         });

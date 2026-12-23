@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
  * another file); downloads and originals ({@link #send}) are recorded each time and never kept, and are kept out of
  * search engines ({@value #ROBOTS}): the post's page is what search shows, not the files in it (design review 21, R13).
  */
-final class FileResponses {
+public final class FileResponses {
 
     /** Nothing in a sent file may run, load or be framed, even if opened as a page. */
     static final String FILE_POLICY = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox";
@@ -32,7 +32,7 @@ final class FileResponses {
     }
 
     /** A picture shown in a post (preview, thumbnail, editor image): kept by this browser only. */
-    static ResponseEntity<Resource> shown(FileToSend file) {
+    public static ResponseEntity<Resource> shown(FileToSend file) {
         return respond(file, ContentDisposition.inline(), "private, max-age=" + SHOWN_DAYS * 86_400L, null);
     }
 

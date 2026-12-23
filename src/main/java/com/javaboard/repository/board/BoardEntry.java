@@ -9,13 +9,14 @@ import com.javaboard.domain.board.ListScope;
  * @param mcpOpen whether AI apps may read it through the MCP connector
  * @param reports whether its posts and comments may be reported
  * @param skin the list skin's id
+ * @param collection whether members may put their posts here in their 내 글 모음
  */
 public record BoardEntry(Long id, String code, String name, ListScope listScope, boolean open, Long groupId,
-                         String groupName, boolean mcpOpen, boolean reports, String skin) {
+                         String groupName, boolean mcpOpen, boolean reports, String skin, boolean collection) {
 
     public BoardEntry(Long id, String code, String name, ListScope listScope, Boolean active, Long groupId,
-                      String groupName, Boolean groupActive, Boolean mcpOpen, Boolean reports, String skin) {
+                      String groupName, Boolean groupActive, Boolean mcpOpen, Boolean reports, String skin, Boolean collection) {
         this(id, code, name, listScope, Boolean.TRUE.equals(active) && Boolean.TRUE.equals(groupActive), groupId,
-                groupName, !Boolean.FALSE.equals(mcpOpen), Boolean.TRUE.equals(reports), skin);
+                groupName, !Boolean.FALSE.equals(mcpOpen), Boolean.TRUE.equals(reports), skin, Boolean.TRUE.equals(collection));
     }
 }

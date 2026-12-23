@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:data-theme="${look.theme()}" th:data-palette="${look.palette()}" xmlns:th="http://www.thymeleaf.org"
+      th:fragment="frame(title, assets, content)">
+<!--/* The frame of a member's collection (CollectionPageController): the member's own colours, banner and logo instead of the
+       site's header, sidebar and footer. look (CollectionLook) says how it looks; an imported theme's colours come from
+       /collections/theme, which holds nothing but colours. */-->
+<head th:replace="~{fragments/head :: head(${title}, ${assets})}">
+    <title>글 모음</title>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+<div th:if="${look.owner()}" class="pc-owner">
+    <div>
+        <span th:if="${previewed == true}">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</span>
+        <span th:if="${previewed != true and look.open()}">내 모음을 보고 있습니다. 공개 범위 표시는 나에게만 보입니다.</span>
+        <span th:if="${previewed != true and !look.open()}">닫힌 모음입니다. 지금은 나에게만 보입니다.</span>
+        <a th:href="@{/my/collection}">모음 관리</a>
+    </div>
+</div>
+<main id="content" class="pc" th:replace="${content}"></main>
+</body>
+</html>
