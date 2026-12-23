@@ -18,7 +18,7 @@
     - 숫자는 서버 `.env`(`JAVABOARD_ADMIN_INFO_VIEWS_PER_HOUR`·`_PER_DAY`)로만 바꿉니다. 빼앗긴 최고 관리자 계정이 먼저 늘릴 수 있어서 사이트 설정에 두지 않습니다.
   - POST라 그 메뉴의 MANAGE와 CSRF가 필요하고(READ만 있는 관리자는 가려진 목록만), 각 주소는 자기 목록의 회원만(회원 목록은 탈퇴 아님, 탈퇴 목록은 탈퇴, 관리자 계정은 404).
   - 화면은 `admin/member-info`(버튼·안내 줄) + `admin/members-ui/member-info.js`, 정보 수정 창도 이 주소로 읽음(사용자 결정 2026-12-20).
-  - 검색은 전체 값으로 되고 결과는 가린 채로.
+  - 검색은 닉네임·아이디·이메일을 정확히 넣어야 되고 결과는 가린 채로.
 - 관리자 회원 정보 수정 창의 계정 부분(`MemberAccountApiController`, 메뉴 `members`, 사용자 결정 2026-12-20): `GET /api/admin/members/{id}/account`(`MemberAccountAdminService`: 이메일 인증 여부·시각, 비밀번호 유무, `SocialAccountQueryService.links` — SNS 이메일은 저장 때부터 가린 값).
   - "이메일 인증됨" 칸은 저장 때 바뀐 경우만 `PUT .../email-verified`(감사 `MEMBER_EMAIL_VERIFIED_SET`, `verified=`만; 같은 값이면 기록 없음, 끄면 인증 시각도 지움; 이메일을 함께 바꾸면 정보 수정이 먼저 미인증으로 만든 뒤 칸 값을 씀).
   - SNS "해제"는 바로 `DELETE .../social/{provider}`(`MemberSocialService.unlinkByAdmin`, 회원 본인 해제와 같은 규칙 — 비밀번호 없는 회원의 마지막 SNS는 400, 감사 `MEMBER_SOCIAL_ADMIN_UNLINK`).

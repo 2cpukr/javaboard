@@ -6,7 +6,7 @@ import java.util.Locale;
 
 /**
  * What the admin member list is narrowed to: a level, a status (only active or blocked: withdrawn members have their
- * own list) and part of a username, nickname or email. Each is null when not given.
+ * own list) and a whole username, nickname or email. Each is null when not given.
  */
 public record MemberSearch(Integer level, MemberStatus status, String text) {
 
