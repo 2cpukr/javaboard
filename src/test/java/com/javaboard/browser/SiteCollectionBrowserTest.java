@@ -28,9 +28,9 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
 
     @BeforeAll
     void seed() {
-        members().member("browser-picker", PASSWORD, "모음지기");
-        members().member("browser-author", PASSWORD, "서버만드는곰");
-        members().admin("browser-super", PASSWORD, AdminRole.SUPER_ADMIN);
+        members().member("brs-picker", PASSWORD, "모음지기");
+        members().member("brs-author", PASSWORD, "서버만드는곰");
+        members().admin("brs-super", PASSWORD, AdminRole.SUPER_ADMIN);
         boards("brs", "사이트 모음 그룹");
         siteSettings().put(SiteCollectionSwitch.KEY, "true");
         siteSettings().put(CollectionSwitch.KEY, "true");
@@ -44,14 +44,14 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
 
     @Test
     void aManagerFillsTheFirstPage() throws Exception {
-        as("browser-author", () -> {
+        as("brs-author", () -> {
             write("brs_open", "집에서 쓰는 24U 랙 구축기", picture(800, 600, new Color(0xd9d2c5), new Color(0x23282f)));
             write("brs_open", "백업은 왜 세 벌이어야 할까", null);
             write("brs_members", "배선 정리 전과 후", picture(600, 800, new Color(0x343a46), new Color(0xe2773a)));
             write("brs_open", "조용한 미니 서버 만들기", picture(800, 600, new Color(0xc9d6d2), new Color(0x30363a)));
         });
-        asAdministrator("browser-super", this::makesIt);
-        asAdministrator("browser-picker", this::fillsIt);
+        asAdministrator("brs-super", this::makesIt);
+        asAdministrator("brs-picker", this::fillsIt);
         for (int width : new int[]{1280, 390}) {
             openPage(new Browser.NewContextOptions().setViewportSize(width, 900));
             page.navigate("/");
@@ -65,7 +65,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             expectNoSidewaysScroll("all " + width);
             closePageAndCheckTheConsole();
         }
-        as("browser-author", () -> {
+        as("brs-author", () -> {
             page.navigate("/");
             page.locator("#recent-posts a", new Page.LocatorOptions().setHasText("24U")).first().click();
             assertThat(page.locator("#site-collection-note")).containsText("올해의 구축기");
@@ -74,7 +74,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator("#site-collection-note")).containsText("바로 내렸고");
             screenshot("site-collection-taken-down");
         });
-        asAdministrator("browser-picker", () -> {
+        asAdministrator("brs-picker", () -> {
             page.navigate("/admin/my-collection");
             assertThat(page.locator(".fresh-requests")).hasText("1");
             page.navigate("/admin/my-collection?tab=requests");
@@ -91,7 +91,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
         page.locator("#collection-dialog input[name=find]").fill("모음지기");
         page.locator("#find-manager").click();
         assertThat(page.locator("#no-manager")).isHidden();
-        assertThat(page.locator("#found-managers input:checked")).hasValue("browser-picker");
+        assertThat(page.locator("#found-managers input:checked")).hasValue("brs-picker");
         page.screenshot(new Page.ScreenshotOptions().setPath(Path.of("build/browser-screenshots/site-collection-new.png")));
         page.locator("#collection-submit").click();
         assertThat(page.locator(".collection-row", new Page.LocatorOptions().setHasText("올해의 구축기"))).containsText("모음지기");

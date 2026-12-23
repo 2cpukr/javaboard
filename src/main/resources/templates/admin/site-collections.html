@@ -18,7 +18,7 @@
                 <h1 class="admin-title">사이트 모음</h1>
                 <p class="mt-1 text-sm text-slate-500">모음 하나에 담당자 한 명입니다. 담당자는 자기 모음만 고칠 수 있습니다.</p>
             </div>
-            <button type="button" id="new-collection" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">모음 만들기</button>
+            <button data-manage type="button" id="new-collection" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">모음 만들기</button>
         </header>
         <p th:if="${siteOff}" id="site-off" class="mb-4 rounded-md bg-amber-50 px-4 py-2.5 text-sm text-amber-800">사이트 모음이 꺼져 있어 아직 아무에게도 보이지 않습니다. 준비가 되면
             <a class="font-semibold underline" th:href="@{${'/admin/settings' + settingTab}}">사이트 설정</a>에서 켜세요.</p>
@@ -38,11 +38,11 @@
                         <td class="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700" th:text="|${row.posts()}개|">6개</td>
                         <td class="whitespace-nowrap px-4 py-3"><span class="pc-scope" th:classappend="${row.open() ? 'pc-scope-all' : 'pc-scope-members'}" th:text="${row.open()} ? '열림' : '닫힘'">열림</span></td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
-                            <button type="button" th:class="${button} + ' move-collection'" data-direction="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
-                            <button type="button" th:class="${button} + ' move-collection'" data-direction="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
+                            <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
+                            <button data-manage type="button" th:class="${button} + ' move-collection'" data-direction="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
                             <a th:href="@{/admin/my-collection/{id}(id=${row.id()})}" th:class="${button}" th:aria-label="|${row.title()} 고치기|">고치기</a>
-                            <button type="button" th:class="${button} + ' change-manager'" th:aria-label="|${row.title()} 담당자|">담당자</button>
-                            <button type="button" class="delete-collection rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                            <button data-manage type="button" th:class="${button} + ' change-manager'" th:aria-label="|${row.title()} 담당자|">담당자</button>
+                            <button data-manage type="button" class="delete-collection rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
                                     th:attr="data-id=${row.id()},data-name=${row.title()}" th:aria-label="|${row.title()} 없애기|">없애기</button>
                         </td>
                     </tr>

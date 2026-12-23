@@ -6,6 +6,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
 import com.javaboard.security.menu.AdminMenuAccess;
 import com.javaboard.security.menu.AdminMenuLevel;
 import com.javaboard.security.menu.AdminMenuRegistry;
@@ -96,7 +97,8 @@ public abstract class WebIntegrationTest {
      */
     protected TestSettings siteSettings() {
         if (siteSettings == null) {
-            siteSettings = new TestSettings(applicationContext.getBean(SiteSettingRepository.class));
+            siteSettings = new TestSettings(applicationContext.getBean(SiteSettingRepository.class),
+                    applicationContext.getBean(SettingCache.class));
         }
         return siteSettings;
     }

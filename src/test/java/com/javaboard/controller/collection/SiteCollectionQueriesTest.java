@@ -41,7 +41,7 @@ class SiteCollectionQueriesTest extends SiteCollectionWebTest {
         long id = make(admin, "쿼리 모음", null);
         add(admin, id, member("siteq-writer"), 2);
         openSite(admin, id, true);
-        firstPage(admin, String.valueOf(id));
+        siteSettings().put(SiteCollectionFirstPage.KEY, String.valueOf(id));
         try {
             page(browser(), "/");
             int visitor = statements(browser(), "/");
@@ -66,15 +66,8 @@ class SiteCollectionQueriesTest extends SiteCollectionWebTest {
             assertThat(visit("/", first.headers().firstValue(HttpHeaders.ETAG).orElseThrow()).statusCode())
                     .as("a change shows on the very next page").isEqualTo(200);
         } finally {
-            firstPage(admin, SiteCollectionFirstPage.LATEST);
+            siteSettings().put(SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.LATEST);
         }
-    }
-
-    /** Saved on the settings screen, which drops the copy kept in memory. */
-    private void firstPage(HttpClient admin, String value) throws Exception {
-        var saved = api(admin, "PUT", "/api/admin/settings",
-                "{\"settingKey\":\"" + SiteCollectionFirstPage.KEY + "\",\"settingValue\":\"" + value + "\"}");
-        assertThat(saved.statusCode()).as(saved.body()).isBetween(200, 204);
     }
 
     private HttpResponse<String> visit(String path, String etag) throws Exception {

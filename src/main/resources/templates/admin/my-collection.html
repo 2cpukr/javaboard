@@ -145,7 +145,8 @@
                     <div><p class="text-sm font-medium text-slate-700">색 테마</p>
                         <div th:replace="~{collection/dressing :: themes(${themes}, ${chosenTheme}, ${look.palette()})}"></div>
                         <p class="mt-2 text-xs text-slate-500">회원 모음과 같은 테마 목록입니다.</p></div>
-                    <div class="flex justify-end"><button type="submit" th:class="${main}">저장</button></div>
+                    <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p>
+                        <button type="submit" th:class="${main}">저장</button></div>
                 </form>
                 <div th:replace="~{collection/dressing :: themeImport(${base}, ${look.path()})}"></div>
             </section>
