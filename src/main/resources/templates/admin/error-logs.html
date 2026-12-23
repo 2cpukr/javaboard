@@ -5,6 +5,8 @@
     <title th:text="'오류 기록 | ' + ${@generalSiteSettings.title()}">오류 기록 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/error-logs-ui/error-logs.js}"></script>
+        <script defer th:if="${notFoundView}" th:src="@{/admin/common-ui/block-address.js}"></script>
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
@@ -35,7 +37,7 @@
                 </p>
             </div>
             <ul class="divide-y divide-slate-100">
-                <li th:each="error : ${errors.content}" class="error-row px-5 py-4">
+                <li th:each="error : ${errors.content}" class="error-row px-5 py-4" data-personal-row>
                     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                         <span class="whitespace-nowrap text-xs tabular-nums text-slate-500" th:text="${error.time()}">2026-01-01 00:00:00</span>
                         <span class="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200" th:text="${error.status()}">500</span>
@@ -45,10 +47,11 @@
                         <span th:text="${error.type()}">IllegalStateException</span><span th:if="${error.message()}" class="font-normal text-slate-700" th:text="|: ${error.message()}|">: 메시지</span>
                     </p>
                     <p class="mt-1 break-all text-xs text-slate-500">
-                        <span class="error-member" th:text="${error.member()}">회원</span> ·
-                        <span class="font-mono" th:text="${error.ipAddress()}">127.0.0.1</span> ·
+                        <span class="error-member" data-personal="nickname" th:text="${error.member()}">회원</span> ·
+                        <span class="error-ip font-mono" data-personal="ip" th:text="${error.ipAddress()}">127.0.0.1</span> ·
                         <span th:text="${error.userAgent()}">Mozilla/5.0</span>
                     </p>
+                    <button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/error-logs/' + ${error.id()} + '/personal'})}"></button>
                     <details th:if="${error.hasStackTrace()}" class="error-stack-details mt-2" th:data-id="${error.id()}">
                         <summary class="cursor-pointer text-xs font-medium text-indigo-700">스택 트레이스</summary>
                         <pre class="error-stack admin-ink mt-2 max-h-96 overflow-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">불러오는 중...</pre>
@@ -87,8 +90,11 @@
                     </tr>
                     </thead>
                     <tbody id="not-found-addresses" class="divide-y divide-slate-100">
-                    <tr th:each="address : ${addresses.content}" class="address-row align-top hover:bg-slate-50/60">
-                        <td class="address-ip whitespace-nowrap px-4 py-3 font-mono text-slate-800" th:text="${address.ipAddress()}">203.0.113.7</td>
+                    <tr th:each="address : ${addresses.content}" class="address-row align-top hover:bg-slate-50/60" data-personal-row>
+                        <td class="address-ip whitespace-nowrap px-4 py-3">
+                            <span class="font-mono text-slate-800" data-personal="ip" th:text="${address.ipAddress()}">203.0.113.7</span>
+                            <button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/error-logs/not-found/' + ${address.id()} + '/personal'})}"></button>
+                        </td>
                         <td class="address-hits whitespace-nowrap px-4 py-3 text-right tabular-nums font-semibold text-slate-900" th:text="${#numbers.formatInteger(address.hits(), 1, 'COMMA')}">0</td>
                         <td class="min-w-[16rem] max-w-md px-4 py-3">
                             <span class="address-path block break-all font-mono text-slate-800" th:text="${address.lastPath()}">/wp-admin</span>
@@ -100,7 +106,7 @@
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-right">
                             <span th:if="${address.blocked()}" class="address-blocked inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">차단됨</span>
-                            <button data-manage th:unless="${address.blocked()}" type="button" th:attr="data-id=${address.ipAddress()}"
+                            <button data-manage th:unless="${address.blocked()}" type="button" th:attr="data-id=${address.id()},data-name=${address.ipAddress()},data-menu='error-logs'"
                                     class="block-address rounded-md border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">차단</button>
                         </td>
                     </tr>
@@ -117,15 +123,7 @@
         <noscript th:if="${notFoundView}"><p class="text-sm text-red-700">IP를 차단하려면 JavaScript를 활성화하세요.</p></noscript>
     </div>
 
-    <dialog th:if="${notFoundView}" id="block-dialog" aria-labelledby="block-title"
-            class="w-full max-w-sm admin-dialog">
-        <div class="p-6">
-            <h2 id="block-title" class="text-lg font-semibold text-slate-900">IP 차단</h2>
-            <p class="mt-2 text-sm text-slate-600"><strong id="block-name" class="font-mono font-semibold text-slate-900"></strong>을 차단할까요?</p>
-            <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
-            <div th:replace="~{admin/dialogs :: confirmActions('block-confirm', '차단')}"></div>
-        </div>
-    </dialog>
+    <th:block th:if="${notFoundView}"><dialog th:replace="~{admin/block-address :: dialog}"></dialog></th:block>
 </main>
 </body>
 </html>

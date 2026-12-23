@@ -1,9 +1,11 @@
 package com.javaboard.controller.admin.mcp;
 
 import com.javaboard.domain.security.AdminRoles;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.mcp.McpAdminService;
 import com.javaboard.service.mcp.McpConnectionsAdmin;
+import com.javaboard.service.member.LogPersonalViewService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -13,6 +15,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,10 +37,12 @@ public class McpAdminController {
 
     private final McpAdminService mcp;
     private final McpConnectionsAdmin connections;
+    private final LogPersonalViewService personal;
 
-    public McpAdminController(McpAdminService mcp, McpConnectionsAdmin connections) {
+    public McpAdminController(McpAdminService mcp, McpConnectionsAdmin connections, LogPersonalViewService personal) {
         this.mcp = mcp;
         this.connections = connections;
+        this.personal = personal;
     }
 
     @PutMapping(value = "/boards", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -50,5 +55,17 @@ public class McpAdminController {
     public ResponseEntity<Void> endConnection(@PathVariable Long id) {
         connections.end(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** "개인정보 보기" on a connection: its member's nickname whole, audited and limited. */
+    @PostMapping(value = "/connections/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    public LogPersonal connectionPersonal(@PathVariable Long id) {
+        return personal.show("mcp-connections", id, connections::personal);
+    }
+
+    /** "개인정보 보기" on the month's calls of a member or a visitor address: the nickname or the IP whole. */
+    @PostMapping(value = "/calls/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    public LogPersonal callerPersonal(@PathVariable Long id) {
+        return personal.show(McpAdminService.MENU, id, mcp::callerPersonal);
     }
 }

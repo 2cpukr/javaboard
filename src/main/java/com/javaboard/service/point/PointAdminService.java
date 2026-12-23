@@ -11,6 +11,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.security.AdminAccounts;
 import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.member.FormerMemberAlias;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -46,7 +47,11 @@ public class PointAdminService {
         if (request.points() == 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "points", "0이 아닌 포인트를 입력하세요.");
         }
-        var member = users.findByUsername(request.username().strip())
+        var username = request.username() == null ? "" : request.username().strip();
+        if (username.isEmpty() && request.memberId() == null) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "username", "회원 아이디를 입력하세요.");
+        }
+        var member = (username.isEmpty() ? users.findById(request.memberId()) : users.findByUsername(username))
                 .filter(user -> user.getStatus() != MemberStatus.WITHDRAWN)
                 .filter(user -> admins.of(user.getId()).map(admin -> admin.memberSide()).orElse(true))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "username", "회원을 찾을 수 없습니다."));
@@ -58,6 +63,6 @@ public class PointAdminService {
                 "points=" + request.points());
         events.publishEvent(new PointGrantedEvent(member.getId(), admin.getUser().getId(), entry.getId(),
                 request.points(), reason));
-        return new PointGrantResult(member.getUsername(), request.points(), entry.getBalanceAfter());
+        return new PointGrantResult(username.isEmpty() ? FormerMemberAlias.masked(member.getUsername()) : username, request.points(), entry.getBalanceAfter());
     }
 }

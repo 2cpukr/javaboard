@@ -14,6 +14,8 @@ import com.javaboard.repository.audit.BoardAuditLogRepository;
 import com.javaboard.repository.audit.MemberAuditLogRepository;
 import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.security.CurrentAdmin;
+import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import jakarta.persistence.EntityManager;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
@@ -27,7 +29,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * actions and board writing join the caller's transaction, so the log and the change commit or roll back together;
  * sign-ins and security failures are written in their own. An action handed to the wrong method, or one not known
  * to {@link AuditActions} (a site repository adds its own with an {@link AuditActionSource}), fails. No
- * credentials, request bodies or query strings are stored. Reading the logs is {@link AuditLogReader}.
+ * credentials, request bodies or query strings are stored. Sign-ins and failures at a module's addresses go to the
+ * module's own records ({@link ModuleLogRouter}). Reading the logs is {@link AuditLogReader}.
  */
 @Service
 public class AuditRecorder {
@@ -39,10 +42,13 @@ public class AuditRecorder {
     private final CurrentAdmin currentAdmin;
     private final EntityManager entityManager;
     private final AuditActions actions;
+    private final ModuleLogRouter modules;
 
     public AuditRecorder(AdminAuditLogRepository adminLogs, MemberAuditLogRepository memberLogs,
                          BoardAuditLogRepository boardLogs, SecurityAuditLogRepository securityLogs,
-                         CurrentAdmin currentAdmin, EntityManager entityManager, AuditActions actions) {
+                         CurrentAdmin currentAdmin, EntityManager entityManager, AuditActions actions,
+                         ModuleLogRouter modules) {
+        this.modules = modules;
         this.adminLogs = adminLogs;
         this.memberLogs = memberLogs;
         this.boardLogs = boardLogs;
@@ -115,6 +121,12 @@ public class AuditRecorder {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void recordLoginSuccess(AuditAction action, Long userId, String ipAddress, String userAgent, String detail) {
         require(action, AuditLogKind.SECURITY);
+        var module = modules.current();
+        if (module.isPresent()) {
+            modules.write(module.get(), ModuleLogRecord.security(ModuleLogRecord.Kind.SIGN_IN, action.name(), detail, false,
+                    action.path(), userId, ipAddress, userAgent));
+            return;
+        }
         securityLogs.save(new SecurityAuditLog(entityManager.getReference(User.class, userId), action, action.path(), true,
                 new AuditOrigin(ipAddress, userAgent), detail));
     }
@@ -133,6 +145,13 @@ public class AuditRecorder {
     public void recordSecurityFailure(AuditAction action, String path, String reason, String ipAddress, String userAgent,
                                       Long userId) {
         require(action, AuditLogKind.SECURITY);
+        var module = modules.current();
+        if (module.isPresent()) {
+            var kind = action == AuditAction.LOGIN_FAILURE ? ModuleLogRecord.Kind.SIGN_IN : ModuleLogRecord.Kind.REFUSED;
+            modules.write(module.get(), ModuleLogRecord.security(kind, action.name(), reason, true, path, userId, ipAddress,
+                    userAgent));
+            return;
+        }
         var account = userId == null ? null : entityManager.getReference(User.class, userId);
         securityLogs.save(new SecurityAuditLog(account, action, path, false, new AuditOrigin(ipAddress, userAgent), reason));
     }

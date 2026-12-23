@@ -2,6 +2,7 @@ package com.javaboard.service.member.signin;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.repository.audit.SecurityAuditLogRepository;
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.system.AdminAlerts;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.OperationsAlertSettings;
@@ -27,9 +28,12 @@ public class SignInFailureWatch {
     private final SecurityAuditLogRepository logs;
     private final AdminAlerts alerts;
     private final OperationsAlertSettings settings;
+    private final ModuleLogRouter modules;
     private Instant raisedAt = Instant.EPOCH;
 
-    public SignInFailureWatch(SecurityAuditLogRepository logs, AdminAlerts alerts, OperationsAlertSettings settings) {
+    public SignInFailureWatch(SecurityAuditLogRepository logs, AdminAlerts alerts, OperationsAlertSettings settings,
+                              ModuleLogRouter modules) {
+        this.modules = modules;
         this.logs = logs;
         this.alerts = alerts;
         this.settings = settings;
@@ -48,7 +52,8 @@ public class SignInFailureWatch {
         if (limit == 0 || raisedAt.plus(WINDOW).isAfter(now)) {
             return;
         }
-        long failures = logs.countByActionAndCreatedAtGreaterThanEqual(AuditAction.LOGIN_FAILURE.name(), now.minus(WINDOW));
+        long failures = logs.countByActionAndCreatedAtGreaterThanEqual(AuditAction.LOGIN_FAILURE.name(), now.minus(WINDOW))
+                + modules.signInFailuresSince(now.minus(WINDOW));
         if (failures < limit) {
             return;
         }

@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.net.http.HttpClient;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -164,9 +165,9 @@ class MailRequestLogTest extends BoardWebTest {
         login(admin, "mrl-admin", PASSWORD);
         var page = get(admin, "/admin/mail-requests");
         assertThat(page.statusCode()).isEqualTo(200);
-        assertThat(page.body()).contains("메일 요청 기록", "일별 통계", "비밀번호 재설정", "많이 요청한 IP", "127.0.0.1",
-                "mrl-member", "맞는 회원 없음", "보냄", "이 기간 요청 3회", "24개월")
-                .doesNotContain("stranger@example.test");
+        assertThat(page.body()).contains("메일 요청 기록", "일별 통계", "비밀번호 재설정", "많이 요청한 IP", "127.0.0.*",
+                "mr********", "맞는 회원 없음", "보냄", "이 기간 요청 3회", "24개월")
+                .doesNotContain("stranger@example.test", "mrl-member", "127.0.0.1");
 
         var byAddress = submitForm(admin, "/admin/mail-requests", "/admin/mail-requests",
                 Map.of("field", "email", "value", "Stranger@example.test"));
@@ -174,12 +175,22 @@ class MailRequestLogTest extends BoardWebTest {
         assertThat(byAddress.body()).contains("요청 2회", "맞는 회원 없음 2", "가입하지 않은 주소도 셉니다")
                 .doesNotContain("많이 요청한 IP");
 
-        var byUsername = get(admin, "/admin/mail-requests?field=username&value=mrl-member");
-        assertThat(byUsername.body()).contains("요청 1회", "보냄 1");
-        assertThat(get(admin, "/admin/mail-requests?field=username&value=mrl-nobody").body())
-                .contains("그런 아이디의 회원이 없습니다", "요청 0회");
-        assertThat(get(admin, "/admin/mail-requests?field=ip&value=127.0.0.1").body()).contains("요청 3회");
+        assertThat(search(admin, "username", "mrl-member")).contains("요청 1회", "보냄 1");
+        assertThat(search(admin, "username", "mrl-nobody")).contains("그런 아이디의 회원이 없습니다", "요청 0회");
+        assertThat(search(admin, "ip", "127.0.0.1")).contains("요청 3회");
+
+        // The links of the top lists name a record, not its value.
+        var record = recorded().getFirst().getId();
+        assertThat(get(admin, "/admin/mail-requests?field=username&same=" + record).body())
+                .contains("아이디 mr********", "요청 1회", "name=\"same\" value=\"" + record + "\"").doesNotContain("mrl-member");
+        assertThat(get(admin, "/admin/mail-requests?field=ip&same=" + record).body())
+                .contains("IP 127.0.0.*", "요청 3회").doesNotContain("127.0.0.1");
+        assertThat(get(admin, "/admin/mail-requests?field=ip&same=" + Long.MAX_VALUE).statusCode()).isEqualTo(404);
         assertThat(get(admin, "/admin/mail-requests?field=email&value=stranger@example.test").body())
-                .as("an address in a link is not searched: the form posts it").contains("이 기간 요청 3회");
+                .as("a value in a link is not searched: the form posts it").contains("이 기간 요청 3회");
+    }
+
+    private String search(HttpClient admin, String field, String value) throws Exception {
+        return submitForm(admin, "/admin/mail-requests", "/admin/mail-requests", Map.of("field", field, "value", value)).body();
     }
 }

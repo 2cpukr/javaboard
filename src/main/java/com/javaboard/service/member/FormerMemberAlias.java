@@ -48,6 +48,11 @@ public class FormerMemberAlias {
         return username != null && username.startsWith(PREFIX);
     }
 
+    /** A username as the log screens show it ({@link MemberMask#username}); an alias says nothing and stays as it is. */
+    public static String masked(String username) {
+        return is(username) ? username : MemberMask.username(username);
+    }
+
     private String letters(int length) {
         var text = new StringBuilder(length);
         for (int i = 0; i < length; i++) {

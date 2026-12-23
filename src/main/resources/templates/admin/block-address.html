@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The confirm dialog of "차단" on a row of a record of IP addresses (404, MCP calls): a button.block-address with the
+       row's data-id, its data-menu and the masked address as data-name. The server finds the address by the row
+       (admin/common-ui/block-address.js), so it is blocked without being shown. */-->
+<dialog th:fragment="dialog" id="block-dialog" aria-labelledby="block-title"
+        class="w-full max-w-sm admin-dialog">
+    <div class="p-6">
+        <h2 id="block-title" class="text-lg font-semibold text-slate-900">IP 차단</h2>
+        <p class="mt-2 text-sm text-slate-600"><strong id="block-name" class="font-mono font-semibold text-slate-900"></strong>을 차단할까요?</p>
+        <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
+        <div th:replace="~{admin/dialogs :: confirmActions('block-confirm', '차단')}"></div>
+    </div>
+</dialog>
+</body>
+</html>

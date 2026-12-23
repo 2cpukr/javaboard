@@ -3,23 +3,28 @@ package com.javaboard.service.point;
 import com.javaboard.domain.point.PointEntryType;
 import com.javaboard.domain.point.PointHistory;
 import com.javaboard.dto.common.PageNavigation;
-import com.javaboard.repository.board.BoardEntry;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.dto.point.MemberPoints;
 import com.javaboard.dto.point.PointFilter;
 import com.javaboard.dto.point.PointHistoryView;
 import com.javaboard.dto.point.PointTotals;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.board.BoardDirectory;
-import com.javaboard.service.member.MemberDisplayNames;
-import com.javaboard.service.settings.AdminListSettings;
-import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.common.IdCounts;
 import com.javaboard.service.common.RecentCache;
+import com.javaboard.service.member.FormerMemberAlias;
+import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.point.gift.GiftDescription;
+import com.javaboard.service.settings.AdminListSettings;
+import com.javaboard.service.settings.DisplayTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,12 +76,20 @@ public class PointQueryService {
         return boards.all();
     }
 
-    /** The filter for {@code username} (exact; blank = everyone) and {@code boardId} (null = all boards). */
+    /**
+     * The filter for a typed {@code username} (exact) or, without one, the member {@code memberId} (404 for no such
+     * member; both empty = everyone) and {@code boardId} (null = all boards).
+     */
     @Transactional(readOnly = true)
-    public PointFilter filter(String username, Long boardId) {
+    public PointFilter filter(String username, Long memberId, Long boardId) {
         var name = username == null ? "" : username.strip();
+        if (name.isEmpty() && memberId != null) {
+            var member = users.findById(memberId)
+                    .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
+            return new PointFilter(name, FormerMemberAlias.masked(member.getUsername()), memberId, member.getPoints(), boardId);
+        }
         var user = name.isEmpty() ? null : users.findByUsername(name).orElse(null);
-        return new PointFilter(name, user == null ? null : user.getId(), user == null ? null : user.getPoints(), boardId);
+        return new PointFilter(name, null, user == null ? null : user.getId(), user == null ? null : user.getPoints(), boardId);
     }
 
     /**
@@ -93,7 +106,16 @@ public class PointQueryService {
                 : new PageImpl<>(histories.findNewest(filter.boardId(), request), request, everyone(filter.boardId()).entries());
         var boardNames = boards.labels();
         var people = names.of(rows.getContent().stream().map(row -> row.getUser().getId()).distinct().toList());
-        return rows.map(row -> view(row, MemberDisplayNames.nameOf(people, row.getUser().getId()), boardNames::get));
+        return rows.map(row -> view(row, MemberDisplayNames.maskedNameOf(people, row.getUser().getId()),
+                MemberDisplayNames.knownNameOf(people, row.getUser().getId()) != null,
+                GiftDescription.masked(row.getDescription()), boardNames::get));
+    }
+
+    /** Whose entry {@code id} is, whole; empty when there is no such entry. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        return histories.findById(id).map(row -> LogPersonal.named(row.getUser().getId(),
+                names.known(row.getUser().getId()), null));
     }
 
     /**
@@ -150,13 +172,14 @@ public class PointQueryService {
             rows = histories.search(userId, null, PageRequest.of(rows.getTotalPages() - 1, MEMBER_PAGE_SIZE));
         }
         long soon = histories.expiringBefore(userId, Instant.now().plus(Duration.ofDays(SOON_DAYS)));
-        return new MemberPoints(user.getPoints(), soon, SOON_DAYS, rows.map(row -> view(row, null, id -> null)));
+        return new MemberPoints(user.getPoints(), soon, SOON_DAYS, rows.map(row -> view(row, null, false, row.getDescription(), id -> null)));
     }
 
-    private PointHistoryView view(PointHistory row, String member, Function<Long, String> boardName) {
+    private PointHistoryView view(PointHistory row, String member, boolean named, String description,
+                                  Function<Long, String> boardName) {
         var type = PointEntryType.valueOf(row.getEntryType());
-        return new PointHistoryView(row.getId(), displayTime.format(row.getCreatedAt()), member,
-                row.getBoardId() == null ? null : boardName.apply(row.getBoardId()), type.label(), row.getDescription(),
+        return new PointHistoryView(row.getId(), displayTime.format(row.getCreatedAt()), member, named,
+                row.getBoardId() == null ? null : boardName.apply(row.getBoardId()), type.label(), description,
                 row.getDeltaPoints(), row.getBalanceAfter(),
                 row.getExpiresAt() == null || row.getRemainingPoints() == 0 ? null : displayTime.format(row.getExpiresAt()),
                 row.getExpired());

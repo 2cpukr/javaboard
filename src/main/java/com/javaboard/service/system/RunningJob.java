@@ -8,21 +8,29 @@ import java.util.Optional;
  */
 public final class RunningJob {
 
-    private static final ThreadLocal<String> LABEL = new ThreadLocal<>();
+    private record Job(String label, Class<?> type) {
+    }
+
+    private static final ThreadLocal<Job> JOB = new ThreadLocal<>();
 
     private RunningJob() {
     }
 
     /** The label of the job this thread is running; empty on any other thread (a request, start-up). */
     public static Optional<String> label() {
-        return Optional.ofNullable(LABEL.get());
+        return Optional.ofNullable(JOB.get()).map(Job::label);
     }
 
-    static void set(String label) {
-        LABEL.set(label);
+    /** The class of that job. */
+    public static Optional<Class<?>> type() {
+        return Optional.ofNullable(JOB.get()).map(Job::type);
+    }
+
+    static void set(String label, Class<?> type) {
+        JOB.set(new Job(label, type));
     }
 
     static void clear() {
-        LABEL.remove();
+        JOB.remove();
     }
 }

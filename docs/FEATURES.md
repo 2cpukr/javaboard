@@ -21,6 +21,7 @@
 - [페이지 언어와 네트워크](features/01-language-network.md)
 - [감사 로그 (Audit Logging)](features/01-audit-logging.md)
 - [오류 기록 (Error records)](features/01-error-records.md)
+- [모듈이 따로 남기는 기록 (Module logs)](features/01-module-logs.md)
 - [느린 쿼리 기록 (Slow query records)](features/01-slow-query-records.md)
 - [메일 요청 기록 (Mail request records)](features/01-mail-request-records.md)
 

@@ -1,6 +1,8 @@
 package com.javaboard.service.errorlog;
 
 import com.javaboard.domain.errorlog.ServerError;
+import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.system.DatabaseErrors;
 import com.javaboard.service.system.ErrorPlace;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +28,8 @@ import java.util.Map;
  * visitor), or {@code javaboard.error-log.max-per-minute} of all, only the application log gets them. A browser that went away mid-answer is not an error. Recording never
  * fails the request. A 5xx error also raises the admin alert {@link ServerErrorAlerts#KIND} (the same error at most once
  * per ten minutes). An error for want of a database connection goes to the application log only: writing it would wait
- * for the same connection, holding the request twice as long.
+ * for the same connection, holding the request twice as long. An error at a module's address goes to the module's own
+ * records instead, under the same limits ({@link ModuleLogRouter}).
  */
 @Component
 public class ServerErrorLog {
@@ -39,6 +42,7 @@ public class ServerErrorLog {
 
     private final ServerErrorWriter writer;
     private final ServerErrorAlerts alerts;
+    private final ModuleLogRouter modules;
     private final int maxPerMinute;
     private final Clock clock;
     private Instant windowStart = Instant.MIN;
@@ -46,12 +50,14 @@ public class ServerErrorLog {
     private final Map<String, Integer> ofPlace = new HashMap<>();
 
     @Autowired
-    public ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts,
+    public ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts, ModuleLogRouter modules,
                           @Value("${javaboard.error-log.max-per-minute:60}") int maxPerMinute) {
-        this(writer, alerts, maxPerMinute, Clock.systemUTC());
+        this(writer, alerts, modules, maxPerMinute, Clock.systemUTC());
     }
 
-    ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts, int maxPerMinute, Clock clock) {
+    ServerErrorLog(ServerErrorWriter writer, ServerErrorAlerts alerts, ModuleLogRouter modules, int maxPerMinute,
+                   Clock clock) {
+        this.modules = modules;
         this.writer = writer;
         this.alerts = alerts;
         this.maxPerMinute = maxPerMinute;
@@ -68,6 +74,15 @@ public class ServerErrorLog {
                 origin.ipAddress(), error);
         if (DatabaseErrors.noConnection(error)) {
             alerts.raiseLater(error);
+            return;
+        }
+        var module = modules.of(request);
+        if (module.isPresent()) {
+            if (withinLimit(ErrorPlace.of(error))) {
+                modules.write(module.get(), new ModuleLogRecord(ModuleLogRecord.Kind.SERVER_ERROR, error.getClass().getName(),
+                        shortened(stackTrace(error), ServerError.MAX_STACK_TRACE), true, status, origin.method(),
+                        origin.path(), origin.userId(), origin.ipAddress(), origin.userAgent(), 1, Instant.now()));
+            }
             return;
         }
         if (status >= 500) {

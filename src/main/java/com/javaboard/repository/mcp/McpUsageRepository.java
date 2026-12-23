@@ -23,13 +23,13 @@ public interface McpUsageRepository extends JpaRepository<McpUsage, Long> {
             + "where u.usageMonth = :month and u.userId is null and u.ipAddress = :ipAddress and u.boardId = :boardId")
     int addAddress(LocalDate month, String ipAddress, Long boardId, long calls, java.time.Instant now);
 
-    /** Members of the month by calls, most first: {@code [userId, calls]}. */
-    @Query("select u.userId, sum(u.calls) from McpUsage u where u.usageMonth = :month and u.userId is not null "
+    /** Members of the month by calls, most first: {@code [userId, calls, one of its rows]}. */
+    @Query("select u.userId, sum(u.calls), max(u.id) from McpUsage u where u.usageMonth = :month and u.userId is not null "
             + "group by u.userId order by sum(u.calls) desc, u.userId")
     List<Object[]> sumByMember(LocalDate month, Pageable page);
 
-    /** Visitor addresses of the month by calls, most first: {@code [ipAddress, calls]}. */
-    @Query("select u.ipAddress, sum(u.calls) from McpUsage u where u.usageMonth = :month and u.userId is null "
+    /** Visitor addresses of the month by calls, most first: {@code [ipAddress, calls, one of its rows]}. */
+    @Query("select u.ipAddress, sum(u.calls), max(u.id) from McpUsage u where u.usageMonth = :month and u.userId is null "
             + "group by u.ipAddress order by sum(u.calls) desc, u.ipAddress")
     List<Object[]> sumByAddress(LocalDate month, Pageable page);
 

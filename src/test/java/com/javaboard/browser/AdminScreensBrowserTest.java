@@ -797,14 +797,17 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             page.navigate("/admin/error-logs");
             assertThat(page.locator("nav[aria-label='기록 종류'] a[aria-current=page]")).hasText("서버 오류 (500)");
             page.locator("nav[aria-label='기록 종류'] a").last().click();
-            var row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.99"));
+            // The address is masked, also where it is asked about; the row tells the server which one is meant.
+            var row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.*"));
             assertThat(row.locator(".address-hits")).hasText("640");
+            screenshot("admin-not-found");
             row.locator(".block-address").click();
-            assertThat(page.locator("#block-name")).hasText("203.0.113.99");
+            assertThat(page.locator("#block-name")).hasText("203.0.113.*");
             page.locator("#block-confirm").click();
-            expectNotice("203.0.113.99을 차단했습니다.");
-            assertThat(page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.99"))
-                    .locator(".address-blocked")).hasText("차단됨");
+            expectNotice("203.0.113.*을 차단했습니다.");
+            assertThat(row.locator(".address-blocked")).hasText("차단됨");
+            row.locator(".reveal-personal").click();
+            assertThat(page.locator(".address-ip")).containsText("203.0.113.99");
         } finally {
             jdbc.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
             jdbc.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
@@ -885,6 +888,15 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("form:has(#point-member) button[type=submit]").click();
         assertThat(page.locator("tr.point-row").first()).containsText("축하");
         assertThat(page.locator(".point-balance")).not().hasText("0");
+
+        // From the member list the member is meant by id: the username is only a hint, and points go to that member.
+        page.navigate("/admin/points?memberId=" + userRepository.findByUsername("browser-points").orElseThrow().getId());
+        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "br************");
+        page.locator("#open-grant").click();
+        grant.locator("input[name=points]").fill("5");
+        grant.locator("input[name=reason]").fill("한 번 더");
+        page.locator("#grant-submit").click();
+        expectNotice("br************: +5점 (보유 105점)");
     }
 
     @Test
@@ -906,10 +918,10 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 'browser-member'을(를) 등록했습니다.");
         assertThat(memberRow("browser-member").locator(".member-group-badge")).hasText("브라우저기본");
 
-        // "포인트" opens that member's point history (by id; the list keeps the username masked).
+        // "포인트" opens that member's point history (by id; the username stays masked).
         screenshot("admin-member-points-link");
         memberRow("browser-member").locator(".member-points").click();
-        assertThat(page.locator("#point-member")).hasValue("browser-member");
+        assertThat(page.locator("#point-member")).hasAttribute("placeholder", "br************");
         screenshot("admin-member-points-page");
         page.navigate("/admin/members");
 
@@ -1643,7 +1655,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/mail-requests']").click();
             page.waitForURL("**/admin/mail-requests");
             assertThat(page.locator("#mail-requests-note")).containsText("되돌릴 수 없는 값");
-            assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.45");
+            assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
             assertThat(page.locator(".mail-reason")).containsText("받는 주소 거절 (응답 550)");
             screenshot("admin-mail-requests");
             expectNoSidewaysScroll("admin-mail-requests");

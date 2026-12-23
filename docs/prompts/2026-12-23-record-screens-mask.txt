@@ -1,0 +1,21 @@
+(게시판·보안·회원 감사 로그의 아이디와 IP를 가리면서)
+모두 다 수정해줘
+다른 로그화면은 개인정보 보기가 어디에 있어?
+처음 나오는 개인정보의 밑
+
+사용자 결정:
+- 포인트 내역, 메일 요청, 스로틀링, 오류(500·404), 다운로드, 출석체크, AI 연결(MCP) 화면도 닉네임·아이디·IP를 가리고, "개인정보 보기"를 누르면 기록을 남기고 그 줄만 보여 준다.
+- 링크는 줄에서 처음 나오는 개인정보 바로 아래.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 일곱 화면의 닉네임·아이디·IP를 서버에서 가려 보냄. 보기는 감사 로그 화면과 같은 LogPersonalViewService(기록, 한도 함께).
+- 같은 IP·아이디의 기록으로 가는 링크는 값 대신 기록 번호를 실음(?same=). 회원 목록의 "포인트"도 회원 번호로(?memberId=) 열고 그대로 지급할 수 있음.
+- 404 기록과 MCP 통계의 "차단"은 IP를 모르는 채로 기록 번호로 등록(RecordedAddress, POST /api/admin/ip-blocks/recorded).
+- 포인트 선물 설명에 들어 있는 상대 닉네임도 가림.
+
+테스트
+- 새로: RecordPersonalSecurityTest(화면마다 가림, 권한, 기록, 차단), AdminScreensBrowserTest(차단, 눌러서 보기, 회원 번호로 포인트 지급).
+- 고침: PointTest, PointTotalsCacheTest, RateLimitRecordsTest, MailRequestLogTest, ErrorLogTest, McpAdminTest, AttendanceTest, AttachmentTest, MemberManagementTest.
+- 돌린 것: 위 클래스와 관련 공통 테스트. 전체는 PR의 CI로 확인.

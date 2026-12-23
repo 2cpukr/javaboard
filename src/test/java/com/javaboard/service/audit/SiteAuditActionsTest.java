@@ -1,5 +1,6 @@
 package com.javaboard.service.audit;
 
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.domain.audit.AdminAuditLog;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.audit.AuditActionType;
@@ -85,7 +86,8 @@ public class SiteAuditActionsTest {
         var user = new User("site-audit-admin", "x");
         when(currentAdmin.require()).thenReturn(new AdminUser(user, AdminRole.ADMIN));
         var recorder = new AuditRecorder(adminLogs, memberLogs, mock(BoardAuditLogRepository.class),
-                mock(SecurityAuditLogRepository.class), currentAdmin, mock(EntityManager.class), actions);
+                mock(SecurityAuditLogRepository.class), currentAdmin, mock(EntityManager.class), actions,
+                mock(ModuleLogRouter.class));
 
         recorder.recordAdminAction(SiteAction.SITE_TEST_UPDATE, "7", "field=title");
         var saved = ArgumentCaptor.forClass(AdminAuditLog.class);

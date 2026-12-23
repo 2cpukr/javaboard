@@ -1,5 +1,6 @@
 package com.javaboard.service.errorlog;
 
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.domain.errorlog.ServerError;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -38,7 +39,7 @@ class ServerErrorLogTest {
 
     @Test
     void aRequestIsRecordedOnceAndPastTheCapOnlyTheApplicationLogGetsIt() {
-        var log = new ServerErrorLog(writer, alerts, 2, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
+        var log = new ServerErrorLog(writer, alerts, mock(ModuleLogRouter.class), 2, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
         var first = request();
         log.record(first, new IllegalStateException("one"), 500);
         log.record(first, new IllegalStateException("again"), 500);
@@ -52,7 +53,7 @@ class ServerErrorLogTest {
 
     @Test
     void oneErrorOverAndOverLeavesRoomForOthersInTheMinute() {
-        var log = new ServerErrorLog(writer, alerts, 60, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
+        var log = new ServerErrorLog(writer, alerts, mock(ModuleLogRouter.class), 60, Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC));
         for (int i = 0; i < 90; i++) {
             log.record(request(), new IllegalStateException("same"), 500);
         }
@@ -73,7 +74,7 @@ class ServerErrorLogTest {
 
     @Test
     void aBrowserThatWentAwayIsNotAnError() {
-        var log = new ServerErrorLog(writer, alerts, 10, Clock.systemUTC());
+        var log = new ServerErrorLog(writer, alerts, mock(ModuleLogRouter.class), 10, Clock.systemUTC());
         log.record(request(), new IOException("Broken pipe"), 500);
         assertThat(saved).isEmpty();
         verify(alerts, never()).raise(any(), anyInt(), any(), any());
@@ -81,7 +82,7 @@ class ServerErrorLogTest {
 
     @Test
     void anErrorForWantOfAConnectionDoesNotWaitForAnotherToBeRecorded() {
-        var log = new ServerErrorLog(writer, alerts, 10, Clock.systemUTC());
+        var log = new ServerErrorLog(writer, alerts, mock(ModuleLogRouter.class), 10, Clock.systemUTC());
         var noConnection = new CannotCreateTransactionException("Could not open JPA EntityManager for transaction",
                 new SQLTransientConnectionException("Connection is not available, request timed out after 5000ms"));
         log.record(request(), noConnection, 500);

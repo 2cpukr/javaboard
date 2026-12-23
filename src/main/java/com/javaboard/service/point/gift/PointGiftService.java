@@ -7,8 +7,8 @@ import com.javaboard.dto.message.MessageForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.point.PointHistoryRepository;
 import com.javaboard.service.audit.AuditRecorder;
-import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberLookup;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.member.MemberWriteGate;
 import com.javaboard.service.message.MessageBlockService;
@@ -120,10 +120,9 @@ public class PointGiftService {
         }
         var giverName = giverAuthor.name();
         var paid = new PointChange(giverId, PointEntryType.USE, -(points + fee), PointReason.GIFT_SEND,
-                String.valueOf(receiver.getId()), null, "포인트 선물 → " + nickname
-                + (fee > 0 ? String.format(" (수수료 %,d점)", fee) : ""), false, true);
+                String.valueOf(receiver.getId()), null, GiftDescription.sent(nickname, fee), false, true);
         var got = new PointChange(receiver.getId(), PointEntryType.EARN, points, PointReason.GIFT_RECEIVE,
-                String.valueOf(giverId), null, "포인트 선물 ← " + giverName, false, false);
+                String.valueOf(giverId), null, GiftDescription.received(giverName), false, false);
         boolean giverFirst = giverId < receiver.getId();
         var first = ledger.apply(giverFirst ? paid : got).orElseThrow();
         var second = ledger.apply(giverFirst ? got : paid).orElseThrow();

@@ -71,7 +71,8 @@ public class AdminEntrances {
                 ? of(attributes.getRequest()) : Optional.empty();
     }
 
-    static Optional<AdminEntrance> of(HttpServletRequest request) {
+    /** The door {@code request} came in by; empty for the plain {@code /admin} door and pages that are not the admin's. */
+    public static Optional<AdminEntrance> of(HttpServletRequest request) {
         return request.getAttribute(ATTRIBUTE) instanceof AdminEntrance entrance ? Optional.of(entrance) : Optional.empty();
     }
 
