@@ -17,7 +17,8 @@ import java.util.Set;
 
 /**
  * The rules a member account follows whoever writes it, the member (sign-up, own page) or an administrator (member
- * management): username, email and nickname free (409), and a new nickname free of the nickname banned words. Field
+ * management): username, email and nickname free (409), and a new nickname free of the nickname banned words and unlike
+ * the username. Field
  * formats are the same annotations on every form ({@code @UsernameField}, {@code @NicknameField}, {@code @EmailField}).
  * Emails members type themselves ({@link #createOwn}, {@link #changeOwn}, {@link #requireOwnEmail}: sign-up, SNS
  * sign-up, their own page) must also avoid the blocked email domains ({@link BlockedEmailDomains}); administrators'
@@ -27,6 +28,10 @@ import java.util.Set;
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 public class MemberAccountRules {
+
+    /** A nickname is shown on every post, a username never: one that reads like the other would tell it. */
+    public static final String NICKNAME_IS_USERNAME = "아이디와 다른 닉네임을 써 주세요. 닉네임은 다른 사람에게 보입니다.";
+    public static final String USERNAME_IS_NICKNAME = "닉네임과 다른 아이디를 써 주세요. 닉네임은 다른 사람에게 보입니다.";
 
     private final AccountService accountService;
     private final UserProfileRepository profileRepository;
@@ -83,20 +88,40 @@ public class MemberAccountRules {
         return !NicknameLook.hasHiddenCharacter(nickname) && nicknameLength.fits(nickname) && wordFilter.findInNickname(nickname).isEmpty();
     }
 
+    /** Refuses (400 on {@code nickname}) a new nickname that reads the same as the account's username. */
+    public void requireUnlikeUsername(String nickname, String username) {
+        if (readsTheSame(nickname, username)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "nickname", NICKNAME_IS_USERNAME);
+        }
+    }
+
+    /** Refuses (400 on {@code username}) a new username that reads the same as the member's nickname. */
+    public void requireUnlikeNickname(String username, User user) {
+        if (readsTheSame(profile(user).getNickname(), username)) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "username", USERNAME_IS_NICKNAME);
+        }
+    }
+
+    private static boolean readsTheSame(String nickname, String username) {
+        return NicknameLook.key(nickname).equals(NicknameLook.key(username));
+    }
+
     public AccountService.NewAccount create(String username, String rawPassword, String nickname, String email) {
         requireAllowedNickname(nickname);
+        requireUnlikeUsername(nickname, username);
         return accountService.create(username, rawPassword, nickname, email, AccountService.NICKNAME_TAKEN);
     }
 
     /**
      * Saves the nickname, the email and, when given, a new password; returns the names of what changed (nickname,
-     * email, password), empty when nothing did. Only a new nickname is checked against the length limit and the banned
-     * words, so a member whose old one became too long or banned can still change other things.
+     * email, password), empty when nothing did. Only a new nickname is checked against the length limit, the banned
+     * words and the username, so a member whose old one no longer passes can still change other things.
      */
     public Set<String> change(User user, UserProfile profile, String nickname, String email, String newPassword) {
         var changed = new LinkedHashSet<String>();
         if (!nickname.equals(profile.getNickname())) {
             requireAllowedNickname(nickname);
+            requireUnlikeUsername(nickname, user.getUsername());
         }
         if (accountService.changeNickname(profile, nickname)) {
             changed.add("nickname");

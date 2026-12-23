@@ -22,6 +22,7 @@
 - 닉네임 흉내 막기(Look-alike nicknames, 보안 점검 2026-12-20): `dto/common/NicknameLook`. ① 보이지 않는 글자(폭 없는 글자·방향 바꿈 같은 형식 문자, 보통 공백이 아닌 공백, 한글 채움 문자·점자 공백처럼 빈칸으로 보이는 글자)가 있거나 보이는 글자가 하나도 없는 닉네임은 닉네임 칸에 "닉네임에 보이지 않는 글자나 특수 공백은 쓸 수 없습니다."(400, `MemberAccountRules.requireAllowedNickname` — 길이·금지어와 같은 곳이라 가입·SNS 가입·내 정보·관리자 회원 등록·수정·앱이 같음, 바꿀 때만 봄). ② 중복 검사는 글자 그대로가 아니라 `NicknameLook.key`(NFKC → 소문자 → 공백·덧붙은 기호(악센트 등)·숨은 글자 뺌)로 비교합니다(`user_profiles.nickname_key`, V91, 유일; `AccountService.requireNicknameFree`).
   - 그래서 Tester/tester, 전각 ａｌｉｃｅ/alice, "앨 리스"/"앨리스"는 같은 닉네임이고 "이미 사용 중인 닉네임입니다."(409)입니다.
   - 본인 닉네임의 대소문자·띄어쓰기만 바꾸는 것은 됩니다.
+- 아이디와 같은 닉네임 막기: 닉네임은 글에 공개되므로 본인 아이디와 같은(`NicknameLook.key`로 비교) 닉네임은 닉네임 칸에 "아이디와 다른 닉네임을 써 주세요."(400, `MemberAccountRules.requireUnlikeUsername`). 가입·내 정보·관리자 회원 등록·정보 수정·앱에서 새로 정할 때만 보고, 이미 같게 쓰는 회원은 그대로입니다. SNS 가입 회원이 아이디를 바꿀 때 지금 닉네임과 같아지는 것도 아이디 칸에서 막습니다(`requireUnlikeNickname`).
   - 키는 `UserProfile.setNickname`이 함께 쓰고, V91 전의 행은 기동 때 `NicknameKeyInitializer`가 채웁니다(이미 서로 같게 읽히는 옛 닉네임 둘은 뒤쪽이 키 없이 남아 둘 다 그대로 쓰고, 새로 가져갈 수는 없음).
   - 완전 삭제된 회원의 닉네임도 행이 남아 계속 막힙니다.
   - 다른 문자 체계의 닮은 글자(라틴 a와 키릴 а)는 구별하지 않습니다(하지 않기로 함: 한글 사이트에서 드물고, 막으려면 닮은 글자 표가 필요).
