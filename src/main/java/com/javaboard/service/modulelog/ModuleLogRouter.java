@@ -1,7 +1,6 @@
 package com.javaboard.service.modulelog;
 
 import com.javaboard.security.admin.AdminEntrances;
-import com.javaboard.service.system.RunningJob;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,14 +35,14 @@ public class ModuleLogRouter {
         return modules.stream().filter(module -> module.ownsPath(path)).findFirst();
     }
 
-    /** By the request this thread is answering, else by the job it is running. */
+    /** By the request this thread is answering; empty outside requests (a job is {@link #ofJob}). */
     public Optional<ModuleLogs> current() {
         // A request has a method; the stand-in some containers and tests leave on a thread has none.
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes web
                 && web.getRequest().getMethod() != null && !web.getRequest().getMethod().isEmpty()) {
             return of(web.getRequest());
         }
-        return RunningJob.type().flatMap(this::ofJob);
+        return Optional.empty();
     }
 
     public Optional<ModuleLogs> ofJob(Class<?> type) {

@@ -134,7 +134,8 @@ public class SlowQueryLog implements SiteSettingDefinitions, MemoryQueue, Statem
         var origin = request != null ? request.method() + " " + request.path()
                 : RunningJob.label().map(label -> RequestOrigin.cut(JOB + label, SlowQuery.MAX_ORIGIN)).orElse(SERVER);
         pending.add(new Pending(new SlowQuery(SlowQueryKind.valueOf(outcome.name()), took.toMillis(), origin, withoutValues(sql),
-                request == null ? null : request.userId(), Instant.now()), modules.current().orElse(null)));
+                request == null ? null : request.userId(), Instant.now()),
+                modules.current().or(() -> RunningJob.type().flatMap(modules::ofJob)).orElse(null)));
         size.incrementAndGet();
     }
 

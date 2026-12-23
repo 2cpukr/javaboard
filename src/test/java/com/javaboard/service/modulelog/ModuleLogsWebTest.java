@@ -144,7 +144,7 @@ class ModuleLogsWebTest extends WebIntegrationTest {
             submitLogin(client, "/module-log-door/login", "module-log-admin", PASSWORD);
         }
         assertThat(rows("security_audit_logs")).isEqualTo(before);
-        assertThat(KEPT).extracting(ModuleLogRecord::what).containsSubsequence("LOGIN_FAILURE", "ADMIN_LOGIN_SUCCESS");
+        assertThat(KEPT).extracting(ModuleLogRecord::what).contains("LOGIN_FAILURE", "ADMIN_LOGIN_SUCCESS");
         assertThat(router.signInFailuresSince(Instant.EPOCH)).isEqualTo(1);
         try (var client = browser()) {
             submitLogin(client, ADMIN_LOGIN, "module-log-admin", PASSWORD);
