@@ -23,6 +23,8 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     boolean existsByEmail(String email);
 
+    boolean existsByUserIdAndEmail(Long userId, String email);
+
     Optional<UserProfile> findByEmail(String email);
 
     boolean existsByNickname(String nickname);

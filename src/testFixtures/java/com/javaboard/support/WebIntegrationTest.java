@@ -47,7 +47,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * context, so test classes with the same configuration share a context (and its data) while a class with its own
  * properties or mock beans gets a fresh database. Use distinct usernames per test class.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        // Tests sign up with example.com, which takes no mail, and never ask the real DNS (MemberEmailCheckTest).
+        properties = "javaboard.email-domain-check.enabled=false")
 public abstract class WebIntegrationTest {
 
     /** The members' sign-in page. */

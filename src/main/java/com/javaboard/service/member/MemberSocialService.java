@@ -184,7 +184,7 @@ public class MemberSocialService {
     }
 
     /** The provider checked this very email (not one the member typed instead on the sign-up form). */
-    private static boolean vouchedFor(SocialProfile profile, String email) {
+    static boolean vouchedFor(SocialProfile profile, String email) {
         return profile.emailVerified() && email != null
                 && email.equals(new SocialSignupForm(null, profile.email()).getEmail());
     }
