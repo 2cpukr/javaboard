@@ -76,6 +76,10 @@ public class ArticleSummary implements ArticleHead {
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private Instant createdAt;
 
+    /** Last edit of the post; making it a notice or secret is none. */
+    @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
+    private Instant updatedAt;
+
     protected ArticleSummary() {
     }
 
@@ -104,4 +108,5 @@ public class ArticleSummary implements ArticleHead {
     @Override public int getDisrecommendCount() { return disrecommendCount; }
     @Override public int getCommentCount() { return commentCount; }
     @Override public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -1,6 +1,6 @@
 # DB 설계 및 이관 기준
 
-## 테이블 구성 (58개: 앱 56개 + 세션 2개, Flyway 기록 테이블 제외)
+## 테이블 구성 (61개: 앱 59개 + 세션 2개, Flyway 기록 테이블 제외)
 - 회원/인증: `users`, `user_profiles`, `email_verifications`, `user_consents`, `user_oauth_accounts`, `member_levels`(V32), `member_bios`(V60)
   - `email_verifications.purpose`: `FIND_USERNAME`(아이디 안내 메일 발송 기록, 1분 뒤 만료), `PASSWORD_RESET`(재설정 링크, 토큰의 SHA-256만 저장, 1시간, `verified_at` = 사용한 때), `SIGNUP`(가입·이메일 변경 인증 링크, 사용하면 레벨 1→2), `EMAIL`(이메일만 인증). 만료 하루 뒤 지움(하루 발송 한도 계산에 씀). 새 마이그레이션 없음
   - `user_profiles.nickname_key`(V91, 유일, NULL 가능): 닉네임을 비교하는 값(`NicknameLook.key`: 대소문자·전각·공백·숨은 글자를 없앤 것). 앱이 닉네임과 함께 쓰고, 전의 행은 기동 때 채움
@@ -38,6 +38,7 @@
 - 신고(V17): `board_reports`, `boards.use_report`
 - 추천·비추천(V16): `article_votes`, `boards.use_recommend`·`use_disrecommend`·`show_votes_in_list`, `articles.recommend_count`·`disrecommend_count`
 - 스크랩(V38): `article_scraps`, `boards.use_scrap`
+- 내 글 모음(V127): `post_collections`, `post_collection_items`, `post_collection_images`, `boards.use_collection`
 - 댓글 수(V57): `articles.comment_count`(삭제되지 않은 댓글 수, 댓글 쓰기·삭제 때 앱이 고침)
 - 비밀글(V39): `boards.secret_mode`, `articles.is_secret`, `article_comments.is_secret`
 - 목록 범위(V40, 1:1 문의): `boards.list_scope`
@@ -146,6 +147,7 @@
 - V124: 회원 차단 이유·끝(테이블 1개 추가). `member_suspensions`(`user_id` PK·FK `users`, `reason` VARCHAR(255) NOT NULL, `expires_at` NULL = 계속, `created_at`, `updated_at`; 인덱스 `expires_at`). 이미 차단된 회원은 행이 없고 이유·기간 없이 계속 차단.
 - V125: `idx_security_audit_logs_ip` (`ip_address`, `created_at`) — 보안 로그를 IP 주소 전체로 찾을 때 그 IP의 행만 읽음.
 - V126: 로그 보관 기간 설정 값만 바꿈(예전 기본값 그대로인 것은 24개월로, 새 하한(관리자 감사 로그 36개월, 증거가 되는 기록 12개월, 나머지 3개월)보다 짧은 것은 하한으로). 구조 변경 없음.
+- V127: 내 글 모음(테이블 3개, `boards.use_collection` BOOLEAN NOT NULL DEFAULT FALSE 추가). `post_collections`(`member_id` 유일 FK `users`, `public_key` VARCHAR(20) 유일 = 주소의 무작위 부분, `is_open`, `style` `TILES`·`MAGAZINE`·`LIST`, `theme` 사이트 테마 id(NULL = 사이트 테마), `theme_colors` 가져온 색 여섯 개, `footer_doc` 편집기 문서, `footer_text` 그 글자). `post_collection_items`(`collection_id` FK, `article_id` 유일(글은 파티션 표라 FK 없음, 글이 지워지면 이벤트로 지움), `board_id`, `sort_order`). `post_collection_images`(`kind` `LOGO`·`BANNER`·`FOOTER`, `in_use`, `stored_name` 유일, 크기, `thumbnail_name`).
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")

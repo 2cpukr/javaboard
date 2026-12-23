@@ -44,6 +44,7 @@
 - [회원 레벨 (Member levels)](features/02-member-levels.md)
 - [회원그룹과 회원 관리 (Member management)](features/02-member-management.md)
 - [내 글·내 댓글 (My posts)](features/02-my-posts.md)
+- [내 글 모음 (Post collection)](features/02-post-collection.md)
 - [스크랩 (Scraps)](features/02-scraps.md)
 
 ## 3. 권한(ACL)과 관리자 메뉴 (Permissions (ACL), Admin menus)

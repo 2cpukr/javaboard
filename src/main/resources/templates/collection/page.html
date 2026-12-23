@@ -33,16 +33,16 @@
     <p th:if="${#lists.isEmpty(tiles)}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
 
     <ul th:if="${look.style().name() == 'TILES' and !#lists.isEmpty(tiles)}" class="pc-tiles">
-        <li th:each="tile : ${tiles}"><a th:href="@{${tile.path()}}">
-            <img th:if="${tile.imageUrl() != null}" th:src="@{${tile.imageUrl()}}" alt="" loading="lazy">
+        <li th:each="tile, each : ${tiles}"><a th:href="@{${tile.path()}}">
+            <img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}">
             <span th:unless="${tile.imageUrl() != null}" class="pc-words"><span class="pc-opening" th:text="${tile.opening() ?: tile.title()}">첫 줄</span></span>
             <span class="pc-title" th:text="${tile.title()}">제목</span></a>
             <p th:replace="~{collection/parts :: facts(${tile})}"></p></li>
     </ul>
 
     <ul th:if="${look.style().name() == 'MAGAZINE' and !#lists.isEmpty(tiles)}" class="pc-magazine">
-        <li th:each="tile : ${tiles}" th:classappend="${tile.imageUrl() == null} ? 'pc-no-picture'">
-            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:src="@{${tile.imageUrl()}}" alt="" loading="lazy"></a>
+        <li th:each="tile, each : ${tiles}" th:classappend="${tile.imageUrl() == null} ? 'pc-no-picture'">
+            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}"></a>
             <div>
                 <a class="pc-title" th:href="@{${tile.path()}}" th:text="${tile.title()}">제목</a>
                 <p th:if="${tile.opening() != null}" class="pc-opening" th:text="${tile.opening()}">첫 줄</p>
@@ -51,13 +51,13 @@
     </ul>
 
     <ul th:if="${look.style().name() == 'LIST' and !#lists.isEmpty(tiles)}" class="pc-list">
-        <li th:each="tile : ${tiles}">
+        <li th:each="tile, each : ${tiles}">
             <div>
                 <a class="pc-title" th:href="@{${tile.path()}}" th:text="${tile.title()}">제목</a>
                 <p th:if="${tile.opening() != null}" class="pc-opening" th:text="${tile.opening()}">첫 줄</p>
                 <p th:replace="~{collection/parts :: facts(${tile})}"></p>
             </div>
-            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:src="@{${tile.imageUrl()}}" alt="" loading="lazy"></a></li>
+            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}"></a></li>
     </ul>
 
     <div th:if="${listing.hidden() > 0}" class="pc-more">

@@ -12,7 +12,6 @@ import com.javaboard.service.board.ArticleReading;
 import com.javaboard.service.board.BoardAccess;
 import com.javaboard.service.board.PostTeasers;
 import com.javaboard.service.board.SecretReaders;
-import com.javaboard.service.board.VisitorCache;
 import com.javaboard.service.board.skin.BoardSkins;
 import com.javaboard.service.collection.CollectionPosts.Chosen;
 import com.javaboard.service.settings.DisplayTime;
@@ -30,8 +29,8 @@ import java.util.stream.Collectors;
 /**
  * What one viewer sees of a collection, by the boards' own rules at that moment: a post they may not read is not shown
  * at all, only counted (one made secret or closed to them not even that), and a post whose text they would not see for
- * free ({@link ArticleReading#showsText}) shows its title alone. Visitors all see the same, kept a few seconds
- * ({@link VisitorCache}).
+ * free ({@link ArticleReading#showsText}) shows its title alone. That is decided on every request; only the posts'
+ * openings and pictures are kept ({@link CollectionTeasers}).
  */
 @Service
 public class CollectionReader {
@@ -47,13 +46,12 @@ public class CollectionReader {
     private final BoardAccess access;
     private final SecretReaders secretReaders;
     private final ArticleReading reading;
-    private final PostTeasers teasers;
+    private final CollectionTeasers teasers;
     private final BoardSkins skins;
     private final DisplayTime displayTime;
-    private final VisitorCache visitorCache;
 
     public CollectionReader(CollectionPosts posts, BoardAccess access, SecretReaders secretReaders, ArticleReading reading,
-                            PostTeasers teasers, BoardSkins skins, DisplayTime displayTime, VisitorCache visitorCache) {
+                            CollectionTeasers teasers, BoardSkins skins, DisplayTime displayTime) {
         this.posts = posts;
         this.access = access;
         this.secretReaders = secretReaders;
@@ -61,14 +59,28 @@ public class CollectionReader {
         this.teasers = teasers;
         this.skins = skins;
         this.displayTime = displayTime;
-        this.visitorCache = visitorCache;
     }
 
     /** The posts as the viewer sees them; {@code viewerId} is {@code null} for a visitor. */
     @Transactional(readOnly = true)
     public CollectionListing listing(PostCollection collection, Authentication authentication, Long viewerId) {
-        return viewerId == null ? visitorCache.get("collection", () -> read(collection, null, null), collection.getId())
-                : read(collection, authentication, viewerId);
+        var seen = seen(collection, authentication, viewerId);
+        var shown = new HashMap<Long, PostTeasers.Teaser>();
+        byBoard(seen.posts()).forEach((board, chosen) -> {
+            var permissions = access.permissions(authentication, board);
+            shown.putAll(teasers.of(board, chosen.stream()
+                    .filter(post -> reading.showsText(board, post.post(), viewerId, permissions))
+                    .map(Chosen::post).toList()));
+        });
+        Map<Long, CollectionScope> scopes = collection.getMemberId().equals(viewerId) ? posts.scopes(seen.posts()) : Map.of();
+        return new CollectionListing(seen.posts().stream().map(chosen -> {
+            var post = chosen.post();
+            var teaser = shown.get(post.getId());
+            return new CollectionTile(post.getId(), path(collection, chosen), post.getTitle(), chosen.board().getName(), chosen.board().getCode(),
+                    displayTime.formatDate(post.getCreatedAt()), teaser == null ? null : teaser.opening(),
+                    teaser == null ? null : teaser.imageUrl(),
+                    scopes.get(post.getId()));
+        }).toList(), seen.hidden());
     }
 
     /** The post after this one among those the viewer sees; {@code null} after the last. 404 when it is not among them. */
@@ -81,26 +93,6 @@ public class CollectionReader {
             }
         }
         throw new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다.");
-    }
-
-    private CollectionListing read(PostCollection collection, Authentication authentication, Long viewerId) {
-        var seen = seen(collection, authentication, viewerId);
-        var shown = new HashMap<Long, PostTeasers.Teaser>();
-        byBoard(seen.posts()).forEach((board, chosen) -> {
-            var permissions = access.permissions(authentication, board);
-            shown.putAll(teasers.of(board, chosen.stream()
-                    .filter(post -> reading.showsText(board, post.post(), viewerId, permissions))
-                    .map(post -> post.post().getId()).toList()));
-        });
-        Map<Long, CollectionScope> scopes = collection.getMemberId().equals(viewerId) ? posts.scopes(seen.posts()) : Map.of();
-        return new CollectionListing(seen.posts().stream().map(chosen -> {
-            var post = chosen.post();
-            var teaser = shown.get(post.getId());
-            return new CollectionTile(post.getId(), path(collection, chosen), post.getTitle(), chosen.board().getName(), chosen.board().getCode(),
-                    displayTime.formatDate(post.getCreatedAt()), teaser == null ? null : teaser.opening(),
-                    teaser == null ? null : teaser.imageUrl(),
-                    scopes.get(post.getId()));
-        }).toList(), seen.hidden());
     }
 
     /** A post's page in the collection; a post of a board without post pages (한줄) opens on its board. */

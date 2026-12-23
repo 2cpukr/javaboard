@@ -145,6 +145,6 @@ record CssColor(double red, double green, double blue, double alpha) {
 
     /** Six lower-case hex digits, without {@code #}. */
     String hex() {
-        return "%02x%02x%02x".formatted(Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255));
+        return String.format(Locale.ROOT, "%02x%02x%02x", Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255));
     }
 }

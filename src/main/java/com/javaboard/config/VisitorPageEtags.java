@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 /**
- * Pages a visitor who is not signed in reads again (home, board lists and posts, search, policies) are not sent again
+ * Pages a visitor who is not signed in reads again (home, board lists and posts, collections, search, policies) are not sent again
  * when nothing on them changed: the page gets a weak ETag (MD5 of the page, weak so it can still be gzipped) and {@code Cache-Control: private, no-cache}
  * (the browser keeps it but asks every time), and a request whose {@code If-None-Match} matches gets 304 with no body.
  * The page is still made on every request (views are counted, permissions checked); only the transfer is saved.
@@ -29,8 +29,8 @@ import java.util.regex.Pattern;
 @Configuration(proxyBeanMethods = false)
 public class VisitorPageEtags {
 
-    /** The public read pages: home, board lists and posts, site search, policies. */
-    static final Pattern PAGES = Pattern.compile("^/(boards/[^/]+(/\\d+)?|search|legal/[^/]+)?$");
+    /** The public read pages: home, board lists and posts, members' collections and their posts, site search, policies. */
+    static final Pattern PAGES = Pattern.compile("^/((boards|collections)/[^/]+(/\\d+)?|search|legal/[^/]+)?$");
 
     @Bean
     FilterRegistrationBean<Filter> visitorPageEtagFilter() {

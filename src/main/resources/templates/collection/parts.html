@@ -13,6 +13,13 @@
 <img th:fragment="logo" th:if="${look.logo() != null}" class="pc-logo" th:src="@{${look.logo().url()}}" alt=""
      th:width="${look.logo().width()}" th:height="${look.logo().height()}">
 
+<!--/* A post's picture: the small copy (400px), except a magazine's first post, which is shown large. The first ones are in
+       view when the page opens and are fetched at once, the others when they come into view. */-->
+<img th:fragment="picture(tile, index)" th:if="${tile.imageUrl() != null}" alt=""
+     th:with="large=${index == 0 and look.style().name() == 'MAGAZINE'}"
+     th:src="${large} ? @{${tile.imageUrl()}} : @{${tile.imageUrl()}(size='small')}"
+     th:attr="loading=${index < 3 ? null : 'lazy'},fetchpriority=${index == 0 and look.banner() == null ? 'high' : null}">
+
 <p th:fragment="source" class="pc-source" th:with="site=${@generalSiteSettings.title()}"><span
         th:text="|${site} 회원이 고른 글입니다.|">Javaboard 회원이 고른 글입니다.</span> <a th:href="@{/}" th:text="|${site}로 가기|">Javaboard로 가기</a></p>
 
