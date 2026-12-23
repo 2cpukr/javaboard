@@ -3,6 +3,7 @@ package com.javaboard.service.analytics;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.PendingCounts;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.repository.common.NewTransaction;
@@ -17,17 +18,14 @@ import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingDefinitions;
 import com.javaboard.service.visitor.VisitorAgent;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Counts site requests per User-Agent and day (storage time zone) in memory, blocked ones too, and adds them to
@@ -49,7 +47,6 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     static final int DEFAULT_RETENTION_DAYS = 400;
     static final int MIN_RETENTION_DAYS = 31;
     static final int MAX_RETENTION_DAYS = 3650;
-    private static final Logger log = LoggerFactory.getLogger(UserAgentCounter.class);
 
     private record Key(LocalDate day, String userAgent) {
     }
@@ -64,15 +61,14 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     private record Row(Key key, Counts counts, String hash) {
     }
 
-    private final ConcurrentHashMap<Key, Counts> pending = new ConcurrentHashMap<>();
     private final QueueActivity activity = new QueueActivity();
+    private final PendingCounts<Key, Counts> pending;
     private final UserAgentDailyStatRepository stats;
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
     private final NewTransaction transaction;
     private final CachedSetting<Integer> retentionDays;
     private final boolean scheduled;
-    private final int batchSize;
 
     public UserAgentCounter(UserAgentDailyStatRepository stats, UpdateOrInsert updateOrInsert,
                             StorageTimeZone storageTimeZone, NewTransaction transaction,
@@ -87,7 +83,8 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
                 .clampedNumber(value, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, DEFAULT_RETENTION_DAYS)),
                 DEFAULT_RETENTION_DAYS);
         this.scheduled = scheduled;
-        this.batchSize = Math.max(1, batchSize);
+        this.pending = new PendingCounts<>("User-Agent statistics", batchSize, PendingCounts.AfterFailure.GO_ON, Counts::plus,
+                activity, this::write);
     }
 
     @Override
@@ -105,10 +102,10 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
     /** Counts one request of {@code userAgent} ({@code null} when it sent none). */
     public void count(String userAgent, boolean blocked) {
         var key = new Key(LocalDate.now(storageTimeZone.zone()), VisitorAgent.forStorage(userAgent, MAX_LENGTH));
-        if (pending.size() >= MAX_PENDING && !pending.containsKey(key)) {
+        if (!pending.hasRoom(key, MAX_PENDING)) {
             key = new Key(key.day(), OTHERS);
         }
-        pending.merge(key, new Counts(1, blocked ? 1 : 0), Counts::plus);
+        pending.add(key, new Counts(1, blocked ? 1 : 0));
     }
 
     @JobLabel("User-Agent 통계 쓰기")
@@ -122,24 +119,8 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
 
     /** Writes every count kept so far in batches; a failed batch is kept for the next time. */
     @PreDestroy
-    public synchronized void flush() {
-        var batch = new ArrayList<Row>(batchSize);
-        for (var key : List.copyOf(pending.keySet())) {
-            var counts = pending.remove(key);
-            if (counts == null) {
-                continue;
-            }
-            batch.add(new Row(key, counts, Sha256.hex(key.userAgent())));
-            if (batch.size() == batchSize) {
-                write(batch);
-                batch = new ArrayList<>(batchSize);
-            }
-        }
-        if (!batch.isEmpty()) {
-            write(batch);
-        } else {
-            activity.wrote(0);
-        }
+    public void flush() {
+        pending.flush();
     }
 
     /** User-Agents whose counts are kept, not written yet (one row per User-Agent and day). */
@@ -148,18 +129,14 @@ public class UserAgentCounter implements SiteSettingDefinitions, MemoryQueue {
         return activity.status("User-Agent 통계", pending.size());
     }
 
-    private void write(List<Row> batch) {
-        try {
-            updateOrInsert.applyAll(batch,
-                    row -> stats.addCounts(row.key().day(), row.hash(), row.counts().requests(), row.counts().blocked()),
-                    row -> new UserAgentDailyStat(row.key().day(), row.hash(), row.key().userAgent(),
-                            row.counts().requests(), row.counts().blocked()));
-            activity.wrote(batch.size());
-        } catch (RuntimeException e) {
-            batch.forEach(row -> pending.merge(row.key(), row.counts(), Counts::plus));
-            activity.failed(e);
-            log.warn("Could not write {} User-Agent statistics, kept for the next time: {}", batch.size(), e.toString());
-        }
+    private long write(Map<Key, Counts> batch) {
+        var rows = batch.entrySet().stream()
+                .map(entry -> new Row(entry.getKey(), entry.getValue(), Sha256.hex(entry.getKey().userAgent()))).toList();
+        updateOrInsert.applyAll(rows,
+                row -> stats.addCounts(row.key().day(), row.hash(), row.counts().requests(), row.counts().blocked()),
+                row -> new UserAgentDailyStat(row.key().day(), row.hash(), row.key().userAgent(),
+                        row.counts().requests(), row.counts().blocked()));
+        return rows.size();
     }
 
     /** Deletes the days older than the retention period. */

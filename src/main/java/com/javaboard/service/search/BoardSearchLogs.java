@@ -2,6 +2,7 @@ package com.javaboard.service.search;
 
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.PendingCounts;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.repository.common.NewTransaction;
@@ -30,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -60,10 +60,11 @@ public class BoardSearchLogs implements MemoryQueue {
     private final NewTransaction transaction;
     private final SeenToday counted = new SeenToday(MAX_REMEMBERED);
     private final BlockingQueue<SearchLog> queue;
-    private final ConcurrentHashMap<StatKey, Long> people = new ConcurrentHashMap<>();
     private final boolean scheduled;
     private final AtomicLong dropped = new AtomicLong();
     private final QueueActivity activity = new QueueActivity();
+    private final PendingCounts<StatKey, Long> people = new PendingCounts<>("search keyword counts", BATCH,
+            PendingCounts.AfterFailure.GO_ON, Long::sum, activity, this::writeKeywords);
 
     /** A keyword of a day and board in {@code daily_search_stats}. */
     private record StatKey(LocalDate day, Long boardId, String keyword) {
@@ -127,7 +128,7 @@ public class BoardSearchLogs implements MemoryQueue {
             return;
         }
         counted.remember(today, seen);
-        people.merge(new StatKey(today, boardId, keyword), 1L, Long::sum);
+        people.add(new StatKey(today, boardId, keyword), 1L);
     }
 
     @JobLabel("검색 기록·검색어 집계 쓰기")
@@ -147,7 +148,14 @@ public class BoardSearchLogs implements MemoryQueue {
             activity.dropped(lost);
             log.warn("{} searches were not recorded: the queue was full", lost);
         }
-        boolean failed = false;
+        // With nothing to write after a failure, "last written" must not pass over it.
+        if (writeSearches() || people.size() > 0) {
+            people.flush();
+        }
+    }
+
+    /** False when a batch failed; it and the searches after it wait for the next time. */
+    private boolean writeSearches() {
         var batch = new ArrayList<SearchLog>(BATCH);
         while (queue.drainTo(batch, BATCH) > 0) {
             var rows = List.copyOf(batch);
@@ -158,38 +166,19 @@ public class BoardSearchLogs implements MemoryQueue {
             } catch (RuntimeException e) {
                 rows.forEach(queue::offer);
                 activity.failed(e);
-                failed = true;
                 log.warn("Could not record {} searches, kept for the next time: {}", rows.size(), e.toString());
-                break;
+                return false;
             }
         }
-        var keys = List.copyOf(people.keySet());
-        for (int from = 0; from < keys.size(); from += BATCH) {
-            var counts = new ArrayList<Map.Entry<StatKey, Long>>();
-            for (var key : keys.subList(from, Math.min(keys.size(), from + BATCH))) {
-                var count = people.remove(key);
-                if (count != null) {
-                    counts.add(Map.entry(key, count));
-                }
-            }
-            try {
-                updateOrInsert.applyAll(counts,
-                        entry -> stats.add(entry.getKey().day(), entry.getKey().boardId(), entry.getKey().keyword(),
-                                entry.getValue()),
-                        entry -> new DailySearchStat(entry.getKey().day(), entry.getKey().boardId(),
-                                entry.getKey().keyword(), entry.getValue()));
-                activity.wrote(counts.size());
-            } catch (RuntimeException e) {
-                counts.forEach(entry -> people.merge(entry.getKey(), entry.getValue(), Long::sum));
-                activity.failed(e);
-                failed = true;
-                log.warn("Could not write {} search keyword counts, kept for the next time: {}", counts.size(),
-                        e.toString());
-            }
-        }
-        if (!failed) {
-            activity.wrote(0);
-        }
+        return true;
+    }
+
+    private long writeKeywords(Map<StatKey, Long> counts) {
+        updateOrInsert.applyAll(counts.entrySet(),
+                entry -> stats.add(entry.getKey().day(), entry.getKey().boardId(), entry.getKey().keyword(), entry.getValue()),
+                entry -> new DailySearchStat(entry.getKey().day(), entry.getKey().boardId(), entry.getKey().keyword(),
+                        entry.getValue()));
+        return counts.size();
     }
 
     /** Searches and keyword counts kept, not written yet; dropped counts searches lost to a full queue. */

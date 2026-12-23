@@ -9,6 +9,7 @@ import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.service.mail.SiteAddress;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.PendingCounts;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.service.visitor.SearchBot;
@@ -17,8 +18,6 @@ import com.javaboard.service.visitor.VisitorAgent;
 import com.javaboard.service.visitor.VisitorIdentity;
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,9 +27,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -47,7 +44,6 @@ public class CollectionVisits implements MemoryQueue {
     private static final int MAX_REMEMBERED = 100_000;
     /** Sites kept apart for a collection in a day; a Referer can say anything, so the table must not grow by it. */
     static final int MAX_SOURCES = 50;
-    private static final Logger log = LoggerFactory.getLogger(CollectionVisits.class);
 
     private final CollectionVisitStatRepository stats;
     private final UpdateOrInsert updateOrInsert;
@@ -55,8 +51,9 @@ public class CollectionVisits implements MemoryQueue {
     private final SiteAddress siteAddress;
     private final boolean scheduled;
     private final SeenToday seen = new SeenToday(MAX_REMEMBERED);
-    private final ConcurrentHashMap<Counter, Long> pending = new ConcurrentHashMap<>();
     private final QueueActivity activity = new QueueActivity();
+    private final PendingCounts<Counter, Long> pending = new PendingCounts<>("visits to collections", Integer.MAX_VALUE,
+            PendingCounts.AfterFailure.STOP, Long::sum, activity, this::write);
     private volatile Sources sources = new Sources(LocalDate.MIN, new HashMap<>());
 
     private record Counter(Long collectionId, LocalDate day, Kind kind, String name, Long articleId) {
@@ -127,7 +124,7 @@ public class CollectionVisits implements MemoryQueue {
         if (source.equals(VisitSource.UNKNOWN) || source.equals(VisitSource.HERE)) {
             return source;
         }
-        synchronized (pending) {
+        synchronized (seen) {
             if (!sources.day().equals(today)) {
                 sources = new Sources(today, new HashMap<>());
             }
@@ -137,7 +134,7 @@ public class CollectionVisits implements MemoryQueue {
     }
 
     private void add(Counter counter) {
-        pending.merge(counter, 1L, Long::sum);
+        pending.add(counter, 1L);
     }
 
     @JobLabel("글 모음 방문 수 쓰기")
@@ -151,28 +148,19 @@ public class CollectionVisits implements MemoryQueue {
 
     /** Adds what was counted so far to the days' rows; a failed write keeps it for the next time. */
     @PreDestroy
-    public synchronized void flush() {
-        var taken = new HashMap<Counter, Long>();
-        for (var counter : List.copyOf(pending.keySet())) {
-            taken.put(counter, pending.remove(counter));
-        }
-        if (taken.isEmpty()) {
-            activity.wrote(0);
-            return;
-        }
-        try {
-            // A purged member's collection is gone, and its rows could never be written.
-            var there = new HashSet<>(stats.findCollections(taken.keySet().stream().map(Counter::collectionId)
-                    .collect(Collectors.toSet())));
-            taken.keySet().removeIf(counter -> !there.contains(counter.collectionId()));
-            updateOrInsert.applyAll(taken.entrySet(), entry -> update(entry.getKey(), entry.getValue()),
-                    entry -> row(entry.getKey(), entry.getValue()));
-            activity.wrote(taken.size());
-        } catch (RuntimeException e) {
-            taken.forEach((counter, visits) -> pending.merge(counter, visits, Long::sum));
-            activity.failed(e);
-            log.warn("Could not write visits to collections, kept for the next time: {}", e.toString());
-        }
+    public void flush() {
+        pending.flush();
+    }
+
+    private long write(Map<Counter, Long> counted) {
+        // A purged member's collection is gone, and its rows could never be written.
+        var there = new HashSet<>(stats.findCollections(counted.keySet().stream().map(Counter::collectionId)
+                .collect(Collectors.toSet())));
+        var rows = counted.entrySet().stream().filter(entry -> there.contains(entry.getKey().collectionId())).toList();
+        updateOrInsert.applyAll(rows, entry -> update(entry.getKey(), entry.getValue()),
+                entry -> row(entry.getKey(), entry.getValue()));
+        activity.dropped(counted.size() - rows.size());
+        return rows.size();
     }
 
     private int update(Counter counter, long visits) {
