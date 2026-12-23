@@ -104,16 +104,16 @@ public class ArticleViewQuery {
                 article.isFirstPost(), viewerId != null && article.isWrittenBy(viewerId),
                 ArticleQueryService.canReply(board, article, permissions),
                 previous.map(ArticleViewQuery::neighbour).orElse(null), next.map(ArticleViewQuery::neighbour).orElse(null),
-                article.isSecret(), shownFields(board, article), author.key(),
+                article.isSecret(), shownFields(board, article, viewerId != null && article.isWrittenBy(viewerId)), author.key(),
                 author.showsProfile(), authors.signature(author, article), author.icon(), author.gone(),
                 article.getNoticeScope(), displayTime.toInput(article.getNoticeStartsAt()),
                 displayTime.toInput(article.getNoticeEndsAt()));
     }
 
-    /** The values under the title: the category first, then the skin's. */
-    private List<SkinFields.Shown> shownFields(Board board, Article article) {
+    /** The values under the title: the category first, then the skin's (personal ones whole only to the author). */
+    private List<SkinFields.Shown> shownFields(Board board, Article article, boolean mine) {
         return Stream.concat(categories.nameOf(board, article).map(name -> new SkinFields.Shown(CategoryField.LABEL, name)).stream(),
-                skinFields.shown(board, article.getExtras()).stream()).toList();
+                skinFields.shown(board, article.getExtras(), mine).stream()).toList();
     }
 
     private static ArticleView.Neighbour neighbour(ArticleSummary article) {

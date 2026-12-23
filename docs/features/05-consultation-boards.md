@@ -3,7 +3,11 @@
 - 스킨 `guest_inquiry`, `GuestInquiryBoardSkin`, `service/board/inquiry/{GuestInquiryService, GuestInquiryRetention, GuestInquiryMine}`, `GuestInquiryController`, `GuestInquiryMineController`, `board/{contact, contact-mine, contact-edit}.html`(목록은 1:1 문의와 같음).
 - 비회원(게시판에 WRITE가 있는 레벨 1)과 회원이 게시판 전용 폼 `/boards/<code>/contact`(로그인 없이 열림, Turnstile WRITE)로 문의합니다: 제목, 이름(`extra_1`, 30자), 연락처(`extra_2`, 010-1234-5678 같은 전화번호나 이메일, 100자, `SkinField.matching`), 내용(`fragments/board :: contentBox`, 일반 텍스트), 약관 `inquiry` "상담 문의 개인정보 수집·이용 동의"(`PolicyConsent.FORM`, `/admin/policies`에서 씀; 본문이 없으면 "지금은 문의를 받을 수 없습니다"와 409). 비회원은 비밀번호(8~64자, 고치거나 지울 때 씀)도 넣습니다(회원은 칸 없음). 숨긴 `website` 칸에 값이 오면 로봇으로 보고 조용히 버립니다.
 - `ArticleService.write`로 저장합니다(비회원·회원 작성 제한, 금지어, 감사 `ARTICLE_CREATE` `visitor=true` — 이름·연락처 없음). 늘 비밀글이고 동의는 `extra_3`(`agreed=<instant>, policy=<본문 바뀐 날>`).
-- 보낸 뒤에는 "문의가 접수되었습니다…"만 보입니다. 비회원은 목록을 열면 폼으로 가고, 보낸 문의는 아래 "보낸 문의 고치기·지우기"에서만 봅니다(답변 내용은 보이지 않음, 답은 남긴 연락처로). 회원은 이름이 닉네임으로 시작하며 자기 문의를 봅니다. 게시판 관리자는 목록과 글을 읽고(작성자는 `이름 (비회원)`, `BoardSkin.guestName`) 댓글로 답합니다.
+- 보낸 뒤에는 "문의가 접수되었습니다…"만 보입니다. 비회원은 목록을 열면 폼으로 가고, 보낸 문의는 아래 "보낸 문의 고치기·지우기"에서만 봅니다(답변 내용은 보이지 않음, 답은 남긴 연락처로). 회원은 이름이 닉네임으로 시작하며 자기 문의를 봅니다. 게시판 관리자는 목록과 글을 읽고(작성자는 `홍** (비회원)`, `BoardSkin.guestName`) 댓글로 답합니다.
+- 이름·연락처 가리기(사용자 결정 2026-12-23): 글쓴이가 아닌 사람에게는 서버가 보내는 값부터 가립니다(`SkinField.personal`, `MemberMask.nickname`·`contact`: `홍**`, `010-****-5678`, `ho****@example.com`; 목록·글·앱 API·MCP 모두 같음). 회원이 자기 문의를 볼 때는 그대로.
+  - 게시판 관리자가 글 화면에서 연락처 옆 "개인정보 보기"를 누르면 `POST /boards/{code}/{id}/personal`(`InquiryPersonalInfoController` → `InquiryPersonalInfo`, MANAGE만, 가린 값이 없는 글은 404)이 전체 값을 주고 `site-ui/board.js`가 그 자리에 넣습니다. 다시 열면 또 가려집니다. 앱에는 이 버튼이 없습니다.
+  - 볼 때마다 게시판 감사 로그 `ARTICLE_PERSONAL_VIEW`(누가, 어느 글; 이름·연락처는 없음).
+  - 한 계정이 볼 수 있는 문의는 모든 게시판을 합쳐 1시간 30건, 하루(24시간) 240건(`InquiryViewLimit`, 회원 정보 조회와 따로 셈, 이미 본 문의를 다시 보는 것은 세지 않음). 넘으면 429로 "개인정보 보기"만 거절하고 긴급 알림 "보안 경고". 상담이 많은 사이트가 늘릴 수 있게 사이트 설정 `board.inquiry_views_per_hour`·`board.inquiry_views_per_day`(1~10,000)에 두고, 최고 관리자만 바꾸며 바꾸면 긴급 알림이 갑니다.
 - 일반 쓰기·답글·수정 화면은 404(`BoardSkin.writeForm`, `usesPostForm`). 이 스킨은 목록 범위 본인 글만·비밀글 항상일 때만 저장됩니다(400).
 - 스킨 설정 보관 일수 `retentionDays`(30~3650, 기본 365): 지난 문의는 댓글과 함께 `javaboard.inquiry.cleanup-interval`(기본 6시간)마다 지웁니다(`ArticleService.purge`, 감사 없음). 문의 폼으로 받은 글(`extra_3`이 `agreed=`로 시작)만 지우고, 다른 스킨으로 쓰던 게시판을 이 스킨으로 바꿨을 때 전부터 있던 글은 오래돼도 지우지 않습니다.
 - 새 문의는 게시판 관리자에게 알림 `INQUIRY`(V93, `BoardManagers`).

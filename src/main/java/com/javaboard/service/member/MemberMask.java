@@ -1,5 +1,7 @@
 package com.javaboard.service.member;
 
+import java.util.regex.Pattern;
+
 /**
  * How the member lists of the admin screens show a member before an administrator asks to see them ("정보 조회",
  * {@link MemberInfoViewService}): the nickname keeps its first letter, the username its first two, the email the
@@ -9,6 +11,7 @@ package com.javaboard.service.member;
 public final class MemberMask {
 
     private static final String HIDDEN = "*";
+    private static final Pattern PHONE = Pattern.compile("(0\\d{1,2}-?)\\d{3,4}(-?\\d{4})");
 
     private MemberMask() {
     }
@@ -33,6 +36,18 @@ public final class MemberMask {
             return keep(email, 2);
         }
         return prefix(email.substring(0, at), 2) + HIDDEN.repeat(4) + email.substring(at);
+    }
+
+    /**
+     * A phone number or an email address someone left: {@code 010-2345-5678} → {@code 010-****-5678}, an email as
+     * {@link #email}.
+     */
+    public static String contact(String contact) {
+        if (contact == null) {
+            return null;
+        }
+        var phone = PHONE.matcher(contact);
+        return phone.matches() ? phone.group(1) + HIDDEN.repeat(4) + phone.group(2) : email(contact);
     }
 
     /** {@code 121.140.33.208} → {@code 121.140.33.*}; an IPv6 address keeps its first three groups. */

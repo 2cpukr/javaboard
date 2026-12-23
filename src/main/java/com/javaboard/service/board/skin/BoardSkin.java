@@ -103,7 +103,10 @@ public interface BoardSkin extends Skin {
     default void requireSettings(BoardSettings settings) {
     }
 
-    /** The name shown for a post without an account behind it (a visitor's 상담 문의); {@code null} for none. */
+    /**
+     * The name shown for a post without an account behind it (a visitor's 상담 문의), hidden in part since it is someone's
+     * own; {@code null} for none.
+     */
     default String guestName(ArticleHead article) {
         return null;
     }

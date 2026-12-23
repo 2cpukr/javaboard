@@ -237,6 +237,8 @@ public enum AuditAction implements AuditActionType {
     ARTICLE_MOVE(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/copy", "ARTICLE"),
     /** A board manager or administrator making someone's post secret or not (detail {@code secret=true|false}). */
     ARTICLE_SECRET(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/secret", "ARTICLE"),
+    /** A board manager seeing the name and contact of an inquiry whole (never themselves in the detail). */
+    ARTICLE_PERSONAL_VIEW(AuditLogKind.BOARD, "POST", "/boards/{code}/{id}/personal", "ARTICLE"),
     /**
      * A board manager setting a report's status on their board, for every report of its post or comment (target: the
      * report; detail {@code board=<code>, target=ARTICLE|COMMENT:<id>, status=<status>, reports=<n>}).

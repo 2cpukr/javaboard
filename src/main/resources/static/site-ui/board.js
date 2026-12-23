@@ -162,3 +162,52 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         report();
     }
 })();
+
+// "개인정보 보기" of a 상담 문의 (fragments/skin.html, form marked data-personal-view, the board's managers): the hidden
+// name and contact are asked for (each sight is recorded, so only on a press) and put in place of the masked ones.
+(() => {
+    const form = document.querySelector("form[data-personal-view]");
+    if (!form) {
+        return;
+    }
+    const button = form.querySelector("button");
+    const error = form.querySelector("[role=alert]");
+    button.hidden = false;
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (button.disabled) {
+            return;
+        }
+        button.disabled = true;
+        error.hidden = true;
+        let result = null;
+        try {
+            const response = await fetch(form.action, {
+                method: "POST", body: new FormData(form), credentials: "same-origin", headers: {Accept: "application/json"}
+            });
+            result = response.headers.get("Content-Type")?.includes("json") ? await response.json() : null;
+        } catch {
+            // Said below.
+        }
+        if (!result?.values) {
+            error.textContent = result?.error || "불러오지 못했습니다. 잠시 후 다시 시도하세요.";
+            error.hidden = false;
+            button.disabled = false;
+            return;
+        }
+        const fields = document.querySelectorAll(".skin-values [data-personal]");
+        fields.forEach((field, index) => {
+            field.textContent = result.values[index] ?? field.textContent;
+        });
+        const author = document.querySelector(".article-author .member-nick");
+        if (author && result.author) {
+            author.textContent = result.author;
+            author.title = result.author;
+        }
+        // The pressed button goes away: a keyboard or screen reader goes on from what it showed.
+        const last = fields[fields.length - 1];
+        last.tabIndex = -1;
+        last.focus();
+        form.remove();
+    });
+})();

@@ -89,6 +89,11 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     @Query("select u from User u where u.id = :id")
     Optional<User> findForOtp(@Param("id") Long id);
 
+    /** Locks the account's row until the transaction ends ({@code MemberLookup.hold}). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u.id from User u where u.id = :id")
+    Optional<Long> lockRow(@Param("id") Long id);
+
     /** The administrator who linked this GitHub account (V97), if any. */
     Optional<User> findByGithubId(Long githubId);
 

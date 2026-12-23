@@ -26,15 +26,18 @@ public class MemberInfoViewService {
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final MemberInfoViewLimit limit;
+    private final PersonalViewPace pace;
     private final NewTransaction transaction;
 
     public MemberInfoViewService(MemberLookup members, UserProfileRepository profiles, CurrentAdmin currentAdmin,
-                                 AuditRecorder auditRecorder, MemberInfoViewLimit limit, NewTransaction transaction) {
+                                 AuditRecorder auditRecorder, MemberInfoViewLimit limit, PersonalViewPace pace,
+                                 NewTransaction transaction) {
         this.members = members;
         this.profiles = profiles;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
         this.limit = limit;
+        this.pace = pace;
         this.transaction = transaction;
     }
 
@@ -52,8 +55,8 @@ public class MemberInfoViewService {
     private MemberPrivateInfo show(Long memberId, boolean withdrawn, AuditAction action) {
         try {
             return transaction.get(() -> read(memberId, withdrawn, action));
-        } catch (MemberInfoViewLimit.Exceeded e) {
-            limit.tell(e);
+        } catch (PersonalViewPace.Exceeded e) {
+            pace.tell(e);
             throw e;
         }
     }

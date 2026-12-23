@@ -1,0 +1,26 @@
+(관리자 계정이 뚫렸을 때 개인정보가 대량으로 나갈 수 있는 곳을 점검한 결과의 2번)
+2번은 게시판 담당 관리자가 관리권한을 가지는 것이 당연해. 책임을 져야 하는거고
+그대신 mask를 해두고, 개인정보보기를 눌렀을때 log를 남기고 보여주는 것이 바람직한 것 같아
+B안으로 해줘. 가린 것을 풀어주면 로그 남는다는거 정도는 알겠지
+상담이 많은 경우에는 건수가 더 나올 수도 있어. 이것은 관리자 환경설정에서 바꿔도 문제 없지 않을까?
+하루 240건으로 해줘. 30건 * 8시간= 240건
+
+사용자 결정:
+- 상담 문의의 이름과 연락처를 가려 두고, 게시판 관리자가 연락처 옆 작은 링크 "개인정보 보기"(시안 B안)를 누르면 기록을 남기고 보여 준다. 기록이 남는다는 안내 문구는 넣지 않는다.
+- 한도는 회원 정보 조회와 따로 1시간 30건·하루 240건, 사이트 설정에서 최고 관리자만 바꾼다(바꾸면 긴급 알림).
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- SkinField.personal: 개인정보인 스킨 칸. 글쓴이가 아니면 서버가 가린 값만 보냄(글 화면, 앱 API, MCP). 비회원 글쓴이 이름도 가림(목록, 글).
+- POST /boards/{code}/{id}/personal(InquiryPersonalInfoController, InquiryPersonalInfo): 게시판 관리자에게 전체 값, 게시판 감사 로그 ARTICLE_PERSONAL_VIEW.
+- InquiryViewLimit: 사이트 설정 board.inquiry_views_per_hour·board.inquiry_views_per_day. 넘으면 429와 긴급 알림 "보안 경고".
+- PersonalViewPace: MemberInfoViewLimit에서 세고 알리는 부분을 떼어 함께 씀(회원 쪽 동작은 그대로).
+- fragments/skin.html, site-ui/board.js: 링크와 눌렀을 때 그 자리에서 바꾸기.
+
+재사용한 공통 코드
+- MemberMask, NewTransaction, AuditRecorder, AdminAlerts, NumberSetting·SettingCache, AppliedLimits.
+
+테스트
+- 추가: InquiryPersonalInfoSecurityTest(가리기, 기록, 권한, 한도, 동시 요청), BoardFeaturesBrowserTest.aManagerShowsAnInquirysContactInPlace.
+- 돌린 것: 위 클래스와 GuestInquiryTest, MemberInfoViewLimitSecurityTest, EmergencyAlertsTest, SiteSettingAdminControllerTest, ModuleBoundaryTest. 전체는 PR의 CI로 확인.

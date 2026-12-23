@@ -82,7 +82,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         transactionTemplate.executeWithoutResult(status -> {
-            for (var name : new String[]{"writer", "reader"}) {
+            for (var name : new String[]{"writer", "reader", "desk"}) {
                 var user = userRepository.save(new User("browser-feat-" + name, passwordEncoder.encode(PASSWORD)));
                 entityManager.persist(new UserProfile(user, "기능" + name));
             }
@@ -124,6 +124,11 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         var contact = boardRepository.findByCode("brf_contact").orElseThrow();
         aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(contact.getId()), AclPermission.WRITE,
                 AclSubjectType.LEVEL, "1"));
+        var desk = String.valueOf(userRepository.findByUsername("browser-feat-desk").orElseThrow().getId());
+        for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ, AclPermission.MANAGE}) {
+            aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(contact.getId()), permission,
+                    AclSubjectType.USER, desk));
+        }
     }
 
     /** A fresh desktop browser, signed in as the member (or a visitor when null). */
@@ -493,6 +498,32 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         page.locator("main form[method=post] button[type=submit]").click();
         assertThat(page.locator(".inquiry-sent")).containsText("문의가 접수되었습니다.");
         expectNoSidewaysScroll("contact-sent-mobile");
+    }
+
+    @Test
+    void aManagerShowsAnInquirysContactInPlace() {
+        open(null, false);
+        page.navigate("/boards/brf_contact/contact");
+        page.locator("#title").fill("연락 부탁드려요");
+        page.getByLabel("이름").fill("박상담");
+        page.getByLabel("연락처").fill("010-8765-4321");
+        page.locator("#password").fill("visit-pw-2");
+        page.locator("#article-body").fill("전화 주세요.");
+        page.locator("#agreeInquiry").check();
+        page.locator("main form[method=post] button[type=submit]").click();
+        assertThat(page.locator(".inquiry-sent")).isVisible();
+
+        open("browser-feat-desk", false);
+        page.navigate("/boards/brf_contact");
+        page.locator("#content a", new Page.LocatorOptions().setHasText("연락 부탁드려요")).first().click();
+        assertThat(page.locator(".skin-values")).containsText("010-****-4321");
+        screenshot("inquiry-masked");
+        page.getByText("개인정보 보기").click();
+        assertThat(page.locator(".skin-values")).containsText("010-8765-4321");
+        assertThat(page.locator(".skin-values")).containsText("박상담");
+        assertThat(page.locator(".article-author")).containsText("박상담 (비회원)");
+        assertThat(page.getByText("개인정보 보기")).hasCount(0);
+        screenshot("inquiry-shown");
     }
 
     private static byte[] png() {

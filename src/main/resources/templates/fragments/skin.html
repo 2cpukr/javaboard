@@ -31,12 +31,19 @@
     </div>
 </th:block>
 
-<!--/* The values that are set, on the post page under its title (ArticleView.extras). */-->
-<dl th:fragment="values(extras)" th:unless="${#lists.isEmpty(extras)}"
+<!--/* The values that are set, on the post page under its title (ArticleView.extras). Personal ones are hidden in part
+       (extra.masked); the board's managers get "개인정보 보기" after the last of them: site-ui/board.js posts the form and
+       puts the whole values in place (each sight is in the audit log). The button shows only once the script runs. */-->
+<dl th:fragment="values(extras)" th:unless="${#lists.isEmpty(extras)}" th:with="hidden=${extras.?[masked()]}"
     class="skin-values grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-b border-slate-200 px-4 py-4 text-sm sm:px-6">
     <th:block th:each="extra : ${extras}">
         <dt class="font-medium text-slate-500" th:text="${extra.label()}">항목</dt>
-        <dd class="skin-value break-words text-slate-800" th:text="${extra.value()}">값</dd>
+        <dd th:unless="${extra.masked()}" class="skin-value break-words text-slate-800" th:text="${extra.value()}">값</dd>
+        <dd th:if="${extra.masked()}" class="skin-value break-words text-slate-800"><span data-personal th:text="${extra.value()}">값</span><th:block
+                th:if="${permissions != null and permissions.manage and extra == hidden[hidden.size() - 1]}"><form
+                th:action="${postUrl + '/personal'}" method="post" class="personal-view inline" data-personal-view><button
+                type="submit" hidden class="ml-2 text-xs font-medium text-indigo-600 underline">개인정보 보기</button><span
+                role="alert" hidden class="ml-2 text-xs text-rose-700"></span></form></th:block></dd>
     </th:block>
 </dl>
 </body>

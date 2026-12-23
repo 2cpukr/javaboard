@@ -20,6 +20,12 @@ public interface BoardAuditLogRepository extends AuditLogRepository<BoardAuditLo
     List<Instant> findTimesByUser(@Param("userId") Long userId, @Param("actions") Collection<String> actions,
                                   @Param("since") Instant since, Pageable page);
 
+    /** What the account's {@code actions} since {@code since} were about, each once. */
+    @Query("select l.targetId as targetId, max(l.createdAt) as lastSeen from BoardAuditLog l "
+            + "where l.user.id = :userId and l.action in :actions and l.createdAt >= :since group by l.targetId")
+    List<TargetLastSeen> findTargetsLastSeen(@Param("userId") Long userId, @Param("actions") Collection<String> actions,
+                                             @Param("since") Instant since);
+
     /**
      * When visitors from this IP did these actions since {@code since}, newest first. A visitor's row has no member and
      * no "username=" detail (a purged member's rows keep the empty former member).
