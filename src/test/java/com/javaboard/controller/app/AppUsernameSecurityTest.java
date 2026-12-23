@@ -1,5 +1,6 @@
 package com.javaboard.controller.app;
 
+import com.javaboard.service.member.MemberAccountRules;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.Test;
 
@@ -37,5 +38,15 @@ class AppUsernameSecurityTest extends WebIntegrationTest {
         assertThat(appCall("PUT", PATH, token, "{\"username\":\"appun-first2\",\"password\":\"" + PASSWORD + "\"}").statusCode())
                 .isEqualTo(200);
         assertThat(named("appun-first2")).isEqualTo(1);
+    }
+
+    /** A nickname is shown to everyone: a new username that reads like it would be known at once. */
+    @Test
+    void aUsernameLikeTheNicknameIsRefused() throws Exception {
+        var token = generated("appun-like", "Appun Same");
+        var answer = appCall("PUT", PATH, token, "{\"username\":\"appunsame\",\"password\":\"" + PASSWORD + "\"}");
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(400);
+        assertThat(answer.body()).contains(MemberAccountRules.USERNAME_IS_NICKNAME);
+        assertThat(named("appunsame")).isZero();
     }
 }

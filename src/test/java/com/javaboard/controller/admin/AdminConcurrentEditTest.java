@@ -70,19 +70,19 @@ class AdminConcurrentEditTest extends WebIntegrationTest {
     @Test
     void twoInfoDialogsKeepEachOthersFieldsAndRefuseTheSameField() throws Exception {
         Long id = member("ce-info");
-        // Both dialogs opened with nickname "ce-info" and email "ce-info@example.com".
+        // Both dialogs opened with nickname "ce-info-nick" and email "ce-info@example.com".
         assertThat(info(id, "{\"nickname\":\"첫닉네임\",\"email\":\"ce-info@example.com\","
-                + "\"nicknameBefore\":\"ce-info\",\"emailBefore\":\"ce-info@example.com\"}").statusCode()).isEqualTo(200);
+                + "\"nicknameBefore\":\"ce-info-nick\",\"emailBefore\":\"ce-info@example.com\"}").statusCode()).isEqualTo(200);
         // The second dialog changes only the email: the first administrator's nickname stays.
-        assertThat(info(id, "{\"nickname\":\"ce-info\",\"email\":\"second@example.com\","
-                + "\"nicknameBefore\":\"ce-info\",\"emailBefore\":\"CE-INFO@example.com\"}").statusCode()).isEqualTo(200);
+        assertThat(info(id, "{\"nickname\":\"ce-info-nick\",\"email\":\"second@example.com\","
+                + "\"nicknameBefore\":\"ce-info-nick\",\"emailBefore\":\"CE-INFO@example.com\"}").statusCode()).isEqualTo(200);
         var profile = profiles.findById(id).orElseThrow();
         assertThat(profile.getNickname()).isEqualTo("첫닉네임");
         assertThat(profile.getEmail()).isEqualTo("second@example.com");
 
         // Changing the nickname the other administrator already changed is refused, and nothing is saved.
         var clash = info(id, "{\"nickname\":\"둘째닉네임\",\"email\":\"third@example.com\","
-                + "\"nicknameBefore\":\"ce-info\",\"emailBefore\":\"second@example.com\"}");
+                + "\"nicknameBefore\":\"ce-info-nick\",\"emailBefore\":\"second@example.com\"}");
         assertThat(clash.statusCode()).isEqualTo(409);
         assertThat(JsonPath.parse(clash.body()).read("$.detail", String.class)).isEqualTo(AdminEditMerge.CONFLICT);
         assertThat(profiles.findById(id).orElseThrow().getEmail()).isEqualTo("second@example.com");
@@ -127,7 +127,7 @@ class AdminConcurrentEditTest extends WebIntegrationTest {
 
     private Long member(String username) throws Exception {
         var created = sendJson("POST", "/api/admin/members", ADMIN, PASSWORD, """
-                {"username":"%s","password":"S3cure!pass","email":"%s@example.com","nickname":"%s"}""".formatted(username, username, username));
+                {"username":"%s","password":"S3cure!pass","email":"%s@example.com","nickname":"%s-nick"}""".formatted(username, username, username));
         assertThat(created.statusCode()).isEqualTo(201);
         return JsonPath.parse(created.body()).read("$.id", Long.class);
     }

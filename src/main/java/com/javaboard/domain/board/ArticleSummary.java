@@ -82,7 +82,7 @@ public class ArticleSummary implements ArticleHead {
     @Override public Long getId() { return id; }
     @Override public Board getBoard() { return board; }
     @Override public Long getAuthorId() { return author == null ? null : author.getId(); }
-    public Long getThreadNo() { return threadNo; }
+    @Override public Long getThreadNo() { return threadNo; }
     /** Not a reply. */
     public boolean isFirstPost() {
         return ReplyPath.ROOT.equals(replyPath);

@@ -12,6 +12,7 @@ import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.LoginLimitSettings;
 import com.javaboard.security.SignupLimit;
 import com.javaboard.service.member.AccountService;
+import com.javaboard.service.member.MemberAccountRules;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.NicknameChangeLimit;
 import com.javaboard.service.member.SignupGroups;
@@ -217,6 +218,31 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
 
         assertThat(userRepository.findByUsername("self-mismatch")).isEmpty();
         assertThat(userRepository.findByUsername("self-other")).isEmpty();
+    }
+
+    /** A nickname is shown on posts, so one that reads like the username would tell it; an old one stays as it is. */
+    @Test
+    void aNicknameLikeTheUsernameIsRefusedAtSignUpAndWhenChanged() throws Exception {
+        for (var nickname : List.of("self-same", "Self-Same", "self - same")) {
+            var form = signUp("self-same");
+            form.put("nickname", nickname);
+            assertThat(register(browser(), form).body()).as(nickname).contains(MemberAccountRules.NICKNAME_IS_USERNAME);
+        }
+        assertThat(userRepository.findByUsername("self-same")).isEmpty();
+
+        var user = registered("self-same");
+        var client = signedIn("self-same", PASSWORD);
+        var fields = new LinkedHashMap<String, String>(Map.of("nickname", "Self-Same", "email", "self-same@example.com",
+                "currentPassword", PASSWORD));
+        assertThat(submitForm(client, "/my/profile/edit", "/my/profile", fields).body())
+                .contains(MemberAccountRules.NICKNAME_IS_USERNAME);
+
+        // One who has had it since before the rule changes other things without being asked for a new nickname.
+        jdbcTemplate.update("UPDATE user_profiles SET nickname = 'self-same', nickname_key = 'self-same' WHERE user_id = ?",
+                user.getId());
+        fields.put("nickname", "self-same");
+        fields.put("email", "self-same2@example.com");
+        assertThat(submitForm(client, "/my/profile/edit", "/my/profile", fields).statusCode()).isEqualTo(302);
     }
 
     @Test

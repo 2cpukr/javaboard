@@ -113,6 +113,23 @@ class McpReadingRulesTest extends McpTestSupport {
         assertThat(points("mcpr-reader")).as("a post that is read gives its points").isEqualTo(before + 3);
     }
 
+    /** 목록 범위 "본인 글만": read by its author alone, as on the web. */
+    @Test
+    void aBoardOfOwnPostsGivesOthersNothing() throws Exception {
+        open();
+        long post = write(member("mcpr-writer"), board, "내 문의", "나만 볼 본문");
+        jdbcTemplate.update("UPDATE boards SET list_scope = 'OWN' WHERE id = ?", board.getId());
+        try {
+            assertThat(toolError(GUEST, null, "read_post", read(board, post))).doesNotContain("나만 볼 본문");
+            assertThat(toolError(MEMBER, accessToken("mcpr-reader", "남의 앱"), "read_post", read(board, post)))
+                    .doesNotContain("나만 볼 본문");
+            assertThat(tool(MEMBER, accessToken("mcpr-writer", "내 앱"), "read_post", read(board, post)))
+                    .contains("나만 볼 본문");
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET list_scope = 'ALL' WHERE id = ?", board.getId());
+        }
+    }
+
     @Test
     void whatABlockedMemberWroteIsCoveredAsOnTheWeb() throws Exception {
         open();

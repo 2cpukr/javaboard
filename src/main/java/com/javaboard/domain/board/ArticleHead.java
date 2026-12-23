@@ -20,6 +20,9 @@ public interface ArticleHead {
 
     int getDepth();
 
+    /** The thread it is in ({@code thread_no}); one number for a first post and its replies. */
+    Long getThreadNo();
+
     boolean isNotice();
 
     boolean isSecret();
