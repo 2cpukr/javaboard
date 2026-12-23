@@ -1,15 +1,18 @@
 package com.javaboard.controller.admin.point;
 
-import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.controller.admin.AdminListPage;
-import com.javaboard.controller.admin.MemberUsernameLinks;
+import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
+import com.javaboard.service.member.LogPersonalViewService;
 import com.javaboard.service.point.PointQueryService;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /** The point screen: every member's point history newest first (of one member and/or board), and giving points. */
@@ -19,27 +22,21 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class PointPageController {
 
     private final PointQueryService points;
-    private final MemberUsernameLinks memberLinks;
+    private final LogPersonalViewService personal;
 
-    public PointPageController(PointQueryService points, MemberUsernameLinks memberLinks) {
+    public PointPageController(PointQueryService points, LogPersonalViewService personal) {
         this.points = points;
-        this.memberLinks = memberLinks;
+        this.personal = personal;
     }
 
     /**
-     * The "포인트" link of the member list: that member's point history. By id, so the list (which masks usernames)
-     * does not carry the usernames in its links; the point screen shows the username as before.
+     * {@code member} (username, exact) or {@code memberId} (the member list's link, which so carries no username) and
+     * {@code board} filter; {@code page} is 1-based.
      */
-    @GetMapping("/admin/points/members/{id}")
-    public String memberPoints(@PathVariable Long id) {
-        return memberLinks.redirect(id, "/admin/points", "member");
-    }
-
-    /** {@code member} (username, exact) and {@code board} filter; {@code page} is 1-based. */
     @GetMapping(value = "/admin/points", produces = MediaType.TEXT_HTML_VALUE)
-    public String pointsPage(@RequestParam(required = false) String member, @RequestParam(required = false) Long board,
-                             @RequestParam(defaultValue = "1") int page, Model model) {
-        var filter = points.filter(member, board);
+    public String pointsPage(@RequestParam(required = false) String member, @RequestParam(required = false) Long memberId,
+                             @RequestParam(required = false) Long board, @RequestParam(defaultValue = "1") int page, Model model) {
+        var filter = points.filter(member, memberId, board);
         AdminListPage.show(model, "rows", page, number -> points.adminPage(filter, number));
         model.addAttribute("filter", filter);
         model.addAttribute("totals", points.totals(filter));
@@ -47,11 +44,20 @@ public class PointPageController {
         var url = UriComponentsBuilder.fromPath("/admin/points");
         if (!filter.username().isEmpty()) {
             url.queryParam("member", filter.username());
+        } else if (memberId != null) {
+            url.queryParam("memberId", memberId);
         }
         if (board != null) {
             url.queryParam("board", board);
         }
         model.addAttribute("listUrl", url.encode().build().toUriString());
         return "admin/points";
+    }
+
+    /** The row's "개인정보 보기": its nickname whole, audited and limited. */
+    @PostMapping(value = "/api/admin/points/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public LogPersonal personal(@PathVariable Long id) {
+        return personal.show(PointQueryService.MENU, id, points::personal);
     }
 }

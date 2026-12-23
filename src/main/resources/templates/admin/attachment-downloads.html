@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'attachment-downloads')}">
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'attachment-downloads')}">
 <head>
     <title th:text="'다운로드 기록 | ' + ${@generalSiteSettings.title()}">다운로드 기록 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
+    </th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"
@@ -37,7 +40,7 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${downloads.content}" class="download-row align-top hover:bg-slate-50/60">
+                    <tr th:each="row : ${downloads.content}" class="download-row align-top hover:bg-slate-50/60" data-personal-row>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${row.time()}">2026-01-01 00:00:00</td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-700" th:text="${row.board()}">자유게시판</td>
                         <td class="min-w-[14rem] max-w-md px-4 py-3">
@@ -46,9 +49,13 @@
                                class="download-file mt-1 block break-all font-medium text-indigo-700 hover:underline" th:text="${row.fileName()}">파일.pdf</a>
                             <span th:unless="${row.link()}" class="download-file mt-1 block break-all text-slate-500" th:text="|${row.fileName()} (글 삭제됨)|">파일.pdf</span>
                         </td>
-                        <td class="download-member whitespace-nowrap px-4 py-3 text-slate-700" th:text="${row.member()}">회원</td>
+                        <td class="download-member whitespace-nowrap px-4 py-3 text-slate-700">
+                            <span data-personal="nickname" th:text="${row.member()}">회원</span>
+                            <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attachment-downloads/' + ${row.id()} + '/personal'})}"></button></th:block>
+                        </td>
                         <td class="max-w-xs px-4 py-3">
-                            <span class="download-ip block font-mono text-xs text-slate-700" th:text="${row.ipAddress()}">127.0.0.1</span>
+                            <span class="download-ip block font-mono text-xs text-slate-700" data-personal="ip" th:text="${row.ipAddress()}">127.0.0.1</span>
+                            <th:block th:if="${!row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attachment-downloads/' + ${row.id()} + '/personal'})}"></button></th:block>
                             <span class="mt-0.5 block break-all text-xs text-slate-500" th:text="${row.userAgent()}">Mozilla/5.0</span>
                         </td>
                     </tr>

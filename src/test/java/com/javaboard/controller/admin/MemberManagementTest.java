@@ -836,12 +836,11 @@ class MemberManagementTest extends WebIntegrationTest {
     @Test
     void theMemberListLinksToEachMembersPointHistoryById() throws Exception {
         Long id = createMember("points-link");
-        assertThat(page()).contains("href=\"/admin/points/members/" + id + "\"")
-                .doesNotContain("member=points-link");
-        var moved = send(request("/admin/points/members/" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
-        assertThat(moved.statusCode()).isEqualTo(302);
-        assertThat(moved.headers().firstValue("Location").orElseThrow()).endsWith("/admin/points?member=points-link");
-        assertThat(send(request("/admin/points/members/999999", "members-admin", PASSWORD).header("Accept", "text/html"))
+        assertThat(page()).contains("href=\"/admin/points?memberId=" + id + "\"").doesNotContain("points-link");
+        var points = send(request("/admin/points?memberId=" + id, "members-admin", PASSWORD).header("Accept", "text/html"));
+        assertThat(points.statusCode()).isEqualTo(200);
+        assertThat(points.body()).contains("placeholder=\"po*********\"").doesNotContain("points-link");
+        assertThat(send(request("/admin/points?memberId=999999", "members-admin", PASSWORD).header("Accept", "text/html"))
                 .statusCode()).isEqualTo(404);
     }
 

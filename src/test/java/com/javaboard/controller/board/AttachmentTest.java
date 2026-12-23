@@ -527,7 +527,7 @@ class AttachmentTest extends BoardWebTest {
         var admin = browser();
         login(admin, "att-admin", PASSWORD);
         var html = page(admin, "/admin/attachment-downloads?board=" + files.getId());
-        assertThat(html).contains("다운로드 기록", "log.txt", "첨부떠날이", USER_AGENT);
+        assertThat(html).contains("다운로드 기록", "log.txt", "첨****", USER_AGENT).doesNotContain("첨부떠날이", "127.0.0.1");
         assertThat(html).contains("href=\"" + post(files, article) + "\"");
 
         var leaver = userRepository.findByUsername("att-leaver").orElseThrow();

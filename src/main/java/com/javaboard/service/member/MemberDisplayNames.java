@@ -1,11 +1,11 @@
 package com.javaboard.service.member;
 
-import com.javaboard.security.RequestMemo;
 import com.javaboard.domain.member.MemberPublicId;
-import com.javaboard.exception.BusinessException;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.security.AdminAccounts;
+import com.javaboard.security.RequestMemo;
 import com.javaboard.service.member.icon.MemberIconSettings;
 import com.javaboard.service.member.level.LevelIconStore;
 import com.javaboard.service.member.level.MemberLevels;
@@ -13,10 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -148,6 +149,23 @@ public class MemberDisplayNames {
     /** The name for one author, {@value #GONE} when there is none. */
     public static String nameOf(Map<Long, String> names, Long userId) {
         return userId == null ? GONE : names.getOrDefault(userId, GONE);
+    }
+
+    /** One member's nickname, {@code null} for nobody or a member who is gone. */
+    public String known(Long userId) {
+        return userId == null ? null : knownNameOf(of(List.of(userId)), userId);
+    }
+
+    /** The nickname in {@code names} ({@link #of}), {@code null} when the member is gone. */
+    public static String knownNameOf(Map<Long, String> names, Long userId) {
+        var name = nameOf(names, userId);
+        return GONE.equals(name) ? null : name;
+    }
+
+    /** {@link #nameOf} as the log screens show it ({@link MemberMask#nickname}); a gone member stays {@value #GONE}. */
+    public static String maskedNameOf(Map<Long, String> names, Long userId) {
+        var name = knownNameOf(names, userId);
+        return name == null ? GONE : MemberMask.nickname(name);
     }
 
     /** A member found by public id: their id (for the server only) and nickname. */

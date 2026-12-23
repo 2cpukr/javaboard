@@ -1,0 +1,203 @@
+package com.javaboard.controller.admin.audit;
+
+import com.javaboard.domain.app.AppSession;
+import com.javaboard.domain.attachment.AccessType;
+import com.javaboard.domain.attachment.ArticleAttachment;
+import com.javaboard.domain.attachment.AttachmentDownload;
+import com.javaboard.domain.attendance.AttendanceCheck;
+import com.javaboard.domain.attendance.AttendancePoints;
+import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.errorlog.NotFoundLog;
+import com.javaboard.domain.errorlog.ServerError;
+import com.javaboard.domain.maillog.MailRequest;
+import com.javaboard.domain.maillog.MailRequestKind;
+import com.javaboard.domain.maillog.MailRequestResult;
+import com.javaboard.domain.mcp.McpClient;
+import com.javaboard.domain.mcp.McpUsage;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
+import com.javaboard.domain.point.PointEntryType;
+import com.javaboard.domain.point.PointHistory;
+import com.javaboard.domain.point.PointReason;
+import com.javaboard.domain.ratelimit.RateLimitArea;
+import com.javaboard.domain.ratelimit.RateLimitLog;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.audit.AdminAuditLogRepository;
+import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.support.WebIntegrationTest;
+import com.jayway.jsonpath.JsonPath;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Security: every record screen that names members or addresses (points, mail requests, throttling, errors, downloads,
+ * attendance, MCP) sends them masked, in the text and behind it, and gives one row's only to who manages the menu, with
+ * an audit log. Usernames start with "recmask-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class RecordPersonalSecurityTest extends WebIntegrationTest {
+
+    private static final String PASSWORD = "RecMask!pass1";
+    private static final String READER = "recmask-reader";
+    private static final String MANAGER = "recmask-manager";
+    private static final String MEMBER = "recmask-somebody";
+    private static final String NICKNAME = "가림시험회원";
+    private static final String OTHER_NICKNAME = "선물받은이웃";
+    private static final String IP = "203.0.113.88";
+    private static final Map<String, Object> NAMED = Map.of("nickname", NICKNAME);
+    private static final Map<String, Object> NAMED_FROM = Map.of("nickname", NICKNAME, "ip", IP);
+    private static final Map<String, Object> FROM = Map.of("ip", IP);
+    private static final List<String> MENUS = List.of("points", "mail-requests", "rate-limits", "error-logs",
+            "attachment-downloads", "attendance", "mcp");
+
+    /** One masked row: the screen, where "개인정보 보기" asks, what it answers and what the audit log says of the row. */
+    private record Case(String page, String personal, Map<String, Object> values, String row) {
+    }
+
+    @Autowired private EntityManager entityManager;
+    @Autowired private TransactionTemplate transaction;
+    @Autowired private PasswordEncoder encoder;
+    @Autowired private AdminAuditLogRepository adminLogs;
+
+    private Long member;
+    private List<Case> cases;
+
+    @BeforeAll
+    void seed() {
+        transaction.executeWithoutResult(status -> {
+            admin(READER, List.of(AclPermission.READ));
+            admin(MANAGER, List.of(AclPermission.READ, AclPermission.MANAGE));
+            var somebody = save(new User(MEMBER, "x"));
+            save(new UserProfile(somebody, NICKNAME));
+            member = somebody.getId();
+            var month = LocalDate.of(2019, 3, 1);
+            var file = Mockito.mock(ArticleAttachment.class);
+            Mockito.when(file.getId()).thenReturn(987_001L);
+            Mockito.when(file.getArticleId()).thenReturn(987_002L);
+            Mockito.when(file.getOriginalName()).thenReturn("recmask.pdf");
+
+            var points = save(new PointHistory(somebody, PointEntryType.USE, -5, 0, 0, "포인트 선물 → " + OTHER_NICKNAME
+                    + " (수수료 1점)", PointReason.GIFT_SEND, "1", null, null)).getId();
+            var mail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.SENT, member, "x", IP)).getId();
+            var strangerMail = save(new MailRequest(MailRequestKind.PASSWORD_RESET, MailRequestResult.NO_MEMBER, null, "x", IP)).getId();
+            var limit = save(new RateLimitLog(RateLimitArea.APP, IP, member)).getId();
+            var error = save(new ServerError(500, "GET", "/recmask", "java.lang.IllegalStateException", "m", null, member, IP, "agent")).getId();
+            var notFound = save(new NotFoundLog(IP, month, 3, "/recmask", "agent", Instant.now(), Instant.now())).getId();
+            var download = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, member, IP, "agent")).getId();
+            var strangerDownload = save(new AttachmentDownload(file, 987_003L, AccessType.DOWNLOAD, null, IP, "agent")).getId();
+            var attended = save(new AttendanceCheck(somebody, month, "words", "덕담",
+                    new AttendancePoints(1, 1, 1, 1, 1, 0, 1, 0))).getId();
+            var client = save(new McpClient("recmask-client", "가림 앱", List.of("https://example.test/callback"), IP)).getId();
+            var signIn = new AppSession(member, "x", "가림 앱", client, IP, "agent");
+            var later = Instant.now().plusSeconds(3600);
+            signIn.renew("recmask-access", later, "recmask-refresh", "recmask-family", later, IP, "agent");
+            var connection = save(signIn).getId();
+            var calls = save(new McpUsage(month, member, null, 0L, 7)).getId();
+            var strangerCalls = save(new McpUsage(month, null, IP, 0L, 7)).getId();
+            var username = Map.<String, Object>of("username", MEMBER, "ip", IP);
+
+            cases = List.of(
+                    new Case("points", "points/" + points, NAMED, "points:" + points),
+                    new Case("mail-requests", "mail-requests/" + mail, username, "mail-requests:" + mail),
+                    new Case("mail-requests", "mail-requests/" + strangerMail, FROM, "mail-requests:" + strangerMail),
+                    new Case("rate-limits", "rate-limits/" + limit, NAMED_FROM, "rate-limits:" + limit),
+                    new Case("error-logs", "error-logs/" + error, NAMED_FROM, "error-logs:" + error),
+                    new Case("error-logs?view=not-found&month=2019-03", "error-logs/not-found/" + notFound, FROM, "not-found:" + notFound),
+                    new Case("attachment-downloads", "attachment-downloads/" + download, NAMED_FROM, "attachment-downloads:" + download),
+                    new Case("attachment-downloads", "attachment-downloads/" + strangerDownload, FROM, "attachment-downloads:" + strangerDownload),
+                    new Case("attendance?date=" + month, "attendance/" + attended, Map.of("nickname", NICKNAME, "username", MEMBER), "attendance:" + attended),
+                    new Case("mcp", "mcp/connections/" + connection, NAMED, "mcp-connections:" + connection),
+                    new Case("mcp?month=2019-03", "mcp/calls/" + calls, NAMED, "mcp:" + calls),
+                    new Case("mcp?month=2019-03", "mcp/calls/" + strangerCalls, FROM, "mcp:" + strangerCalls));
+        });
+    }
+
+    /** The MCP screen lists the members' connections only while members may connect. */
+    @BeforeEach
+    void membersMayConnect() {
+        siteSettings().set("mcp.member_enabled", "true");
+    }
+
+    @Test
+    void theScreensCarryNoWholeNameOrAddress() throws Exception {
+        for (var each : cases) {
+            for (var who : List.of(READER, MANAGER)) {
+                var page = send(request("/admin/" + each.page(), who, PASSWORD).header("Accept", "text/html"));
+                assertThat(page.statusCode()).as(each.page()).isEqualTo(200);
+                assertThat(page.body()).as(each.page()).containsOnlyOnce("/api/admin/" + each.personal() + "/personal")
+                        .doesNotContain(NICKNAME, OTHER_NICKNAME, MEMBER, IP);
+            }
+        }
+        assertThat(send(request("/admin/points?memberId=" + member, READER, PASSWORD).header("Accept", "text/html")).body())
+                .contains("포인트 선물 → 선***** (수수료 1점)").doesNotContain(MEMBER, NICKNAME, OTHER_NICKNAME);
+    }
+
+    @Test
+    void lookingAtOneRowIsAuditedWithoutTheValues() throws Exception {
+        for (var each : cases) {
+            var shown = personal(each, MANAGER);
+            assertThat(shown.statusCode()).as(each.personal() + " " + shown.body()).isEqualTo(200);
+            assertThat(JsonPath.parse(shown.body()).<Map<String, Object>>read("$")).as(each.personal())
+                    .containsExactlyInAnyOrderEntriesOf(each.values());
+            var log = adminLogs.findAll(Sort.by(Sort.Direction.DESC, "id")).getFirst();
+            boolean named = each.values().size() > 1 || !each.values().containsKey("ip");
+            assertThat(log.getAction()).as(each.personal()).isEqualTo((named ? AuditAction.LOG_MEMBER_VIEW : AuditAction.LOG_ADDRESS_VIEW).name());
+            assertThat(log.getTargetId()).isEqualTo(named ? String.valueOf(member) : each.row());
+            assertThat(String.valueOf(log.getDetail())).doesNotContain(NICKNAME, MEMBER, IP);
+            if (named) {
+                assertThat(log.getDetail()).endsWith("row=" + each.row());
+            }
+        }
+    }
+
+    @Test
+    void lookingAndBlockingNeedTheMenusManage() throws Exception {
+        for (var each : cases) {
+            var refused = personal(each, READER);
+            assertThat(refused.statusCode()).as(each.personal()).isEqualTo(403);
+            assertThat(refused.body()).doesNotContain(NICKNAME, IP);
+        }
+        var row = cases.stream().filter(each -> each.row().startsWith("not-found:")).findFirst().orElseThrow().row();
+        var block = sendJson("POST", "/api/admin/ip-blocks/recorded", MANAGER, PASSWORD,
+                "{\"menu\":\"error-logs\",\"id\":" + row.substring("not-found:".length()) + "}");
+        assertThat(block.statusCode()).as("the IP block menu's MANAGE, which this administrator does not have").isEqualTo(403);
+    }
+
+    private HttpResponse<String> personal(Case each, String username) throws Exception {
+        return send(withCsrf(request("/api/admin/" + each.personal() + "/personal", username, PASSWORD)
+                .POST(HttpRequest.BodyPublishers.noBody()), username, PASSWORD));
+    }
+
+    private <T> T save(T entity) {
+        entityManager.persist(entity);
+        return entity;
+    }
+
+    private void admin(String username, List<AclPermission> permissions) {
+        var admin = save(new AdminUser(save(new User(username, encoder.encode(PASSWORD))), AdminRole.ADMIN));
+        entityManager.flush();
+        MENUS.stream().flatMap(menu -> permissions.stream().map(permission -> AclPolicy.allow(AdminMenuAccess.RESOURCE_TYPE,
+                menu, permission, AclSubjectType.ADMIN, String.valueOf(admin.getId())))).forEach(this::save);
+    }
+}

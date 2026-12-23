@@ -2,8 +2,8 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/* "개인정보 보기" of the log screens, on the line below the first masked value of a row: posts to url (needs the
-       menu's MANAGE, data-manage), which audits it, and fills the row's [data-personal=username] and [data-personal=ip]
-       (admin/common-ui/personal-info.js, once in the page's assets). The row is the nearest [data-personal-row]. */-->
+       menu's MANAGE, data-manage), which audits it, and fills the row's [data-personal=nickname], [data-personal=username]
+       and [data-personal=ip] (admin/common-ui/personal-info.js, once in the page's assets). The row is the nearest [data-personal-row]. */-->
 <button th:fragment="reveal(url)" data-manage type="button" th:attr="data-personal-url=${url}"
         class="reveal-personal mt-1 block whitespace-nowrap text-xs font-medium text-indigo-600 underline hover:text-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">개인정보 보기</button>
 </body>

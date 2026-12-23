@@ -1,6 +1,7 @@
 package com.javaboard.service.mcp;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.app.AppSessionRepository;
 import com.javaboard.service.audit.AuditRecorder;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * AI apps connected to members' accounts, for the administrators' MCP screen: the {@value #SHOWN} used last (two
@@ -23,7 +25,8 @@ public class McpConnectionsAdmin {
 
     public static final int SHOWN = 100;
 
-    public record Connection(Long id, String member, String app, String connectedAt, String lastUsedAt) {
+    /** One connection, the member's nickname masked ({@code named}: not someone gone). */
+    public record Connection(Long id, String member, boolean named, String app, String connectedAt, String lastUsedAt) {
     }
 
     private final AppSessionRepository signIns;
@@ -43,8 +46,16 @@ public class McpConnectionsAdmin {
     public List<Connection> recent() {
         var rows = signIns.findAllMcpSignIns(PageRequest.of(0, SHOWN));
         var people = names.of(rows.stream().map(row -> (Long) row[1]).toList());
-        return rows.stream().map(row -> new Connection((Long) row[0], MemberDisplayNames.nameOf(people, (Long) row[1]),
+        return rows.stream().map(row -> new Connection((Long) row[0], MemberDisplayNames.maskedNameOf(people, (Long) row[1]),
+                MemberDisplayNames.knownNameOf(people, (Long) row[1]) != null,
                 (String) row[2], displayTime.format((Instant) row[3]), displayTime.format((Instant) row[4]))).toList();
+    }
+
+    /** Whose connection {@code id} is, whole; empty when there is none. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        return signIns.findMcpSignInOwner(id).stream().findFirst().map(owner -> (Long) owner[0])
+                .map(member -> LogPersonal.named(member, names.known(member), null));
     }
 
     /** Ends a member's AI app connection; audited as {@link AuditAction#MCP_CONNECTION_DELETE}. 404 when there is none. */

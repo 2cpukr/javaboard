@@ -5,11 +5,16 @@ import com.javaboard.domain.maillog.MailRequest;
 import com.javaboard.domain.maillog.MailRequestKind;
 import com.javaboard.domain.maillog.MailRequestResult;
 import com.javaboard.dto.common.DateRange;
+import com.javaboard.dto.member.LogPersonal;
+import com.javaboard.exception.BusinessException;
+import com.javaboard.service.member.FormerMemberAlias;
+import com.javaboard.service.member.MemberMask;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.settings.DisplayTime;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Reads the mail request records for the admin screen: per day and kind, the IPs and usernames that asked most, the
@@ -72,20 +78,33 @@ public class MailRequestQueryService {
         this.displayTime = displayTime;
     }
 
-    /** {@code from}/{@code to} as {@link DateRange#of} (last 7 days by default); {@code kind}, {@code field}, {@code value} may be empty. */
+    /**
+     * {@code from}/{@code to} as {@link DateRange#of} (last 7 days by default); {@code kind}, {@code field}, {@code value} may
+     * be empty; without a {@code value}, {@code same} is a record whose IP or member ({@code field}) is meant (404 for none).
+     */
     @Transactional(readOnly = true)
-    public MailRequestsView view(LocalDate from, LocalDate to, String kind, String field, String value) {
+    public MailRequestsView view(LocalDate from, LocalDate to, String kind, String field, String value, Long same) {
         var zone = storageTimeZone.zone();
         var range = DateRange.of(from, to, LocalDate.now(zone), DEFAULT_DAYS, MAX_DAYS);
         var chosenKind = Arrays.stream(MailRequestKind.values()).filter(each -> each.name().equalsIgnoreCase(kind))
                 .findFirst().orElse(null);
         var search = Field.of(field);
         var typed = value == null ? "" : value.strip();
-        if (typed.isEmpty()) {
+        Object meant = null;
+        String shown = typed;
+        Long linked = null;
+        if (typed.isEmpty() && same != null && (search == Field.IP || search == Field.USERNAME)) {
+            var record = record(same);
+            meant = search == Field.IP ? record.getIpAddress() : record.getUserId();
+            shown = search == Field.IP ? MemberMask.ip(record.getIpAddress()) : username(record.getUserId());
+            linked = same;
+        } else if (typed.isEmpty()) {
             search = null;
+        } else {
+            meant = searched(search, typed);
         }
         var filter = new Filter(range.from().atStartOfDay(zone).toInstant(), range.to().plusDays(1).atStartOfDay(zone).toInstant(),
-                chosenKind, search, search == null ? null : searched(search, typed));
+                chosenKind, search, meant);
         String notice = null;
         if (search == Field.USERNAME && filter.value() == null) {
             notice = "그런 아이디의 회원이 없습니다. 없는 아이디로 한 요청은 회원이 없어 아이디로는 셀 수 없습니다.";
@@ -106,11 +125,38 @@ public class MailRequestQueryService {
         topUsers.forEach(row -> ids.add((Long) row[0]));
         var usernames = members.usernames(ids);
         return new MailRequestsView(range.from(), range.to(), chosenKind == null ? "" : chosenKind.name().toLowerCase(Locale.ROOT),
-                search == null ? "" : search.param, search == null ? "" : typed, kinds, kindLabels, days, total,
-                results(counts), tops(topIps, row -> (String) row[0]),
-                tops(topUsers, row -> usernames.getOrDefault((Long) row[0], "#" + row[0])),
+                search == null ? "" : search.param, search == null ? "" : typed, linked,
+                search == null ? "" : shown, kinds, kindLabels, days, total,
+                results(counts), tops(topIps, row -> MemberMask.ip((String) row[0])),
+                tops(topUsers, row -> shown(usernames, (Long) row[0])),
                 recent.stream().map(row -> row(row, usernames)).toList(), notice,
                 retention.months(MailRequestRetention.KEY));
+    }
+
+    private MailRequest record(Long id) {
+        var record = entityManager.find(MailRequest.class, id);
+        if (record == null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "기록을 찾을 수 없습니다.");
+        }
+        return record;
+    }
+
+    /** Whose request {@code id} was and from where, whole; empty when there is no such record. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        return Optional.ofNullable(entityManager.find(MailRequest.class, id)).map(row -> LogPersonal.signedIn(
+                row.getUserId(), row.getUserId() == null ? null : members.usernames(List.of(row.getUserId())).get(row.getUserId()),
+                row.getIpAddress()));
+    }
+
+    private String username(Long userId) {
+        return userId == null ? "" : shown(members.usernames(List.of(userId)), userId);
+    }
+
+    /** A member's username as the screen shows it, masked. */
+    private static String shown(Map<Long, String> usernames, Long userId) {
+        var username = usernames.get(userId);
+        return username == null ? "#" + userId : FormerMemberAlias.masked(username);
     }
 
     private Object searched(Field field, String typed) {
@@ -148,10 +194,10 @@ public class MailRequestQueryService {
                 + " group by cast(r.createdAt as LocalDate), r.kind, r.result", Object[].class)).getResultList();
     }
 
-    /** Rows of {value, requests, sent}, most requests first. */
+    /** Rows of {value, requests, sent, one of its records}, most requests first. */
     private List<Object[]> top(Filter filter, String column) {
         return filter.bind(entityManager.createQuery("select " + column + ", count(r), "
-                        + "sum(case when r.result = :sent then 1 else 0 end) from MailRequest r where " + filter.where()
+                        + "sum(case when r.result = :sent then 1 else 0 end), max(r.id) from MailRequest r where " + filter.where()
                         + " and " + column + " is not null group by " + column + " order by count(r) desc, " + column,
                         Object[].class)).setParameter("sent", MailRequestResult.SENT).setMaxResults(TOP).getResultList();
     }
@@ -199,7 +245,7 @@ public class MailRequestQueryService {
     }
 
     private static List<MailRequestsView.Top> tops(List<Object[]> rows, java.util.function.Function<Object[], String> name) {
-        return rows.stream().map(row -> new MailRequestsView.Top(name.apply(row), ((Number) row[1]).longValue(),
+        return rows.stream().map(row -> new MailRequestsView.Top((Long) row[3], name.apply(row), ((Number) row[1]).longValue(),
                 row[2] == null ? 0 : ((Number) row[2]).longValue())).toList();
     }
 
@@ -218,9 +264,9 @@ public class MailRequestQueryService {
             case LIMITED -> "limited";
             case NO_MEMBER -> "none";
         };
-        return new MailRequestsView.Row(displayTime.format(row.getCreatedAt()), row.getKind().label(),
+        return new MailRequestsView.Row(row.getId(), displayTime.format(row.getCreatedAt()), row.getKind().label(),
                 retrying ? "다시 보내는 중" : result.label(), tone, reason,
-                row.getUserId() == null ? null : usernames.getOrDefault(row.getUserId(), "#" + row.getUserId()),
-                row.getIpAddress());
+                row.getUserId() == null ? null : shown(usernames, row.getUserId()),
+                MemberMask.ip(row.getIpAddress()));
     }
 }

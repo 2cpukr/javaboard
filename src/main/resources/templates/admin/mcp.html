@@ -5,6 +5,8 @@
     <title th:text="'AI 연결 (MCP) | ' + ${@generalSiteSettings.title()}">AI 연결 (MCP) | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/mcp-ui/mcp.js}"></script>
+        <script defer th:src="@{/admin/common-ui/block-address.js}"></script>
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
@@ -108,8 +110,11 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="connection : ${connections}" class="mcp-connection hover:bg-slate-50/60">
-                        <td class="px-4 py-3 text-slate-700" th:text="${connection.member()}">회원</td>
+                    <tr th:each="connection : ${connections}" class="mcp-connection align-top hover:bg-slate-50/60" data-personal-row>
+                        <td class="px-4 py-3 text-slate-700">
+                            <span data-personal="nickname" th:text="${connection.member()}">회원</span>
+                            <th:block th:if="${connection.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/connections/' + ${connection.id()} + '/personal'})}"></button></th:block>
+                        </td>
                         <td class="break-all px-4 py-3 text-slate-700" th:text="${connection.app()}">Claude</td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.connectedAt()}">2026-12-15</td>
                         <td class="whitespace-nowrap px-4 py-3 text-slate-500" th:text="${connection.lastUsedAt()}">2026-12-15</td>
@@ -160,8 +165,11 @@
                         </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                        <tr th:each="row : ${calls.members()}" class="mcp-member-row hover:bg-slate-50/60">
-                            <td class="px-4 py-3 text-slate-700" th:text="${row.name()}">회원</td>
+                        <tr th:each="row : ${calls.members()}" class="mcp-member-row align-top hover:bg-slate-50/60" data-personal-row>
+                            <td class="px-4 py-3 text-slate-700">
+                                <span data-personal="nickname" th:text="${row.name()}">회원</span>
+                                <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button></th:block>
+                            </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
                         </tr>
                         <tr th:if="${calls.members().isEmpty()}">
@@ -175,7 +183,7 @@
             <section class="admin-card" aria-labelledby="mcp-addresses-title">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 id="mcp-addresses-title" class="text-base font-semibold text-slate-900">비회원 IP별</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">많이 부른 순, 상위 <span th:text="${top}">100</span>개. 긁어 가는 IP는 [차단]으로 IP 차단 화면에 넣을 수 있습니다.</p>
+                    <p class="mt-0.5 text-sm text-slate-500">많이 부른 순, 상위 <span th:text="${top}">100</span>개. 긁어 가는 IP는 [차단]으로 막을 수 있습니다.</p>
                 </div>
                 <div class="overflow-x-auto" tabindex="0" role="region" aria-label="비회원 IP별 MCP 호출 표">
                     <table class="admin-table">
@@ -187,12 +195,15 @@
                         </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                        <tr th:each="row : ${calls.addresses()}" class="mcp-address-row hover:bg-slate-50/60">
-                            <td class="px-4 py-3 font-mono text-slate-700" th:text="${row.ipAddress()}">203.0.113.5</td>
+                        <tr th:each="row : ${calls.addresses()}" class="mcp-address-row align-top hover:bg-slate-50/60" data-personal-row>
+                            <td class="px-4 py-3 text-slate-700">
+                                <span class="font-mono" data-personal="ip" th:text="${row.ipAddress()}">203.0.113.5</span>
+                                <button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mcp/calls/' + ${row.id()} + '/personal'})}"></button>
+                            </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700" th:text="${#numbers.formatInteger(row.calls(), 1, 'COMMA')}">3</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
-                                <a th:href="@{/admin/ip-blocks(ip=${row.ipAddress()})}"
-                                   class="mcp-block-ip text-sm font-medium text-red-600 hover:text-red-500">차단</a>
+                                <button data-manage type="button" th:attr="data-id=${row.id()},data-name=${row.ipAddress()},data-menu='mcp'"
+                                        class="mcp-block-ip block-address text-sm font-medium text-red-600 hover:text-red-500">차단</button>
                             </td>
                         </tr>
                         <tr th:if="${calls.addresses().isEmpty()}">
@@ -234,6 +245,8 @@
             </div>
         </section>
     </div>
+    <dialog th:replace="~{admin/block-address :: dialog}"></dialog>
+
     <dialog id="mcp-end-dialog" aria-labelledby="mcp-end-title"
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">

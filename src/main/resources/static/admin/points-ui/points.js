@@ -1,6 +1,7 @@
 "use strict";
 
-// Giving one member points (admin/points.html, #grant-dialog); a negative number takes them.
+// Giving one member points (admin/points.html, #grant-dialog); a negative number takes them. On a history opened by a
+// member's id the page knows the username only masked: it is the field's hint, and left empty the id is sent.
 (() => {
     const request = window.adminApi.client("../api/admin/points");
     const dialog = document.querySelector("#grant-dialog");
@@ -12,6 +13,7 @@
     document.querySelector("#open-grant").addEventListener("click", () => {
         form.reset();
         form.elements.username.value = dialog.dataset.member ?? "";
+        form.elements.username.placeholder = dialog.dataset.shown ?? "";
         errors.hidden = true;
         dialog.showModal();
     });
@@ -26,6 +28,7 @@
                 method: "POST",
                 json: {
                     username: form.elements.username.value.trim(),
+                    memberId: dialog.dataset.memberId ? Number(dialog.dataset.memberId) : null,
                     points: points === "" ? null : Number(points),
                     reason: form.elements.reason.value
                 }

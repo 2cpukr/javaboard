@@ -3,15 +3,15 @@ package com.javaboard.service.auditlog;
 import com.javaboard.domain.audit.AuditLogEntry;
 import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
+import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.dto.common.SearchWords;
-import com.javaboard.exception.BusinessException;
-import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.dto.member.LogPersonal;
+import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
-import com.javaboard.service.block.IpRange;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.block.IpRange;
 import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberMask;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -131,7 +131,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             return log.getDetail();
         }
         return ACTOR.matcher(log.getDetail()).replaceFirst(actor ->
-                Matcher.quoteReplacement("username=" + maskedName(actor.group(1))));
+                Matcher.quoteReplacement("username=" + FormerMemberAlias.masked(actor.group(1))));
     }
 
     /**
@@ -147,7 +147,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     public Optional<LogPersonal> personal(long id) {
         return repository.findById(id).map(log -> {
             var userId = userId(log);
-            return new LogPersonal(userId, userId == null ? null : paging.users.usernames(List.of(userId)).get(userId),
+            return LogPersonal.signedIn(userId, userId == null ? null : paging.users.usernames(List.of(userId)).get(userId),
                     log.getIpAddress());
         });
     }
@@ -160,12 +160,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     }
 
     private String shownName(String username) {
-        return masked() ? maskedName(username) : username;
-    }
-
-    /** A purged member's alias says nothing about them and stays as it is. */
-    private static String maskedName(String username) {
-        return FormerMemberAlias.is(username) ? username : MemberMask.username(username);
+        return masked() ? FormerMemberAlias.masked(username) : username;
     }
 
     private String shownAddress(E log) {

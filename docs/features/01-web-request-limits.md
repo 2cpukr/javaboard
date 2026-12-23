@@ -6,3 +6,4 @@
 - 넘으면 429와 `Retry-After`: 화면 요청(`Accept: text/html`)은 짧은 화면, 그 밖은 문제 본문(`retryAfterSeconds`). 넘은 때 한 번 스로틀링 기록(`rate_limit_logs.area = 'WEB'`, V88)과 관리자 알림(`RateLimitRecorder`).
 - 테스트는 한도 없이 시작합니다(`javaboard.web.default-rate-limits=false`, `javaboard.settings.cache-ttl=0s`). nginx 앞단 제한 예시는 `INSTALL.md` 8.4 "요청 제한".
 - 관리자 "스로틀링 기록" 화면(`/admin/rate-limits`) 위쪽의 조건 표(사용자 결정 2026-12-22, A안): 한도를 거는 클래스가 `service/settings/AppliedLimits`를 구현해 지금 값으로 `AppliedLimit`(어디에서, 무엇을 셈, 누구마다, 조건, 넘으면, 바꾸는 설정 키)을 내고 `AppliedLimitList`가 모읍니다. 기록에 남는 것(`throttle`)은 위 표, 기능마다 따로 거는 것(`feature`, 코드에 정해진 것은 `fixed`, 서버 `.env`에서만 바꾸는 것은 `server`)은 접힌 표입니다. 꺼 둔 기능(회원 차단, 포인트 선물)은 빠집니다. 새 한도를 만들면 여기에도 냅니다(`*_limits` 설정이 빠지면 `RateLimitRecordsTest`가 실패).
+  - 기록의 IP와 닉네임은 가려 보내고 "개인정보 보기"로 한 줄씩 봅니다([감사 로그](01-audit-logging.md)). IP 링크는 `?same=<기록 번호>`(직접 넣은 IP만 `?ip=`).

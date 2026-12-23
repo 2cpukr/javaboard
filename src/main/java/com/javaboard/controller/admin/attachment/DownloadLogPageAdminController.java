@@ -2,12 +2,17 @@ package com.javaboard.controller.admin.attachment;
 
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.attachment.DownloadLogQueryService;
+import com.javaboard.service.member.LogPersonalViewService;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 /** The download history screen: every attachment download and original-image opening, newest first. */
 @AdminMenu(value = DownloadLogQueryService.MENU, label = "다운로드 기록", group = "게시판", order = 44,
@@ -16,9 +21,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class DownloadLogPageAdminController {
 
     private final DownloadLogQueryService downloads;
+    private final LogPersonalViewService personal;
 
-    public DownloadLogPageAdminController(DownloadLogQueryService downloads) {
+    public DownloadLogPageAdminController(DownloadLogQueryService downloads, LogPersonalViewService personal) {
         this.downloads = downloads;
+        this.personal = personal;
     }
 
     /** {@code board} filters by board; {@code page} is 1-based. */
@@ -30,5 +37,12 @@ public class DownloadLogPageAdminController {
         model.addAttribute("boardId", board);
         model.addAttribute("retentionMonths", downloads.retentionMonths());
         return "admin/attachment-downloads";
+    }
+
+    /** The row's "개인정보 보기": its nickname and IP whole, audited and limited. */
+    @PostMapping(value = "/api/admin/attachment-downloads/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public LogPersonal personal(@PathVariable Long id) {
+        return personal.show(DownloadLogQueryService.MENU, id, downloads::personal);
     }
 }

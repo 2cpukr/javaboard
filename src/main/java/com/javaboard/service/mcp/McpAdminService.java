@@ -4,6 +4,7 @@ import com.javaboard.config.StorageTimeZone;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.mcp.McpUsage;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.board.BoardRepository;
@@ -11,6 +12,7 @@ import com.javaboard.repository.mcp.McpUsageRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberMask;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The administrator's MCP screen (menu {@value #MENU}): whether the two addresses are open, which boards AI apps may
@@ -39,10 +42,12 @@ public class McpAdminService {
     public record BoardRow(Long id, String group, String name, String code, boolean open, boolean mcpOpen) {
     }
 
-    public record MemberRow(String name, long calls) {
+    /** A member's calls, the nickname masked ({@code named}: not someone gone), with one of their rows ({@code id}). */
+    public record MemberRow(Long id, String name, boolean named, long calls) {
     }
 
-    public record AddressRow(String ipAddress, long calls) {
+    /** A visitor address's calls, the address masked, with one of its rows ({@code id}). */
+    public record AddressRow(Long id, String ipAddress, long calls) {
     }
 
     public record BoardCalls(String name, long memberCalls, long guestCalls) {
@@ -135,9 +140,10 @@ public class McpAdminService {
         var memberSums = usage.sumByMember(first, top);
         var people = names.of(memberSums.stream().map(row -> (Long) row[0]).toList());
         var members = memberSums.stream()
-                .map(row -> new MemberRow(MemberDisplayNames.nameOf(people, (Long) row[0]), number(row[1]))).toList();
+                .map(row -> new MemberRow((Long) row[2], MemberDisplayNames.maskedNameOf(people, (Long) row[0]),
+                        MemberDisplayNames.knownNameOf(people, (Long) row[0]) != null, number(row[1]))).toList();
         var addresses = usage.sumByAddress(first, top).stream()
-                .map(row -> new AddressRow((String) row[0], number(row[1]))).toList();
+                .map(row -> new AddressRow((Long) row[2], MemberMask.ip((String) row[0]), number(row[1]))).toList();
         var labels = directory.labels();
         var boardCalls = new ArrayList<BoardCalls>();
         long memberCalls = 0;
@@ -156,6 +162,13 @@ public class McpAdminService {
             months.addFirst(now);
         }
         return new Month(month, months, members, addresses, boardCalls, memberCalls, guestCalls);
+    }
+
+    /** Whose calls row {@code id} counts, whole; empty when there is no such row. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> callerPersonal(long id) {
+        return usage.findById(id).map(row -> LogPersonal.named(row.getUserId(), names.known(row.getUserId()),
+                row.getIpAddress()));
     }
 
     private static long number(Object value) {
