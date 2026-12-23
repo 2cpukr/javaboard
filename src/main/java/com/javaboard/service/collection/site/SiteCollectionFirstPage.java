@@ -54,7 +54,7 @@ public class SiteCollectionFirstPage implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LAYOUT;
+        return SettingGroups.COLLECTION;
     }
 
     @Override

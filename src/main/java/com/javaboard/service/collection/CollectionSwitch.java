@@ -1,6 +1,7 @@
 package com.javaboard.service.collection;
 
 import com.javaboard.exception.BusinessException;
+import com.javaboard.service.collection.site.SiteCollectionFirstPage;
 import com.javaboard.service.settings.CachedSetting;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SettingGroups;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Whether members have a 내 글 모음 at all: site setting {@value #KEY} (group "회원", off at first). While off, the menu
+ * Whether members have a 내 글 모음 at all: site setting {@value #KEY} (group "모음", off at first). While off, the menu
  * and every collection's address are gone; what members chose stays. Templates use {@code @collectionSwitch}.
  */
 @Component("collectionSwitch")
@@ -31,7 +32,13 @@ public class CollectionSwitch implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.MEMBER;
+        return SettingGroups.COLLECTION;
+    }
+
+    /** The members' collections, the site's, then the first page one of the site's may be. */
+    @Override
+    public List<String> startingOrder() {
+        return List.of(KEY, SiteCollectionSwitch.KEY, SiteCollectionFirstPage.KEY, SiteCollectionFirstPage.AUDIENCE_KEY);
     }
 
     @Override
