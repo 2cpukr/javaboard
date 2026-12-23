@@ -9,7 +9,8 @@ import org.springframework.ui.Model;
 
 /**
  * One audit log screen ({@code admin/audit-logs.html}, shared by all four): its menu key (page {@code /admin/<menu>}),
- * heading, description, whether rows have an outcome column, and which table's actions it lists.
+ * heading, description, whether rows have an outcome column, and which table's actions it lists. All but the
+ * administrators' own show usernames and addresses masked.
  */
 record AuditLogScreen(String menu, String title, String description, boolean outcomes, AuditLogKind kind) {
 
@@ -22,6 +23,11 @@ record AuditLogScreen(String menu, String title, String description, boolean out
     static final AuditLogScreen SECURITY = new AuditLogScreen("security-logs", "보안 로그",
             "로그인 성공·실패와 접근 거부 기록", true, AuditLogKind.SECURITY);
 
+    /** Whether the rows' usernames and addresses are masked, each with a "개인정보 보기". */
+    public boolean masked() {
+        return kind != AuditLogKind.ADMIN;
+    }
+
     /**
      * Puts one page (1-based) of the reader's logs that the filter keeps, the filter and this screen into the model;
      * returns the view. The outcome is only a filter where rows have one.
@@ -31,6 +37,7 @@ record AuditLogScreen(String menu, String title, String description, boolean out
         AdminListPage.show(model, "logs", page, number -> reader.findPage(filter, number));
         model.addAttribute("screen", this);
         model.addAttribute("filter", filter);
+        model.addAttribute("memberName", reader.memberName(filter));
         model.addAttribute("listUrl", filter.link("/admin/" + menu));
         return "admin/audit-logs";
     }

@@ -4,14 +4,17 @@ import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.auditlog.BoardAuditLogReader;
+import com.javaboard.service.member.LogPersonalViewService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
@@ -26,9 +29,11 @@ import java.util.List;
 public class BoardAuditLogController {
 
     private final BoardAuditLogReader logs;
+    private final LogPersonalViewService personal;
 
-    public BoardAuditLogController(BoardAuditLogReader logs) {
+    public BoardAuditLogController(BoardAuditLogReader logs, LogPersonalViewService personal) {
         this.logs = logs;
+        this.personal = personal;
     }
 
     @GetMapping(value = "/admin/board-audit-logs", produces = MediaType.TEXT_HTML_VALUE)
@@ -36,8 +41,9 @@ public class BoardAuditLogController {
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                        @RequestParam(required = false) String outcome, @RequestParam(required = false) String action,
-                       @RequestParam(required = false) Integer hours, Model model) {
-        return AuditLogScreen.BOARD.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours), logs);
+                       @RequestParam(required = false) Integer hours,
+                       @RequestParam(required = false) Long member, Model model) {
+        return AuditLogScreen.BOARD.show(model, page, AuditLogFilter.of(q, from, to, outcome, action, hours, member), logs);
     }
 
     /** The row's "더보기" (User-Agent, details), read only when it is opened. */
@@ -45,5 +51,12 @@ public class BoardAuditLogController {
     @ResponseBody
     public List<AuditLogDetail> details(@PathVariable Long id) {
         return logs.details(id);
+    }
+
+    /** The row's "개인정보 보기": its username and IP whole, audited and limited. */
+    @PostMapping(value = "/api/admin/board-audit-logs/{id}/personal", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public LogPersonal personal(@PathVariable Long id) {
+        return personal.show("board-audit-logs", id, logs::personal);
     }
 }

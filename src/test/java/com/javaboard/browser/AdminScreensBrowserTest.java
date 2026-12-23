@@ -237,6 +237,20 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
+        page.navigate("/admin/security-logs");
+        var id = page.locator(".audit-row:has([data-personal=username]) td").first().innerText();
+        var row = page.locator(".audit-row:has(td:first-child:text-is('" + id + "'))");
+        var address = row.locator("[data-personal=ip]");
+        assertThat(address).containsText("*");
+        row.locator(".reveal-personal").click();
+        assertThat(address).not().containsText("*");
+        assertThat(row.locator("[data-personal=username]")).not().containsText("*");
+        assertThat(row.locator(".reveal-personal")).hasCount(0);
+        screenshot("admin-security-log-personal");
+    }
+
+    @Test
     void memberGroupsAreCreatedEditedAndDeletedThroughTheirDialogs() {
         page.navigate("/admin/member-groups");
 
@@ -923,7 +937,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         // The account part: email verified box, SNS links with "해제" (at once) and the sign-in log link.
         assertThat(info.locator("input[name=emailVerified]")).not().isChecked();
         assertThat(info.locator("#info-social-list")).containsText("br***@naver.com");
-        assertThat(info.locator("#info-sign-ins")).hasAttribute("href", java.util.regex.Pattern.compile("/admin/security-logs/members/\\d+$"));
+        assertThat(info.locator("#info-sign-ins")).hasAttribute("href", java.util.regex.Pattern.compile("/admin/security-logs\\?member=\\d+$"));
         screenshot("admin-member-account");
         info.locator(".social-unlink[data-provider=naver]").click();
         assertThat(info.locator(".social-unlink[data-provider=naver]")).hasCount(0);

@@ -256,7 +256,7 @@
                     <ul id="info-social-list" class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200 text-sm"></ul>
                     <p class="mt-1 text-xs text-slate-500">해제는 바로 저장되고 감사 로그에 남습니다. 비밀번호가 없는 회원의 마지막 SNS는 해제할 수 없습니다.</p>
                 </div>
-                <a id="info-sign-ins" th:if="${@adminMenuAccess.canRead('security-logs')}" th:attr="data-base=@{/admin/security-logs/members/}"
+                <a id="info-sign-ins" th:if="${@adminMenuAccess.canRead('security-logs')}" th:attr="data-base=@{/admin/security-logs(member='')}"
                    href="#" class="inline-flex items-center text-sm font-medium text-indigo-600 hover:underline">로그인 기록 보기 (보안 로그)</a>
                 <!--/* The member's profile (member-profile.js fills it on opening): an administrator removes unsuitable
                        parts of the profile text or signature, or the whole nickname icon. A part the member has none of

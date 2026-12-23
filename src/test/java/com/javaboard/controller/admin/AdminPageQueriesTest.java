@@ -55,7 +55,8 @@ class AdminPageQueriesTest extends AdminWebTestSupport {
 
     /**
      * A log searched by a whole username or IP address is answered by an index: that account's or address's rows only
-     * (not those of a longer username), without the word looked for in every row. Part of one is still found anywhere.
+     * (not those of a longer username), without the word looked for in every row. Of a masked value only the shown start
+     * of an address finds rows, never part of a username.
      */
     @Test
     void aWholeUsernameOrAddressIsNotLookedForInEveryLogRow() throws Exception {
@@ -74,10 +75,10 @@ class AdminPageQueriesTest extends AdminWebTestSupport {
                         .noneMatch(s -> !whole.contains("%20") && s.contains(" like "))
                         .allMatch(s -> s.contains(whole.startsWith("log") ? ".user_id=?" : ".ip_address=?"));
             }
-            for (var part : List.of("log-word", "10.77.1")) {
-                assertThat(search(client, part)).as(part)
-                        .contains(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>", "찾은 기록 2건");
-            }
+            assertThat(search(client, "10.77.1"))
+                    .contains(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>", "찾은 기록 2건");
+            assertThat(search(client, "log-word"))
+                    .doesNotContain(">" + mine.getId() + "</td>", ">" + theirs.getId() + "</td>");
         } finally {
             securityLogRepository.deleteAll(List.of(mine, theirs));
         }
