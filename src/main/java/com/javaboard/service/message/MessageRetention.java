@@ -59,6 +59,12 @@ public class MessageRetention implements SiteSettingDefinitions {
         return SettingGroups.MESSAGE;
     }
 
+    /** What is deleted does not come back. */
+    @Override
+    public boolean superAdminOnly(String key) {
+        return true;
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(KEY, DEFAULT_MONTHS, MIN_MONTHS, MAX_MONTHS,

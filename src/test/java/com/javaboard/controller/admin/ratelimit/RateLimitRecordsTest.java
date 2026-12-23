@@ -72,8 +72,9 @@ class RateLimitRecordsTest extends WebIntegrationTest {
 
     @BeforeAll
     void seed() {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        // The settings the screen links to are only a super administrator's.
+        adminUserRepository.save(new AdminUser(
+                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
     }
 
     /** Its own recorder and no alerts of other tests: an alert is per limit, not per address. */

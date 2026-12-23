@@ -20,7 +20,10 @@ import java.util.stream.Collectors;
 @Service
 public class AppliedLimitList {
 
-    /** A limit and the settings tab that changes it ({@code null}s when it is written in the code). */
+    /**
+     * A limit, its settings group ({@code null} when it is written in the code) and the settings tab that changes it
+     * ({@code null} also when the signed-in administrator does not see the setting there).
+     */
     public record Row(AppliedLimit limit, String group, String tab) {
     }
 
@@ -39,11 +42,14 @@ public class AppliedLimitList {
     private final List<AppliedLimits> owners;
     private final SiteSettingRepository settings;
     private final SiteSettingGroupRepository groups;
+    private final SettingLinks links;
 
-    public AppliedLimitList(List<AppliedLimits> owners, SiteSettingRepository settings, SiteSettingGroupRepository groups) {
+    public AppliedLimitList(List<AppliedLimits> owners, SiteSettingRepository settings, SiteSettingGroupRepository groups,
+                            SettingLinks links) {
         this.owners = owners;
         this.settings = settings;
         this.groups = groups;
+        this.links = links;
     }
 
     /** Two queries, besides settings no longer cached. */
@@ -57,7 +63,7 @@ public class AppliedLimitList {
         return new View(places(limits, true, stored, names), places(limits, false, stored, names));
     }
 
-    private static List<Place> places(List<AppliedLimit> limits, boolean recorded, Map<String, SiteSetting> stored,
+    private List<Place> places(List<AppliedLimit> limits, boolean recorded, Map<String, SiteSetting> stored,
                                       Map<Long, String> names) {
         var places = new LinkedHashMap<String, List<Row>>();
         limits.stream().filter(limit -> limit.recorded() == recorded).forEach(limit ->
@@ -65,12 +71,12 @@ public class AppliedLimitList {
         return places.entrySet().stream().map(place -> new Place(place.getKey(), List.copyOf(place.getValue()))).toList();
     }
 
-    private static Row row(AppliedLimit limit, Map<String, SiteSetting> stored, Map<Long, String> names) {
+    private Row row(AppliedLimit limit, Map<String, SiteSetting> stored, Map<Long, String> names) {
         var setting = limit.settingKey() == null ? null : stored.get(limit.settingKey());
         if (setting == null) {
             return new Row(limit, null, null);
         }
         return new Row(limit, setting.getGroupId() == null ? "미분류" : names.get(setting.getGroupId()),
-                SettingLinks.tabOf(setting));
+                links.opens(setting.getSettingKey()) ? SettingLinks.tabOf(setting) : null);
     }
 }

@@ -21,7 +21,7 @@
                     <h2 id="rules-title" class="text-base font-semibold text-slate-900">지금 적용 중인 스로틀링</h2>
                     <p class="mt-0.5 text-sm text-slate-500">하나라도 넘으면 거절하고 아래 기록에 한 줄 남깁니다.</p>
                 </div>
-                <a id="throttle-settings" th:href="@{/admin/settings} + ${settingTab}" class="text-sm font-medium text-indigo-700 hover:underline">스로틀링 설정 바꾸기 →</a>
+                <a id="throttle-settings" th:if="${settingTab != null}" th:href="@{/admin/settings} + ${settingTab}" class="text-sm font-medium text-indigo-700 hover:underline">스로틀링 설정 바꾸기 →</a>
             </div>
             <div th:replace="~{admin/rate-limits :: limitTable(${limits.recorded()}, '지금 적용 중인 스로틀링 표', false)}"></div>
         </section>
@@ -114,7 +114,7 @@
                 <td class="min-w-48 px-4 py-3 text-slate-600" th:text="${row.limit().conditions().isEmpty()} ? '-' : ${row.limit().outcome()}">5분 동안 사이트 요청 거절</td>
                 <td th:if="${links}" class="whitespace-nowrap px-4 py-3">
                     <a th:if="${row.tab()}" th:href="@{/admin/settings} + ${row.tab()}" class="font-medium text-indigo-700 hover:underline" th:text="${row.group()}">회원</a>
-                    <span th:unless="${row.tab()}" class="text-slate-500">코드에 정해짐</span>
+                    <span th:unless="${row.tab()}" class="text-slate-500" th:text="${row.group()} ?: '코드에 정해짐'">코드에 정해짐</span>
                 </td>
             </tr>
         </th:block>

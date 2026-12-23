@@ -1,0 +1,34 @@
+(관리자 로그인 제한을 다른 관리자가 풀 수 있는 것을 알리고, 최고 관리자만 바꾸게 할지 물음)
+ㅇㅇ. 환경설정중에 최고 관리자만 바꿀 수 있는 조건들을 분류해서 그 조건들은 최고 관리자에게만 나오게 하는 것은 어때?
+ㅇㅇ. 그리고 최고 관리자만 바꾸는 조건은 일반 관리자가 환경변수 검색할 때 나오지 않게 해줘
+
+사용자 결정:
+- 아래 목록대로 한다. 최고 관리자가 아닌 관리자에게는 목록과 설정 찾기에 나오지 않는다.
+  - 그룹 전체: 로그인·계정 보안, 스로틀링, 메일·인증, MCP, 로그 보관, 긴급 알림, DB
+  - 앱: 로그인 유지 기간, 접근 토큰 시간, SNS 로그인 돌아갈 주소
+  - 자동 삭제: 탈퇴 회원, 인증 안 한 회원, 오래된 쪽지
+  - 상담 문의 비밀번호 틀린 횟수와 잠금 시간
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- SiteSettingDefinitions.superAdminOnly(key): 설정 소유자가 정함. 기본은 처음 그룹이 SettingGroups.SUPER_ADMIN_ONLY인 설정 모두라서, 그 그룹에 새로 더하는 설정도 저절로 최고 관리자 전용이고 다른 그룹으로 옮겨도 그대로임.
+- SettingScreenAccess: 최고 관리자가 아니면 설정 화면(찾기 포함), 조회 API, 값 경고, 자리 옮기기에 나오지 않고 저장은 403.
+- 스로틀링 기록·AI 연결(MCP) 화면: 볼 수 없는 설정으로 가는 링크를 숨김. MCP 화면은 그 자리에 "켜고 끄기와 호출 한도는 최고 관리자가 정합니다."
+- SignInCallbackCheck를 없앰(앱 SNS 로그인 주소만 막던 것, 위 규칙이 대신함).
+
+달라지는 점
+- 설정 권한을 받은 등록·지정 관리자는 위 설정을 더 볼 수도 바꿀 수도 없음. 스로틀링 기록 화면의 "지금 적용 중인 스로틀링" 표(값 읽기)는 그 메뉴 권한으로 그대로 보임.
+
+DB 변경 없음.
+
+사이트 저장소(custom)
+- 기본 관리자 템플릿 admin/mcp.html, admin/rate-limits.html이 바뀜(settingTab이 null일 수 있음). 관리자 화면은 custom으로 바꾸지 않으므로 옮길 것 없음.
+
+재사용한 공통 코드
+- SiteSettingRegistry, AdminMenuAccess.isSuperAdmin, SettingLinks.
+
+테스트
+- 추가: SecuritySettingPermissionSecurityTest(바꾸기 거부 4개, 화면·API에 안 나옴, 다른 화면의 링크), McpAdminTest.
+- 고침: 최고 관리자로 확인하게 된 것 RateLimitRecordsTest, SocialLoginOffWarningTest, LoginThrottleTest.
+- 돌린 것: 전체 테스트(브라우저 제외) 1,647개 가운데 위에서 고친 2개만 실패, 고친 뒤 그 클래스들 통과. 브라우저 테스트는 PR의 CI로 확인.

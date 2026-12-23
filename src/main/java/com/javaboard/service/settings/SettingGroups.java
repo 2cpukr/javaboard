@@ -1,6 +1,7 @@
 package com.javaboard.service.settings;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The settings screen's starting groups, by what an administrator looks for (사용자 요청 2026-12-19: 기능·관심별로).
@@ -37,6 +38,13 @@ public final class SettingGroups {
     public static final List<String> ORDER = List.of(SITE, ANALYTICS, LAYOUT, BANNER, BOARD, ATTACHMENT, POSTING, REPORT,
             MEMBER, MESSAGE, POINT, FUN, LOGIN, MAIL, POLICY, BOT, RATE_LIMIT, APP, MCP, ALERT, LOG,
             NOTIFICATION, DATABASE);
+
+    /**
+     * Groups whose settings only super administrators see and change
+     * ({@link SiteSettingDefinitions#superAdminOnly}): they take down what protects the site, erase its records, open it
+     * to outside apps or can stop it (user decision 2026-12-23).
+     */
+    static final Set<String> SUPER_ADMIN_ONLY = Set.of(LOGIN, MAIL, RATE_LIMIT, MCP, ALERT, LOG, DATABASE);
 
     private SettingGroups() {
     }

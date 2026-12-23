@@ -130,8 +130,8 @@ class LoginThrottleTest extends WebIntegrationTest {
     }
 
     @Test
-    void administratorsSetTheLimitsOnTheSettingsScreen() throws Exception {
-        saveAdmin("throttle-settings");
+    void superAdministratorsSetTheLimitsOnTheSettingsScreen() throws Exception {
+        saveAdmin("throttle-settings", AdminRole.SUPER_ADMIN);
         var response = sendJson("PUT", "/api/admin/settings", "throttle-settings", PASSWORD,
                 "{\"settingKey\":\"login.lock_minutes\",\"settingValue\":\"30\",\"valueType\":\"NUMBER\"}");
         assertThat(response.statusCode()).isEqualTo(200);
