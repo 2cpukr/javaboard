@@ -97,7 +97,8 @@ class PostCollectionCacheTest extends CollectionWebTest {
         }
 
         var again = SqlLog.during(() -> page(browser(), address));
-        assertThat(again).noneMatch(sql -> sql.contains("article_attachments") || sql.matches(".*\\.content(_doc)?\\b.*"));
+        assertThat(again).noneMatch(sql -> sql.contains("article_attachments") || sql.matches(".*\\.content(_doc)?\\b.*")
+                || sql.contains("post_collection_visit_stats"));
 
         for (var path : List.of(address, address + "/" + withPicture(writer, board, "여는 글"))) {
             var etag = visit(browser(), path, null).headers().firstValue(HttpHeaders.ETAG).orElseThrow();

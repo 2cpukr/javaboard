@@ -12,6 +12,7 @@ import com.javaboard.service.board.ClosedPostException;
 import com.javaboard.service.collection.CollectionDirectory;
 import com.javaboard.service.collection.CollectionReader;
 import com.javaboard.service.collection.theme.CollectionPalette;
+import com.javaboard.service.collection.visits.CollectionVisits;
 import com.javaboard.service.mail.SiteAddress;
 import com.javaboard.service.settings.SiteTheme;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,14 +44,16 @@ public class CollectionPageController implements SitePublicPages {
     private final CollectionReader reader;
     private final CollectionPostPage postPage;
     private final BoardAccess access;
+    private final CollectionVisits visits;
     private final SiteAddress address;
 
     public CollectionPageController(CollectionDirectory collections, CollectionReader reader, CollectionPostPage postPage,
-                                    BoardAccess access, SiteAddress address) {
+                                    BoardAccess access, CollectionVisits visits, SiteAddress address) {
         this.collections = collections;
         this.reader = reader;
         this.postPage = postPage;
         this.access = access;
+        this.visits = visits;
         this.address = address;
     }
 
@@ -63,7 +66,10 @@ public class CollectionPageController implements SitePublicPages {
     @GetMapping("/collections/{key}")
     public String collection(@PathVariable String key, @RequestParam(required = false) String palette,
                              @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
-                             Model model) {
+                             HttpServletRequest request, HttpServletResponse response, Model model) {
+        if (PrefetchRequest.is(request)) {
+            return PrefetchRequest.refuse(response);
+        }
         var viewerId = BoardPages.userId(principal);
         var collection = collections.shown(key, viewerId);
         var look = collections.look(collection, viewerId);
@@ -73,6 +79,7 @@ public class CollectionPageController implements SitePublicPages {
         model.addAttribute("previewed", preview.isPresent());
         model.addAttribute("listing", reader.listing(collection, authentication, viewerId));
         addFrame(model, look, authentication);
+        visits.page(collection, request, authentication);
         return "collection/page";
     }
 
@@ -98,6 +105,7 @@ public class CollectionPageController implements SitePublicPages {
         model.addAttribute("look", look);
         model.addAttribute("place", place);
         addFrame(model, look, authentication);
+        visits.post(collection, articleId, request, authentication);
         return "collection/post";
     }
 
