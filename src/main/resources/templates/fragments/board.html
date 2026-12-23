@@ -238,7 +238,13 @@
        the web editor over it. board/write and the 상담 문의 form (board/contact). */-->
 <div th:fragment="contentBox(editor)" class="space-y-1.5"
      th:with="hasError=${#fields.hasErrors('content')},rich=${editor != null and editor.enabled()}">
-    <label for="article-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+    <div class="flex items-center justify-between gap-2">
+        <label for="article-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
+        <!--/* A reply (quote, ReplyQuotes): puts the post answered under the text, or takes it out again (site-ui/quote-button.js). */-->
+        <button th:unless="${#strings.isEmpty(quote)}" type="button" id="article-quote" hidden data-quote-for="article-body" th:data-quote="${quote}"
+                data-quote-put="원글 내용 넣기" data-quote-take="원글 내용 빼기"
+                class="shrink-0 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">원글 내용 넣기</button>
+    </div>
     <th:block th:if="${rich}"><div th:replace="~{fragments/editor :: box(${editor})}"></div></th:block>
     <p th:if="${editor != null and editor.losesFormat()}" class="editor-loses-format rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
         이 글은 웹편집기로 쓴 글이지만 이 게시판은 이제 텍스트만 받습니다. 저장하면 서식·이미지·동영상이 사라지고 아래 글자만 남습니다.</p>

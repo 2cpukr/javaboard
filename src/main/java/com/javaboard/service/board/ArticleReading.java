@@ -57,14 +57,27 @@ public class ArticleReading {
         var article = read(board, id, readerId, permissions);
         check.accept(article);
         boolean covered = covered(readerId, article);
-        if (!exempt(article, readerId, permissions, covered)) {
-            long price = charges.stream().mapToLong(charge -> charge.price(board.getId(), id, readerId)).sum();
-            if (price > 0) {
-                throw new PostPriceException(price);
-            }
+        long price = exempt(article, readerId, permissions, covered) ? 0 : price(board, id, readerId);
+        if (price > 0) {
+            throw new PostPriceException(price);
         }
         opening(article, board, readerId, permissions, covered);
         return new FreePost(article, covered);
+    }
+
+    /**
+     * Whether the reader sees the text of a post they were already let to ({@link ArticleQueryService#findVisible}) as
+     * things are, without opening it: they may READ the board, the post is not covered for them, and opening it would
+     * take no points.
+     */
+    @Transactional(readOnly = true)
+    public boolean showsText(Board board, ArticleHead post, Long readerId, BoardPermissions permissions) {
+        return permissions.read() && !covered(readerId, post)
+                && (exempt(post, readerId, permissions, false) || price(board, post.getId(), readerId) <= 0);
+    }
+
+    private long price(Board board, Long id, Long readerId) {
+        return charges.stream().mapToLong(charge -> charge.price(board.getId(), id, readerId)).sum();
     }
 
     private Article read(Board board, Long id, Long readerId, BoardPermissions permissions) {

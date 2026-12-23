@@ -32,6 +32,30 @@ if (picker) {
         status.classList.toggle("text-slate-500", !error);
     }
 
+    // Members lately written to: one tap adds them. Those already chosen are left out of the row.
+    const recent = picker.querySelector("#recipient-recent");
+
+    function showRecent() {
+        if (!recent) {
+            return;
+        }
+        const names = chosen();
+        let left = 0;
+        for (const button of recent.querySelectorAll("button")) {
+            button.hidden = names.includes(button.dataset.nickname);
+            left += button.hidden ? 0 : 1;
+        }
+        recent.hidden = left === 0;
+    }
+
+    function full() {
+        if (chosen().length < max) {
+            return false;
+        }
+        show(`받는 사람은 한 번에 ${max}명까지 지정할 수 있습니다.`, true);
+        return true;
+    }
+
     function addChip(nickname) {
         const item = document.createElement("li");
         item.className = "recipient-chip inline-flex items-center gap-1 rounded-full bg-indigo-50 py-1 pl-3 pr-1 text-sm text-indigo-800 ring-1 ring-inset ring-indigo-200";
@@ -50,12 +74,14 @@ if (picker) {
         item.append(name, field, remove);
         list.append(item);
         wireRemove(remove);
+        showRecent();
     }
 
     function wireRemove(button) {
         button.hidden = false;
         button.addEventListener("click", () => {
             button.closest("li").remove();
+            showRecent();
             input.focus();
         });
     }
@@ -69,8 +95,7 @@ if (picker) {
             show(`${nickname}님은 이미 추가했습니다.`, true);
             return;
         }
-        if (chosen().length >= max) {
-            show(`받는 사람은 한 번에 ${max}명까지 지정할 수 있습니다.`, true);
+        if (full()) {
             return;
         }
         add.disabled = true;
@@ -100,6 +125,15 @@ if (picker) {
     for (const button of list.querySelectorAll("button[data-remove]")) {
         wireRemove(button);
     }
+    recent?.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (button && !full()) {
+            addChip(button.dataset.nickname);
+            show(`${button.dataset.nickname}님을 추가했습니다.`, false);
+            input.focus();
+        }
+    });
+    showRecent();
     add.hidden = false;
     add.addEventListener("click", addTyped);
     input.addEventListener("keydown", event => {

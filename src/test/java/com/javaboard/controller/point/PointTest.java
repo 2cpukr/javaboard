@@ -278,6 +278,20 @@ class PointTest extends BoardWebTest {
         assertThat(visitor.body()).contains("로그인한 회원만 이 글을 볼 수 있습니다.");
     }
 
+    /** The reply form has a post's text (원글 내용 넣기) only for who has paid for it, and takes nothing itself. */
+    @Test
+    void theReplyFormShowsAPaidPostOnlyOnceItWasRead() throws Exception {
+        boardRules(rules(true, 0, -5, 0, 0, 0));
+        long article = write(member("pt-writer"), board, "답글 달 유료 글", "답글 달 유료 본문");
+        var reader = member("pt-reader");
+        jdbcTemplate.update("UPDATE users SET points = 7 WHERE username = 'pt-reader'");
+        assertThat(page(reader, post(article) + "/reply")).contains("답글 달 유료 글").doesNotContain("유료 본문");
+        assertThat(points("pt-reader")).isEqualTo(7);
+        page(reader, post(article));
+        assertThat(page(reader, post(article) + "/reply")).contains("data-quote=", "답글 달 유료 본문");
+        assertThat(points("pt-reader")).isEqualTo(2);
+    }
+
     @Test
     void aCoveredPostOfABlockedMemberCostsNothingUntilItIsShown() throws Exception {
         boardRules(rules(true, 0, -5, 0, 0, 0));

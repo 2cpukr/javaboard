@@ -99,7 +99,7 @@
                     <input name="repeatMinutes" type="number" min="1" max="1440" required th:value="${overview.repeatMinutes()}" th:class="${input}">
                     <span class="mt-1 block text-xs text-slate-500">공격이 길게 이어져도 이 간격마다 한 번만 보냅니다(조건의 기간이 더 길면 그 기간).</span></label>
             </div>
-            <div class="space-y-3 border-t border-slate-200 px-5 py-4">
+            <div class="space-y-3 px-5 pb-5">
                 <div th:replace="~{admin/dialogs :: errors('rules-errors')}"></div>
                 <div class="flex flex-wrap items-center justify-between gap-2"><p th:replace="~{fragments/form :: requiredNote}"></p><button data-manage type="submit" th:class="${button}">저장</button></div>
             </div>

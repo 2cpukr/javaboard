@@ -81,6 +81,9 @@ class MessageWebTest extends WebIntegrationTest {
     @Autowired
     private com.javaboard.service.message.MessageService messageService;
 
+    @Autowired
+    private com.javaboard.service.message.MessageWriting messageWriting;
+
     @BeforeAll
     void seed() {
         var hash = passwordEncoder.encode(PASSWORD);
@@ -639,5 +642,71 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(page(bob, "/messages/kept")).contains("밥이 보관한 쪽지");
         assertThat(page(alice, "/messages/sent")).doesNotContain("밥이 보관한 쪽지").contains("새 쪽지");
         assertThat(retention.removeBefore(Instant.parse("2021-01-01T00:00:00Z"))).as("nothing left to take").isZero();
+    }
+
+    /** The text the answer form's "이전 내용 넣기" puts in, or {@code null} without the button. */
+    private static String quote(String page) {
+        var found = java.util.regex.Pattern.compile("data-quote=\"([^\"]*)\"").matcher(page);
+        return found.find() ? org.springframework.web.util.HtmlUtils.htmlUnescape(found.group(1)) : null;
+    }
+
+    private void sendText(HttpClient client, String to, String title, String content) throws Exception {
+        assertThat(location(submitForm(client, WRITE, WRITE, message(List.of(to), title, content)))).startsWith("/messages/sent");
+    }
+
+    @Test
+    void anAnswerMayQuoteOnlyTheMessageAnswered() throws Exception {
+        var alice = member("msg-alice");
+        var bob = member("msg-bob");
+        sendText(alice, "밥", "인용", "첫 줄 <b>\"따옴표\"</b>\n둘째 줄");
+        long id = messageTo("msg-bob", "인용");
+        var form = WRITE + "?to=" + q("앨리스") + "&reply=" + id;
+
+        var page = page(bob, form);
+        assertThat(quote(page)).startsWith("\n\n----- 이전 쪽지 -----\n보낸 사람: 앨리스 (")
+                .endsWith(")\n\n첫 줄 <b>\"따옴표\"</b>\n둘째 줄");
+        assertThat(page).contains("name=\"reply\" value=\"" + id + "\"").doesNotContain("id=\"recipient-recent\"")
+                .containsPattern("<textarea[^>]*></textarea>");
+
+        // A refused answer comes back with the button; the answer's own quote is not quoted again.
+        var refused = submitForm(bob, form, WRITE, Map.of("recipients", "앨리스", "title", "", "content", "답", "reply", String.valueOf(id)));
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(quote(refused.body())).isEqualTo(quote(page));
+        sendText(bob, "앨리스", "Re: 인용", "내 답" + quote(page));
+        assertThat(quote(page(alice, WRITE + "?reply=" + messageTo("msg-alice", "Re: 인용")))).endsWith(")\n\n내 답");
+
+        // Nobody else's message, and nothing to quote in one's own.
+        assertThat(get(member("msg-carol"), WRITE + "?reply=" + id).statusCode()).isEqualTo(403);
+        assertThat(quote(page(alice, WRITE + "?reply=" + id))).isNull();
+        assertThat(quote(page(bob, WRITE))).isNull();
+    }
+
+    @Test
+    void aLongQuoteLeavesRoomForTheAnswer() throws Exception {
+        sendText(member("msg-alice"), "밥", "긴 쪽지", "가".repeat(1000));
+        assertThat(quote(page(member("msg-bob"), WRITE + "?reply=" + messageTo("msg-bob", "긴 쪽지"))))
+                .hasSize(800).endsWith("가\n…(뒷부분 줄임)");
+    }
+
+    @Test
+    void theFormOffersTheMembersLatelyWrittenToOrHeardFrom() throws Exception {
+        var alice = member("msg-alice");
+        assertThat(page(alice, WRITE)).doesNotContain("recipient-recent");
+        send(alice, List.of("에린"), "하나");
+        send(alice, List.of("밥", "앨리스"), "둘");
+        send(member("msg-carol"), List.of("앨리스"), "셋");
+        send(member("msg-dave"), List.of("앨리스"), "넷");
+        assertThat(messageWriting.recent(id("msg-alice"))).containsExactly("데이브", "캐럴", "밥", "에린");
+        assertThat(page(alice, WRITE)).contains("id=\"recipient-recent\"", "data-nickname=\"데이브\"");
+
+        // Not whoever cannot be written to now, nor a message taken out of the box.
+        submitForm(member("msg-dave"), "/my/blocks", "/my/blocks", Map.of("nickname", "앨리스"));
+        messageService.remove(id("msg-alice"), List.of(messageTo("msg-erin", "하나")));
+        jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE username = 'msg-bob'");
+        try {
+            assertThat(messageWriting.recent(id("msg-alice"))).containsExactly("캐럴");
+        } finally {
+            jdbcTemplate.update("UPDATE users SET status = 'ACTIVE' WHERE username = 'msg-bob'");
+        }
     }
 }

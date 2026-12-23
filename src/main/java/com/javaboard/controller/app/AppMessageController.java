@@ -5,14 +5,17 @@ import com.javaboard.dto.app.AppMessagePage;
 import com.javaboard.dto.app.AppMessageView;
 import com.javaboard.dto.message.MessageBox;
 import com.javaboard.dto.message.MessageForm;
+import com.javaboard.dto.message.MessageReply;
 import com.javaboard.dto.message.MessageSearch;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.security.DatabaseUserPrincipal;
+import com.javaboard.service.message.MessageBoxNotice;
 import com.javaboard.service.message.MessageKeeping;
 import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
+import com.javaboard.service.message.MessageWriting;
 import com.javaboard.service.report.MessageReportService;
 import com.javaboard.service.request.RequestKeys;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,10 +54,14 @@ public class AppMessageController {
     private final MemberDisplayNames names;
     private final MessageKeeping keeping;
     private final MessageReportService reports;
+    private final MessageWriting writing;
+    private final MessageBoxNotice notice;
 
     public AppMessageController(MessageQueryService queries, MessageService messages, MessageSettings settings,
                                 AppForms forms, MemberDisplayNames names, MessageKeeping keeping, RequestKeys once,
-                                MessageReportService reports) {
+                                MessageReportService reports, MessageWriting writing, MessageBoxNotice notice) {
+        this.writing = writing;
+        this.notice = notice;
         this.reports = reports;
         this.once = once;
         this.names = names;
@@ -71,7 +78,7 @@ public class AppMessageController {
 
     @GetMapping
     @Operation(summary = "쪽지함", description = "box=inbox(받은 쪽지함, 기본), sent(보낸 쪽지함) 또는 kept(보관함: 받은·보낸 쪽지 중 "
-            + "보관한 것, 보관 기간이 지나도 지우지 않음; 행의 received로 구분). 검색 field=TITLE_CONTENT·TITLE·CONTENT, q")
+            + "보관한 것, 보관 기간이 지나도 지우지 않음; 행의 received로 구분). 검색 field=TITLE_CONTENT·TITLE·CONTENT·NICKNAME(상대 닉네임 전체), q")
     public AppMessagePage list(@RequestParam(defaultValue = "inbox") String box,
                                @RequestParam(defaultValue = "1") int page,
                                @RequestParam(required = false) MessageSearch.Field field,
@@ -80,7 +87,7 @@ public class AppMessageController {
         var which = MessageBox.ofPath(box);
         Long userId = principal.getUserId();
         long unread = queries.recountUnread(userId);
-        return AppMessagePage.of(queries.page(userId, which, page, new MessageSearch(field, q)), unread);
+        return AppMessagePage.of(queries.page(userId, which, page, new MessageSearch(field, q)), unread, notice.of(which));
     }
 
     @GetMapping("/unread-count")
@@ -103,10 +110,10 @@ public class AppMessageController {
                                      @RequestParam(required = false) Long reply,
                                      @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         var recipient = toKey != null ? names.nicknameByPublicId(toKey) : to;
-        var form = new MessageForm(recipient == null ? List.of() : List.of(recipient),
-                reply == null ? null : queries.replyTitle(principal.getUserId(), reply));
+        var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
+        var form = new MessageForm(recipient == null ? List.of() : List.of(recipient), answer.title());
         return new AppMessageCompose(form.getRecipients(), form.getTitle(), MessageForm.MAX_RECIPIENTS, settings.dailyLimit(),
-                settings.composeNotice());
+                settings.composeNotice(), reply == null ? writing.recent(principal.getUserId()) : List.of(), answer.quote());
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
