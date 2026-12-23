@@ -95,6 +95,10 @@ spring:
       initialize-schema: never
 
 javaboard:
+  # Whether the domain of an email a member types takes mail is asked from the DNS (MemberEmailCheck). Off where the
+  # server's DNS does not know the outside domains.
+  email-domain-check:
+    enabled: ${JAVABOARD_EMAIL_DOMAIN_CHECK:true}
   # Site settings and the boards' settings are read from memory. A change on the admin screens applies at once on this
   # server; the time is only how long another server, or a change made directly in the database, may go unseen. A site
   # on one server may set it long (e.g. 1d).

@@ -6,6 +6,7 @@ import com.javaboard.dto.member.RegisterForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.SignupLimit;
 import com.javaboard.service.audit.AuditRecorder;
+import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import jakarta.validation.Valid;
@@ -22,9 +23,11 @@ public class RegisterPageController {
     private final MemberSelfService memberSelfService;
     private final SignupLimit signupLimit;
     private final EmailVerificationService emailVerification;
+    private final MemberEmailCheck emailCheck;
 
     public RegisterPageController(MemberSelfService memberSelfService, SignupLimit signupLimit,
-                                  EmailVerificationService emailVerification) {
+                                  EmailVerificationService emailVerification, MemberEmailCheck emailCheck) {
+        this.emailCheck = emailCheck;
         this.emailVerification = emailVerification;
         this.memberSelfService = memberSelfService;
         this.signupLimit = signupLimit;
@@ -44,6 +47,7 @@ public class RegisterPageController {
             if (result.hasErrors()) {
                 return "register";
             }
+            emailCheck.requireTakesMail(form.getEmail());
             memberSelfService.register(form);
         } catch (BusinessException e) {
             FormErrors.reject(result, e);

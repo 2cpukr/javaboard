@@ -59,6 +59,9 @@ javaboard:
   # Email domain block tests add blocks in the database and check sign-up at once.
   email-domain-block:
     cache-ttl: 0s
+  # Tests sign up with example.com, which takes no mail, and never ask the real DNS (MemberEmailCheckTest).
+  email-domain-check:
+    enabled: false
   agent-stats:
     scheduled-flush: false
     # Small batches, so the tests write more than one.

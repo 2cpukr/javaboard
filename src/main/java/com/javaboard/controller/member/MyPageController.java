@@ -17,6 +17,7 @@ import com.javaboard.security.SessionSignIn;
 import com.javaboard.service.member.MemberConsentService;
 import com.javaboard.service.member.MemberBioService;
 import com.javaboard.service.app.UsernameChange;
+import com.javaboard.service.member.MemberEmailCheck;
 import com.javaboard.service.member.MemberSelfService;
 import com.javaboard.service.member.verification.EmailVerificationService;
 import com.javaboard.service.member.SocialAccountQueryService;
@@ -58,11 +59,13 @@ public class MyPageController {
     private final MyReauthPage reauthPage;
     private final MemberBioService bios;
     private final java.util.List<MyHomeSection> sections;
+    private final MemberEmailCheck emailCheck;
 
     public MyPageController(MemberSelfService memberSelfService, SocialAccountQueryService socialAccounts,
                             SessionSignIn sessionSignIn, UsernameChange usernameChange, MemberConsentService consents,
                             EmailVerificationService emailVerification, MyReauthPage reauthPage, MemberBioService bios,
-                            java.util.List<MyHomeSection> sections) {
+                            java.util.List<MyHomeSection> sections, MemberEmailCheck emailCheck) {
+        this.emailCheck = emailCheck;
         this.sections = sections;
         this.bios = bios;
         this.reauthPage = reauthPage;
@@ -115,6 +118,7 @@ public class MyPageController {
                                 HttpServletRequest request) {
         if (!result.hasErrors()) {
             try {
+                emailCheck.requireTakesMail(principal.getUserId(), form.getEmail());
                 memberSelfService.updateProfile(principal.getUserId(), form, userId -> ReauthSession.confirmed(request, userId));
                 return "redirect:" + EDIT + "?updated";
             } catch (BusinessException e) {

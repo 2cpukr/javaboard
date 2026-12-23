@@ -24,6 +24,8 @@ public final class FakeSnsDevServer {
         var fake = FakeSocialServer.interactive(port);
         // System properties outrank .env and environment variables, so these replace any real SNS keys.
         fake.properties().forEach(System::setProperty);
+        // Made-up people have made-up emails.
+        System.setProperty("javaboard.email-domain-check.enabled", "false");
         System.out.println("Fake SNS server (development only): " + fake.baseUrl());
         JavaboardApplication.main(args);
     }
