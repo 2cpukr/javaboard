@@ -12,6 +12,8 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.DatabaseUserDetailsService;
 import com.javaboard.service.admin.AdminUserService;
+import com.javaboard.service.member.AccountService;
+import com.javaboard.service.member.MemberAccountRules;
 import com.javaboard.support.WebIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeAll;
@@ -87,7 +89,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void superAdminCreatesAnAdminWithHashedPasswordProfileAndAudit() throws Exception {
         var response = post("users-super", """
-                {"username":"  New-Admin01 ","password":"S3cure!pass","email":" New01@Example.com "}
+                {"username":"  New-Admin01 ","password":"S3cure!pass","nickname":" 새관리자01 ","email":" New01@Example.com "}
                 """, true);
 
         assertThat(response.statusCode()).isEqualTo(201);
@@ -104,7 +106,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
         assertThat(passwordEncoder.matches("S3cure!pass", user.getPasswordHash())).isTrue();
         assertThat(profileRepository.findById(user.getId())).hasValueSatisfying(profile -> {
             assertThat(profile.getEmail()).isEqualTo("new01@example.com");
-            assertThat(profile.getNickname()).isEqualTo("new-admin01");
+            assertThat(profile.getNickname()).isEqualTo("새관리자01");
         });
         Long adminId = json.read("$.id", Long.class);
         var account = adminUserRepository.findById(adminId).orElseThrow();
@@ -126,14 +128,14 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void duplicateUsernameOrEmailIsRejectedWithConflict() throws Exception {
         assertThat(post("users-super", """
-                {"username":"dup-admin","password":"S3cure!pass","email":"dup@example.com"}
+                {"username":"dup-admin","password":"S3cure!pass","nickname":"중복관리자1","email":"dup@example.com"}
                 """, true).statusCode()).isEqualTo(201);
 
         assertProblem(post("users-super", """
-                {"username":"DUP-ADMIN","password":"S3cure!pass","email":"other@example.com"}
+                {"username":"DUP-ADMIN","password":"S3cure!pass","nickname":"중복관리자2","email":"other@example.com"}
                 """, true), 409, API, "이미 사용 중인 아이디입니다.");
         assertProblem(post("users-super", """
-                {"username":"dup-admin2","password":"S3cure!pass","email":"DUP@example.com"}
+                {"username":"dup-admin2","password":"S3cure!pass","nickname":"중복관리자3","email":"DUP@example.com"}
                 """, true), 409, API, "이미 사용 중인 이메일입니다.");
         assertThat(userRepository.findByUsername("dup-admin2")).isEmpty();
     }
@@ -141,20 +143,20 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void invalidInputReturnsFieldErrors() throws Exception {
         var problem = assertProblemAt(post("users-super", """
-                {"username":"ab","password":"short","email":"not-an-email"}
+                {"username":"ab","password":"short","nickname":"a","email":"not-an-email"}
                 """, true), 400, API);
-        assertThat(problem.read("$.errors", java.util.Map.class)).containsKeys("username", "password", "email");
+        assertThat(problem.read("$.errors", java.util.Map.class)).containsKeys("username", "password", "nickname", "email");
         assertThat(problem.jsonString()).doesNotContain("short");
         assertThat(userRepository.findByUsername("ab")).isEmpty();
 
         // Long enough but without a digit or symbol: refused on create and on a password change alike.
         var weakCreate = assertProblemAt(post("users-super", """
-                {"username":"weak-admin","password":"password1","email":"weak-admin@example.com"}
+                {"username":"weak-admin","password":"password1","nickname":"약한관리자","email":"weak-admin@example.com"}
                 """, true), 400, API);
         assertThat(weakCreate.read("$.errors", java.util.Map.class)).containsOnlyKeys("password");
         var target = createAdmin("weak-change");
         var weakChange = assertProblemAt(put("users-super", target, """
-                {"email":"weak-change@example.com","password":"12345678"}
+                {"nickname":"weak-change 닉네임","email":"weak-change@example.com","password":"12345678"}
                 """, true), 400, API + "/" + target);
         assertThat(weakChange.read("$.errors", java.util.Map.class)).containsOnlyKeys("password");
         assertThat(send(request("/api/admin/settings", "weak-change", "S3cure!pass")).statusCode()).isEqualTo(200);
@@ -163,7 +165,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void regularAdminCanViewButCannotCreateOrDelete() throws Exception {
         assertProblem(post("users-admin", """
-                {"username":"by-admin","password":"S3cure!pass","email":"by-admin@example.com"}
+                {"username":"by-admin","password":"S3cure!pass","nickname":"관리자가만듦","email":"by-admin@example.com"}
                 """, true), 403, API, "요청에 대한 접근이 거부되었습니다.");
         assertThat(userRepository.findByUsername("by-admin")).isEmpty();
 
@@ -186,7 +188,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void memberAndAnonymousCannotUseTheApi() throws Exception {
         var body = """
-                {"username":"by-member","password":"S3cure!pass","email":"by-member@example.com"}
+                {"username":"by-member","password":"S3cure!pass","nickname":"회원이만듦","email":"by-member@example.com"}
                 """;
         assertThat(post("users-member", body, true).statusCode()).isEqualTo(403);
         assertThat(post(null, body, true).statusCode()).isEqualTo(401);
@@ -196,7 +198,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     @Test
     void requestsWithoutCsrfTokenAreRejected() throws Exception {
         assertProblem(post("users-super", """
-                {"username":"no-csrf","password":"S3cure!pass","email":"no-csrf@example.com"}
+                {"username":"no-csrf","password":"S3cure!pass","nickname":"토큰없음","email":"no-csrf@example.com"}
                 """, false), 403, API, "요청에 대한 접근이 거부되었습니다.");
         var target = createAdmin("no-csrf-target");
         assertThat(delete("users-super", target, false).statusCode()).isEqualTo(403);
@@ -260,7 +262,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
         // Deleting again, or reusing the username, is refused.
         assertThat(delete("users-super", target, true).statusCode()).isEqualTo(404);
         assertProblem(post("users-super", """
-                {"username":"to-delete","password":"S3cure!pass","email":"reuse@example.com"}
+                {"username":"to-delete","password":"S3cure!pass","nickname":"다시쓰기","email":"reuse@example.com"}
                 """, true), 409, API, "이미 사용 중인 아이디입니다.");
     }
 
@@ -268,7 +270,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     void superAdminUpdatesEmailAndPasswordButNotTheUsername() throws Exception {
         var target = createAdmin("to-update");
         var response = put("users-super", target, """
-                {"username":"renamed","email":" Updated@Example.com ","password":"N3w!password"}
+                {"username":"renamed","nickname":"새이름관리자","email":" Updated@Example.com ","password":"N3w!password"}
                 """, true);
 
         assertThat(response.statusCode()).isEqualTo(200);
@@ -298,10 +300,10 @@ class AdminUserManagementTest extends WebIntegrationTest {
     void blankPasswordKeepsTheCurrentPassword() throws Exception {
         var target = createAdmin("keep-password");
         assertThat(put("users-super", target, """
-                {"email":"keep-password-2@example.com","password":""}
+                {"nickname":"keep-password 닉네임","email":"keep-password-2@example.com","password":""}
                 """, true).statusCode()).isEqualTo(200);
         assertThat(put("users-super", target, """
-                {"email":"keep-password-3@example.com"}
+                {"nickname":"keep-password 닉네임","email":"keep-password-3@example.com"}
                 """, true).statusCode()).isEqualTo(200);
         assertThat(send(request("/api/admin/settings", "keep-password", "S3cure!pass")).statusCode()).isEqualTo(200);
     }
@@ -313,20 +315,20 @@ class AdminUserManagementTest extends WebIntegrationTest {
         var problem = assertProblemAt(put("users-super", target, """
                 {"email":"bad","password":"short"}
                 """, true), 400, API + "/" + target);
-        assertThat(problem.read("$.errors", java.util.Map.class)).containsKeys("email", "password");
+        assertThat(problem.read("$.errors", java.util.Map.class)).containsKeys("nickname", "email", "password");
         assertProblem(put("users-super", target, """
-                {"email":"Email-Owner@example.com"}
+                {"nickname":"update-checks 닉네임","email":"Email-Owner@example.com"}
                 """, true), 409, API + "/" + target, "이미 사용 중인 이메일입니다.");
         // Saving the account's own current email is not a conflict.
         assertThat(put("users-super", target, """
-                {"email":"update-checks@example.com"}
+                {"nickname":"update-checks 닉네임","email":"update-checks@example.com"}
                 """, true).statusCode()).isEqualTo(200);
     }
 
     @Test
     void onlyTheOwnerCanEditAProtectedSuperAdminAccount() throws Exception {
         assertProblem(put("users-super", otherSuperAdmin.getId(), """
-                {"email":"takeover@example.com","password":"Takeover!1"}
+                {"nickname":"가로채기","email":"takeover@example.com","password":"Takeover!1"}
                 """, true), 403, API + "/" + otherSuperAdmin.getId(), "보호된 관리자 계정(슈퍼 관리자)은 본인만 수정할 수 있습니다.");
         var other = userRepository.findById(otherSuperAdmin.getUser().getId()).orElseThrow();
         assertThat(passwordEncoder.matches(PASSWORD, other.getPasswordHash())).isTrue();
@@ -334,18 +336,63 @@ class AdminUserManagementTest extends WebIntegrationTest {
 
         // The super admin can set its own email; a profile is created when it has none.
         var self = put("users-super", superAdmin.getId(), """
-                {"email":"users-super@example.com"}
+                {"nickname":"사이트지기","email":"users-super@example.com"}
                 """, true);
         assertThat(self.statusCode()).isEqualTo(200);
         assertThat(profileRepository.findById(superAdmin.getUser().getId()).orElseThrow().getEmail())
                 .isEqualTo("users-super@example.com");
+        assertThat(profileRepository.findById(superAdmin.getUser().getId()).orElseThrow().getNickname()).isEqualTo("사이트지기");
+    }
+
+    @Test
+    void anAdministratorsNicknameIsNeverTheUsername() throws Exception {
+        // Refused when it only reads the same, on adding and on changing; nothing is saved.
+        var body = """
+                {"username":"nick-admin","password":"S3cure!pass","nickname":"Nick-Admin","email":"nick-admin@example.com"}
+                """;
+        assertProblem(post("users-super", body, true), 400, API, MemberAccountRules.NICKNAME_IS_USERNAME);
+        assertThat(userRepository.findByUsername("nick-admin")).isEmpty();
+
+        // The words kept from members ("운영자") are an administrator's to use; a taken nickname is not.
+        var created = post("users-super", body.replace("Nick-Admin", "운영자 하나"), true);
+        assertThat(created.statusCode()).isEqualTo(201);
+        var target = JsonPath.parse(created.body()).read("$.id", Long.class);
+        assertThat(JsonPath.parse(created.body()).read("$.nickname", String.class)).isEqualTo("운영자 하나");
+        assertProblem(post("users-super", body.replace("nick-admin", "nick-admin2").replace("Nick-Admin", "운영자하나"), true),
+                409, API, AccountService.NICKNAME_TAKEN);
+        assertProblem(put("users-super", target, """
+                {"nickname":"NICK-ADMIN","email":"nick-admin@example.com"}
+                """, true), 400, API + "/" + target, MemberAccountRules.NICKNAME_IS_USERNAME);
+        assertThat(put("users-super", target, """
+                {"nickname":"운영자 둘","email":"nick-admin@example.com"}
+                """, true).statusCode()).isEqualTo(200);
+        assertThat(service.findAll()).anyMatch(view -> view.username().equals("nick-admin")
+                && "운영자 둘".equals(view.nickname()) && !view.nicknameNeeded());
+    }
+
+    @Test
+    void theListTellsWhichAdministratorsStillNeedANickname() throws Exception {
+        // One made without a profile, and one from before whose nickname is the username.
+        saveAdmin("nameless-admin", passwordEncoder.encode(PASSWORD), "ADMIN");
+        var target = createAdmin("idnick-admin");
+        var profile = profileRepository.findById(adminUserRepository.findById(target).orElseThrow().getUser().getId()).orElseThrow();
+        profile.setNickname("idnick-admin");
+        profileRepository.save(profile);
+
+        var html = page();
+        assertThat(row(html, "nameless-admin")).contains("닉네임 없음</span>").doesNotContain("data-nickname");
+        assertThat(row(html, "idnick-admin")).contains("아이디와 같음</span>").doesNotContain("data-nickname", "class=\"nickname ");
+        // Saving anything else asks for a new nickname first.
+        assertProblem(put("users-super", target, """
+                {"nickname":"idnick-admin","email":"idnick-admin@example.com"}
+                """, true), 400, API + "/" + target, MemberAccountRules.NICKNAME_IS_USERNAME);
     }
 
     @Test
     void updateRequiresSuperAdminCsrfAndALiveAccount() throws Exception {
         var target = createAdmin("update-guard");
         var body = """
-                {"email":"guard@example.com","password":"Guard!pass1"}
+                {"nickname":"update-guard 닉네임","email":"guard@example.com","password":"Guard!pass1"}
                 """;
         assertThat(put("users-admin", target, body, true).statusCode()).isEqualTo(403);
         assertThat(put("users-super", target, body, false).statusCode()).isEqualTo(403);
@@ -430,10 +477,10 @@ class AdminUserManagementTest extends WebIntegrationTest {
             assertThat(html).contains("<title>관리자 관리 | Javaboard</title>", "users-ui/users.js",
                     "신규 관리자 추가",
                     "id=\"create-dialog\"", "id=\"delete-dialog\"", "listed-admin@example.com");
-            // Two-line rows in four columns, like the member list.
-            assertThat(html).satisfies(inOrder(">ID</th>", ">아이디 · 이메일</th>", ">로그인 IP</th>", ">역할 · 상태 · 로그인 · 생성일</th>", ">관리</th>"));
+            // Nickname, username and email, one to a line, like the member list.
+            assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">역할 · 상태 · 로그인 · 생성일</th>", ">관리</th>"));
             assertThat(html).doesNotContain("활성화 여부", "colspan=\"6\"");
-            assertThat(row(html, "listed-admin")).satisfies(inOrder("<span class=\"username ", "listed-admin</span>",
+            assertThat(row(html, "listed-admin")).satisfies(inOrder("<span class=\"nickname ", "listed-admin 닉네임</span>", "<span class=\"username ", "listed-admin</span>",
                     "<div class=\"email ", "listed-admin@example.com", "class=\"role-badge ", ">ADMIN</span>", "활성",
                     "<div class=\"created-at "));
             assertThat(row(html, "listed-admin")).containsPattern("<div class=\"created-at [^\"]*\"\\s+title=\"생성 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">생성 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
@@ -481,7 +528,7 @@ class AdminUserManagementTest extends WebIntegrationTest {
     }
 
     private static String row(String html, String username) {
-        var matcher = Pattern.compile("<tr class=\"admin-user-row (?:(?!</tr>).)*?<span class=\"username [^\"]*\">"
+        var matcher = Pattern.compile("<tr class=\"admin-user-row (?:(?!</tr>).)*?<span class=\"username [^>]*>"
                 + Pattern.quote(username) + "</span>.*?</tr>", Pattern.DOTALL).matcher(html);
         assertThat(matcher.find()).as("row for " + username).isTrue();
         return matcher.group();
@@ -489,8 +536,8 @@ class AdminUserManagementTest extends WebIntegrationTest {
 
     private Long createAdmin(String username) throws Exception {
         var response = post("users-super", """
-                {"username":"%s","password":"S3cure!pass","email":"%s@example.com"}
-                """.formatted(username, username), true);
+                {"username":"%1$s","password":"S3cure!pass","nickname":"%1$s 닉네임","email":"%1$s@example.com"}
+                """.formatted(username), true);
         assertThat(response.statusCode()).isEqualTo(201);
         Long id = JsonPath.parse(response.body()).read("$.id", Long.class);
         grantAllAdminMenus(adminUserRepository.findById(id).orElseThrow());

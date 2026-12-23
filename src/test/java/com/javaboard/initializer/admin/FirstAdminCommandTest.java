@@ -3,9 +3,14 @@ package com.javaboard.initializer.admin;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.admin.AdminProfiles;
 import com.javaboard.service.admin.FirstAdminService;
+import com.javaboard.service.member.AccountService;
+import com.javaboard.service.member.MemberAccountRules;
+import com.javaboard.service.member.NicknameLengthLimit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -31,12 +36,17 @@ class FirstAdminCommandTest {
     private final AdminUserRepository admins = mock(AdminUserRepository.class);
     private final UserRepository users = mock(UserRepository.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
-    private final FirstAdminService service = new FirstAdminService(admins, users, encoder);
+    private final AccountService accounts = mock(AccountService.class);
+    private final NicknameLengthLimit nicknameLength = mock(NicknameLengthLimit.class);
+    private final FirstAdminService service = new FirstAdminService(admins, users, encoder, accounts, new AdminProfiles(
+            mock(UserProfileRepository.class), accounts, new MemberAccountRules(accounts, null, null, null, nicknameLength)));
     private Scripted prompt;
 
     @BeforeEach
     void noAdminYet() {
         when(users.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
+        when(nicknameLength.fits(any())).thenReturn(true);
+        when(accounts.nicknameFree(any())).thenReturn(true);
     }
 
     private FirstAdminCommand command(String... answers) {
@@ -51,13 +61,15 @@ class FirstAdminCommandTest {
 
     @Test
     void makesTheFirstSuperAdministratorFromTheAnswers() {
-        var command = command(" Admin1 ", "S3cure!pass", "S3cure!pass");
+        var command = command(" Admin1 ", " 운영팀장 ", "S3cure!pass", "S3cure!pass");
         assertThat(run(command, "--create-admin")).isZero();
 
         var user = ArgumentCaptor.forClass(User.class);
         verify(users).save(user.capture());
         assertThat(user.getValue().getUsername()).isEqualTo("admin1");
         assertThat(encoder.matches("S3cure!pass", user.getValue().getPasswordHash())).isTrue();
+        // The nickname is saved with the account; the email is left for the admin screen.
+        verify(accounts).createProfile(user.getValue(), "운영팀장", null);
         var admin = ArgumentCaptor.forClass(AdminUser.class);
         verify(admins).save(admin.capture());
         assertThat(admin.getValue().getAdminRole()).isEqualTo(AdminRole.SUPER_ADMIN);
@@ -73,16 +85,18 @@ class FirstAdminCommandTest {
         assertThat(run(command, "--create-admin")).isEqualTo(1);
         assertThat(prompt.said).singleElement().asString().contains("최고 관리자가 이미 있어");
         verify(users, never()).save(any());
-        assertThatThrownBy(() -> service.create("admin2", "S3cure!pass")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.create("admin2", "운영팀장", "S3cure!pass")).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void asksAgainForAWrongAnswerAndStopsAfterThreeTries() {
         when(users.existsByUsername("taken")).thenReturn(true);
-        var command = command("x", "taken", "admin1", "short", "short", "S3cure!pass", "Other!pass1", "S3cure!pass", "S3cure!pass");
+        when(accounts.nicknameFree("쓰는이름")).thenReturn(false);
+        var command = command("x", "taken", "admin1", "Admin1", "쓰는이름", "운영팀장", "short", "short", "S3cure!pass", "Other!pass1", "S3cure!pass", "S3cure!pass");
         assertThat(run(command, "--create-admin")).isZero();
         assertThat(prompt.said).anyMatch(line -> line.startsWith("아이디는"))
-                .contains("이미 있는 아이디입니다.", "비밀번호 확인이 일치하지 않습니다.")
+                .contains("이미 있는 아이디입니다.", MemberAccountRules.NICKNAME_IS_USERNAME, AccountService.NICKNAME_TAKEN,
+                        "비밀번호 확인이 일치하지 않습니다.")
                 .anyMatch(line -> line.startsWith("비밀번호는"));
 
         var failing = command("x", "y", "z");

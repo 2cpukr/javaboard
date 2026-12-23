@@ -3,11 +3,15 @@ package com.javaboard.dto.admin;
 import com.javaboard.dto.common.AccountRules;
 import com.javaboard.dto.common.EmailField;
 import com.javaboard.dto.common.NewPasswordField;
+import com.javaboard.dto.common.NicknameField;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 
 @Schema(description = "관리자 계정 수정 요청. 아이디와 역할은 바꿀 수 없습니다.")
 public record AdminUserUpdateRequest(
+        @NicknameField
+        @Schema(description = "사이트에서 글과 댓글에 보이는 이름. 아이디와 달라야 합니다.", example = "운영팀장")
+        String nickname,
         @EmailField
         @Schema(description = "이메일. 앞뒤 공백을 제거하고 소문자로 변환합니다.", example = "manager01@example.com")
         String email,
@@ -19,6 +23,7 @@ public record AdminUserUpdateRequest(
         Boolean otpExempt
 ) {
     public AdminUserUpdateRequest {
+        nickname = AccountRules.normalizeNickname(nickname);
         email = AccountRules.normalizeEmail(email);
         password = AccountRules.emptyToNull(password);
     }

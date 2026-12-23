@@ -101,7 +101,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
    ./gradlew bootRun
    ```
 
-9. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `./gradlew bootRun --args=--create-admin`을 실행해 묻는 대로 아이디·비밀번호를 넣으면 최고 관리자가 생깁니다(최고 관리자가 없을 때만). 그다음 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다(`/admin`으로 열어도 로그인 화면으로 감, 비밀 경로 `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`). ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
+9. **[javaboard]** 첫 관리자: 기본 관리자 계정은 자동으로 만들지 않습니다. `./gradlew bootRun --args=--create-admin`을 실행해 묻는 대로 아이디·닉네임·비밀번호를 넣으면 최고 관리자가 생깁니다(최고 관리자가 없을 때만). 그다음 [관리자 로그인](http://localhost:8080/admin/login)으로 들어갑니다(`/admin`으로 열어도 로그인 화면으로 감, 비밀 경로 `JAVABOARD_ADMIN_PATH`를 넣었다면 `/<값>/admin`). ([INSTALL 6](INSTALL.md#6-첫-관리자-만들기))
 
 선택: 검색어는 기본으로 낱말마다 3글자 이상입니다. "자바" 같은 두 글자 검색이 필요하면 **[관리자]** 계정으로 PostgreSQL에 `pg_bigm` 확장을 소스로 설치하고, 관리자 사이트 설정 `search.bigram_enabled`를 켭니다. 서버가 설치를 확인해야 쓰이고, 결과는 관리자 화면 **시스템 상태**에 보입니다. ([INSTALL 부록 C](INSTALL.md#부록-c-두-글자-검색-pg_bigm-선택))
 

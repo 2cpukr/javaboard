@@ -75,12 +75,7 @@
                     <tr th:each="member : ${members.content}" class="member-row align-middle hover:bg-slate-50/60" th:attr="data-id=${member.id}">
                         <td class="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-400" th:text="${member.id}">1</td>
                         <td class="member-identity max-w-xs px-3 py-3">
-                            <div class="flex min-w-0 items-baseline gap-2 whitespace-nowrap">
-                                <span class="nickname truncate font-semibold text-slate-900" th:text="${member.nickname} ?: '-'">회원01</span>
-                                <span class="username font-mono text-xs text-slate-500" th:text="${member.username}">member01</span>
-                                <button th:replace="~{admin/member-info :: reveal(@{/api/admin/members/{id}/info(id=${member.id})})}"></button>
-                            </div>
-                            <div class="email mt-0.5 truncate text-xs text-slate-500" th:text="${member.email} ?: '-'">member01@example.com</div>
+                            <div th:replace="~{admin/member-info :: identity(${member}, @{/api/admin/members/{id}/info(id=${member.id})})}"></div>
                         </td>
                         <td class="whitespace-nowrap px-3 py-3" th:with="shown=${@memberLevels.of(member.level)}">
                             <span class="member-level inline-flex items-center gap-1 text-sm text-slate-700" th:attr="data-level=${member.level}">
@@ -205,11 +200,7 @@
             <div th:replace="~{admin/dialogs :: errors('create-errors')}"></div>
             <div class="mt-4 space-y-4">
                 <label th:replace="~{admin/account-fields :: username}"></label>
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
-                           class="admin-input">
-                </label>
+                <label th:replace="~{admin/account-fields :: nickname(false)}"></label>
                 <label th:replace="~{admin/account-fields :: email}"></label>
                 <label th:replace="~{admin/account-fields :: password}"></label>
                 <fieldset>
@@ -236,11 +227,7 @@
             <h2 id="info-title" class="text-lg font-semibold text-slate-900">회원 정보 수정 <span id="info-username" class="font-mono text-sm font-normal text-slate-500"></span></h2>
             <div th:replace="~{admin/dialogs :: errors('info-errors')}"></div>
             <div class="mt-4 space-y-4">
-                <label class="block">
-                    <span class="text-sm font-medium text-slate-700">닉네임<span th:replace="~{fragments/form :: requiredMark}"></span></span>
-                    <input name="nickname" required autocomplete="off" th:maxlength="${@nicknameLengthLimit.maxLength()}"
-                           class="admin-input">
-                </label>
+                <label th:replace="~{admin/account-fields :: nickname(false)}"></label>
                 <label th:replace="~{admin/account-fields :: email}"></label>
                 <!--/* Email verified (member-account.js fills it on opening and sends it on saving when changed). A changed
                        email is saved first and becomes unverified, so the box is sent only when the administrator
