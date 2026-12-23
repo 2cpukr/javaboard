@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${@siteTheme.current()}" th:data-theme="${siteThemeName}" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" th:lang="${@siteLanguage.tag()}" th:with="siteThemeName=${pageTheme ?: @siteTheme.current()}" th:data-theme="${siteThemeName}" th:data-palette="${pagePalette}" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(title, assets, content)">
 <!--/* The main site frame: header, the page's content (left, 3/4 on wide screens) and the sidebar (right, 1/4), footer.
        On small screens everything stacks in one column with the sidebar card first. Pages replace their <html> with
        this layout and pass their title, extra assets and <main>. The ids #site-columns, #site-main-column and
        #site-sidebar-column stay the same, so a site's CSS can size the columns without relying on the tags inside
-       (for example a fixed sidebar width, DEVELOPMENT.md "4"). */-->
+       (for example a fixed sidebar width, DEVELOPMENT.md "4").
+       A page in its own colours (a site collection's) gives pageTheme and pagePalette. */-->
 <head th:replace="~{fragments/head :: head(${title}, ${assets})}">
     <title th:text="${@generalSiteSettings.title()}">Javaboard</title>
 </head>

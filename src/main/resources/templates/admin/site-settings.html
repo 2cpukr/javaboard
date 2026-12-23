@@ -67,7 +67,7 @@
                 th:attr="data-key=${setting.settingKey()}">
                 <td class="w-1/4 px-4 py-3 font-mono text-xs font-medium break-all text-slate-900" th:text="${setting.settingKey()}">site.title</td>
                 <td class="setting-value min-w-[10rem] px-4 py-3 whitespace-pre-wrap break-all text-slate-700"
-                    th:text="${#strings.abbreviate(setting.settingValue(), 200)}">Javaboard</td>
+                    th:text="${#strings.abbreviate(setting.shownValue(), 200)}">Javaboard</td>
                 <td class="setting-note min-w-[8rem] px-4 py-3 text-slate-500" th:text="${setting.description()} ?: '—'">설명</td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                     <th:block th:replace="~{admin/groups :: moveButtons(${setting.settingKey()}, ${stat.first}, ${stat.last})}"></th:block>

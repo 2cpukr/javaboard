@@ -3,6 +3,7 @@ package com.javaboard.service.settings;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * A setting the application knows: its key, value type, seeded default and description, and how a saved value is
@@ -11,16 +12,22 @@ import java.util.function.Function;
  */
 public record SiteSettingDefinition(String key, String valueType, String defaultValue, String description,
                                     Function<String, Optional<String>> normalizer, String invalidMessage,
-                                    List<Choice> choices) {
+                                    Supplier<List<Choice>> offered) {
 
     /** One allowed value of a {@link #choice} setting and its name on the settings screen (radio buttons). */
     public record Choice(String value, String label) {
+
+        /** The value is only a number (an id): screens show the label alone. */
+        public boolean named() {
+            return !value.isEmpty() && value.chars().allMatch(Character::isDigit);
+        }
+
     }
 
     /** A setting without fixed choices: the screen shows a text box (or true/false radios for BOOLEAN). */
     public SiteSettingDefinition(String key, String valueType, String defaultValue, String description,
                                  Function<String, Optional<String>> normalizer, String invalidMessage) {
-        this(key, valueType, defaultValue, description, normalizer, invalidMessage, List.of());
+        this(key, valueType, defaultValue, description, normalizer, invalidMessage, List::of);
     }
 
     /**
@@ -29,9 +36,27 @@ public record SiteSettingDefinition(String key, String valueType, String default
      */
     public static SiteSettingDefinition choice(String key, String defaultValue, String description, List<Choice> choices) {
         var values = choices.stream().map(Choice::value).toList();
+        var fixed = List.copyOf(choices);
         return new SiteSettingDefinition(key, "STRING", defaultValue, description,
                 value -> Optional.ofNullable(value).map(String::strip).map(String::toLowerCase).filter(values::contains),
-                String.join(" 또는 ", values) + " 중에서 고르세요.", List.copyOf(choices));
+                String.join(" 또는 ", values) + " 중에서 고르세요.", () -> fixed);
+    }
+
+    /**
+     * One of the values {@code offered} at the moment it is shown or saved, picked with radio buttons (what an
+     * administrator made, such as the site's collections).
+     */
+    public static SiteSettingDefinition choiceOf(String key, String defaultValue, String description,
+                                                 Supplier<List<Choice>> offered, String invalidMessage) {
+        return new SiteSettingDefinition(key, "STRING", defaultValue, description,
+                value -> Optional.ofNullable(value).map(String::strip)
+                        .filter(picked -> offered.get().stream().anyMatch(choice -> choice.value().equals(picked))),
+                invalidMessage, offered);
+    }
+
+    /** The values of a {@link #choice} or {@link #choiceOf} setting now; none for any other. */
+    public List<Choice> choices() {
+        return offered.get();
     }
 
     /** Free text: any value is stored as given. */

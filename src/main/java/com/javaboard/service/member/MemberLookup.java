@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.dto.common.AccountRules;
 import com.javaboard.domain.security.AdminUser;
 
 import com.javaboard.domain.member.MemberStatus;
@@ -71,6 +72,14 @@ public class MemberLookup {
         }
         return profileRepository.findActiveByNickname(nicknames).stream()
                 .collect(Collectors.toMap(profile -> profile.getNickname(), profile -> profile.getUser()));
+    }
+
+    /** The ACTIVE member or administrator with this username; empty for the top administrator ({@code AdminUser.memberSide}). */
+    @Transactional(readOnly = true)
+    public Optional<User> activeByUsername(String username) {
+        return userRepository.findByUsername(AccountRules.normalizeUsername(username))
+                .filter(user -> user.getStatus() == MemberStatus.ACTIVE)
+                .filter(user -> adminAccounts.of(user.getId()).map(AdminUser::memberSide).orElse(true));
     }
 
     /** The username of an account by id (username only), for admin links that carry the id rather than the username. */

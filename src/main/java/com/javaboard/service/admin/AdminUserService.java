@@ -16,6 +16,7 @@ import com.javaboard.security.CurrentAdmin;
 import com.javaboard.service.audit.AuditRecorder;
 import com.javaboard.service.member.AccountService;
 import com.javaboard.service.settings.DisplayTime;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,10 +45,13 @@ public class AdminUserService {
     private final DisplayTime displayTime;
     private final AdminPermissionService permissions;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher events;
 
     public AdminUserService(AdminUserRepository adminUserRepository, AdminProfiles profiles,
                             AccountService accountService, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
-                            DisplayTime displayTime, AdminPermissionService permissions, UserRepository userRepository) {
+                            DisplayTime displayTime, AdminPermissionService permissions, UserRepository userRepository,
+                            ApplicationEventPublisher events) {
+        this.events = events;
         this.adminUserRepository = adminUserRepository;
         this.profiles = profiles;
         this.accountService = accountService;
@@ -147,6 +151,7 @@ public class AdminUserService {
         target.setIsActive(false);
         target.setOtpExempt(false);
         permissions.revokeAll(target.getId());
+        events.publishEvent(new AdministratorRemovedEvent(target.getUser().getId()));
         if (target.isAppointed()) {
             // Back to a plain member: the account, its posts and its member sign-in stay.
             auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_DISMISS, String.valueOf(target.getId()));

@@ -1,0 +1,149 @@
+package com.javaboard.controller.collection;
+
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.service.collection.SiteCollectionSwitch;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+
+import java.net.http.HttpClient;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * A site collection opens nothing a board keeps, a manager changes only their own and reaches nothing else of the admin
+ * area, only an author takes their post down, and only super administrators make collections. Usernames start with "sites-".
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class SiteCollectionSecurityTest extends SiteCollectionWebTest {
+
+    private Board open;
+    private Board membersOnly;
+    private HttpClient admin;
+
+    @BeforeAll
+    void seed() throws Exception {
+        members(Map.of("sites-one", "보안지기하나", "sites-two", "보안지기둘", "sites-writer", "사이트보안쓴이", "sites-reader", "사이트보안독자",
+                "sites-plain", "보안일반관리"));
+        open = collected(openGroup("sites_group", "사이트 보안 그룹"), "sites_open", "사이트 보안 게시판");
+        membersOnly = collectedFrom("2", "sites_members", "사이트 보안 회원 게시판");
+        siteSettings().put(SiteCollectionSwitch.KEY, "true");
+        admin = superAdministrator("sites-super");
+        grantAllAdminMenus(adminUsers.save(new AdminUser(userRepository.findByUsername("sites-plain").orElseThrow(), AdminRole.ADMIN)));
+    }
+
+    @Test
+    void aManagerChangesOnlyTheirOwn() throws Exception {
+        long post = write(member("sites-writer"), open, "보안 사이트 글", "본문");
+        long mine = make(admin, "보안 하나", "sites-one");
+        long other = make(admin, "보안 둘", "sites-two");
+        var manager = administrator("sites-one");
+        var items = "SELECT COUNT(*) FROM post_collection_items i JOIN site_collections s ON s.collection_id = i.collection_id WHERE s.id = ?";
+        for (var path : List.of("", "/look", "/requests")) {
+            assertThat(get(manager, desk(other) + path).statusCode()).as(path).isEqualTo(404);
+        }
+        for (var sent : Map.<String, Map<String, String>>of(
+                "/posts", Map.of("code", open.getCode(), "articleId", String.valueOf(post)), "/open", Map.of("open", "true"),
+                "/dress", Map.of("title", "빼앗은 제목", "intro", "", "style", "LIST", "theme", ""),
+                "/footer", Map.of("content", "빼앗은 꼬리말"), "/pictures/banner/delete", Map.of()).entrySet()) {
+            submitForm(manager, desk(mine), desk(other) + sent.getKey(), sent.getValue());
+        }
+        assertThat(jdbcTemplate.queryForObject(items, Integer.class, other)).isZero();
+        assertThat(page(admin, desk(other) + "/look")).contains("보안 둘").doesNotContain("빼앗은");
+        assertThat(get(browser(), siteAddress(other)).statusCode()).as("not opened").isEqualTo(404);
+        assertThat(get(manager, siteAddress(other)).statusCode()).as("closed for another manager").isEqualTo(404);
+
+        for (var path : List.of("/admin/site-collections", "/admin/settings", "/admin/members", "/admin/boards")) {
+            assertThat(get(manager, path).statusCode()).as(path).isIn(302, 403, 404);
+        }
+        assertThat(api(manager, "POST", API, "{\"title\":\"몰래\",\"manager\":null}").statusCode()).isEqualTo(403);
+        assertThat(api(manager, "GET", API + "/managers?q=sites-two", null).statusCode()).isEqualTo(403);
+        assertThat(api(manager, "DELETE", API + "/" + other, null).statusCode()).isEqualTo(403);
+        assertThat(postForm(manager, desk(mine) + "/open", Map.of("open", "true")).statusCode()).as("no CSRF token").isEqualTo(403);
+    }
+
+    /** Making someone an administrator is for super administrators, whatever menus an administrator has. */
+    @Test
+    void anotherAdministratorGivesNoCollectionAway() throws Exception {
+        long id = make(admin, "보안 관리자", null);
+        var plain = administrator("sites-plain");
+        assertThat(api(plain, "PUT", API + "/" + id + "/manager", "{\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(403);
+        assertThat(api(plain, "POST", API, "{\"title\":\"몰래\",\"manager\":\"sites-reader\"}").statusCode()).isEqualTo(403);
+        assertThat(api(plain, "GET", API + "/managers?q=sites-reader", null).statusCode()).isEqualTo(403);
+        assertThat(get(plain, desk(id)).statusCode()).isEqualTo(404);
+        assertThat(page(plain, "/admin/my-collection")).contains("맡고 있는 사이트 모음이 없습니다");
+    }
+
+    @Test
+    void itShowsOnlyWhatTheViewerMayRead() throws Exception {
+        var writer = member("sites-writer");
+        long shown = write(writer, open, "사이트 공개 글", "사이트 공개 본문");
+        long hidden = write(writer, membersOnly, "사이트 회원 글", "사이트 회원 본문");
+        long secret = write(writer, open, "사이트 비밀이 될 글", "사이트 비밀 본문");
+        long id = make(admin, "보안 보기", null);
+        pick(admin, id, open, shown);
+        pick(admin, id, membersOnly, hidden);
+        pick(admin, id, open, secret);
+        openSite(admin, id, true);
+        var address = siteAddress(id);
+        jdbcTemplate.update("UPDATE articles SET is_secret = true WHERE id = ?", secret);
+        for (var path : List.of(address, "/site-collections")) {
+            assertThat(page(browser(), path)).as(path).contains("보안 보기")
+                    .doesNotContain("사이트 회원 글", "사이트 회원 본문", "사이트 비밀이", "사이트 비밀 본문");
+        }
+        assertThat(page(browser(), address)).contains("사이트 공개 글");
+        assertThat(page(member("sites-reader"), address)).contains("사이트 회원 글").doesNotContain("사이트 비밀이");
+        assertThat(page(admin, desk(id))).contains("비밀글입니다.", "안 보임").doesNotContain("사이트 비밀이 될 글", "사이트 비밀 본문");
+        allowCollection(open, false);
+        try {
+            assertThat(page(member("sites-reader"), address)).as("the board was taken off").doesNotContain("사이트 공개 글");
+        } finally {
+            allowCollection(open, true);
+        }
+        jdbcTemplate.update("DELETE FROM post_collection_items WHERE article_id = ?", secret);
+        assertThat(pick(admin, id, open, secret)).contains("비밀글");
+
+        var comments = post(open, shown);
+        submitForm(member("sites-reader"), comments, comments + "/comments", Map.of("content", "회원만 볼 댓글"));
+        assertThat(page(browser(), comments)).contains("사이트 공개 본문", "로그인하면").doesNotContain("회원만 볼 댓글");
+        assertThat(page(member("sites-reader"), comments)).contains("회원만 볼 댓글");
+        openSite(admin, id, false);
+        assertThat(page(browser(), comments)).as("closed: as the board has it").contains("회원만 볼 댓글");
+    }
+
+    @Test
+    void onlyTheAuthorTakesAPostDown() throws Exception {
+        long post = write(member("sites-writer"), open, "남이 못 내리는 글", "본문");
+        long id = make(admin, "보안 내림", null);
+        pick(admin, id, open, post);
+        openSite(admin, id, true);
+        var fields = Map.of("board", open.getCode(), "id", String.valueOf(post));
+        var stranger = member("sites-reader");
+        submitForm(stranger, "/my/profile", "/my/site-collections/takedown", fields);
+        postForm(member("sites-writer"), "/my/site-collections/takedown", fields);
+        assertThat(location(submitForm(browser(), "/login", "/my/site-collections/takedown", fields))).startsWith("/login");
+        assertThat(page(browser(), siteAddress(id))).contains("남이 못 내리는 글");
+        takeDown(member("sites-writer"), open, post);
+        submitForm(stranger, "/my/profile", "/my/site-collections/allow", fields);
+        assertThat(pick(admin, id, open, post)).as("not even a super administrator").contains("글쓴이가 내린 글입니다");
+    }
+
+    @Test
+    void whatAManagerWritesIsCleaned() throws Exception {
+        long post = write(member("sites-writer"), open, "꼬리말 보안 글", "본문");
+        long id = make(admin, "<b>보안</b> 꼬리말", null);
+        pick(admin, id, open, post);
+        openSite(admin, id, true);
+        submitForm(admin, desk(id) + "/look", desk(id) + "/footer",
+                Map.of("content", "<script>alert(1)</script><a href=\"javascript:alert(1)\">꼬리</a>"));
+        assertThat(page(browser(), siteAddress(id))).contains("&lt;b&gt;보안&lt;/b&gt; 꼬리말")
+                .doesNotContain("<b>보안</b>", "<script>alert(1)", "href=\"javascript:");
+        assertThat(submitForm(admin, desk(id) + "/look", desk(id) + "/theme/address", Map.of("url", "http://127.0.0.1:" + port + "/")).statusCode())
+                .isEqualTo(302);
+        assertThat(get(browser(), siteAddress(id) + "x").statusCode()).isEqualTo(404);
+    }
+}

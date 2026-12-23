@@ -24,16 +24,16 @@ import java.util.stream.Collectors;
 
 /**
  * The posts of a collection with their boards, in the member's order, and who can read each. Reads the posts' summaries
- * once per board. A post no longer there or no longer its member's is left out.
+ * once per board. A post no longer there or, in a member's collection, no longer theirs is left out.
  */
 @Component
 public class CollectionPosts {
 
     /** A chosen post: its place, its board and its summary. */
-    record Chosen(PostCollectionItem item, Board board, ArticleSummary post) {
+    public record Chosen(PostCollectionItem item, Board board, ArticleSummary post) {
 
         /** Whether its board is open and lets members show its posts in their collections now. */
-        boolean allowed() {
+        public boolean allowed() {
             return board.isActive() && board.getGroup().isActive() && board.allowsCollection();
         }
     }
@@ -54,7 +54,7 @@ public class CollectionPosts {
     }
 
     @Transactional(readOnly = true)
-    List<Chosen> of(PostCollection collection) {
+    public List<Chosen> of(PostCollection collection) {
         var chosen = items.findByCollectionIdOrderBySortOrderAscIdDesc(collection.getId());
         var byBoard = chosen.stream().collect(Collectors.groupingBy(PostCollectionItem::getBoardId,
                 Collectors.mapping(PostCollectionItem::getArticleId, Collectors.toList())));
@@ -68,11 +68,19 @@ public class CollectionPosts {
                 }));
         return chosen.stream().filter(item -> found.containsKey(item.getArticleId()))
                 .map(item -> new Chosen(item, open.get(item.getBoardId()), found.get(item.getArticleId())))
-                .filter(post -> post.post().isWrittenBy(collection.getMemberId())).toList();
+                .filter(post -> collection.isOfSite() || post.post().isWrittenBy(collection.getMemberId())).toList();
+    }
+
+    /** The picture of each that has one, by post id. */
+    public Map<Long, String> pictures(List<Chosen> chosen) {
+        var pictures = new HashMap<Long, String>();
+        chosen.stream().collect(Collectors.groupingBy(Chosen::board)).forEach((board, onBoard) ->
+                pictures.putAll(posts.pictures(board, onBoard.stream().map(post -> post.post().getId()).toList())));
+        return pictures;
     }
 
     /** Who can read each of these posts now, by post id; each board's rules are looked at once. */
-    Map<Long, CollectionScope> scopes(List<Chosen> chosen) {
+    public Map<Long, CollectionScope> scopes(List<Chosen> chosen) {
         var ofBoards = new HashMap<Board, CollectionScope>();
         var scopes = new HashMap<Long, CollectionScope>();
         for (var post : chosen) {
@@ -83,7 +91,7 @@ public class CollectionPosts {
     }
 
     /** Who can read a post of this board now. */
-    CollectionScope scope(Board board, boolean secret) {
+    public CollectionScope scope(Board board, boolean secret) {
         if (secret || board.getListScope() == ListScope.OWN) {
             return CollectionScope.of(CollectionScope.Kind.NOBODY);
         }

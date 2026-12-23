@@ -1,23 +1,8 @@
 package com.javaboard.browser;
 
 import com.javaboard.config.StorageTimeZone;
-import com.javaboard.domain.board.Board;
-import com.javaboard.domain.board.BoardAttachments;
-import com.javaboard.domain.board.BoardEditor;
-import com.javaboard.domain.board.BoardGroup;
-import com.javaboard.domain.board.BoardSettings;
-import com.javaboard.domain.board.BoardVoting;
-import com.javaboard.domain.board.DeletedCommentDisplay;
-import com.javaboard.domain.board.ImagePosition;
-import com.javaboard.domain.board.NewMark;
-import com.javaboard.domain.security.AclPermission;
-import com.javaboard.domain.security.AclPolicy;
-import com.javaboard.domain.security.AclSubjectType;
-import com.javaboard.repository.board.BoardGroupRepository;
-import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.support.BrowserTest;
-import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -26,10 +11,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
-import java.awt.image.BufferedImage;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Locale;
@@ -44,17 +26,10 @@ import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertTha
  * build/browser-screenshots.
  */
 @BrowserTest
-class PostCollectionBrowserTest extends BrowserTestSupport {
+class PostCollectionBrowserTest extends CollectionBrowserTestSupport {
 
     private static final String MEMBER = "browser-collection";
     private static final String PASSWORD = "Br0wser!collection";
-    private static final String BODY = "창고에 두었던 24U 랙을 거실 옆 작은 방으로 옮겼습니다. 소음과 열이 걱정이라 팬 속도와 배선부터 다시 잡았고, 그 과정을 사진과 함께 남깁니다.";
-
-    @Autowired
-    private BoardGroupRepository groupRepository;
-
-    @Autowired
-    private BoardRepository boardRepository;
 
     @Autowired
     private StorageTimeZone storageTimeZone;
@@ -62,51 +37,13 @@ class PostCollectionBrowserTest extends BrowserTestSupport {
     @BeforeAll
     void seed() {
         members().member(MEMBER, PASSWORD, "서버하는곰");
-        var group = groupRepository.save(new BoardGroup("brc_group", "모음 그룹", -100, true));
-        for (var code : new String[]{"brc_open", "brc_members"}) {
-            var open = code.endsWith("open");
-            var board = boardRepository.save(new Board(group, code, new BoardSettings(open ? "구축기" : "회원 갤러리", null, 15,
-                    DeletedCommentDisplay.SHOW_TEXT, 0, true, BoardVoting.OFF, false, false,
-                    new BoardAttachments(true, 2, 1000, "", true, ImagePosition.TOP, 800, false), BoardEditor.TEXT,
-                    NewMark.DEFAULT, "basic", "basic")));
-            for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
-                allow(board, permission, open ? "1" : "2");
-            }
-            for (var permission : new AclPermission[]{AclPermission.WRITE, AclPermission.COMMENT}) {
-                allow(board, permission, "2");
-            }
-        }
-        jdbcTemplate.update("UPDATE boards SET use_collection = true WHERE code LIKE 'brc\\_%' ESCAPE '\\'");
+        boards("brc", "모음 그룹");
         siteSettings().put(CollectionSwitch.KEY, "true");
-    }
-
-    private void allow(Board board, AclPermission permission, String level) {
-        aclPolicyRepository.save(AclPolicy.allow("BOARD", String.valueOf(board.getId()), permission, AclSubjectType.LEVEL, level));
-    }
-
-    private static Path picture(int width, int height, Color back, Color front) throws Exception {
-        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        var graphics = image.createGraphics();
-        graphics.setColor(back);
-        graphics.fillRect(0, 0, width, height);
-        graphics.setColor(front);
-        graphics.fillOval(width / 4, height / 4, width / 2, height / 2);
-        graphics.dispose();
-        var file = Files.createTempFile("collection-picture", ".png");
-        ImageIO.write(image, "png", file.toFile());
-        return file;
     }
 
     /** Writes a post and puts it in the collection from its page. */
     private void put(String board, String title, Path picture) {
-        page.navigate("/boards/" + board + "/write");
-        page.locator("#article-title-input, input[name=title]").first().fill(title);
-        page.locator("textarea[name=content]").fill(BODY);
-        if (picture != null) {
-            page.locator("#content input[type=file]").first().setInputFiles(picture);
-        }
-        page.locator("#content form[enctype] button[type=submit]").last().click();
-        assertThat(page.locator("#article-title")).containsText(title);
+        write(board, title, picture);
         page.locator("button.collection-button").click();
         assertThat(page.locator(".collection-added")).containsText("모음에 넣었습니다.");
     }
@@ -118,11 +55,7 @@ class PostCollectionBrowserTest extends BrowserTestSupport {
     @Test
     void aMemberDressesTheirCollectionAndAVisitorLooksAtIt() throws Exception {
         openPage(new Browser.NewContextOptions().setViewportSize(1280, 900));
-        page.navigate("/login");
-        page.locator("#username").fill(MEMBER);
-        page.locator("#password").fill(PASSWORD);
-        page.locator("#content button[type=submit]").click();
-        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        signIn(MEMBER, PASSWORD);
         page.navigate("/my/collection");
         screenshot("collection-manage-empty");
         put("brc_open", "조용한 미니 서버 만들기", picture(800, 600, new Color(0xc9d6d2), new Color(0x30363a)));

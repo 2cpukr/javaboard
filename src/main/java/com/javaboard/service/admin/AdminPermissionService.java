@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -80,6 +81,26 @@ public class AdminPermissionService {
         auditRecorder.recordAdminAction(AuditAction.ADMIN_PERMISSION_UPDATE, subjectKey, "menus=" + granted.stream()
                 .map(menu -> menu.key() + ":" + levels.get(menu.key())).collect(Collectors.joining(",")));
         return view(target);
+    }
+
+    /** Lets the administrator manage one more menu; the others stay as they are. */
+    @Transactional
+    public void grant(Long adminUserId, String menu) {
+        change(adminUserId, menu, AdminMenuLevel.MANAGE);
+    }
+
+    /** Takes one menu away; tells whether the administrator still has a rule about any menu. */
+    @Transactional
+    public boolean revoke(Long adminUserId, String menu) {
+        change(adminUserId, menu, AdminMenuLevel.NONE);
+        return !rulesAbout(findGrantable(adminUserId)).isEmpty();
+    }
+
+    private void change(Long adminUserId, String menu, AdminMenuLevel level) {
+        var levels = new HashMap<String, AdminMenuLevel>();
+        view(adminUserId).menus().forEach(now -> levels.put(now.key(), now.level()));
+        levels.put(menu, level);
+        update(adminUserId, levels);
     }
 
     /**

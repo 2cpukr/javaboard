@@ -12,16 +12,13 @@ import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.collection.PostCollectionItemRepository;
 import com.javaboard.service.board.ArticleQueryService;
-import com.javaboard.service.board.PostTeasers;
 import com.javaboard.service.collection.CollectionPosts.Chosen;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Which posts are in a member's collection and in what order: their own posts, on boards that allow it, never secret
@@ -30,22 +27,20 @@ import java.util.stream.Collectors;
 @Service
 public class CollectionItems {
 
-    static final int MAX = 100;
+    public static final int MAX = 100;
 
     private final PostCollectionItemRepository items;
     private final CollectionEditor editor;
     private final CollectionPosts posts;
     private final ArticleQueryService articles;
-    private final PostTeasers teasers;
     private final DisplayTime displayTime;
 
     public CollectionItems(PostCollectionItemRepository items, CollectionEditor editor, CollectionPosts posts,
-                           ArticleQueryService articles, PostTeasers teasers, DisplayTime displayTime) {
+                           ArticleQueryService articles, DisplayTime displayTime) {
         this.items = items;
         this.editor = editor;
         this.posts = posts;
         this.articles = articles;
-        this.teasers = teasers;
         this.displayTime = displayTime;
     }
 
@@ -53,9 +48,7 @@ public class CollectionItems {
     @Transactional(readOnly = true)
     public List<CollectionRow> rows(PostCollection collection) {
         var chosen = posts.of(collection);
-        var pictures = new HashMap<Long, String>();
-        chosen.stream().collect(Collectors.groupingBy(Chosen::board)).forEach((board, onBoard) ->
-                teasers.pictures(board, onBoard.stream().map(post -> post.post().getId()).toList()).forEach(pictures::put));
+        var pictures = posts.pictures(chosen);
         var scopes = posts.scopes(chosen);
         return chosen.stream().map(post -> new CollectionRow(post.post().getId(),
                 PostLinks.post(post.board().getCode(), post.post().getId()), post.post().getTitle(), post.board().getName(),
@@ -65,7 +58,7 @@ public class CollectionItems {
 
     @Transactional(readOnly = true)
     public boolean contains(Long articleId) {
-        return items.existsByArticleId(articleId);
+        return items.isInMembers(articleId);
     }
 
     /** Puts the member's post in; tells who can read it there. Nothing changes when it is in already. */
@@ -80,7 +73,7 @@ public class CollectionItems {
                     : "이 게시판의 글은 모음에 넣을 수 없습니다.");
         }
         editor.change(memberId, "post+" + articleId, collection -> {
-            if (items.existsByArticleId(articleId)) {
+            if (items.existsByCollectionIdAndArticleId(collection.getId(), articleId)) {
                 return;
             }
             if (items.countByCollectionId(collection.getId()) >= MAX) {
@@ -93,7 +86,7 @@ public class CollectionItems {
     }
 
     /** Whether a post of this board may be put in: the board allows it, and others than its author can read it. */
-    static boolean takes(Board board, ArticleHead post) {
+    public static boolean takes(Board board, ArticleHead post) {
         return takes(board, post.isSecret());
     }
 
@@ -104,8 +97,8 @@ public class CollectionItems {
     /** Takes the post out of the member's collection (nothing when it is not there). */
     @Transactional
     public void remove(Long memberId, Long articleId) {
-        editor.change(memberId, "post-" + articleId, collection -> items.findByArticleId(articleId)
-                .filter(item -> item.getCollectionId().equals(collection.getId())).ifPresent(items::delete));
+        editor.change(memberId, "post-" + articleId, collection ->
+                items.findByCollectionIdAndArticleId(collection.getId(), articleId).ifPresent(items::delete));
     }
 
     /** Moves the post one place among those the member's list shows. */

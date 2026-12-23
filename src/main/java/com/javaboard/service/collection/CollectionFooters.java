@@ -50,7 +50,12 @@ public class CollectionFooters {
 
     /** The editor starting from the form's document (its text when there is none one can read). */
     public EditorFormView editor(CollectionFooterForm form) {
-        return features.form(document(form), UPLOADS, images.maxBytes());
+        return editor(form, UPLOADS);
+    }
+
+    /** {@code uploads}: where this footer's editor sends its pictures. */
+    public EditorFormView editor(CollectionFooterForm form, String uploads) {
+        return features.form(document(form), uploads, images.maxBytes());
     }
 
     private String document(CollectionFooterForm form) {
@@ -67,6 +72,11 @@ public class CollectionFooters {
     /** Saves the footer (409 on {@code content} when it is refused); an empty one takes it away. */
     @Transactional
     public void save(Long memberId, CollectionFooterForm form) {
+        save(editor.of(memberId), form);
+    }
+
+    @Transactional
+    public void save(CollectionChanger changer, CollectionFooterForm form) {
         var sent = form.getContentDoc();
         var checked = documents.check(sent == null || sent.isBlank() ? RichDocuments.fromText(form.getContent()) : sent);
         var text = checked.text().strip();
@@ -76,7 +86,7 @@ public class CollectionFooters {
         if (checked.images().size() > MAX_IMAGES) {
             throw refused("꼬리말에는 그림을 " + MAX_IMAGES + "개까지 넣을 수 있습니다.");
         }
-        editor.change(memberId, "footer", collection -> {
+        changer.change("footer", collection -> {
             images.keepInFooter(collection, checked.images());
             boolean empty = text.isEmpty() && checked.images().isEmpty();
             collection.changeFooter(empty ? null : checked.json(), empty ? null : text);

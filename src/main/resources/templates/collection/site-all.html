@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="${'모음 | ' + @generalSiteSettings.title()}">모음 | Javaboard</title>
+    <th:block th:fragment="assets"><link rel="canonical" th:href="${siteUrl + '/site-collections'}"></th:block>
+</head>
+<body>
+<!--/* Every open 사이트 모음 (SiteCollectionPageController), each with the first pictures this viewer sees there. */-->
+<main id="content">
+    <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
+    <header class="sc-head sc-head-all">
+        <h1>모음</h1>
+        <p>회원들의 글을 주제별로 골라 모았습니다.</p>
+    </header>
+    <p th:if="${#lists.isEmpty(pages)}" class="pc-empty">아직 열린 모음이 없습니다.</p>
+    <ul th:unless="${#lists.isEmpty(pages)}" class="sc-all">
+        <li th:each="page : ${pages}"><a th:href="@{${page.look().path()}}" th:with="pictures=${page.pictures()}">
+            <span th:unless="${#lists.isEmpty(pictures)}" class="sc-pictures" th:classappend="|sc-pictures-${#lists.size(pictures)}|"><img
+                    th:each="picture : ${pictures}" th:src="@{${picture}(size='small')}" alt="" loading="lazy"></span>
+            <span class="sc-card">
+                <b class="pc-title" th:text="${page.look().title()}">회원들이 남긴 좋은 글</b>
+                <span th:unless="${#strings.isEmpty(page.intro())}" class="pc-opening" th:text="${page.intro()}">소개</span>
+                <span class="pc-facts"><th:block th:if="${page.picker() != null}" th:text="|고른 사람 ${page.picker()} · |">고른 사람 모음지기 · </th:block><th:block
+                        th:text="|글 ${#lists.size(page.tiles()) + page.hidden()}개|">글 6개</th:block></span>
+            </span></a></li>
+    </ul>
+</main>
+</body>
+</html>

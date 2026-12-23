@@ -3,10 +3,12 @@ package com.javaboard.service.collection;
 import com.javaboard.domain.collection.CollectionKey;
 import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.domain.collection.PostCollectionImage;
+import com.javaboard.domain.collection.SiteCollection;
 import com.javaboard.dto.collection.CollectionLook;
 import com.javaboard.dto.collection.CollectionPicture;
 import com.javaboard.repository.collection.PostCollectionImageRepository;
 import com.javaboard.repository.collection.PostCollectionRepository;
+import com.javaboard.repository.collection.SiteCollectionRepository;
 import com.javaboard.service.collection.theme.CollectionPalette;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
@@ -27,10 +29,14 @@ public class CollectionDirectory {
     private final MemberRecords members;
     private final MemberDisplayNames names;
     private final SiteTheme siteTheme;
+    private final SiteCollectionRepository siteCollections;
+    private final SiteCollectionSwitch siteSwitch;
 
     public CollectionDirectory(PostCollectionRepository collections, PostCollectionImageRepository images,
                                CollectionSwitch collectionSwitch, MemberRecords members, MemberDisplayNames names,
-                               SiteTheme siteTheme) {
+                               SiteTheme siteTheme, SiteCollectionRepository siteCollections, SiteCollectionSwitch siteSwitch) {
+        this.siteCollections = siteCollections;
+        this.siteSwitch = siteSwitch;
         this.collections = collections;
         this.images = images;
         this.collectionSwitch = collectionSwitch;
@@ -53,24 +59,45 @@ public class CollectionDirectory {
     public PostCollection shown(String key, Long viewerId) {
         collectionSwitch.require();
         return Optional.ofNullable(key).filter(CollectionKey::wellFormed).flatMap(collections::findByPublicKey)
+                .filter(collection -> !collection.isOfSite())
                 .filter(collection -> visible(collection, viewerId)).orElseThrow(CollectionSwitch::missing);
     }
 
+    /** Whether the viewer may open it now, a member's or the site's. */
     boolean visible(PostCollection collection, Long viewerId) {
-        return collectionSwitch.enabled() && (collection.getMemberId().equals(viewerId)
+        if (collection.isOfSite()) {
+            return siteSwitch.enabled() && collection.isOpen();
+        }
+        return collectionSwitch.enabled() && (collection.isOf(viewerId)
                 || collection.isOpen() && members.activeSessionAccount(collection.getMemberId()).isPresent());
+    }
+
+    /** Whether the viewer changes it: its member, or for the site's its manager and a top administrator ({@code anySite}). */
+    boolean changes(PostCollection collection, Long viewerId, boolean anySite) {
+        return collection.isOfSite() ? anySite || viewerId != null && siteCollections.isManagedBy(collection.getId(), viewerId)
+                : collection.isOf(viewerId);
     }
 
     @Transactional(readOnly = true)
     public CollectionLook look(PostCollection collection, Long viewerId) {
-        var pictures = images.findByCollectionId(collection.getId());
         var author = MemberDisplayNames.Author.of(names.authors(List.of(collection.getMemberId())), collection.getMemberId());
+        return look(collection, "/collections/", author.name() + "의 글 모음", collection.isOf(viewerId), author.key());
+    }
+
+    /** The look of a site collection; {@code changes}: the viewer may change it. */
+    @Transactional(readOnly = true)
+    public CollectionLook siteLook(SiteCollection site, boolean changes) {
+        return look(site.getCollection(), "/site-collections/", site.getTitle(), changes, null);
+    }
+
+    private CollectionLook look(PostCollection collection, String at, String title, boolean owner, String ownerKey) {
+        var pictures = images.findByCollectionId(collection.getId());
         // Stored colours are checked again on the way out: they go into a stylesheet.
         var palette = CollectionPalette.of(collection.getThemeColors()).map(CollectionPalette::code).orElse(null);
-        return new CollectionLook(collection.getPublicKey(), author.name() + "의 글 모음", collection.getStyle(),
+        return new CollectionLook(at + collection.getPublicKey(), title, collection.getStyle(),
                 palette != null ? SiteTheme.DEFAULT : theme(collection), palette,
                 picture(pictures, PostCollectionImage.Kind.LOGO), picture(pictures, PostCollectionImage.Kind.BANNER),
-                collection.getMemberId().equals(viewerId), collection.isOpen(), author.key());
+                owner, collection.isOpen(), ownerKey);
     }
 
     /** The chosen site theme, or the site's own when none was chosen or it is no longer offered. */

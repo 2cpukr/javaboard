@@ -101,6 +101,22 @@
         <p th:if="${collectionRemoved}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6">모음에서 뺐습니다. 글은 그대로 있습니다.</p>
         <p th:if="${collectionProblem}" role="alert" class="collection-problem border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-6"
            th:text="${collectionProblem}">오류</p>
+        <!--/* The author's own post in a 사이트 모음, or taken down from them (SiteCollectionNote, SiteCollectionAuthorController). */-->
+        <th:block th:if="${article.mine and siteMember != null and !siteMember.admin}" th:with="note=${@siteCollectionNote.of(board.code, article.id)}">
+        <div th:if="${note != null}" id="site-collection-note" class="sc-say">
+            <p th:unless="${note.down()}">사이트 모음 <b th:text="${note.title()}">회원들이 남긴 좋은 글</b>에 실려 있습니다.</p>
+            <p th:if="${note.down()}">요청한 대로 사이트 모음에서 바로 내렸고, 담당자에게 알렸습니다. 다른 모음에도 실리지 않습니다.</p>
+            <div class="flex flex-wrap items-center gap-2">
+                <a th:if="${note.path() != null}" th:href="@{${note.path()}}" class="pc-button">모음 보기</a>
+                <form th:action="@{${note.down() ? '/my/site-collections/allow' : '/my/site-collections/takedown'}}" method="post"
+                      th:attr="data-confirm=${note.down() ? null : '사이트 모음에서 이 글을 내릴까요? 누르면 바로 내려가고 모음 담당자에게 알립니다. 게시판의 글과 댓글은 그대로 있습니다.'}">
+                    <input type="hidden" name="board" th:value="${board.code}"><input type="hidden" name="id" th:value="${article.id}">
+                    <button type="submit" class="pc-button" th:text="${note.down()} ? '다시 허용' : '글 내리기 요청'">글 내리기 요청</button>
+                </form>
+            </div>
+        </div>
+        </th:block>
+        <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-6">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
             <div class="flex flex-wrap items-center gap-2">
                 <a th:href="${base + back}"
