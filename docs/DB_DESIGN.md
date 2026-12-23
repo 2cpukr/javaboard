@@ -11,6 +11,7 @@
 - 오류 기록(V47): `error_logs`(서버 오류 500), `not_found_logs`(없는 주소 404, IP·달마다 한 행)
 - 느린 쿼리 기록(V109): `slow_query_logs`(DB가 취소한 쿼리와 느린 쿼리, 값 없는 쿼리 문장)
 - 메일 요청 기록(V122): `mail_request_logs`(인증·본인 확인·찾기 메일 요청의 결과·실패 이유·회원·IP, 이메일은 해시만)
+- 관리자의 회원 차단 이유·끝(V124): `member_suspensions`(차단된 회원만 한 행, 풀면 지움)
 - 댓글 사진·동영상 링크(V111): `comment_images`, `article_comments.image_id`·`video_url`, `boards.comment_photos`·`comment_videos`
 - 회원 앱 로그인(V49, V115): `app_sessions`(기기마다 한 행, 토큰은 SHA-256만)
 - 앱 SNS 로그인 코드(V50): `app_sign_in_codes`(1회용, 몇 분, SHA-256만)
@@ -142,6 +143,7 @@
 - V121: 표는 그대로. 설정 `mail.daily_limit`(닿으면 메일을 막음)를 `mail.daily_alert`(관리자 알림만)로 이름을 바꾸고 저장된 값은 남깁니다.
 - V122: 메일 요청 기록(테이블 1개 추가). `mail_request_logs`(`id` IDENTITY, `kind` VARCHAR(20)(`VERIFY_EMAIL`·`REAUTH_CODE`·`FIND_USERNAME`·`PASSWORD_RESET`), `result` VARCHAR(20)(`SENDING`·`SENT`·`FAILED`·`LIMITED`·`NO_MEMBER`), `failure` VARCHAR(20)(실패 이유, 없을 수 있음), `reply_code` INT(SMTP 응답 번호), `attempts` INT, `user_id` FK `fk_mail_request_logs_user`(없을 수 있음), `email_hash` VARCHAR(64)(입력한 주소의 SHA-256, 원문 없음), `ip_address` VARCHAR(100), `created_at`, `updated_at`), 인덱스 `idx_mail_request_logs_created`·`_ip`(ip, created_at)·`_user`(user_id, created_at)·`_email`(email_hash, created_at).
 - V123(`db/vendor/postgresql`, PostgreSQL만): `mail_request_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블). 기본 키 `(id, created_at)`.
+- V124: 회원 차단 이유·끝(테이블 1개 추가). `member_suspensions`(`user_id` PK·FK `users`, `reason` VARCHAR(255) NOT NULL, `expires_at` NULL = 계속, `created_at`, `updated_at`; 인덱스 `expires_at`). 이미 차단된 회원은 행이 없고 이유·기간 없이 계속 차단.
 - V111: 댓글 사진·동영상 링크. `boards`에 `comment_photos`·`comment_videos` BOOLEAN(기본 FALSE). `comment_images`(`id` IDENTITY, `stored_name` VARCHAR(64) UNIQUE `uk_comment_images_stored`, `image_type`(PNG/JPEG/GIF/WEBP, CHECK `ck_comment_images_type`), `file_size`, `image_width`·`image_height` NOT NULL, `thumbnail_name`, `created_at`; 올린 회원은 두지 않음). `article_comments`에 `image_id` BIGINT FK `fk_article_comments_image`(인덱스 `idx_article_comments_image`), `video_url` VARCHAR(300)(정리한 동영상 주소). 사진은 댓글과 함께 지움(댓글이 먼저 놓고 사진 행 삭제).
 - V110(`db/vendor/postgresql`, PostgreSQL만): `slow_query_logs`를 월별 파티션(RANGE `created_at`, 지난달부터 12개월 뒤까지)으로 다시 만듦(빈 테이블이라 옮길 행 없음). 기본 키 `(id, created_at)`.
 - V89: 쪽지 보관. `messages.sender_kept`·`receiver_kept` BOOLEAN NOT NULL DEFAULT FALSE(각자 보관한 쪽지는 보관 기간이 지나도 남김), 인덱스 `idx_messages_created (created_at)`(보관 기간 지난 쪽지 찾기, FEATURES "Messages")

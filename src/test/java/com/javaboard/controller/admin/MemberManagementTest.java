@@ -302,7 +302,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(send(request("/api/admin/settings", "status-change", "S3cure!pass")).statusCode()).isEqualTo(403);
 
         var blocked = patch(id, "status", """
-                {"status":"BLOCKED"}
+                {"status":"BLOCKED","reason":"광고 글 반복","noEnd":true}
                 """, true);
         assertThat(blocked.statusCode()).isEqualTo(200);
         assertThat(JsonPath.parse(blocked.body()).read("$.status", String.class)).isEqualTo("BLOCKED");
@@ -327,7 +327,7 @@ class MemberManagementTest extends WebIntegrationTest {
     void administratorsAndWithdrawnMembersCannotBeChanged() throws Exception {
         Long adminUserId = admin.getUser().getId();
         assertProblem(patch(adminUserId, "status", """
-                {"status":"BLOCKED"}
+                {"status":"BLOCKED","reason":"광고 글 반복","noEnd":true}
                 """, true), 404, API + "/" + adminUserId + "/status", "회원을 찾을 수 없습니다.");
         assertThat(userRepository.findById(adminUserId).orElseThrow().getStatus()).isEqualTo(MemberStatus.ACTIVE);
         assertThat(patch(999_999L, "groups", """
@@ -581,7 +581,7 @@ class MemberManagementTest extends WebIntegrationTest {
 
         Long id = createMember("csrf-target");
         assertThat(patch(id, "status", """
-                {"status":"BLOCKED"}
+                {"status":"BLOCKED","reason":"광고 글 반복","noEnd":true}
                 """, false).statusCode()).isEqualTo(403);
         assertThat(userRepository.findById(id).orElseThrow().getStatus()).isEqualTo(MemberStatus.ACTIVE);
     }

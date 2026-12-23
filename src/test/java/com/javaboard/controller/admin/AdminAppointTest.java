@@ -143,7 +143,7 @@ class AdminAppointTest extends WebIntegrationTest {
     private HttpResponse<String> blockMember(Long userId) throws Exception {
         var request = request("/api/admin/members/" + userId + "/status", "appoint-super", PASSWORD)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\":\"BLOCKED\"}"));
+                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\":\"BLOCKED\",\"reason\":\"광고\",\"noEnd\":true}"));
         return send(withCsrf(request, "appoint-super", PASSWORD));
     }
 }

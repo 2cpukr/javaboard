@@ -8,6 +8,7 @@
         <script defer th:src="@{/admin/members-ui/member-profile.js}"></script>
         <script defer th:src="@{/admin/members-ui/member-account.js}"></script>
         <script defer th:src="@{/admin/members-ui/members.js}"></script>
+        <script defer th:src="@{/admin/members-ui/block.js}"></script>
     </th:block>
 </head>
 <body>
@@ -101,6 +102,12 @@
                         </td>
                         <td class="whitespace-nowrap px-3 py-3">
                             <span th:replace="~{admin/badges :: memberStatus(${member.status})}"></span>
+                            <!--/* Until when and why (MemberSuspension); a member blocked before V124 has neither. */-->
+                            <span th:if="${member.blockedUntil}" class="blocked-until ml-1 text-xs tabular-nums text-slate-600"
+                                  th:text="|${#strings.startsWith(member.blockedUntil, today.substring(0, 5)) ? member.blockedUntil.substring(5) : member.blockedUntil}까지|"
+                                  th:title="|${member.blockedUntil}이 끝나면 저절로 풀립니다.|">12-30까지</span>
+                            <div th:if="${member.blockReason}" class="block-reason mt-1 max-w-[13rem] whitespace-normal break-words text-xs text-slate-600"
+                                 th:text="|이유: ${member.blockReason}|">이유: 광고 글 반복</div>
                             <div class="last-login mt-1 text-xs tabular-nums text-slate-600"
                                  th:title="${member.lastLoginAt} ? '마지막 로그인 ' + ${member.lastLoginAt} : '로그인 기록이 없습니다.'">
                                 <th:block th:if="${member.lastLoginAt}">로그인 <span th:text="${#strings.substring(member.lastLoginAt, 0, 16)}">2026-01-03 09:00</span></th:block>
@@ -157,6 +164,38 @@
             </div>
         </section>
     </div>
+
+    <!--/* 차단: a reason and how long, nothing chosen beforehand (members-ui/block.js). */-->
+    <dialog id="block-dialog" aria-labelledby="block-title" class="w-full max-w-md admin-dialog">
+        <form id="block-form" method="dialog" novalidate class="p-6" th:attr="data-today=${today}">
+            <h2 id="block-title" class="text-lg font-semibold text-slate-900">회원 차단</h2>
+            <p class="mt-1 text-sm text-slate-500"><strong id="block-username" class="font-semibold text-slate-900"></strong> 회원은 로그인할 수 없게 됩니다.</p>
+            <div th:replace="~{admin/dialogs :: errors('block-errors')}"></div>
+            <div class="mt-4 space-y-4">
+                <label class="block">
+                    <span class="text-sm font-medium text-slate-700">이유<span th:replace="~{fragments/form :: requiredMark}"></span></span>
+                    <input name="reason" required maxlength="255" autocomplete="off" class="admin-input">
+                    <span class="mt-1 block text-xs text-slate-500">관리자에게만 보입니다. 차단을 풀면 지워집니다.</span>
+                </label>
+                <fieldset>
+                    <legend class="text-sm font-medium text-slate-700">기간<span th:replace="~{fragments/form :: requiredMark}"></span></legend>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <label th:each="period : ${ {{'none', '계속'}, {'7', '7일'}, {'30', '30일'}, {'day', '날짜 지정'}} }"
+                               class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 has-[:checked]:text-indigo-700">
+                            <input type="radio" name="period" required th:value="${period[0]}" class="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span th:text="${period[1]}">7일</span>
+                        </label>
+                    </div>
+                    <div id="block-day" hidden class="mt-2">
+                        <input name="expiresOn" type="date" th:min="${today}" aria-label="차단 종료일"
+                               class="block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                    </div>
+                    <p id="block-ends" hidden role="status" class="mt-1 text-xs text-slate-500"></p>
+                </fieldset>
+            </div>
+            <div th:replace="~{admin/dialogs :: requiredActions('block-submit', '차단')}"></div>
+        </form>
+    </dialog>
 
     <dialog id="create-dialog" aria-labelledby="create-title"
             class="w-full max-w-md admin-dialog">

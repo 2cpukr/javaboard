@@ -1,5 +1,6 @@
 package com.javaboard.service.member;
 
+import com.javaboard.domain.member.MemberSuspension;
 import com.javaboard.domain.member.User;
 import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.member.UserGroup;
@@ -31,11 +32,14 @@ public class MemberViews {
     private final UserProfileRepository profileRepository;
     private final UserGroupMemberRepository membershipRepository;
     private final DisplayTime displayTime;
+    private final MemberSuspensions suspensions;
     /** Asked for when needed, because it needs services that need these views. */
     private final ObjectProvider<MemberAutoPurge> autoPurge;
 
     public MemberViews(UserProfileRepository profileRepository, UserGroupMemberRepository membershipRepository,
-                       DisplayTime displayTime, ObjectProvider<MemberAutoPurge> autoPurge) {
+                       DisplayTime displayTime, MemberSuspensions suspensions,
+                       ObjectProvider<MemberAutoPurge> autoPurge) {
+        this.suspensions = suspensions;
         this.profileRepository = profileRepository;
         this.membershipRepository = membershipRepository;
         this.displayTime = displayTime;
@@ -46,7 +50,9 @@ public class MemberViews {
         var ids = ids(users);
         var profiles = profiles(ids);
         var groups = groupsByUser(ids);
-        return users.map(user -> member(user, profiles.get(user.getId()), groups.getOrDefault(user.getId(), List.of())));
+        var blocks = suspensions.of(users.getContent());
+        return users.map(user -> member(user, profiles.get(user.getId()), groups.getOrDefault(user.getId(), List.of()),
+                blocks.get(user.getId())));
     }
 
     public Page<WithdrawnMemberView> withdrawn(Page<User> users) {
@@ -75,12 +81,17 @@ public class MemberViews {
     }
 
     public MemberView member(User user, UserProfile profile, List<UserGroup> groups) {
+        return member(user, profile, groups, suspensions.of(List.of(user)).get(user.getId()));
+    }
+
+    private MemberView member(User user, UserProfile profile, List<UserGroup> groups, MemberSuspension block) {
         return new MemberView(user.getId(), MemberMask.username(user.getUsername()),
                 profile != null ? MemberMask.nickname(profile.getNickname()) : null,
                 profile != null ? MemberMask.email(profile.getEmail()) : null,
                 groups.stream().map(MemberViews::group).toList(),
                 user.getStatus().name(), user.getMemberLevel(), displayTime.format(user.getCreatedAt()), displayTime.format(user.getLastLoginAt()),
-                MemberMask.ip(user.getLastLoginIp()));
+                MemberMask.ip(user.getLastLoginIp()), block == null ? null : block.getReason(),
+                block == null ? null : displayTime.lastDay(block.getExpiresAt()));
     }
 
     public static MemberGroupView group(UserGroup group) {

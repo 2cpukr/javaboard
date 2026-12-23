@@ -1,7 +1,6 @@
 package com.javaboard.service.member;
 
 import com.javaboard.domain.audit.AuditAction;
-import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.UserGroup;
 import com.javaboard.domain.member.UserGroupMember;
 import com.javaboard.dto.member.MemberCreateRequest;
@@ -16,7 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -26,8 +24,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Member changes by administrators: register (same rules as sign-up, {@link MemberAccountRules}), change groups,
- * block or unblock, and withdraw (soft delete); editing nickname, email and password is {@link MemberInfoAdminService}.
+ * Member changes by administrators: register (same rules as sign-up, {@link MemberAccountRules}) and change groups.
+ * Blocking and withdrawing is {@link MemberStatusAdminService}; editing nickname, email and password is
+ * {@link MemberInfoAdminService}.
  * Members are {@code users} rows without an {@code admin_users} row; their nickname and email live in
  * {@code user_profiles} and their groups in {@code user_group_members}. Groups are defined by administrators
  * (see {@link MemberGroupAdminService}); a member may hold none. Lists are {@link MemberQueryService}, and purging a
@@ -108,36 +107,6 @@ public class MemberAdminService {
 
         auditRecorder.recordAdminAction(AuditAction.MEMBER_GROUP_UPDATE, String.valueOf(user.getId()));
         return views.member(user, result.stream().sorted(Comparator.comparing(UserGroup::getId)).toList());
-    }
-
-    /** Switches the member between ACTIVE and BLOCKED. Blocked members cannot sign in. */
-    @Transactional
-    public MemberView updateStatus(Long memberId, String status) {
-        currentAdmin.require();
-        var user = members.requireChangeable(memberId);
-        var newStatus = MemberStatus.valueOf(status);
-        if (newStatus == MemberStatus.WITHDRAWN) {
-            throw new BusinessException(HttpStatus.BAD_REQUEST, "상태는 ACTIVE 또는 BLOCKED만 지정할 수 있습니다.");
-        }
-        user.setStatus(newStatus);
-
-        auditRecorder.recordAdminAction(AuditAction.MEMBER_STATUS_UPDATE, String.valueOf(user.getId()));
-        return views.member(user);
-    }
-
-    /**
-     * Deletes a member the soft way: the member is marked WITHDRAWN, can no longer sign in and leaves the
-     * member list. The row and its data stay, so the username, email and nickname cannot be reused
-     * (which also keeps spammers from signing up again with them). Purging is a separate step.
-     */
-    @Transactional
-    public void withdraw(Long memberId) {
-        currentAdmin.require();
-        var user = members.requireChangeable(memberId);
-        user.setStatus(MemberStatus.WITHDRAWN);
-        user.setWithdrawnAt(Instant.now());
-
-        auditRecorder.recordAdminAction(AuditAction.MEMBER_DELETE, String.valueOf(user.getId()));
     }
 
     /** The active groups for the codes, in group order; unknown or inactive codes are rejected. */

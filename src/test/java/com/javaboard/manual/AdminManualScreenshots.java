@@ -153,6 +153,11 @@ class AdminManualScreenshots extends BrowserTestSupport {
         var reported = "/boards/free/" + jdbc.queryForObject("SELECT id FROM articles WHERE title = '사이트 이용 후기'", Long.class);
         submitForm(memberClient("haneul"), reported, reported + "/report", Map.of("reason", "스팸·광고"));
 
+        // A blocked member, so the member list shows the reason and the last day.
+        api("PATCH", "/api/admin/members/" + userRepository.findByUsername("haneul").orElseThrow().getId() + "/status", """
+                {"status":"BLOCKED","reason":"광고 글 반복","expiresOn":"%s"}"""
+                .formatted(java.time.LocalDate.now(storageTimeZone.zone()).plusDays(7)));
+
         // A member made an administrator who signs in without OTP (관리자 관리: 지정, OTP 제외).
         api("POST", "/api/admin/users/appoint", """
                 {"username":"seojun","otpExempt":true}""");
@@ -223,6 +228,7 @@ class AdminManualScreenshots extends BrowserTestSupport {
 
         go("/admin/members");
         openDialog(".edit-info", "member-edit");
+        openDialog(".toggle-status[data-next=BLOCKED]", "member-block");
 
         go("/admin/settings");
         for (var tab : List.of(new String[]{"회원", "settings-member"}, new String[]{"스로틀링", "settings-rate-limits"},

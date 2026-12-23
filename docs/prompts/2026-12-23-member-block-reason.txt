@@ -1,0 +1,29 @@
+1.2.4.5 고쳐줘
+(5번: 회원 차단에 이유·기간이 없음. IP 차단에는 둘 다 있음)
+(시안 승인: 이대로, 대시보드는 A안. 5번 차단 창과 목록 시안도 포함)
+
+사용자 결정:
+- 회원 차단은 쉽게 되지 않게 함(신고 화면의 바로 차단 버튼은 만들지 않음). 차단할 때 이유와 기간을 꼭 고르고, 처음에 골라 둔 기간은 없음.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 회원 관리의 "차단"이 확인 창 대신 이유(필수, 255자)와 기간(계속, 7일, 30일, 날짜 지정)을 묻는 창을 엶. 목록의 상태 아래에 "12-30까지"와 "이유: …"가 보임.
+- 고른 날이 끝나면 서버가 5분 안에 풂(감사 system=true, status=ACTIVE, ended=true).
+- 이유는 관리자 회원 목록에만 보임. 차단을 풀거나 탈퇴 처리·완전 삭제하면 지움. 감사 로그에는 끝나는 날만 남기고 이유는 남기지 않음.
+- API: PATCH /api/admin/members/{id}/status에 reason, expiresOn, noEnd. BLOCKED에 이유나 기간이 없으면 400.
+
+DB
+- V124 member_suspensions(차단된 회원만 한 행). 이미 차단된 회원은 행이 없고 지금처럼 계속 차단됨.
+
+재사용한 공통 코드
+- MemberLookup.lockChangeable, AuditRecorder.recordSystemAction, DisplayTime, adminApi.saveForm, MemberDataCleaner.
+
+새로 분리한 공통 코드
+- DisplayTime.endOf·lastDay·today(IP 차단의 종료일 계산을 옮겨 함께 씀), MemberStatusAdminService(차단·해제·탈퇴 처리를 MemberAdminService에서 나눔).
+
+템플릿 변경(관리자 화면)
+- admin/members.html 상태 칸, #block-dialog, members-ui/block.js.
+
+테스트
+- MemberSuspensionTest(새로), AdminScreensBrowserTest(차단 창), MemberManagementTest, MemberSearchTest, AdminAppointTest, AdminManualScreenshots.

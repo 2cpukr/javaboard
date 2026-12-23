@@ -2,6 +2,7 @@ package com.javaboard.service.member;
 
 import com.javaboard.domain.member.EmailVerification;
 import com.javaboard.domain.member.MemberBio;
+import com.javaboard.domain.member.MemberSuspension;
 import com.javaboard.domain.member.UserConsent;
 import com.javaboard.domain.member.UserOAuthAccount;
 import com.javaboard.domain.member.UserProfile;
@@ -15,7 +16,7 @@ import java.util.List;
 
 /**
  * Deletes what belongs only to the account: the nickname icon file, profile text, group memberships, email
- * verifications, consents, OAuth links. The profile row stays for the former member's nickname (shown on their posts
+ * verifications, consents, OAuth links, why they were blocked. The profile row stays for the former member's nickname (shown on their posts
  * and comments, never given to anyone else) with everything else in it emptied: name, email, phone and signature.
  */
 @Component
@@ -32,7 +33,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
     @Override
     public List<Class<?>> entities() {
         return List.of(UserGroupMember.class, UserProfile.class, EmailVerification.class, UserConsent.class,
-                UserOAuthAccount.class, MemberBio.class);
+                UserOAuthAccount.class, MemberBio.class, MemberSuspension.class);
     }
 
     @Override
@@ -45,6 +46,7 @@ public class MemberAccountDataCleaner implements MemberDataCleaner {
                 "delete from EmailVerification e where e.user.id = :id",
                 "delete from UserConsent c where c.user.id = :id",
                 "delete from UserOAuthAccount o where o.user.id = :id",
-                "delete from MemberBio b where b.userId = :id");
+                "delete from MemberBio b where b.userId = :id",
+                "delete from MemberSuspension s where s.userId = :id");
     }
 }
