@@ -103,7 +103,7 @@ function summary(result) {
     }
     return when + (result.hits.length
         ? `${looked}를 모두 살펴 ${found}건을 찾았습니다.` + (result.full ? " 결과가 많아 여기까지만 보입니다." : "")
-        : `${looked}를 모두 살펴보았고, 그 단어가 든 것은 없습니다.`);
+        : `${looked}를 모두 살펴보았고, 그 단어가 들어간 것은 없습니다.`);
 }
 
 function show(result) {

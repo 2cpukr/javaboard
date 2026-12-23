@@ -103,7 +103,8 @@ class BoardWriteTextTest extends BoardWebTest {
 
         long id = write(writer, market, "팝니다", "■ 상품명: 자전거\n■ 가격: 5만원");
         var reply = "/boards/bwt_market/" + id + "/reply";
-        assertThat(page(writer, reply)).doesNotContain("■ 상품명:");
+        assertThat(page(writer, reply)).as("the text box is empty; the post's own words are only on the quote button")
+                .containsPattern("<textarea id=\"article-body\"[^>]*></textarea>");
         assertThat(location(submitForm(writer, reply, reply, fields("Re: 팝니다", TEMPLATE, false)))).startsWith("/boards/bwt_market/");
 
         save(false, "NONE");

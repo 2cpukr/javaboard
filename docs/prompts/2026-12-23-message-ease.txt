@@ -1,0 +1,21 @@
+쪽지 편하게 쓰기: 답장에 이전 내용 넣기, 최근 상대 고르기, 앱에 필요한 값
+
+--- 요청, 2cpukr
+쪽지의 사용을 편하게 할 아이디어를 알려줘
+답장을 쓸때, 이전 내용을 가져올지 아닐지 쓴이가 선택하게 하는거는 어때?
+3번은 개선하면 편할거 같아. 작업 (3번: 받는 사람을 최근 상대에서 고르기)
+앱 쪽지에 웹에 있는 기능은 다 넣어줘. 검색같은거 포함
+(시안 4장을 보고) 진행해!
+
+사용자 결정:
+- 답장에 이전 내용은 기본으로 넣지 않고, 버튼을 누르면 바로 앞 쪽지 한 통만 넣는다.
+- 제목 없이 보내기는 하지 않는다("짧아도 제목은 써야지").
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 답장: "이전 내용 넣기"/"이전 내용 빼기" 버튼. 그 쪽지가 인용한 더 앞의 내용은 빼고, 길면 글자 수 한도의 80%까지만 넣어 답장 쓸 자리를 남김. 오류로 돌아온 폼에도 버튼이 남음.
+- 최근 상대: 내 쪽지함에 남은 쪽지에서 찾아 5명까지. 새 표·칸 없음, 본문은 읽지 않음. 쪽지를 받을 수 없는 회원은 빼므로 누르면 바로 들어감.
+- 앱 API(더하기만): compose의 recent·quote, 목록의 notice, 읽기의 mailingUrl·notice. 앱 화면은 javaboard-flutter에서 따로.
+- 새로 분리한 공통 코드: site-ui/quote-button.js(글 상자에 글 넣고 빼는 버튼, 게시판 답글에서도 쓸 수 있게 data 속성으로), MessageBoxNotice(쪽지함 안내 문구를 웹·앱이 같이 씀).
+- 옮긴 것: MessageQueryService.replyTitle → MessageWriting.reply.
+- 복사해 쓰는 템플릿: messages/list.html의 안내 문구 값이 retentionPeriod·keepLimit에서 boxNotice로, messages/write.html에 reply(숨은 칸)·#message-quote·#recipient-recent와 quote-button.js.
+- 테스트: MessageWebTest, AppMessageTest, MessageScreensBrowserTest(휴대폰·PC), TemplateContentSecurityPolicyTest, ListColumnsTest PASS.

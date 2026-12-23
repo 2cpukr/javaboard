@@ -13,5 +13,8 @@ public record AppMessageCompose(
         @Schema(description = "24시간 동안 보낼 수 있는 쪽지 수(받는 사람마다 1통; 새 회원은 작성 제한으로 더 적을 수 있음)") int dailyLimit,
         @Schema(description = "보내기 버튼 아래 안내 문구(사이트 설정 message.compose_notice), 빈 문자열이면 보이지 않음",
                 example = "쪽지 내용은 암호화되어 저장되지 않습니다. 주민등록번호·계좌·비밀번호 같은 민감한 정보는 쓰지 마세요.")
-        String notice) {
+        String notice,
+        @Schema(description = "최근 쪽지를 주고받은 회원의 닉네임, 새것부터 최대 5명(지금 쪽지를 받을 수 있는 회원만; 답장이면 빈 목록)")
+        List<String> recent,
+        @Schema(description = "답장할 쪽지의 내용. 쓰는 사람이 고르면 답장 아래에 그대로 붙임(빈 줄로 시작), 없으면 빈 문자열") String quote) {
 }

@@ -18,11 +18,11 @@ public enum WordFilterList {
     SEARCH("search", "검색 금지어", "word_filter.search",
             "게시판 검색과 전체 검색에 들어가면 검색하지 않으며, 글쓰기 금지어와 따로 적용됩니다.", ""),
     SEARCH_HIDDEN("search-hidden", "검색 결과 숨김어", "word_filter.search_hidden",
-            "제목이나 본문에 이 단어가 든 글은 게시판 검색·전체 검색 결과에 나오지 않습니다(글은 그대로 있고 목록에는 보입니다).", ""),
+            "제목이나 본문에 이 단어가 들어간 글은 게시판 검색·전체 검색 결과에 나오지 않습니다(글은 그대로 있고 목록에는 보입니다).", ""),
     POPULAR_HIDDEN("popular-hidden", "인기 검색어 숨김어", "word_filter.popular_hidden",
-            "이 단어가 든 검색어는 검색 화면의 인기 검색어에 나오지 않습니다(검색은 됩니다). 검색 금지어도 나오지 않습니다.", ""),
+            "이 단어가 들어간 검색어는 검색 화면의 인기 검색어에 나오지 않습니다(검색은 됩니다). 검색 금지어도 나오지 않습니다.", ""),
     ALLOWED("allowed", "허용어(예외)", "word_filter.allowed",
-            "금지어를 포함하지만 써도 되는 단어입니다. 이 단어 안에 든 금지어는 걸리지 않습니다.", "");
+            "금지어를 포함하지만 써도 되는 단어입니다. 이 단어 안에 들어간 금지어는 걸리지 않습니다.", "");
 
     private final String id;
     private final String title;

@@ -68,7 +68,7 @@
         </ul>
     </form>
     <p class="message-retention mt-3 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200"
-       th:text="${keptBox} ? |보관한 쪽지는 보관 기간이 지나도 지워지지 않습니다. 보관은 ${keepLimit}통까지입니다.| : |쪽지는 ${retentionPeriod}이 지나면 자동으로 지워집니다. 남겨 둘 쪽지는 보관하세요.|">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
+       th:text="${boxNotice}">쪽지는 2년이 지나면 자동으로 지워집니다.</p>
     <div class="mt-4 space-y-4">
         <nav th:replace="~{fragments/board :: pagination(${box.nav()}, '', ${box.search()})}"></nav>
         <!--/* The search is not part of the delete form above. */-->
