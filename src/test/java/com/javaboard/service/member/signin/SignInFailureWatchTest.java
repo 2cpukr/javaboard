@@ -1,5 +1,6 @@
 package com.javaboard.service.member.signin;
 
+import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.repository.audit.SecurityAuditLogRepository;
 import com.javaboard.service.audit.AuditRecorder;
@@ -42,7 +43,7 @@ class SignInFailureWatchTest extends WebIntegrationTest {
     void manyFailuresOverAllAddressesAreToldOncePerWindow() {
         jdbcTemplate.update("DELETE FROM security_audit_logs");
         siteSettings().set(OperationsAlertSettings.SIGN_IN_FAILURES_KEY, 5);
-        var watch = new SignInFailureWatch(logs, alerts, settings);
+        var watch = new SignInFailureWatch(logs, alerts, settings, mock(ModuleLogRouter.class));
         for (int i = 1; i <= 4; i++) {
             fail(AuditAction.LOGIN_FAILURE, i);
         }
@@ -62,7 +63,7 @@ class SignInFailureWatchTest extends WebIntegrationTest {
     void zeroTurnsItOffAndOldFailuresDoNotCount() {
         siteSettings().set(OperationsAlertSettings.SIGN_IN_FAILURES_KEY, 0);
         fail(AuditAction.LOGIN_FAILURE, 1);
-        var watch = new SignInFailureWatch(logs, alerts, settings);
+        var watch = new SignInFailureWatch(logs, alerts, settings, mock(ModuleLogRouter.class));
         watch.check(Instant.now().plusSeconds(1));
         siteSettings().set(OperationsAlertSettings.SIGN_IN_FAILURES_KEY, 1);
         watch.check(Instant.now().plus(SignInFailureWatch.WINDOW).plusSeconds(5));

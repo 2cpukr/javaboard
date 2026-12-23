@@ -1,5 +1,8 @@
 package com.javaboard.service.errorlog;
 
+import com.javaboard.service.modulelog.ModuleLogRecord;
+import com.javaboard.service.modulelog.ModuleLogRouter;
+import com.javaboard.service.modulelog.ModuleLogs;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
 import com.javaboard.service.system.QueueActivity;
@@ -25,7 +28,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * with the last path and browser, and adds them to {@code not_found_logs} every
  * {@code javaboard.not-found.flush-interval} and when the server stops, so a crawler probing hundreds of addresses
  * costs no write per request. Past {@value #MAX_PENDING} addresses between two writes new ones are not counted (so a
- * flood from many addresses cannot fill memory).
+ * flood from many addresses cannot fill memory). Those at a module's addresses are handed to the module
+ * ({@link ModuleLogRouter}).
  */
 @Component
 public class NotFoundCounter implements MemoryQueue {
@@ -33,7 +37,8 @@ public class NotFoundCounter implements MemoryQueue {
     static final int MAX_PENDING = 10_000;
     private static final Logger log = LoggerFactory.getLogger(NotFoundCounter.class);
 
-    private record Key(String ipAddress, LocalDate monthStart) {
+    /** {@code module} is null for the site's own addresses. */
+    private record Key(String ipAddress, LocalDate monthStart, ModuleLogs module) {
     }
 
     private record Hits(long count, String lastPath, String userAgent, Instant firstSeen, Instant lastSeen) {
@@ -47,20 +52,24 @@ public class NotFoundCounter implements MemoryQueue {
     private final NotFoundLogRepository logs;
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
+    private final ModuleLogRouter modules;
     private final boolean scheduled;
 
     public NotFoundCounter(NotFoundLogRepository logs, UpdateOrInsert updateOrInsert, StorageTimeZone storageTimeZone,
+                           ModuleLogRouter modules,
                            @Value("${javaboard.not-found.scheduled-flush:true}") boolean scheduled) {
         this.logs = logs;
         this.updateOrInsert = updateOrInsert;
         this.storageTimeZone = storageTimeZone;
+        this.modules = modules;
         this.scheduled = scheduled;
     }
 
     /** Counts one request of the client for an address without a page. */
     public void count(HttpServletRequest request) {
         var origin = RequestOrigin.of(request, NotFoundLog.MAX_PATH, NotFoundLog.MAX_USER_AGENT);
-        var key = new Key(origin.ipAddress(), LocalDate.now(storageTimeZone.zone()).withDayOfMonth(1));
+        var key = new Key(origin.ipAddress(), LocalDate.now(storageTimeZone.zone()).withDayOfMonth(1),
+                modules.of(request).orElse(null));
         if (pending.size() >= MAX_PENDING && !pending.containsKey(key)) {
             activity.dropped(1);
             return;
@@ -85,6 +94,12 @@ public class NotFoundCounter implements MemoryQueue {
         for (var key : pending.keySet()) {
             var hits = pending.remove(key);
             if (hits == null) {
+                continue;
+            }
+            if (key.module() != null) {
+                modules.write(key.module(), new ModuleLogRecord(ModuleLogRecord.Kind.NOT_FOUND, "NOT_FOUND", null, true, 404,
+                        null, hits.lastPath(), null, key.ipAddress(), hits.userAgent(), hits.count(), hits.lastSeen()));
+                written++;
                 continue;
             }
             try {
