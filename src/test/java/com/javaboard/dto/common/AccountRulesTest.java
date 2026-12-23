@@ -65,14 +65,14 @@ class AccountRulesTest {
     @ParameterizedTest
     @ValueSource(strings = {"abc", "-abc", "ab cd", "abc$d", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
     void badUsernamesAreRefusedForAdminsAndMembers(String username) {
-        assertThat(invalidFields(new AdminUserCreateRequest(username, "S3cure!pass", "a@example.com", false))).contains("username");
+        assertThat(invalidFields(new AdminUserCreateRequest(username, "S3cure!pass", "규칙관리자", "a@example.com", false))).contains("username");
         assertThat(invalidFields(new MemberCreateRequest(username, "S3cure!pass", "m@example.com", "닉네임", List.of())))
                 .contains("username");
     }
 
     private static List<Object> requestsWithPassword(String password) {
-        return List.of(new AdminUserCreateRequest("rules-admin", password, "a@example.com", false),
-                new AdminUserUpdateRequest("a@example.com", password, null),
+        return List.of(new AdminUserCreateRequest("rules-admin", password, "규칙관리자", "a@example.com", false),
+                new AdminUserUpdateRequest("규칙관리자", "a@example.com", password, null),
                 new MemberCreateRequest("rules-member", password, "m@example.com", "닉네임", List.of()));
     }
 

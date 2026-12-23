@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -102,14 +103,30 @@ public class MemberAccountRules {
         }
     }
 
-    private static boolean readsTheSame(String nickname, String username) {
+    /**
+     * What is wrong with an administrator's nickname, if anything: how it is written, its length, or the username used
+     * as it. The banned words are left out, since they keep members from posing as an administrator.
+     */
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public Optional<String> nicknameProblem(String nickname, String username) {
+        if (NicknameLook.hasHiddenCharacter(nickname)) {
+            return Optional.of(NicknameLook.HIDDEN_MESSAGE);
+        }
+        if (nickname.codePointCount(0, nickname.length()) < NicknameLengthLimit.MIN || !nicknameLength.fits(nickname)) {
+            return Optional.of(nicknameLength.tooLong(nickname.length()));
+        }
+        return readsTheSame(nickname, username) ? Optional.of(NICKNAME_IS_USERNAME) : Optional.empty();
+    }
+
+    /** Whether the two look alike to a reader (case, width, spaces). */
+    public static boolean readsTheSame(String nickname, String username) {
         return NicknameLook.key(nickname).equals(NicknameLook.key(username));
     }
 
     public AccountService.NewAccount create(String username, String rawPassword, String nickname, String email) {
         requireAllowedNickname(nickname);
         requireUnlikeUsername(nickname, username);
-        return accountService.create(username, rawPassword, nickname, email, AccountService.NICKNAME_TAKEN);
+        return accountService.create(username, rawPassword, nickname, email);
     }
 
     /**

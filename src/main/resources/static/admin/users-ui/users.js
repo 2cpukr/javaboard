@@ -9,7 +9,7 @@ const editDialog = document.querySelector("#edit-dialog");
 const editForm = document.querySelector("#edit-form");
 const editErrors = document.querySelector("#edit-errors");
 const editSubmit = document.querySelector("#edit-submit");
-const fieldLabels = { username: "아이디", email: "이메일", password: "비밀번호" };
+const fieldLabels = { username: "아이디", nickname: "닉네임", email: "이메일", password: "비밀번호" };
 let editTargetId = null;
 
 function showErrors(box, error) {
@@ -34,7 +34,8 @@ window.adminApi.saveForm(createForm, {
         const fields = createForm.elements;
         return request("", {
             method: "POST",
-            json: { username: fields.username.value, email: fields.email.value, password: fields.password.value,
+            json: { username: fields.username.value, nickname: fields.nickname.value, email: fields.email.value,
+                password: fields.password.value,
                 otpExempt: fields.otpExempt.checked }
         });
     },
@@ -49,13 +50,15 @@ for (const button of document.querySelectorAll(".edit-user")) {
         editTargetId = button.dataset.id;
         editForm.reset();
         editForm.elements.username.value = button.dataset.username;
+        // Empty when there is none yet or it is the username: a new one has to be chosen.
+        editForm.elements.nickname.value = button.dataset.nickname ?? "";
         editForm.elements.email.value = button.dataset.email ?? "";
         // A super administrator always uses OTP when it is required, so the box is hidden for one.
         editForm.querySelector(".otp-exempt-box").hidden = button.dataset.protected === "true";
         editForm.elements.otpExempt.checked = button.dataset.otpExempt === "true";
         editErrors.hidden = true;
         editDialog.showModal();
-        editForm.elements.email.focus();
+        editForm.elements.nickname.focus();
     });
 }
 
@@ -73,7 +76,7 @@ editForm.addEventListener("submit", async event => {
     try {
         await request(encodeURIComponent(editTargetId), {
             method: "PUT",
-            json: { email: fields.email.value, password: fields.password.value || null,
+            json: { nickname: fields.nickname.value, email: fields.email.value, password: fields.password.value || null,
                 otpExempt: editForm.querySelector(".otp-exempt-box").hidden ? null : fields.otpExempt.checked }
         });
         fields.password.value = "";

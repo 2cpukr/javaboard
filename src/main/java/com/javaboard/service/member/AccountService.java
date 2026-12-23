@@ -64,16 +64,13 @@ public class AccountService {
         this.sessionAccountGuard = sessionAccountGuard;
     }
 
-    /**
-     * Creates the account after checking that the username, email and nickname are free (409 otherwise).
-     * {@code nicknameTaken} is the message for a taken nickname, since administrators use their username as it.
-     */
-    public NewAccount create(String username, String rawPassword, String nickname, String email, String nicknameTaken) {
+    /** Creates the account after checking that the username, email and nickname are free (409 otherwise). */
+    public NewAccount create(String username, String rawPassword, String nickname, String email) {
         if (userRepository.findByUsername(username).isPresent()) {
             throw new BusinessException(HttpStatus.CONFLICT, "username", USERNAME_TAKEN);
         }
         requireEmailFree(email);
-        requireNicknameFree(nickname, nicknameTaken);
+        requireNicknameFree(nickname);
         var encoded = passwordEncoder.encode(rawPassword);
         try {
             var user = userRepository.save(new User(username, encoded));
@@ -107,7 +104,7 @@ public class AccountService {
      */
     public NewAccount createWithGeneratedUsername(String prefix, String nickname, String email) {
         requireEmailFree(email);
-        requireNicknameFree(nickname, NICKNAME_TAKEN);
+        requireNicknameFree(nickname);
         var user = userRepository.save(User.withGeneratedUsername(generateUsername(prefix)));
         return new NewAccount(user, addProfile(user, nickname, email));
     }
@@ -137,8 +134,8 @@ public class AccountService {
     }
 
     /** Gives an account without a profile (e.g. the seeded admin) one; the nickname must be free. */
-    public UserProfile createProfile(User user, String nickname, String email, String nicknameTaken) {
-        requireNicknameFree(nickname, nicknameTaken);
+    public UserProfile createProfile(User user, String nickname, String email) {
+        requireNicknameFree(nickname);
         return addProfile(user, nickname, email);
     }
 
@@ -172,7 +169,7 @@ public class AccountService {
         }
         // The member's own nickname written another way (its case, spacing) is theirs to take.
         if (!NicknameLook.key(nickname).equals(profile.getNicknameKey())) {
-            requireNicknameFree(nickname, NICKNAME_TAKEN);
+            requireNicknameFree(nickname);
         }
         profile.setNickname(nickname);
         profile.setNicknameChangedAt(Instant.now());
@@ -200,10 +197,15 @@ public class AccountService {
         return rawPassword != null && user.hasPassword() && passwordEncoder.matches(rawPassword, user.getPasswordHash());
     }
 
-    private void requireNicknameFree(String nickname, String message) {
-        // Taken too when it only reads the same as another's (case, width, spaces, hidden characters).
-        if (profileRepository.existsByNickname(nickname) || profileRepository.existsByNicknameKey(NicknameLook.key(nickname))) {
-            throw new BusinessException(HttpStatus.CONFLICT, "nickname", message);
+    /** Whether nobody has the nickname, nor one that only reads the same (case, width, spaces, hidden characters). */
+    @Transactional(propagation = Propagation.SUPPORTS)
+    public boolean nicknameFree(String nickname) {
+        return !profileRepository.existsByNickname(nickname) && !profileRepository.existsByNicknameKey(NicknameLook.key(nickname));
+    }
+
+    private void requireNicknameFree(String nickname) {
+        if (!nicknameFree(nickname)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "nickname", NICKNAME_TAKEN);
         }
     }
 

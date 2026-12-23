@@ -593,13 +593,13 @@ class MemberManagementTest extends WebIntegrationTest {
 
         assertThat(html).contains("<title>회원 관리 | Javaboard</title>", "members-ui/members.js", "신규 회원 등록",
                 "id=\"create-dialog\"", "id=\"groups-dialog\"");
-        // Two-line rows in five columns: identity (nickname + username / email) and status / join date are stacked.
+        // Stacked rows in five columns: identity (nickname / username / email) and status / join date are stacked.
         assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">회원그룹</th>",
                 ">로그인 IP</th>", ">상태 · 로그인 · 가입일</th>", ">관리</th>"));
         // Nickname, username and email are masked, with "정보 조회" beside them and a line under the table.
-        assertThat(row(html, "listed-member")).satisfies(inOrder("<span class=\"nickname ", "<span class=\"username ",
-                ">li***********</span>", "class=\"reveal-info ", "data-info-url=\"/api/admin/members/",
-                "<div class=\"email ", ">li****@example.com</div>")).doesNotContain("listed-member");
+        assertThat(row(html, "listed-member")).satisfies(inOrder("<span class=\"nickname ", "class=\"reveal-info ",
+                "<span class=\"username ", ">li***********</span>",
+                "<div class=\"email ", ">li****@example.com</div>")).contains("data-info-url=\"/api/admin/members/").doesNotContain("listed-member");
         assertThat(html).contains("members-ui/member-info.js", "class=\"member-info-note ");
         assertThat(html).containsPattern("<div class=\"joined-at [^\"]*\"\\s+title=\"가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\">가입 \\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}</div>");
         assertThat(html).doesNotContain("colspan=\"8\"");
