@@ -2,11 +2,16 @@ package com.javaboard.service.attendance;
 
 import com.javaboard.dto.attendance.AttendanceAdminView;
 import com.javaboard.dto.attendance.AttendanceSettingsRequest;
+import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attendance.AttendanceCheckRepository;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberRecords;
+import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import com.javaboard.service.settings.SettingChanges;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,32 +32,45 @@ public class AttendanceAdminService {
     private final AttendanceService attendance;
     private final AttendanceCheckRepository checks;
     private final MemberDisplayNames names;
+    private final MemberRecords members;
+    private final AdminListSettings listSettings;
     private final DisplayTime displayTime;
     private final SettingChanges changes;
 
     public AttendanceAdminService(AttendanceSettings settings, AttendanceService attendance,
-                                  AttendanceCheckRepository checks, MemberDisplayNames names, DisplayTime displayTime,
-                                  SettingChanges changes) {
+                                  AttendanceCheckRepository checks, MemberDisplayNames names, MemberRecords members,
+                                  AdminListSettings listSettings, DisplayTime displayTime, SettingChanges changes) {
         this.settings = settings;
         this.attendance = attendance;
         this.checks = checks;
         this.names = names;
+        this.members = members;
+        this.listSettings = listSettings;
         this.displayTime = displayTime;
         this.changes = changes;
     }
 
+    /** The settings and the day {@code date} asks for ({@code yyyy-MM-dd}; today when missing, unreadable or to come). */
     @Transactional(readOnly = true)
     public AttendanceAdminView view(String date) {
         var today = attendance.today();
         var day = date(date).filter(value -> !value.isAfter(today)).orElse(today);
-        var rows = checks.findByCheckDateOrderByArrivalRankAsc(day);
-        var nicknames = names.of(rows.stream().map(check -> check.getUser().getId()).toList());
         return new AttendanceAdminView(current(), day.toString(), day.minusDays(1).toString(),
-                day.isBefore(today) ? day.plusDays(1).toString() : null,
-                rows.stream().map(check -> new AttendanceAdminView.Row(check.getId(), check.getArrivalRank(),
-                        MemberDisplayNames.nameOf(nicknames, check.getUser().getId()), check.getUser().getUsername(),
-                        check.getGreeting(), check.getTypedLength(), check.getDrawnLength(), check.getPoints(),
-                        check.getStreakDays(), displayTime.format(check.getCreatedAt()), check.isDeleted())).toList());
+                day.isBefore(today) ? day.plusDays(1).toString() : null);
+    }
+
+    /** One page (1-based) of the day's attendance in arrival order, deleted greetings too ({@code admin.page_size} rows). */
+    @Transactional(readOnly = true)
+    public Page<AttendanceAdminView.Row> rows(String day, int page) {
+        var found = checks.findByCheckDateOrderByArrivalRankAsc(LocalDate.parse(day),
+                PageRequest.of(PageNavigation.index(page), listSettings.pageSize()));
+        var ids = found.stream().map(check -> check.getUser().getId()).distinct().toList();
+        var nicknames = names.of(ids);
+        var usernames = members.usernames(ids);
+        return found.map(check -> new AttendanceAdminView.Row(check.getId(), check.getArrivalRank(),
+                MemberDisplayNames.nameOf(nicknames, check.getUser().getId()), usernames.get(check.getUser().getId()),
+                check.getGreeting(), check.getTypedLength(), check.getDrawnLength(), check.getPoints(),
+                check.getStreakDays(), displayTime.format(check.getCreatedAt()), check.isDeleted()));
     }
 
     /** Saves what changed; nothing when a value is invalid (400 on its field). */

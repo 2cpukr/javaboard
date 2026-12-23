@@ -1,5 +1,6 @@
 package com.javaboard.controller.admin.attendance;
 
+import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.attendance.AttendanceAdminService;
@@ -21,8 +22,11 @@ public class AttendancePageController {
     }
 
     @GetMapping(value = "/admin/attendance", produces = MediaType.TEXT_HTML_VALUE)
-    public String attendance(@RequestParam(required = false) String date, Model model) {
-        model.addAttribute("attendance", service.view(date));
+    public String attendance(@RequestParam(required = false) String date,
+                             @RequestParam(defaultValue = "1") int page, Model model) {
+        var view = service.view(date);
+        model.addAttribute("attendance", view);
+        AdminListPage.show(model, "rows", page, number -> service.rows(view.date(), number));
         return "admin/attendance";
     }
 }
