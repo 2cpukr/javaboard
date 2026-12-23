@@ -82,7 +82,10 @@
 
         <section class="admin-card" aria-labelledby="attendance-day-title">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <h2 id="attendance-day-title" class="text-base font-semibold text-slate-900" th:text="${attendance.date()}">2026-12-07</h2>
+                <div>
+                    <h2 id="attendance-day-title" class="text-base font-semibold text-slate-900" th:text="${attendance.date()}">2026-12-07</h2>
+                    <p class="attendance-total mt-0.5 text-sm text-slate-500" th:text="|출석 ${#numbers.formatInteger(rows.totalElements, 1, 'COMMA')}명|">출석 0명</p>
+                </div>
                 <div class="flex gap-2 text-sm">
                     <a th:href="@{/admin/attendance(date=${attendance.previous()})}" class="day-previous rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">이전 날</a>
                     <a th:if="${attendance.next() != null}" th:href="@{/admin/attendance(date=${attendance.next()})}" class="day-next rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50">다음 날</a>
@@ -103,7 +106,7 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${attendance.rows()}" class="attendance-row" th:classappend="${row.deleted()} ? 'text-slate-400' : 'text-slate-800'">
+                    <tr th:each="row : ${rows}" class="attendance-row" th:classappend="${row.deleted()} ? 'text-slate-400' : 'text-slate-800'">
                         <td class="px-4 py-2 text-right tabular-nums" th:text="${row.arrivalRank()}">1</td>
                         <td class="whitespace-nowrap px-4 py-2"><span th:text="${row.nickname()}">닉네임</span> <span class="text-xs text-slate-500" th:text="|(${row.username()})|">(member)</span></td>
                         <td class="break-all px-4 py-2"><span th:text="${row.greeting()}">덕담</span><span th:if="${row.deleted()}" class="ml-1 text-xs">(삭제됨)</span></td>
@@ -116,9 +119,12 @@
                                     th:data-id="${row.id()}" th:data-name="${row.nickname()}">삭제</button>
                         </td>
                     </tr>
-                    <tr th:if="${attendance.rows().isEmpty()}"><td colspan="8" class="px-4 py-8 text-center text-slate-500">출석이 없습니다.</td></tr>
+                    <tr th:if="${rows.isEmpty()}"><td colspan="8" class="px-4 py-8 text-center text-slate-500">출석이 없습니다.</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, |/admin/attendance?date=${attendance.date()}|)}"></nav>
             </div>
         </section>
     </div>

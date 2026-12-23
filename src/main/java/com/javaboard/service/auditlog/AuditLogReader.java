@@ -4,10 +4,12 @@ import com.javaboard.domain.audit.AuditLogEntry;
 import com.javaboard.dto.audit.AuditLogDetail;
 import com.javaboard.dto.audit.AuditLogFilter;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.common.SearchWords;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.dto.audit.AuditLogView;
 import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
+import com.javaboard.service.block.IpRange;
 import com.javaboard.service.audit.AuditRecorder;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -26,14 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
 /**
  * Reads one audit table for its admin screen and the dashboard: pages newest first, narrowed by an
  * {@link AuditLogFilter} (words in the account, IP, action and the table's own text, days, outcome), the most recent
- * rows, and the total (reused for a short while when nothing narrows the page). One subclass per table says how its
- * rows are shown. Writing is {@link AuditRecorder}.
+ * rows, and the total (reused for a short while when nothing narrows the page). A word that is a whole username or IP
+ * address finds that account's or address's rows by index instead of reading the whole table ({@link #wordIn}). One
+ * subclass per table says how its rows are shown. Writing is {@link AuditRecorder}.
  */
 public abstract class AuditLogReader<E extends AuditLogEntry> {
 
@@ -150,9 +154,10 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
     private Specification<E> matching(AuditLogFilter filter) {
         var zone = paging.serviceTimeZone.zone();
         var words = filter.words();
+        var accounts = new HashMap<String, Long>();
+        words.words().forEach(word -> paging.users.idOfUsername(word).ifPresent(id -> accounts.put(word, id)));
         return (root, query, cb) -> {
             var conditions = new ArrayList<Predicate>();
-            var user = userOf(root, query);
             if (filter.from() != null) {
                 conditions.add(cb.greaterThanOrEqualTo(root.get("createdAt"), filter.from().atStartOfDay(zone).toInstant()));
             }
@@ -166,22 +171,37 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
                 conditions.add(cb.greaterThanOrEqualTo(root.get("createdAt"),
                         Instant.now().minus(Duration.ofHours(filter.hours()))));
             }
-            if (!words.isEmpty()) {
-                var places = new ArrayList<TextMatch.Place<E>>();
-                places.add((r, q, builder, pattern) -> builder.like(builder.lower(user.get("username")), pattern, '\\'));
-                places.add(TextMatch.attribute("ipAddress"));
-                places.add(TextMatch.attribute("action"));
-                searchedAttributes().forEach(name -> places.add(TextMatch.attribute(name)));
-                conditions.add(TextMatch.everyWord(words, places).toPredicate(root, query, cb));
-            }
+            words.words().forEach(word -> conditions.add(wordIn(word, accounts.get(word), root, query, cb)));
             narrow(filter, root, cb, conditions);
             return cb.and(conditions.toArray(Predicate[]::new));
         };
     }
 
-    /** The acting account, joined only to search its username (the rows' accounts are not read with them). */
-    private static <E> Join<E, ?> userOf(Root<E> root, CriteriaQuery<?> query) {
-        return root.join("user", JoinType.LEFT);
+    /**
+     * Rows of the word: a whole username ({@code accountId}) finds what that account did and a whole IPv4 address what
+     * came from it, both compared as they are so an index answers; any other word is looked for anywhere in the
+     * username, IP, action and the table's own text, which reads every row of the days asked for.
+     */
+    private Predicate wordIn(String word, Long accountId, Root<E> root, CriteriaQuery<?> query, CriteriaBuilder cb) {
+        if (accountId != null) {
+            return cb.equal(root.get("user").get("id"), accountId);
+        }
+        if (IpRange.address(word).isPresent()) {
+            return cb.equal(root.get("ipAddress"), word);
+        }
+        var user = userOf(root);
+        var places = new ArrayList<TextMatch.Place<E>>();
+        places.add((r, q, builder, pattern) -> builder.like(builder.lower(user.get("username")), pattern, '\\'));
+        places.add(TextMatch.attribute("ipAddress"));
+        places.add(TextMatch.attribute("action"));
+        searchedAttributes().forEach(name -> places.add(TextMatch.attribute(name)));
+        return TextMatch.everyWord(new SearchWords(List.of(word)), places).toPredicate(root, query, cb);
+    }
+
+    /** The acting account, joined (once) only to search its username (the rows' accounts are not read with them). */
+    private static <E> Join<E, ?> userOf(Root<E> root) {
+        return root.getJoins().stream().findFirst().<Join<E, ?>>map(join -> join)
+                .orElseGet(() -> root.join("user", JoinType.LEFT));
     }
 
     /** Filled in by {@link #named}, so a row never loads its whole account. */

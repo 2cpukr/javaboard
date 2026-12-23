@@ -7,6 +7,7 @@ import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.attendance.AttendanceSettings;
 import com.javaboard.service.member.MemberPurgeService;
+import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -87,10 +88,15 @@ class AttendanceTest extends BoardWebTest {
     }
 
     private void yesterday(String username, boolean deleted) {
+        attended(username, today().minusDays(1), "어제", 900 + (int) (Long.parseLong(userId(username)) % 50), deleted);
+    }
+
+    /** An attendance of a day before, which the screens cannot make. */
+    private void attended(String username, LocalDate day, String greeting, int rank, boolean deleted) {
         jdbcTemplate.update("INSERT INTO attendance_checks (user_id, check_date, greeting, typed_length, drawn_length, "
                         + "game, random_points, multiplier, arrival_rank, arrival_bonus, streak_days, streak_bonus, points, "
-                        + "created_at, deleted_at) VALUES (?, ?, '어제', 2, 1, 'greeting', 0, 1, ?, 0, 1, 0, 0, CURRENT_TIMESTAMP, ?)",
-                Long.valueOf(userId(username)), today().minusDays(1), 900 + (int) (Long.parseLong(userId(username)) % 50),
+                        + "created_at, deleted_at) VALUES (?, ?, ?, 2, 1, 'greeting', 0, 1, ?, 0, 1, 0, 0, CURRENT_TIMESTAMP, ?)",
+                Long.valueOf(userId(username)), day, greeting, rank,
                 deleted ? java.sql.Timestamp.valueOf("2026-01-01 00:00:00") : null);
     }
 
@@ -218,6 +224,30 @@ class AttendanceTest extends BoardWebTest {
         set(AttendanceSettings.ENABLED_KEY, "false");
         assertThat(get(browser(), "/attendance").statusCode()).isEqualTo(404);
         assertThat(page(browser(), "/")).doesNotContain("id=\"attendance-link\"");
+    }
+
+    @Test
+    void administratorsReadADayAPageAtATime() throws Exception {
+        var day = today().minusDays(40);
+        var names = Map.of(1, "attend-first", 2, "attend-second", 3, "attend-third");
+        names.forEach((rank, username) -> attended(username, day, "덕담", rank, false));
+        set(AdminListSettings.PAGE_SIZE_KEY, "2");
+        try {
+            var admin = browser();
+            login(admin, ADMIN, PASSWORD);
+            assertThat(page(admin, "/admin/attendance?date=" + day)).contains("출석 3명", "(attend-first)", "(attend-second)",
+                    "href=\"/admin/attendance?date=" + day + "&amp;page=2\"").doesNotContain("(attend-third)")
+                    .satisfies(inOrder("출석일등", "출석이등"));
+            assertThat(page(admin, "/admin/attendance?date=" + day + "&page=2")).contains("출석삼등", "(attend-third)")
+                    .doesNotContain("(attend-first)");
+            assertThat(page(admin, "/admin/attendance?date=" + day + "&page=9")).as("past the end: the last page")
+                    .contains("(attend-third)");
+            assertThat(page(admin, "/admin/attendance?date=" + day.minusDays(1))).contains("출석 0명", "출석이 없습니다.")
+                    .doesNotContain("class=\"pagination");
+        } finally {
+            set(AdminListSettings.PAGE_SIZE_KEY, String.valueOf(AdminListSettings.DEFAULT_PAGE_SIZE));
+            jdbcTemplate.update("DELETE FROM attendance_checks WHERE check_date = ?", day);
+        }
     }
 
     @Test

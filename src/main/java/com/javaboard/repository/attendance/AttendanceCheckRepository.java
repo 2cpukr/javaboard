@@ -4,7 +4,6 @@ import com.javaboard.domain.attendance.AttendanceCheck;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -30,9 +29,8 @@ public interface AttendanceCheckRepository extends JpaRepository<AttendanceCheck
             + "and c.checkDate between :from and :to order by c.checkDate")
     List<LocalDate> findDays(@Param("userId") Long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    /** The greetings of one day for administrators, deleted ones too, in arrival order. */
-    @EntityGraph(attributePaths = "user")
-    List<AttendanceCheck> findByCheckDateOrderByArrivalRankAsc(LocalDate checkDate);
+    /** A page of one day for administrators, deleted ones too, in arrival order (the names are read apart, by id). */
+    Page<AttendanceCheck> findByCheckDateOrderByArrivalRankAsc(LocalDate checkDate, Pageable pageable);
 
     /**
      * The week's ranking: user id, attendance points, days attended and the first attendance's id (earlier first on a
