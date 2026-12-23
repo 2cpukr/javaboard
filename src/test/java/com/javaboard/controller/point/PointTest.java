@@ -418,6 +418,20 @@ class PointTest extends BoardWebTest {
         assertThat(get(admin, "/admin/points?member=pt-gift").body()).contains("가입 축하", "정정", "class=\"point-balance ",
                 "points-ui/points-", "id=\"grant-dialog\"");
         assertThat(get(admin, "/admin/points?member=pt-nobody").body()).contains("회원을 찾을 수 없습니다.");
+
+        // The member list's link names the member by id: the page shows the username masked and gives points by that id.
+        var id = userRepository.findByUsername("pt-gift").orElseThrow().getId();
+        assertThat(get(admin, "/admin/points?memberId=" + id).body()).contains("가입 축하", "class=\"point-balance ",
+                "placeholder=\"pt*****\"", "data-member-id=\"" + id + "\"").doesNotContain("pt-gift");
+        long held = points("pt-gift");
+        var given = sendJson("POST", "/api/admin/points/grants", ADMIN, PASSWORD, """
+                {"username":"","memberId":%d,"points":1,"reason":"번호로"}
+                """.formatted(id));
+        assertThat(given.statusCode()).as(given.body()).isEqualTo(201);
+        assertThat(given.body()).contains("pt*****").doesNotContain("pt-gift");
+        assertThat(grant("pt-gift", -1, "되돌림")).isEqualTo(201);
+        assertThat(points("pt-gift")).isEqualTo(held);
+        assertThat(grant("", 5, "누구에게")).isEqualTo(400);
         var gift = member("pt-gift");
         assertThat(get(gift, "/my/points").body()).contains("가입 축하", "class=\"my-point-balance ");
         assertThat(get(gift, "/notifications").body()).contains("관리자", "가 포인트를 조정했습니다.");

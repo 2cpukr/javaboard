@@ -3,8 +3,10 @@ package com.javaboard.service.attendance;
 import com.javaboard.dto.attendance.AttendanceAdminView;
 import com.javaboard.dto.attendance.AttendanceSettingsRequest;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.attendance.AttendanceCheckRepository;
+import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberDisplayNames;
 import com.javaboard.service.member.MemberRecords;
 import com.javaboard.service.settings.AdminListSettings;
@@ -18,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * The attendance admin screen (menu {@value #MENU}): its settings, saved through {@link SettingChanges} (audited by
@@ -68,9 +72,18 @@ public class AttendanceAdminService {
         var nicknames = names.of(ids);
         var usernames = members.usernames(ids);
         return found.map(check -> new AttendanceAdminView.Row(check.getId(), check.getArrivalRank(),
-                MemberDisplayNames.nameOf(nicknames, check.getUser().getId()), usernames.get(check.getUser().getId()),
+                MemberDisplayNames.maskedNameOf(nicknames, check.getUser().getId()),
+                FormerMemberAlias.masked(usernames.get(check.getUser().getId())),
+                !FormerMemberAlias.is(usernames.get(check.getUser().getId())),
                 check.getGreeting(), check.getTypedLength(), check.getDrawnLength(), check.getPoints(),
                 check.getStreakDays(), displayTime.format(check.getCreatedAt()), check.isDeleted()));
+    }
+
+    /** Whose attendance {@code id} is, whole; empty when there is no such row. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        return checks.findById(id).map(check -> check.getUser().getId()).map(member -> new LogPersonal(member,
+                names.known(member), members.usernames(List.of(member)).get(member), null));
     }
 
     /** Saves what changed; nothing when a value is invalid (400 on its field). */

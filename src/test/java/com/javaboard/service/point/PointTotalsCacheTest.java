@@ -25,9 +25,9 @@ import static org.mockito.Mockito.when;
 /** The admin point screen adds up everyone's history once in a while, not on every page; a member's is always current. */
 class PointTotalsCacheTest {
 
-    private static final PointFilter EVERYONE = new PointFilter("", null, null, null);
-    private static final PointFilter ONE_BOARD = new PointFilter("", null, null, 3L);
-    private static final PointFilter MEMBER = new PointFilter("hong", 7L, 10L, null);
+    private static final PointFilter EVERYONE = new PointFilter("", null, null, null, null);
+    private static final PointFilter ONE_BOARD = new PointFilter("", null, null, null, 3L);
+    private static final PointFilter MEMBER = new PointFilter("hong", null, 7L, 10L, null);
 
     private final PointHistoryRepository histories = mock(PointHistoryRepository.class);
     private final AdminListSettings listSettings = mock(AdminListSettings.class);

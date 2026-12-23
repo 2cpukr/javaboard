@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The administrators' MCP screen: whether the addresses are open, the board switches (saved, audited, applied at once)
- * and a month of calls by member, visitor address (with a link to block it) and board. Usernames start with "mcpa-".
+ * and a month of calls by member, visitor address (masked, with a button to block it) and board. Usernames start with "mcpa-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class McpAdminTest extends McpTestSupport {
@@ -142,8 +142,8 @@ class McpAdminTest extends McpTestSupport {
         tool(MEMBER, token, "list_boards", "{}");
         usageCounter.flush();
         var page = adminPage("/admin/mcp");
-        assertThat(page).contains("엠씨피통계회원").contains("127.0.0.1").contains("엠씨피 관리 그룹 › 엠씨피 관리 게시판")
-                .contains("게시판 없음").contains("ip-blocks?ip=127.0.0.1");
+        assertThat(page).contains("엠******").contains("127.0.0.*").doesNotContain("엠씨피통계회원", "127.0.0.1").contains("엠씨피 관리 그룹 › 엠씨피 관리 게시판")
+                .contains("게시판 없음").contains("data-menu=\"mcp\"");
         assertThat(adminPage("/admin/mcp?month=2001-01")).contains("이 달 회원 호출이 없습니다.");
     }
 

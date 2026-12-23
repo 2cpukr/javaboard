@@ -5,6 +5,7 @@
     <title th:text="'포인트 | ' + ${@generalSiteSettings.title()}">포인트 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/points-ui/points.js}"></script>
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
@@ -28,8 +29,9 @@
                     </p>
                 </div>
                 <form method="get" th:action="@{/admin/points}" class="flex flex-wrap items-end gap-2">
+                    <input th:if="${filter.linked() != null}" type="hidden" name="memberId" th:value="${filter.userId()}">
                     <label class="text-sm"><span class="block text-xs font-medium text-slate-600">회원 아이디</span>
-                        <input name="member" id="point-member" th:value="${filter.username()}" autocomplete="off" maxlength="50"
+                        <input name="member" id="point-member" th:value="${filter.username()}" th:placeholder="${filter.linked()}" autocomplete="off" maxlength="50"
                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                     </label>
                     <label class="text-sm"><span class="block text-xs font-medium text-slate-600">게시판</span>
@@ -57,9 +59,12 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${rows.content}" class="point-row align-top hover:bg-slate-50/60">
+                    <tr th:each="row : ${rows.content}" class="point-row align-top hover:bg-slate-50/60" data-personal-row>
                         <td class="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-600" th:text="${row.time()}">2026-01-01 00:00:00</td>
-                        <td class="point-member whitespace-nowrap px-4 py-3 text-slate-700" th:text="${row.member()}">회원</td>
+                        <td class="point-member whitespace-nowrap px-4 py-3 text-slate-700">
+                            <span data-personal="nickname" th:text="${row.member()}">회원</span>
+                            <th:block th:if="${row.named()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/points/' + ${row.id()} + '/personal'})}"></button></th:block>
+                        </td>
                         <td class="whitespace-nowrap px-4 py-3"><span class="point-type inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600" th:text="${row.type()}">적립</span></td>
                         <td class="min-w-[12rem] px-4 py-3 text-slate-700">
                             <span class="point-description break-all" th:text="${row.description()}">글쓰기</span>
@@ -83,7 +88,7 @@
         </section>
     </div>
 
-    <dialog id="grant-dialog" aria-labelledby="grant-title" th:attr="data-member=${filter.username()}"
+    <dialog id="grant-dialog" aria-labelledby="grant-title" th:attr="data-member=${filter.username()},data-member-id=${filter.linked() != null ? filter.userId() : null},data-shown=${filter.linked()}"
             class="w-full max-w-md admin-dialog">
         <form id="grant-form" method="dialog" novalidate class="space-y-4 p-6">
             <h2 id="grant-title" class="text-lg font-semibold text-slate-900">포인트 지급</h2>

@@ -235,13 +235,14 @@ class AttendanceTest extends BoardWebTest {
         try {
             var admin = browser();
             login(admin, ADMIN, PASSWORD);
-            assertThat(page(admin, "/admin/attendance?date=" + day)).contains("출석 3명", "(attend-first)", "(attend-second)",
-                    "href=\"/admin/attendance?date=" + day + "&amp;page=2\"").doesNotContain("(attend-third)")
-                    .satisfies(inOrder("출석일등", "출석이등"));
-            assertThat(page(admin, "/admin/attendance?date=" + day + "&page=2")).contains("출석삼등", "(attend-third)")
-                    .doesNotContain("(attend-first)");
+            assertThat(page(admin, "/admin/attendance?date=" + day)).contains("출석 3명", "출***", "at**********", "at***********",
+                    "href=\"/admin/attendance?date=" + day + "&amp;page=2\"").doesNotContain("attend-first", "attend-second", "출석일등")
+                    .satisfies(inOrder("/api/admin/attendance/" + checkId("attend-first", day) + "/personal",
+                            "/api/admin/attendance/" + checkId("attend-second", day) + "/personal"));
+            assertThat(page(admin, "/admin/attendance?date=" + day + "&page=2")).contains("/" + checkId("attend-third", day) + "/personal")
+                    .doesNotContain("/" + checkId("attend-first", day) + "/personal");
             assertThat(page(admin, "/admin/attendance?date=" + day + "&page=9")).as("past the end: the last page")
-                    .contains("(attend-third)");
+                    .contains("/" + checkId("attend-third", day) + "/personal");
             assertThat(page(admin, "/admin/attendance?date=" + day.minusDays(1))).contains("출석 0명", "출석이 없습니다.")
                     .doesNotContain("class=\"pagination");
         } finally {
@@ -282,5 +283,10 @@ class AttendanceTest extends BoardWebTest {
         assertThat(points("attend-race")).isEqualTo(earned);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM point_once o JOIN users u ON u.id = o.user_id "
                 + "WHERE u.username = 'attend-race'", Long.class)).isOne();
+    }
+
+    private Long checkId(String username, LocalDate day) {
+        return jdbcTemplate.queryForObject("SELECT id FROM attendance_checks WHERE check_date = ? AND user_id = "
+                + "(SELECT id FROM users WHERE username = ?)", Long.class, day, username);
     }
 }

@@ -1,15 +1,16 @@
 package com.javaboard.service.attachment;
 
-import com.javaboard.dto.common.PageNavigation;
-import com.javaboard.service.partition.LogRetention;
-
 import com.javaboard.domain.attachment.AttachmentDownload;
 import com.javaboard.dto.attachment.DownloadLogView;
-import com.javaboard.repository.board.BoardEntry;
+import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.member.LogPersonal;
 import com.javaboard.repository.attachment.AttachmentDownloadRepository;
 import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.service.board.BoardDirectory;
 import com.javaboard.service.member.MemberDisplayNames;
+import com.javaboard.service.member.MemberMask;
+import com.javaboard.service.partition.LogRetention;
 import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.data.domain.Page;
@@ -21,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -85,8 +87,16 @@ public class DownloadLogQueryService {
                     board == null ? DELETED_BOARD : board.name(), row.getFileName(), row.getAccessType().label(),
                     board != null && liveArticles.contains(row.getArticleId())
                             ? "/boards/" + board.code() + "/" + row.getArticleId() : null,
-                    row.getUserId() == null ? VISITOR : MemberDisplayNames.nameOf(people, row.getUserId()),
-                    row.getIpAddress(), row.getUserAgent());
+                    row.getUserId() == null ? VISITOR : MemberDisplayNames.maskedNameOf(people, row.getUserId()),
+                    row.getUserId() != null && MemberDisplayNames.knownNameOf(people, row.getUserId()) != null,
+                    MemberMask.ip(row.getIpAddress()), row.getUserAgent());
         });
+    }
+
+    /** Who made download {@code id} and from where, whole; empty when there is no such row. */
+    @Transactional(readOnly = true)
+    public Optional<LogPersonal> personal(long id) {
+        return downloads.findById(id).map(row -> LogPersonal.named(row.getUserId(), names.known(row.getUserId()),
+                row.getIpAddress()));
     }
 }

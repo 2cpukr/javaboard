@@ -1,8 +1,11 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{admin/layout :: layout(~{::title}, ~{}, ~{::main}, 'mail-requests')}">
+      th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'mail-requests')}">
 <head>
     <title th:text="'메일 요청 기록 | ' + ${@generalSiteSettings.title()}">메일 요청 기록 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
+    </th:block>
 </head>
 <body>
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
@@ -37,9 +40,10 @@
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">찾는 값</span>
                 <input name="value" id="mail-request-value" type="text" maxlength="255" autocomplete="off"
-                       th:value="${view.value()}" placeholder="비우면 전체"
+                       th:value="${view.value()}" th:placeholder="${view.same() != null ? view.shown() : '비우면 전체'}"
                        class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
             </label>
+            <input th:if="${view.same() != null}" type="hidden" name="same" th:value="${view.same()}">
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}"
@@ -52,7 +56,7 @@
         <section th:if="${view.searching()}" id="mail-requests-summary" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p class="text-sm text-slate-700">
                 <span class="font-semibold text-slate-900"
-                      th:text="${view.field() == 'ip' ? 'IP ' : (view.field() == 'username' ? '아이디 ' : '이메일 ')} + ${view.value()}">IP</span>
+                      th:text="${view.field() == 'ip' ? 'IP ' : (view.field() == 'username' ? '아이디 ' : '이메일 ')} + ${view.shown()}">IP</span>
                 <span th:text="|· ${view.from()} ~ ${view.to()}|">기간</span>
             </p>
             <p id="mail-requests-total" class="mt-2 text-2xl font-semibold tabular-nums text-slate-900"
@@ -122,7 +126,7 @@
                             <td class="px-4 py-2 text-right tabular-nums text-slate-600" th:text="${#numbers.formatInteger(row.notSent(), 1, 'COMMA')}">0</td>
                             <td class="whitespace-nowrap px-4 py-2">
                                 <a class="font-medium text-indigo-600 hover:underline"
-                                   th:href="@{/admin/mail-requests(from=${view.from()}, to=${view.to()}, kind=${view.kind()}, field=${top}, value=${row.value()})}">기록 보기</a>
+                                   th:href="@{/admin/mail-requests(from=${view.from()}, to=${view.to()}, kind=${view.kind()}, field=${top}, same=${row.row()})}">기록 보기</a>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(rows)}">
@@ -152,7 +156,7 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${view.recent()}" class="mail-recent-row">
+                    <tr th:each="row : ${view.recent()}" class="mail-recent-row align-top" data-personal-row>
                         <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-500" th:text="${row.time()}">2026-12-23 14:02:11</td>
                         <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${row.kind()}">비밀번호 재설정</td>
                         <td class="px-4 py-2">
@@ -161,8 +165,14 @@
                                   th:text="${row.result()}">보냄</span>
                             <span th:if="${row.reason() != null}" class="mail-reason block text-xs text-slate-500" th:text="${row.reason()}">접속 실패</span>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-2 text-slate-700" th:text="${row.username() ?: '-'}">alice</td>
-                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700" th:text="${row.ip() ?: '-'}">203.0.113.45</td>
+                        <td class="whitespace-nowrap px-4 py-2 text-slate-700">
+                            <span data-personal="username" th:text="${row.username() ?: '-'}">alice</span>
+                            <th:block th:if="${row.username() != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
+                        </td>
+                        <td class="whitespace-nowrap px-4 py-2 tabular-nums text-slate-700">
+                            <span data-personal="ip" th:text="${row.ip() ?: '-'}">203.0.113.45</span>
+                            <th:block th:if="${row.username() == null and row.ip() != null}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/mail-requests/' + ${row.id()} + '/personal'})}"></button></th:block>
+                        </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(view.recent())}">
                         <td colspan="5" class="px-4 py-10 text-center text-slate-500">이 기간에 요청이 없습니다.</td>

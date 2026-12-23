@@ -5,6 +5,7 @@
     <title th:text="'출석체크 | ' + ${@generalSiteSettings.title()}">출석체크 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/attendance-ui/attendance.js}"></script>
+        <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
 </head>
 <body>
@@ -106,9 +107,11 @@
                     </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                    <tr th:each="row : ${rows}" class="attendance-row" th:classappend="${row.deleted()} ? 'text-slate-400' : 'text-slate-800'">
+                    <tr th:each="row : ${rows}" class="attendance-row align-top" data-personal-row th:classappend="${row.deleted()} ? 'text-slate-400' : 'text-slate-800'">
                         <td class="px-4 py-2 text-right tabular-nums" th:text="${row.arrivalRank()}">1</td>
-                        <td class="whitespace-nowrap px-4 py-2"><span th:text="${row.nickname()}">닉네임</span> <span class="text-xs text-slate-500" th:text="|(${row.username()})|">(member)</span></td>
+                        <td class="whitespace-nowrap px-4 py-2"><span data-personal="nickname" th:text="${row.nickname()}">닉네임</span> <span class="text-xs text-slate-500">(<span data-personal="username" th:text="${row.username()}">member</span>)</span>
+                            <th:block th:if="${row.hides()}"><button th:replace="~{admin/personal-info :: reveal(@{'/api/admin/attendance/' + ${row.id()} + '/personal'})}"></button></th:block>
+                        </td>
                         <td class="break-all px-4 py-2"><span th:text="${row.greeting()}">덕담</span><span th:if="${row.deleted()}" class="ml-1 text-xs">(삭제됨)</span></td>
                         <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="|${row.typedLength()}/${row.drawnLength()}|">7/7</td>
                         <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" th:text="|${row.streakDays()}일|">1일</td>

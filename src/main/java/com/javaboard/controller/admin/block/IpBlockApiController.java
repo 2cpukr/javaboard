@@ -2,8 +2,10 @@ package com.javaboard.controller.admin.block;
 
 import com.javaboard.dto.block.IpBlockAdminView;
 import com.javaboard.dto.block.IpBlockRequest;
+import com.javaboard.dto.block.RecordedAddressBlockRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.block.IpBlockAdminService;
+import com.javaboard.service.block.RecordedAddressBlocks;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class IpBlockApiController {
 
     private final IpBlockAdminService service;
+    private final RecordedAddressBlocks recorded;
 
-    public IpBlockApiController(IpBlockAdminService service) {
+    public IpBlockApiController(IpBlockAdminService service, RecordedAddressBlocks recorded) {
         this.service = service;
+        this.recorded = recorded;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -37,6 +41,14 @@ public class IpBlockApiController {
             + "같은 대역은 한 번만(409). CSRF 토큰이 필요하고 IP_BLOCK_CREATE로 감사 기록됩니다.")
     public IpBlockAdminView create(@Valid @RequestBody IpBlockRequest body, HttpServletRequest request) {
         return service.create(body, request.getRemoteAddr());
+    }
+
+    @PostMapping(value = "/recorded", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "기록의 IP 차단", description = "IP를 가려 보여 주는 기록 화면(오류 기록 404, AI 연결)의 한 줄에 있는 IP를 차단합니다. "
+            + "그 화면을 볼 수 있어야 하고 주소는 돌려주지 않습니다. CSRF 토큰이 필요하고 IP_BLOCK_CREATE로 감사 기록됩니다.")
+    public void createRecorded(@Valid @RequestBody RecordedAddressBlockRequest body, HttpServletRequest request) {
+        recorded.block(body.menu(), body.id(), request.getRemoteAddr());
     }
 
     @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)

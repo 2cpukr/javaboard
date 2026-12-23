@@ -130,10 +130,32 @@ class ErrorLogTest extends BoardWebTest {
         assertThat(getJson(browser(), "/api/admin/error-logs/" + id + "/stack-trace").statusCode()).isIn(401, 403);
 
         var addresses = get(admin, "/admin/error-logs?view=not-found").body();
-        assertThat(addresses).contains("203.0.113.41", "1,500", "/xmlrpc.php", "data-id=\"203.0.113.41\"");
-        assertThat(addresses.indexOf("203.0.113.41")).isLessThan(addresses.indexOf("203.0.113.42"));
-        assertThat(addresses).doesNotContain("data-id=\"203.0.113.42\"").contains("차단됨");
+        var often = notFoundId("203.0.113.41");
+        var blockedOne = notFoundId("203.0.113.42");
+        assertThat(addresses).contains("203.0.113.*", "1,500", "/xmlrpc.php", "data-id=\"" + often + "\"", "차단됨")
+                .doesNotContain("203.0.113.41", "203.0.113.42", "data-id=\"" + blockedOne + "\"");
+        assertThat(addresses.indexOf("/not-found/" + often + "/personal")).isPositive()
+                .isLessThan(addresses.indexOf("/not-found/" + blockedOne + "/personal"));
+
+        // "차단" sends the row; the answer tells no address, also when it is blocked already.
+        assertThat(block(often).statusCode()).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForObject("SELECT reason FROM access_blocks WHERE block_value LIKE '203.0.113.41%'", String.class))
+                .isEqualTo("없는 주소(404) 반복");
+        var again = block(blockedOne);
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(again.body()).contains("이미 차단한 IP입니다.").doesNotContain("203.0.113");
+        assertThat(block(Long.MAX_VALUE).statusCode()).isEqualTo(404);
+        jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.41%'");
         sendJson("DELETE", "/api/admin/ip-blocks/" + jdbcTemplate.queryForObject(
                 "SELECT id FROM access_blocks WHERE block_value LIKE '203.0.113.42%'", Long.class), "err-admin", PASSWORD, "");
+    }
+
+    private Long notFoundId(String ip) {
+        return jdbcTemplate.queryForObject("SELECT id FROM not_found_logs WHERE ip_address = ?", Long.class, ip);
+    }
+
+    private HttpResponse<String> block(Long row) throws Exception {
+        return sendJson("POST", "/api/admin/ip-blocks/recorded", "err-admin", PASSWORD,
+                "{\"menu\":\"error-logs\",\"id\":" + row + "}");
     }
 }
