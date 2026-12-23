@@ -19,7 +19,7 @@
   - `service/ratelimit/RateLimitRecorder.wentOver`가 넘을 때 한 번만 씀(`RateLimiter.refusal`의 `started`: 막힘이 새로 시작되거나 그 기간에 처음 넘은 요청; 막힌 동안 거절된 요청은 안 씀), 자기 트랜잭션·예외 없음.
   - 넘으면 바로 관리자 알림(`AdminAlerts.raise`, kind `RATE_LIMIT`, key `area:<한도 종류>` — IP·회원 번호는 넣지 않음), 같은 종류는 `security.rate_limit_alert_minutes`(기본 10, 0~1440, 그룹 "스로틀링") 동안 다시 알리지 않고 횟수만 모아 다음 알림 내용에 붙임(서버 메모리, 서버마다).
   - 보관 `log.rate_limit_retention_months`(기본 12, 1~120, `RetainedLogs`).
-  - 관리자 "스로틀링 기록"(`/admin/rate-limits`, 메뉴 `rate-limits`, 그룹 감사 기록, IP 찾기, `RateLimitLogQueryService`).
+  - 관리자 "스로틀링 기록"(`/admin/rate-limits`, 메뉴 `rate-limits`, 그룹 차단, IP 찾기, `RateLimitLogQueryService`).
 - 비밀번호, 자격 증명, 토큰, 요청 본문, 쿼리 문자열, 설정 값, 개인정보는 기록하지 않습니다.
 - 보관 기간(`service/partition/LogRetention`, 그룹 "로그 보관", 개월): 설정 `log.admin_retention_months`(`admin_audit_logs`, 기본 36, 12~120 — 접속기록 법정 하한 1년), `log.access_retention_months`(`security_audit_logs`, 기본 12, 3~120 — 마이페이지 최근 로그인 90일보다 짧지 않게), `log.audit_retention_months`(`member_audit_logs`·`board_audit_logs`, 기본 12, 1~120), `log.search_retention_months`(`search_logs`, 기본 12, 1~120), `log.download_retention_months`(`attachment_downloads`, 기본 12, 1~120), `log.mcp_usage_retention_months`(`mcp_usage`, 기본 12, 1~120, `service/mcp/McpUsageRetention`), `log.error_retention_months`(`error_logs`·`not_found_logs`, 기본 12, `ErrorLogRetention`), `log.point_retention_months`(`point_histories`, 기본 24, 1~120, `service/point/PointRetention`), `log.attendance_retention_months`(`attendance_checks`, 기본 12, 2~120 — 연속 출석·이번·지난달 순위가 쓰는 날이 늘 남게, `service/attendance/AttendanceRetention`; PostgreSQL은 V100이 `check_date` 월 파티션으로 바꿈).
   - 지우기 전에 `RetainedLogs.beforeDrop(표, 파티션)`을 트랜잭션 밖에서 부르고(모듈이 자기 트랜잭션), 예외면 그 파티션을 남기고 `JOB_FAILED` 알림.

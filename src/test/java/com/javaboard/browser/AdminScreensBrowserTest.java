@@ -1667,6 +1667,43 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void theReportsScreenOpensTheBoardsAndTheMessageSettingThatTakeReports() {
+        boardGroupRepository.save(new com.javaboard.domain.board.BoardGroup("report_place_group", "신고 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("report_place");
+        board.locator("input[name=name]").fill("신고 받는 게시판");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
+        board.locator("input[name=useReport]").check();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '신고 받는 게시판'을(를) 만들었습니다.");
+
+        page.navigate("/admin/reports");
+        screenshot("admin-reports-places");
+        page.locator(".report-place:has-text('신고 받는 게시판')").click();
+        assertThat(page.locator("#board-title")).hasText("게시판 수정");
+        assertThat(board.locator("input[name=code]")).hasValue("report_place");
+        assertThat(board.locator("input[name=useReport]")).isVisible();
+        board.locator("input[name=useReport]").uncheck();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '신고 받는 게시판'을(를) 수정했습니다.");
+        // The page came back without the dialog.
+        assertThat(board).isHidden();
+
+        page.navigate("/admin/reports");
+        assertThat(page.locator("#report-places")).not().containsText("신고 받는 게시판");
+        page.locator(".report-place:has-text('받은 쪽지 신고')").click();
+        assertThat(page.locator("#setting-dialog")).isVisible();
+        assertThat(page.locator("#settingKey")).hasValue("report.messages");
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
+        page.locator("#setting-dialog [data-close]").click();
+        page.reload();
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
+        assertThat(page.locator("#setting-dialog")).isHidden();
+    }
+
+    @Test
     void aReportStatusIsSavedForEveryReportOfItsPost() {
         jdbc.update("INSERT INTO board_reports (board_id, article_id, target_type, target_id, target_summary, reason, "
                 + "created_at, status) VALUES (987001, 987002, 'ARTICLE', 987002, '브라우저 신고 글', '도배', ?, 'OPEN'), "

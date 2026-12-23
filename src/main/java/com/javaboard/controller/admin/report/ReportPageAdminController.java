@@ -7,26 +7,29 @@ import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.dto.report.ReportStatusFilter;
 import com.javaboard.service.report.BoardReportQueryService;
 import com.javaboard.service.report.ReportReasons;
+import com.javaboard.service.report.ReportRules;
 import org.springframework.http.MediaType;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * The reports screen: the reasons members pick from (saved through the API) and the reports, newest first, by status
+ * The reports screen: where members may report (boards and received messages, each a link to its setting), the reasons members pick from (saved through the API) and the reports, newest first, by status
  * (not handled yet first) with a way to set each one's status ({@code ReportStatusAdminController}).
  */
-@AdminMenu(value = BoardReportQueryService.MENU, label = "신고 관리", group = "게시판", order = 43,
+@AdminMenu(value = BoardReportQueryService.MENU, label = "신고 관리", group = "차단", order = 24,
         icon = "M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5")
 @AdminPage
 public class ReportPageAdminController {
 
     private final BoardReportQueryService reports;
     private final ReportReasons reasons;
+    private final ReportRules rules;
 
-    public ReportPageAdminController(BoardReportQueryService reports, ReportReasons reasons) {
+    public ReportPageAdminController(BoardReportQueryService reports, ReportReasons reasons, ReportRules rules) {
         this.reports = reports;
         this.reasons = reasons;
+        this.rules = rules;
     }
 
     /** {@code board} filters by board, {@code status} by status (default: not handled yet); {@code page} is 1-based. */
@@ -40,6 +43,8 @@ public class ReportPageAdminController {
         model.addAttribute("statuses", ReportStatus.values());
         model.addAttribute("boards", reports.boards());
         model.addAttribute("boardId", board);
+        model.addAttribute("reportingBoards", reports.reportingBoards());
+        model.addAttribute("messageReports", rules.messages());
         model.addAttribute("reasons", String.join("\n", reasons.list()));
         model.addAttribute("reasonCount", reasons.list().size());
         model.addAttribute("maxReasons", ReportReasons.MAX_REASONS);

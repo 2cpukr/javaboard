@@ -41,7 +41,7 @@
 ## 관리자 스크립트
 - `static/admin/common-ui/`의 공통 파일(레이아웃이 모든 관리자 화면에 불러옴)
   - `api.js`: `adminApi.client(경로)`(요청·CSRF·오류 변환), `adminApi.showErrors`, 설정 폼 저장 `adminApi.saveForm`(버튼 끄기·오류 칸 비우기·보내기·완료 문구로 새로고침, 예: 출석·봇 차단·편집기·미니 게임), 이미지 바로 올리기·미리보기 `adminApi.imageUpload`(배너·팝업 배경)
-  - `dialogs.js`: 닫기 버튼, `adminDialogs.confirmEach`(행 버튼 → 확인 대화상자 → 요청 → 새로고침), 화면의 표준 삭제 대화상자 `#delete-dialog`를 쓰면 `adminDialogs.confirmDelete`(버튼·요청·완료 문구만)), `adminDialogs.editor`(등록·수정 겸용 폼 대화상자: 채우기·저장·완료 문구만 넘김, 완료 문구는 저장 응답도 받음, 수정 때 읽기 전용 칸), `adminDialogs.loaded`(행마다 서버에서 읽어 채우고 저장하는 설정 대화상자: 게시판 포인트·스킨 설정·양식·안내문, 새로고침 없이 완료 문구). 두 폼 대화상자는 저장하지 않은 내용이 있으면 Esc·닫기 버튼에서 먼저 묻고, 스크립트로 닫을 때는 `adminDialogs.close(dialog)`(닫혔는지 돌려줌)
+  - `dialogs.js`: 닫기 버튼, 다른 화면의 링크로 창을 바로 여는 `adminDialogs.fromAddress`(`#board-<id>`, `#setting-<키>`), `adminDialogs.confirmEach`(행 버튼 → 확인 대화상자 → 요청 → 새로고침), 화면의 표준 삭제 대화상자 `#delete-dialog`를 쓰면 `adminDialogs.confirmDelete`(버튼·요청·완료 문구만)), `adminDialogs.editor`(등록·수정 겸용 폼 대화상자: 채우기·저장·완료 문구만 넘김, 완료 문구는 저장 응답도 받음, 수정 때 읽기 전용 칸), `adminDialogs.loaded`(행마다 서버에서 읽어 채우고 저장하는 설정 대화상자: 게시판 포인트·스킨 설정·양식·안내문, 새로고침 없이 완료 문구). 두 폼 대화상자는 저장하지 않은 내용이 있으면 Esc·닫기 버튼에서 먼저 묻고, 스크립트로 닫을 때는 `adminDialogs.close(dialog)`(닫혔는지 돌려줌)
   - `read-only.js`(레이아웃이 보기만 있는 메뉴에서만 넣음): 저장하는 폼(`action` 없음)의 칸 잠그기·제출 버튼 숨기기. 변경을 시작하는 버튼·링크에는 `data-manage`(관리자 CSS가 `.admin-read-only` 아래에서 숨김)
   - `acl.js`(권한 표가 필요한 화면만 불러옴): `adminAcl.attach(버튼)`
   - `tabs.js`(필요한 화면만 불러옴): `adminTabs.attach({nav, sections, idOf, address})`(긴 화면을 탭으로 한 묶음씩, `address`면 `#tab-<id>`에 남김; 사이트 설정, 약관·방침, 게시판 창). 탭 버튼은 `admin/tabs :: tab(id, 이름, 뒤에 붙일 조각)`·`note(글자)`

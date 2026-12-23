@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * that asked for addresses without a page (404), most first, to block crawlers. Refused requests (401, 403) are in the
  * security log.
  */
-@AdminMenu(value = ErrorLogQueryService.MENU, label = "오류 기록", group = "감사 기록", order = 84,
+@AdminMenu(value = ErrorLogQueryService.MENU, label = "오류 기록", group = "차단", order = 25,
         icon = "M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z")
 @AdminPage
 public class ErrorLogPageAdminController {

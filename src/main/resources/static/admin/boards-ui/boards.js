@@ -280,3 +280,13 @@ boardForm.querySelector("[name=skin]").addEventListener("change", event => {
 });
 
 window.adminAcl.attach(".edit-acl");
+
+// A link from another screen (신고 관리) opens a board's settings: #board-<id>, or #board-<id>:<setting group>.
+window.adminDialogs.fromAddress("board-", rest => {
+    const [id, group] = rest.split(":");
+    const button = document.querySelector(`.edit-board[data-id="${CSS.escape(id)}"]`);
+    button?.click();
+    if (button && group) {
+        settingGroups.show(group);
+    }
+});

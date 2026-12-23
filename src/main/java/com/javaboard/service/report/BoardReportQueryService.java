@@ -70,6 +70,11 @@ public class BoardReportQueryService {
         return boards.all();
     }
 
+    /** The boards whose posts and comments may be reported, in display order. */
+    public List<BoardEntry> reportingBoards() {
+        return boards.all().stream().filter(BoardEntry::reports).toList();
+    }
+
     /**
      * One page (1-based) of reports, of one board or all ({@code boardId} null), of one status or all ({@code status}
      * null).
