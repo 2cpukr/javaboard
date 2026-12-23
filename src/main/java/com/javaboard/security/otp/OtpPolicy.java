@@ -2,6 +2,7 @@ package com.javaboard.security.otp;
 
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.exception.BusinessException;
+import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
@@ -103,6 +104,21 @@ public class OtpPolicy implements SiteSettingDefinitions, SiteSettingChangeCheck
         }
         return requiredFor(principal.getAdminUserId()) || users.findById(principal.getUserId())
                 .map(user -> Boolean.TRUE.equals(user.getTotpEnabled()) || user.githubLinked()).orElse(false);
+    }
+
+    /**
+     * Whether the account's administrator side passes an OTP check, also while it signs in or is signed in as a member.
+     * Its right password alone then does not clear the failed sign-ins ({@code LoginAttemptLimiter}): only the finished
+     * second step does ({@link OtpSignIn#complete}), or codes could be guessed without end by typing the password between.
+     */
+    @Transactional(readOnly = true)
+    public boolean guards(User user) {
+        if (disabledOnServer) {
+            return false;
+        }
+        return admins.findByUser_Id(user.getId())
+                .map(admin -> requiredFor(admin) || Boolean.TRUE.equals(user.getTotpEnabled()) || user.githubLinked())
+                .orElse(false);
     }
 
     @Override

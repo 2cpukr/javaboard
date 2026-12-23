@@ -1,0 +1,31 @@
+관리자 화면이 해킹당할 부분은 없을까?
+(점검 결과로 OTP를 쓰는 계정도 비밀번호만 맞으면 틀린 횟수가 지워지는 것을 알림)
+ㅇㅇ 바꿔야 하겠네. 자세히 설명을 들으니. 수정해줘
+github도 같은 조건인지 확인하고 수정해주고
+
+사용자 결정:
+- 비밀번호만 쓰는 계정은 비밀번호가 맞으면 실패 수를 지운다(그대로).
+- 2단계 인증을 쓰는 계정은 비밀번호와 OTP(또는 GitHub)가 모두 맞아야 지운다.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+확인한 것
+- GitHub로 확인하는 관리자도 같은 코드를 지나므로 같은 문제가 있었음. 함께 고침.
+- 회원 겸용 관리자는 회원 로그인(/login), 앱 로그인, 본인 확인의 비밀번호로도 같은 계정의 실패 수가 지워졌음. 함께 고침.
+
+변경 내용
+- ThrottledAuthenticationProvider: 2단계가 있는 계정(OtpPolicy.asksFor)은 비밀번호가 맞아도 실패 수를 지우지 않음. 회원 쪽 로그인도 계정의 관리자 쪽을 보고 판단.
+- OtpSignIn.complete: 2단계를 통과한 뒤에 실패 수를 지움(OTP, GitHub, 로그인 때 처음 등록 모두).
+- PasswordAttempts: 본인 확인의 비밀번호도 같은 규칙(OtpPolicy.guards).
+
+달라지는 점
+- 2단계를 쓰는 관리자는 비밀번호를 틀린 횟수와 코드를 틀린 횟수가 함께 셈. 기본값이면 15분 안에 합쳐 5번 틀릴 때 그 IP에서 15분 막힘.
+
+DB·설정 변경 없음. 화면 변경 없음.
+
+재사용한 공통 코드
+- LoginAttemptLimiter, OtpPolicy.
+
+테스트
+- 추가: AdminOtpTest.onlyThePassedSecondStepClearsTheFailedSignIns(관리자 로그인, 회원 로그인, 본인 확인), GithubSecondFactorTest에 실패 수 확인. 둘 다 고치기 전 코드에서는 실패함.
+- 돌린 것: AdminOtpTest, GithubSecondFactorTest, LoginThrottleTest, LoginAttemptLimiterTest, ReauthTest, ModuleBoundaryTest, TestGroupsTest 통과. 전체는 PR의 CI로 확인.

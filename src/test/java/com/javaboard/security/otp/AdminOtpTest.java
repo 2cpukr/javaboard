@@ -1,18 +1,21 @@
 package com.javaboard.security.otp;
 
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.support.WebIntegrationTest;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -47,6 +50,12 @@ class AdminOtpTest extends WebIntegrationTest {
 
     @Autowired
     private TotpCodes totp;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     @AfterEach
     void switchOff() {
@@ -182,6 +191,41 @@ class AdminOtpTest extends WebIntegrationTest {
         assertThat(location(get(guesser, "/admin/login/otp"))).isEqualTo(ADMIN_LOGIN);
         assertThat(userRepository.findByUsername("otp-guess").orElseThrow().getFailedLoginCount())
                 .isEqualTo(OtpSignInAttempts.MAX_FAILURES);
+    }
+
+    /** The password typed between wrong codes, on either side of the account, must not make room for more guesses. */
+    @Test
+    void onlyThePassedSecondStepClearsTheFailedSignIns() throws Exception {
+        var account = saveAdmin("otp-again", AdminRole.ADMIN).getUser();
+        transactionTemplate.executeWithoutResult(status -> entityManager.persist(
+                new UserProfile(entityManager.find(User.class, account.getId()), "다시찍기")));
+        var owner = browser();
+        login(owner, "otp-again", PASSWORD);
+        var enrolled = enroll(owner, "/admin/otp");
+
+        var guesser = browser();
+        for (int round = 1; round <= 3; round++) {
+            assertThat(adminLoginRedirect(guesser, "otp-again", PASSWORD)).isEqualTo("/admin/login/otp");
+            assertThat(submitForm(guesser, "/admin/login/otp", "/admin/login/otp", Map.of("code", "000000")).statusCode())
+                    .isEqualTo(200);
+            assertThat(failures("otp-again")).isEqualTo(round);
+        }
+        // The same account's member side: signing in there and confirming the password there.
+        var member = browser();
+        loginMember(member, "otp-again", PASSWORD);
+        assertThat(failures("otp-again")).as("signed in as a member").isEqualTo(3);
+        confirmIdentity(member, PASSWORD);
+        assertThat(failures("otp-again")).as("confirmed the password as a member").isEqualTo(3);
+
+        forgetLastCode("otp-again");
+        assertThat(adminLoginRedirect(guesser, "otp-again", PASSWORD)).isEqualTo("/admin/login/otp");
+        assertThat(location(submitForm(guesser, "/admin/login/otp", "/admin/login/otp",
+                Map.of("code", code(enrolled.secret(), 0))))).isEqualTo("/admin/dashboard");
+        assertThat(failures("otp-again")).as("signed in with the code").isZero();
+    }
+
+    private int failures(String username) {
+        return userRepository.findByUsername(username).orElseThrow().getFailedLoginCount();
     }
 
     @Test

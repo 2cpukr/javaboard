@@ -5,6 +5,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.security.LockPeriod;
 import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.SecurityFailureAuditor;
+import com.javaboard.security.otp.OtpPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +21,14 @@ public class PasswordAttempts {
     private final AccountService accounts;
     private final LoginAttemptLimiter limiter;
     private final SecurityFailureAuditor failureAuditor;
+    private final OtpPolicy otpPolicy;
 
-    public PasswordAttempts(AccountService accounts, LoginAttemptLimiter limiter, SecurityFailureAuditor failureAuditor) {
+    public PasswordAttempts(AccountService accounts, LoginAttemptLimiter limiter, SecurityFailureAuditor failureAuditor,
+                            OtpPolicy otpPolicy) {
         this.accounts = accounts;
         this.limiter = limiter;
         this.failureAuditor = failureAuditor;
+        this.otpPolicy = otpPolicy;
     }
 
     /** Returns normally when {@code password} is the account's; {@code path} names the page in the security log. */
@@ -41,7 +45,10 @@ public class PasswordAttempts {
             failureAuditor.recordLoginFailure(path, "BAD_CREDENTIALS", ipAddress, userAgent, user.getId());
             throw error(HttpStatus.BAD_REQUEST, field, MemberSelfService.WRONG_PASSWORD);
         }
-        limiter.recordSuccess(user.getUsername(), ipAddress);
+        // An administrator's failures are cleared by the second step only, not by the password typed as a member.
+        if (!otpPolicy.guards(user)) {
+            limiter.recordSuccess(user.getUsername(), ipAddress);
+        }
     }
 
     private static BusinessException error(HttpStatus status, String field, String message) {

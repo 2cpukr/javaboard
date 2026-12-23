@@ -4,6 +4,7 @@ import com.javaboard.security.AccountKind;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.LandingPageSuccessHandler;
 import com.javaboard.security.LastLoginSuccessHandler;
+import com.javaboard.security.LoginAttemptLimiter;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -54,12 +55,14 @@ public class OtpSignIn {
     }
 
     private final OtpPolicy policy;
+    private final LoginAttemptLimiter limiter;
     private final Map<AccountKind, AuthenticationSuccessHandler> completions = new EnumMap<>(AccountKind.class);
     private final SecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
     private final SecurityContextHolderStrategy holder = SecurityContextHolder.getContextHolderStrategy();
 
-    public OtpSignIn(OtpPolicy policy) {
+    public OtpSignIn(OtpPolicy policy, LoginAttemptLimiter limiter) {
         this.policy = policy;
+        this.limiter = limiter;
     }
 
     /**
@@ -123,11 +126,13 @@ public class OtpSignIn {
 
     /**
      * Signs the waiting account in with a new session id and runs what a finished sign-in does, recording
-     * {@code detail} with the sign-in and landing on {@code next} (empty: the kind's home page).
+     * {@code detail} with the sign-in and landing on {@code next} (empty: the kind's home page). Only now are the
+     * account's failed sign-ins cleared: the password alone does not ({@link OtpPolicy#guards}).
      */
     public void complete(HttpServletRequest request, HttpServletResponse response, Pending pending, String detail,
                          Optional<String> next) throws IOException, ServletException {
         drop(request);
+        limiter.recordSuccess(pending.authentication().getName(), request.getRemoteAddr());
         request.changeSessionId();
         var context = holder.createEmptyContext();
         context.setAuthentication(pending.authentication());
