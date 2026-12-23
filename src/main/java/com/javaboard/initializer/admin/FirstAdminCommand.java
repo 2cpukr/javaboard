@@ -15,7 +15,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * {@code java -jar javaboard.jar --create-admin}: asks for the first super administrator's username and password
+ * {@code java -jar javaboard.jar --create-admin}: asks for the first super administrator's username, nickname and password
  * (the password twice, not shown) and makes the account, after the migrations and the other initializers have run.
  * Nothing comes from the command line, so the password stays out of the shell history. It refuses when a super
  * administrator already exists. {@code JavaboardApplication.main} starts the app without its web server for this
@@ -70,12 +70,17 @@ public class FirstAdminCommand implements ApplicationRunner, ExitCodeGenerator {
         if (username.isEmpty()) {
             return false;
         }
+        Optional<String> nickname = ask(() -> prompt.line("닉네임(글과 댓글에 보이는 이름): "),
+                value -> service.nicknameProblem(value, username.get()));
+        if (nickname.isEmpty()) {
+            return false;
+        }
         Optional<String> password = ask(this::newPassword, value -> value.isEmpty()
                 ? Optional.of(AccountRules.PASSWORD_CONFIRM_MESSAGE) : service.passwordProblem(value));
         if (password.isEmpty()) {
             return false;
         }
-        String made = service.create(username.get(), password.get());
+        String made = service.create(username.get(), nickname.get(), password.get());
         prompt.say("최고 관리자 '" + made + "'을(를) 만들었습니다. /admin/login 에서 로그인하세요.");
         return true;
     }

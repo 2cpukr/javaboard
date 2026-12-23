@@ -2,6 +2,7 @@ package com.javaboard.service.admin;
 
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.member.MemberStatus;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.dto.admin.AdminUserAppointRequest;
@@ -9,7 +10,6 @@ import com.javaboard.dto.admin.AdminUserCreateRequest;
 import com.javaboard.dto.admin.AdminUserUpdateRequest;
 import com.javaboard.dto.admin.AdminUserView;
 import com.javaboard.exception.BusinessException;
-import com.javaboard.repository.member.UserProfileRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.CurrentAdmin;
@@ -21,9 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Admin account management. Listing needs the admin users menu; creating, appointing and deleting require an
@@ -38,10 +36,8 @@ import java.util.Map;
 @Service
 public class AdminUserService {
 
-    private static final String NICKNAME_IS_USED = "아이디가 다른 회원의 닉네임과 같아 사용할 수 없습니다.";
-
     private final AdminUserRepository adminUserRepository;
-    private final UserProfileRepository profileRepository;
+    private final AdminProfiles profiles;
     private final AccountService accountService;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
@@ -49,11 +45,11 @@ public class AdminUserService {
     private final AdminPermissionService permissions;
     private final UserRepository userRepository;
 
-    public AdminUserService(AdminUserRepository adminUserRepository, UserProfileRepository profileRepository,
+    public AdminUserService(AdminUserRepository adminUserRepository, AdminProfiles profiles,
                             AccountService accountService, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
                             DisplayTime displayTime, AdminPermissionService permissions, UserRepository userRepository) {
         this.adminUserRepository = adminUserRepository;
-        this.profileRepository = profileRepository;
+        this.profiles = profiles;
         this.accountService = accountService;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
@@ -68,24 +64,21 @@ public class AdminUserService {
         // A dismissed appointee is a member again, not a listed administrator.
         var admins = adminUserRepository.findAllByUser_StatusNotOrderByIdAsc(MemberStatus.WITHDRAWN).stream()
                 .filter(admin -> !admin.managedAsMember()).toList();
-        Map<Long, String> emails = new HashMap<>();
-        profileRepository.findAllById(admins.stream().map(admin -> admin.getUser().getId()).toList())
-                .forEach(profile -> emails.put(profile.getUserId(), profile.getEmail()));
-        return admins.stream().map(admin -> toView(admin, emails.get(admin.getUser().getId()))).toList();
+        var byUserId = profiles.byUserId(admins.stream().map(admin -> admin.getUser().getId()).toList());
+        return admins.stream().map(admin -> toView(admin, byUserId.get(admin.getUser().getId()))).toList();
     }
 
     @Transactional
     public AdminUserView create(AdminUserCreateRequest request) {
         currentAdmin.requireSuperAdmin();
-        // The username doubles as the nickname; usernames of deleted (withdrawn) accounts are never reused.
-        var user = accountService.create(request.username(), request.password(), request.username(), request.email(),
-                NICKNAME_IS_USED).user();
-        var admin = new AdminUser(user, AdminRole.ADMIN);
+        // Usernames of deleted (withdrawn) accounts are never reused.
+        var account = profiles.create(request.username(), request.password(), request.nickname(), request.email());
+        var admin = new AdminUser(account.user(), AdminRole.ADMIN);
         admin.setOtpExempt(request.otpExempt());
         admin = adminUserRepository.save(admin);
 
         auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_CREATE, String.valueOf(admin.getId()));
-        return toView(admin, request.email());
+        return toView(admin, account.profile());
     }
 
     /**
@@ -111,11 +104,10 @@ public class AdminUserService {
         admin = adminUserRepository.save(admin);
 
         auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_APPOINT, String.valueOf(admin.getId()));
-        var email = profileRepository.findById(user.getId()).map(profile -> profile.getEmail()).orElse(null);
-        return toView(admin, email);
+        return toView(admin, profiles.of(user).orElse(null));
     }
 
-    /** Changes the email, and the password when one is given. The username and role cannot be changed. */
+    /** Changes the nickname and the email, and the password when one is given. The username and role cannot be changed. */
     @Transactional
     public AdminUserView update(Long adminUserId, AdminUserUpdateRequest request) {
         var actor = currentAdmin.requireSuperAdmin();
@@ -125,15 +117,7 @@ public class AdminUserService {
         }
 
         var user = target.getUser();
-        var profile = profileRepository.findById(user.getId()).orElse(null);
-        if (profile == null) {
-            // Accounts created outside this screen (e.g. the seeded admin) may have no profile yet.
-            accountService.requireEmailFree(request.email());
-            accountService.createProfile(user, user.getUsername(), request.email(),
-                    "아이디가 다른 회원의 닉네임과 같아 이메일을 저장할 수 없습니다.");
-        } else {
-            accountService.changeEmail(profile, request.email());
-        }
+        var profile = profiles.save(user, request.nickname(), request.email());
         if (request.password() != null) {
             // Other sessions of this account end on their next request; the editor's own session stays.
             accountService.changePassword(user, request.password());
@@ -146,7 +130,7 @@ public class AdminUserService {
         }
 
         auditRecorder.recordAdminAction(AuditAction.ADMIN_USER_UPDATE, String.valueOf(target.getId()));
-        return toView(target, request.email());
+        return toView(target, profile);
     }
 
     @Transactional
@@ -185,10 +169,11 @@ public class AdminUserService {
         return admin.getAdminRole() == AdminRole.SUPER_ADMIN;
     }
 
-    private AdminUserView toView(AdminUser admin, String email) {
+    private AdminUserView toView(AdminUser admin, UserProfile profile) {
         var user = admin.getUser();
         boolean active = Boolean.TRUE.equals(admin.getIsActive()) && user.getStatus() == MemberStatus.ACTIVE;
-        return new AdminUserView(admin.getId(), user.getUsername(), email, admin.getAdminRole().name(), active,
+        return new AdminUserView(admin.getId(), user.getUsername(), profile == null ? null : profile.getNickname(),
+                AdminProfiles.needsNickname(user, profile), profile == null ? null : profile.getEmail(), admin.getAdminRole().name(), active,
                 isProtected(admin), displayTime.format(admin.getCreatedAt()),
                 displayTime.format(user.getLastLoginAt()), user.getLastLoginIp(), Boolean.TRUE.equals(user.getTotpEnabled()),
                 user.githubLinked(), admin.isOtpExempt(), isProtected(admin) ? "SUPER" : admin.isAppointed() ? "APPOINTED" : "REGISTERED");

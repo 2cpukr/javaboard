@@ -1042,9 +1042,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     void aSuperAdminAddsEditsAndDeletesAnAdministrator() {
         page.navigate("/admin/users");
 
+        // A super administrator cannot leave OTP out, so their own dialog does not offer it.
+        adminRow(SUPER_ADMIN).locator(".edit-user").click();
+        assertThat(page.locator("#edit-dialog input[name=nickname]")).isFocused();
+        assertThat(page.locator("#edit-dialog input[name=otpExempt]")).isHidden();
+        page.keyboard().press("Escape");
+
         page.locator("#open-create").click();
         var create = page.locator("#create-dialog");
         create.locator("input[name=username]").fill("browser-admin");
+        create.locator("input[name=nickname]").fill("브라우저관리자");
         create.locator("input[name=email]").fill("browser-admin@example.com");
         create.locator("input[name=password]").fill(PASSWORD);
         page.locator("#create-submit").click();
@@ -1052,6 +1059,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
 
         adminRow("browser-admin").locator(".edit-user").click();
         var edit = page.locator("#edit-dialog");
+        assertThat(edit.locator("input[name=nickname]")).hasValue("브라우저관리자");
         assertThat(edit.locator("input[name=email]")).hasValue("browser-admin@example.com");
         edit.locator("input[name=email]").fill("browser-admin2@example.com");
         edit.locator("input[name=password]").fill("N3w!password");
@@ -1161,6 +1169,9 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         adminRow("browser-appointee").locator(".edit-user").click();
         var edit = page.locator("#edit-dialog");
         assertThat(edit.locator("input[name=otpExempt]")).isChecked();
+        // This member has no nickname yet, so one is asked for before anything is saved.
+        assertThat(edit.locator("input[name=nickname]")).hasValue("");
+        edit.locator("input[name=nickname]").fill("지정된관리자");
         edit.locator("input[name=email]").fill("browser-appointee@example.com");
         edit.locator("input[name=otpExempt]").uncheck();
         page.locator("#edit-submit").click();

@@ -2,7 +2,7 @@
 
 - `service/wordfilter`, 관리자 `/admin/word-filter`(메뉴 `word-filter`, `GET/PUT /api/admin/word-filter`), 테이블 없이 사이트 설정의 목록 6개(`WordFilterList`; 한 줄 하나 또는 쉼표, 단어 50자·목록 1,000개, 같은 단어는 합침):
   - `word_filter.content`: 글 제목·본문, 댓글, 쪽지 제목·본문, 출석 덕담(`@NoBannedWords`). 닉네임에는 적용하지 않음
-  - `word_filter.nickname`: 닉네임에만(기본 admin, administrator, webmaster, sysop, 관리자, 운영자, 운영진, 운영팀). 글·쪽지에서는 쓸 수 있음
+  - `word_filter.nickname`: 닉네임에만(기본 admin, administrator, webmaster, sysop, 관리자, 운영자, 운영진, 운영팀). 글·쪽지에서는 쓸 수 있고, 관리자 관리에서 정하는 관리자 닉네임은 보지 않음
   - `word_filter.search`: 게시판·사이트 검색어에만. 글쓰기에는 적용하지 않고, 다른 두 목록은 검색어에 적용하지 않음
   - `word_filter.search_hidden`(검색 결과 숨김어): 막지 않고 감춤. 제목·본문에 이 단어가 들어간 글(소문자, 글자 그대로 포함)은 게시판 검색·사이트 검색(웹·앱) 결과와 결과 수에서 빠짐(`ArticleTextMatch.of`의 `hidden`, 게시판은 `BoardSearchPages.hiddenWords`, 사이트는 `SiteSearchService`). 단어가 많아도 정규식 하나로 묶어(`TextMatch.noneOf`) 검색으로 찾은 글의 본문만 한 번씩 읽음(200개에서 게시판 3.4초 → 0.2초). 글은 그대로이고 목록·링크로 보임. 사이트 검색 결과 캐시(2분) 동안은 바뀐 목록이 늦게 반영될 수 있음
   - `word_filter.popular_hidden`(인기 검색어 숨김어): 이 단어가 들어간 검색어는 검색 화면 인기 검색어에서 빠짐(검색 금지어도 빠짐, `WordFilter.shownAsPopular`)
