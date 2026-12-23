@@ -673,3 +673,4 @@
 - [x] 사이트 설정 "모음" 그룹: 내 글 모음·사이트 모음 켜기와 첫 화면 고르기를 한곳에 (2026-12-24-setting-group-collection.txt)
 - [x] 세워 찍은 휴대폰 사진의 작은 사본과 아이콘을 바로 세움(EXIF 방향) (2026-12-24-photo-orientation.txt)
 - [x] 글쓰기 사진 돌리기 버튼: 웹편집기 본문 사진, 새로 고른 첨부 사진, 앱 편집기 연결 (2026-12-24-photo-turn-button.txt)
+- [x] 메모리에 모았다가 쓰는 통계 7곳의 같은 코드를 PendingCounts 하나로 합침 (2026-12-24-pending-counts.txt)

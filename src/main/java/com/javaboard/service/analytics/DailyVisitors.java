@@ -3,6 +3,7 @@ package com.javaboard.service.analytics;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.PendingCounts;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
@@ -29,8 +30,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Daily visitors (gnuboard's 방문자 통계, roughly): each person counts once a day, on their first site page of the day
@@ -58,8 +59,9 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
     private final Duration countCache;
     private final SeenToday counted = new SeenToday(MAX_REMEMBERED);
     private volatile CachedCounts cachedCounts = new CachedCounts(Instant.EPOCH, null);
-    private final ConcurrentHashMap<LocalDate, Visitors> pending = new ConcurrentHashMap<>();
     private final QueueActivity activity = new QueueActivity();
+    private final PendingCounts<LocalDate, Visitors> pending = new PendingCounts<>("days of visitors", 1,
+            PendingCounts.AfterFailure.GO_ON, Visitors::plus, activity, this::write);
     private final UpdateOrInsert updateOrInsert;
     private final boolean scheduled;
 
@@ -120,7 +122,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
             }
             try {
                 if (recorder.record(today, visitor)) {
-                    pending.merge(today, new Visitors(1, visitor.member() ? 1 : 0), Visitors::plus);
+                    pending.add(today, new Visitors(1, visitor.member() ? 1 : 0));
                 }
                 counted.remember(today, visitor.key());
             } catch (RuntimeException e) {
@@ -158,7 +160,7 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     /** This server's visitors of the days from {@code from} to {@code to} not yet written. */
     private long pendingBetween(LocalDate from, LocalDate to) {
-        return pending.entrySet().stream()
+        return pending.waiting().entrySet().stream()
                 .filter(day -> !day.getKey().isBefore(from) && !day.getKey().isAfter(to))
                 .mapToLong(day -> day.getValue().visitors()).sum();
     }
@@ -174,32 +176,21 @@ public class DailyVisitors implements SiteSettingDefinitions, MemoryQueue {
 
     /** Adds the visitors counted so far to their days' rows; a failed write keeps them for the next time. */
     @PreDestroy
-    public synchronized void flush() {
-        if (pending.isEmpty()) {
-            activity.wrote(0);
-        }
-        for (var day : List.copyOf(pending.keySet())) {
-            var visitors = pending.remove(day);
-            if (visitors == null) {
-                continue;
-            }
-            try {
-                updateOrInsert.apply(
-                        () -> stats.addVisitors(day, visitors.visitors(), visitors.members(), Instant.now()),
-                        () -> new DailyVisitStat(day, visitors.visitors(), visitors.members()));
-                activity.wrote(visitors.visitors());
-            } catch (RuntimeException e) {
-                pending.merge(day, visitors, Visitors::plus);
-                activity.failed(e);
-                log.warn("Could not write daily visitors, kept for the next time: {}", e.toString());
-            }
-        }
+    public void flush() {
+        pending.flush();
+    }
+
+    private long write(Map<LocalDate, Visitors> days) {
+        days.forEach((day, visitors) -> updateOrInsert.apply(
+                () -> stats.addVisitors(day, visitors.visitors(), visitors.members(), Instant.now()),
+                () -> new DailyVisitStat(day, visitors.visitors(), visitors.members())));
+        return days.values().stream().mapToLong(Visitors::visitors).sum();
     }
 
     /** New visitors counted here and not yet added to the day's total (a failure may also be a visitor's row). */
     @Override
     public QueueStatus queueStatus() {
-        return activity.status("하루 방문자 수", pending.values().stream().mapToLong(Visitors::visitors).sum());
+        return activity.status("하루 방문자 수", pending.waiting().values().stream().mapToLong(Visitors::visitors).sum());
     }
 
     /** Drops the per-visitor rows older than {@value #LOG_RETENTION_DAYS} days (the daily totals stay). */

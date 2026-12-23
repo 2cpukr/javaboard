@@ -5,6 +5,7 @@ import com.javaboard.service.modulelog.ModuleLogRouter;
 import com.javaboard.service.modulelog.ModuleLogs;
 import com.javaboard.service.system.JobLabel;
 import com.javaboard.service.system.MemoryQueue;
+import com.javaboard.service.system.PendingCounts;
 import com.javaboard.service.system.QueueActivity;
 import com.javaboard.service.system.QueueStatus;
 import com.javaboard.config.StorageTimeZone;
@@ -13,15 +14,13 @@ import com.javaboard.repository.common.UpdateOrInsert;
 import com.javaboard.repository.errorlog.NotFoundLogRepository;
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 /**
  * Counts requests for addresses without any page (404) per client address and month (storage time zone) in memory,
@@ -35,7 +34,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class NotFoundCounter implements MemoryQueue {
 
     static final int MAX_PENDING = 10_000;
-    private static final Logger log = LoggerFactory.getLogger(NotFoundCounter.class);
 
     /** {@code module} is null for the site's own addresses. */
     private record Key(String ipAddress, LocalDate monthStart, ModuleLogs module) {
@@ -47,8 +45,9 @@ public class NotFoundCounter implements MemoryQueue {
         }
     }
 
-    private final ConcurrentHashMap<Key, Hits> pending = new ConcurrentHashMap<>();
     private final QueueActivity activity = new QueueActivity();
+    private final PendingCounts<Key, Hits> pending = new PendingCounts<>("not-found counts", 1,
+            PendingCounts.AfterFailure.STOP, Hits::plus, activity, this::write);
     private final NotFoundLogRepository logs;
     private final UpdateOrInsert updateOrInsert;
     private final StorageTimeZone storageTimeZone;
@@ -70,12 +69,12 @@ public class NotFoundCounter implements MemoryQueue {
         var origin = RequestOrigin.of(request, NotFoundLog.MAX_PATH, NotFoundLog.MAX_USER_AGENT);
         var key = new Key(origin.ipAddress(), LocalDate.now(storageTimeZone.zone()).withDayOfMonth(1),
                 modules.of(request).orElse(null));
-        if (pending.size() >= MAX_PENDING && !pending.containsKey(key)) {
+        if (!pending.hasRoom(key, MAX_PENDING)) {
             activity.dropped(1);
             return;
         }
         var now = Instant.now();
-        pending.merge(key, new Hits(1, origin.path(), origin.userAgent(), now, now), Hits::plus);
+        pending.add(key, new Hits(1, origin.path(), origin.userAgent(), now, now));
     }
 
     @JobLabel("404 횟수 쓰기")
@@ -89,34 +88,25 @@ public class NotFoundCounter implements MemoryQueue {
 
     /** Writes every count kept so far; a failed write keeps the rest for the next time. */
     @PreDestroy
-    public synchronized void flush() {
-        long written = 0;
-        for (var key : pending.keySet()) {
-            var hits = pending.remove(key);
-            if (hits == null) {
-                continue;
-            }
-            if (key.module() != null) {
-                modules.write(key.module(), new ModuleLogRecord(ModuleLogRecord.Kind.NOT_FOUND, "NOT_FOUND", null, true, 404,
-                        null, hits.lastPath(), null, key.ipAddress(), hits.userAgent(), hits.count(), hits.lastSeen()));
-                written++;
-                continue;
-            }
-            try {
-                updateOrInsert.apply(() -> logs.addHits(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
-                                hits.userAgent(), hits.lastSeen()),
-                        () -> new NotFoundLog(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
-                                hits.userAgent(), hits.firstSeen(), hits.lastSeen()));
-                written++;
-            } catch (RuntimeException e) {
-                pending.merge(key, hits, (kept, failed) -> failed.plus(kept));
-                activity.wrote(written);
-                activity.failed(e);
-                log.warn("Could not write the not-found counts, kept for the next time: {}", e.toString());
-                return;
-            }
+    public void flush() {
+        pending.flush();
+    }
+
+    private long write(Map<Key, Hits> addresses) {
+        addresses.forEach(this::write);
+        return addresses.size();
+    }
+
+    private void write(Key key, Hits hits) {
+        if (key.module() != null) {
+            modules.write(key.module(), new ModuleLogRecord(ModuleLogRecord.Kind.NOT_FOUND, "NOT_FOUND", null, true, 404,
+                    null, hits.lastPath(), null, key.ipAddress(), hits.userAgent(), hits.count(), hits.lastSeen()));
+            return;
         }
-        activity.wrote(written);
+        updateOrInsert.apply(() -> logs.addHits(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
+                        hits.userAgent(), hits.lastSeen()),
+                () -> new NotFoundLog(key.ipAddress(), key.monthStart(), hits.count(), hits.lastPath(),
+                        hits.userAgent(), hits.firstSeen(), hits.lastSeen()));
     }
 
     /** Addresses whose 404s are kept, not written yet (one row per address and month). */
