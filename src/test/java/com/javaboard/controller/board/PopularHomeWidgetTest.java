@@ -94,5 +94,8 @@ class PopularHomeWidgetTest extends BoardWebTest {
                 .satisfies(inOrder("id=\"popular-posts\"", "새인기글", "오래된인기글", "id=\"recent-posts\""));
         var widget = home.substring(home.indexOf("id=\"popular-posts\""), home.indexOf("id=\"recent-posts\""));
         assertThat(widget).doesNotContain("막힌인기글", "비밀로바뀐인기글", "공지로바뀐인기글", "그냥글입니다", "닫힌인기글");
+
+        set(HomeLayout.LEFT, "popular 1");
+        assertThat(content(page(writer, "/"))).as("as many as its number").contains("새인기글").doesNotContain("오래된인기글");
     }
 }

@@ -11,6 +11,6 @@ import java.util.List;
  */
 public interface HomePopularPosts {
 
-    /** The newest popular posts on the given boards (those the viewer may see). */
-    List<RecentArticle> on(Collection<Long> boardIds);
+    /** The newest popular posts on the given boards (those the viewer may see), at most {@code count}. */
+    List<RecentArticle> on(Collection<Long> boardIds, int count);
 }

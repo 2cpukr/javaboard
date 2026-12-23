@@ -115,7 +115,7 @@ public class SiteMenu implements SiteSettingDefinitions {
         return value == null ? List.of() : value.lines().map(String::strip).filter(line -> !line.isEmpty()).toList();
     }
 
-    /** One code per line ({@code recent}, {@code popular} or a board code): the lines joined, or empty if one is not a code. */
+    /** One board code per line: the lines joined, or empty if one is not a code. */
     static Optional<String> codeLines(String value) {
         var lines = lines(value);
         return lines.stream().allMatch(line -> CODE.matcher(line).matches())

@@ -34,9 +34,9 @@ class HomeCacheTest {
         return new HomeCache(new SettingCache(settings, Duration.ZERO));
     }
 
-    private static final HomeCache.ExtrasKey KEY = new HomeCache.ExtrasKey(1L, true);
+    private static final HomeCache.ExtrasKey KEY = new HomeCache.ExtrasKey(1L, true, 5);
     private static final Map<String, Object> EXTRAS = Map.of("thumbnails", Map.of());
-    private static final HomeCache.BoardPosts POSTS = new HomeCache.BoardPosts(true, "basic", List.of());
+    private static final HomeCache.BoardPosts POSTS = new HomeCache.BoardPosts(true, "basic", 10, List.of());
 
     @Test
     void whatWasReadBeforeABoardChangedIsNotKept() {
@@ -68,6 +68,18 @@ class HomeCacheTest {
     }
 
     @Test
+    void fewerKeptPostsThanAskedForAreReadAgain() {
+        cache.putPosts(1L, POSTS, cache.generation());
+        assertThat(cache.posts(List.of(1L), 10, cache.generation(), missing -> {
+            throw new AssertionError("kept with enough posts");
+        })).containsEntry(1L, POSTS);
+
+        var more = new HomeCache.BoardPosts(true, "basic", 20, List.of());
+        assertThat(cache.posts(List.of(1L), 20, cache.generation(), missing -> Map.of(1L, more))).containsEntry(1L, more);
+        assertThat(cache.posts(1L)).contains(more);
+    }
+
+    @Test
     void homePagesMissingTheSameBoardTogetherReadItOnce() throws Exception {
         var reads = new AtomicInteger();
         var started = new CountDownLatch(1);
@@ -75,7 +87,7 @@ class HomeCacheTest {
         var pool = Executors.newFixedThreadPool(9);
         try {
             long readAt = cache.generation();
-            var first = pool.submit(() -> cache.posts(List.of(1L), readAt, missing -> {
+            var first = pool.submit(() -> cache.posts(List.of(1L), 10, readAt, missing -> {
                 started.countDown();
                 await(release);
                 reads.incrementAndGet();
@@ -84,7 +96,7 @@ class HomeCacheTest {
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
             var waiting = new ArrayList<Future<Map<Long, HomeCache.BoardPosts>>>();
             for (int i = 0; i < 8; i++) {
-                waiting.add(pool.submit(() -> cache.posts(List.of(1L, 2L), readAt, missing -> {
+                waiting.add(pool.submit(() -> cache.posts(List.of(1L, 2L), 10, readAt, missing -> {
                     assertThat(missing).as("board 1 is being read by the first page").containsExactly(2L);
                     reads.incrementAndGet();
                     return Map.of(2L, POSTS);
@@ -110,13 +122,13 @@ class HomeCacheTest {
         var pool = Executors.newFixedThreadPool(2);
         try {
             long readAt = cache.generation();
-            var failing = pool.submit(() -> cache.posts(List.of(3L), readAt, missing -> {
+            var failing = pool.submit(() -> cache.posts(List.of(3L), 10, readAt, missing -> {
                 started.countDown();
                 await(release);
                 throw new IllegalStateException("db down");
             }));
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
-            var waiting = pool.submit(() -> cache.posts(List.of(3L), readAt, missing -> Map.of(3L, POSTS)));
+            var waiting = pool.submit(() -> cache.posts(List.of(3L), 10, readAt, missing -> Map.of(3L, POSTS)));
             Thread.sleep(100);
             release.countDown();
             assertThat(waiting.get(5, TimeUnit.SECONDS)).containsEntry(3L, POSTS);

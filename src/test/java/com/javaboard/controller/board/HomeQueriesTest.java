@@ -1,6 +1,8 @@
 package com.javaboard.controller.board;
 
 import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.Article;
+import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.service.board.home.HomeCache;
 import com.javaboard.service.board.home.HomeLayout;
 import com.javaboard.support.SqlLog;
@@ -28,6 +30,9 @@ class HomeQueriesTest extends BoardWebTest {
 
     @Autowired
     private HomeCache homeCache;
+
+    @Autowired
+    private ArticleRepository articleRepository;
 
     private final List<Board> boards = new ArrayList<>();
     private String post;
@@ -98,6 +103,38 @@ class HomeQueriesTest extends BoardWebTest {
         var home = content(page(visitor, "/"));
         assertThat(home).contains("id=\"home-columns\"", "/boards/homeq_n\"", "마지막 게시판 글")
                 .doesNotContain("id=\"recent-posts\"", "/boards/homeq_a\"");
+    }
+
+    @Test
+    void aPlaceShowsAsManyPostsAsItsNumberAndTheyAreReadOnce() throws Exception {
+        var busy = boards.get(2);
+        transactionTemplate.executeWithoutResult(status -> {
+            var author = userRepository.findByUsername("homeq-writer").orElseThrow();
+            for (int i = 1; i <= 25; i++) {
+                articleRepository.saveAndFlush(Article.post(busy, author, "많은 글 " + i, "본문", false)).startThread();
+            }
+        });
+        homeCache.evict(busy.getId());
+        var visitor = browser();
+        assertThat(rows(content(page(visitor, "/")), "id=\"recent-posts\"", "</section>")).as("no number").isEqualTo(10);
+
+        set(HomeLayout.LEFT, "recent 20");
+        set(HomeLayout.RIGHT, "homeq_c 12");
+        var home = content(page(visitor, "/"));
+        assertThat(rows(home, "id=\"recent-posts\"", "</section>")).isEqualTo(20);
+        assertThat(rows(home, "class=\"board-widget", "</article>")).isEqualTo(12);
+        var statements = SqlLog.during(() -> page(visitor, "/"));
+        assertThat(newestReads(statements)).as(String.join("\n", statements)).isZero();
+
+        set(HomeLayout.RIGHT, "homeq_c");
+        assertThat(rows(content(page(visitor, "/")), "class=\"board-widget", "</article>")).as("the skin's number").isEqualTo(5);
+    }
+
+    /** How many list rows the part of the page from {@code start} to {@code end} has. */
+    private static int rows(String home, String start, String end) {
+        int from = home.indexOf(start);
+        assertThat(from).as(start).isNotNegative();
+        return home.substring(from, home.indexOf(end, from)).split("<li", -1).length - 1;
     }
 
     @Test
