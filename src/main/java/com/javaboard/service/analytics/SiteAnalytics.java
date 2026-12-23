@@ -53,7 +53,12 @@ public class SiteAnalytics implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.SITE;
+        return SettingGroups.ANALYTICS;
+    }
+
+    @Override
+    public List<String> startingOrder() {
+        return List.of(KEY, MEMBER_TITLES_KEY, PUBLIC_TITLES_KEY);
     }
 
     @Override

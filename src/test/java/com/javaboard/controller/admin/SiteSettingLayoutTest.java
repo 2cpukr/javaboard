@@ -66,6 +66,8 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(groupName("message.page_size")).isEqualTo("쪽지");
         assertThat(groupName("notification.retention_days")).isEqualTo("알림");
         assertThat(groupName("site.title")).isEqualTo("사이트 기본");
+        assertThat(groupName("analytics.script")).isEqualTo("애널리틱스");
+        assertThat(groupName("seo.robots_txt")).isEqualTo("봇 차단");
         assertThat(groupName("app.rate_limits")).isEqualTo("스로틀링");
         assertThat(groupName("mcp.guest_rate_limits")).isEqualTo("스로틀링");
         assertThat(groupName("security.failure_cooldown_minutes")).isEqualTo("스로틀링");
@@ -77,12 +79,14 @@ class SiteSettingLayoutTest extends AdminWebTestSupport {
         assertThat(keysIn(groupOf("message.page_size"))).containsExactly("message.daily_send_limit",
                 "message.max_length", "message.page_size", "message.compose_notice", "message.retention_months",
                 "message.keep_limit");
+        assertThat(groupName("banner.hover_effects")).isEqualTo("배너");
+        assertThat(keysIn(groupOf("banner.hover_effects"))).containsExactly("banner.hover_effects", "banner.stats_flush_seconds");
         assertThat(keysIn(groupOf("notification.retention_days"))).containsExactly("member.unread_sync_hours",
                 "notification.retention_days");
 
         var html = page();
-        assertThat(html).satisfies(inOrder("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.description\"",
-                "data-key=\"site.title\""));
+        assertThat(html).satisfies(inOrder("class=\"group-name ", ">사이트 기본</h2>", "data-key=\"site.icon\"",
+                "data-key=\"site.title\"", "data-key=\"site.description\""));
         // The starting groups come by what an administrator looks for (SettingGroups.ORDER).
         assertThat(html).satisfies(inOrder(com.javaboard.service.settings.SettingGroups.ORDER.stream()
                 .map(name -> ">" + name + "</h2>").toList()));

@@ -61,10 +61,12 @@
                 <td class="w-1/4 px-4 py-3 font-mono text-xs font-medium break-all text-slate-900" th:text="${setting.settingKey()}">site.title</td>
                 <td class="setting-value min-w-[10rem] px-4 py-3 whitespace-pre-wrap break-all text-slate-700"
                     th:text="${#strings.abbreviate(setting.settingValue(), 200)}">Javaboard</td>
-                <td class="min-w-[8rem] px-4 py-3 text-slate-500" th:text="${setting.description()} ?: '—'">설명</td>
+                <td class="setting-note min-w-[8rem] px-4 py-3 text-slate-500" th:text="${setting.description()} ?: '—'">설명</td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                     <th:block th:replace="~{admin/groups :: moveButtons(${setting.settingKey()}, ${stat.first}, ${stat.last})}"></th:block>
-                    <!--/* A setting with its own screen is changed there: 수정 opens that screen. */-->
+                    <!--/* A setting with its own screen is changed there: 수정 opens that screen, and 그룹 moves it here. */-->
+                    <button th:if="${setting.page()}" data-manage type="button" class="move-setting rounded-md px-2.5 py-1 font-medium text-slate-600 hover:bg-slate-100"
+                            th:aria-label="|${setting.settingKey()} 그룹 옮기기|">그룹</button>
                     <a th:if="${setting.page()}" th:href="@{${setting.page()}}" class="setting-page rounded-md px-2.5 py-1 font-medium text-indigo-600 hover:bg-indigo-50"
                        th:aria-label="|${setting.settingKey()} 수정 (설정 화면으로)|">수정</a>
                     <button th:unless="${setting.page()}" data-manage type="button" class="edit-setting rounded-md px-2.5 py-1 font-medium text-indigo-600 hover:bg-indigo-50"

@@ -1,0 +1,24 @@
+관리자 환경설정에서, 애널리틱스 항목 3개를, 애널리틱스 그룹으로 분리를 해주고, 이 순서를 디폴트값으로 해줘
+(캡처: analytics.script, analytics.member_titles, analytics.public_titles)
+seo.robots_txt는 봇차단 그룹으로 이동을 해줘. 사이트 기본, 그룹의 소속은 아님
+그리고, seo.robots_txt처럼 누르면 관리자 메뉴로 이동하는 것은 그룹을 바꿀 방법이 없어
+(시안 A안 "그룹" 단추, B안 "수정" 창) 이거 A로 고쳐줘
+관리자 환경설정의 사이트 기본 그룹은 애널리틱스, robots 빠지면 이게 남는데, 순서와 디폴트값을 이렇게 변경해줘
+(캡처: site.icon, site.title Javaboard, site.description "Javaboard - The origin of web community", site.language ko, admin.page_size 20, site.time_zone Asia/Seoul, site.theme flowbite-2cpu)
+아... 테마는 javaboard를 기본으로 해줘 (지금도 디폴트)
+관리자 환경설정에서 배너에 대한 것, banner. 들은 배너 그룹을 만들어서 이동해줘
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용
+- 새 설정 그룹 "애널리틱스"(사이트 기본 바로 뒤). 순서는 analytics.script, analytics.member_titles, analytics.public_titles.
+- seo.robots_txt는 "봇 차단" 그룹에서 시작.
+- 새 설정 그룹 "배너"(화면 구성 바로 뒤): banner.hover_effects, banner.stats_flush_seconds.
+- "사이트 기본" 그룹의 처음 순서를 캡처대로. site.description의 기본값은 "Javaboard - The origin of web community".
+- site.theme의 flowbite-2cpu는 2cpu-custom에만 있는 테마라 코어 기본은 javaboard 그대로 둠. 2cpu 사이트는 custom/application.yml의 default-theme로 이미 flowbite-2cpu에서 시작함.
+- 새로 설치하는 사이트의 처음 상태만 바뀜. 이미 쓰는 사이트의 그룹과 순서는 관리자가 화면에서 정한 대로 남음.
+- 다른 관리자 화면에서 고치는 설정의 줄에 "그룹" 단추. 누르면 "그룹 옮기기" 창에서 그룹만 바꿈(값과 "수정" 링크는 그대로).
+
+테스트
+- SiteSettingInitializerTest(애널리틱스·사이트 기본 순서), SiteSettingLayoutTest(애널리틱스·봇 차단·배너 그룹).
+- SiteSettingAdminControllerTest(단추가 그런 설정에만 있음), AdminScreensBrowserTest(robots.txt를 다른 그룹으로 옮기고 값은 그대로).

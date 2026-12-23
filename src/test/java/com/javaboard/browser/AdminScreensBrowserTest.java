@@ -1181,6 +1181,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     @Test
     void settingsAreEditedAndMovedBetweenGroups() {
         var signature = settingRepository.findById("member.signature_enabled").orElseThrow();
+        var robots = settingRepository.findById("seo.robots_txt").orElseThrow();
         try {
             page.navigate("/admin/settings");
             // Group tabs: the first group (사이트 기본) shows alone until another tab is chosen.
@@ -1234,9 +1235,29 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
             assertThat(settingRepository.findById(key)).hasValueSatisfying(setting ->
                     assertThat(setting.getSettingValue()).isEqualTo("true"));
 
+            // A setting changed on another screen (수정 is a link there) moves with 그룹: the dialog without the value.
+            tabs.filter(new Locator.FilterOptions().setHasText("봇 차단")).click();
+            page.locator("tr.setting-row[data-key='seo.robots_txt'] .move-setting").click();
+            assertThat(page.locator("#setting-title")).hasText("그룹 옮기기");
+            assertThat(page.locator("#settingKey")).hasValue("seo.robots_txt");
+            assertThat(page.locator("#text-value")).isHidden();
+            assertThat(page.locator("#boolean-value")).isHidden();
+            assertThat(page.locator("#choice-value")).isHidden();
+            screenshot("admin-settings-move-group");
+            page.locator("#groupId").selectOption(new com.microsoft.playwright.options.SelectOption().setLabel("브라우저 그룹"));
+            page.locator("#setting-submit").click();
+            expectNotice("설정 'seo.robots_txt'을(를) '브라우저 그룹' 그룹으로 옮겼습니다.");
+            assertThat(page.locator("section[data-group-name='브라우저 그룹'] tr.setting-row[data-key='seo.robots_txt']")).isVisible();
+            assertThat(settingRepository.findById("seo.robots_txt")).hasValueSatisfying(setting ->
+                    assertThat(setting.getSettingValue()).isEqualTo(robots.getSettingValue()));
+
             page.locator("section[data-group-name='브라우저 그룹'] .delete-group").click();
             expectNotice("그룹 '브라우저 그룹'을(를) 삭제했습니다.");
         } finally {
+            settingRepository.findById("seo.robots_txt").ifPresent(setting -> {
+                setting.placeIn(robots.getGroupId(), robots.getSortOrder());
+                settingRepository.save(setting);
+            });
             // Other test classes in this context read the setting and its place.
             settingRepository.findById("member.signature_enabled").ifPresent(setting -> {
                 setting.setSettingValue(signature.getSettingValue());

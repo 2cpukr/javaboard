@@ -34,7 +34,7 @@ public class BannerHoverSettings implements SiteSettingDefinitions {
 
     @Override
     public String settingGroup() {
-        return SettingGroups.LAYOUT;
+        return SettingGroups.BANNER;
     }
 
     @Override

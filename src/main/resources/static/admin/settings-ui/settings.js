@@ -1,7 +1,8 @@
 "use strict";
 
 // The settings screen (admin/site-settings.html): a setting's value is edited in a dialog (the settings are the ones
-// the code declares; there is no adding or deleting). Groups and moving with ▲▼ are common-ui/groups.js.
+// the code declares; there is no adding or deleting). A setting changed on another screen (its 수정 is a link) has a 그룹
+// button that opens the same dialog without the value, to move it to another group. Groups and moving with ▲▼ are common-ui/groups.js.
 const request = window.adminApi.client("../api/admin/settings");
 
 // The group tabs: only the chosen group shows, and a save stays on the setting's group.
@@ -11,6 +12,7 @@ const settingTabs = window.adminTabs.attach({
     idOf: section => section.dataset.groupId,
     address: true
 });
+const settingTitle = document.querySelector("#setting-title");
 const settingDialog = document.querySelector("#setting-dialog");
 const settingForm = document.querySelector("#setting-form");
 const fields = settingForm.elements;
@@ -28,6 +30,7 @@ const settingWarning = document.querySelector("#setting-warning");
 const fieldLabels = { settingKey: "설정 키", settingValue: "값", groupId: "그룹" };
 let editing = null;
 let editingGroup = "";
+let groupOnly = false;
 let warningAsked = 0;
 
 function reloadWith(message) {
@@ -102,10 +105,11 @@ async function showWarning() {
 booleanValue.addEventListener("change", showWarning);
 choiceOptions.addEventListener("change", showWarning);
 
-// The dialog shows the setting's key and description and its value in the input its type needs.
-function openSetting(setting, groupId) {
+// Fills in what both uses of the dialog show: the setting's key, group and description.
+function prepareDialog(setting, groupId, title) {
     editing = setting;
     editingGroup = groupId ?? "";
+    settingTitle.textContent = title;
     settingForm.reset();
     settingErrors.hidden = true;
     settingWarning.hidden = true;
@@ -113,8 +117,32 @@ function openSetting(setting, groupId) {
     fields.settingKey.value = setting.settingKey;
     fields.groupId.value = groupId ?? "";
     settingDescription.textContent = setting.description ?? "";
+}
+
+// The dialog with the setting's value in the input its type needs.
+function openSetting(setting, groupId) {
+    prepareDialog(setting, groupId, "설정 수정");
+    groupOnly = false;
     showValueInput(setting.valueType === "BOOLEAN", setting.settingValue ?? "", setting.choices ?? []);
     settingDialog.showModal();
+}
+
+// The dialog with the group alone, for a setting whose value is changed on another screen.
+function openGroup(setting, groupId) {
+    prepareDialog(setting, groupId, "그룹 옮기기");
+    groupOnly = true;
+    showValueInput(false, "");
+    textValue.hidden = true;
+    fields.settingValue.disabled = true;
+    settingDialog.showModal();
+}
+
+for (const button of document.querySelectorAll(".move-setting")) {
+    button.addEventListener("click", () => {
+        const row = button.closest(".setting-row");
+        openGroup({ settingKey: row.dataset.key, description: row.querySelector(".setting-note").textContent },
+            button.closest(".setting-group").dataset.groupId);
+    });
 }
 
 for (const button of document.querySelectorAll(".edit-setting")) {
@@ -138,18 +166,27 @@ settingForm.addEventListener("submit", async event => {
     const key = editing.settingKey;
     const value = !choiceValue.hidden ? checkedChoice() : booleanValue.hidden ? fields.settingValue.value : checkedBoolean();
     const groupId = fields.groupId.value ? Number(fields.groupId.value) : null;
+    const moved = String(groupId ?? "") !== editingGroup;
+    if (groupOnly && !moved) {
+        settingDialog.close();
+        return;
+    }
     settingSubmit.disabled = true;
     try {
-        await request("", {
-            method: "PUT",
-            json: { settingKey: key, settingValue: value }
-        });
+        if (!groupOnly) {
+            await request("", {
+                method: "PUT",
+                json: { settingKey: key, settingValue: value }
+            });
+        }
         // The group changes through its own request.
-        if (String(groupId ?? "") !== editingGroup) {
+        if (moved) {
             await window.adminGroups.place(request, key, { groupId });
         }
         settingTabs.keep(String(groupId ?? ""));
-        reloadWith(`설정 '${key}'을(를) 저장했습니다.`);
+        reloadWith(groupOnly
+            ? `설정 '${key}'을(를) '${fields.groupId.selectedOptions[0].textContent}' 그룹으로 옮겼습니다.`
+            : `설정 '${key}'을(를) 저장했습니다.`);
     } catch (error) {
         window.adminApi.showErrors(settingErrors, error, fieldLabels);
     } finally {
