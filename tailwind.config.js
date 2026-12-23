@@ -6,6 +6,8 @@ module.exports = {
         './src/main/resources/templates/admin/**/*.html',
         // The required-field mark and note are shared with the site pages.
         './src/main/resources/templates/fragments/form.html',
+        // The parts that dress a collection are shared with the member's own page.
+        './src/main/resources/templates/collection/dressing.html',
         // The eye button of password fields is shared with the site pages.
         './src/main/resources/static/site-ui/password-reveal.js',
         // The member level mark is shown on the admin member list too.

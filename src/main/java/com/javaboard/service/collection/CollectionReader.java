@@ -72,14 +72,14 @@ public class CollectionReader {
                     .filter(post -> reading.showsText(board, post.post(), viewerId, permissions))
                     .map(Chosen::post).toList()));
         });
-        Map<Long, CollectionScope> scopes = collection.getMemberId().equals(viewerId) ? posts.scopes(seen.posts()) : Map.of();
+        Map<Long, CollectionScope> scopes = collection.isOf(viewerId) ? posts.scopes(seen.posts()) : Map.of();
         return new CollectionListing(seen.posts().stream().map(chosen -> {
             var post = chosen.post();
             var teaser = shown.get(post.getId());
             return new CollectionTile(post.getId(), path(collection, chosen), post.getTitle(), chosen.board().getName(), chosen.board().getCode(),
                     displayTime.formatDate(post.getCreatedAt()), teaser == null ? null : teaser.opening(),
                     teaser == null ? null : teaser.imageUrl(),
-                    scopes.get(post.getId()));
+                    scopes.get(post.getId()), post.getAuthorId());
         }).toList(), seen.hidden());
     }
 
@@ -95,9 +95,9 @@ public class CollectionReader {
         throw new BusinessException(HttpStatus.NOT_FOUND, "글을 찾을 수 없습니다.");
     }
 
-    /** A post's page in the collection; a post of a board without post pages (한줄) opens on its board. */
+    /** A post's page in the member's collection; one of a board without post pages (한줄) or of the site's opens on its board. */
     private String path(PostCollection collection, Chosen chosen) {
-        return skins.of(chosen.board().getSkin()).postPages()
+        return !collection.isOfSite() && skins.of(chosen.board().getSkin()).postPages()
                 ? "/collections/" + collection.getPublicKey() + "/" + chosen.post().getId()
                 : PostLinks.post(chosen.board().getCode(), chosen.post().getId());
     }

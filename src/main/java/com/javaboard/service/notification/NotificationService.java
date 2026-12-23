@@ -52,6 +52,15 @@ public class NotificationService {
         events.publishEvent(new NotificationCreatedEvent(saved.getId(), userId, type));
     }
 
+    /** {@link #notify} unless the same was told already and is still on the member's list (read or not). */
+    @Transactional
+    public void notifyOnce(Long userId, NotificationType type, Long actorId, Long targetId, String link, String summary) {
+        if (userId != null && !notifications.existsByUserIdAndTypeAndTargetIdAndSummary(userId, type, targetId,
+                Summary.of(summary, Notification.SUMMARY_LENGTH))) {
+            notify(userId, type, actorId, targetId, link, summary);
+        }
+    }
+
     /** The notifications quoting this comment show {@code content} from now on, read or not. */
     @Transactional
     public void requote(Long commentId, String content) {

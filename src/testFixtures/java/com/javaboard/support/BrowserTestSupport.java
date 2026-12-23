@@ -92,7 +92,7 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
     }
 
     @AfterEach
-    void closePageAndCheckTheConsole() {
+    protected void closePageAndCheckTheConsole() {
         if (context != null) {
             context.close();
             context = null;

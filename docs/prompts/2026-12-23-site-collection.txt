@@ -1,0 +1,27 @@
+사이트 모음: 담당자가 회원들의 글을 골라 보여 주는 또 다른 첫 화면
+
+--- 요청, 2cpukr
+모음 관리자를 두고, 모음관리자는 머듬 회원의 글을 모아서 보여주는거는 어때? 또 다른 첫화면
+(시안을 보고) 모움 관리자도 자신의 담당 모음을 맘대로 관리 가능. 1모음 관리자=1모음.
+그리고 글쓴이는 모음에서 글내리기 요청을 할 수 있고, 글 내리기 요청이 들어간 들은 바로 내려가고, 모음 관리자에게 알림 + 글내림 요청 내역 모음 관리자에서 보여주기
+(고친 시안을 보고) A 모양으로 만들기
+
+사용자 결정:
+- 새 등급 없이 관리자 메뉴 권한으로, 모음을 허용한 게시판의 글만, 비밀글 제외, 게시판 권한 그대로
+- 모음은 여러 개, 모음마다 담당자 한 명, 담당자는 자기 모음을 마음대로 관리
+- 글 내리기는 승인 없이 바로, 담당자에게 알림과 내역
+- 실린 글의 댓글은 비회원에게 숨김
+- 첫 화면은 지금 틀 그대로(오른쪽 칸 있음), 비회원만 또는 모두에게
+- 배치를 직접 정하는 편집기는 나중에
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+- 회원 화면: /site-collections(모두 보기), /site-collections/<key>, /latest(최신 글). 첫 화면은 사이트 설정 home.first_page와 home.first_page_for 두 칸(시안에서는 한 창이었지만 설정 하나에 값 하나라 나눔).
+- 관리자 화면: "사이트 모음"(최고 관리자: 만들기·담당자·순서·없애기), "내 모음"(담당자: 글 고르기·꾸미기·내림 요청).
+- 글쓴이: 글 화면의 "글 내리기 요청"과 "다시 허용", 실림 알림.
+- V129 site_collections, site_collection_takedowns. 모양·글·사진은 회원 모음의 표를 함께 씀.
+- 재사용: CollectionReader, CollectionPosts, CollectionImages, CollectionFooters, CollectionEditor, 테마 가져오기, AdminUserService.appoint, SettingLinks.
+- 새 공통: SiteSettingDefinition.choiceOf(데이터에 따라 바뀌는 값 목록), CollectionChanger, collection/dressing 조각, AdministratorRemovedEvent, 테스트 CollectionBrowserTestSupport.
+- 2cpu-custom처럼 첫 화면·글 화면·layouts/default를 custom/에 복사해 쓰는 사이트는 새 줄(collection/site-parts :: tabs), 글쓴이 알림 칸(#site-collection-note), 틀의 pageTheme·pagePalette를 옮겨야 보임. 옮기지 않아도 지금 화면은 그대로 나옴.
+- 테스트: SiteCollectionTest(기능), SiteCollectionQueriesTest(성능), SiteCollectionSecurityTest(보안), SiteCollectionDataTest(데이터), SiteCollectionBrowserTest(화면) PASS.
+- 화면 테스트로 찾아 고친 것: 위쪽 줄이 안 나옴, 숨긴 칸이 보임(담당자 없이 두기, 꼬리말 글 칸).
+- 남은 일: 배치 편집기(나중에). 사이트 모음의 방문 통계와 앱 화면은 없음.

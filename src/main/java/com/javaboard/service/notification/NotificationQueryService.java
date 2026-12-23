@@ -129,9 +129,9 @@ public class NotificationQueryService {
         var post = post(notification, about);
         boolean covered = notification.getType().quotesComment() && byBlocked(notification, actors);
         return new NotificationView(notification.getId(), notification.getType().name(), notification.getType().label(),
-                actorOf(notification, actors), notification.getType().sentence(),
+                actorOf(notification, actors), notification.getType().sentence(notification.getSummary()),
                 post == null ? null : post.title(),
-                covered ? BlockedMembers.COMMENT : notification.getSummary(), notification.getType().opensInMessageWindow(), notification.isRead(),
+                covered ? BlockedMembers.COMMENT : notification.getType().namesSummary() ? null : notification.getSummary(), notification.getType().opensInMessageWindow(), notification.isRead(),
                 displayTime.formatShort(notification.getCreatedAt()), notification.getCreatedAt());
     }
 

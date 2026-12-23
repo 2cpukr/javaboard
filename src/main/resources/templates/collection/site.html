@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="${look.title() + ' | ' + @generalSiteSettings.title()}">회원들이 남긴 좋은 글 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" th:content="${@generalSiteSettings.title()}">
+        <meta property="og:title" th:content="${look.title()}">
+        <meta th:unless="${#strings.isEmpty(page.intro())}" property="og:description" th:content="${page.intro()}">
+        <meta property="og:url" th:content="${siteUrl + look.path()}">
+        <meta th:if="${look.banner() != null}" property="og:image" th:content="${siteUrl + look.banner().url()}">
+        <link rel="canonical" th:href="${siteUrl + look.path()}">
+    </th:block>
+</head>
+<body>
+<!--/* A 사이트 모음 (SiteCollectionScreen): members' posts picked by its manager, in the site's own frame and the collection's
+       colours. Also the site's first page when the site settings choose it. */-->
+<main id="content">
+    <th:block th:if="${firstPage}" th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
+    <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
+    <p th:unless="${look.open()}" class="pc-note pc-note-warn sc-closed">닫힌 모음입니다. 지금은 담당자와 최고 관리자에게만 보입니다.</p>
+    <p th:if="${previewed}" class="pc-note pc-note-warn sc-closed">가져온 테마 색으로 미리 보고 있습니다. 아직 저장하지 않았습니다.</p>
+    <img th:if="${look.banner() != null}" class="sc-banner" th:src="@{${look.banner().url()}}" alt=""
+         th:width="${look.banner().width()}" th:height="${look.banner().height()}">
+    <header class="sc-head">
+        <h1 th:text="${look.title()}">회원들이 남긴 좋은 글</h1>
+        <p th:unless="${#strings.isEmpty(page.intro())}" th:text="${page.intro()}">서버를 만들고 굴리며 적어 둔 기록 가운데 골라 모았습니다.</p>
+        <p class="sc-picker"><th:block th:if="${page.picker() != null}" th:text="|고른 사람 ${page.picker()} · |">고른 사람 모음지기 · </th:block><th:block
+                th:text="|글 ${#lists.size(page.tiles()) + page.hidden()}개|">글 6개</th:block></p>
+    </header>
+    <p th:if="${page.empty()}" class="pc-empty">아직 보여 줄 글이 없습니다.</p>
+    <th:block th:replace="~{collection/parts :: lists(${look}, ${page.tiles()}, ${page.bylines()})}"></th:block>
+    <th:block th:replace="~{collection/parts :: more(${page.hidden()})}"></th:block>
+    <section th:if="${collectionFooter != null}" class="sc-footer rich-content break-words" aria-label="꼬리말" th:utext="${collectionFooter}">꼬리말</section>
+</main>
+</body>
+</html>

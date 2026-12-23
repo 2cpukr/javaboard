@@ -51,6 +51,11 @@ public class CollectionEditor {
         return collection;
     }
 
+    /** Changes the member's own, for what a site collection has too (pictures, the footer). */
+    CollectionChanger of(Long memberId) {
+        return (detail, change) -> change(memberId, detail, change);
+    }
+
     /** The member's collection, made now when they have none: a preview needs its address. */
     @Transactional
     public PostCollection prepare(Long memberId) {
@@ -78,18 +83,28 @@ public class CollectionEditor {
     /** One of the site's themes, or blank to follow the site's. */
     @Transactional
     public void changeTheme(Long memberId, String theme) {
+        var chosen = checkedTheme(theme);
+        change(memberId, "theme=" + (chosen == null ? "site" : chosen), collection -> collection.useTheme(chosen));
+    }
+
+    /** The theme picked, {@code null} for the site's (400 for one the site does not offer). */
+    public String checkedTheme(String theme) {
         var chosen = theme == null || theme.isBlank() ? null : theme;
         if (chosen != null && !siteTheme.ids().contains(chosen)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "테마를 다시 고르세요.");
         }
-        change(memberId, "theme=" + (chosen == null ? "site" : chosen), collection -> collection.useTheme(chosen));
+        return chosen;
     }
 
     /** An imported theme's colours as the form sent them back, put right once more ({@link CollectionPalette#readable}). */
     @Transactional
     public void changeColors(Long memberId, String code) {
-        var palette = CollectionPalette.of(code).map(CollectionPalette::readable)
+        var colors = checkedColors(code);
+        change(memberId, "theme=imported", collection -> collection.useColors(colors));
+    }
+
+    public static String checkedColors(String code) {
+        return CollectionPalette.of(code).map(CollectionPalette::readable).map(CollectionPalette::code)
                 .orElseThrow(() -> new BusinessException(HttpStatus.BAD_REQUEST, "테마 색을 다시 가져오세요."));
-        change(memberId, "theme=imported", collection -> collection.useColors(palette.code()));
     }
 }

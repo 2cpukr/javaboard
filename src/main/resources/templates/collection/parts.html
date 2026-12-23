@@ -26,5 +26,52 @@
 <!--/* Where and when a post was written, and to the collection's member who can read it. */-->
 <p th:fragment="facts(tile)" class="pc-facts"><span th:text="|${tile.board()} · ${tile.date()}|">구축기 · 2026-12-20</span>
     <span th:if="${tile.scope() != null}" class="pc-scope" th:classappend="${tile.scope().tone()}" th:text="${tile.scope().label()}">모두 공개</span></p>
+
+<!--/* The posts in the style chosen (CollectionStyle): photo tiles, a magazine with the first post large, or a list. bylines
+       (post id → SiteCollectionByline): whose each post is, in a collection of the site's; null in a member's own. */-->
+<th:block th:fragment="lists(look, tiles, bylines)">
+    <ul th:if="${look.style().name() == 'TILES' and !#lists.isEmpty(tiles)}" class="pc-tiles">
+        <li th:each="tile, each : ${tiles}"><a th:href="@{${tile.path()}}">
+            <img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}">
+            <span th:unless="${tile.imageUrl() != null}" class="pc-words"><span class="pc-opening" th:text="${tile.opening() ?: tile.title()}">첫 줄</span></span>
+            <span class="pc-title" th:text="${tile.title()}">제목</span></a>
+            <th:block th:replace="~{collection/parts :: byline(${tile}, ${bylines})}"></th:block>
+                <p th:replace="~{collection/parts :: facts(${tile})}"></p></li>
+    </ul>
+
+    <ul th:if="${look.style().name() == 'MAGAZINE' and !#lists.isEmpty(tiles)}" class="pc-magazine">
+        <li th:each="tile, each : ${tiles}" th:classappend="${tile.imageUrl() == null} ? 'pc-no-picture'">
+            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}"></a>
+            <div>
+                <a class="pc-title" th:href="@{${tile.path()}}" th:text="${tile.title()}">제목</a>
+                <p th:if="${tile.opening() != null}" class="pc-opening" th:text="${tile.opening()}">첫 줄</p>
+                <th:block th:replace="~{collection/parts :: byline(${tile}, ${bylines})}"></th:block>
+                <p th:replace="~{collection/parts :: facts(${tile})}"></p>
+            </div></li>
+    </ul>
+
+    <ul th:if="${look.style().name() == 'LIST' and !#lists.isEmpty(tiles)}" class="pc-list">
+        <li th:each="tile, each : ${tiles}">
+            <div>
+                <a class="pc-title" th:href="@{${tile.path()}}" th:text="${tile.title()}">제목</a>
+                <p th:if="${tile.opening() != null}" class="pc-opening" th:text="${tile.opening()}">첫 줄</p>
+                <th:block th:replace="~{collection/parts :: byline(${tile}, ${bylines})}"></th:block>
+                <p th:replace="~{collection/parts :: facts(${tile})}"></p>
+            </div>
+            <a th:if="${tile.imageUrl() != null}" th:href="@{${tile.path()}}" tabindex="-1" aria-hidden="true"><img th:replace="~{collection/parts :: picture(${tile}, ${each.index})}"></a></li>
+    </ul>
+</th:block>
+
+<!--/* Whose post it is, with a link to that member's own collection when it is open. */-->
+<p th:fragment="byline(tile, bylines)" th:if="${bylines != null and bylines[tile.articleId()] != null}" class="sc-by"
+   th:with="by=${bylines[tile.articleId()]}"><b th:text="${by.name()}">서버하는곰</b>
+    <a th:if="${by.collectionPath() != null}" th:href="@{${by.collectionPath()}}" th:aria-label="|${by.name()}의 글 모음 보기|">글 모음 보기</a></p>
+
+<!--/* How many more posts signing in, or a higher level, would show. */-->
+<div th:fragment="more(hidden)" th:if="${hidden > 0}" class="pc-more">
+    <span th:if="${visitor}">회원만 볼 수 있는 글이 <b th:text="|${hidden}개|">3개</b> 더 있습니다.</span>
+    <a th:if="${visitor}" th:href="@{/login}" class="pc-button pc-button-main">로그인</a>
+    <span th:unless="${visitor}">지금 레벨로는 볼 수 없는 글이 <b th:text="|${hidden}개|">1개</b> 있습니다.</span>
+</div>
 </body>
 </html>

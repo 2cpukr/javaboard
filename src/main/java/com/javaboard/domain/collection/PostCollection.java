@@ -6,7 +6,8 @@ import java.time.Instant;
 
 /**
  * A member's 내 글 모음 (V127): the page that shows the posts they chose ({@link PostCollectionItem}) at
- * {@code /collections/<publicKey>}, while they keep it open. One per member; closing it keeps everything.
+ * {@code /collections/<publicKey>}, while they keep it open. One per member; closing it keeps everything. One without a
+ * member is the site's ({@link SiteCollection}, V129).
  */
 @Entity
 @Table(name = "post_collections", uniqueConstraints = {
@@ -18,7 +19,7 @@ public class PostCollection {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "member_id", nullable = false, updatable = false)
+    @Column(name = "member_id", updatable = false)
     private Long memberId;
 
     @Column(name = "public_key", nullable = false, updatable = false, length = 20)
@@ -55,6 +56,11 @@ public class PostCollection {
     public PostCollection(Long memberId, String publicKey) {
         this.memberId = memberId;
         this.publicKey = publicKey;
+    }
+
+    /** The site's, with no member. */
+    public static PostCollection ofSite(String publicKey) {
+        return new PostCollection(null, publicKey);
     }
 
     @PrePersist
@@ -95,7 +101,11 @@ public class PostCollection {
     }
 
     public Long getId() { return id; }
+    /** {@code null} for the site's. */
     public Long getMemberId() { return memberId; }
+    public boolean isOfSite() { return memberId == null; }
+    /** Whether it is this member's ({@code null}: a visitor, nobody's). */
+    public boolean isOf(Long viewerId) { return memberId != null && memberId.equals(viewerId); }
     public String getPublicKey() { return publicKey; }
     public boolean isOpen() { return Boolean.TRUE.equals(open); }
     public CollectionStyle getStyle() { return style; }

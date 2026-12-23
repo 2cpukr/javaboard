@@ -75,7 +75,7 @@ public class SiteSettingRegistry {
         return Optional.ofNullable(definitions.get(key));
     }
 
-    /** The fixed values of a {@link SiteSettingDefinition#choice} setting; empty for any other. */
+    /** The values to pick from of a {@link SiteSettingDefinition#choice} setting; empty for any other. */
     public List<SiteSettingDefinition.Choice> choices(String key) {
         return find(key).map(SiteSettingDefinition::choices).orElse(List.of());
     }

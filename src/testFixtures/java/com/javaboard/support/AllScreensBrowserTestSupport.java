@@ -67,7 +67,7 @@ public abstract class AllScreensBrowserTestSupport extends BrowserTestSupport {
         members().member("every-member", PASSWORD, "모든화면회원");
         members().admin("every-admin", PASSWORD, AdminRole.SUPER_ADMIN);
         for (var feature : List.of("point.enabled", "point.gift_enabled", "minigame.snail.enabled",
-                "member.collection_enabled")) {
+                "member.collection_enabled", "site.collection_enabled")) {
             siteSettings().put(feature, "true");
         }
     }

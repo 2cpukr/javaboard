@@ -4,6 +4,8 @@
 @import "./theme-variables.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
+/* A site collection is dressed with the same parts as a member's own. */
+@import "./collection.css";
 
 @tailwind base;
 @tailwind components;
