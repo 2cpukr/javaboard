@@ -28,6 +28,15 @@ public interface SiteSettingDefinitions {
     }
 
     /**
+     * Whether only super administrators see and change {@code key}, one of {@link #siteSettings()}: by default every
+     * setting that starts in a group of {@link SettingGroups#SUPER_ADMIN_ONLY}, wherever administrators move it later.
+     * An owner of another group names its own.
+     */
+    default boolean superAdminOnly(String key) {
+        return SettingGroups.SUPER_ADMIN_ONLY.contains(settingGroup());
+    }
+
+    /**
      * The admin screen where these settings are changed (e.g. {@code /admin/editor}), or {@code null} when only the
      * settings screen changes them; its "수정" then opens that screen.
      */

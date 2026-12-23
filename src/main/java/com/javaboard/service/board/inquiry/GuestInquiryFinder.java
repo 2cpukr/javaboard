@@ -51,6 +51,12 @@ public class GuestInquiryFinder implements SiteSettingDefinitions, AppliedLimits
         return SettingGroups.BOARD;
     }
 
+    /** What stops guessing an inquiry's password. */
+    @Override
+    public boolean superAdminOnly(String key) {
+        return true;
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(

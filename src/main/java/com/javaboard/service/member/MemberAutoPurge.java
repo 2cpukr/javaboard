@@ -52,6 +52,12 @@ public class MemberAutoPurge implements SiteSettingDefinitions {
         return SettingGroups.MEMBER;
     }
 
+    /** What is deleted does not come back. */
+    @Override
+    public boolean superAdminOnly(String key) {
+        return true;
+    }
+
     @Override
     public List<SiteSettingDefinition> siteSettings() {
         return List.of(SiteSettingDefinition.number(DAYS_KEY, DEFAULT_DAYS, MIN_DAYS, MAX_DAYS,

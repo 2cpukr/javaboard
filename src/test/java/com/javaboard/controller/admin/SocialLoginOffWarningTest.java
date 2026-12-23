@@ -49,8 +49,8 @@ class SocialLoginOffWarningTest extends SocialWebTest {
 
     @BeforeAll
     void seedAdmin() {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
+        adminUserRepository.save(new AdminUser(
+                userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.SUPER_ADMIN));
     }
 
     private List<String> warnings(String key, String value) throws Exception {

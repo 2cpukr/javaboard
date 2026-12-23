@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -18,6 +19,7 @@ public class SiteSettingRegistry {
     private final Map<String, SiteSettingDefinition> definitions;
     private final Map<String, String> groups;
     private final Map<String, String> pages;
+    private final Set<String> superAdminOnly;
     private final Map<String, Integer> listedPlaces = new HashMap<>();
 
     public SiteSettingRegistry(List<SiteSettingDefinitions> owners) {
@@ -31,6 +33,9 @@ public class SiteSettingRegistry {
         this.pages = owners.stream().filter(owner -> owner.settingsPage() != null)
                 .flatMap(owner -> owner.siteSettings().stream().map(definition -> Map.entry(definition.key(), owner.settingsPage())))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+        this.superAdminOnly = owners.stream().flatMap(owner -> owner.siteSettings().stream()
+                        .map(SiteSettingDefinition::key).filter(owner::superAdminOnly))
+                .collect(Collectors.toUnmodifiableSet());
         owners.stream().flatMap(owner -> owner.startingOrder().stream()).forEach(key -> {
             if (!definitions.containsKey(key) || listedPlaces.putIfAbsent(key, listedPlaces.size()) != null) {
                 throw new IllegalStateException("Starting order names an unknown setting or one twice: " + key);
@@ -49,6 +54,11 @@ public class SiteSettingRegistry {
     /** The admin screen where a system setting is changed, when it has one ({@link SiteSettingDefinitions#settingsPage}). */
     public Optional<String> page(String key) {
         return Optional.ofNullable(pages.get(key));
+    }
+
+    /** Whether only super administrators see and change the setting ({@link SiteSettingDefinitions#superAdminOnly}). */
+    public boolean superAdminOnly(String key) {
+        return superAdminOnly.contains(key);
     }
 
     /** Whether the application defines the key (a system setting: its value may change, it is never deleted). */

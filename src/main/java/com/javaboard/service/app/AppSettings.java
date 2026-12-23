@@ -44,6 +44,7 @@ public class AppSettings implements SiteSettingDefinitions {
     public static final String ANDROID_STORE_KEY = "app.android_store_url";
     public static final String IOS_STORE_KEY = "app.ios_store_url";
     public static final String SIGN_IN_CALLBACK_KEY = "app.sign_in_callback";
+    private static final Set<String> SIGN_IN_SETTINGS = Set.of(ACCESS_MINUTES_KEY, KEEP_DAYS_KEY, SIGN_IN_CALLBACK_KEY);
 
     /** Where the app's browser goes when an SNS sign-in ends: the app's own address scheme. */
     static final String DEFAULT_SIGN_IN_CALLBACK = "javaboard://auth";
@@ -138,6 +139,12 @@ public class AppSettings implements SiteSettingDefinitions {
     @Override
     public String settingGroup() {
         return SettingGroups.APP;
+    }
+
+    /** How long an app sign-in lasts, and where it ends: whoever receives the code there signs in as the member. */
+    @Override
+    public boolean superAdminOnly(String key) {
+        return SIGN_IN_SETTINGS.contains(key);
     }
 
     @Override
