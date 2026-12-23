@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -62,6 +63,30 @@ class PostLeakSecurityTest extends BoardWebTest {
         long id = write(member("leak-owner"), shared, "zqhidden 비밀 제목", "비밀 내용");
         jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", id);
         refusesAnEmptyReply(member("leak-peeker"), shared, id, "zqhidden");
+    }
+
+    /** An edit is refused before its form is checked: the form page has the post's stored text and file names. */
+    @Test
+    void someoneElsesPostIsNotShownOnItsEditForm() throws Exception {
+        jdbcTemplate.update("UPDATE boards SET content_editor = 'RICH', use_attachment = true, attachment_extensions = 'txt' "
+                + "WHERE id = ?", inquiry.getId());
+        try {
+            var write = "/boards/leak_inquiry/write";
+            long id = postId(submitMultipart(member("leak-owner"), write, write, fields("문의합니다", "zqstored 계좌 번호", false),
+                    List.of(new Part("files", "zqfile.txt", "text/plain", "내용".getBytes(StandardCharsets.UTF_8)))));
+            var edit = "/boards/leak_inquiry/" + id + "/edit";
+            for (var typed : List.of(Map.of("title", "", "content", ""), Map.of("title", "바꾼 제목", "content", "바꾼 내용"))) {
+                var refused = submitForm(member("leak-peeker"), write, edit, typed);
+                assertThat(refused.statusCode()).isEqualTo(403);
+                assertThat(refused.body()).doesNotContain("zqstored", "zqfile");
+            }
+
+            var own = submitForm(member("leak-owner"), edit, edit, Map.of("title", "", "content", ""));
+            assertThat(own.statusCode()).isEqualTo(200);
+            assertThat(own.body()).as("its author's form comes back with the post").contains("zqstored", "zqfile.txt");
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET content_editor = 'TEXT', use_attachment = false WHERE id = ?", inquiry.getId());
+        }
     }
 
     @Test
