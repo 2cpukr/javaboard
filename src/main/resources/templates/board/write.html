@@ -9,6 +9,7 @@
         <script defer th:src="@{/site-ui/attachments.js}"></script>
         <script defer th:src="@{/site-ui/upload-progress.js}"></script>
         <script th:if="${editor.enabled()}" defer th:src="@{/site-ui/editor.js}"></script>
+        <script th:unless="${#strings.isEmpty(quote)}" defer th:src="@{/site-ui/quote-button.js}"></script>
         <script defer th:src="@{/site-ui/form-errors.js}"></script>
     </th:block>
 </head>

@@ -70,6 +70,13 @@ class AppMessageTest extends BoardWebTest {
         assertThat((Integer) JsonPath.read(compose.body(), "$.maxRecipients")).isEqualTo(10);
         assertThat((String) JsonPath.read(compose.body(), "$.notice")).isEqualTo(MessageSettings.DEFAULT_NOTICE);
 
+        assertThat((String) JsonPath.read(compose.body(), "$.quote")).endsWith("앱에서 보낸 내용");
+        assertThat(JsonPath.<List<String>>read(compose.body(), "$.recent")).isEmpty();
+        assertThat(JsonPath.<List<String>>read(appCall("GET", "/api/v1/messages/compose", receiver, null).body(), "$.recent"))
+                .containsExactly("앱쪽지보낸이");
+        assertThat((String) JsonPath.read(inbox.body(), "$.notice")).startsWith("쪽지는 ");
+        assertThat((Object) JsonPath.read(view.body(), "$.mailingUrl")).isNull();
+
         // The sender sees it read in the sent box; someone else cannot open it.
         var sentBox = appCall("GET", "/api/v1/messages?box=sent", sender, null);
         assertThat((String) JsonPath.read(sentBox.body(), "$.rows[0].readAt")).isNotNull();

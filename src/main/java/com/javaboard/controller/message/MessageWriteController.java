@@ -3,11 +3,12 @@ package com.javaboard.controller.message;
 import com.javaboard.controller.FormErrors;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.message.MessageForm;
+import com.javaboard.dto.message.MessageReply;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
-import com.javaboard.service.message.MessageQueryService;
 import com.javaboard.service.message.MessageService;
 import com.javaboard.service.message.MessageSettings;
+import com.javaboard.service.message.MessageWriting;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.ui.Model;
@@ -31,12 +32,12 @@ public class MessageWriteController {
     private static final String VIEW = "messages/write";
 
     private final MessageService messages;
-    private final MessageQueryService queries;
+    private final MessageWriting writing;
     private final MessageSettings settings;
 
-    public MessageWriteController(MessageService messages, MessageQueryService queries, MessageSettings settings) {
+    public MessageWriteController(MessageService messages, MessageWriting writing, MessageSettings settings) {
         this.messages = messages;
-        this.queries = queries;
+        this.writing = writing;
         this.settings = settings;
     }
 
@@ -44,14 +45,15 @@ public class MessageWriteController {
     public String form(@AuthenticationPrincipal DatabaseUserPrincipal principal,
                        @RequestParam(required = false) String to, @RequestParam(required = false) Long reply,
                        Model model) {
-        String title = reply == null ? null : queries.replyTitle(principal.getUserId(), reply);
-        model.addAttribute("form", new MessageForm(to == null ? List.of() : List.of(to), title));
-        return show(model);
+        var answer = reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
+        model.addAttribute("form", new MessageForm(to == null ? List.of() : List.of(to), answer.title()));
+        return show(principal, reply, answer, model);
     }
 
     @PostMapping
     public String send(@AuthenticationPrincipal DatabaseUserPrincipal principal,
-                       @Valid @ModelAttribute("form") MessageForm form, BindingResult result, Model model) {
+                       @Valid @ModelAttribute("form") MessageForm form, BindingResult result,
+                       @RequestParam(required = false) Long reply, Model model) {
         if (!result.hasErrors()) {
             try {
                 int sent = messages.send(principal.getUserId(), form);
@@ -60,10 +62,23 @@ public class MessageWriteController {
                 FormErrors.reject(result, e);
             }
         }
-        return show(model);
+        return show(principal, reply, answered(principal, reply), model);
     }
 
-    private String show(Model model) {
+    /** The message answered, for a form shown again; nothing to quote once it is gone. */
+    private MessageReply answered(DatabaseUserPrincipal principal, Long reply) {
+        try {
+            return reply == null ? MessageReply.NONE : writing.reply(principal.getUserId(), reply);
+        } catch (BusinessException gone) {
+            return MessageReply.NONE;
+        }
+    }
+
+    /** {@code reply}, {@code quote}: the message answered and its text to put in; {@code recent}: receivers to pick, for a new message only. */
+    private String show(DatabaseUserPrincipal principal, Long reply, MessageReply answer, Model model) {
+        model.addAttribute("reply", reply);
+        model.addAttribute("quote", answer.quote());
+        model.addAttribute("recent", reply == null ? writing.recent(principal.getUserId()) : List.of());
         model.addAttribute("maxRecipients", MessageForm.MAX_RECIPIENTS);
         model.addAttribute("dailyLimit", settings.dailyLimit());
         model.addAttribute("composeNotice", settings.composeNotice());

@@ -19,12 +19,15 @@ public record AppMessageView(
         @Schema(description = "사이트가 보낸 쪽지(상대는 사이트 이름, 답장·차단·신고 없음)") boolean fromSite,
         @Schema(description = "지금 상대를 차단할 수 있음(차단 조건을 채움, 관리자·나 자신·이미 차단한 회원이 아님)") boolean blockable,
         @Schema(description = "신고할 수 있는 쪽지(사이트가 쪽지 신고를 쓰고, 다른 회원에게 받은 쪽지). 이미 신고했는지는 신고 화면 정보의 reported")
-        boolean reportable) {
+        boolean reportable,
+        @Schema(description = "사이트가 보낸 소식의 웹 화면 주소(로그인 없이 열림, 마케팅이면 수신거부 버튼이 있음), 없으면 null") String mailingUrl,
+        @Schema(description = "mailingUrl이 공지 화면(수신거부 없음)") boolean notice) {
 
     public static AppMessageView of(MessageView view, boolean reports) {
         return new AppMessageView(view.id(), view.box().path(), view.counterpart(), view.counterpartNickname(),
                 view.title(), view.content(), view.sentAt(), view.readAt(), view.counterpartBlocked(), view.toSelf(),
                 view.canAnswer(), view.kept(), view.fromSite(), view.blockable(),
-                reports && view.received() && view.counterpartNickname() != null && !view.toSelf());
+                reports && view.received() && view.counterpartNickname() != null && !view.toSelf(),
+                view.mailingUrl(), view.notice());
     }
 }
