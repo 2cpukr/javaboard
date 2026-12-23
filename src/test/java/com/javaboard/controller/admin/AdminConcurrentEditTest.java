@@ -59,7 +59,7 @@ class AdminConcurrentEditTest extends WebIntegrationTest {
     void savingAnotherColumnNeverWritesBackPointsOrUnreadCounts() throws Exception {
         Long id = member("ce-columns");
         var statements = SqlLog.during(() -> assertThat(sendJson("PATCH", API + id + "/status", ADMIN, PASSWORD,
-                "{\"status\":\"BLOCKED\"}").statusCode()).isEqualTo(200));
+                "{\"status\":\"BLOCKED\",\"reason\":\"광고\",\"noEnd\":true}").statusCode()).isEqualTo(200));
         var update = statements.stream().map(sql -> sql.toLowerCase(Locale.ROOT))
                 .filter(sql -> sql.startsWith("update users ")).toList();
         assertThat(update).hasSize(1);
