@@ -10,7 +10,6 @@ import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.BoardEntry;
-import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.security.AccountKind;
 import com.javaboard.security.RequestMemo;
 import com.javaboard.service.acl.MemberAclService;
@@ -35,23 +34,22 @@ import java.util.Set;
 @Service
 public class BoardAccess {
 
-    private final BoardRepository boards;
     private final BoardDirectory directory;
     private final MemberAclService acl;
     private final List<PostHandler> handlers;
 
-    public BoardAccess(BoardRepository boards, BoardDirectory directory, MemberAclService acl,
-                       List<PostHandler> handlers) {
+    public BoardAccess(BoardDirectory directory, MemberAclService acl, List<PostHandler> handlers) {
         this.handlers = handlers;
-        this.boards = boards;
         this.directory = directory;
         this.acl = acl;
     }
 
-    /** The open board with this code; 404 for an unknown, inactive or hidden one. */
-    @Transactional(readOnly = true)
+    /**
+     * The open board with this code; 404 for an unknown, inactive or hidden one. Kept in memory until a board changes
+     * ({@link BoardDirectory#withSettings}), so it is for reading only.
+     */
     public Board open(String code) {
-        return boards.findByCode(code).filter(board -> board.isActive() && board.getGroup().isActive())
+        return directory.withSettings(code).filter(board -> board.isActive() && board.getGroup().isActive())
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "게시판을 찾을 수 없습니다."));
     }
 

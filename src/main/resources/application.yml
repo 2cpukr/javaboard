@@ -95,6 +95,13 @@ spring:
       initialize-schema: never
 
 javaboard:
+  # Site settings and the boards' settings are read from memory. A change on the admin screens applies at once on this
+  # server; the time is only how long another server, or a change made directly in the database, may go unseen. A site
+  # on one server may set it long (e.g. 1d).
+  settings:
+    cache-ttl: ${JAVABOARD_SETTINGS_CACHE_TTL:60s}
+  board:
+    settings-cache-ttl: ${JAVABOARD_SETTINGS_CACHE_TTL:60s}
   storage:
     # Time zone of the wall-clock times stored in TIMESTAMP columns (not the server's zone). Asia/Seoul matches the
     # rows written so far; changing it on a database with data needs those rows converted. See StorageTimeZone.
