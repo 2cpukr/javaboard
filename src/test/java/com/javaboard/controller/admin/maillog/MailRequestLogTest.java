@@ -77,7 +77,7 @@ class MailRequestLogTest extends BoardWebTest {
 
     @AfterEach
     void mailServerBack() {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = 'localhost' WHERE setting_key = ?", MailSettings.HOST_KEY);
+        siteSettings().set(MailSettings.HOST_KEY, "localhost");
         jdbcTemplate.update("DELETE FROM outbox_jobs");
         jdbcTemplate.update("DELETE FROM admin_alerts WHERE kind = ?", OutboxQueue.DROPPED_ALERT);
     }
@@ -125,8 +125,7 @@ class MailRequestLogTest extends BoardWebTest {
 
     @Test
     void aFailedTryKeepsWhyAndTheLastTryGivesUp() throws Exception {
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", RecordingMail.FAILING_HOST,
-                MailSettings.HOST_KEY);
+        siteSettings().set(MailSettings.HOST_KEY, RecordingMail.FAILING_HOST);
         findPassword("mrl-member", "mrl-member@example.test");
         assertThat(recorded()).singleElement().satisfies(row -> {
             assertThat(row.getResult()).as("still queued").isEqualTo(MailRequestResult.SENDING);
