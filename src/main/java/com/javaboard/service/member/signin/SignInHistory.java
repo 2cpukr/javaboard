@@ -31,7 +31,7 @@ import java.util.Map;
 @Service
 public class SignInHistory {
 
-    static final int ROWS = 10;
+    static final int ROWS = 3;
     static final int DAYS = 90;
     public static final int PAGE_SIZE = 20;
 

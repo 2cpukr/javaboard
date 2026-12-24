@@ -7,13 +7,14 @@
 <body>
 <!--/* The member's points, newest first; what is left of earned points expires on the date shown. 선물하기 while
        gifting is on (PointGiftSettings), and a note after a gift was sent (flash giftedTo and giftedPoints, PointGiftController). */-->
-<main id="content" class="space-y-4">
+<main id="content" class="my-page">
+    <h1 id="points-title" class="sr-only">포인트</h1>
+    <!--/* An administrator account opens this page only, none of the other tabs. */-->
+    <th:block th:if="${memberPages}"><nav th:replace="~{fragments/my :: tabs('points')}"></nav></th:block>
     <p th:if="${giftedTo != null}" role="status" data-toast class="point-gifted rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700"
        th:text="|${giftedTo}님에게 ${#numbers.formatInteger(giftedPoints, 1, 'COMMA')}점을 선물했습니다.|">닉네임님에게 1,000점을 선물했습니다.</p>
-    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="points-title">
-        <header class="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-5">
-            <h1 id="points-title" class="box-title">포인트</h1>
-            <div class="flex flex-wrap items-center gap-3">
+    <section class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="points-title">
+        <div class="my-head">
             <p class="text-sm text-slate-500">
                 <strong class="my-point-balance text-2xl font-bold tabular-nums text-slate-900"
                         th:text="${#numbers.formatInteger(points.balance(), 1, 'COMMA')}">0</strong>점
@@ -21,9 +22,8 @@
                       th:text="|${points.soonDays()}일 안에 ${#numbers.formatInteger(points.expiringSoon(), 1, 'COMMA')}점 만료|">30일 안에 10점 만료</span>
             </p>
             <a th:if="${pointGifts != null}" th:href="@{/my/points/gift}"
-               class="point-gift-link rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">선물하기</a>
-            </div>
-        </header>
+               class="point-gift-link my-button rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">선물하기</a>
+        </div>
         <ul class="divide-y divide-slate-100" aria-label="포인트 내역">
             <li th:each="row : ${points.rows().content}" class="my-point-row flex items-start gap-3 px-4 py-3 sm:px-5">
                 <span class="mt-0.5 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600" th:text="${row.type()}">적립</span>
@@ -42,7 +42,7 @@
             </li>
             <li th:if="${points.rows().content.isEmpty()}" class="px-5 py-10 text-center text-sm text-slate-500">내역이 없습니다.</li>
         </ul>
-        <div class="border-t border-slate-200 px-4 py-3">
+        <div th:if="${nav.total > 1}" class="px-4 pb-3 pt-1">
             <nav th:replace="~{fragments/board :: pagination(${nav}, @{/my/points}, ${noSearch})}"></nav>
         </div>
     </section>
