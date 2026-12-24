@@ -23,12 +23,12 @@
        scripts. The dressing boxes are those of 내 글 모음 (collection/dressing.html). */-->
 <main id="content" class="my-page"
       th:with="input='min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'">
-    <h1 class="sr-only">사이트 모음</h1>
-    <nav th:replace="~{fragments/my :: tabs('site-collection')}"></nav>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
     <p th:if="${problem}" role="alert" class="collection-problem pc-note pc-note-bad" th:text="${problem}">넣을 수 없습니다.</p>
 
     <section id="open" class="pc-card">
+        <h1 class="box-title">사이트 모음</h1>
         <div class="pc-row">
             <div><h2 class="pc-name" th:text="${site.title}">회원들이 남긴 좋은 글</h2>
                 <p id="collection-state" class="pc-help"><th:block th:text="${!look.open() ? '지금 닫혀 있어 나와 최고 관리자에게만 보입니다.'

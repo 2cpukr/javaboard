@@ -3,7 +3,7 @@
       th:replace="~{layouts/popup :: layout(~{::title}, ~{::assets}, ${box.box().path()}, ~{::main})}">
 <head>
     <title th:text="${box.box().label()} + ' | ' + ${@generalSiteSettings.title()}">받은 쪽지함 | Javaboard</title>
-    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script></th:block>
+    <th:block th:fragment="assets"><script defer th:src="@{/site-ui/messages.js}"></script><script defer th:src="@{/site-ui/search-fold.js}"></script></th:block>
 </head>
 <body>
 <!--/* A box, newest first: the other member, title, when sent, and whether the receiver read it. Rows can be checked

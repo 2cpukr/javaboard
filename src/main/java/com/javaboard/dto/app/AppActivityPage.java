@@ -16,6 +16,6 @@ public record AppActivityPage(
 
     public static AppActivityPage of(MyBoardActivity activity) {
         return new AppActivityPage(activity.filter().board(), activity.tabs(), activity.rows(), activity.total(),
-                activity.navigation().current(), activity.navigation().total(), activity.filter().q());
+                activity.navigation().current(), activity.navigation().total(), activity.filter().query());
     }
 }

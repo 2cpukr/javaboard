@@ -19,7 +19,6 @@ import org.springframework.mail.SimpleMailMessage;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -106,14 +105,8 @@ class EmailVerificationTest extends BoardWebTest {
         }
     }
 
-    private String changeEmail(HttpClient client, String nickname, String email) throws Exception {
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", nickname);
-        fields.put("email", email);
-        fields.put("newPassword", "");
-        fields.put("newPasswordConfirm", "");
-        fields.put("currentPassword", PASSWORD);
-        return location(submitForm(client, "/my/profile/edit", "/my/profile", fields));
+    private String changeEmail(HttpClient client, String email) throws Exception {
+        return location(submitForm(client, "/my/profile", "/my/email", Map.of("edit", "email", "email", email)));
     }
 
     @Test
@@ -157,15 +150,17 @@ class EmailVerificationTest extends BoardWebTest {
         var client = confirmedMember("evf-change");
         assertThat(get(client, "/my/profile").body()).doesNotContain("id=\"email-verification\"");
 
-        assertThat(changeEmail(client, "evf-change-닉", "evf-change2@example.test")).isEqualTo("/my/profile/edit?updated");
+        assertThat(changeEmail(client, "evf-change2@example.test")).isEqualTo("/my/profile?saved");
         assertThat(state("evf-change")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
                 .containsEntry("EMAIL_VERIFIED", false).containsEntry("SIGNUP_PENDING", false);
-        assertThat(get(client, "/my/profile").body()).contains("id=\"email-verification\"");
+        for (var page : List.of("/my", "/my/profile")) {
+            assertThat(get(client, page).body()).as(page).contains("id=\"email-verification\"");
+        }
         var mail = RecordingMail.to("evf-change2@example.test");
         assertThat(RecordingMail.to("evf-change@example.test").getSubject()).as("the old address is told")
                 .contains("이메일 주소가 변경되었습니다");
 
-        assertThat(changeEmail(client, "evf-change-닉", "evf-change3@example.test")).isEqualTo("/my/profile/edit?updated");
+        assertThat(changeEmail(client, "evf-change3@example.test")).isEqualTo("/my/profile?saved");
         assertThat(confirm(mail)).as("the link of the old address").isNull();
         assertThat(state("evf-change")).containsEntry("EMAIL_VERIFIED", false);
 
@@ -180,7 +175,7 @@ class EmailVerificationTest extends BoardWebTest {
         register("evf-late");
         register("evf-latechange");
         confirm(RecordingMail.to("evf-latechange@example.test"));
-        changeEmail(confirmedMember("evf-latechange"), "evf-latechange-닉", "evf-latechange2@example.test");
+        changeEmail(confirmedMember("evf-latechange"), "evf-latechange2@example.test");
         for (var username : List.of("evf-late", "evf-latechange")) {
             // Two days later: the links expired and the nightly cleanup dropped them.
             jdbcTemplate.update("DELETE FROM email_verifications WHERE user_id = (SELECT id FROM users WHERE username = ?)", username);
@@ -197,7 +192,7 @@ class EmailVerificationTest extends BoardWebTest {
     void aNewMemberWhoCorrectsAMistypedEmailStillFinishesTheSignUp() throws Exception {
         register("evf-typo");
         RecordingMail.clear();
-        changeEmail(confirmedMember("evf-typo"), "evf-typo-닉", "evf-typo2@example.test");
+        changeEmail(confirmedMember("evf-typo"), "evf-typo2@example.test");
         assertThat(state("evf-typo")).containsEntry("SIGNUP_PENDING", true);
 
         confirm(RecordingMail.to("evf-typo2@example.test"));
@@ -212,7 +207,7 @@ class EmailVerificationTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE users SET member_level = 1 WHERE username = 'evf-held'");
         RecordingMail.clear();
         var client = confirmedMember("evf-held");
-        changeEmail(client, "evf-held-닉", "evf-held2@example.test");
+        changeEmail(client, "evf-held2@example.test");
 
         confirm(RecordingMail.to("evf-held2@example.test"));
         assertThat(state("evf-held")).containsEntry("MEMBER_LEVEL", MemberLevels.VISITOR)
@@ -228,6 +223,9 @@ class EmailVerificationTest extends BoardWebTest {
         assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))
                 .isEqualTo("/my/profile?verificationRefused=wait");
         assertThat(get(client, "/my/profile?verificationRefused=wait").body()).contains(EmailVerificationService.WAIT);
+        // Asked on 마이페이지, it answers there.
+        assertThat(location(submitForm(client, "/my", resend, Map.of("home", "true")))).isEqualTo("/my?verificationRefused=wait");
+        assertThat(get(client, "/my?verificationRefused=wait").body()).contains(EmailVerificationService.WAIT);
         for (int sent = 1; sent < MemberMailSettings.VERIFICATION_LIMIT.defaultValue(); sent++) {
             waitOver("evf-resend");
             assertThat(location(submitForm(client, "/my/profile", resend, Map.of())))

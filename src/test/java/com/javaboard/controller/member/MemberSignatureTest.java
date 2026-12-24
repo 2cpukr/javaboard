@@ -52,9 +52,9 @@ class MemberSignatureTest extends BoardWebTest {
     }
 
     private void save(String signature) throws Exception {
-        var saved = submitForm(confirmedMember("sig-writer"), "/my/profile/edit", "/my/signature",
+        var saved = submitForm(confirmedMember("sig-writer"), "/my/profile", "/my/signature",
                 Map.of("signature", signature));
-        assertThat(location(saved)).isEqualTo("/my/profile/edit?signatureSaved#signature");
+        assertThat(location(saved)).isEqualTo("/my/profile?saved");
     }
 
     @Test
@@ -69,7 +69,7 @@ class MemberSignatureTest extends BoardWebTest {
         var shown = page(reader, path);
         assertThat(shown).contains("id=\"author-signature\"", "오늘도 좋은 하루",
                 "href=\"https://example.com/sig\"", "rel=\"nofollow ugc noopener noreferrer\"");
-        assertThat(page(writer, "/my/profile/edit")).contains("id=\"signature\"", "https://example.com/sig");
+        assertThat(page(writer, "/my/profile")).contains("id=\"row-signature\"", "https://example.com/sig");
         assertThat(lastAudit("MEMBER_BIO_UPDATE")).containsEntry("USER_ID", Long.valueOf(userId("sig-writer")));
 
         save("");
@@ -78,7 +78,7 @@ class MemberSignatureTest extends BoardWebTest {
 
     @Test
     void theSignatureLengthIsASiteSetting() throws Exception {
-        var tooLong = submitForm(confirmedMember("sig-writer"), "/my/profile/edit", "/my/signature",
+        var tooLong = submitForm(confirmedMember("sig-writer"), "/my/profile", "/my/signature",
                 Map.of("signature", "가".repeat(201)));
         assertThat(tooLong.statusCode()).isEqualTo(200);
         assertThat(tooLong.body()).contains("서명은 200자 이하로 입력하세요. 지금 201자입니다.");
@@ -94,8 +94,8 @@ class MemberSignatureTest extends BoardWebTest {
         use(false);
         try {
             assertThat(page(reader, "/boards/sig_board/" + post)).doesNotContain("author-signature", "꺼질 때 숨는 서명");
-            assertThat(page(writer, "/my/profile/edit")).doesNotContain("id=\"signature\"", "/my/signature");
-            assertThat(submitForm(writer, "/my/profile/edit", "/my/signature", Map.of("signature", "새 서명"))
+            assertThat(page(writer, "/my/profile")).doesNotContain("id=\"row-signature\"", "/my/signature");
+            assertThat(submitForm(writer, "/my/profile", "/my/signature", Map.of("signature", "새 서명"))
                     .statusCode()).isEqualTo(404);
         } finally {
             use(true);

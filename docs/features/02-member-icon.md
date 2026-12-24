@@ -1,6 +1,6 @@
 # 닉네임 아이콘 (Member icon)
 
-- 관리자 설정 `member.icon_enabled`(`MemberIconSettings`, 기본 끔)를 켜면 회원이 마이페이지 `#icon`에서 아이콘을 올리고 지울 수 있고, 글쓴이 이름(글 보기·댓글·목록·갤러리) 자리에 닉네임 대신 아이콘이 보입니다(`alt`·`title`은 닉네임, 누르면 회원 메뉴 그대로). 꺼지면 칸이 없고 `POST /my/icon`은 404, 이름은 닉네임(파일은 남김).
+- 관리자 설정 `member.icon_enabled`(`MemberIconSettings`, 기본 끔)를 켜면 회원이 내 정보의 "닉네임 아이콘" 줄에서 아이콘을 올리고 지울 수 있고, 글쓴이 이름(글 보기·댓글·목록·갤러리) 자리에 닉네임 대신 아이콘이 보입니다(`alt`·`title`은 닉네임, 누르면 회원 메뉴 그대로). 꺼지면 칸이 없고 `POST /my/icon`은 404, 이름은 닉네임(파일은 남김).
 - 크기 설정: `member.icon_height`(표시 높이 기본 20px, 12~64), `member.icon_max_width`(최대 너비 기본 80px, 20~320), `member.icon_max_kb`(파일 한도 기본 50KB, 5~1,000). PNG·GIF·WebP만(내용으로 판단, `ImageType`), 한 변 4,000px 넘으면 거부.
 - 저장(`MemberIconService.upload`): 2배(높이 40, 너비 160 안)로 비율대로 줄여 투명 배경 높이 꼭 2배의 PNG로 다시 그림(움직이는 GIF는 첫 장면만, 그림 안 숨은 내용 제거). 크기 설정은 그 뒤에 올리는 아이콘부터 적용. 파일은 `LevelIconStore`(공개 `/level-icons/<무작위>.png`, 1년 immutable 캐시)에, 이름은 V61 `user_profiles.icon_file`. 예전 파일은 커밋 뒤 지움, 감사 `MEMBER_ICON_UPDATE`, 회원 완전 삭제 때 `MemberAccountDataCleaner`가 파일도 지움.
 - 표시: `fragments/member :: label(name, icon)`이 `<img srcset="주소 2x">`만 씀(src 없음 → 브라우저가 절반 크기로 그림; Tailwind가 `img{height:auto}`라 height 속성은 안 먹음). 쿼리: 글쓴이 이름 쿼리(`findNicknames`)가 `icon_file`도 같이 읽어 `Author.icon` → `ArticleRow`·`ArticleView`·`CommentView`의 `authorIcon`(없거나 꺼지면 `null`). 추가 쿼리 0개.

@@ -19,8 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -169,16 +169,10 @@ class EmailDomainBlockTest extends WebIntegrationTest {
         var member = browser();
         loginMember(member, "mailblock-early", PASSWORD);
         confirmIdentity(member, PASSWORD);
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", "mailblock-early-new");
-        fields.put("email", "early@later-blocked.com");
-        fields.put("newPassword", "");
-        fields.put("newPasswordConfirm", "");
-        fields.put("currentPassword", PASSWORD);
-        assertThat(location(submitForm(member, "/my/profile/edit", "/my/profile", fields))).as("kept email").isEqualTo("/my/profile/edit?updated");
+        assertThat(location(submitForm(member, "/my/profile", "/my/email", Map.of("email", "early@later-blocked.com"))))
+                .as("kept email").isEqualTo("/my/profile?saved");
 
-        fields.put("email", "early@test.com");
-        var refused = submitForm(member, "/my/profile/edit", "/my/profile", fields);
+        var refused = submitForm(member, "/my/profile", "/my/email", Map.of("edit", "email", "email", "early@test.com"));
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains(BlockedEmailDomains.BLOCKED);
         assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles p JOIN users u ON u.id = p.user_id "

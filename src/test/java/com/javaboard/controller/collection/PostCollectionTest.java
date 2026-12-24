@@ -85,7 +85,7 @@ class PostCollectionTest extends CollectionWebTest {
         var boards = List.of(everyone, membersOnly, fifth);
         try {
             jdbcTemplate.update("UPDATE boards SET use_collection = false");
-            assertThat(page(empty, "/my/articles")).contains("id=\"my-collection-link\"");
+            assertThat(page(empty, "/my/profile")).contains("id=\"my-collection-link\"");
             assertThat(page(empty, MINE)).contains("아직 모음에 넣을 수 있는 게시판이 없습니다", "지금 닫혀 있습니다");
         } finally {
             boards.forEach(board -> allowCollection(board, true));
@@ -93,7 +93,7 @@ class PostCollectionTest extends CollectionWebTest {
         assertThat(page(empty, MINE)).contains("아직 넣은 글이 없습니다");
         siteSettings().put(CollectionSwitch.KEY, "false");
         try {
-            assertThat(page(empty, "/my/articles")).doesNotContain("my-collection-link");
+            assertThat(page(empty, "/my/profile")).doesNotContain("my-collection-link");
             assertThat(get(empty, MINE).statusCode()).isEqualTo(404);
         } finally {
             siteSettings().put(CollectionSwitch.KEY, "true");

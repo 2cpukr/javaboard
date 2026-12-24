@@ -7,15 +7,19 @@ import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.app.OtherSignIns;
 import com.javaboard.service.member.signin.SignInHistory;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.Optional;
+
 /**
- * 로그인 기록 전체 보기: every sign-in and failed attempt of the last 90 days, a page at a time ("전체 보기" on the member
- * page), and 다른 기기 모두 로그아웃 under the recent ones there.
+ * 로그인 기록: every sign-in and failed attempt of the last 90 days, a page at a time, and 다른 기기 모두 로그아웃. 내 정보 shows
+ * the latest one and leads here.
  */
 @SitePage
 public class MySignInsController {
@@ -41,6 +45,28 @@ public class MySignInsController {
     @PostMapping("/my/sign-ins/end-others")
     public String endOthers(@AuthenticationPrincipal DatabaseUserPrincipal principal, HttpSession session) {
         others.end(principal.getUserId(), session.getId());
-        return "redirect:/my/profile?othersSignedOut#sign-in-history";
+        return "redirect:/my/sign-ins?othersSignedOut";
+    }
+
+    /** The latest one, in red with the reason when it failed. */
+    @Component
+    @Order(20)
+    static class Line implements MyInfoLine {
+
+        private final SignInHistory signIns;
+
+        Line(SignInHistory signIns) {
+            this.signIns = signIns;
+        }
+
+        @Override
+        public Optional<MyInfoLine.Line> of(Long userId) {
+            var latest = signIns.latest(userId);
+            // Without the year and the seconds: 12-15 17:00.
+            var time = latest.map(entry -> entry.time().substring(5, 16)).orElse("없음");
+            var detail = latest.map(entry -> entry.success() ? entry.browser() : entry.result()).orElse(null);
+            return Optional.of(new MyInfoLine.Line("my-sign-ins-link", "로그인 기록", time, detail, "/my/sign-ins",
+                    latest.isPresent() && !latest.get().success()));
+        }
     }
 }

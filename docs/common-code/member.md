@@ -7,7 +7,7 @@
 - 로그인 2단계(OTP): 비밀번호 다음 단계는 `security/otp/OtpSignIn.gate(kind, 완료 처리)`(대기 중 로그인을 세션에 두고 `kind.otpPage()`로, 코드가 맞으면 `complete`), 누구에게 묻는지는 `OtpPolicy.asksFor`, 코드 확인과 저장은 `OtpCredentials`, 등록 화면 데이터는 `OtpEnrollment`, 틀린 코드 처리는 `OtpSignInAttempts`, 비밀값 암호화는 `OtpSecretCipher`.
   - 로그인 완료 뒤 감사 세부(`LastLoginSuccessHandler.DETAIL_ATTRIBUTE`)·도착 화면(`LandingPageSuccessHandler.NEXT_ATTRIBUTE`)은 요청 속성으로 넘김.
   - 관리자 로그인 화면 틀은 `admin/sign-in :: page(title, content)`, OTP 화면 조각은 `admin/sign-in-parts`
-- 마이페이지 본인 확인: 계정을 바꾸는 `/my` 화면 POST에는 `security/ReauthRequired`(돌아갈 화면 `ReauthTarget`)만 붙이면 `ReauthRequiredInterceptor`가 10분 안의 확인(`ReauthSession`)을 검사. 확인 화면은 `controller/member/MyReauthPage.passed`(아니면 `my/confirm.html`), 비밀번호 확인은 `service/member/reauth/PasswordReauth`
+- 내 정보 본인 확인: 계정을 바꾸는 `/my` POST에는 `security/ReauthRequired`만 붙이면 `ReauthRequiredInterceptor`가 10분 안의 확인(`ReauthSession`)이나 폼에 함께 온 비밀번호(`fragments/my :: currentPassword`, `service/member/reauth/PasswordReauth`)를 검사하고, 아니면 폼의 `edit`가 가리키는 줄(`ReauthTarget`)로 돌려보냄. 비밀번호가 없는 계정의 확인 화면은 `controller/member/MyReauthPage.ask`(`my/confirm.html`)
 - 화면을 방문자에게 열기(GET): `security/SitePublicPages` 빈(주소 패턴). 코어 기능은 그 컨트롤러가 구현(예: `SiteSearchController`, `MiniGamesController`), 사이트 저장소는 빈으로
 - 다른 게시판에서 옮겨 온 회원의 비밀번호: 저장 값은 `security/password/MigratedPasswordEncoder.migrated(종류, 옛 해시)`, 종류는 `MigratedPasswordHash` 빈(코어 `mysql`·`mysql-old`), 첫 로그인에 bcrypt로 바뀜(`MigratedPasswordUpgrade`)
 - SNS 로그인: 새 SNS는 `security/social`에 `ConfiguredSocialProvider` 구현 빈 + application.yml 설정 + `site.css`의 `.social-<id>` 색만 추가(관리자 사용 설정 `social.<id>.enabled`는 `SocialLoginSettings`가 자동 생성). SNS 서버를 부르는 일은 `SocialCalls`(제한 시간 있음).

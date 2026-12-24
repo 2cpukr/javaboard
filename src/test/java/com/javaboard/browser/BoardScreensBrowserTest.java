@@ -467,26 +467,20 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
-    /** Opens 회원 정보 수정, confirming the password once more as the page asks. */
-    private void openProfileEdit() {
-        page.navigate("/my/profile/edit");
-        page.locator("#reauth-password").fill(PASSWORD);
-        page.locator("#reauth-confirm-password").click();
-        assertThat(page.locator("#reauth-done")).isVisible();
-    }
-
     private void profileJourney() {
         signIn("mobile", "browser-voter-mobile");
-        openProfileEdit();
+        page.navigate("/my/profile?edit=bio");
         page.locator("#bio-content").fill("브라우저 소개입니다. https://example.com/bio");
         assertThat(page.locator("[data-char-count-for=bio-content] .char-count-value")).hasText("35");
         page.locator("#bio-open").check();
+        page.locator("#bio-password").fill(PASSWORD);
         page.locator("#save-bio").click();
-        page.waitForURL("**/my/profile/edit?bioSaved#bio");
-        assertThat(page.locator("#bio-content")).hasValue("브라우저 소개입니다. https://example.com/bio");
+        page.waitForURL("**/my/profile?saved");
+        assertThat(page.locator("#row-bio .my-fact-now")).hasText("브라우저 소개입니다. https://example.com/bio");
+        page.navigate("/my/profile?edit=signature");
         page.locator("#signature-text").fill("브라우저 서명 https://example.com/sig");
         page.locator("#save-signature").click();
-        page.waitForURL("**/my/profile/edit?signatureSaved#signature");
+        page.waitForURL("**/my/profile?saved");
         page.navigate("/boards/brw_keep/write");
         page.locator("#title").fill("프로필 있는 글");
         page.locator("#article-body").fill("본문");
@@ -522,15 +516,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         settingCache.onSaved(new SiteSettingChangedEvent(MemberIconSettings.ENABLED_KEY));
         try {
             signIn("desktop", "browser-voter-desktop");
-            openProfileEdit();
+            page.navigate("/my/profile?edit=icon");
             var image = new java.awt.image.BufferedImage(120, 30, java.awt.image.BufferedImage.TYPE_INT_RGB);
             var out = new java.io.ByteArrayOutputStream();
             javax.imageio.ImageIO.write(image, "png", out);
             page.locator("#icon-file").setInputFiles(new com.microsoft.playwright.options.FilePayload("icon.png", "image/png",
                     out.toByteArray()));
+            page.locator("#icon-password").fill(PASSWORD);
             page.locator("#save-icon").click();
-            page.waitForURL("**/my/profile/edit?iconSaved#icon");
-            assertThat(page.locator("#icon-current")).isVisible();
+            page.waitForURL("**/my/profile?saved");
+            assertThat(page.locator("#row-icon .my-fact-now img")).isVisible();
             page.navigate("/boards/brw_keep/write");
             page.locator("#title").fill("아이콘 있는 글");
             page.locator("#article-body").fill("본문");
