@@ -46,6 +46,8 @@ const ICONS = {
     link: 'M11 6l1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13M13 18l-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11M9 15l6-6',
     table: 'M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2zM3 9h18M3 15h18',
     image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2zM7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
+    undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11',
+    redo: 'M15 14l5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13',
 };
 
 /** Alignment of paragraphs and headings, written as a class (text-align-center). */
@@ -442,6 +444,129 @@ function start(box, host = null) {
     }
     const chain = () => editor.chain().focus();
 
+    let asking = null;
+    /**
+     * Asks for an address in a small box under the pressed button (it stays under the tools, so a phone's keyboard does
+     * not cover it). {@code answer(typed)} puts it in and returns nothing, or why it cannot (also as a promise): the box
+     * then stays open and says so. {@code remove} adds a button that takes away what is there.
+     */
+    function ask(anchor, { label, value = '', placeholder = '', answer, remove }) {
+        const again = asking && asking.anchor === anchor;
+        if (asking) asking.close();
+        if (again) return;
+        const pop = document.createElement('div');
+        pop.className = 'rich-ask';
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-label', label);
+        const name = document.createElement('label');
+        name.className = 'rich-ask-label';
+        const input = document.createElement('input');
+        input.className = 'rich-ask-input';
+        input.type = 'text';
+        input.inputMode = 'url';
+        input.autocomplete = 'off';
+        input.placeholder = placeholder;
+        input.value = value;
+        name.append(label, input);
+        const problem = document.createElement('p');
+        problem.className = 'rich-ask-problem';
+        problem.setAttribute('role', 'alert');
+        problem.hidden = true;
+        const row = document.createElement('div');
+        row.className = 'rich-ask-buttons';
+        const action = (text, className, run) => {
+            const element = document.createElement('button');
+            element.type = 'button';
+            element.className = 'rich-ask-button ' + className;
+            element.textContent = text;
+            element.addEventListener('click', run);
+            row.append(element);
+            return element;
+        };
+        if (remove) action('지우기', 'rich-ask-remove', () => { close(); remove(); });
+        action('취소', '', () => { close(); editor.commands.focus(); });
+        const put = action('넣기', 'rich-ask-put', submit);
+        pop.append(name, problem, row);
+
+        function say(message, waiting) {
+            problem.textContent = message;
+            problem.hidden = !message;
+            problem.classList.toggle('is-waiting', Boolean(waiting));
+            input.setAttribute('aria-invalid', String(Boolean(message) && !waiting));
+        }
+        async function submit() {
+            if (put.disabled) return;
+            const result = answer(input.value.trim());
+            if (result instanceof Promise) {
+                put.disabled = true;
+                say('동영상을 찾는 중입니다…', true);
+            }
+            const message = await result;
+            put.disabled = false;
+            if (!pop.isConnected) return;
+            if (message) {
+                say(message);
+                input.focus();
+            } else {
+                close();
+            }
+        }
+        /** Under the button, inside the editor's width, its point at the button. */
+        function place() {
+            const around = tools.getBoundingClientRect();
+            const at = anchor.getBoundingClientRect();
+            const middle = Math.min(Math.max(at.left + at.width / 2 - around.left, 18), around.width - 18);
+            const left = Math.min(Math.max(middle - pop.offsetWidth / 2, 6), Math.max(around.width - pop.offsetWidth - 6, 6));
+            pop.style.setProperty('--ask-top', at.bottom - around.top + 6 + 'px');
+            pop.style.setProperty('--ask-left', left + 'px');
+            pop.style.setProperty('--ask-point', middle - left + 'px');
+        }
+        // A phone's keyboard came up: the whole box, its buttons too, stays above it.
+        const keyboard = () => pop.scrollIntoView({ block: 'nearest' });
+        const outside = (event) => {
+            if (!pop.contains(event.target) && !anchor.contains(event.target)) close();
+        };
+        function close() {
+            pop.remove();
+            anchor.setAttribute('aria-expanded', 'false');
+            document.removeEventListener('pointerdown', outside, true);
+            window.removeEventListener('resize', place);
+            if (window.visualViewport) window.visualViewport.removeEventListener('resize', keyboard);
+            toolbar.removeEventListener('scroll', place);
+            asking = null;
+        }
+        pop.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+                editor.commands.focus();
+            } else if (event.key === 'Enter' && event.target === input && !event.isComposing) {
+                // Not the post form's own submit.
+                event.preventDefault();
+                submit();
+            }
+        });
+        // What is typed here is not the post's (its form's scripts listen for input).
+        ['input', 'change'].forEach((type) => pop.addEventListener(type, (event) => event.stopPropagation()));
+        input.addEventListener('input', () => say(''));
+        tools.append(pop);
+        place();
+        document.addEventListener('pointerdown', outside, true);
+        window.addEventListener('resize', place);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', keyboard);
+        toolbar.addEventListener('scroll', place);
+        anchor.setAttribute('aria-expanded', 'true');
+        asking = { anchor, close };
+        input.focus();
+        input.select();
+    }
+    /** A button that asks for an address: {@code question()} gives what {@link ask} takes. */
+    function askButton(label, title, question, isActive) {
+        const element = button(label, title, () => ask(element, question()), isActive);
+        element.setAttribute('aria-haspopup', 'dialog');
+        element.setAttribute('aria-expanded', 'false');
+    }
+
     if (has('bold')) button('B', '굵게', () => chain().toggleBold().run(), () => editor.isActive('bold'));
     if (has('italic')) button('I', '기울임', () => chain().toggleItalic().run(), () => editor.isActive('italic'));
     if (has('underline')) button('U', '밑줄', () => chain().toggleUnderline().run(), () => editor.isActive('underline'));
@@ -493,17 +618,21 @@ function start(box, host = null) {
         toolbar.appendChild(select);
     }
     if (has('link')) {
-        button(icon('link'), '링크', () => {
-            const current = editor.getAttributes('link').href || 'https://';
-            const address = window.prompt('링크 주소 (http:// 또는 https://, 비우면 링크 삭제)', current);
-            if (address === null) return;
-            if (!address.trim() || address.trim() === 'https://') {
-                chain().extendMarkRange('link').unsetLink().run();
-            } else if (/^https?:\/\/[^\s<>"'`\\]+$/i.test(address.trim())) {
-                chain().extendMarkRange('link').setLink({ href: address.trim() }).run();
-            } else {
-                tell('링크는 http:// 또는 https:// 로 시작하는 주소만 넣을 수 있습니다.');
-            }
+        askButton(icon('link'), '링크', () => {
+            const current = editor.getAttributes('link').href || '';
+            const unlink = () => chain().extendMarkRange('link').unsetLink().run();
+            return {
+                label: '링크 주소',
+                value: current,
+                placeholder: 'https://',
+                remove: current ? unlink : null,
+                answer: (address) => {
+                    if (!address && current) unlink();
+                    else if (!/^https?:\/\/[^\s<>"'`\\]+$/i.test(address)) return 'http:// 또는 https:// 로 시작하는 주소를 넣어 주세요.';
+                    else chain().extendMarkRange('link').setLink({ href: address }).run();
+                    return '';
+                },
+            };
         }, () => editor.isActive('link'));
     }
     /** A second row of tools, shown only while what they work on is selected (refresh). */
@@ -581,49 +710,47 @@ function start(box, host = null) {
         chain().insertContent({ type, attrs: { videoId: id } }).run();
     }
 
-    /** The video behind the short address TikTok's phone app shares: asked of the server, by the app itself there. */
+    /**
+     * Puts in the video behind the short address TikTok's phone app shares, asked of the server (by the app itself
+     * there, which then says what went wrong); returns why not, or ''.
+     */
     async function readShortVideo(address) {
-        if (host) {
-            if (host.readVideo) host.readVideo(address);
-            else tell('짧은 틱톡 주소는 앱을 새 버전으로 올린 뒤 넣을 수 있습니다.');
-            return;
-        }
-        notice.textContent = '틱톡 동영상을 찾는 중입니다…';
-        notice.hidden = false;
-        let problem = '';
         try {
             const answer = await fetch(box.dataset.videoUrl + '?url=' + encodeURIComponent(address), { headers: { Accept: 'application/json' } });
             const result = await answer.json();
-            if (answer.ok) {
-                insertVideo('tiktok', result.id);
-                return;
-            }
-            problem = result.detail;
+            if (!answer.ok) return result.detail || '틱톡 동영상을 찾지 못했습니다.';
+            insertVideo('tiktok', result.id);
+            return '';
         } catch (e) {
             // No answer, or one that is not JSON.
+            return '틱톡 동영상을 찾지 못했습니다. 잠시 후 다시 시도하세요.';
         }
-        tell(problem || '틱톡 동영상을 찾지 못했습니다. 잠시 후 다시 시도하세요.');
     }
 
     /** Each site has its button; an address of the other one goes in too, when that one is allowed. */
     function videoButton(name, site) {
-        button(logo(name), site + ' 동영상 넣기', () => {
-            const typed = window.prompt(site + ' 동영상 주소');
-            if (typed === null || !typed.trim()) return;
-            // A phone may share words around the address.
-            const address = (typed.match(/https?:\/\/\S+/) || [typed.trim()])[0];
-            const youtube = has('youtube') && youtubeId(address);
-            const tiktok = has('tiktok') && tiktokVideo(address);
-            if (youtube) insertVideo('youtube', youtube);
-            else if (tiktok && tiktok.id) insertVideo('tiktok', tiktok.id);
-            else if (tiktok) readShortVideo(address);
-            else tell(site + ' 동영상 주소가 아닙니다. 공유 버튼으로 복사한 주소를 넣어 주세요.');
-        });
+        askButton(logo(name), site + ' 동영상 넣기', () => ({
+            label: site + ' 동영상 주소',
+            placeholder: '공유 버튼으로 복사한 주소',
+            answer: (typed) => {
+                // A phone may share words around the address.
+                const address = (typed.match(/https?:\/\/\S+/) || [typed])[0];
+                const youtube = has('youtube') && youtubeId(address);
+                const tiktok = has('tiktok') && tiktokVideo(address);
+                if (youtube) insertVideo('youtube', youtube);
+                else if (tiktok && tiktok.id) insertVideo('tiktok', tiktok.id);
+                else if (tiktok && !host) return readShortVideo(address);
+                else if (tiktok && host.readVideo) host.readVideo(address);
+                else if (tiktok) return '짧은 틱톡 주소는 앱을 새 버전으로 올린 뒤 넣을 수 있습니다.';
+                else return site + ' 동영상 주소가 아닙니다. 공유 버튼으로 복사한 주소를 넣어 주세요.';
+                return '';
+            },
+        }));
     }
     if (has('youtube')) videoButton('youtube', '유튜브');
     if (has('tiktok')) videoButton('tiktok', '틱톡');
-    button('↶', '실행 취소', () => chain().undo().run());
-    button('↷', '다시 실행', () => chain().redo().run());
+    button(icon('undo'), '실행 취소', () => chain().undo().run());
+    button(icon('redo'), '다시 실행', () => chain().redo().run());
 
     function refresh() {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));

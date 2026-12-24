@@ -43,6 +43,29 @@ html:has(.admin-body .rich-ready) { scroll-padding-top: 10.5rem; }
     border-bottom: 1px solid var(--jb-slate-200, #e2e8f0); background-color: var(--brand-50, #eef2ff); }
 .rich-table-tools[hidden] { display: none; }
 .rich-table-tools-name { margin: 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--brand-700, #4338ca); }
+/* The box that asks for an address, under the pressed button with its point at it (editor.js sets the places). */
+.rich-ask { position: absolute; top: var(--ask-top, 100%); left: var(--ask-left, 0.375rem); z-index: 1; box-sizing: border-box;
+    width: 22rem; max-width: calc(100% - 0.75rem); padding: 0.75rem; border: 1px solid var(--jb-slate-300, #cbd5e1);
+    border-radius: 0.5rem; background-color: var(--jb-page, #fff); box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2); }
+.rich-ask::before { content: ""; position: absolute; top: -0.375rem; left: calc(var(--ask-point, 1rem) - 0.375rem); width: 0.625rem;
+    height: 0.625rem; transform: rotate(45deg); border: 1px solid var(--jb-slate-300, #cbd5e1); border-width: 1px 0 0 1px;
+    background-color: var(--jb-page, #fff); }
+.rich-ask-label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--jb-slate-700, #334155); }
+/* 1rem: a phone does not zoom in on it. */
+.rich-ask-input { display: block; box-sizing: border-box; width: 100%; min-height: 2.5rem; margin-top: 0.375rem; padding: 0 0.625rem;
+    border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.375rem; background-color: var(--jb-page, #fff);
+    font-size: 1rem; font-weight: 400; color: var(--jb-slate-900, #0f172a); }
+.rich-ask-input:focus { outline: 2px solid var(--brand-500, #6366f1); outline-offset: -1px; }
+.rich-ask-problem { margin-top: 0.375rem; font-size: 0.8125rem; color: var(--jb-error-800, #9f1239); }
+.rich-ask-problem.is-waiting { color: var(--jb-slate-700, #334155); }
+.rich-ask-problem[hidden] { display: none; }
+.rich-ask-buttons { display: flex; justify-content: flex-end; gap: 0.375rem; margin-top: 0.625rem; }
+.rich-ask-button { min-height: 2.25rem; padding: 0 0.875rem; border: 1px solid var(--jb-slate-300, #cbd5e1); border-radius: 0.375rem;
+    background-color: transparent; font-size: 0.875rem; font-weight: 600; color: var(--jb-slate-700, #334155); }
+.rich-ask-button:focus-visible { outline: 2px solid var(--brand-500, #6366f1); outline-offset: 1px; }
+.rich-ask-put { border-color: var(--brand-600, #4f46e5); background-color: var(--brand-600, #4f46e5); color: #fff; }
+.rich-ask-put:disabled { opacity: 0.6; }
+.rich-ask-remove { margin-right: auto; color: var(--jb-error-800, #9f1239); }
 .rich-input { min-height: 18rem; padding: 0.75rem; outline: none; white-space: pre-wrap; word-wrap: break-word; }
 .rich-notice { margin: 0.5rem; border-radius: 0.375rem; background-color: var(--jb-error-50, #fef2f2); padding: 0.5rem 0.75rem;
     font-size: 0.875rem; color: var(--jb-error-800, #9f1239); }
