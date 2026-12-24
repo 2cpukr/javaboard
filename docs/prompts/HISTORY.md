@@ -676,3 +676,4 @@
 - [x] 메모리에 모았다가 쓰는 통계 7곳의 같은 코드를 PendingCounts 하나로 합침 (2026-12-24-pending-counts.txt)
 - [x] 내 글 모음 주소를 회원이 직접 정함(글을 넣은 뒤에는 한 번만, 글이 있던 옛 주소는 새 주소로 이어짐) (2026-12-23-post-collection-address.txt)
 - [x] 잠깐 기억해 두는 값 12곳의 같은 코드를 KeptValue로 합치고, 읽는 중에 바뀌면 옛 값이 남던 것을 막음 (2026-12-24-kept-value.txt)
+- [x] 편집기·댓글·글 모음 사진의 같은 칸과 저장·복사·삭제 코드를 StoredPicture·StoredFiles로 합침 (2026-12-24-stored-pictures.txt)
