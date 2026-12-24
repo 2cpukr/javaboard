@@ -162,7 +162,8 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(editor).isVisible();
         assertThat(page.locator("#article-body")).isHidden();
         assertThat(editor.locator(".rich-toolbar button[aria-label='굵게']")).isVisible();
-        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브·틱톡 동영상 넣기']")).isVisible();
+        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브 동영상 넣기']")).isVisible();
+        assertThat(editor.locator(".rich-toolbar button[aria-label='틱톡 동영상 넣기']")).isVisible();
 
         page.locator("#title").fill("편집기로 쓴 글");
         var surface = editor.locator(".ProseMirror");
@@ -420,7 +421,7 @@ class EditorBrowserTest extends BrowserTestSupport {
                         { type: 'image', attrs: { id: 7, alt: '사진' } }] }) })""");
         var surface = page.locator(".rich-ready .ProseMirror");
         assertThat(surface.locator("strong")).hasText("굵은 글");
-        assertThat(page.locator("button[aria-label='유튜브·틱톡 동영상 넣기']")).hasCount(0);
+        assertThat(page.locator("button[aria-label$='동영상 넣기']")).hasCount(0);
 
         // The picture of the document comes from the app, and so does a new one.
         page.waitForFunction("() => told.some((message) => message.type === 'needImage' && message.id === 7)");
@@ -519,7 +520,7 @@ class EditorBrowserTest extends BrowserTestSupport {
     /** The page's prompt answered with the address (the browser's own dialog cannot be typed into here). */
     private void putInVideo(Locator editor, String address) {
         page.evaluate("(address) => { window.prompt = () => address; }", address);
-        editor.locator("button[aria-label='유튜브·틱톡 동영상 넣기']").click();
+        editor.locator("button[aria-label='틱톡 동영상 넣기']").click();
     }
 
     /** The app asks the server itself (its token never enters the page); an app from before that is told to update. */

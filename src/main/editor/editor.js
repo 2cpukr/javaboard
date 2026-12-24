@@ -566,11 +566,10 @@ function start(box, host = null) {
         tell(problem || '틱톡 동영상을 찾지 못했습니다. 잠시 후 다시 시도하세요.');
     }
 
-    const videoSites = [has('youtube') && '유튜브', has('tiktok') && '틱톡'].filter(Boolean);
-    if (videoSites.length) {
-        const sites = videoSites.join('·');
-        button(videoSites.length > 1 ? '동영상' : sites, sites + ' 동영상 넣기', () => {
-            const typed = window.prompt(sites + ' 동영상 주소');
+    /** Each site has its button; an address of the other one goes in too, when that one is allowed. */
+    function videoButton(site) {
+        button(site, site + ' 동영상 넣기', () => {
+            const typed = window.prompt(site + ' 동영상 주소');
             if (typed === null || !typed.trim()) return;
             // A phone may share words around the address.
             const address = (typed.match(/https?:\/\/\S+/) || [typed.trim()])[0];
@@ -579,9 +578,11 @@ function start(box, host = null) {
             if (youtube) insertVideo('youtube', youtube);
             else if (tiktok && tiktok.id) insertVideo('tiktok', tiktok.id);
             else if (tiktok) readShortVideo(address);
-            else tell(sites + ' 동영상 주소가 아닙니다. 공유 버튼으로 복사한 주소를 넣어 주세요.');
+            else tell(site + ' 동영상 주소가 아닙니다. 공유 버튼으로 복사한 주소를 넣어 주세요.');
         });
     }
+    if (has('youtube')) videoButton('유튜브');
+    if (has('tiktok')) videoButton('틱톡');
     button('↶', '실행 취소', () => chain().undo().run());
     button('↷', '다시 실행', () => chain().redo().run());
 

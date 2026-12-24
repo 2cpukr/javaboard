@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * ({@code editor.features}), as a new site gets them. Only once: an administrator who switches them off keeps them off.
  */
 @Component
-public class V132__Editor_tiktok extends BaseJavaMigration {
+public class V133__Editor_tiktok extends BaseJavaMigration {
 
     @Override
     public void migrate(Context context) {
