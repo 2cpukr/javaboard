@@ -9,12 +9,14 @@ import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.service.system.DatabasePoolGauge;
 import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.sql.DataSource;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.util.Map;
@@ -31,6 +33,10 @@ class BoardVoteTest extends BoardWebTest {
 
     @Autowired
     private AdminUserRepository adminUserRepository;
+    @Autowired
+    private DatabasePoolGauge pool;
+    @Autowired
+    private DataSource dataSource;
 
     private Board both;
     private Board upOnly;
@@ -148,6 +154,29 @@ class BoardVoteTest extends BoardWebTest {
                     .containsEntry("UP", stored.contains("UP") ? 1 : 0)
                     .containsEntry("DOWN", stored.contains("DOWN") ? 1 : 0);
         }
+    }
+
+    /**
+     * A vote needs a second connection for what follows it. It gets one while nearly all of them are in use, so the
+     * requests go on one after another instead of each waiting for the others to give theirs up
+     * ({@code config/SpareConnections}).
+     */
+    @Test
+    void votesInParallelAreAnsweredWhileOthersHoldTheConnections() throws Exception {
+        long article = write(member("vote-writer"), both, "붐빌 때의 글", "본문");
+        var fan = member("vote-fan");
+        voteInPlace(fan, both, article, "UP");
+        var usage = pool.usage().orElseThrow();
+        var others = InParallel.run(usage.max() - usage.spare() - 1, n -> dataSource.getConnection());
+        try {
+            assertThat(InParallel.run(20, n -> voteInPlace(fan, both, article, "DOWN")))
+                    .extracting(HttpResponse::statusCode).isSubsetOf(200, 409);
+        } finally {
+            for (var connection : others) {
+                connection.close();
+            }
+        }
+        assertThat(counts(article)).containsEntry("UP", 0).containsEntry("DOWN", votes(article));
     }
 
     @Test

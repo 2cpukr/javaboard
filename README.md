@@ -251,7 +251,7 @@ python3 scripts/test-changed.py           # 바뀐 파일로 고른 테스트만
 ./gradlew test -Pgroups=board,quick       # 그룹을 직접 골라서(패키지 이름, gradle/test-groups.properties)
 ./gradlew test -Pgroups=security          # 다섯 분류 중 하나(feature, performance, screen, security, data)
 ./gradlew test                            # 전체(약 3~4분, PR마다 CI도 돌림)
-python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 순서·Spring 기동 수
+python3 scripts/test-report.py            # 방금 돌린 테스트의 실패 이유·느린 순서·Spring 기동 수
 ```
 
 머지 전 판정은 PR마다 도는 전체 테스트 CI입니다. 어떤 테스트를 고를지, 브라우저 테스트(`JAVABOARD_BROWSER_TESTS=true`)와 실제 PostgreSQL 마이그레이션 테스트(`JAVABOARD_PG_TEST_*`)는 [AGENTS.md](AGENTS.md) "5. 명령과 테스트"에 있습니다.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sums up the last test run from Gradle's result files (build/test-results/test/*.xml) as Markdown: how many tests
-ran, were skipped or failed, in all and by kind (기능, 성능, 화면, 보안, 데이터: gradle/test-groups.properties), how many Spring contexts started and how long that took, and the slowest classes and
+ran, were skipped or failed (with the reason), in all and by kind (기능, 성능, 화면, 보안, 데이터: gradle/test-groups.properties), how many Spring contexts started and how long that took, and the slowest classes and
 test methods. Run it after ./gradlew test (or testChanged); the CI writes it into the run's summary.
 
     python3 scripts/test-report.py [--top 20] [--dir build/test-results/test] [--groups gradle/test-groups.properties]
@@ -16,6 +16,7 @@ STARTED = re.compile(r"Started \w+ in ([0-9.]+) seconds")
 
 
 GROUPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gradle", "test-groups.properties")
+REASON = 400  # characters
 KINDS = {"performance": "성능", "screen": "화면", "security": "보안", "data": "데이터"}  # any other test is 기능
 
 
@@ -35,6 +36,12 @@ def kind_of(patterns, cls, method):
             if pattern.fullmatch(name):
                 return kind
     return "기능"
+
+
+def reason(problem):
+    """What a failed test said, on one line; of a long one (a whole page) the start and the end, which has the values."""
+    said = " ".join((problem.get("message") or problem.text or "").split()).replace("`", "'")
+    return said if len(said) <= REASON else f"{said[:REASON // 2]} ... {said[-(REASON // 2):]}"
 
 
 def main():
@@ -65,9 +72,10 @@ def main():
             kind[0] += 1
             kind[2] += case.find("skipped") is not None
             kind[3] += float(case.get("time"))
-            if case.find("failure") is not None or case.find("error") is not None:
+            problem = case.find("failure") if case.find("failure") is not None else case.find("error")
+            if problem is not None:
                 kind[1] += 1
-                failed.append(f"{name}.{case.get('name')}")
+                failed.append((f"{name}.{case.get('name')}", float(case.get("time")), reason(problem)))
         out = suite.findtext("system-out") or ""
         starts += [(float(seconds), name) for seconds in STARTED.findall(out)]
 
@@ -77,8 +85,8 @@ def main():
     print(f"- {len(classes)} classes, {tests} tests: {tests - skipped - len(failed)} passed, {skipped} skipped, "
           f"{len(failed)} failed; {total:.0f} s in the test classes")
     print(f"- Spring contexts started: {len(starts)}, {sum(s for s, _ in starts):.0f} s in all")
-    for name in failed:
-        print(f"- FAILED {name}")
+    for name, time, why in failed:
+        print(f"- FAILED {name} ({time:.1f} s): `{why}`")
     print()
     print("| 분류 | 테스트 | 실패 | 생략 | 초 |")
     print("|---|---:|---:|---:|---:|")

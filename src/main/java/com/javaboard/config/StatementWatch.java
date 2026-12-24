@@ -90,7 +90,8 @@ public class StatementWatch implements BeanPostProcessor {
                 new ConnectionHandler(connection));
     }
 
-    private static Object call(Object target, Method method, Object[] args) throws Throwable {
+    /** Passes a proxy's call on to the object behind it, and that object's own exception back. */
+    static Object call(Object target, Method method, Object[] args) throws Throwable {
         try {
             return method.invoke(target, args);
         } catch (InvocationTargetException e) {

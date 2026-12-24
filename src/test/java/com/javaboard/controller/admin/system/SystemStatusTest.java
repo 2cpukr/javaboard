@@ -51,7 +51,7 @@ class SystemStatusTest extends WebIntegrationTest {
                 .contains("글 조회수", "배너 노출·클릭", "팝업 노출·클릭·닫기", "하루 방문자 수", "User-Agent 통계",
                         "404 횟수(주소별)", "검색 기록·검색어 집계")
                 .contains("글 조회수 쓰기", "ArticleViews.tick", "1초마다", "다음 달 파티션 미리 만들기", "cron 0 0 3 * * *")
-                .contains("DB 연결", "썸네일 만들기", "두 글자 검색 (pg_bigm)", "설치 안 됨, 설정 꺼짐 (검색어 3글자 이상)");
+                .contains("DB 연결", "2개는 연결을 이미 쓰는 요청의 몫으로 남겨 둡니다.", "썸네일 만들기", "두 글자 검색 (pg_bigm)", "설치 안 됨, 설정 꺼짐 (검색어 3글자 이상)");
     }
 
     @Test

@@ -1,0 +1,21 @@
+가끔 실패하는 테스트을 원인을 찾아봐ㅡ 5.6 max로 돌려서
+(PR 509의 검사에서 한 번 실패하고 다시 돌리니 통과한 추천 테스트, BoardVoteTest의 manyRequestsInParallelKeepTheCountsMatchingTheVotes)
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+원인
+- 추천 한 번은 DB 연결을 두 개 씀. 추천을 저장한 연결은 커밋 뒤 리스너가 끝나야 돌아가는데, 그 리스너(인기글 확인)가 새 트랜잭션으로 연결을 하나 더 씀. 연결이 모자랄 때는 두 번째 연결을 기다리다 시간(5초)이 다 되어 오류로 끝나는 요청이 생길 수 있음.
+- 테스트 DB(H2)에서만 나는 것이 하나 더 있음. 새 추천을 save()로 저장하면 JPA가 같은 행을 다시 찾아 고치려다 문장이 되돌려지고, H2가 그 행을 기다리던 요청을 깨우지 않아 2초 뒤 잠금 시간 초과가 됨.
+- 같은 요청을 되풀이해 실패를 9번 다시 만들었고 8번이 앞의 것, 1번이 뒤의 것. 그날 검사 기록에는 응답 코드가 남아 있지 않아 어느 쪽이었는지는 확정하지 못함. 추천 수와 저장된 추천은 늘 맞았음.
+
+변경 내용
+- 새 클래스 config/SpareConnections: 연결 5개에 하나(10개면 2개, 적어도 1개)를 이미 연결을 쓰는 스레드의 몫으로 남기고, 첫 연결은 나머지에서 온 차례대로 내줌. 기다리는 시간과 못 얻었을 때의 오류는 그대로. 커밋 뒤 리스너와 NewTransaction을 쓰는 곳 모두에 적용됨. 한 스레드가 연결을 동시에 셋 쓰는 곳은 없음(테스트를 모두 돌리며 재서 확인).
+- 새 추천은 save() 대신 persist()로 저장. 조회가 한 번 줄고, 동시에 들어온 같은 회원의 추천은 바로 409.
+- 관리자 시스템 상태의 "DB 연결"과 DB 상태 확인(DatabaseWatch)이 차례를 기다리는 요청도 셈. 남겨 둔 몫 말고 모두 쓰이는 중이면 "DB 연결 부족"으로 봄.
+- 검사가 실패하면 이유와 걸린 시간이 검사 로그에도 나옴(scripts/test-report.py, tests.yml). 가끔 실패하는 테스트를 다시 돌리기 전에 볼 수 있음.
+- 재사용한 공통 코드: DatabaseTimeouts.pool(여러 번 감싼 풀도 찾게 고침), StatementWatch.call, 테스트 support/InParallel.
+- 문서: docs/features/08-system-status.md "DB 연결 나누기", docs/common-code/base.md(NewTransaction), INSTALL.md의 JAVABOARD_DB_POOL_SIZE, manual/admins.md와 시스템 상태 사진, docs/TEST_SCENARIOS.md, README.
+
+테스트
+- SpareConnectionsTest(새 테스트), BoardVoteTest(연결이 거의 다 쓰일 때의 추천), DatabaseWatchTest, DatabaseTimeoutsTest, SystemStatusTest. 새 테스트는 차례 없이 내주면 실패하는 것도 확인.
+- 실제 PostgreSQL 16에서도 동시에 온 추천을 226번 되풀이해 모두 정상 응답.
