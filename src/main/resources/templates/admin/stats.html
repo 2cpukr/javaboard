@@ -25,10 +25,8 @@
     <span class="pb-2 text-xs text-slate-500">최대 366일</span>
 </form>
 
-<!--/* A list's board filter: "전체 게시판" or one board (BoardAdminView: group › name), sent as "board". */-->
-<form th:fragment="boardFilter(action, selectId, boards, boardId)"
-      th:replace="~{admin/stats :: boardFilterKeeping(${action}, ${selectId}, ${boards}, ${boardId}, null, null)}"></form>
-<!--/* The same, keeping one other parameter of the list (keepName=keepValue, none when keepName is null). */-->
+<!--/* A list's board filter: "전체 게시판" or one board (BoardAdminView: group › name), sent as "board", keeping one other
+     parameter of the list (keepName=keepValue, none when keepName is null). */-->
 <form th:fragment="boardFilterKeeping(action, selectId, boards, boardId, keepName, keepValue)" method="get" th:action="@{${action}}" class="flex items-end gap-2">
     <input th:if="${keepName}" type="hidden" th:name="${keepName}" th:value="${keepValue}">
     <label class="text-sm"><span class="block text-xs font-medium text-slate-600">게시판</span>
