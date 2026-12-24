@@ -30,6 +30,10 @@ public interface ArticleSummaryRepository extends JpaRepository<ArticleSummary, 
     @Query("select a from ArticleSummary a where a.board.id = :boardId and a.id = :id")
     Optional<ArticleSummary> findOnBoard(@Param("boardId") Long boardId, @Param("id") Long id);
 
+    /** The highest post number in use on any board; none without posts. */
+    @Query("select max(a.id) from ArticleSummary a")
+    Optional<Long> findLastId();
+
     /** Whether this member wrote the first post of the thread. */
     @Query("select count(a) > 0 from ArticleSummary a where a.board.id = :boardId and a.threadNo = :threadNo "
             + "and a.replyPath = com.javaboard.domain.board.ReplyPath.ROOT and a.author.id = :memberId")

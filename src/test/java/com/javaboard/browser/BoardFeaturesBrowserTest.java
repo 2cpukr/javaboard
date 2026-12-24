@@ -518,9 +518,29 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         expectStatus(403);
         var refused = page.navigate(post);
         org.assertj.core.api.Assertions.assertThat(refused.status()).isEqualTo(403);
-        assertThat(page.locator("main")).containsText("비밀글입니다. 쓴 사람과 관리자만 볼 수 있습니다.");
+        assertThat(page.locator("main")).containsText("비밀글입니다. 글쓴이와 관리자만 볼 수 있습니다.");
         org.assertj.core.api.Assertions.assertThat(page.content()).doesNotContain("나만 보는 글 본문");
         screenshot("secret-refused");
+    }
+
+    /** The page of a deleted post, on a phone and a desktop: its picture, and the way on to the board's list. */
+    @Test
+    void aDeletedPostsAddressSaysSoAndLeadsToTheList() {
+        for (boolean phone : new boolean[]{true, false}) {
+            open("browser-feat-writer", phone);
+            var post = write("brf_media", "지울 글", false);
+            page.locator(".delete-button").click();
+            page.waitForURL("**/boards/brf_media?deleted");
+            expectStatus(404);
+            org.assertj.core.api.Assertions.assertThat(page.navigate(post).status()).isEqualTo(404);
+            assertThat(page.locator("main h1")).hasText("삭제된 글입니다");
+            assertThat(page.getByRole(com.microsoft.playwright.options.AriaRole.IMG,
+                    new Page.GetByRoleOptions().setName("404 오류"))).isVisible();
+            screenshot("deleted-post-" + (phone ? "phone" : "desktop"));
+            expectNoSidewaysScroll("a deleted post's page");
+            page.locator("main a").getByText("목록으로").click();
+            page.waitForURL("**/boards/brf_media");
+        }
     }
 
     @Test

@@ -111,7 +111,7 @@ public class AppCommentController {
 
     @PutMapping(value = "/{commentId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "댓글 수정", description = "쓴 사람만")
+    @Operation(summary = "댓글 수정", description = "댓글 글쓴이만")
     public void edit(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
                      @Valid @RequestBody CommentForm form, @AuthenticationPrincipal DatabaseUserPrincipal principal,
                      Authentication authentication) {
@@ -121,7 +121,7 @@ public class AppCommentController {
 
     @DeleteMapping("/{commentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "댓글 삭제", description = "쓴 사람이나 게시판 관리자")
+    @Operation(summary = "댓글 삭제", description = "댓글 글쓴이나 게시판 관리자")
     public void delete(@PathVariable String code, @PathVariable Long id, @PathVariable Long commentId,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.openReadable(code, authentication);

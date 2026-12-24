@@ -131,7 +131,7 @@ public class AppBoardController {
     }
 
     @GetMapping("/{code}/articles/{id}")
-    @Operation(summary = "글 보기", description = "글, 내 권한, 댓글, 첨부 파일(주소는 /api/v1/boards/..., 토큰으로 받음). 비밀글은 쓴 사람과 게시판 관리자만 봅니다(403)")
+    @Operation(summary = "글 보기", description = "글, 내 권한, 댓글, 첨부 파일(주소는 /api/v1/boards/..., 토큰으로 받음). 비밀글은 글쓴이와 게시판 관리자만 봅니다(403)")
     public AppArticleView view(@PathVariable String code, @PathVariable Long id,
                                @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication,
                                HttpServletRequest request) {
@@ -183,7 +183,7 @@ public class AppBoardController {
 
     @PutMapping(value = "/{code}/articles/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "글 수정", description = "쓴 사람만. removeFiles: 뗄 첨부 파일 id")
+    @Operation(summary = "글 수정", description = "글쓴이만. removeFiles: 뗄 첨부 파일 id")
     public void edit(@PathVariable String code, @PathVariable Long id, @RequestBody AppArticleRequest request,
                      @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         edit(code, id, request, List.of(), principal, authentication);
@@ -228,7 +228,7 @@ public class AppBoardController {
 
     @DeleteMapping("/{code}/articles/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "글 삭제", description = "쓴 사람이나 게시판 관리자. 답글이 있으면 409")
+    @Operation(summary = "글 삭제", description = "글쓴이나 게시판 관리자. 답글이 있으면 409")
     public void delete(@PathVariable String code, @PathVariable Long id,
                        @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
         var board = access.openReadable(code, authentication);
