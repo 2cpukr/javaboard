@@ -4,6 +4,7 @@ import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.ReauthSession;
+import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.security.LandingPageSuccessHandler;
 import com.javaboard.security.LastLoginSuccessHandler;
@@ -48,8 +49,8 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
 
     public static final String SIGNUP_PAGE = "/register/social";
     public static final String LINK_PAGE = "/login/social/link";
-    /** Where SNS links are made and their results show: the member's 회원 정보 수정 page. */
-    public static final String MY_PAGE = "/my/profile/edit";
+    /** Where SNS links are made and their results show: the row "SNS 연동" of 내 정보. */
+    public static final ReauthTarget LINKS = ReauthTarget.SOCIAL;
     static final String FAILED = "/login?error=social";
     static final String UNAVAILABLE = "/login?error=social-unavailable";
     private static final Logger log = LoggerFactory.getLogger(SocialLoginHandler.class);
@@ -122,11 +123,11 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         // A member who was linking is still signed in (the failed attempt did not replace their session's sign-in).
         var registrationId = request.getRequestURI().substring(request.getRequestURI().lastIndexOf('/') + 1);
         if (SocialSession.takeReauthRequest(request, registrationId).isPresent()) {
-            redirects.sendRedirect(request, response, ReauthSession.target(request).path() + "?reauthError=failed#reauth");
+            redirects.sendRedirect(request, response, ReauthSession.target(request).path("reauthError=failed"));
             return;
         }
         var linking = SocialSession.takeLinkRequest(request, registrationId).isPresent();
-        var failedLink = MY_PAGE + "?socialError=failed";
+        var failedLink = LINKS.path("socialError=failed");
         redirects.sendRedirect(request, response, !linking ? appHandoff.route(request, FAILED)
                 : appHandoff.linking(request) ? appHandoff.routeLink(request, failedLink) : failedLink);
     }
@@ -161,9 +162,9 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
         String result;
         try {
             memberSocialService.link(userId, profile);
-            result = MY_PAGE + "?linked";
+            result = ReauthTarget.PAGE + "?linked";
         } catch (BusinessException e) {
-            result = MY_PAGE + "?socialError=" + (MemberSocialService.IDENTITY_TAKEN.equals(e.getMessage()) ? "taken" : "linked");
+            result = LINKS.path("socialError=" + (MemberSocialService.IDENTITY_TAKEN.equals(e.getMessage()) ? "taken" : "linked"));
         }
         // Linked from the app: its browser was never signed in and goes back to the app.
         if (appHandoff.linking(request)) {
@@ -182,7 +183,7 @@ public class SocialLoginHandler implements AuthenticationSuccessHandler, Authent
             return UNAVAILABLE;
         }
         if (!confirmed) {
-            return ReauthSession.target(request).path() + "?reauthError=mismatch#reauth";
+            return ReauthSession.target(request).path("reauthError=mismatch");
         }
         ReauthSession.confirm(request, userId);
         return ReauthSession.target(request).path();

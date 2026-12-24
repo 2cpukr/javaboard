@@ -439,12 +439,14 @@ public abstract class WebIntegrationTest {
     }
 
     /**
-     * Confirms who the signed-in member is once more with their password (본인 확인), as 회원 정보 수정 and 회원 탈퇴
-     * ask before they open; fails unless it goes through.
+     * Confirms who the signed-in member is once more with their password, which 내 정보 asks with the first change, without
+     * changing anything: the password goes with an empty nickname, which is refused. Fails unless the password was taken.
      */
     protected void confirmIdentity(HttpClient client, String password) throws IOException, InterruptedException {
-        var answer = submitForm(client, "/my/profile/edit", "/my/reauth/password", Map.of("password", password, "target", "edit"));
-        assertThat(location(answer)).as("password confirmation").isEqualTo("/my/profile/edit");
+        var answer = submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "", "currentPassword", password));
+        assertThat(answer.statusCode()).as("password confirmation").isEqualTo(200);
+        assertThat(answer.body()).as("the password is not asked again").contains("id=\"nickname-error\"")
+                .doesNotContain("name=\"currentPassword\"");
     }
 
     /** Asserts an RFC 9457 problem answer and returns it for further checks. */

@@ -6,14 +6,20 @@
 </head>
 <body>
 <!--/* 로그인 기록 전체 보기 (MySignInsController): the last 90 days of sign-ins and failed attempts on the account,
-       newest first, SignInHistory.PAGE_SIZE a page. The member page shows the latest few and links here. */-->
+       newest first, SignInHistory.PAGE_SIZE a page, and the button that ends every other sign-in. 내 정보 shows the latest one and links here. */-->
 <main id="content" class="my-page">
-    <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
+    <p th:if="${param.othersSignedOut != null}" id="others-signed-out" role="status" data-toast
+       class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">다른 기기를 모두 로그아웃했습니다.</p>
     <div class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
     <section id="sign-in-list" class="my-section">
         <div class="my-label"><h1>로그인 기록</h1>
             <p class="text-sm">90일 <span id="sign-in-total" th:text="${signIns.totalElements}">0</span>건</p></div>
         <div>
+            <form th:action="@{/my/sign-ins/end-others}" method="post" class="mb-1"
+                  data-confirm="지금 쓰는 이 기기만 남기고 다른 컴퓨터·휴대폰·앱의 로그인을 모두 끊을까요? 연결한 AI 앱도 끊깁니다.">
+                <button type="submit" id="end-other-sign-ins" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">다른 기기 모두 로그아웃</button>
+            </form>
             <p th:if="${signIns.content.isEmpty()}" class="sign-in-empty my-line text-sm text-slate-500">기록이 없습니다.</p>
             <ul th:unless="${signIns.content.isEmpty()}" class="divide-y divide-slate-100 text-sm">
                 <th:block th:each="row : ${signIns.content}"><li th:replace="~{fragments/my :: signIn(${row})}"></li></th:block>

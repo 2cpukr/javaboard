@@ -99,6 +99,8 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 
 /* 사이트 모음 (collection/site.html, site-all.html): in the site's own frame. */
 .sc-tabs { display: flex; gap: 0.4rem; overflow-x: auto; margin-bottom: 1.1rem; scrollbar-width: none; }
+/* On 마이페이지 the page itself keeps its boxes apart. */
+.my-page > .sc-tabs { margin-bottom: 0; }
 .sc-tabs a { position: relative; flex: none; white-space: nowrap; border: 1px solid var(--jb-slate-200); background: var(--jb-page); border-radius: 99px; padding: 0.5rem 0.95rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--jb-slate-600); }
 .sc-tabs a:hover { background: var(--jb-slate-50); color: var(--jb-slate-900); }
 .sc-tabs a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
@@ -139,7 +141,7 @@ a.pc-title:hover, .pc-tiles a:hover .pc-title { text-decoration: underline; }
 @media (min-width: 1280px) { .sc-desk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* 마이페이지 "내 글 모음" */
-.pc-card { background: var(--jb-page); border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-box, 1rem); padding: 1.25rem 1.5rem; }
+.pc-card { background: var(--jb-page); border: 1px solid var(--jb-slate-200); border-radius: var(--rounded-box, 1rem); padding: 1.25rem; }
 .pc-help { font-size: 0.8rem; color: var(--jb-slate-500); margin-top: 0.25rem; line-height: 1.55; }
 .pc-subtitle { font-size: 0.95rem; margin-top: 1.4rem; }
 .pc-row { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }

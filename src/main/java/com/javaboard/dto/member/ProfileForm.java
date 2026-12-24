@@ -7,10 +7,11 @@ import com.javaboard.dto.common.NewPasswordField;
 import com.javaboard.dto.common.NicknameField;
 
 /**
- * The profile form on the member's page ({@code POST /my/profile}) and in the app. Every change needs the current
- * password; an account without one (SNS sign-up) needs the confirmation once more ({@code ReauthService}) for a new
- * email or its first password ({@code MemberSelfService} checks). A blank new password
- * keeps the current one (an account without a password gets its first).
+ * The profile form in the app ({@code PUT /api/v1/me/profile}); the web changes one thing at a time ({@link NicknameForm},
+ * {@link EmailForm}, {@link NewPasswordForm}). Every change needs the current password; an account without one (SNS
+ * sign-up) needs the confirmation once more ({@code ReauthService}) for a new email or its first password
+ * ({@code MemberSelfService} checks). A blank new password keeps the current one (an account without a password gets its
+ * first).
  */
 @FieldsMatch(field = "newPassword", confirmation = "newPasswordConfirm")
 public class ProfileForm {

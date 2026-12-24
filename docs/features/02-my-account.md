@@ -1,26 +1,29 @@
 # 내 정보와 탈퇴
 
 - 마이페이지 배치(사용자 결정 2026-12-24): `/my`의 모든 화면이 사이드바가 있는 기본 틀(`layouts/default`)의 `<main class="my-page">`에 메뉴 한 줄(`fragments/my :: tabs(current)`)과 그 아래 상자를 두고, 화면을 오가도 메뉴와 상자의 자리가 움직이지 않습니다(`MyPagesBrowserTest`가 잼).
-  - 메뉴: 내 정보·내 글·내 댓글·스크랩·내 글 모음·사이트 모음·포인트·차단·신고(쓰는 기능만). 휴대폰은 한 줄에 네 개씩 모두 보입니다. 로그인 기록·회원 정보 수정·본인 확인·탈퇴는 "내 정보", 포인트 선물하기는 "포인트"가 골라져 있습니다.
-  - 메뉴 이름과 겹치는 화면 제목은 낭독기에만 두고(`sr-only`), 메뉴와 상자 사이에는 결과 알림 말고는 두지 않습니다. 모양은 `src/main/tailwind/my-page.css`.
-- 내 정보(`/my/profile`, `my/home.html`): 상자 하나에 왼쪽 이름, 오른쪽 내용으로 회원 정보(아이디·닉네임·이메일·가입일, **회원 정보 수정** `/my/profile/edit`)·로그인 기록·AI 앱. 글자는 다른 화면과 같은 0.875rem(목록의 글 제목만 글 목록처럼 1rem). 이메일 인증 안내는 상자 위, **회원 탈퇴**(`/my/withdraw`)는 상자 아래 링크.
-  - 수정·탈퇴 화면은 들어가기 전에 본인 확인을 한 번 더 합니다(`MyReauthPage`, 확인 전에는 `my/confirm.html`): 비밀번호가 있으면 비밀번호(`POST /my/reauth/password`, `PasswordReauth`; 로그인과 같은 실패 횟수 잠금 `LoginAttemptLimiter`, 틀리면 보안 로그 로그인 실패).
-  - 회원 정보 수정의 현재 비밀번호·탈퇴 비밀번호·SNS 연결 확인도 같은 규칙(`service/member/PasswordAttempts`, 보안 로그 경로 `/my/profile/edit`·`/my/withdraw`·`/login/social/link`), 없으면 아래 "본인 재확인"의 SNS·메일 코드.
-  - 확인은 그 세션에 10분(`ReauthSession`), 확인 뒤 어느 화면으로 돌아갈지는 `target`(`ReauthTarget`: `edit`·`withdraw`).
-  - 계정을 바꾸는 `/my` POST(정보·아이디·프로필·선택 동의·아이콘·SNS 연동·탈퇴)는 `@ReauthRequired`가 붙어 `ReauthRequiredInterceptor`가 확인이 없거나 지났으면 그 화면의 `?reauthExpired`로 돌려보냅니다.
-  - 새 POST를 더하면 이 애너테이션을 붙입니다.
+  - 메뉴: 마이페이지·내 글·내 댓글·스크랩·내 정보, 폭 320의 휴대폰에서도 한 줄. PC의 첫 화면은 상자 넷이 한눈에 보이므로 "마이페이지"만 보입니다. 내 정보의 줄이 여는 화면(포인트·로그인 기록·신고·차단·모음·본인 확인·탈퇴)은 "내 정보"가 골라져 있고, 자기 이름은 첫 상자의 제목입니다.
+  - 메뉴 이름과 겹치는 화면 제목은 낭독기에만 두고(`sr-only`), 메뉴와 상자 사이에는 결과 알림 말고는 두지 않습니다. 글자는 다른 화면과 같은 0.875rem. 모양은 `src/main/tailwind/my-page.css`.
+- 첫 화면(`/my`, `MyPageController.home`, `my/home.html`): 사이트 첫 화면의 게시판 상자와 같은 모양의 상자 넷. 내 글·내 댓글·스크랩은 최근 5개(휴대폰은 3개)와 "더보기"(`MyBoardActivityService.newest`, 수를 세지 않음), 내 정보는 닉네임·이메일·비밀번호("변경"을 누르면 내 정보의 그 줄이 열림)와 다른 화면으로 가는 줄.
+- 내 정보(`/my/profile`, `MyInfoPage`, `my/info.html`): 한 줄에 하나씩 이름·지금 값·"변경". 누르면 그 줄 자리에 폼이 열려(`fragments/my :: row`, `<details>`라 스크립트 없이도 열림, `site-ui/my-info.js`가 커서를 넣고 "취소"로 닫음, 주소로는 `?edit=<줄>`) 그것만 저장합니다. 저장하면 `?saved`, 거부되면 쓰던 값과 이유를 보이며 그 줄이 열려 있습니다(`MyInfoPage.save`).
+  - 줄: 아이디(SNS 가입 회원이 한 번만)·닉네임·이메일·비밀번호(`MyProfileController`), 닉네임 아이콘(`MyIconController`), 자기소개·서명(`MyTextsController`), 선택 동의(`MyConsentsController`), SNS 연동(`MySocialController`), AI 앱(`MyAiController`).
+  - "보기" 줄은 다른 화면으로 가는 링크: 포인트·로그인 기록·신고(신고한 것이 있을 때)·차단·내 글 모음·사이트 모음, 쓰는 기능만. 맨 아래에 아이디·가입일과 **회원 탈퇴**.
+  - 줄 더하기: 그 자리에서 고치는 것은 자료를 넣는 `MyInfoSection` 빈과 `my/info.html`의 줄, 다른 화면으로 가는 것은 그 컨트롤러 옆의 `MyInfoLine` 빈(첫 화면의 상자에도 나옴).
+- 비밀번호 확인: 내 정보에서 처음 저장할 때 그 줄의 "현재 비밀번호" 칸(`currentPassword`)으로 한 번 묻고, 그 세션에서 10분 동안은 묻지 않습니다(`ReauthSession`). 선택 동의와 AI 앱은 묻지 않습니다.
+  - 계정을 바꾸는 `/my` POST는 `@ReauthRequired`가 붙어 `ReauthRequiredInterceptor`가 먼저 봅니다: 확인했으면 통과, 아니면 함께 온 비밀번호를 확인(`PasswordReauth`)하고, 틀리거나 없으면 아무것도 바꾸지 않고 폼의 `edit`가 가리키는 줄(`ReauthTarget`)로 돌려보내며 쓰던 값(비밀번호 칸은 빼고)과 이유를 보입니다.
+  - 내 정보는 로그인만 되어 있으면 열리고 저장할 때만 묻으므로, 계정을 바꾸는 새 POST에는 꼭 이 애너테이션을 붙입니다(`ReauthTest`가 회원 화면의 모든 POST를 묻는 것과 묻지 않는 것으로 나눠 봄).
+  - 틀린 횟수는 로그인과 같은 잠금(`LoginAttemptLimiter`), 보안 로그에는 로그인 실패(경로 `/my/profile`). 탈퇴 비밀번호와 SNS 연결 확인도 같은 규칙(`service/member/PasswordAttempts`, 경로 `/my/withdraw`·`/login/social/link`).
+  - 비밀번호가 없는 계정은 줄을 누르면 먼저 확인 화면(`MyReauthPage`, `my/confirm.html`)에서 SNS로 다시 로그인하거나 메일로 받은 코드로 확인하고([SNS 로그인](02-sns-sign-in.md) "본인 재확인"), 그 줄이 열린 채로 돌아옵니다.
   - 앱 API는 그대로(토큰·`reauthTicket`).
 - 로그인 뒤 돌아오기: 사이트의 로그인 링크(사이드바, "로그인하면 …" 안내)를 누르면 `site-ui/common.js`가 지금 주소를 `/login?next=`로 붙이고(화면 HTML은 방문자마다 같음), `LoginPageController`가 이 사이트 주소일 때만(`/`로 시작, `//`·`\`·제어 문자 없음, 로그인·가입·아이디 찾기·관리자 주소 아님) 세션에 기억해 로그인(폼·SNS) 뒤 그리로 보냅니다(`LandingPageSuccessHandler.returnAfterSignIn`·`takeReturn`, 한 번만). 다른 사이트 주소는 무시하고 첫 화면으로. 로그인 링크를 누르지 않고 로그인 화면으로 보내진 방문자도 같습니다(`SignInForms`의 회원 로그인 진입점): 로그인이 필요한 화면을 열었으면(GET) 그 주소를, 글 보기의 추천·스크랩·신고처럼 로그인이 필요한 버튼을 눌렀으면(POST 등) 이 사이트의 Referer 화면을 `?next=`로 붙입니다. 관리자 로그인 화면은 붙이지 않습니다.
-- 로그인 기록(내 정보 `#sign-in-history`, `service/member/signin/SignInHistory`): 보안 로그에서 내 계정의 로그인 성공(아이디·관리자·SNS·앱)과 실패(비밀번호·OTP 틀림, 막힘; 로그인 화면·앱·본인 확인·SNS 연결 확인)를 최근 90일 중 3개, 시각·브라우저·IP(휴대폰은 전체 보기에만)·결과를 한 줄로(`UserAgentSummary`가 User-Agent를 "Chrome · Windows"처럼 줄임).
+- 로그인 기록(`/my/sign-ins?page=`, `MySignInsController`, `my/sign-ins.html`, `service/member/signin/SignInHistory`): 보안 로그에서 내 계정의 로그인 성공(아이디·관리자·SNS·앱)과 실패(비밀번호·OTP 틀림, 막힘; 로그인 화면·앱·본인 확인·SNS 연결 확인)를 최근 90일 동안 새것부터 20개씩(`SignInHistory.page`, `PAGE_SIZE`), 시각·결과·방법·IP·브라우저(`UserAgentSummary`가 User-Agent를 "Chrome · Windows"처럼 줄임). 첫 쪽이 20개 미만이면 세지 않습니다(아니면 count 1번 더).
+  - 내 정보의 "로그인 기록" 줄은 가장 최근 것 하나(`SignInHistory.latest`): 시각과 브라우저, 실패였으면 붉은 글자로 이유.
   - "다른 기기 모두 로그아웃"(`POST /my/sign-ins/end-others`, `service/app/OtherSignIns`; 앱은 `POST /api/v1/me/sign-ins/end-others`): 한 번 더 묻고, 지금 브라우저만 남기고 그 회원의 다른 웹 세션(아이디로 찾음), 앱 로그인, AI 앱 연결을 바로 끊습니다. 회원 감사 로그 `MEMBER_SIGN_OUT_OTHERS`. 비밀번호는 그대로라 비밀번호가 새었으면 비밀번호를 바꿔야 합니다(바꾸면 다른 로그인도 모두 끊김). SNS 가입 회원이 웹이나 앱에서 아이디를 바꾸면(`UsernameChange`) 옛 아이디로 로그인한 다른 브라우저도 이때 끊깁니다(나중에 찾을 수 없으므로).
   - 쿼리 1번: V62 `idx_security_audit_logs_user (user_id, created_at)`, 보이는 칸만(`SignInRecord`), 90일 조건으로 오래된 월 파티션 제외.
-  - 아래 "전체 보기"(`#sign-ins-all`) → `/my/sign-ins?page=`(`MySignInsController`, `my/sign-ins.html`): 90일 전체를 새것부터 20개씩(`SignInHistory.page`, `PAGE_SIZE`), 첫 쪽이 20개 미만이면 세지 않음(아니면 count 1번 더).
-  - 행 모양: 내 정보는 한 줄 `fragments/my :: signInLine(entry)`, 전체 보기는 방법까지 두 줄 `signIn(entry)`.
   - 앱 `GET /api/v1/me/sign-ins?page=`(`AppSignInPage`: `rows[time, success, method, result, ipAddress, browser]`, `total`, `page`, `totalPages`).
 - 계정 변경 알림 메일(`service/member/verification/AccountChangeNotices`, `AccountService.changePassword`·`changeEmail`이 부름): 비밀번호가 바뀌면(본인, 재설정 링크, 관리자) 계정의 이메일로, 이메일이 바뀌면 바뀌기 전 주소로 알립니다. 인증된 주소에만 보내고(인증 안 된 주소는 남의 것일 수 있음), 메일에는 아이디·새 이메일·비밀번호를 쓰지 않습니다. 문구는 고정이고 변경과 같은 트랜잭션에서 메일 큐에 넣습니다(메일이 꺼져 있으면 보내지 않음).
-- 회원정보 수정(`/my/profile/edit`, `my/profile.html`): 닉네임·이메일·비밀번호. 어떤 변경이든 현재 비밀번호(없는 계정은 아이디) 확인. 새 비밀번호를 비우면 그대로. 이메일을 바꾸면 미인증으로. 바뀐 것이 없으면 감사 없음, 있으면 `MEMBER_UPDATE`.
+- 닉네임·이메일·비밀번호 변경(`MemberSelfService.updateProfile`): 이메일을 바꾸면 미인증으로. 바뀐 것이 없으면 감사 없음, 있으면 `MEMBER_UPDATE`. 앱은 셋을 한 번에 보내고 새 비밀번호를 비우면 그대로입니다(`ProfileForm`).
 - 닉네임 글자 수(Nickname length): 설정 `member.nickname_max_length`(그룹 회원, 기본 30, 2~80 — DB 칸이 80자). 닉네임은 2자 이상 이 값 이하입니다(`NicknameLengthLimit`, `TextLengthLimit` 하위 빈 `nicknameLengthLimit`). 가입·SNS 가입·내 정보·관리자 회원 등록·정보 수정·앱이 같은 `MemberAccountRules`를 거치고, 넘으면 닉네임 칸에 "닉네임은 2~N자여야 합니다."(400). 폼 애너테이션 `@NicknameField`는 칸 크기(2~80)만 봅니다. 화면 안내("2~N자")와 관리자 입력창 `maxlength`는 설정을 따릅니다. 한도를 줄여도 이미 쓰는 긴 닉네임은 그대로이고, 바꿀 때만 새 한도를 봅니다. SNS 가입 화면은 한도를 넘는 SNS 닉네임을 미리 채우지 않습니다. 앱은 `GET /api/v1/app`의 `maxNicknameLength`.
-- 닉네임 변경 대기(Nickname change wait): 설정 `member.nickname_change_wait`(그룹 회원, "30일"·"12시간" 같은 기간 `DurationText`, "0" = 없음이 기본). 마지막 닉네임 변경(`user_profiles.nickname_changed_at`, 본인이나 관리자)부터 그 기간이 지나야 본인이 다시 바꿀 수 있습니다(`NicknameChangeLimit`, `MemberSelfService.updateProfile`). 가입 뒤 첫 변경은 바로 가능, 기다리는 동안 회원 정보 수정의 닉네임 칸 아래에 "닉네임은 2027-01-14 10:33부터 바꿀 수 있습니다."를 미리 보이고(`NicknameChangeLimit.nextChange`, `MemberProfileView.nicknameChangeableAt`, 0이면 안 보임), 막히면 닉네임 칸에 가능해지는 시각을 보이고, 닉네임을 그대로 두면 다른 변경은 저장됩니다. 관리자의 수정은 제한하지 않습니다.
+- 닉네임 변경 대기(Nickname change wait): 설정 `member.nickname_change_wait`(그룹 회원, "30일"·"12시간" 같은 기간 `DurationText`, "0" = 없음이 기본). 마지막 닉네임 변경(`user_profiles.nickname_changed_at`, 본인이나 관리자)부터 그 기간이 지나야 본인이 다시 바꿀 수 있습니다(`NicknameChangeLimit`, `MemberSelfService.updateProfile`). 가입 뒤 첫 변경은 바로 가능, 기다리는 동안 내 정보의 닉네임 칸 옆 안내에 "2027-01-14 10:33부터 바꿀 수 있습니다."를 미리 보이고(`NicknameChangeLimit.nextChange`, `MemberProfileView.nicknameChangeableAt`, 0이면 안 보임), 막히면 닉네임 칸에 가능해지는 시각을 보이고, 닉네임을 그대로 두면 다른 변경은 저장됩니다. 관리자의 수정은 제한하지 않습니다.
 - 닉네임 흉내 막기(Look-alike nicknames, 보안 점검 2026-12-20): `dto/common/NicknameLook`. ① 보이지 않는 글자(폭 없는 글자·방향 바꿈 같은 형식 문자, 보통 공백이 아닌 공백, 한글 채움 문자·점자 공백처럼 빈칸으로 보이는 글자)가 있거나 보이는 글자가 하나도 없는 닉네임은 닉네임 칸에 "닉네임에 보이지 않는 글자나 특수 공백은 쓸 수 없습니다."(400, `MemberAccountRules.requireAllowedNickname` — 길이·금지어와 같은 곳이라 가입·SNS 가입·내 정보·관리자 회원 등록·수정·앱이 같음, 바꿀 때만 봄). ② 중복 검사는 글자 그대로가 아니라 `NicknameLook.key`(NFKC → 소문자 → 공백·덧붙은 기호(악센트 등)·숨은 글자 뺌)로 비교합니다(`user_profiles.nickname_key`, V91, 유일; `AccountService.requireNicknameFree`).
   - 그래서 Tester/tester, 전각 ａｌｉｃｅ/alice, "앨 리스"/"앨리스"는 같은 닉네임이고 "이미 사용 중인 닉네임입니다."(409)입니다.
   - 본인 닉네임의 대소문자·띄어쓰기만 바꾸는 것은 됩니다.
@@ -28,4 +31,4 @@
   - 키는 `UserProfile.setNickname`이 함께 쓰고, V91 전의 행은 기동 때 `NicknameKeyInitializer`가 채웁니다(이미 서로 같게 읽히는 옛 닉네임 둘은 뒤쪽이 키 없이 남아 둘 다 그대로 쓰고, 새로 가져갈 수는 없음).
   - 완전 삭제된 회원의 닉네임도 행이 남아 계속 막힙니다.
   - 다른 문자 체계의 닮은 글자(라틴 a와 키릴 а)는 구별하지 않습니다(하지 않기로 함: 한글 사이트에서 드물고, 막으려면 닮은 글자 표가 필요).
-- 탈퇴(`/my/withdraw`, `my/withdraw.html`): 비밀번호(없으면 본인 재확인) 확인 뒤 `WITHDRAWN`·`withdrawn_at`(소프트 삭제), 로그아웃하고 세션 삭제, 다른 세션도 다음 요청에서 끊김(`MEMBER_WITHDRAW`). 이후 로그인 불가, 관리자 화면에서는 탈퇴 회원 목록에 보입니다.
+- 탈퇴(`/my/withdraw`, `MyWithdrawController`, `my/withdraw.html`): 그 화면에서 비밀번호를 늘 한 번(없으면 본인 재확인) 확인한 뒤 `WITHDRAWN`·`withdrawn_at`(소프트 삭제), 로그아웃하고 세션 삭제, 다른 세션도 다음 요청에서 끊김(`MEMBER_WITHDRAW`). 이후 로그인 불가, 관리자 화면에서는 탈퇴 회원 목록에 보입니다.

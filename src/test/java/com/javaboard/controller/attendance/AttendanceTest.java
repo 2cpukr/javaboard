@@ -20,6 +20,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 
 import static com.javaboard.support.TextOrder.inOrder;
@@ -186,8 +187,9 @@ class AttendanceTest extends BoardWebTest {
             assertThat(points(ADMIN)).isGreaterThan(before);
             assertThat(page(admin, "/")).contains("point-balance");
             assertThat(page(admin, "/my/points")).contains("출석");
-            assertThat(get(admin, "/my/profile").statusCode()).as("the rest of the member page stays members only")
-                    .isEqualTo(403);
+            for (var path : List.of("/my", "/my/profile")) {
+                assertThat(get(admin, path).statusCode()).as("%s stays members only", path).isEqualTo(403);
+            }
         } finally {
             // Keep the day's arrival ranks for the other tests.
             jdbcTemplate.update("DELETE FROM attendance_checks WHERE user_id = (SELECT id FROM users WHERE username = ?)", ADMIN);

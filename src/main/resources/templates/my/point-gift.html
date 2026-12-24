@@ -12,9 +12,9 @@
        giver pays the gift and its fee; the receiver gets the gift at once. A message, when written, goes as a message
        from the giver. site-ui/point-gift.js shows what the giver will pay as they type. */-->
 <main id="content" class="my-page">
-    <nav th:replace="~{fragments/my :: tabs('points')}"></nav>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <form th:action="@{/my/points/gift}" th:object="${giftForm}" method="post" novalidate
-          class="point-gift flex flex-col gap-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200 sm:px-6"
+          class="point-gift flex flex-col gap-4 rounded-2xl bg-white px-4 py-5 shadow-sm ring-1 ring-slate-200 sm:px-5"
           th:attr="data-fee-percent=${rules.feePercent()}, data-message-cost=${rules.messageCost()}, data-balance=${balance}">
         <div>
             <h1 class="box-title">포인트 선물하기</h1>

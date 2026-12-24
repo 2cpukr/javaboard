@@ -1,15 +1,60 @@
-/* The member's own pages (templates/my/*): one row of tabs at the same place on every page (fragments/my :: tabs), then
-   one card of sections, each with its name on the left and its content on the right. Nothing above the tabs, so that
-   neither the tabs nor the card move from page to page (user decision 2026-12-24, MyPagesBrowserTest). */
+/* The member's own pages (templates/my/*): a line of words at the same place on every page (fragments/my :: tabs), then the
+   boxes. Nothing stands above the words and the first box starts right under them, where a board's list does, so that
+   neither moves from page to page (user decision 2026-12-24, MyPagesBrowserTest). */
 .my-page { display: flex; flex-direction: column; gap: 1rem; }
 .my-page > * { min-width: 0; }
-.my-tabs { display: flex; flex-wrap: wrap; gap: 0.125rem; margin-bottom: -0.5rem; }
-/* The chosen tab is as bold as the others: a bolder one would push those after it sideways. */
-.my-tabs > a { padding: 0.375rem 0.75rem; border-radius: var(--rounded-btn, 0.5rem); font-size: 0.875rem; font-weight: 500; line-height: 1.5rem; white-space: nowrap; color: var(--jb-slate-600); }
-.my-tabs > a:hover { background: var(--jb-slate-100); }
-.my-tabs > a[aria-current] { background: var(--brand-50); color: var(--brand-700); }
-.my-tabs > a:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
+.my-tabs { display: flex; gap: 1.375rem; margin-bottom: -1rem; padding: 0 1.25rem; font-size: 0.875rem; }
+.my-tabs > a { display: flex; flex-direction: column; justify-content: center; min-height: 34px; white-space: nowrap; color: var(--jb-slate-500); }
+/* Every word is as wide chosen (bold) as not: the ones after it would move otherwise. */
+.my-tabs > a::before, .my-tabs > a::after { content: attr(data-word); height: 0; overflow: hidden; visibility: hidden; font-weight: 400; }
+.my-tabs > a::after { font-weight: 600; }
+.my-tabs > a:first-child { color: var(--jb-slate-400); }
+.my-tabs > a:is(:hover, [aria-current]) { color: var(--brand-700); }
+.my-tabs > a[aria-current] { font-weight: 600; }
+.my-tabs > a:focus-visible, .my-fact:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; border-radius: 0.25rem; }
 
+/* 내 정보 (my/info.html): a row for each thing, its name, how it is and what a press does; the word stands near what it
+   changes. On 마이페이지 the same rows are in a box as wide as the others and as low as their lists. */
+.my-info { overflow: hidden; padding-top: 0.5rem; }
+.my-fact { display: grid; grid-template-columns: 7.5rem minmax(0, 20rem) minmax(0, 1fr); align-items: center; column-gap: 1rem; min-height: 2.75rem; padding: 0 1.25rem; font-size: 0.875rem; line-height: 1.25rem; cursor: pointer; list-style: none; }
+.my-fact::-webkit-details-marker { display: none; }
+.my-fact-name { color: var(--jb-slate-500); white-space: nowrap; }
+.my-fact-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--jb-slate-900); }
+.my-fact-detail { color: var(--jb-slate-500); }
+.my-fact-word { color: var(--brand-700); }
+.my-fact:hover > .my-fact-word { text-decoration: underline; text-underline-offset: 4px; }
+.my-boxes .my-fact { grid-template-columns: 5.25rem minmax(0, 1fr) auto; column-gap: 0.75rem; min-height: 0; padding: 0.375rem 0; }
+.my-boxes .my-fact-now { color: var(--jb-slate-700); }
+
+/* A row pressed: its form takes its place, each box where the row had its value, the hint beside it. The names look as in the
+   rows; every box here is required or plainly not, so the red marks stay for screen readers only. */
+.my-row[open] > summary { display: none; }
+.my-row-form { --my-box: 2.4rem; --my-name: 7.5rem; --my-gap: 1rem; display: grid; row-gap: 0.5rem; margin: 0.25rem 0; border: solid var(--jb-slate-100); border-width: 1px 0; padding: 0.875rem 1.25rem; background: var(--jb-slate-50); font-size: 0.875rem; }
+.my-row:first-child > .my-row-form { margin-top: -0.5rem; border-top: 0; }
+.my-row-form .form-field { display: grid; grid-template-columns: var(--my-name) minmax(0, 20rem) minmax(0, 1fr); align-items: center; gap: 0.25rem var(--my-gap); }
+.my-row-form .form-field > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+.my-row-form .form-field > label, .my-row-name { font-weight: 400; color: var(--jb-slate-500); word-break: keep-all; }
+.my-row-form .required-mark { display: none; }
+.my-row-form input:not([type="checkbox"], [type="file"]) { height: var(--my-box); padding-top: 0; padding-bottom: 0; }
+.my-row-form .form-field :is(input, textarea).border-slate-300 { background-color: var(--jb-page); }
+.my-row-form .form-field > .my-row-wide { grid-column: 2 / -1; }
+.my-row-form .form-field > :is(ul, p:not([id$="-hint"], .form-field-side)) { grid-column: 2 / -1; }
+.my-row-form .form-field:has(> .form-field-side) > [id$="-hint"] { display: none; }
+.my-row-form .form-field:has(> div) { align-items: start; }
+.my-row-form .form-field:has(> div) > :first-child { line-height: var(--my-box); }
+.my-row-tick { display: flex; width: fit-content; align-items: center; gap: 0.5rem; min-height: var(--my-box); color: var(--jb-slate-700); cursor: pointer; }
+.my-row-under { padding-left: calc(var(--my-name) + var(--my-gap)); }
+.my-row-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; padding-left: calc(var(--my-name) + var(--my-gap)); }
+.my-row-end > :is(a, .my-row-quiet) { padding: 0 0.5rem; line-height: var(--my-box); color: var(--jb-slate-500); }
+.my-row-end > :is(a, .my-row-quiet):hover { color: var(--jb-slate-800); text-decoration: underline; }
+.my-row-end > a:first-child { margin-left: -0.5rem; }
+.my-row-end > .my-row-quiet { margin-left: auto; }
+.my-row-form:has(#consent-marketing:not(:checked)) #marketing-channels { display: none; }
+.my-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: 0.5rem; border-top: 1px solid var(--jb-slate-100); padding: 0.375rem 1.25rem; font-size: 0.8125rem; line-height: 2rem; color: var(--jb-slate-500); }
+.my-foot > a { margin-left: auto; }
+.my-foot > a:hover { color: var(--jb-slate-800); text-decoration: underline; }
+
+/* The pages a line of 내 정보 leads to: a card of sections, each with its name on the left and its content on the right. */
 .my-section { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 1rem; padding: 1.125rem 1.25rem; }
 .my-section:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
 .my-section > * { min-width: 0; }
@@ -17,42 +62,64 @@
 .my-label { font-size: 0.875rem; color: var(--jb-slate-500); line-height: 1.875rem; }
 .my-section p { word-break: keep-all; overflow-wrap: anywhere; }
 .my-line { font-size: 0.875rem; display: flex; align-items: center; gap: 0.75rem; min-height: 2rem; }
-.my-line > dt { width: 4rem; flex: none; color: var(--jb-slate-500); }
-.my-line > dd { min-width: 0; overflow-wrap: anywhere; }
 .my-line > .my-end { margin-left: auto; flex: none; }
-.my-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 0.75rem 1.25rem 0.375rem; }
-.my-rows > li { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1.25rem; }
+.my-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding: 1.125rem 1.25rem 0.375rem; }
+/* A list's rows are as tall as the home page's newest posts, with the lines between them as long as the text. */
+.my-rows { padding: 0 1.25rem 0.5rem; }
+.my-rows > li { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0; }
 .my-rows > li:not(:first-child) { border-top: 1px solid var(--jb-slate-100); }
-.my-rows > li:has(> form) { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.my-rows > li:has(> form) { padding-top: 0; padding-bottom: 0; }
+.my-none { padding: 2rem 1.25rem; text-align: center; font-size: 0.875rem; color: var(--jb-slate-500); }
+/* A button of a row that is seldom pressed: words only. */
+.my-quiet { display: inline-flex; min-height: 2.75rem; align-items: center; cursor: pointer; font-size: 0.8125rem; color: var(--jb-slate-500); }
+.my-quiet:hover { color: var(--jb-slate-800); text-decoration: underline; }
 /* The form's first field starts on the line of the section's name (its hidden token takes a gap above it). */
-.my-section .form-rows { margin-top: -1rem; }
+.my-section .form-rows:has(> .form-field) { margin-top: -1rem; }
 .my-button { display: inline-flex; min-height: 2.4rem; align-items: center; justify-content: center; flex: none; white-space: nowrap; cursor: pointer; }
-.my-line > label { min-height: 2.4rem; }
 
 /* A part opened by its button: the button stays on the line, what it opens comes under it. */
 .my-fold > summary { list-style: none; cursor: pointer; }
 .my-fold > summary::-webkit-details-marker { display: none; }
 .my-fold > summary:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 
-/* The counts per board above a list are plain words here, the chosen one in the main colour. */
-.my-card .search-tabs { border-bottom: 0; padding: 0.625rem 0.75rem 0; }
+/* The row over a list: the counts per board in plain words, the chosen one in the main colour, and the magnifier of its search.
+   It keeps its height when the search opens, so the list stays where it is; the boards' names make room for the box. */
+.my-list-head { display: flex; align-items: center; gap: 0.25rem; min-height: 3.25rem; padding: 0.25rem 1.25rem 0; font-size: 0.875rem; color: var(--jb-slate-500); }
+.my-card .search-tabs { min-width: 0; margin-left: -0.5rem; border-bottom: 0; padding: 0; }
+.my-list-head:has(> #search-fold:not([hidden])) .search-tab { display: none; }
 .my-card .search-tabs > a { padding: 0.25rem 0.5rem; background: none; box-shadow: none; font-weight: 500; color: var(--jb-slate-500); }
 .my-card .search-tabs > a:hover, .my-card .search-tabs > a[aria-current] { background: none; box-shadow: none; font-weight: 500; color: var(--brand-700); }
 
+/* Two boxes side by side show all four at once: the words that lead to them are not needed there. */
+@media (min-width: 768px) {
+    .my-tabs-home > a:not([aria-current]) { display: none; }
+    .my-tabs-home > a[aria-current] { font-weight: 400; color: var(--jb-slate-400); }
+}
 @media (min-width: 1024px) {
-    .my-section .form-rows { --form-label: 7.5rem; --form-input: minmax(0, 20rem); margin-top: -0.5rem; }
+    .my-section .form-rows { --form-label: 7.5rem; --form-input: minmax(0, 20rem); }
+    .my-section .form-rows:has(> .form-field) { margin-top: -0.5rem; }
     .my-section .form-rows > button { width: auto; min-width: 5rem; padding-left: 1rem; padding-right: 1rem; font-size: 0.875rem; }
 }
 @media (max-width: 1023px) {
-    .my-button, .my-line > label { min-height: 2.75rem; }
+    .my-button { min-height: 2.75rem; }
     .my-line:has(.my-button) { min-height: 2.75rem; }
+    .my-row-form { --my-box: 2.75rem; }
 }
-/* Phones: every tab is in sight, four to a line, and a section's name stands above its content. */
+/* Phones: the words fit one line on the narrowest, a box shows three rows, a hint comes under its box and a section's name
+   above its content. */
 @media (max-width: 639px) {
-    .my-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .my-tabs > a { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0; }
+    .my-tabs { gap: min(1.125rem, (100vw - 4rem - 16.9em) / 4); padding: 0 1rem; font-size: min(0.875rem, 4.0625vw); }
+    .my-tabs > a { min-height: 2.75rem; }
+    .my-boxes li:nth-child(n+4):not(:has(> .my-fact)) { display: none; }
+    .my-fact { grid-template-columns: 5.75rem minmax(0, 1fr) auto; column-gap: 0.75rem; min-height: 3rem; padding: 0 1rem; }
+    .my-row-form { --my-name: 5.75rem; --my-gap: 0.75rem; padding: 0.875rem 1rem; }
+    .my-row-form .form-field { grid-template-columns: var(--my-name) minmax(0, 1fr); }
+    .my-row-form .form-field > :is([id$="-hint"], .form-field-side) { grid-column: 2; }
+    .my-foot { gap: 0 0.875rem; padding: 0 1rem; line-height: 2.75rem; }
     .my-section { grid-template-columns: minmax(0, 1fr); padding: 0.875rem 1rem; }
-    .my-head { padding: 0.75rem 1rem 0.25rem; }
-    .my-rows > li { padding-left: 1rem; padding-right: 1rem; }
-    .my-card .search-tabs { padding: 0.625rem 0.5rem 0; }
+    .my-head { padding: 1rem 1rem 0.25rem; }
+    .my-rows { padding-left: 1rem; padding-right: 1rem; }
+    .my-list-head { padding-left: 1rem; padding-right: 1rem; }
+    .my-card .search-tabs { gap: 0; margin-left: -0.375rem; }
+    .my-card .search-tabs > a { display: flex; min-height: 2.75rem; align-items: center; padding: 0 0.375rem; }
 }

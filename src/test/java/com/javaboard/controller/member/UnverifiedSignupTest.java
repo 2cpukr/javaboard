@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,8 +98,7 @@ class UnverifiedSignupTest extends BoardWebTest {
     void aMemberFromBeforeVerificationWhoChangesTheEmailIsKept() throws Exception {
         var id = memberFromBefore("uvs-before", "옛날회원");
         var client = confirmedMember("uvs-before");
-        submitForm(client, "/my/profile/edit", "/my/profile", Map.of("nickname", "옛날회원",
-                "email", "uvs-before2@example.test", "newPassword", "", "newPasswordConfirm", "", "currentPassword", PASSWORD));
+        submitForm(client, "/my/profile", "/my/email", Map.of("email", "uvs-before2@example.test"));
 
         assertKeptAtLevelOne(id);
         assertThat(page(client, "/my/profile")).contains("이메일 인증 전입니다.").doesNotContain("signup-cancel-date");
@@ -122,8 +122,10 @@ class UnverifiedSignupTest extends BoardWebTest {
         var cancelsAt = cleanup.cancelsAt(Long.valueOf(userId("uvs-new"))).orElseThrow();
         // About 20 days ahead (the seed writes a plain timestamp, read in the storage time zone, so hours may shift).
         assertThat(Duration.between(Instant.now(), cancelsAt)).isBetween(Duration.ofDays(19), Duration.ofDays(21));
-        assertThat(page(newcomer, "/my/profile")).contains("id=\"signup-cancel-date\"", "까지 인증하지 않으면 가입이 취소됩니다.",
-                displayTime.formatDate(cancelsAt));
+        for (var path : List.of("/my", "/my/profile")) {
+            assertThat(page(newcomer, path)).as(path).contains("id=\"signup-cancel-date\"", "까지 인증하지 않으면 가입이 취소됩니다.",
+                    displayTime.formatDate(cancelsAt));
+        }
         assertThat(page(member("uvs-changed"), "/my/profile")).contains("이메일 인증 전입니다.")
                 .doesNotContain("signup-cancel-date");
 

@@ -13,9 +13,9 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 마이페이지 내 글·내 댓글 ({@code /my/articles}, {@code /my/comments}): only the member's own, newest first, tabs
- * per board, deleted comments and boards that are no longer open left out, members only. Usernames start with
- * "myact-".
+ * 마이페이지 ({@code /my}) with its boxes of the newest, and 내 글·내 댓글 ({@code /my/articles}, {@code /my/comments}): only
+ * the member's own, newest first, tabs per board, deleted comments and boards that are no longer open left out, members
+ * only. Usernames start with "myact-".
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MyBoardActivityTest extends BoardWebTest {
@@ -31,7 +31,7 @@ class MyBoardActivityTest extends BoardWebTest {
 
     @BeforeAll
     void seed() throws Exception {
-        members(Map.of("myact-writer", "내활동쓴이", "myact-other", "내활동남"));
+        members(Map.of("myact-writer", "내활동쓴이", "myact-other", "내활동남", "myact-new", "내활동새이"));
         var group = openGroup("myact_group", "내 활동 그룹");
         first = board(group, "myact_first", "첫 게시판", true);
         second = board(group, "myact_second", "둘째 게시판", true);
@@ -60,6 +60,32 @@ class MyBoardActivityTest extends BoardWebTest {
 
     private long commentId(String content) {
         return jdbcTemplate.queryForObject("SELECT id FROM article_comments WHERE content = ?", Long.class, content);
+    }
+
+    @Test
+    void theFirstPageHasTheNewestOfEachListAndTheAccountInFourBoxes() throws Exception {
+        var writer = member("myact-writer");
+        var home = page(writer, "/my");
+        assertThat(home).satisfies(inOrder("id=\"my-articles\"", "id=\"my-comments\"", "id=\"my-scraps\"", "id=\"my-info\""));
+        assertThat(box(home, "articles")).contains("href=\"/my/articles\"", "더보기")
+                .satisfies(inOrder("둘째 게시판 글", "나중에 쓴 글", "먼저 쓴 글"))
+                .doesNotContain("남이 쓴 글", "닫힐 게시판 글", "쓴 글이 없습니다.");
+        assertThat(box(home, "comments")).contains("/boards/myact_first/" + othersPost + "?c=" + commentId("남의 글에 단 댓글") + "\"",
+                "남의 글에 단 댓글", "더보기").doesNotContain("지울 댓글", "남이 단 댓글", "닫힐 게시판 댓글");
+        assertThat(box(home, "scraps")).contains("스크랩한 글이 없습니다.").doesNotContain("더보기");
+        assertThat(box(home, "info")).contains("내활동쓴이", "href=\"/my/profile?edit=nickname\"",
+                "href=\"/my/profile?edit=email\"", "href=\"/my/profile?edit=password\"", "id=\"my-sign-ins-link\"");
+
+        var fresh = page(member("myact-new"), "/my");
+        assertThat(box(fresh, "articles")).contains("쓴 글이 없습니다.").doesNotContain("더보기");
+        assertThat(box(fresh, "comments")).contains("쓴 댓글이 없습니다.").doesNotContain("더보기");
+        assertThat(location(get(browser(), "/my"))).isEqualTo("/login?next=/my");
+    }
+
+    /** One of the four boxes of 마이페이지. */
+    private static String box(String page, String kind) {
+        var box = page.substring(page.indexOf("id=\"my-" + kind + "\""));
+        return box.substring(0, box.indexOf("</section>"));
     }
 
     @Test
@@ -94,7 +120,8 @@ class MyBoardActivityTest extends BoardWebTest {
     void theListsAreForMembersAndLinkedFromTheMyPage() throws Exception {
         assertThat(location(get(browser(), "/my/articles"))).startsWith("/login");
         assertThat(location(get(browser(), "/my/comments"))).startsWith("/login");
-        assertThat(page(member("myact-writer"), "/my/profile")).contains("id=\"my-articles-link\"", "id=\"my-comments-link\"");
+        assertThat(page(member("myact-writer"), "/my/profile")).contains("id=\"my-home-link\"", "id=\"my-articles-link\"",
+                "id=\"my-comments-link\"", "id=\"my-scraps-link\"", "id=\"my-info-link\"");
         assertThat(page(member("myact-other"), "/my/comments?board=" + second.getId() + "&page=9")).contains(">1건<");
     }
 }

@@ -1,15 +1,14 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
     <title th:text="'회원 탈퇴 | ' + ${@generalSiteSettings.title()}">회원 탈퇴 | Javaboard</title>
-    <th:block th:fragment="assets"></th:block>
 </head>
 <body>
-<!--/* 회원 탈퇴 (MyWithdrawController), reached by its button on 마이페이지 after the confirmation (MyReauthPage). */-->
+<!--/* 회원 탈퇴 (MyWithdrawController), reached by its link at the foot of 내 정보. It asks for the password itself. */-->
 <main id="content" class="my-page">
     <h1 class="sr-only">회원 탈퇴</h1>
-    <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <section id="withdraw" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <div class="my-section">
         <h2 class="my-label">회원 탈퇴</h2>

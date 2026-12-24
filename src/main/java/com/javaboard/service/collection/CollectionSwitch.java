@@ -14,9 +14,9 @@ import java.util.List;
 
 /**
  * Whether members have a 내 글 모음 at all: site setting {@value #KEY} (group "모음", off at first). While off, the menu
- * and every collection's address are gone; what members chose stays. Templates use {@code @collectionSwitch}.
+ * and every collection's address are gone; what members chose stays.
  */
-@Component("collectionSwitch")
+@Component
 public class CollectionSwitch implements SiteSettingDefinitions {
 
     public static final String KEY = "member.collection_enabled";

@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,16 +97,16 @@ class MemberEmailCheckTest extends SocialWebTest {
         loginMember(member, "mailcheck-own", PASSWORD);
         confirmIdentity(member, PASSWORD);
         DNS.asked().clear();
-        var fields = new LinkedHashMap<>(Map.of("nickname", "mailcheck-own2", "email", "own@missing.test",
-                "newPassword", "", "newPasswordConfirm", "", "currentPassword", PASSWORD));
-        assertThat(location(submitForm(member, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
+        assertThat(location(changeEmail(member, "own@missing.test"))).isEqualTo("/my/profile?saved");
         assertThat(DNS.asked()).as("the kept email").isEmpty();
 
-        fields.put("email", "own@nothing.test");
-        assertThat(submitForm(member, "/my/profile/edit", "/my/profile", fields).body()).contains(MemberEmailCheck.NO_MAIL);
+        assertThat(changeEmail(member, "own@nothing.test").body()).contains(MemberEmailCheck.NO_MAIL, "id=\"email-error\"");
         assertThat(members("own@nothing.test")).isZero();
-        fields.put("email", "own@address.test");
-        assertThat(location(submitForm(member, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
+        assertThat(location(changeEmail(member, "own@address.test"))).isEqualTo("/my/profile?saved");
+    }
+
+    private HttpResponse<String> changeEmail(HttpClient member, String email) throws Exception {
+        return submitForm(member, "/my/profile", "/my/email", Map.of("edit", "email", "email", email));
     }
 
     @Test

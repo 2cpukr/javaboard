@@ -12,6 +12,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
+import java.util.Optional;
+
 /**
  * For signed-in members on site pages while the point system is on: their points ({@code memberPoints}), and whether
  * they may gift points ({@code pointGifts}, for the member menu's "포인트 선물하기", read once per page).
@@ -33,13 +35,17 @@ public class PointAdvice {
     public void points(Authentication authentication, Model model) {
         if (authentication != null && authentication.getPrincipal() instanceof DatabaseUserPrincipal principal
                 && settings.enabled()) {
-            // The session check already read the member's row (CheckedAccount); the app and others ask for it.
-            CheckedAccount.countersOf(principal.getUserId()).map(SessionAccount.Counters::points)
-                    .or(() -> points.balance(principal.getUserId()))
-                    .ifPresent(balance -> model.addAttribute("memberPoints", balance));
+            balance(principal.getUserId()).ifPresent(balance -> model.addAttribute("memberPoints", balance));
             if (gifts.open()) {
                 model.addAttribute("pointGifts", true);
             }
         }
+    }
+
+    /** The member's points; empty while the point system is off. */
+    Optional<Long> balance(Long userId) {
+        // The session check already read the member's row (CheckedAccount); the app and others ask for it.
+        return !settings.enabled() ? Optional.empty()
+                : CheckedAccount.countersOf(userId).map(SessionAccount.Counters::points).or(() -> points.balance(userId));
     }
 }

@@ -1,8 +1,9 @@
 package com.javaboard.dto.member;
 
+import com.javaboard.dto.board.ArticleSearch;
 import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.common.PageNavigation;
-import com.javaboard.dto.common.SearchWords;
+import com.javaboard.dto.common.SearchField;
 import com.javaboard.dto.common.TextSearch;
 
 import java.net.URLEncoder;
@@ -19,6 +20,10 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<Ro
 
     public static final MyBoardActivity EMPTY = new MyBoardActivity(new Filter(null), 0, List.of(), List.of(),
             PageNavigation.of(1, 0));
+
+    /** The newest rows of each list, for the boxes of 마이페이지. */
+    public record Newest(List<Row> articles, List<Row> comments, List<Row> scraps) {
+    }
 
     /** One board and how many of the member's posts or comments are on it. */
     public record Tab(Long boardId, String name, long count) {
@@ -44,13 +49,13 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<Ro
     }
 
     /**
-     * The board chosen ({@code null} for all) and, for scraps, the title search ({@code q}, trimmed and cut like other
+     * The board chosen ({@code null} for all) and, for scraps, the title search ({@code query}, trimmed and cut like other
      * searches; empty for none), kept on the tabs, page links ({@code fragments/board :: pagination}) and after a delete.
      */
-    public record Filter(Long board, String q) {
+    public record Filter(Long board, String query) implements TextSearch {
 
         public Filter {
-            q = TextSearch.normalize(q);
+            query = TextSearch.normalize(query);
         }
 
         public Filter(Long board) {
@@ -58,24 +63,28 @@ public record MyBoardActivity(Filter filter, long total, List<Tab> tabs, List<Ro
         }
 
         public Filter onBoard(Long boardId) {
-            return new Filter(boardId, q);
+            return new Filter(boardId, query);
         }
 
-        public boolean searching() {
-            return !q.isEmpty();
+        /** Scraps are searched by title only. */
+        @Override
+        public SearchField field() {
+            return ArticleSearch.Field.TITLE;
         }
 
-        public SearchWords words() {
-            return SearchWords.of(q);
+        @Override
+        public List<? extends SearchField> fields() {
+            return List.of(field());
         }
 
+        @Override
         public String link(int page) {
             var parts = new ArrayList<String>();
             if (board != null) {
                 parts.add("board=" + board);
             }
-            if (searching()) {
-                parts.add("q=" + URLEncoder.encode(q, StandardCharsets.UTF_8));
+            if (active()) {
+                parts.add("q=" + URLEncoder.encode(query, StandardCharsets.UTF_8));
             }
             if (page > 1) {
                 parts.add("page=" + page);

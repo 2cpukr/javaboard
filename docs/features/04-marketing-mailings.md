@@ -36,6 +36,6 @@
   - 받는 방법 중 알림 → 쪽지 순으로 하나만(`MarketingConsentReminder`, 각 방법의 `MarketingSender.remindConsent`로 보냄): 알림은 종류 MARKETING_CONSENT("<사이트 이름>에서 보낸 안내입니다.", 요약은 제목, 누르면 `/my/marketing-notice`가 지금 기준으로 채운 본문과 "선택 동의 바꾸기"), 쪽지는 사이트가 보낸 쪽지.
   - 이메일로는 보내지 않음(사용자 결정: 항의 우려).
   - 알림·쪽지를 모두 끈(이메일·SMS만 고른) 회원은 마케팅 동의와 모든 방법을 철회(`MemberConsentService.withdrawMarketingUnreachable`, 회원 감사 `MEMBER_CONSENT_UPDATE` `marketing=withdrawn, …, reason=consent_notice`).
-  - 문구는 관리자가 목록 화면 맨 아래 "마케팅 동의 2년 안내"에서 씀(`MarketingConsentNotice`, 설정 `marketing.consent_notice_subject`·`_body`, `PUT /api/admin/marketing/consent-notice` — `MarketingConsentNoticeAdmin`, `SITE_SETTING_UPDATE`): 치환어 `{사이트이름}`·`{동의날짜}`(필수, `DisplayTime.formatDate`)·`{받는방법}`·`{그만받는곳}`(필수, "마이페이지 > 내 정보의 \"선택 동의\"").
+  - 문구는 관리자가 목록 화면 맨 아래 "마케팅 동의 2년 안내"에서 씀(`MarketingConsentNotice`, 설정 `marketing.consent_notice_subject`·`_body`, `PUT /api/admin/marketing/consent-notice` — `MarketingConsentNoticeAdmin`, `SITE_SETTING_UPDATE`): 치환어 `{사이트이름}`·`{동의날짜}`(필수, `DisplayTime.formatDate`)·`{받는방법}`·`{그만받는곳}`(필수, "마이페이지 > 내 정보").
   - 미리보기(사용자 요청 2026-12-24): `POST /api/admin/marketing/consent-notice/preview`가 지금 칸의 제목·본문(저장 전이어도, 저장과 같은 규칙)에 예시 값(오늘부터 2년 전, "알림, 쪽지")을 넣어 돌려주고, 창이 알림 목록에 보이는 줄과 본문을 보여 줌. 저장·발송·감사 기록 없음.
 - 감사(같은 트랜잭션): `MARKETING_CREATE`(상세 `kind=`, `channel=`, `audience=`; 유효기간이 지나 지우는 것은 서버 작업이라 감사 없음), `MARKETING_CANCEL`, `MARKETING_STOP`, `MARKETING_RECALL`, `MARKETING_DELETE`.

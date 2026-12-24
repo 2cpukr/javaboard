@@ -181,7 +181,7 @@ class McpConnectorTest extends McpTestSupport {
         assertThat(tool(GUEST, null, "list_posts", "{\"board\":\"mcpc_board\"}")).contains("숨김 회원 글");
 
         var saved = submitForm(hider, "/my/profile", "/my/ai", Map.of("hide", "true"));
-        assertThat(location(saved)).isEqualTo("/my/profile?aiSaved#ai");
+        assertThat(location(saved)).isEqualTo("/my/profile?edit=ai&saved");
         assertThat(lastAudit("MEMBER_MCP_HIDDEN_UPDATE")).isNotNull();
         try {
             assertThat(tool(GUEST, null, "list_posts", "{\"board\":\"mcpc_board\"}")).doesNotContain("숨김 회원 글");

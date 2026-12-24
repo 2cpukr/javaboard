@@ -50,10 +50,10 @@ public final class ReauthSession {
         request.getSession(true).setAttribute(TARGET, target.name());
     }
 
-    /** The page that asked last in this session (the edit page when none did). */
+    /** The page that asked last in this session (내 정보 when none did). */
     public static ReauthTarget target(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         return session != null && session.getAttribute(TARGET) instanceof String name
-                ? ReauthTarget.find(name).orElse(ReauthTarget.EDIT) : ReauthTarget.EDIT;
+                ? ReauthTarget.of(name) : ReauthTarget.INFO;
     }
 }

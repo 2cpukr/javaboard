@@ -1,6 +1,7 @@
 package com.javaboard.controller.member;
 
 import com.javaboard.controller.site.SitePage;
+import com.javaboard.dto.common.TextSearch;
 import com.javaboard.dto.member.MyBoardActivity;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleScrapService;
@@ -40,10 +41,12 @@ public class MyBoardActivityController {
         return show(model, "comments", activity.comments(authentication, userId(authentication), board, page));
     }
 
+    /** A search looks through the scraps of every board, whichever tab it was opened on. */
     @GetMapping("/my/scraps")
     public String scraps(@RequestParam(required = false) Long board, @RequestParam(required = false) String q,
                          @RequestParam(defaultValue = "1") int page, Authentication authentication, Model model) {
-        return show(model, "scraps", activity.scraps(authentication, userId(authentication), board, q, page));
+        var onBoard = TextSearch.normalize(q).isEmpty() ? board : null;
+        return show(model, "scraps", activity.scraps(authentication, userId(authentication), onBoard, q, page));
     }
 
     /** Deletes one scrap and goes back to the same board tab, search and page (the page is clamped if it emptied). */

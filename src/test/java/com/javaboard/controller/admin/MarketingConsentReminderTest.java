@@ -78,8 +78,8 @@ class MarketingConsentReminderTest extends BoardWebTest {
         assertThat(notice).containsEntry("LINK", "/my/marketing-notice").containsEntry("ACTOR_ID", null);
         assertThat(String.valueOf(notice.get("SUMMARY"))).endsWith("마케팅 정보 수신 동의 안내");
         var page = page(member("mcr-notify"), "/my/marketing-notice");
-        assertThat(page).contains("2024-12-03", "받는 방법: 알림, 쪽지", "마이페이지 &gt; 내 정보의 &quot;선택 동의&quot;",
-                "/my/profile/edit#consents");
+        assertThat(page).contains("2024-12-03", "받는 방법: 알림, 쪽지", "마이페이지 &gt; 내 정보에서",
+                "/my/profile?edit=consents");
         assertThat(messagesTo("mcr-notify")).isZero();
         assertThat(page(member("mcr-notify"), "/notifications")).contains("에서 보낸 안내입니다.");
 
