@@ -127,7 +127,8 @@ jobs:
         run: ./gradlew bootJar && scripts/check-jar.sh build/libs/javaboard.jar
       - name: Slowest tests and Spring starts
         if: always()
-        run: python3 scripts/test-report.py --top 15 >> "$GITHUB_STEP_SUMMARY"
+        # In the log too, where a test that fails once in a while can still be looked into after the run.
+        run: python3 scripts/test-report.py --top 15 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Test reports
         if: failure()
         uses: actions/upload-artifact@v4

@@ -11,7 +11,7 @@
 python3 scripts/test-changed.py --dry-run
 # 2. 변경한 영역 검사 (quick은 늘 포함: 템플릿·시간대·지역·모듈 경계 같은 소스 규칙)
 python3 scripts/test-changed.py
-# 3. 직전 실행의 느린 테스트와 Spring 기동 횟수 확인
+# 3. 직전 실행의 실패한 테스트와 이유, 느린 테스트와 Spring 기동 횟수 확인
 python3 scripts/test-report.py
 ```
 
@@ -29,6 +29,7 @@ python3 scripts/test-report.py
 
 PR에서 자동으로 도는 검사:
 - `기능`·`성능`·`화면`·`보안`·`데이터`([tests.yml](../.github/workflows/tests.yml)): 모든 PR과 main에서 전체 테스트를 분류마다 한 검사로 나눠 돌린다. 다섯 개 모두가 머지 판정 기준이다. `성능`은 완성된 jar를 켜서 화면도 열어 본다(`scripts/check-jar.sh`, 사이트 jar는 `site`에서). 문서만 바꾼 PR(`docs/`, `manual/`, `src/` 밖의 `*.md`, `build.gradle`의 `version` 줄)은 건너뛰고 통과로 친다.
+  - 실패한 테스트의 이유와 걸린 시간은 검사마다 로그의 "Slowest tests and Spring starts" 단계에 있다. 가끔 실패하는 테스트는 다시 돌리기 전에 이것부터 본다.
   - `화면`은 템플릿·정적 파일·편집기·컨트롤러·설정을 바꾼 PR과 매일 한 번 브라우저 테스트까지 돌린다. 콘솔 오류와 CSP 위반도 실패다.
   - `데이터`는 실제 PostgreSQL도 띄워 `com.javaboard.db.Postgres*`를 함께 돌린다: 마이그레이션을 적용해 엔티티와 대조하고(`PostgresFlywayMigrationTest`), 글 쓰기·목록·검색, 월 파티션 만들기·삭제, 여러 요청이 한꺼번에 쓰는 횟수 행(`PostgresFeaturesTest`), 쿼리·잠금 시간 제한(`PostgresDatabaseTimeoutsTest`)을 확인한다.
 - `site`([tests.yml](../.github/workflows/tests.yml)): 위 검사가 도는 PR과 main에서 사이트 저장소(2cpu-custom)를 이 변경과 합쳐 빌드하고 그 테스트를 돌린다. 2cpu-custom에 PR과 같은 이름의 브랜치가 있으면 그 브랜치와, 없으면 main과 합친다(코어와 사이트를 함께 고치는 PR 쌍). 실패하면 머지하지 않는다.

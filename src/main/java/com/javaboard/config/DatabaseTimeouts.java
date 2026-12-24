@@ -86,15 +86,15 @@ public class DatabaseTimeouts implements BeanPostProcessor {
     }
 
     /**
-     * The connection pool when {@code bean} is it, or is it wrapped once by another post-processor of this package
-     * ({@link StatementWatch}; they run in no set order); null for any other bean.
+     * The connection pool when {@code bean} is it, or is it wrapped by the other post-processors of this package
+     * ({@link StatementWatch}, {@link SpareConnections}; they run in no set order); null for any other bean.
      */
     static HikariDataSource pool(Object bean) {
-        if (bean instanceof HikariDataSource pool) {
-            return pool;
+        var inner = bean;
+        while (inner instanceof DelegatingDataSource wrapper) {
+            inner = wrapper.getTargetDataSource();
         }
-        return bean instanceof DelegatingDataSource wrapper && wrapper.getTargetDataSource() instanceof HikariDataSource pool
-                ? pool : null;
+        return inner instanceof HikariDataSource pool ? pool : null;
     }
 
     static boolean limited(String url) {

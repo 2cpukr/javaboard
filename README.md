@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.3.76-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.3.77-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -251,7 +251,7 @@ python3 scripts/test-changed.py           # 바뀐 파일로 고른 테스트만
 ./gradlew test -Pgroups=board,quick       # 그룹을 직접 골라서(패키지 이름, gradle/test-groups.properties)
 ./gradlew test -Pgroups=security          # 다섯 분류 중 하나(feature, performance, screen, security, data)
 ./gradlew test                            # 전체(약 3~4분, PR마다 CI도 돌림)
-python3 scripts/test-report.py            # 방금 돌린 테스트의 느린 순서·Spring 기동 수
+python3 scripts/test-report.py            # 방금 돌린 테스트의 실패 이유·느린 순서·Spring 기동 수
 ```
 
 머지 전 판정은 PR마다 도는 전체 테스트 CI입니다. 어떤 테스트를 고를지, 브라우저 테스트(`JAVABOARD_BROWSER_TESTS=true`)와 실제 PostgreSQL 마이그레이션 테스트(`JAVABOARD_PG_TEST_*`)는 [AGENTS.md](AGENTS.md) "5. 명령과 테스트"에 있습니다.

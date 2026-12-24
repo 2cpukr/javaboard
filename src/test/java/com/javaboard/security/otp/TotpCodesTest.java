@@ -1,6 +1,7 @@
 package com.javaboard.security.otp;
 
 import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.RGBLuminanceSource;
 import com.google.zxing.common.HybridBinarizer;
 import com.google.zxing.qrcode.QRCodeReader;
@@ -11,6 +12,7 @@ import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -86,8 +88,10 @@ class TotpCodesTest {
         var png = ImageIO.read(new ByteArrayInputStream(Base64.getDecoder().decode(image.substring(image.indexOf(',') + 1))));
         assertThat(png.getWidth()).isEqualTo(TotpCodes.QR_SIZE);
         int[] pixels = png.getRGB(0, 0, png.getWidth(), png.getHeight(), null, 0, png.getWidth());
+        // Read as the exact picture it is: as a photo, ZXing's reader guesses where the squares are and misreads about
+        // one secret in 600.
         var read = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(
-                new RGBLuminanceSource(png.getWidth(), png.getHeight(), pixels))));
+                new RGBLuminanceSource(png.getWidth(), png.getHeight(), pixels))), Map.of(DecodeHintType.PURE_BARCODE, true));
         assertThat(read.getText()).isEqualTo(address);
     }
 

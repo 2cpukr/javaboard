@@ -14,6 +14,7 @@ import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleRepository;
 import com.javaboard.repository.board.ArticleVoteRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,14 +37,16 @@ public class ArticleVoteService {
 
     private final MemberLevelGuard levels;
     private final ApplicationEventPublisher events;
+    private final EntityManager entityManager;
 
     public ArticleVoteService(ArticleVoteRepository votes, ArticleRepository articles, ArticleQueryService query,
-                              MemberLevelGuard levels, ApplicationEventPublisher events) {
+                              MemberLevelGuard levels, ApplicationEventPublisher events, EntityManager entityManager) {
         this.levels = levels;
         this.events = events;
         this.votes = votes;
         this.articles = articles;
         this.query = query;
+        this.entityManager = entityManager;
     }
 
     /** The vote buttons of a post for the viewer ({@code null} when signed out), with its counts as they are now. */
@@ -118,7 +121,9 @@ public class ArticleVoteService {
             return after == null ? "누른 추천이 없습니다." : "이미 " + after.label() + "했습니다.";
         }
         if (before == null) {
-            votes.save(new ArticleVote(board.getId(), articleId, memberId, after));
+            // Not save(): that looks for the row once more and would rewrite the one the member's other request has
+            // just stored.
+            entityManager.persist(new ArticleVote(board.getId(), articleId, memberId, after));
         } else if (after == null) {
             votes.delete(existing.get());
         } else {

@@ -85,15 +85,16 @@ class DatabaseWatchTest {
     @Test
     void requestsWaitingForAConnectionAsLongAsTheSettingAreToldOncePerSpell() {
         check(0);
-        now(Database.OK, 10, 3);
+        now(Database.OK, 8, 3);
         check(20, 60);
         assertThat(notices).isEmpty();
-        // The pool is so short that the check itself gets no connection: still the pool, not the database.
-        now(Database.NO_ANSWER, 10, 40);
+        // The pool is so short that the check itself gets no connection: still the pool, not the database. The two
+        // connections left are only for requests that have one already.
+        now(Database.NO_ANSWER, 8, 40);
         check(80, 100);
         assertThat(notices).singleElement().satisfies(notice -> {
             assertThat(notice.title()).isEqualTo("DB 연결 부족");
-            assertThat(notice.message()).contains("60초", "사용 10 / 10, 대기 40");
+            assertThat(notice.message()).contains("60초", "사용 8 / 10, 대기 40");
         });
         verify(alerts, times(1)).raise(eq(DatabaseWatch.KIND), eq("db-pool"), eq("DB 연결 부족"), any());
     }
@@ -109,7 +110,7 @@ class DatabaseWatchTest {
 
     private void now(Database database, int active, int waiting) {
         when(health.database()).thenReturn(database);
-        when(gauge.usage()).thenReturn(Optional.of(new DatabasePoolGauge.Usage(active, 10, waiting)));
+        when(gauge.usage()).thenReturn(Optional.of(new DatabasePoolGauge.Usage(active, 10, 2, waiting)));
     }
 
     private void check(int... seconds) {
