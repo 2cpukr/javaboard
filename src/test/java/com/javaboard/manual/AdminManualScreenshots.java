@@ -292,8 +292,18 @@ class AdminManualScreenshots extends BrowserTestSupport {
     @Autowired
     private com.javaboard.service.presence.LiveVisitors liveVisitors;
 
+    @Autowired
+    private com.javaboard.repository.analytics.DailyVisitStatRepository dailyVisitStats;
+
     /** People, a robot and an AI app on the site now, for the current visitors card and list. */
     private void visitNow() throws Exception {
+        var today = java.time.LocalDate.now(storageTimeZone.zone());
+        int[] visitors = {320, 580, 610, 890, 840, 820, 870, 910, 600, 570, 860, 900, 830, 850};
+        for (int ago = 0; ago < visitors.length; ago++) {
+            jdbc.update("DELETE FROM daily_visit_stats WHERE stat_date = ?", today.minusDays(ago));
+            dailyVisitStats.save(new com.javaboard.domain.analytics.DailyVisitStat(today.minusDays(ago), (long) visitors[ago],
+                    visitors[ago] / 5L));
+        }
         String windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Safari/537.36";
         String galaxy = "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0 Mobile Safari/537.36";
         String iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";

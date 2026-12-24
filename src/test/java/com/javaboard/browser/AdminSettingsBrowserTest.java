@@ -48,10 +48,10 @@ class AdminSettingsBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#stat-mcp")).isVisible();
         assertThat(page.locator("#stat-mcp-members-state")).hasText("닫힘");
         assertThat(page.locator("#stat-mcp-visitors-state")).hasText("닫힘");
-        assertThat(((Number) page.locator("#stat-mcp").evaluate("card => card.getBoundingClientRect().height")).doubleValue())
-                .as("as tall as the card beside it").isEqualTo(((Number) page.locator("#stat-online")
-                        .evaluate("card => card.getBoundingClientRect().height")).doubleValue());
-        page.locator("#stat-online").click();
+        assertThat(((Number) page.locator("#visit-chart").evaluate("box => box.getBoundingClientRect().height")).doubleValue())
+                .as("as tall as the box beside it").isEqualTo(((Number) page.locator("#stat-online")
+                        .evaluate("box => box.getBoundingClientRect().height")).doubleValue());
+        page.locator("#stat-online-list").click();
         page.waitForURL("**/admin/current-visitors");
         assertThat(page.locator("h1")).hasText("현재 접속자");
         page.goBack();
