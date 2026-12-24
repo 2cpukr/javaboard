@@ -11,6 +11,8 @@ import com.javaboard.service.member.AccountLockService;
 import com.javaboard.support.WebIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
@@ -154,11 +156,34 @@ class LoginThrottleTest extends WebIntegrationTest {
         saveAdmin("kind-admin", AdminRole.SUPER_ADMIN);
         try (var browser = browser()) {
             // The super administrator's right password on the members' page is refused like a wrong one and counted, so
-            // the lock does not reveal that it was right.
-            for (int i = 0; i < 3; i++) {
-                assertThat(loginRedirect(browser, "kind-admin", PASSWORD)).isEqualTo("/login?error=true");
-            }
+            // neither the warnings nor the lock reveal that it was right.
+            assertThat(loginRedirect(browser, "kind-admin", PASSWORD)).isEqualTo("/login?error=true&left=2&minutes=15");
+            assertThat(loginRedirect(browser, "kind-admin", PASSWORD)).isEqualTo("/login?error=true&left=1&minutes=15");
+            assertThat(loginRedirect(browser, "kind-admin", PASSWORD)).isEqualTo("/login?error=locked&minutes=15");
             assertThat(adminLoginRedirect(browser, "kind-admin", PASSWORD)).isEqualTo("/admin/login?error=locked&minutes=15");
+        }
+    }
+
+    /** The same for a name nobody has: the page tells no one which usernames exist. */
+    @ParameterizedTest
+    @ValueSource(strings = {"throttle-warned", "throttle-nobody"})
+    void membersAreWarnedOfTheLastTriesAndToldOfTheLockAsItComes(String username) throws Exception {
+        limits(4, 10, 20);
+        if (username.equals("throttle-warned")) {
+            members().member(username, PASSWORD, "예고회원");
+        }
+        try (var browser = browser()) {
+            assertThat(loginRedirect(browser, username, "Wrong!pass1")).isEqualTo("/login?error=true");
+            assertThat(get(browser, "/login?error=true").body()).contains("아이디 또는 비밀번호가 올바르지 않습니다.")
+                    .doesNotContain("더 틀리면");
+            assertThat(loginRedirect(browser, username, "Wrong!pass1")).isEqualTo("/login?error=true&left=2&minutes=15");
+            var last = loginRedirect(browser, username, "Wrong!pass1");
+            assertThat(last).isEqualTo("/login?error=true&left=1&minutes=15");
+            assertThat(get(browser, last).body()).contains(
+                    "아이디 또는 비밀번호가 올바르지 않습니다. 1번 더 틀리면 15분 동안 로그인할 수 없습니다.");
+            assertThat(loginRedirect(browser, username, "Wrong!pass1")).as("the failure that locks says so itself")
+                    .isEqualTo("/login?error=locked&minutes=15");
+            assertThat(get(browser, "/login?error=true&left=%3Cb%3E1&minutes=15").body()).doesNotContain("더 틀리면", "<b>1");
         }
     }
 

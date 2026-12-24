@@ -7,12 +7,14 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.SiteSettingChangedEvent;
-import com.javaboard.support.WebIntegrationTest;
+import com.javaboard.support.FakeSocialServer;
+import com.javaboard.support.SocialWebTest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -26,9 +28,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * "로그인 유지" ({@link KeepSignedIn}): the members' login page offers it while the site setting is on, a login with
  * it keeps its session for the set days with a cookie that outlives the browser, a login without it is the usual
- * session, and the administrators' login neither shows nor honours it. Usernames start with "keep-".
+ * session, the SNS buttons on that page follow the box and the settings alike, and the administrators' login neither
+ * shows nor honours it. Usernames start with "keep-".
  */
-class KeepSignedInTest extends WebIntegrationTest {
+class KeepSignedInTest extends SocialWebTest {
 
     private static final String PASSWORD = "Keep!pass1";
     private static final String BOX = "name=\"keep\"";
@@ -71,9 +74,10 @@ class KeepSignedInTest extends WebIntegrationTest {
                 .filter(cookie -> cookie.startsWith("SESSION=")).reduce((first, last) -> last).orElseThrow();
     }
 
+    /** How long the member's newest session may stay idle. */
     private int idleSeconds(String username) {
-        return jdbcTemplate.queryForObject(
-                "SELECT MAX(MAX_INACTIVE_INTERVAL) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = ?", Integer.class, username);
+        return jdbcTemplate.queryForList("SELECT MAX_INACTIVE_INTERVAL FROM SPRING_SESSION WHERE PRINCIPAL_NAME = ? "
+                + "ORDER BY CREATION_TIME DESC", Integer.class, username).getFirst();
     }
 
     @Test
@@ -144,6 +148,51 @@ class KeepSignedInTest extends WebIntegrationTest {
 
     private Timestamp lastLogin(String username) {
         return jdbcTemplate.queryForObject("SELECT last_login_at FROM users WHERE username = ?", Timestamp.class, username);
+    }
+
+    /** The buttons' links carry the tick (site-ui/sign-in.js); it waits in the session while the browser is at the SNS. */
+    @Test
+    void theBoxCountsForTheSnsButtonsWithTheSameSettings() throws Exception {
+        var start = "/oauth2/authorization/naver";
+        var ticked = start + "?keep=true";
+        var naver = new FakeSocialServer.User("naver-keep-1", "keep.sns@example.com", "유지에스엔에스");
+
+        // Signing up on the way: the tick lasts until the browser is signed in.
+        PROVIDERS.nextUser("naver", naver);
+        var joining = browser();
+        assertThat(finishAtProvider(joining, ticked)).isEqualTo("/register/social");
+        var joined = submitForm(joining, "/register/social", "/register/social",
+                socialSignUp(naver.nickname(), naver.email()));
+        assertThat(location(joined)).isEqualTo("/");
+        assertThat(sessionCookie(joined)).as("a cookie that outlives the browser").containsIgnoringCase("Max-Age=");
+        var username = jdbcTemplate.queryForObject("SELECT u.username FROM users u JOIN user_profiles p ON p.user_id = u.id "
+                + "WHERE p.email = ?", String.class, naver.email());
+        assertThat(idleSeconds(username)).isEqualTo((int) Duration.ofDays(30).toSeconds());
+
+        set(KeepSignedIn.DAYS_KEY, "7");
+        var kept = signInWithNaver(browser(), ticked, naver);
+        assertThat(sessionCookie(kept)).containsIgnoringCase("Max-Age=");
+        assertThat(idleSeconds(username)).isEqualTo((int) Duration.ofDays(7).toSeconds());
+
+        // Ticked and given up at the SNS, then started again without the tick: the last choice counts.
+        var changed = browser();
+        assertThat(get(changed, ticked).statusCode()).isEqualTo(302);
+        expectTheUsualSession(signInWithNaver(changed, start, naver), username);
+
+        set(KeepSignedIn.ENABLED_KEY, "false");
+        expectTheUsualSession(signInWithNaver(browser(), ticked, naver), username);
+    }
+
+    private HttpResponse<String> signInWithNaver(HttpClient browser, String start, FakeSocialServer.User user) throws Exception {
+        PROVIDERS.nextUser("naver", user);
+        var answer = providerAnswer(browser, start);
+        assertThat(location(answer)).isEqualTo("/");
+        return answer;
+    }
+
+    private void expectTheUsualSession(HttpResponse<String> answer, String username) {
+        assertThat(sessionCookie(answer)).as("gone when the browser closes").doesNotContainIgnoringCase("Max-Age=");
+        assertThat(idleSeconds(username)).isLessThanOrEqualTo((int) Duration.ofHours(1).toSeconds());
     }
 
     @Test

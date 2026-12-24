@@ -32,6 +32,11 @@ public enum AccountKind {
         return loginPage + "?error=true";
     }
 
+    /** Where a failure goes that leaves only {@code left} more before sign-ins are refused for {@code minutes}. */
+    public String failureUrl(int left, long minutes) {
+        return failureUrl() + "&left=" + left + "&minutes=" + minutes;
+    }
+
     /** Where a refused attempt (too many failures) goes. */
     public String lockedUrl() {
         return loginPage + "?error=locked";
@@ -54,10 +59,6 @@ public enum AccountKind {
 
     public String logoutUrl() {
         return logoutUrl;
-    }
-
-    public String logoutSuccessUrl() {
-        return loginPage + "?logout";
     }
 
     /** The audit action of a successful sign-in on this kind's page. */

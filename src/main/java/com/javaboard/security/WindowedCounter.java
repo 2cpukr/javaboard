@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -75,6 +76,11 @@ public final class WindowedCounter {
         if (key != null) {
             windows.remove(key);
         }
+    }
+
+    /** Forgets the count of every key that {@code matches}. */
+    void resetAll(Predicate<String> matches) {
+        windows.keySet().removeIf(matches);
     }
 
     void clear() {

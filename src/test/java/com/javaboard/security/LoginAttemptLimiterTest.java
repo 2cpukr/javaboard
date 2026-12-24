@@ -98,6 +98,48 @@ class LoginAttemptLimiterTest {
     }
 
     @Test
+    void theWarningCountsDownToTheNextLockWhicheverLimitComesFirst() {
+        limiter.recordFailure("typed", ATTACKER);
+        assertThat(limiter.warning("Typed", ATTACKER)).isEqualTo(new LoginAttemptLimiter.Warning(2, Duration.ofMinutes(15)));
+        limiter.recordFailure("typed", ATTACKER);
+        assertThat(limiter.warning("typed", ATTACKER).triesLeft()).isEqualTo(1);
+        assertThat(limiter.warning("typed", OWNER).triesLeft()).as("each address by itself").isEqualTo(3);
+        limiter.recordFailure("typed", ATTACKER);
+        assertThat(limiter.warning("typed", ATTACKER).triesLeft()).as("locked").isZero();
+
+        // Three failures from this address so far, and the fifth on any name locks it: nearer than the name's own limit.
+        limiter.recordFailure("other", ATTACKER);
+        assertThat(limiter.warning("another", ATTACKER).triesLeft()).isEqualTo(1);
+
+        clock.advance(Duration.ofMinutes(15));
+        limiter.recordFailure("typed", ATTACKER);
+        assertThat(limiter.warning("typed", ATTACKER)).as("the second lock within a day lasts twice as long")
+                .isEqualTo(new LoginAttemptLimiter.Warning(2, Duration.ofMinutes(30)));
+    }
+
+    @Test
+    void aNewPasswordLiftsTheLocksOnItsUsernameFromEveryAddressAndNoOthers() {
+        for (var address : new String[]{OWNER, ATTACKER}) {
+            for (int i = 0; i < 3; i++) {
+                limiter.recordFailure("forgetful", address);
+            }
+        }
+        limiter.recordFailure("forgetful2", OWNER);
+        limiter.forget("Forgetful");
+        verify(accountLocks).recordSuccess("Forgetful");
+        assertThat(limiter.isLocked("forgetful", OWNER)).isFalse();
+        assertThat(limiter.isLocked("forgetful", ATTACKER)).isFalse();
+        assertThat(limiter.warning("forgetful2", OWNER).triesLeft()).as("another username keeps its count").isEqualTo(1);
+        // The strikes are gone too: the next lock is a first one.
+        assertThat(limiter.warning("forgetful", ATTACKER).nextLock()).isEqualTo(Duration.ofMinutes(15));
+        // What the address did as a whole stays: two more failures from it, on any username, lock it.
+        limiter.recordFailure("forgetful", ATTACKER);
+        assertThat(limiter.warning("anyone", ATTACKER).triesLeft()).isEqualTo(1);
+        limiter.recordFailure("anyone", ATTACKER);
+        assertThat(limiter.isLocked("forgetful", ATTACKER)).isTrue();
+    }
+
+    @Test
     void accountFailuresFromEveryAddressAreCountedInTheDatabaseWithTheWindowAndLockEnd() {
         var now = clock.instant();
         limiter.recordFailure("admin", ATTACKER);
@@ -146,6 +188,18 @@ class LoginAttemptLimiterTest {
         assertThat(LockPeriod.message(Duration.ofSeconds(61))).contains("2분 동안");
         for (var invalid : new String[]{null, "", "0", "1441", "다른 문구"}) {
             assertThat(LockPeriod.message(invalid)).isEqualTo(LockPeriod.GENERAL);
+        }
+    }
+
+    @Test
+    void theWarningBeforeALockIsShownForTheLastTriesOnlyAndIgnoresOtherText() {
+        assertThat(LockPeriod.warning("2", "15")).hasValue("2번 더 틀리면 15분 동안 로그인할 수 없습니다.");
+        assertThat(LockPeriod.warning("1", "90")).hasValue("1번 더 틀리면 1시간 30분 동안 로그인할 수 없습니다.");
+        for (var invalid : new String[]{null, "", "0", "3", "-1", "다른 문구"}) {
+            assertThat(LockPeriod.warning(invalid, "15")).isEmpty();
+        }
+        for (var invalid : new String[]{null, "", "0", "1441", "다른 문구"}) {
+            assertThat(LockPeriod.warning("1", invalid)).isEmpty();
         }
     }
 

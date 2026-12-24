@@ -162,6 +162,39 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         }
     }
 
+    /** The cursor waits in the box to fill in, on a PC only: on a phone it would open the keyboard over the form. */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void afterAWrongPasswordOnlyThePasswordIsTypedAgain(String screen) {
+        boolean desktop = screen.equals("desktop");
+        openPage(desktop ? new Browser.NewContextOptions().setViewportSize(1215, 640)
+                : new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+        var username = "browser-typo-" + screen;
+        members().member(username, PASSWORD, "오타" + screen);
+        page.navigate("/login");
+        expectTheCursorIn(desktop ? "username" : "");
+        page.locator("#username").fill(username);
+        page.locator("#keep-signed-in input").check();
+        page.locator("#password").fill("Wr0ng!pass");
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL("**/login?error=true");
+        assertThat(page.locator("#username")).hasValue(username);
+        assertThat(page.locator("#keep-signed-in input")).isChecked();
+        assertThat(page.locator("#password")).hasValue("");
+        expectTheCursorIn(desktop ? "password" : "");
+        screenshot(screen + "-login-typo");
+
+        // Kept for the next try only: the page opened anew is empty.
+        page.navigate("/");
+        page.navigate("/login");
+        assertThat(page.locator("#username")).hasValue("");
+        assertThat(page.locator("#keep-signed-in input")).not().isChecked();
+    }
+
+    private void expectTheCursorIn(String id) {
+        assertThat(page.evaluate("document.activeElement.id")).isEqualTo(id);
+    }
+
     private double spaceUnderTheHeader(String selector) {
         var header = page.locator("#site-header").boundingBox();
         return page.locator(selector).boundingBox().y - header.y - header.height;
@@ -317,7 +350,7 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#username").fill(username);
         page.locator("#password").fill(NEW_PASSWORD);
         page.locator("#content button[type=submit]").click();
-        page.waitForURL("**/login?error=true");
+        page.waitForURL("**/login?error=true&next=*");
         assertThat(page.locator(".login-error")).isVisible();
     }
 

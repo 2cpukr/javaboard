@@ -64,6 +64,40 @@ for (const toggle of document.querySelectorAll("button[aria-controls][aria-expan
     });
 }
 
+// Signing out stays on the page (MemberSignOut), so a toast says it is done, unless the button is still there: then the
+// sign-out was refused (a page left open since an earlier sign-in). A board page that only members may read is refused by
+// then (board/message.html): on to the home page, with the toast there. And what sign-in.js keeps of a sign-in form lasts
+// only until the next page.
+const SIGNED_OUT = "javaboard-signed-out";
+const signOutForms = document.querySelectorAll('form[action$="/logout"]');
+try {
+    if (sessionStorage.getItem(SIGNED_OUT)) {
+        const refused = document.querySelector("[data-signed-out-home]");
+        if (refused) {
+            location.replace(refused.dataset.signedOutHome);
+        } else {
+            sessionStorage.removeItem(SIGNED_OUT);
+            if (signOutForms.length === 0) {
+                window.addEventListener("DOMContentLoaded", () => window.javaboardToast("로그아웃되었습니다."));
+            }
+        }
+    }
+    if (!/\/(login|challenge)$/.test(location.pathname)) {
+        sessionStorage.removeItem("javaboard-sign-in");
+    }
+} catch {
+    // Storage refused (private mode): nothing was kept.
+}
+for (const form of signOutForms) {
+    form.addEventListener("submit", () => {
+        try {
+            sessionStorage.setItem(SIGNED_OUT, "true");
+        } catch {
+            // The page alone shows it: 로그인 is back.
+        }
+    });
+}
+
 // The new-notifications notice after signing in (fragments/notification :: loginAlert).
 document.querySelector("dialog[data-auto-open]")?.showModal();
 

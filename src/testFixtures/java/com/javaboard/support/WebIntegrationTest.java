@@ -392,6 +392,13 @@ public abstract class WebIntegrationTest {
         return client.send(formPost(htmlRequest(actionPath), fields), HttpResponse.BodyHandlers.ofString());
     }
 
+    /** Like {@link #postForm(HttpClient, String, Map)}, telling the page the form was on ({@code Referer}) as a browser does. */
+    protected HttpResponse<String> postForm(HttpClient client, String actionPath, Map<String, ?> fields, String pagePath)
+            throws IOException, InterruptedException {
+        return client.send(formPost(htmlRequest(actionPath).header(HttpHeaders.REFERER, "http://localhost:" + port + pagePath),
+                fields), HttpResponse.BodyHandlers.ofString());
+    }
+
     private static HttpRequest formPost(HttpRequest.Builder request, Map<String, ?> fields) {
         var body = new java.util.StringJoiner("&");
         fields.forEach((name, value) -> {

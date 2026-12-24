@@ -42,23 +42,40 @@ public class LandingPageSuccessHandler implements AuthenticationSuccessHandler {
      * by form or SNS.
      */
     public static void returnAfterSignIn(HttpServletRequest request, String path) {
-        if (sitePath(path) && NOT_RETURNED.stream().noneMatch(page -> path.equals(page) || path.startsWith(page + "/")
-                || path.startsWith(page + "?"))) {
+        if (worthReturning(path)) {
             request.getSession().setAttribute(RETURN_ATTRIBUTE, path);
         }
     }
 
-    /** The page to come back to after signing in, once. */
-    public static java.util.Optional<String> takeReturn(HttpServletRequest request) {
-        var session = request.getSession(false);
-        if (session == null || !(session.getAttribute(RETURN_ATTRIBUTE) instanceof String path)) {
-            return java.util.Optional.empty();
-        }
-        session.removeAttribute(RETURN_ATTRIBUTE);
-        return sitePath(path) ? java.util.Optional.of(path) : java.util.Optional.empty();
+    /** Where a member who opens the sign-in page while signed in goes on to: {@code path}, or the home page. */
+    public static String goOnTo(String path) {
+        return worthReturning(path) ? path : MEMBER_HOME;
     }
 
-    private static boolean sitePath(String path) {
+    private static boolean worthReturning(String path) {
+        return sitePath(path) && NOT_RETURNED.stream().noneMatch(page -> path.equals(page) || path.startsWith(page + "/")
+                || path.startsWith(page + "?"));
+    }
+
+    /** The page to come back to after signing in, once. */
+    public static java.util.Optional<String> takeReturn(HttpServletRequest request) {
+        var page = pendingReturn(request);
+        var session = request.getSession(false);
+        if (session != null) {
+            session.removeAttribute(RETURN_ATTRIBUTE);
+        }
+        return page;
+    }
+
+    /** The page to come back to, left for the sign-in still to come. */
+    static java.util.Optional<String> pendingReturn(HttpServletRequest request) {
+        var session = request.getSession(false);
+        return session != null && session.getAttribute(RETURN_ATTRIBUTE) instanceof String path && sitePath(path)
+                ? java.util.Optional.of(path) : java.util.Optional.empty();
+    }
+
+    /** Whether {@code path} is a page of this site, never an address that leads to another one. */
+    static boolean sitePath(String path) {
         return path != null && path.startsWith("/") && !path.startsWith("//") && !path.contains("\\")
                 && path.chars().noneMatch(Character::isISOControl);
     }
