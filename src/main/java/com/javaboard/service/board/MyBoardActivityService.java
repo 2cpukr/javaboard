@@ -5,6 +5,7 @@ import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.ArticleScrap;
 import com.javaboard.dto.board.BoardMenu;
 import com.javaboard.dto.common.PageNavigation;
+import com.javaboard.dto.common.SearchWords;
 import com.javaboard.dto.member.MyBoardActivity;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.repository.board.ArticleSummaryRepository;
@@ -98,6 +99,21 @@ public class MyBoardActivityService {
         var words = filter.words();
         return list(own(authentication), filter, page, ids -> scraps.countByBoard(userId, ids, words),
                 (ids, pageable) -> scraps.find(userId, ids, words, pageable), this::scrapRows);
+    }
+
+    /** The first {@code rows} of each of the member's lists; nothing is counted, and the boards are looked at once. */
+    @Transactional(readOnly = true)
+    public MyBoardActivity.Newest newest(Authentication authentication, Long userId, int rows) {
+        var own = own(authentication);
+        var readable = own.boards();
+        if (readable.isEmpty()) {
+            return new MyBoardActivity.Newest(List.of(), List.of(), List.of());
+        }
+        var ids = readable.keySet();
+        var first = PageRequest.of(0, rows);
+        return new MyBoardActivity.Newest(articleRows(articles.findByAuthor(userId, ids, first), readable),
+                commentRows(comments.findByAuthor(userId, ids, first), readable, own.secretsOn()),
+                scrapRows(scraps.find(userId, ids, SearchWords.of(null), first), readable));
     }
 
     /** The boards a list covers, and on which of them the viewer reads secret comments. */

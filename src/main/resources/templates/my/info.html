@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="'내 정보 | ' + ${@generalSiteSettings.title()}">내 정보 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
+        <script th:if="${ai != null}" defer th:src="@{/site-ui/copy-text.js}"></script>
+        <script th:if="${ai != null}" defer th:src="@{/site-ui/send-when-picked.js}"></script>
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+        <script defer th:src="@{/site-ui/box-check.js}"></script>
+        <script defer th:src="@{/site-ui/my-info.js}"></script>
+    </th:block>
+</head>
+<body>
+<!--/* 내 정보 (MyInfoPage): a row for each thing of the account. A row with 변경 opens its form in its place and saves it alone
+       (fragments/my :: row); a line with 보기 leads to a page of its own (MyInfoLine). A form's boxes stand like the rows: the name, the
+       box, the hint (my-page.css). The password is asked with the first change only, and next to it. */-->
+<main id="content" class="my-page">
+    <h1 class="sr-only">내 정보</h1>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
+    <p th:if="${param.saved != null || param.linked != null || param.unlinked != null || param.aiDisconnected != null}"
+       id="info-notice" role="status" data-toast class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800"
+       th:text="${param.linked != null} ? 'SNS 계정을 연동했습니다.' : (${param.unlinked != null} ? 'SNS 연동을 해제했습니다.'
+                : (${param.aiDisconnected != null} ? 'AI 앱 연결을 끊었습니다.' : '저장했습니다.'))">저장했습니다.</p>
+    <th:block th:replace="~{fragments/my :: emailNotice(false)}"></th:block>
+
+    <div class="my-card my-info rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <!--/* A username made at SNS sign-up may be changed once; the others are at the foot. */-->
+    <th:block th:if="${profile.usernameChangeable}"><th:block th:replace="~{fragments/my :: row('username', '아이디', ~{::usernameNow}, ~{::usernameBoxes}, true)}">
+        <th:block th:fragment="usernameNow" th:text="${profile.username}">naver-1a2b</th:block>
+        <form th:fragment="usernameBoxes" th:action="@{/my/username}" th:object="${usernameForm}" method="post" novalidate class="my-row-form">
+            <th:block th:replace="~{fragments/form :: boxRules('username', 'username')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('username', '새 아이디', 'text', 'username', true, '한 번만 바꿀 수 있습니다. 영문 소문자·숫자·점·밑줄·하이픈, 4~50자')}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('username')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('username')}"></div>
+        </form>
+    </th:block></th:block>
+
+    <!--/* While the wait after the last change runs (NicknameChangeLimit), the hint says from when. */-->
+    <th:block th:replace="~{fragments/my :: row('nickname', '닉네임', ~{::nicknameNow}, ~{::nicknameBoxes}, true)}">
+        <th:block th:fragment="nicknameNow" th:text="${profile.nickname}">닉네임</th:block>
+        <form th:fragment="nicknameBoxes" th:action="@{/my/nickname}" th:object="${nicknameForm}" method="post" novalidate class="my-row-form"
+              th:with="hint=${@nicknameLengthLimit.hint() + (profile.nicknameChangeableAt == null ? '' : '. ' + profile.nicknameChangeableAt + '부터 바꿀 수 있습니다.')}">
+            <th:block th:replace="~{fragments/form :: boxRules('nickname', 'nickname')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('nickname', '닉네임', 'text', 'nickname', true, ${hint})}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('nickname')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('nickname')}"></div>
+        </form>
+    </th:block>
+
+    <th:block th:replace="~{fragments/my :: row('email', '이메일', ~{::emailNow}, ~{::emailBoxes}, true)}">
+        <th:block th:fragment="emailNow" th:text="${profile.email} ?: '없음'">member@example.com</th:block>
+        <form th:fragment="emailBoxes" th:action="@{/my/email}" th:object="${emailForm}" method="post" novalidate class="my-row-form">
+            <th:block th:replace="~{fragments/form :: boxRules('email', 'email')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{fragments/form :: field('email', '이메일', 'email', 'email', true, null)}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('email')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('email')}"></div>
+        </form>
+    </th:block>
+
+    <th:block th:replace="~{fragments/my :: row('password', '비밀번호', ~{::passwordNow}, ~{::passwordBoxes}, true)}">
+        <th:block th:fragment="passwordNow" th:text="${profile.hasPassword} ? '••••••••' : '없음'">••••••••</th:block>
+        <form th:fragment="passwordBoxes" th:action="@{/my/password}" th:object="${passwordForm}" method="post" novalidate class="my-row-form"
+              th:with="first=${!profile.hasPassword}, hint='8~72자, 영문·숫자·특수문자 포함'">
+            <th:block th:replace="~{fragments/form :: boxRules('password', 'newPassword')}"></th:block>
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('password')}"></th:block>
+            <div th:replace="~{fragments/form :: field('newPassword', ${first ? '비밀번호' : '새 비밀번호'}, 'password', 'new-password', true, ${first ? '아이디와 비밀번호로도 로그인할 수 있게 됩니다. ' + hint : hint})}"></div>
+            <div th:replace="~{fragments/form :: field('newPasswordConfirm', ${first ? '비밀번호 확인' : '새 비밀번호 확인'}, 'password', 'new-password', true, null)}"></div>
+            <div th:replace="~{fragments/my :: rowButtons('password')}"></div>
+        </form>
+    </th:block>
+
+    <!--/* The picture shown instead of the nickname next to posts and comments (MyIconController, MemberIconService), only while
+           administrators switch icons on. The site redraws it at twice the shown size. */-->
+    <th:block th:if="${@memberIconSettings.enabled()}"><th:block th:replace="~{fragments/my :: row('icon', '닉네임 아이콘', ~{::iconNow}, ~{::iconBoxes}, true)}">
+        <th:block th:fragment="iconNow"><img th:if="${profile.iconUrl != null}" class="member-icon inline-block w-auto align-middle"
+                th:srcset="|${profile.iconUrl} 2x|" th:alt="${profile.nickname}"><th:block th:unless="${profile.iconUrl != null}">없음</th:block></th:block>
+        <form th:fragment="iconBoxes" th:action="@{/my/icon}" method="post" enctype="multipart/form-data" class="my-row-form">
+            <div class="form-field">
+                <label for="icon-file" class="block text-sm font-medium text-slate-700">닉네임 아이콘</label>
+                <input id="icon-file" type="file" name="file" accept="image/png,image/gif,image/webp" required
+                       th:attr="aria-describedby=${iconError != null} ? 'icon-hint icon-error' : 'icon-hint'"
+                       class="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
+                <p id="icon-hint" class="text-xs text-slate-500" th:text="|글과 댓글에서 닉네임 대신 보입니다. PNG·GIF·WebP, ${@memberIconSettings.maxKb()}KB 이하|">글과 댓글에서 닉네임 대신 보입니다. PNG·GIF·WebP, 50KB 이하</p>
+                <p th:if="${iconError != null}" id="icon-error" role="alert" class="text-sm text-rose-700" th:text="${iconError}">오류</p>
+            </div>
+            <th:block th:replace="~{fragments/my :: currentPassword('icon')}"></th:block>
+            <!--/* After the other button, so that Enter saves; no picture need be chosen to take the old one away. */-->
+            <div th:replace="~{fragments/my :: rowEnd('icon', ~{::removeIcon})}"><button th:fragment="removeIcon" th:if="${profile.iconUrl != null}" id="remove-icon" type="submit"
+                    th:formaction="@{/my/icon/delete}" formnovalidate class="my-row-quiet">지금 아이콘 지우기</button></div>
+        </form>
+    </th:block></th:block>
+
+    <!--/* The profile text others see (MemberBioService): in the "프로필 보기" popup of their name only, while 공개 is
+           checked and the text is not empty. Plain text; web addresses become links. */-->
+    <th:block th:if="${bioForm != null}"><th:block th:replace="~{fragments/my :: row('bio', '자기소개', ~{::bioNow}, ~{::bioBoxes}, true)}">
+        <th:block th:fragment="bioNow"><span th:text="${#strings.isEmpty(bioForm.content)} ? '없음' : ${#strings.abbreviate(bioForm.content, 60)}">안녕하세요</span><span
+                th:if="${!#strings.isEmpty(bioForm.content) and !bioForm.open}" class="my-fact-detail"> 비공개</span></th:block>
+        <form th:fragment="bioBoxes" th:action="@{/my/bio}" th:object="${bioForm}" method="post" novalidate class="my-row-form"
+              th:with="most=${@memberBioLimit.maxLength()}">
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{::textBox('content', 'bio-content', '자기소개', 3, ${most})}"></div>
+            <div class="my-row-under"><label class="my-row-tick"><input type="checkbox" id="bio-open" th:field="*{open}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                내 닉네임의 “프로필 보기”에서 공개</label></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('bio')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('bio')}"></div>
+        </form>
+    </th:block></th:block>
+
+    <!--/* The signature (MemberBioService): under each of the member's posts while not empty. Plain text; web addresses
+           become links. */-->
+    <th:block th:if="${signatureForm != null}"><th:block th:replace="~{fragments/my :: row('signature', '서명', ~{::signatureNow}, ~{::signatureBoxes}, true)}">
+        <th:block th:fragment="signatureNow" th:text="${#strings.isEmpty(signatureForm.signature)} ? '없음' : ${#strings.abbreviate(signatureForm.signature, 60)}">없음</th:block>
+        <form th:fragment="signatureBoxes" th:action="@{/my/signature}" th:object="${signatureForm}" method="post" novalidate class="my-row-form"
+              th:with="most=${@memberSignatureLimit.maxLength()}">
+            <div th:replace="~{fragments/form :: globalErrors}"></div>
+            <div th:replace="~{::textBox('signature', 'signature-text', '서명', 2, ${most})}"></div>
+            <th:block th:replace="~{fragments/my :: currentPassword('signature')}"></th:block>
+            <div th:replace="~{fragments/my :: rowButtons('signature')}"></div>
+        </form>
+    </th:block></th:block>
+    <!--/* A text of a few lines and how long it is (site-ui/char-count.js). */-->
+    <th:block th:if="false">
+        <div th:fragment="textBox(name, id, label, rows, most)" class="form-field">
+            <label th:for="${id}" class="block text-sm font-medium text-slate-700" th:text="${label}">자기소개</label>
+            <div class="my-row-wide space-y-1.5">
+                <textarea th:field="*{__${name}__}" th:id="${id}" th:rows="${rows}"
+                          th:attr="aria-invalid=${#fields.hasErrors(name)}, aria-describedby=${#fields.hasErrors(name)} ? ${id + '-error'} : null"
+                          class="block w-full rounded-lg border px-3 py-2 text-base leading-relaxed text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                          th:classappend="${#fields.hasErrors(name)} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'"></textarea>
+                <p th:if="${#fields.hasErrors(name)}" th:id="${id + '-error'}" class="text-sm text-rose-700" th:errors="*{__${name}__}">오류</p>
+                <p th:replace="~{fragments/form :: charCount(${id}, ${most})}"></p>
+            </div>
+        </div>
+    </th:block>
+
+    <!--/* The optional agreements administrators switched on (MyConsentsController), saved without the password. With marketing
+           information alone it is about news: the ways it comes show only while the box is ticked, as at sign-up (site.css). */-->
+    <th:block th:if="${!consents.isEmpty()}" th:with="news=${consents.size() == 1 and consents[0].document().id() == 'marketing'}"><th:block
+            th:replace="~{fragments/my :: row('consents', ${news ? '소식 받기' : '선택 동의'}, ~{::consentsNow}, ~{::consentsBoxes}, false)}">
+        <th:block th:fragment="consentsNow" th:with="agreed=${consents.?[agreed()]}, words=${news and !agreed.isEmpty() ? agreed[0].channels().?[chosen()].![label()] : agreed.![document().title()]}"
+                  th:text="${!words.isEmpty()} ? ${#strings.listJoin(words, ' · ')} : (${news} ? '받지 않음' : '없음')">알림 · 쪽지</th:block>
+        <form th:fragment="consentsBoxes" th:action="@{/my/consents}" method="post" class="my-row-form">
+            <div class="form-field">
+                <span class="my-row-name" th:text="${news ? '소식 받기' : '선택 동의'}">소식 받기</span>
+                <div class="my-row-wide">
+                    <th:block th:each="consent : ${consents}">
+                        <div class="flex flex-wrap items-center gap-x-3">
+                            <label class="my-row-tick"><input type="checkbox" name="agreed" th:id="|consent-${consent.document().id()}|" th:value="${consent.document().id()}" th:checked="${consent.agreed()}"
+                                   class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> <span th:text="${consent.document().title()}">마케팅 정보 수신 동의</span></label>
+                            <th:block th:replace="~{fragments/form :: policyView(${consent.document()})}"></th:block>
+                            <span th:if="${consent.agreedAt() != null}" class="consent-since text-xs text-slate-500" th:text="|${#strings.substring(consent.agreedAt(), 0, 10)} 동의|">2026-12-15 동의</span>
+                        </div>
+                        <!--/* How marketing information comes (MarketingChannels): always sent with the form, used only while the consent above is ticked. */-->
+                        <div th:if="${!consent.channels().isEmpty()}" id="marketing-channels" class="flex flex-wrap gap-x-4" role="group" aria-label="받을 방법">
+                            <input type="hidden" name="_channels" value="on">
+                            <label th:each="channel : ${consent.channels()}" class="my-row-tick"><input type="checkbox" name="channels" th:id="|channel-${channel.id()}|" th:value="${channel.id()}"
+                                   th:checked="${channel.chosen()}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"> <span th:text="${channel.label()}">이메일</span></label>
+                        </div>
+                    </th:block>
+                    <p th:if="${consentError != null}" id="consent-error" role="alert" class="text-sm text-rose-700" th:text="${consentError}">오류</p>
+                </div>
+            </div>
+            <div th:replace="~{fragments/my :: rowButtons('consents')}"></div>
+        </form>
+    </th:block></th:block>
+
+    <!--/* The SNS accounts the member signs in with (MySocialController). Each button sends the one form to its own address; the
+           disabled one keeps Enter in the password box from pressing the first of them. */-->
+    <th:block th:if="${!socialLinks.isEmpty()}"><th:block th:replace="~{fragments/my :: row('social', 'SNS 연동', ~{::socialNow}, ~{::socialBoxes}, true)}">
+        <th:block th:fragment="socialNow" th:with="linked=${socialLinks.?[linked()].![label()]}" th:text="${linked.isEmpty()} ? '없음' : ${#strings.listJoin(linked, ' · ')}">네이버</th:block>
+        <form th:fragment="socialBoxes" th:action="@{/my/profile}" method="post" class="my-row-form">
+            <button type="submit" disabled hidden></button>
+            <th:block th:replace="~{fragments/my :: currentPassword('social')}"></th:block>
+            <div class="form-field">
+                <span class="my-row-name">SNS 연동</span>
+                <div>
+                    <ul class="space-y-2">
+                        <li th:each="link : ${socialLinks}" th:id="|social-${link.provider()}|" class="flex items-center gap-3">
+                            <span class="social-mark" th:classappend="|social-${link.provider()}|" aria-hidden="true" th:text="${link.mark()}">N</span>
+                            <span class="min-w-0 flex-1"><span class="text-slate-900" th:text="${link.label()}">네이버</span>
+                                <span th:if="${link.linked() and link.email() != null}" class="social-email block break-all text-xs text-slate-500" th:text="${link.email()}">member@example.com</span></span>
+                            <button th:if="${link.linked()}" type="submit" th:formaction="@{/my/social/{id}/unlink(id=${link.provider()})}" th:attr="aria-label=|${link.label()} 연동 해제|"
+                                    class="social-unlink my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연동 해제</button>
+                            <button th:if="${!link.linked() and link.available()}" type="submit" th:formaction="@{/my/social/{id}/link(id=${link.provider()})}" th:attr="aria-label=|${link.label()} 연동하기|"
+                                    class="social-link my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연동하기</button>
+                        </li>
+                    </ul>
+                    <p th:if="${param.socialError != null}" id="social-error" role="alert" class="mt-2 text-sm text-rose-700" th:switch="${param.socialError[0]}">
+                        <th:block th:case="'taken'">이미 다른 계정에 연동된 SNS 계정입니다.</th:block>
+                        <th:block th:case="'linked'">이미 연동된 SNS입니다. 연동을 해제한 뒤 다시 연동하세요.</th:block>
+                        <th:block th:case="'last'">로그인할 방법이 없어지므로 해제할 수 없습니다. 비밀번호를 설정하거나 다른 SNS를 연동한 뒤 해제하세요.</th:block>
+                        <th:block th:case="'unavailable'">지금은 이 SNS를 연동할 수 없습니다.</th:block>
+                        <th:block th:case="'notlinked'">연동되지 않은 SNS입니다.</th:block>
+                        <th:block th:case="*">SNS 연동을 완료하지 못했습니다. 다시 시도하세요.</th:block>
+                    </p>
+                </div>
+            </div>
+            <div class="my-row-end"><a th:href="@{/my/profile}" class="my-row-close">닫기</a><input type="hidden" name="edit" value="social"></div>
+        </form>
+    </th:block></th:block>
+
+    <!--/* AI apps (MyAiController, McpMemberCard): whether they read what the member wrote, the ones the member connected and the
+           address to connect one with. Nothing here needs the password. */-->
+    <th:block th:if="${ai != null}"><th:block th:replace="~{fragments/my :: row('ai', 'AI 앱', ~{::aiNow}, ~{::aiBoxes}, false)}">
+        <th:block th:fragment="aiNow" th:with="names=${ai.connected().![name()]}"><span th:text="${names.isEmpty()} ? '없음' : ${#strings.listJoin(names, ' · ')}">없음</span><span
+                th:if="${ai.hidden()}" class="my-fact-detail"> 내 글 숨김</span></th:block>
+        <div th:fragment="aiBoxes" class="my-row-form">
+            <!--/* Sent when ticked (site-ui/send-when-picked.js); the button is for browsers without scripts. */-->
+            <form th:action="@{/my/ai}" method="post" data-send-when-picked class="form-field">
+                <span class="my-row-name">AI 앱</span>
+                <div class="my-row-wide">
+                    <label class="my-row-tick" title="AI 앱이 목록·검색·글 읽기를 해도 내 글은 빠지고, 내 댓글은 내용 없이 보입니다. 사이트 화면에는 그대로 보입니다."><input
+                            id="ai-hide" type="checkbox" name="hide" value="true" th:checked="${ai.hidden()}" class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        내 글·댓글을 AI 앱에 보이지 않기</label>
+                    <noscript><button type="submit" id="ai-save" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button></noscript>
+                </div>
+            </form>
+            <div th:if="${ai.apps() and !ai.connected().isEmpty()}" class="form-field">
+                <span class="my-row-name">연결한 앱</span>
+                <div><ul class="space-y-2">
+                    <li th:each="app : ${ai.connected()}" class="ai-app flex items-center gap-3">
+                        <span class="min-w-0 flex-1"><span class="ai-app-name break-all text-slate-900" th:text="${app.name()}">AI 앱</span>
+                            <span class="block text-xs text-slate-500" th:text="|${#strings.substring(app.connectedAt(), 0, 10)} 연결 · ${#strings.substring(app.lastUsedAt(), 0, 10)} 사용|">2026-12-15 연결 · 2026-12-20 사용</span></span>
+                        <form th:action="@{/my/ai/apps/{id}/delete(id=${app.id()})}" method="post">
+                            <button type="submit" class="ai-app-disconnect my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">연결 끊기</button>
+                        </form>
+                    </li>
+                </ul></div>
+            </div>
+            <div th:if="${ai.apps()}" id="ai-connect" class="form-field">
+                <span class="my-row-name">연결 주소</span>
+                <div class="my-row-wide space-y-1.5">
+                    <div class="flex items-center gap-2">
+                        <code id="ai-member-url" class="min-w-0 flex-1 break-all rounded-lg bg-white px-3 py-2 text-sm text-slate-800 ring-1 ring-slate-200" th:text="${ai.memberUrl()}">https://example.com/mcp/member</code>
+                        <button type="button" id="ai-copy" th:attr="data-copy=${ai.memberUrl()}" class="my-button rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">복사</button>
+                    </div>
+                    <p class="text-xs text-slate-500">AI 앱의 커넥터(MCP 서버) 추가 화면에 넣으세요. 연결한 앱은 내가 볼 수 있는 글을 읽기만 합니다.</p>
+                </div>
+            </div>
+            <div class="my-row-end"><a th:href="@{/my/profile}" class="my-row-close">닫기</a></div>
+        </div>
+    </th:block></th:block>
+
+    <th:block th:each="line : ${lines}"><a th:replace="~{fragments/my :: fact(${line.id()}, ${line.name()}, ${line.now()}, ${line.detail()}, ${line.alert()}, '보기', ${line.path()})}"></a></th:block>
+
+    <p class="my-foot">
+        <span th:unless="${profile.usernameChangeable}" id="my-username" th:text="|아이디 ${profile.username}|">아이디 member01</span>
+        <span id="my-joined" th:text="|가입일 ${#strings.substring(profile.joinedAt, 0, 10)}|">가입일 2026-01-01</span>
+        <a id="withdraw-link" th:href="@{/my/withdraw}">회원 탈퇴</a>
+    </p>
+    </div>
+</main>
+</body>
+</html>

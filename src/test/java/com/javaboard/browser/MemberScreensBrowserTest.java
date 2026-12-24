@@ -233,24 +233,22 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
         assertThat(page.locator("#profile-card .profile-nickname")).hasText(username + "-nick");
         // The header has no account links (they would repeat the sidebar card); on a phone the card is in the menu.
-        assertThat(page.locator("#site-header a[href='/my/profile'], #site-header form[action='/logout']")).hasCount(0);
+        assertThat(page.locator("#site-header a[href='/my'], #site-header form[action='/logout']")).hasCount(0);
         openPhoneMenu();
-        assertThat(page.locator("#profile-card a[href='/my/profile']")).isInViewport();
-        page.locator("#profile-card a[href='/my/profile']").click();
-        page.waitForURL("**/my/profile");
-        expectFitsTheScreen(screen + "-profile");
-        // The latest three sign-ins link to the full list of 90 days.
-        page.locator("#sign-ins-all").click();
+        assertThat(page.locator("#profile-card a[href='/my']")).isInViewport();
+        page.locator("#profile-card a[href='/my']").click();
+        page.waitForURL("**/my");
+        // 마이페이지 has the member's posts, comments, scraps and account together.
+        assertThat(page.locator("#my-articles")).containsText("쓴 글이 없습니다.");
+        assertThat(page.locator("#my-nickname")).containsText(username + "-nick");
+        expectFitsTheScreen(screen + "-my");
+        // The latest sign-in leads to the full list of 90 days.
+        page.locator("#my-sign-ins-link").click();
         page.waitForURL("**/my/sign-ins");
         assertThat(page.locator("#sign-in-list .sign-in").first()).isVisible();
         expectFitsTheScreen(screen + "-sign-ins");
-        page.goBack();
-        page.waitForURL("**/my/profile");
-        // 내 정보 only summarises the account; editing and withdrawing open from its links.
-        assertThat(page.locator("#account-summary")).containsText(username + "-nick");
-        assertThat(page.locator("#nickname")).hasCount(0);
 
-        // 내 글·내 댓글·스크랩 from the my page; a new member has none.
+        // 내 글·내 댓글·스크랩 from the words over each page; a new member has none.
         page.locator("#my-articles-link").click();
         page.waitForURL("**/my/articles");
         assertThat(page.locator(".activity-empty")).hasText("쓴 글이 없습니다.");
@@ -261,35 +259,40 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         page.locator("#my-scraps-link").click();
         page.waitForURL("**/my/scraps");
         assertThat(page.locator(".activity-empty")).hasText("스크랩한 글이 없습니다.");
-        page.navigate("/my/profile");
-        expectNoSidewaysScroll(screen + "-profile-links");
 
-        // 회원 정보 수정 asks for the password once more first.
-        page.locator("#edit-profile-link").click();
-        page.waitForURL("**/my/profile/edit");
-        assertThat(page.locator("#nickname")).hasCount(0);
-        page.locator("#reauth-password").fill(NEW_PASSWORD);
-        page.locator("#reauth-confirm-password").click();
-        assertThat(page.locator("#reauth-error")).hasText("비밀번호가 올바르지 않습니다.");
-        expectFitsTheScreen(screen + "-reauth");
-        page.locator("#reauth-password").fill(PASSWORD);
-        page.locator("#reauth-confirm-password").click();
-        assertThat(page.locator("#reauth-done")).isVisible();
-        expectFitsTheScreen(screen + "-edit");
-        assertThat(page.locator("#nickname")).hasValue(username + "-nick");
-
+        // 내 정보 changes a thing in its row. The first change asks for the password next to it; a wrong one keeps what was typed.
+        page.locator("#my-info-link").click();
+        page.waitForURL("**/my/profile");
+        expectFitsTheScreen(screen + "-profile");
+        page.locator("#row-nickname > summary").click();
         page.locator("#nickname").fill(username + "-new");
+        page.locator("#nickname-password").fill(NEW_PASSWORD);
+        expectFitsTheScreen(screen + "-nickname");
+        page.locator("#save-nickname").click();
+        assertThat(page.locator("#currentPassword-error")).hasText("비밀번호가 올바르지 않습니다.");
+        assertThat(page.locator("#nickname")).hasValue(username + "-new");
+        assertThat(page.locator("#nickname-password")).isFocused();
+        expectFitsTheScreen(screen + "-nickname-refused");
+        page.locator("#nickname-password").fill(PASSWORD);
+        page.locator("#save-nickname").click();
+        page.waitForURL("**/my/profile?saved");
+        assertThat(page.locator("#info-notice")).hasText("저장했습니다.");
+        assertThat(page.locator("#row-nickname .my-fact-now")).hasText(username + "-new");
+
+        // 마이페이지 leads straight to a row, and the confirmation just made still holds: no box for the password now.
+        page.locator("#my-home-link").click();
+        page.waitForURL("**/my");
+        page.locator("#my-password").click();
+        page.waitForURL("**/my/profile?edit=password");
+        assertThat(page.locator("#newPassword")).isFocused();
+        assertThat(page.locator("input[name=currentPassword]")).hasCount(0);
         page.locator("#newPassword").fill(NEW_PASSWORD);
         page.locator("#newPasswordConfirm").fill(NEW_PASSWORD);
-        page.locator("#currentPassword").fill(PASSWORD);
-        page.locator("form[action='/my/profile'] button[type=submit]").click();
-        page.waitForURL("**/my/profile/edit?updated");
-        assertThat(page.locator("#profile-notice")).hasText("회원정보를 저장했습니다.");
-        assertThat(page.locator("#nickname")).hasValue(username + "-new");
+        expectFitsTheScreen(screen + "-password");
+        page.locator("#save-password").click();
+        page.waitForURL("**/my/profile?saved");
 
-        // 회원 탈퇴 is a link on 내 정보, a tab away from the edit page; the confirmation just made still holds.
-        page.locator("#my-home-link").click();
-        page.waitForURL("**/my/profile");
+        // 회원 탈퇴 is a link at the foot of 내 정보 and asks for the password itself.
         page.locator("#withdraw-link").click();
         page.waitForURL("**/my/withdraw");
         page.locator("#withdraw-cancel").click();

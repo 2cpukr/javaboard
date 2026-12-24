@@ -10,6 +10,7 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.LoginAttemptLimiter;
 import com.javaboard.security.LoginLimitSettings;
+import com.javaboard.security.ReauthRequiredInterceptor;
 import com.javaboard.security.SignupLimit;
 import com.javaboard.service.member.AccountService;
 import com.javaboard.service.member.MemberAccountRules;
@@ -42,6 +43,7 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
 
     private static final String PASSWORD = "Member!pass1";
     private static final String NEW_PASSWORD = "Changed!pass2";
+    private static final String SAVED = "/my/profile?saved";
 
     @Autowired
     private UserRepository userRepository;
@@ -105,13 +107,12 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         assertThat(register).contains("id=\"username-hint\"");
 
         registered("self-required");
-        var client = signedIn("self-required", PASSWORD);
-        var profile = get(client, "/my/profile/edit").body();
-        for (var id : List.of("nickname", "email", "currentPassword")) {
-            assertThat(labelAndInput(profile, id)).as(id).contains("required-mark", "aria-required=\"true\"");
-        }
-        for (var id : List.of("newPassword", "newPasswordConfirm")) {
-            assertThat(labelAndInput(profile, id)).as(id).doesNotContain("required-mark", "aria-required");
+        var client = browser();
+        loginMember(client, "self-required", PASSWORD);
+        // The rows of 내 정보 say it to screen readers too; every box there is required (my-page.css hides the stars).
+        var rows = get(client, "/my/profile").body();
+        for (var id : List.of("nickname", "email", "newPassword", "newPasswordConfirm", "nickname-password", "password-password")) {
+            assertThat(labelAndInput(rows, id)).as(id).contains("aria-required=\"true\"");
         }
     }
 
@@ -232,17 +233,14 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
 
         var user = registered("self-same");
         var client = signedIn("self-same", PASSWORD);
-        var fields = new LinkedHashMap<String, String>(Map.of("nickname", "Self-Same", "email", "self-same@example.com",
-                "currentPassword", PASSWORD));
-        assertThat(submitForm(client, "/my/profile/edit", "/my/profile", fields).body())
+        assertThat(submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "Self-Same")).body())
                 .contains(MemberAccountRules.NICKNAME_IS_USERNAME);
 
         // One who has had it since before the rule changes other things without being asked for a new nickname.
         jdbcTemplate.update("UPDATE user_profiles SET nickname = 'self-same', nickname_key = 'self-same' WHERE user_id = ?",
                 user.getId());
-        fields.put("nickname", "self-same");
-        fields.put("email", "self-same2@example.com");
-        assertThat(submitForm(client, "/my/profile/edit", "/my/profile", fields).statusCode()).isEqualTo(302);
+        assertThat(location(submitForm(client, "/my/profile", "/my/email", Map.of("email", "self-same2@example.com"))))
+                .isEqualTo(SAVED);
     }
 
     @Test
@@ -270,90 +268,122 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         registered("self-landing");
         var client = signedIn("self-landing", PASSWORD);
 
-        var page = get(client, "/my/profile");
-        assertThat(page.statusCode()).isEqualTo(200);
-        assertThat(page.body()).contains("self-landing", "self-landing-nick", "self-landing@example.com",
-                "id=\"edit-profile-link\"", "id=\"withdraw-link\"").as("마이페이지 shows no form").doesNotContain("value=\"self-landing-nick\"");
+        var home = get(client, "/my");
+        assertThat(home.statusCode()).isEqualTo(200);
+        assertThat(home.body()).contains("id=\"my-articles\"", "id=\"my-comments\"", "id=\"my-scraps\"", "id=\"my-info\"",
+                        "self-landing-nick", "self-landing@example.com", "href=\"/my/profile?edit=nickname\"",
+                        "href=\"/my/profile?edit=email\"", "href=\"/my/profile?edit=password\"")
+                .as("마이페이지 shows no form").doesNotContain("value=\"self-landing-nick\"");
+        var info = get(client, "/my/profile");
+        assertThat(info.statusCode()).isEqualTo(200);
+        assertThat(info.body()).contains("아이디 self-landing<", "가입일 ", "value=\"self-landing-nick\"",
+                "value=\"self-landing@example.com\"", "id=\"withdraw-link\"");
         assertThat(get(client, "/admin/dashboard").statusCode()).isEqualTo(403);
     }
 
+    /** 내 정보 opens its rows without a question; the first change carries the password, the ones after it do not. */
     @Test
-    void editingAndWithdrawingOpenOnlyAfterThePasswordOnceMore() throws Exception {
+    void thePasswordIsAskedOnceAndNextToTheFirstChange() throws Exception {
         registered("self-gate");
         var client = browser();
         loginMember(client, "self-gate", PASSWORD);
+        assertThat(get(client, "/my/profile?edit=nickname").body())
+                .containsPattern("<details [^>]*id=\"row-nickname\"[^>]*open")
+                .contains("id=\"nickname-password\"", "id=\"email-password\"", "id=\"password-password\"")
+                .doesNotContain("id=\"currentPassword-error\"");
 
-        // 마이페이지 leads to both by buttons; each asks for the password first and changes nothing before it.
-        assertThat(get(client, "/my/profile").body()).contains("href=\"/my/profile/edit\"", "href=\"/my/withdraw\"");
-        var gate = get(client, "/my/profile/edit").body();
-        assertThat(gate).contains("id=\"reauth-password\"", "name=\"target\" value=\"edit\"")
-                .doesNotContain("value=\"self-gate-nick\"", "action=\"/my/profile\"");
-        assertThat(get(client, "/my/withdraw").body()).contains("id=\"reauth-password\"", "name=\"target\" value=\"withdraw\"")
-                .doesNotContain("id=\"withdraw-confirm\"");
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", "self-gate-new");
-        fields.put("email", "self-gate@example.com");
-        fields.put("currentPassword", PASSWORD);
-        assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?reauthExpired");
-        assertThat(location(submitForm(client, "/my/withdraw", "/my/withdraw", Map.of("password", PASSWORD))))
-                .isEqualTo("/my/withdraw?reauthExpired");
-        assertThat(userRepository.findByUsername("self-gate").orElseThrow().getStatus()).isEqualTo(MemberStatus.ACTIVE);
+        // Without it, or with a wrong one, nothing changes: the row opens again with what was typed and the reason.
+        var typed = new LinkedHashMap<String, String>(Map.of("edit", "nickname", "nickname", "self-gate-new", "currentPassword", ""));
+        for (var refused : List.of(Map.entry("", MemberSelfService.PASSWORD_REQUIRED),
+                Map.entry("Wrong!pass3", MemberSelfService.WRONG_PASSWORD))) {
+            typed.put("currentPassword", refused.getKey());
+            assertThat(location(submitForm(client, "/my/profile", "/my/nickname", typed))).isEqualTo("/my/profile?edit=nickname");
+            var row = get(client, "/my/profile?edit=nickname").body();
+            assertThat(row).contains("id=\"currentPassword-error\"", refused.getValue(), "value=\"self-gate-new\"")
+                    .doesNotContain("Wrong!pass3");
+            assertThat(nicknameOf("self-gate")).isEqualTo("self-gate-nick");
+            // The next look shows what is stored again.
+            assertThat(get(client, "/my/profile?edit=nickname").body()).contains("value=\"self-gate-nick\"")
+                    .doesNotContain("id=\"currentPassword-error\"", "self-gate-new");
+        }
+        typed.put("currentPassword", PASSWORD);
+        assertThat(location(submitForm(client, "/my/profile", "/my/nickname", typed))).isEqualTo(SAVED);
+        assertThat(get(client, SAVED).body()).contains("저장했습니다.", "value=\"self-gate-new\"")
+                .doesNotContain("name=\"currentPassword\"");
+        assertThat(location(submitForm(client, "/my/profile", "/my/email", Map.of("email", "self-gate2@example.com"))))
+                .isEqualTo(SAVED);
 
-        // A wrong password is a failed sign-in (counted and audited); the right one opens the page asked for.
-        var wrong = submitForm(client, "/my/profile/edit", "/my/reauth/password", Map.of("password", "Wrong!pass3", "target", "edit"));
-        assertThat(location(wrong)).isEqualTo("/my/profile/edit#reauth");
-        assertThat(get(client, "/my/profile/edit").body()).contains(MemberSelfService.WRONG_PASSWORD);
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM security_audit_logs WHERE action = 'LOGIN_FAILURE' AND path = '/my/reauth/password'",
-                Integer.class)).isPositive();
-        var right = submitForm(client, "/my/withdraw", "/my/reauth/password", Map.of("password", PASSWORD, "target", "withdraw"));
-        assertThat(location(right)).isEqualTo("/my/withdraw");
-        assertThat(get(client, "/my/withdraw").body()).contains("id=\"withdraw-confirm\"");
-        assertThat(get(client, "/my/profile/edit").body()).contains("value=\"self-gate-nick\"", "id=\"reauth-done\"");
-        assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
+        // Another browser signed in as the member confirms for itself.
+        var other = browser();
+        loginMember(other, "self-gate", PASSWORD);
+        assertThat(location(submitForm(other, "/my/profile", "/my/email",
+                Map.of("edit", "email", "email", "self-gate3@example.com", "currentPassword", "")))).isEqualTo("/my/profile?edit=email");
+        assertThat(jdbcTemplate.queryForObject("SELECT email FROM user_profiles WHERE nickname = 'self-gate-new'", String.class))
+                .isEqualTo("self-gate2@example.com");
+    }
+
+    /** A form opened while the confirmation lasted has no box for the password; it says so instead of losing the text. */
+    @Test
+    void aChangeSentAfterTheConfirmationRanOutIsNotSavedAndKeepsWhatWasTyped() throws Exception {
+        registered("self-late");
+        var client = browser();
+        loginMember(client, "self-late", PASSWORD);
+        assertThat(location(submitForm(client, "/my/profile", "/my/nickname", Map.of("edit", "nickname", "nickname", "self-late-new"))))
+                .isEqualTo("/my/profile?edit=nickname");
+        assertThat(get(client, "/my/profile?edit=nickname").body()).contains(ReauthRequiredInterceptor.EXPIRED,
+                "value=\"self-late-new\"", "id=\"nickname-password\"");
+        assertThat(nicknameOf("self-late")).isEqualTo("self-late-nick");
+    }
+
+    private String nicknameOf(String username) {
+        return jdbcTemplate.queryForObject("SELECT p.nickname FROM user_profiles p JOIN users u ON u.id = p.user_id "
+                + "WHERE u.username = ?", String.class, username);
     }
 
     @Test
     void theMemberPageNeedsASignedInMemberNotAnAdministrator() throws Exception {
-        var anonymous = get(browser(), "/my/profile");
-        assertThat(location(anonymous)).startsWith("/login");
+        for (var path : List.of("/my", "/my/profile")) {
+            assertThat(location(get(browser(), path))).as(path).startsWith("/login");
+        }
 
         var user = new User("self-admin", passwordEncoder.encode(PASSWORD));
         adminUserRepository.save(new AdminUser(userRepository.save(user), AdminRole.ADMIN));
         var admin = browser();
         login(admin, "self-admin", PASSWORD);
-        assertThat(get(admin, "/my/profile").statusCode()).isEqualTo(403);
+        for (var path : List.of("/my", "/my/profile")) {
+            assertThat(get(admin, path).statusCode()).as(path).isEqualTo(403);
+        }
     }
 
     @Test
-    void theProfileChangesOnlyWithTheCurrentPasswordAndIsAudited() throws Exception {
+    void eachRowSavesItsOwnValueAndIsAudited() throws Exception {
         var user = registered("self-profile");
-        var client = signedIn("self-profile", PASSWORD);
+        var client = browser();
+        loginMember(client, "self-profile", PASSWORD);
 
-        var wrong = new LinkedHashMap<String, String>();
-        wrong.put("nickname", "self-profile-new");
-        wrong.put("email", "self-profile-new@example.com");
-        wrong.put("newPassword", "");
-        wrong.put("newPasswordConfirm", "");
-        wrong.put("currentPassword", "Wrong!pass3");
-        var refused = submitForm(client, "/my/profile/edit", "/my/profile", wrong);
-        assertThat(refused.statusCode()).isEqualTo(200);
-        assertThat(refused.body()).contains(MemberSelfService.WRONG_PASSWORD, "id=\"currentPassword-error\"");
         // A wrong password here counts like a failed sign-in (same limits) and is in the security log.
-        assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("USER_ID", user.getId())
-                .containsEntry("PATH", "/my/profile/edit");
-        assertThat(jdbcTemplate.queryForObject("SELECT nickname FROM user_profiles WHERE user_id = ?", String.class,
-                user.getId())).isEqualTo("self-profile-nick");
+        submitForm(client, "/my/profile", "/my/nickname", Map.of("nickname", "self-profile-new", "currentPassword", "Wrong!pass3"));
+        assertThat(lastAudit("LOGIN_FAILURE")).containsEntry("USER_ID", user.getId()).containsEntry("PATH", "/my/profile");
+        assertThat(get(client, "/my/sign-ins").body()).contains("본인 확인", "실패 · 비밀번호가 틀림");
 
-        var right = new LinkedHashMap<>(wrong);
-        right.put("currentPassword", PASSWORD);
-        assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", right))).isEqualTo("/my/profile/edit?updated");
-        assertThat(get(client, "/my/profile/edit?updated").body()).contains("회원정보를 저장했습니다.", "value=\"self-profile-new\"");
+        assertThat(location(submitForm(client, "/my/profile", "/my/nickname",
+                Map.of("nickname", "self-profile-new", "currentPassword", PASSWORD)))).isEqualTo(SAVED);
         var profile = jdbcTemplate.queryForMap("SELECT nickname, email, nickname_changed_at FROM user_profiles WHERE user_id = ?",
                 user.getId());
-        assertThat(profile).containsEntry("NICKNAME", "self-profile-new").containsEntry("EMAIL", "self-profile-new@example.com");
+        assertThat(profile).containsEntry("NICKNAME", "self-profile-new").containsEntry("EMAIL", "self-profile@example.com");
         assertThat(profile.get("NICKNAME_CHANGED_AT")).isNotNull();
         assertThat(lastAudit("MEMBER_UPDATE")).containsEntry("USER_ID", user.getId()).containsEntry("IP_ADDRESS", "127.0.0.1");
+
+        // A refused value stays in its row, which is the only one open.
+        var refused = submitForm(client, "/my/profile", "/my/email", Map.of("edit", "email", "email", "not-an-email"));
+        assertThat(refused.statusCode()).isEqualTo(200);
+        assertThat(refused.body()).contains("올바른 이메일 형식이 아닙니다.", "value=\"not-an-email\"", "value=\"self-profile-new\"")
+                .containsPattern("<details [^>]*id=\"row-email\"[^>]*open")
+                .doesNotContainPattern("<details [^>]*id=\"row-nickname\"[^>]*open");
+        assertThat(location(submitForm(client, "/my/profile", "/my/email", Map.of("email", "self-profile-new@example.com"))))
+                .isEqualTo(SAVED);
+        assertThat(jdbcTemplate.queryForMap("SELECT nickname, email FROM user_profiles WHERE user_id = ?", user.getId()))
+                .containsEntry("NICKNAME", "self-profile-new").containsEntry("EMAIL", "self-profile-new@example.com");
     }
 
     @Autowired
@@ -362,25 +392,24 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     @Test
     void wrongCurrentPasswordsAreLimitedLikeSignIns() throws Exception {
         registered("self-guess");
-        var client = signedIn("self-guess", PASSWORD);
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", "self-guess");
-        fields.put("email", "self-guess@example.com");
-        fields.put("newPassword", "");
-        fields.put("newPasswordConfirm", "");
+        var client = browser();
+        loginMember(client, "self-guess", PASSWORD);
+        var fields = new LinkedHashMap<String, String>(Map.of("edit", "nickname", "nickname", "self-guess-new"));
         var limit = jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = ?", String.class,
                 LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '2' WHERE setting_key = ?", LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
         try {
             for (var guess : List.of("Guess!pass1", "Guess!pass2")) {
                 fields.put("currentPassword", guess);
-                assertThat(submitForm(client, "/my/profile/edit", "/my/profile", fields).body()).contains(MemberSelfService.WRONG_PASSWORD);
+                submitForm(client, "/my/profile", "/my/nickname", fields);
+                assertThat(get(client, "/my/profile?edit=nickname").body()).contains(MemberSelfService.WRONG_PASSWORD);
             }
             // Even the right password is refused for a while, as on the login page.
             fields.put("currentPassword", PASSWORD);
-            var refused = submitForm(client, "/my/profile/edit", "/my/profile", fields);
-            assertThat(refused.statusCode()).isEqualTo(200);
-            assertThat(refused.body()).contains("id=\"currentPassword-error\"", "로그인").doesNotContain(MemberSelfService.WRONG_PASSWORD);
+            submitForm(client, "/my/profile", "/my/nickname", fields);
+            assertThat(get(client, "/my/profile?edit=nickname").body()).contains("id=\"currentPassword-error\"", "로그인")
+                    .doesNotContain(MemberSelfService.WRONG_PASSWORD);
+            assertThat(nicknameOf("self-guess")).isEqualTo("self-guess-nick");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", limit, LoginLimitSettings.PER_ACCOUNT_AND_IP_KEY);
             loginLimiter.clear();
@@ -391,39 +420,30 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
     void aNewNicknameWaitsTheSetPeriodSinceTheLastChange() throws Exception {
         var user = registered("self-nickwait");
         var client = signedIn("self-nickwait", PASSWORD);
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", "self-nickwait-a");
-        fields.put("email", "self-nickwait@example.com");
-        fields.put("newPassword", "");
-        fields.put("newPasswordConfirm", "");
-        fields.put("currentPassword", PASSWORD);
         jdbcTemplate.update("UPDATE site_settings SET setting_value = '30일' WHERE setting_key = ?", NicknameChangeLimit.KEY);
         try {
             // The first change after signing up is free; the next waits 30 days from it.
-            assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
-            fields.put("nickname", "self-nickwait-b");
-            var refused = submitForm(client, "/my/profile/edit", "/my/profile", fields);
+            assertThat(location(changeNickname(client, "self-nickwait-a"))).isEqualTo(SAVED);
+            var refused = changeNickname(client, "self-nickwait-b");
             assertThat(refused.statusCode()).isEqualTo(200);
             assertThat(refused.body()).contains("id=\"nickname-error\"", "닉네임은 바꾼 뒤 30일이 지나야 다시 바꿀 수 있습니다.",
                     "value=\"self-nickwait-b\"");
-
-            // Other changes still save with the same nickname.
-            fields.put("nickname", "self-nickwait-a");
-            fields.put("email", "self-nickwait-new@example.com");
-            assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
             // The page says from when the nickname may be changed again.
-            assertThat(get(client, "/my/profile/edit").body()).containsPattern("id=\"nickname-hint\"[^>]*>[^<]*닉네임은 [0-9-]+ [0-9]+:[0-9]+부터 바꿀 수 있습니다.");
+            assertThat(get(client, "/my/profile").body())
+                    .containsPattern("id=\"nickname-hint\"[^>]*>[^<]*[0-9-]+ [0-9]+:[0-9]+부터 바꿀 수 있습니다.");
 
             jdbcTemplate.update("UPDATE user_profiles SET nickname_changed_at = ? WHERE user_id = ?",
                     java.sql.Timestamp.from(Instant.now().minus(31, ChronoUnit.DAYS)), user.getId());
-            assertThat(get(client, "/my/profile/edit").body()).doesNotContain("부터 바꿀 수 있습니다.");
-            fields.put("nickname", "self-nickwait-b");
-            assertThat(location(submitForm(client, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
+            assertThat(get(client, "/my/profile").body()).doesNotContain("부터 바꿀 수 있습니다.");
+            assertThat(location(changeNickname(client, "self-nickwait-b"))).isEqualTo(SAVED);
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = '0' WHERE setting_key = ?", NicknameChangeLimit.KEY);
         }
-        assertThat(jdbcTemplate.queryForObject("SELECT nickname FROM user_profiles WHERE user_id = ?", String.class,
-                user.getId())).isEqualTo("self-nickwait-b");
+        assertThat(nicknameOf("self-nickwait")).isEqualTo("self-nickwait-b");
+    }
+
+    private HttpResponse<String> changeNickname(HttpClient client, String nickname) throws Exception {
+        return submitForm(client, "/my/profile", "/my/nickname", Map.of("edit", "nickname", "nickname", nickname));
     }
 
     @Test
@@ -451,32 +471,35 @@ class MemberSelfServiceWebTest extends WebIntegrationTest {
         var editor = signedIn("self-password", PASSWORD);
         var other = signedIn("self-password", PASSWORD);
 
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", "self-password-nick");
-        fields.put("email", "self-password@example.com");
-        fields.put("newPassword", NEW_PASSWORD);
-        fields.put("newPasswordConfirm", NEW_PASSWORD);
-        fields.put("currentPassword", PASSWORD);
-        assertThat(location(submitForm(editor, "/my/profile/edit", "/my/profile", fields))).isEqualTo("/my/profile/edit?updated");
+        for (var refused : Map.of("short", "비밀번호는 공백 없이", "", "비밀번호").entrySet()) {
+            assertThat(changePassword(editor, refused.getKey(), refused.getKey()).body()).contains("id=\"newPassword-error\"", refused.getValue());
+        }
+        assertThat(location(changePassword(editor, NEW_PASSWORD, NEW_PASSWORD))).isEqualTo(SAVED);
 
         assertThat(get(editor, "/my/profile").statusCode()).isEqualTo(200);
         assertThat(location(get(other, "/my/profile"))).startsWith("/login");
         assertThat(loginRedirect(browser(), "self-password", PASSWORD)).isEqualTo("/login?error=true");
         assertThat(loginRedirect(browser(), "self-password", NEW_PASSWORD)).isEqualTo("/");
 
-        var mismatch = new LinkedHashMap<>(fields);
-        mismatch.put("currentPassword", NEW_PASSWORD);
-        mismatch.put("newPasswordConfirm", "Other!pass9");
-        assertThat(submitForm(editor, "/my/profile/edit", "/my/profile", mismatch).body())
-                .contains("비밀번호 확인이 일치하지 않습니다.");
+        assertThat(changePassword(editor, NEW_PASSWORD, "Other!pass9").body()).contains("비밀번호 확인이 일치하지 않습니다.")
+                .doesNotContain("Other!pass9", NEW_PASSWORD);
+    }
+
+    private HttpResponse<String> changePassword(HttpClient client, String password, String again) throws Exception {
+        return submitForm(client, "/my/profile", "/my/password", Map.of("edit", "password", "newPassword", password, "newPasswordConfirm", again));
     }
 
     @Test
     void withdrawingNeedsThePasswordThenSignsOutAndBlocksSignInAndSignUp() throws Exception {
         var user = registered("self-withdraw");
+        // The page asks for the password itself, also of a member who confirmed with a change of 내 정보 before.
         var client = signedIn("self-withdraw", PASSWORD);
-        var otherSession = signedIn("self-withdraw", PASSWORD);
+        var otherSession = browser();
+        loginMember(otherSession, "self-withdraw", PASSWORD);
+        assertThat(get(otherSession, "/my/withdraw").body()).contains("id=\"withdraw-confirm\"", "autocomplete=\"current-password\"");
 
+        assertThat(submitForm(client, "/my/withdraw", "/my/withdraw", Map.of("password", "")).body())
+                .contains(MemberSelfService.PASSWORD_REQUIRED);
         var refused = submitForm(client, "/my/withdraw", "/my/withdraw", Map.of("password", "Wrong!pass3"));
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(refused.body()).contains(MemberSelfService.WRONG_PASSWORD, "id=\"withdraw-confirm\"");

@@ -14,10 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 마이페이지 "신고 내역": the posts, comments and received messages the member reported and where handling stands, seen only by them (the
- * reported member is never told). Offered only while some open board takes reports ({@link #open()}; templates use
- * {@code @myReports}).
+ * reported member is never told). Offered only while some open board takes reports ({@link #open()}).
  */
-@Service("myReports")
+@Service
 public class MyReports {
 
     public static final int PAGE_SIZE = 20;
@@ -43,6 +42,13 @@ public class MyReports {
     @Transactional(readOnly = true)
     public boolean open() {
         return rules.messages() || boards.existsByUseReportTrueAndActiveTrue();
+    }
+
+    /** How many reports the member made, 0 while reporting is off. */
+    @Transactional(readOnly = true)
+    public long count(Long userId) {
+        long made = reports.countByReporterId(userId);
+        return made > 0 && open() ? made : 0;
     }
 
     /** The member's reports, newest first, a page (1-based) at a time. */

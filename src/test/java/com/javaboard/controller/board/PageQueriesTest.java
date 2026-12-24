@@ -111,6 +111,32 @@ class PageQueriesTest extends BoardWebTest {
     }
 
     /**
+     * 마이페이지 costs the same with one post, comment and scrap in its boxes and with full ones: a statement for each list,
+     * three for the account and one for each line of 내 정보 that has something to look up.
+     */
+    @Test
+    void theMembersFirstPageCostsTheSameHoweverMuchIsInItsBoxes() throws Exception {
+        var board = boardRepository.findByCode("pageq_board").orElseThrow();
+        jdbcTemplate.update("UPDATE boards SET use_scrap = true WHERE id = ?", board.getId());
+        members(Map.of("pageq-mine", "쿼리내것"));
+        var client = member("pageq-mine");
+        keepOne(client, board);
+        var before = statementCount(client, "/my");
+        assertThat(before).isLessThanOrEqualTo(12);
+        for (int i = 0; i < 5; i++) {
+            keepOne(client, board);
+        }
+        assertThat(statementCount(client, "/my")).isEqualTo(before);
+    }
+
+    /** Writes a post, comments on it and scraps it. */
+    private void keepOne(java.net.http.HttpClient client, Board board) throws Exception {
+        var path = "/boards/pageq_board/" + write(client, board, "내 쿼리 글", "내 본문");
+        submitForm(client, path, path + "/comments", Map.of("content", "내 쿼리 댓글"));
+        submitForm(client, path, path + "/scrap", Map.of());
+    }
+
+    /**
      * Tables production keeps in memory ({@code settings-cache-ttl}), which the tests read every time: a lookup per
      * row there is a memory lookup, not a statement.
      */

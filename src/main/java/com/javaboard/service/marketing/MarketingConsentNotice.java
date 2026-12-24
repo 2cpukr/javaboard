@@ -30,7 +30,7 @@ public class MarketingConsentNotice implements SiteSettingDefinitions {
     public static final String CHANNELS = "{받는방법}";
     public static final String WHERE_TO_STOP = "{그만받는곳}";
     /** What {@value #WHERE_TO_STOP} becomes: where members change the consent. */
-    public static final String STOP_PLACE = "마이페이지 > 내 정보의 \"선택 동의\"";
+    public static final String STOP_PLACE = "마이페이지 > 내 정보";
     public static final List<String> PLACEHOLDERS = List.of(SITE_NAME, AGREED_ON, CHANNELS, WHERE_TO_STOP);
     public static final String DEFAULT_SUBJECT = "[" + SITE_NAME + "] 마케팅 정보 수신 동의 안내";
     public static final String DEFAULT_BODY = "회원님은 " + AGREED_ON + "에 " + SITE_NAME + "의 마케팅 정보 수신에 동의하셨습니다(받는 방법: "

@@ -3,6 +3,7 @@ package com.javaboard.controller.member;
 import com.javaboard.domain.member.EmailVerification;
 import com.javaboard.repository.member.EmailVerificationRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.security.ReauthRequired;
 import com.javaboard.service.member.MemberMailSettings;
 import com.javaboard.service.member.reauth.ReauthService;
 import com.javaboard.support.FakeSocialServer;
@@ -13,11 +14,15 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.net.http.HttpClient;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Confirming who you are once more with a code mailed to the verified email (본인 재확인; the SNS way is in
  * {@code SocialLoginWebTest} and {@code AppSocialSignInTest}): only to a verified email, once a minute, a code works
- * once and only for its member, and with no way at all the page says to ask an administrator. Emails start with "rea".
+ * once and only for its member, and with no way at all the page says to ask an administrator. It stands in front of a row
+ * of 내 정보 only for an account without a password. Emails start with "rea".
  */
 @WithRecordedMail
 class ReauthTest extends SocialWebTest {
@@ -36,6 +42,9 @@ class ReauthTest extends SocialWebTest {
     @Autowired
     private EmailVerificationRepository verifications;
 
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping addresses;
 
     private static final Pattern CODE = Pattern.compile("확인 코드: ([A-Z0-9]{8})");
 
@@ -64,55 +73,112 @@ class ReauthTest extends SocialWebTest {
         return matcher.group(1);
     }
 
-    private static Map<String, String> profile(String nickname, String email) {
-        var fields = new LinkedHashMap<String, String>();
-        fields.put("nickname", nickname);
-        fields.put("email", email);
-        fields.put("newPassword", "");
-        fields.put("newPasswordConfirm", "");
-        return fields;
+    /** The row of the email, which such an account opens after the confirmation only. */
+    private static final String ROW = "/my/profile?edit=email";
+    private static final Map<String, String> TARGET = Map.of("target", "email");
+
+    private static Map<String, String> code(String typed) {
+        return Map.of("target", "email", "code", typed);
     }
 
     @Test
     void aCodeMailedToTheVerifiedEmailConfirmsOnce() throws Exception {
         var browser = browser();
         long member = snsMember(browser, "rea-code", "rea.code@example.com");
-        assertThat(get(browser, "/my/profile/edit").body()).doesNotContain("id=\"reauth-send-code\"");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email", Map.of())))
-                .as("unverified email").isEqualTo("/my/profile/edit?reauthError=noemail#reauth");
+        // 내 정보 itself is open; its rows lead to the confirmation, all but the ones that need none.
+        siteSettings().set("policy.marketing.enabled", "true");
+        try {
+            assertThat(get(browser, "/my/profile").body())
+                    .contains("<a id=\"row-email\" href=\"" + ROW + "\"", "<details id=\"row-consents\"")
+                    .doesNotContain("<details id=\"row-email\"", "name=\"currentPassword\"", "value=\"rea.code@example.com\"");
+        } finally {
+            siteSettings().set("policy.marketing.enabled", "false");
+        }
+        assertThat(get(browser, ROW).body()).contains("id=\"reauth\"").doesNotContain("id=\"reauth-send-code\"");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email", TARGET)))
+                .as("unverified email").isEqualTo(ROW + "&reauthError=noemail");
         assertThat(RecordingMail.SENT).isEmpty();
 
         verified(member);
-        assertThat(get(browser, "/my/profile/edit").body()).contains("id=\"reauth-send-code\"", "id=\"reauth-naver\"");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email", Map.of())))
-                .isEqualTo("/my/profile/edit?reauthCodeSent#reauth");
+        assertThat(get(browser, ROW).body()).contains("id=\"reauth-send-code\"", "id=\"reauth-naver\"");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email", TARGET))).isEqualTo(ROW + "&reauthCodeSent");
+        assertThat(get(browser, ROW + "&reauthCodeSent").body()).contains("id=\"reauth-code-sent\"");
         var code = mailedCode();
         assertThat(RecordingMail.SENT.getFirst().getTo()).containsExactly("rea.code@example.com");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email", Map.of())))
-                .as("once a minute").isEqualTo("/my/profile/edit?reauthError=wait#reauth");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email", TARGET)))
+                .as("once a minute").isEqualTo(ROW + "&reauthError=wait");
 
         // Someone else's code does nothing here.
         var other = browser();
         long otherMember = snsMember(other, "rea-other", "rea.other@example.com");
         verified(otherMember);
         RecordingMail.clear();
-        submitForm(other, "/my/profile/edit", "/my/reauth/email", Map.of());
+        submitForm(other, ROW, "/my/reauth/email", TARGET);
         var otherCode = mailedCode();
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", otherCode))))
-                .isEqualTo("/my/profile/edit?reauthError=code#reauth");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", "WRONG234"))))
-                .isEqualTo("/my/profile/edit?reauthError=code#reauth");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/profile", profile("rea-code닉", "rea.code2@example.com"))))
-                .as("nothing is saved before the confirmation").isEqualTo("/my/profile/edit?reauthExpired");
+        for (var wrong : new String[]{otherCode, "WRONG234"}) {
+            assertThat(location(submitForm(browser, ROW, "/my/reauth/email/confirm", code(wrong)))).isEqualTo(ROW + "&reauthError=code");
+        }
+        var change = Map.of("edit", "email", "email", "rea.code2@example.com");
+        assertThat(location(submitForm(browser, ROW, "/my/email", change))).as("nothing is saved before the confirmation").isEqualTo(ROW);
+        assertThat(get(browser, ROW).body()).contains("id=\"reauth-expired\"", "id=\"reauth-send-code\"");
+        assertThat(emailOf(member)).isEqualTo("rea.code@example.com");
 
         // Typed in lower case with a dash, it still matches; then the new email is saved, and the code is spent.
         var typed = code.substring(0, 4).toLowerCase() + "-" + code.substring(4);
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", typed))))
-                .isEqualTo("/my/profile/edit");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/profile", profile("rea-code닉", "rea.code2@example.com"))))
-                .isEqualTo("/my/profile/edit?updated");
-        assertThat(location(submitForm(browser, "/my/profile/edit", "/my/reauth/email/confirm", Map.of("code", code))))
-                .as("used").isEqualTo("/my/profile/edit?reauthError=code#reauth");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email/confirm", code(typed)))).isEqualTo(ROW);
+        assertThat(get(browser, ROW).body()).containsPattern("<details [^>]*id=\"row-email\"[^>]*open")
+                .contains("value=\"rea.code@example.com\"").doesNotContain("name=\"currentPassword\"");
+        assertThat(location(submitForm(browser, ROW, "/my/email", change))).isEqualTo("/my/profile?saved");
+        assertThat(emailOf(member)).isEqualTo("rea.code2@example.com");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email/confirm", code(code)))).as("used").isEqualTo(ROW + "&reauthError=code");
+    }
+
+    private String emailOf(long member) {
+        return jdbcTemplate.queryForObject("SELECT email FROM user_profiles WHERE user_id = ?", String.class, member);
+    }
+
+    /**
+     * 내 정보 is open to look at, so each change asks for itself ({@link ReauthRequired}). A new POST of the member's pages is
+     * in neither list until someone decides which of the two it is.
+     */
+    @Test
+    void everyChangeToTheAccountAsksWhoItIs() {
+        var asks = new TreeSet<String>();
+        var others = new TreeSet<String>();
+        addresses.getHandlerMethods().forEach((address, handler) -> {
+            if (address.getMethodsCondition().getMethods().contains(RequestMethod.POST)
+                    && handler.getBeanType().getPackageName().equals(getClass().getPackageName())) {
+                boolean asking = AnnotatedElementUtils.hasAnnotation(handler.getMethod(), ReauthRequired.class)
+                        || AnnotatedElementUtils.hasAnnotation(handler.getBeanType(), ReauthRequired.class);
+                address.getPatternValues().stream().filter(path -> path.startsWith("/my")).forEach((asking ? asks : others)::add);
+            }
+        });
+        assertThat(asks).containsExactly("/my/bio", "/my/email", "/my/icon", "/my/icon/delete", "/my/nickname", "/my/password",
+                "/my/signature", "/my/social/{provider}/link", "/my/social/{provider}/unlink", "/my/username");
+        assertThat(others).containsExactly(
+                // Shows less of the member or ends a sign-in.
+                "/my/ai", "/my/ai/apps/{id}/delete",
+                // Withdrawing an agreement is as easy as giving it.
+                "/my/consents",
+                // Mails the address the account already has.
+                "/my/email-verification",
+                // The confirmation itself.
+                "/my/reauth/email", "/my/reauth/email/confirm", "/my/reauth/sns/{provider}",
+                "/my/scraps/{id}/delete", "/my/sign-ins/end-others",
+                // Asks for the password itself, every time.
+                "/my/withdraw");
+    }
+
+    /** An account with a password types it with the change; the code and the SNS sign-in are not offered to it. */
+    @Test
+    void anAccountWithAPasswordIsNotAskedForACode() throws Exception {
+        members().member("rea-password", "Member!pass1", "rea비밀번호");
+        var browser = browser();
+        loginMember(browser, "rea-password", "Member!pass1");
+        assertThat(get(browser, ROW).body()).contains("id=\"email-password\"").doesNotContain("id=\"reauth\"");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email", TARGET))).isEqualTo(ROW + "&reauthError=unavailable");
+        assertThat(location(submitForm(browser, ROW, "/my/reauth/email/confirm", code("AAAA2222")))).isEqualTo(ROW + "&reauthError=unavailable");
+        assertThat(RecordingMail.SENT).isEmpty();
     }
 
     @Test
@@ -121,7 +187,7 @@ class ReauthTest extends SocialWebTest {
         long member = snsMember(browser, "rea-none", "rea.none@example.com");
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'social.naver.enabled'");
         try {
-            var page = get(browser, "/my/profile/edit").body();
+            var page = get(browser, ROW).body();
             assertThat(page).contains("id=\"reauth-none\"", "관리자에게 문의하세요").doesNotContain("id=\"reauth-naver\"");
         } finally {
             jdbcTemplate.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'social.naver.enabled'");

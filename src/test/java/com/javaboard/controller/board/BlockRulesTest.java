@@ -173,8 +173,9 @@ class BlockRulesTest extends BoardWebTest {
         var path = "/boards/brl_free/" + id;
         assertThat(page(blocker, path)).as("the block stays").contains("차단한 회원의 글입니다.", "data-member-block=\"/my/blocks\"");
         var blocks = page(blocker, "/my/blocks");
-        assertThat(blocks).contains("지금은 회원 차단을 쓰지 않아", "my-blocks-link", "/my/blocks/" + key("brl-b") + "/delete")
+        assertThat(blocks).contains("지금은 회원 차단을 쓰지 않아", "/my/blocks/" + key("brl-b") + "/delete")
                 .doesNotContain("name=\"nickname\"", "차단 규칙");
+        assertThat(page(blocker, "/my/profile")).as("a block to lift").contains("id=\"my-blocks-link\"");
         assertThat(submitForm(blocker, "/my/blocks", "/my/blocks", Map.of("nickname", "규칙가")).body())
                 .contains(BlockLimits.OFF);
         assertThat(appCall("GET", "/api/v1/app", null, null).body()).contains("\"memberBlocks\":false");

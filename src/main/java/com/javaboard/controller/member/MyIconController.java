@@ -4,6 +4,7 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.ReauthRequired;
+import com.javaboard.security.ReauthTarget;
 import com.javaboard.service.member.icon.MemberIconService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,15 +16,13 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * The nickname icon box of the member page ({@link MemberIconService}): upload a picture or take it away, then back
- * to the page; a refused picture comes back as {@code iconError}. Not found while administrators have icons off.
+ * The row "닉네임 아이콘" of 내 정보 ({@link MyInfoPage}, {@link MemberIconService}): upload a picture or take it away; a
+ * refused picture comes back to the row as {@code iconError}. Not found while administrators have icons off.
  */
 @SitePage
 @ReauthRequired
 @RequestMapping("/my/icon")
 public class MyIconController {
-
-    private static final String BACK = "redirect:" + MyPageController.EDIT;
 
     private final MemberIconService icons;
 
@@ -37,10 +36,10 @@ public class MyIconController {
         requireEnabled();
         try {
             icons.upload(principal.getUserId(), file);
-            return BACK + "?iconSaved#icon";
+            return MyInfoPage.SAVED;
         } catch (BusinessException e) {
             redirect.addFlashAttribute("iconError", e.getMessage());
-            return BACK + "#icon";
+            return "redirect:" + ReauthTarget.ICON.path();
         }
     }
 
@@ -48,7 +47,7 @@ public class MyIconController {
     public String remove(@AuthenticationPrincipal DatabaseUserPrincipal principal) {
         requireEnabled();
         icons.remove(principal.getUserId());
-        return BACK + "?iconRemoved#icon";
+        return MyInfoPage.SAVED;
     }
 
     private void requireEnabled() {

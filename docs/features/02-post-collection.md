@@ -12,7 +12,7 @@
 - 스타일: 사진 타일 `TILES`, 잡지형 `MAGAZINE`, 목록형 `LIST`(`collection/parts.html`, `src/main/tailwind/collection.css`).
 - 색 테마: 관리자가 고르는 사이트 테마 목록 그대로(`SiteTheme.choices()`, 사이트 저장소가 더한 것 포함). 고르지 않으면 사이트 테마를 따릅니다.
 - 테마 가져오기(`service/collection/theme`): `tweakcn.com` 테마 주소 또는 붙여 넣은 daisyUI·shadcn 코드에서 색 여섯 개만 읽습니다. 서버는 `https://tweakcn.com/r/themes/<id>`만 열고 이동을 따라가지 않으며 크기와 시간을 제한합니다. 글자가 배경에 묻히면 글자색만 고치고 고치기 전후를 보여 줍니다. 저장한 색은 `/collections/theme?c=<색>`이 CSS로 내보냅니다(인라인 스타일 없음).
-- 관리: 마이페이지 "내 글 모음"(`/my/collection`). 변경은 회원 감사 로그 `MEMBER_COLLECTION_UPDATE`에 종류만 남깁니다(꼬리말 내용·색 없음). 꼬리말은 "저장된 것에서 단어 찾기"로 찾습니다(`CollectionWordScan`).
+- 관리: 내 정보의 "내 글 모음" 줄(`/my/collection`). 변경은 회원 감사 로그 `MEMBER_COLLECTION_UPDATE`에 종류만 남깁니다(꼬리말 내용·색 없음). 꼬리말은 "저장된 것에서 단어 찾기"로 찾습니다(`CollectionWordScan`).
 - 글을 지우면 모음에서도 빠지고, 다른 게시판으로 옮기면 자리를 지킵니다(`CollectionPostEvents`).
 - 속도: 누가 무엇을 보는지(글이 있는지, 비밀글, 게시판 권한, 모음이 열렸는지)는 요청마다 확인하고 저장해 두지 않습니다. 그래서 지우거나 닫은 것은 바로 다음 화면부터 보이지 않습니다. 오래 걸리는 것만 다시 씁니다.
   - 글 앞부분과 사진 주소는 `CollectionTeasers`가 서버 메모리에 둡니다(글을 고치면 바로 새로 읽음, 최대 10분).

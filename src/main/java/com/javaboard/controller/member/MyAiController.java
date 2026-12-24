@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
- * 마이페이지 "AI 앱(MCP)": whether the member keeps their posts and comments away from AI apps, and the AI apps they
- * allowed, each with a button that ends its access. Shown while administrators keep the MCP connector open to visitors
- * or members.
+ * The row "AI 앱" of 내 정보 ({@link MyInfoPage}): whether the member keeps their posts and comments away from AI apps, and
+ * the AI apps they allowed, each with a button that ends its access. Shown while administrators keep the MCP connector
+ * open to visitors or members.
  */
 @SitePage
 @RequestMapping("/my/ai")
@@ -35,18 +35,18 @@ public class MyAiController {
     public String choose(@RequestParam(defaultValue = "false") boolean hide,
                          @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         hidden.choose(principal.getUserId(), hide);
-        return "redirect:/my/profile?aiSaved#ai";
+        return "redirect:" + McpAuthorizationService.CONNECTIONS + "&saved";
     }
 
     @PostMapping("/apps/{id}/delete")
     public String disconnect(@PathVariable Long id, @AuthenticationPrincipal DatabaseUserPrincipal principal) {
         authorization.disconnect(principal.getUserId(), id);
-        return "redirect:/my/profile?aiDisconnected#ai";
+        return "redirect:" + McpAuthorizationService.CONNECTIONS + "&aiDisconnected";
     }
 
-    /** The card's data ({@code ai}, {@link McpMemberCard}), or nothing while the connector is closed to everyone. */
+    /** The row's data ({@code ai}, {@link McpMemberCard}), or nothing while the connector is closed to everyone. */
     @Component
-    static class Section implements MyHomeSection {
+    static class Section implements MyInfoSection {
 
         private final McpMemberCard card;
         private final HttpServletRequest request;

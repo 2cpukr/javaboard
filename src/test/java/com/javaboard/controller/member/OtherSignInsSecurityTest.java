@@ -10,7 +10,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * "다른 기기 모두 로그아웃" on 마이페이지 ends the member's other browsers and the app, keeps the browser it was pressed in
+ * "다른 기기 모두 로그아웃" on 로그인 기록 ends the member's other browsers and the app, keeps the browser it was pressed in
  * and leaves other members alone; so does a changed username, on the web and in the app. Usernames start with "others-".
  */
 class OtherSignInsSecurityTest extends WebIntegrationTest {
@@ -40,8 +40,9 @@ class OtherSignInsSecurityTest extends WebIntegrationTest {
         String refresh = JsonPath.read(app, "$.tokens.refreshToken");
         assertThat(home(elsewhere)).isEqualTo(200);
 
-        var answer = submitForm(here, "/my/profile", END, Map.of());
-        assertThat(location(answer)).endsWith("/my/profile?othersSignedOut#sign-in-history");
+        var answer = submitForm(here, "/my/sign-ins", END, Map.of());
+        assertThat(location(answer)).endsWith("/my/sign-ins?othersSignedOut");
+        assertThat(get(here, location(answer)).body()).contains("다른 기기를 모두 로그아웃했습니다.");
 
         assertThat(home(here)).isEqualTo(200);
         assertThat(home(friend)).isEqualTo(200);
@@ -61,9 +62,9 @@ class OtherSignInsSecurityTest extends WebIntegrationTest {
 
         var here = signedIn("others-web");
         var elsewhere = signedIn("others-web");
-        confirmIdentity(here, PASSWORD);
-        assertThat(location(submitForm(here, "/my/profile/edit", "/my/username", Map.of("username", "others-web2"))))
-                .isEqualTo("/my/profile/edit?usernameChanged");
+        var change = Map.of("username", "others-web2", "currentPassword", PASSWORD);
+        assertThat(location(submitForm(here, "/my/profile", "/my/username", change))).isEqualTo("/my/profile?saved");
+        assertThat(get(here, "/my/profile").body()).as("only once").contains("아이디 others-web2<").doesNotContain("id=\"row-username\"");
         assertThat(home(here)).as("the browser it was changed in").isEqualTo(200);
         assertThat(home(elsewhere)).isEqualTo(302);
 

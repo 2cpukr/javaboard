@@ -1,11 +1,11 @@
 # 회원 프로필 (Member bio)
 
-- 관리자 설정 `member.bio_enabled`(`MemberBioSwitch`, 기본 끔)를 켜고, 회원이 "자기소개 공개"를 체크해야 보입니다. 꺼져 있으면 마이페이지 칸 없음, `POST /my/bio`·`GET /members/{id}/profile` 404, `Author.profile`은 늘 false(쿼리 결과를 무시, 추가 쿼리 없음), 저장된 프로필은 그대로 둠.
+- 관리자 설정 `member.bio_enabled`(`MemberBioSwitch`, 기본 끔)를 켜고, 회원이 "자기소개 공개"를 체크해야 보입니다. 꺼져 있으면 내 정보에 줄 없음, `POST /my/bio`·`GET /members/{id}/profile` 404, `Author.profile`은 늘 false(쿼리 결과를 무시, 추가 쿼리 없음), 저장된 프로필은 그대로 둠.
 - V60 `member_bios`(`user_id` PK·FK, `content` TEXT, `is_public`, 시각)와 `user_profiles.bio_shown`(공개이고 글자가 있을 때만 true). 쓰기는 `MemberBioService.save`만(`markBioShown`으로 함께 맞춤), 감사 `MEMBER_BIO_UPDATE`(내용은 기록 안 함). 회원 완전 삭제 때 `MemberAccountDataCleaner`가 지움, 탈퇴 회원은 이름이 "탈퇴한 회원"이 되어 보이지 않음.
-- 마이페이지 `POST /my/bio`(`BioForm`: 글자만, `@PlainText`·`@NoBannedWords`, 길이 `MemberBioLimit` 설정 `member.bio_max_length` 기본 200자 10~5,000, 빈 글 허용).
+- 내 정보 "자기소개" `POST /my/bio`(`BioForm`: 글자만, `@PlainText`·`@NoBannedWords`, 길이 `MemberBioLimit` 설정 `member.bio_max_length` 기본 200자 10~5,000, 빈 글 허용).
 - 쿼리: 글쓴이 이름 쿼리(`UserProfileRepository.findNicknames`)가 `bio_shown`도 함께 읽어 `MemberDisplayNames.Author.profile`이 됩니다. 프로필이 없거나 비공개면 추가 쿼리 0개. 자기소개는 글 아래에 보이지 않고 닉네임 메뉴 "프로필 보기"에서만 보입니다(그누보드처럼 자기소개와 서명을 나눔, 사용자 결정). 댓글·글쓴이 이름은 `authorProfile`만(내용 안 읽음). 목록은 프로필 메뉴를 넣지 않음.
 - 서명(V73): 관리자 설정 `member.signature_enabled`(`MemberBioSwitch.signaturesEnabled`, 기본 끔).
-  - 마이페이지 "서명" `POST /my/signature`(`SignatureForm`, 길이 `MemberSignatureLimit` 설정 `member.signature_max_length` 기본 200자 10~2,000, 빈 글이면 안 보임), 공개 체크 없이 그 회원의 모든 글 아래 `#author-signature`(주소는 링크).
+  - 내 정보 "서명" `POST /my/signature`(`SignatureForm`, 길이 `MemberSignatureLimit` 설정 `member.signature_max_length` 기본 200자 10~2,000, 빈 글이면 안 보임), 공개 체크 없이 그 회원의 모든 글 아래 `#author-signature`(주소는 링크).
   - 저장은 `member_bios.signature`, `user_profiles.signature_shown`(글자가 있을 때 true)을 글쓴이 이름 쿼리가 함께 읽어 서명 없는 회원은 추가 쿼리 0개, 있으면 글 보기에서 서명 칸만 1번(`MemberBioService.signatureUnder` → `ArticleView.authorSignature`).
   - 감사는 자기소개와 같은 `MEMBER_BIO_UPDATE`.
   - 앱: `GET·PUT /api/v1/me/signature` `{signature, maxLength}`, 글 보기 JSON `article.authorSignature`(예전 `authorBio` 대신, 꺼지면 404·null).

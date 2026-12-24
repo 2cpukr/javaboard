@@ -78,6 +78,7 @@ class ListColumnsTest extends BoardWebTest {
     void theMyPageListsReadNoPostText() throws Exception {
         var writer = member("listcol-writer");
         assertThat(loadsDuring(Article.class, () -> {
+            assertThat(page(writer, "/my")).contains("가운데 글", "목록 칸 댓글");
             assertThat(page(writer, "/my/articles")).contains("가운데 글");
             assertThat(page(writer, "/my/comments")).contains("목록 칸 댓글", "가운데 글");
             assertThat(page(writer, "/my/scraps")).contains("가운데 글");

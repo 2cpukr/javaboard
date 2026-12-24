@@ -5,12 +5,12 @@
     <title th:text="'차단 관리 | ' + ${@generalSiteSettings.title()}">차단 관리 | Javaboard</title>
 </head>
 <body>
-<!--/* 차단 관리 (MessageBlockController, linked from the member page): the members the viewer blocked: neither side can send the other a message, and their posts and comments are
+<!--/* 차단 관리 (MessageBlockController, linked from 내 정보): the members the viewer blocked: neither side can send the other a message, and their posts and comments are
        covered for the viewer (BlockedMembers). The blocked member is not told. The block rules (BlockLimits) are listed; the
        form shows only while the viewer meets them (blockAllowed); blocking costs blockCost points (asked first). */-->
 <main id="content" class="my-page">
     <h1 class="sr-only">차단 관리</h1>
-    <nav th:replace="~{fragments/my :: tabs('blocks')}"></nav>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <p th:if="${param.blocked}" role="status" data-toast class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단했습니다. 서로 쪽지를 보낼 수 없고, 그 회원의 글·댓글은 가려집니다.</p>
     <p th:if="${param.unblocked}" role="status" data-toast class="rounded-lg bg-slate-200 px-4 py-3 text-sm text-slate-700">차단을 풀었습니다.</p>
     <div class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">

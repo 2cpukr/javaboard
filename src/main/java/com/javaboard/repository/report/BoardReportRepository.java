@@ -60,6 +60,9 @@ public interface BoardReportRepository extends JpaRepository<BoardReport, Long> 
             countQuery = "select count(r) from BoardReport r where r.reporterId = :userId")
     Page<MyReportRow> findByReporter(@Param("userId") Long userId, Pageable pageable);
 
+    /** Reports this member made. */
+    long countByReporterId(Long reporterId);
+
     /** Reports this member made since {@code since} (a day's reports). */
     long countByReporterIdAndCreatedAtGreaterThanEqual(Long reporterId, Instant since);
 

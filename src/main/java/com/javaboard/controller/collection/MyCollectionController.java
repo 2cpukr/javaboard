@@ -1,13 +1,16 @@
 package com.javaboard.controller.collection;
 
+import com.javaboard.controller.member.MyInfoLine;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.domain.collection.CollectionStyle;
+import com.javaboard.domain.collection.PostCollection;
 import com.javaboard.domain.collection.PostCollectionImage;
 import com.javaboard.dto.collection.CollectionFooterForm;
 import com.javaboard.dto.common.MoveDirection;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.collection.CollectionAddresses;
+import com.javaboard.service.collection.CollectionDirectory;
 import com.javaboard.service.collection.CollectionEditor;
 import com.javaboard.service.collection.CollectionFooters;
 import com.javaboard.service.collection.CollectionImages;
@@ -15,7 +18,9 @@ import com.javaboard.service.collection.CollectionItems;
 import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.theme.ImportedTheme;
 import com.javaboard.service.collection.theme.ThemeImport;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -26,6 +31,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
@@ -199,5 +205,28 @@ public class MyCollectionController {
     private static String saved(RedirectAttributes flash, String message, String box) {
         flash.addFlashAttribute("saved", message);
         return PAGE + (box.isEmpty() ? "" : "#" + box);
+    }
+
+    /** Whether it is open now, on 내 정보, while the site has collections. */
+    @Component
+    @Order(50)
+    static class Line implements MyInfoLine {
+
+        private final CollectionSwitch collectionSwitch;
+        private final CollectionDirectory collections;
+
+        Line(CollectionSwitch collectionSwitch, CollectionDirectory collections) {
+            this.collectionSwitch = collectionSwitch;
+            this.collections = collections;
+        }
+
+        @Override
+        public Optional<MyInfoLine.Line> of(Long userId) {
+            if (!collectionSwitch.enabled()) {
+                return Optional.empty();
+            }
+            boolean open = collections.own(userId).filter(PostCollection::isOpen).isPresent();
+            return Optional.of(new MyInfoLine.Line("my-collection-link", "내 글 모음", open ? "열림" : "닫힘", "/my/collection"));
+        }
     }
 }

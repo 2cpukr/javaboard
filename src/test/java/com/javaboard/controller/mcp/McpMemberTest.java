@@ -209,7 +209,7 @@ class McpMemberTest extends McpTestSupport {
         var matcher = APP_ID.matcher(page.substring(page.indexOf("끊을 앱")));
         assertThat(matcher.find()).isTrue();
         var ended = submitForm(browser, "/my/profile", matcher.group(0), Map.of());
-        assertThat(location(ended)).isEqualTo("/my/profile?aiDisconnected#ai");
+        assertThat(location(ended)).isEqualTo("/my/profile?edit=ai&aiDisconnected");
         assertThat(lastAudit("MEMBER_MCP_DISCONNECT").get("detail").toString()).endsWith("app=끊을 앱");
         assertThat(legacy(MEMBER, token, "initialize", "{}").statusCode()).isEqualTo(401);
         assertThat(page(browser, "/my/profile")).doesNotContain("끊을 앱");

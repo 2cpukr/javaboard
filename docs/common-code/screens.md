@@ -18,7 +18,7 @@
 - 관리자 화면 폭: `<main>` 바로 안의 `div`에 늘 `admin-page`(왼쪽 정렬 최대 1200px, 표는 `min-w-full`로 꽉 참). 입력만 있는 상자는 `admin-form`을 더함(상자는 같은 폭, 머리를 뺀 안쪽 내용만 최대 900px).
   - 최소 폭은 `admin/layout.html`의 `body.admin-body`(md 이상 1264px, 넘치면 가로 스크롤).
   - `mx-auto`·`max-w-*`를 따로 쓰지 않음(`src/main/tailwind/admin.css`, `AdminPageWidthTest`)
-- 공통 레이아웃: `admin/layout.html`(관리자), `layouts/default.html`(공개 화면: 헤더·본문·우측 사이드바·푸터), `layouts/narrow.html`(폼 화면: 사이드바 없음, 머리글 아래 간격은 `default.html`과 같고 `<main>`에 위아래 여백을 두지 않음), `layouts/popup.html`(쪽지 창: 탭과 본문만); 마이페이지 화면은 `<main class="my-page">` 맨 앞에 메뉴 `fragments/my :: tabs(current)`, 그 아래 상자(`src/main/tailwind/my-page.css`: 왼쪽 이름·오른쪽 내용 `my-section`·`my-label`, 한 줄 `my-line`·`my-end`, 목록 `my-rows`, 작은 단추 `my-button`, 펼치는 줄 `my-fold`), 새 화면은 `MyPagesBrowserTest`의 주소 목록에도 더함
+- 공통 레이아웃: `admin/layout.html`(관리자), `layouts/default.html`(공개 화면: 헤더·본문·우측 사이드바·푸터), `layouts/narrow.html`(폼 화면: 사이드바 없음, 머리글 아래 간격은 `default.html`과 같고 `<main>`에 위아래 여백을 두지 않음), `layouts/popup.html`(쪽지 창: 탭과 본문만); 마이페이지 화면은 `<main class="my-page">` 맨 앞에 메뉴 `fragments/my :: tabs(current)`, 그 아래 상자(`src/main/tailwind/my-page.css`: 왼쪽 이름·오른쪽 내용 `my-section`·`my-label`, 한 줄 `my-line`·`my-end`, 목록 `my-rows`, 작은 버튼 `my-button`, 펼치는 줄 `my-fold`; 내 정보의 줄 `my-fact`와 그 자리에 열리는 폼 `my-row-form`은 `fragments/my :: fact`·`row`·`currentPassword`·`rowButtons`로), 새 화면은 `MyPagesBrowserTest`의 주소 목록에도 더함
 - 공개·회원 화면 조각: `fragments/social.html`(SNS 버튼), `fragments/head.html`, `header.html`(로고=홈과 사이트 검색; 계정 링크는 사이드바 프로필 카드에만), `header-actions.html`(휴대폰 머리글 아이콘 `actions`: 로그인 또는 쪽지·알림, 메뉴 버튼 `#board-menu-toggle` — 사이트가 `header.html`을 바꿔도 이것을 씀), `sidebar.html`(사이드바 배치만),
   - `sidebar-parts.html`(사이드바 부품 `loginCard`·`profileCard`·`menuNav`·`menu`·`siteInfo`(휴대폰 메뉴 안 "사이트 정보")·`stats` — 사이트가 `sidebar.html`을 바꿔도 이것을 씀, 휴대폰에서 여닫기는 `site-ui/common.js`와 `site.css`), `profile-name.html`(프로필 카드 이름 줄 `name`, 사이트가 이 줄만 바꿀 때 덮어씀),
   - `attendance.html`(출석 화면 카드 `calendarCard`·`todayCard`·`rankingCard`·`rulesCard` — 사이트가 `templates/attendance.html`로 배치만 바꿔도 이것을 씀; 카드 안 게임 부분은 `attendance-games/<게임>.html`의 `form(view)`·`result(view)`·`rules(view)`, 출석 게임은 `service/attendance/AttendanceGame` 빈),
@@ -40,7 +40,8 @@
   - 글·댓글 폼의 거절 이유를 그 칸에 보이기는 `static/site-ui/form-errors.js`(보내기 전 최소 글자 수 확인은 `fragments/form :: minLength(종류, 칸 선택자, 비었을 때 문구)`를 폼 가까이에; 서버가 돌려보낸 폼의 오류를 지금 화면에 옮기기는 `window.javaboardFormErrors.take(form, html)`, 칸 하나에 보이고 지우기는 `show(칸, 문구)`·`clear(칸)`),
   - 칸에서 나갈 때 잘못된 것을 토스트와 칸 옆 안내로 알리기는 `static/site-ui/box-check.js`(`form-errors.js` 뒤에 불러옴). 칸의 규칙은 폼 가까이의 `fragments/form :: boxRules(종류, 칸 id)`(종류 `username`·`password`·`nickname`·`email`, `AccountBoxRules`; 서버 규칙 `AccountRules`를 바꾸면 함께, `AccountBoxRulesTest`가 비교), 비밀번호 확인은 id가 `<이름>`과 `<이름>Confirm`인 두 칸을 저절로 찾음, 한 줄 칸의 `minLength`도 저절로 알림(글 제목). 빈 칸과 그대로 둔 칸은 알리지 않음,
   - 글 상자에 준비한 글(답하는 쪽지 등)을 넣는 버튼: `site-ui/quote-button.js`, `button[data-quote-for="글 상자 id"]`에 `data-quote`(넣을 글), 넣은 글이 그대로 있는 동안 안 눌림, 처음에는 `hidden`. 웹편집기 위에서는 편집기가 넣음(글 상자의 `javaboardQuote`, `src/main/editor/editor.js`). 넣을 글을 한도에 맞춰 자르기는 `TextLengthLimit.quoted(머리, 글)`
-  - 화면별 스크립트(`board.js`, `messages.js` 등)는 그 화면에만
+  - 돋보기로 여닫는 목록 검색은 `static/site-ui/search-fold.js`(`fragments/search-fold`의 폼, 쪽지함·스크랩),
+  - 화면별 스크립트(`board.js`, `messages.js`, `my-info.js` 등)는 그 화면에만
 
 ## 관리자 스크립트
 - `static/admin/common-ui/`의 공통 파일(레이아웃이 모든 관리자 화면에 불러옴)

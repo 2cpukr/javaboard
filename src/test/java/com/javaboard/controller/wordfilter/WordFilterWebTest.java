@@ -35,7 +35,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -102,16 +101,6 @@ class WordFilterWebTest extends BoardWebTest {
 
     private static String json(String text) {
         return "\"" + text.replace("\n", "\\n") + "\"";
-    }
-
-    private static Map<String, Object> profile(String nickname, String email) {
-        var fields = new LinkedHashMap<String, Object>();
-        fields.put("nickname", nickname);
-        fields.put("email", email);
-        fields.put("newPassword", "");
-        fields.put("newPasswordConfirm", "");
-        fields.put("currentPassword", PASSWORD);
-        return fields;
     }
 
     @Test
@@ -274,15 +263,15 @@ class WordFilterWebTest extends BoardWebTest {
         assertThat(location(submitForm(browser(), "/register", "/register", contentWord))).isEqualTo("/login?registered");
 
         var writer = confirmedMember("wf-writer");
-        assertThat(submitForm(writer, "/my/profile/edit", "/my/profile", profile("운영진 김씨", "금지어작성자@example.com")).body())
+        assertThat(submitForm(writer, "/my/profile", "/my/nickname", Map.of("nickname", "운영진 김씨")).body())
                 .contains("닉네임에 쓸 수 없는 단어가 들어 있습니다: 운영진");
-        assertThat(location(submitForm(writer, "/my/profile/edit", "/my/profile", profile("badminton왕", "금지어작성자@example.com"))))
-                .as("allowed word").isEqualTo("/my/profile/edit?updated");
+        assertThat(location(submitForm(writer, "/my/profile", "/my/nickname", Map.of("nickname", "badminton왕"))))
+                .as("allowed word").isEqualTo("/my/profile?saved");
 
         // A nickname that became banned later does not stop other changes.
         var legacy = confirmedMember("wf-legacy");
-        assertThat(location(submitForm(legacy, "/my/profile/edit", "/my/profile", profile("옛관리자", "new-legacy@example.com"))))
-                .isEqualTo("/my/profile/edit?updated");
+        assertThat(location(submitForm(legacy, "/my/profile", "/my/email", Map.of("email", "new-legacy@example.com"))))
+                .isEqualTo("/my/profile?saved");
     }
 
     @Test

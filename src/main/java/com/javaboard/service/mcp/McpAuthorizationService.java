@@ -30,7 +30,7 @@ import java.util.List;
  * ({@value #CODE_MINUTES} minutes, used once, bound to the app, the address and the challenge), and the app trades it
  * with its verifier for tokens. The tokens are those of an app sign-in that names the app ({@link AppSessionService}),
  * so they last and refresh like the member app's, end when the password changes, and work only on {@code /mcp/member}.
- * Members see and end these sign-ins on 마이페이지.
+ * Members see and end these sign-ins on 내 정보 ({@link #CONNECTIONS}).
  */
 @Service
 public class McpAuthorizationService {
@@ -39,6 +39,8 @@ public class McpAuthorizationService {
     public record Connection(Long id, String appName, Instant connectedAt, Instant lastUsedAt) {
     }
 
+    /** The row "AI 앱" of the member's 내 정보. */
+    public static final String CONNECTIONS = "/my/profile?edit=ai";
     static final long CODE_MINUTES = 5;
     static final String INVALID_CODE = "인증 코드가 맞지 않거나 만료되었습니다. 다시 연결하세요.";
 
@@ -71,7 +73,7 @@ public class McpAuthorizationService {
         codes.save(new McpAuthCode(AppSecrets.hash(code), userId, client.getId(), redirectUri, challenge,
                 Instant.now().plus(Duration.ofMinutes(CODE_MINUTES))));
         auditRecorder.recordMemberAction(AuditAction.MEMBER_MCP_CONNECT, user, "app=" + client.getClientName());
-        notifications.notify(userId, NotificationType.AI_APP, null, client.getId(), "/my/profile#ai", client.getClientName());
+        notifications.notify(userId, NotificationType.AI_APP, null, client.getId(), CONNECTIONS, client.getClientName());
         return code;
     }
 
