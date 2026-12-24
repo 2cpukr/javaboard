@@ -180,12 +180,17 @@ document.querySelectorAll("#member-filter select").forEach(select =>
     select.addEventListener("change", event => event.target.form.submit()));
 
 document.querySelector("#open-bulk-level").addEventListener("click", () => {
+    bulkForm.reset(); // Both levels start empty: a level already picked could lower everyone by mistake.
     bulkErrors.hidden = true;
     bulkDialog.showModal();
 });
 
 bulkForm.addEventListener("submit", async event => {
     event.preventDefault();
+    if (!bulkForm.elements.from.value || !bulkForm.elements.to.value) {
+        showErrors(bulkErrors, { status: 400, message: "두 레벨을 모두 고르세요." });
+        return;
+    }
     const from = Number(bulkForm.elements.from.value);
     const to = Number(bulkForm.elements.to.value);
     if (!window.confirm(`레벨 ${from} 이상인 회원을 모두 레벨 ${to}(으)로 바꿀까요?`)) {
