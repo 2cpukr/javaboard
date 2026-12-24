@@ -8,10 +8,12 @@
 <section th:fragment="box(titleId)" class="board-list-box rounded-2xl bg-white shadow-sm ring-1 ring-slate-200"
          th:attr="aria-labelledby=${titleId}" th:with="base=@{/boards/{code}(code=${board.code})}">
     <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
-        <div class="min-w-0 text-sm text-slate-500">
+        <div class="min-w-0 flex-1 text-sm text-slate-500">
             <p th:if="${board.description}" class="board-description" th:text="${board.description}">설명</p>
             <div class="flex items-center gap-3">
-                <span class="board-total">전체 <strong class="text-slate-800" th:text="${list.totalLabel()}">0</strong>건</span>
+                <!--/* A searched list says what was found where the count stands, so the list under it stays in its place. */-->
+                <th:block th:if="${list.search.active()}"><p th:replace="~{fragments/search :: found(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)}, ${photoFilter or waitingCount != null or (permissions.manage and board.reports)})}"></p></th:block>
+                <span th:unless="${list.search.active()}" class="board-total">전체 <strong class="text-slate-800" th:text="${list.totalLabel()}">0</strong>건</span>
                 <th:block th:if="${photoFilter}"><a th:replace="~{fragments/board :: photoFilter(${base}, ${list.search})}"></a></th:block>
             </div>
         </div>
@@ -31,7 +33,6 @@
 
     <nav th:replace="~{fragments/board :: categories(${base}, ${categories}, ${list.search})}"></nav>
     <p th:if="${param.deleted}" role="status" data-toast class="board-notice border-b border-green-100 bg-green-50 px-5 py-2.5 text-sm text-green-800">글을 삭제했습니다.</p>
-    <p th:replace="~{fragments/search :: result(${list.search}, ${list.totalLabel()}, ${base + list.search.withoutWords().link(1)})}"></p>
     <p th:replace="~{fragments/search :: refused(${searchRefusal})}"></p>
 
     <!--/* The skin's list body (BoardSkin.listFragment, a fragment name set in code only). */-->
