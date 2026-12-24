@@ -218,6 +218,16 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
     int changeMemberLevels(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
 
+    /** Moves the members (not administrators, withdrawn ones included) at exactly {@code from} to {@code to}. */
+    @Modifying
+    @Query("update User u set u.memberLevel = :to, u.updatedAt = :now where u.memberLevel = :from "
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
+    int moveMembersAtLevel(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
+
+    @Query("select count(u) from User u where u.memberLevel = :level and u.status = :status "
+            + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
+    long countByMemberLevelAndStatus(@Param("level") int level, @Param("status") MemberStatus status);
+
     /** Of these members, those at {@code level} or above (marketing audiences). */
     @Query("select u.id from User u where u.id in :ids and u.memberLevel >= :level")
     List<Long> findIdsAtLevel(@Param("ids") Collection<Long> ids, @Param("level") int level);

@@ -55,6 +55,38 @@
         </section>
     </div>
 
+    <!--/* Lowering the highest level: where everything that uses a level going away moves to (member-levels.js fills it). */-->
+    <dialog id="lower-dialog" aria-labelledby="lower-title"
+            class="w-full max-w-lg admin-dialog">
+        <form id="lower-form" method="dialog" novalidate class="p-6">
+            <h2 id="lower-title" class="text-lg font-semibold text-slate-900">최고 레벨 낮추기</h2>
+            <p id="lower-gone" class="mt-1 text-sm text-slate-500"></p>
+            <div th:replace="~{admin/dialogs :: errors('lower-errors')}"></div>
+            <div id="lower-members" class="mt-4">
+                <p class="text-sm font-medium text-slate-700">없어지는 레벨의 회원을 옮길 레벨</p>
+                <ul class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200"></ul>
+            </div>
+            <div id="lower-others" class="mt-4">
+                <p class="text-sm font-medium text-slate-700">없어지는 레벨을 쓰는 곳</p>
+                <ul class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200"></ul>
+            </div>
+            <p id="lower-note" class="mt-2 text-xs text-slate-500">옮긴 회원의 원래 레벨은 남지 않습니다.</p>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-close
+                        class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
+                <button type="submit" id="lower-submit"
+                        class="rounded-md bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50">낮추기</button>
+            </div>
+        </form>
+        <template id="lower-row">
+            <li class="flex items-center justify-between gap-2 px-3 py-2">
+                <span class="min-w-0 flex-1 text-sm text-slate-700"><span class="lower-label"></span><span class="lower-detail block text-xs text-slate-500"></span></span>
+                <span class="flex items-center gap-2 whitespace-nowrap text-sm text-slate-700"><span class="lower-from"></span>
+                    <select class="rounded-md border border-slate-300 px-2 py-1.5 text-sm"></select></span>
+            </li>
+        </template>
+    </dialog>
+
     <dialog id="level-dialog" aria-labelledby="level-title"
             class="w-full max-w-md admin-dialog">
         <form id="level-form" method="dialog" novalidate class="p-6">

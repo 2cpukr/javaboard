@@ -1,11 +1,16 @@
 package com.javaboard.controller.admin;
 
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.marketing.MarketingAudience;
+import com.javaboard.domain.marketing.MarketingCampaign;
+import com.javaboard.domain.member.MarketingChannel;
+import com.javaboard.domain.security.AclEffect;
 import com.javaboard.domain.security.AclPermission;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.marketing.MarketingCampaignRepository;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.support.WebIntegrationTest;
@@ -43,6 +48,9 @@ class MemberLevelAdminTest extends WebIntegrationTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private MarketingCampaignRepository campaigns;
+
     private long member;
     private long adminUser;
 
@@ -58,6 +66,7 @@ class MemberLevelAdminTest extends WebIntegrationTest {
     void tenLevels() throws Exception {
         jdbcTemplate.update("UPDATE users SET member_level = 2 WHERE username LIKE 'lvadm-%'");
         jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'LEVEL' AND resource_type = 'TEST_LEVEL'");
+        jdbcTemplate.update("DELETE FROM marketing_campaigns WHERE title LIKE 'lvadm%'");
         call("PUT", LEVELS + "/highest", "{\"highest\":10}");
     }
 
@@ -92,7 +101,7 @@ class MemberLevelAdminTest extends WebIntegrationTest {
     }
 
     @Test
-    void theHighestLevelIsLoweredOnlyOnceNothingUsesTheLevelsAbove() throws Exception {
+    void loweringNeedsALevelForEverythingAboveIt() throws Exception {
         var changed = call("PATCH", "/api/admin/members/" + member + "/level", "{\"level\":9}");
         assertThat(changed.statusCode()).as(changed.body()).isEqualTo(200);
         assertThat(JsonPath.<Integer>read(changed.body(), "$.level")).isEqualTo(9);
@@ -101,7 +110,7 @@ class MemberLevelAdminTest extends WebIntegrationTest {
 
         var refused = call("PUT", LEVELS + "/highest", "{\"highest\":8}");
         assertThat(refused.statusCode()).isEqualTo(409);
-        assertThat(refused.body()).contains("레벨 9 이상 회원 1명", "레벨 9 이상 권한 규칙 1개");
+        assertThat(refused.body()).contains("옮길 레벨을 고르세요", "레벨 9 회원 1명", "x TEST_LEVEL · 읽기");
 
         jdbcTemplate.update("DELETE FROM acl_policies WHERE resource_type = 'TEST_LEVEL'");
         var bulk = call("POST", "/api/admin/members/levels", "{\"from\":9,\"to\":3}");
@@ -118,6 +127,86 @@ class MemberLevelAdminTest extends WebIntegrationTest {
 
         assertThat(send(request("/admin/members?level=3", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body()).contains("data-id=\"" + member + "\"");
         assertThat(send(request("/admin/members?level=4", ADMIN, PASSWORD).setHeader("Accept", "text/html")).body()).doesNotContain("data-id=\"" + member + "\"");
+    }
+
+    @Test
+    void loweringMovesEachUseToItsOwnLevel() throws Exception {
+        jdbcTemplate.update("UPDATE users SET member_level = 9 WHERE id = ?", member);
+        long other = userRepository.save(new User("lvadm-other", passwordEncoder.encode(PASSWORD))).getId();
+        jdbcTemplate.update("UPDATE users SET member_level = 10, status = 'WITHDRAWN' WHERE id = ?", other);
+        rule(AclPermission.READ, "9", AclEffect.ALLOW);
+        rule(AclPermission.WRITE, "9", AclEffect.ALLOW);
+        rule(AclPermission.WRITE, "10", AclEffect.DENY);
+        rule(AclPermission.WRITE, "7", AclEffect.ALLOW);
+        siteSettings().set("block.min_level", "10");
+        long notice = mailing("lvadm 예약", "SCHEDULED");
+
+        var uses = call("GET", LEVELS + "/highest/8/uses", "");
+        assertThat(uses.statusCode()).as(uses.body()).isEqualTo(200);
+        assertThat(JsonPath.<List<String>>read(uses.body(), "$[*].key")).containsExactlyInAnyOrder("member:9", "member:10",
+                "rule:TEST_LEVEL:x:9", "rule:TEST_LEVEL:x:10", "setting:block.min_level", "mailing:" + notice);
+        assertThat(uses.body()).contains("탈퇴 회원 1명 포함", "읽기, 글쓰기", "예약된 공지 “lvadm 예약”");
+
+        var moves = "\"rule:TEST_LEVEL:x:9\":7,\"rule:TEST_LEVEL:x:10\":7,\"setting:block.min_level\":6,\"mailing:" + notice + "\":5";
+        assertThat(lower(8, "\"member:9\":7,\"member:10\":9," + moves).statusCode()).as("9 goes away too").isEqualTo(400);
+        assertThat(lower(8, "\"member:9\":7," + moves).statusCode()).as("nothing picked for level 10").isEqualTo(409);
+        assertThat(level(member)).as("a refused change moves nothing").isEqualTo(9);
+
+        var lowered = lower(8, "\"member:9\":7,\"member:10\":8," + moves);
+        assertThat(lowered.statusCode()).as(lowered.body()).isEqualTo(200);
+        assertThat(level(member)).isEqualTo(7);
+        assertThat(level(other)).isEqualTo(8);
+        assertThat(aclPolicyRepository.findByResourceTypeAndResourceKey("TEST_LEVEL", "x"))
+                .extracting(rule -> rule.getSubjectKey() + ":" + rule.getAction() + ":" + rule.getEffect())
+                .as("rules that meet become one, and DENY stays").containsExactlyInAnyOrder("7:READ:ALLOW", "7:WRITE:DENY");
+        assertThat(jdbcTemplate.queryForObject("SELECT setting_value FROM site_settings WHERE setting_key = 'block.min_level'",
+                String.class)).isEqualTo("6");
+        assertThat(jdbcTemplate.queryForObject("SELECT min_level FROM marketing_campaigns WHERE id = ?", Integer.class, notice))
+                .isEqualTo(5);
+        assertThat(lastAudit("LEVEL_HIGHEST_UPDATE").get("detail").toString())
+                .contains("from=10,to=8,moves=", "member:9@9>7", "mailing:" + notice + "@9>5");
+    }
+
+    @Test
+    void aMailingBeingSentHoldsTheLevel() throws Exception {
+        mailing("lvadm 발송 중", "SENDING");
+        var refused = call("GET", LEVELS + "/highest/8/uses", "");
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("보내는 중인 발송", "lvadm 발송 중");
+        assertThat(call("GET", LEVELS + "/highest/9/uses", "").body()).isEqualTo("[]");
+    }
+
+    @Test
+    void theLevelScreenGivesNoWayAroundOtherMenusPermissions() throws Exception {
+        var user = userRepository.save(new User("lvadm-levels", passwordEncoder.encode(PASSWORD)));
+        var levelsOnly = adminUserRepository.save(new AdminUser(user, AdminRole.ADMIN));
+        for (var permission : List.of(AclPermission.READ, AclPermission.MANAGE)) {
+            aclPolicyRepository.save(AclPolicy.allow("ADMIN_MENU", "member-levels", permission, AclSubjectType.ADMIN,
+                    String.valueOf(levelsOnly.getId())));
+        }
+        jdbcTemplate.update("UPDATE users SET member_level = 9 WHERE id = ?", member);
+        var refused = sendJson("PUT", LEVELS + "/highest", "lvadm-levels", PASSWORD, "{\"highest\":8,\"moves\":{\"member:9\":3}}");
+        assertThat(refused.statusCode()).as(refused.body()).isEqualTo(403);
+        assertThat(level(member)).isEqualTo(9);
+    }
+
+    private java.net.http.HttpResponse<String> lower(int highest, String moves) throws Exception {
+        return call("PUT", LEVELS + "/highest", "{\"highest\":" + highest + ",\"moves\":{" + moves + "}}");
+    }
+
+    private void rule(AclPermission action, String level, AclEffect effect) {
+        aclPolicyRepository.save(new AclPolicy("TEST_LEVEL", "x", action, AclSubjectType.LEVEL, level, effect, null));
+    }
+
+    private int level(long user) {
+        return jdbcTemplate.queryForObject("SELECT member_level FROM users WHERE id = ?", Integer.class, user);
+    }
+
+    private long mailing(String title, String status) {
+        var saved = campaigns.save(MarketingCampaign.notice(MarketingChannel.NOTIFICATION, MarketingAudience.LEVEL, 9, null,
+                title, "본문", "{}", java.time.Instant.now().plusSeconds(86_400), null, "lvadm-key"));
+        jdbcTemplate.update("UPDATE marketing_campaigns SET status = ? WHERE id = ?", status, saved.getId());
+        return saved.getId();
     }
 
     @Test

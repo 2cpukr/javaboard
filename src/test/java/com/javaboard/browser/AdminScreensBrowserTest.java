@@ -1058,6 +1058,24 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#highest-level").fill("10");
         page.locator("#highest-submit").click();
         expectNotice("최고 레벨을 10(으)로 저장했습니다.");
+
+        // Lowering asks where the members and settings of the levels that go away move to.
+        long member = members().member("browser-level", PASSWORD, "레벨회원").getId();
+        jdbc.update("UPDATE users SET member_level = 9 WHERE id = ?", member);
+        siteSettings().set("block.min_level", "10");
+        page.locator("#highest-level").fill("8");
+        page.locator("#highest-submit").click();
+        var lower = page.locator("#lower-dialog");
+        assertThat(lower).containsText("없어지는 레벨: 9~10");
+        assertThat(lower.locator("select[name='member:9']")).hasValue("8");
+        lower.locator("select[name='member:9']").selectOption("7");
+        screenshot("admin-member-levels-lower");
+        page.locator("#lower-submit").click();
+        expectNotice("최고 레벨을 8(으)로 저장했습니다.");
+        assertThat(page.locator("tr.level-row[data-level='7'] .level-members")).hasText("1");
+        page.locator("#highest-level").fill("10");
+        page.locator("#highest-submit").click();
+        expectNotice("최고 레벨을 10(으)로 저장했습니다.");
         page.locator("tr.level-row[data-level='3'] .edit-level").click();
         dialog.locator("input[name=name]").fill("레벨 3");
         page.locator("#level-submit").click();
