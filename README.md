@@ -7,7 +7,7 @@ Java 25와 Spring Boot 4로 만든 **커뮤니티 게시판 사이트**입니다
 - 관리자 메뉴 권한, 감사 로그, 관리자 OTP, 로그인 차단·IP·봇 차단·Cloudflare Turnstile
 - 화면은 서버에서 그리고(Thymeleaf), 엄격한 Content-Security-Policy를 지킵니다. 내 사이트 화면은 배포 파일을 고치지 않고 `custom/` 폴더로 바꿉니다
 
-현재 상태: 베타(`0.4.15-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
+현재 상태: 베타(`0.4.16-beta`, `build.gradle`의 `version`)입니다. 정식 릴리스 전이므로 업데이트 때 [INSTALL.md](INSTALL.md) "10. 업데이트"의 백업·되돌리기 절차를 지켜 주세요.
 
 ## 목차
 
@@ -192,7 +192,7 @@ DB 이관: 엔티티는 표준 JPA 매핑(`IDENTITY` 키)을 지켜 MariaDB/MySQ
 
 ### 보안
 
-- 회원과 관리자는 로그인 화면이 따로입니다(`/login`, `/admin/login`). 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다. 회원은 로그인해도 로그아웃해도 보던 화면에 그대로 있습니다
+- 회원과 관리자는 로그인 화면이 따로입니다(`/login`, `/admin/login`). 각 화면은 다른 쪽 계정을 비밀번호가 틀린 것과 똑같이 거부합니다. 회원은 로그인하면 보던 화면으로 돌아가고, 로그아웃하면 첫 화면으로 갑니다(누구나 보는 게시판 글과 목록에서는 그대로 있음)
 - 관리자 2단계 인증(OTP 앱 또는 GitHub 계정, 모든 관리자에게 강제 가능, 아래 "관리자 OTP 설정")
 - 로그인 유지: 회원 로그인 화면에서 "로그인 유지"를 선택하면 그 브라우저에서 30일 동안 로그인이 유지됨(SNS 로그인도 같음, [사이트 설정](http://localhost:8080/admin/settings) `login.keep_enabled`로 끌 수 있음, 기간 `login.keep_days`, 관리자 로그인에는 없음)
 - 비밀번호 보기: 비밀번호 칸의 눈 아이콘으로 입력한 비밀번호를 확인(웹·앱, [사이트 설정](http://localhost:8080/admin/settings) `login.password_reveal`로 끌 수 있음, 기본 켬)
