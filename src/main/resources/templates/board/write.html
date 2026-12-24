@@ -20,16 +20,19 @@
        kept, HTML is shown as typed), or on boards that use the web editor written in it (fragments/editor; without
        scripts the text box still works). A post that could not go up comes back from this tab (site-ui/post-keep.js). The board skin's own
        fields (fragments/skin) sit under the title, the board's categories above it. Board managers may make a first post a notice. */-->
-<main id="content" th:with="base=@{/boards/{code}(code=${board.code})},
+<main id="content" class="space-y-4" th:with="base=@{/boards/{code}(code=${board.code})},
         action=${mode.name() == 'WRITE'} ? @{/boards/{code}/write(code=${board.code})}
             : (${mode.name() == 'REPLY'} ? @{/boards/{code}/{id}/reply(code=${board.code},id=${articleId})}
             : @{/boards/{code}/{id}/edit(code=${board.code},id=${articleId})}),
         cancel=${articleId == null} ? ${base} : @{/boards/{code}/{id}(code=${board.code},id=${articleId})}">
+    <!--/* The board's name above the form's card, as on the list and a post's page (board/list.html, board/view.html). */-->
+    <a th:href="${base}" class="board-name-link box-title ml-4 block w-fit hover:text-indigo-700 hover:underline sm:ml-5"
+       th:text="${board.name}">게시판</a>
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="form-title">
-        <header class="border-b border-slate-200 px-4 py-4 sm:px-5">
-            <a th:href="${base}" class="text-xs font-medium text-indigo-600 hover:underline" th:text="${board.name}">게시판</a>
-            <!--/* A new post's form shows what it is; its heading is for screen readers. A reply or an edit says so. */-->
-            <h1 id="form-title" th:class="${mode.name() == 'WRITE'} ? 'sr-only' : 'box-title mt-1'" th:text="${mode.title()}">글쓰기</h1>
+        <!--/* A new post's form shows what it is; its heading is for screen readers. A reply or an edit says so. */-->
+        <h1 th:if="${mode.name() == 'WRITE'}" id="form-title" class="sr-only" th:text="${mode.title()}">글쓰기</h1>
+        <header th:unless="${mode.name() == 'WRITE'}" class="border-b border-slate-200 px-4 py-4 sm:px-5">
+            <h1 id="form-title" class="box-title" th:text="${mode.title()}">글 수정</h1>
             <p th:if="${parentTitle}" class="mt-1 truncate text-sm text-slate-500">원글: <span th:text="${parentTitle}">원글 제목</span></p>
         </header>
         <form th:action="${action}" th:object="${form}" method="post" enctype="multipart/form-data" novalidate data-keep-post class="space-y-5 px-4 py-5 sm:px-5">
