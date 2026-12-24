@@ -60,6 +60,36 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
 
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
+    void aDifferentSecondPasswordIsToldOnLeavingItsBox(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+        page.navigate("/register");
+        var again = page.locator("#passwordConfirm");
+        var error = page.locator("#passwordConfirm-error");
+        var nicknameAt = page.locator("#nickname").boundingBox().y;
+        page.locator("#password").fill(PASSWORD);
+        again.fill("Mismatch!9x");
+        // Not while typing, nor when the eye button is pressed.
+        assertThat(error).hasCount(0);
+        page.locator("#passwordConfirm + button.password-reveal-button").click();
+        assertThat(error).hasCount(0);
+
+        page.locator("#nickname").click();
+        assertThat(error).hasText("비밀번호가 서로 다릅니다.");
+        assertThat(again).hasAttribute("aria-invalid", "true");
+        assertThat(page.locator(".site-toast")).hasText("비밀번호가 서로 다릅니다.");
+        if (width >= 1024) {
+            assertThat(page.locator("#nickname").boundingBox().y).as("no line is added").isCloseTo(nicknameAt, within(1.0));
+        }
+        expectNoSidewaysScroll(page.url());
+
+        // Correcting either box takes the message away.
+        page.locator("#password").fill("Mismatch!9x");
+        assertThat(error).hasCount(0);
+        assertThat(again).hasAttribute("aria-invalid", "false");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
     void theFormPagesStartAsCloseToTheHeaderAsTheHomePage(int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
         page.navigate("/");

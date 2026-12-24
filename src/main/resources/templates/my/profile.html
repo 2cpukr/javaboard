@@ -5,6 +5,8 @@
     <title th:text="'회원 정보 수정 | ' + ${@generalSiteSettings.title()}">회원 정보 수정 | Javaboard</title>
     <th:block th:fragment="assets">
         <script th:if="${!consents.isEmpty()}" defer th:src="@{/site-ui/consent.js}"></script>
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+        <script defer th:src="@{/site-ui/password-match.js}"></script>
     </th:block>
 </head>
 <body>

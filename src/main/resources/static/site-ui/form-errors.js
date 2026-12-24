@@ -5,6 +5,8 @@
 //   characters that show, counted like MinimumLengths, and the messages), so nothing goes up only to be refused.
 // - window.javaboardFormErrors.take(form, html) shows the errors of the form the server sent back in the form on the
 //   page (site-ui/upload-progress.js, which sent the files itself); false when there are none in it.
+// - window.javaboardFormErrors.show(input, message) and clear(input) put an error at one box and take it away
+//   (site-ui/password-match.js).
 // - A comment form that came back with its error is brought into sight with the cursor in it.
 // Loaded after the web editor, whose submit handler fills the text box first; it listens on the body, so a submit held
 // back here is seen as such by the listeners on the document (post-keep.js, upload-progress.js).
@@ -49,7 +51,8 @@
             error.classList.add("comment-error", "mt-1");
             input.parentElement.after(error);
         } else {
-            input.parentElement.append(error);
+            // The eye button's wrapper (password-reveal.js) may stand between the box and its field.
+            (input.closest(".form-field") ?? input.parentElement).append(error);
         }
         input.setAttribute("aria-describedby", `${input.getAttribute("aria-describedby") ?? ""} ${error.id}`.trim());
         look(input, true);
@@ -129,7 +132,7 @@
         return true;
     }
 
-    window.javaboardFormErrors = { take };
+    window.javaboardFormErrors = { take, show, clear };
 
     const refused = document.querySelector(".comment-form textarea[aria-invalid=true]");
     if (refused) {

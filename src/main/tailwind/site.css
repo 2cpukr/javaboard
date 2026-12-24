@@ -222,6 +222,8 @@ html {
     .form-rows .form-field input.rounded-lg { height: 36px; padding-top: 0; padding-bottom: 0; }
     main .form-rows > button.rounded-lg, .social-list .social-button { height: 36px; padding-top: 0; padding-bottom: 0; }
     .social-list .social-button { padding-left: 0.375rem; padding-right: 0.375rem; font-size: 0.875rem; white-space: nowrap; }
+    /* A short message that takes the hint's place, so no line is added (site-ui/password-match.js). */
+    .form-rows .form-field > .form-field-side:not([hidden]) { grid-column: 3; margin-top: 0; }
     .form-rows > .policy-consent { position: relative; padding: 0.125rem 1rem; }
     .form-rows > .policy-consent > legend { position: absolute; left: calc(-1rem - var(--form-label) - 1px); top: 0.5rem; padding: 0; }
     .form-rows > .policy-consent .min-h-11 { min-height: 36px; }

@@ -1,56 +1,51 @@
 "use strict";
 
 // Tells at once when the second password box differs from the first (sign-up, a new password): on leaving either box,
-// not while typing. The message goes as soon as the two are the same or the second is empty. The box names the first
-// one (data-same-as, with its message in data-same-message, fragments/form :: passwordConfirm); the server checks again when the form is sent.
+// not while typing. A toast says it and the message stays at the second box until the two are the same. The boxes are
+// found by their ids, <name> and <name>Confirm (fragments/form :: field); the server checks again when the form is
+// sent. Loaded after form-errors.js.
 (() => {
-    const REFUSED_LOOK = ["border-rose-400", "bg-rose-50"];
-    const PLAIN_LOOK = ["border-slate-300", "bg-white"];
+    const MESSAGE = "비밀번호가 서로 다릅니다.";
+    // The toast waits until the page has moved to the next box (a phone scrolls it above the keyboard).
+    const TOAST_AFTER_MS = 300;
 
     function attach(field, again) {
-        const errorId = `${again.id}-error`;
+        let error = null;
+        let timer = 0;
         const differs = () => again.value !== "" && again.value !== field.value;
 
-        function look(refused) {
-            again.classList.remove(...(refused ? PLAIN_LOOK : REFUSED_LOOK));
-            again.classList.add(...(refused ? REFUSED_LOOK : PLAIN_LOOK));
-            again.setAttribute("aria-invalid", String(refused));
-        }
-
         function clear() {
-            document.getElementById(errorId)?.remove();
-            again.removeAttribute("aria-describedby");
-            look(false);
-        }
-
-        function show() {
-            clear();
-            const error = document.createElement("p");
-            error.id = errorId;
-            error.className = "text-sm text-rose-700";
-            error.setAttribute("role", "alert");
-            error.textContent = again.dataset.sameMessage;
-            again.closest(".form-field").append(error);
-            again.setAttribute("aria-describedby", errorId);
-            look(true);
+            clearTimeout(timer);
+            window.javaboardFormErrors.clear(again);
+            error = null;
         }
 
         for (const box of [field, again]) {
-            box.addEventListener("blur", () => {
-                if (differs()) {
-                    show();
+            box.addEventListener("blur", event => {
+                // Still in the box: another window came to the front, or the eye button was pressed.
+                const next = event.relatedTarget;
+                if (!differs() || document.activeElement === box || next?.getAttribute("aria-controls") === box.id) {
+                    return;
+                }
+                clear();
+                error = window.javaboardFormErrors.show(again, MESSAGE);
+                error.classList.add("form-field-side");
+                if (next !== field && next !== again) {
+                    // The toast is read out, so the message is not read a second time.
+                    error.removeAttribute("role");
+                    timer = setTimeout(() => window.javaboardToast(MESSAGE, error), TOAST_AFTER_MS);
                 }
             });
             box.addEventListener("input", () => {
-                if (!differs() && document.getElementById(errorId)) {
+                if (error ? !differs() : again.value !== "" && again.value === field.value) {
                     clear();
                 }
             });
         }
     }
 
-    for (const again of document.querySelectorAll("input[data-same-as]")) {
-        const field = document.getElementById(again.dataset.sameAs);
+    for (const again of document.querySelectorAll("input[type=password][id$=Confirm]")) {
+        const field = document.getElementById(again.id.replace(/Confirm$/, ""));
         if (field) {
             attach(field, again);
         }
