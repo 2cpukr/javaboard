@@ -796,42 +796,31 @@ function start(box, host = null) {
     // writer's words, or line by line where quotes are not allowed. Found again by its words, wherever it was moved to.
     textInput.javaboardQuote = (text) => {
         const paragraph = (line) => (line ? { type: 'paragraph', content: [{ type: 'text', text: line }] } : { type: 'paragraph' });
-        // In a block quote its bar says what "----- 원글 -----" and the blank line under the heading say in plain text.
-        const lines = (has('blockquote') ? text.trim().replace(/^-----.*-----\n/, '').replace('\n\n', '\n') : text.trim()).split('\n');
+        // In a block quote its bar says what the line "----- 원글 -----" says in plain text.
+        const lines = (has('blockquote') ? text.trim().replace(/^-----.*-----\n/, '') : text.trim()).split('\n');
         const nodes = has('blockquote') ? [{ type: 'blockquote', content: lines.map(paragraph) }] : lines.map(paragraph);
         const wanted = nodes.map((node) => editor.schema.nodeFromJSON(node));
         const same = (a, b) => a.type === b.type && a.textBetween(0, a.content.size, '\n') === b.textBetween(0, b.content.size, '\n');
         const isBlank = (node) => node.type.name === 'paragraph' && !node.content.size;
 
-        /** Where the quote is in the document, or null. */
-        function find() {
+        function isThere() {
             const { doc } = editor.state;
-            let from = 0;
-            for (let i = 0; i + wanted.length <= doc.childCount; from += doc.child(i).nodeSize, i++) {
-                if (wanted.every((node, n) => same(doc.child(i + n), node))) {
-                    return { from, to: from + wanted.reduce((size, node, n) => size + doc.child(i + n).nodeSize, 0), index: i };
-                }
+            for (let i = 0; i + wanted.length <= doc.childCount; i++) {
+                if (wanted.every((node, n) => same(doc.child(i + n), node))) return true;
             }
-            return null;
+            return false;
         }
 
-        function toggle() {
-            const found = find();
+        function put() {
             const { doc, tr } = editor.state;
-            let end = found ? found.from : doc.content.size;
-            if (found) {
-                const before = found.index > 1 ? doc.child(found.index - 1) : null;
-                if (before && isBlank(before)) end -= before.nodeSize;
-                tr.delete(end, found.to);
-            } else {
-                tr.insert(end, isBlank(doc.lastChild) ? wanted : [editor.schema.nodeFromJSON(paragraph('')), ...wanted]);
-            }
-            tr.setSelection(Selection.near(tr.doc.resolve(Math.min(end, tr.doc.content.size)), -1)).setMeta('preventAutolink', true);
+            const end = doc.content.size;
+            tr.insert(end, isBlank(doc.lastChild) ? wanted : [editor.schema.nodeFromJSON(paragraph('')), ...wanted]);
+            tr.setSelection(Selection.near(tr.doc.resolve(end), -1)).setMeta('preventAutolink', true);
             editor.view.dispatch(tr.scrollIntoView());
             editor.view.focus();
         }
 
-        return { has: () => find() !== null, toggle };
+        return { has: isThere, put };
     };
 
     form.addEventListener('submit', () => {

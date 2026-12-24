@@ -51,10 +51,9 @@
         <div class="space-y-1.5" th:with="hasError=${#fields.hasErrors('content')}">
             <div class="flex items-center justify-between gap-2">
                 <label for="message-body" class="block text-sm font-medium text-slate-700">내용<span th:replace="~{fragments/form :: requiredMark}"></span></label>
-                <!--/* An answer: puts the message answered under the text, or takes it out again (site-ui/quote-button.js). */-->
+                <!--/* An answer: puts the message answered under the text; off while it is there (site-ui/quote-button.js). */-->
                 <button th:unless="${#strings.isEmpty(quote)}" type="button" id="message-quote" hidden data-quote-for="message-body" th:data-quote="${quote}"
-                        data-quote-put="이전 내용 넣기" data-quote-take="이전 내용 빼기"
-                        class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">이전 내용 넣기</button>
+                        class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">이전 내용 가져오기</button>
             </div>
             <textarea id="message-body" th:field="*{content}" rows="10"
                       th:attr="aria-required='true', aria-invalid=${hasError}, aria-describedby=${hasError} ? 'content-error' : 'content-hint'"

@@ -3,6 +3,7 @@ package com.javaboard.service.editor;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.service.board.ArticleContentLimit;
 import com.javaboard.service.editor.DocumentNode.Content;
+import com.javaboard.service.editor.parts.BasicParts;
 import com.javaboard.service.editor.parts.ImageNode;
 import com.javaboard.service.editor.parts.Paragraph;
 import org.springframework.http.HttpStatus;
@@ -76,6 +77,17 @@ public class RichDocuments {
         var check = new DocumentCheck(features.allowed());
         normalize(read(json), check);
         return Set.copyOf(check.images());
+    }
+
+    /** The plain text of a stored document without its block quotes; empty when it cannot be read. */
+    public String textOutsideQuotes(String json) {
+        try {
+            var doc = (ObjectNode) read(json);
+            doc.set("content", array(children(doc).stream().filter(node -> !BasicParts.BLOCKQUOTE.equals(string(node.get("type")))).toList()));
+            return plainText(normalize(doc, new DocumentCheck(features.allowed())));
+        } catch (BusinessException e) {
+            return "";
+        }
     }
 
     /** The HTML of a stored document, with only what is allowed now; empty when it cannot be read. */

@@ -294,7 +294,7 @@ class EditorBrowserTest extends BrowserTestSupport {
                 + " return image.naturalWidth === width && image.naturalHeight === height; }", List.of(width, height));
     }
 
-    /** 원글 내용 넣기 on the reply form (site-ui/quote-button.js): in, out and in again, in the editor and a text box. */
+    /** 원글 내용 가져오기 on the reply form (site-ui/quote-button.js): in, off until the writer takes it out, and in again, in the editor and a text box. */
     @ParameterizedTest
     @ValueSource(strings = {"mobile", "desktop"})
     void aReplyQuotesThePostItAnswers(String screen) {
@@ -319,27 +319,32 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_" + screen + "/\\d+$"));
         page.navigate(page.url() + "/reply");
 
-        assertThat(page.locator("section[aria-labelledby=form-title] header h1#form-title")).isVisible();
+        // As on a new post's form, nothing stands over the title: "Re: " says that it is a reply.
+        assertThat(page.locator("h1#form-title")).hasText("답글 쓰기");
+        org.assertj.core.api.Assertions.assertThat(page.locator("h1#form-title").boundingBox().width).isLessThanOrEqualTo(1);
+        assertThat(page.locator("#title")).hasValue("Re: 램 네 장");
         var button = page.locator("#article-quote");
         var quote = surface.locator("blockquote");
-        assertThat(button).hasText("원글 내용 넣기");
+        assertThat(button).hasText("원글 내용 가져오기");
+        assertThat(button).isEnabled();
         assertThat(quote).hasCount(0);
         surface.click();
         page.keyboard().type("바이오스를");
         button.click();
-        assertThat(button).hasText("원글 내용 빼기");
+        assertThat(button).isDisabled();
+        assertThat(button).hasText("원글 내용 가져오기");
         assertThat(quote.locator("p")).hasText(new java.util.regex.Pattern[]{
-                java.util.regex.Pattern.compile("^편집기answer 님의 글 \\(.+\\)$"),
                 java.util.regex.Pattern.compile("^네 장이면 안 켜집니다\\.$"),
                 java.util.regex.Pattern.compile("^두 장은 됩니다\\.$")});
         page.keyboard().type(" 올리세요.");
         assertThat(surface.locator("p").first()).hasText("바이오스를 올리세요.");
         screenshot(screen + "-reply-quote");
         expectNoSidewaysScroll(screen + "-reply-quote");
-        button.click();
-        assertThat(button).hasText("원글 내용 넣기");
+        page.keyboard().press("Control+a");
+        page.keyboard().press("Backspace");
         assertThat(quote).hasCount(0);
-        assertThat(surface).hasText("바이오스를 올리세요.");
+        assertThat(button).isEnabled();
+        page.keyboard().type("바이오스를 올리세요.");
         button.click();
         assertThat(quote).hasCount(1);
         submit.click();
@@ -355,11 +360,11 @@ class EditorBrowserTest extends BrowserTestSupport {
         var body = page.locator("#article-body");
         body.fill("내 답글");
         button.click();
-        assertThat(button).hasText("원글 내용 빼기");
-        assertThat(body).hasValue(java.util.regex.Pattern.compile("^내 답글\n\n----- 원글 -----\n편집기answer 님의 글 \\(.+\\)\n\n텍스트 원글$"));
+        assertThat(button).isDisabled();
+        assertThat(body).hasValue("내 답글\n\n----- 원글 -----\n텍스트 원글");
         screenshot(screen + "-reply-quote-text");
-        button.click();
-        assertThat(body).hasValue("내 답글");
+        body.fill("내 답글");
+        assertThat(button).isEnabled();
     }
 
     /** Tab from the title goes to the text, past the tools; Shift+Tab from the text reaches them, for the keyboard alone. */

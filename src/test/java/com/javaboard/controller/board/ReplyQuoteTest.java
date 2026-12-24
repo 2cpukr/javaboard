@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The reply form's 원글 내용 넣기 button ({@code ReplyQuotes}): it carries the post answered (who, when, its text without
+ * The reply form's 원글 내용 가져오기 button ({@code ReplyQuotes}): it carries the post answered (its words only, without
  * what that quoted itself, a long one cut), also on a form sent back with errors; not for a secret post, a blocked
  * member's post, or a board the member may answer on but not read. Paid posts are in PointTest. Usernames start with
  * "rq-".
@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ReplyQuoteTest extends BoardWebTest {
 
     private static final Pattern QUOTE = Pattern.compile("id=\"article-quote\"[^>]*data-quote=\"([^\"]*)\"");
-    private static final String BY_WRITER = "\n\n----- 원글 -----\n원글\\$쓴이 님의 글 \\(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d\\)\n\n";
+    private static final String HEAD = "\n\n----- 원글 -----\n";
 
     @Autowired
     private MessageBlockService blocks;
@@ -58,8 +58,8 @@ class ReplyQuoteTest extends BoardWebTest {
     void theFormCarriesThePostAnsweredAndTheTextBoxStartsEmpty() throws Exception {
         long post = write(writer, board, "램 네 장", "두 장은 됩니다.\r\n<b>\"네 장\"</b>은 안 됩니다.");
         var form = page(reader, path(board, post));
-        assertThat(quote(form)).matches(BY_WRITER + "두 장은 됩니다\\.\n<b>\"네 장\"</b>은 안 됩니다\\.");
-        assertThat(form).contains("원글 내용 넣기", "/site-ui/quote-button").doesNotContain("<b>\"네 장\"")
+        assertThat(quote(form)).isEqualTo(HEAD + "두 장은 됩니다.\n<b>\"네 장\"</b>은 안 됩니다.");
+        assertThat(form).contains("원글 내용 가져오기", "/site-ui/quote-button").doesNotContain("<b>\"네 장\"")
                 .containsPattern("<textarea id=\"article-body\"[^>]*></textarea>");
 
         var refused = submitForm(reader, path(board, post), path(board, post), fields("", "답글", false));
@@ -75,15 +75,24 @@ class ReplyQuoteTest extends BoardWebTest {
         long post = write(writer, board, "첫 글", "첫 글 본문");
         var first = quote(page(reader, path(board, post)));
         long reply = postId(submitForm(reader, path(board, post), path(board, post), fields("답글", "답글 본문" + first, false)));
-        assertThat(quote(page(writer, path(board, reply)))).contains("답글쓴이 님의 글", "답글 본문").doesNotContain("첫 글 본문");
-
-        // As the web editor leaves it: a block quote's words, without the line above.
-        var editorText = "편집기 답글" + first.replace("----- 원글 -----\n", "");
-        long second = postId(submitForm(reader, path(board, post), path(board, post), fields("답글", editorText, false)));
-        assertThat(quote(page(writer, path(board, second)))).endsWith("편집기 답글");
+        assertThat(quote(page(writer, path(board, reply)))).isEqualTo(HEAD + "답글 본문");
 
         long quoteOnly = postId(submitForm(reader, path(board, post), path(board, post), fields("답글", first, false)));
         assertThat(quote(page(writer, path(board, quoteOnly)))).as("nothing else to show").contains("첫 글 본문");
+    }
+
+    @Test
+    void aReplyWrittenInTheWebEditorIsQuotedWithoutItsBlockQuotes() throws Exception {
+        long post = write(writer, board, "편집기 원글", "편집기 원글 본문");
+        long reply = postId(submitForm(reader, path(board, post), path(board, post), fields("답글", "가져온 글\n편집기 답글", false)));
+        var doc = """
+                {"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"편집기 답글"}]},
+                {"type":"blockquote","content":[{"type":"paragraph","content":[{"type":"text","text":"가져온 글"}]}]}]}""";
+        jdbcTemplate.update("UPDATE articles SET content_format = 'RICH', content_doc = ? WHERE id = ?", doc, reply);
+        assertThat(quote(page(writer, path(board, reply)))).isEqualTo(HEAD + "편집기 답글");
+
+        jdbcTemplate.update("UPDATE articles SET content_format = 'RICH', content_doc = ? WHERE id = ?", doc, post);
+        assertThat(quote(page(reader, path(board, post)))).as("a first post's own block quotes stay").isEqualTo(HEAD + "편집기 원글 본문");
     }
 
     @Test
@@ -97,7 +106,7 @@ class ReplyQuoteTest extends BoardWebTest {
         var fields = fields("비밀", "비밀 본문", false);
         fields.put("secret", "true");
         long post = postId(submitForm(writer, "/boards/rq_board/write", "/boards/rq_board/write", fields));
-        assertThat(page(writer, path(board, post))).contains("원글: ").doesNotContain("article-quote", "비밀 본문");
+        assertThat(page(writer, path(board, post))).contains("value=\"Re: 비밀\"").doesNotContain("article-quote", "비밀 본문");
     }
 
     @Test
