@@ -64,7 +64,7 @@ class MemberIconTest extends BoardWebTest {
     }
 
     private HttpResponse<String> upload(java.net.http.HttpClient writer, byte[] picture, String type) throws Exception {
-        return submitMultipart(writer, "/my/profile/edit", "/my/icon", Map.of(),
+        return submitMultipart(writer, "/my/profile", "/my/icon", Map.of(),
                 List.of(new Part("file", "icon", type, picture)));
     }
 
@@ -91,7 +91,7 @@ class MemberIconTest extends BoardWebTest {
         var reader = confirmedMember("icon-reader");
         assertThat(page(reader, path)).doesNotContain("member-icon");
 
-        assertThat(location(upload(picture(300, 50, "png"), "image/png"))).isEqualTo("/my/profile/edit?iconSaved#icon");
+        assertThat(location(upload(picture(300, 50, "png"), "image/png"))).isEqualTo("/my/profile?saved");
         assertThat(lastAudit("MEMBER_ICON_UPDATE")).containsEntry("USER_ID", Long.valueOf(userId("icon-writer")));
         var shown = page(reader, path);
         var icon = ICON.matcher(shown);
@@ -99,6 +99,7 @@ class MemberIconTest extends BoardWebTest {
         var url = icon.group(1);
         assertThat(shown.split(Pattern.quote(url), -1)).as("the post and its comment").hasSize(3);
         assertThat(shown).contains("data-member-name=\"아이콘쓴이\"");
+        assertThat(page(writer, "/my/profile")).as("the row shows it").contains(url, "id=\"remove-icon\"");
         assertThat(page(reader, "/boards/icon_board")).contains(url);
         // 300×50 fitted into 160×40: 160 wide, drawn on a band exactly 40 high.
         var kept = served(url);
@@ -115,10 +116,11 @@ class MemberIconTest extends BoardWebTest {
         assertThat(tall.getHeight()).isEqualTo(40);
         assertThat(tall.getWidth()).isEqualTo(20);
 
-        var removed = submitForm(writer, "/my/profile/edit", "/my/icon/delete", Map.of());
-        assertThat(location(removed)).isEqualTo("/my/profile/edit?iconRemoved#icon");
+        var removed = submitForm(writer, "/my/profile", "/my/icon/delete", Map.of());
+        assertThat(location(removed)).isEqualTo("/my/profile?saved");
         assertThat(page(reader, path)).doesNotContain("member-icon").contains("아이콘쓴이");
         assertThat(get(reader, newer.group(1)).statusCode()).isEqualTo(404);
+        assertThat(page(writer, "/my/profile")).doesNotContain("id=\"remove-icon\"");
     }
 
     @Test
@@ -136,16 +138,16 @@ class MemberIconTest extends BoardWebTest {
             }
             var out = new ByteArrayOutputStream();
             ImageIO.write(big, "png", out);
-            assertThat(location(upload(writer, out.toByteArray(), "image/png"))).isEqualTo("/my/profile/edit#icon");
-            assertThat(page(writer, "/my/profile/edit")).contains("아이콘 파일은 5KB 이하여야 합니다.");
+            assertThat(location(upload(writer, out.toByteArray(), "image/png"))).isEqualTo("/my/profile?edit=icon");
+            assertThat(page(writer, "/my/profile?edit=icon")).contains("아이콘 파일은 5KB 이하여야 합니다.");
         } finally {
             set(MemberIconSettings.MAX_KB_KEY, "50");
         }
         upload(writer, picture(40, 20, "jpg"), "image/jpeg");
-        assertThat(page(writer, "/my/profile/edit")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
+        assertThat(page(writer, "/my/profile?edit=icon")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
         upload(writer, "<svg xmlns='http://www.w3.org/2000/svg'/>".getBytes(), "image/png");
-        assertThat(page(writer, "/my/profile/edit")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
-        assertThat(page(writer, "/my/profile/edit")).as("shown once").doesNotContain("id=\"icon-error\"");
+        assertThat(page(writer, "/my/profile?edit=icon")).contains("PNG, GIF, WebP 그림만 올릴 수 있습니다.");
+        assertThat(page(writer, "/my/profile?edit=icon")).as("shown once").doesNotContain("id=\"icon-error\"");
     }
 
     @Test
@@ -156,11 +158,11 @@ class MemberIconTest extends BoardWebTest {
         set(MemberIconSettings.ENABLED_KEY, "false");
         try {
             assertThat(page(confirmedMember("icon-reader"), "/boards/icon_board/" + post)).doesNotContain("member-icon");
-            assertThat(page(confirmedMember("icon-writer"), "/my/profile/edit")).doesNotContain("id=\"icon\"");
+            assertThat(page(confirmedMember("icon-writer"), "/my/profile")).doesNotContain("id=\"row-icon\"");
             assertThat(upload(picture(40, 20, "png"), "image/png").statusCode()).isEqualTo(404);
         } finally {
             set(MemberIconSettings.ENABLED_KEY, "true");
-            submitForm(confirmedMember("icon-writer"), "/my/profile/edit", "/my/icon/delete", Map.of());
+            submitForm(confirmedMember("icon-writer"), "/my/profile", "/my/icon/delete", Map.of());
         }
     }
 }

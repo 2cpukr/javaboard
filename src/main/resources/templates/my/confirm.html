@@ -1,42 +1,20 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+      th:replace="~{layouts/default :: layout(~{::title}, ~{}, ~{::main})}">
 <head>
     <title th:text="'본인 확인 | ' + ${@generalSiteSettings.title()}">본인 확인 | Javaboard</title>
-    <th:block th:fragment="assets"></th:block>
 </head>
 <body>
-<!--/* The confirmation in front of 회원 정보 수정 and 회원 탈퇴 (MyReauthPage, MyReauthController): the password, or
-       for an account without one a linked SNS sign-in or a code mailed to the verified email; with neither, ask an
+<!--/* The confirmation in front of a row of 내 정보 and of 회원 탈퇴 for an account without a password (MyReauthPage,
+       MyReauthController): a linked SNS sign-in or a code mailed to the verified email; with neither, ask an
        administrator. It lasts 10 minutes in this browser. */-->
 <main id="content" class="my-page">
-    <h1 class="sr-only" th:text="${target.name() == 'WITHDRAW'} ? '회원 탈퇴' : '회원 정보 수정'">회원 정보 수정</h1>
-    <nav th:replace="~{fragments/my :: tabs('home')}"></nav>
-    <p th:if="${param.reauthExpired != null}" id="reauth-expired" role="alert"
+    <h1 class="sr-only">본인 확인</h1>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
+    <!--/* reauthMessage: a change sent after the confirmation had run out (ReauthRequiredInterceptor). */-->
+    <p th:if="${param.reauthExpired != null or reauthMessage != null}" id="reauth-expired" role="alert"
        class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-800">본인 확인 시간(10분)이 지나 저장하지 못했습니다. 다시 확인한 뒤 고쳐 주세요.</p>
-
-    <section th:if="${profile.hasPassword}" id="reauth" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-        <div class="my-section">
-        <h2 class="my-label">본인 확인</h2>
-        <div class="max-w-md">
-        <p class="my-line text-sm text-slate-600">개인 정보를 보호하기 위해 비밀번호를 한 번 더 입력하세요.</p>
-        <p th:if="${reauthMessage != null}" id="reauth-error" role="alert"
-           class="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800" th:text="${reauthMessage}">비밀번호가 올바르지 않습니다.</p>
-        <form th:action="@{/my/reauth/password}" method="post" class="mt-2 space-y-3">
-            <input type="hidden" name="target" th:value="${target.key()}">
-            <div>
-                <label for="reauth-password" class="block text-sm font-medium text-slate-700">비밀번호</label>
-                <input id="reauth-password" name="password" type="password" autocomplete="current-password" required autofocus
-                       class="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 px-3 text-base">
-            </div>
-            <button type="submit" id="reauth-confirm-password"
-                    class="w-full rounded-lg bg-indigo-600 px-4 py-3 text-base font-semibold text-white hover:bg-indigo-500">확인</button>
-        </form>
-        </div>
-        </div>
-    </section>
-
-    <section th:if="${reauth != null}" id="reauth" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+    <section id="reauth" class="my-card rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <div class="my-section">
         <h2 class="my-label">본인 확인</h2>
         <div class="max-w-md">

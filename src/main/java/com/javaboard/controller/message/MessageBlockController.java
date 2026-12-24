@@ -1,14 +1,18 @@
 package com.javaboard.controller.message;
 
 import com.javaboard.controller.FormErrors;
+import com.javaboard.controller.member.MyInfoLine;
 import com.javaboard.controller.site.SitePage;
 import com.javaboard.dto.message.BlockForm;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.message.BlockLimits;
+import com.javaboard.service.message.BlockedMembers;
 import com.javaboard.service.message.MessageBlockService;
 import jakarta.validation.Valid;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +21,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.Optional;
 
 /**
  * 차단 관리 on the member page ({@code /my/blocks}, {@code templates/my/blocks.html}): the members the viewer blocked
@@ -74,5 +80,26 @@ public class MessageBlockController {
         model.addAttribute("blocks", blocks.blocked(principal.getUserId()));
         model.addAttribute("blockRules", limits.ruleLines());
         return VIEW;
+    }
+
+    /** How many the member blocked on 내 정보, while blocking is on or there are blocks to lift. */
+    @Component
+    @Order(40)
+    static class Line implements MyInfoLine {
+
+        private final BlockLimits limits;
+        private final BlockedMembers blocked;
+
+        Line(BlockLimits limits, BlockedMembers blocked) {
+            this.limits = limits;
+            this.blocked = blocked;
+        }
+
+        @Override
+        public Optional<MyInfoLine.Line> of(Long userId) {
+            int count = blocked.keysOf(userId).size();
+            return count == 0 && !limits.enabled() ? Optional.empty()
+                    : Optional.of(new MyInfoLine.Line("my-blocks-link", "차단", count == 0 ? "없음" : count + "명", "/my/blocks"));
+        }
     }
 }

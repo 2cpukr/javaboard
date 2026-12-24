@@ -8,15 +8,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * Confirming who you are once more with your password before the member's account pages open (회원 정보 수정,
- * 탈퇴). Wrong passwords count toward the same limits as signing in ({@link LoginAttemptLimiter}, {@link PasswordAttempts}) and are audited
- * like failed sign-ins, so a stolen session cannot be used to guess the password. Accounts without a password confirm
- * with {@link ReauthService} instead. Not transactional: the failure count must stay when the check fails.
+ * Confirming who you are once more with your password, typed with the first change to the account (내 정보,
+ * {@code ReauthRequiredInterceptor}). Wrong passwords count toward the same limits as signing in
+ * ({@link LoginAttemptLimiter}, {@link PasswordAttempts}) and are audited like failed sign-ins, so a stolen session
+ * cannot be used to guess the password. Accounts without a password confirm with {@link ReauthService} instead. Not
+ * transactional: the failure count must stay when the check fails.
  */
 @Service
 public class PasswordReauth {
 
-    public static final String PATH = "/my/reauth/password";
+    /** The page the failed attempts are recorded for. */
+    public static final String PATH = "/my/profile";
 
     private final MemberLookup members;
     private final PasswordAttempts passwords;

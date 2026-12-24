@@ -47,7 +47,7 @@ public class SiteCollectionDesk {
         return memberId().flatMap(collections::findByManagerId);
     }
 
-    /** Whether the signed-in member manages one (templates: the tab "사이트 모음"). */
+    /** Whether the signed-in member manages one. */
     @Transactional(readOnly = true)
     public boolean managing() {
         return mine().isPresent();

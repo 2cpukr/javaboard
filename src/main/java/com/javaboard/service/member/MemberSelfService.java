@@ -3,6 +3,7 @@ package com.javaboard.service.member;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberStatus;
 import com.javaboard.domain.member.User;
+import com.javaboard.domain.member.UserProfile;
 import com.javaboard.dto.member.MemberProfileView;
 import com.javaboard.dto.member.ProfileForm;
 import com.javaboard.dto.member.RegisterForm;
@@ -97,23 +98,42 @@ public class MemberSelfService {
     }
 
     /**
-     * Saves the nickname, email and (when given) a new password after checking the current password. An account
-     * without a password (SNS sign-up) changes its nickname freely, but a new email or its first password needs the
-     * member to have confirmed who they are once more ({@code reauth}, {@link ReauthService}). Other sessions of the
-     * member end when the password changes; this one stays signed in. A new nickname waits out
-     * {@link NicknameChangeLimit}. Nothing is audited when nothing changed.
+     * The app's profile form: saves the nickname, email and (when given) a new password after checking the current
+     * password. An account without a password (SNS sign-up) changes its nickname freely, but a new email or its first
+     * password needs the member to have confirmed who they are once more ({@code reauth}, {@link ReauthService}).
      */
     @Transactional
     public void updateProfile(Long userId, ProfileForm form, ReauthProof reauth) {
         var user = members.requireActive(userId);
         var profile = rules.profile(user);
         if (user.hasPassword()) {
-            requirePassword(user, form.getCurrentPassword(), "currentPassword", "/my/profile/edit");
+            requirePassword(user, form.getCurrentPassword(), "currentPassword", "/api/v1/me/profile");
         } else if (form.getNewPassword() != null || !form.getEmail().equals(profile.getEmail())) {
             requireReauth(user, reauth);
         }
-        nicknameLimit.requireAllowed(profile, form.getNickname());
-        var changed = rules.changeOwn(user, profile, form.getNickname(), form.getEmail(), form.getNewPassword());
+        change(user, profile, form.getNickname(), form.getEmail(), form.getNewPassword());
+    }
+
+    /**
+     * A row of the web's 내 정보: saves the new nickname, email or password ({@code null} keeps what it was) of a member
+     * who confirmed who they are in this session ({@code reauth}).
+     */
+    @Transactional
+    public void updateProfile(Long userId, String nickname, String email, String newPassword, ReauthProof reauth) {
+        var user = members.requireActive(userId);
+        requireReauth(user, reauth);
+        var profile = rules.profile(user);
+        change(user, profile, nickname == null ? profile.getNickname() : nickname, email == null ? profile.getEmail() : email,
+                newPassword);
+    }
+
+    /**
+     * Other sessions of the member end when the password changes; this one stays signed in. A new nickname waits out
+     * {@link NicknameChangeLimit}. Nothing is audited when nothing changed.
+     */
+    private void change(User user, UserProfile profile, String nickname, String email, String newPassword) {
+        nicknameLimit.requireAllowed(profile, nickname);
+        var changed = rules.changeOwn(user, profile, nickname, email, newPassword);
         if (!changed.isEmpty()) {
             auditRecorder.recordMemberAction(AuditAction.MEMBER_UPDATE, user);
         }
@@ -178,7 +198,7 @@ public class MemberSelfService {
         return user;
     }
 
-    /** An account without a password: the member confirmed who they are once more (400 {@link ReauthService#REQUIRED}). */
+    /** The member confirmed who they are once more (400 {@link ReauthService#REQUIRED}). */
     private static void requireReauth(User user, ReauthProof reauth) {
         if (!reauth.confirmed(user.getId())) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, ReauthService.REQUIRED);

@@ -21,11 +21,11 @@
        Each box is a form of its own; look (CollectionLook) is null until the first change makes the collection. The
        choices of style and theme are sent when picked (site-ui/collection.js), or by the button without scripts. */-->
 <main id="content" class="my-page" th:with="open=${look != null and look.open()}">
-    <h1 class="sr-only">내 글 모음</h1>
-    <nav th:replace="~{fragments/my :: tabs('collection')}"></nav>
+    <nav th:replace="~{fragments/my :: tabs('info')}"></nav>
     <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
 
     <section id="open" class="pc-card">
+        <h1 class="box-title">내 글 모음</h1>
         <div class="pc-row">
             <div th:if="${open}"><h2 class="pc-title">지금 열려 있습니다</h2>
                 <p class="pc-help">주소를 아는 사람은 누구나 볼 수 있습니다. 글마다 보이는 사람은 게시판 권한을 따릅니다.</p></div>

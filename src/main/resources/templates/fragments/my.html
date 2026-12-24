@@ -1,33 +1,110 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The member's own pages share these tabs: 내 정보, 내 글, 내 댓글, 스크랩, 내 글 모음 (while the site has collections), 사이트 모음 (the manager
-       of a site collection), 포인트 (while points are on), 차단 (while blocking is on or the member has blocks to lift) and 신고 (while some
-       board takes reports, MyReports). They are the first thing in <main class="my-page">, so they stay at the same place
-       on every page (my-page.css); the page's <h1> is for screen readers, as the chosen tab already says it. current is home, articles,
-       comments, scraps, collection, site-collection, points, blocks or reports. On a phone they wrap, four to a line. */-->
-<nav th:fragment="tabs(current)" class="my-tabs" aria-label="마이페이지">
-    <a th:each="tab : ${ {{'home','/my/profile','내 정보','my-home-link'}, {'articles','/my/articles','내 글','my-articles-link'},
-                          {'comments','/my/comments','내 댓글','my-comments-link'}, {'scraps','/my/scraps','스크랩','my-scraps-link'},
-                          {'collection','/my/collection','내 글 모음','my-collection-link'},
-                          {'site-collection','/my/site-collections','사이트 모음','my-site-collection-link'},
-                          {'points','/my/points','포인트','my-points-link'},
-                          {'blocks','/my/blocks','차단','my-blocks-link'}, {'reports','/my/reports','신고','my-reports-link'}} }"
-       th:if="${tab[0] == 'collection' ? @collectionSwitch.enabled() : tab[0] == 'site-collection' ? @siteCollectionDesk.managing()
-                : tab[0] == 'points' ? memberPoints != null : tab[0] == 'reports' ? @myReports.open()
-                : tab[0] != 'blocks' or blockEnabled == true or (blockedKeys != null and !blockedKeys.isEmpty())}"
-       th:id="${tab[3]}" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:aria-current="${current == tab[0]} ? 'page'">내 글</a>
+<!--/* The member's own pages share these words: 마이페이지 (the four boxes of /my), then a page for each box. They are the first
+       thing in <main class="my-page">, in one line and at the same place on every page (my-page.css); the page's <h1> is for
+       screen readers, as the chosen word already says it. current is home, articles, comments, scraps or info; the pages a line
+       of 내 정보 leads to (포인트, 신고, ...) are under info and say their name in their first box. On a PC the four boxes
+       are all in sight on /my, so there only 마이페이지 shows. data-word keeps the width of the bold word, so that none of them
+       moves from page to page. */-->
+<nav th:fragment="tabs(current)" class="my-tabs" th:classappend="${current == 'home'} ? 'my-tabs-home'" aria-label="마이페이지">
+    <a th:each="tab : ${ {{'home','/my','마이페이지'}, {'articles','/my/articles','내 글'}, {'comments','/my/comments','내 댓글'},
+                          {'scraps','/my/scraps','스크랩'}, {'info','/my/profile','내 정보'}} }"
+       th:id="|my-${tab[0]}-link|" th:href="@{${tab[1]}}" th:text="${tab[2]}" th:data-word="${tab[2]}"
+       th:aria-current="${current == tab[0]} ? 'page'">내 글</a>
 </nav>
-<!--/* One sign-in on one line, for the latest few on 내 정보; the full list (my/sign-ins.html) says how and all else. */-->
-<li th:fragment="signInLine(entry)" class="sign-in my-line">
-    <span class="shrink-0 tabular-nums" th:text="${#strings.substring(entry.time(), 5, 16)}">12-15 17:00</span>
-    <span class="min-w-0 truncate text-sm text-slate-500"><span th:text="${entry.browser()}">Chrome · Windows</span><span
-          class="hidden sm:inline" th:text="| · ${entry.ipAddress()}|"> · 127.0.0.1</span></span>
-    <span th:class="${entry.success()} ? 'sign-in-result my-end text-sm text-slate-500' : 'sign-in-result my-end text-sm text-rose-700'"
-          th:text="${entry.result()}">성공</span>
-</li>
-<!--/* One row of the sign-in history (SignInHistory.Entry): time and result, then how, from where and which browser.
-       The full list (my/sign-ins.html). */-->
+
+<!--/* A box of 마이페이지 (my/home.html) looks like a board's box on the home page: its name, 더보기 and the newest rows
+       (MyBoardActivity.Row). A comment shows its text, a post its title and comment count. */-->
+<section th:fragment="box(kind, name, rows, none)" th:id="|my-${kind}|" class="board-widget rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
+         th:attr="aria-labelledby=|my-${kind}-title|">
+    <div th:replace="~{fragments/my :: boxHead(${kind}, ${name}, ${'/my/' + kind}, ${!rows.isEmpty()})}"></div>
+    <ul th:unless="${rows.isEmpty()}" class="mt-2 space-y-0.5">
+        <li th:each="row : ${rows}">
+            <a th:href="@{${row.path()}}" class="flex items-center gap-2 py-1.5 text-sm hover:text-indigo-700">
+                <span class="flex min-w-0 flex-1 items-baseline gap-1">
+                    <span class="truncate text-slate-700" th:text="${row.text() != null} ? ${#strings.abbreviate(row.text(), 100)} : ${row.title()}">제목</span>
+                    <th:block th:replace="~{fragments/board :: commentMark(${row})}"></th:block>
+                </span>
+                <span class="shrink-0 text-xs tabular-nums text-slate-400" th:text="${row.date()}">날짜</span>
+            </a>
+        </li>
+    </ul>
+    <p th:if="${rows.isEmpty()}" class="mt-2 py-1.5 text-sm text-slate-500" th:text="${none}">쓴 글이 없습니다.</p>
+</section>
+<div th:fragment="boxHead(kind, name, path, more)" class="flex items-center justify-between border-b border-slate-100 pb-3">
+    <h2 th:id="|my-${kind}-title|" class="box-title"><a th:href="@{${path}}" class="hover:text-indigo-700" th:text="${name}">내 글</a></h2>
+    <a th:if="${more}" th:href="@{${path}}" class="text-xs text-slate-500 hover:text-indigo-700" th:attr="aria-label=|${name} 더보기|">더보기</a>
+</div>
+
+<!--/* A line of 내 정보: its name, how it is now and the word that says what a press does. fact is a link: to another page
+       (MyInfoLine.Line), or from 마이페이지 to the row that changes it. */-->
+<a th:fragment="fact(id, name, now, detail, alert, word, path)" th:id="${id}" th:href="@{${path}}" class="my-fact">
+    <span class="my-fact-name" th:text="${name}">로그인 기록</span>
+    <span class="my-fact-now" th:classappend="${alert} ? 'text-rose-700'"><span th:text="${now}">12-15 17:00</span><span
+            th:if="${detail != null}" class="my-fact-detail" th:text="| ${detail}|"> Chrome · Windows</span></span>
+    <span class="my-fact-word" th:text="${word}">보기</span>
+</a>
+<!--/* row changes something in place (my/info.html): pressing it puts its form there, one at a time; site-ui/my-info.js moves the
+       cursor in and closes it. now and boxes are fragments. asks: only a confirmed member changes it, so for an account without a
+       password it is a link until it confirmed on a page of its own (MyReauthPage). */-->
+<th:block th:fragment="row(id, name, now, boxes, asks)">
+    <a th:if="${asks and !confirmed and !profile.hasPassword()}" th:id="|row-${id}|" th:href="@{/my/profile(edit=${id})}" class="my-fact">
+        <th:block th:replace="~{fragments/my :: rowText(${name}, ${now})}"></th:block></a>
+    <details th:unless="${asks and !confirmed and !profile.hasPassword()}" th:id="|row-${id}|" class="my-row" name="my-info" th:open="${edit == id}">
+        <summary class="my-fact"><th:block th:replace="~{fragments/my :: rowText(${name}, ${now})}"></th:block></summary>
+        <th:block th:replace="${boxes}"></th:block>
+    </details>
+</th:block>
+<th:block th:fragment="rowText(name, now)">
+    <span class="my-fact-name" th:text="${name}">닉네임</span>
+    <span class="my-fact-now"><th:block th:replace="${now}"></th:block></span>
+    <span class="my-fact-word">변경</span>
+</th:block>
+<!--/* The password box in a row's form until the member has confirmed: asked with the first change only (ReauthRequiredInterceptor), and
+       again in its row when it was refused. The username is there for password managers. */-->
+<th:block th:fragment="currentPassword(row)">
+    <div th:unless="${confirmed}" class="form-field space-y-1.5" th:with="refused=${edit == row ? reauthMessage : null}">
+        <input type="text" autocomplete="username" hidden th:value="${profile.username}">
+        <label th:for="|${row}-password|" class="block text-sm font-medium text-slate-700">현재 비밀번호</label>
+        <input th:id="|${row}-password|" name="currentPassword" type="password" autocomplete="current-password" aria-required="true"
+               th:attr="aria-invalid=${refused != null}, aria-describedby=${refused != null} ? 'currentPassword-error'"
+               class="block w-full rounded-lg border px-3 py-3 text-base text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+               th:classappend="${refused != null} ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'">
+        <p th:if="${refused != null}" id="currentPassword-error" role="alert" class="text-sm text-rose-700" th:text="${refused}">비밀번호가 올바르지 않습니다.</p>
+    </div>
+</th:block>
+<!--/* The end of a row's form, with one more button (a fragment) or none; edit brings a refused one back to its row (ReauthTarget.ROW). */-->
+<div th:fragment="rowButtons(row)" th:replace="~{fragments/my :: rowEnd(${row}, ~{})}"></div>
+<div th:fragment="rowEnd(row, more)" class="my-row-end">
+    <button type="submit" th:id="|save-${row}|" class="my-button min-w-20 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">저장</button>
+    <a th:href="@{/my/profile}" class="my-row-close">취소</a>
+    <input type="hidden" name="edit" th:value="${row}">
+    <th:block th:replace="${more}"></th:block>
+</div>
+
+<!--/* On 마이페이지 (home) and 내 정보 while the member's email is not verified (MyInfoPage.summary), and what became of asking for the
+       mail again: it stays on the page it was asked on. */-->
+<th:block th:fragment="emailNotice(home)">
+    <p th:if="${param.verificationSent != null}" id="verification-sent" role="status" data-toast
+       class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-800">인증 메일을 보냈습니다.</p>
+    <p th:if="${param.verificationRefused != null}" id="verification-refused" role="alert" th:switch="${param.verificationRefused[0]}"
+       class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-800">
+        <span th:case="'daily'" th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).DAILY}">오늘은 더 보낼 수 없습니다.</span>
+        <span th:case="'wait'" th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).WAIT}">잠시 후 다시 시도하세요.</span>
+        <span th:case="*" th:text="${T(com.javaboard.service.member.verification.EmailVerificationService).NOT_NEEDED}">인증할 이메일이 없습니다.</span>
+    </p>
+    <form th:if="${emailVerificationPending}" id="email-verification" th:action="@{/my/email-verification}" method="post"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+        <input th:if="${home}" type="hidden" name="home" value="true">
+        <span>이메일 인증 전입니다.<strong th:if="${signupCancelDate}" id="signup-cancel-date" class="font-semibold"
+                th:text="| ${signupCancelDate}까지 인증하지 않으면 가입이 취소됩니다.|"> 2027-01-19까지 인증하지 않으면 가입이 취소됩니다.</strong></span>
+        <button type="submit" class="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100">인증 메일 다시 보내기</button>
+    </form>
+</th:block>
+
+<!--/* One row of the sign-in history (SignInHistory.Entry): time and result, then how, from where and which browser
+       (my/sign-ins.html). */-->
 <li th:fragment="signIn(entry)" class="sign-in py-2">
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
         <span class="text-slate-900" th:text="${entry.time()}">2026-12-15 17:00</span>

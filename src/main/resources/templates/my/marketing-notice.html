@@ -6,7 +6,7 @@
 </head>
 <body>
 <!--/* The two-yearly reminder of the marketing consent (MyMarketingNoticeController; its notification leads here): the
-       administrator's title and text filled in for the member now, and a link to the 선택 동의 on 회원 정보 수정. */-->
+       administrator's title and text filled in for the member now, and a link to the row of 내 정보 where it is changed. */-->
 <main id="content" class="space-y-4">
     <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
         <h1 class="marketing-notice-title border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900"
@@ -15,7 +15,7 @@
              th:text="${notice.body()}">본문</div>
         <p th:if="${notice == null}" class="marketing-notice-off px-5 py-5 text-base text-slate-700">지금은 마케팅 정보 수신에 동의하지 않은 상태입니다.</p>
         <div class="border-t border-slate-100 px-5 py-4">
-            <a th:href="@{/my/profile/edit#consents}" class="marketing-notice-change inline-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">선택 동의 바꾸기</a>
+            <a th:href="@{/my/profile(edit='consents')}" class="marketing-notice-change inline-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">선택 동의 바꾸기</a>
         </div>
     </section>
 </main>

@@ -1,0 +1,52 @@
+다 머지하면 5.6 max로 mypage의 사용자를 리뷰해줘. 뭔가 어색하고 불편해. 개선이 필요합니다
+
+(스크랩이 없는 화면에 상자 폭을 다 채운 검색칸 사진) 스크랩의 검색? 왜 이렇게 큰거야?
+
+(시안 세 가지를 보여 드리고 물음: 마이페이지를 어느 모양으로 바꿀까요?) → 1안. 한 화면에 모아 보기
+
+사용자 결정:
+- 마이페이지 첫 화면에 내 글·내 댓글·스크랩·내 정보를 상자 넷으로 모아 봄(1안). 내 정보 상자 하나에서 바로 바꾸기(2안)와 지금 틀 다듬기(3안)는 고르지 않음.
+- 닉네임 등은 내 정보의 그 줄에서 바로 고치고, 비밀번호는 한 번만 물음.
+- 스크랩 검색은 쪽지함처럼 돋보기로 접고, 스크랩이 없으면 숨김.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+써 보며 찾은 불편
+- 닉네임 하나를 바꾸는 데 화면을 세 번 옮기고 비밀번호를 두 번 넣어야 했음.
+- 첫 화면에 바뀌지 않는 정보만 있어, 자주 보는 내 글·댓글·스크랩은 한 번 더 눌러야 했음.
+- 값과 버튼이 상자의 양 끝에 있어 어느 줄의 버튼인지 눈으로 따라가야 했음.
+- 휴대폰에서 메뉴가 두 줄이고, 스크랩 검색칸이 스크랩이 없어도 상자 폭을 다 채웠음.
+
+변경 내용
+- 첫 화면(/my): 사이트 첫 화면의 게시판 상자와 같은 모양의 상자 넷. 내 글·내 댓글·스크랩은 최근 5개(휴대폰은 3개), 내 정보는 지금 값과 "변경"·"보기". 주소가 새로 생겼고 로그인 박스의 마이페이지 아이콘이 이리로 옴.
+- 메뉴: 마이페이지·내 글·내 댓글·스크랩·내 정보 다섯 낱말로 줄여 폭 320 휴대폰에서도 한 줄. 포인트·로그인 기록·신고·차단·모음은 내 정보의 줄에서 열고, 그 화면들은 첫 상자에 자기 이름을 씀.
+- 내 정보(/my/profile): 한 줄에 하나씩. "변경"을 누르면 그 자리에 칸이 열려 그것만 저장하고, "취소"로 닫음(스크립트가 없어도 열리고 저장됨). 회원 정보 수정 화면(/my/profile/edit)과 그 앞의 비밀번호 확인 화면은 없앰.
+- 비밀번호: 처음 저장할 때 그 줄에서 한 번 묻고 10분 동안 묻지 않음. 틀리면 아무것도 바뀌지 않고, 쓰던 값이 남은 채 그 줄이 열려 이유를 보임. 선택 동의(소식 받기)와 AI 앱은 묻지 않음(그만 받기가 동의하기만큼 쉬워야 함). 회원 탈퇴는 늘 물음.
+- 비밀번호가 없는 SNS 가입 계정: 줄을 누르면 먼저 SNS나 메일 코드로 본인 확인을 하고, 그 줄이 열린 채로 돌아옴.
+- 내 글·내 댓글·스크랩 목록: 첫 화면의 최근 게시글과 같은 한 줄 모양(제목, 댓글 수, 흐린 게시판 이름, 날짜). 스크랩 검색은 돋보기로 접고 열면 줄의 절반(휴대폰은 줄 전체), 열어도 목록이 움직이지 않음. 어느 게시판 탭에서 찾아도 모든 스크랩에서 찾음.
+- 시안의 "신고 2건"은 신고당한 것으로 읽힐 수 있어 "내 신고"로 적음.
+- 이메일이 없는 계정은 "없음"으로 보임.
+- 사이트 모음 화면만 상자 사이가 두 배로 벌어져 있던 것을 다른 화면과 같은 15px로.
+- 비밀번호 확인에 실패한 기록의 경로는 /my/profile.
+
+재사용한 공통 코드: 사이트 첫 화면의 상자(board-widget)와 commentMark, fragments/search-fold(쪽지함), fragments/form의 field·boxRules, form-errors.js, box-check.js, char-count.js, send-when-picked.js, ReauthSession, PasswordAttempts, TextSearch.
+
+새로 분리한 공통 코드
+- site-ui/search-fold.js: 돋보기로 접는 검색을 쪽지함(messages.js)에서 나눠 함께 씀.
+- MyInfoSection(그 자리에서 고치는 줄의 자료)과 MyInfoLine(다른 화면으로 가는 줄): 새 줄은 빈 하나를 더하면 됨. 예전 MyHomeSection은 없앰.
+- ReauthRequiredInterceptor가 폼에 함께 온 비밀번호를 확인함. 계정을 바꾸는 새 /my POST는 @ReauthRequired만 붙이면 됨.
+
+custom/에 복사해 쓰는 사람용
+- my/profile.html이 없어지고 my/info.html이 생김. my/home.html, my/activity.html, my/confirm.html, fragments/my.html은 새로 복사해야 함.
+- fragments/my의 tabs(current) 값은 home·articles·comments·scraps·info 다섯 가지(points·reports·blocks·collection·site-collection은 info로).
+- fragments/member-actions의 마이페이지 링크는 /my. 쪽지함 목록(messages/list.html)은 search-fold.js도 불러야 검색이 열림.
+- 내 정보의 폼은 hidden "edit"(줄 이름)을 함께 보내야 거부됐을 때 그 줄이 열림.
+
+테스트(돌린 것은 모두 PASS)
+- 회원 화면에 걸리는 기능·보안·성능 테스트 62개 클래스 380개(MemberSelfServiceWebTest, ReauthTest, SocialLoginWebTest, MyBoardActivityTest, ArticleScrapTest, PageQueriesTest, ListColumnsTest 등).
+- 브라우저: MyPagesBrowserTest(PC 1215, 휴대폰 390·320), MemberScreensBrowserTest, SocialScreensBrowserTest, BoardScreensBrowserTest, MessageScreensBrowserTest, PostCollectionBrowserTest, SiteCollectionBrowserTest, PointGiftBrowserTest, AllScreensBrowserTest(모든 화면).
+- 2cpu-custom과 합친 빌드(./gradlew build, 브라우저 테스트 포함).
+- 새로 더한 검사: 첫 화면의 상자 넷, 줄을 열고 닫을 때의 자리와 값, 틀린 비밀번호 뒤 쓰던 값, 스크랩 검색을 열어도 목록이 그대로, 상자 사이 간격이 화면마다 같음, 첫 화면의 쿼리 수가 글 수와 상관없이 같음(12개 이하), 첫 화면이 글 본문을 읽지 않음, 계정을 바꾸는 POST가 모두 본인 확인을 거침.
+
+DB·설정 변경: 없음. 앱 API: 그대로.
+남은 일: 없음.

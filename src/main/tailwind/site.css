@@ -209,7 +209,7 @@ html {
     }
     /* site-ui/toast.js: a short note that fades away, at the bottom of the screen or at the pressed element. */
     .site-toast {
-        @apply fixed bottom-6 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
+        @apply fixed bottom-6 left-1/2 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm text-white shadow-lg transition-opacity duration-300;
     }
     /* Shown at the element that was pressed (toast.js sets top and left). */
     .site-toast[data-anchored] {

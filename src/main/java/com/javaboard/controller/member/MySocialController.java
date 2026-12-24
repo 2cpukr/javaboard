@@ -4,22 +4,26 @@ import com.javaboard.controller.site.SitePage;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.security.ReauthRequired;
+import com.javaboard.security.ReauthTarget;
 import com.javaboard.security.social.SocialLoginHandler;
 import com.javaboard.security.social.SocialProviders;
 import com.javaboard.security.social.SocialSession;
 import com.javaboard.security.social.SocialStart;
 import com.javaboard.service.member.MemberSocialService;
+import com.javaboard.service.member.SocialAccountQueryService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * Linking and unlinking SNS accounts from the member's page. Linking sends the member to the provider through a page of this site ({@link SocialStart}); the answer
- * comes back to {@link SocialLoginHandler}, which links it and returns to the member's page. Results show there as
- * {@code ?linked}, {@code ?unlinked} or {@code ?socialError=<code>}.
+ * The row "SNS 연동" of 내 정보 ({@link MyInfoPage}): linking and unlinking SNS accounts. Linking sends the member to the
+ * provider through a page of this site ({@link SocialStart}); the answer comes back to {@link SocialLoginHandler}, which
+ * links it and returns to the page. Results show there as {@code ?linked} or {@code ?unlinked}, a refusal in the row as
+ * {@code socialError=<code>}.
  */
 @SitePage
 @ReauthRequired
@@ -39,7 +43,7 @@ public class MySocialController {
                        HttpServletRequest request, Model model) {
         var enabled = providers.enabled().stream().filter(candidate -> candidate.id().equals(provider)).findFirst();
         if (enabled.isEmpty()) {
-            return "redirect:" + SocialLoginHandler.MY_PAGE + "?socialError=unavailable";
+            return refused("unavailable");
         }
         SocialSession.requestLink(request, principal.getUserId(), enabled.get().id());
         return SocialStart.page(model, enabled.get().id());
@@ -50,9 +54,28 @@ public class MySocialController {
         try {
             memberSocialService.unlink(principal.getUserId(), provider);
         } catch (BusinessException e) {
-            var code = MemberSocialService.LAST_SIGN_IN_METHOD.equals(e.getMessage()) ? "last" : "notlinked";
-            return "redirect:" + SocialLoginHandler.MY_PAGE + "?socialError=" + code;
+            return refused(MemberSocialService.LAST_SIGN_IN_METHOD.equals(e.getMessage()) ? "last" : "notlinked");
         }
-        return "redirect:" + SocialLoginHandler.MY_PAGE + "?unlinked";
+        return "redirect:" + ReauthTarget.PAGE + "?unlinked";
+    }
+
+    private static String refused(String code) {
+        return "redirect:" + SocialLoginHandler.LINKS.path("socialError=" + code);
+    }
+
+    /** The providers with the member's links ({@code socialLinks}). */
+    @Component
+    static class Section implements MyInfoSection {
+
+        private final SocialAccountQueryService socialAccounts;
+
+        Section(SocialAccountQueryService socialAccounts) {
+            this.socialAccounts = socialAccounts;
+        }
+
+        @Override
+        public void show(Long userId, Model model) {
+            model.addAttribute("socialLinks", socialAccounts.links(userId));
+        }
     }
 }

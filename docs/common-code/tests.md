@@ -1,7 +1,7 @@
 # 테스트 도우미
 
 - 화면 쿼리 확인 테스트(어떤 SQL이 돌았는지): `support/SqlLog.during`(`src/testFixtures`, `PageQueriesTest`). 첫 화면·목록·글 보기는 지금 도는 SQL 수가 상한이라(`PageQueriesTest`의 `Budget`), 쿼리를 더하면 그 숫자를 올려야 통과
-- `support/WebIntegrationTest`(`src/testFixtures`에 있어 사이트 저장소 테스트도 상속, 폼 제출 `submitForm`, 화면의 스크립트처럼 JSON 답을 받는 폼 제출 `submitInPlace`, 채운 폼을 나중에 또는 두 번 보낼 때 `filledIn`, CSRF 토큰 없이 보내기 `postForm` — 값이 컬렉션이면 같은 이름으로 여러 번 보냄, 게시판 테스트는 `controller/board/BoardWebTest`(회원·게시판 시드, 글 쓰기 도우미), 회원 로그인 `loginMember`, 마이페이지 수정 화면 본인 확인 `confirmIdentity`(게시판 테스트는 `BoardWebTest.confirmedMember`), 회원가입 폼 값 `signUpFields`, 파일 한 개 multipart 업로드 `uploadFile`, 리다이렉트 위치 `location`, 최근 감사 행 `lastAudit` 포함),
+- `support/WebIntegrationTest`(`src/testFixtures`에 있어 사이트 저장소 테스트도 상속, 폼 제출 `submitForm`, 화면의 스크립트처럼 JSON 답을 받는 폼 제출 `submitInPlace`, 채운 폼을 나중에 또는 두 번 보낼 때 `filledIn`, CSRF 토큰 없이 보내기 `postForm` — 값이 컬렉션이면 같은 이름으로 여러 번 보냄, 게시판 테스트는 `controller/board/BoardWebTest`(회원·게시판 시드, 글 쓰기 도우미), 회원 로그인 `loginMember`, 내 정보를 바꾸기 전 본인 확인 `confirmIdentity`(게시판 테스트는 `BoardWebTest.confirmedMember`), 회원가입 폼 값 `signUpFields`, 파일 한 개 multipart 업로드 `uploadFile`, 리다이렉트 위치 `location`, 최근 감사 행 `lastAudit` 포함),
   - 메일은 테스트 클래스에 `@WithRecordedMail`(SMTP 대신 `support/RecordingMail`: 보낸 메일 `SENT`·받는 주소로 고르기 `to`·서버 `SERVERS`, 실패하는 서버 `FAILING_HOST`, 메일 안 링크 `link`·`path`), 사진 위치 정보(EXIF GPS·XMP)가 든 테스트 사진은 `support/GpsPhotos`, 가짜 FCM·구글 토큰 서버는 `support/FakeFcmServer`,
   - 가짜 Turnstile siteverify는 `support/FakeTurnstileServer`(`verifyUrl`),
   - SNS 흐름은 `support/FakeSocialServer.shared()`(4개 SNS 흉내, `src/testFixtures`에 있어 개발 서버 `bootRunFakeSns`도 같이 사용)와 HTTP 테스트 기반 `support/SocialWebTest`(SNS 시작부터 돌아오기까지 `signInWith`·`finishAtProvider`·`providerAnswer`, SNS 가입 칸 `socialSignUp`),

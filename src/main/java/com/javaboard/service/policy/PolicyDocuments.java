@@ -81,7 +81,7 @@ public class PolicyDocuments implements SiteSettingDefinitions {
                     document.title() + " 본문 (관리자 > 약관·방침 화면에서 수정)"));
             if (document.optional()) {
                 definitions.add(SiteSettingDefinition.bool(document.enabledKey(), false,
-                        document.title() + "를 회원 가입·회원정보 수정에서 받을지 (관리자 > 약관·방침 화면에서 수정)"));
+                        document.title() + "를 회원 가입·내 정보에서 받을지 (관리자 > 약관·방침 화면에서 수정)"));
             }
         }
         return List.copyOf(definitions);

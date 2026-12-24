@@ -12,6 +12,7 @@ import org.junit.jupiter.api.TestInstance;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -48,10 +49,13 @@ class MyReportsTest extends BoardWebTest {
         submitForm(reporter, path, path + "/comments/" + comment + "/report", Map.of("reason", "욕설·비방"));
 
         var mine = page(reporter, "/my/reports");
-        assertThat(mine).contains("id=\"my-reports-link\"", "[게시글]", "신고될 글 제목", "[댓글]", "신고될 댓글 내용",
+        assertThat(mine).contains("[게시글]", "신고될 글 제목", "[댓글]", "신고될 댓글 내용",
                 "스팸·광고", "욕설·비방", "미처리", "href=\"" + path + "\"",
                 "href=\"" + path + "?c=" + comment + "\"");
         assertThat(mine.indexOf("[댓글]")).as("newest first").isLessThan(mine.indexOf("[게시글]"));
+        // 내 정보 leads to it with how many there are, and has no line for someone who reported nothing.
+        assertThat(page(reporter, "/my/profile")).satisfies(inOrder("id=\"my-reports-link\"", "내 신고", "2건"));
+        assertThat(page(writer, "/my/profile")).doesNotContain("my-reports-link");
 
         jdbcTemplate.update("UPDATE board_reports SET status = 'DONE' WHERE target_type = 'ARTICLE' AND target_id = ?", article);
         assertThat(page(reporter, "/my/reports")).contains("처리 완료");
@@ -68,7 +72,8 @@ class MyReportsTest extends BoardWebTest {
         jdbcTemplate.update("UPDATE site_settings SET setting_value = 'false' WHERE setting_key = 'report.messages'");
         try {
             var reporter = confirmedMember("myrpt-reporter");
-            assertThat(page(reporter, "/my/profile")).doesNotContain("my-reports-link").contains("my-blocks-link");
+            assertThat(page(reporter, "/my/profile")).as("whatever was reported before").doesNotContain("my-reports-link")
+                    .contains("my-blocks-link");
             assertThat(get(reporter, "/my/reports").statusCode()).isEqualTo(404);
         } finally {
             on.forEach(id -> jdbcTemplate.update("UPDATE boards SET use_report = TRUE WHERE id = ?", id));

@@ -73,7 +73,7 @@ class AppUsernameSecurityTest extends WebIntegrationTest {
         var web = browser();
         loginMember(web, "appun-asker", PASSWORD);
         confirmIdentity(web, PASSWORD);
-        assertThat(submitForm(web, "/my/profile/edit", "/my/username", Map.of("username", "appun-free-name")).body())
+        assertThat(submitForm(web, "/my/profile", "/my/username", Map.of("username", "appun-free-name")).body())
                 .as("the web counts with the app").contains("지금은 아이디를 바꿀 수 없습니다.");
         assertThat(named("appun-free-name")).isZero();
         assertThat(change(other, "appun-moved").statusCode()).as("another member").isEqualTo(200);

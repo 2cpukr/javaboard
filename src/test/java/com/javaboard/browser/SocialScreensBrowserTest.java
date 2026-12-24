@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.util.List;
+
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -134,23 +136,27 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
 
         assertThat(page.locator("#profile-card")).containsText("브라우저회원");
         openPhoneMenu();
-        page.locator("#profile-card a[href='/my/profile']").click();
-        page.waitForURL("**/my/profile");
-        // The my page shares its tabs with the activity pages; on a phone they are four to a line.
+        page.locator("#profile-card a[href='/my']").click();
+        page.waitForURL("**/my");
+        // The words that lead to the member's pages are in one line, also on a small phone.
         assertThat(page.locator("#my-home-link")).hasAttribute("aria-current", "page");
         double firstTop = page.locator("#my-home-link").boundingBox().y;
-        assertThat(page.locator("#my-scraps-link")).isVisible();
-        assertThat(page.locator("#my-scraps-link").boundingBox().y).isCloseTo(firstTop, within(1.0));
+        for (var word : List.of("articles", "comments", "scraps", "info")) {
+            assertThat(page.locator("#my-" + word + "-link")).isVisible();
+            assertThat(page.locator("#my-" + word + "-link").boundingBox().y).as(word).isCloseTo(firstTop, within(1.0));
+        }
         expectNoSidewaysScroll(page.url());
         screenshot("my-home-social-mobile");
 
-        // Editing the account asks a member without a password to sign in with Naver again; the button passes
-        // through a page of the site, because a form may not redirect to another site (CSP form-action).
-        page.locator("#edit-profile-link").click();
-        page.waitForURL("**/my/profile/edit");
+        // Changing the account asks a member without a password to sign in with Naver again, before the row opens; the button
+        // passes through a page of the site, because a form may not redirect to another site (CSP form-action).
+        page.locator("#my-info-link").click();
+        page.waitForURL("**/my/profile");
+        page.locator("#row-social").click();
+        page.waitForURL("**/my/profile?edit=social");
         PROVIDERS.nextUser("naver", new FakeSocialServer.User("naver-browser-1", "naver.browser@example.com", "브라우저회원"));
         page.locator("#reauth-naver").click();
-        assertThat(page.locator("#username-section")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
+        assertThat(page.locator("#social-naver")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
         // The address the provider shared is kept masked (Masked.email).
         assertThat(page.locator("#social-naver")).containsText("@example.com");
         assertThat(page.locator("#social-naver button.social-unlink")).isVisible();
@@ -158,10 +164,11 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(page.url());
         screenshot("my-social-mobile");
 
-        // Linking another SNS account goes the same way and comes back with it listed.
+        // Linking another SNS account goes the same way and comes back with it named in the row.
         PROVIDERS.nextUser("kakao", new FakeSocialServer.User("4004", "kakao.browser@example.com", "브라우저회원"));
         page.locator("#social-kakao button.social-link").click();
-        assertThat(page.locator("#social-kakao button.social-unlink")).isVisible(new LocatorAssertions.IsVisibleOptions().setTimeout(15_000));
+        assertThat(page.locator("#row-social .my-fact-now")).hasText("네이버 · 카카오", new LocatorAssertions.HasTextOptions().setTimeout(15_000));
+        assertThat(page.locator("#info-notice")).hasText("SNS 계정을 연동했습니다.");
     }
 
     @Test

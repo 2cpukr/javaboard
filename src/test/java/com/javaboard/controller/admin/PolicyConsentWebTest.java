@@ -152,16 +152,16 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         assertThat(location(register("consent-member", List.of("marketing")))).isEqualTo("/login?registered");
         var member = browser();
         loginMember(member, "consent-member", PASSWORD);
-        confirmIdentity(member, PASSWORD);
 
-        var page = get(member, "/my/profile/edit").body();
-        assertThat(page).contains("id=\"consents\"", "선택 동의", "action=\"/my/consents\"", "id=\"consent-marketing\"",
-                "id=\"consent-third_party\"", " 동의</p>");
+        // The row's form has no box for the password, and saving needs none.
+        var page = get(member, "/my/profile?edit=consents").body();
+        assertThat(page).contains("id=\"row-consents\"", ">선택 동의<", "action=\"/my/consents\"", "id=\"consent-marketing\"",
+                "id=\"consent-third_party\"", " 동의</span>").doesNotContain("id=\"consents-password\"");
         assertThat(page.substring(page.indexOf("id=\"consent-marketing\"") - 200, page.indexOf("id=\"consent-marketing\"") + 200))
                 .contains("checked");
 
-        var saved = submitForm(member, "/my/profile/edit", "/my/consents", Map.of("agreed", List.of("third_party")));
-        assertThat(location(saved)).isEqualTo("/my/profile/edit?consentsSaved#consents");
+        var saved = submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of("third_party")));
+        assertThat(location(saved)).isEqualTo("/my/profile?saved");
         assertThat(consents("consent-member")).containsEntry("marketing", false).containsEntry("third_party", true)
                 .containsEntry("collection", true);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_consents c JOIN users u ON u.id = c.user_id "
@@ -171,19 +171,25 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         // The ways chosen at sign-up (이메일·알림) go with the consent.
         assertThat(String.valueOf(audit.get("DETAIL"))).isEqualTo("username=consent-member, marketing=withdrawn, "
                 + "marketing.email=withdrawn, marketing.notification=withdrawn, third_party=agreed");
-        assertThat(get(member, "/my/profile/edit?consentsSaved").body()).contains("선택 동의를 저장했습니다.");
+        assertThat(rowNow(get(member, "/my/profile?saved").body())).as("what is agreed to now").contains("제3자").doesNotContain("마케팅");
 
         // Saving the same answers again changes and audits nothing; switched-off agreements are left as they are.
         long audits = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs WHERE action = ?", Long.class,
                 "MEMBER_CONSENT_UPDATE");
         setEnabled("third_party", false);
-        submitForm(member, "/my/profile/edit", "/my/consents", Map.of("agreed", List.of()));
+        submitForm(member, "/my/profile", "/my/consents", Map.of("agreed", List.of()));
         assertThat(consents("consent-member")).containsEntry("third_party", true);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM member_audit_logs WHERE action = ?", Long.class,
                 "MEMBER_CONSENT_UPDATE")).isEqualTo(audits);
 
         setEnabled("marketing", false);
-        assertThat(get(member, "/my/profile/edit").body()).doesNotContain("id=\"consents\"", "/site-ui/consent");
+        assertThat(get(member, "/my/profile").body()).doesNotContain("id=\"row-consents\"", "/site-ui/consent");
+    }
+
+    /** What the row of the agreements says before it is opened. */
+    private static String rowNow(String page) {
+        var row = page.substring(page.indexOf("id=\"row-consents\""));
+        return row.substring(0, row.indexOf("</summary>"));
     }
 
     @Test
@@ -192,35 +198,38 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         assertThat(location(register("consent-channels", List.of()))).isEqualTo("/login?registered");
         var member = browser();
         loginMember(member, "consent-channels", PASSWORD);
-        confirmIdentity(member, PASSWORD);
 
-        var page = get(member, "/my/profile/edit").body();
+        // With marketing information alone the row is about news and says how it comes.
+        var page = get(member, "/my/profile").body();
+        assertThat(rowNow(page)).contains("소식 받기", "받지 않음");
         assertThat(page).contains("id=\"marketing-channels\"", "받을 방법", "name=\"_channels\"",
                 "id=\"channel-email\"", "id=\"channel-sms\"", "id=\"channel-notification\"", "id=\"channel-message\"",
                 ">이메일</span>", ">SMS</span>", ">알림</span>", ">쪽지</span>").doesNotContain("name=\"phone\"");
 
         // Agreeing with no way checked is refused with a note; nothing is stored.
-        var none = submitForm(member, "/my/profile/edit", "/my/consents",
-                Map.of("agreed", List.of("marketing"), "_channels", "on"));
+        var none = submitForm(member, "/my/profile", "/my/consents",
+                Map.of("edit", "consents", "agreed", List.of("marketing"), "_channels", "on"));
         assertThat(none.statusCode()).isEqualTo(200);
-        assertThat(none.body()).contains("id=\"consent-error\"", "마케팅 정보를 받을 방법을 하나 이상 고르세요.");
+        assertThat(none.body()).contains("id=\"consent-error\"", "마케팅 정보를 받을 방법을 하나 이상 고르세요.")
+                .containsPattern("<details [^>]*id=\"row-consents\"[^>]*open");
         assertThat(consents("consent-channels")).doesNotContainKey("marketing");
 
-        var saved = submitForm(member, "/my/profile/edit", "/my/consents",
+        var saved = submitForm(member, "/my/profile", "/my/consents",
                 Map.of("agreed", List.of("marketing"), "channels", List.of("email", "message"), "_channels", "on"));
-        assertThat(location(saved)).isEqualTo("/my/profile/edit?consentsSaved#consents");
+        assertThat(location(saved)).isEqualTo("/my/profile?saved");
         assertThat(consents("consent-channels")).containsEntry("marketing", true).containsEntry("marketing.email", true)
                 .containsEntry("marketing.message", true).doesNotContainKeys("marketing.sms", "marketing.notification");
         assertThat(String.valueOf(lastAudit("MEMBER_CONSENT_UPDATE").get("DETAIL")))
                 .isEqualTo("username=consent-channels, marketing=agreed, marketing.email=agreed, marketing.message=agreed");
-        page = get(member, "/my/profile/edit").body();
+        page = get(member, "/my/profile").body();
+        assertThat(rowNow(page)).contains("이메일 · 쪽지");
         assertThat(page.substring(page.indexOf("id=\"channel-message\""), page.indexOf("id=\"channel-message\"") + 200))
                 .contains("checked");
         assertThat(page.substring(page.indexOf("id=\"channel-sms\""), page.indexOf("id=\"channel-sms\"") + 200))
                 .doesNotContain("checked");
 
         // Changing only the ways keeps the consent; withdrawing it withdraws every way.
-        submitForm(member, "/my/profile/edit", "/my/consents",
+        submitForm(member, "/my/profile", "/my/consents",
                 Map.of("agreed", List.of("marketing"), "channels", List.of("sms"), "_channels", "on"));
         assertThat(consents("consent-channels")).containsEntry("marketing", true).containsEntry("marketing.sms", true)
                 .containsEntry("marketing.email", false).containsEntry("marketing.message", false);
@@ -237,9 +246,9 @@ class PolicyConsentWebTest extends AdminWebTestSupport {
         assertThat(String.valueOf(lastAudit("MEMBER_CONSENT_UPDATE").get("DETAIL")))
                 .isEqualTo("username=consent-channels, marketing.sms=withdrawn");
         assertThat(recipients.receives(userId, MarketingChannel.SMS)).isFalse();
-        submitForm(member, "/my/profile/edit", "/my/consents",
+        submitForm(member, "/my/profile", "/my/consents",
                 Map.of("agreed", List.of("marketing"), "channels", List.of("sms"), "_channels", "on"));
-        submitForm(member, "/my/profile/edit", "/my/consents", Map.of("_channels", "on"));
+        submitForm(member, "/my/profile", "/my/consents", Map.of("_channels", "on"));
         assertThat(consents("consent-channels")).containsEntry("marketing", false).containsEntry("marketing.sms", false);
         assertThat(recipients.receives(userId, MarketingChannel.SMS)).isFalse();
     }

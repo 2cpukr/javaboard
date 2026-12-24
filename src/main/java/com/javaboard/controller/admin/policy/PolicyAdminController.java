@@ -140,7 +140,7 @@ public class PolicyAdminController {
 
     @PutMapping(value = "/{id}/enabled", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "선택 동의 사용 여부 변경",
-            description = "선택 동의(marketing, third_party)를 회원 가입과 회원정보 수정에서 받을지 정합니다. 끄면 새로 받지 않고 "
+            description = "선택 동의(marketing, third_party)를 회원 가입과 내 정보에서 받을지 정합니다. 끄면 새로 받지 않고 "
                     + "이미 받은 동의 기록은 그대로 둡니다. SITE_SETTING_UPDATE로 감사 기록됩니다. CSRF 토큰이 필요합니다.")
     @ApiResponse(responseCode = "200", description = "변경 성공", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "선택 동의가 아닌 문서",

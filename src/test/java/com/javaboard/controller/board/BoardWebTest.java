@@ -101,7 +101,7 @@ public abstract class BoardWebTest extends WebIntegrationTest {
         return client;
     }
 
-    /** A signed-in member who has also confirmed who they are, as 회원 정보 수정 and 회원 탈퇴 ask. */
+    /** A signed-in member who has also confirmed who they are, as the first change of 내 정보 asks. */
     protected HttpClient confirmedMember(String username) throws Exception {
         var client = member(username);
         confirmIdentity(client, PASSWORD);
