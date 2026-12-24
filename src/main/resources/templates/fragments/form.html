@@ -5,8 +5,9 @@
        that object. Inputs and buttons are tall (py-3, text-base) for touch screens. */-->
 
 <!--/* A labelled input with an optional hint and its validation errors below. Required fields get a small red *
-       after the label (read out as "필수" by screen readers) and aria-required; pass null as hint for none. */-->
-<div th:fragment="field(name, label, type, autocomplete, required, hint)" class="space-y-1.5"
+       after the label (read out as "필수" by screen readers) and aria-required; pass null as hint for none.
+       In a form with the class form-rows (site.css) a PC shows the label before the input, one field a line. */-->
+<div th:fragment="field(name, label, type, autocomplete, required, hint)" class="form-field space-y-1.5"
      th:with="describedBy=${(hint != null ? name + '-hint ' : '') + (#fields.hasErrors(name) ? name + '-error' : '')}">
     <label th:for="${name}" class="block text-sm font-medium text-slate-700">
         <span th:text="${label}">항목</span><th:block th:if="${required}"><span th:replace="~{fragments/form :: requiredMark}"></span></th:block>
