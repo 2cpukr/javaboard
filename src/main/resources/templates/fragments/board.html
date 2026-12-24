@@ -84,7 +84,7 @@
         </span>
         <span class="title-line flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
             <th:block th:if="${row.notice}"><svg
-                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'h-5 w-5 text-indigo-600 md:hidden' : 'h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
+                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'inline-block h-5 w-5 text-indigo-600 md:hidden' : 'inline-block h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
             <!--/* The post's category before its title in a board's list (categoryNames by id, BoardListModel); nothing for none. */-->
             <th:block th:if="${categoryNames != null}"><th:block th:fragment="category(row)" th:with="category=${categoryNames == null or row.categoryId == null ? null : categoryNames[row.categoryId]}"><span
                     th:if="${category != null}" class="post-category shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600"

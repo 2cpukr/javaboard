@@ -73,9 +73,10 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
 }
 /* A post the reader has opened is grey in the list. The browser knows which (:visited); the site keeps nothing. */
 .article-row a:visited:not(:hover) .post-title { color: var(--jb-slate-500, #64748b); }
-/* On a phone a long title goes on to the next line, up to three, instead of being cut after some twenty letters. Its
-   comment count and "N" follow a space that does not break, so they stay with the last word, never alone on a line. */
-@media (max-width: 767px) {
+/* On a phone or an upright tablet a long title goes on to the next line, up to three, instead of being cut after some
+   twenty letters. Its comment count and "N" follow a space that does not break, so they stay with the last word, never
+   alone on a line. */
+@media (max-width: 1023px) {
     .title-line {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
         line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere;
@@ -83,7 +84,7 @@ h2.text-lg, h2.text-xl, h2.text-base { font-size: 1rem; line-height: 1.5; font-w
     .title-line > span, .title-line .post-title { display: inline; }
     .title-line .post-title { overflow: visible; white-space: normal; }
     .title-line :is(.post-title, .secret-mark, .comment-mark):not(:last-child)::after { content: "\00a0"; }
-    .title-line > svg { display: inline-block; vertical-align: -0.25rem; }
+    .title-line > svg { vertical-align: -0.25rem; }
     .title-line :is(.post-category, .reply-mark, .row-badge, .fresh-mark) { white-space: nowrap; vertical-align: 1px; }
     .title-line .fresh-mark { padding-top: 1px; padding-bottom: 1px; }
 }

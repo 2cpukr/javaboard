@@ -17,6 +17,7 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,9 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * Reading a board in headless Chromium: "목록" opens the list as the reader left it, a title too long for a phone's line
- * goes on to the next with its comment count and "N" beside the last word, the comment box grows with what is written,
- * and 스크랩 leaves the page where it is. Usernames start with "browser-read-".
+ * Reading a board in headless Chromium: "목록" opens the list as the reader left it, a title too long for the line of a
+ * phone or tablet goes on to the next with its comment count and "N" beside the last word, the comment box grows with
+ * what is written, and 스크랩 leaves the page where it is. Usernames start with "browser-read-".
  */
 @BrowserTest
 class BoardReadingBrowserTest extends BrowserTestSupport {
@@ -135,13 +136,14 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".list-button").last()).hasAttribute("href", address);
     }
 
-    @Test
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"phone, 360, 740", "tablet, 768, 1024"})
     @SuppressWarnings("unchecked")
-    void aLongTitleGoesOnToTheNextLineOnAPhoneWithItsMarksBesideTheLastWord() {
-        openPage(new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true));
+    void aLongTitleGoesOnToTheNextLineWithItsMarksBesideTheLastWord(String screen, int width, int height) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, height).setIsMobile(true).setHasTouch(true));
         page.navigate("/boards/brr_titles");
-        screenshot("reading-long-titles-mobile");
-        expectNoSidewaysScroll("long titles");
+        screenshot("reading-long-titles-" + screen);
+        expectNoSidewaysScroll("long titles, " + screen);
         var rows = (List<Map<String, Object>>) page.evaluate("""
                 () => [...document.querySelectorAll(".article-row")].map(row => {
                     const line = row.querySelector(".title-line");
