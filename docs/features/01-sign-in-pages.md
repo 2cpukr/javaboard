@@ -1,7 +1,7 @@
 # 로그인 화면 (Sign-in pages)
 
 - 회원과 관리자는 로그인 화면과 보안 체인이 따로입니다(`SecurityConfig`: `/admin/**`는 `adminSecurityFilterChain`, 사이트는 `securityFilterChain`, 둘 다 `SignInForms`가 `AccountKind`로 만듦).
-  - 회원: `/login`(사이트 화면, `LoginPageController`, `templates/login.html`, 좁은 레이아웃, SNS 버튼·회원가입 링크) → 보던 화면(없으면 홈 `/`), 로그아웃 `POST /logout` → 보던 화면(아래 "로그아웃")
+  - 회원: `/login`(사이트 화면, `LoginPageController`, `templates/login.html`, 좁은 레이아웃, SNS 버튼·회원가입 링크) → 보던 화면(없으면 홈 `/`), 로그아웃 `POST /logout` → 홈, 누구나 보는 게시판 글·목록이면 그대로(아래 "로그아웃")
   - 관리자: `/admin`·`/admin/`은 `/admin/dashboard`로 넘김(`AdminDashboardController.home`, 로그인 전이면 로그인 화면), `/admin/login`(`AdminLoginPageController`, `templates/admin/login.html`, 아이디·비밀번호만, SNS·가입 없음, `noindex`, 로그인 전에는 관리자 CSS만 열림) → `/admin/dashboard`, 로그아웃 `POST /admin/logout` → `/admin/login?logout`
 - 첫 최고 관리자(사용자 결정 2026-12-20): `--create-admin`(`./gradlew bootRun --args=--create-admin` 또는 `java -jar javaboard.jar --create-admin`)이 아이디·닉네임·비밀번호(두 번, 터미널이면 보이지 않게)를 물어 만듭니다(`initializer/admin/FirstAdminCommand`, 입력 `AdminPrompt`, 만들기 `service/admin/FirstAdminService`). `JavaboardApplication.main`이 `server.port=-1`(포트 없음)로 켜서 마이그레이션·다른 초기화 뒤에 묻고 종료 코드(0 만듦, 1 안 만듦)로 끝냅니다. 최고 관리자(`SUPER_ADMIN`, 활성 여부 무관)가 하나라도 있으면 거절하고, 아이디·비밀번호는 회원과 같은 `AccountRules`, 닉네임은 아래 "관리자 닉네임" 규칙, 3번 틀리면 끝. `users`·`admin_users`와 닉네임만 있는 프로필을 만들고(이메일은 관리자 관리에서) 감사 로그는 남기지 않습니다(관리자 세션 없음). 값은 명령줄로 받지 않습니다(셸 기록).
 - 관리자 종류(사용자 결정 2026-12-19, 회원·관리자 겸용): ① 최고 관리자(SUPER_ADMIN, 관리자 전용) ② 관리자 관리에서 등록한 관리자(ADMIN, 화면에 "등록") ③ 회원에서 지정한 관리자(ADMIN, `admin_users.appointed`, 화면에 "지정"). ②·③은 회원이기도 해서(`AdminRole.alsoMember`) 같은 아이디·비밀번호로 `/login`·SNS·앱에서는 회원으로(`DatabaseUserPrincipal.forMemberSide`: 관리자 id 없음, ROLE_USER), `/admin/login`에서는 관리자로 따로 로그인합니다.
@@ -12,7 +12,10 @@
   - PC에서는 커서가 먼저 쓸 칸에 있습니다. 휴대폰은 자판이 화면을 가리므로 놓지 않습니다(`hover: hover`).
   - 비밀번호가 틀려 다시 열리면 아이디와 "로그인 유지" 체크가 그대로라 비밀번호만 다시 씁니다. 그 탭의 `sessionStorage`에만 두고 다음 화면에서 지웁니다(`common.js`). 비밀번호는 두지 않고, 틀린 아이디는 전처럼 서버·주소·감사 로그에 남기지 않습니다.
   - 이미 로그인한 회원이 `/login`을 열면(다른 탭에서 로그인함, 뒤로 가기) 묻지 않고 `next`의 화면이나 홈으로 보냅니다(`LoginPageController`).
-- 로그아웃(사용자 결정 2026-12-25): 회원은 묻지 않고 보던 화면에 비회원으로 남고, 아래에 토스트 "로그아웃되었습니다."가 뜹니다(`security/MemberSignOut`, 보던 화면은 Referer(`PageBefore`), 토스트는 `common.js`). 비회원이 열 수 없는 화면(마이페이지·쪽지·글쓰기 등, 보안 규칙에 물어봄)이나 다른 사이트에서 왔으면 홈으로, 회원만 읽는 게시판이면 "권한이 없습니다" 화면 대신 홈으로 갑니다(`board/message.html`의 `data-signed-out-home`). 관리자는 관리자 로그인 화면으로 갑니다.
+- 로그아웃(사용자 결정 2026-12-25): 회원은 묻지 않고 홈으로 갑니다. 로그인했을 때만 볼 수 있는 화면이 많아서입니다. 누구나 보는 게시판 글과 목록에서만 비회원으로 그대로 있습니다(읽던 글을 잃지 않게). 아래에 토스트 "로그아웃되었습니다."가 뜹니다(`common.js`). 관리자는 관리자 로그인 화면으로 갑니다.
+  - 비회원도 볼 수 있는지는 보내기 전에 서버가 확인하므로(`security/MemberSignOut`) "권한이 없습니다" 화면이나 로그인 화면을 거치지 않습니다. 보던 화면(Referer, `PageBefore`)을 `security/PagesForEveryone` 빈에 묻고, 아는 빈이 없으면 홈입니다(마이페이지·글쓰기뿐 아니라 검색·출석체크·미니 게임도).
+  - 게시판은 `BoardPagesForEveryone`이 그 글을 비회원으로 열어 봅니다(`ArticleReading.openHead`). 글 화면과 같은 규칙이라 회원·레벨 전용 게시판, 비밀글, 본인 글만 보는 게시판, 마감된 공고, 포인트를 내는 글, 지운 글은 모두 홈입니다(`SignOutSecurityTest`).
+  - 로그아웃한 뒤 "뒤로"를 눌러 브라우저가 보관해 둔 회원·관리자 화면(내 정보, 쪽지, 대시보드)이 나오면 가리고 새로 엽니다(`site-ui/kept-page.js`: 로그인·로그아웃 때 새로 받는 `XSRF-TOKEN` 쿠키가 그 화면을 그릴 때와 다름). 다른 탭에 열어 둔 화면은 그대로이고, 새로 고치거나 누르면 비회원으로 열립니다.
 - OTP를 쓰는 관리자(또는 `security.admin_otp_required`가 켜져 있으면 모든 관리자)는 비밀번호 다음 `/admin/login/otp`에서 멈춥니다(아래 "관리자 OTP").
 - 로그인 유지(사용자 결정 2026-12-21): 회원 로그인 화면의 "로그인 유지" 체크 칸(`name="keep"`, `security/KeepSignedIn` 빈 `keepSignedIn`). 사이트 설정 `login.keep_enabled`(기본 켬)를 끄면 칸이 사라지고 값도 무시합니다. 체크하고 로그인하면 그 세션의 쉬는 시간 한도를 `login.keep_days`(기본 30일, 1~365)로 늘리고 브라우저를 닫아도 남는 쿠키를 줍니다(Spring Session의 remember-me 표시, 쓸 때마다 다시 그 기간). 같은 세션을 길게 둘 뿐이라 따로 저장하는 토큰이 없고, 로그아웃·비밀번호 변경·차단·탈퇴는 그대로 세션을 끊습니다. 다시 로그인하지 않으므로 유지 중인 회원이 그날(저장 시간대) 처음 연 화면을 그날의 로그인으로 셉니다(`KeptSignInDay`: 마지막 로그인 시각·IP, 하루 한 번 로그인 포인트; 센 날짜는 세션에 두어 하루 한 번만 DB에 씀; 앱의 토큰 갱신과 같고 감사 로그에는 남기지 않음). 체크하지 않으면 전처럼 30분 쉬거나 브라우저를 닫으면 풀립니다. 관리자 로그인에는 없습니다(`KeepSignedInTest`).
   - 같은 화면의 SNS 버튼에도 같은 설정으로 적용됩니다(사용자 결정 2026-12-25): 체크하면 버튼 주소에 `?keep=true`가 붙고(`sign-in.js`), SNS에 다녀오고 가입·연동 화면을 거치는 동안 세션에 기억했다가(`KeepSignedIn.onSocialStart`) 로그인될 때 늘립니다(`SessionSignIn` → `onSocialSignIn`).

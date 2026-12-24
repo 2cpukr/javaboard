@@ -21,8 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Signing in from a page (the login links add {@code ?next=}, site-ui/common.js) comes back to that page; only a page
- * of this site, never another site or the sign-in pages. Signing out stays on the page, when visitors may open it.
- * Usernames start with "back-" (contexts are shared).
+ * of this site, never another site or the sign-in pages. Usernames start with "back-" (contexts are shared).
  */
 class LoginReturnTest extends WebIntegrationTest {
 
@@ -104,28 +103,6 @@ class LoginReturnTest extends WebIntegrationTest {
         var admin = browser();
         login(admin, "back-admin", PASSWORD);
         assertThat(get(admin, "/login").body()).contains("id=\"username\"");
-    }
-
-    @Test
-    void signingOutStaysOnThePageVisitorsMayOpen() throws Exception {
-        members().member("back-leaver", PASSWORD, "나가는회원");
-        var site = "http://localhost:" + port;
-        assertThat(signOutFrom(site + "/boards/free/12?page=2")).isEqualTo("/boards/free/12?page=2");
-        assertThat(signOutFrom(site + "/")).isEqualTo("/");
-        for (var closed : new String[]{site + "/my", site + "/my/articles?page=2", site + "/messages", site + "/notifications",
-                site + "/boards/free/write", site + "/admin/dashboard", "https://evil.example/boards/free/12", null}) {
-            assertThat(signOutFrom(closed)).as(closed).isEqualTo("/");
-        }
-    }
-
-    /** Where 로그아웃 on this page leads. */
-    private String signOutFrom(String page) throws Exception {
-        var client = browser();
-        loginMember(client, "back-leaver", PASSWORD);
-        get(client, "/");
-        var left = location(post(client, "/logout", page));
-        assertThat(get(client, "/").body()).as("signed out").contains("id=\"login-card\"");
-        return left;
     }
 
     private HttpResponse<String> post(HttpClient client, String path, String referer) throws Exception {
