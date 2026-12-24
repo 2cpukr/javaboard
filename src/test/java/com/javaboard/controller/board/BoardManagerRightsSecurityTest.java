@@ -48,7 +48,7 @@ class BoardManagerRightsSecurityTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("bmr-writer", "권한글쓴이", "bmr-reporter", "권한신고인", "bmr-manager", "권한지기", "bmr-plain", "권한일반",
+        members(Map.of("bmr-writer", "맡은곳글쓴이", "bmr-reporter", "권한신고인", "bmr-manager", "권한지기", "bmr-plain", "권한일반",
                 "bmr-refused", "권한막힘", "bmr-left", "권한떠남", "bmr-grouped", "권한그룹", "bmr-retired", "권한지난그룹"));
         var group = openGroup("bmr_group", "권한 그룹");
         mine = boardWithReports(group, "bmr_mine");

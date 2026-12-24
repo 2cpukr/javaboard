@@ -45,7 +45,7 @@ class BoardTodoTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("btd-writer", "할일글쓴이", "btd-one", "할일신고1", "btd-two", "할일신고2", "btd-named", "이름으로맡음",
+        members(Map.of("btd-writer", "맡은일글쓴이", "btd-one", "할일신고1", "btd-two", "할일신고2", "btd-named", "이름으로맡음",
                 "btd-grouped", "그룹으로맡음", "btd-plain", "할일일반"));
         var staff = userGroups.save(new UserGroup("BTD_STAFF", "할일운영진", null));
         memberships.save(new UserGroupMember(userRepository.findByUsername("btd-grouped").orElseThrow(), staff));
