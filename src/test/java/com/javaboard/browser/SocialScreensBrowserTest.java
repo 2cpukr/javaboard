@@ -1,7 +1,5 @@
 package com.javaboard.browser;
 
-import com.javaboard.service.settings.SettingCache;
-import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.javaboard.support.FakeSocialServer;
@@ -11,8 +9,6 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -29,12 +25,6 @@ import static org.assertj.core.api.Assertions.within;
 class SocialScreensBrowserTest extends BrowserTestSupport {
 
     private static final FakeSocialServer PROVIDERS = FakeSocialServer.shared();
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    private SettingCache settingCache;
 
     @DynamicPropertySource
     static void providers(DynamicPropertyRegistry registry) {
@@ -99,7 +89,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
 
     @Test
     void theSignUpPageFitsALaptopWithTheProvidersAndTheMarketingConsent() {
-        offerMarketing(true);
+        siteSettings().set("policy.marketing.enabled", "true");
         try {
             openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
             page.navigate("/register");
@@ -117,7 +107,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
             assertThat(ways).isVisible();
             assertThat(ways.locator("input[type=checkbox]").first()).isChecked();
         } finally {
-            offerMarketing(false);
+            siteSettings().set("policy.marketing.enabled", "false");
         }
     }
 
@@ -125,12 +115,6 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         var button = page.locator("form.form-rows > button[type=submit]").boundingBox();
         assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
         assertThat(button.height).isGreaterThanOrEqualTo(36);
-    }
-
-    private void offerMarketing(boolean on) {
-        var key = "policy.marketing.enabled";
-        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on), key);
-        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 
     @Test
