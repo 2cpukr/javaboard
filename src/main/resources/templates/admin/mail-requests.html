@@ -17,7 +17,7 @@
         </header>
 
         <form method="post" th:action="@{/admin/mail-requests}" id="mail-requests-search"
-              class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <th:block th:replace="~{admin/stats :: period(${view.from()}, ${view.to()})}"></th:block>
             <label class="block">
                 <span class="text-sm font-medium text-slate-700">종류</span>
@@ -47,8 +47,8 @@
             <button type="submit"
                     class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
             <a th:if="${view.searching()}" th:href="@{/admin/mail-requests}"
-               class="pb-2 text-sm font-medium text-indigo-600 hover:underline">전체 보기</a>
-            <span class="pb-2 text-xs text-slate-500">한 번에 최대 366일</span>
+               class="admin-filter-text text-sm font-medium text-indigo-600 hover:underline">전체 보기</a>
+            <span class="admin-filter-text text-xs text-slate-500">한 번에 최대 366일</span>
         </form>
 
         <p th:if="${view.notice() != null}" id="mail-requests-notice" class="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-700" th:text="${view.notice()}">안내</p>

@@ -20,11 +20,15 @@
                 <h1 class="admin-title">회원 관리</h1>
                 <p class="mt-1 text-sm text-slate-500">회원을 등록하고 회원그룹과 상태를 관리합니다. 삭제한 회원은 탈퇴 회원 메뉴로 옮겨지고, 관리자 계정은 관리자 관리 메뉴에서 다룹니다.</p>
             </div>
-            <button data-manage type="button" id="open-create"
-                    class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                신규 회원 등록
-            </button>
+            <div class="flex flex-wrap gap-2">
+                <button data-manage type="button" id="open-create"
+                        class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    신규 회원 등록
+                </button>
+                <button data-manage type="button" id="open-bulk-level"
+                        class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
+            </div>
         </header>
 
         <section class="admin-card" aria-labelledby="list-title">
@@ -37,26 +41,24 @@
                     </p>
                 </div>
                 <form id="member-filter" method="get" th:action="@{/admin/members}" role="search"
-                      class="flex flex-wrap items-center justify-end gap-2">
-                        <input type="search" name="q" th:value="${search.text()}" maxlength="120"
-                               placeholder="정확한 닉네임·아이디·이메일" aria-label="정확한 닉네임·아이디·이메일로 검색"
-                               class="w-56 rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
-                        <button type="submit"
-                                class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>
+                      class="admin-filter justify-end">
                         <select name="status" aria-label="상태"
-                                class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                             <option value="">전체 상태</option>
                             <option value="ACTIVE" th:selected="${search.status() != null and search.status().name() == 'ACTIVE'}">정상</option>
                             <option value="BLOCKED" th:selected="${search.status() != null and search.status().name() == 'BLOCKED'}">차단</option>
                         </select>
                         <select name="level" aria-label="레벨"
-                                class="rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                             <option value="">전체 레벨</option>
                             <option th:each="item : ${levels}" th:value="${item.level()}" th:selected="${level == item.level()}"
                                     th:text="${item.level() + '. ' + item.name()}">2. 레벨 2</option>
                         </select>
-                        <button data-manage type="button" id="open-bulk-level"
-                                class="inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">레벨 일괄 변경</button>
+                        <input type="search" name="q" th:value="${search.text()}" maxlength="120"
+                               placeholder="정확한 닉네임·아이디·이메일" aria-label="정확한 닉네임·아이디·이메일로 검색"
+                               class="w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        <button type="submit"
+                                class="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">검색</button>
                 </form>
             </div>
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 목록 표">

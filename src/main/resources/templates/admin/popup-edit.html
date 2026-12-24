@@ -16,7 +16,7 @@
        web editor (fragments/editor; its images go to /admin/popup-images with this form's CSRF token). Size, position
        and background are applied on the site by site-ui/popup.js. */-->
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-    <div class="admin-page-form space-y-6">
+    <div class="admin-page space-y-6">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <h1 class="admin-title" th:text="${popup.id} ? '팝업 수정' : '팝업 등록'">팝업 등록</h1>
             <a th:if="${popup.id}" th:href="@{/admin/popups/{id}/preview(id=${popup.id})}" target="_blank" rel="noopener"
@@ -24,7 +24,7 @@
         </header>
 
         <form id="popup-form" novalidate th:attr="data-id=${popup.id},data-api=@{/api/admin/popups},data-list=@{/admin/popups}"
-              class="space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+              class="admin-form space-y-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
               th:with="field='mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                        number='mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500',
                        check='mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500',

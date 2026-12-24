@@ -15,7 +15,7 @@
                th:text="|통계는 ${retentionMonths}개월 동안 보관합니다(사이트 설정 log.popup_stats_retention_months).|">통계는 12개월 동안 보관합니다.</p>
         </header>
 
-        <form th:replace="~{admin/stats :: periodForm('/admin/popup-stats', ${stats.from}, ${stats.to}, 'popup', ${stats.selectedId})}"></form>
+        <form th:replace="~{admin/stats :: itemForm('/admin/popup-stats', 'popup', ${stats.selectedId}, ${stats.from}, ${stats.to}, null, null, '팝업 이름', ${stats.query})}"></form>
 
         <section class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">
@@ -38,7 +38,7 @@
                     <tr th:each="row : ${stats.popups}" class="stats-row"
                         th:classappend="${row.popupId == stats.selectedId} ? 'bg-indigo-50'">
                         <td class="px-4 py-3">
-                            <a th:href="@{/admin/popup-stats(from=${stats.from},to=${stats.to},popup=${row.popupId})}"
+                            <a th:href="@{/admin/popup-stats(q=${stats.query},from=${stats.from},to=${stats.to},popup=${row.popupId})}"
                                th:aria-current="${row.popupId == stats.selectedId} ? 'true' : null"
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">설 연휴 안내</a>
                             <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
@@ -47,7 +47,7 @@
                         <th:block th:replace="~{admin/popup-stats :: counts(${row})}"></th:block>
                     </tr>
                     <tr th:if="${#lists.isEmpty(stats.popups)}">
-                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">등록된 팝업이 없습니다.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500" th:text="${stats.query != null} ? '찾은 팝업이 없습니다.' : '등록된 팝업이 없습니다.'">등록된 팝업이 없습니다.</td>
                     </tr>
                     </tbody>
                     <tfoot th:unless="${#lists.isEmpty(stats.popups)}" class="bg-slate-50 font-semibold text-slate-900">

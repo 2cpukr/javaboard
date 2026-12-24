@@ -15,26 +15,33 @@
             <a th:href="@{/admin/settings}" class="slow-query-settings text-sm font-medium text-indigo-700 hover:underline">시간 제한 설정 →</a>
         </header>
 
+        <form id="slow-query-search" method="get" th:action="@{/admin/slow-queries}" role="search"
+              class="admin-filter rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <input th:if="${filter.view().param() != 'all'}" type="hidden" name="view" th:value="${filter.view().param()}">
+            <th:block th:replace="~{admin/stats :: period(${filter.from()}, ${filter.to()})}"></th:block>
+            <label class="block">
+                <span class="text-sm font-medium text-slate-700">어디서(주소·정기 작업)</span>
+                <input name="origin" type="search" maxlength="100" th:value="${filter.origin()}"
+                       class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </label>
+            <button type="submit"
+                    class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
+            <a th:unless="${filter.isEmpty()}" th:href="@{${filter.cleared()}}" id="slow-query-clear"
+               class="admin-filter-text text-sm text-slate-500 hover:text-slate-700 hover:underline">초기화</a>
+        </form>
+
         <nav class="flex gap-1 text-sm" aria-label="기록 종류">
-            <a th:href="@{/admin/slow-queries}" th:aria-current="${view == 'all'} ? 'page'"
+            <a th:each="view : ${views}" th:href="@{${filter.link(view)}}" th:aria-current="${view == filter.view()} ? 'page'"
                class="view-tab rounded-md px-3 py-1.5 font-medium"
-               th:classappend="${view == 'all'} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-               th:text="|전체 (${counts.all()})|">전체 (0)</a>
-            <a th:href="@{/admin/slow-queries(view='cancelled')}" th:aria-current="${view == 'cancelled'} ? 'page'"
-               class="view-tab rounded-md px-3 py-1.5 font-medium"
-               th:classappend="${view == 'cancelled'} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-               th:text="|취소됨 (${counts.cancelled()})|">취소됨 (0)</a>
-            <a th:href="@{/admin/slow-queries(view='slow')}" th:aria-current="${view == 'slow'} ? 'page'"
-               class="view-tab rounded-md px-3 py-1.5 font-medium"
-               th:classappend="${view == 'slow'} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
-               th:text="|느림 (${counts.slow()})|">느림 (0)</a>
+               th:classappend="${view == filter.view()} ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'"
+               th:text="|${view.label()} (${counts.of(view)})|">전체 (0)</a>
         </nav>
 
         <section class="admin-card" aria-labelledby="queries-title">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 id="queries-title" class="text-base font-semibold text-slate-900">시간이 오래 걸린 쿼리</h2>
                 <p class="mt-0.5 text-sm text-slate-500">
-                    총 <span class="query-total" th:text="${queries.totalElements}">0</span>건,
+                    <th:block th:text="${filter.isEmpty()} ? '총' : '찾은 기록'">총</th:block> <span class="query-total" th:text="${queries.totalElements}">0</span>건,
                     <span th:text="${nav.total == 0 ? 0 : nav.current}">1</span> / <span th:text="${nav.total}">1</span> 페이지 ·
                     느림 기준은 사이트 설정 <span class="font-mono" th:text="${thresholdKey}">db.slow_query_seconds</span> ·
                     쿼리에 들어간 값은 기록하지 않습니다
@@ -68,13 +75,14 @@
                         </td>
                     </tr>
                     <tr th:if="${queries.content.isEmpty()}">
-                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">기록된 쿼리가 없습니다.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500"
+                            th:text="${filter.isEmpty()} ? '기록된 쿼리가 없습니다.' : '찾은 쿼리가 없습니다.'">기록된 쿼리가 없습니다.</td>
                     </tr>
                     </tbody>
                 </table>
             </div>
             <div th:if="${nav.total > 1}" class="border-t border-slate-200 px-5 py-4">
-                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${listUrl})}"></nav>
+                <nav th:replace="~{admin/pagination :: pagination(${nav}, ${filter.link()})}"></nav>
             </div>
         </section>
     </div>

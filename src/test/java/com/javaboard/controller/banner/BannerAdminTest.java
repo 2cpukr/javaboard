@@ -263,6 +263,13 @@ class BannerAdminTest extends BannerTestSupport {
             assertThat(call("DELETE", "/api/admin/banner-groups/" + group, "").statusCode()).isEqualTo(204);
             assertThat(get(client, "/admin/banner-stats?from=2026-11-01&to=2026-11-03").body())
                     .contains(">통계 배너<", ">통계 광고<", "그룹 stats_main", "1,500");
+            // Searched by part of the name and by group, deleted ones too; the total is of the banners found.
+            String period = "/admin/banner-stats?from=2026-11-01&to=2026-11-03";
+            assertThat(get(client, period + "&q=" + java.net.URLEncoder.encode(" 배너 ", java.nio.charset.StandardCharsets.UTF_8)).body()).contains(">통계 배너<", "1,200", "&amp;q=")
+                    .doesNotContain(">통계 광고<", "1,500");
+            assertThat(get(client, period + "&group=" + java.net.URLEncoder.encode("그룹 stats_main", java.nio.charset.StandardCharsets.UTF_8)).body())
+                    .contains(">통계 배너<", ">통계 광고<", "selected=\"selected\">그룹 stats_main</option>");
+            assertThat(get(client, period + "&group=nowhere").body()).contains("찾은 배너가 없습니다.").doesNotContain(">통계 배너<");
             assertThat(get(client, "/admin/banner-stats?from=2026-09-01&to=2026-09-03").body())
                     .as("no counts in the period").contains("등록된 배너가 없습니다.").doesNotContain("통계 배너");
         }

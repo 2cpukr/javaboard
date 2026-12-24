@@ -39,13 +39,13 @@
         </details>
 
         <div class="flex flex-wrap items-end justify-between gap-3">
-            <form method="get" th:action="@{/admin/rate-limits}" class="flex flex-wrap items-end gap-2" role="search">
+            <form method="get" th:action="@{/admin/rate-limits}" class="admin-filter" role="search">
                 <label class="text-sm font-medium text-slate-700">IP
                     <input type="text" name="ip" th:value="${ip}" th:placeholder="${ip == null} ? ${shownIp}" maxlength="45" autocomplete="off"
                            class="mt-1 block w-56 rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
                 </label>
                 <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">찾기</button>
-                <a th:if="${shownIp}" th:href="@{/admin/rate-limits}" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">전체</a>
+                <a th:if="${shownIp}" th:href="@{/admin/rate-limits}" class="admin-filter-text rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">전체</a>
             </form>
             <a th:href="@{/admin/ip-blocks}" class="text-sm font-medium text-indigo-700 hover:underline">IP 차단 →</a>
         </div>
@@ -108,13 +108,13 @@
             <tr th:each="row, at : ${place.rows()}" class="limit-row">
                 <th th:if="${at.first}" scope="rowgroup" th:rowspan="${at.size}"
                     class="whitespace-nowrap px-4 py-3 text-left align-top font-medium text-slate-900" th:text="${place.name()}">사이트 화면</th>
-                <td class="min-w-48 px-4 py-3 text-slate-800" th:text="${row.limit().counted()}">모든 요청</td>
+                <td class="min-w-44 px-4 py-3 text-slate-800" th:text="${row.limit().counted()}">모든 요청</td>
                 <td class="whitespace-nowrap px-4 py-3 text-slate-600" th:text="${row.limit().per()}">IP마다</td>
                 <td class="limit-conditions whitespace-nowrap px-4 py-3 tabular-nums text-slate-900">
                     <span th:each="condition : ${row.limit().conditions()}" class="block" th:text="${condition}">1분 120번</span>
                     <span th:if="${row.limit().conditions().isEmpty()}" class="text-slate-500">제한 없음</span>
                 </td>
-                <td class="min-w-48 px-4 py-3 text-slate-600" th:text="${row.limit().conditions().isEmpty()} ? '-' : ${row.limit().outcome()}">5분 동안 사이트 요청 거절</td>
+                <td class="min-w-44 px-4 py-3 text-slate-600" th:text="${row.limit().conditions().isEmpty()} ? '-' : ${row.limit().outcome()}">5분 동안 사이트 요청 거절</td>
                 <td th:if="${links}" class="whitespace-nowrap px-4 py-3">
                     <a th:if="${row.tab()}" th:href="@{/admin/settings} + ${row.tab()}" class="font-medium text-indigo-700 hover:underline" th:text="${row.group()}">회원</a>
                     <span th:unless="${row.tab()}" class="text-slate-500" th:text="${row.group()} ?: (${row.limit().server()} ? '서버 .env' : '코드에 정해짐')">코드에 정해짐</span>

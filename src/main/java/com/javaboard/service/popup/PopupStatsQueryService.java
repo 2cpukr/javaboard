@@ -8,6 +8,7 @@ import com.javaboard.dto.popup.PopupStatsView;
 import com.javaboard.repository.popup.DeletedPopupRepository;
 import com.javaboard.repository.popup.PopupDailyStatRepository;
 import com.javaboard.repository.popup.PopupRepository;
+import com.javaboard.service.common.NameSearch;
 import com.javaboard.service.common.Rates;
 import com.javaboard.service.settings.DisplayTime;
 import org.springframework.stereotype.Service;
@@ -51,9 +52,12 @@ public class PopupStatsQueryService {
         this.displayTime = displayTime;
     }
 
-    /** {@code from}/{@code to} may be missing (last 30 days) or swapped; a longer period is cut to its last 366 days. */
+    /**
+     * {@code from}/{@code to} may be missing (last 30 days) or swapped; a longer period is cut to its last 366 days.
+     * {@code query} (part of a popup's name) narrows the popups and the total.
+     */
     @Transactional(readOnly = true)
-    public PopupStatsView stats(LocalDate from, LocalDate to, Long popupId) {
+    public PopupStatsView stats(LocalDate from, LocalDate to, Long popupId, String query) {
         var range = DateRange.of(from, to, LocalDate.now(storageTimeZone.zone()), DEFAULT_DAYS, MAX_DAYS);
         var start = range.from();
         var end = range.to();
@@ -62,29 +66,31 @@ public class PopupStatsQueryService {
             totals.put((Long) row[0], new long[]{((Number) row[1]).longValue(), ((Number) row[2]).longValue(),
                     ((Number) row[3]).longValue()});
         }
-        var rows = new ArrayList<PopupStatsRow>();
+        var all = new ArrayList<PopupStatsRow>();
         var others = new HashSet<>(totals.keySet());
         if (popupId != null) {
             others.add(popupId);
         }
         for (var popup : popups.findLabelsInOrder()) {
             others.remove(popup.id());
-            rows.add(row(popup.id(), popup.name(), popup.type().label(), null,
+            all.add(row(popup.id(), popup.name(), popup.type().label(), null,
                     totals.getOrDefault(popup.id(), new long[3])));
         }
         if (!others.isEmpty()) {
             for (var popup : deletedPopups.findByIdInOrderByDeletedAtDescIdDesc(others)) {
-                rows.add(row(popup.getId(), popup.getName(), popup.getType().label(),
+                all.add(row(popup.getId(), popup.getName(), popup.getType().label(),
                         displayTime.formatDate(popup.getDeletedAt()), totals.getOrDefault(popup.getId(), new long[3])));
             }
         }
+        var text = NameSearch.text(query);
+        var rows = all.stream().filter(row -> NameSearch.matches(row.label(), text)).toList();
         var total = row(null, "합계", null, null, rows.stream().mapToLong(PopupStatsRow::impressions).sum(),
                 rows.stream().mapToLong(PopupStatsRow::clicks).sum(), rows.stream().mapToLong(PopupStatsRow::hides).sum());
         var selected = popupId == null ? null
                 : rows.stream().filter(row -> row.popupId().equals(popupId)).findFirst().orElse(null);
         var daily = selected == null ? List.<PopupStatsRow>of() : daily(popupId, start, end);
         long max = daily.stream().mapToLong(PopupStatsRow::impressions).max().orElse(0);
-        return new PopupStatsView(start, end, rows, total, selected == null ? null : selected.popupId(),
+        return new PopupStatsView(text, start, end, rows, total, selected == null ? null : selected.popupId(),
                 selected == null ? null : selected.label(), daily, max);
     }
 

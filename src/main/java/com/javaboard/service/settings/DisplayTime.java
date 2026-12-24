@@ -60,6 +60,11 @@ public class DisplayTime {
         return time == null ? null : time.atZone(timeZone.zone()).toInstant();
     }
 
+    /** The start of a day in the service time zone, for lists narrowed to days; null stays null. */
+    public Instant startOf(LocalDate day) {
+        return day == null ? null : day.atStartOfDay(timeZone.zone()).toInstant();
+    }
+
     /** The end of a day in the service time zone (the start of the next), for what lasts through that day; null stays null. */
     public Instant endOf(LocalDate day) {
         return day == null ? null : day.plusDays(1).atStartOfDay(timeZone.zone()).toInstant();

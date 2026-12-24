@@ -12,9 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Every admin screen follows one width rule (user decision 2026-12-15): the content beside the menu starts at the left,
- * never centered, and grows up to a fixed width — {@code admin-page} (1400px) for screens with tables, which fill it,
- * or {@code admin-page-form} (900px) for screens that are only a form. Both are defined once in
- * {@code src/main/tailwind/admin.css}.
+ * never centered, and grows up to one fixed width, {@code admin-page} (1200px), so moving between menus never changes it
+ * (user decision 2026-12-24). It is defined once in {@code src/main/tailwind/admin.css}.
  */
 class AdminPageWidthTest {
 
@@ -35,12 +34,9 @@ class AdminPageWidthTest {
                 var div = FIRST_DIV.matcher(html);
                 assertThat(div.find(main.end())).as(file + " wraps its content in a div").isTrue();
                 var classes = div.group(1).split(" ");
-                assertThat(classes[0]).as(file + " uses a shared page width").isIn("admin-page", "admin-page-form");
+                assertThat(classes[0]).as(file + " uses a shared page width").isEqualTo("admin-page");
                 assertThat(div.group(1)).as(file + " is not centered and sets no width of its own")
                         .doesNotContain("mx-auto").doesNotContain("max-w-");
-                if (html.contains("<table")) {
-                    assertThat(classes[0]).as(file + " has a table, so it takes the full page width").isEqualTo("admin-page");
-                }
                 screens++;
             }
         }

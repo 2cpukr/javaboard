@@ -35,8 +35,10 @@ public class BannerStatsPageController {
     @GetMapping(value = "/admin/banner-stats", produces = MediaType.TEXT_HTML_VALUE)
     public String bannerStats(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                              @RequestParam(required = false) Long banner, Model model) {
-        model.addAttribute("stats", stats.stats(from, to, banner));
+                              @RequestParam(required = false) Long banner,
+                              @RequestParam(required = false) String group,
+                              @RequestParam(required = false) String q, Model model) {
+        model.addAttribute("stats", stats.stats(from, to, banner, group, q));
         model.addAttribute("flushSeconds", settings.flushSeconds());
         model.addAttribute("retentionMonths", retention.months(BannerStatsRetention.KEY));
         return "admin/banner-stats";

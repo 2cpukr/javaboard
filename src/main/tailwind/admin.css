@@ -19,6 +19,21 @@
         @apply mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
     }
 
+    /* A row of search conditions (dates, selects, then the text box, then its button): every control has one height,
+       whatever its type or the browser, so the labels above them line up too. */
+    .admin-filter {
+        @apply flex flex-wrap items-end gap-3;
+    }
+
+    .admin-filter :is(input:not([type="hidden"]), select, button, .admin-filter-text) {
+        @apply h-10;
+    }
+
+    /* A note or link in the row, level with the text in its controls. */
+    .admin-filter-text {
+        @apply inline-flex items-center;
+    }
+
     /* The header row group of an admin table. */
     .admin-table-head {
         @apply bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500;
@@ -93,8 +108,8 @@
 }
 
 /* One width rule for every admin screen: the content starts at the left of the area beside the menu (never centered) and
-   grows with the window up to a fixed width. Screens with tables use admin-page and their tables fill it; screens that
-   are only a form use the narrower admin-page-form, which starts at the same place (AdminPageWidthTest). */
+   grows with the window up to a fixed width, so moving between menus never changes it (AdminPageWidthTest). A box that is
+   only a form (admin-form) is as wide as the others; what is in it, but for its heading, stops at a width easy to read. */
 /* Below a minimum the page stops shrinking and scrolls sideways instead (user decision): beside the menu (md and up)
    the whole page keeps the 240px menu + 64px padding + 960px of content; phones keep the stacked layout. The header
    is part of the page, so it stays as wide as the content. */
@@ -102,12 +117,18 @@
     @apply md:min-w-[1264px];
 }
 
-.admin-page {
-    @apply w-full max-w-[1400px];
+/* admin-page-form is the older name of a form screen, for site repositories that still use it. */
+.admin-page, .admin-page-form {
+    @apply w-full max-w-[1200px];
 }
 
-.admin-page-form {
-    @apply w-full max-w-[900px];
+.admin-form > :not(.border-b) {
+    @apply max-w-[900px];
+}
+
+/* Always keep room for the vertical scrollbar: a screen that scrolls is as wide as one that does not. */
+html {
+    scrollbar-gutter: stable;
 }
 
 /* Dark surfaces of the admin pages keep dark in every theme, light or dark (theme-variables.css --jb-ink): stack

@@ -32,8 +32,9 @@ public class PopupStatsPageController {
     @GetMapping(value = "/admin/popup-stats", produces = MediaType.TEXT_HTML_VALUE)
     public String popupStats(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                             @RequestParam(required = false) Long popup, Model model) {
-        model.addAttribute("stats", stats.stats(from, to, popup));
+                             @RequestParam(required = false) Long popup,
+                             @RequestParam(required = false) String q, Model model) {
+        model.addAttribute("stats", stats.stats(from, to, popup, q));
         model.addAttribute("retentionMonths", retention.months(PopupStatsRetention.KEY));
         return "admin/popup-stats";
     }

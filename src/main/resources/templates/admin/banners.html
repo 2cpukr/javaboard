@@ -102,7 +102,7 @@
             <h2 id="settings-title" class="text-base font-semibold text-slate-900">통계 반영 주기</h2>
             <p class="mt-0.5 text-sm text-slate-500">노출·클릭 수는 서버 메모리에 모았다가 이 주기마다 한 번에 DB에 씁니다. 짧을수록 통계가 빨리 보이고, 길수록 DB 쓰기가 줄어듭니다.
                 서버가 갑자기 멈추면 아직 쓰지 않은 수(최대 한 주기)는 빠질 수 있습니다.</p>
-            <form id="settings-form" novalidate class="mt-3 flex flex-wrap items-end gap-3">
+            <form id="settings-form" novalidate class="admin-filter mt-3">
                 <label class="block">
                     <span class="text-sm font-medium text-slate-700">주기(초)<span th:replace="~{fragments/form :: requiredMark}"></span></span>
                     <input name="flushSeconds" type="number" required th:min="${minFlushSeconds}" th:max="${maxFlushSeconds}" th:value="${flushSeconds}"
@@ -110,7 +110,7 @@
                 </label>
                 <button type="submit" id="settings-submit"
                         class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-60">저장</button>
-                <span class="pb-2 text-xs text-slate-500" th:text="${minFlushSeconds} + '~' + ${maxFlushSeconds} + '초'">5~3600초</span>
+                <span class="admin-filter-text text-xs text-slate-500" th:text="${minFlushSeconds} + '~' + ${maxFlushSeconds} + '초'">5~3600초</span>
                 <div class="basis-full"><p th:replace="~{fragments/form :: requiredNote}"></p></div>
             </form>
             <div th:replace="~{admin/dialogs :: errors('settings-errors')}"></div>

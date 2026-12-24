@@ -13,7 +13,7 @@
                th:text="|배너별 일별 노출·클릭 수입니다. 날짜는 저장 시간대 기준이며, 방금 생긴 수는 최대 ${flushSeconds}초 뒤에 반영됩니다. 노출은 브라우저가 화면에 실제로 보였다고 알린 배너만 셉니다(화면 폭 때문에 숨긴 배너, 스크립트를 끈 방문자, 검색 로봇은 세지 않음). 클릭은 같은 IP에서 하루 한 번만 셉니다. 통계는 ${retentionMonths}개월 동안 보관합니다(사이트 설정 log.banner_stats_retention_months).|">배너별 일별 노출·클릭 수입니다.</p>
         </header>
 
-        <form th:replace="~{admin/stats :: periodForm('/admin/banner-stats', ${stats.from}, ${stats.to}, 'banner', ${stats.selectedId})}"></form>
+        <form th:replace="~{admin/stats :: itemForm('/admin/banner-stats', 'banner', ${stats.selectedId}, ${stats.from}, ${stats.to}, ${stats.groups}, ${stats.group}, '배너 이름', ${stats.query})}"></form>
 
         <section class="admin-card" aria-labelledby="totals-title">
             <div class="border-b border-slate-200 px-5 py-4">
@@ -36,7 +36,7 @@
                     <tr th:each="row : ${stats.banners}" class="stats-row"
                         th:classappend="${row.bannerId == stats.selectedId} ? 'bg-indigo-50'">
                         <td class="px-4 py-3">
-                            <a th:href="@{/admin/banner-stats(from=${stats.from},to=${stats.to},banner=${row.bannerId})}"
+                            <a th:href="@{/admin/banner-stats(group=${stats.group},q=${stats.query},from=${stats.from},to=${stats.to},banner=${row.bannerId})}"
                                th:aria-current="${row.bannerId == stats.selectedId} ? 'true' : null"
                                class="font-medium text-indigo-700 hover:underline" th:text="${row.label}">겨울 이벤트</a>
                             <span th:replace="~{admin/stats :: deleted(${row.deletedOn})}"></span>
@@ -48,7 +48,7 @@
                         <td class="px-4 py-3 text-right tabular-nums" th:text="${row.clickRate} + '%'">0.00%</td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(stats.banners)}">
-                        <td colspan="6" class="px-4 py-8 text-center text-slate-500">등록된 배너가 없습니다.</td>
+                        <td colspan="6" class="px-4 py-8 text-center text-slate-500" th:text="${stats.group != null or stats.query != null} ? '찾은 배너가 없습니다.' : '등록된 배너가 없습니다.'">등록된 배너가 없습니다.</td>
                     </tr>
                     </tbody>
                     <tfoot th:unless="${#lists.isEmpty(stats.banners)}" class="bg-slate-50 font-semibold text-slate-900">

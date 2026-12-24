@@ -182,7 +182,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
 
         // The level filter keeps only the members at that level; the bulk tool moves them back.
         page.locator("#member-filter select[name=level]").selectOption("4");
-        page.waitForURL("**/admin/members?*level=4");
+        page.waitForURL("**/admin/members?*level=4*");
         assertThat(memberRow("browser-member")).hasCount(1);
         page.locator("#open-bulk-level").click();
         var bulk = page.locator("#bulk-level-dialog");
@@ -323,6 +323,9 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         dialog.locator("input[name=name]").fill("레벨 3");
         page.locator("#level-submit").click();
         expectNotice("레벨 3 '레벨 3'을(를) 저장했습니다.");
+        // Other classes share this database and count the members of level 9.
+        jdbcTemplate.update("UPDATE users SET member_level = 2 WHERE id = ?", member);
+        siteSettings().set("block.min_level", "2");
     }
 
     private java.util.stream.Stream<String> groupCodes() {

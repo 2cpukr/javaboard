@@ -264,6 +264,9 @@ class PopupTest extends BoardWebTest {
                 .as("the counts stay").isEqualTo(1);
         assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "통계는 12개월 동안 보관합니다")
                 .satisfies(inOrder("zqpopcountoff", ">zqpopcount<", " 삭제</span>"));
+        assertThat(page(admin(), "/admin/popup-stats?q=COUNTOFF")).as("part of the name, ignoring case")
+                .contains(">zqpopcountoff<").doesNotContain(">zqpopcount<");
+        assertThat(page(admin(), "/admin/popup-stats?q=nothing")).contains("찾은 팝업이 없습니다.");
         assertThat(page(admin(), "/admin/popup-stats?from=2026-01-01&to=2026-01-31")).as("no counts in the period")
                 .doesNotContain(">zqpopcount<");
         assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("zqpopcount&#39; 일별");
