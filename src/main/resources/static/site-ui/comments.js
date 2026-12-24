@@ -11,36 +11,52 @@
     const GAP = 24;
 
     /**
-     * Shows the place now (show() scrolls to it), and again when the page or a picture that comes late has pushed it away,
-     * until the reader moves.
+     * Shows the place now, and again when the page or a picture that comes late has pushed it away, until the reader moves:
+     * scrolls as far as {@code away()} says, then calls {@code arrived()}.
      */
-    function goTo(place, show) {
+    function goTo(place, away, arrived) {
         const moved = new AbortController();
         const { signal } = moved;
+        const where = () => ({ scrolled: window.scrollY, onPage: window.scrollY + place.getBoundingClientRect().top });
         let last;
-        const where = () => ({ top: place.getBoundingClientRect().top, scrolled: window.scrollY });
         const go = () => {
-            show();
+            const distance = away();
+            // Not when it is at its place: that would stop a smooth way to the top the reader has just begun.
+            if (Math.abs(distance) >= 1) {
+                window.scrollBy(0, distance);
+            }
+            arrived();
             last = where();
         };
-        go();
-        window.addEventListener("load", go, { once: true, signal });
-        // A picture's own event only goes down to it.
-        document.addEventListener("load", go, { capture: true, signal });
-        for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-            window.addEventListener(type, () => moved.abort(), { once: true, passive: true, signal });
-        }
-        // The browser's own ways (a phone's button to the top) are no such event: the place then moves on the screen as
-        // far as the page is scrolled, unlike one a picture has pushed.
-        window.addEventListener("scroll", () => {
+        // What comes late pushes the place along the page, and the browser scrolls along by no more than that. Any other
+        // scrolling is the reader's, also in ways that are no event of theirs (a phone's button to the top).
+        const look = () => {
             const now = where();
-            const onScreen = now.top - last.top;
-            if (Math.abs(onScreen) > 1 && Math.abs(onScreen + now.scrolled - last.scrolled) <= 1) {
+            const pushed = now.onPage - last.onPage;
+            const scrolled = now.scrolled - last.scrolled;
+            if (scrolled < Math.min(pushed, 0) - 1 || scrolled > Math.max(pushed, 0) + 1) {
                 moved.abort();
             }
             last = now;
-        }, { passive: true, signal });
+        };
+        const again = () => {
+            look();
+            if (!signal.aborted) {
+                go();
+            }
+        };
+        go();
+        window.addEventListener("scroll", look, { passive: true, signal });
+        window.addEventListener("load", again, { once: true, signal });
+        // A picture's own event only goes down to it.
+        document.addEventListener("load", again, { capture: true, signal });
+        for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+            window.addEventListener(type, () => moved.abort(), { once: true, passive: true, signal });
+        }
     }
+
+    /** How far a box is from the middle of the screen. */
+    const fromMiddle = box => box.top - (window.innerHeight - box.height) / 2;
 
     /** The keyboard and a screen reader go on from this comment. */
     function startFrom(comment) {
@@ -64,10 +80,8 @@
             const box = comment.getBoundingClientRect();
             const top = first.getBoundingClientRect().top;
             const bothFit = box.bottom - top + 2 * GAP <= window.innerHeight;
-            const middle = box.top - (window.innerHeight - box.height) / 2;
-            window.scrollBy(0, Math.min(middle, (bothFit ? top : box.top) - GAP));
-            startFrom(comment);
-        });
+            return Math.min(fromMiddle(box), (bothFit ? top : box.top) - GAP);
+        }, () => startFrom(comment));
         // Opened in another tab, it waits until that tab is looked at.
         const tint = () => comment.classList.add("is-arrived");
         if (document.hidden) {
@@ -83,10 +97,7 @@
         const box = window.matchMedia("(hover: hover)").matches ? place.querySelector("textarea") : null;
         const write = () => box?.focus({ preventScroll: true });
         leaveOutPlace();
-        goTo(place, () => {
-            place.scrollIntoView({ block: "center" });
-            write();
-        });
+        goTo(place, () => fromMiddle(place.getBoundingClientRect()), write);
         // What signing in opened over the page (new notifications, common.js) has the cursor until it is closed.
         document.querySelector("dialog[open]")?.addEventListener("close", write, { once: true });
     }
@@ -127,9 +138,8 @@
         leaveOutPlace();
         goTo(nearest, () => {
             const box = nearest.getBoundingClientRect();
-            window.scrollBy(0, (here ? box.top : box.bottom) - kept.top);
-            startFrom(nearest);
-        });
+            return (here ? box.top : box.bottom) - kept.top;
+        }, () => startFrom(nearest));
     }
 
     // Going back or loading again stays where the reader was, and a refused comment is gone to instead (form-errors.js).
