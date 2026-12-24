@@ -94,7 +94,7 @@ public class CustomFiles {
                 && !new ClassPathResource("templates/" + template + ".html").exists();
     }
 
-    /** Whether this {@code /site-ui/} file (path below it) always comes from the shipped files (an admin screen loads it). */
+    /** Whether this {@code /site-ui/} file (path below it) always comes from the shipped files (an admin screen loads it; not a tab icon). */
     public boolean isProtectedAsset(String path) {
         return protectedTemplates.coversAsset(path);
     }
