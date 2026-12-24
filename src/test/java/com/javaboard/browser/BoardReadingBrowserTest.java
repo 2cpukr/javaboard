@@ -140,7 +140,7 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
     }
 
     @Test
-    void signingOutLeavesTheReaderOnThePostUnlessOnlyMembersMayReadIt() {
+    void signingOutLeavesTheReaderOnAPostEveryoneSees() {
         openDesktop();
         var post = LIST + "/" + posts.getLast();
         signInFrom(post);
@@ -172,11 +172,33 @@ class BoardReadingBrowserTest extends BrowserTestSupport {
         page.navigate(post);
         assertThat(page.locator("#profile-card")).isVisible();
         assertThat(page.locator(".site-toast")).hasCount(0);
+    }
 
+    /** At once: a refusal (403) on the way would be in the browser's console, which fails the test. */
+    @Test
+    void signingOutOnAPostForMembersLeadsHome() {
+        openDesktop();
+        signInAs(READER, PASSWORD);
         page.navigate("/boards/brr_members/" + membersPost);
         signOut(page);
         page.waitForURL(url -> url.endsWith(":" + port + "/"));
         assertThat(page.locator(".site-toast")).hasText("로그아웃되었습니다.");
+        assertThat(page.locator("#login-card")).isVisible();
+    }
+
+    @Test
+    void aMembersPageKeptForBackIsNotSeenAgainOnceSignedOut() {
+        openDesktop();
+        signInAs(READER, PASSWORD);
+        page.navigate("/my/profile");
+        assertThat(hidesWhenShownAgain(page)).as("still signed in: as it was left").isFalse();
+
+        var other = context.newPage();
+        other.navigate("/");
+        signOut(other);
+        assertThat(other.locator("#login-card")).isVisible();
+        assertThat(hidesWhenShownAgain(page)).isTrue();
+        page.waitForURL("**/login?next=*");
     }
 
     private void signInFrom(String address) {

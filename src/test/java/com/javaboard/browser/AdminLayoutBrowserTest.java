@@ -52,6 +52,17 @@ class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
     }
 
     @Test
+    void anAdminPageKeptForBackIsNotSeenAgainOnceSignedOut() {
+        assertThat(hidesWhenShownAgain(page)).as("still signed in: as it was left").isFalse();
+        var other = context.newPage();
+        other.navigate("/admin/dashboard");
+        other.locator("form.logout button[type=submit]").click();
+        other.waitForURL("**/admin/login?logout");
+        assertThat(hidesWhenShownAgain(page)).isTrue();
+        page.waitForURL("**/admin/login");
+    }
+
+    @Test
     void theMenuScrollsInsideTheSidebarAndShowsTheCurrentPage() {
         page.setViewportSize(1280, 560);
         page.navigate("/admin/security-logs");

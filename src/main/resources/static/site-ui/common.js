@@ -64,22 +64,16 @@ for (const toggle of document.querySelectorAll("button[aria-controls][aria-expan
     });
 }
 
-// Signing out stays on the page (MemberSignOut), so a toast says it is done, unless the button is still there: then the
-// sign-out was refused (a page left open since an earlier sign-in). A board page that only members may read is refused by
-// then (board/message.html): on to the home page, with the toast there. And what sign-in.js keeps of a sign-in form lasts
-// only until the next page.
+// Signing out leads home, or leaves the member on a page everyone sees (MemberSignOut), so a toast says it is done, unless
+// the button is still there: then the sign-out was refused (a page left open since an earlier sign-in). And what sign-in.js
+// keeps of a sign-in form lasts only until the next page.
 const SIGNED_OUT = "javaboard-signed-out";
 const signOutForms = document.querySelectorAll('form[action$="/logout"]');
 try {
     if (sessionStorage.getItem(SIGNED_OUT)) {
-        const refused = document.querySelector("[data-signed-out-home]");
-        if (refused) {
-            location.replace(refused.dataset.signedOutHome);
-        } else {
-            sessionStorage.removeItem(SIGNED_OUT);
-            if (signOutForms.length === 0) {
-                window.addEventListener("DOMContentLoaded", () => window.javaboardToast("로그아웃되었습니다."));
-            }
+        sessionStorage.removeItem(SIGNED_OUT);
+        if (signOutForms.length === 0) {
+            window.addEventListener("DOMContentLoaded", () => window.javaboardToast("로그아웃되었습니다."));
         }
     }
     if (!/\/(login|challenge)$/.test(location.pathname)) {
