@@ -65,10 +65,10 @@ class MinimumLengthTest extends BoardWebTest {
         var shortComment = submitForm(writer, view, view + "/comments", Map.of("content", "좋아요 ㅋ"));
         assertThat(location(shortComment)).endsWith("#comment-form");
         assertThat(page(writer, view)).contains("댓글은 5자 이상 입력하세요.");
-        assertThat(location(submitForm(writer, view, view + "/comments", Map.of("content", "좋아요 ㅋㅋ")))).contains("#comment-");
+        assertThat(location(submitForm(writer, view, view + "/comments", Map.of("content", "좋아요 ㅋㅋ")))).contains("?c=");
 
         set(MinimumLengths.Kind.COMMENT.key(), "0");
-        assertThat(location(submitForm(writer, view, view + "/comments", Map.of("content", "ㅋ")))).contains("#comment-");
+        assertThat(location(submitForm(writer, view, view + "/comments", Map.of("content", "ㅋ")))).contains("?c=");
     }
 
     @Test

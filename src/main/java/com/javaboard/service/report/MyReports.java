@@ -2,6 +2,7 @@ package com.javaboard.service.report;
 
 import com.javaboard.domain.report.ReportStatus;
 import com.javaboard.domain.report.ReportTarget;
+import com.javaboard.dto.board.PostLinks;
 import com.javaboard.dto.common.PageNavigation;
 import com.javaboard.repository.report.BoardReportRepository;
 import com.javaboard.repository.board.BoardRepository;
@@ -63,7 +64,7 @@ public class MyReports {
         if (board == null) {
             return null;
         }
-        var post = "/boards/" + board + "/" + articleId;
-        return target == ReportTarget.COMMENT ? post + "?comment=" + targetId + "#comment-" + targetId : post;
+        return target == ReportTarget.COMMENT ? PostLinks.comment(board, articleId, targetId)
+                : PostLinks.post(board, articleId);
     }
 }

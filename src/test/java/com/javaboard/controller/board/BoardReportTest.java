@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class BoardReportTest extends BoardWebTest {
 
-    private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
+    private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
     @Autowired
     private AdminUserRepository adminUserRepository;
@@ -167,8 +167,8 @@ class BoardReportTest extends BoardWebTest {
         var path = post(reporting, article) + "/comments/" + comment + "/report";
         assertThat(page(writer, path)).contains("댓글 신고", "신고될 댓글 내용");
         var response = submitForm(writer, post(reporting, article), path, fields("욕설·비방", null));
-        assertThat(location(response)).endsWith(post(reporting, article) + "#comment-" + comment);
-        assertThat(page(writer, post(reporting, article))).contains("신고했습니다. 관리자가 확인합니다.");
+        assertThat(location(response)).endsWith(post(reporting, article) + "?c=" + comment);
+        assertThat(page(writer, location(response))).contains("신고했습니다. 관리자가 확인합니다.");
         assertThat(reportRow("COMMENT", comment)).containsEntry("ARTICLE_ID", article)
                 .containsEntry("TARGET_SUMMARY", "신고될 댓글 내용").containsEntry("DETAIL", null);
         assertThat(get(other, path).statusCode()).as("own comment").isEqualTo(403);

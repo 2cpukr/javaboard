@@ -276,7 +276,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         assertThat(form.locator(".comment-media-video")).isDisabled();
         screenshot("comment-photo-chosen");
         form.locator("button[type=submit]").click();
-        page.waitForURL("**#comment-*");
+        page.waitForURL("**?c=*");
         assertThat(page.locator(".comment-photo img")).isVisible();
 
         form = page.locator("#comment-form");
@@ -292,7 +292,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         form.locator("input[name=videoUrl]").fill("https://youtu.be/dQw4w9WgXcQ");
         form.locator(".comment-media-add").click();
         form.locator("button[type=submit]").click();
-        page.waitForURL("**#comment-*");
+        page.waitForURL("**?c=*");
         assertThat(page.locator(".comment-video iframe")).hasAttribute("src", "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
         assertThat(page.locator(".comment-video-link")).hasText("유튜브에서 보기 ↗");
         screenshot("comment-media");

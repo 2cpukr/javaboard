@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SecretArticleTest extends BoardWebTest {
 
     private static final String ADMIN = "secret-admin";
-    private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
+    private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
     @Autowired
     private AdminUserRepository adminUserRepository;

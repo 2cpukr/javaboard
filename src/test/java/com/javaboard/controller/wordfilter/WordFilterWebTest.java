@@ -334,7 +334,7 @@ class WordFilterWebTest extends BoardWebTest {
             assertThat(json.read("$.hits[?(@.kind=='글 추가 칸')].link", List.class)).containsExactly(postPath);
             assertThat(json.read("$.hits[?(@.kind=='첨부 파일 이름')].link", List.class)).containsExactly(postPath);
             assertThat(json.read("$.hits[?(@.kind=='댓글')].link", List.class))
-                    .containsExactly(postPath + "#comment-" + commentId);
+                    .containsExactly(postPath + "?c=" + commentId);
             assertThat(json.read("$.hits[?(@.kind=='댓글')].place", List.class)).containsExactly("단어 찾기");
             assertThat(json.read("$.hits[?(@.kind=='투표')].found", List.class)).containsExactly("참외장수");
             assertThat(json.read("$.hits[?(@.kind=='닉네임')].title", List.class)).containsExactly("금지어독자");

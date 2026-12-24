@@ -9,7 +9,6 @@
        reason under the box; a reason without a form on the page (choosing an answer, a reply that may no longer be
        written) stands above the comments. */-->
 <section th:fragment="section(pageUrl)" id="comments" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="comments-title"
-         th:data-comment-pages="${comments.pages.total}"
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},
                   errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>

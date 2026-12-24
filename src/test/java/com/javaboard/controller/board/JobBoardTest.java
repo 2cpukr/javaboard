@@ -90,7 +90,7 @@ class JobBoardTest extends BoardWebTest {
         long id = post("개발자 구합니다", "연락처 010-0000-0000", today().plusDays(10));
         var applicant = member("job-applicant");
         assertThat(location(submitForm(applicant, path(id), path(id) + "/comments", Map.of("content", "지원합니다"))))
-                .startsWith(path(id) + "?comment=");
+                .startsWith(path(id) + "?c=");
         var other = member("job-other");
         assertThat(submitForm(other, path(id), path(id) + "/close", Map.of()).statusCode()).isEqualTo(403);
 

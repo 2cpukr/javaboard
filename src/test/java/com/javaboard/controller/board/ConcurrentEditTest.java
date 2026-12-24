@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ConcurrentEditTest extends BoardWebTest {
 
-    private static final Pattern COMMENT_ID = Pattern.compile("#comment-(\\d+)$");
+    private static final Pattern COMMENT_ID = Pattern.compile("\\?c=(\\d+)$");
 
     static volatile CountDownLatch held;
     static volatile CountDownLatch released;

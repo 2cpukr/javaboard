@@ -133,7 +133,7 @@
 
     const refused = document.querySelector(".comment-form textarea[aria-invalid=true]");
     if (refused) {
-        // After the browser has gone to the address's #comment-…, which would move the page and the cursor again.
+        // After the browser has gone to the address's #…, which would move the page and the cursor again.
         window.addEventListener("load", () => reveal(document.getElementById(errorId(refused)), refused));
     }
 })();
