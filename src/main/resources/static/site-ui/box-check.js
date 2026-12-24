@@ -5,6 +5,8 @@
 // the form is sent. Loaded after form-errors.js.
 // - The rules of a box come with the page (fragments/form :: boxRules, AccountBoxRules): the first one that does not hold
 //   is told, except that the parts still missing (letters, digits, …) are told together.
+// - A one-line box with a least number of characters (fragments/form :: minLength, a post's title) tells when it is too
+//   short. A long text is told on sending only (form-errors.js).
 // - A second password box must repeat the first; the two are found by their ids, <name> and <name>Confirm.
 (() => {
     const DIFFERENT = "비밀번호가 서로 다릅니다.";
@@ -95,6 +97,18 @@
         });
     }
 
+    /** Tells what is wrong with the box each time it is left. */
+    function tellOnLeaving(box, problem) {
+        const watched = watch(box, problem);
+        onLeaving(box, () => {
+            const error = watched.tell();
+            if (error) {
+                toast(error);
+            }
+        });
+        box.addEventListener("input", watched.typed);
+    }
+
     const ruled = new Map();
     for (const rule of document.querySelectorAll("[data-box-rule-for]")) {
         const box = document.getElementById(rule.dataset.boxRuleFor);
@@ -104,17 +118,21 @@
         }
     }
     for (const [box, rules] of ruled) {
-        const watched = watch(box, () => {
+        tellOnLeaving(box, () => {
             const value = box.autocomplete === "new-password" ? box.value : box.value.trim();
             return value === "" || box.value === box.defaultValue ? null : brokenRule(rules, value);
         });
-        onLeaving(box, () => {
-            const error = watched.tell();
-            if (error) {
-                toast(error);
-            }
-        });
-        box.addEventListener("input", watched.typed);
+    }
+
+    for (const rule of document.querySelectorAll("[data-min-length-for]")) {
+        const box = document.querySelector(rule.dataset.minLengthFor);
+        if (box?.matches("input")) {
+            tellOnLeaving(box, () => {
+                const count = window.javaboardFormErrors.visibleCount(box.value);
+                return count === 0 || box.value === box.defaultValue || count >= Number(rule.dataset.minLength)
+                    ? null : rule.dataset.tooShort;
+            });
+        }
     }
 
     for (const again of document.querySelectorAll("input[type=password][id$=Confirm]")) {

@@ -264,7 +264,7 @@
        th:with="max=|${#numbers.formatInteger(@articleContentLimit.maxLength(), 1, 'COMMA')}자(약 ${@articleContentLimit.lines()}줄)|,
                 min=${@minimumLengths.of('CONTENT') > 0} ? |${@minimumLengths.of('CONTENT')}자 이상, | : ''"
        th:text="${rich}
-            ? |웹편집기로 서식·이미지·유튜브·틱톡 동영상을 넣을 수 있습니다. 글자는 ${min}최대 ${max}(서식은 세지 않음).|
+            ? |웹편집기로 서식·이미지·유튜브·틱톡 동영상을 넣을 수 있습니다. 글자는 ${min}최대 ${max}.|
             : |일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. ${min}최대 ${max}.|">일반 텍스트로 저장되며 줄바꿈은 그대로 보입니다. 최대 20,000자(약 200줄).</p>
     <th:block th:with="articleMax=${@articleContentLimit.maxLength()}">
         <p th:replace="~{fragments/form :: charCount('article-body', ${articleMax})}"></p>
@@ -282,8 +282,8 @@
        target="_blank" rel="noopener nofollow ugc" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">링크</a><th:block
        th:if="${part.href() == null}" th:text="${part.text()}">안내</th:block></th:block></aside>
 <!--/* A post form's title, saying its minimum length beforehand. */-->
-<th:block th:fragment="titleField" th:with="titleMin=${@minimumLengths.of('TITLE')}">
-    <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, ${titleMin > 0 ? titleMin + '자 이상 입력하세요.' : null})}"></div>
+<th:block th:fragment="titleField">
+    <div th:replace="~{fragments/form :: field('title', '제목', 'text', 'off', true, null)}"></div>
     <span th:replace="~{fragments/form :: minLength('TITLE', '#title', '제목을 입력하세요.')}"></span>
 </th:block>
 </body>

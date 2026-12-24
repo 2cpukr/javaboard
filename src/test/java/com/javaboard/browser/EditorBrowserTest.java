@@ -16,6 +16,7 @@ import com.javaboard.domain.security.AclSubjectType;
 import com.javaboard.repository.board.BoardGroupRepository;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.member.UserRepository;
+import com.javaboard.service.board.MinimumLengths;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.microsoft.playwright.Browser;
@@ -358,6 +359,81 @@ class EditorBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-reply-quote-text");
         button.click();
         assertThat(body).hasValue("내 답글");
+    }
+
+    /** Tab from the title goes to the text, past the tools; Shift+Tab from the text reaches them, for the keyboard alone. */
+    @Test
+    void tabGoesFromTheTitleToTheText() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/login");
+        page.locator("#username").fill("browser-editor-extras");
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+
+        page.navigate("/boards/bre_desktop/write");
+        var editor = page.locator(".rich-editor.rich-ready");
+        var surface = editor.locator(".ProseMirror");
+        assertThat(surface).isVisible();
+        // No "글쓰기" over the form; the heading is there for screen readers only.
+        assertThat(page.locator("h1#form-title")).hasText("글쓰기");
+        org.assertj.core.api.Assertions.assertThat(page.locator("h1#form-title").boundingBox().width).isLessThanOrEqualTo(1);
+        page.locator("#title").click();
+        page.keyboard().type("탭으로 옮기기");
+        page.keyboard().press("Tab");
+        page.keyboard().type("바로 본문");
+        assertThat(surface).isFocused();
+        assertThat(surface).hasText("바로 본문");
+
+        page.keyboard().press("Shift+Tab");
+        assertThat(editor.locator(".rich-toolbar :focus")).hasCount(1);
+        page.keyboard().press("Shift+Tab");
+        assertThat(editor.locator(".rich-toolbar :focus")).hasCount(1);
+        page.keyboard().press("Tab");
+        assertThat(editor.locator(".rich-toolbar :focus")).hasCount(1);
+
+        // The colours still open with a mouse from the title.
+        page.locator("#title").click();
+        editor.locator("select.rich-color").focus();
+        assertThat(editor.locator("select.rich-color")).isFocused();
+    }
+
+    /** Nothing stands between the title and the text until a title too short is left; an empty one says nothing. */
+    @Test
+    void aTitleTooShortIsToldOnLeavingIt() {
+        siteSettings().set(MinimumLengths.Kind.TITLE.key(), "5");
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+            page.navigate("/login");
+            page.locator("#username").fill("browser-editor-extras");
+            page.locator("#password").fill(PASSWORD);
+            page.locator("#content button[type=submit]").click();
+            page.waitForURL(url -> url.endsWith(":" + port + "/"));
+
+            page.navigate("/boards/bre_desktop/write");
+            var surface = page.locator(".rich-editor.rich-ready .ProseMirror");
+            assertThat(surface).isVisible();
+            var title = page.locator("#title");
+            var error = page.locator("#title-error");
+            assertThat(page.locator("#title-hint")).hasCount(0);
+            title.click();
+            page.keyboard().press("Tab");
+            assertThat(surface).isFocused();
+            assertThat(error).hasCount(0);
+
+            title.click();
+            page.keyboard().type("가 나 다 라");
+            assertThat(error).hasCount(0);
+            page.keyboard().press("Tab");
+            assertThat(surface).isFocused();
+            assertThat(error).hasText("제목은 5자 이상 입력하세요.");
+            assertThat(page.locator(".site-toast")).hasText("제목은 5자 이상 입력하세요.");
+            screenshot("desktop-title-too-short");
+            title.fill("가나다라마");
+            assertThat(error).hasCount(0);
+        } finally {
+            siteSettings().set(MinimumLengths.Kind.TITLE.key(), "0");
+        }
     }
 
     @org.junit.jupiter.api.Test

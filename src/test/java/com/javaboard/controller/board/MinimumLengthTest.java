@@ -75,7 +75,7 @@ class MinimumLengthTest extends BoardWebTest {
     void theFormsTellTheMinimumBeforeAnythingIsSent() throws Exception {
         var writer = member("min-writer");
         long article = write(writer, board, "미리 알리는 글", "가나다라마");
-        assertThat(page(writer, "/boards/min_free/write")).contains(">5자 이상 입력하세요.</p>", "5자 이상, 최대 ",
+        assertThat(page(writer, "/boards/min_free/write")).doesNotContain(">5자 이상 입력하세요.</p>").contains("5자 이상, 최대 ",
                 "data-min-length-for=\"#title\" data-min-length=\"5\" data-too-short=\"제목은 5자 이상 입력하세요.\"",
                 "data-min-length-for=\"#article-body\" data-min-length=\"5\"");
         assertThat(page(writer, "/boards/min_free/" + article)).contains("댓글을 입력하세요 (5자 이상)",
