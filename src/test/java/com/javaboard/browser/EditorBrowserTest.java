@@ -506,11 +506,11 @@ class EditorBrowserTest extends BrowserTestSupport {
 
         var frame = editor.locator(".editor-tiktok iframe");
         putInVideo(editor, "https://vt.tiktok.com/ZSgone11/");
-        assertThat(editor.locator(".rich-notice")).hasText("찾지 못했습니다.");
+        assertThat(editor.locator(".rich-ask-problem")).hasText("찾지 못했습니다.");
         assertThat(frame).hasCount(0);
         putInVideo(editor, "이 영상 봐 https://vt.tiktok.com/ZSgood11/");
         assertThat(frame).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789");
-        assertThat(editor.locator(".rich-notice")).isHidden();
+        assertThat(editor.locator(".rich-ask")).hasCount(0);
         expectNoSidewaysScroll(screen + "-editor-tiktok");
 
         page.locator("main form[method=post] button[type=submit]").last().click();
@@ -523,10 +523,58 @@ class EditorBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-view-tiktok");
     }
 
-    /** The page's prompt answered with the address (the browser's own dialog cannot be typed into here). */
+    /** Types the address into the box under the button, which is in sight, and sends it with Enter. */
     private void putInVideo(Locator editor, String address) {
-        page.evaluate("(address) => { window.prompt = () => address; }", address);
-        editor.locator("button[aria-label='틱톡 동영상 넣기']").click();
+        var button = editor.locator("button[aria-label='틱톡 동영상 넣기']");
+        if (editor.locator(".rich-ask").count() == 0) {
+            button.click();
+        }
+        var ask = editor.locator(".rich-ask");
+        assertThat(ask).isInViewport(new com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions().setRatio(1));
+        var at = button.boundingBox();
+        var box = ask.boundingBox();
+        org.assertj.core.api.Assertions.assertThat(box.y - at.y - at.height).as("right under the button").isBetween(0.0, 12.0);
+        org.assertj.core.api.Assertions.assertThat(at.x + at.width / 2).as("beside the button").isBetween(box.x, box.x + box.width);
+        ask.locator("input").fill(address);
+        ask.locator("input").press("Enter");
+    }
+
+    /** The link box: a wrong address is said in it, Enter does not send the post, Escape and a press outside close it. */
+    @Test
+    void aLinkIsPutInFromTheBoxUnderItsButton() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/app/editor");
+        page.waitForFunction("() => window.javaboardApp");
+        page.evaluate("() => javaboardApp.open({ features: ['link'], colors: [], uploadUrl: '', doc: '' })");
+        var surface = page.locator(".ProseMirror");
+        surface.click();
+        page.keyboard().type("자바보드");
+        page.keyboard().press("ControlOrMeta+a");
+        var button = page.locator("button[aria-label='링크']");
+        var ask = page.locator(".rich-ask");
+        button.click();
+        assertThat(ask.locator("input")).isFocused();
+        ask.locator("input").fill("javascript:alert(1)");
+        ask.locator("input").press("Enter");
+        assertThat(ask.locator(".rich-ask-problem")).containsText("https://");
+        ask.locator("input").fill("https://example.com/a");
+        ask.locator("input").press("Enter");
+        assertThat(ask).hasCount(0);
+        assertThat(surface.locator("a[href='https://example.com/a']")).hasText("자바보드");
+
+        button.click();
+        assertThat(ask.locator("input")).hasValue("https://example.com/a");
+        page.keyboard().press("Escape");
+        assertThat(ask).hasCount(0);
+        assertThat(surface).isFocused();
+        button.click();
+        surface.click(new Locator.ClickOptions().setPosition(400, 300));
+        assertThat(ask).hasCount(0);
+        surface.locator("a").evaluate("(link) => getSelection().selectAllChildren(link)");
+        button.click();
+        ask.locator(".rich-ask-remove").click();
+        assertThat(surface.locator("a")).hasCount(0);
+        assertThat(surface).hasText("자바보드");
     }
 
     /** The app asks the server itself (its token never enters the page); an app from before that is told to update. */
@@ -541,10 +589,11 @@ class EditorBrowserTest extends BrowserTestSupport {
         page.waitForFunction("() => told.some((message) => message.type === 'ready')");
         page.evaluate("(readsVideos) => javaboardApp.open({ features: ['tiktok'], colors: [], uploadUrl: '', doc: '', readsVideos })", readsVideos);
         var address = "https://vt.tiktok.com/ZSgood11/";
-        page.evaluate("(address) => { window.prompt = () => address; }", address);
         page.locator("button[aria-label='틱톡 동영상 넣기']").click();
+        page.locator(".rich-ask input").fill(address);
+        page.locator(".rich-ask-put").click();
         if (!readsVideos) {
-            assertThat(page.locator(".rich-notice")).containsText("앱을 새 버전으로");
+            assertThat(page.locator(".rich-ask-problem")).containsText("앱을 새 버전으로");
             return;
         }
         page.waitForFunction("(address) => told.some((message) => message.type === 'readVideo' && message.address === address)", address);
