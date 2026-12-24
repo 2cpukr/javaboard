@@ -385,7 +385,7 @@ grep -nE '^[A-Za-z_][A-Za-z0-9_]*=.*[\\"'"'"'`$ #]' .env | cut -d= -f1
 | `JAVABOARD_LEVEL_ICON_DIR` | `./data/level-icons` | 회원 레벨 아이콘·닉네임 아이콘 폴더 |
 | `JAVABOARD_MEMBER_LEDGER_FILE` | `./member-ledger.tsv` | 탈퇴·파기 기록 파일(회원 번호·종류·시각만, 30일). DB를 백업에서 되살리면 서버가 켜질 때 이 기록대로 다시 탈퇴·파기합니다. 백업·복원하는 폴더(`data`) **밖에** 둡니다(8.7) |
 | `JAVABOARD_CUSTOM_DIR` | `./custom` | 내 사이트 화면 폴더. 같은 경로의 템플릿·`/site-ui` 파일이 기본 파일 대신 쓰입니다(관리자 화면 제외). 운영은 절대 경로 권장, 바꾼 뒤에는 재시작. [DEVELOPMENT.md](DEVELOPMENT.md) |
-| `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 모두 쓰이면 다음 요청은 빈 연결을 기다립니다(최대 5초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
+| `JAVABOARD_DB_POOL_SIZE` | `10` | 서버가 열어 두는 DB 연결 수. 5개에 하나(10이면 2개)는 이미 연결을 쓰는 요청이 하나 더 쓸 몫으로 남겨 두고, 나머지가 모두 쓰이면 다음 요청은 차례를 기다립니다(최대 5초 뒤 오류). 느린 쿼리나 잠금이 연결을 계속 잡지 못하게 쿼리 시간 제한과 잠금 대기 제한이 걸려 있습니다(관리자 사이트 설정 `db.statement_timeout_seconds` 30초, `db.lock_timeout_seconds` 10초). DB 서버 CPU가 남는데 요청이 대기하면 늘리고(코어 수 × 2~4 정도), 부하 테스트([scripts/loadtest](scripts/loadtest/README.md))로 확인합니다. 서버 여러 대면 대수 × 값이 PostgreSQL `max_connections`보다 작아야 합니다 |
 | `JAVABOARD_SETTINGS_CACHE_TTL` | `60s` | 사이트 설정과 게시판 설정을 메모리에 두는 시간. 관리자 화면에서 바꾸면 그 서버에는 바로 반영되므로, 이 시간은 다른 서버에서 바꾼 것이나 DB에서 직접 고친 것이 늦게 보이는 한도입니다. 서버가 한 대면 `1d`처럼 길게 해도 됩니다 |
 | `JAVABOARD_PRESENCE_STORE` | `db` | 현재 접속자 저장소: `db` 또는 `redis` |
 | `SPRING_DATA_REDIS_HOST` / `_PORT` / `_PASSWORD` | `127.0.0.1` / `6379` / | `redis`일 때만 |

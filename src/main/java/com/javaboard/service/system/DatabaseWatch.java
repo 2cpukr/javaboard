@@ -101,7 +101,7 @@ public class DatabaseWatch {
 
     private Trouble trouble() {
         var database = health.database();
-        var pool = gauge.usage().orElse(new DatabasePoolGauge.Usage(0, 1, 0));
+        var pool = gauge.usage().orElse(new DatabasePoolGauge.Usage(0, 1, 0, 0));
         log.debug("Database {}, pool {}", database, pool);
         if (database == HealthCheck.Database.OK && pool.waiting() == 0) {
             return null;
@@ -110,7 +110,7 @@ public class DatabaseWatch {
             return new Trouble("db-read-only", READ_ONLY, "DB가 읽기에는 답하지만 쓰기를 받지 않습니다. 로그인·글쓰기가 "
                     + "되지 않을 수 있습니다. DB 서버의 로그, 디스크 남은 공간, 읽기 전용 설정을 확인하세요.", SETTLE);
         }
-        if (database == HealthCheck.Database.NO_ANSWER && pool.active() < pool.max()) {
+        if (database == HealthCheck.Database.NO_ANSWER && !pool.full()) {
             return new Trouble("db-no-answer", NO_ANSWER, "DB가 " + SETTLE.toSeconds() + "초 넘게 답하지 않습니다. 사이트 화면이 "
                     + "열리지 않을 수 있습니다. DB 서버가 켜져 있는지, 디스크가 찼는지, DB까지의 네트워크를 확인하세요.", SETTLE);
         }
