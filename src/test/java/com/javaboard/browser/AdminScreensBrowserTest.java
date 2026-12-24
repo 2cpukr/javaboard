@@ -2122,6 +2122,28 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
     }
 
     @Test
+    void theMarketingConsentReminderIsPreviewedBeforeItIsSaved() {
+        page.navigate("/admin/marketing");
+        var form = page.locator("#notice-form");
+        form.locator("input[name=subject]").fill("미리 보는 제목");
+        page.locator("#notice-preview").click();
+        var preview = page.locator("#notice-preview-dialog");
+        assertThat(preview).containsText("사이트에서 보낸 안내입니다.");
+        assertThat(preview.locator(".notice-preview-subject")).hasText(new String[]{"미리 보는 제목", "미리 보는 제목"});
+        assertThat(page.locator("#notice-preview-body")).containsText("받는 방법: 알림, 쪽지");
+        screenshot("admin-consent-notice-preview");
+        preview.locator("[data-close]").click();
+        assertThat(preview).isHidden();
+
+        form.locator("textarea[name=body]").fill("날짜 없는 본문");
+        page.locator("#notice-preview").click();
+        assertThat(page.locator("#notice-errors")).containsText("{동의날짜}");
+        assertThat(preview).isHidden();
+        page.reload();
+        assertThat(form.locator("input[name=subject]")).not().hasValue("미리 보는 제목");
+    }
+
+    @Test
     void aMarketingMailingIsWrittenWithTheEditorQueuedAndCanceled() {
         jdbc.update("UPDATE site_settings SET setting_value = 'true' WHERE setting_key = 'policy.marketing.enabled'");
         page.navigate("/admin/marketing/new");

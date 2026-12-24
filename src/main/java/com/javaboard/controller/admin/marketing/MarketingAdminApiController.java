@@ -3,6 +3,7 @@ package com.javaboard.controller.admin.marketing;
 import com.javaboard.dto.marketing.MarketingRequest;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.marketing.MarketingAdminService;
+import com.javaboard.service.marketing.MarketingConsentNotice;
 import com.javaboard.service.marketing.MarketingConsentNoticeAdmin;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -93,5 +94,11 @@ public class MarketingAdminApiController {
     public ResponseEntity<Void> consentNotice(@RequestBody ConsentNoticeRequest request) {
         consentNotice.save(request.subject(), request.body());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/consent-notice/preview", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "마케팅 동의 2년 안내 미리보기", description = "보낸 제목과 본문에 예시 값을 넣어 돌려줍니다. 저장하거나 보내지 않습니다.")
+    public MarketingConsentNotice.Text previewConsentNotice(@RequestBody ConsentNoticeRequest request) {
+        return consentNotice.preview(request.subject(), request.body());
     }
 }

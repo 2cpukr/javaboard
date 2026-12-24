@@ -1,7 +1,8 @@
 "use strict";
 
 // The marketing mailings (admin/marketing.html): canceling one that has not started, stopping one being sent, taking
-// back what one sent (the queue removes it), deleting one that ended, and saving the common footer and the two-yearly consent reminder.
+// back what one sent (the queue removes it), deleting one that ended, and saving the common footer and the two-yearly consent reminder,
+// which can be previewed first.
 (() => {
     const request = window.adminApi.client(document.querySelector("#content").dataset.api);
 
@@ -44,6 +45,26 @@
     }
     saveForm("footer", "footer", form => ({ footer: form.elements.footer.value }), { footer: "공통 아래 문구" },
         "공통 아래 문구를 저장했습니다.");
-    saveForm("notice", "consent-notice", form => ({ subject: form.elements.subject.value, body: form.elements.body.value }),
-        { subject: "제목", body: "본문" }, "마케팅 동의 2년 안내를 저장했습니다.");
+    const noticeWords = form => ({ subject: form.elements.subject.value, body: form.elements.body.value });
+    const noticeLabels = { subject: "제목", body: "본문" };
+    saveForm("notice", "consent-notice", noticeWords, noticeLabels, "마케팅 동의 2년 안내를 저장했습니다.");
+
+    // The reminder as its boxes stand, saved or not.
+    const preview = document.querySelector("#notice-preview");
+    preview.addEventListener("click", async () => {
+        const errors = document.querySelector("#notice-errors");
+        const dialog = document.querySelector("#notice-preview-dialog");
+        preview.disabled = true;
+        try {
+            const notice = await request("consent-notice/preview", { method: "POST", json: noticeWords(preview.form) });
+            errors.hidden = true;
+            dialog.querySelectorAll(".notice-preview-subject").forEach(line => { line.textContent = notice.subject; });
+            document.querySelector("#notice-preview-body").textContent = notice.body;
+            dialog.showModal();
+        } catch (error) {
+            window.adminApi.showErrors(errors, error, noticeLabels);
+        } finally {
+            preview.disabled = false;
+        }
+    });
 })();

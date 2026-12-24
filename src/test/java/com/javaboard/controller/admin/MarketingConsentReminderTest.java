@@ -123,6 +123,22 @@ class MarketingConsentReminderTest extends BoardWebTest {
                 "{\"subject\":\"[{사이트이름}] 마케팅 정보 수신 동의 안내\",\"body\":\"회원님은 {동의날짜}에 동의했습니다(받는 방법: {받는방법}). {그만받는곳}에서 바꿀 수 있습니다.\"}");
     }
 
+    @Test
+    void thePreviewFillsInTheWordsAsTypedAndSavesNothing() throws Exception {
+        var path = "/api/admin/marketing/consent-notice/preview";
+        var shown = sendJson("POST", path, ADMIN, PASSWORD, "{\"subject\":\"미리 {사이트이름}\","
+                + "\"body\":\"{동의날짜} ({받는방법}). 끄려면 {그만받는곳}\"}");
+        assertThat(shown.statusCode()).as(shown.body()).isEqualTo(200);
+        var twoYearsAgo = LocalDate.now(ZoneId.of("Asia/Seoul")).minusYears(2).toString();
+        assertThat(shown.body()).contains(twoYearsAgo + " (알림, 쪽지). 끄려면 마이페이지").doesNotContain("{사이트이름}");
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM site_settings WHERE setting_value LIKE '미리 %'",
+                Integer.class)).isZero();
+
+        var refused = sendJson("POST", path, ADMIN, PASSWORD, "{\"subject\":\"안내\",\"body\":\"날짜 없음\"}");
+        assertThat(refused.statusCode()).as("the same rules as saving").isEqualTo(400);
+        assertThat(refused.body()).contains("{동의날짜}");
+    }
+
     private void agree(String username, String day, String... channels) {
         transactionTemplate.executeWithoutResult(status -> {
             var user = userRepository.findByUsername(username).orElseThrow();
