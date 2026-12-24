@@ -709,3 +709,4 @@
 - [x] 메일 요청 기록을 보관 기간 전체까지 한 번에 조회 (2026-12-24-mail-requests-whole-period.txt)
 - [x] 첫 화면과 공통 틀의 상자 간격을 한 가지(15px)로 맞추기 (2026-12-24-home-box-gap.txt)
 - [x] 대시보드에 최근 14일 방문자 그래프, 카드와 상자 다시 배치 (2026-12-24-dashboard-visitors-chart.txt)
+- [x] 틱톡 영상이 끝나면 멈추지 않고 되풀이(loop=1) (2026-12-24-tiktok-repeat.txt)
