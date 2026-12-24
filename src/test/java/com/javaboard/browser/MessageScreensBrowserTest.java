@@ -131,26 +131,25 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page.evaluate("""
                 () => { const open = window.open;
                         window.open = (...args) => { window.messageWindowFeatures = args[2]; return open.apply(window, args); }; }""");
-        // Asks for a change of size are counted: opening at the right height, the window needs none.
-        context.addInitScript("window.resizes = 0; window.resizeTo = () => { window.resizes++; };");
-        openMessages().close();
+        // Asks for a change of size are counted: the window keeps the size it opened with.
+        context.addInitScript("window.resizeTo = window.resizeBy = () => localStorage.setItem('test.resized', 'yes');");
+        var window = openMessages();
         var features = (String) page.evaluate("window.messageWindowFeatures");
         var left = ((Number) page.evaluate("Math.round(window.screenX + 40)")).intValue();
         var top = ((Number) page.evaluate("Math.round(window.screenY + 40)")).intValue();
         org.assertj.core.api.Assertions.assertThat(features).contains("left=" + left + ",top=" + top);
-        // It opens at the height the received messages last fitted the window to, whatever its other pages need, and
-        // stays so: it does not open big and shrink, nor the other way.
-        var fitted = ((Number) page.evaluate("JSON.parse(localStorage.getItem('javaboard.messageWindowHeights'))['/messages/inbox']")).intValue();
-        org.assertj.core.api.Assertions.assertThat(fitted).isGreaterThanOrEqualTo(480);
-        page.evaluate("""
-                height => { const heights = JSON.parse(localStorage.getItem('javaboard.messageWindowHeights'));
-                            heights['/messages/sent'] = height + 100;
-                            localStorage.setItem('javaboard.messageWindowHeights', JSON.stringify(heights)); }""", fitted);
-        var window = openMessages();
-        org.assertj.core.api.Assertions.assertThat((String) page.evaluate("window.messageWindowFeatures"))
-                .contains("height=" + Math.min(((Number) page.evaluate("screen.availHeight")).intValue(), fitted) + ",");
-        org.assertj.core.api.Assertions.assertThat(((Number) window.evaluate("window.resizes")).intValue()).as("changes of size after opening").isZero();
+        // The link pressed again while the window is open shows the received messages in it, without opening it anew.
+        window.locator(".message-tab[href='/messages/write']").click();
+        window.waitForURL("**/messages/write");
+        page.evaluate("window.messageWindowFeatures = null");
+        page.locator(".message-link:visible").click();
+        window.waitForURL("**/messages/inbox");
+        window.waitForLoadState();
+        org.assertj.core.api.Assertions.assertThat(page.evaluate("window.messageWindowFeatures")).isNull();
+        org.assertj.core.api.Assertions.assertThat(page.evaluate("localStorage.getItem('test.resized')")).as("size changed").isNull();
         window.close();
+        openMessages().close();
+        org.assertj.core.api.Assertions.assertThat((String) page.evaluate("window.messageWindowFeatures")).isEqualTo(features);
     }
 
     @ParameterizedTest
@@ -179,7 +178,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator("main form button[type=submit]").click();
         window.waitForURL("**/messages/sent?sent=1");
         assertThat(window.locator(".message-row")).hasCount(1);
-        assertThat(window.locator(".message-read")).hasText("읽지 않음");
+        assertThat(window.locator(".message-read")).hasText("안 읽음");
         // Searching the box by title: the magnifier opens the search in the head row, so the list does not move.
         var search = window.locator("#search-fold");
         var top = top(window.locator(".message-row").first());
@@ -224,6 +223,12 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page = window;
         screenshot(screen + "-message-inbox");
         expectNoSidewaysScroll(screen + "-message-inbox");
+        // One line of name, title and date in the window; on a phone the title is under the name.
+        assertThat(window.locator(".message-unread")).hasCount(1);
+        var nameTop = top(window.locator(".message-counterpart").first());
+        var titleTop = top(window.locator(".message-title").first());
+        org.assertj.core.api.Assertions.assertThat(titleTop - nameTop).as("title under the name")
+                .isBetween(screen.equals("mobile") ? 12.0 : -3.0, screen.equals("mobile") ? 30.0 : 3.0);
         window.locator(".message-row a").first().click();
         window.waitForURL(url -> url.matches(".*/messages/\\d+$"));
         assertThat(window.locator(".message-content")).hasText("첫 줄\n둘째 줄");
@@ -240,14 +245,25 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator(".message-tab[href='/messages/kept']").click();
         window.waitForURL("**/messages/kept");
         assertThat(window.locator(".message-row")).hasCount(1);
-        assertThat(window.locator(".message-kept")).hasCount(1);
         Boolean tabsFit = (Boolean) window.locator("nav[aria-label='쪽지 메뉴']").evaluate("nav => nav.scrollWidth <= nav.clientWidth");
         org.assertj.core.api.Assertions.assertThat(tabsFit).as("tabs fit").isTrue();
         screenshot(screen + "-message-kept");
         expectNoSidewaysScroll(screen + "-message-kept");
         // Taking it out of the kept box asks nothing (only removing does).
+        // The buttons show once a message is checked, in a place kept for them: the list stays where it was.
+        var keep = window.locator("main button.message-keep");
+        var before = top(window.locator(".message-row").first());
+        assertThat(keep).isHidden();
+        window.locator("#select-all").check();
+        assertThat(window.locator(".message-check").first()).isChecked();
+        assertThat(keep).isVisible();
+        window.locator(".message-check").first().uncheck();
+        assertThat(window.locator("#select-all")).not().isChecked();
+        assertThat(keep).isHidden();
         window.locator(".message-check").first().check();
-        window.locator("main button.message-keep").click();
+        assertThat(window.locator("#select-all")).isChecked();
+        org.assertj.core.api.Assertions.assertThat(top(window.locator(".message-row").first())).isEqualTo(before);
+        keep.click();
         window.waitForURL("**/messages/kept?unkept=1");
         assertThat(window.locator(".message-row")).hasCount(0);
 

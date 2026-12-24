@@ -73,34 +73,30 @@ document.querySelector("dialog[data-auto-open]")?.showModal();
 // the whole screen), a little inside it.
 const MESSAGE_WINDOW = "javaboard-messages";
 const MESSAGE_WINDOW_INSET = 40;
-// The window opens at the height this page last fitted itself to (below), so it does not open and then change its size: window.open's
-// height is that of the page inside, without the title bar, so that is what is kept, for each page of the window (by its
-// address, numbers left out). The first time, before any height is known, it opens at a height that suits a short list.
-const MESSAGE_WINDOW_HEIGHTS = "javaboard.messageWindowHeights";
-const MESSAGE_WINDOW_MIN_HEIGHT = 480;
-const messageWindowHeights = () => {
-    try {
-        return JSON.parse(localStorage.getItem(MESSAGE_WINDOW_HEIGHTS)) ?? {};
-    } catch (error) {
-        // Storage can be switched off; the first-time height is used.
-        return {};
-    }
-};
-const messageWindowPage = address => new URL(address, window.location.href).pathname.replace(/\d+/g, "0");
-const messageWindowHeight = address => {
-    const height = Number(messageWindowHeights()[messageWindowPage(address)]) || 600;
-    return Math.round(Math.min(screen.availHeight, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, height)));
-};
+// Its size is set once, as it opens, and never changed after: 쪽지 보내기 fits it without scrolling, a longer list scrolls inside.
+const MESSAGE_WINDOW_WIDTH = 760;
+const MESSAGE_WINDOW_HEIGHT = 600;
+let messageWindow = null;
 const narrow = window.matchMedia("(max-width: 640px)");
 const openInMessageWindow = (link, event) => {
     if (narrow.matches || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
     }
+    if (messageWindow && !messageWindow.closed) {
+        // Already open: it shows the page asked for, at the size and place the member left it.
+        messageWindow.location.href = link.href;
+        messageWindow.focus();
+        event.preventDefault();
+        return;
+    }
     const left = Math.round(window.screenX + MESSAGE_WINDOW_INSET);
     const top = Math.round(window.screenY + MESSAGE_WINDOW_INSET);
+    // The height is that of the page inside; the title bar needs room on a low screen.
+    const height = Math.min(MESSAGE_WINDOW_HEIGHT, screen.availHeight - 80);
     const popup = window.open(link.href, MESSAGE_WINDOW,
-        `width=760,height=${messageWindowHeight(link.href)},left=${left},top=${top},scrollbars=yes,resizable=yes`);
+        `width=${MESSAGE_WINDOW_WIDTH},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`);
     if (popup) {
+        messageWindow = popup;
         event.preventDefault();
         popup.focus();
     }
@@ -291,27 +287,6 @@ if (unread !== undefined && window.opener && !window.opener.closed) {
         close.hidden = false;
         close.addEventListener("click", () => window.close());
     }
-}
-
-// The message window opened above fits its height to the page, so a longer list (site setting message.page_size)
-// makes it taller, within the screen. A tab cannot be resized and is left alone.
-if (unread !== undefined && window.name === MESSAGE_WINDOW && window.opener) {
-    window.addEventListener("load", () => {
-        const content = [...document.body.children].reduce((sum, element) => sum + element.offsetHeight, 0);
-        const frame = window.outerHeight - window.innerHeight;
-        const wanted = Math.min(screen.availHeight - frame, Math.max(MESSAGE_WINDOW_MIN_HEIGHT, content));
-        const change = wanted - window.innerHeight;
-        // The page the window opens with never makes it smaller under the reader's eyes; the next opening is right.
-        if (change > 8 || (change < -8 && history.length > 1)) {
-            window.resizeTo(window.outerWidth, wanted + frame);
-        }
-        try {
-            localStorage.setItem(MESSAGE_WINDOW_HEIGHTS,
-                JSON.stringify({ ...messageWindowHeights(), [messageWindowPage(window.location.href)]: wanted }));
-        } catch (error) {
-            // Without storage the next window opens at the first-time height.
-        }
-    });
 }
 
 // The footer's current time in the service time zone (fragments/footer.html), ticking each second. The server leaves

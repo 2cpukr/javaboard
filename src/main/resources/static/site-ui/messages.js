@@ -2,14 +2,25 @@
 
 // The message window's pages (templates/messages/).
 
-// A box: the header checkbox checks every row.
+// A box: the checkbox of the head row checks every row, and shows whether all or some of them are checked.
 const selectAll = document.querySelector("#select-all");
 if (selectAll) {
+    const rows = [...document.querySelectorAll(".message-check")];
+    const showChecked = () => {
+        const checked = rows.filter(box => box.checked).length;
+        selectAll.checked = checked > 0 && checked === rows.length;
+        selectAll.indeterminate = checked > 0 && checked < rows.length;
+    };
     selectAll.addEventListener("change", () => {
-        for (const box of document.querySelectorAll(".message-check")) {
+        for (const box of rows) {
             box.checked = selectAll.checked;
         }
     });
+    for (const box of rows) {
+        box.addEventListener("change", showChecked);
+    }
+    // Coming back to the page, the browser may have kept the checks.
+    window.addEventListener("pageshow", showChecked);
 }
 
 // The search is folded behind the magnifier of the head row and opens in its place: half of the row, or the whole row on a phone (site.css)
