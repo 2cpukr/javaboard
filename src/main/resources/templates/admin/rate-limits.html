@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{admin/layout :: layout(~{::title}, ~{::assets}, ~{::main}, 'rate-limits')}">
 <head>
-    <title th:text="'스로틀링 기록 | ' + ${@generalSiteSettings.title()}">스로틀링 기록 | Javaboard</title>
+    <title th:text="'스로틀링 | ' + ${@generalSiteSettings.title()}">스로틀링 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/common-ui/personal-info.js}"></script>
     </th:block>
@@ -13,7 +13,7 @@
 <main id="content" class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
     <div class="admin-page space-y-6">
         <header>
-            <h1 class="admin-title">스로틀링 기록</h1>
+            <h1 class="admin-title">스로틀링</h1>
             <p class="mt-1 text-sm text-slate-500">사이트·앱·MCP 요청, 없는 주소 요청, 보안 실패가 조건을 넘은 때마다 한 줄씩 남습니다. 처음 넘으면 관리자 알림이 갑니다.</p>
         </header>
 
@@ -96,7 +96,7 @@
         <thead class="admin-table-head">
         <tr>
             <th scope="col" class="whitespace-nowrap px-4 py-3">어디에서</th>
-            <th scope="col" class="whitespace-nowrap px-4 py-3">무엇을 셈</th>
+            <th scope="col" class="whitespace-nowrap px-4 py-3">무엇을 확인</th>
             <th scope="col" class="whitespace-nowrap px-4 py-3">누구마다</th>
             <th scope="col" class="whitespace-nowrap px-4 py-3">조건</th>
             <th scope="col" class="whitespace-nowrap px-4 py-3">넘으면</th>

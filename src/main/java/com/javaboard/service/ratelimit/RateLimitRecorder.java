@@ -126,6 +126,6 @@ public class RateLimitRecorder implements SiteSettingDefinitions, RetainedLogs {
         }
         alerts.raise(ALERT_KIND, "area:" + area.name(), "스로틀링 조건 초과: " + area.label(),
                 area.label() + " 한도를 넘은 접속이 있습니다" + (between > 0 ? "(지난 알림 뒤 " + between + "번 더)" : "")
-                        + ". 어떤 IP인지는 '스로틀링 기록'에서 확인하세요.");
+                        + ". 어떤 IP인지는 '스로틀링'에서 확인하세요.");
     }
 }
