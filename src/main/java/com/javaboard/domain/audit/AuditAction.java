@@ -89,8 +89,12 @@ public enum AuditAction implements AuditActionType {
     MEMBER_LEVEL_UPDATE("PATCH", "/api/admin/members/{id}/level", "MEMBER"),
     /** Members at a level or above moved to another; target {@code from}, detail {@code from=<n>,to=<m>,count=<k>}. */
     MEMBER_LEVEL_BULK_UPDATE("POST", "/api/admin/members/levels", "MEMBER"),
+    /** The latest bulk change taken back; detail {@code from=<m>,to=<n>,count=<k>,left=<changed on their own since>}. */
+    MEMBER_LEVEL_BULK_UNDO("POST", "/api/admin/members/levels/undo/{id}", "MEMBER"),
     /** The highest member level; detail {@code from=<n>,to=<m>}. */
     LEVEL_HIGHEST_UPDATE("PUT", "/api/admin/member-levels/highest", "MEMBER_LEVEL"),
+    /** The latest lowering taken back; detail as the bulk one, and {@code others=<rules, mailings and settings>}. */
+    LEVEL_HIGHEST_UNDO("POST", "/api/admin/member-levels/highest/undo/{id}", "MEMBER_LEVEL"),
     /** A level's name or icon; detail {@code changed=name,icon}. */
     LEVEL_UPDATE("PUT", "/api/admin/member-levels/{level}", "MEMBER_LEVEL"),
 

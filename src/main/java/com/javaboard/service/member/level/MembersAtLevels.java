@@ -6,7 +6,6 @@ import com.javaboard.repository.member.UserRepository;
 import com.javaboard.service.audit.AuditRecorder;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -14,13 +13,15 @@ import java.util.Map;
 @Component
 class MembersAtLevels implements MemberLevelUsage {
 
-    private static final String MENU = "members";
+    static final String MENU = "members";
 
     private final UserRepository users;
+    private final MemberLevelHistory history;
     private final AuditRecorder auditRecorder;
 
-    MembersAtLevels(UserRepository users, AuditRecorder auditRecorder) {
+    MembersAtLevels(UserRepository users, MemberLevelHistory history, AuditRecorder auditRecorder) {
         this.users = users;
+        this.history = history;
         this.auditRecorder = auditRecorder;
     }
 
@@ -38,14 +39,25 @@ class MembersAtLevels implements MemberLevelUsage {
     }
 
     @Override
-    public void move(List<Use> uses, Map<String, Integer> levels) {
+    public List<Moved> move(List<Use> uses, Map<String, Integer> levels) {
         for (var use : uses) {
             int to = levels.get(use.key());
-            int changed = users.moveMembersAtLevel(use.level(), to, Instant.now());
+            int changed = history.moveMembers(use.level(), use.level(), to);
             if (changed > 0) {
                 auditRecorder.recordAdminAction(AuditAction.MEMBER_LEVEL_BULK_UPDATE, String.valueOf(use.level()),
                         "only=" + use.level() + ",to=" + to + ",count=" + changed);
             }
         }
+        return List.of(); // the history keeps each member's level
+    }
+
+    @Override
+    public List<Moved> undoable(List<Moved> moved) {
+        return List.of();
+    }
+
+    @Override
+    public void undo(List<Moved> moved) {
+        // MemberLevelHistory moves members back
     }
 }

@@ -8,6 +8,7 @@
         <script defer th:src="@{/admin/members-ui/member-profile.js}"></script>
         <script defer th:src="@{/admin/members-ui/member-account.js}"></script>
         <script defer th:src="@{/admin/members-ui/members.js}"></script>
+        <script defer th:src="@{/admin/member-levels-ui/level-undo.js}"></script>
         <script defer th:src="@{/admin/members-ui/block.js}"></script>
     </th:block>
 </head>
@@ -332,7 +333,12 @@
             </div>
             <div th:replace="~{admin/dialogs :: formActions('bulk-level-submit', '변경')}"></div>
         </form>
+        <div th:if="${lastChange}" class="px-6 pb-6">
+            <p class="mb-2 text-sm font-medium text-slate-700">가장 최근 변경</p>
+            <div th:replace="~{admin/level-undo :: bar(${lastChange}, '', ${'레벨 ' + lastChange.from() + ' 이상 → ' + lastChange.to()}, ${', 회원 ' + #numbers.formatInteger(lastChange.members(), 1, 'COMMA') + '명'}, '../api/admin/members/levels/undo')}"></div>
+        </div>
     </dialog>
+    <th:block th:if="${lastChange}"><dialog th:replace="~{admin/level-undo :: dialog('레벨 일괄 변경 되돌리기')}"></dialog></th:block>
     <dialog id="delete-dialog" aria-labelledby="delete-title"
             class="w-full max-w-sm admin-dialog">
         <div class="p-6">

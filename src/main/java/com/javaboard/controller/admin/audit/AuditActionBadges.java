@@ -63,6 +63,8 @@ public class AuditActionBadges {
         CLASSES.put(AuditAction.LOG_ADDRESS_VIEW, "bg-amber-50 text-amber-700 ring-amber-200");
         CLASSES.put(AuditAction.MEMBER_LEVEL_UPDATE, "bg-yellow-50 text-yellow-800 ring-yellow-300");
         CLASSES.put(AuditAction.MEMBER_LEVEL_BULK_UPDATE, "bg-yellow-100 text-yellow-900 ring-yellow-400");
+        CLASSES.put(AuditAction.MEMBER_LEVEL_BULK_UNDO, "bg-emerald-50 text-emerald-700 ring-emerald-200");
+        CLASSES.put(AuditAction.LEVEL_HIGHEST_UNDO, "bg-emerald-50 text-emerald-700 ring-emerald-200");
         CLASSES.put(AuditAction.LEVEL_HIGHEST_UPDATE, "bg-yellow-50 text-yellow-800 ring-yellow-300");
         CLASSES.put(AuditAction.LEVEL_UPDATE, "bg-yellow-50 text-yellow-800 ring-yellow-300");
         CLASSES.put(AuditAction.MEMBER_PURGE, "bg-red-100 text-red-800 ring-red-300");

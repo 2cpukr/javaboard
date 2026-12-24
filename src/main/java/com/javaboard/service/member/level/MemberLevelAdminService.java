@@ -2,6 +2,7 @@ package com.javaboard.service.member.level;
 
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.member.MemberLevel;
+import com.javaboard.domain.member.MemberLevelChange;
 import com.javaboard.dto.member.level.LevelIconView;
 import com.javaboard.dto.member.level.LevelUseView;
 import com.javaboard.dto.member.level.MemberLevelRequest;
@@ -32,20 +33,24 @@ import java.util.stream.IntStream;
 @Service
 public class MemberLevelAdminService {
 
+    static final String MENU = "member-levels";
+
     private final MemberLevelRepository levels;
     private final UserRepository users;
     private final MemberLevelMoves moves;
+    private final MemberLevelHistory history;
     private final LevelIconStore icons;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final ApplicationEventPublisher events;
 
     public MemberLevelAdminService(MemberLevelRepository levels, UserRepository users, MemberLevelMoves moves,
-                                   LevelIconStore icons, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
+                                   MemberLevelHistory history, LevelIconStore icons, CurrentAdmin currentAdmin, AuditRecorder auditRecorder,
                                    ApplicationEventPublisher events) {
         this.levels = levels;
         this.users = users;
         this.moves = moves;
+        this.history = history;
         this.icons = icons;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
@@ -80,18 +85,21 @@ public class MemberLevelAdminService {
 
     /**
      * Sets the highest level (2 to 100). Lowering it moves what uses the levels that go away to the level picked in
-     * {@code picked} by its key; 409 listing what has none.
+     * {@code picked} by its key; 409 listing what has none. A lowering can be undone ({@link MemberLevelUndoService}).
      */
     @Transactional
     public List<MemberLevelView> setHighest(int highest, Map<String, Integer> picked) {
-        currentAdmin.require();
+        var admin = currentAdmin.require();
         requireRange(highest);
+        history.hold();
         int current = (int) levels.count();
         String moved = "";
         if (highest < current) {
-            moved = moves.move(highest, picked == null ? Map.of() : picked);
+            var change = history.start(MemberLevelChange.Kind.HIGHEST, current, highest, admin.getUser().getId());
+            var result = moves.move(highest, picked == null ? Map.of() : picked);
+            moved = result.auditDetail();
             var removed = levels.findByLevelNoGreaterThan(highest);
-            removed.forEach(level -> icons.deleteAfterCommit(level.getIconFile()));
+            history.finish(change, removed, result.moved()); // keeps the icon files until it can no longer be undone
             levels.deleteAll(removed);
         } else if (highest > current) {
             levels.saveAll(IntStream.rangeClosed(current + 1, highest)

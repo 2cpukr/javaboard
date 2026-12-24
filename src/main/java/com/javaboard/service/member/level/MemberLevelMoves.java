@@ -2,14 +2,17 @@ package com.javaboard.service.member.level;
 
 import com.javaboard.exception.BusinessException;
 import com.javaboard.security.menu.AdminMenuAccess;
+import com.javaboard.service.member.level.MemberLevelUsage.Moved;
 import com.javaboard.service.member.level.MemberLevelUsage.Use;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -39,24 +42,45 @@ class MemberLevelMoves {
         return uses;
     }
 
-    /** Moves every use above {@code highest} to its level in {@code picked}; returns the audit detail to add. */
-    String move(int highest, Map<String, Integer> picked) {
+    /** What was moved: the audit detail to add, and what undoing needs. */
+    record Result(String auditDetail, List<Moved> moved) {
+    }
+
+    /** Moves every use above {@code highest} to its level in {@code picked}. */
+    Result move(int highest, Map<String, Integer> picked) {
         var byUsage = new LinkedHashMap<MemberLevelUsage, List<Use>>();
         usages.forEach(usage -> byUsage.put(usage, usage.above(highest)));
         var moved = byUsage.values().stream().flatMap(List::stream).toList();
         requireMenus(moved);
         requirePicked(moved, highest, picked);
+        var done = new ArrayList<Moved>();
         byUsage.forEach((usage, uses) -> {
             if (!uses.isEmpty()) {
-                usage.move(uses, uses.stream().collect(Collectors.toMap(Use::key, use -> picked.get(use.key()))));
+                done.addAll(usage.move(uses, uses.stream().collect(Collectors.toMap(Use::key, use -> picked.get(use.key())))));
             }
         });
         if (moved.isEmpty()) {
-            return "";
+            return new Result("", done);
         }
-        return ",moves=" + moved.stream().limit(AUDITED_MOVES)
+        return new Result(",moves=" + moved.stream().limit(AUDITED_MOVES)
                 .map(use -> use.key() + "@" + use.level() + ">" + picked.get(use.key())).collect(Collectors.joining(";"))
-                + (moved.size() > AUDITED_MOVES ? ";…(+" + (moved.size() - AUDITED_MOVES) + ")" : "");
+                + (moved.size() > AUDITED_MOVES ? ";…(+" + (moved.size() - AUDITED_MOVES) + ")" : ""), done);
+    }
+
+    /** Those of {@code moved} that are still as they were left. */
+    List<Moved> undoable(List<Moved> moved) {
+        return usages.stream().flatMap(usage -> usage.undoable(moved).stream()).toList();
+    }
+
+    /** Takes back every one of {@code moved} still as it was left; returns how many. */
+    int undo(List<Moved> moved) {
+        int undone = 0;
+        for (var usage : usages) {
+            var own = usage.undoable(moved);
+            usage.undo(own);
+            undone += own.size();
+        }
+        return undone;
     }
 
     private static void requirePicked(List<Use> uses, int highest, Map<String, Integer> picked) {
@@ -72,10 +96,15 @@ class MemberLevelMoves {
     }
 
     private void requireMenus(List<Use> uses) {
-        var refused = uses.stream().filter(use -> !menus.canManage(use.menu())).map(Use::label).toList();
+        requireMenus(uses, Use::menu, Use::label);
+    }
+
+    /** 403 unless the administrator may change the menu each thing belongs to. */
+    <T> void requireMenus(List<T> things, Function<T, String> menu, Function<T, String> label) {
+        var refused = things.stream().filter(thing -> !menus.canManage(menu.apply(thing))).map(label).toList();
         if (!refused.isEmpty()) {
             throw new BusinessException(HttpStatus.FORBIDDEN, "highest",
-                    "바꿀 권한이 없는 곳이 없어지는 레벨을 쓰고 있습니다. 최고 관리자에게 부탁하세요: " + String.join(", ", refused));
+                    "바꿀 권한이 없는 곳이 있습니다. 최고 관리자에게 부탁하세요: " + String.join(", ", refused));
         }
     }
 }

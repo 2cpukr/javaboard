@@ -985,6 +985,24 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         expectNotice("회원 1명의 레벨을 2(으)로 바꿨습니다.");
         page.navigate("/admin/members");
 
+        // A mistake is taken back from the same dialog, then made right.
+        page.locator("#open-bulk-level").click();
+        assertThat(bulk).containsText("레벨 4 이상 → 2, 회원 1명");
+        screenshot("admin-bulk-level-latest");
+        page.locator("#level-undo-open").click();
+        assertThat(page.locator("#level-undo-dialog")).containsText("레벨 2로 바뀐 회원 1명을 원래 레벨로 되돌립니다.");
+        screenshot("admin-bulk-level-undo");
+        page.locator("#level-undo-confirm").click();
+        expectNotice("레벨 변경을 되돌렸습니다.");
+        assertThat(memberRow("browser-member").locator(".member-level")).hasAttribute("data-level", "4");
+        page.locator("#open-bulk-level").click();
+        assertThat(page.locator("#level-undo-open")).hasCount(0);
+        bulk.locator("select[name=from]").selectOption("4");
+        bulk.locator("select[name=to]").selectOption("2");
+        page.locator("#bulk-level-submit").click();
+        expectNotice("회원 1명의 레벨을 2(으)로 바꿨습니다.");
+        page.navigate("/admin/members");
+
         // Blocking asks for a reason and for how long, with nothing chosen beforehand.
         memberRow("browser-member").locator(".toggle-status").click();
         var block = page.locator("#block-dialog");
@@ -1078,9 +1096,16 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("#lower-submit").click();
         expectNotice("최고 레벨을 8(으)로 저장했습니다.");
         assertThat(page.locator("tr.level-row[data-level='7'] .level-members")).hasText("1");
-        page.locator("#highest-level").fill("10");
-        page.locator("#highest-submit").click();
-        expectNotice("최고 레벨을 10(으)로 저장했습니다.");
+        screenshot("admin-member-levels-latest");
+        page.locator("#level-undo-open").click();
+        var undo = page.locator("#level-undo-dialog");
+        assertThat(undo).containsText("최고 레벨을 8에서 10으로 되돌리고");
+        assertThat(undo).containsText("회원 1명의 원래 레벨");
+        screenshot("admin-member-levels-undo");
+        page.locator("#level-undo-confirm").click();
+        expectNotice("레벨 변경을 되돌렸습니다.");
+        assertThat(page.locator("tr.level-row")).hasCount(10);
+        assertThat(page.locator("tr.level-row[data-level='9'] .level-members")).hasText("1");
         page.locator("tr.level-row[data-level='3'] .edit-level").click();
         dialog.locator("input[name=name]").fill("레벨 3");
         page.locator("#level-submit").click();

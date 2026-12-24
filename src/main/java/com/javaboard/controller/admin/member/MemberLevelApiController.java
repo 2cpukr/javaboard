@@ -1,13 +1,16 @@
 package com.javaboard.controller.admin.member;
 
+import com.javaboard.domain.member.MemberLevelChange.Kind;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.dto.member.level.HighestLevelRequest;
 import com.javaboard.dto.member.level.LevelIconView;
+import com.javaboard.dto.member.level.LevelUndoView;
 import com.javaboard.dto.member.level.LevelUseView;
 import com.javaboard.dto.member.level.MemberLevelRequest;
 import com.javaboard.dto.member.level.MemberLevelView;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.member.level.MemberLevelAdminService;
+import com.javaboard.service.member.level.MemberLevelUndoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -35,9 +38,11 @@ import java.util.List;
 public class MemberLevelApiController {
 
     private final MemberLevelAdminService service;
+    private final MemberLevelUndoService undo;
 
-    public MemberLevelApiController(MemberLevelAdminService service) {
+    public MemberLevelApiController(MemberLevelAdminService service, MemberLevelUndoService undo) {
         this.service = service;
+        this.undo = undo;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -58,6 +63,20 @@ public class MemberLevelApiController {
             + "높이면 '레벨 n' 이름으로 레벨이 추가됩니다. CSRF 토큰이 필요하고 LEVEL_HIGHEST_UPDATE로 감사 기록됩니다.")
     public List<MemberLevelView> setHighest(@Valid @RequestBody HighestLevelRequest request) {
         return service.setHighest(request.highest(), request.moves());
+    }
+
+    @GetMapping(value = "/highest/undo/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "최고 레벨 낮추기를 되돌리면 바뀌는 것", description = "가장 최근 변경이 아니면 409입니다.")
+    public LevelUndoView undoPreview(@PathVariable long id) {
+        return undo.preview(Kind.HIGHEST, id);
+    }
+
+    @PostMapping("/highest/undo/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "최고 레벨 낮추기 되돌리기", description = "없앤 레벨의 이름·아이콘, 옮긴 회원, 게시판 권한, 예약된 발송, 설정을 되돌립니다. "
+            + "그 뒤에 따로 바뀐 것은 그대로 둡니다. CSRF 토큰이 필요하고 LEVEL_HIGHEST_UNDO로 감사 기록됩니다.")
+    public void undo(@PathVariable long id) {
+        undo.undo(Kind.HIGHEST, id);
     }
 
     @PutMapping(value = "/{level}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
