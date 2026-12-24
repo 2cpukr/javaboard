@@ -56,6 +56,7 @@ abstract class BannerTestSupport extends WebIntegrationTest {
     void removeBanners() {
         counter.flush();
         jdbcTemplate.update("DELETE FROM banner_daily_stats");
+        jdbcTemplate.update("DELETE FROM deleted_banners");
         jdbcTemplate.update("DELETE FROM banners");
         jdbcTemplate.update("DELETE FROM banner_groups");
     }

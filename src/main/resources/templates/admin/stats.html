@@ -22,8 +22,12 @@
     <input th:if="${keyValue}" type="hidden" th:name="${keyName}" th:value="${keyValue}">
     <button type="submit"
             class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">조회</button>
-    <span class="pb-2 text-xs text-slate-500">최대 366일</span>
+    <span class="pb-2 text-xs text-slate-500">한 번에 최대 366일</span>
 </form>
+
+<!--/* The day a deleted item was deleted, beside its name; nothing for one that is still there (null). */-->
+<span th:fragment="deleted(day)" th:if="${day}" class="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600"
+      th:text="|${day} 삭제|">2026-12-10 삭제</span>
 
 <!--/* "전체 게시판" or one board, sent as "board"; its choices say what it is, so there is no label above it. */-->
 <select th:fragment="boardSelect(selectId, boards, boardId)" name="board" th:id="${selectId}" aria-label="게시판"

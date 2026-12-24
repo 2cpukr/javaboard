@@ -23,6 +23,7 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -57,6 +58,7 @@ class PopupTest extends BoardWebTest {
     void removePopups() {
         counter.flush();
         jdbcTemplate.update("DELETE FROM popup_daily_stats");
+        jdbcTemplate.update("DELETE FROM deleted_popups");
         jdbcTemplate.update("DELETE FROM popup_images");
         jdbcTemplate.update("DELETE FROM popups");
     }
@@ -259,7 +261,12 @@ class PopupTest extends BoardWebTest {
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(204);
         assertThat(lastAudit("POPUP_DELETE")).containsEntry("target_id", String.valueOf(id));
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM popup_daily_stats WHERE popup_id = ?", Integer.class, id))
-                .isZero();
+                .as("the counts stay").isEqualTo(1);
+        assertThat(page(admin(), "/admin/popup-stats")).contains("zqpopcount", " 삭제</span>", "50.00%", "통계는 12개월 동안 보관합니다")
+                .satisfies(inOrder("zqpopcountoff", ">zqpopcount<", " 삭제</span>"));
+        assertThat(page(admin(), "/admin/popup-stats?from=2026-01-01&to=2026-01-31")).as("no counts in the period")
+                .doesNotContain(">zqpopcount<");
+        assertThat(page(admin(), "/admin/popup-stats?popup=" + id)).contains("zqpopcount&#39; 일별");
         assertThat(call("DELETE", POPUPS + "/" + id, "").statusCode()).isEqualTo(404);
     }
 
