@@ -12,7 +12,7 @@ MIT License (text in section 6), each with its copyright notice:
 
 @tiptap/core, @tiptap/starter-kit, @tiptap/extension-* (blockquote, bold, bullet-list, code, code-block, details,
 document, dropcursor, gapcursor, hard-break, heading, highlight, horizontal-rule, italic, link, list, list-item,
-list-keymap, ordered-list, paragraph, strike, table, text, underline), @tiptap/extensions, @tiptap/pm 3.35.1
+list-keymap, ordered-list, paragraph, strike, table, text, underline), @tiptap/extensions, @tiptap/pm 3.35.3
                                 Copyright (c) 2025, Tiptap GmbH
 orderedmap 2.1.1                Copyright (C) 2016 by Marijn Haverbeke and others
 prosemirror-changeset 2.4.6     Copyright (C) 2017 by Marijn Haverbeke and others
