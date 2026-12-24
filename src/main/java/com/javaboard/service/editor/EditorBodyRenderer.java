@@ -24,9 +24,18 @@ public class EditorBodyRenderer implements ArticleBodyRenderer {
         this.images = images;
     }
 
+    private static boolean written(Article article) {
+        return article.getContentFormat() == ContentFormat.RICH && article.getContentDoc() != null;
+    }
+
+    @Override
+    public String textOutsideQuotes(Article article) {
+        return written(article) ? documents.textOutsideQuotes(article.getContentDoc()) : null;
+    }
+
     @Override
     public String html(Board board, Article article) {
-        if (article.getContentFormat() != ContentFormat.RICH || article.getContentDoc() == null) {
+        if (!written(article)) {
             return null;
         }
         var shown = images.findByArticleId(article.getId()).stream().map(image -> EditorImageService.view(board, image))

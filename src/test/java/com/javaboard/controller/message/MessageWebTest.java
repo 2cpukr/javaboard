@@ -644,7 +644,7 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(retention.removeBefore(Instant.parse("2021-01-01T00:00:00Z"))).as("nothing left to take").isZero();
     }
 
-    /** The text the answer form's "이전 내용 넣기" puts in, or {@code null} without the button. */
+    /** The text the answer form's "이전 내용 가져오기" puts in, or {@code null} without the button. */
     private static String quote(String page) {
         var found = java.util.regex.Pattern.compile("data-quote=\"([^\"]*)\"").matcher(page);
         return found.find() ? org.springframework.web.util.HtmlUtils.htmlUnescape(found.group(1)) : null;
@@ -663,8 +663,7 @@ class MessageWebTest extends WebIntegrationTest {
         var form = WRITE + "?to=" + q("앨리스") + "&reply=" + id;
 
         var page = page(bob, form);
-        assertThat(quote(page)).startsWith("\n\n----- 이전 쪽지 -----\n보낸 사람: 앨리스 (")
-                .endsWith(")\n\n첫 줄 <b>\"따옴표\"</b>\n둘째 줄");
+        assertThat(quote(page)).isEqualTo("\n\n----- 이전 쪽지 -----\n첫 줄 <b>\"따옴표\"</b>\n둘째 줄");
         assertThat(page).contains("name=\"reply\" value=\"" + id + "\"").doesNotContain("id=\"recipient-recent\"")
                 .containsPattern("<textarea[^>]*></textarea>");
 
@@ -673,7 +672,7 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(refused.statusCode()).isEqualTo(200);
         assertThat(quote(refused.body())).isEqualTo(quote(page));
         sendText(bob, "앨리스", "Re: 인용", "내 답" + quote(page));
-        assertThat(quote(page(alice, WRITE + "?reply=" + messageTo("msg-alice", "Re: 인용")))).endsWith(")\n\n내 답");
+        assertThat(quote(page(alice, WRITE + "?reply=" + messageTo("msg-alice", "Re: 인용")))).isEqualTo("\n\n----- 이전 쪽지 -----\n내 답");
 
         // Nobody else's message, and nothing to quote in one's own.
         assertThat(get(member("msg-carol"), WRITE + "?reply=" + id).statusCode()).isEqualTo(403);

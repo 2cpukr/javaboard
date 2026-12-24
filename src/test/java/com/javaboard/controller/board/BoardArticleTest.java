@@ -207,7 +207,7 @@ class BoardArticleTest extends BoardWebTest {
         var other = member("art-other");
         long first = write(writer, free, "스레드 원글", "원글");
         long second = write(writer, free, "나중 글", "나중");
-        assertThat(page(other, "/boards/art_free/" + first + "/reply")).contains("value=\"Re: 스레드 원글\"", "원글: ");
+        assertThat(page(other, "/boards/art_free/" + first + "/reply")).contains("value=\"Re: 스레드 원글\"");
         long reply = reply(other, free, first, "첫 답글");
         long nested = reply(writer, free, reply, "답글의 답글");
         long secondReply = reply(other, free, first, "둘째 답글");

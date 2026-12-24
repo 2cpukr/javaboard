@@ -56,16 +56,15 @@ public class MessageWriting {
         var message = queries.open(userId, messageId);
         var title = message.title().startsWith("Re: ") ? message.title() : "Re: " + message.title();
         return new MessageReply(title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX) : title,
-                message.received() ? quote(message.counterpart(), message.sentAt(), message.content()) : "");
+                message.received() ? quote(message.content()) : "");
     }
 
-    /** Only the message answered: what it quoted itself is left out. */
-    private String quote(String sender, String sentAt, String content) {
+    /** Only the words of the message answered: not who sent it or when, nor what it quoted itself. */
+    private String quote(String content) {
         var text = content.replace("\r\n", "\n");
         int earlier = text.indexOf(QUOTE_HEAD);
         text = (earlier < 0 ? text : text.substring(0, earlier)).strip();
-        var head = QUOTE_HEAD + "보낸 사람: " + sender + " (" + sentAt + ")\n\n";
-        return limit.quoted(head, text);
+        return limit.quoted(QUOTE_HEAD, text);
     }
 
     /**
