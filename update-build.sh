@@ -41,7 +41,7 @@ fi
 # without it Gradle does not end with a problem that is none.
 # Said first: Gradle prints nothing for a minute or more and looked as if it had stopped.
 echo
-echo "== 새 jar를 만듭니다. 보통 1~3분 걸리고, 처음이면 더 걸립니다. 화면이 멈춘 듯해도 진행 중이니 기다려 주세요."
+echo "== 새 jar를 만듭니다. 보통 1분 안에 끝나고, 처음이면 더 걸립니다. 화면이 멈춘 듯해도 진행 중이니 기다려 주세요."
 JAVABOARD_DIR=$core ./gradlew --no-configuration-cache bootJar
 # shellcheck disable=SC2012
 jar=$(ls -t build/libs/*.jar | grep -v -e '-plain\.jar$' -e '-test-fixtures\.jar$' | head -n 1)
