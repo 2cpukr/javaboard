@@ -54,7 +54,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
         boards("brm", "마이페이지 그룹");
         jdbcTemplate.update("UPDATE boards SET use_scrap = true WHERE code = 'brm_open'");
         openPage(new Browser.NewContextOptions());
-        signIn("brm-member", PASSWORD);
+        signInAs("brm-member", PASSWORD);
         for (int post = 1; post <= 4; post++) {
             write("brm_open", "마이페이지 글 " + post, null);
             page.locator("#scrap .scrap-button").click();
@@ -78,7 +78,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
     @CsvSource({"laptop, 1215, 640", "phone, 390, 844", "small-phone, 320, 640"})
     void theWordsAndTheCardStayWhereTheyAre(String screen, int width, int height) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
-        signIn("brm-member", PASSWORD);
+        signInAs("brm-member", PASSWORD);
         Place first = null;
         for (var path : PATHS) {
             page.navigate(path);
@@ -115,7 +115,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
     @CsvSource({"laptop, 1215, 640, 4, 2", "phone, 390, 844, 3, 1"})
     void theFirstPageShowsTheNewestOfEachListInItsBox(String screen, int width, int height, int rows, int columns) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, height));
-        signIn("brm-member", PASSWORD);
+        signInAs("brm-member", PASSWORD);
         page.navigate("/my");
         for (var box : List.of("#my-articles", "#my-scraps")) {
             assertThat(page.locator(box + " li:visible")).hasCount(rows);
@@ -132,7 +132,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
     @ValueSource(ints = {1215, 390})
     void aRowOpensItsFormInItsPlaceAndCancelClosesIt(int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
-        signIn("brm-member", PASSWORD);
+        signInAs("brm-member", PASSWORD);
         page.navigate("/my/profile");
         var nickname = page.locator("#row-nickname");
         var place = nickname.boundingBox();
@@ -163,7 +163,7 @@ class MyPagesBrowserTest extends CollectionBrowserTestSupport {
     @ValueSource(ints = {1215, 390})
     void theSearchOfTheScrapsOpensWithoutMovingTheList(int width) {
         openPage(new Browser.NewContextOptions().setViewportSize(width, 844));
-        signIn("brm-member", PASSWORD);
+        signInAs("brm-member", PASSWORD);
         page.navigate("/my/scraps");
         var top = page.locator(".my-rows").boundingBox().y;
         assertThat(page.locator("#search-fold")).isHidden();

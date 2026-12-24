@@ -14,7 +14,8 @@
 </head>
 <body>
 <!--/* One post: title, author, time and views, the text (plain, line breaks kept), the buttons the viewer may use, and
-       the posts before and after it in the board's list. "목록" goes back to the list page and search it came from. */-->
+       the posts before and after it in the board's list. "목록" (data-list-button) goes back to the list page and search
+       the reader came from: site-ui/board.js knows them, or this address does on a board with its list under the post. */-->
 <main id="content" class="space-y-4"
       th:with="base=@{/boards/{code}(code=${board.code})}, back=${search.link(page)}, postUrl=@{/boards/{code}/{id}(code=${board.code},id=${article.id})}">
     <nav th:replace="~{fragments/board :: tabs(${tabs}, ${board.code})}"></nav>
@@ -46,10 +47,8 @@
                profile text is not here: it opens from their name ("프로필 보기"). */-->
         <section th:if="${article.authorSignature != null}" id="author-signature" aria-label="글쓴이 서명"
                  class="mx-4 mb-6 border-t border-dashed border-slate-200 pt-3 sm:mx-5">
-            <p class="author-signature whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-500"><th:block
-                    th:each="part : ${article.authorSignature}"><a th:if="${part.href() != null}" th:href="${part.href()}" th:text="${part.text()}"
-                    target="_blank" rel="nofollow ugc noopener noreferrer" class="text-indigo-700 underline">주소</a><th:block
-                    th:unless="${part.href() != null}" th:text="${part.text()}">소개</th:block></th:block></p>
+            <p class="author-signature whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-500"
+                ><th:block th:replace="~{fragments/linked-text :: parts(${article.authorSignature})}">소개</th:block></p>
         </section>
         </th:block>
 
@@ -89,7 +88,7 @@
             <p role="alert" class="vote-error text-sm text-rose-700" th:hidden="${voteError == null}" th:text="${voteError}">오류</p>
         </section>
 
-        <p th:if="${scrapError}" role="alert" class="scrap-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
+        <p th:if="${scrapped != null}" th:hidden="${scrapError == null}" role="alert" class="scrap-error border-t border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
            th:text="${scrapError}">오류</p>
         <p th:if="${reportMessage != null and reportedComment == null}" role="status" data-toast
            class="report-message border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5" th:text="${reportMessage}">신고했습니다.</p>
@@ -120,8 +119,8 @@
         <p th:if="${siteCollectionAllowed}" role="status" data-toast class="border-t border-emerald-100 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 sm:px-5">다시 허용했습니다. 모음 담당자가 이 글을 다시 실을 수 있습니다.</p>
         <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
             <div class="flex flex-wrap items-center gap-2">
-                <a th:href="${base + back}"
-                   class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+                <a th:href="${base + back}" th:attr="data-list-button=${board.listUnderPost} ? null : 'true'"
+                   class="list-button inline-flex items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
             </div>
             <!--/* 삭제 stands alone in the middle of the row, away from the buttons people use; on a phone it is at the end of
                    the first line. */-->
@@ -145,13 +144,18 @@
                    class="copy-link inline-flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><th:block th:replace="~{fragments/board :: adminMark}"></th:block>복사·이동</a>
                 <a th:if="${article.canReply and postForm}" th:href="${postUrl + '/reply'}"
                    class="reply-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">답글</a>
-                <form th:if="${scrapped != null}" id="scrap" th:action="${postUrl + (scrapped ? '/scrap/delete' : '/scrap') + back}" method="post">
+                <!--/* Kept or taken back in place by site-ui/board.js (data-in-place), like the votes. */-->
+                <form th:if="${scrapped != null}" id="scrap" method="post"
+                      th:with="add=${postUrl + '/scrap' + back}, remove=${postUrl + '/scrap/delete' + back},
+                               scrapOn='border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100',
+                               scrapOff='border-slate-300 text-slate-700 hover:bg-slate-50'"
+                      th:action="${scrapped ? remove : add}"
+                      th:attr="data-in-place=${visitor} ? null : 'true',data-add=${add},data-remove=${remove}">
                     <button type="submit" class="scrap-button inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium"
-                            th:aria-pressed="${scrapped}"
-                            th:classappend="${scrapped} ? 'border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100' : 'border-slate-300 text-slate-700 hover:bg-slate-50'">
-                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" th:attr="fill=${scrapped} ? 'currentColor' : 'none'" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
-                        <span th:text="${scrapped} ? '스크랩 취소' : '스크랩'">스크랩</span>
-                    </button>
+                            th:aria-pressed="${scrapped}" th:attr="data-on=${scrapOn},data-off=${scrapOff}"
+                            th:classappend="${scrapped} ? ${scrapOn} : ${scrapOff}">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+                        스크랩</button>
                 </form>
                 <a th:if="${board.reports and !article.mine and (visitor or (siteMember != null and !siteMember.admin))}" th:href="${postUrl + '/report'}"
                    class="report-link rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50">신고</a>
@@ -218,15 +222,20 @@
 
     <th:block th:replace="~{fragments/banner :: slot('COMMENTS_BOTTOM')}"></th:block>
 
-    <!--/* With the board's list under the post (below) the list stands for the previous and next posts. */-->
-    <nav th:if="${list == null}" class="divide-y divide-slate-100 rounded-2xl bg-white text-sm shadow-sm ring-1 ring-slate-200" aria-label="이전 글과 다음 글">
-        <a th:if="${article.previous}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.previous.id})}"
-           class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
-            <span class="shrink-0 font-medium text-slate-500">이전 글</span><span class="truncate text-slate-800" th:text="${article.previous.title}">제목</span></a>
-        <a th:if="${article.next}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.next.id})}"
-           class="next-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
-            <span class="shrink-0 font-medium text-slate-500">다음 글</span><span class="truncate text-slate-800" th:text="${article.next.title}">제목</span></a>
-        <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-5">이 게시판의 다른 글이 없습니다.</p>
+    <!--/* The posts before and after this one, and "목록" once more for who has read down to here. With the board's list
+           under the post (below) the list stands for them. */-->
+    <nav th:if="${list == null}" class="flex items-center rounded-2xl bg-white pr-4 text-sm shadow-sm ring-1 ring-slate-200 sm:pr-5" aria-label="이전 글과 다음 글">
+        <div class="min-w-0 flex-1">
+            <a th:if="${article.previous}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.previous.id})}"
+               class="previous-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
+                <span class="shrink-0 font-medium text-slate-500">이전 글</span><span class="truncate text-slate-800" th:text="${article.previous.title}">제목</span></a>
+            <a th:if="${article.next}" th:href="@{/boards/{code}/{id}(code=${board.code},id=${article.next.id})}"
+               class="next-link flex gap-3 px-4 py-3 hover:bg-slate-50 sm:px-5">
+                <span class="shrink-0 font-medium text-slate-500">다음 글</span><span class="truncate text-slate-800" th:text="${article.next.title}">제목</span></a>
+            <p th:if="${article.previous == null and article.next == null}" class="px-4 py-3 text-slate-400 sm:px-5">이 게시판의 다른 글이 없습니다.</p>
+        </div>
+        <a th:href="${base + back}" data-list-button="true"
+           class="list-button inline-flex shrink-0 items-center rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
     </nav>
 
     <!--/* The board's list under the post, on boards that ask for it (게시판 설정 "글 아래 목록"), at the page and search

@@ -183,6 +183,21 @@ class BoardCommentTest extends BoardWebTest {
     }
 
     @Test
+    void webAddressesInACommentAreLinksAndTheRestStaysText() throws Exception {
+        var writer = member("cmt-writer");
+        long article = write(writer, shown, "주소 댓글 글", "본문");
+        long parent = comment(writer, shown, article, "설명서는 https://example.com/a?b=1&c=2, <b>굵게</b> javascript:alert(1)");
+        long reply = replyTo(member("cmt-other"), shown, article, parent, "주소 없는 답");
+        replyTo(writer, shown, article, reply, "@다른댓글러 https://example.com/b 보세요");
+
+        assertThat(page(browser(), post(shown, article)))
+                .containsPattern("설명서는 <a href=\"https://example.com/a\\?b=1&amp;c=2\"\\s+target=\"_blank\" rel=\"nofollow ugc noopener noreferrer\"")
+                .contains(">https://example.com/a?b=1&amp;c=2</a>, &lt;b&gt;굵게&lt;/b&gt; javascript:alert(1)</div>", ">주소 없는 답</div>")
+                .containsPattern("text-slate-400\">@다른댓글러</span> <a href=\"https://example.com/b\"[^>]*>https://example.com/b</a> 보세요</div>")
+                .doesNotContain("href=\"javascript");
+    }
+
+    @Test
     void aRefusedReplyComesBackOpenUnderItsCommentWithWhatWasTyped() throws Exception {
         var writer = member("cmt-writer");
         long article = write(writer, shown, "거절된 답글 글", "본문");

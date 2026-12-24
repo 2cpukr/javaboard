@@ -58,10 +58,15 @@ class BoardListUnderPostTest extends BoardWebTest {
                 + java.net.URLEncoder.encode("사과나무", java.nio.charset.StandardCharsets.UTF_8));
         var box = searched.substring(searched.indexOf("board-list-box"));
         assertThat(box).contains("사과나무 이야기").doesNotContain("배나무 이야기");
+        var search = "\\?field=TITLE&amp;q=[^\"]+\"";
+        assertThat(searched).as("its rows and 목록 carry the search, which the list under the next post goes on with")
+                .containsPattern("href=\"/boards/lup_listed/" + first + search)
+                .containsPattern("href=\"/boards/lup_listed" + search + "[^>]*class=\"list-button ")
+                .doesNotContain("data-list-button");
 
         long other = write(writer, plain, "보통 글", "보통 본문");
         assertThat(pageAsVisitor("Mozilla/5.0", "/boards/" + plain.getCode() + "/" + other))
-                .contains("이전 글과 다음 글").doesNotContain("board-list-box");
+                .contains("이전 글과 다음 글", "data-list-button").doesNotContain("board-list-box");
         long hiddenList = write(writer, readOnly, "읽기만 글", "읽기만 본문");
         assertThat(pageAsVisitor("Mozilla/5.0", "/boards/" + readOnly.getCode() + "/" + hiddenList))
                 .contains("읽기만 본문", "이전 글과 다음 글").doesNotContain("board-list-box");

@@ -19,7 +19,8 @@ import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Scraps: the button only on boards that allow them, members keep and take back posts from the post or the my page,
+ * Scraps: the button only on boards that allow them, members keep and take back posts from the post (in place, or as a
+ * plain form) or the my page,
  * the my page lists them newest first with tabs per board, a deleted post takes its scraps along and a purged member's
  * scraps go. Usernames start with "scrap-".
  */
@@ -37,7 +38,8 @@ class ArticleScrapTest extends BoardWebTest {
 
     @BeforeAll
     void seed() {
-        members(Map.of("scrap-writer", "스크랩글쓴이", "scrap-keeper", "스크랩하는이", "scrap-leaver", "스크랩떠날이", "scrap-finder", "스크랩찾는이"));
+        members(Map.of("scrap-writer", "스크랩글쓴이", "scrap-keeper", "스크랩하는이", "scrap-leaver", "스크랩떠날이", "scrap-finder", "스크랩찾는이",
+                "scrap-stayer", "스크랩머문이"));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(userRepository.save(
                 new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
         var group = openGroup("scrap_group", "스크랩 그룹");
@@ -72,15 +74,17 @@ class ArticleScrapTest extends BoardWebTest {
         long notAllowed = write(writer, plain, "스크랩 못 하는 글", "본문");
         var keeper = member("scrap-keeper");
 
-        assertThat(page(keeper, post(allowed, kept))).contains("scrap-button", "aria-pressed=\"false\"", ">스크랩<");
+        assertThat(page(keeper, post(allowed, kept))).contains("scrap-button", "aria-pressed=\"false\"",
+                "action=\"" + post(allowed, kept) + "/scrap\"", "data-in-place");
         assertThat(page(browser(), post(allowed, kept))).as("visitors are offered it and sent to sign in")
-                .contains("scrap-button");
+                .contains("scrap-button").doesNotContain("data-in-place");
         assertThat(page(keeper, post(plain, notAllowed))).doesNotContain("scrap-button");
 
         assertThat(scrap(keeper, allowed, kept)).isEqualTo(post(allowed, kept) + "#scrap");
         assertThat(scrap(keeper, allowed, kept)).as("twice keeps one").isEqualTo(post(allowed, kept) + "#scrap");
         assertThat(scraps("scrap-keeper")).isEqualTo(1);
-        assertThat(page(keeper, post(allowed, kept))).contains("aria-pressed=\"true\"", "스크랩 취소", "/scrap/delete");
+        assertThat(page(keeper, post(allowed, kept))).contains("aria-pressed=\"true\"",
+                "action=\"" + post(allowed, kept) + "/scrap/delete\"");
 
         submitForm(keeper, post(plain, notAllowed), post(plain, notAllowed) + "/scrap", Map.of());
         assertThat(scraps("scrap-keeper")).as("a board that does not allow it").isEqualTo(1);
@@ -90,7 +94,30 @@ class ArticleScrapTest extends BoardWebTest {
         assertThat(location(submitForm(keeper, post(allowed, kept), post(allowed, kept) + "/scrap/delete", Map.of())))
                 .isEqualTo(post(allowed, kept) + "#scrap");
         assertThat(scraps("scrap-keeper")).isZero();
-        assertThat(page(keeper, post(allowed, kept))).contains(">스크랩<").doesNotContain("스크랩 취소");
+        assertThat(page(keeper, post(allowed, kept))).contains("aria-pressed=\"false\"");
+    }
+
+    @Test
+    void aScrapSentInPlaceAnswersWithoutAPageLoad() throws Exception {
+        var writer = member("scrap-writer");
+        var path = post(allowed, write(writer, allowed, "제자리 스크랩 글", "본문"));
+        var notAllowed = post(plain, write(writer, plain, "제자리 스크랩 못 하는 글", "본문"));
+        var stayer = member("scrap-stayer");
+
+        var kept = submitInPlace(stayer, path, path + "/scrap", Map.of());
+        assertThat(kept.statusCode()).isEqualTo(200);
+        assertThat(kept.body()).contains("\"scrapped\":true", "\"message\":\"스크랩했습니다.\"");
+        assertThat(scraps("scrap-stayer")).isEqualTo(1);
+
+        var takenBack = submitInPlace(stayer, path, path + "/scrap/delete", Map.of());
+        assertThat(takenBack.statusCode()).isEqualTo(200);
+        assertThat(takenBack.body()).contains("\"scrapped\":false", "\"message\":\"스크랩을 취소했습니다.\"");
+        assertThat(scraps("scrap-stayer")).isZero();
+
+        var refused = submitInPlace(stayer, notAllowed, notAllowed + "/scrap", Map.of());
+        assertThat(refused.statusCode()).isEqualTo(409);
+        assertThat(refused.body()).contains("\"error\":\"이 게시판의 글은 스크랩할 수 없습니다.\"");
+        assertThat(scraps("scrap-stayer")).isZero();
     }
 
     @Test

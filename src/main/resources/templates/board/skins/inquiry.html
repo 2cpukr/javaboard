@@ -11,7 +11,7 @@
                 <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})})}"></li>
             </th:block>
             <th:block th:each="row : ${list.rows}">
-                <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})} + ${list.search.link(list.navigation.current)})}"></li>
+                <li th:replace="~{board/skins/inquiry :: row(${row}, @{/boards/{code}/{id}(code=${board.code},id=${row.id})} + ${board.listUnderPost ? list.search.link(list.navigation.current) : ''})}"></li>
             </th:block>
             <li th:if="${#lists.isEmpty(list.rows) and #lists.isEmpty(list.notices)}" class="px-5 py-14 text-center text-slate-500">
                 <span th:text="${list.search.active()} ? '검색된 글이 없습니다.' : '게시물이 없습니다.'">게시물이 없습니다.</span>
@@ -20,21 +20,21 @@
 </th:block>
 
 <!--/* Column names above the rows (also on the managers' 답변 대기 page, board/inquiry-waiting.html). */-->
-<div th:fragment="head" class="hidden grid-cols-[4.5rem_1fr_7.5rem_6rem_5rem] gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-center text-xs font-semibold text-slate-500 md:grid"
+<div th:fragment="head" class="article-columns with-state hidden gap-2 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-center text-xs font-semibold text-slate-500 md:grid"
      aria-hidden="true">
-    <span>번호</span><span>제목</span><span>글쓴이</span><span>상태</span><span>날짜</span>
+    <span>번호</span><span class="text-left">제목</span><span>글쓴이</span><span>상태</span><span>날짜</span>
 </div>
 
 <!--/* One question or notice; notices have no answer state. */-->
 <li th:fragment="row(row, href)" class="article-row" th:classappend="${row.number == null} ? 'notice-row bg-indigo-50/60'">
-    <a th:href="${href}" class="grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:grid-cols-[4.5rem_1fr_7.5rem_6rem_5rem] md:items-center md:gap-2">
+    <a th:href="${href}" class="article-columns with-state grid grid-cols-1 gap-1 px-4 py-3 hover:bg-slate-50 sm:px-5 md:items-center md:gap-2">
         <span class="hidden text-center text-sm tabular-nums text-slate-400 md:block">
             <th:block th:if="${row.number == null}"><svg th:replace="~{fragments/notice-mark :: icon('h-5 w-5 text-indigo-600', '공지')}"></svg></th:block>
             <th:block th:unless="${row.number == null}" th:text="${row.number}">1</th:block>
         </span>
-        <span class="flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
+        <span class="title-line flex min-w-0 items-center gap-1.5 text-slate-900" th:classappend="${row.number == null} ? 'font-semibold'">
             <th:block th:if="${row.notice}"><svg
-                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'h-5 w-5 text-indigo-600 md:hidden' : 'h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
+                    th:replace="~{fragments/notice-mark :: icon(${row.number == null ? 'inline-block h-5 w-5 text-indigo-600 md:hidden' : 'inline-block h-5 w-5 text-indigo-600'}, '공지')}"></svg></th:block>
             <th:block th:replace="~{fragments/board :: category(${row})}"></th:block>
             <span th:replace="~{fragments/board :: title(${row})}"></span>
         </span>

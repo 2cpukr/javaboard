@@ -84,9 +84,28 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     }
 })();
 
-// A post's 추천/비추천 buttons (board/view.html #votes, form marked data-in-place for members): the vote is sent asking
-// for JSON, then each button's pressed look (data-on / data-off classes), aria-pressed and count are set from the
-// answer, the outcome shows as a toast and a refusal under the buttons. Anything unexpected falls back to posting the form.
+// Forms marked data-in-place (members only) are sent without loading the page again. Anything unexpected (signed out, no
+// answer) gives null: the form is then posted the plain way, which says why.
+async function sendInPlace(form, body = new FormData(form)) {
+    try {
+        const response = await fetch(form.action, {
+            method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
+        });
+        return response.headers.get("Content-Type")?.includes("json") ? await response.json() : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Shows the button pressed or not: its look (data-on / data-off classes) and aria-pressed. */
+function showPressed(button, pressed) {
+    button.classList.remove(...button.dataset.on.split(" "), ...button.dataset.off.split(" "));
+    button.classList.add(...(pressed ? button.dataset.on : button.dataset.off).split(" "));
+    button.setAttribute("aria-pressed", String(pressed));
+}
+
+// A post's 추천/비추천 buttons (board/view.html #votes): each button's pressed look and count are set from the answer,
+// the outcome shows as a toast and a refusal under the buttons.
 (() => {
     const form = document.querySelector("#votes form[data-in-place]");
     if (!form) {
@@ -110,15 +129,10 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
 
     function show(votes) {
         for (const type of ["UP", "DOWN"]) {
-            const button = buttons[type];
-            if (!button) {
-                continue;
+            if (buttons[type]) {
+                showPressed(buttons[type], votes.mine === type);
+                counts[type].textContent = String(type === "UP" ? votes.recommends : votes.disrecommends);
             }
-            const pressed = votes.mine === type;
-            button.classList.remove(...button.dataset.on.split(" "), ...button.dataset.off.split(" "));
-            button.classList.add(...(pressed ? button.dataset.on : button.dataset.off).split(" "));
-            button.setAttribute("aria-pressed", String(pressed));
-            counts[type].textContent = String(type === "UP" ? votes.recommends : votes.disrecommends);
         }
     }
 
@@ -134,45 +148,115 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         busy = true;
         const body = new FormData(form);
         body.set("type", button.value);
-        try {
-            const response = await fetch(form.action, {
-                method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
-            });
-            const result = response.headers.get("Content-Type")?.includes("json") ? await response.json() : null;
-            if (!result || (!result.votes && !result.error)) {
-                post(button);
-                return;
-            }
-            error.hidden = !result.error;
-            error.textContent = result.error || "";
-            if (result.votes) {
-                show(result.votes);
-            }
-            if (result.message) {
-                window.javaboardToast?.(result.message, button);
-            }
-        } catch {
+        const result = await sendInPlace(form, body);
+        busy = false;
+        if (!result?.votes && !result?.error) {
             post(button);
-        } finally {
-            busy = false;
+            return;
+        }
+        error.hidden = !result.error;
+        error.textContent = result.error || "";
+        if (result.votes) {
+            show(result.votes);
+        }
+        if (result.message) {
+            window.javaboardToast?.(result.message, button);
         }
     });
 })();
+
+// A post's 스크랩 button (board/view.html #scrap): kept or taken back where the reader is.
+(() => {
+    const form = document.querySelector("#scrap[data-in-place]");
+    if (!form) {
+        return;
+    }
+    const button = form.querySelector(".scrap-button");
+    const error = document.querySelector(".scrap-error");
+    let busy = false;
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (busy) {
+            return;
+        }
+        busy = true;
+        const result = await sendInPlace(form);
+        busy = false;
+        if (!result?.message && !result?.error) {
+            form.submit();
+            return;
+        }
+        error.hidden = !result.error;
+        error.textContent = result.error || "";
+        if (result.message) {
+            showPressed(button, result.scrapped);
+            form.action = result.scrapped ? form.dataset.remove : form.dataset.add;
+            window.javaboardToast?.(result.message, button);
+        }
+    });
+})();
+
+/** Runs at once, or once a page drawn ahead of the click is really shown. */
+function whenShown(run) {
+    if (document.prerendering) {
+        document.addEventListener("prerenderingchange", run, {once: true});
+    } else {
+        run();
+    }
+}
 
 // A post page the browser fetched before the click (PrefetchRules) was drawn without counting its view: it says so
 // with data-seen, the address told once the page is really shown (scripts run only then; a prerendered page waits).
 (() => {
     const address = document.querySelector("script[data-seen]")?.dataset.seen;
-    if (!address || !navigator.sendBeacon) {
-        return;
-    }
-    const report = () => navigator.sendBeacon(address);
-    if (document.prerendering) {
-        document.addEventListener("prerenderingchange", report, { once: true });
-    } else {
-        report();
+    if (address && navigator.sendBeacon) {
+        whenShown(() => navigator.sendBeacon(address));
     }
 })();
+
+// "목록" on a post opens the list as the reader left it: its page, category and search. A post has one address wherever
+// it is opened from (so the browser knows a read one, and one copy is kept), so this tab remembers the list while the
+// reader goes on to the previous or next post, writes a comment or signs in. From anywhere else it is the first page.
+whenShown(() => {
+    const buttons = document.querySelectorAll("a[data-list-button]");
+    if (buttons.length === 0) {
+        return;
+    }
+    const KEY = "javaboard-list";
+    const list = buttons[0].pathname;
+    const came = new URL(document.referrer || "about:blank");
+    const path = came.origin === location.origin ? came.pathname : "";
+    const goingOn = path === list.replace(/\/boards\/.*/, "/login")
+        || path.startsWith(list) && /^\/\d/.test(path.slice(list.length));
+    try {
+        if (path === list) {
+            came.searchParams.delete("deleted");
+            sessionStorage.setItem(KEY, list + came.search);
+        } else if (!goingOn) {
+            sessionStorage.removeItem(KEY);
+        }
+        const kept = sessionStorage.getItem(KEY);
+        if (kept?.split("?")[0] === list) {
+            buttons.forEach(button => {
+                button.href = kept;
+            });
+        }
+    } catch {
+        // No storage in this browser: the first page.
+    }
+});
+
+// A comment's box grows with what is written (field-sizing in site.css); here for browsers that do not know it.
+if (!CSS.supports("field-sizing", "content")) {
+    for (const type of ["input", "focusin"]) {
+        document.addEventListener(type, ({target}) => {
+            if (target.matches?.(".comment-form textarea")) {
+                target.style.height = "auto";
+                target.style.height = `${target.scrollHeight + target.offsetHeight - target.clientHeight}px`;
+            }
+        });
+    }
+}
 
 // "개인정보 보기" of a 상담 문의 (fragments/skin.html, form marked data-personal-view, the board's managers): the hidden
 // name and contact are asked for (each sight is recorded, so only on a press) and put in place of the masked ones.
@@ -191,15 +275,7 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
         }
         button.disabled = true;
         error.hidden = true;
-        let result = null;
-        try {
-            const response = await fetch(form.action, {
-                method: "POST", body: new FormData(form), credentials: "same-origin", headers: {Accept: "application/json"}
-            });
-            result = response.headers.get("Content-Type")?.includes("json") ? await response.json() : null;
-        } catch {
-            // Said below.
-        }
+        const result = await sendInPlace(form);
         if (!result?.values) {
             error.textContent = result?.error || "불러오지 못했습니다. 잠시 후 다시 시도하세요.";
             error.hidden = false;

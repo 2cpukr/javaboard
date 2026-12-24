@@ -358,6 +358,16 @@ public abstract class WebIntegrationTest {
     }
 
     /**
+     * Like {@link #submitForm}, but asking for JSON instead of a page, as the page's script sends a form marked
+     * {@code data-in-place} (site-ui/board.js).
+     */
+    protected HttpResponse<String> submitInPlace(HttpClient client, String pagePath, String actionPath,
+                                                 Map<String, ?> fields) throws IOException, InterruptedException {
+        return client.send(formPost(request(actionPath), filledIn(client, pagePath, fields)),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    /**
      * Opens {@code pagePath} like a browser and returns the fields with its form's CSRF token, to send with
      * {@link #postForm} later or more than once.
      */
@@ -379,6 +389,10 @@ public abstract class WebIntegrationTest {
      */
     protected HttpResponse<String> postForm(HttpClient client, String actionPath, Map<String, ?> fields)
             throws IOException, InterruptedException {
+        return client.send(formPost(htmlRequest(actionPath), fields), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static HttpRequest formPost(HttpRequest.Builder request, Map<String, ?> fields) {
         var body = new java.util.StringJoiner("&");
         fields.forEach((name, value) -> {
             for (Object each : value instanceof java.util.Collection<?> values ? values : java.util.List.of(value)) {
@@ -386,10 +400,8 @@ public abstract class WebIntegrationTest {
                         + URLEncoder.encode(String.valueOf(each), StandardCharsets.UTF_8));
             }
         });
-        return client.send(htmlRequest(actionPath)
-                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                .build(), HttpResponse.BodyHandlers.ofString());
+        return request.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
     }
 
     /** Where a redirect answer (302) points to: path, query and fragment. */

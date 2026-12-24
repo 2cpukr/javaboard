@@ -69,6 +69,15 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
         expectedStatuses.add(status);
     }
 
+    /** Signs the member in on the sign-in page; the home page opens then. */
+    protected void signInAs(String username, String password) {
+        page.navigate("/login");
+        page.locator("#username").fill(username);
+        page.locator("#password").fill(password);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+    }
+
     /** Answers 확인 in the box that asks by the pressed button (site-ui/ask-box.js). */
     protected void agree() {
         page.locator(".ask-box-yes").click();

@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Plain text whose web addresses are links (LinkedText.of), each opening in a new tab: comments, text posts, a
+       signature, a board's post notice. No space between the tags: the text around it keeps its line breaks. */-->
+<th:block th:fragment="parts(parts)"><th:block th:each="part : ${parts}"><a th:if="${part.href() != null}" th:href="${part.href()}"
+        target="_blank" rel="nofollow ugc noopener noreferrer" class="text-indigo-700 underline hover:text-indigo-600" th:text="${part.text()}">주소</a><th:block
+        th:if="${part.href() == null}" th:text="${part.text()}">글</th:block></th:block></th:block>
+</body>
+</html>

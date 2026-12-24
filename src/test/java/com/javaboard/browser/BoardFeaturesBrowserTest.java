@@ -140,14 +140,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
         openPage(phone
                 ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
                 : new Browser.NewContextOptions().setViewportSize(1280, 800));
-        if (username == null) {
-            return;
+        if (username != null) {
+            signInAs(username, PASSWORD);
         }
-        page.navigate("/login");
-        page.locator("#username").fill(username);
-        page.locator("#password").fill(PASSWORD);
-        page.locator("#content button[type=submit]").click();
-        page.waitForURL(url -> url.endsWith(":" + port + "/"));
     }
 
     @Test
@@ -176,9 +171,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.waitForURL("**/boards/brf_category?category=*");
             assertThat(page.locator(".board-categories [aria-current=page]")).hasText("서버");
             assertThat(page.locator(".post-category")).hasText(new String[]{"서버"});
-            // The post and back to the list keep the category.
+            // The post has its own address; 목록 on it goes back to the category.
             page.locator("a:has-text('랙 서버 소음')").first().click();
-            page.waitForURL("**/boards/brf_category/*?category=*");
+            page.waitForURL("**/boards/brf_category/*");
             page.locator("a:text-is('목록')").first().click();
             page.waitForURL("**/boards/brf_category?category=*");
             page.locator(".board-categories a:text-is('전체')").click();
@@ -205,9 +200,9 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             assertThat(button).hasAttribute("aria-current", "true");
             assertThat(page.locator(".board-total")).hasText("전체 1건");
             screenshot(phone ? "photo-filter-on-mobile" : "photo-filter-on");
-            // The post and back to the list keep it.
+            // 목록 on a post goes back to it.
             page.locator("a:has-text('조립 사진 글')").first().click();
-            page.waitForURL("**/boards/brf_photo/*?photos=true");
+            page.waitForURL("**/boards/brf_photo/*");
             page.locator("a:text-is('목록')").first().click();
             page.waitForURL("**/boards/brf_photo?photos=true");
             button.click();

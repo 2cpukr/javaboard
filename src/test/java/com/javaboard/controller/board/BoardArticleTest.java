@@ -14,6 +14,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.javaboard.support.TextOrder.inOrder;
@@ -298,6 +299,16 @@ class BoardArticleTest extends BoardWebTest {
     }
 
     @Test
+    void webAddressesInATextPostAreLinksAndTheRestStaysText() throws Exception {
+        long id = write(member("art-writer"), free, "주소 있는 글",
+                "자료실 (https://example.com/files?a=1&b=2)\n<b>굵게</b> javascript:alert(1)");
+        assertThat(page(browser(), "/boards/art_free/" + id))
+                .containsPattern("자료실 \\(<a href=\"https://example.com/files\\?a=1&amp;b=2\"\\s+target=\"_blank\" rel=\"nofollow ugc noopener noreferrer\"")
+                .contains(">https://example.com/files?a=1&amp;b=2</a>)\n&lt;b&gt;굵게&lt;/b&gt; javascript:alert(1)</div>")
+                .doesNotContain("href=\"javascript");
+    }
+
+    @Test
     void listsArePagedAndSearchable() throws Exception {
         var writer = member("art-writer");
         for (int i = 1; i <= 6; i++) {
@@ -317,7 +328,10 @@ class BoardArticleTest extends BoardWebTest {
         assertThat(title).contains("검색 결과</span> <span>3</span>건", "고양이 2", "고양이 4", "고양이 6").doesNotContain("강아지 3");
         var both = page(writer, "/boards/art_paging?field=TITLE_CONTENT&q=%EA%B3%A0%EC%96%91%EC%9D%B4");
         assertThat(both).contains("검색 결과</span> <span>4</span>건", "강아지 3");
-        assertThat(both).contains("field=TITLE_CONTENT&amp;q=%EA%B3%A0%EC%96%91%EC%9D%B4");
+        for (var list : List.of(second, both)) {
+            assertThat(list).as("a post has one address, whatever page or search it is opened from")
+                    .containsPattern("href=\"/boards/art_paging/\\d+\"").doesNotContainPattern("/boards/art_paging/\\d+\\?");
+        }
         var author = page(writer, "/boards/art_paging?field=AUTHOR&q=%EB%8B%A4%EB%A5%B8%ED%9A%8C%EC%9B%90");
         assertThat(author).contains("검색 결과</span> <span>1</span>건", "다른 사람 글");
         assertThat(page(writer, "/boards/art_paging?field=TITLE&q=100%25")).contains("검색된 글이 없습니다.");

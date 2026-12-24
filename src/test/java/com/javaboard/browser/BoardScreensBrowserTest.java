@@ -136,11 +136,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         openPage(screen.equals("mobile")
                 ? new Browser.NewContextOptions().setViewportSize(360, 740).setIsMobile(true).setHasTouch(true)
                 : new Browser.NewContextOptions().setViewportSize(1280, 800));
-        page.navigate("/login");
-        page.locator("#username").fill(username);
-        page.locator("#password").fill(PASSWORD);
-        page.locator("#content button[type=submit]").click();
-        page.waitForURL(url -> url.endsWith(":" + port + "/"));
+        signInAs(username, PASSWORD);
     }
 
     @ParameterizedTest
@@ -288,7 +284,6 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.locator(".article-row a").click();
         page.locator("#scrap .scrap-button").click();
         assertThat(page.locator("#scrap .scrap-button")).hasAttribute("aria-pressed", "true");
-        assertThat(page.locator("#scrap .scrap-button")).containsText("스크랩 취소");
         expectNoSidewaysScroll(screen + "-board-scrap");
         page.navigate("/my/scraps");
         assertThat(page.locator(".activity-row")).hasCount(1);

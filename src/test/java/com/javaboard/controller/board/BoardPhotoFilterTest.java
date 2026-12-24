@@ -172,9 +172,10 @@ class BoardPhotoFilterTest extends BoardWebTest {
         var writer = member("photo-writer");
         long article = writeWith(writer, board, fields("잠근 사진 글", "내용", false), photo());
         jdbcTemplate.update("UPDATE articles SET is_secret = TRUE WHERE id = ?", article);
-        assertThat(page(writer, path(board) + "?photos=true")).contains("/" + article + "?photos=true");
-        assertThat(page(member("photo-other"), path(board) + "?photos=true")).doesNotContain("/" + article + "?photos=true");
-        assertThat(page(browser(), path(board) + "?photos=true")).doesNotContain("/" + article + "?photos=true");
+        var row = "href=\"" + path(board) + "/" + article + "\"";
+        assertThat(page(writer, path(board) + "?photos=true")).contains(row);
+        assertThat(page(member("photo-other"), path(board) + "?photos=true")).doesNotContain(row);
+        assertThat(page(browser(), path(board) + "?photos=true")).doesNotContain(row);
     }
 
     @Test
