@@ -5,6 +5,7 @@
     <title th:text="'회원 레벨 | ' + ${@generalSiteSettings.title()}">회원 레벨 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/admin/member-levels-ui/member-levels.js}"></script>
+        <script defer th:src="@{/admin/member-levels-ui/level-undo.js}"></script>
     </th:block>
 </head>
 <body>
@@ -21,6 +22,9 @@
             </form>
         </header>
         <div th:replace="~{admin/dialogs :: errors('highest-errors')}"></div>
+        <div th:if="${lastChange}" class="mt-4">
+            <div th:replace="~{admin/level-undo :: bar(${lastChange}, '가장 최근 변경: ', ${'최고 레벨 ' + lastChange.from() + ' → ' + lastChange.to()}, ${(lastChange.members() > 0 ? ', 회원 ' + #numbers.formatInteger(lastChange.members(), 1, 'COMMA') + '명 옮김' : '')}, '../api/admin/member-levels/highest/undo')}"></div>
+        </div>
 
         <section class="mt-4 admin-card" aria-label="회원 레벨 목록">
             <div class="overflow-x-auto" tabindex="0" role="region" aria-label="회원 레벨 표">
@@ -70,7 +74,7 @@
                 <p class="text-sm font-medium text-slate-700">없어지는 레벨을 쓰는 곳</p>
                 <ul class="mt-1 divide-y divide-slate-200 rounded-md border border-slate-200"></ul>
             </div>
-            <p id="lower-note" class="mt-2 text-xs text-slate-500">옮긴 회원의 원래 레벨은 남지 않습니다.</p>
+            <p id="lower-note" class="mt-2 text-xs text-slate-500">낮춘 뒤 30일 안에는 되돌릴 수 있습니다. 회원 레벨을 또 한꺼번에 바꾸면 되돌릴 수 없습니다.</p>
             <div class="mt-6 flex justify-end gap-2">
                 <button type="button" data-close
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">취소</button>
@@ -86,6 +90,8 @@
             </li>
         </template>
     </dialog>
+
+    <th:block th:if="${lastChange}"><dialog th:replace="~{admin/level-undo :: dialog('최고 레벨 낮추기 되돌리기')}"></dialog></th:block>
 
     <dialog id="level-dialog" aria-labelledby="level-title"
             class="w-full max-w-md admin-dialog">

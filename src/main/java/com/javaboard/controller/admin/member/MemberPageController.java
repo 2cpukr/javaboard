@@ -8,9 +8,11 @@ import java.util.Optional;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.controller.admin.AdminListPage;
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.domain.member.MemberLevelChange.Kind;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.service.member.MemberQueryService;
 import com.javaboard.service.settings.DisplayTime;
+import com.javaboard.service.member.level.MemberLevelUndoService;
 import com.javaboard.service.member.level.MemberLevels;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,8 +29,11 @@ public class MemberPageController {
     private final MemberQueryService service;
     private final MemberLevels levels;
     private final DisplayTime displayTime;
+    private final MemberLevelUndoService levelUndo;
 
-    public MemberPageController(MemberQueryService service, MemberLevels levels, DisplayTime displayTime) {
+    public MemberPageController(MemberQueryService service, MemberLevels levels, DisplayTime displayTime,
+                                MemberLevelUndoService levelUndo) {
+        this.levelUndo = levelUndo;
         this.displayTime = displayTime;
         this.service = service;
         this.levels = levels;
@@ -49,6 +54,7 @@ public class MemberPageController {
         model.addAttribute("groups", service.findGroups());
         model.addAttribute("levels", levels.all());
         model.addAttribute("level", level);
+        model.addAttribute("lastChange", levelUndo.latest(Kind.BULK));
         model.addAttribute("search", search);
         model.addAttribute("today", displayTime.today()); // the block dialog counts its days from here
         model.addAttribute("listUrl", UriComponentsBuilder.fromPath("/admin/members")

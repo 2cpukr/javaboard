@@ -1,9 +1,11 @@
 package com.javaboard.controller.admin.member;
 
 import com.javaboard.controller.admin.AdminPage;
+import com.javaboard.domain.member.MemberLevelChange.Kind;
 import com.javaboard.domain.security.AdminRoles;
 import com.javaboard.security.menu.AdminMenu;
 import com.javaboard.service.member.level.MemberLevelAdminService;
+import com.javaboard.service.member.level.MemberLevelUndoService;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.ui.Model;
@@ -18,14 +20,17 @@ public class MemberLevelPageController {
     public static final String MENU = "member-levels";
 
     private final MemberLevelAdminService service;
+    private final MemberLevelUndoService undo;
 
-    public MemberLevelPageController(MemberLevelAdminService service) {
+    public MemberLevelPageController(MemberLevelAdminService service, MemberLevelUndoService undo) {
+        this.undo = undo;
         this.service = service;
     }
 
     @GetMapping(value = "/admin/member-levels", produces = MediaType.TEXT_HTML_VALUE)
     public String levels(Model model) {
         model.addAttribute("levels", service.list());
+        model.addAttribute("lastChange", undo.latest(Kind.HIGHEST));
         return "admin/member-levels";
     }
 }

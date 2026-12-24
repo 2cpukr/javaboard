@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko" th:lang="${@siteLanguage.tag()}" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The latest change of many members' levels and the button that takes it back (level-undo.js): in the bulk change
+       dialog (admin/members.html) and on the level page (admin/member-levels.html). api: its undo address. */-->
+<div th:fragment="bar(change, lead, what, rest, api)" class="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-3 py-2">
+    <span class="min-w-0 flex-1 text-sm text-slate-700"><th:block th:text="${lead}">가장 최근 변경: </th:block><strong class="font-semibold text-slate-900" th:text="${what}">최고 레벨 10 → 8</strong><th:block th:text="${rest}">, 회원 15명 옮김</th:block>
+        <span class="block text-xs text-slate-500" th:text="${@displayTime.formatMinutes(change.at()) + ' · ' + change.by()}">2026-12-24 10:05 · 관리자</span></span>
+    <button data-manage type="button" id="level-undo-open" th:attr="data-api=${api},data-id=${change.id()}"
+            class="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">되돌리기</button>
+</div>
+
+<dialog th:fragment="dialog(title)" id="level-undo-dialog" aria-labelledby="level-undo-title" class="w-full max-w-md admin-dialog">
+    <div class="p-6">
+        <h2 id="level-undo-title" class="text-lg font-semibold text-slate-900" th:text="${title}">레벨 일괄 변경 되돌리기</h2>
+        <p id="level-undo-text" class="mt-2 text-sm text-slate-600"></p>
+        <ul id="level-undo-list" class="mt-2 list-disc space-y-0.5 pl-5 text-sm text-slate-600"></ul>
+        <p id="level-undo-left" class="mt-2 text-xs text-slate-500"></p>
+        <div th:replace="~{admin/dialogs :: errors('level-undo-errors')}"></div>
+        <div th:replace="~{admin/dialogs :: confirmActions('level-undo-confirm', '되돌리기')}"></div>
+    </div>
+</dialog>
+</body>
+</html>

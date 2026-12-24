@@ -212,17 +212,10 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
             + "group by u.memberLevel")
     List<Object[]> countMembersByLevel();
 
-    /** Moves every member (not administrators, withdrawn ones included) at {@code from} or above to {@code to}. */
-    @Modifying
-    @Query("update User u set u.memberLevel = :to, u.signupPending = false, u.emailChangePending = false, u.updatedAt = :now where u.memberLevel >= :from "
-            + "and u.memberLevel <> :to and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
-    int changeMemberLevels(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
-
-    /** Moves the members (not administrators, withdrawn ones included) at exactly {@code from} to {@code to}. */
-    @Modifying
-    @Query("update User u set u.memberLevel = :to, u.updatedAt = :now where u.memberLevel = :from "
+    /** Whether a member (not an administrator, withdrawn ones included) is at {@code from} or above but not at {@code to}. */
+    @Query("select count(u) > 0 from User u where u.memberLevel >= :from and u.memberLevel <> :to "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")
-    int moveMembersAtLevel(@Param("from") int from, @Param("to") int to, @Param("now") Instant now);
+    boolean anyMemberToMove(@Param("from") int from, @Param("to") int to);
 
     @Query("select count(u) from User u where u.memberLevel = :level and u.status = :status "
             + "and not exists (select 1 from AdminUser a where a.user = u and (a.isActive = true or a.appointed = false))")

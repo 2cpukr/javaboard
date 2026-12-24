@@ -72,7 +72,6 @@ function askMoves(highest, uses) {
         document.querySelector(id).hidden = !list.length;
         document.querySelector(`${id} ul`).replaceChildren(...list.map(use => moveRow(use, highest)));
     }
-    document.querySelector("#lower-note").hidden = !count;
     lowerSubmit.textContent = count ? `회원 ${count.toLocaleString("ko-KR")}명 옮기고 낮추기` : "낮추기";
     lowerErrors.hidden = true;
     lowerDialog.showModal();

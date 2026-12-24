@@ -35,10 +35,23 @@ public abstract class LevelSettingUsage implements MemberLevelUsage {
     }
 
     @Override
-    public void move(List<Use> uses, Map<String, Integer> levels) {
-        for (var use : uses) {
-            settings.storeValue(key, String.valueOf(levels.get(use.key())));
-            auditRecorder.recordAdminAction(AuditAction.SITE_SETTING_UPDATE, key);
-        }
+    public List<Moved> move(List<Use> uses, Map<String, Integer> levels) {
+        uses.forEach(use -> store(levels.get(use.key())));
+        return uses.stream().map(use -> use.movedTo(levels.get(use.key()), null)).toList();
+    }
+
+    @Override
+    public List<Moved> undoable(List<Moved> moved) {
+        return moved.stream().filter(one -> one.key().equals("setting:" + key) && one.to() == level.getAsInt()).toList();
+    }
+
+    @Override
+    public void undo(List<Moved> moved) {
+        moved.forEach(one -> store(one.from()));
+    }
+
+    private void store(int to) {
+        settings.storeValue(key, String.valueOf(to));
+        auditRecorder.recordAdminAction(AuditAction.SITE_SETTING_UPDATE, key);
     }
 }

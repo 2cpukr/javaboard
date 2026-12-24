@@ -1,6 +1,7 @@
 package com.javaboard.service.member.level;
 
 import com.javaboard.domain.audit.AuditAction;
+import com.javaboard.domain.member.MemberLevelChange;
 import com.javaboard.dto.member.MemberView;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.member.UserRepository;
@@ -12,7 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.util.List;
 
 /**
  * Administrators setting members' levels (1 to the highest): one member, or every member at a level or above at once
@@ -25,15 +26,17 @@ public class MemberLevelChangeService {
     private final MemberLookup members;
     private final UserRepository users;
     private final MemberLevels levels;
+    private final MemberLevelHistory history;
     private final CurrentAdmin currentAdmin;
     private final AuditRecorder auditRecorder;
     private final MemberViews views;
 
-    public MemberLevelChangeService(MemberLookup members, UserRepository users, MemberLevels levels,
+    public MemberLevelChangeService(MemberLookup members, UserRepository users, MemberLevels levels, MemberLevelHistory history,
                                     CurrentAdmin currentAdmin, AuditRecorder auditRecorder, MemberViews views) {
         this.members = members;
         this.users = users;
         this.levels = levels;
+        this.history = history;
         this.currentAdmin = currentAdmin;
         this.auditRecorder = auditRecorder;
         this.views = views;
@@ -47,23 +50,28 @@ public class MemberLevelChangeService {
         int from = user.getMemberLevel();
         if (from != level) {
             user.changeMemberLevel(level);
+            history.changedAlone(memberId);
             auditRecorder.recordAdminAction(AuditAction.MEMBER_LEVEL_UPDATE, String.valueOf(user.getId()),
                     "from=" + from + ",to=" + level);
         }
         return views.member(user);
     }
 
-    /** Moves every member at {@code from} or above to {@code to}; returns how many changed. */
+    /** Moves every member at {@code from} or above to {@code to}; returns how many changed. Can be undone ({@link MemberLevelUndoService}). */
     @Transactional
     public int changeFrom(int from, int to) {
-        currentAdmin.require();
+        var admin = currentAdmin.require();
         requireInUse("from", from);
         requireInUse("to", to);
-        int changed = users.changeMemberLevels(from, to, Instant.now());
-        if (changed > 0) {
-            auditRecorder.recordAdminAction(AuditAction.MEMBER_LEVEL_BULK_UPDATE, String.valueOf(from),
-                    "from=" + from + ",to=" + to + ",count=" + changed);
+        history.hold();
+        if (!users.anyMemberToMove(from, to)) {
+            return 0; // nothing changes, so the change before can still be undone
         }
+        var change = history.start(MemberLevelChange.Kind.BULK, from, to, admin.getUser().getId());
+        int changed = history.moveMembers(from, MemberLevels.LIMIT, to);
+        history.finish(change, List.of(), List.of());
+        auditRecorder.recordAdminAction(AuditAction.MEMBER_LEVEL_BULK_UPDATE, String.valueOf(from),
+                "from=" + from + ",to=" + to + ",count=" + changed);
         return changed;
     }
 
