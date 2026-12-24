@@ -162,8 +162,8 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(editor).isVisible();
         assertThat(page.locator("#article-body")).isHidden();
         assertThat(editor.locator(".rich-toolbar button[aria-label='굵게']")).isVisible();
-        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브 동영상 넣기']")).isVisible();
-        assertThat(editor.locator(".rich-toolbar button[aria-label='틱톡 동영상 넣기']")).isVisible();
+        assertThat(editor.locator(".rich-toolbar button[aria-label='유튜브 동영상 넣기'] svg path")).isVisible();
+        assertThat(editor.locator(".rich-toolbar button[aria-label='틱톡 동영상 넣기'] svg path")).isVisible();
 
         page.locator("#title").fill("편집기로 쓴 글");
         var surface = editor.locator(".ProseMirror");
