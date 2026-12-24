@@ -1,0 +1,210 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AdminRole;
+import com.javaboard.domain.security.AdminUser;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.security.AclPolicyRepository;
+import com.javaboard.repository.security.AdminUserRepository;
+import com.javaboard.support.BrowserTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The admin sign-in page, sidebar, dialogs and what an administrator who may only look sees. */
+@BrowserTest
+class AdminLayoutBrowserTest extends AdminBrowserTestSupport {
+
+    @Autowired
+    private BoardGroupRepository boardGroups;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private AdminUserRepository adminUserRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private AclPolicyRepository aclPolicies;
+
+    @Autowired
+    private BoardRepository boardRepository;
+
+    @Test
+    void theAdminLoginPageFitsPhonesAndLogoutReturnsToIt() {
+        page.locator("form.logout button[type=submit]").click();
+        page.waitForURL("**/admin/login?logout");
+        assertThat(page.locator(".login-notice")).hasText("로그아웃되었습니다.");
+        page.setViewportSize(360, 740);
+        assertThat(page.locator("main h1")).hasText("관리자 로그인");
+        assertThat(page.locator("a[href*='/register'], a[href*='/oauth2/']")).hasCount(0);
+        expectNoSidewaysScroll(page.url());
+        screenshot("admin-login-mobile");
+    }
+
+    @Test
+    void theMenuScrollsInsideTheSidebarAndShowsTheCurrentPage() {
+        page.setViewportSize(1280, 560);
+        page.navigate("/admin/security-logs");
+        var sidebar = page.locator("aside.sidebar");
+        assertThat(sidebar.evaluate("box => getComputedStyle(box).overflowY")).isEqualTo("auto");
+        assertThat((Boolean) sidebar.evaluate("box => box.scrollHeight > box.clientHeight")).isTrue();
+        // The last item, the current page, lies inside the dark sidebar, not over the page below it.
+        assertThat((Boolean) page.locator("aside.sidebar a.active").evaluate("""
+                item => { const a = item.getBoundingClientRect(), s = item.closest('aside').getBoundingClientRect();
+                          return a.top >= s.top && a.bottom <= s.bottom; }""")).isTrue();
+        assertThat((Number) page.evaluate("window.scrollY")).isEqualTo(0);
+        screenshot("admin-menu-short-window");
+    }
+
+    @Test
+    void onAPhoneTheMenuOpensFromTheHeaderWithItsGroups() {
+        page.setViewportSize(390, 800);
+        page.navigate("/admin/members");
+        var toggle = page.locator("#admin-menu-toggle");
+        var menu = page.locator("#admin-menu");
+        assertThat(menu).isHidden();
+        expectNoSidewaysScroll("admin-phone-menu-closed");
+
+        toggle.click();
+        assertThat(toggle).hasAttribute("aria-expanded", "true");
+        assertThat(menu.locator("a.active")).isInViewport();
+        assertThat(menu.locator(".nav-group").first()).isVisible();
+        assertThat((Boolean) menu.evaluate("box => box.scrollWidth <= box.clientWidth")).isTrue();
+        expectNoSidewaysScroll("admin-phone-menu-open");
+        screenshot("admin-phone-menu-open");
+
+        page.keyboard().press("Escape");
+        assertThat(menu).isHidden();
+        assertThat(toggle).isFocused();
+
+        // Closed on a phone, then the window gets wide: the menu shows and the button goes away.
+        page.setViewportSize(1280, 800);
+        assertThat(menu).isVisible();
+        assertThat(toggle).isHidden();
+    }
+
+    @Test
+    void theButtonsOfTheMemberAndBoardListsAreInSightOnALaptop() {
+        if (userRepository.findByUsername("ui_cut_member").isEmpty()) {
+            userRepository.save(new User("ui_cut_member", passwordEncoder.encode(PASSWORD)));
+        }
+        if (boardRepository.findByCode("ui_cut_board").isEmpty()) {
+            var group = boardGroups.save(new BoardGroup("ui_cut", "버튼 그룹", 0, true));
+            boardRepository.save(new com.javaboard.domain.board.Board(group, "ui_cut_board",
+                    new com.javaboard.domain.board.BoardSettings("버튼 게시판", null, 15,
+                            com.javaboard.domain.board.DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+        }
+        page.setViewportSize(1280, 800);
+        for (var list : new String[]{"members", "boards"}) {
+            page.navigate("/admin/" + list);
+            assertThat((Boolean) page.locator("td.admin-table-actions").first().evaluate("""
+                    cell => { const box = cell.closest('[role=region]').getBoundingClientRect();
+                              return [...cell.querySelectorAll('a, button')].every(button =>
+                                  button.getBoundingClientRect().left >= box.left && button.getBoundingClientRect().right <= box.right); }"""))
+                    .as(list + ": every button in sight").isTrue();
+            screenshot("admin-" + list + "-buttons");
+        }
+    }
+
+    @Test
+    void aNarrowWindowScrollsSidewaysInsteadOfSqueezingTheContent() {
+        page.setViewportSize(1000, 700);
+        page.navigate("/admin/security-logs");
+        assertThat(((Number) page.evaluate("document.querySelector('#content > div').getBoundingClientRect().width")).doubleValue())
+                .isGreaterThanOrEqualTo(960);
+        assertThat((Boolean) page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")).isTrue();
+        // The header stays as wide as the page, so scrolling right shows no gap beside it.
+        assertThat(((Number) page.evaluate("document.querySelector('header').getBoundingClientRect().width")).intValue())
+                .isEqualTo(((Number) page.evaluate("document.documentElement.scrollWidth")).intValue());
+        // Phones keep the stacked layout without a minimum width.
+        page.setViewportSize(360, 740);
+        assertThat(page.locator("body")).hasCSS("min-width", "0px");
+    }
+
+    @Test
+    void aFormDialogAsksBeforeItClosesOverChangesThatAreNotSaved() {
+        boardGroups.save(new BoardGroup("dialog_group", "닫기 그룹", 0, true));
+        page.navigate("/admin/boards");
+        // The browser tests say yes to every question; here the answer is no until told otherwise.
+        page.evaluate("() => { window.asked = []; window.answer = false;"
+                + " window.confirm = (question) => { window.asked.push(question); return window.answer; }; }");
+        var board = page.locator("#board-dialog");
+        page.locator("#open-create").click();
+        page.keyboard().press("Escape");
+        assertThat(board).isHidden();
+        assertThat(page.evaluate("() => window.asked.length")).as("nothing was changed").isEqualTo(0);
+
+        page.locator("#open-create").click();
+        board.locator("input[name=name]").fill("쓰던 게시판");
+        page.keyboard().press("Escape");
+        page.keyboard().press("Escape");
+        board.locator("[data-close]").first().click();
+        assertThat((java.util.List<?>) page.evaluate("() => window.asked")).hasSize(3)
+                .allMatch("저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?"::equals);
+        assertThat(board).isVisible();
+        assertThat(board.locator("input[name=name]")).hasValue("쓰던 게시판");
+        page.evaluate("() => { window.answer = true; }");
+        page.keyboard().press("Escape");
+        assertThat(board).isHidden();
+    }
+
+    @Test
+    void anAdministratorWhoMayOnlyLookSeesNoChangeButtonsAndLockedForms() {
+        var viewer = adminUserRepository.save(new AdminUser(
+                userRepository.save(new User("browser-viewer", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+        var key = String.valueOf(viewer.getId());
+        for (var menu : java.util.List.of("member-groups", "bot-block")) {
+            aclPolicies.save(com.javaboard.domain.security.AclPolicy.allow(com.javaboard.security.menu.AdminMenuAccess.RESOURCE_TYPE,
+                    menu, com.javaboard.domain.security.AclPermission.READ, com.javaboard.domain.security.AclSubjectType.ADMIN, key));
+        }
+        try {
+            page.locator("form.logout button[type=submit]").click();
+            page.waitForURL("**/admin/login?logout");
+            page.locator("#username").fill("browser-viewer");
+            page.locator("#password").fill(PASSWORD);
+            page.locator("button[type=submit]").click();
+            page.waitForURL("**/admin/dashboard");
+
+            page.navigate("/admin/member-groups");
+            assertThat(page.locator(".group-row").first()).isVisible();
+            assertThat(page.locator("#open-create")).isHidden();
+            assertThat(page.locator(".group-row .edit-group").first()).isHidden();
+            assertThat(page.locator(".group-row .delete-group").first()).isHidden();
+
+            page.navigate("/admin/bot-block");
+            var form = page.locator("#bot-block-form");
+            assertThat(form.locator("textarea, input").first()).isDisabled();
+            assertThat(form.locator("button[type=submit]")).isHidden();
+            assertThat(form.locator("#add-recommended")).isHidden();
+            screenshot("admin-read-only");
+        } finally {
+            jdbcTemplate.update("DELETE FROM acl_policies WHERE subject_type = 'ADMIN' AND subject_key = ?", key);
+            adminUserRepository.delete(viewer);
+            jdbcTemplate.update("UPDATE security_audit_logs SET user_id = NULL WHERE user_id = ?", viewer.getUser().getId());
+            userRepository.delete(viewer.getUser());
+        }
+    }
+
+    /** The super administrators' own screens: H2 has no partitions, which the first says; the second lists this server's queues and jobs. */
+    @Test
+    void theDbPartitionAndSystemStatusScreensOpenFromTheMenu() {
+        page.navigate("/admin/dashboard");
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/partitions']").click();
+        page.waitForURL("**/admin/partitions");
+        assertThat(page.locator(".partition-empty")).isVisible();
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/system-status']").click();
+        page.waitForURL("**/admin/system-status");
+        assertThat(page.locator(".status-queue").first()).isVisible();
+        assertThat(page.locator(".status-job").first()).isVisible();
+    }
+}

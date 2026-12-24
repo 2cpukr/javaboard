@@ -1,15 +1,11 @@
 package com.javaboard.controller.banner;
 
-import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
 import com.javaboard.service.banner.BannerFolderUse;
 import com.javaboard.service.banner.BannerImageCleanup;
 import com.javaboard.service.banner.BannerImageStore;
 import com.javaboard.service.banner.BannerSettings;
 import com.javaboard.service.system.FileCleanupGuard;
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -26,8 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class BannerAdminTest extends BannerTestSupport {
 
-    private static final String NO_MENU = "banner-no-menu";
-
     @Autowired
     private BannerSettings settings;
 
@@ -43,12 +37,6 @@ class BannerAdminTest extends BannerTestSupport {
     @Override
     protected String admin() {
         return "banner-admin";
-    }
-
-    @BeforeAll
-    void seedAdminWithoutMenus() {
-        adminUserRepository.save(new AdminUser(userRepository.save(new User(NO_MENU, passwordEncoder.encode(PASSWORD))),
-                AdminRole.ADMIN));
     }
 
     private HttpResponse<String> image(String url) throws Exception {
@@ -120,9 +108,6 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(image("/site-images/" + "0".repeat(32) + ".png").statusCode()).isEqualTo(404);
         assertThat(image("/site-images/passwd").statusCode()).isEqualTo(404);
         assertThat(image("/site-images/..%2Fapplication.yml").statusCode()).isIn(400, 404);
-
-        assertThat(send(request(BANNERS + "/images", NO_MENU, PASSWORD).POST(java.net.http.HttpRequest.BodyPublishers.noBody()))
-                .statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -202,21 +187,6 @@ class BannerAdminTest extends BannerTestSupport {
         assertThat(image("/site-images/" + saved).statusCode()).isEqualTo(200);
         assertThat(image("/site-images/" + popupImage).statusCode()).isEqualTo(200);
         jdbcTemplate.update("DELETE FROM popup_images WHERE stored_name = ?", popupImage);
-    }
-
-    @Test
-    void anAdministratorWithoutTheMenusIsRefused() throws Exception {
-        assertThat(sendJson("POST", GROUPS, NO_MENU, PASSWORD, "{}").statusCode()).isEqualTo(403);
-        assertThat(sendJson("POST", BANNERS, NO_MENU, PASSWORD, "{}").statusCode()).isEqualTo(403);
-        assertThat(sendJson("PUT", BANNERS + "/settings", NO_MENU, PASSWORD, "{\"flushSeconds\":30}").statusCode())
-                .isEqualTo(403);
-        try (var client = browser()) {
-            login(client, NO_MENU, PASSWORD);
-            for (var page : new String[]{"/admin/banner-groups", "/admin/banners", "/admin/banner-stats"}) {
-                assertThat(get(client, page).statusCode()).as(page).isEqualTo(403);
-            }
-            assertThat(get(client, "/admin/dashboard").body()).doesNotContain("href=\"/admin/banners\"");
-        }
     }
 
     @Test

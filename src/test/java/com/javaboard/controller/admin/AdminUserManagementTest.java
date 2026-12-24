@@ -29,7 +29,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.CookieManager;
 import java.net.CookiePolicy;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -79,7 +78,6 @@ class AdminUserManagementTest extends WebIntegrationTest {
         superAdmin = saveAdmin("users-super", hash, "SUPER_ADMIN");
         otherSuperAdmin = saveAdmin("users-super-2", hash, "SUPER_ADMIN");
         saveAdmin("users-admin", hash, "ADMIN");
-        userRepository.save(new User("users-member", hash));
     }
 
     private AdminUser saveAdmin(String username, String hash, String role) {
@@ -183,16 +181,6 @@ class AdminUserManagementTest extends WebIntegrationTest {
             assertThat(page.body()).contains("title=\"슈퍼 관리자만 삭제할 수 있습니다.\"");
             assertThat(page.body()).containsPattern("id=\"open-create\"[^>]*disabled=\"disabled\"");
         }
-    }
-
-    @Test
-    void memberAndAnonymousCannotUseTheApi() throws Exception {
-        var body = """
-                {"username":"by-member","password":"S3cure!pass","nickname":"회원이만듦","email":"by-member@example.com"}
-                """;
-        assertThat(post("users-member", body, true).statusCode()).isEqualTo(403);
-        assertThat(post(null, body, true).statusCode()).isEqualTo(401);
-        assertThat(userRepository.findByUsername("by-member")).isEmpty();
     }
 
     @Test
@@ -513,18 +501,6 @@ class AdminUserManagementTest extends WebIntegrationTest {
             var audit = client.send(htmlRequest("/admin/audit-logs").build(), HttpResponse.BodyHandlers.ofString());
             assertThat(audit.body()).contains("<title>관리자 감사 로그 | Javaboard</title>", ">관리자 감사 로그</h1>");
         }
-    }
-
-    @Test
-    void usersPageRequiresAnActiveAdministrator() throws Exception {
-        try (var client = browser()) {
-            var anonymous = client.send(htmlRequest(PAGE).build(), HttpResponse.BodyHandlers.ofString());
-            assertThat(anonymous.statusCode()).isEqualTo(302);
-            assertThat(anonymous.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                    assertThat(URI.create(value).getPath()).isEqualTo("/admin/login"));
-        }
-        assertThat(send(request(PAGE, "users-member", PASSWORD)
-                .setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE)).statusCode()).isEqualTo(403);
     }
 
     private static String row(String html, String username) {

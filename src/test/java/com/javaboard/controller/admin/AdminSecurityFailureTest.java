@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.ui.ExtendedModelMap;
 
 import java.net.CookieManager;
 import java.net.CookiePolicy;
@@ -24,13 +25,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Refused sign-ins and requests: problem answers, audit rows, CSRF and method security. */
 class AdminSecurityFailureTest extends AdminWebTestSupport {
-
-    @Test
-    void regularUserIsForbidden() throws Exception {
-        var problem = assertProblem(get(PATH, "test-member"), 403, "요청에 대한 접근이 거부되었습니다.");
-        assertThat(problem.read("$.title", String.class)).isEqualTo("Forbidden");
-        assertThat(get("/api/admin/not-mapped", "test-member").statusCode()).isEqualTo(403);
-    }
 
     @Test
     void inactiveAdminHasNoAccessToAdminApi() throws Exception {
@@ -106,7 +100,8 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
         assertProblem(get(PATH, null), 401, "인증이 필요합니다.");
         assertSecurityAudit("ACCESS_DENIED", PATH, "AUTHENTICATION_REQUIRED");
 
-        assertProblem(get(PATH, "test-member"), 403, "요청에 대한 접근이 거부되었습니다.");
+        var forbidden = assertProblem(get(PATH, "test-member"), 403, "요청에 대한 접근이 거부되었습니다.");
+        assertThat(forbidden.read("$.title", String.class)).isEqualTo("Forbidden");
         assertSecurityAudit("ACCESS_DENIED", PATH, "INSUFFICIENT_PRIVILEGE");
 
         assertProblem(put("test-admin", PUT_BODY, false), 403, "요청에 대한 접근이 거부되었습니다.");
@@ -121,6 +116,7 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
 
         assertThat(get(PAGE, "test-member").statusCode()).isEqualTo(403);
         assertSecurityAudit("ACCESS_DENIED", PAGE, "INSUFFICIENT_PRIVILEGE");
+        assertThat(get("/api/admin/not-mapped", "test-member").statusCode()).isEqualTo(403);
     }
 
     @Test
@@ -147,6 +143,10 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
             assertThatThrownBy(controller::findAll).isInstanceOf(AccessDeniedException.class);
             var request = new SiteSettingUpdateRequest(TEST_KEY, "");
             assertThatThrownBy(() -> controller.updateSetting(request)).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> dashboardController.dashboard(new ExtendedModelMap()))
+                    .isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> auditLogController.list(1, null, null, null, null, null, null, null,
+                    new ExtendedModelMap())).isInstanceOf(AccessDeniedException.class);
         } finally {
             SecurityContextHolder.clearContext();
         }
@@ -170,15 +170,6 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
     }
 
     @Test
-    void nonApiPathStillRedirectsToFormLogin() throws Exception {
-        var response = send(request("/my/profile", null).setHeader("Accept", MediaType.TEXT_HTML_VALUE));
-
-        assertThat(response.statusCode()).isEqualTo(302);
-        assertThat(response.headers().firstValue(HttpHeaders.LOCATION)).hasValueSatisfying(value ->
-                assertThat(value).contains("/login"));
-    }
-
-    @Test
     void regularUserCannotPutEvenWithCsrfToken() throws Exception {
         assertProblem(put("test-member", PUT_BODY, true), 403, "요청에 대한 접근이 거부되었습니다.");
         assertThat(repository.findById(TEST_KEY).orElseThrow().getSettingValue()).isEmpty();
@@ -187,10 +178,5 @@ class AdminSecurityFailureTest extends AdminWebTestSupport {
     @Test
     void unauthenticatedPutWithCsrfTokenIsRejected() throws Exception {
         assertProblem(put(null, PUT_BODY, true), 401, "인증이 필요합니다.");
-    }
-
-    @Test
-    void adminCannotPutWithoutCsrfToken() throws Exception {
-        assertProblem(put("test-admin", PUT_BODY, false), 403, "요청에 대한 접근이 거부되었습니다.");
     }
 }

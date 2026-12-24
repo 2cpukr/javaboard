@@ -7,4 +7,4 @@
 - 좁힌 목록에는 공지 줄이 없습니다(사진이 있는 공지는 글 사이에 나옴). 남의 비밀글은 검색처럼 빠집니다(사진이 있는지 알리지 않음, 게시판 관리자는 모두 봄).
 - 성능: 목록과 수는 색인 `idx_articles_photo`로 읽고 첨부 테이블을 보지 않습니다. 방문자 목록은 다른 목록처럼 몇 초 기억합니다.
 - 앱: 게시판 정보의 `photoFilter`가 true면 단추를 두고 글 목록에 `photos=true`를 보냅니다.
-- 테스트: `BoardPhotoFilterTest`, `PostgresFlywayMigrationTest`(V132), 화면 `BoardFeaturesBrowserTest`·`AdminScreensBrowserTest`.
+- 테스트: `BoardPhotoFilterTest`, `PostgresFlywayMigrationTest`(V132), 화면 `BoardFeaturesBrowserTest`·`AdminBoardsBrowserTest`.

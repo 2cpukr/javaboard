@@ -3,6 +3,7 @@ package com.javaboard.support;
 import com.javaboard.domain.audit.AuditAction;
 import com.javaboard.domain.security.AclPolicy;
 import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.domain.security.AdminRole;
 import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.security.AclPolicyRepository;
 import com.javaboard.repository.settings.SiteSettingRepository;
@@ -129,6 +130,11 @@ public abstract class WebIntegrationTest {
             }
         }
         return admin;
+    }
+
+    /** An administrator (ADMIN) with every admin menu, who signs in with the password ({@link #members()} makes the others). */
+    protected AdminUser menuAdmin(String username, String password) {
+        return grantAllAdminMenus(members().admin(username, password, AdminRole.ADMIN));
     }
 
     /** Each form sign-in records LOGIN_SUCCESS; drop those so audit rows do not build up across tests. */

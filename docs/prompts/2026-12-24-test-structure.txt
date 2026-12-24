@@ -1,0 +1,30 @@
+태스트를 그동안 많이 만들었 는데, 그룹화 모듈화를 다시 체크해줘
+
+중복되는 테스트가 있는지도 체크해줘
+
+테스트 범위가 겹치는게 있는지도 찾아봐줘
+
+(점검 결과 5개를 보여 드리고 어디까지 고칠지 물음) 1~5번 모두
+
+사용자 결정:
+- 점검에서 찾은 5개를 모두 PR 하나로 고침.
+
+--- 답변, Claude Opus 5.6 (Claude Code)
+
+변경 내용(테스트 코드만, 사이트 동작은 그대로)
+1. 겹치는 테스트
+- 새 AdminRefusalTest(바탕 클래스 AdminRefusalTestSupport): 관리자 주소 전부를 회원, 해제된 관리자, 메뉴 없는 관리자로 열어 403인지 확인. 새 관리자 화면·API도 저절로 확인됨. 로그인 주소와 모든 관리자에게 열린 주소(대시보드, 본인 OTP)만 목록에 적음. 권한 표 API는 서비스가 확인하므로 BoardAdminTest가 따로 봄.
+- 화면마다 따로 있던 같은 확인을 지움. 메뉴가 없으면 사이드바에 그 메뉴가 안 보이는 것은 AdminMenuPermissionTest가 모든 메뉴로 확인.
+- 거의 똑같던 테스트를 하나만 남김: 관리자 로그아웃, 비밀번호를 붙인 요청(HTTP Basic) 거절, 설정 기억하기(SettingCacheTest 하나로), CSRF·로그인 이동.
+2. 설정 이름 287개·22개를 손으로 적던 목록을 코드의 설정 목록(SiteSettingRegistry)과 비교하게 바꿈.
+3. AdminScreensBrowserTest(2,246줄)를 영역별 7개(Layout, Boards, Members, Accounts, Settings, BlocksAndLogs, MailAndBanners)로 나눔. 공통은 AdminBrowserTestSupport.
+4. TestHelperUsageTest가 회원·관리자를 직접 만드는 테스트 파일이 늘면 실패함. 메뉴를 모두 가진 관리자는 menuAdmin() 한 줄.
+5. 분류 옮김: LightSessionsTest·LightSessionsWebTest·SearchRunsTest는 성능, VisitLogPartitionGuardTest와 같은 모음 주소를 동시에 고르는 테스트는 데이터.
+
+새로 분리한 공통 코드: AdminRefusalTestSupport, WebIntegrationTest.menuAdmin, AdminBrowserTestSupport.
+
+테스트
+- 바꾼 테스트 클래스(브라우저 7개 포함) 259개 중 2개가 처음에 실패해 고친 뒤 통과. 전체는 PR 검사에서 돌림.
+
+남은 일
+- 회원을 직접 만드는 예전 테스트 파일은 다른 일로 고칠 때 옮김.

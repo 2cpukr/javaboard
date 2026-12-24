@@ -1,0 +1,311 @@
+package com.javaboard.browser;
+
+import com.javaboard.repository.maillog.MailRequestRepository;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.service.wordfilter.WordFilterList;
+import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.Page;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Blocks (addresses, email domains, crawlers, words), the logs and the statistics. */
+@BrowserTest
+class AdminBlocksAndLogsBrowserTest extends AdminBrowserTestSupport {
+
+    @Autowired
+    private SettingCache settingCache;
+
+    @Autowired
+    private MailRequestRepository mailRequests;
+
+    @Autowired
+    private TransactionTemplate transactions;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private SiteSettingRepository settingRepository;
+
+    @Test
+    void moreOnAnAuditRowShowsItsUserAgent() {
+        page.navigate("/admin/security-logs");
+        var more = page.locator(".audit-more").first();
+        var lines = page.locator(".audit-more-row").first().locator(".audit-more-lines");
+        var columnWidths = "() => [...document.querySelectorAll('#audit-log-table thead th')].map(th => th.getBoundingClientRect().width)";
+        var widthsBefore = page.evaluate(columnWidths);
+        var rowHeight = ((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue();
+        assertThat(lines).isHidden();
+        more.locator("summary").click();
+        assertThat(lines.locator("dt").first()).hasText("User-Agent");
+        assertThat(lines.locator("dd").first()).not().hasText("불러오는 중...");
+        // The details take the row below, across 작업 구분 to 실행 일시; the log's own row keeps its height.
+        assertThat(page.locator(".audit-more-row").first().locator("td").nth(1).getAttribute("colspan")).isEqualTo("4");
+        assertThat(((Number) page.locator(".audit-row").first().evaluate("row => row.getBoundingClientRect().height")).doubleValue())
+                .isCloseTo(rowHeight, org.assertj.core.data.Offset.offset(2.0));
+        assertThat(more.locator("summary")).hasText("접기");
+        assertThat(page.evaluate(columnWidths)).as("opening keeps every column's width").isEqualTo(widthsBefore);
+        screenshot("admin-security-log-more");
+        more.locator("summary").click();
+        assertThat(lines).isHidden();
+    }
+
+    @Test
+    void personalInfoOnASecurityLogRowShowsItsMemberAndAddress() {
+        page.navigate("/admin/security-logs");
+        var id = page.locator(".audit-row:has([data-personal=username]) td").first().innerText();
+        var row = page.locator(".audit-row:has(td:first-child:text-is('" + id + "'))");
+        var address = row.locator("[data-personal=ip]");
+        assertThat(address).containsText("*");
+        row.locator(".reveal-personal").click();
+        assertThat(address).not().containsText("*");
+        assertThat(row.locator("[data-personal=username]")).not().containsText("*");
+        assertThat(row.locator(".reveal-personal")).hasCount(0);
+        screenshot("admin-security-log-personal");
+    }
+
+    @Test
+    void anAddressThatKeepsAskingForPagesThatDoNotExistIsBlockedFromTheErrorRecords() {
+        var month = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul")).withDayOfMonth(1);
+        jdbcTemplate.update("INSERT INTO not_found_logs (ip_address, month_start, hit_count, last_path, first_seen_at, last_seen_at) "
+                + "VALUES ('203.0.113.99', ?, 640, '/wp-login.php', ?, ?)", month, month.atStartOfDay(), month.atStartOfDay());
+        try {
+            page.navigate("/admin/error-logs");
+            assertThat(page.locator("nav[aria-label='기록 종류'] a[aria-current=page]")).hasText("서버 오류 (500)");
+            page.locator("nav[aria-label='기록 종류'] a").last().click();
+            // The address is masked, also where it is asked about; the row tells the server which one is meant.
+            var row = page.locator(".address-row", new Page.LocatorOptions().setHasText("203.0.113.*"));
+            assertThat(row.locator(".address-hits")).hasText("640");
+            screenshot("admin-not-found");
+            row.locator(".block-address").click();
+            assertThat(page.locator("#block-name")).hasText("203.0.113.*");
+            page.locator("#block-confirm").click();
+            expectNotice("203.0.113.*을 차단했습니다.");
+            assertThat(row.locator(".address-blocked")).hasText("차단됨");
+            row.locator(".reveal-personal").click();
+            assertThat(page.locator(".address-ip")).containsText("203.0.113.99");
+        } finally {
+            jdbcTemplate.update("DELETE FROM access_blocks WHERE block_value LIKE '203.0.113.99%'");
+            jdbcTemplate.update("DELETE FROM not_found_logs WHERE ip_address = '203.0.113.99'");
+        }
+    }
+
+    @Test
+    void theRecommendedCrawlersAreAddedToTheBoxWithoutRepeatsAndWaitForSaving() {
+        page.navigate("/admin/bot-block");
+        var rules = page.locator("#user-agents");
+        rules.fill("python-requests\nGPTBot");
+        page.locator("#add-recommended").click();
+        var lines = java.util.List.of(rules.inputValue().split("\n"));
+        assertThat(lines.getFirst()).isEqualTo("python-requests");
+        assertThat(lines.stream().filter(line -> line.equalsIgnoreCase("gptbot")).count()).isEqualTo(1);
+        assertThat(lines).contains("ahrefsbot", "bytespider");
+        org.assertj.core.api.Assertions.assertThat(lines).hasSize(1 + com.javaboard.service.block.RecommendedBotRules.RULES.size());
+        assertThat(page.locator("#rule-count")).hasText(String.valueOf(lines.size()));
+        page.locator("#add-recommended").click();
+        org.assertj.core.api.Assertions.assertThat(rules.inputValue().split("\n")).hasSize(lines.size());
+    }
+
+    @Test
+    void bannedWordsAreSavedTogetherAndShownAsStored() {
+        try {
+            page.navigate("/admin/dashboard");
+            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/word-filter']").click();
+            page.waitForURL("**/admin/word-filter");
+            assertThat(page.locator("#words-nickname")).hasValue(java.util.regex.Pattern.compile("관리자"));
+
+            page.locator("#words-content").fill("정상\n!!!");
+            page.locator("#word-filter-form button[type=submit]").click();
+            assertThat(page.locator("#word-filter-errors")).containsText("글자나 숫자가 없는 단어");
+
+            page.locator("#words-content").fill(" 병신 \n병 신, 지랄");
+            assertThat(page.locator(".word-count[data-for='content']")).hasText("3");
+            page.locator("#word-filter-form button[type=submit]").click();
+            expectNotice("금지어를 저장했습니다.");
+            assertThat(page.locator("#words-content")).hasValue("병신\n지랄");
+            assertThat(page.locator(".word-count[data-for='content']")).hasText("2");
+            assertThat(page.locator("#word-filter-errors")).isHidden();
+            screenshot("admin-word-filter");
+
+            // The search of saved texts looks for the typed words only.
+            page.getByLabel("찾을 단어").fill("");
+            page.locator("#word-scan-form button[type=submit]").click();
+            assertThat(page.locator("#word-scan-errors")).containsText("찾을 단어를 입력하세요.");
+            page.locator("#word-scan-words").fill("상품권, 카톡문의");
+            page.locator("#word-scan-form button[type=submit]").click();
+            assertThat(page.locator("#word-scan-summary")).containsText("\"상품권, 카톡문의\"",
+                    new com.microsoft.playwright.assertions.LocatorAssertions.ContainsTextOptions().setTimeout(15000));
+            assertThat(page.locator("#word-scan-summary")).containsText("모두 살펴",
+                    new com.microsoft.playwright.assertions.LocatorAssertions.ContainsTextOptions().setTimeout(15000));
+            page.locator("#word-scan").scrollIntoViewIfNeeded();
+            screenshot("admin-word-scan");
+        } finally {
+            var content = settingRepository.findById(WordFilterList.CONTENT.settingKey()).orElseThrow();
+            content.setSettingValue("");
+            settingRepository.save(content);
+            settingCache.onSaved(new SiteSettingChangedEvent(WordFilterList.CONTENT.settingKey()));
+        }
+    }
+
+    @Test
+    void visitorStatisticsAreShownAndTheSidebarSwitchIsSaved() {
+        // Headless Chromium counts as a robot (VisitorAgent), so the numbers stay as they are.
+        page.navigate("/admin/dashboard");
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/visit-stats']").click();
+        page.waitForURL("**/admin/visit-stats");
+        assertThat(page.locator("#visits-today")).hasText(java.util.regex.Pattern.compile("^[\\d,]+$"));
+        assertThat(page.locator("tr.day-row").last()).isVisible();
+        page.locator("#show-in-sidebar").check();
+        page.locator("#sidebar-form button[type=submit]").click();
+        expectNotice("사이드바에 방문자 수를 보입니다.");
+        screenshot("admin-visit-stats");
+        expectNoSidewaysScroll("admin-visit-stats");
+
+        page.navigate("/");
+        assertThat(page.locator("#today-visitors")).containsText("오늘 방문자");
+        assertThat(page.locator("#month-visitors")).containsText("이번 달 방문자");
+        page.navigate("/admin/visit-stats");
+        assertThat(page.locator("#show-in-sidebar")).isChecked();
+        page.locator("#show-in-sidebar").uncheck();
+        page.locator("#sidebar-form button[type=submit]").click();
+        expectNotice("사이드바에서 방문자 수를 숨깁니다.");
+    }
+
+    @Test
+    void searchStatisticsAreFilteredByPeriodAndBoard() {
+        page.navigate("/admin/dashboard");
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/search-stats']").click();
+        page.waitForURL("**/admin/search-stats");
+        assertThat(page.locator("#search-stats-note")).containsText("쪽지함 검색은 기록하지 않음");
+        page.locator("input[name=from]").fill("2020-01-01");
+        page.locator("input[name=to]").fill("2020-01-31");
+        page.locator("main form button[type=submit]").click();
+        page.waitForURL("**/admin/search-stats?board=&from=2020-01-01&to=2020-01-31");
+        assertThat(page.locator("#popular-title")).isVisible();
+        assertThat(page.locator("#search-total")).containsText("이 기간 검색 0회");
+        assertThat(page.locator("#missing-title")).isVisible();
+        screenshot("admin-search-stats");
+        expectNoSidewaysScroll("admin-search-stats");
+    }
+
+    /** The mail request records: per day and kind, who asked most, the latest with why a mail failed, and one IP's. */
+    @Test
+    void mailRequestsAreCountedPerDayAndFoundByIp() {
+        mailRequests.deleteAllInBatch();
+        var member = userRepository.findByUsername(SUPER_ADMIN).orElseThrow().getId();
+        var rows = new java.util.ArrayList<com.javaboard.domain.maillog.MailRequest>();
+        for (var ip : java.util.List.of("203.0.113.45", "203.0.113.45", "203.0.113.45", "198.51.100.7")) {
+            rows.add(mailRequests.save(new com.javaboard.domain.maillog.MailRequest(
+                    com.javaboard.domain.maillog.MailRequestKind.PASSWORD_RESET,
+                    com.javaboard.domain.maillog.MailRequestResult.NO_MEMBER, null,
+                    com.javaboard.service.mailrequest.MailRequests.emailHash("stranger@example.test"), ip)));
+        }
+        var sent = mailRequests.save(new com.javaboard.domain.maillog.MailRequest(
+                com.javaboard.domain.maillog.MailRequestKind.FIND_USERNAME,
+                com.javaboard.domain.maillog.MailRequestResult.SENDING, member, null, "192.0.2.10"));
+        var failed = mailRequests.save(new com.javaboard.domain.maillog.MailRequest(
+                com.javaboard.domain.maillog.MailRequestKind.VERIFY_EMAIL,
+                com.javaboard.domain.maillog.MailRequestResult.SENDING, member, null, "192.0.2.10"));
+        transactions.executeWithoutResult(status -> {
+            var now = java.time.Instant.now();
+            mailRequests.sent(sent.getId(), sent.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.SENT, now);
+            mailRequests.failed(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.mail.MailFailure.RECIPIENT, 550, now);
+            mailRequests.gaveUp(failed.getId(), failed.getCreatedAt(), com.javaboard.domain.maillog.MailRequestResult.FAILED, now);
+        });
+        try {
+            page.navigate("/admin/dashboard");
+            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/mail-requests']").click();
+            page.waitForURL("**/admin/mail-requests");
+            assertThat(page.locator("#mail-requests-note")).containsText("되돌릴 수 없는 값");
+            assertThat(page.locator(".mail-top-ip-row").first()).containsText("203.0.113.*");
+            assertThat(page.locator(".mail-reason")).containsText("받는 주소 거절 (응답 550)");
+            screenshot("admin-mail-requests");
+            expectNoSidewaysScroll("admin-mail-requests");
+
+            page.locator(".mail-top-ip-row").first().locator("a").click();
+            page.waitForURL("**/admin/mail-requests?*field=ip*");
+            assertThat(page.locator("#mail-requests-total")).hasText("요청 3회");
+
+            page.locator("#mail-request-field").selectOption("email");
+            page.locator("#mail-request-value").fill("Stranger@example.test");
+            page.locator("#mail-requests-search button[type=submit]").click();
+            page.waitForURL("**/admin/mail-requests");
+            assertThat(page.locator("#mail-requests-total")).hasText("요청 4회");
+            org.assertj.core.api.Assertions.assertThat(page.url()).doesNotContain("stranger");
+        } finally {
+            mailRequests.deleteAllInBatch();
+        }
+    }
+
+    @Test
+    void anIpRangeIsBlockedChangedAndRemovedThroughItsDialogs() {
+        page.navigate("/admin/dashboard");
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/ip-blocks']").click();
+        page.waitForURL("**/admin/ip-blocks");
+        page.locator("#open-create").click();
+        var dialog = page.locator("#block-dialog");
+        dialog.locator("input[name=address]").fill("10.9.8.300");
+        page.locator("#block-submit").click();
+        assertThat(page.locator("#block-errors")).containsText("192.168.1.0/24처럼");
+        dialog.locator("input[name=address]").fill("10.9.8.7 / 24");
+        dialog.locator("input[name=reason]").fill("브라우저 테스트 봇");
+        page.locator("#block-submit").click();
+        expectNotice("IP 10.9.8.0/24 차단을 등록했습니다.");
+        var row = page.locator("tr.ip-block-row:has-text('10.9.8.0/24')");
+        assertThat(row).containsText("10.9.8.0 ~ 10.9.8.255");
+        assertThat(row.locator(".block-status")).hasText("차단 중");
+        screenshot("admin-ip-blocks");
+        expectNoSidewaysScroll("admin-ip-blocks");
+
+        row.locator(".edit-block").click();
+        assertThat(dialog.locator("input[name=address]")).hasValue("10.9.8.0/24");
+        dialog.locator("input[name=address]").fill("10.9.8.7");
+        page.locator("#block-submit").click();
+        expectNotice("IP 10.9.8.7/32 차단을 수정했습니다.");
+
+        page.locator("tr.ip-block-row:has-text('10.9.8.7/32') .delete-block").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("IP 10.9.8.7/32 차단을 풀었습니다.");
+        assertThat(page.locator("tr.ip-block-row")).hasCount(0);
+    }
+
+    @Test
+    void emailDomainsAreBlockedSeveralAtOnceChangedAndRemoved() {
+        page.navigate("/admin/dashboard");
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/email-domain-blocks']").click();
+        page.waitForURL("**/admin/email-domain-blocks");
+        page.locator("#open-create").click();
+        var dialog = page.locator("#block-dialog");
+        dialog.locator("textarea[name=domains]").fill("browser-fake.com\nbad_domain");
+        page.locator("#block-submit").click();
+        assertThat(page.locator("#block-errors")).containsText("bad_domain");
+        dialog.locator("textarea[name=domains]").fill("@browser-fake.com\nbrowser-temp.net");
+        dialog.locator("input[name=reason]").fill("일회용");
+        page.locator("#block-submit").click();
+        expectNotice("도메인 2개(browser-fake.com, browser-temp.net)를 차단했습니다.");
+        var row = page.locator("tr.email-domain-block-row:has-text('browser-fake.com')");
+        assertThat(row.locator(".block-status")).hasText("차단 중");
+        screenshot("admin-email-domain-blocks");
+        expectNoSidewaysScroll("admin-email-domain-blocks");
+
+        row.locator(".edit-block").click();
+        assertThat(dialog.locator("textarea[name=domains]")).hasValue("browser-fake.com");
+        dialog.locator("textarea[name=domains]").fill("browser-fake.org");
+        page.locator("#block-submit").click();
+        expectNotice("도메인 browser-fake.org 차단을 수정했습니다.");
+
+        for (var domain : new String[]{"browser-fake.org", "browser-temp.net"}) {
+            page.locator("tr.email-domain-block-row:has-text('" + domain + "') .delete-block").click();
+            page.locator("#delete-confirm").click();
+            expectNotice("도메인 " + domain + " 차단을 풀었습니다.");
+        }
+        assertThat(page.locator("tr.email-domain-block-row")).hasCount(0);
+    }
+}

@@ -15,12 +15,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Forms the tests leave for a shared helper, because the plain form made the suite slow: AssertJ's
  * {@code containsSubsequence} copies the rest of the text for each piece (20 seconds on one admin page), so page
  * order is checked with {@link TextOrder#inOrder} (design review 07). Settings are changed with
- * {@code siteSettings()} ({@link TestSettings}, put back after the test), not with SQL (design review 08 R10).
+ * {@code siteSettings()} ({@link TestSettings}, put back after the test), not with SQL, and members and administrators
+ * are made with {@code members()} and {@code menuAdmin()}, not by hand (design review 08 R10).
  */
 class TestHelperUsageTest {
 
     /** Test files that still change settings with SQL; they move to {@code siteSettings()} a module at a time. */
     private static final int OLD_SETTING_SQL_FILES = 52;
+
+    /** Test files that still make accounts by hand; they move to {@code members()} when they are changed anyway. */
+    private static final int OLD_ACCOUNT_FILES = 112;
 
     private static final List<Rule> RULES = List.of(
             // A list's containsSubsequence is fine; such lines say so with "// a list, not text".
@@ -34,10 +38,20 @@ class TestHelperUsageTest {
 
     @Test
     void newTestsChangeSettingsThroughTheHelper() throws IOException {
-        var files = violations(Path.of("src/test/java"), ".java",
-                List.of(new Rule("settings: use siteSettings().set(key, value)", "UPDATE site_" + "settings")))
+        assertThat(filesWith("UPDATE site_" + "settings")).as("use siteSettings().set(key, value) in new tests")
+                .hasSizeLessThanOrEqualTo(OLD_SETTING_SQL_FILES);
+    }
+
+    @Test
+    void newTestsMakeAccountsThroughTheHelper() throws IOException {
+        assertThat(filesWith("save\\(new Admin" + "User\\(|new User\\(.*\\.encode\\(|new User\\([^,;]+, hash\\)"))
+                .as("use members().member(...), members().admin(...) or menuAdmin(...) in new tests")
+                .hasSizeLessThanOrEqualTo(OLD_ACCOUNT_FILES);
+    }
+
+    private static List<String> filesWith(String pattern) throws IOException {
+        return violations(Path.of("src/test/java"), ".java", List.of(new Rule("shared helper", pattern)))
                 .stream().map(line -> line.substring(0, line.indexOf(".java:") + 5)).distinct().toList();
-        assertThat(files).as("use siteSettings() in new tests").hasSizeLessThanOrEqualTo(OLD_SETTING_SQL_FILES);
     }
 
     @Test
