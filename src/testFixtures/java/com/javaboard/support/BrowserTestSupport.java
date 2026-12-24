@@ -69,6 +69,11 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
         expectedStatuses.add(status);
     }
 
+    /** Answers 확인 in the box that asks by the pressed button (site-ui/ask-box.js). */
+    protected void agree() {
+        page.locator(".ask-box-yes").click();
+    }
+
     /** Saves a full-page screenshot as build/browser-screenshots/{@code name}.png. */
     protected void screenshot(String name) {
         page.screenshot(new Page.ScreenshotOptions().setPath(SCREENSHOTS.resolve(name + ".png")).setFullPage(true));

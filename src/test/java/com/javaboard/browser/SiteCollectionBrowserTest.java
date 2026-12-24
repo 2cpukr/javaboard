@@ -72,6 +72,7 @@ class SiteCollectionBrowserTest extends CollectionBrowserTestSupport {
             assertThat(page.locator("#site-collection-note")).containsText("올해의 구축기");
             screenshot("site-collection-author");
             page.locator("#site-collection-note button").click();
+            agree();
             assertThat(page.locator("#site-collection-note")).containsText("바로 내렸고");
             screenshot("site-collection-taken-down");
         });

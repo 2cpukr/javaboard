@@ -45,7 +45,7 @@ import static org.assertj.core.api.Assertions.within;
 /**
  * A member's board journey in headless Chromium on a small phone and on a desktop: open the board from the home page,
  * write a post, reply to it, comment on the reply and answer the comment (the "답글" button opens its form), see the
- * reply threaded under the post in the list, and delete after the confirm prompts (board.js). Nothing scrolls sideways. Screenshots go to build/browser-screenshots.
+ * reply threaded under the post in the list, and delete after the confirm box (ask-box.js). Nothing scrolls sideways. Screenshots go to build/browser-screenshots.
  */
 @BrowserTest
 class BoardScreensBrowserTest extends BrowserTestSupport {
@@ -94,7 +94,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
             }
         });
         var group = groupRepository.save(new BoardGroup("brw_group", "브라우저 그룹", 0, true));
-        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs"}) {
+        for (var code : new String[]{"brw_mobile", "brw_desktop", "brw_keep", "brw_dates", "brw_line_mobile", "brw_line_desktop", "brw_qna", "brw_market", "brw_jobs", "brw_find", "brw_photos"}) {
             boardRepository.save(new Board(group, code,
                     new BoardSettings("브라우저 " + code.substring(4), null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true,
                             new BoardVoting(true, true, true), true)));
@@ -103,6 +103,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_qna'", QnaBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_market'", MarketBoardSkin.ID);
         jdbcTemplate.update("UPDATE boards SET skin = ? WHERE code = 'brw_jobs'", JobBoardSkin.ID);
+        jdbcTemplate.update("UPDATE boards SET photo_filter = TRUE WHERE code = 'brw_photos'");
         for (var permission : new AclPermission[]{AclPermission.LIST, AclPermission.READ}) {
             aclPolicyRepository.save(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), permission,
                     AclSubjectType.LEVEL, "1"));
@@ -181,6 +182,16 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         page.waitForURL("**/boards/brw_" + screen + "/*");
         assertThat(page.locator("#article-title")).containsText("답글");
         screenshot(screen + "-board-view");
+        // 삭제 is alone in the middle of the row, or on a phone on the line above the buttons people use.
+        var delete = page.locator(".delete-button").boundingBox();
+        var edit = page.locator(".edit-link").boundingBox();
+        if (screen.equals("desktop")) {
+            var reply = page.locator(".reply-link");
+            var next = reply.count() > 0 ? reply.boundingBox() : edit;
+            assertThat(next.x - (delete.x + delete.width)).as("the gap after 삭제").isGreaterThan(40);
+        } else {
+            assertThat(delete.y + delete.height).as("삭제 on the line above").isLessThanOrEqualTo(edit.y);
+        }
         expectNoSidewaysScroll(screen + "-board-view");
 
         // Comments: write one, open its reply form with "답글", answer it, then delete the answer after the prompt.
@@ -219,6 +230,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".comment-reply form[id^='reply-form-'] textarea"))
                 .hasValue(java.util.regex.Pattern.compile("^@.+ $"));
         page.locator(".comment-reply .comment-delete-button").click();
+        agree();
         assertThat(page.locator(".comment-reply")).hasCount(0);
         assertThat(page.locator(".comment-count")).hasText("1");
 
@@ -231,9 +243,10 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         screenshot(screen + "-board-list");
         expectNoSidewaysScroll(screen + "-board-list");
 
-        // Deleting asks first (accepted by the test's dialog handler) and lands back on the list.
+        // Deleting asks first and lands back on the list.
         rows.nth(1).locator("a").click();
         page.locator(".delete-button").click();
+        agree();
         page.waitForURL("**/boards/brw_" + screen + "?deleted");
         assertThat(page.locator(".board-notice")).hasText("글을 삭제했습니다.");
         assertThat(page.locator(".article-row")).hasCount(1);
@@ -311,8 +324,67 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".notification-badge").first()).isHidden();
         page.navigate("/notifications");
         page.locator(".delete-all-button").click();
+        agree();
         page.waitForURL("**/notifications?cleared");
         assertThat(page.locator(".notification-list")).containsText("알림이 없습니다.");
+    }
+
+    /**
+     * Deleting asks in a small box by the pressed button, not in the browser's own window at the top: under it, or above
+     * it at the bottom of the window, within the width. Escape, 취소, the button again and a press elsewhere delete
+     * nothing; Tab goes between its two buttons, and Enter answers 확인.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void deletingAsksInABoxByTheButton(String screen) {
+        signIn(screen, "browser-voter-" + screen);
+        page.navigate("/boards/brw_keep/write");
+        page.locator("#title").fill("상자로 묻는 글 " + screen);
+        page.locator("#article-body").fill("지우기 전에 묻습니다.\n" + "긴 글\n".repeat(40));
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL(java.util.regex.Pattern.compile(".*/boards/brw_keep/[0-9]+.*"));
+        var address = page.url();
+        var windows = new ArrayList<String>();
+        page.onDialog(dialog -> windows.add(dialog.message()));
+        var button = page.locator(".delete-button");
+        var box = page.locator(".ask-box");
+
+        button.evaluate("b => window.scrollBy(0, b.getBoundingClientRect().top - 200)");
+        button.click();
+        assertThat(box).containsText("이 글을 삭제할까요? 되돌릴 수 없습니다.");
+        var at = button.boundingBox();
+        assertThat(box.boundingBox().y).as("under the button").isBetween(at.y + at.height, at.y + at.height + 16);
+        screenshot(screen + "-confirm-box");
+        expectNoSidewaysScroll(screen + "-confirm-box");
+        assertThat(page.locator(".ask-box-yes")).isFocused();
+        page.keyboard().press("Tab");
+        assertThat(page.locator(".ask-box-no")).isFocused();
+        page.keyboard().press("Escape");
+        assertThat(box).hasCount(0);
+        assertThat(button).isFocused();
+        button.click();
+        page.locator(".ask-box-no").click();
+        assertThat(box).hasCount(0);
+        button.click();
+        assertThat(box).isVisible();
+        page.mouse().click(at.x + 5, at.y + 5);
+        assertThat(box).hasCount(0);
+        button.click();
+        page.mouse().click(5, 5);
+        assertThat(box).hasCount(0);
+
+        button.evaluate("b => window.scrollBy(0, b.getBoundingClientRect().bottom - innerHeight + 10)");
+        button.click();
+        at = button.boundingBox();
+        assertThat(box.boundingBox().y + box.boundingBox().height).as("above the button").isBetween(at.y - 16, at.y);
+        page.keyboard().press("Escape");
+        assertThat(page.url()).as("nothing sent so far").isEqualTo(address);
+
+        button.focus();
+        page.keyboard().press("Enter");
+        page.keyboard().press("Enter");
+        page.waitForURL("**/boards/brw_keep?deleted");
+        assertThat(windows).as("the browser's own windows").isEmpty();
     }
 
     /** A board's name is a link to its list's first page everywhere; on the post form it asks before losing what was written. */
@@ -588,6 +660,45 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
     }
 
     /**
+     * What a search found stands where the count does, so the list stays in its place, with a long word (cut short) and
+     * beside "사진 글만" too; the line never runs into the buttons beside it.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"brw_find", "brw_photos"})
+    void aSearchLeavesTheListInItsPlace(String board) {
+        signIn("desktop", "browser-voter-desktop");
+        var words = "저장장치와 메모리를 바꿀때 살펴볼점이 무엇인지 알려주세요";
+        page.navigate("/boards/" + board + "/write");
+        page.locator("#title").fill(words);
+        page.locator("#article-body").fill("본문입니다");
+        page.locator("main form[method=post] button[type=submit]").click();
+        page.waitForURL("**/boards/" + board + "/*");
+
+        for (int width : new int[]{360, 390, 1280}) {
+            page.setViewportSize(width, 900);
+            page.navigate("/boards/" + board);
+            var place = page.locator(".article-row").first().boundingBox().y;
+            for (var query : new String[]{"메모리를", words}) {
+                page.navigate("/boards/" + board);
+                page.locator("#search-query").fill(query);
+                page.locator(".board-search button").click();
+                var found = page.locator(".board-list-box > header .search-result");
+                assertThat(found).containsText("1건");
+                var name = board + " " + width + " " + query;
+                assertThat(page.locator(".article-row").first().boundingBox().y).as(name).isCloseTo(place, within(0.5));
+                var link = found.locator("a").boundingBox();
+                var count = found.locator("> span").first().boundingBox();
+                var beside = page.locator(".photo-filter, .write-link").first().boundingBox();
+                assertThat(Math.max(link.x + link.width, count.x + count.width)).as(name).isLessThanOrEqualTo(beside.x);
+                assertThat((boolean) found.evaluate("e => e.scrollWidth <= e.clientWidth")).as(name).isTrue();
+                expectNoSidewaysScroll(board + "-search-" + width);
+            }
+            page.locator(".search-result a").click();
+            page.waitForURL(url -> url.endsWith("/boards/" + board));
+        }
+    }
+
+    /**
      * 한줄 게시판: a line is written in the box above the list, "수정" opens its form in the line (focused), "취소" closes
      * it, a saved change shows in place, and deleting asks first. Nothing scrolls sideways.
      */
@@ -623,6 +734,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         expectNoSidewaysScroll(screen + "-oneline-list");
 
         page.locator(".line-row").first().locator(".line-delete-button").click();
+        agree();
         page.waitForURL("**" + list + "?deleted");
         assertThat(page.locator(".line-row")).hasCount(0);
     }
@@ -715,6 +827,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         signIn("desktop", "browser-board-desktop");
         page.navigate(question);
         page.locator(".comment .qna-choose-button").click();
+        agree();
         page.waitForURL(url -> url.contains("?c="));
         assertThat(page.locator(".comment .qna-chosen")).containsText("채택된 답변");
         assertThat(page.locator(".qna-choose-button")).hasCount(0);
@@ -739,6 +852,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         assertThat(page.locator(".market-hold")).hasText("판매중");
         screenshot("desktop-market-hold");
         page.locator(".market-sold").click();
+        agree();
         assertThat(page.locator(".market-status")).hasText("완료");
         assertThat(page.locator(".market-sold")).hasCount(0);
         assertThat(page.locator(".secret-mark").first()).isVisible();
@@ -760,6 +874,7 @@ class BoardScreensBrowserTest extends BrowserTestSupport {
         var job = page.url();
         assertThat(page.locator(".job-status")).hasText("모집중");
         page.locator(".job-close").click();
+        agree();
         assertThat(page.locator(".job-status")).hasText("마감");
         assertThat(page.locator(".job-close")).hasCount(0);
 

@@ -1,6 +1,6 @@
 # 글 (Posts)
 
-- V9 `articles`, `controller/board`, 템플릿 `board/` + `fragments/board.html`, 확인 창 `form[data-confirm]`(`site-ui/common.js`).
+- V9 `articles`, `controller/board`, 템플릿 `board/` + `fragments/board.html`, 단추 옆 확인 상자 `form[data-confirm]`(`site-ui/common.js`).
 - `GET /boards/{code}`(페이지, `field`, `q`)와 `/boards/{code}/{id}`는 누구나 열고 게시판 READ로 정합니다. 쓰기(`GET /boards/*/write`, `/boards/*/*/reply`, `/boards/*/*/edit`, 모든 `POST /boards/**`)는 로그인한 계정(비로그인은 `/login`)과 WRITE/REPLY, 수정은 작성자만(화면을 열 때도 저장할 때도 내용보다 먼저 확인, `ArticleService.requireEditable`), 삭제는 작성자나 MANAGE(답글이 있으면 409 — 먼저 답글을 지움). 다른 회원의 살아 있는 댓글이 있는 글은 작성자가 지울 수 없고(관리자는 가능, 댓글도 함께), 본인 댓글만 있으면 함께 지웁니다.
 - 목록: 공지 → 최신 스레드 순, 답글은 원글 아래 들여쓰기·"답글" 표시. 페이지 범위를 넘으면 마지막 페이지. 답글 순서는 그누보드식 `(thread_no, reply_path)`(`ReplyPath`: 단계마다 36진수 2자, 최대 10단계, 글마다 답글 1296개, 한 단계는 `ReplyPath.segment(번호)`로 사이트 저장소의 옛 게시판 변환기도 씀; 새 답글은 스레드 첫 글을 잠금). 답글 제목 기본값 "Re: 원글 제목".
 - 답글에 원글 내용 가져오기(웹, 사용자 결정 2026-12-23·24): 답글 본문은 비어 있고, "원글 내용 가져오기"를 누르면 원글이 내 글 아래에 들어갑니다(내용 글자만, 누가 언제 썼는지는 안 넣음, 사진 자리는 "[이미지]"). 가져온 원글이 그대로 있는 동안 단추는 눌리지 않고, 원글을 지우면 다시 눌립니다. 텍스트 게시판은 `----- 원글 -----` 아래에, 웹편집기는 인용으로(인용을 안 쓰면 줄글로).
@@ -49,6 +49,7 @@
   - 글을 지우면 투표도 지우고, 완전 삭제된 회원의 것은 지우며 수를 줄입니다(`ArticleVoteMemberCleaner`).
 - 동시 변경: 글 수정은 글 행을 잠그고 읽어(`ArticleQueryService.lock`, 비회원 상담 문의 수정·삭제도) 수정하는 사이에 들어온 추천·조회수, Q&A 채택, 장터 거래 완료를 기다렸다가 읽고, 글은 바뀐 칸만 저장합니다(`Article`의 `@DynamicUpdate`; 수·채택·거래 상태를 옛 값으로 덮지 않음, `ConcurrentEditTest`).
 - 글쓴이는 `MemberDisplayNames`로. 탈퇴·완전 삭제한 회원도 글·댓글·목록·사이트 검색·출석에는 그때 닉네임으로 보이고(`Author.gone`, 레벨·공개 ID·아이콘 없음), 이름을 누르면 회원 메뉴에 "탈퇴한 회원입니다"만(`fragments/member :: name`의 `gone` → `data-member-gone`, `site-ui/common.js`; `ArticleView`·`ArticleRow`·`CommentView`의 `authorGone`). 이름만 쓰는 곳(`MemberDisplayNames.of`: 쪽지, 알림, 신고 등)은 그대로 "탈퇴한 회원"(사용자 결정).
+- 글 보기 버튼 줄: 본문과 버튼 사이에 선이 없고, 삭제는 쓰는 버튼(답글·수정·글쓰기)과 떨어뜨려 줄 가운데 혼자 둡니다(권하지 않는 기능, 휴대폰은 첫 줄 끝; 사용자 결정 2026-12-24).
 - 오류 화면은 `BoardErrorAdvice`(`board/message`): 권한 없음 403(비로그인이면 로그인 링크), 없는 게시판·글·비활성 게시판 404. 글 보기 주소의 글이 있다가 없어졌으면(지금까지 붙은 마지막 글 번호 이하, `DeletedPosts`; 지운 글을 기록하지 않음) 404 그림과 "없는 글입니다", "목록으로"(목록 권한이 있을 때)·"홈으로"가 있는 `board/deleted`(404)를 보입니다. 다른 게시판에 있는 글 번호도 똑같이 답해 그 글이 있는지 드러나지 않습니다. 마지막 번호보다 큰 번호는 `board/message` 그대로이고, 옮긴 글은 새 주소로 넘어갑니다.
 - 감사(`recordBoardAction`, `board_audit_logs`, 같은 트랜잭션, 회원이 행위자): `ARTICLE_CREATE`/`REPLY`/`UPDATE`/`DELETE`/`NOTICE`(게시판·글 id, 관리자가 남의 글을 지우면 `moderated=true`). 제목·내용은 기록하지 않습니다.
 - 구성: 공개 게시판 화면(`/boards/<코드>`, 글 보기·쓰기·답글·수정·삭제): `com.javaboard.controller.board`(`BoardReadController`(글 보기의 열기·조회수·본문은 `service/post/PostReader`, 아래 댓글·첨부·추천·스크랩·투표·나눔은 `service/post/PostPanels`; 앱 `AppArticleViewer`도 같은 둘을 씀), `ArticleWriteController`, 댓글 `CommentController`, 추천·비추천 `ArticleVoteController`(서비스 `service/board/ArticleVoteService`), 신고 `ReportController`(서비스 `com.javaboard.service.report`, 관리자 `controller/admin/report`), 오류 화면 `BoardErrorAdvice`), 템플릿 `board/`와 조각 `fragments/board.html`, 확인 창은 공통 `site-ui/common.js`(`form[data-confirm]`), 댓글 폼 여닫기 `site-ui/board.js`

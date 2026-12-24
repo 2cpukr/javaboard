@@ -161,6 +161,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         page.locator("#skin-options-submit").click();
         assertThat(skinOptions.locator("#skin-options-errors")).containsText("채택 수수료(%)은(는) 0 이상 100 이하로 입력하세요.");
         skinOptions.locator("[data-close]").click();
+        agree();
         // The write template and post notice: switching the notice on needs its text, then both are saved and read back.
         page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
         var writeTexts = page.locator("#write-texts-dialog");
@@ -415,6 +416,7 @@ class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
         assertThat(dialog.locator("[name=useScrap]")).not().isChecked();
         screenshot("admin-board-skin");
         dialog.locator("button[data-close]").first().click();
+        agree();
         assertThat(dialog).isHidden();
     }
 

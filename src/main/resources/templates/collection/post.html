@@ -36,7 +36,7 @@
                 <th:block th:replace="~{fragments/post :: text}"></th:block>
                 <section th:if="${footer != null}" id="collection-footer" class="pc-footer rich-content break-words" aria-label="꼬리말" th:utext="${footer}">꼬리말</section>
             </th:block>
-            <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
+            <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
                 <a class="pc-button" th:href="@{${look.path()}}">모음으로</a>
                 <a class="pc-button" th:href="${postUrl}">게시판에서 보기</a>
             </footer>

@@ -165,6 +165,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         assertThat(info.locator("#info-sign-ins")).hasAttribute("href", java.util.regex.Pattern.compile("/admin/security-logs\\?member=\\d+$"));
         screenshot("admin-member-account");
         info.locator(".social-unlink[data-provider=naver]").click();
+        agree();
         assertThat(info.locator(".social-unlink[data-provider=naver]")).hasCount(0);
         info.locator("input[name=emailVerified]").check();
         assertThat(info.locator("input[name=email]")).hasValue("browser-member@example.com");
@@ -195,6 +196,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         bulk.locator("select[name=to]").selectOption("2");
         screenshot("admin-member-level-bulk");
         page.locator("#bulk-level-submit").click();
+        agree();
         expectNotice("회원 1명의 레벨을 2(으)로 바꿨습니다.");
         page.navigate("/admin/members");
 
@@ -213,6 +215,7 @@ class AdminMembersBrowserTest extends AdminBrowserTestSupport {
         bulk.locator("select[name=from]").selectOption("4");
         bulk.locator("select[name=to]").selectOption("2");
         page.locator("#bulk-level-submit").click();
+        agree();
         expectNotice("회원 1명의 레벨을 2(으)로 바꿨습니다.");
         page.navigate("/admin/members");
 

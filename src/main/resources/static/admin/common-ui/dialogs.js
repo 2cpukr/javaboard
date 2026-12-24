@@ -1,8 +1,8 @@
 "use strict";
 
 // Dialog behavior shared by admin pages. Buttons marked data-close close their dialog. A form dialog (editor, loaded)
-// with changes that are not saved asks before it closes, by those buttons or by Esc; adminDialogs.close(dialog) closes
-// one the same way from a script and tells whether it did.
+// with changes that are not saved asks before it closes, by those buttons or by Esc; adminDialogs.close(dialog, button)
+// closes one the same way from a script (asking by that button) and resolves to whether it did.
 // adminDialogs.confirmEach({...}) wires row buttons (data-id and a name attribute) that open a confirm dialog;
 // confirming runs action(id), then reloads the page with doneMessage(name) in the header notice. With typed (an input),
 // confirm stays off until what is typed there matches the row button's data-confirm-text (for steps that cannot be
@@ -32,14 +32,14 @@
         dialog.showModal();
     }
 
-    function mayClose(dialog) {
+    function unsaved(dialog) {
         const start = opened.get(dialog);
-        return !start || stateOf(start.form) === start.state
-            || window.confirm("저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?");
+        return Boolean(start) && stateOf(start.form) !== start.state;
     }
 
-    function close(dialog) {
-        const closes = mayClose(dialog);
+    async function close(dialog, button = dialog.querySelector("[data-close]") ?? dialog) {
+        const closes = !unsaved(dialog)
+            || await window.askBox(button, "저장하지 않은 내용이 있습니다. 저장하지 않고 닫을까요?");
         if (closes) {
             dialog.close();
         }
@@ -47,7 +47,7 @@
     }
 
     for (const button of document.querySelectorAll("dialog [data-close]")) {
-        button.addEventListener("click", () => close(button.closest("dialog")));
+        button.addEventListener("click", () => close(button.closest("dialog"), button));
     }
 
     // Esc is taken at the key: once "cancel" was held back, the browser closes the dialog at the next Esc without asking.
@@ -67,8 +67,9 @@
     // "cancel" alone comes from a phone's back button.
     function guard(dialog) {
         dialog.addEventListener("cancel", event => {
-            if (event.target === dialog && !mayClose(dialog)) {
+            if (event.target === dialog && unsaved(dialog)) {
                 event.preventDefault();
+                close(dialog);
             }
         });
         dialog.addEventListener("close", event => {

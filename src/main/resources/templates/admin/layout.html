@@ -15,6 +15,7 @@
     <!-- Shared by every admin page script, which loads after these (defer keeps document order). -->
     <script defer th:src="@{/admin/common-ui/notice.js}"></script>
     <script defer th:src="@{/admin/common-ui/api.js}"></script>
+    <script defer th:src="@{/site-ui/ask-box.js}"></script>
     <script defer th:src="@{/admin/common-ui/dialogs.js}"></script>
     <script defer th:src="@{/admin/common-ui/nav.js}"></script>
     <script defer th:if="${@passwordReveal.enabled()}" th:src="@{/site-ui/password-reveal.js}"></script>

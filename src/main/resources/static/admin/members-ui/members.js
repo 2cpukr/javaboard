@@ -193,7 +193,7 @@ bulkForm.addEventListener("submit", async event => {
     }
     const from = Number(bulkForm.elements.from.value);
     const to = Number(bulkForm.elements.to.value);
-    if (!window.confirm(`레벨 ${from} 이상인 회원을 모두 레벨 ${to}(으)로 바꿀까요?`)) {
+    if (!await window.askBox(bulkSubmit, `레벨 ${from} 이상인 회원을 모두 레벨 ${to}(으)로 바꿀까요?`)) {
         return;
     }
     bulkSubmit.disabled = true;

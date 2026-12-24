@@ -12,7 +12,7 @@
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},
                   errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>
-    <h2 id="comments-title" class="box-title border-b border-slate-200 px-4 py-3 sm:px-5">
+    <h2 id="comments-title" class="box-title px-4 py-3 sm:px-5">
         댓글 <span class="comment-count text-indigo-600" th:text="${comments.count}">0</span></h2>
     <p th:if="${commentError != null and !errorAtForm}" role="alert" class="comment-error border-b border-rose-100 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 sm:px-5"
        th:text="${commentError}">오류</p>
@@ -68,12 +68,11 @@
             <a th:href="@{/register}" class="pc-button">회원가입</a>
         </div>
     </div>
-    <p th:if="${#lists.isEmpty(comments.items) and !comments.membersOnly}" class="px-4 py-6 text-center text-sm text-slate-400 sm:px-5">아직 댓글이 없습니다.</p>
     <!--/* Comment pages (site setting comment.page_size comments each, with their replies), keeping the list it came from. */-->
-    <div th:if="${comments.pages.total > 1}" class="comment-pages border-t border-slate-200 px-4 py-3 sm:px-5">
+    <div th:if="${comments.pages.total > 1}" class="comment-pages px-4 py-3 sm:px-5">
         <nav th:replace="~{fragments/board :: pagination(${comments.pages}, ${pageUrl}, ${commentLinks})}"></nav>
     </div>
-    <div th:unless="${comments.membersOnly}" class="border-t border-slate-200 px-4 py-4 sm:px-5">
+    <div th:unless="${comments.membersOnly}" class="px-4 py-4 sm:px-5">
         <!--/* With the Turnstile check on writing and no pass yet, the check comes first (back to this post). */-->
         <th:block th:if="${canWriteComment}"><form th:replace="~{fragments/board :: commentForm('comment-form', ${postUrl + '/comments'}, null,
                 ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글 등록', false,

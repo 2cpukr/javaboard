@@ -76,7 +76,7 @@ window.adminGroups = (function () {
         for (const button of document.querySelectorAll(".delete-group")) {
             button.addEventListener("click", async () => {
                 const group = groupOf(button);
-                if (!window.confirm(`그룹 '${group.name}'을(를) 삭제할까요? 그룹의 항목은 ${ungrouped}(으)로 옮겨집니다.`)) {
+                if (!await window.askBox(button, `그룹 '${group.name}'을(를) 삭제할까요? 그룹의 항목은 ${ungrouped}(으)로 옮겨집니다.`)) {
                     return;
                 }
                 try {

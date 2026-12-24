@@ -8,6 +8,8 @@
 @import "./themes.css";
 /* The variables the colour classes read, shared with the admin pages. */
 @import "./theme-variables.css";
+/* The box that asks yes or no by the pressed button. */
+@import "./ask-box.css";
 /* The banner slots' mouse effects. */
 @import "./slot-hover.css";
 /* 내 글 모음: members' own pages. */

@@ -51,7 +51,7 @@ window.memberAccount = (() => {
     }
 
     async function unlink(memberId, link, button) {
-        if (!window.confirm(`${link.label} 연동을 해제할까요? 바로 저장됩니다.`)) {
+        if (!await window.askBox(button, `${link.label} 연동을 해제할까요? 바로 저장됩니다.`)) {
             return;
         }
         button.disabled = true;
