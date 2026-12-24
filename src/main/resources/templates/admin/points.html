@@ -34,14 +34,7 @@
                         <input name="member" id="point-member" th:value="${filter.nickname()}" th:placeholder="${filter.linked()}" autocomplete="off" maxlength="80"
                                class="mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
                     </label>
-                    <label class="text-sm"><span class="block text-xs font-medium text-slate-600">게시판</span>
-                        <select name="board" id="point-board"
-                                class="mt-1 block rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-                            <option value="">전체 게시판</option>
-                            <option th:each="board : ${boards}" th:value="${board.id()}" th:text="|${board.groupName()} › ${board.name()}|"
-                                    th:selected="${board.id() == filter.boardId()}">게시판</option>
-                        </select>
-                    </label>
+                    <select th:replace="~{admin/stats :: boardSelect('point-board', ${boards}, ${filter.boardId()})}"></select>
                     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">보기</button>
                 </form>
             </div>

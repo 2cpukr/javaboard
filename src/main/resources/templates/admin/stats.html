@@ -25,16 +25,19 @@
     <span class="pb-2 text-xs text-slate-500">최대 366일</span>
 </form>
 
+<!--/* "전체 게시판" or one board, sent as "board"; its choices say what it is, so there is no label above it. */-->
+<select th:fragment="boardSelect(selectId, boards, boardId)" name="board" th:id="${selectId}" aria-label="게시판"
+        class="block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+    <option value="">전체 게시판</option>
+    <option th:each="board : ${boards}" th:value="${board.id()}" th:text="|${board.groupName()} › ${board.name()}|"
+            th:selected="${board.id() == boardId}">게시판</option>
+</select>
+
 <!--/* A list's board filter: "전체 게시판" or one board (BoardAdminView: group › name), sent as "board", keeping one other
      parameter of the list (keepName=keepValue, none when keepName is null). */-->
 <form th:fragment="boardFilterKeeping(action, selectId, boards, boardId, keepName, keepValue)" method="get" th:action="@{${action}}" class="flex items-end gap-2">
     <input th:if="${keepName}" type="hidden" th:name="${keepName}" th:value="${keepValue}">
-    <select name="board" th:id="${selectId}" aria-label="게시판"
-            class="block rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-        <option value="">전체 게시판</option>
-        <option th:each="board : ${boards}" th:value="${board.id()}" th:text="|${board.groupName()} › ${board.name()}|"
-                th:selected="${board.id() == boardId}">게시판</option>
-    </select>
+    <select th:replace="~{admin/stats :: boardSelect(${selectId}, ${boards}, ${boardId})}"></select>
     <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">보기</button>
 </form>
 </body>
