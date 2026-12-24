@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.LocalDate;
 
 /** The upload usage screen: how many files and bytes each member uploaded in a period. */
-@AdminMenu(value = UploadUsageQueryService.MENU, label = "업로드 사용량", group = "게시판", order = 45,
+@AdminMenu(value = UploadUsageQueryService.MENU, label = "업로드 사용량", group = "게시판", order = 44,
         icon = "M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5")
 @AdminPage
 public class UploadUsagePageAdminController {

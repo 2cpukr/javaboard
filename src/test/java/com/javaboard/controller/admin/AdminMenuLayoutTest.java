@@ -133,6 +133,8 @@ class AdminMenuLayoutTest extends WebIntegrationTest {
                 "rate-limits", "reports", "error-logs");
         assertThat(groups.findById(groupOf("settings")).orElseThrow().getName()).isEqualTo("사이트");
         assertThat(keysIn(groupOf("members"))).containsExactly("member-groups", "members", "member-levels", "acl", "member-blocks", "current-visitors", "withdrawn-members", "points", "attendance", "marketing", "minigames");
+        assertThat(keysIn(groupOf("boards"))).containsExactly("board-groups", "boards", "editor", "attachment-downloads",
+                "upload-usage", "mcp", "popular-articles", "polls", "site-collections", "my-collection");
         assertThat(keysIn(groupOf("popups"))).containsExactly("banner-groups", "banner-slots", "banners", "banner-stats", "popups", "popup-stats");
         assertThat(keysIn(groupOf("users"))).containsExactly("users", "partitions", "system-status", "job-runs", "emergency-alerts");
         assertThat(groups.findAllByOrderBySortOrderAscIdAsc()).extracting(group -> group.getName())
