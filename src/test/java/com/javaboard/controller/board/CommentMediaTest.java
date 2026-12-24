@@ -84,7 +84,40 @@ class CommentMediaTest extends BoardWebTest {
         var page = page(writer, post(media, onMedia));
         assertThat(page).contains("enctype=\"multipart/form-data\"", "aria-label=\"사진 넣기\"",
                 "aria-label=\"동영상 링크 넣기\"", "name=\"videoUrl\"", "/site-ui/comment-media");
-        assertThat(page(writer, post(plain, onPlain))).doesNotContain("comment-media", "multipart/form-data");
+        assertThat(page(writer, post(plain, onPlain))).doesNotContain("comment-media", "multipart/form-data", "photo-turn");
+        assertThat(page(browser(), post(media, onMedia))).as("visitors write no comments").doesNotContain("comment-media", "photo-turn");
+    }
+
+    @Test
+    void theFormSaysHowLargeAPhotoMayBeOnItsBoard() throws Exception {
+        var writer = member("cm-writer");
+        var path = post(media, write(writer, media, "사진 크기 글", "본문입니다"));
+        var limit = media.getAttachments().maxBytes();
+        assertThat(page(writer, path)).contains("data-max-bytes=\"" + limit + "\"");
+        jdbcTemplate.update("UPDATE boards SET attachment_max_kb = 300 WHERE id = ?", media.getId());
+        try {
+            assertThat(page(writer, path)).contains("data-max-bytes=\"" + 300 * 1024 + "\"");
+        } finally {
+            jdbcTemplate.update("UPDATE boards SET attachment_max_kb = ? WHERE id = ?", limit / 1024, media.getId());
+        }
+    }
+
+    @Test
+    void aPhotoSentInPlaceIsKeptOrRefusedLikeInAForm() throws Exception {
+        var writer = member("cm-writer");
+        long article = write(writer, media, "그 자리에서 보낸 사진 글", "본문입니다");
+        var path = post(media, article);
+        var sent = submitMultipart(writer, path, path + "/comments", Map.of("content", "그 자리에서 보낸 사진"), List.of(photo()),
+                request(path + "/comments"));
+        assertThat(sent.statusCode()).as(sent.body()).isEqualTo(200);
+        assertThat(comments.findByArticle(media.getId(), article)).singleElement()
+                .satisfies(comment -> assertThat(comment.getImageId()).isNotNull());
+
+        var refused = submitMultipart(writer, path, path + "/comments", Map.of("content", "가짜 사진"),
+                List.of(new Part("photo", "가짜.png", "image/png", "그림 아님".getBytes())), request(path + "/comments"));
+        assertThat(refused.statusCode()).isEqualTo(400);
+        assertThat((String) com.jayway.jsonpath.JsonPath.read(refused.body(), "$.error")).contains("이미지 파일(PNG, JPEG, GIF, WebP)만");
+        assertThat(comments.findByArticle(media.getId(), article)).hasSize(1);
     }
 
     @Test
@@ -124,7 +157,7 @@ class CommentMediaTest extends BoardWebTest {
         long article = write(member("cm-writer"), media, "앱 댓글 글", "본문입니다");
         var base = "/api/v1/boards/" + media.getCode() + "/articles/" + article + "/comments";
         var board = appCall("GET", "/api/v1/boards/" + media.getCode(), token, null);
-        assertThat(board.body()).contains("\"commentPhotos\":true", "\"commentVideos\":true");
+        assertThat(board.body()).contains("\"commentPhotos\":true", "\"commentVideos\":true").doesNotContain("fileMaxBytes");
 
         var withPhoto = appMultipart("POST", base, token, List.of(
                 new Part("comment", null, "application/json",

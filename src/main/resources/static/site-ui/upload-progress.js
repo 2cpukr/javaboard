@@ -2,8 +2,9 @@
 
 // Sending files shows how far it is (user request 2026-12-21): a toast with a bar at the "파일 추가" button,
 // "파일 올리는 중 45% · 5.4MB / 12.0MB", until the server has answered (site-ui/toast.js javaboardProgressToast).
-// - window.javaboardUpload(url, body, near, headers) sends a FormData and resolves with { status, url, text }
-//   (url: where the answer came from, after redirects); the web editor sends its images with it.
+// - window.javaboardUpload(url, body, near, headers, what) sends a FormData and resolves with { status, url, text }
+//   (url: where the answer came from, after redirects; what: "파일" unless the toast should name it otherwise); the web
+//   editor sends its images with it and a comment its photo (site-ui/comment-media.js).
 // - A post form (data-keep-post) with newly chosen files is sent this way instead of by the browser, its send button
 //   locked as "올리는 중…": a redirect (the post, or the sign-in or check page when the pass ran out) is followed. The
 //   form sent back with its errors (nothing was saved) has them shown on this page (site-ui/form-errors.js), so the
@@ -13,7 +14,7 @@
     /** Steady while the count grows: "340KB", "5.4MB" (site-ui/byte-size.js). */
     const byteSize = (bytes) => window.javaboardByteSize(bytes, true);
 
-    function upload(url, body, near, headers) {
+    function upload(url, body, near, headers, what = "파일") {
         const toast = window.javaboardProgressToast ? window.javaboardProgressToast(near) : null;
         return new Promise((resolve, reject) => {
             const request = new XMLHttpRequest();
@@ -24,13 +25,13 @@
                     return;
                 }
                 if (!event.lengthComputable) {
-                    toast.show(null, "파일 올리는 중…");
+                    toast.show(null, `${what} 올리는 중…`);
                 } else if (event.loaded >= event.total) {
-                    toast.show(1, "파일을 다 올렸습니다. 저장하는 중…");
+                    toast.show(1, `${what}을 다 올렸습니다. 저장하는 중…`);
                 } else {
                     const percent = Math.floor(event.loaded / event.total * 100);
                     toast.show(event.loaded / event.total,
-                        `파일 올리는 중 ${percent}% · ${byteSize(event.loaded)} / ${byteSize(event.total)}`);
+                        `${what} 올리는 중 ${percent}% · ${byteSize(event.loaded)} / ${byteSize(event.total)}`);
                 }
             });
             request.addEventListener("load", () => {
@@ -43,7 +44,7 @@
             };
             request.addEventListener("error", failed);
             request.addEventListener("abort", failed);
-            toast?.show(0, "파일 올리는 중 0%");
+            toast?.show(0, `${what} 올리는 중 0%`);
             request.send(body);
         });
     }

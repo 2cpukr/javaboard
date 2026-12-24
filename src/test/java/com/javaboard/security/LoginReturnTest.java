@@ -44,6 +44,8 @@ class LoginReturnTest extends WebIntegrationTest {
     void membersComeBackToThePageTheyWereReading() throws Exception {
         userRepository.save(new User("back-reader", passwordEncoder.encode(PASSWORD)));
         assertThat(signInFrom("back-reader", "/boards/free/12?page=2")).isEqualTo("/boards/free/12?page=2");
+        assertThat(signInFrom("back-reader", "/boards/free/12?cpage=2#comment-write")).as("and to the place on it")
+                .isEqualTo("/boards/free/12?cpage=2#comment-write");
         assertThat(signInFrom("back-reader", "https://evil.example/boards")).isEqualTo("/");
         assertThat(signInFrom("back-reader", "//evil.example/boards")).isEqualTo("/");
         assertThat(signInFrom("back-reader", "/\\evil.example")).isEqualTo("/");

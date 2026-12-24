@@ -4,6 +4,7 @@ import com.javaboard.domain.board.ListScope;
 import com.javaboard.domain.board.SecretMode;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.BoardVoting;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * What a board's pages show about the board itself.
@@ -14,11 +15,13 @@ import com.javaboard.domain.board.BoardVoting;
  * @param listUnderPost a post's page shows the board's list under it
  * @param commentPhotos new comments may carry a photo
  * @param commentVideos new comments may carry a video link
+ * @param fileMaxBytes the board's own limit of one file, a comment's photo too (the site's is {@code AttachmentLimits});
+ *                     only for the web's comment form
  */
 public record BoardSummary(Long id, String code, String name, String description, Long groupId, String groupName,
                            BoardVoting voting, boolean reports, boolean polls, SecretMode secretMode,
                            ListScope listScope, boolean giveaways, boolean listUnderPost,
-                           boolean commentPhotos, boolean commentVideos) {
+                           boolean commentPhotos, boolean commentVideos, @JsonIgnore long fileMaxBytes) {
 
     /** New comments may carry a photo or a video link: the comment form is sent as a file upload. */
     public boolean commentMedia() {
@@ -30,6 +33,7 @@ public record BoardSummary(Long id, String code, String name, String description
         return new BoardSummary(board.getId(), board.getCode(), board.getName(), board.getDescription(),
                 board.getGroup().getId(), board.getGroup().getName(), board.getVoting(),
                 board.isReportable(), board.allowsPolls(), board.getSecretMode(), board.getListScope(),
-                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos());
+                board.allowsGiveaways(), board.listsUnderPost(), board.allowsCommentPhotos(), board.allowsCommentVideos(),
+                board.getAttachments().maxBytes());
     }
 }

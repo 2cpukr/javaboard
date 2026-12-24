@@ -31,7 +31,8 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
     protected BrowserContext context;
     protected Page page;
     private final List<String> consoleErrors = new ArrayList<>();
-    private final List<Integer> expectedStatuses = new ArrayList<>();
+    /** Parts of console lines the test provokes on purpose. */
+    private final List<String> expectedErrors = new ArrayList<>();
 
     @BeforeAll
     void launchBrowser() {
@@ -49,13 +50,13 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
     /** A fresh browser context (no cookies) and page on this server, with the given screen options. */
     protected Page openPage(Browser.NewContextOptions options) {
         consoleErrors.clear();
-        expectedStatuses.clear();
+        expectedErrors.clear();
         context = browser.newContext(options.setBaseURL("http://localhost:" + port).setLocale("ko-KR"));
         page = context.newPage();
         page.onConsoleMessage(message -> {
             // Chrome also logs the 400 answers some tests provoke on purpose (field errors); those are expected.
             if ("error".equals(message.type()) && !message.text().contains("status of 400")
-                    && expectedStatuses.stream().noneMatch(status -> message.text().contains("status of " + status))) {
+                    && expectedErrors.stream().noneMatch(message.text()::contains)) {
                 consoleErrors.add(message.text());
             }
         });
@@ -66,7 +67,12 @@ public abstract class BrowserTestSupport extends WebIntegrationTest {
 
     /** The test provokes this answer on purpose (e.g. a 403 page), so Chrome's console line about it is no error. */
     protected void expectStatus(int status) {
-        expectedStatuses.add(status);
+        expectedErrors.add("status of " + status);
+    }
+
+    /** The test breaks a request on purpose (no connection), so Chrome's console line about it is no error. */
+    protected void expectBrokenRequest() {
+        expectedErrors.add("net::ERR_FAILED");
     }
 
     /** Signs the member in on the sign-in page; the home page opens then. */

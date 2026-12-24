@@ -1,0 +1,472 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.board.Article;
+import com.javaboard.domain.board.ArticleComment;
+import com.javaboard.domain.board.Board;
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.board.BoardSettings;
+import com.javaboard.domain.board.DeletedCommentDisplay;
+import com.javaboard.domain.member.User;
+import com.javaboard.domain.security.AclPermission;
+import com.javaboard.domain.security.AclPolicy;
+import com.javaboard.domain.security.AclSubjectType;
+import com.javaboard.support.BrowserTest;
+import com.javaboard.support.BrowserTestSupport;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Route;
+import com.microsoft.playwright.assertions.LocatorAssertions.IsInViewportOptions;
+import com.microsoft.playwright.options.FilePayload;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+/**
+ * Writing comments in headless Chromium, on a phone and a desktop: a refused secret comment stays secret, a comment come
+ * to is shown with the one it answers, a large or copied photo is sent with its progress and stays when it is refused,
+ * signing in comes back to the text box, text being written is asked about before it is lost, and deleting keeps the
+ * reader's place. Usernames start with "browser-comment-".
+ */
+@BrowserTest
+class CommentWritingBrowserTest extends BrowserTestSupport {
+
+    private static final String WRITER = "browser-comment-writer";
+    private static final String PASSWORD = "Br0wser!comment";
+    private static final String BOARD = "brc_talk";
+    /** The largest photo of the board, small enough that a test's picture is over it. */
+    private static final int MAX_BYTES = 1500 * 1024;
+    private static final IsInViewportOptions WHOLE = new IsInViewportOptions().setRatio(1);
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    private Board board;
+    private User writer;
+    private User other;
+
+    /** A post with comments: its address and their ids, oldest first. */
+    private record Post(String path, List<Long> comments) {
+
+        String at(int comment) {
+            return path + "?c=" + comments.get(comment);
+        }
+    }
+
+    @BeforeAll
+    void seed() {
+        writer = members().member(WRITER, PASSWORD, "댓글쓰는이");
+        other = members().member("browser-comment-other", null, "먼저쓴이");
+        transactionTemplate.executeWithoutResult(status -> {
+            var group = new BoardGroup("brc_group", "댓글 쓰기 그룹", 0, true);
+            entityManager.persist(group);
+            for (var rule : Map.of(AclPermission.LIST, "1", AclPermission.READ, "1", AclPermission.WRITE, "2",
+                    AclPermission.COMMENT, "2").entrySet()) {
+                entityManager.persist(AclPolicy.allow("BOARD_GROUP", String.valueOf(group.getId()), rule.getKey(),
+                        AclSubjectType.LEVEL, rule.getValue()));
+            }
+            board = new Board(group, BOARD, new BoardSettings("댓글 쓰기", null, 15, DeletedCommentDisplay.SHOW_TEXT, 0, true));
+            entityManager.persist(board);
+        });
+        jdbcTemplate.update("UPDATE boards SET comment_photos = true, comment_videos = true, secret_mode = 'OPTIONAL', "
+                + "attachment_max_kb = ?, use_scrap = true WHERE code = ?", MAX_BYTES / 1024, BOARD);
+    }
+
+    /** A post with this many comments; the ones at {@code mine} are the writer's. */
+    private Post post(String title, int count, Integer... mine) {
+        return transactionTemplate.execute(status -> {
+            var article = Article.post(entityManager.getReference(Board.class, board.getId()), other, title, "본문입니다.", false);
+            entityManager.persist(article);
+            article.startThread();
+            var ids = new ArrayList<Long>();
+            for (int i = 0; i < count; i++) {
+                var comment = ArticleComment.on(article, List.of(mine).contains(i) ? writer : other, (i + 1) + "번째 댓글입니다.");
+                entityManager.persist(comment);
+                ids.add(comment.getId());
+            }
+            return new Post("/boards/" + BOARD + "/" + article.getId(), ids);
+        });
+    }
+
+    private long reply(long comment, User author, String text) {
+        return transactionTemplate.execute(status -> {
+            var reply = ArticleComment.replyTo(entityManager.find(ArticleComment.class, comment), author, text);
+            entityManager.persist(reply);
+            return reply.getId();
+        });
+    }
+
+    private void open(String screen) {
+        openPage(screen.equals("mobile")
+                ? new Browser.NewContextOptions().setViewportSize(390, 780).setIsMobile(true).setHasTouch(true)
+                : new Browser.NewContextOptions().setViewportSize(1280, 680));
+    }
+
+    private void openAsWriter(String screen) {
+        open(screen);
+        signInAs(WRITER, PASSWORD);
+    }
+
+    private Locator comment(long id) {
+        return page.locator("#comment-" + id);
+    }
+
+    private Locator newComment() {
+        return page.locator("#comment-form textarea");
+    }
+
+    private Locator send() {
+        return page.locator("#comment-form button[type=submit]");
+    }
+
+    private static double top(Locator element) {
+        return element.boundingBox().y;
+    }
+
+    /** A picture that packs badly, so its file is as large as its size. */
+    private static byte[] noise(int width, int height) throws Exception {
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        var random = new Random(7);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                image.setRGB(x, y, random.nextInt(0x1000000));
+            }
+        }
+        var file = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", file);
+        return file.toByteArray();
+    }
+
+    /** Pastes a picture into the comment box, as after a screen capture. */
+    private void paste(byte[] picture) {
+        newComment().evaluate("""
+                (box, picture) => {
+                    const copied = new DataTransfer();
+                    copied.items.add(new File([Uint8Array.from(atob(picture), each => each.charCodeAt(0))], "image.png", { type: "image/png" }));
+                    box.dispatchEvent(new ClipboardEvent("paste", { clipboardData: copied, bubbles: true, cancelable: true }));
+                }""", Base64.getEncoder().encodeToString(picture));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aRefusedSecretCommentStaysSecret(String screen) {
+        openAsWriter(screen);
+        page.navigate(post("비밀 댓글 " + screen, 1).path());
+        var secret = page.locator("#comment-form input[name=secret]");
+        var note = page.locator("#comment-form .comment-secret-note");
+        assertThat(note).isHidden();
+        secret.check();
+        assertThat(note).isVisible();
+        assertThat(note).hasText("나와 관리자만 봅니다");
+        newComment().fill("가".repeat(2_001));
+        send().click();
+        assertThat(page.locator("#comment-form-content-error")).containsText("2,000자");
+        assertThat(secret).isChecked();
+        assertThat(note).isVisible();
+        screenshot("comment-secret-refused-" + screen);
+
+        newComment().fill("전화번호를 지워 주세요.");
+        send().click();
+        page.waitForURL("**?c=*");
+        assertThat(page.locator(".comment").last().locator(".secret-mark")).isVisible();
+        assertThat(secret).not().isChecked();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aCommentComeToIsShownWithTheOneItAnswers(String screen) {
+        var post = post("답글 보기 " + screen, 40, 20);
+        long answered = post.comments().get(20);
+        long reply = reply(answered, other, "저도 그렇게 했습니다.");
+        openAsWriter(screen);
+        page.navigate(post.path() + "?c=" + reply);
+        assertThat(comment(reply)).hasClass(Pattern.compile("\\bis-arrived\\b"));
+        assertThat(comment(reply)).hasCSS("animation-name", "comment-arrived");
+        assertThat(page.locator(".is-arrived")).hasCount(1);
+        assertThat(comment(answered)).isInViewport(WHOLE);
+        assertThat(comment(reply)).isInViewport(WHOLE);
+        double height = page.viewportSize().height;
+        var box = comment(reply).boundingBox();
+        assertThat(box.y + box.height / 2).as("in the middle of the screen").isCloseTo(height / 2, within(2.0));
+        screenshot("comment-arrived-" + screen);
+
+        // A picture above it that comes late does not push it out of sight.
+        comment(answered).locator(".comment-content").evaluate("""
+                text => {
+                    const picture = new Image(60, 500);
+                    picture.id = "late";
+                    picture.src = "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=";
+                    text.after(picture);
+                }""");
+        page.waitForFunction("() => document.getElementById('late').complete");
+        assertThat(comment(reply)).isInViewport(WHOLE);
+
+        // Answers in between: it is as low as its own comment needs.
+        for (int i = 0; i < 4; i++) {
+            reply(answered, other, "이어지는 답글 " + i);
+        }
+        long last = reply(answered, other, "마지막 답글입니다.");
+        page.navigate(post.path() + "?c=" + last);
+        assertThat(comment(answered)).isInViewport(WHOLE);
+        assertThat(comment(last)).isInViewport(WHOLE);
+
+        // A comment just written or changed is come to the same way; loading again stays where the reader is.
+        comment(answered).locator(".comment-edit-button").click();
+        comment(answered).locator("textarea").first().fill("고친 댓글입니다.");
+        comment(answered).locator("form[id^='edit-form-'] button[type=submit]").click();
+        assertThat(comment(answered).locator(".comment-content")).hasText("고친 댓글입니다.");
+        assertThat(comment(answered)).hasClass(Pattern.compile("\\bis-arrived\\b"));
+        page.evaluate("() => window.scrollTo(0, 0)");
+        page.waitForFunction("() => window.scrollY === 0");
+        page.reload();
+        assertThat(page.locator(".is-arrived")).hasCount(0);
+        assertThat((Boolean) page.evaluate("() => window.scrollY < 50")).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void aLargePhotoIsMadeSmallerAndSentWithItsProgress(String screen) throws Exception {
+        var picture = noise(1200, 900);
+        assertThat(picture.length).as("too large as it is").isGreaterThan(MAX_BYTES);
+        openAsWriter(screen);
+        page.navigate(post("큰 사진 " + screen, 2).path());
+        newComment().fill("거실에 이렇게 두었습니다.");
+        var file = page.locator("#comment-form .comment-media-file");
+        file.setInputFiles(new FilePayload("거실.png", "image/png", picture));
+        assertThat(page.locator("#comment-form .comment-media-name")).hasText("사진 1장");
+        assertThat(page.locator("#comment-form .comment-media-thumb[src]")).isVisible();
+        assertThat((Integer) file.evaluate("input => input.files[0].size")).isBetween(1, MAX_BYTES);
+
+        // The answer is held back, so the comment can be seen on its way. On a phone the photo is below the screen by then.
+        var held = new AtomicReference<Route>();
+        page.route("**/comments", route -> {
+            if (!held.compareAndSet(null, route)) {
+                route.resume();
+            }
+        });
+        var chosen = page.locator("#comment-form .comment-media-chosen");
+        if (screen.equals("desktop")) {
+            chosen.evaluate("photo => photo.scrollIntoView({ block: 'center' })");
+        }
+        send().click();
+        var toast = page.locator(".site-toast");
+        assertThat(toast).containsText("사진");
+        assertThat(toast.locator("progress.site-toast-bar")).isVisible();
+        assertThat(send()).isDisabled();
+        assertThat(send()).hasText("올리는 중…");
+        assertThat(newComment()).hasAttribute("readonly", "");
+        assertThat(toast).isInViewport(WHOLE);
+        if (screen.equals("desktop")) {
+            var photo = chosen.boundingBox();
+            assertThat(top(toast)).as("right below the photo").isCloseTo(photo.y + photo.height, within(20.0));
+        }
+        screenshot("comment-photo-sending-" + screen);
+        page.waitForCondition(() -> held.get() != null);
+        held.get().resume();
+        page.waitForURL("**?c=*");
+        assertThat(page.locator(".comment").last().locator(".comment-photo img")).isVisible();
+        assertThat(newComment()).hasValue("");
+    }
+
+    @Test
+    void aCopiedPictureIsTakenAndStaysWhenTheCommentIsRefused() throws Exception {
+        openAsWriter("desktop");
+        page.navigate(post("붙여넣기", 1).path());
+        var name = page.locator("#comment-form .comment-media-name");
+        paste(noise(60, 40));
+        assertThat(name).hasText("사진 1장");
+        paste(noise(60, 40));
+        assertThat(page.locator(".site-toast")).hasText("댓글 하나에 사진 1장 또는 링크 1개만 넣을 수 있습니다.");
+
+        // Refused: why under the box, the text and the photo still there, on the same page.
+        var address = page.url();
+        newComment().fill("가".repeat(2_001));
+        send().click();
+        assertThat(page.locator("#comment-form-content-error")).containsText("2,000자");
+        assertThat(newComment()).isFocused();
+        assertThat(name).hasText("사진 1장");
+        assertThat(send()).isEnabled();
+        assertThat(page).hasURL(address);
+
+        // No connection: said by the photo, and the same again once it is back.
+        newComment().fill("캡처한 화면입니다.");
+        page.route("**/comments", Route::abort);
+        expectBrokenRequest();
+        send().click();
+        assertThat(page.locator(".site-toast")).hasText("사진을 올리지 못했습니다. 연결을 확인하고 다시 시도하세요.");
+        assertThat(name).hasText("사진 1장");
+        assertThat(newComment()).hasValue("캡처한 화면입니다.");
+        page.unroute("**/comments");
+        send().click();
+        page.waitForURL("**?c=*");
+        assertThat(page.locator(".comment").last().locator(".comment-photo img")).isVisible();
+    }
+
+    @Test
+    void aPhotoThatCannotBeSentIsRefusedBeforeItIsSent() {
+        openAsWriter("desktop");
+        page.navigate(post("못 올리는 사진", 1).path());
+        var file = page.locator("#comment-form .comment-media-file");
+        // A moving picture would stand still when made smaller.
+        var moving = new byte[MAX_BYTES + 1];
+        System.arraycopy("GIF89a".getBytes(), 0, moving, 0, 6);
+        file.setInputFiles(new FilePayload("움직임.gif", "image/gif", moving));
+        assertThat(page.locator(".site-toast")).containsText("까지 올릴 수 있습니다.");
+        assertThat(page.locator("#comment-form .comment-media-chosen")).isHidden();
+        file.setInputFiles(new FilePayload("문서.pdf", "application/pdf", "%PDF".getBytes()));
+        assertThat(page.locator(".site-toast")).hasText("이미지 파일(PNG, JPEG, GIF, WebP)만 올릴 수 있습니다.");
+        assertThat((Integer) file.evaluate("input => input.files.length")).isZero();
+    }
+
+    /** The sign-in ran out while writing: the answer is a page (the sign-in screen), not a word under the box. */
+    @Test
+    void aPhotoSentAfterTheSignInRanOutOpensTheSignInScreen() throws Exception {
+        openAsWriter("desktop");
+        page.navigate(post("로그인이 풀린 사진", 1).path());
+        newComment().fill("로그인이 풀린 뒤 보냅니다.");
+        paste(noise(60, 40));
+        assertThat(page.locator("#comment-form .comment-media-name")).hasText("사진 1장");
+        page.context().clearCookies();
+        expectStatus(403);
+        send().click();
+        page.waitForURL("**/login?expired");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void signingInFromTheCommentLineComesBackToTheBox(String screen) {
+        var post = post("로그인하고 댓글 " + screen, 60);
+        open(screen);
+        page.navigate(post.path() + "?cpage=2");
+        page.locator(".comment-sign-in a").click();
+        page.locator("#username").fill(WRITER);
+        page.locator("#password").fill(PASSWORD);
+        page.locator("#content button[type=submit]").click();
+        page.waitForURL("**" + post.path() + "?cpage=2");
+        assertThat(newComment()).isInViewport();
+        if (screen.equals("desktop")) {
+            assertThat(newComment()).isFocused();
+        } else {
+            // The keyboard would cover the page.
+            assertThat(newComment()).not().isFocused();
+        }
+        screenshot("comment-signed-in-" + screen);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void textBeingWrittenIsAskedAboutBeforeItIsLost(String screen) {
+        var post = post("쓰던 댓글 " + screen, 60, 3);
+        openAsWriter(screen);
+        page.navigate(post.path());
+        var asked = page.locator(".ask-box");
+        var next = page.locator(".comment-pages a").first();
+        newComment().fill("디스크는 몇 년마다 바꾸시나요?");
+        for (var way : List.of(next, page.locator(".list-button").first())) {
+            way.click();
+            assertThat(asked).containsText("쓰던 댓글을 지우고 나갈까요?");
+            page.locator(".ask-box-no").click();
+            assertThat(asked).hasCount(0);
+            assertThat(newComment()).hasValue("디스크는 몇 년마다 바꾸시나요?");
+        }
+        if (screen.equals("desktop")) {
+            assertThat(newComment()).isFocused();
+        }
+
+        // What stays on the page asks nothing.
+        page.locator("#scrap .scrap-button").click();
+        assertThat(page.locator(".site-toast")).containsText("스크랩");
+        assertThat(asked).hasCount(0);
+
+        // Another comment sent first, and a comment deleted: each says what goes with it.
+        var first = comment(post.comments().getFirst());
+        first.locator(".comment-reply-button").click();
+        first.locator("form[id^='reply-form-'] textarea").fill("먼저 보내는 답글입니다.");
+        first.locator("form[id^='reply-form-'] button[type=submit]").click();
+        assertThat(asked).containsText("쓰던 다른 댓글이 지워집니다. 계속할까요?");
+        screenshot("comment-unsent-" + screen);
+        page.locator(".ask-box-no").click();
+        comment(post.comments().get(3)).locator(".comment-delete-button").click();
+        assertThat(asked).containsText("되돌릴 수 없습니다. 쓰던 댓글도 지워집니다.");
+        page.locator(".ask-box-no").click();
+
+        next.click();
+        agree();
+        page.waitForURL("**cpage=2*");
+
+        // Nothing written, or only opened: nothing asked. Going back shows a sent comment again, which is not asked about.
+        page.navigate(post.path());
+        comment(post.comments().get(3)).locator(".comment-edit-button").click();
+        first.locator(".comment-reply-button").click();
+        next.click();
+        page.waitForURL("**cpage=2*");
+        page.navigate(post.path());
+        newComment().fill("바로 보내는 댓글입니다.");
+        send().click();
+        page.waitForURL("**?c=*");
+        page.goBack();
+        page.waitForURL("**" + post.path());
+        next.click();
+        page.waitForURL("**cpage=2*");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"mobile", "desktop"})
+    void deletingACommentKeepsTheReadersPlace(String screen) {
+        var post = post("댓글 지우기 " + screen, 51 + 20, 60, 65, 70);
+        openAsWriter(screen);
+        page.navigate(post.path() + "?cpage=2");
+        var gone = comment(post.comments().get(60));
+        var next = comment(post.comments().get(61));
+        gone.locator(".comment-delete-button").scrollIntoViewIfNeeded();
+        double place = top(gone);
+        gone.locator(".comment-delete-button").click();
+        agree();
+        assertThat(gone).hasCount(0);
+        assertThat(page).hasURL(Pattern.compile(post.path() + "\\?cpage=2$"));
+        assertThat(next).isInViewport();
+        assertThat(top(next)).as("the next one is where it was").isCloseTo(place, within(2.0));
+        page.keyboard().press("Tab");
+        assertThat(next.locator(":focus")).hasCount(1);
+
+        // One with a reply stays as deleted, at its place.
+        var answered = comment(post.comments().get(65));
+        reply(post.comments().get(65), other, "남는 답글입니다.");
+        page.reload();
+        answered.locator(".comment-delete-button").scrollIntoViewIfNeeded();
+        place = top(answered);
+        answered.locator(".comment-delete-button").click();
+        agree();
+        assertThat(answered.locator(".comment-deleted")).isVisible();
+        assertThat(top(answered)).isCloseTo(place, within(2.0));
+
+        // The last one of the page: the one before it is still in sight.
+        var last = comment(post.comments().get(70));
+        last.locator(".comment-delete-button").click();
+        agree();
+        assertThat(last).hasCount(0);
+        assertThat(comment(post.comments().get(69))).isInViewport();
+        screenshot("comment-deleted-" + screen);
+    }
+}

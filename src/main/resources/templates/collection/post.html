@@ -6,9 +6,7 @@
     <th:block th:fragment="assets">
         <th:block th:replace="~{collection/parts :: assets}"></th:block>
         <script defer th:src="@{/site-ui/board.js}"></script>
-        <script defer th:src="@{/site-ui/form-errors.js}"></script>
-        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/picture-thumb.js}"></script>
-        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/comment-media.js}"></script>
+        <th:block th:replace="~{fragments/comments :: assets}"></th:block>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>
 </head>

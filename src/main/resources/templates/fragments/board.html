@@ -166,7 +166,7 @@
 </nav>
 
 <!--/* A comment form posting to action (new comment, reply with parentId, or edit): one text box and its button, with
-       why it was refused (error, null for none) under the box.
+       why it was refused (error, null for none) under the box; "비밀 댓글" then stays as it was sent (commentSecret).
        folded keeps it closed until its "답글"/"수정" button opens it (site-ui/board.js). */-->
 <form th:fragment="commentForm(formId, action, parentId, content, submit, folded, error)" th:id="${formId}" th:action="${action}"
       th:with="media=${#strings.endsWith(action, '/comments') and board.commentMedia()}"
@@ -191,12 +191,15 @@
     <th:block th:if="${media}"><div th:replace="~{fragments/board :: commentMediaInput(${formId})}"></div></th:block>
     <label th:if="${#strings.endsWith(action, '/comments') and board.secretMode.authorChooses() and board.listScope.name() == 'ALL'}"
            class="comment-secret-choice mt-1.5 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" name="secret" value="true" class="h-4 w-4 rounded border-slate-300">비밀 댓글
+        <input type="checkbox" name="secret" value="true" th:checked="${error != null and commentSecret == true}" class="peer h-4 w-4 rounded border-slate-300">비밀 댓글
+        <span class="comment-secret-note hidden text-slate-400 peer-checked:inline">나와 관리자만 봅니다</span>
     </label>
 </form>
 <!--/* A new comment's photo or video link (게시판 설정 "댓글에 넣기"): icon buttons for what the board takes, one of
-       them at a time (site-ui/comment-media.js picks the file or opens the address box, then shows what was chosen). */-->
-<div th:fragment="commentMediaInput(formId)" class="comment-media mt-2" data-comment-media>
+       them at a time (site-ui/comment-media.js picks the file or opens the address box, then shows what was chosen, and
+       makes a photo fit data-max-bytes). */-->
+<div th:fragment="commentMediaInput(formId)" class="comment-media mt-2" data-comment-media
+     th:with="maxBytes=${board.commentPhotos ? @attachmentLimits.maxBytes(board.fileMaxBytes) : null}" th:data-max-bytes="${maxBytes}">
     <div class="flex items-center gap-1.5">
         <button th:if="${board.commentPhotos}" type="button" class="comment-media-photo inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="사진 넣기" title="사진"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>

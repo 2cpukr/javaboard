@@ -1,14 +1,31 @@
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
+<!--/* The scripts of a page with the section below; only members write (their page has board.js before these). */-->
+<th:block th:fragment="assets">
+    <th:block th:unless="${visitor}">
+        <script defer th:src="@{/site-ui/form-errors.js}"></script>
+        <script defer th:src="@{/site-ui/unsent-text.js}"></script>
+    </th:block>
+    <script defer th:src="@{/site-ui/comments.js}"></script>
+    <th:block th:if="${!visitor and board.commentMedia()}">
+        <script defer th:src="@{/site-ui/byte-size.js}"></script>
+        <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+        <script defer th:src="@{/site-ui/picture-thumb.js}"></script>
+        <script defer th:src="@{/site-ui/upload-progress.js}"></script>
+        <script defer th:src="@{/site-ui/comment-media.js}"></script>
+    </th:block>
+</th:block>
 <!--/* A post's comments, for its board's page and a collection's page. Everything written goes to the post on its board
        (postUrl); pageUrl is the page the comment pages turn on. A post shown in a member's open collection keeps its
        comments for members (comments.membersOnly): visitors get the sign-in box instead. */-->
 <!--/* Comments, each followed by its replies. A deleted comment that still has replies shows as "삭제된 댓글입니다."
        or is left out (board setting); its replies stay. After a refused form the typed text comes back in it with the
        reason under the box; a reason without a form on the page (choosing an answer, a reply that may no longer be
-       written) stands above the comments. */-->
+       written) stands above the comments. data-deleted: the comment just deleted here, whose place site-ui/comments.js
+       keeps in sight. */-->
 <section th:fragment="section(pageUrl)" id="comments" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="comments-title"
+         th:attr="data-deleted=${commentDeleted}"
          th:with="canWriteComment=${permissions.comment and !@humanCheck.required('WRITE')},commentMin=${@minimumLengths.of('COMMENT')},
                   errorAtForm=${commentRefused != null and comments.formShown(commentEditing, commentParent, canWriteComment)}">
     <span th:replace="~{fragments/form :: minLength('COMMENT', '.comment-form textarea', '댓글 내용을 입력하세요.')}"></span>
@@ -65,7 +82,7 @@
         <p class="font-semibold text-slate-900" th:text="|로그인하면 댓글 ${comments.count}개를 볼 수 있습니다|">로그인하면 댓글 1개를 볼 수 있습니다</p>
         <p class="mt-1 text-sm text-slate-500">회원이면 댓글을 읽고 쓸 수 있습니다.</p>
         <div class="mt-4 flex justify-center gap-2">
-            <a th:href="@{/login}" class="pc-button pc-button-main">로그인</a>
+            <a th:href="@{/login}" data-return-to="#comments" class="pc-button pc-button-main">로그인</a>
             <a th:href="@{/register}" class="pc-button">회원가입</a>
         </div>
     </div>
@@ -73,15 +90,16 @@
     <div th:if="${comments.pages.total > 1}" class="comment-pages px-4 py-3 sm:px-5">
         <nav th:replace="~{fragments/board :: pagination(${comments.pages}, ${pageUrl}, ${commentLinks})}"></nav>
     </div>
-    <div th:unless="${comments.membersOnly}" class="px-4 py-4 sm:px-5">
-        <!--/* With the Turnstile check on writing and no pass yet, the check comes first (back to this post). */-->
+    <!--/* Signing in here, or passing the check, comes back to this place (#comment-write, site-ui/comments.js). */-->
+    <div th:unless="${comments.membersOnly}" id="comment-write" class="px-4 py-4 sm:px-5">
+        <!--/* With the Turnstile check on writing and no pass yet, the check comes first. */-->
         <th:block th:if="${canWriteComment}"><form th:replace="~{fragments/board :: commentForm('comment-form', ${postUrl + '/comments'}, null,
                 ${commentParent == null and commentEditing == null} ? ${commentDraft} : '', '댓글 등록', false,
                 ${errorAtForm and commentParent == null and commentEditing == null} ? ${commentError} : null)}"></form></th:block>
         <p th:if="${permissions.comment and @humanCheck.required('WRITE')}" class="comment-check text-center text-sm">
-            <a th:href="@{/challenge(next=${postUrl})}" class="font-medium text-indigo-600 hover:underline">댓글 쓰기</a></p>
+            <a th:href="@{/challenge(next=${postUrl + '#comment-write'})}" class="font-medium text-indigo-600 hover:underline">댓글 쓰기</a></p>
         <p th:if="${!permissions.comment and visitor}" class="comment-sign-in text-center text-sm text-slate-500">
-            댓글을 쓰려면 <a th:href="@{/login}" class="font-medium text-indigo-600 hover:underline">로그인</a>하세요.</p>
+            댓글을 쓰려면 <a th:href="@{/login}" data-return-to="#comment-write" class="font-medium text-indigo-600 hover:underline">로그인</a>하세요.</p>
         <p th:if="${!permissions.comment and !visitor}" class="text-center text-sm text-slate-400">이 게시판에 댓글을 쓸 권한이 없습니다.</p>
     </div>
 </section>

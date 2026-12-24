@@ -5,9 +5,7 @@
     <title th:text="${article.title} + ' - ' + ${board.name} + ' | ' + ${@generalSiteSettings.title()}">글 | Javaboard</title>
     <th:block th:fragment="assets">
         <script defer th:src="@{/site-ui/board.js}" th:data-seen="${reportSeen} ? @{/boards/{code}/{id}/seen(code=${board.code},id=${article.id})} : null"></script>
-        <script defer th:src="@{/site-ui/form-errors.js}"></script>
-        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/picture-thumb.js}"></script>
-        <script defer th:if="${board.commentMedia()}" th:src="@{/site-ui/comment-media.js}"></script>
+        <th:block th:replace="~{fragments/comments :: assets}"></th:block>
         <script defer th:if="${giveaway != null and giveaway.ladder != null and giveaway.ladder.drawn()}" th:src="@{/site-ui/ladder.js}"></script>
         <th:block th:replace="~{fragments/share :: meta(${article.authorKey != null and blockedKeys != null and blockedKeys.contains(article.authorKey)} ? ${share.withoutDescription()} : ${share})}"></th:block>
     </th:block>

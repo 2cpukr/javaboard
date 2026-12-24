@@ -22,7 +22,8 @@ function newReplyForm(button) {
         }
     }
     form.querySelector("input[name=parentId]").value = button.dataset.replyTo;
-    form.querySelector("textarea").value = button.dataset.replyStart ?? "";
+    // Not the writer's own text: what the box begins with (comments.js).
+    form.querySelector("textarea").defaultValue = button.dataset.replyStart ?? "";
     form.hidden = true;
     comment.append(form);
     window.javaboardCharCount?.(form);
@@ -57,33 +58,6 @@ for (const button of document.querySelectorAll("button[data-toggle]")) {
     });
 }
 
-// A link to a comment (?c=12): the server opened the page that holds it, and the screen goes to it here, like the
-// browser does for a #… address (the keyboard goes on from it too). The address keeps the one number. Going back or
-// loading again stays where the reader was, and a refused comment form is gone to instead (site-ui/form-errors.js).
-(() => {
-    const id = new URLSearchParams(location.search).get("c");
-    const comment = /^\d+$/.test(id ?? "") ? document.getElementById(`comment-${id}`) : null;
-    const arrival = performance.getEntriesByType("navigation")[0]?.type;
-    if (!comment || location.hash || arrival === "reload" || arrival === "back_forward"
-        || document.querySelector(".comment-form textarea[aria-invalid=true]")) {
-        return;
-    }
-    const address = location.href;
-    location.replace(`#${comment.id}`);
-    history.replaceState(history.state, "", address);
-    // Pictures loaded above it push it down: once more when all is there, unless the reader has moved already.
-    if (document.readyState !== "complete") {
-        const moved = new AbortController();
-        for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
-            window.addEventListener(type, () => moved.abort(), {once: true, passive: true, signal: moved.signal});
-        }
-        window.addEventListener("load", () => {
-            comment.scrollIntoView();
-            moved.abort();
-        }, {once: true, signal: moved.signal});
-    }
-})();
-
 // Forms marked data-in-place (members only) are sent without loading the page again. Anything unexpected (signed out, no
 // answer) gives null: the form is then posted the plain way, which says why.
 async function sendInPlace(form, body = new FormData(form)) {
@@ -91,7 +65,17 @@ async function sendInPlace(form, body = new FormData(form)) {
         const response = await fetch(form.action, {
             method: "POST", body, credentials: "same-origin", headers: {Accept: "application/json"}
         });
-        return response.headers.get("Content-Type")?.includes("json") ? await response.json() : null;
+        return inPlaceAnswer(await response.text());
+    } catch {
+        return null;
+    }
+}
+
+/** The answer of an address that is sent to in place, or null for an error page's (as JSON it carries the time). */
+function inPlaceAnswer(text) {
+    try {
+        const answer = JSON.parse(text);
+        return answer.timestamp ? null : answer;
     } catch {
         return null;
     }
