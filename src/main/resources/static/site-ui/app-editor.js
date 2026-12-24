@@ -2,9 +2,10 @@
 // member and gets no token: the app hands over the allowed tools and the document, uploads and fetches the pictures
 // itself with its own token, and takes the finished document back.
 //
-// The app calls window.javaboardApp (open, insertImage, showImage, replaceImage, send); the page answers through the
+// The app calls window.javaboardApp (open, insertImage, insertVideo, showImage, replaceImage, send); the page answers through the
 // JavaboardApp channel with JSON: ready, opened {doc}, pickImages, needImage {id},
-// turnImage {id, quarters} (clockwise, answered with replaceImage), value {doc, text, html}.
+// turnImage {id, quarters} (clockwise, answered with replaceImage), readVideo {address} (TikTok's short address, answered
+// with insertVideo), value {doc, text, html}.
 (() => {
     const box = document.querySelector('[data-app-editor]');
     const tell = (type, more = {}) => {
@@ -30,7 +31,8 @@
 
     window.javaboardApp = {
         /** Starts the editor once: {features, colors, uploadUrl, doc} as GET /api/v1/boards/{code}/editor gives them,
-         *  and turnsImages: true from an app that can turn pictures. */
+         *  turnsImages: true from an app that can turn pictures and readsVideos: true from one that can ask the server
+         *  which video a short address is (GET /api/v1/editor/video). */
         open(form) {
             if (started) return;
             uploadUrl = form.uploadUrl || '';
@@ -41,6 +43,7 @@
                 imageAddress,
                 pickImages: () => tell('pickImages'),
                 turnImage: form.turnsImages ? (id, quarters) => tell('turnImage', { id: Number(id), quarters }) : null,
+                readVideo: form.readsVideos ? (address) => tell('readVideo', { address }) : null,
             });
             tell('opened', { doc: JSON.stringify(started.editor.getJSON()) });
         },
@@ -48,6 +51,10 @@
         insertImage(id, fileName, address) {
             pictures.set(String(id), address);
             started.insertImage(id, fileName);
+        },
+        /** Puts in the TikTok video the page asked for (readVideo). */
+        insertVideo(id) {
+            started.insertVideo(String(id));
         },
         /** Puts an uploaded turned picture in the place of the one it was turned from. */
         replaceImage(id, newId, address) {

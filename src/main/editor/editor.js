@@ -4,7 +4,7 @@
 // The server decides what is allowed (data-features, site setting editor.features) and checks every document again
 // (RichDocuments), so this script only offers those tools. Nothing here writes a style attribute or an inline style
 // tag: alignment and colors are classes, the editor's CSS lives in site.css (injectCSS off), so the page keeps its
-// Content-Security-Policy. Images are uploaded to this site and kept by number; videos by their YouTube id.
+// Content-Security-Policy. Images are uploaded to this site and kept by number; videos by their YouTube or TikTok id.
 //
 // The member app shows the same editor in a web view (site-ui/app-editor.js): it starts it itself
 // (window.javaboardRichEditor.start) and gives a host, because there the app picks, uploads and fetches the pictures.
@@ -22,6 +22,12 @@ const TABLE_MAX_ROWS = 30;
 const TABLE_MAX_COLUMNS = 10;
 const ALIGNMENTS = ['center', 'right', 'justify'];
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const TIKTOK_ID = /^\d{1,25}$/;
+/** The sites' marks on their buttons (24 by 24, from Simple Icons, CC0). */
+const LOGOS = {
+    youtube: 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z',
+    tiktok: 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z',
+};
 
 /** Alignment of paragraphs and headings, written as a class (text-align-center). */
 const TextAlign = Extension.create({
@@ -99,27 +105,41 @@ function editorImage(addressOf) {
     });
 }
 
-/** A YouTube video, kept as its id, played from youtube-nocookie.com in a sandboxed frame. */
-const Youtube = Node.create({
-    name: 'youtube',
+/** A site's video, kept as its id and played in that site's own player in a sandboxed frame. */
+const videoNode = (name, idPattern, player, frame) => Node.create({
+    name,
     group: 'block',
     atom: true,
     draggable: true,
     addAttributes() {
-        return { videoId: { default: null, parseHTML: (element) => element.getAttribute('data-youtube-video') } };
+        return { videoId: { default: null, parseHTML: (element) => element.getAttribute('data-' + name + '-video') } };
     },
     parseHTML() {
-        return [{ tag: 'div[data-youtube-video]' }];
+        return [{ tag: 'div[data-' + name + '-video]' }];
     },
     renderHTML({ HTMLAttributes }) {
-        const id = YOUTUBE_ID.test(HTMLAttributes.videoId || '') ? HTMLAttributes.videoId : '';
-        return ['div', { class: 'editor-youtube', 'data-youtube-video': id },
-            ['iframe', { src: 'https://www.youtube-nocookie.com/embed/' + id, title: 'YouTube 동영상', width: '560',
-                height: '315', sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups',
+        const id = idPattern.test(HTMLAttributes.videoId || '') ? HTMLAttributes.videoId : '';
+        return ['div', { class: 'editor-' + name, ['data-' + name + '-video']: id },
+            ['iframe', { src: player + id, ...frame, sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups',
                 allow: 'accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen',
                 referrerpolicy: 'strict-origin-when-cross-origin', allowfullscreen: 'true' }]];
     },
 });
+const Youtube = videoNode('youtube', YOUTUBE_ID, 'https://www.youtube-nocookie.com/embed/',
+    { title: 'YouTube 동영상', width: '560', height: '315' });
+const Tiktok = videoNode('tiktok', TIKTOK_ID, 'https://www.tiktok.com/player/v1/',
+    { title: 'TikTok 동영상', width: '320', height: '569' });
+
+function logo(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'rich-logo rich-logo-' + name);
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', LOGOS[name]);
+    svg.append(path);
+    return svg;
+}
 
 /** The video id of a YouTube address (watch, youtu.be, shorts, embed, live), or null. */
 export function youtubeId(address) {
@@ -140,9 +160,29 @@ export function youtubeId(address) {
 }
 
 /**
+ * The TikTok video of an address: {id} from its full address, {short: true} for the one the phone app shares (it holds
+ * no id, the server asks TikTok), or null.
+ */
+export function tiktokVideo(address) {
+    let url;
+    try {
+        url = new URL(address);
+    } catch (e) {
+        return null;
+    }
+    const code = /^\/[A-Za-z0-9]{5,20}\/?$/;
+    if (/^v[mt]\.tiktok\.com$/.test(url.hostname)) return code.test(url.pathname) ? { short: true } : null;
+    if (!/^(?:www\.|m\.)?tiktok\.com$/.test(url.hostname)) return null;
+    if (url.pathname.startsWith('/t/')) return code.test(url.pathname.slice(2)) ? { short: true } : null;
+    const [, id] = url.pathname.match(/^\/@[\w.]{0,40}\/video\/(\d{1,25})\/?$/) || [];
+    return id ? { id } : null;
+}
+
+/**
  * Starts the editor in the box. The host is given by the app only: {@code imageAddress(id)} is where a picture is shown
  * from, {@code pickImages()} is the image button (the app then calls {@code insertImage}), {@code turnImage(id, quarters)}
- * turns a picture clockwise (the app then calls {@code replaceImage}; without it there are no buttons for that).
+ * turns a picture clockwise (the app then calls {@code replaceImage}; without it there are no buttons for that),
+ * {@code readVideo(address)} asks which video TikTok's short address is (the app then calls {@code insertVideo}).
  */
 function start(box, host = null) {
     const form = box.closest('form');
@@ -193,6 +233,7 @@ function start(box, host = null) {
     const imageAddress = host ? host.imageAddress : (id) => box.dataset.uploadUrl + '/' + encodeURIComponent(id);
     if (has('image')) extensions.push(editorImage(imageAddress));
     if (has('youtube')) extensions.push(Youtube);
+    if (has('tiktok')) extensions.push(Tiktok);
     // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
     if (has('table')) extensions.push(TableKit.configure({ table: { resizable: false } }));
     if (has('highlight')) extensions.push(Highlight);
@@ -512,18 +553,53 @@ function start(box, host = null) {
         button('↺ 왼쪽', '사진을 왼쪽으로 90도 돌리기', turn(3), null, photoTools);
         button('↻ 오른쪽', '사진을 오른쪽으로 90도 돌리기', turn(1), null, photoTools);
     }
-    if (has('youtube')) {
-        button('유튜브', '유튜브 동영상 넣기', () => {
-            const address = window.prompt('유튜브 동영상 주소');
-            if (address === null || !address.trim()) return;
-            const id = youtubeId(address);
-            if (!id) {
-                tell('유튜브 동영상 주소가 아닙니다. (예: https://www.youtube.com/watch?v=...)');
+    function insertVideo(type, id) {
+        notice.hidden = true;
+        chain().insertContent({ type, attrs: { videoId: id } }).run();
+    }
+
+    /** The video behind the short address TikTok's phone app shares: asked of the server, by the app itself there. */
+    async function readShortVideo(address) {
+        if (host) {
+            if (host.readVideo) host.readVideo(address);
+            else tell('짧은 틱톡 주소는 앱을 새 버전으로 올린 뒤 넣을 수 있습니다.');
+            return;
+        }
+        notice.textContent = '틱톡 동영상을 찾는 중입니다…';
+        notice.hidden = false;
+        let problem = '';
+        try {
+            const answer = await fetch(box.dataset.videoUrl + '?url=' + encodeURIComponent(address), { headers: { Accept: 'application/json' } });
+            const result = await answer.json();
+            if (answer.ok) {
+                insertVideo('tiktok', result.id);
                 return;
             }
-            chain().insertContent({ type: 'youtube', attrs: { videoId: id } }).run();
-        });
+            problem = result.detail;
+        } catch (e) {
+            // No answer, or one that is not JSON.
+        }
+        tell(problem || '틱톡 동영상을 찾지 못했습니다. 잠시 후 다시 시도하세요.');
     }
+
+    /** Each site has its button; an address of the other one goes in too, when that one is allowed. */
+    function videoButton(name, site) {
+        const element = button('', site + ' 동영상 넣기', () => {
+            const typed = window.prompt(site + ' 동영상 주소');
+            if (typed === null || !typed.trim()) return;
+            // A phone may share words around the address.
+            const address = (typed.match(/https?:\/\/\S+/) || [typed.trim()])[0];
+            const youtube = has('youtube') && youtubeId(address);
+            const tiktok = has('tiktok') && tiktokVideo(address);
+            if (youtube) insertVideo('youtube', youtube);
+            else if (tiktok && tiktok.id) insertVideo('tiktok', tiktok.id);
+            else if (tiktok) readShortVideo(address);
+            else tell(site + ' 동영상 주소가 아닙니다. 공유 버튼으로 복사한 주소를 넣어 주세요.');
+        });
+        element.append(logo(name));
+    }
+    if (has('youtube')) videoButton('youtube', '유튜브');
+    if (has('tiktok')) videoButton('tiktok', '틱톡');
     button('↶', '실행 취소', () => chain().undo().run());
     button('↷', '다시 실행', () => chain().redo().run());
 
@@ -540,7 +616,7 @@ function start(box, host = null) {
     function syncText() {
         textInput.value = editor.getText({
             blockSeparator: '\n',
-            textSerializers: { image: () => '[이미지]', youtube: () => '[동영상]' },
+            textSerializers: { image: () => '[이미지]', youtube: () => '[동영상]', tiktok: () => '[동영상]' },
         }).trim();
     }
 
@@ -606,7 +682,7 @@ function start(box, host = null) {
     textInput.required = false;
     syncText();
     textInput.dispatchEvent(new Event('input'));
-    return { editor, insertImage, replaceImage, syncText };
+    return { editor, insertImage, replaceImage, insertVideo: (id) => insertVideo('tiktok', id), syncText };
 }
 
 window.javaboardRichEditor = { start };

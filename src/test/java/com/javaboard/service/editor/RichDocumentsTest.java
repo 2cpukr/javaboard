@@ -110,14 +110,17 @@ class RichDocumentsTest {
                 + ",{\"type\":\"image\",\"attrs\":{\"src\":\"https://evil.example/y.png\"}}"
                 + ",{\"type\":\"image\",\"attrs\":{\"id\":8}}"
                 + ",{\"type\":\"youtube\",\"attrs\":{\"videoId\":\"dQw4w9WgXcQ\"}}"
-                + ",{\"type\":\"youtube\",\"attrs\":{\"videoId\":\"x\\\" onload=\\\"alert(1)\"}}"));
+                + ",{\"type\":\"youtube\",\"attrs\":{\"videoId\":\"x\\\" onload=\\\"alert(1)\"}}"
+                + ",{\"type\":\"tiktok\",\"attrs\":{\"videoId\":\"7234567890123456789\"}}"
+                + ",{\"type\":\"tiktok\",\"attrs\":{\"videoId\":\"7/../../evil\"}}"));
         assertThat(json.images()).containsExactlyInAnyOrder(7L, 8L);
-        assertThat(json.text()).isEqualTo("[이미지]\n[이미지]\n[동영상]");
+        assertThat(json.text()).isEqualTo("[이미지]\n[이미지]\n[동영상]\n[동영상]");
         var html = documents.render(json.json(), new RenderContext(Map.of(7L, new ImageView("/boards/b/images/7", 300, 200))));
         assertThat(html).contains("<img src=\"/boards/b/images/7\" alt=\"고양이\" width=\"300\" height=\"200\"")
-                .contains("src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"", "sandbox=\"allow-scripts")
+                .contains("src=\"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ\"", "sandbox=\"allow-scripts",
+                        "class=\"editor-tiktok\"", "src=\"https://www.tiktok.com/player/v1/7234567890123456789\"")
                 .doesNotContain("evil", "images/8", "onload");
-        assertThat(html.split("<iframe", -1)).hasSize(2);
+        assertThat(html.split("<iframe", -1)).hasSize(3);
     }
 
     @Test

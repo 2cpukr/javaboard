@@ -51,6 +51,8 @@ Meraki UI   Copyright (c) 2021 Khatab Wedaa    https://github.com/merakiuilabs/m
 3. Icons in the templates (inline SVG)
 --------------------------------------
 Heroicons   Copyright (c) Tailwind Labs, Inc.   MIT License (text in section 6)   https://github.com/tailwindlabs/heroicons
+YouTube and TikTok marks on the editor's buttons (static/site-ui/editor.js): Simple Icons 16.41.0, CC0 1.0 Universal
+https://github.com/simple-icons/simple-icons (the marks are trademarks of their owners)
 
 The site icons (static/site-ui/icons) were made for javaboard and are under its Apache License 2.0. No font files
 are included; the pages use the fonts of the visitor's device.

@@ -7,6 +7,7 @@ import com.javaboard.dto.board.CommentForm;
 import com.javaboard.security.DatabaseUserPrincipal;
 import com.javaboard.service.board.ArticleQueryService;
 import com.javaboard.service.board.BoardAccess;
+import com.javaboard.service.board.comment.CommentMedia;
 import com.javaboard.service.board.comment.CommentQueryService;
 import com.javaboard.service.board.comment.CommentService;
 import com.javaboard.service.request.RequestKeys;
@@ -41,12 +42,15 @@ public class AppCommentController {
     private final ArticleQueryService articles;
     private final CommentQueryService comments;
     private final CommentService service;
+    private final CommentMedia media;
     private final AppBoardViews views;
     private final AppForms forms;
     private final RequestKeys once;
 
     public AppCommentController(BoardAccess access, ArticleQueryService articles, CommentQueryService comments,
-                                CommentService service, AppBoardViews views, AppForms forms, RequestKeys once) {
+                                CommentService service, CommentMedia media, AppBoardViews views, AppForms forms,
+                                RequestKeys once) {
+        this.media = media;
         this.once = once;
         this.views = views;
         this.forms = forms;
@@ -73,7 +77,7 @@ public class AppCommentController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "댓글 쓰기", description = "content, parentId(답글일 때), secret, videoUrl(게시판이 동영상 링크를 "
-            + "받을 때: 유튜브·쇼츠·틱톡·인스타그램 릴스 주소)." + RequestKeys.DOCS)
+            + "받을 때: 유튜브·쇼츠·틱톡(휴대폰 공유의 짧은 주소 포함)·인스타그램 릴스 주소)." + RequestKeys.DOCS)
     public AppCreated write(@PathVariable String code, @PathVariable Long id, @Valid @RequestBody CommentForm form,
                             @RequestHeader(name = RequestKeys.HEADER, required = false) String key,
                             @AuthenticationPrincipal DatabaseUserPrincipal principal, Authentication authentication) {
@@ -100,6 +104,7 @@ public class AppCommentController {
                                Authentication authentication) {
         var board = access.openReadable(code, authentication);
         var permissions = access.permissions(authentication, board);
+        media.readShortLink(board, form);
         return once.once(principal.getUserId(), key, "comment:" + board.getCode() + ":" + id, AppCreated.class, () ->
                 new AppCreated(service.write(board, id, principal.getUserId(), form, permissions, permissions.manage())));
     }

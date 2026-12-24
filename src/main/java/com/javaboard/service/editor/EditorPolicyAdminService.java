@@ -36,7 +36,7 @@ public class EditorPolicyAdminService {
             new Rule("모르는 태그·속성", "서버가 아는 요소만 서버가 정한 속성으로 다시 씁니다. 브라우저가 보낸 HTML은 그대로 쓰지 않습니다."),
             new Rule("javascript:·data: 링크", "링크는 http:// 또는 https:// 주소만 받습니다."),
             new Rule("외부 이미지 주소", "이미지는 이 사이트에 올린 이미지(번호)만, 그 글에 붙은 것만 보입니다."),
-            new Rule("다른 iframe·embed·object", "동영상은 유튜브 동영상 ID로만 받아 youtube-nocookie.com 플레이어(sandbox)로 보여 줍니다. CSP도 이 주소만 허용합니다."),
+            new Rule("다른 iframe·embed·object", "동영상은 유튜브와 틱톡의 영상 번호로만 받아 그 사이트의 플레이어(sandbox)로 보여 줍니다. 다른 사이트의 프레임은 CSP도 막습니다."),
             new Rule("문서·실행 파일 업로드", "편집기로는 PNG·JPEG·GIF·WebP 이미지(파일 내용으로 확인)만 올릴 수 있습니다. doc·pdf·zip 등은 거절합니다."));
 
     private final DocumentSchema schema;

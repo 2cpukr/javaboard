@@ -366,7 +366,7 @@ class EditorTest extends BoardWebTest {
         var html = send(request("/admin/editor", ADMIN, PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE).GET());
         assertThat(html.statusCode()).isEqualTo(200);
         assertThat(html.body()).contains("허용할 기능", "유튜브 동영상", "언제나 금지", "javascript:", "doc")
-                .contains("value=\"youtube\"");
+                .contains("value=\"youtube\"", "틱톡 동영상", "value=\"tiktok\"");
 
         var unknown = sendJson("PUT", "/api/admin/editor", ADMIN, PASSWORD, "{\"allowed\":[\"bold\",\"script\"]}");
         assertProblemAt(unknown, 400, "/api/admin/editor");

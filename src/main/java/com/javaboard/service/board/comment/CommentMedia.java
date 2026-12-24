@@ -7,9 +7,11 @@ import com.javaboard.domain.board.ArticleComment;
 import com.javaboard.domain.board.Board;
 import com.javaboard.dto.board.BoardPermissions;
 import com.javaboard.dto.board.CommentForm;
+import com.javaboard.dto.board.VideoLink;
 import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.board.ArticleCommentRepository;
 import com.javaboard.service.storage.FileToSend;
+import com.javaboard.service.video.TiktokShortLinks;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What a comment carries besides its text: one photo or one video link ({@link com.javaboard.dto.board.VideoLink}),
+ * What a comment carries besides its text: one photo or one video link ({@link VideoLink}),
  * each only where the board takes it (게시판 설정 "댓글에 넣기"; turning it off keeps what comments already have). A
  * photo ({@link CommentPhotoStore}) counts against the member's daily upload quota, is shown to those who may see its
  * comment, goes with its comment (deleted, or its post deleted) and is copied with it (a copied or moved post). Earns
@@ -35,9 +37,11 @@ public class CommentMedia {
     private final ArticleCommentRepository comments;
     private final ArticleReading reading;
     private final VisitorComments visitors;
+    private final TiktokShortLinks tiktok;
 
     public CommentMedia(CommentPhotoStore photos, ArticleCommentRepository comments, ArticleReading reading,
-                        VisitorComments visitors) {
+                        VisitorComments visitors, TiktokShortLinks tiktok) {
+        this.tiktok = tiktok;
         this.visitors = visitors;
         this.photos = photos;
         this.comments = comments;
@@ -49,16 +53,25 @@ public class CommentMedia {
         return error.getField() != null && FIELDS.contains(error.getField());
     }
 
+    /**
+     * Turns TikTok's short address on the form into the video's own, where the board takes video links; refused with the
+     * reason when no video is found. Asks TikTok, so call it before the transaction that saves the comment.
+     */
+    public void readShortLink(Board board, CommentForm form) {
+        if (board.allowsCommentVideos() && VideoLink.shortAddress(form.getVideoUrl()).isPresent()) {
+            form.setVideoUrl(tiktok.video(form.getVideoUrl(), "videoUrl").url());
+        }
+    }
+
     /** Puts the form's photo or video link (the form allows one at most) on a new comment. */
     void attach(Board board, Long memberId, CommentForm form, ArticleComment comment) {
         if (form.hasPhoto()) {
             require(board.allowsCommentPhotos(), "photo", "이 게시판 댓글에는 사진을 넣을 수 없습니다.");
             comment.attach(photos.store(board, memberId, form.getPhoto()), null);
         } else {
-            form.video().ifPresent(video -> {
-                require(board.allowsCommentVideos(), "videoUrl", "이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다.");
-                comment.attach(null, video.url());
-            });
+            require(form.getVideoUrl() == null || board.allowsCommentVideos(), "videoUrl",
+                    "이 게시판 댓글에는 동영상 링크를 넣을 수 없습니다.");
+            form.video().ifPresent(video -> comment.attach(null, video.url()));
         }
     }
 
