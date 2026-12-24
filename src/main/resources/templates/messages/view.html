@@ -35,32 +35,33 @@
             <a th:href="@{${message.mailingUrl()}}" class="font-medium text-indigo-600 hover:underline" th:text="${message.notice()} ? '웹에서 보기' : '웹에서 보기 · 수신거부'">웹에서 보기 · 수신거부</a>
         </p>
         <p th:if="${message.fromSite()}" class="message-site-note border-t border-slate-100 px-4 py-3 text-sm text-slate-500">사이트에서 보낸 쪽지라 답장할 수 없습니다.</p>
-        <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
-            <a th:href="@{/messages/{box}(box=${message.box().path()})} + ${listQuery}" class="message-list rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
-            <div class="flex flex-wrap gap-2">
-                <a th:if="${message.canAnswer()}" th:href="@{/messages/write(to=${message.counterpartNickname()},reply=${message.id()})}"
-                   class="message-answer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
+        <footer class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <a th:href="@{/messages/{box}(box=${message.box().path()})} + ${listQuery}" class="message-list rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">목록</a>
+            <!--/* The usual next step comes last, at the edge: 삭제, …, 보관, 답장 (the same order in a box, list.html). */-->
+            <div class="ml-auto flex flex-wrap justify-end gap-2">
+                <form th:action="@{/messages/delete}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
+                    <input type="hidden" name="ids" th:value="${message.id()}">
+                    <input type="hidden" name="box" th:value="${message.box().path()}">
+                    <button type="submit" class="message-delete rounded-lg border border-rose-300 px-3 py-2 sm:px-4 text-sm font-medium text-rose-700 hover:bg-rose-50">삭제</button>
+                </form>
                 <form th:if="${message.blockable()}"
                       th:action="@{/my/blocks(message=${message.id()})}" method="post"
                       th:attr="data-confirm=|이 회원을 차단할까요? 서로 쪽지를 보낼 수 없게 됩니다.${blockCost > 0 ? ' 포인트 ' + #numbers.formatInteger(blockCost, 1, 'COMMA') + '점이 빠집니다.' : ''}|">
                     <input type="hidden" name="nickname" th:value="${message.counterpartNickname()}">
-                    <button type="submit" class="message-block rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">차단</button>
+                    <button type="submit" class="message-block rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">차단</button>
                 </form>
                 <a th:if="${messageReports and message.received() and message.counterpartNickname() != null and !message.toSelf()}"
                    th:href="@{/messages/{id}/report(id=${message.id()})}"
-                   class="message-report rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">신고</a>
+                   class="message-report rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">신고</a>
                 <form th:action="@{/messages/keep}" method="post">
                     <input type="hidden" name="ids" th:value="${message.id()}">
                     <input type="hidden" name="back" th:value="${message.id()}">
                     <input type="hidden" name="keep" th:value="${!message.kept()}">
-                    <button type="submit" class="message-keep rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    <button type="submit" class="message-keep rounded-lg border border-slate-300 px-3 py-2 sm:px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
                             th:text="${message.kept()} ? '보관 해제' : '보관'">보관</button>
                 </form>
-                <form th:action="@{/messages/delete}" method="post" data-confirm="이 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
-                    <input type="hidden" name="ids" th:value="${message.id()}">
-                    <input type="hidden" name="box" th:value="${message.box().path()}">
-                    <button type="submit" class="message-delete rounded-lg border border-rose-300 px-4 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50">삭제</button>
-                </form>
+                <a th:if="${message.canAnswer()}" th:href="@{/messages/write(to=${message.counterpartNickname()},reply=${message.id()})}"
+                   class="message-answer rounded-lg bg-indigo-600 px-3 py-2 sm:px-4 text-sm font-bold text-white hover:bg-indigo-500">답장</a>
             </div>
         </footer>
     </article>

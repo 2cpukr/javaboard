@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
+import static com.javaboard.support.TextOrder.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -186,7 +187,7 @@ class MessageWebTest extends WebIntegrationTest {
         assertThat(audit.get("detail").toString()).contains("count=2").doesNotContain("모두에게", "안녕하세요");
 
         var box = page(alice, "/messages/sent?sent=2");
-        assertThat(box).contains("쪽지 2통을 보냈습니다.", "모두에게", "밥", "캐럴", "읽지 않음");
+        assertThat(box).contains("쪽지 2통을 보냈습니다.", "모두에게", "밥", "캐럴", "안 읽음");
         // The receivers do not see each other.
         var bob = member("msg-bob");
         var opened = page(bob, "/messages/" + messageTo("msg-bob", "모두에게"));
@@ -324,9 +325,10 @@ class MessageWebTest extends WebIntegrationTest {
         var view = page(bob, "/messages/" + messageId);
         assertThat(view).contains("class=\"message-content", "안녕하세요\n두 번째 줄", "data-unread-count=\"0\"",
                 "class=\"message-answer", "class=\"message-block");
+        assertThat(view).satisfies(inOrder("class=\"message-delete", "class=\"message-block", "class=\"message-keep", "class=\"message-answer"));
         assertThat(count("id = ? AND read_at IS NOT NULL", messageId)).isEqualTo(1);
         assertThat(page(bob, "/")).doesNotContain("안 읽은 쪽지");
-        assertThat(page(alice, "/messages/sent")).contains("읽음 20").doesNotContain("읽지 않음");
+        assertThat(page(alice, "/messages/sent")).contains("title=\"읽음 20").doesNotContain("안 읽음");
         // The sender's own copy does not mark it read again, nor offer to block.
         assertThat(page(alice, "/messages/" + messageId)).doesNotContain("class=\"message-block");
 

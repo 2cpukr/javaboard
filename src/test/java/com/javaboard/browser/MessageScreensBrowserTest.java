@@ -179,7 +179,7 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator("main form button[type=submit]").click();
         window.waitForURL("**/messages/sent?sent=1");
         assertThat(window.locator(".message-row")).hasCount(1);
-        assertThat(window.locator(".message-read")).hasText("읽지 않음");
+        assertThat(window.locator(".message-read")).hasText("안 읽음");
         // Searching the box by title: the magnifier opens the search in the head row, so the list does not move.
         var search = window.locator("#search-fold");
         var top = top(window.locator(".message-row").first());
@@ -224,6 +224,12 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         page = window;
         screenshot(screen + "-message-inbox");
         expectNoSidewaysScroll(screen + "-message-inbox");
+        // One line of name, title and date in the window; on a phone the title is under the name.
+        assertThat(window.locator(".message-unread")).hasCount(1);
+        var nameTop = top(window.locator(".message-counterpart").first());
+        var titleTop = top(window.locator(".message-title").first());
+        org.assertj.core.api.Assertions.assertThat(titleTop - nameTop).as("title under the name")
+                .isBetween(screen.equals("mobile") ? 12.0 : -3.0, screen.equals("mobile") ? 30.0 : 3.0);
         window.locator(".message-row a").first().click();
         window.waitForURL(url -> url.matches(".*/messages/\\d+$"));
         assertThat(window.locator(".message-content")).hasText("첫 줄\n둘째 줄");
@@ -240,14 +246,25 @@ class MessageScreensBrowserTest extends BrowserTestSupport {
         window.locator(".message-tab[href='/messages/kept']").click();
         window.waitForURL("**/messages/kept");
         assertThat(window.locator(".message-row")).hasCount(1);
-        assertThat(window.locator(".message-kept")).hasCount(1);
         Boolean tabsFit = (Boolean) window.locator("nav[aria-label='쪽지 메뉴']").evaluate("nav => nav.scrollWidth <= nav.clientWidth");
         org.assertj.core.api.Assertions.assertThat(tabsFit).as("tabs fit").isTrue();
         screenshot(screen + "-message-kept");
         expectNoSidewaysScroll(screen + "-message-kept");
         // Taking it out of the kept box asks nothing (only removing does).
+        // The buttons show once a message is checked, in a place kept for them: the list stays where it was.
+        var keep = window.locator("main button.message-keep");
+        var before = top(window.locator(".message-row").first());
+        assertThat(keep).isHidden();
+        window.locator("#select-all").check();
+        assertThat(window.locator(".message-check").first()).isChecked();
+        assertThat(keep).isVisible();
+        window.locator(".message-check").first().uncheck();
+        assertThat(window.locator("#select-all")).not().isChecked();
+        assertThat(keep).isHidden();
         window.locator(".message-check").first().check();
-        window.locator("main button.message-keep").click();
+        assertThat(window.locator("#select-all")).isChecked();
+        org.assertj.core.api.Assertions.assertThat(top(window.locator(".message-row").first())).isEqualTo(before);
+        keep.click();
         window.waitForURL("**/messages/kept?unkept=1");
         assertThat(window.locator(".message-row")).hasCount(0);
 

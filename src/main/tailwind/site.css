@@ -299,3 +299,18 @@ body:has(.message-write) > div:has(.message-write), main:has(> .message-write), 
     html:has(> .message-window) { scrollbar-gutter: auto; }
     .message-window > div, .message-window > header > div { padding-right: max(0px, calc(1rem - (100vw - 100%))); }
 }
+
+/* A message box's row (templates/messages/list.html): member, title, date in one line; on a phone the title under the other two. */
+.message-line { grid-template-columns: minmax(0, 1fr) auto; }
+.message-subject-cell { order: 1; grid-column: 1 / -1; }
+@media (min-width: 640px) {
+    .message-line { grid-template-columns: 7rem minmax(0, 1fr) auto; }
+    .message-subject-cell { order: 0; grid-column: auto; }
+}
+/* What to do with checked messages shows when one is checked; its place stays, so the row does not move. */
+.search-bar:has(> .message-selected) { min-height: 2.25rem; }
+section:not(:has(.message-check:checked)) .message-selected { visibility: hidden; }
+@media (max-width: 639px) {
+    /* A phone's row is narrow: what a search found takes the place until then. */
+    section:not(:has(.message-check:checked)) .message-selected { display: none; }
+}
