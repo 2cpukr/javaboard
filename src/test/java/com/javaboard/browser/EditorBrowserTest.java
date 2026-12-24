@@ -509,14 +509,14 @@ class EditorBrowserTest extends BrowserTestSupport {
         assertThat(editor.locator(".rich-ask-problem")).hasText("찾지 못했습니다.");
         assertThat(frame).hasCount(0);
         putInVideo(editor, "이 영상 봐 https://vt.tiktok.com/ZSgood11/");
-        assertThat(frame).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789");
+        assertThat(frame).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789?loop=1");
         assertThat(editor.locator(".rich-ask")).hasCount(0);
         expectNoSidewaysScroll(screen + "-editor-tiktok");
 
         page.locator("main form[method=post] button[type=submit]").last().click();
         page.waitForURL(java.util.regex.Pattern.compile("/boards/bre_" + screen + "/\\d+$"));
         var shown = page.locator(".rich-content .editor-tiktok iframe");
-        assertThat(shown).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789");
+        assertThat(shown).hasAttribute("src", "https://www.tiktok.com/player/v1/7234567890123456789?loop=1");
         var box = shown.boundingBox();
         org.assertj.core.api.Assertions.assertThat(box.height).as("a tall video").isGreaterThan(box.width * 1.7);
         expectNoSidewaysScroll(screen + "-view-tiktok");
@@ -603,6 +603,6 @@ class EditorBrowserTest extends BrowserTestSupport {
         var answer = (java.util.Map<?, ?>) page.evaluate("() => told.find((message) => message.type === 'value')");
         org.assertj.core.api.Assertions.assertThat((String) answer.get("doc")).contains("\"videoId\":\"7234567890123456789\"");
         org.assertj.core.api.Assertions.assertThat((String) answer.get("text")).isEqualTo("[동영상]");
-        org.assertj.core.api.Assertions.assertThat((String) answer.get("html")).contains("https://www.tiktok.com/player/v1/7234567890123456789");
+        org.assertj.core.api.Assertions.assertThat((String) answer.get("html")).contains("https://www.tiktok.com/player/v1/7234567890123456789?loop=1");
     }
 }

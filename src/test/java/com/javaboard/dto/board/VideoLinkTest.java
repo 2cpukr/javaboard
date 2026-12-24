@@ -26,7 +26,7 @@ class VideoLinkTest {
     void tiktokAndInstagramReels() {
         var tiktok = VideoLink.parse("https://www.tiktok.com/@a.b_c/video/7234567890123456789?is_from_webapp=1").orElseThrow();
         assertThat(tiktok.url()).isEqualTo("https://www.tiktok.com/@a.b_c/video/7234567890123456789");
-        assertThat(tiktok.embedUrl()).isEqualTo("https://www.tiktok.com/player/v1/7234567890123456789");
+        assertThat(tiktok.embedUrl()).isEqualTo("https://www.tiktok.com/player/v1/7234567890123456789?loop=1");
         assertThat(url("https://www.instagram.com/reel/C9xAbCdEf12/?igsh=x")).isEqualTo("https://www.instagram.com/reel/C9xAbCdEf12/");
         assertThat(url("https://instagram.com/reels/C9xAbCdEf12")).isEqualTo("https://www.instagram.com/reel/C9xAbCdEf12/");
         assertThat(VideoLink.parse("https://www.instagram.com/reel/C9xAbCdEf12/").orElseThrow().linkText()).isEqualTo("인스타그램에서 보기");

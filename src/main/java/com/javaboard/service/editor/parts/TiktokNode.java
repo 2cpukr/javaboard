@@ -1,5 +1,6 @@
 package com.javaboard.service.editor.parts;
 
+import com.javaboard.dto.board.VideoLink;
 import com.javaboard.service.editor.DocumentCheck;
 import com.javaboard.service.editor.DocumentNode;
 import com.javaboard.service.editor.EditorFeature;
@@ -21,11 +22,10 @@ import java.util.regex.Pattern;
 @Order(62)
 public class TiktokNode implements DocumentNode {
 
-    public static final String PLAYER = "https://www.tiktok.com/player/v1/";
     private static final Pattern VIDEO_ID = Pattern.compile("^\\d{1,25}$");
     private static final EditorFeature FEATURE = new EditorFeature("tiktok", "틱톡 동영상",
             "틱톡 주소(휴대폰에서 공유한 짧은 주소 포함)에서 영상 번호만 꺼내 틱톡 플레이어로 표시",
-            "<iframe src=\"" + PLAYER + "영상번호\" sandbox>");
+            "<iframe src=\"" + VideoLink.tiktokPlayer("영상번호") + "\" sandbox>");
 
     @Override
     public String type() {
@@ -60,6 +60,6 @@ public class TiktokNode implements DocumentNode {
 
     @Override
     public void render(JsonNode attrs, Html html, Runnable children, RenderContext context) {
-        VideoFrame.render(html, "editor-tiktok", PLAYER + attrs.get("videoId").stringValue(), "TikTok 동영상", 320, 569);
+        VideoFrame.render(html, "editor-tiktok", VideoLink.tiktokPlayer(attrs.get("videoId").stringValue()), "TikTok 동영상", 320, 569);
     }
 }
