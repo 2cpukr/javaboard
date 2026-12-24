@@ -181,6 +181,8 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(page.locator("#text-fields")).isHidden();
         page.locator("#rich-fields .ProseMirror").click();
         page.keyboard().type("브라우저 팝업 본문");
+        page.locator("#rich-fields .rich-editor input[type=file]").setInputFiles(new FilePayload("notice.png", "image/png", ONE_PIXEL_PNG));
+        assertThat(page.locator("#rich-fields .ProseMirror img.rich-image")).hasCount(1);
         form.locator("input[name=positionTop]").fill("30");
         form.locator("input[name=positionLeft]").fill("40");
         form.locator("input[name=backgroundUpload]").setInputFiles(new FilePayload("bg.png", "image/png", ONE_PIXEL_PNG));
@@ -196,6 +198,7 @@ class AdminMailAndBannersBrowserTest extends AdminBrowserTestSupport {
         assertThat(layer).hasCSS("top", "30px");
         assertThat(layer).hasCSS("left", "40px");
         assertThat(layer).hasCSS("width", "400px");
+        assertThat(layer.locator("img[src^='/popup-images/']")).hasCount(1);
         assertThat(layer.locator(".popup-close")).isFocused();
         screenshot("site-popup-layer");
         layer.locator(".popup-hide").check();

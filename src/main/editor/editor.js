@@ -15,12 +15,14 @@ import { TableKit } from '@tiptap/extension-table';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-details';
+import { isBlank, writeBelow, WriteBelow } from './below.js';
+import { inPage, linesOf, plainTables, TABLE_MAX_COLUMNS, TABLE_MAX_ROWS, TableSize } from './paste.js';
+import { Arriving, putIn, putInPictures } from './pictures.js';
+import { IMAGE_TYPES, pictureSender, refusals } from './sending.js';
 
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
-/** The largest table the server keeps (TableParts). */
-const TABLE_MAX_ROWS = 30;
-const TABLE_MAX_COLUMNS = 10;
 const ALIGNMENTS = ['center', 'right', 'justify'];
+/** What was told stays this long at least, then goes with the next change. */
+const TOLD_MS = 10_000;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const TIKTOK_ID = /^\d{1,25}$/;
 /** The sites' marks on their buttons (24 by 24, from Simple Icons, CC0). */
@@ -46,6 +48,11 @@ const ICONS = {
     link: 'M11 6l1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13M13 18l-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11M9 15l6-6',
     table: 'M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2zM3 9h18M3 15h18',
     image: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2zM7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0M21 15l-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
+    turnLeft: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5',
+    turnRight: 'M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5',
+    up: 'M5 12l7-7 7 7M12 19V5',
+    down: 'M12 5v14M19 12l-7 7-7-7',
+    trash: 'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
     undo: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11',
     redo: 'M15 14l5-5-5-5M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13',
 };
@@ -114,14 +121,17 @@ function editorImage(addressOf) {
             return {
                 id: { default: null, parseHTML: (element) => element.getAttribute('data-editor-image-id') },
                 alt: { default: '', parseHTML: (element) => element.getAttribute('alt') || '' },
+                // Of a picture sent just now, so its place is as high as it is before it shows; not kept by the server.
+                width: { default: null },
+                height: { default: null },
             };
         },
         parseHTML() {
             return [{ tag: 'img[data-editor-image-id]' }];
         },
         renderHTML({ HTMLAttributes }) {
-            return ['img', { src: addressOf(HTMLAttributes.id), alt: HTMLAttributes.alt || '',
-                'data-editor-image-id': HTMLAttributes.id, class: 'rich-image' }];
+            const { id, alt, width, height } = HTMLAttributes;
+            return ['img', { src: addressOf(id), alt: alt || '', width, height, 'data-editor-image-id': id, class: 'rich-image' }];
         },
     });
 }
@@ -220,15 +230,17 @@ function start(box, host = null) {
     const surface = box.querySelector('.rich-surface');
     const toolbar = box.querySelector('.rich-toolbar');
     const tools = box.querySelector('.rich-tools');
-    const maxBytes = Number(box.dataset.imageMaxBytes || 0);
 
+    let toldAt = 0;
+    /** Says under the tools, where it stays in sight, what did not work; an empty message takes that away. */
     function tell(message) {
         notice.textContent = message;
-        notice.hidden = false;
-        window.alert(message);
+        notice.hidden = !message;
+        toldAt = Date.now();
     }
 
     const extensions = [
+        WriteBelow,
         StarterKit.configure({
             bold: has('bold') ? {} : false,
             italic: has('italic') ? {} : false,
@@ -254,12 +266,16 @@ function start(box, host = null) {
     ];
     if (has('textAlign')) extensions.push(TextAlign);
     if (has('textColor')) extensions.push(textColor(colorKeys));
-    const imageAddress = host ? host.imageAddress : (id) => box.dataset.uploadUrl + '/' + encodeURIComponent(id);
-    if (has('image')) extensions.push(editorImage(imageAddress));
+    const imageAddress = host ? host.imageAddress : (id) => (box.dataset.imageUrl || box.dataset.uploadUrl) + '/' + encodeURIComponent(id);
+    if (has('image')) extensions.push(editorImage(imageAddress), Arriving);
     if (has('youtube')) extensions.push(Youtube);
     if (has('tiktok')) extensions.push(Tiktok);
     // Tables without merged cells or widths (the server keeps neither); the editor's own view sets sizes through CSSOM.
-    if (has('table')) extensions.push(TableKit.configure({ table: { resizable: false } }));
+    if (has('table')) {
+        extensions.push(TableKit.configure({ table: { resizable: false } }), TableSize.configure({
+            onCut: () => tell(`표는 ${TABLE_MAX_ROWS}줄, ${TABLE_MAX_COLUMNS}칸까지 들어갑니다. 넘는 부분은 넣지 않았습니다.`),
+        }));
+    }
     if (has('highlight')) extensions.push(Highlight);
     if (has('taskList')) extensions.push(TaskList, TaskItem.configure({ a11y: { checkboxLabel: (node, checked) => (checked ? '완료: ' : '할 일: ') + (node.textContent || '빈 줄') } }));
     if (has('details')) {
@@ -275,85 +291,90 @@ function start(box, host = null) {
         content = null;
     }
 
-    async function upload(file) {
-        const id = await send(file);
-        if (id === null) return;
-        turns.set(String(id), { file, quarters: 0, ids: [id] });
-        insertImage(id, file.name);
+    const sendButton = form.matches('[data-keep-post]') && form.querySelector('button[type=submit]');
+    const picturesFor = pictureSender(box, toolbar, '로그인이 풀려 사진을 올리지 못했습니다.'
+        + (sendButton ? ` ${sendButton.textContent.trim()}를 누르면 로그인한 뒤 쓰던 글로 돌아옵니다.` : ''));
+
+    /** Pictures on their way: the form waits for them. */
+    const underWay = new Set();
+    function track(work) {
+        const done = work.catch((e) => {
+            console.error(e);
+            tell('사진을 넣지 못했습니다. 다시 넣어 주세요.');
+        }).finally(() => underWay.delete(done));
+        underWay.add(done);
     }
 
-    /** Uploads the picture; its number, or null after saying why not. */
-    async function send(file) {
-        if (!IMAGE_TYPES.includes(file.type)) {
-            tell(file.name + ': 이미지 파일(PNG, JPEG, GIF, WebP)만 넣을 수 있습니다.');
-            return null;
-        }
-        if (maxBytes && file.size > maxBytes) {
-            tell(file.name + ': 이미지는 ' + box.dataset.imageMaxSize + '까지 넣을 수 있습니다.');
-            return null;
-        }
-        const body = new FormData();
-        body.append('file', file);
-        body.append('_csrf', form.querySelector('input[name=_csrf]').value);
-        // Sent with a progress toast at the editor's toolbar (site-ui/upload-progress.js).
-        let answer;
-        try {
-            answer = await window.javaboardUpload(box.dataset.uploadUrl, body, toolbar,
-                { Accept: 'application/json' });
-        } catch (e) {
-            tell('이미지를 올리지 못했습니다. 잠시 후 다시 시도하세요.');
-            return null;
-        }
-        let result = {};
-        try {
-            result = JSON.parse(answer.text);
-        } catch (e) {
-            // A 413 from the web server in front (nginx) has no JSON detail.
-        }
-        if (answer.status < 200 || answer.status >= 300) {
-            tell(result.detail || (answer.status === 413 ? file.name + ': 파일이 너무 큽니다.' : '이미지를 올리지 못했습니다.'));
-            return null;
-        }
-        return result.id;
+    /** Sends the pictures and puts them in as they arrive, then says which ones were not taken. */
+    async function addPictures(files, droppedAt) {
+        const send = picturesFor(files);
+        const notTaken = [];
+        await putInPictures(editor.view, files, {
+            type: editor.schema.nodes.image,
+            droppedAt,
+            box: () => {
+                const place = document.createElement('div');
+                place.className = 'rich-arriving-one';
+                place.append(icon('image'));
+                return place;
+            },
+            send: async (file) => {
+                const picture = await send(file);
+                if (picture.refused) {
+                    notTaken.push({ name: file.name, ...picture });
+                    return null;
+                }
+                turns.set(String(picture.id), { file: picture.file, quarters: 0, pictures: [picture] });
+                return imageNode(picture, file.name);
+            },
+        });
+        if (notTaken.length) tell(refusals(notTaken));
     }
 
-    // Per picture number: the picture it was turned from, by how many quarters, and the numbers of its turned copies.
+    const imageNode = ({ id, width, height }, fileName) => editor.schema.nodes.image.create({
+        id, alt: fileName.replace(/\.[^.]+$/, ''), width, height });
+
+    // Per picture number: the picture it was turned from, by how many quarters, and that picture's copies by quarters.
     // Turning again starts from that picture (no loss adds up), and a turn made before is not uploaded again.
     const turns = new Map();
     let turning = false;
 
     /** Turns the selected picture by quarters (site-ui/photo-turn.js): uploaded as a new one and put in its place. */
     async function turnImage(quarters) {
-        const { selection } = editor.state;
         if (turning || !selectedImage()) return;
-        const { id } = selection.node.attrs;
+        const { attrs } = editor.state.selection.node;
         turning = true;
+        tell('');
         try {
-            let turn = turns.get(String(id));
+            let turn = turns.get(String(attrs.id));
             if (!turn) {
-                const answer = await fetch(imageAddress(id));
+                // As it was uploaded; the text shows a copy as wide as the board.
+                const answer = await fetch(imageAddress(attrs.id) + '?size=original');
                 const picture = answer.ok ? await answer.blob() : null;
-                turn = { file: picture && new File([picture], 'photo', { type: picture.type }), quarters: 0, ids: [id] };
+                turn = { file: picture && new File([picture], 'photo', { type: picture.type }), quarters: 0, pictures: [attrs] };
             }
             const wanted = (turn.quarters + quarters) % 4;
-            let turnedId = turn.ids[wanted];
-            if (turnedId === undefined) {
+            let turned = turn.pictures[wanted];
+            if (!turned) {
                 if (turn.file && turn.file.type === 'image/gif') {
                     tell('GIF는 돌릴 수 없습니다.');
                     return;
                 }
-                const turned = turn.file && await window.javaboardTurnPhoto(turn.file, wanted, maxBytes);
-                if (!turned) {
+                const file = turn.file && await window.javaboardTurnPhoto(turn.file, wanted);
+                if (!file) {
                     tell('사진을 돌리지 못했습니다.');
                     return;
                 }
-                turnedId = await send(turned);
-                if (turnedId === null) return;
-                turn.ids[wanted] = turnedId;
+                turned = await picturesFor([file])(file);
+                if (turned.refused) {
+                    tell(turned.refused);
+                    return;
+                }
+                turn.pictures[wanted] = turned;
             }
-            turns.set(String(id), turn);
-            turns.set(String(turnedId), { ...turn, quarters: wanted });
-            replaceImage(id, turnedId);
+            turns.set(String(attrs.id), turn);
+            turns.set(String(turned.id), { ...turn, quarters: wanted });
+            replaceImage(attrs.id, turned);
         } catch (e) {
             tell('사진을 돌리지 못했습니다.');
         } finally {
@@ -362,7 +383,7 @@ function start(box, host = null) {
     }
 
     /** Puts another picture in the place of the one with this number, the selected one first; it may have moved. */
-    function replaceImage(id, newId) {
+    function replaceImage(id, { id: newId, width = null, height = null }) {
         const { doc, selection, tr } = editor.state;
         let at = selectedImage() && selection.node.attrs.id === id ? selection.from : null;
         const selected = at !== null;
@@ -372,7 +393,7 @@ function start(box, host = null) {
             });
         }
         if (at === null) return;
-        tr.setNodeMarkup(at, null, { ...doc.nodeAt(at).attrs, id: newId });
+        tr.setNodeMarkup(at, null, { ...doc.nodeAt(at).attrs, id: newId, width, height });
         if (selected) tr.setSelection(NodeSelection.create(tr.doc, at));
         editor.view.dispatch(tr);
     }
@@ -382,14 +403,35 @@ function start(box, host = null) {
         return selection instanceof NodeSelection && selection.node.type.name === 'image';
     }
 
-    function insertImage(id, fileName) {
-        editor.chain().focus().insertContent({ type: 'image', attrs: { id, alt: fileName.replace(/\.[^.]+$/, '') } }).run();
+    /** The block the selected picture can be moved over, before (-1) or after (1) it; null when there is none. */
+    function blockBeside(step) {
+        const { node, $from } = editor.state.selection;
+        const { parent } = $from;
+        const index = $from.index();
+        const place = step < 0 ? index - 1 : index + 2;
+        if (place < 0 || place > parent.childCount || !parent.canReplaceWith(place, place, node.type)) return null;
+        // Blank lines at the end are the end: the editor keeps one there, so every step below would add another.
+        for (let next = index + 1; step > 0 && isBlank(parent.maybeChild(next)); next++) {
+            if (next === parent.childCount - 1) return null;
+        }
+        return parent.child(index + step);
     }
 
-    function addFiles(files) {
+    function moveImage(step) {
+        const beside = blockBeside(step);
+        if (!beside) return;
+        const { selection: { from, to, node }, tr } = editor.state;
+        const place = from + step * beside.nodeSize;
+        tr.delete(from, to).insert(place, node);
+        editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, place)).scrollIntoView());
+        editor.view.focus();
+    }
+
+    function addFiles(files, droppedAt) {
+        tell('');
         if (!has('image')) tell('이 게시판의 웹편집기에는 이미지를 넣을 수 없습니다.');
         else if (host) tell('사진은 이미지 버튼으로 넣어 주세요.');
-        else files.forEach(upload);
+        else track(addPictures(files, droppedAt));
     }
 
     function filesOf(transfer) {
@@ -411,16 +453,24 @@ function start(box, host = null) {
             scrollMargin: besideTools,
             scrollThreshold: besideTools,
             attributes: { class: 'rich-content rich-input', 'aria-label': '본문', role: 'textbox', 'aria-multiline': 'true' },
+            clipboardTextParser: linesOf,
+            transformPasted: plainTables,
             handlePaste: (view, event) => {
                 const files = filesOf(event.clipboardData);
-                if (!files.length) return false;
-                addFiles(files);
-                return true;
+                const { words, pictures } = inPage(event.clipboardData?.getData('text/html') || '');
+                // Excel and Word give a picture of the cells or words along with them.
+                if (files.length && !words) {
+                    addFiles(files);
+                    return true;
+                }
+                tell(pictures && has('image') ? `붙여 넣은 글의 사진 ${pictures}장은 들어가지 않았습니다. 이미지 버튼으로 넣어 주세요.` : '');
+                writeBelow(view);
+                return false;
             },
             handleDrop: (view, event, slice, moved) => {
                 const files = moved ? [] : filesOf(event.dataTransfer);
                 if (!files.length) return false;
-                addFiles(files);
+                addFiles(files, view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos);
                 return true;
             },
         },
@@ -696,30 +746,37 @@ function start(box, host = null) {
         button('표 지우기', '표 지우기', () => chain().deleteTable().run(), null, tableTools);
     }
     let photoTools = null;
+    let moves = [];
     if (has('image') && host) {
         button(icon('image'), '이미지 넣기', () => host.pickImages());
     } else if (has('image')) {
         const picker = document.createElement('input');
         picker.type = 'file';
-        picker.accept = IMAGE_TYPES.join(',');
+        picker.accept = IMAGE_TYPES;
         picker.multiple = true;
         picker.hidden = true;
         picker.addEventListener('change', () => {
-            Array.from(picker.files).forEach(upload);
+            const files = Array.from(picker.files);
             picker.value = '';
+            if (files.length) addFiles(files);
         });
         box.appendChild(picker);
         button(icon('image'), '이미지 넣기 (PNG, JPEG, GIF, WebP)', () => picker.click());
     }
-    if (has('image') && (host ? host.turnImage : window.javaboardTurnPhoto)) {
-        photoTools = extraTools('사진 돌리기');
-        const turn = (quarters) => () => (host ? host.turnImage(editor.state.selection.node.attrs.id, quarters) : turnImage(quarters));
-        button('↺ 왼쪽', '사진을 왼쪽으로 90도 돌리기', turn(3), null, photoTools);
-        button('↻ 오른쪽', '사진을 오른쪽으로 90도 돌리기', turn(1), null, photoTools);
+    if (has('image')) {
+        photoTools = extraTools('사진');
+        if (host ? host.turnImage : window.javaboardTurnPhoto) {
+            const turn = (quarters) => () => (host ? host.turnImage(editor.state.selection.node.attrs.id, quarters) : track(turnImage(quarters)));
+            button(icon('turnLeft'), '사진을 왼쪽으로 90도 돌리기', turn(3), null, photoTools);
+            button(icon('turnRight'), '사진을 오른쪽으로 90도 돌리기', turn(1), null, photoTools);
+        }
+        moves = [[-1, 'up', '사진을 위로 옮기기'], [1, 'down', '사진을 아래로 옮기기']]
+            .map(([step, name, title]) => [button(icon(name), title, () => moveImage(step), null, photoTools), step]);
+        button(icon('trash'), '사진 지우기', () => chain().deleteSelection().run(), null, photoTools);
     }
     function insertVideo(type, id) {
-        notice.hidden = true;
-        chain().insertContent({ type, attrs: { videoId: id } }).run();
+        tell('');
+        putIn(editor.view, editor.schema.nodes[type].create({ videoId: id }));
     }
 
     /**
@@ -768,6 +825,7 @@ function start(box, host = null) {
         buttons.forEach(([element, isActive]) => element.setAttribute('aria-pressed', String(Boolean(isActive()))));
         if (tableTools) tableTools.hidden = !editor.isActive('table');
         if (photoTools) photoTools.hidden = !selectedImage();
+        if (selectedImage()) moves.forEach(([element, step]) => { element.disabled = !blockBeside(step); });
     }
     editor.on('transaction', refresh);
     refresh();
@@ -783,6 +841,8 @@ function start(box, host = null) {
 
     let counting = 0;
     editor.on('update', () => {
+        // Read by now, and the writer has gone on.
+        if (Date.now() - toldAt > TOLD_MS) tell('');
         if (!counting) {
             counting = window.requestAnimationFrame(() => {
                 counting = 0;
@@ -801,7 +861,6 @@ function start(box, host = null) {
         const nodes = has('blockquote') ? [{ type: 'blockquote', content: lines.map(paragraph) }] : lines.map(paragraph);
         const wanted = nodes.map((node) => editor.schema.nodeFromJSON(node));
         const same = (a, b) => a.type === b.type && a.textBetween(0, a.content.size, '\n') === b.textBetween(0, b.content.size, '\n');
-        const isBlank = (node) => node.type.name === 'paragraph' && !node.content.size;
 
         function isThere() {
             const { doc } = editor.state;
@@ -823,7 +882,34 @@ function start(box, host = null) {
         return { has: isThere, put };
     };
 
-    form.addEventListener('submit', () => {
+    let waiting = false;
+    /** Sends the form once the pictures are in, unless one was not taken: the writer decides about that first. */
+    async function sendLater(submitter) {
+        if (waiting) return;
+        waiting = true;
+        tell('');
+        const label = submitter?.textContent;
+        if (submitter) {
+            submitter.disabled = true;
+            submitter.textContent = '사진 올리는 중…';
+        }
+        while (underWay.size) await Promise.all(underWay);
+        if (submitter) {
+            submitter.disabled = false;
+            submitter.textContent = label;
+        }
+        waiting = false;
+        if (notice.hidden) form.requestSubmit(submitter);
+    }
+
+    form.addEventListener('submit', (event) => {
+        if (underWay.size) {
+            event.preventDefault();
+            // Nor by the page's own script on this form (popup-edit.js).
+            event.stopImmediatePropagation();
+            sendLater(event.submitter);
+            return;
+        }
         docInput.value = JSON.stringify(editor.getJSON());
         syncText();
     });
@@ -832,7 +918,13 @@ function start(box, host = null) {
     textInput.required = false;
     syncText();
     textInput.dispatchEvent(new Event('input'));
-    return { editor, insertImage, replaceImage, insertVideo: (id) => insertVideo('tiktok', id), syncText };
+    return {
+        editor,
+        syncText,
+        insertImage: (id, fileName) => putIn(editor.view, imageNode({ id }, fileName)),
+        replaceImage: (id, newId) => replaceImage(id, { id: newId }),
+        insertVideo: (id) => insertVideo('tiktok', id),
+    };
 }
 
 window.javaboardRichEditor = { start };

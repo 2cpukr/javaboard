@@ -39,7 +39,8 @@ class HomeScreensBrowserTest extends BrowserTestSupport {
 
     @BeforeAll
     void seed() {
-        var group = groupRepository.save(new BoardGroup("hgap_group", "간격 그룹", 0, true));
+        // Before the boards of the other browser tests: the home page shows the first twelve.
+        var group = groupRepository.save(new BoardGroup("hgap_group", "간격 그룹", -1, true));
         for (var code : new String[]{"hgap_left", "hgap_right"}) {
             boardRepository.save(new Board(group, code, new BoardSettings("간격 " + code.substring(5), null, 15,
                     DeletedCommentDisplay.SHOW_TEXT, 0, true, new BoardVoting(false, false, false), false)));

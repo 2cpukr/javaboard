@@ -80,8 +80,7 @@ public class EditorImageService {
     @Transactional
     public FileToSend send(Board board, Long imageId, boolean small, Long viewerId,
                            LongFunction<BoardPermissions> permissions) {
-        var image = images.findById(imageId).filter(found -> found.getBoardId().equals(board.getId()))
-                .orElseThrow(EditorImageService::missing);
+        var image = find(board, imageId);
         if (image.getArticleId() == null) {
             if (viewerId == null || !viewerId.equals(image.getUploaderId())) {
                 throw missing();
@@ -90,6 +89,38 @@ public class EditorImageService {
             reading.openHead(board, image.getArticleId(), viewerId, permissions.apply(image.getArticleId()));
         }
         return store.picture(image.getStoredName(), image.getThumbnailName(), small, "image-" + image.getId())
+                .orElseThrow(EditorImageService::missing);
+    }
+
+    /**
+     * An image of a post as it was uploaded, where the board offers originals ("원본 보기 허용"), for those who may
+     * download there, like an attached picture's. Neither recorded nor counted against a day's downloads.
+     */
+    @Transactional
+    public FileToSend original(Board board, Long imageId, Long viewerId, LongFunction<BoardPermissions> permissions) {
+        if (!board.getAttachments().originalView()) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "이 게시판은 원본 보기를 제공하지 않습니다.");
+        }
+        var image = find(board, imageId);
+        if (image.getArticleId() == null) {
+            throw missing();
+        }
+        var allowed = permissions.apply(image.getArticleId());
+        BoardAccess.require(allowed.download(), "이 게시판의 원본 사진을 볼 권한이 없습니다.");
+        reading.openHead(board, image.getArticleId(), viewerId, allowed);
+        return store.picture(image.getStoredName(), null, false, "image-" + image.getId())
+                .orElseThrow(EditorImageService::missing);
+    }
+
+    /** The picture as this member uploaded it, in a post or not yet; empty for anyone else. */
+    @Transactional(readOnly = true)
+    public Optional<FileToSend> ownUpload(Board board, Long imageId, Long memberId) {
+        return Optional.of(find(board, imageId)).filter(image -> memberId != null && memberId.equals(image.getUploaderId()))
+                .flatMap(image -> store.picture(image.getStoredName(), null, false, "image-" + image.getId()));
+    }
+
+    private EditorImage find(Board board, Long imageId) {
+        return images.findById(imageId).filter(found -> found.getBoardId().equals(board.getId()))
                 .orElseThrow(EditorImageService::missing);
     }
 

@@ -129,7 +129,7 @@ public class BoardReadController {
         }
         model.addAttribute("board", BoardSummary.of(board));
         model.addAttribute("permissions", permissions);
-        var article = opened.article();
+        var article = OriginalLinks.add(board, permissions, opened.article());
         model.addAttribute("article", article);
         model.addAttribute("reportSeen", ahead);
         if (article.secret()) {

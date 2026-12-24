@@ -145,13 +145,7 @@ class BoardPhotoFilterTest extends BoardWebTest {
         var board = board("photo_rich", ContentFormat.RICH, true);
         var target = board("photo_copy", ContentFormat.RICH, true);
         var writer = member("photo-writer");
-        var images = path(board) + "/images";
-        var sent = submitMultipart(writer, path(board) + "/write", images, Map.of(),
-                List.of(new Part("file", "사진.png", "image/png", png(4, 3))), request(images));
-        var id = JsonPath.<Number>read(sent.body(), "$.id").longValue();
-        var rich = fields("편집기 사진 글", "글자", false);
-        rich.put("contentDoc", "{\"type\":\"doc\",\"content\":[{\"type\":\"image\",\"attrs\":{\"id\":" + id + "}}]}");
-        long article = writeWith(writer, board, rich);
+        long article = writeWith(writer, board, pictureFields("편집기 사진 글", editorImage(writer, board, png(4, 3))));
         assertThat(hasPhoto(article)).isTrue();
 
         for (var each : List.of(board, target)) {
