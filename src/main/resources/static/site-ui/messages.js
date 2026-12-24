@@ -13,7 +13,7 @@ if (selectAll) {
 }
 
 // The search is folded behind the magnifier of the head row and takes the row's place while open
-// (fragments/search :: foldOpen, foldForm). Escape or its ✕ gives the row back.
+// (fragments/search-fold.html). Escape or its ✕ gives the row back.
 const searchOpen = document.querySelector(".search-open");
 if (searchOpen) {
     const bar = document.querySelector(".search-bar");

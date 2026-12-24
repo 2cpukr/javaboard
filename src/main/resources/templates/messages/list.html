@@ -28,7 +28,7 @@
                 <div class="flex min-w-0 items-center gap-1 text-sm text-slate-500">
                     <th:block th:if="${box.search().active()}" th:with="unit='통'"><p th:replace="~{fragments/search :: found(${box.search()}, ${box.total()}, ${address}, true)}"></p></th:block>
                     <span th:unless="${box.search().active()}" class="message-total">전체 <strong class="text-slate-800" th:text="${box.total()}">0</strong>통</span>
-                    <button th:replace="~{fragments/search :: foldOpen}"></button>
+                    <button th:replace="~{fragments/search-fold :: open}"></button>
                 </div>
                 <div class="flex shrink-0 gap-2 whitespace-nowrap">
                     <!--/* Sends the same checked rows to /messages/keep (formaction); keep=false in the kept box. */-->
@@ -39,7 +39,7 @@
                             class="rounded-md border border-rose-300 px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:border-slate-200 disabled:text-slate-400">선택 삭제</button>
                 </div>
             </div>
-            <form th:replace="~{fragments/search :: foldForm(${address}, ${box.search()}, 'message-search')}"></form>
+            <form th:replace="~{fragments/search-fold :: words(${address}, ${box.search()}, 'message-search')}"></form>
         </div>
         <form id="message-list" th:action="@{/messages/delete}" method="post"
               data-confirm="선택한 쪽지를 삭제할까요? 내 쪽지함에서만 지워집니다.">
