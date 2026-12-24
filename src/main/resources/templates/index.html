@@ -8,7 +8,7 @@
 <!--/* The home page's content only; the frame comes from layouts/default.html. The newest posts of every board the
        visitor may read, then each board group with a widget per board drawn by its latest-post skin (BoardHomeService,
        board/latest/*.html), or the two columns the administrator placed (HomeLayout). */-->
-<main id="content" class="space-y-6" th:with="placed=${@homeLayout.columns(home)}">
+<main id="content" class="space-y-4" th:with="placed=${@homeLayout.columns(home)}">
     <th:block th:replace="~{fragments/banner :: slot('HOME_TOP')}"></th:block>
     <th:block th:replace="~{collection/site-parts :: tabs}"></th:block>
     <!--/* Two columns when the administrator places the widgets (site settings home.left, home.right, HomeLayout), one
