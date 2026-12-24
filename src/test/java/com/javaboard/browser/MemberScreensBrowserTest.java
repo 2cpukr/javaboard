@@ -88,6 +88,68 @@ class MemberScreensBrowserTest extends BrowserTestSupport {
         assertThat(again).hasAttribute("aria-invalid", "false");
     }
 
+    /** With the keyboard alone: Tab passes the eye buttons, and leaving the second password box tells the difference. */
+    @Test
+    void tabGoesFromBoxToBoxAndADifferentPasswordIsTold() {
+        openPage(new Browser.NewContextOptions().setViewportSize(1280, 800));
+        page.navigate("/register");
+        page.locator("#password").focus();
+        page.keyboard().type(PASSWORD);
+        page.keyboard().press("Tab");
+        assertThat(page.locator("#passwordConfirm")).isFocused();
+        page.keyboard().type("Mismatch!9x");
+        page.keyboard().press("Tab");
+        assertThat(page.locator("#nickname")).isFocused();
+        assertThat(page.locator("#passwordConfirm-error")).hasText("비밀번호가 서로 다릅니다.");
+        assertThat(page.locator(".site-toast")).hasText("비밀번호가 서로 다릅니다.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {360, 1280})
+    void aBoxTellsWhatIsWrongWithItOnLeavingIt(int width) {
+        openPage(new Browser.NewContextOptions().setViewportSize(width, 800));
+        page.navigate("/register");
+        var buttonAt = page.locator("form.form-rows > button[type=submit]").boundingBox().y;
+        // Passing through an empty box says nothing.
+        for (var id : List.of("username", "password", "passwordConfirm", "nickname", "email")) {
+            page.locator("#" + id).focus();
+        }
+        page.locator("#agreeTerms").focus();
+        assertThat(page.locator("[id$='-error']")).hasCount(0);
+
+        expectTold("username", "abc", "아이디는 4~50자여야 합니다.", "abcd");
+        expectTold("username", "한글아이디", "아이디는 영문·숫자·점·밑줄·하이픈만 됩니다.", "Abcd");
+        expectTold("password", "abcd1234", "비밀번호에 더 필요한 것: 특수문자", "abcd1234!");
+        expectTold("nickname", "a", "닉네임은 2~30자여야 합니다.", "ab");
+        expectTold("email", "member", "올바른 이메일 형식이 아닙니다.", "member@example.com");
+
+        // What is still missing follows the typing.
+        expectTold("password", "abc", "비밀번호에 더 필요한 것: 8자 이상, 숫자, 특수문자", null);
+        page.locator("#password").fill("abcd1234");
+        assertThat(page.locator("#password-error")).hasText("비밀번호에 더 필요한 것: 특수문자");
+        if (width >= 1024) {
+            assertThat(page.locator("form.form-rows > button[type=submit]").boundingBox().y).as("no line is added")
+                    .isCloseTo(buttonAt, within(1.0));
+        }
+        expectNoSidewaysScroll(page.url());
+    }
+
+    /** Leaves the box with the wrong text, which is told, and puts it right (unless null), which takes the message away. */
+    private void expectTold(String id, String wrong, String message, String right) {
+        var box = page.locator("#" + id);
+        var error = page.locator("#" + id + "-error");
+        box.fill(wrong);
+        assertThat(error).hasCount(0);
+        page.locator("#agreeTerms").focus();
+        assertThat(error).hasText(message);
+        assertThat(page.locator(".site-toast")).hasText(message);
+        if (right != null) {
+            box.fill(right);
+            assertThat(error).hasCount(0);
+            assertThat(box).hasAttribute("aria-invalid", "false");
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {360, 1280})
     void theFormPagesStartAsCloseToTheHeaderAsTheHomePage(int width) {

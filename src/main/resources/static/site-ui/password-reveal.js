@@ -1,8 +1,8 @@
 "use strict";
 
 // Puts an eye button inside every password field so people can check what they typed (site setting
-// login.password_reveal; the page loads this script only while it is on). Shared by the site and admin pages. The
-// field goes back to hidden when its form is sent or reset. A field marked data-no-reveal is left alone.
+// login.password_reveal; the page loads this script only while it is on). Shared by the site and admin pages. Tab goes from
+// field to field past the button, and pressing it leaves the cursor in the field. The field goes back to hidden when its form is sent or reset. A field marked data-no-reveal is left alone.
 (() => {
     const SVG = "http://www.w3.org/2000/svg";
     const EYE = ["M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z",
@@ -48,11 +48,13 @@
         wrapper.append(field);
         const button = document.createElement("button");
         button.type = "button";
+        button.tabIndex = -1;
         button.className = "password-reveal-button absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 hover:text-slate-700 focus:text-slate-700 focus:outline-none";
         if (field.id) {
             button.setAttribute("aria-controls", field.id);
         }
         show(field, button, false);
+        button.addEventListener("mousedown", event => event.preventDefault());
         button.addEventListener("click", () => {
             show(field, button, field.type === "password");
             field.focus();

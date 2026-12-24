@@ -176,5 +176,8 @@
        with the messages for text that is too short or empty, so it is said before the form is sent. */-->
 <span th:fragment="minLength(kind, box, empty)" hidden th:with="least=${@minimumLengths.of(kind)},tooShort=${@minimumLengths.of(kind) > 0 ? @minimumLengths.tooShort(kind) : null}"
       th:attr="data-min-length-for=${box},data-min-length=${least},data-too-short=${tooShort},data-empty=${empty}"></span>
+<!--/* The rules of the box with this id (AccountBoxRules; kind: username, password, nickname, email), which site-ui/box-check.js tells on leaving it. */-->
+<span th:fragment="boxRules(kind, box)" th:each="rule : ${@accountBoxRules.of(kind)}" hidden
+      th:attr="data-box-rule-for=${box},data-pattern=${rule.pattern()},data-message=${rule.message()},data-missing=${rule.missing()}"></span>
 </body>
 </html>

@@ -150,7 +150,7 @@ class AccountRecoveryTest extends BoardWebTest {
         var visitor = browser();
         var form = get(visitor, path);
         assertThat(form.headers().firstValue("Referrer-Policy")).hasValue("no-referrer");
-        assertThat(form.body()).contains("name=\"token\"", "name=\"passwordConfirm\"", "/site-ui/password-match").doesNotContain("reset-invalid");
+        assertThat(form.body()).contains("name=\"token\"", "name=\"passwordConfirm\"", "/site-ui/box-check", "data-box-rule-for=\"password\"").doesNotContain("reset-invalid");
 
         var fields = new java.util.HashMap<String, Object>(Map.of("token", token(path), "password", NEW_PASSWORD,
                 "passwordConfirm", "Other!pass3"));
