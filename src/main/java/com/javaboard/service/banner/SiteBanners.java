@@ -9,6 +9,7 @@ import com.javaboard.domain.banner.BannerSlot;
 import com.javaboard.domain.banner.BannerType;
 import com.javaboard.dto.banner.ShownBanner;
 import com.javaboard.repository.banner.BannerRepository;
+import com.javaboard.service.common.KeptValue;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -47,21 +48,17 @@ public class SiteBanners {
     /** Where the browser reports the banners it showed ({@link #seen}), beside the clicks for the same reason. */
     public static final String SEEN_PATH = CLICK_PREFIX + "seen";
 
-    private record Snapshot(List<Banner> banners, Instant until) {
-    }
-
     private final BannerRepository banners;
     private final BannerCounter counter;
     private final BannerHoverSettings hovers;
-    private final Duration ttl;
-    private volatile Snapshot snapshot;
+    private final KeptValue<List<Banner>> kept;
 
     public SiteBanners(BannerRepository banners, BannerCounter counter, BannerHoverSettings hovers,
                        @Value("${javaboard.banner.cache-ttl:30s}") Duration ttl) {
         this.banners = banners;
         this.counter = counter;
         this.hovers = hovers;
-        this.ttl = ttl;
+        this.kept = new KeptValue<>(ttl);
     }
 
     /** The most banners one report counts (a page shows a few; more is not a page's report). */
@@ -160,20 +157,11 @@ public class SiteBanners {
 
     @TransactionalEventListener
     public void onChanged(BannersChangedEvent event) {
-        snapshot = null;
+        kept.clear();
     }
 
     private List<Banner> live() {
-        var now = Instant.now();
-        var current = snapshot;
-        if (current != null && now.isBefore(current.until())) {
-            return current.banners();
-        }
-        var loaded = banners.findLive();
-        if (!ttl.isZero()) {
-            snapshot = new Snapshot(loaded, now.plus(ttl));
-        }
-        return loaded;
+        return kept.get(banners::findLive);
     }
 
     private static ShownBanner toShown(Banner banner) {

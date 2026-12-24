@@ -63,4 +63,4 @@
 - 다시 보내도 한 번만 처리할 요청(글·포인트·주문처럼 두 번 되면 안 되는 것): `service/request/RequestKeys.once(회원, 머리글 값, 무슨 요청인지, 답 형식, 할 일)`. 컨트롤러가 `@RequestHeader(name = RequestKeys.HEADER, required = false) String key`(`Idempotency-Key`)를 받아 넘기고, 트랜잭션 밖에서 부름(할 일은 `once`가 연 트랜잭션에 들어감). 값이 없으면 그냥 하고, 거절·실패는 기억하지 않음. API 설명에는 `RequestKeys.DOCS`를 붙임
 - 보안 필터에서의 거부 응답(problem JSON, 더할 항목 포함): `security/SecurityProblemWriter.write(request, response, status, detail[, properties])`
 - 서버 설정(`.env`)에 따라 빈을 고르기: `@ConditionalOnProperty`·`@Profile`을 쓰지 않고 `@Bean` 메서드에서(예: `service/presence/PresenceStoreConfig`), 서로 부르는 서비스는 `@Lazy` 대신 `ObjectProvider`. jar의 빈은 빌드할 때 정해지기 때문(`config/PreparedStart`, `PreparedStartTest`)
-- 요청마다 읽는 값 하나를 메모리에 두기(TTL, 못 읽으면 이전 값, 읽는 동안 다른 요청은 이전 값): `service/common/KeptValue`(`CachedSetting`·`CachedBlocks`가 씀)
+- 값 하나(또는 목록 하나)를 잠깐 메모리에 두기(TTL, 못 읽으면 이전 값, 읽는 동안 다른 요청은 이전 값, 바뀌면 `clear`·`clearIf`): `service/common/KeptValue`. `volatile` 칸과 만료 시각을 클래스마다 직접 두지 않음. 읽는 사이에 `clear`되면 읽은 값은 두지 않아 바꾸기 전 값이 남지 않음(설정·차단 규칙·레벨·게시판 목록·전체 공지·배너·팝업·관리자 메뉴·대시보드 집계 등이 씀). 열쇠마다 하나씩이면 `RecentCache`

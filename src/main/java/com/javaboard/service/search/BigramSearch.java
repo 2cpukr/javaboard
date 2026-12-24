@@ -1,5 +1,6 @@
 package com.javaboard.service.search;
 
+import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.settings.SettingGroups;
 import com.javaboard.service.settings.SettingCache;
 import com.javaboard.service.settings.CachedSetting;
@@ -12,10 +13,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Whether two-letter search words are allowed. Search finds each word with {@code LIKE '%word%'}; the default
@@ -52,12 +51,9 @@ public class BigramSearch implements SiteSettingDefinitions {
         }
     }
 
-    private record Check(Found found, Instant at) {
-    }
-
     private final JdbcTemplate jdbc;
     private final CachedSetting<Boolean> enabled;
-    private final AtomicReference<Check> last = new AtomicReference<>();
+    private final KeptValue<Found> found = new KeptValue<>(Duration.ofMinutes(CHECK_MINUTES));
 
     public BigramSearch(JdbcTemplate jdbc, SettingCache settings) {
         this.jdbc = jdbc;
@@ -83,12 +79,7 @@ public class BigramSearch implements SiteSettingDefinitions {
 
     /** The extension and its indexes as last checked (at most {@value #CHECK_MINUTES} minutes old). */
     public Found found() {
-        var check = last.get();
-        if (check == null || check.at().isBefore(Instant.now().minus(Duration.ofMinutes(CHECK_MINUTES)))) {
-            check = new Check(look(), Instant.now());
-            last.set(check);
-        }
-        return check.found();
+        return found.get(this::look);
     }
 
     /** Two-letter words are searched. */
@@ -105,7 +96,7 @@ public class BigramSearch implements SiteSettingDefinitions {
     public void onSaved(SiteSettingChangedEvent event) {
         if (KEY.equals(event.key())) {
             enabled.evict();
-            last.set(null);
+            found.clear();
         }
     }
 

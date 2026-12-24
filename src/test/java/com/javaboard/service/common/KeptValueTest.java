@@ -67,6 +67,44 @@ class KeptValueTest {
     }
 
     @Test
+    void aValueReadWhileItWasClearedIsNotKept() {
+        assertThat(at(0, () -> clearedMeanwhile("before the change"))).isEqualTo("before the change");
+        assertThat(at(1, () -> "after")).isEqualTo("after");
+        assertThat(at(2, () -> "later")).isEqualTo("after");
+
+        assertThat(at(32, () -> clearedMeanwhile("before the change"))).isEqualTo("before the change");
+        assertThat(at(33, () -> "after")).isEqualTo("after");
+    }
+
+    @Test
+    void aFailedReadDoesNotBringBackAClearedValue() {
+        at(0, () -> "first");
+        assertThat(at(31, () -> clearedMeanwhile(null))).isEqualTo("first");
+        assertThat(at(32, () -> "second")).isEqualTo("second");
+    }
+
+    @Test
+    void clearIfClearsWhatMatchesAndWhatIsStillBeingRead() {
+        at(0, () -> "first");
+        value.clearIf("other"::equals);
+        assertThat(at(1, () -> "second")).isEqualTo("first");
+        value.clearIf("first"::equals);
+        assertThat(at(2, () -> "second")).isEqualTo("second");
+
+        at(33, () -> {
+            value.clearIf("other"::equals);
+            return "third";
+        });
+        assertThat(at(34, () -> "fourth")).isEqualTo("fourth");
+    }
+
+    /** A read during which the value is cleared; {@code null}: one that then fails. */
+    private String clearedMeanwhile(String read) {
+        value.clear();
+        return read == null ? fail() : read;
+    }
+
+    @Test
     void aZeroTimeToLiveReadsEveryTime() {
         var none = new KeptValue<String>(Duration.ZERO);
         assertThat(none.get(START, () -> "first")).isEqualTo("first");

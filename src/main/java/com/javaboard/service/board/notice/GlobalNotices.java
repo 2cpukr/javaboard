@@ -10,6 +10,7 @@ import com.javaboard.service.board.BoardUpdatedEvent;
 import com.javaboard.service.board.ManagedBoards;
 import com.javaboard.service.board.comment.CommentDeletingEvent;
 import com.javaboard.service.board.comment.CommentWrittenEvent;
+import com.javaboard.service.common.KeptValue;
 import com.javaboard.domain.board.Board;
 import com.javaboard.domain.board.NoticeScope;
 import org.springframework.security.core.Authentication;
@@ -41,11 +42,7 @@ public class GlobalNotices {
     private final ArticleQueryService query;
     private final BoardAccess access;
     private final ManagedBoards reach;
-    /** The notices and until when they are kept; {@code null}: read them again. */
-    private record Kept(List<WideNotice> notices, Instant until) {
-    }
-
-    private volatile Kept kept;
+    private final KeptValue<List<WideNotice>> kept = new KeptValue<>(TTL);
 
     public GlobalNotices(ArticleQueryService query, BoardAccess access, ManagedBoards reach) {
         this.query = query;
@@ -69,30 +66,24 @@ public class GlobalNotices {
     }
 
     private List<WideNotice> all() {
-        var now = Instant.now();
-        var found = kept;
-        if (found != null && found.until().isAfter(now)) {
-            return found.notices();
-        }
+        return kept.get(this::read);
+    }
+
+    private List<WideNotice> read() {
         var reaches = new HashMap<Long, Optional<Set<Long>>>();
-        var notices = query.wideNotices().stream().map(notice -> notice.scope() != NoticeScope.SITE ? notice
+        return query.wideNotices().stream().map(notice -> notice.scope() != NoticeScope.SITE ? notice
                 : notice.limitedTo(reaches.computeIfAbsent(notice.byId(),
                         id -> Optional.ofNullable(reach.of(id))).orElse(null))).toList();
-        kept = new Kept(notices, now.plus(TTL));
-        return notices;
     }
 
     /** Forgets the notices when one of them may have changed (its board's posts or comments, or the board). */
     private void forget(Long boardId) {
-        var found = kept;
-        if (found != null && found.notices().stream().anyMatch(notice -> notice.article().boardId().equals(boardId))) {
-            kept = null;
-        }
+        kept.clearIf(notices -> notices.stream().anyMatch(notice -> notice.article().boardId().equals(boardId)));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onArticleFlagsChanged(ArticleFlagsChangedEvent event) {
-        kept = null;
+        kept.clear();
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)

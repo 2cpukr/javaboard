@@ -5,6 +5,7 @@ import com.javaboard.domain.board.BoardGroup;
 import com.javaboard.repository.board.BoardEntry;
 import com.javaboard.repository.board.BoardRepository;
 import com.javaboard.repository.common.EntityChanges;
+import com.javaboard.service.common.KeptValue;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -31,15 +32,14 @@ import java.util.concurrent.atomic.AtomicLong;
 @Component
 public class BoardDirectory {
 
-    private record Snapshot(List<BoardEntry> boards, Map<Long, BoardEntry> byId, Map<String, BoardEntry> byCode,
-                            Instant until) {
+    private record Snapshot(List<BoardEntry> boards, Map<Long, BoardEntry> byId, Map<String, BoardEntry> byCode) {
     }
 
     private final BoardRepository boards;
     private final Duration ttl;
-    /** Counts changes, so a copy read while a change was being saved is not kept. */
+    private final KeptValue<Snapshot> kept;
+    /** Counts changes, so a board opened while a change was being saved is not kept. */
     private final AtomicLong changes = new AtomicLong();
-    private volatile Snapshot kept;
     private final Map<String, Opened> opened = new ConcurrentHashMap<>();
 
     /** A board with all its settings and its group. */
@@ -50,6 +50,7 @@ public class BoardDirectory {
                           @Value("${javaboard.board.settings-cache-ttl:60s}") Duration ttl) {
         this.boards = boards;
         this.ttl = ttl;
+        this.kept = new KeptValue<>(ttl);
         entityChanges.onChange(List.of(Board.class, BoardGroup.class), this::forget);
     }
 
@@ -80,7 +81,7 @@ public class BoardDirectory {
         }
         var before = changes.get();
         var read = boards.findByCode(code);
-        read.ifPresent(board -> keep(before, () -> opened.put(code, new Opened(board, now.plus(ttl)))));
+        read.ifPresent(board -> keep(before, code, new Opened(board, now.plus(ttl))));
         return read;
     }
 
@@ -94,24 +95,22 @@ public class BoardDirectory {
     /** Drops the kept copy, so the next call reads the database again. */
     public synchronized void forget() {
         changes.incrementAndGet();
-        kept = null;
+        kept.clear();
         opened.clear();
     }
 
-    /** Keeps what was read when {@link #changes} stood at {@code before}, unless a board changed since. */
-    private synchronized void keep(long before, Runnable store) {
+    /** Keeps the board read when {@link #changes} stood at {@code before}, unless a board changed since. */
+    private synchronized void keep(long before, String code, Opened board) {
         if (ttl.isPositive() && changes.get() == before) {
-            store.run();
+            opened.put(code, board);
         }
     }
 
     private Snapshot snapshot() {
-        var now = Instant.now();
-        var current = kept;
-        if (current != null && now.isBefore(current.until())) {
-            return current;
-        }
-        var before = changes.get();
+        return kept.get(this::read);
+    }
+
+    private Snapshot read() {
         var entries = List.copyOf(boards.findEntries());
         var byId = new HashMap<Long, BoardEntry>();
         var byCode = new HashMap<String, BoardEntry>();
@@ -119,8 +118,6 @@ public class BoardDirectory {
             byId.put(entry.id(), entry);
             byCode.put(entry.code(), entry);
         }
-        var read = new Snapshot(entries, Map.copyOf(byId), Map.copyOf(byCode), now.plus(ttl));
-        keep(before, () -> kept = read);
-        return read;
+        return new Snapshot(entries, Map.copyOf(byId), Map.copyOf(byCode));
     }
 }
