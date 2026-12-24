@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class DeletedPostTest extends BoardWebTest {
 
-    private static final String DELETED = "삭제된 글입니다";
+    private static final String DELETED = "없는 글입니다";
     private static final String NOT_FOUND = "글을 찾을 수 없습니다.";
 
     private Board open;

@@ -533,7 +533,7 @@ class BoardFeaturesBrowserTest extends BrowserTestSupport {
             page.waitForURL("**/boards/brf_media?deleted");
             expectStatus(404);
             org.assertj.core.api.Assertions.assertThat(page.navigate(post).status()).isEqualTo(404);
-            assertThat(page.locator("main h1")).hasText("삭제된 글입니다");
+            assertThat(page.locator("main h1")).hasText("없는 글입니다");
             assertThat(page.getByRole(com.microsoft.playwright.options.AriaRole.IMG,
                     new Page.GetByRoleOptions().setName("404 오류"))).isVisible();
             screenshot("deleted-post-" + (phone ? "phone" : "desktop"));
