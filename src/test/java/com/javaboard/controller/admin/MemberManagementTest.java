@@ -549,7 +549,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).contains("<title>탈퇴 회원 | Javaboard</title>", "withdrawn-members-ui/withdrawn-members.js",
                 "id=\"purge-dialog\"", "되돌릴 수 없습니다.", "id=\"restore-dialog\"", "id=\"purge-typed\"");
         assertThat(html).satisfies(inOrder(">ID</th>", ">닉네임 · 아이디 · 이메일</th>", ">로그인 IP</th>", ">탈퇴 · 완전 삭제 예정 · 로그인 · 가입일</th>", ">관리</th>"));
-        assertThat(html).satisfies(inOrder("href=\"/admin/members\"", "href=\"/admin/member-groups\"",
+        assertThat(html).satisfies(inOrder("href=\"/admin/member-groups\"", "href=\"/admin/members\"",
                 "href=\"/admin/withdrawn-members\"", "탈퇴 회원", "href=\"/admin/users\"", "href=\"/admin/audit-logs\""));
         assertThat(html).containsPattern("<a href=\"/admin/withdrawn-members\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
         assertThat(page()).contains("id=\"delete-dialog\"", "class=\"delete-member ");
@@ -605,7 +605,7 @@ class MemberManagementTest extends WebIntegrationTest {
         assertThat(html).doesNotContain("colspan=\"8\"");
         // Member menus are grouped together, then the admin menus (admin accounts, audit log).
         assertThat(html).satisfies(inOrder("href=\"/admin/dashboard\"", "href=\"/admin/settings\"",
-                "href=\"/admin/members\"", "회원 관리", "href=\"/admin/member-groups\"", "회원그룹 관리",
+                "href=\"/admin/member-groups\"", "회원그룹 관리", "href=\"/admin/members\"", "회원 관리",
                 "href=\"/admin/users\"", "관리자 관리", "href=\"/admin/audit-logs\"", "관리자 감사 로그"));
         assertThat(html).containsPattern("<a href=\"/admin/members\"[^>]*class=\"[^\"]*\\bactive\\b[^>]*aria-current=\"page\"");
         // The forms offer active groups only, none preselected.
