@@ -11,7 +11,7 @@ import com.javaboard.exception.BusinessException;
 import com.javaboard.repository.audit.AuditLogRepository;
 import com.javaboard.repository.common.TextMatch;
 import com.javaboard.service.audit.AuditRecorder;
-import com.javaboard.service.block.IpRange;
+import com.javaboard.service.block.AddressSearch;
 import com.javaboard.service.common.KeptValue;
 import com.javaboard.service.member.FormerMemberAlias;
 import com.javaboard.service.member.MemberMask;
@@ -54,8 +54,6 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
-    /** One to three whole leading numbers of an IPv4 address, which a masked address shows anyway. */
-    private static final Pattern ADDRESS_START = Pattern.compile("\\d{1,3}(\\.\\d{1,3}){0,2}\\.?");
     /** A whole action name ({@code LOGIN_FAILURE}). */
     private static final Pattern ACTION_NAME = Pattern.compile("[A-Z]+(_[A-Z]+)+");
 
@@ -239,7 +237,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
 
     /** The accounts the word names; an IP address or an action stays one, also when a member took it as a nickname. */
     private Set<Long> accountsNamed(String word) {
-        return IpRange.address(word).isPresent() || ACTION_NAME.matcher(word).matches() ? Set.of()
+        return AddressSearch.isWhole(word) || ACTION_NAME.matcher(word).matches() ? Set.of()
                 : paging.users.idsNamed(word);
     }
 
@@ -255,7 +253,7 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             var id = root.get("user").get("id");
             return accountIds.size() == 1 ? cb.equal(id, accountIds.iterator().next()) : id.in(accountIds);
         }
-        if (IpRange.address(word).isPresent()) {
+        if (AddressSearch.isWhole(word)) {
             return cb.equal(root.get("ipAddress"), word);
         }
         var places = new ArrayList<TextMatch.Place<E>>();
@@ -263,9 +261,9 @@ public abstract class AuditLogReader<E extends AuditLogEntry> {
             var user = userOf(root);
             places.add((r, q, builder, pattern) -> builder.like(builder.lower(user.get("username")), pattern, '\\'));
             places.add(TextMatch.attribute("ipAddress"));
-        } else if (ADDRESS_START.matcher(word).matches()) {
-            var start = word.endsWith(".") ? word : word + ".";
-            places.add((r, q, builder, pattern) -> builder.like(r.get("ipAddress"), start + "%"));
+        } else {
+            AddressSearch.startPattern(word).ifPresent(start ->
+                    places.add((r, q, builder, pattern) -> builder.like(r.get("ipAddress"), start)));
         }
         places.add(TextMatch.attribute("action"));
         searchedAttributes().forEach(name -> places.add(TextMatch.attribute(name)));
