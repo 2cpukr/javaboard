@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/default :: layout(~{::title}, ~{::assets}, ~{::main})}">
+<head>
+    <title th:text="${'맡은 모음 | ' + @generalSiteSettings.title()}">맡은 모음 | Javaboard</title>
+    <th:block th:fragment="assets">
+        <script defer th:src="@{/site-ui/copy-text.js}"></script>
+        <th:block th:if="${tab == 'LOOK'}">
+            <link rel="stylesheet" th:if="${look.palette() != null}" th:href="@{/collections/theme(c=${look.palette()})}">
+            <th:block th:if="${imported != null}"><th:block th:each="choice : ${imported.choices()}">
+                <link rel="stylesheet" th:href="@{/collections/theme(c=${choice.readable().code()})}">
+                <link rel="stylesheet" th:if="${choice.changed()}" th:href="@{/collections/theme(c=${choice.found().code()})}">
+            </th:block></th:block>
+            <script defer th:src="@{/site-ui/photo-turn.js}"></script>
+            <script defer th:src="@{/site-ui/editor.js}"></script>
+            <script defer th:src="@{/site-ui/collection.js}"></script>
+        </th:block>
+    </th:block>
+</head>
+<body>
+<!--/* 맡은 모음: the site collection the member looks after, in four tabs. Every button is a form of its own and works without
+       scripts. The dressing boxes are those of 내 글 모음 (collection/dressing.html). */-->
+<main id="content" class="space-y-4"
+      th:with="input='min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200'">
+    <section class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200" aria-labelledby="collection-title">
+        <header class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+            <h1 id="collection-title" class="box-title">맡은 모음</h1>
+            <nav th:replace="~{fragments/my :: tabs('site-collection')}"></nav>
+        </header>
+    </section>
+    <p th:if="${saved}" role="status" data-toast class="collection-saved pc-note pc-note-good" th:text="${saved}">저장했습니다.</p>
+    <p th:if="${problem}" role="alert" class="collection-problem pc-note pc-note-bad" th:text="${problem}">넣을 수 없습니다.</p>
+
+    <section id="open" class="pc-card">
+        <div class="pc-row">
+            <div><h2 class="pc-name" th:text="${site.title}">회원들이 남긴 좋은 글</h2>
+                <p id="collection-state" class="pc-help"><th:block th:text="${!look.open() ? '지금 닫혀 있어 나와 최고 관리자에게만 보입니다.'
+                            : firstPage ? '지금 열려 있고 ' + (firstPageForEveryone ? '사이트' : '비회원') + '의 첫 화면으로 쓰고 있습니다.' : '지금 열려 있습니다.'}">지금 열려 있습니다.</th:block><th:block
+                        th:if="${siteOff}"> 사이트 모음 기능이 꺼져 있어 아직 아무에게도 보이지 않습니다.</th:block></p></div>
+            <div class="pc-line sc-actions">
+                <button type="button" class="pc-button" th:attr="data-copy=${collectionUrl}">주소 복사</button>
+                <a th:unless="${siteOff}" class="pc-button" th:href="@{${look.path()}}">모음 보기</a>
+                <form th:action="@{${base + '/open'}}" method="post">
+                    <input type="hidden" name="open" th:value="${!look.open()}">
+                    <button type="submit" id="collection-open" class="pc-button" th:classappend="${look.open()} ? 'pc-button-danger' : 'pc-button-main'"
+                            th:text="${look.open()} ? '모음 닫기' : '모음 열기'">모음 닫기</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <nav class="sc-tabs" aria-label="모음 관리">
+        <a th:href="@{${base}}" th:aria-current="${tab == 'POSTS'} ? 'page'">실린 글 <span th:text="${postCount}">6</span></a>
+        <a th:href="@{${base + '/find'}}" th:aria-current="${tab == 'FIND'} ? 'page'">글 찾아 넣기</a>
+        <a th:href="@{${base + '/look'}}" th:aria-current="${tab == 'LOOK'} ? 'page'">꾸미기</a>
+        <a th:href="@{${base + '/requests'}}" th:aria-current="${tab == 'REQUESTS'} ? 'page'">내림 요청<span
+                th:if="${freshRequests > 0}" class="fresh-requests ml-1.5 rounded-full bg-rose-600 px-1.5 text-xs font-bold text-white" th:text="${freshRequests}">2</span><span
+                th:if="${freshRequests > 0}" class="sr-only">건 새로 들어옴</span></a>
+    </nav>
+
+    <section th:if="${tab == 'POSTS'}" class="pc-card" aria-labelledby="picked-title">
+        <h2 id="picked-title" class="box-title">실린 글 <span class="text-base font-medium text-slate-500" th:text="|${postCount}개|">6개</span></h2>
+        <p class="pc-help">위에서부터 이 순서로 보입니다. 바꾸면 바로 반영됩니다. 빼도 게시판의 글은 그대로 있습니다.</p>
+        <div th:if="${rows.isEmpty()}" class="pc-none"><p class="pc-title">아직 실린 글이 없습니다</p>
+            <p class="pc-help"><a th:href="@{${base + '/find'}}" class="underline">글 찾아 넣기</a>에서 회원들의 글을 골라 넣으세요.</p></div>
+        <ol th:unless="${rows.isEmpty()}" id="picked-posts" class="pc-rows">
+            <li th:each="row : ${rows}" th:id="|post-${row.articleId()}|" class="picked-post">
+                <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
+                <div>
+                    <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
+                    <p class="pc-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()}|">구축기 · 서버하는곰</span>
+                        <span th:if="${row.shown()}" class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span>
+                        <span th:unless="${row.shown()}" class="pc-scope pc-scope-few">지금은 안 보임</span></p>
+                </div>
+                <form class="pc-moves" th:action="@{${base + '/posts/' + row.articleId() + '/move'}}" method="post">
+                    <button type="submit" name="to" value="TOP" class="sc-top" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 맨 위로|">맨 위</button>
+                    <button type="submit" name="to" value="UP" th:disabled="${rowStat.first}" th:aria-label="|${row.title()} 위로|">▲</button>
+                    <button type="submit" name="to" value="DOWN" th:disabled="${rowStat.last}" th:aria-label="|${row.title()} 아래로|">▼</button>
+                </form>
+                <form th:action="@{${base + '/posts/' + row.articleId() + '/delete'}}" method="post">
+                    <button type="submit" class="pc-button" th:aria-label="|${row.title()} 모음에서 빼기|">빼기</button></form>
+            </li>
+        </ol>
+    </section>
+
+    <section th:if="${tab == 'FIND'}" class="pc-card" aria-labelledby="find-title">
+        <h2 id="find-title" class="box-title">글 찾아 넣기</h2>
+        <p class="pc-help">모음을 허용한 게시판의 글만 나옵니다. 비밀글은 나오지 않습니다. 처음 실린 글은 글쓴이에게 알림이 갑니다.</p>
+        <form id="find-form" th:action="@{${base + '/find'}}" method="get">
+            <div class="pc-line">
+                <input type="search" name="q" maxlength="300" aria-label="제목, 닉네임 또는 글 주소" placeholder="제목, 닉네임 또는 글 주소" th:value="${search.q()}" th:class="${input}">
+                <button type="submit" class="pc-button pc-button-main">찾기</button>
+            </div>
+            <div class="pc-line" th:with="pick='rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-8 text-sm text-slate-900'">
+                <select name="board" aria-label="게시판" th:class="${pick}">
+                    <option value="">모든 게시판</option>
+                    <option th:each="board : ${boards}" th:value="${board.code()}" th:text="${board.name()}" th:selected="${board.code() == search.board()}">자유게시판</option>
+                </select>
+                <select name="order" aria-label="정렬" th:class="${pick}">
+                    <option th:each="order : ${orders}" th:value="${order.name()}" th:text="${order.label()}" th:selected="${order == search.order()}">추천 많은 순</option>
+                </select>
+                <select name="period" aria-label="기간" th:class="${pick}">
+                    <option th:each="period : ${periods}" th:value="${period.name()}" th:text="${period.label()}" th:selected="${period == search.period()}">최근 3개월</option>
+                </select>
+            </div>
+        </form>
+        <div th:if="${#lists.isEmpty(boards)}" class="pc-none"><p class="pc-title">아직 모음에 넣을 수 있는 게시판이 없습니다</p>
+            <p class="pc-help">관리자가 게시판을 정하면 그 게시판의 글을 찾을 수 있습니다.</p></div>
+        <p th:if="${!#lists.isEmpty(boards) and found.isEmpty()}" class="pc-none pc-help">찾은 글이 없습니다.</p>
+        <ul id="found-posts" class="pc-rows">
+            <li th:each="row : ${found.content}" class="found-post">
+                <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
+                <div>
+                    <a class="pc-title" th:href="@{${row.path()}}" target="_blank" rel="noopener" th:text="${row.title()}">제목</a>
+                    <p class="pc-facts"><span th:text="|${row.board()} · ${row.author()} · ${row.date()} · 추천 ${#numbers.formatInteger(row.recommends(), 1, 'COMMA')} · 조회 ${#numbers.formatInteger(row.views(), 1, 'COMMA')}|">구축기</span>
+                        <span class="pc-scope" th:classappend="${row.scope().tone()}" th:text="${row.scope().label()}">모두 공개</span></p>
+                </div>
+                <form th:if="${row.state().name() == 'FREE'}" th:action="@{${base + '/posts'}}" method="post">
+                    <input type="hidden" name="code" th:value="${row.boardCode()}"><input type="hidden" name="articleId" th:value="${row.articleId()}">
+                    <button type="submit" class="pc-button pc-button-main" th:aria-label="|${row.title()} 모음에 넣기|">넣기</button>
+                </form>
+                <span th:if="${row.state().name() == 'IN'}" class="whitespace-nowrap text-sm text-slate-500">실림</span>
+                <span th:if="${row.state().name() == 'DOWN'}" class="whitespace-nowrap text-sm text-slate-500">글쓴이가 내림</span>
+            </li>
+        </ul>
+    </section>
+
+    <th:block th:if="${tab == 'LOOK'}">
+        <form id="dress-form" th:action="@{${base + '/dress'}}" method="post" class="pc-card">
+            <h2 class="box-title">제목과 스타일</h2>
+            <p th:if="${nameProblem}" role="alert" class="name-problem pc-note pc-note-bad" th:text="${nameProblem}">제목을 입력하세요.</p>
+            <div class="mt-3 space-y-3 text-sm font-medium text-slate-700">
+                <label class="block">제목<span th:replace="~{fragments/form :: requiredMark}"></span>
+                    <input name="title" required th:maxlength="${titleMax}" th:value="${nameForm.title}" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
+                <label class="block">소개 한 줄 (비워도 됨)
+                    <input name="intro" th:maxlength="${introMax}" th:value="${nameForm.intro}" th:class="${input} + ' mt-1 block w-full font-normal'"></label>
+                <div>스타일<div th:replace="~{collection/dressing :: styles(${styles}, ${look.style()})}"></div></div>
+                <div>색 테마<div th:replace="~{collection/dressing :: themes(${themes}, ${chosenTheme}, ${look.palette()})}"></div></div>
+            </div>
+            <div class="mt-4 flex justify-end"><button type="submit" class="pc-button pc-button-main">저장</button></div>
+        </form>
+        <section class="pc-card"><div th:replace="~{collection/dressing :: themeImport(${base}, ${look.path()})}"></div></section>
+        <section id="banner" class="pc-card">
+            <h2 class="box-title">배너</h2>
+            <p class="pc-help">안 넣어도 됩니다. 배너에는 링크를 걸 수 없습니다.</p>
+            <p th:if="${pictureProblem}" role="alert" class="picture-problem pc-note pc-note-bad" th:text="${pictureProblem}">이미지 파일이 아닙니다.</p>
+            <div class="mt-3"><th:block th:replace="~{collection/dressing :: picture(${base}, 'banner', '배너 (가로 1200 × 세로 300 권장)', '배너', ${look.banner()})}"></th:block></div>
+        </section>
+        <section id="footer" class="pc-card">
+            <h2 class="box-title">꼬리말</h2>
+            <p class="pc-help">모음 화면 맨 아래에 나옵니다. 비워 두면 아무것도 나오지 않습니다.</p>
+            <p th:if="${footerProblem}" role="alert" class="footer-problem pc-note pc-note-bad" th:text="${footerProblem}">꼬리말이 너무 깁니다.</p>
+            <form th:replace="~{collection/dressing :: footer(${base})}"></form>
+        </section>
+    </th:block>
+
+    <section th:if="${tab == 'REQUESTS'}" class="pc-card" aria-labelledby="requests-title">
+        <h2 id="requests-title" class="box-title">글 내리기 요청 <span class="text-base font-medium text-slate-500" th:text="|${requestTotal}건|">4건</span></h2>
+        <p class="pc-help">요청이 들어온 글은 승인 없이 바로 내려갔습니다. 글쓴이가 다시 허용한 글만 다시 넣을 수 있습니다.</p>
+        <p th:if="${requests.isEmpty()}" class="pc-none pc-help">글 내리기 요청이 없습니다.</p>
+        <ul class="pc-rows">
+            <li th:each="row : ${requests}" class="takedown-row">
+                <th:block th:replace="~{my/site-collection :: picture(${row})}"></th:block>
+                <div>
+                    <a class="pc-title" th:href="@{${row.path()}}" th:text="${row.title()}">제목</a>
+                    <p class="pc-facts"><span th:if="${row.fresh()}" class="pc-scope bg-rose-50 text-rose-700">새 요청</span>
+                        <span th:text="|${row.board()} · ${row.author()} · ${row.requestedAt()}|">구축기 · 서버하는곰 · 2026-12-23 23:24</span>
+                        <span class="pc-scope" th:classappend="${row.allowed() ? 'pc-scope-all' : 'pc-scope-members'}" th:text="${row.allowed()} ? '글쓴이가 다시 허용' : '내려감'">내려감</span></p>
+                </div>
+                <form th:if="${row.addable()}" th:action="@{${base + '/posts'}}" method="post">
+                    <input type="hidden" name="code" th:value="${row.boardCode()}"><input type="hidden" name="articleId" th:value="${row.articleId()}">
+                    <input type="hidden" name="fromRequests" value="true">
+                    <button type="submit" class="pc-button" th:aria-label="|${row.title()} 다시 넣기|">다시 넣기</button>
+                </form>
+            </li>
+        </ul>
+    </section>
+    <th:block th:if="false">
+        <th:block th:fragment="picture(row)"><img th:if="${row.imageUrl() != null}" th:src="@{${row.imageUrl()}(size='small')}" alt="" loading="lazy"><span
+                th:unless="${row.imageUrl() != null}" class="pc-no-image" aria-hidden="true">글</span></th:block>
+    </th:block>
+</main>
+</body>
+</html>
