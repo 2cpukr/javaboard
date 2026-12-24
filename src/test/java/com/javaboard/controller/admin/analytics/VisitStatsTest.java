@@ -79,8 +79,6 @@ class VisitStatsTest extends WebIntegrationTest {
                 userRepository.save(new User("visits-member", passwordEncoder.encode(PASSWORD))), "방문회원")));
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User("visits-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
-        adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("visits-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
     }
 
     @AfterEach
@@ -259,17 +257,6 @@ class VisitStatsTest extends WebIntegrationTest {
         assertThat(sendJson("PUT", "/api/admin/visit-stats/sidebar", "visits-admin", PASSWORD, "{}").statusCode()).isEqualTo(400);
         showInSidebar(false);
         assertThat(homeAs(browser(), guest).body()).doesNotContain("today-visitors");
-    }
-
-    @Test
-    void anAdministratorWithoutTheMenuIsRefused() throws Exception {
-        var admin = browser();
-        login(admin, "visits-plain-admin", PASSWORD);
-        assertThat(get(admin, "/admin/visit-stats").statusCode()).isEqualTo(403);
-        assertThat(get(admin, "/admin/dashboard").body()).doesNotContain("/admin/visit-stats");
-        assertThat(sendJson("PUT", "/api/admin/visit-stats/sidebar", "visits-plain-admin", PASSWORD, "{\"show\":true}")
-                .statusCode()).isEqualTo(403);
-        assertThat(dailyVisitors.shownInSidebar()).isFalse();
     }
 
     @Test

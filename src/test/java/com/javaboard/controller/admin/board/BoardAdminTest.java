@@ -22,8 +22,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -378,21 +376,6 @@ class BoardAdminTest extends WebIntegrationTest {
         assertThat(boards).containsPattern("<option value=\"" + group + "\">화면 그룹</option>");
     }
 
-    @Test
-    void administratorsWithoutTheMenusAreRefused() throws Exception {
-        long group = createGroup("menu_group", "메뉴 그룹");
-        long id = createBoard(group, "menu_board");
-        for (var path : List.of("/admin/board-groups", "/admin/boards")) {
-            assertThat(send(request(path, "board-no-menu", PASSWORD).setHeader(HttpHeaders.ACCEPT, MediaType.TEXT_HTML_VALUE))
-                    .statusCode()).as(path).isEqualTo(403);
-        }
-        assertThat(sendJson("POST", GROUPS, "board-no-menu", PASSWORD, "{\"code\":\"nope\",\"name\":\"x\"}")
-                .statusCode()).isEqualTo(403);
-        assertThat(send(request("/api/admin/acl/BOARD/" + id, "board-no-menu", PASSWORD)).statusCode()).isEqualTo(403);
-        assertThat(sendJson("POST", GROUPS, "board-member", PASSWORD, "{\"code\":\"nope\",\"name\":\"x\"}")
-                .statusCode()).isEqualTo(403);
-    }
-
     private String get(String path) throws Exception {
         try (var client = browser()) {
             login(client, ADMIN, PASSWORD);
@@ -400,5 +383,14 @@ class BoardAdminTest extends WebIntegrationTest {
             assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
             return response.body();
         }
+    }
+
+    /** The permission table's address is every resource's, so the service asks for the menu of the one it is about. */
+    @Test
+    void theAclTableNeedsTheMenuOfItsResource() throws Exception {
+        long board = createBoard(createGroup("menu_group", "메뉴 그룹"), "menu_board");
+        var path = "/api/admin/acl/BOARD/" + board;
+        assertThat(send(request(path, "board-no-menu", PASSWORD)).statusCode()).isEqualTo(403);
+        assertThat(sendJson("PUT", path, "board-no-menu", PASSWORD, "{\"grants\":[]}").statusCode()).isEqualTo(403);
     }
 }

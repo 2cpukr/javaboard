@@ -2,6 +2,7 @@ package com.javaboard.controller.collection;
 
 import com.javaboard.domain.board.Board;
 import com.javaboard.service.collection.CollectionSwitch;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -109,18 +110,13 @@ class CollectionAddressTest extends CollectionWebTest {
     }
 
     @Test
-    void twoWhoWantOneAddressAtOnceDoNotBothGetIt() throws Exception {
+    void twoWhoWantOneAddressInParallelDoNotBothGetIt() throws Exception {
         var clients = List.of(member("pca-race1"), member("pca-race2"));
         for (var client : clients) {
             open(client, true);
         }
-        var statuses = clients.parallelStream().map(client -> {
-            try {
-                return submitForm(client, MINE, MINE + "/address", Map.of("address", "wanted-one")).statusCode();
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
-            }
-        }).toList();
+        var statuses = InParallel.run(clients.size(), n ->
+                submitForm(clients.get(n), MINE, MINE + "/address", Map.of("address", "wanted-one")).statusCode());
         assertThat(statuses).containsOnly(302);
         assertThat(List.of(address("pca-race1"), address("pca-race2"))).containsOnlyOnce("/collections/wanted-one");
     }

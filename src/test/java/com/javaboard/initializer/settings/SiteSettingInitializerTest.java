@@ -15,6 +15,7 @@ import com.javaboard.service.settings.AdminListSettings;
 import com.javaboard.service.settings.GeneralSiteSettings;
 import com.javaboard.service.settings.ServiceTimeZone;
 import com.javaboard.service.settings.SiteLanguage;
+import com.javaboard.service.settings.SiteSettingDefinition;
 import com.javaboard.service.settings.SiteSettingPlacement;
 import com.javaboard.service.settings.SiteSettingRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +45,9 @@ class SiteSettingInitializerTest {
     @Autowired
     private SiteSettingInitializer initializer;
 
+    @Autowired
+    private SiteSettingRegistry registry;
+
     @MockitoBean
     private SiteIconStore iconStore;
 
@@ -66,17 +70,11 @@ class SiteSettingInitializerTest {
     @Test
     void repeatedRunsInsertEachDefaultOnlyOnce() {
         runInitializer();
-        assertThat(repository.count()).isEqualTo(22);
+        assertThat(repository.count()).isEqualTo(declared().size());
 
         runInitializer();
 
-        assertThat(repository.findAll())
-                .extracting(setting -> setting.getSettingKey())
-                .containsExactlyInAnyOrder("site.icon", "site.theme", "site.title", "site.description", "point.enabled", "analytics.script", "analytics.public_titles", "analytics.member_titles",
-                        "admin.page_size", "site.time_zone", "site.language", "point.login", "point.message_send",
-                        "point.message_daily_limit", "point.expire_days", "point.comment_article_days",
-                        "mcp.guest_enabled", "mcp.member_enabled", "mcp.comment_max", "mcp.content_max_chars",
-                        "mcp.allowed_app_hosts", "mcp.blocked_app_hosts");
+        assertThat(keys()).containsExactlyInAnyOrderElementsOf(declared());
         assertThat(setting("site.title").getSettingValue()).isEqualTo("Javaboard");
         assertThat(setting("site.description").getSettingValue()).isEqualTo("Javaboard - The origin of web community");
         assertThat(setting("site.icon").getSettingValue()).isEmpty();
@@ -104,13 +102,7 @@ class SiteSettingInitializerTest {
         runInitializer();
         runInitializer();
 
-        assertThat(repository.findAll())
-                .extracting(setting -> setting.getSettingKey())
-                .containsExactlyInAnyOrder("site.icon", "site.theme", "site.title", "site.description", "point.enabled", "analytics.script", "analytics.public_titles", "analytics.member_titles",
-                        "admin.page_size", "site.time_zone", "site.language", "point.login", "point.message_send",
-                        "point.message_daily_limit", "point.expire_days", "point.comment_article_days", "site.logo_url",
-                        "mcp.guest_enabled", "mcp.member_enabled", "mcp.comment_max", "mcp.content_max_chars",
-                        "mcp.allowed_app_hosts", "mcp.blocked_app_hosts");
+        assertThat(keys()).contains("site.logo_url").containsAll(declared()).hasSize(declared().size() + 1);
         assertThat(originalTitle.getUpdatedAt()).isNotNull();
         assertThat(setting("site.title")).usingRecursiveComparison().isEqualTo(originalTitle);
         assertThat(setting("site.logo_url").getSettingValue()).isEqualTo("/images/custom-logo.png");
@@ -152,6 +144,15 @@ class SiteSettingInitializerTest {
 
     private List<String> keysBeside(String key) {
         return repository.findInGroup(setting(key).getGroupId()).stream().map(SiteSetting::getSettingKey).toList();
+    }
+
+    /** The keys the owners imported here declare. */
+    private List<String> declared() {
+        return registry.all().stream().map(SiteSettingDefinition::key).toList();
+    }
+
+    private List<String> keys() {
+        return repository.findAll().stream().map(SiteSetting::getSettingKey).toList();
     }
 
     private void runInitializer() {

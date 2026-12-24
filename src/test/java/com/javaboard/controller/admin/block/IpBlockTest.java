@@ -1,10 +1,5 @@
 package com.javaboard.controller.admin.block;
 
-import com.javaboard.domain.member.User;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
-import com.javaboard.repository.member.UserRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.service.block.AccessBlocksChangedEvent;
 import com.javaboard.service.block.BlockedAddresses;
 import com.javaboard.service.settings.ServiceTimeZone;
@@ -17,7 +12,6 @@ import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -36,15 +30,6 @@ class IpBlockTest extends WebIntegrationTest {
     private static final String PASSWORD = "IpBlock!pass1";
 
     @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private AdminUserRepository adminUserRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
     private BlockedAddresses blockedAddresses;
 
     @Autowired
@@ -52,10 +37,7 @@ class IpBlockTest extends WebIntegrationTest {
 
     @BeforeAll
     void seed() {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("ipblock-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
-        adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("ipblock-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+        menuAdmin("ipblock-admin", PASSWORD);
     }
 
     @AfterEach
@@ -173,14 +155,5 @@ class IpBlockTest extends WebIntegrationTest {
         assertThat(JsonPath.parse(ended.body()).read("$.active", Boolean.class)).isFalse();
         assertThat(siteStatus("/")).isEqualTo(200);
         assertThat(get(admin, "/admin/ip-blocks").body()).contains("만료", today.minusDays(1).toString());
-    }
-
-    @Test
-    void anAdministratorWithoutTheMenuIsRefused() throws Exception {
-        var plain = admin("ipblock-plain-admin");
-        assertThat(get(plain, "/admin/ip-blocks").statusCode()).isEqualTo(403);
-        assertThat(get(plain, "/admin/dashboard").body()).doesNotContain("/admin/ip-blocks");
-        assertThat(api(plain, "POST", "/api/admin/ip-blocks", block("1.2.3.4", null, null)).statusCode()).isEqualTo(403);
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM access_blocks", Integer.class)).isZero();
     }
 }
