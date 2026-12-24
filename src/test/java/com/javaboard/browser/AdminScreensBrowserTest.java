@@ -1668,7 +1668,7 @@ class AdminScreensBrowserTest extends BrowserTestSupport {
         page.locator("input[name=from]").fill("2020-01-01");
         page.locator("input[name=to]").fill("2020-01-31");
         page.locator("main form button[type=submit]").click();
-        page.waitForURL("**/admin/search-stats?from=2020-01-01&to=2020-01-31*");
+        page.waitForURL("**/admin/search-stats?board=&from=2020-01-01&to=2020-01-31");
         assertThat(page.locator("#popular-title")).isVisible();
         assertThat(page.locator("#search-total")).containsText("이 기간 검색 0회");
         assertThat(page.locator("#missing-title")).isVisible();
