@@ -9,13 +9,15 @@
 </head>
 <body>
 <main id="content" class="mx-auto w-full max-w-md px-4 sm:px-6 lg:max-w-4xl">
-    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:py-5">
-        <!--/* SNS sign-up comes first, as the quickest way in; the form follows under its own heading. */-->
+    <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 lg:py-4">
+        <!--/* SNS sign-up comes first, as the quickest way in (on a PC beside the title); the form follows under its own heading. */-->
         <th:block th:with="providers=${@socialProviders.enabled()}">
-            <div th:unless="${providers.isEmpty()}" class="mb-6 lg:mb-4">
-                <h1 class="box-title mb-4 lg:mb-3">회원가입</h1>
-                <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
-                <div class="mt-6 lg:mt-4"><div th:replace="~{fragments/social :: divider('또는')}"></div></div>
+            <div th:unless="${providers.isEmpty()}" class="mb-6 lg:mb-2">
+                <div class="form-rows-title lg:flex lg:items-center">
+                    <h1 class="box-title mb-4 lg:mb-0">회원가입</h1>
+                    <ul th:replace="~{fragments/social :: list(${providers}, '가입')}"></ul>
+                </div>
+                <div class="mt-6 lg:mt-2"><div th:replace="~{fragments/social :: divider('또는')}"></div></div>
             </div>
             <div class="form-rows-title flex items-baseline gap-3">
                 <h1 th:if="${providers.isEmpty()}" class="box-title">회원가입</h1>
@@ -37,7 +39,7 @@
             <button th:replace="~{fragments/form :: submit('가입하기')}"></button>
         </form>
 
-        <p class="mt-6 text-center text-sm text-slate-600">
+        <p class="mt-6 text-center lg:mt-3 text-sm text-slate-600">
             이미 계정이 있나요? <a th:href="@{/login}" class="font-semibold text-indigo-600 hover:text-indigo-500">로그인</a>
         </p>
     </div>

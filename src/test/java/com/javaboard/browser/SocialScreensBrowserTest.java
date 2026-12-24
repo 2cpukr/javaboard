@@ -1,5 +1,7 @@
 package com.javaboard.browser;
 
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
 import com.javaboard.support.BrowserTest;
 import com.javaboard.support.BrowserTestSupport;
 import com.javaboard.support.FakeSocialServer;
@@ -9,6 +11,8 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.options.AriaRole;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -25,6 +29,12 @@ import static org.assertj.core.api.Assertions.within;
 class SocialScreensBrowserTest extends BrowserTestSupport {
 
     private static final FakeSocialServer PROVIDERS = FakeSocialServer.shared();
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private SettingCache settingCache;
 
     @DynamicPropertySource
     static void providers(DynamicPropertyRegistry registry) {
@@ -77,6 +87,7 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         var first = buttons.nth(0).boundingBox();
         var last = buttons.nth(3).boundingBox();
         assertThat(last.y).as("one line").isCloseTo(first.y, within(1.0));
+        assertThat(first.x).as("lined up with the inputs").isCloseTo(page.locator("#username").boundingBox().x, within(1.0));
         assertThat(first.y + first.height).as("above the form").isLessThan(page.locator("#username").boundingBox().y);
         expectNoSidewaysScroll(page.url());
 
@@ -84,6 +95,42 @@ class SocialScreensBrowserTest extends BrowserTestSupport {
         assertThat(buttons.nth(3).boundingBox().y).as("one under another on a phone").isGreaterThan(buttons.nth(0).boundingBox().y);
         assertThat(buttons.nth(0).boundingBox().height).as("touch target").isGreaterThanOrEqualTo(44);
         expectNoSidewaysScroll(page.url());
+    }
+
+    @Test
+    void theSignUpPageFitsALaptopWithTheProvidersAndTheMarketingConsent() {
+        offerMarketing(true);
+        try {
+            openPage(new Browser.NewContextOptions().setViewportSize(1215, 640));
+            page.navigate("/register");
+            var ways = page.locator("#marketing-channels");
+            assertThat(ways).isHidden();
+            expectTheButtonShows();
+            page.locator("#consent-marketing").check();
+            assertThat(ways).isVisible();
+            expectTheButtonShows();
+            screenshot("register-laptop-marketing");
+            page.locator("#consent-marketing").uncheck();
+            assertThat(ways).isHidden();
+            // "전체 동의" ticks the ways too, so they show.
+            page.locator("#agreeAll").check();
+            assertThat(ways).isVisible();
+            assertThat(ways.locator("input[type=checkbox]").first()).isChecked();
+        } finally {
+            offerMarketing(false);
+        }
+    }
+
+    private void expectTheButtonShows() {
+        var button = page.locator("form.form-rows > button[type=submit]").boundingBox();
+        assertThat(button.y + button.height).as("the button shows without scrolling").isLessThanOrEqualTo(640);
+        assertThat(button.height).isGreaterThanOrEqualTo(36);
+    }
+
+    private void offerMarketing(boolean on) {
+        var key = "policy.marketing.enabled";
+        jdbcTemplate.update("UPDATE site_settings SET setting_value = ? WHERE setting_key = ?", String.valueOf(on), key);
+        settingCache.onSaved(new SiteSettingChangedEvent(key));
     }
 
     @Test

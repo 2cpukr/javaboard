@@ -52,14 +52,14 @@
 <fieldset th:fragment="policyConsent" class="policy-consent rounded-lg border border-slate-200 p-4">
     <legend class="px-1 text-sm font-medium text-slate-700">약관 동의</legend>
     <label class="flex min-h-11 cursor-pointer items-center gap-3 border-b border-slate-200 pb-2 text-base font-semibold text-slate-900">
-        <input type="checkbox" id="agreeAll" class="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+        <input type="checkbox" id="agreeAll" class="h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
         전체 동의 <span class="text-xs font-normal text-slate-500">(선택 항목 포함)</span>
     </label>
     <th:block th:each="policy : ${@policyDocumentService.signupConsents()}">
         <!--/* th:replace runs before th:if on the same element, so the choice sits on its own block. */-->
         <th:block th:if="${policy.required()}"><div th:replace="~{fragments/form :: consentItem(${'agree' + #strings.capitalize(policy.id())}, ${policy})}"></div></th:block>
         <th:block th:if="${policy.optional()}"><div th:replace="~{fragments/form :: optionalConsent(${policy}, 'optionalConsents', ${#object.optionalConsents.contains(policy.id())})}"></div></th:block>
-        <!--/* With the marketing consent, how to receive it: chosen here, none ticked for the member (consent.js ties them
+        <!--/* Under the marketing consent, how to receive it: shown once it is ticked (site.css), chosen here, none ticked for the member (consent.js ties them
                to the consent; at least one when agreeing, PolicyConsentForm.channelsChosen). */-->
         <th:block th:if="${policy.id() == 'marketing'}">
             <th:block th:with="signupChannels=${@memberConsentService.signupChannels(#object.channels)}">
@@ -68,7 +68,7 @@
             <p th:if="${#fields.hasErrors('channelsChosen')}" id="channels-error" class="pl-8 text-sm text-rose-700" th:errors="*{channelsChosen}">오류</p>
         </th:block>
     </th:block>
-    <div class="flex items-center justify-between gap-3 pt-2 text-sm text-slate-600"
+    <div class="policy-note flex items-center justify-between gap-3 pt-2 text-sm text-slate-600"
          th:with="privacy=${@policyDocumentService.find('privacy').orElseThrow()}">
         <span th:text="|회원 정보는 ${privacy.title()}에 따라 처리됩니다.|">회원 정보는 개인정보처리방침에 따라 처리됩니다.</span>
         <th:block th:replace="~{fragments/form :: policyView(${privacy})}"></th:block>
@@ -81,7 +81,7 @@
     <div class="flex items-center justify-between gap-3">
         <label th:for="${name}" class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
             <input type="checkbox" th:id="${name}" th:field="*{__${name}__}"
-                   class="consent-item h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                   class="consent-item h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                    th:attr="aria-required='true', aria-invalid=${#fields.hasErrors(name)}, aria-describedby=${#fields.hasErrors(name)} ? ${name + '-error'} : null">
             <span><span class="text-rose-600">(필수)</span> <span th:text="${policy.title()}">이용약관</span>에 동의합니다</span>
         </label>
@@ -98,7 +98,7 @@
     <div class="flex items-center justify-between gap-3">
         <label th:for="|consent-${policy.id()}|" class="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
             <input type="checkbox" th:id="|consent-${policy.id()}|" th:name="${inputName}" th:value="${policy.id()}" th:checked="${checked}"
-                   class="consent-item consent-optional h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                   class="consent-item consent-optional h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
             <span><span class="text-slate-500">(선택)</span> <span th:text="${policy.title()}">마케팅 정보 수신 동의</span>에 동의합니다</span>
         </label>
         <th:block th:replace="~{fragments/form :: policyView(${policy})}"></th:block>
@@ -115,7 +115,7 @@
                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" name="channels" th:id="|channel-${channel.id()}|" th:value="${channel.id()}"
                    th:checked="${channel.chosen()}"
-                   class="marketing-channel h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                   class="marketing-channel h-5 w-5 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
             <span th:text="${channel.label()}">이메일</span>
         </label>
     </div>
