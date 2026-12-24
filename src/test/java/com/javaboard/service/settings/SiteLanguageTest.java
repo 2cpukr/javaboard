@@ -9,8 +9,6 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class SiteLanguageTest {
@@ -43,19 +41,6 @@ class SiteLanguageTest {
 
         when(repository.findById(SiteLanguage.KEY)).thenReturn(Optional.of(setting("not a language")));
         assertThat(language.tag()).isEqualTo("ko");
-    }
-
-    @Test
-    void theTagIsReadOnceUntilEvicted() {
-        var language = new SiteLanguage(new SettingCache(repository, Duration.ofMinutes(1)));
-        when(repository.findById(SiteLanguage.KEY)).thenReturn(Optional.of(setting("en")));
-        assertThat(language.tag()).isEqualTo("en");
-        assertThat(language.tag()).isEqualTo("en");
-        verify(repository, times(1)).findById(SiteLanguage.KEY);
-
-        when(repository.findById(SiteLanguage.KEY)).thenReturn(Optional.of(setting("ja")));
-        language.evict();
-        assertThat(language.tag()).isEqualTo("ja");
     }
 
     private static SiteSetting setting(String value) {

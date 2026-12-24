@@ -1,0 +1,560 @@
+package com.javaboard.browser;
+
+import com.javaboard.domain.board.BoardGroup;
+import com.javaboard.domain.member.User;
+import com.javaboard.repository.board.ArticleRepository;
+import com.javaboard.repository.board.BoardGroupRepository;
+import com.javaboard.repository.board.BoardRepository;
+import com.javaboard.repository.member.UserRepository;
+import com.javaboard.repository.settings.SiteSettingRepository;
+import com.javaboard.service.report.ReportReasons;
+import com.javaboard.service.settings.SettingCache;
+import com.javaboard.service.settings.SiteSettingChangedEvent;
+import com.javaboard.support.BrowserTest;
+import com.microsoft.playwright.options.SelectOption;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Boards, their groups and categories, popular posts and reports. */
+@BrowserTest
+class AdminBoardsBrowserTest extends AdminBrowserTestSupport {
+
+    @Autowired
+    private BoardGroupRepository boardGroups;
+
+    @Autowired
+    private SettingCache settingCache;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private SiteSettingRepository settingRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private BoardRepository boardRepository;
+
+    @Autowired
+    private ArticleRepository articleRepository;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Test
+    void boardGroupsAndBoardsAreSetUpWithTheirPermissionTables() {
+        page.navigate("/admin/board-groups");
+        page.locator("#open-create").click();
+        var group = page.locator("#group-dialog");
+        assertThat(group.locator(".required-mark")).hasCount(2);
+        group.locator("input[name=code]").fill("browser_group");
+        group.locator("input[name=name]").fill("브라우저 그룹");
+        page.locator("#group-submit").click();
+        expectNotice("게시판 그룹 '브라우저 그룹'을(를) 등록했습니다.");
+
+        // A new group starts with everyone reading and members writing, replying and commenting.
+        page.locator(".board-group-row:has-text('browser_group') .edit-acl").click();
+        var acl = page.locator("#acl-dialog");
+        assertThat(acl.locator("#acl-title")).hasText("브라우저 그룹 권한");
+        assertThat(acl.locator("select.acl-level[data-permission=LIST]")).hasValue("1");
+        assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("1");
+        assertThat(acl.locator("select.acl-level[data-permission=WRITE]")).hasValue("2");
+        assertThat(acl.locator("select.acl-level[data-permission=MANAGE]")).hasValue("");
+        assertThat(acl.locator("#acl-inherit")).isHidden();
+        screenshot("admin-board-group-acl");
+        acl.locator("[data-close]").click();
+
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
+        board.locator("input[name=code]").fill("browser_free");
+        board.locator("input[name=name]").fill("브라우저 자유");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
+        board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
+        screenshot("admin-board-create");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '브라우저 자유'을(를) 만들었습니다.");
+        var row = page.locator("tr.board-row:has-text('browser_free')");
+        assertThat(row).containsText("그룹 따름");
+        assertThat(row.locator(".comment-display")).hasText("숨김");
+
+        // While the board follows its group, the table starts from the group's checkboxes; saving makes them its own.
+        row.locator(".edit-acl").click();
+        assertThat(acl.locator("#acl-status")).containsText("'브라우저 그룹'의 권한을 따릅니다");
+        assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("1");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        page.locator("#acl-save").click();
+        expectNotice("'브라우저 자유' 권한을 저장했습니다.");
+        assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("게시판 권한");
+
+        page.locator("tr.board-row:has-text('browser_free') .edit-acl").click();
+        assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("2");
+        assertThat(acl.locator("select.acl-level[data-permission=LIST]")).hasValue("1");
+        assertThat(acl.locator("#acl-inherit")).hasText("'브라우저 그룹' 권한 따르기");
+        acl.locator("#acl-inherit").click();
+        expectNotice("'브라우저 자유'이(가) 이제 '브라우저 그룹'의 권한을 따릅니다.");
+        assertThat(page.locator("tr.board-row:has-text('browser_free') .acl-state")).hasText("그룹 따름");
+
+        // The permission overview lists the board under its group and opens the same permission table.
+        page.navigate("/admin/acl");
+        var overviewRow = page.locator("tr.acl-row:has-text('브라우저 자유')");
+        assertThat(overviewRow.locator(".acl-state")).hasText("브라우저 그룹 따름");
+        overviewRow.locator(".edit-acl").click();
+        assertThat(acl.locator("#acl-status")).containsText("'브라우저 그룹'의 권한을 따릅니다");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        page.locator("#acl-save").click();
+        expectNotice("'브라우저 자유' 권한을 저장했습니다.");
+        assertThat(overviewRow.locator(".acl-state")).hasText("자체");
+        page.locator("#acl-subject").selectOption("LEVEL:1");
+        page.locator("#acl-subject-form button[type=submit]").click();
+        assertThat(overviewRow.locator("td.acl-cell").nth(0)).containsText("허용");
+        assertThat(overviewRow.locator("td.acl-cell").nth(1)).containsText("거부");
+        screenshot("admin-acl-overview");
+        page.navigate("/admin/boards");
+
+        page.locator("tr.board-row:has-text('browser_free') .edit-board").click();
+        assertThat(board.locator("input[name=code]")).hasAttribute("readonly", "");
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
+        board.locator("[data-close]").click();
+        // The board's points, saved and read back; they go with the board.
+        page.locator("tr.board-row:has-text('browser_free') .edit-points").click();
+        var points = page.locator("#points-dialog");
+        assertThat(points.locator("#points-title")).hasText("브라우저 자유 포인트");
+        points.locator("input[name=enabled]").check();
+        points.locator("input[name=write]").fill("10");
+        points.locator("input[name=read]").fill("-5");
+        points.locator("input[name=recommended]").fill("3");
+        screenshot("admin-board-points");
+        page.locator("#points-submit").click();
+        expectNotice("'브라우저 자유' 포인트를 저장했습니다.");
+        page.locator("tr.board-row:has-text('browser_free') .edit-points").click();
+        assertThat(points.locator("input[name=read]")).hasValue("-5");
+        assertThat(points.locator("input[name=recommended]")).hasValue("3");
+        points.locator("[data-close]").click();
+        // Picking the Q&A skin brings its 스킨 설정 button; the board's fee and reward limits are saved and read back.
+        assertThat(page.locator("tr.board-row:has-text('browser_free') .edit-skin-options")).hasCount(0);
+        page.locator("tr.board-row:has-text('browser_free') .edit-board").click();
+        board.locator("select[name=skin]").selectOption("qna");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '브라우저 자유'을(를) 수정했습니다.");
+        page.locator("tr.board-row:has-text('browser_free') .edit-skin-options").click();
+        var skinOptions = page.locator("#skin-options-dialog");
+        assertThat(skinOptions.locator("#skin-options-title")).hasText("브라우저 자유 Q&A 스킨 설정");
+        assertThat(skinOptions.locator("input[name=feePercent]")).hasValue("10");
+        skinOptions.locator("input[name=feePercent]").fill("20");
+        skinOptions.locator("input[name=maxReward]").fill("5000");
+        screenshot("admin-board-skin-options");
+        page.locator("#skin-options-submit").click();
+        expectNotice("'브라우저 자유' 스킨 설정을 저장했습니다.");
+        page.locator("tr.board-row:has-text('browser_free') .edit-skin-options").click();
+        assertThat(skinOptions.locator("input[name=feePercent]")).hasValue("20");
+        assertThat(skinOptions.locator("input[name=maxReward]")).hasValue("5000");
+        skinOptions.locator("input[name=feePercent]").fill("101");
+        page.locator("#skin-options-submit").click();
+        assertThat(skinOptions.locator("#skin-options-errors")).containsText("채택 수수료(%)은(는) 0 이상 100 이하로 입력하세요.");
+        skinOptions.locator("[data-close]").click();
+        // The write template and post notice: switching the notice on needs its text, then both are saved and read back.
+        page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
+        var writeTexts = page.locator("#write-texts-dialog");
+        assertThat(writeTexts.locator("#write-texts-title")).hasText("브라우저 자유 양식·안내문");
+        writeTexts.locator("input[name=noticePosition][value=BOTTOM]").check();
+        page.locator("#write-texts-submit").click();
+        assertThat(writeTexts.locator("#write-texts-errors")).containsText("안내문을 입력하세요.");
+        writeTexts.locator("input[name=templateEnabled]").check();
+        writeTexts.locator("textarea[name=template]").fill("■ 상품명:\n■ 가격:");
+        writeTexts.locator("textarea[name=notice]").fill("거래 전 확인하세요.");
+        screenshot("admin-board-write-texts");
+        page.locator("#write-texts-submit").click();
+        expectNotice("'브라우저 자유' 양식·안내문을 저장했습니다.");
+        page.locator("tr.board-row:has-text('browser_free') .edit-write-texts").click();
+        assertThat(writeTexts.locator("textarea[name=template]")).hasValue("■ 상품명:\n■ 가격:");
+        assertThat(writeTexts.locator("input[name=noticePosition][value=BOTTOM]")).isChecked();
+        writeTexts.locator("[data-close]").click();
+
+        // The order is set on the group screen with ▲▼ (saved at once): the group's boards are listed in its card.
+        page.locator("#open-create").click();
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("브라우저 그룹"));
+        board.locator("input[name=code]").fill("browser_second");
+        board.locator("input[name=name]").fill("브라우저 둘째");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '브라우저 둘째'을(를) 만들었습니다.");
+        page.navigate("/admin/board-groups");
+        var card = page.locator(".board-group-row:has-text('browser_group')");
+        assertThat(card.locator(".board-order-row")).hasCount(2);
+        assertThat(card.locator(".board-order-row").first()).containsText("브라우저 자유");
+        card.locator(".board-order-row:has-text('browser_second') .move-item[data-direction=UP]").click();
+        assertThat(card.locator(".board-order-row").first()).containsText("브라우저 둘째");
+        assertThat(card.locator(".board-order-row").first().locator(".move-item[data-direction=UP]")).isDisabled();
+        page.navigate("/admin/boards");
+        page.locator("tr.board-row:has-text('browser_second') .delete-board").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("게시판 '브라우저 둘째'을(를) 삭제했습니다.");
+        page.locator("tr.board-row:has-text('browser_free') .delete-board").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("게시판 '브라우저 자유'을(를) 삭제했습니다.");
+
+        page.navigate("/admin/board-groups");
+        page.locator(".board-group-row:has-text('browser_group') .delete-group").click();
+        page.locator("#delete-confirm").click();
+        expectNotice("게시판 그룹 '브라우저 그룹'을(를) 삭제했습니다.");
+    }
+
+    @Test
+    void administratorsMarkAndUnmarkANoticeFromTheBoardsScreen() {
+        if (boardRepository.findByCode("browser_notice").isEmpty()) {
+            transactionTemplate.executeWithoutResult(status -> {
+                var group = boardGroups.save(new com.javaboard.domain.board.BoardGroup("browser_ntc_group", "공지 그룹", 0, true));
+                var board = boardRepository.save(new com.javaboard.domain.board.Board(group, "browser_notice",
+                        new com.javaboard.domain.board.BoardSettings("브라우저 공지", null, 15,
+                                com.javaboard.domain.board.DeletedCommentDisplay.SHOW_TEXT, 0, true)));
+                var author = userRepository.save(new User("browser-notice-writer", passwordEncoder.encode(PASSWORD)));
+                articleRepository.saveAndFlush(com.javaboard.domain.board.Article.post(board, author, "알릴 글", "내용", false))
+                        .startThread();
+            });
+        }
+        page.navigate("/admin/boards");
+        page.locator("tr.board-row:has-text('browser_notice') .board-notices").click();
+        page.waitForURL("**/admin/boards/*/notices");
+        var row = page.locator("tr.notice-article:has-text('알릴 글')");
+        assertThat(row.locator(".notice-toggle")).hasText("공지로");
+        screenshot("admin-board-notices");
+        row.locator(".notice-toggle").click();
+        expectNotice("공지로 정했습니다.");
+        assertThat(page.locator("tr.notice-article:has-text('알릴 글') .notice-toggle")).hasText("공지 해제");
+        page.locator("tr.notice-article:has-text('알릴 글') .notice-toggle").click();
+        expectNotice("공지를 해제했습니다.");
+        assertThat(page.locator("tr.notice-article:has-text('알릴 글') .notice-toggle")).hasText("공지로");
+        page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
+        expectNotice("비밀글로 바꿨습니다.");
+        assertThat(page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle")).hasText("비밀글 해제");
+        page.locator("tr.notice-article:has-text('알릴 글') .secret-toggle").click();
+        expectNotice("비밀글을 해제했습니다.");
+
+        var notice = page.locator("tr.notice-article:has-text('알릴 글')");
+        assertThat(notice.locator(".site-notice-mark")).hasCount(0);
+        notice.locator(".notice-toggle").click();
+        expectNotice("공지로 정했습니다.");
+        assertThat(notice.locator(".notice-mark")).isVisible();
+        notice.locator(".site-notice-edit").click();
+        var dialog = page.locator("#site-notice-dialog");
+        assertThat(dialog).isVisible();
+        assertThat(dialog.locator("#site-notice-off")).isHidden();
+        dialog.locator("input[name=endsAt]").fill("2099-12-31T18:00");
+        screenshot("admin-site-notice-dialog");
+        dialog.locator("#site-notice-submit").click();
+        expectNotice("전체 공지를 저장했습니다.");
+        assertThat(notice.locator(".site-notice-mark")).isVisible();
+        assertThat(notice.locator(".site-notice-period")).containsText("지금부터 ~ ");
+        screenshot("admin-board-site-notice");
+        notice.locator(".site-notice-edit").click();
+        assertThat(dialog.locator("input[name=endsAt]")).hasValue("2099-12-31T18:00");
+        dialog.locator("#site-notice-off").click();
+        expectNotice("전체 공지를 해제했습니다.");
+        assertThat(notice.locator(".site-notice-edit")).hasText("전체 공지로");
+        notice.locator(".notice-toggle").click();
+        expectNotice("공지를 해제했습니다.");
+    }
+
+    @Test
+    void administratorsSetUpABoardsCategories() {
+        boardGroups.save(new BoardGroup("category_setup", "분류 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("category_board");
+        board.locator("input[name=name]").fill("분류 게시판");
+        board.locator("#board-setting-tabs [data-tab=list]").click();
+        board.locator("input[name=photoFilter]").check();
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        var typed = board.locator("#new-category");
+        assertThat(typed).isHidden();
+        board.locator("input[name=categoryMode][value=REQUIRED]").check();
+        for (var name : java.util.List.of("서버", "네트워크", "스토리지")) {
+            typed.fill(name);
+            typed.press("Enter");
+        }
+        var names = board.locator("[data-category-rows] [data-name]");
+        assertThat(names).hasText(new String[]{"서버", "네트워크", "스토리지"});
+        typed.fill("서버");
+        board.locator("[data-category-add]").click();
+        assertThat(board.locator("[data-category-error]")).containsText("같은 이름의 카테고리가 있습니다: 서버");
+        typed.fill("");
+        board.locator("[aria-label='스토리지 위로']").click();
+        board.locator("[aria-label='서버 이름 변경']").click();
+        board.locator("[data-rename]:visible").fill("서버·PC");
+        board.locator("[data-rename]:visible").press("Enter");
+        assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크"});
+        typed.fill("기타");
+        screenshot("admin-board-categories");
+        // A name typed but not added yet is saved too.
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '분류 게시판'을(를) 만들었습니다.");
+
+        var row = page.locator("tr.board-row:has-text('category_board')");
+        assertThat(row.locator(".category-setting")).hasText("카테고리 4개(필수)");
+        row.locator(".edit-board").click();
+        assertThat(board.locator("input[name=photoFilter]")).isChecked();
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크", "기타"});
+        board.locator("[aria-label='기타 삭제']").click();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '분류 게시판'을(를) 수정했습니다.");
+        assertThat(row.locator(".category-setting")).hasText("카테고리 3개(필수)");
+
+        // 다른 게시판 설정 복사 brings the names along as new ones.
+        page.locator("#open-create").click();
+        board.locator("#open-copy").click();
+        var copy = page.locator("#copy-dialog");
+        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("분류 게시판 (category_board)"));
+        copy.locator("#copy-apply").click();
+        board.locator("#board-setting-tabs [data-tab=write]").click();
+        assertThat(names).hasText(new String[]{"서버·PC", "스토리지", "네트워크"});
+        assertThat(board.locator("input[name=categoryMode][value=REQUIRED]")).isChecked();
+        board.locator("[data-close]").first().click();
+    }
+
+    @Test
+    void aNewBoardTakesAnotherBoardsSettingsWithItsPermissionsAndPoints() {
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("copy_source");
+        board.locator("input[name=name]").fill("복사 원본");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
+        board.locator("input[name=deletedCommentDisplay][value=HIDE]").check();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '복사 원본'을(를) 만들었습니다.");
+        var source = page.locator("tr.board-row:has-text('copy_source')");
+        source.locator(".edit-points").click();
+        var points = page.locator("#points-dialog");
+        points.locator("input[name=enabled]").check();
+        points.locator("input[name=write]").fill("7");
+        page.locator("#points-submit").click();
+        expectNotice("'복사 원본' 포인트를 저장했습니다.");
+        source.locator(".edit-acl").click();
+        var acl = page.locator("#acl-dialog");
+        acl.locator("select.acl-level[data-permission=READ]").selectOption("2");
+        page.locator("#acl-save").click();
+        expectNotice("'복사 원본' 권한을 저장했습니다.");
+
+        // 다른 게시판 설정 복사 opens a popup; 적용 fills the form and names what changed. Nothing is saved yet.
+        page.locator("#open-create").click();
+        var copy = page.locator("#copy-dialog");
+        board.locator("#open-copy").click();
+        copy.locator("#copy-apply").click();
+        assertThat(copy.locator("#copy-errors")).containsText("가져올 게시판을 고르세요.");
+        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
+        copy.locator("#copy-apply").click();
+        assertThat(copy).isHidden();
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
+        assertThat(board.locator("#copy-summary")).containsText("삭제된 댓글 표시");
+        // Only the checked groups (the names of the tags) are copied.
+        board.locator("#open-copy").click();
+        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
+        copy.locator("input[name=copyGroup][value=comments]").uncheck();
+        copy.locator("#copy-apply").click();
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=SHOW_TEXT]")).isChecked();
+        assertThat(board.locator("#copy-summary")).containsText("바뀐 설정이 없습니다.");
+        board.locator("#open-copy").click();
+        copy.locator("#copy-from").selectOption(new SelectOption().setLabel("복사 원본 (copy_source)"));
+        copy.locator("input[name=copyAcl]").check();
+        copy.locator("input[name=copyPoints]").check();
+        copy.locator("#copy-apply").click();
+
+        assertThat(board.locator("input[name=deletedCommentDisplay][value=HIDE]")).isChecked();
+        assertThat(board.locator("#copy-summary")).containsText("저장할 때 함께 복사: 권한, 포인트");
+        assertThat(board.locator("input[name=code]")).hasValue("");
+        // A new board has no 권한·포인트 dialogs of its own yet.
+        assertThat(board.locator(".board-extra[data-open=edit-points]")).isDisabled();
+        board.locator("input[name=code]").fill("copy_target");
+        board.locator("input[name=name]").fill("복사 대상");
+        screenshot("admin-board-copy");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '복사 대상'을(를) 만들었습니다.");
+
+        var target = page.locator("tr.board-row:has-text('copy_target')");
+        assertThat(target.locator(".comment-display")).hasText("숨김");
+        assertThat(target.locator(".acl-state")).hasText("게시판 권한");
+        target.locator(".edit-acl").click();
+        assertThat(acl.locator("select.acl-level[data-permission=READ]")).hasValue("2");
+        acl.locator("[data-close]").click();
+        target.locator(".edit-points").click();
+        assertThat(points.locator("input[name=write]")).hasValue("7");
+        points.locator("[data-close]").click();
+        // The board's own edit form offers the others, not itself.
+        target.locator(".edit-board").click();
+        assertThat(board.locator("#copy-summary")).isHidden();
+        board.locator("#open-copy").click();
+        assertThat(copy.locator("#copy-from option")).not().containsText(new String[]{"복사 대상 (copy_target)"});
+        copy.locator("[data-close]").click();
+        // The buttons beside the tags open the board's own dialogs.
+        board.locator(".board-extra[data-open=edit-points]").click();
+        assertThat(board).isHidden();
+        assertThat(points.locator("input[name=write]")).hasValue("7");
+        points.locator("[data-close]").click();
+    }
+
+    @Test
+    void choosingABoardSkinFillsTheSettingsItSuggests() {
+        page.navigate("/admin/boards");
+        page.locator(".edit-board").first().click();
+        var dialog = page.locator("#board-dialog");
+        assertThat(dialog).isVisible();
+        dialog.locator("select[name=skin]").selectOption("inquiry");
+        assertThat(dialog.locator("[name=secretMode]:checked")).hasValue("ALWAYS");
+        assertThat(dialog.locator("[name=listScope]:checked")).hasValue("OWN");
+        assertThat(dialog.locator("[name=useRecommend]")).not().isChecked();
+        assertThat(dialog.locator("[name=useScrap]")).not().isChecked();
+        screenshot("admin-board-skin");
+        dialog.locator("button[data-close]").first().click();
+        assertThat(dialog).isHidden();
+    }
+
+    /**
+     * A board's popular post criteria are set in its dialog (one is needed); saving them registers a post already over
+     * them, which 인기글 removes (blocks) and puts back.
+     */
+    @Test
+    void popularPostsAreChosenOnTheBoardAndRemovedAndPutBackOnTheirScreen() {
+        var now = java.sql.Timestamp.from(java.time.Instant.now());
+        boardGroups.save(new BoardGroup("popular_group", "인기 브라우저 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("select[name=groupId]").selectOption(new SelectOption().setLabel("인기 브라우저 그룹"));
+        board.locator("input[name=code]").fill("popular_browser");
+        board.locator("input[name=name]").fill("인기 브라우저");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '인기 브라우저'을(를) 만들었습니다.");
+        var boardId = jdbcTemplate.queryForObject("SELECT id FROM boards WHERE code = 'popular_browser'", Long.class);
+        jdbcTemplate.update("INSERT INTO articles (board_id, thread_no, reply_path, is_notice, is_secret, title, content, "
+                + "content_format, view_count, recommend_count, disrecommend_count, created_at, updated_at) "
+                + "VALUES (?, 1, '', false, false, '브라우저 인기글', '본문', 'TEXT', 150, 0, 0, ?, ?)", boardId, now, now);
+
+        page.locator("tr.board-row:has-text('popular_browser') .edit-board").click();
+        board.locator("#board-setting-tabs [data-tab=list]").click();
+        board.locator("input[name=popularEnabled]").check();
+        page.locator("#board-submit").click();
+        assertThat(page.locator("#board-errors")).containsText("인기글 추천 수나 조회 수를 하나 이상 입력하세요.");
+        board.locator("input[name=popularMinViews]").fill("100");
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '인기 브라우저'을(를) 수정했습니다.");
+        assertThat(page.locator("tr.board-row:has-text('popular_browser') .popular-setting")).hasText("인기글 · 조회 100");
+
+        page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/popular-articles']").click();
+        page.waitForURL("**/admin/popular-articles");
+        var row = page.locator("tr.popular-row:has-text('브라우저 인기글')");
+        assertThat(row.locator(".popular-reason")).hasText("조회");
+        expectNoSidewaysScroll("admin-popular-articles");
+        row.locator(".block-popular").click();
+        page.locator("#block-confirm").click();
+        expectNotice("'브라우저 인기글' 글을 인기글에서 뺐습니다.");
+        assertThat(row.locator(".popular-state")).hasText("차단");
+
+        row.locator(".unblock-popular").click();
+        page.locator("#unblock-confirm").click();
+        expectNotice("'브라우저 인기글' 글을 인기글로 돌려놓았습니다.");
+        assertThat(row.locator(".popular-state")).hasText("인기글");
+    }
+
+    @Test
+    void reportReasonsAreSavedAndShownAsStored() {
+        try {
+            page.navigate("/admin/dashboard");
+            page.locator("nav[aria-label='관리자 메뉴'] a[href='/admin/reports']").click();
+            page.waitForURL("**/admin/reports");
+            // The reports come before the settings of what members pick from.
+            assertThat(page.locator("main section[aria-labelledby='list-title'] ~ #reasons-form")).hasCount(1);
+            assertThat(page.locator("#reasons")).hasValue(java.util.regex.Pattern.compile("스팸·광고"));
+            page.locator("#reasons").fill("가".repeat(51));
+            page.locator("#reasons-form button[type=submit]").click();
+            assertThat(page.locator("#reasons-errors")).containsText("50자 이하");
+
+            page.locator("#reasons").fill(" 광고 \n광고\n기타\n허위 사실");
+            page.locator("#reasons-form button[type=submit]").click();
+            expectNotice("신고 항목을 저장했습니다.");
+            assertThat(page.locator("#reasons")).hasValue("광고\n허위 사실");
+            assertThat(page.locator("#reason-count")).hasText("2");
+            assertThat(page.locator("#reports")).containsText("신고 내역이 없습니다.");
+            screenshot("admin-reports");
+            expectNoSidewaysScroll("admin-reports");
+        } finally {
+            var reasons = settingRepository.findById(ReportReasons.KEY).orElseThrow();
+            reasons.setSettingValue(String.join("\n", "스팸·광고", "욕설·비방", "음란·선정적인 내용", "개인정보 노출", "불법 정보", "도배"));
+            settingRepository.save(reasons);
+            settingCache.onSaved(new SiteSettingChangedEvent(ReportReasons.KEY));
+        }
+    }
+
+    @Test
+    void theReportsScreenOpensTheBoardsAndTheMessageSettingThatTakeReports() {
+        boardGroups.save(new com.javaboard.domain.board.BoardGroup("report_place_group", "신고 그룹", 0, true));
+        page.navigate("/admin/boards");
+        page.locator("#open-create").click();
+        var board = page.locator("#board-dialog");
+        board.locator("input[name=code]").fill("report_place");
+        board.locator("input[name=name]").fill("신고 받는 게시판");
+        board.locator("#board-setting-tabs [data-tab=comments]").click();
+        board.locator("input[name=useReport]").check();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '신고 받는 게시판'을(를) 만들었습니다.");
+
+        page.navigate("/admin/reports");
+        screenshot("admin-reports-places");
+        page.locator(".report-place:has-text('신고 받는 게시판')").click();
+        assertThat(page.locator("#board-title")).hasText("게시판 수정");
+        assertThat(board.locator("input[name=code]")).hasValue("report_place");
+        assertThat(board.locator("input[name=useReport]")).isVisible();
+        board.locator("input[name=useReport]").uncheck();
+        page.locator("#board-submit").click();
+        expectNotice("게시판 '신고 받는 게시판'을(를) 수정했습니다.");
+        // The page came back without the dialog.
+        assertThat(board).isHidden();
+
+        page.navigate("/admin/reports");
+        assertThat(page.locator("#report-places")).not().containsText("신고 받는 게시판");
+        page.locator(".report-place:has-text('받은 쪽지 신고')").click();
+        assertThat(page.locator("#setting-dialog")).isVisible();
+        assertThat(page.locator("#settingKey")).hasValue("report.messages");
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
+        page.locator("#setting-dialog [data-close]").click();
+        page.reload();
+        assertThat(page.locator("section.setting-group:visible")).hasAttribute("data-group-name", "신고·차단");
+        assertThat(page.locator("#setting-dialog")).isHidden();
+    }
+
+    @Test
+    void aReportStatusIsSavedForEveryReportOfItsPost() {
+        jdbcTemplate.update("INSERT INTO board_reports (board_id, article_id, target_type, target_id, target_summary, reason, "
+                + "created_at, status) VALUES (987001, 987002, 'ARTICLE', 987002, '브라우저 신고 글', '도배', ?, 'OPEN'), "
+                + "(987001, 987002, 'ARTICLE', 987002, '브라우저 신고 글', '스팸·광고', ?, 'OPEN')",
+                java.sql.Timestamp.from(java.time.Instant.now()), java.sql.Timestamp.from(java.time.Instant.now()));
+        try {
+            page.navigate("/admin/reports");
+            var row = page.locator("tr.report-row:has-text('브라우저 신고 글')").first();
+            assertThat(row.locator(".report-status")).hasText("미처리");
+            assertThat(page.locator(".report-status-tab[data-status=OPEN]")).hasAttribute("aria-current", "page");
+            row.locator(".report-status-select").selectOption("NO_ACTION");
+            row.locator(".report-status-save").click();
+            expectNotice("신고 2건을 '조치 불필요'(으)로 바꿨습니다.");
+            assertThat(page.locator("#reports")).not().containsText("브라우저 신고 글");
+
+            page.locator(".report-status-tab[data-status=NO_ACTION]").click();
+            var handled = page.locator("tr.report-row:has-text('브라우저 신고 글')");
+            assertThat(handled).hasCount(2);
+            assertThat(handled.first().locator(".report-handled")).containsText(" · ");
+            screenshot("admin-reports-handled");
+            expectNoSidewaysScroll("admin-reports-handled");
+        } finally {
+            jdbcTemplate.update("DELETE FROM board_reports WHERE board_id = 987001");
+        }
+    }
+}

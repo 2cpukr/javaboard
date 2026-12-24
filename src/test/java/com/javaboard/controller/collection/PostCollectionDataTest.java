@@ -9,6 +9,7 @@ import com.javaboard.service.collection.CollectionSwitch;
 import com.javaboard.service.collection.visits.CollectionVisitRetention;
 import com.javaboard.service.collection.visits.CollectionVisits;
 import com.javaboard.service.member.MemberPurgeService;
+import com.javaboard.support.InParallel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -132,14 +133,9 @@ class PostCollectionDataTest extends CollectionWebTest {
         for (var device : devices) {
             page(device, post(first, post));
         }
-        var statuses = devices.parallelStream().map(device -> {
-            try {
-                return submitForm(device, post(first, post), MINE + "/posts",
-                        Map.of("board", first.getCode(), "id", String.valueOf(post))).statusCode();
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
-            }
-        }).toList();
+        var statuses = InParallel.run(devices.size(), n ->
+                submitForm(devices.get(n), post(first, post), MINE + "/posts",
+                        Map.of("board", first.getCode(), "id", String.valueOf(post))).statusCode());
         assertThat(statuses).containsOnly(302);
         assertThat(items("pcd-twice")).isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM post_collections WHERE member_id = ?", Integer.class,

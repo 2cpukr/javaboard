@@ -63,8 +63,6 @@ class BotBlockTest extends WebIntegrationTest {
     void seed() {
         grantAllAdminMenus(adminUserRepository.save(new AdminUser(
                 userRepository.save(new User(ADMIN, passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
-        adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("botblock-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
     }
 
     @AfterEach
@@ -155,11 +153,6 @@ class BotBlockTest extends WebIntegrationTest {
         var robots = save("", false, "a".repeat(10_001));
         assertThat(robots.statusCode()).isEqualTo(400);
         assertThat(robots.body()).contains("robots.txt는 10,000자까지");
-
-        var plain = browser();
-        login(plain, "botblock-plain-admin", PASSWORD);
-        assertThat(get(plain, "/admin/bot-block").statusCode()).isEqualTo(403);
-        assertThat(get(plain, "/admin/agent-stats").statusCode()).isEqualTo(403);
     }
 
     @Test

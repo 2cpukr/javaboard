@@ -1,12 +1,8 @@
 package com.javaboard.controller.admin.block;
 
-import com.javaboard.domain.member.User;
 import com.javaboard.domain.security.AccessBlock;
-import com.javaboard.domain.security.AdminRole;
-import com.javaboard.domain.security.AdminUser;
 import com.javaboard.repository.member.UserRepository;
 import com.javaboard.repository.security.AccessBlockRepository;
-import com.javaboard.repository.security.AdminUserRepository;
 import com.javaboard.security.social.SocialProfile;
 import com.javaboard.service.block.AccessBlocksChangedEvent;
 import com.javaboard.service.block.BlockedEmailDomains;
@@ -19,7 +15,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -45,13 +40,7 @@ class EmailDomainBlockTest extends WebIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private AdminUserRepository adminUserRepository;
-
-    @Autowired
     private AccessBlockRepository blockRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private BlockedEmailDomains blockedEmailDomains;
@@ -61,10 +50,7 @@ class EmailDomainBlockTest extends WebIntegrationTest {
 
     @BeforeAll
     void seed() {
-        grantAllAdminMenus(adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("mailblock-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN)));
-        adminUserRepository.save(new AdminUser(
-                userRepository.save(new User("mailblock-plain-admin", passwordEncoder.encode(PASSWORD))), AdminRole.ADMIN));
+        menuAdmin("mailblock-admin", PASSWORD);
     }
 
     @AfterEach
@@ -165,8 +151,6 @@ class EmailDomainBlockTest extends WebIntegrationTest {
         // An IP block id is not an email domain block.
         var ip = blockRepository.save(new AccessBlock(AccessBlock.TYPE_IP, "10.0.0.0/8", null, null));
         assertThat(api("DELETE", API + "/" + ip.getId(), null).statusCode()).isEqualTo(404);
-
-        assertThat(sendJson("POST", API, "mailblock-plain-admin", PASSWORD, block("x.com", null)).statusCode()).isEqualTo(403);
     }
 
     @Test

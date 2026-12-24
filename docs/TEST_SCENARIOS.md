@@ -46,7 +46,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 | 기능(`feature`) | 화면과 API가 규칙대로 되는지, 앱과 서버가 서로 맞는지 | | 새 동작과 거절되는 경우마다 테스트가 있나? 웹에서 되는 것이 앱 API에서도 같은 규칙인가? 설정을 껐을 때는? |
 | 성능(`performance`) | 쿼리 수, 목록이 읽는 칸, 기억해 두는 것 | 모든 화면의 쿼리 20개 이하(`ScreenQueriesTest`), 첫 화면·목록·글 보기는 지금 수가 상한(`PageQueriesTest`) | 글·회원이 늘어도 쿼리 수가 같은가? 목록이 본문까지 읽지 않나? 자주 오는 요청이 매번 DB를 읽지 않나? |
 | 화면(`screen`) | 브라우저에서 열리고 눌리는지, 접근성, 템플릿·테마 규칙 | 모든 화면(관리자 화면 포함)을 PC와 휴대폰 폭으로 열어 옆으로 밀림, 잘려서 못 누르는 버튼, 스크립트 오류, 이름 없는 버튼·입력 칸·사진(`AllScreensBrowserTest`) | 휴대폰에서 누르기 쉬운가? 긴 닉네임·빈 목록은? 새 버튼을 눌러 보는 테스트가 있나? |
-| 보안(`security`) | 권한, 로그인, 스로틀링, 올린 것 거르기 | 로그인하지 않은 방문자에게 열린 모든 주소는 목록에 있는 것뿐(`VisitorAccessTest`), 관리자 메뉴 권한(`AdminMenuPermissionTest`) | 다른 회원의 번호를 넣으면 거절하나? 권한이 모자란 관리자는? 응답·기록에 개인정보가 새지 않나? |
+| 보안(`security`) | 권한, 로그인, 스로틀링, 올린 것 거르기 | 로그인하지 않은 방문자에게 열린 모든 주소는 목록에 있는 것뿐(`VisitorAccessTest`), 관리자 주소는 회원·메뉴 없는 관리자에게 모두 403(`AdminRefusalTest`), 관리자 메뉴 권한(`AdminMenuPermissionTest`) | 다른 회원의 번호를 넣으면 거절하나? 권한이 모자란 관리자는? 응답·기록에 개인정보가 새지 않나? |
 | 데이터(`data`) | 동시에 눌러도 맞는 수, DB 업데이트, 탈퇴·보관 | 마이그레이션과 엔티티의 칸·타입·중복 방지 키가 같음(`FlywayMigrationTest`), 회원 데이터 삭제(`MemberDataCleanerCoverageTest`) | 두 번 누르거나 두 창에서 동시에 보내면? 세고 나서 저장하는 한도는 잠그고 세나? 중간에 실패하면 되돌아가나? |
 
 동시에 보내는 테스트는 `support/InParallel.run`을 쓰고 메서드 이름에 `InParallel`을 넣는다. 그러면 기능 테스트 클래스 안에 있어도 데이터 분류로 돈다.
@@ -58,7 +58,7 @@ CI가 보지 않는 것은 미검증으로 남긴다: pg_bigm 두 글자 검색�
 | 번호 | 실행 순서 | 통과 기준 | 자동 테스트 | 남는 수동 확인 |
 |---|---|---|---|---|
 | S01 가입과 로그인 | A가 가입하고 로그인한 뒤 로그아웃한다. 다시 `/my`를 연다. | 가입은 302로 끝나고, 같은 아이디를 동시에 보내도 계정은 하나(나머지는 가입 화면과 거절 문구). 로그아웃 뒤 `/my`는 로그인 화면으로 302, 회원 이름이 HTML에 없다. | `MemberSelfServiceWebTest`, `SessionAccountGuardTest`, `EmailVerificationTest` | 실제 메일 도착(스팸함 포함) |
-| S02 관리자 권한 | 관리자 로그인 화면에서 2단계 인증을 마친다. 담당 메뉴와 권한 밖 메뉴를 연다. 같은 계정으로 회원 로그인한다. | 권한 밖 메뉴는 403. 회원 화면에서 관리자 계정은 비밀번호가 틀린 것과 같은 문구로 거부, 관리자 겸 회원은 회원 권한만. | `AdminMenuPermissionTest`, `AdminReadOnlyMenuTest`, `AdminSecurityFailureTest`, `GithubSecondFactorBrowserTest` | 실제 OTP 앱 등록 한 번 |
+| S02 관리자 권한 | 관리자 로그인 화면에서 2단계 인증을 마친다. 담당 메뉴와 권한 밖 메뉴를 연다. 같은 계정으로 회원 로그인한다. | 권한 밖 메뉴는 403. 회원 화면에서 관리자 계정은 비밀번호가 틀린 것과 같은 문구로 거부, 관리자 겸 회원은 회원 권한만. | `AdminRefusalTest`, `AdminMenuPermissionTest`, `AdminReadOnlyMenuTest`, `AdminSecurityFailureTest`, `GithubSecondFactorBrowserTest` | 실제 OTP 앱 등록 한 번 |
 | S03 글과 댓글 | A가 공개 글을 쓰고 B가 댓글을 단다. A가 글을 고치는 동안 추천이 들어온다. 목록과 상세를 다시 연다. | 목록·상세의 글쓴이·댓글 수가 같고, 수정 뒤에도 댓글·추천·조회수가 그대로다. | `BoardCommentTest`, `CommentCountTest`, `ConcurrentEditTest` | 없음 |
 | S04 검색과 공개 범위 | 같은 검색어를 공개 글과 회원 전용 글에 넣고 비회원과 회원으로 각각 검색한다. | 비회원 결과에 회원 전용 글의 제목·본문이 없고, 게시판별 건수가 읽을 수 있는 글 수와 같다. | `SiteSearchTest`, `SearchHidingTest`, `SiteSearchCacheTest`, `BoardSearchCacheTest` | pg_bigm 두 글자 검색(실제 PostgreSQL) |
 | S05 파일 | 휴대폰 사진(세로·GPS 포함)을 첨부해 저장한다. 첨부를 지우고 새로고침한다. | 저장된 파일의 메타데이터는 방향뿐(GPS·카메라 없음), 화면에서 바로 서 있다. 삭제 커밋 뒤 디스크 파일이 없고 그 주소는 404. | `PhotoMetadataTest`, `AttachmentTest`, `ThumbnailSlotsTest` | 실제 휴대폰 사진 몇 장 |

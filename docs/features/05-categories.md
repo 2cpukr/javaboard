@@ -13,4 +13,4 @@
   - 다른 게시판 설정 복사는 그 게시판의 이름 가운데 없는 것만 더합니다(있던 카테고리와 글은 그대로).
   - 글 폼을 쓰지 않는 스킨(한줄, 상담 문의)에서는 켤 수 없습니다.
 - 앱: 게시판 정보 `fields`의 첫 칸으로 나와 앱이 스킨 칸처럼 그리고 `extras.category`로 보냅니다. `categories`(id·이름)와 목록의 `?category=`, 글 줄의 `categoryId`도 줍니다.
-- 테스트: `BoardCategoryTest`, `PageQueriesTest`, `PostgresFlywayMigrationTest`(V119), 화면 `BoardFeaturesBrowserTest`·`AdminScreensBrowserTest`.
+- 테스트: `BoardCategoryTest`, `PageQueriesTest`, `PostgresFlywayMigrationTest`(V119), 화면 `BoardFeaturesBrowserTest`·`AdminBoardsBrowserTest`.
